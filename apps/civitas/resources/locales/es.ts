@@ -251,6 +251,15 @@ export default {
 		contours: "Metros · curvas de nivel cada {$interval} m",
 	},
 	start: {
+		crashedTitle: "La simulación se detuvo",
+		crashed:
+			"La simulación se detuvo el {$date} por un error. Tu última partida guardada está a salvo.",
+		crashedUndated:
+			"La simulación se detuvo por un error. Tu última partida guardada está a salvo.",
+		invalidSave: "No se pudo restaurar esta partida guardada, así que la ciudad no pudo arrancar.",
+		details: "Detalles para reportar el error",
+		reload: "Volver a cargar la última partida",
+		newCityButton: "Ciudad nueva",
 		founding: "Fundando la ciudad…",
 		failed: "La ciudad no pudo arrancar",
 		newCity: "Fundar una ciudad nueva",

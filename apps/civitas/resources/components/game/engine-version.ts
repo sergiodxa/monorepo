@@ -8,6 +8,7 @@
  */
 
 import type { ArchivedEngine, EngineError } from "~/app/services/engines/catalog";
+import type { EngineFailure } from "~/app/services/simulation/protocol";
 
 import { chooseEngine, DEV_ENGINE } from "~/app/services/engines/catalog";
 
@@ -42,4 +43,25 @@ export function engineFailureText(locale: Locale, error: EngineError, engine: st
 	}
 	if (error.code === "worker-failed") return locale.t("engineVersion.failed");
 	return locale.t("engineVersion.cancelled");
+}
+
+/**
+ * The notice for an engine that stopped: a crash says when and that the last save is safe, since
+ * a crashed engine never saves again; a save it could not restore says the city could not start.
+ */
+export function failureNotice(
+	locale: Locale,
+	failure: EngineFailure,
+): { title: string; text: string } {
+	let { t } = locale;
+	if (failure.code === "invalid-save") {
+		return { title: t("start.failed"), text: t("start.invalidSave") };
+	}
+	return {
+		title: t("start.crashedTitle"),
+		text:
+			failure.time === null
+				? t("start.crashedUndated")
+				: t("start.crashed", { date: locale.date(failure.time) }),
+	};
 }

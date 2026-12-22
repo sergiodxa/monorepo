@@ -245,6 +245,13 @@ export default {
 		contours: "Metres · contours every {$interval} m",
 	},
 	start: {
+		crashedTitle: "The simulation stopped",
+		crashed: "The simulation stopped at {$date} because of an error. Your last save is safe.",
+		crashedUndated: "The simulation stopped because of an error. Your last save is safe.",
+		invalidSave: "This save could not be restored, so the city could not start.",
+		details: "Details for a bug report",
+		reload: "Reload the last save",
+		newCityButton: "New city",
 		founding: "Founding the city…",
 		failed: "The city could not start",
 		newCity: "Found a new city",

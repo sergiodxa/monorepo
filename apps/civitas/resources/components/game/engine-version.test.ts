@@ -12,7 +12,7 @@ import type { ArchivedEngine } from "~/app/services/engines/catalog";
 
 import { EngineError } from "~/app/services/engines/catalog";
 
-import { engineFailureText, engineLabel, engineNote } from "./engine-version";
+import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
 import { localeFor } from "./language";
 
 const ENGLISH = localeFor("en");
@@ -58,5 +58,27 @@ describe("engineFailureText", () => {
 		expect(engineFailureText(ENGLISH, error, "2025.1.1")).toBe(
 			"This save needs engine 2025.1.1, which isn't available here. Found a new city to keep playing.",
 		);
+	});
+});
+
+describe("failureNotice", () => {
+	test("tells a crash when the city stopped and that its last save is safe", () => {
+		let notice = failureNotice(ENGLISH, { code: "crashed", time: 0, detail: "Error: boom" });
+
+		expect(notice.title).toBe("The simulation stopped");
+		expect(notice.text).toBe(
+			"The simulation stopped at Y1 M01 D01 00:00 because of an error. Your last save is safe.",
+		);
+	});
+
+	test("tells a save that could not be restored that the city could not start", () => {
+		let notice = failureNotice(localeFor("es"), {
+			code: "invalid-save",
+			time: null,
+			check: "shape",
+			detail: "bad",
+		});
+
+		expect(notice.title).toBe("La ciudad no pudo arrancar");
 	});
 });

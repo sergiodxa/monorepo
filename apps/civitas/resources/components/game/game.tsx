@@ -31,7 +31,12 @@ import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Message } from "~/app/services/simulation/messages";
-import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
+import type {
+	ClientMessage,
+	EngineFailure,
+	Speed,
+	WorkerMessage,
+} from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
@@ -65,7 +70,7 @@ import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
-import { engineFailureText, engineLabel, engineNote } from "./engine-version";
+import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
 import { depthToWater, waterTable } from "./groundwater";
 import { findStall } from "./growth";
 import {
@@ -197,6 +202,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let speed: Speed = 0;
 	/** The windows the player has open, oldest first; opening a third closes the oldest. */
 	let windows: WindowId[] = [];
+	/** Why the engine stopped, shown until the player reloads or founds a new city. */
+	let failure: EngineFailure | null = null;
 	/** Whether a new city is being founded, which a built start takes a moment to do. */
 	let founding = false;
 	/** Whether the height key shows, for a player reading elevations off the map. */
@@ -353,6 +360,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		session = opened.data;
 		sessionScope = new AbortController();
 		refusal = null;
+		failure = null;
 		requests = new Requests();
 		session.listen(receive, AbortSignal.any([handle.signal, sessionScope.signal]));
 		session.send(init);
@@ -445,7 +453,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			}
 			return void handle.update();
 		}
-		if (message.type === "failed") return;
+		if (message.type === "failed") {
+			stop(message.failure);
+			return;
+		}
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
@@ -714,6 +725,44 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				engine: engineLabel(locale, save.engine),
 			}),
 		};
+	}
+
+	/**
+	 * Reloads the newest good city after the engine stopped: the autosave slot, which a stopped
+	 * engine never overwrites, or the player's own save when there is no autosave.
+	 */
+	async function reloadLast() {
+		let autosave = readAutosave(localStorage);
+		if (autosave === null) return load();
+		restoreView = autosave.view;
+		autosavedAt = autosave.file.state.time;
+		let started = await begin(autosave.file, { type: "init", save: autosave.file.state });
+		if (!started) return;
+		playing = true;
+		selection = null;
+		notice = {
+			ok: true,
+			text: locale.t("notice.loaded", {
+				date: locale.date(autosave.file.state.time),
+				engine: engineLabel(locale, autosave.file.engine),
+			}),
+		};
+		void handle.update();
+	}
+
+	/**
+	 * Shows why the engine stopped. A stopped engine never answers a save again, so pending
+	 * autosaves are dropped and the autosave slot keeps the last good city.
+	 */
+	function stop(stopped: EngineFailure) {
+		failure = stopped;
+		founding = false;
+		saveOnSnapshot = false;
+		speed = 0;
+		clearTimeout(autosaveTimer);
+		autosaveTimer = undefined;
+		autosaves.clear();
+		void handle.update();
 	}
 
 	/** Tracks the space bar, which turns a left drag into a pan. */
@@ -1074,6 +1123,74 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
 					{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
 				</div>
+				{failure === null ? null : (
+					<section
+						role="alert"
+						aria-labelledby="engine-failure-title"
+						mix={[
+							hudSurface(),
+							css({
+								position: "absolute",
+								insetBlockStart: "50%",
+								insetInlineStart: "50%",
+								transform: "translate(-50%, -50%)",
+								inlineSize: "min(28rem, calc(100% - 2rem))",
+								display: "grid",
+								gap: "0.75rem",
+								padding: "1rem 1.25rem",
+								borderRadius: "18px",
+								zIndex: "6",
+								"& p": { margin: "0" },
+							}),
+						]}
+					>
+						{iife(() => {
+							if (failure === null) return null;
+							let shown = failureNotice(locale, failure);
+							return (
+								<>
+									<h2
+										id="engine-failure-title"
+										mix={css({ margin: "0", fontFamily: DISPLAY_FONT, fontSize: "1.25rem" })}
+									>
+										{shown.title}
+									</h2>
+									<p>{shown.text}</p>
+									<details>
+										<summary mix={css({ cursor: "pointer", fontSize: "0.8125rem" })}>
+											{t("start.details")}
+										</summary>
+										<pre
+											mix={css({
+												margin: "0.5rem 0 0",
+												maxBlockSize: "10rem",
+												overflow: "auto",
+												fontSize: "0.75rem",
+												whiteSpace: "pre-wrap",
+												userSelect: "text",
+											})}
+										>
+											{failure.detail}
+										</pre>
+									</details>
+									<div mix={css({ display: "flex", flexWrap: "wrap", gap: "0.5rem" })}>
+										<Button type="button" mix={on("click", () => void reloadLast())}>
+											{t("start.reload")}
+										</Button>
+										<Button
+											type="button"
+											variant="outline"
+											commandfor={NEW_CITY_DIALOG}
+											command="show-modal"
+										>
+											{t("start.newCityButton")}
+										</Button>
+									</div>
+								</>
+							);
+						})}
+					</section>
+				)}
 				{founding ? (
 					<p
 						role="status"
