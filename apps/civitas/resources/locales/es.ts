@@ -1179,6 +1179,7 @@ export default {
 			"income-tax": "impuesto a las ganancias",
 			interest: "intereses",
 			"loan-disbursement": "desembolso de préstamos",
+			dividends: "dividendos",
 			"developer-credit": "crédito a desarrolladores",
 			"credit-service": "cuotas del crédito a desarrolladores",
 			"migrant-savings": "ahorros de quienes llegan",

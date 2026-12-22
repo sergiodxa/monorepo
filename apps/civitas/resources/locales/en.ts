@@ -1161,6 +1161,7 @@ export default {
 			"income-tax": "income tax",
 			interest: "interest",
 			"loan-disbursement": "loan disbursement",
+			dividends: "dividends",
 			"developer-credit": "developer credit",
 			"credit-service": "developer credit payments",
 			"migrant-savings": "migrant savings",

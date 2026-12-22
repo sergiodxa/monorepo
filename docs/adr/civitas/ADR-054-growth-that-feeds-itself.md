@@ -43,6 +43,10 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
   what they cannot pay waits as arrears and stops new credit until paid. Money only moves by
   transfers, so nothing is created. A young city's first developers hold almost nothing, and
   this lets them build: a well-run city reaches about 900 residents in two years instead of 470.
+- **Profits reach their owners.** At a growing pace businesses keep six months of their own
+  spending as a reserve and each month pay a quarter of anything above it as dividends: 80% to
+  the city's households and 20% to owners outside it. Profits then circulate through households'
+  spending and savings instead of piling up in businesses' funds.
 - `fixed` keeps the configured constants, so games created before this decision play as they did.
   Saves from before it take `fixed` and a market equal to their configured one.
 
@@ -54,5 +58,5 @@ Presets keep `fixed` until the growth curves for `slow`, `normal` and `fast` are
   and a well-run one reaches the cap.
 - The market, labour and regional jobs no longer cap a large city; land, networks, services, housing
   cost and money are what slow it, and Why? names them.
-- Business profits that pile up unspent, smoothing arrivals, utilities that fail gradually, and the city's money sinks are
+- Smoothing arrivals, utilities that fail gradually, and the city's money sinks are
   separate steps of the same work.

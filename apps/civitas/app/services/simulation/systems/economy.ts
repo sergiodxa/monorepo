@@ -14,6 +14,7 @@ import type { World } from "../world";
 
 import { MONTH } from "../calendar";
 import { serviceCredit } from "../developer-credit";
+import { payDividends } from "../dividends";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -90,6 +91,7 @@ export const economy: System = {
 				let upkeep = world.content.buildings[building.type]?.monthlyUpkeep ?? 0;
 				world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
 			}
+			payDividends(world);
 
 			world.data.ledger.previous = world.data.ledger.current;
 			world.data.ledger.current = {};
