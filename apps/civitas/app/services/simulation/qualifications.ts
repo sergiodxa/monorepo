@@ -7,9 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Random } from "@sdxc/random";
+
 import type { AgeBand } from "./demography";
 
-import { splitByProfile } from "./demography";
+import { drawByProfile, splitByProfile } from "./demography";
 
 /** Something a resident is qualified to do, and what it pays relative to the base wage. */
 export interface Qualification {
@@ -207,7 +209,7 @@ export function moveBetweenBands(
 /**
  * Adds `count` people to `band` with a qualification mix of shares. Shares of unknown ids are
  * ignored; whatever the known shares leave below one arrives unqualified, and shares summing
- * above one are scaled down.
+ * above one are scaled down. With `random`, people left after whole shares are drawn by share.
  */
 export function addToBand(
 	cohorts: number[],
@@ -215,10 +217,13 @@ export function addToBand(
 	band: number,
 	count: number,
 	mix: Readonly<Record<string, number>>,
+	random?: Random,
 ) {
 	let shares = QUALIFICATION_ORDER.map((id) => Math.max(0, mix[id] ?? 0));
 	let known = shares.reduce((sum, share) => sum + share, 0);
-	let parts = splitByProfile(count, [Math.max(0, 1 - known), ...shares]);
+	let profile = [Math.max(0, 1 - known), ...shares];
+	let parts =
+		random === undefined ? splitByProfile(count, profile) : drawByProfile(count, profile, random);
 	applyToBand(cohorts, qualified, band, parts, 1);
 }
 

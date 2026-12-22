@@ -149,6 +149,32 @@ export function splitByProfile(count: number, profile: ReadonlyArray<number>): n
 }
 
 /**
+ * Splits `count` people by `profile` like `splitByProfile`, but gives the people left after
+ * whole shares by a seeded draw weighted by each share's fraction. A rare share then gets its
+ * person in proportion over many small groups.
+ */
+export function drawByProfile(
+	count: number,
+	profile: ReadonlyArray<number>,
+	random: Random,
+): number[] {
+	let weight = profile.reduce((sum, share) => sum + share, 0);
+	let exact = profile.map((share) => (weight === 0 ? 0 : (count * share) / weight));
+	let parts = exact.map((value) => Math.floor(value));
+	let remainders = exact.map((value) => value - Math.floor(value));
+	let left = count - totalPopulation(parts);
+	for (let drawn = 0; drawn < left; drawn++) {
+		let total = remainders.reduce((sum, remainder) => sum + remainder, 0);
+		let point = random.next() * total;
+		let index = remainders.findIndex((remainder) => (point -= remainder) < 0);
+		let band = index === -1 ? remainders.indexOf(Math.max(...remainders)) : index;
+		parts[band] = (parts[band] ?? 0) + 1;
+		remainders[band] = 0;
+	}
+	return parts;
+}
+
+/**
  * Takes up to `count` people out of `cohorts` following `profile`, falling back to whoever is
  * left when a band runs out. Returns how many actually left, which is less only when the
  * cohorts hold fewer people than asked.

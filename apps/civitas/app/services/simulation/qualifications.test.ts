@@ -191,6 +191,28 @@ describe("addToBand", () => {
 		expect(isConsistent(cohorts, qualified)).toBe(true);
 	});
 
+	test("arrivals in small groups bring rare qualifications in proportion over time", () => {
+		let mix = { teacher: 0.04, nurse: 0.025, secondary: 0.5 };
+		let arrive = (random?: ReturnType<typeof createRandom>) => {
+			let { cohorts, qualified } = samplePopulation();
+			let before = { teacher: qualified.teacher?.[3] ?? 0, nurse: qualified.nurse?.[3] ?? 0 };
+			for (let group = 0; group < 200; group++) addToBand(cohorts, qualified, 3, 3, mix, random);
+			return {
+				teacher: (qualified.teacher?.[3] ?? 0) - before.teacher,
+				nurse: (qualified.nurse?.[3] ?? 0) - before.nurse,
+				consistent: isConsistent(cohorts, qualified),
+			};
+		};
+		let drawn = arrive(createRandom("arrivals"));
+
+		expect(arrive()).toMatchObject({ teacher: 0, nurse: 0 });
+		expect(drawn.teacher).toBeGreaterThan(12);
+		expect(drawn.teacher).toBeLessThan(36);
+		expect(drawn.nurse).toBeGreaterThan(6);
+		expect(drawn.nurse).toBeLessThan(26);
+		expect(drawn.consistent).toBe(true);
+	});
+
 	test("ignores shares of unknown qualifications, adding those people unqualified", () => {
 		let { cohorts, qualified } = samplePopulation();
 		addToBand(cohorts, qualified, 3, 10, { astronaut: 1 });

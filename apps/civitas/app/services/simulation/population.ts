@@ -79,6 +79,7 @@ export const population: Owner<PopulationRequest, number> = {
 					index,
 					count,
 					band === undefined ? {} : qualificationMix(band),
+					world.random("arrival-qualifications"),
 				);
 			}
 			world.recordPopulation(request.flow, request.count);
