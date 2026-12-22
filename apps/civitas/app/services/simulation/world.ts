@@ -54,6 +54,7 @@ import type {
 	WorldStateV17,
 	WorldStateV18,
 	WorldStateV19,
+	WorldStateV20,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -65,6 +66,7 @@ import { AGE_BANDS, emptyCohorts } from "./demography";
 import { emptyDiagnostics } from "./diagnostics";
 import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
+import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
 import { emptyQualified, seedQualified } from "./qualifications";
@@ -187,12 +189,33 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 16) return migrateState(migrateV16(state));
 	if (state.version === 17) return migrateState(migrateV17(state));
 	if (state.version === 18) return migrateState(migrateV18(state));
-	if (state.version === 19) return migrateV19(state);
+	if (state.version === 19) return migrateState(migrateV19(state));
+	if (state.version === 20) return migrateV20(state);
 	return state;
 }
 
+/**
+ * Version 20 had no groundwater: the aquifers start at their natural heads and the river at the
+ * current month's normal flow, so the city's water stays the same until a dry month or a
+ * drawn-down aquifer changes it.
+ */
+function migrateV20(state: WorldStateV20): WorldState {
+	return { ...state, version: 21, ...groundwaterFor(state.config, state.time) };
+}
+
+/** The aquifers at their natural heads and the river at the normal flow of the month under way. */
+function groundwaterFor(config: WorldConfig, time: number): Pick<WorldState, "aquifers" | "river"> {
+	let tileArea = config.tileSizeMeters ** 2;
+	let month = Math.floor((time % YEAR) / MONTH);
+	let rainfall = config.climate.months[month]?.rainfall ?? 0;
+	return {
+		aquifers: aquifersFor(BUENOS_AIRES_AQUIFERS, config.width, config.height, tileArea),
+		river: riverMonth(BUENOS_AIRES_RIVER, rainfall, MONTH / DAY),
+	};
+}
+
 /** Version 19 households owed no care advances, so none is outstanding. */
-function migrateV19(state: WorldStateV19): WorldState {
+function migrateV19(state: WorldStateV19): WorldStateV20 {
 	return { ...state, version: 20, advances: [] };
 }
 
@@ -616,7 +639,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 20,
+				version: 21,
 				config,
 				content: coreContent(),
 				time: 0,
@@ -654,6 +677,7 @@ export class World {
 				advances: [],
 				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
+				...groundwaterFor(config, 0),
 			},
 			layers,
 			random,

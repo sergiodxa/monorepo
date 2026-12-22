@@ -307,3 +307,40 @@ export function aquifersFor(
 		return aquifer;
 	});
 }
+
+/** This month's river at the map: its flow and what intakes may take of it, m³ a day. */
+export interface RiverMonth {
+	flow: number;
+	allowance: number;
+}
+
+/** Metres above an aquifer's base at which its wells are screened. */
+export const WELL_SCREEN_ABOVE_BASE = 5;
+
+/** Metres of water above the screen at which a well still yields its full capacity. */
+export const WELL_FULL_YIELD_DEPTH = 10;
+
+/**
+ * The share of its capacity a well in `aquifer` yields: all of it while the head stands well
+ * above the screen, falling to none as the head drops to it, so a drawn-down aquifer runs dry.
+ */
+export function wellYieldShare(aquifer: Aquifer, tileArea: number): number {
+	let screen = aquifer.base + WELL_SCREEN_ABOVE_BASE;
+	let above = headOf(aquifer, tileArea) - screen;
+	return Math.min(1, Math.max(0, above / WELL_FULL_YIELD_DEPTH));
+}
+
+/** The river after a month with `rainfallMm` of rain over its catchment. */
+export function riverMonth(
+	catchment: RiverCatchment,
+	rainfallMm: number,
+	days: number,
+): RiverMonth {
+	let flow = riverFlow(rainfallMm, days, catchment.area, catchment.runoffShare, catchment.baseFlow);
+	return { flow, allowance: riverAllowance(flow, catchment.abstractionShare) };
+}
+
+/** The aquifer wells draw from: the deepest under the map, the last listed. */
+export function wellAquifer(aquifers: ReadonlyArray<Aquifer>): Aquifer | undefined {
+	return aquifers.at(-1);
+}

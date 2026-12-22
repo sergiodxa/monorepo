@@ -120,6 +120,11 @@ export interface BuildingType {
 	 * always be built.
 	 */
 	requires?: ReadonlyArray<string>;
+	/**
+	 * Where a water producer draws from: a `well` from the deepest aquifer under the map, an
+	 * `intake` from the water beside it, the estuary when that is sea and the river otherwise.
+	 */
+	waterSource?: "well" | "intake";
 	capabilities: Capabilities;
 }
 
@@ -323,7 +328,24 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4, waterside: true },
+		waterSource: "intake",
 		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15 },
+	},
+	well: {
+		id: "well",
+		name: "Well",
+		label: "WEL",
+		category: "water",
+		width: 1,
+		height: 1,
+		constructionCost: 9_000,
+		constructionDays: 0,
+		monthlyUpkeep: 300,
+		developer: "government",
+		requires: ["fixed-speed-pumping"],
+		site: { maxSlope: 4 },
+		waterSource: "well",
+		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2 },
 	},
 	park: {
 		id: "park",

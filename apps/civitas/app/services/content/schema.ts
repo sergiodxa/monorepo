@@ -216,6 +216,7 @@ const BUILDING = s.object(
 		zones: s.optional(s.array(s.enum_([1, 2, 3, 4] as const))),
 		site: s.optional(SITE),
 		requires: s.optional(s.array(s.string())),
+		waterSource: s.optional(s.enum_(["well", "intake"] as const)),
 		capabilities: CAPABILITIES,
 		aliases: s.optional(s.array(s.string())),
 	},

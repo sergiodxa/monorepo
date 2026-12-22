@@ -14,7 +14,10 @@ import type { Building, UtilityStats } from "../types";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
-import { coolingLoad, sunlightFactor, warmWeatherWater } from "../climate";
+import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
+import { elevationAt, isSea } from "../elevation";
+import { rectEdgeNeighbors } from "../geometry";
+import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
 import { availability } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
@@ -110,13 +113,18 @@ function distribute(
 	let supply = new Map<number, number>();
 	let demand = new Map<number, number>();
 	let produced = 0;
+	let sources = utility.key === "water" ? waterSources(world) : null;
+	let pumped = 0;
 	for (let building of world.buildings()) {
 		if (building.network === null || building.status !== "operating") continue;
 		let capabilities = capabilitiesOf(building, world.content);
+		let source = sources?.factor(building) ?? { share: 1, well: false };
 		let output =
 			(capabilities[utility.production] ?? 0) *
 			producerFactor(building, utility, world.data.time) *
-			weatherFactor(world, capabilities);
+			weatherFactor(world, capabilities) *
+			source.share;
+		if (source.well) pumped += output;
 		produced += output;
 		add(supply, building.network, output);
 		add(demand, building.network, demandOf(world, building, capabilities, utility));
@@ -147,6 +155,11 @@ function distribute(
 				? world.data.meter.current.electricityByAccount
 				: world.data.meter.current.waterByAccount;
 		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
+	}
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (pumped > 0 && aquifer !== undefined) {
+		let abstraction = (world.data.meter.current.abstraction ??= {});
+		abstraction[aquifer.id] = (abstraction[aquifer.id] ?? 0) + pumped * utility.perHour;
 	}
 	if (utility.key === "electricity")
 		world.data.meter.current.importedKWh += imported * utility.perHour;
@@ -210,8 +223,58 @@ function demandOf(
 ): number {
 	let base = capabilities[utility.demand] ?? 0;
 	let { weather } = world.data;
-	if (utility.key === "electricity") return base + coolingLoad(capabilities.cooling ?? 0, weather);
+	if (utility.key === "electricity") {
+		return base + coolingLoad(capabilities.cooling ?? 0, weather) + liftLoad(world, building);
+	}
 	return base + warmWeatherWater(building.residents, weather);
+}
+
+/**
+ * The extra kW a well draws to lift its water from the aquifer's head to the ground, so a
+ * falling water table costs more power for the same water.
+ */
+function liftLoad(world: World, building: Building): number {
+	if (world.content.buildings[building.type]?.waterSource !== "well") return 0;
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (aquifer === undefined) return 0;
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let lift = elevationAt(world, building) - headOf(aquifer, tileArea);
+	let water = capabilitiesOf(building, world.content).waterProduction ?? 0;
+	return (liftEnergy(lift) * water) / HOURS_PER_DAY;
+}
+
+/** Where a water producer's water comes from this month, and how much of its capacity it gets. */
+interface SourceShare {
+	share: number;
+	well: boolean;
+}
+
+/**
+ * The month's limits on water sources: wells yield what the aquifer's head allows, the estuary
+ * is unlimited, and river intakes share the river's allowance in proportion to their capacity.
+ */
+function waterSources(world: World): { factor: (building: Building) => SourceShare } {
+	let aquifer = wellAquifer(world.data.aquifers);
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let wellShare = aquifer === undefined ? 0 : wellYieldShare(aquifer, tileArea);
+	let sourceOf = (building: Building) => world.content.buildings[building.type]?.waterSource;
+	let fromRiver = (building: Building) =>
+		sourceOf(building) === "intake" &&
+		!rectEdgeNeighbors(building).some((tile) => isSea(world, tile));
+	let riverCapacity = 0;
+	for (let building of world.buildings()) {
+		if (building.status !== "operating" || !fromRiver(building)) continue;
+		riverCapacity += capabilitiesOf(building, world.content).waterProduction ?? 0;
+	}
+	let riverShare = riverCapacity > 0 ? Math.min(1, world.data.river.allowance / riverCapacity) : 1;
+	return {
+		factor(building) {
+			let source = sourceOf(building);
+			if (source === "well") return { share: wellShare, well: true };
+			if (source === "intake" && fromRiver(building)) return { share: riverShare, well: false };
+			return { share: 1, well: false };
+		},
+	};
 }
 
 /** The share of demand its component can meet, 0 without a road and before it operates. */

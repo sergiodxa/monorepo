@@ -16,6 +16,7 @@ import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { Point, Rect } from "./geometry";
 import type { Governance } from "./governance";
+import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
@@ -351,6 +352,8 @@ export interface UtilityMeter {
 	electricityByAccount: Record<string, number>;
 	/** m³ consumed, by the account billed for it. */
 	waterByAccount: Record<string, number>;
+	/** m³ wells pumped, by the aquifer they drew from; none before the first well runs. */
+	abstraction?: Record<string, number>;
 }
 
 /**
@@ -374,7 +377,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 20;
+	version: 21;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -424,6 +427,10 @@ export interface WorldState {
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
 	weather: Weather;
+	/** The aquifers under the map, top first, as the hydrology system last left them. */
+	aquifers: Aquifer[];
+	/** This month's river flow and what intakes may take of it. */
+	river: RiverMonth;
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -462,8 +469,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the hydrology system kept aquifers and a river. */
+export interface WorldStateV20 extends Omit<WorldState, "version" | "aquifers" | "river"> {
+	version: 20;
+}
+
 /** A save from before the state advanced care bills households could not pay. */
-export interface WorldStateV19 extends Omit<WorldState, "version" | "advances"> {
+export interface WorldStateV19 extends Omit<WorldStateV20, "version" | "advances"> {
 	version: 19;
 }
 
@@ -599,6 +611,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV20
 	| WorldStateV19
 	| WorldStateV18
 	| WorldStateV17

@@ -11,6 +11,7 @@ import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
 import type { Decision } from "./governance";
+import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
@@ -53,6 +54,7 @@ export type WorldChange =
 	| { type: "ledger"; ledger: Ledger }
 	| { type: "history"; record: MonthlyRecord }
 	| { type: "weather"; weather: Weather }
+	| { type: "groundwater"; aquifers: Aquifer[]; river: RiverMonth }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }
