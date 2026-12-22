@@ -68,4 +68,21 @@ export type WorkerMessage =
 	/** Every system's latest record and the catalogue messages built from them. */
 	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary }
 	/** The flood depths per tile for the 10-year and 100-year storms; zeros with hazards off. */
-	| { type: "flood-risk"; id: number; risk: FloodRisk };
+	| { type: "flood-risk"; id: number; risk: FloodRisk }
+	/** The engine stopped, paused, and answers nothing more until the next `init`. */
+	| { type: "failed"; failure: EngineFailure };
+
+/**
+ * Why the engine stopped. `invalid-save` is a save it could not restore, and `crashed` a tick or
+ * request that threw; the world it held is never sent after a crash, so a page's last save stays
+ * the last good one.
+ */
+export interface EngineFailure {
+	code: "invalid-save" | "crashed";
+	/** Minutes since the founding the world had reached, or null when no world was restored. */
+	time: number | null;
+	/** For `invalid-save`, the check the save broke: an invariant's name, `shape` or `unreadable`. */
+	check?: string;
+	/** The error's own text, for a bug report; written for developers, in English. */
+	detail: string;
+}

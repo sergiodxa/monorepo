@@ -6,10 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import type { Clock } from "./host";
 import type { WorkerMessage } from "./protocol";
+import type { WorldState } from "./types";
 
 import { HOUR } from "./calendar";
 import { MAX_TICKS_PER_FRAME, SimulationHost } from "./host";
@@ -271,5 +272,88 @@ describe("SimulationHost", () => {
 		host.handle({ type: "step", ticks: 3 });
 
 		expect(lastTime(messages)).toBe(3 * HOUR);
+	});
+});
+
+describe("SimulationHost failures", () => {
+	/** The state a host saved after `ticks` ticks. */
+	function savedAfter(ticks: number): WorldState {
+		let { host, messages } = setup();
+		host.handle({ type: "step", ticks });
+		host.handle({ type: "save", id: 1 });
+		let saved = messages.find((message) => message.type === "saved");
+		if (saved?.type !== "saved") return expect.fail("no save");
+		return saved.state;
+	}
+
+	test("pauses when a tick throws, reports it, and sends no world after it", () => {
+		let { clock, host, messages } = setup();
+		host.handle({ type: "set-speed", speed: 2 });
+		clock.tick(250);
+		let simulation = host.simulation;
+		if (simulation === null) return expect.fail("no simulation");
+		vi.spyOn(simulation, "advance").mockImplementation(() => {
+			throw new TypeError("Cannot convert undefined or null to object");
+		});
+
+		clock.tick(250);
+		let failedAt = messages.length;
+		host.handle({ type: "save", id: 9 });
+		host.handle({ type: "set-speed", speed: 3 });
+		clock.tick(10_000);
+
+		expect(messages[failedAt - 1]).toMatchObject({
+			type: "failed",
+			failure: { code: "crashed", time: 4 * HOUR },
+		});
+		expect(messages.slice(failedAt - 1, failedAt).at(0)).toHaveProperty(
+			"failure.detail",
+			expect.stringContaining("TypeError: Cannot convert undefined or null to object"),
+		);
+		expect(messages).toHaveLength(failedAt);
+		expect(host.speed).toBe(0);
+		expect(clock.scheduled).toBe(0);
+	});
+
+	test("reports a step that throws the same way", () => {
+		let { host, messages } = setup();
+		let simulation = host.simulation;
+		if (simulation === null) return expect.fail("no simulation");
+		vi.spyOn(simulation, "advance").mockImplementation(() => {
+			throw new Error("broken system");
+		});
+
+		host.handle({ type: "step", ticks: 1 });
+
+		expect(messages.at(-1)).toMatchObject({ type: "failed", failure: { code: "crashed" } });
+	});
+
+	test("repairs a save that lacks what its version promises", () => {
+		let { aggregates: _aggregates, ...rest } = savedAfter(3);
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", save: rest as WorldState });
+		host.handle({ type: "step", ticks: 30 });
+
+		expect(messages[0]).toMatchObject({ type: "snapshot", state: { aggregates: {} } });
+		expect(messages.some((message) => message.type === "failed")).toBe(false);
+	});
+
+	test("refuses a save it cannot repair, and starts again on the next init", () => {
+		let { buildings: _buildings, ...rest } = savedAfter(3);
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", save: rest as WorldState });
+		host.handle({ type: "step", ticks: 1 });
+		host.handle({ type: "init", config: { seed: "after" } });
+
+		expect(messages[0]).toMatchObject({
+			type: "failed",
+			failure: { code: "invalid-save", time: 3 * HOUR, check: "shape" },
+		});
+		expect(messages[1]).toMatchObject({ type: "snapshot" });
+		expect(messages).toHaveLength(2);
 	});
 });

@@ -10,11 +10,12 @@
 import { isFailure } from "@sdxc/result";
 
 import type { Command } from "./commands";
-import type { ClientMessage, ResultMessage, Speed, WorkerMessage } from "./protocol";
+import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
 
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
 import { refuseUncontrolled } from "./institutions";
+import { restoreState } from "./start";
 
 /** Where the host reads the time and schedules its next frame. */
 export interface Clock {
@@ -64,6 +65,8 @@ export class SimulationHost {
 	#last = 0;
 	/** Fractional ticks owed from earlier frames, so slow speeds keep their exact pace. */
 	#owed = 0;
+	/** Set when the engine stopped; every message but `init` is ignored until the next one. */
+	#failed = false;
 
 	/**
 	 * @param post Delivers a message to the page.
@@ -83,11 +86,22 @@ export class SimulationHost {
 		return this.#speed;
 	}
 
-	/** Answers one message from the page; anything before `init` other than `init` is ignored. */
+	/**
+	 * Answers one message from the page; anything before `init` other than `init` is ignored, and
+	 * so is anything after a failure. A message that throws stops the engine with `crashed`.
+	 */
 	handle(message: ClientMessage) {
 		if (message.type === "init") return this.#init(message);
 		let simulation = this.#simulation;
-		if (simulation === null) return;
+		if (simulation === null || this.#failed) return;
+		try {
+			this.#answer(simulation, message);
+		} catch (error) {
+			this.#fail({ code: "crashed", time: simulation.time, detail: describeError(error) });
+		}
+	}
+
+	#answer(simulation: Simulation, message: Exclude<ClientMessage, { type: "init" }>) {
 		if (message.type === "command" || message.type === "preview") {
 			let refused = refuseUncontrolled(simulation.world.data, message.command);
 			if (refused !== null) return this.#post(toResult(message.id, refused));
@@ -120,15 +134,24 @@ export class SimulationHost {
 		this.#cancel = null;
 	}
 
+	/** Pauses for good and tells the page why; the world it held is never sent again. */
+	#fail(failure: EngineFailure) {
+		this.#failed = true;
+		this.#speed = 0;
+		this.dispose();
+		this.#post({ type: "failed", failure });
+	}
+
 	#init(message: Extract<ClientMessage, { type: "init" }>) {
 		this.dispose();
-		this.#simulation =
-			message.save === undefined
-				? Simulation.create(message.config ?? {})
-				: Simulation.restore(message.save);
+		this.#failed = false;
+		this.#simulation = null;
+		let started = this.#start(message);
+		if (started === null) return;
+		this.#simulation = started;
 		this.#simulation.takeChanges();
 		this.#post({ type: "snapshot", state: this.#simulation.snapshot() });
-		if (this.#speed > 0) this.#start();
+		if (this.#speed > 0) this.#run();
 	}
 
 	#command(simulation: Simulation, id: number, command: Command) {
@@ -140,10 +163,30 @@ export class SimulationHost {
 		if (!(speed in SPEED_MULTIPLIERS)) return;
 		this.#speed = speed;
 		this.dispose();
-		if (speed > 0) this.#start();
+		if (speed > 0) this.#run();
 	}
 
-	#start() {
+	/**
+	 * A new world, or the save restored, repaired and checked; null after posting why a save
+	 * could not start.
+	 */
+	#start(message: Extract<ClientMessage, { type: "init" }>): Simulation | null {
+		let time = typeof message.save?.time === "number" ? message.save.time : null;
+		try {
+			if (message.save === undefined) return Simulation.create(message.config ?? {});
+			let started = restoreState(message.save);
+			if (!isFailure(started)) return started.data;
+			let { invariant, message: detail } = started.error;
+			this.#fail({ code: "invalid-save", time, check: invariant, detail });
+		} catch (error) {
+			let code = message.save === undefined ? ("crashed" as const) : ("invalid-save" as const);
+			let check = code === "invalid-save" ? { check: "unreadable" } : {};
+			this.#fail({ code, time, ...check, detail: describeError(error) });
+		}
+		return null;
+	}
+
+	#run() {
 		this.#last = this.#clock.now();
 		this.#owed = 0;
 		this.#cancel = this.#clock.schedule(() => this.#frame());
@@ -152,7 +195,7 @@ export class SimulationHost {
 	/** Runs the ticks the elapsed time owes at the current speed, then posts their changes. */
 	#frame() {
 		let simulation = this.#simulation;
-		if (simulation === null || this.#speed === 0) return;
+		if (simulation === null || this.#speed === 0 || this.#failed) return;
 		let now = this.#clock.now();
 		let minutesPerTick = simulation.world.data.config.minutesPerTick;
 		let msPerTick = (MS_PER_HOUR_AT_SPEED_1 * minutesPerTick) / 60;
@@ -161,7 +204,11 @@ export class SimulationHost {
 		let ticks = Math.min(MAX_TICKS_PER_FRAME, Math.floor(this.#owed));
 		this.#owed = ticks === MAX_TICKS_PER_FRAME ? 0 : this.#owed - ticks;
 		if (ticks > 0) {
-			simulation.advance(ticks);
+			try {
+				simulation.advance(ticks);
+			} catch (error) {
+				return this.#fail({ code: "crashed", time: simulation.time, detail: describeError(error) });
+			}
 			this.#flush();
 		}
 		this.#cancel = this.#clock.schedule(() => this.#frame());
@@ -188,4 +235,13 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 		};
 	}
 	return { type: "result", id, ok: true, cost: outcome.data.cost, tiles: outcome.data.tiles };
+}
+
+/** A thrown value as text a bug report can carry: its name, message and the stack's first lines. */
+function describeError(error: unknown): string {
+	if (!(error instanceof Error)) return String(error);
+	let stack = (error.stack ?? "").split("\n").slice(1, 6).join("\n");
+	return stack === ""
+		? `${error.name}: ${error.message}`
+		: `${error.name}: ${error.message}\n${stack}`;
 }
