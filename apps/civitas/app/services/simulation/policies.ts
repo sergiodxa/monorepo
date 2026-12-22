@@ -14,9 +14,11 @@ export type MechanismKey =
 	| "utility-tariffs"
 	| "street-utilities"
 	| "school-funding"
+	| "asset-maintenance"
 	| "health-coverage"
 	| "health-coordination"
-	| "health-advances";
+	| "health-advances"
+	| "grade-progression";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -124,6 +126,27 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 			perStudent: { unit: "currency/month", default: 180, min: 0, max: 5000, readBy: "education" },
 		},
 	},
+	/**
+	 * A government funds this share of the maintenance its buildings and roads need each month;
+	 * with no budget in force it funds all of it. Underfunded assets wear faster.
+	 */
+	"asset-maintenance/budget": {
+		id: "asset-maintenance/budget",
+		key: "asset-maintenance",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {
+			funded: { unit: "share-of-need", default: 1, min: 0, max: 1.5, readBy: "reliability" },
+		},
+	},
+	/** Every asset gets all the maintenance it needs: the rule with no budget in force. */
+	"asset-maintenance/full": {
+		id: "asset-maintenance/full",
+		key: "asset-maintenance",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {},
+	},
 	/** Schools are paid for only through the budgets of the governments that run them. */
 	/**
 	 * A public plan pays this share of every charge for care, for every resident, on top of or
@@ -195,6 +218,34 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		id: "health-advances/no-advances",
 		key: "health-advances",
 		power: "healthcare",
+		enactment: "law",
+		parameters: {},
+	},
+	/** Each required subject must pass on its own for a pupil to move on. */
+	"grade-progression/strict": {
+		id: "grade-progression/strict",
+		key: "grade-progression",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			pass: { unit: "score", default: 70, min: 40, max: 90, readBy: "education" },
+		},
+	},
+	/** A pupil's average across subjects decides: the rule with none in force. */
+	"grade-progression/compensatory": {
+		id: "grade-progression/compensatory",
+		key: "grade-progression",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			pass: { unit: "score", default: 70, min: 40, max: 90, readBy: "education" },
+		},
+	},
+	/** Every pupil moves on each year, whatever their exams say. */
+	"grade-progression/automatic": {
+		id: "grade-progression/automatic",
+		key: "grade-progression",
+		power: "education",
 		enactment: "law",
 		parameters: {},
 	},
