@@ -2,10 +2,11 @@
 
 ## Status
 
-**Proposed** - 2026-12-22
+**Accepted** - 2026-12-22
 
-The map scale is decided. How the player reaches that size (the map chosen at creation, or land
-added as the city grows) waits on the user.
+The user chose how a player reaches that size on 2026-12-22: the full real-scale map exists from
+the start, and the player adds land to build on as the city grows. Its rules get a record of
+their own.
 
 ## Background
 
@@ -129,19 +130,20 @@ changes every system's stored state; it waits until a save at ten million misses
 
 ### How the player reaches that size
 
-This is the user's choice. Two ways:
+Every game starts on the full real-scale map, and the player adds land to build on as the city
+grows. The map's bounds never change, so layers, indexes, saves and the renderer keep one size
+for the whole game, and the land still to add sets how fast a city can spread. Every new game
+pays for an almost empty 1,420² map from its first day, so that map's cost per simulated day,
+its memory and its save size sit inside the budget.
+
+Two other ways were considered:
 
 - **Choose the map at creation.** The player picks small, medium, large or real scale when
-  founding. Founding a 1,420² map then takes seconds once founding is fixed, and an empty map
-  costs about 15 ms a day once development stops scanning it. Simple and predictable; a
-  small-map city can never become a metropolis without starting over.
-- **Grow by adding land.** A game starts on a small map and annexes or buys neighbouring land as
-  it grows, with the map's bounds widening. It follows how real cities spread and keeps early
-  games light, but every layer, index and save must handle bounds that change, and the
-  renderer must handle a map that grows. It is the larger change.
-
-A middle path keeps the full real-scale map from the start and unlocks districts to build in as
-the city grows: no change of bounds, with the cost of an empty large map paid from day one.
+  founding. Simple and predictable, but a small-map city can never become a metropolis without
+  starting over.
+- **Grow the map by annexing land.** A game starts on a small map whose bounds widen as it
+  annexes neighbouring land. It keeps early games light, but every layer, index and save must
+  handle bounds that change, and the renderer a map that grows: the largest change of the three.
 
 The growth rate matters as much as the map. Development already starts projects in proportion
 to unmet demand, so the pace of growth comes from how much land the player zones and serves;
