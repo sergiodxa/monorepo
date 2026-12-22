@@ -80,6 +80,7 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `breakdown`                                                                          | a failure that left residents without power or water                                      |
 | `agreement`                                                                          | a transfer agreement proposed, answered, paid or ended                                    |
 | `opinion`                                                                            | a government's monthly approval and its breakdown                                         |
+| `fiscal`                                                                             | a government's month-close accounts: net, spending, reserve, reserve months, emergency    |
 | `parcel-removed`                                                                     | a lot removed by dezoning, re-platting or a lease                                         |
 | `deposits`                                                                           | stocks taken from or revealed in a deposit                                                |
 | `flood`                                                                              | a flood's record: cause, magnitude, tiles, deepest water, buildings, residents displaced  |

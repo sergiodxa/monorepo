@@ -341,7 +341,9 @@ healthcare shortfalls, so understaffing shows up in who moves.
   track's qualification and leave. A score of 90 or more is honours.
 - **Graduates** gain their qualifications through the `population` owner's `qualify` request
   once a year. `stats.education.exams` reports the results, and the invariant
-  `exams-account-for-every-pupil` checks them.
+  `exams-account-for-every-pupil` checks them. At year end, before the new results replace
+  them, the old ones move to `stats.education.previousExams`; after the first year it holds the
+  seed's results, with `sitting` 0.
 
 **Healthcare** owns `stats.healthcare`:
 
@@ -355,7 +357,8 @@ healthcare shortfalls, so understaffing shows up in who moves.
 **Access** (`catchment.ts`): demand is split across the districts where residents live, in
 proportion to residents, and allocated to sites (each school or clinic with its staffed
 capacity) cheapest trip first by the congested district travel times (`travelSkims`); a trip
-within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTES` (40) and
+within one district costs 0 minutes. Schools and clinics measure those travel times once a
+month, and again at once when the road network changes. Pupils travel at most `SCHOOL_TRAVEL_MINUTES` (40) and
 patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
 `stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
 housed yet, everyone reaches every site. Reach also reports `trips` (count, minutes, km).
@@ -365,7 +368,8 @@ education power) or `family-paid` (paid by households), pupils reach schools wit
 (75). Each month the payer pays the pupil-km beyond 40 minutes × 2 × 20 school days ×
 `perPupilKm` (0.25) to external as `school-transport`, reported in
 `stats.education.transport`, `{ carried, km, paid }`. `school-transport/none` is the rule when
-none is in force.
+none is in force. Why? reports pupils with no school in reach (`migration.services.no-school-in-reach`,
+suggesting school transport) or none even by bus (`migration.services.no-school-by-bus`).
 
 **Campus rooms**: each operating school's `laboratories`, `computerLabs` and `workshops`
 × efficiency × `PUPILS_PER_ROOM` (50) give the city's places per room kind (`trackPlaces`). At
@@ -589,7 +593,7 @@ even, where it is charged. A charge that rounds to 0 moves nothing.
 | 1b  | `commuter-wages`      | building owner → external            | the inbound commuters' share of each payroll                                                                    |
 | 2   | `exports`             | external → businesses                | workers × `exportsPerWorker`, per industrial building                                                           |
 | 3   | `regional-wages`      | external → households                | commuters × wage                                                                                                |
-| 4   | `rent`                | households → businesses              | households × dwelling area × rent per m², per developer-owned building                                          |
+| 4   | `rent`                | households → businesses              | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
 | 5   | `income-tax`          | households → each levying government | wages paid (local and regional) × each levying government's income rate, innermost first                        |
 | 6   | `electricity`         | each consumer → municipality         | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
 | 7   | `water`               | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
@@ -814,9 +818,13 @@ votes for tax and borrowing bills at any approval, with the reason `fiscal-emerg
 `emergency: { reserve, spending, net }`; laws still need approval. A city that lost services
 recovers through this rule, cuts by decree, transfer agreements and expectations adapting. A
 bill records `votesAt`, the session that votes or voted it, and `nextVoteAt`: a failed or lapsed
-bill may be sent again at once and is voted then.
+bill may be sent again at once and is voted then. As each month closes, `governance.fiscal` records
+every government with a bounded treasury: `{ net, spending, reserve, reserveMonths, emergency }`
+in centavos, `net` and `spending` leaving out loans and founding reserves, `reserveMonths` null
+when it spent nothing. The votes read the same figures, and each record is sent to the page as a
+`fiscal` change.
 
-**Opposition bills** ([ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md)): under the `opposition` setting's `proposes`, an
+**Opposition bills** ([ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md)): every preset starts `silent` until the page shows bills. Under `proposes`, an
 opposition bloc announces a tax bill (`sponsor`, `status: "announced"`) voted at least 30 days
 later (`votesAt`). It proposes half a point more when last month spent more than it took in with
 reserves under 12 months of spending (`trigger.kind: "deficit"`), and half a point less when

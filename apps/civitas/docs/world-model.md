@@ -100,8 +100,13 @@ of 100,000 and 60% in one of ten million. Nearby effects, each fading with dista
 
 - **raising it**: parks, schools and clinics, a river or sea edge, busy streets for shops, and
   highway access for industry and commerce;
-- **lowering it**: noise and air from industry and fuel-burning plants, highway noise, busy
-  streets for homes, potholed roads, and floods in the last ten years.
+- **lowering it**: noise from 55 to 70 dB(A) (up to 15% for homes, 5% for commerce) and PM2.5
+  up to 15 µg/m³ over the regional background (up to 20% and 7%), read from the city's emission
+  fields and ignored by industry; potholed roads; and floods in the last ten years.
+
+A place's breakdown names, for noise and air, whether traffic, industry or another source
+contributes most. A home's rent is the city's rent level per m² × (1 + its land value for
+homes), in what households pay and in the budget newcomers weigh.
 
 Nearby effects at most double a place's value or take 70% of it. They are stamped on a 40 m
 grid, updated only where their sources change, and never saved. Buildings from before leasing
@@ -449,7 +454,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                                                       |
 | `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                                                         |
 | `legislature`                                         | bills            | decree   | decree   | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once                    |
-| `opposition`                                          | proposes         | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none                              |
+| `opposition`                                          | silent           | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none, until the page shows bills  |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                                     |
 | `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                                    |
 | `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                 |
@@ -461,10 +466,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 34. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 35. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 34 → 35**: the save gains an empty `governance.fiscal`, filled as the next month
+  closes.
 - **Version 33 → 34**: older saves play with `opposition: silent`.
 - **Version 32 → 33**: a Buenos Aires chamber gains its election calendar from the save's own
   date.
