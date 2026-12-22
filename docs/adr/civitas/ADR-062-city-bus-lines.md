@@ -28,8 +28,9 @@ able to build lines.
   12 mechanics' jobs, 2k upkeep a month and 40 `busBerths`. The fleets of the lines it runs
   must fit its berths.
 - **A line is drawn through waypoints**: road nodes in order. Its route is the fastest
-  free-flow road path through them. Stops are placed at the first node, then at the first
-  junction 400 m or more past the last stop, and at the last node. A line runs 1 to 20 buses an
+  free-flow road path through them. Stops are placed at both ends, and between them at the
+  nodes nearest to even spacing of at most 400 m. No two stops stand closer than half that
+  spacing, so a 500 m line stops at its ends and near its middle. A line runs 1 to 20 buses an
   hour each way at the peak, and half that for the 14 off-peak hours.
 - **Commands**: `create-bus-line`, `edit-bus-line` and `remove-bus-line`. Buses a line newly
   needs are bought with the command, at the catalog's diesel bus price. A removed line's buses
@@ -128,10 +129,11 @@ Monthly, for each line, at the week's service:
   for leave and sickness: about 2.5 drivers for a bus on the road all day. Each earns 1.5 times
   the basic wage's hourly rate.
 - **Running time** is the congested road minutes, 0.5 minutes boarding and 0.3 minutes slowing at
-  each stop, and a layover at each end of 3 minutes or a tenth of the one-way run, whichever is
+  each stop, and a layover over the round trip of 3 minutes or a tenth of the trip, whichever is
   longer. That gives about 15–18 km/h on clear streets.
-- **The fleet** is the buses in service plus 10% spares, rounded up. Berths and the purchase
-  count the whole fleet.
+- **The fleet** is the buses in service plus 10% spares, rounded to whole buses: a line of up to
+  four buses keeps none, and one of five to fourteen keeps one. Berths and the purchase count
+  the whole fleet. A 500 m line at a bus every 10 minutes takes one bus.
 - **Cost structure:** these figures put a line's cost at roughly 63% crew, 15% fuel, 9%
   maintenance and 13% renewal.
 

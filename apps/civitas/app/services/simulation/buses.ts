@@ -78,7 +78,7 @@ export const STAFF_PER_BUS = 0.5;
 /** Their pay as a multiple of the basic wage. */
 export const STAFF_WAGE_FACTOR = 1.2;
 
-/** Buses kept beyond those in service, for repairs and breakdowns. */
+/** Buses kept beyond those in service, for repairs and breakdowns, rounded to whole buses. */
 export const SPARE_SHARE = 0.1;
 
 /** Years a bus serves; each month sets aside its share of a replacement. */
@@ -87,10 +87,10 @@ export const BUS_LIFE_YEARS = 12;
 /** Minutes a bus loses slowing for, and pulling out of, each stop beyond the boarding itself. */
 export const STOP_LOSS_MINUTES = 0.3;
 
-/** Least minutes a bus waits at each end of its route, to keep to its timetable. */
+/** Least minutes a bus waits over each round trip, to keep to its timetable. */
 export const LAYOVER_MINUTES = 3;
 
-/** The share of a one-way run a bus waits at each end, when that is longer than the least. */
+/** The share of a round trip a bus waits, when that is longer than the least. */
 export const LAYOVER_SHARE = 0.1;
 
 /**
@@ -195,23 +195,38 @@ function fastestPath(world: World, from: string, to: string): Array<[string, str
 }
 
 /**
- * The route's stops: its first node, then the first junction at least `STOP_SPACING_METERS`
- * past the last stop, and always its last node.
+ * The route's stops: both ends, and between them the nodes nearest to even spacing no wider
+ * than `STOP_SPACING_METERS`, so a short line still stops along its middle. A node closer than
+ * half that spacing to the stop before or to the last end is passed over.
  */
 export function stopsAlong(world: World, route: Route): string[] {
 	let first = route.nodes[0];
-	if (first === undefined) return [];
-	let stops = [first];
-	let since = 0;
-	route.segments.forEach((id, index) => {
+	let lastNode = route.nodes.at(-1);
+	if (first === undefined || lastNode === undefined) return [];
+	let at = [0];
+	route.segments.forEach((id) => {
 		let segment = world.data.roads.segments[id];
-		since += segment === undefined ? 0 : segmentMeters(world, segment);
-		let node = route.nodes[index + 1];
-		let last = index === route.segments.length - 1;
-		if (node === undefined || (!last && since < STOP_SPACING_METERS)) return;
-		if (node !== stops.at(-1)) stops.push(node);
-		since = 0;
+		at.push((at.at(-1) ?? 0) + (segment === undefined ? 0 : segmentMeters(world, segment)));
 	});
+	let length = at.at(-1) ?? 0;
+	let gaps = Math.max(1, Math.ceil(length / STOP_SPACING_METERS - 1e-9));
+	let gap = length / gaps;
+	let stops = [first];
+	let previous = 0;
+	for (let step = 1; step < gaps; step++) {
+		let target = step * gap;
+		let best = -1;
+		for (let index = 1; index < route.nodes.length - 1; index++) {
+			let here = at[index] ?? 0;
+			if (here - (at[previous] ?? 0) < gap / 2 || length - here < gap / 2) continue;
+			if (best < 0 || Math.abs(here - target) < Math.abs((at[best] ?? 0) - target)) best = index;
+		}
+		let node = route.nodes[best];
+		if (best <= previous || node === undefined || node === stops.at(-1)) continue;
+		stops.push(node);
+		previous = best;
+	}
+	if (lastNode !== stops.at(-1)) stops.push(lastNode);
 	return stops;
 }
 
@@ -303,7 +318,7 @@ export function serviceOf(world: World, line: BusLine): BusService | null {
 		return null;
 	}
 	let cycle = lineCycle(legs);
-	let running = Math.floor(line.fleet / (1 + SPARE_SHARE) + 1e-9);
+	let running = inService(line.fleet);
 	let sustained = Math.min(line.frequency, (running * 60) / Math.max(cycle, 1));
 	return {
 		line: line.id,
@@ -329,18 +344,29 @@ export function peakDelay(world: World, line: BusLine, cycle: number): number {
 }
 
 /**
- * A round trip's minutes from its legs' running and stop times, with the layover at each end that
- * keeps a timetable: the least or a tenth of the one-way run, whichever is longer.
+ * A round trip's minutes from its legs' running and stop times, with the layover that keeps a
+ * timetable: the least or a tenth of the trip, whichever is longer.
  */
 export function lineCycle(legs: ReadonlyArray<number>): number {
 	let cycle = cycleMinutes(legs.map((minutes) => minutes - DWELL_MINUTES));
-	return cycle + 2 * Math.max(LAYOVER_MINUTES, (LAYOVER_SHARE * cycle) / 2);
+	return cycle + Math.max(LAYOVER_MINUTES, LAYOVER_SHARE * cycle);
 }
 
-/** Buses a line owns to keep `frequency` on its `cycle`, spares included. */
+/**
+ * Buses a line owns to keep `frequency` on its `cycle`: those in service and a tenth more as
+ * spares, rounded to whole buses, so a line of up to four buses keeps none.
+ */
 export function fleetNeeded(cycle: number, frequency: number): number {
 	let running = vehiclesNeeded(cycle, frequency);
-	return running === 0 ? 0 : Math.ceil(running * (1 + SPARE_SHARE) - 1e-9);
+	return running + Math.round(running * SPARE_SHARE);
+}
+
+/** The most buses a fleet of `fleet` keeps in service once its spares are set aside. */
+export function inService(fleet: number): number {
+	let running = Math.floor(fleet / (1 + SPARE_SHARE));
+	while (running + 1 + Math.round((running + 1) * SPARE_SHARE) <= fleet) running += 1;
+	while (running > 0 && running + Math.round(running * SPARE_SHARE) > fleet) running -= 1;
+	return running;
 }
 
 /** A line's stored route with its nodes and length, or null once a segment of it is gone. */

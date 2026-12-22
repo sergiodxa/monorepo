@@ -19,7 +19,7 @@ import type { BusLine, WorldStateV63 } from "./types";
 
 import { adviseCorridor, explainTransit, lineLabel, transitReport } from "./bus-advice";
 import { suggestLine } from "./bus-suggestion";
-import { BUS_PCU, busFlowOn, busShare, busSkims, DEPOT_TYPE } from "./buses";
+import { BUS_PCU, busFlowOn, busShare, busSkims, DEPOT_TYPE, STOP_SPACING_METERS } from "./buses";
 import { DAY, MONTH, WEEK } from "./calendar";
 import { Simulation as Engine } from "./engine";
 import { toCentavos } from "./money";
@@ -113,6 +113,42 @@ describe("bus lines", () => {
 				(figures?.monthly.renewal ?? 0),
 		);
 		expect(figures?.subsidy).toBe((figures?.monthly.total ?? 0) - (figures?.fares ?? 0));
+	});
+
+	test("a small town's half-kilometre line stops along its middle and needs one bus", () => {
+		let sim = createSmallWorld({ width: 96, height: 64 }, { trackChanges: false });
+		let account = sim.world.data.governments[sim.player]?.account ?? "";
+		sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
+		let road = { type: "build-road", actor: sim.player } as const;
+		sim.execute({ ...road, from: { x: 10, y: 30 }, to: { x: 60, y: 30 } });
+		for (let x = 14; x < 60; x += 4) {
+			sim.execute({ ...road, from: { x, y: 26 }, to: { x, y: 34 } });
+		}
+		let depot = placeDepot(sim);
+		let nodes = Object.values(sim.world.data.roads.nodes).filter((node) => node.y === 30);
+		nodes.sort((a, b) => a.x - b.x);
+		let west = nodes[0];
+		let east = nodes.at(-1);
+		let command = {
+			type: "create-bus-line",
+			actor: sim.player,
+			waypoints: [west?.id ?? "", east?.id ?? ""],
+			frequency: 6,
+			depot,
+		} as const;
+		let preview = sim.preview(command);
+		if (!isSuccess(preview)) throw new Error("The line was refused");
+
+		expect(preview.data.busLine?.buses).toBe(1);
+		sim.execute(command);
+		let [line] = Object.values(sim.world.data.transit?.lines ?? {});
+		let stops = (line?.stops ?? []).map((id) => sim.world.data.roads.nodes[id]?.x ?? 0);
+		expect(stops[0]).toBe(west?.x);
+		expect(stops.at(-1)).toBe(east?.x);
+		expect(stops.length).toBe(3);
+		let gaps = stops.slice(1).map((x, index) => (x - (stops[index] ?? 0)) * 10);
+		expect(Math.min(...gaps)).toBeGreaterThanOrEqual(STOP_SPACING_METERS / 2);
+		expect(Math.max(...gaps)).toBeLessThanOrEqual(STOP_SPACING_METERS);
 	});
 
 	test("refuses a line without a depot, off the roads, with no road between, or at no frequency", () => {
