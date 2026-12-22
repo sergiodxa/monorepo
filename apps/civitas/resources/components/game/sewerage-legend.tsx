@@ -31,7 +31,8 @@ const LEGEND_FATES: ReadonlyArray<Exclude<SewageFate, "none">> = [
 
 /**
  * The legend for `sewerage`, or a line saying it is on its way before the engine answers; the
- * offers show only once the engine has quoted them and some street still lacks a sewer.
+ * offers show once the engine has quoted them and some street still lacks a sewer, and before
+ * the player has an outfall the legend says one comes first.
  */
 export function SewerageLegend(
 	handle: Handle<{
@@ -92,7 +93,12 @@ export function SewerageLegend(
 						))
 					)}
 				</div>
-				{offers === null || offers.city.length === 0 ? null : (
+				{offers === null || offers.city.length === 0 || offers.outfall ? null : (
+					<span data-needs-outfall mix={css({ color: "var(--hud-muted)" })}>
+						{t("sewers.needsOutfall")}
+					</span>
+				)}
+				{offers === null || offers.city.length === 0 || !offers.outfall ? null : (
 					<details mix={css({ "& > summary": { cursor: "pointer", fontWeight: "700" } })}>
 						<summary>
 							{t("sewerage.offers", { count: Object.keys(offers.neighbourhoods).length })}

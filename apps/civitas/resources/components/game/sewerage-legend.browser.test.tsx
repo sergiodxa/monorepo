@@ -74,3 +74,23 @@ test("says the sewerage is on its way, with no offers, before the engine answers
 	expect(legend.textContent).toBe("CloacasCalculando adónde va lo de cada edificio…");
 	expect(legend.querySelector("details")).toBeNull();
 });
+
+test("says an outfall comes first in place of offers the engine would refuse", () => {
+	result = render(
+		<SewerageLegend
+			locale={SPANISH}
+			sewerage={SEWERAGE}
+			offers={{
+				neighbourhoods: { "nb-1": { length: 800, cost: 960_000 } },
+				city: { length: 800, cost: 960_000 },
+				outfall: false,
+			}}
+			names={{ "nb-1": { name: "Villa Crespo" } }}
+		/>,
+	);
+	let legend = result.container.querySelector("[data-sewerage-legend]")!;
+	expect(legend.querySelector("details")).toBeNull();
+	expect(legend.querySelector("[data-needs-outfall]")!.textContent).toBe(
+		"Las cloacas necesitan dónde volcar: primero construí una descarga.",
+	);
+});
