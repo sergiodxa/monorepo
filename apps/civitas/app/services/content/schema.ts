@@ -332,6 +332,7 @@ const CHAMBER = s.object(
 					seats: s.number(),
 					supportThreshold: s.number(),
 					emergencySupport: s.optional(s.boolean()),
+					proposes: s.optional(s.enum_(["deficit", "unpopular"] as const)),
 				},
 				{ unknownKeys: "error" },
 			),

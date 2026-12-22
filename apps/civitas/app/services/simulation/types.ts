@@ -423,7 +423,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 33;
+	version: 34;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -536,8 +536,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the opposition proposed bills of its own. */
+export interface WorldStateV33 extends Omit<WorldState, "version"> {
+	version: 33;
+}
+
 /** A save from before chambers held elections. */
-export interface WorldStateV32 extends Omit<WorldState, "version" | "chambers"> {
+export interface WorldStateV32 extends Omit<WorldStateV33, "version" | "chambers"> {
 	version: 32;
 	chambers: Record<string, Omit<Chamber, "elections">>;
 }
@@ -743,6 +748,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV33
 	| WorldStateV32
 	| WorldStateV31
 	| WorldStateV30

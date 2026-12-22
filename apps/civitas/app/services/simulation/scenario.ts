@@ -264,8 +264,14 @@ export const ARGENTINA: Scenario = {
 					seats: 20,
 					supportThreshold: 0.5,
 					emergencySupport: true,
+					proposes: "deficit",
 				},
-				{ id: "hard-opposition", seats: 16, supportThreshold: 0.65 },
+				{
+					id: "hard-opposition",
+					seats: 16,
+					supportThreshold: 0.65,
+					proposes: "unpopular",
+				},
 			],
 			elections: {
 				month: 10,

@@ -378,6 +378,7 @@ export default {
 		gas: "Gas network",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
+		opposition: "Opposition bills",
 	},
 	options: {
 		mode: { municipal: "The city council", sandbox: "Any government" },
@@ -430,6 +431,10 @@ export default {
 		legislature: {
 			bills: "Pass the city legislature's vote",
 			decree: "Take effect at once",
+		},
+		opposition: {
+			proposes: "The opposition proposes tax changes when the city is short or unpopular",
+			silent: "Only you propose bills",
 		},
 	},
 	trends: {
@@ -890,6 +895,8 @@ export default {
 			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",
 			"not-in-force": "{$government} is party to no agreement {$agreement} in force.",
 			"bill-pending": "{$government} already has bill {$bill} waiting for the chamber's vote.",
+			"not-vetoable":
+				"{$government} can veto only an opposition bill its chamber passed that has not yet taken effect; {$bill} is not one.",
 			"cannot-grade": "{$government} cannot grade land.",
 			"height-not-a-number": "Enter a height in metres.",
 			"height-below-sea": "{$height} is below the lowest allowed, {$lowest}.",

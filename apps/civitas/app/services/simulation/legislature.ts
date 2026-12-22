@@ -15,6 +15,7 @@ import type { Command, CommandPlan, RejectionCode } from "./commands";
 import type { Elections } from "./elections";
 import type { Point } from "./geometry";
 import type { Message } from "./messages";
+import type { Effect, Trigger, TriggerKind } from "./opposition";
 import type { World } from "./world";
 
 import { WEEK, YEAR } from "./calendar";
@@ -34,6 +35,8 @@ export interface Bloc {
 	supportThreshold: number;
 	/** Whether the bloc backs tax and borrowing bills, at any approval, in a fiscal emergency. */
 	emergencySupport?: boolean;
+	/** What moves the bloc to propose bills of its own, in a game where the opposition proposes. */
+	proposes?: TriggerKind;
 }
 
 /** The body that votes the bills of one government. */
@@ -50,7 +53,12 @@ export interface Chamber {
 }
 
 /** Why a bloc voted as it did. */
-export type VoteReason = "executive" | "approval-met" | "approval-short" | "fiscal-emergency";
+export type VoteReason =
+	| "executive"
+	| "approval-met"
+	| "approval-short"
+	| "fiscal-emergency"
+	| "sponsor";
 
 /**
  * A treasury running out: its reserves cover under `EMERGENCY_RESERVE_MONTHS` of last month's
@@ -86,7 +94,31 @@ export interface Bill {
 	submittedAt: number;
 	/** The session that votes, or voted, the bill. */
 	votesAt: number;
-	status: "pending" | "passed" | "failed" | "lapsed";
+	status:
+		| "pending"
+		| "announced"
+		| "passed"
+		| "failed"
+		| "lapsed"
+		| "withdrawn"
+		| "vetoed"
+		| "sustained"
+		| "overridden";
+	/** The opposition bloc that proposed it; the executive's own bills have none. */
+	sponsor?: string;
+	/** Why the sponsor proposed it, as measured; the bill is withdrawn once it no longer holds. */
+	trigger?: Trigger;
+	/** What the bill would do each month, estimated when it was proposed. */
+	effect?: Effect;
+	/** Why an announced bill never reached its vote. */
+	withdrawal?: "resolved" | "countered";
+	/** When a passed opposition bill takes effect, unless vetoed before then. */
+	enactsAt?: number;
+	enactedAt?: number;
+	vetoedAt?: number;
+	/** The session that votes to override the veto, by two thirds of the seats. */
+	overrideVotesAt?: number;
+	override?: { votes: BlocVote[]; yes: number; required: number };
 	votes?: BlocVote[];
 	/** Seats voting yes, and the seats a yes needs. */
 	tally?: { yes: number; required: number };

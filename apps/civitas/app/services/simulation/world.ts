@@ -70,6 +70,7 @@ import type {
 	WorldStateV30,
 	WorldStateV31,
 	WorldStateV32,
+	WorldStateV33,
 } from "./types";
 import type {
 	Utilities,
@@ -251,7 +252,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 29) return migrateState(migrateV29(state));
 	if (state.version === 30) return migrateState(migrateV30(state));
 	if (state.version === 31) return migrateState(migrateV31(state));
-	if (state.version === 32) return migrateV32(state);
+	if (state.version === 32) return migrateState(migrateV32(state));
+	if (state.version === 33) return migrateV33(state);
 	return state;
 }
 
@@ -554,7 +556,7 @@ function migrateV31(state: WorldStateV31): WorldStateV32 {
  * Version 32 chambers held no elections: one founded from Buenos Aires takes the scenario's
  * calendar from the save's own date, its first election the next one due.
  */
-function migrateV32(state: WorldStateV32): WorldState {
+function migrateV32(state: WorldStateV32): WorldStateV33 {
 	let seeds = new Map((ARGENTINA.chambers ?? []).map((seed) => [seed.id, seed]));
 	let chambers = Object.fromEntries(
 		Object.entries(state.chambers).map(([id, chamber]) => {
@@ -565,6 +567,25 @@ function migrateV32(state: WorldStateV32): WorldState {
 		}),
 	);
 	return { ...state, version: 33, chambers };
+}
+
+/**
+ * Version 33 opposition blocs proposed nothing: the game keeps that rule, and a chamber founded
+ * from Buenos Aires takes each bloc's leaning from the scenario for a game that switches it on.
+ */
+function migrateV33(state: WorldStateV33): WorldState {
+	let seeds = new Map((ARGENTINA.chambers ?? []).map((seed) => [seed.id, seed]));
+	let chambers = Object.fromEntries(
+		Object.entries(state.chambers).map(([id, chamber]) => {
+			let blocs = chamber.blocs.map((bloc) => {
+				let proposes = seeds.get(id)?.blocs.find((seed) => seed.id === bloc.id)?.proposes;
+				return proposes === undefined ? bloc : { ...bloc, proposes };
+			});
+			return [id, { ...chamber, blocs }];
+		}),
+	);
+	let settings = { ...state.config.settings, opposition: "silent" as const };
+	return { ...state, version: 34, config: { ...state.config, settings }, chambers };
 }
 
 /**
@@ -1021,7 +1042,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 33,
+				version: 34,
 				config,
 				content,
 				time: 0,

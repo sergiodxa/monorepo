@@ -387,6 +387,7 @@ export default {
 		gas: "Red de gas",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
+		opposition: "Proyectos de la oposición",
 	},
 	options: {
 		mode: { municipal: "El municipio", sandbox: "Cualquier gobierno" },
@@ -442,6 +443,10 @@ export default {
 		legislature: {
 			bills: "Los vota la Legislatura",
 			decree: "Rigen de inmediato",
+		},
+		opposition: {
+			proposes: "La oposición propone cambios de impuestos si faltan fondos o cae la aprobación",
+			silent: "Solo vos proponés proyectos",
 		},
 	},
 	trends: {
@@ -908,6 +913,8 @@ export default {
 			"not-in-force": "{$government} no es parte de ningún acuerdo {$agreement} vigente.",
 			"bill-pending":
 				"{$government} ya tiene el proyecto {$bill} esperando la votación de la legislatura.",
+			"not-vetoable":
+				"{$government} solo puede vetar un proyecto de la oposición que su legislatura aprobó y que todavía no rige; {$bill} no lo es.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
 			"height-not-a-number": "Ingresá una altura en metros.",
 			"height-below-sea": "{$height} está por debajo del mínimo permitido, {$lowest}.",

@@ -49,6 +49,7 @@ import type {
 	WorldStateV30,
 	WorldStateV31,
 	WorldStateV32,
+	WorldStateV33,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -164,9 +165,19 @@ const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" 
  */
 const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
 
+/** A new world as a save from before opposition bills resumes: only the player proposes. */
+function unopposed(state: WorldState): WorldState {
+	let settings = { ...state.config.settings, opposition: "silent" as const };
+	return { ...state, config: { ...state.config, settings } };
+}
+
 /** A new world as a save from before chambers resumes: playing by decree, with no chamber. */
 function byDecree(state: WorldState): WorldState {
-	let settings = { ...state.config.settings, legislature: "decree" as const };
+	let settings = {
+		...state.config.settings,
+		legislature: "decree" as const,
+		opposition: "silent" as const,
+	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
 
@@ -523,6 +534,17 @@ describe("migrateState", () => {
 		}
 	});
 
+	test("a version 33 save keeps the opposition silent, its blocs ready to propose", () => {
+		let fresh = createSmallWorld().snapshot();
+		let chambers = structuredClone(fresh.chambers);
+		for (let chamber of Object.values(chambers)) {
+			for (let bloc of chamber.blocs) delete bloc.proposes;
+		}
+		let save: WorldStateV33 = { ...fresh, version: 33, chambers };
+
+		expect(migrateState(save)).toEqual(unopposed(fresh));
+	});
+
 	test("a version 32 save takes Buenos Aires's election calendar from its own date", () => {
 		let fresh = createSmallWorld().snapshot();
 		let chambers = Object.fromEntries(
@@ -533,7 +555,7 @@ describe("migrateState", () => {
 		);
 		let save: WorldStateV32 = { ...fresh, version: 32, chambers };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(migrateState(save)).toEqual(unopposed(fresh));
 	});
 
 	test("a version 31 save gives its bills their sessions and its chamber emergency support", () => {
@@ -555,7 +577,7 @@ describe("migrateState", () => {
 		}
 		let save: WorldStateV31 = { ...fresh, version: 31, bills, chambers };
 
-		expect(migrateState(save)).toEqual(fresh);
+		expect(migrateState(save)).toEqual(unopposed(fresh));
 	});
 
 	test("a version 29 save keeps applying every command at once, with no chamber", () => {

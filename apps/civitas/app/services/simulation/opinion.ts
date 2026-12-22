@@ -10,6 +10,7 @@
 import type { Power } from "./types";
 import type { World } from "./world";
 
+import { YEAR } from "./calendar";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
 import { TAX_REASONS } from "./taxes";
@@ -36,6 +37,25 @@ export interface Component {
 export interface Opinion {
 	approval: number;
 	components: Partial<Record<ComponentId, Component>>;
+	/** Approval taken off for vetoes of the chamber's bills, already subtracted from `approval`. */
+	vetoPenalty?: number;
+}
+
+/** Approval a veto costs the government at once, fading evenly over `VETO_PENALTY_MINUTES`. */
+export const VETO_PENALTY = 0.03;
+
+/** How long a veto weighs on approval. */
+export const VETO_PENALTY_MINUTES = YEAR;
+
+/** What the government's vetoes still cost it now: each one's penalty, faded by its age. */
+export function vetoPenalty(world: World, government: string): number {
+	let total = 0;
+	for (let bill of Object.values(world.data.bills)) {
+		if (bill.vetoedAt === undefined || bill.command.actor !== government) continue;
+		let age = world.data.time - bill.vetoedAt;
+		if (age < VETO_PENALTY_MINUTES) total += VETO_PENALTY * (1 - age / VETO_PENALTY_MINUTES);
+	}
+	return total;
 }
 
 /** Months for residents' expectations to move halfway to a changed outcome. */
@@ -241,10 +261,12 @@ export function updateOpinion(world: World): void {
 	)) {
 		let approval = approvalOf(cohorts, components, judged);
 		if (approval === null) continue;
+		let penalty = vetoPenalty(world, government);
 		let opinion: Opinion = {
-			approval,
+			approval: Math.max(0, approval - penalty),
 			components: Object.fromEntries([...components.keys()].map((id) => [id, judged[id]])),
 		};
+		if (penalty > 0) opinion.vetoPenalty = penalty;
 		world.data.opinion.governments[government] = opinion;
 		world.changes.push({ type: "opinion", government, opinion: structuredClone(opinion) });
 	}

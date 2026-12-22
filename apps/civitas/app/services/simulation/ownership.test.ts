@@ -24,7 +24,7 @@ const TRANSFER_PATHS = ["accounts.*.balance", "ledger.current"];
  * refactor step that gives the state its owner's resolver; the list ends empty.
  */
 const CROSS_WRITES: Readonly<Record<string, ReadonlyArray<string>>> = {
-	legislature: ["governments", "debt"],
+	legislature: ["governments", "debt", "nextId"],
 };
 
 /** Record-valued fields of the saved world whose keys are ids, written as `*` in a path. */

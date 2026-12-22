@@ -111,6 +111,8 @@ export type Command =
 	  }
 	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
+	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
+	| { type: "veto-bill"; actor: string; bill: string }
 	/**
 	 * Hands a school or clinic provider to private operators, who then pay its costs and are
 	 * paid by contract, or takes it back into the regulator's own budget.
@@ -157,7 +159,8 @@ export type RejectionCode =
 	| "invalid-agreement"
 	| "unknown-agreement"
 	| "not-a-party"
-	| "bill-pending";
+	| "bill-pending"
+	| "not-vetoable";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -245,6 +248,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "propose-agreement") return planProposal(world, government, command);
 	if (command.type === "respond-agreement") return planResponse(world, government, command);
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
+	if (command.type === "veto-bill") return planVeto(world, government, command);
 	if (command.type === "contract-provider") return planContract(world, government, command);
 	return planTaxRate(world, government, command);
 }
@@ -1151,6 +1155,42 @@ function planTermination(
 		);
 	}
 	return success({ cost: 0, tiles: [], apply: () => terminateAgreement(world, agreement) });
+}
+
+/**
+ * Vetoes an opposition bill the actor's chamber passed and that has not yet taken effect; the
+ * chamber votes to override it at its next session.
+ */
+function planVeto(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "veto-bill" }>,
+): Result<CommandPlan, CommandRejected> {
+	let bill = ownEntry(world.data.bills, command.bill);
+	let chamber = bill === undefined ? undefined : world.data.chambers[bill.chamber];
+	let vetoable =
+		bill !== undefined &&
+		bill.sponsor !== undefined &&
+		bill.status === "passed" &&
+		bill.enactedAt === undefined &&
+		chamber?.government === government.id;
+	if (bill === undefined || !vetoable) {
+		return reject(
+			"not-vetoable",
+			message("command.not-vetoable", { government: government.id, bill: command.bill }),
+		);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			bill.status = "vetoed";
+			bill.vetoedAt = world.data.time;
+			bill.overrideVotesAt = bill.enactsAt ?? world.data.time;
+			delete bill.enactsAt;
+			world.changes.push({ type: "bill", bill: structuredClone(bill) });
+		},
+	});
 }
 
 function planBorrowing(
