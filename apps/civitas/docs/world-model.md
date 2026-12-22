@@ -496,6 +496,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `cityLimits`                                          | neighbours       | province  | open      | ADR-055            | where the city may build: open on the whole map, or within its limits, buying from the province and, with neighbours, its neighbours; saves before version 49 play open |
 | `landPurchase`                                        | full             | half      | —         | ADR-055            | price of land bought beyond the limits                                                                                                                                  |
 | `mapSize`                                             | full             | —         | —         | ADR-055            | the map a new game is founded on: full (Buenos Aires, 14 × 14 km), large (10 km), medium (5 km) or classic (1.3 × 1 km), always open                                    |
+| `studentMigration`                                    | counted          | —         | —         | ADR-034            | or ignored: whether secondary graduates leave to study and graduates leave for want of work; saves before version 50 play ignored                                       |
+| `universityFunding`                                   | nation           | —         | —         | ADR-034            | or province, city: who runs a university in a city of 50,000 or more                                                                                                    |
 | `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                   |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
@@ -505,7 +507,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 49. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 50. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -524,6 +526,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 49 → 50**: older saves play at `studentMigration: ignored`, every student at home,
+  and `universityFunding: nation`.
 - **Version 48 → 49**: older saves play at `cityLimits: open`, with their whole map open,
   `landPurchase: full`, and the map size nearest their own.
 - **Version 47 → 48**: older games gain the estuary water plants to build; nothing they hold

@@ -496,6 +496,32 @@ wage × `REGIONAL_PREMIUM` (0.5) each, split by the posts each building needs, t
 `stats.education.staff` and `stats.healthcare.staff`, `{ needed, local, regional }`. Under
 `staffing: "any"` nobody is hired. The inspector explains an understaffed school or clinic.
 
+**Higher education** (`higher-education.ts`, [ADR-034](../../../docs/adr/civitas/ADR-034-education-cohorts-providers-and-skills.md)) runs at each academic
+year's close and reports `stats.higherEducation`:
+
+- **Higher institutes** (900 students, 45 posts) teach teacher training (four years), nursing
+  (three, from the biology track) and higher technician (three, from the technical tracks,
+  sciences or general secondary). 17% of each year's secondary graduates apply, seats within an
+  hour by road limit them, 15% of students leave each year, and graduates trade their secondary
+  qualification for teacher, nurse or technician. From 5,000 residents the province pays an
+  institute's upkeep and payroll (`education-grant`) and lecturers come from the region;
+  a smaller town pays for its own, and its lecturers are the teachers its schools leave.
+- **National universities** (3,000 students, 210 posts) teach engineering (`engineer`, 40% of
+  entrants) and economics and law (`professional`, 60%), five years each. A third of each year's
+  secondary graduates apply, and a class graduates 44% of its entrants.
+- **Students who move**, under `studentMigration: counted`: applicants with no university seat
+  within an hour leave to study (`leftToStudy`) and up to 40% come back on graduating while jobs
+  asking for their degree stand open (`returned`); a university fills up to 60% of its free
+  first-year seats with students from the region, as far as half the city's free beds hold them
+  (`regional`); and its graduates beyond the jobs asking for their degree leave at 60%
+  (`drained`). Under `ignored` every student stays home.
+- **Who pays**: `universityFunding` names who runs a university in a city of 50,000 residents or
+  more: the nation by default, the province, or the city.
+
+The services advisor raises the students who leave (`services.students-leave`) and the
+graduates who go (`services.graduates-drained`), and suggests an institute where schools and
+wards hire from the region.
+
 ## Development (daily)
 
 Private developers answer demand on zoned land.
@@ -739,8 +765,8 @@ pays that qualification's wage factor, and a post nobody qualified fills pays wh
 holds. Degree posts pay most: engineers 2 basic wages, accountants and lawyers
 (`professional`) 1.9, computing graduates 1.8. Office towers and skyscrapers ask a degree of
 nearly a third of their staff, smaller offices of a sixth, and power plants, waterworks and
-factories employ a few engineers. The city has no universities, so its degree holders are the
-arrivals who bring one, about 7% of working-age newcomers; an engineer can fill a technician's
+factories employ a few engineers. Degree holders are the city's university graduates, those who come
+back after studying away, and the arrivals who bring one, about 7% of working-age newcomers; an engineer can fill a technician's
 post and a computing graduate a programmer's, at that post's pay. Graduates beyond the posts
 that use them earn the basic wage, 0.936 of the scenario's wage; the economy report counts them by qualification (`wages.unused`, above secondary school
 only), and Why? names them (`economy.graduates-idle`). Under `wages: flat` every job pays the
