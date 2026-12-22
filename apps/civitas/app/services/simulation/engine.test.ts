@@ -15,6 +15,7 @@ import type { WorldState } from "./types";
 
 import { DAY, HOUR, MONTH, WEEK, YEAR } from "./calendar";
 import { SYSTEMS, Simulation } from "./engine";
+import { TRAVEL_WORK } from "./zones";
 
 /** A small world with the starter city and its plants, the same for every call with `seed`. */
 function starterCity(seed = "civitas-tests"): Simulation {
@@ -167,6 +168,30 @@ describe("save and restore", () => {
 		restored.advanceTo(2 * YEAR);
 
 		expect(JSON.stringify(restored.snapshot())).toBe(JSON.stringify(original.snapshot()));
+	});
+
+	test("a restore warmed late, or never, plays exactly as one warmed at once", () => {
+		let whole = TRAVEL_WORK.whole;
+		TRAVEL_WORK.whole = 0;
+		try {
+			let original = starterCity();
+			original.advanceTo(2 * MONTH + 3 * DAY);
+			let saved = JSON.stringify(original.snapshot());
+			let restore = (warm: boolean) =>
+				Simulation.restore(JSON.parse(saved) as WorldState, { trackChanges: false, warm });
+			let warmed = restore(true);
+			let late = restore(false);
+			let cold = restore(false);
+
+			expect(JSON.stringify(late.snapshot())).toBe(saved);
+			late.warm();
+			for (let sim of [warmed, late, cold]) sim.advanceTo(4 * MONTH);
+
+			expect(JSON.stringify(late.snapshot())).toBe(JSON.stringify(warmed.snapshot()));
+			expect(JSON.stringify(cold.snapshot())).toBe(JSON.stringify(warmed.snapshot()));
+		} finally {
+			TRAVEL_WORK.whole = whole;
+		}
 	});
 
 	test("a snapshot is a copy that later ticks leave untouched", () => {

@@ -145,6 +145,12 @@ export interface SimulationOptions {
 	 * which `run` performs; a profiler or a test that checks who wrote what observes through it.
 	 */
 	around?: (actor: System | AnyOwner, phase: Phase | "request", run: () => void) => void;
+	/**
+	 * Whether `restore` builds the caches the first tick reads before it returns. A host that
+	 * shows the city first passes false and calls `warm` before the clock runs; play is identical.
+	 * @default true
+	 */
+	warm?: boolean;
 }
 
 /**
@@ -174,12 +180,22 @@ export class Simulation {
 	}
 
 	/**
-	 * Resumes a saved world exactly where it was saved, with its travel times, utility graphs,
-	 * flood basins, neighbourhood areas, air and land values already worked out, so the first
-	 * tick costs what any other does.
+	 * Resumes a saved world exactly where it was saved, by default with the caches its first tick
+	 * reads already built (see `warm`), so that tick costs what any other does.
 	 */
 	static restore(state: SavedWorldState, options: SimulationOptions = {}): Simulation {
-		let world = World.fromJSON(state);
+		let simulation = new Simulation(World.fromJSON(state), options);
+		if (options.warm ?? true) simulation.warm();
+		return simulation;
+	}
+
+	/**
+	 * Builds the caches a restored world's first tick reads: travel times, utility graphs,
+	 * hazards, neighbourhoods, air and land values. Each is built on first read anyway, so calling
+	 * this only moves the cost; calling it again costs nothing.
+	 */
+	warm() {
+		let world = this.#world;
 		warmTravel(world);
 		warmUtilities(world);
 		warmHazards(world);
@@ -187,7 +203,6 @@ export class Simulation {
 		pollutionOf(world);
 		turnAir(world);
 		warmLandValue(world);
-		return new Simulation(world, options);
 	}
 
 	/** Minutes since the founding. */
