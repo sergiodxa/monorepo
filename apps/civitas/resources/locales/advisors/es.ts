@@ -912,7 +912,7 @@ export default {
 					b: "Vivir sobre las avenidas se volvió un problema de salud.",
 				},
 				advice:
-					"Sacá el tránsito pesado de las casas: una circunvalación, transporte público, o comercios sobre las avenidas en lugar de viviendas. Los árboles atrapan algo del polvo.",
+					"Sacá el tránsito pesado de las casas: una circunvalación que rodee los barrios, o comercios y oficinas sobre las avenidas en lugar de viviendas. Los árboles atrapan algo del polvo, no los gases ni el ruido.",
 			},
 			"exposure-other": {
 				first: {

@@ -904,7 +904,7 @@ export default {
 					b: "Living on the main roads has become a health problem.",
 				},
 				advice:
-					"Take heavy traffic away from homes: a bypass, transit, or shops facing the main roads instead of homes. Trees along them catch some of the dust.",
+					"Take heavy traffic away from homes: a bypass around the neighbourhoods, or shops and offices facing the main roads instead of homes. Trees along them catch some of the dust, not the fumes or the noise.",
 			},
 			"exposure-other": {
 				first: {
