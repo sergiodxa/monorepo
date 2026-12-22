@@ -1193,6 +1193,7 @@ export class World {
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
 	#revision = 0;
 	#groundRevision = 0;
+	#territoryRevision = 0;
 	#vegetationRevision = 0;
 	#planRevision = 0;
 
@@ -1655,6 +1656,11 @@ export class World {
 		return this.#groundRevision;
 	}
 
+	/** Counts changes of hands in the territory layer, so what is on offer is derived again. */
+	get territoryRevision(): number {
+		return this.#territoryRevision;
+	}
+
 	/** Counts writes to the vegetation layer, for figures derived from where trees stand. Runtime only. */
 	get vegetationRevision(): number {
 		return this.#vegetationRevision;
@@ -1704,6 +1710,7 @@ export class World {
 		this.#revision += 1;
 		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
 		if (layer === "vegetation") this.#vegetationRevision += 1;
+		if (layer === "territory") this.#territoryRevision += 1;
 		if (layer === "zoning" || layer === "density") this.#planRevision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#retraceRoads();
@@ -1743,6 +1750,7 @@ export class World {
 		if (written.length === 0) return;
 		this.#revision += 1;
 		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
+		if (layer === "territory") this.#territoryRevision += 1;
 		this.changes.push({ type: "tiles", layer, tiles: written });
 	}
 

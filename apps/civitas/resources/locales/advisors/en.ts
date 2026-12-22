@@ -223,6 +223,19 @@ export default {
 				advice:
 					"Don't rely on the river alone: a well field or an estuary intake keeps water flowing in a dry month.",
 			},
+			"water-inland": {
+				first: {
+					a: "The river can't keep up, and we have no shore of our own. The estuary is {$distance} km to the {$direction}.",
+					b: "We're a city with no coast. The nearest estuary water is {$distance} km {$direction} of here.",
+					c: "There's a whole estuary {$distance} km to the {$direction}, and not a metre of shore is ours.",
+				},
+				lasting: {
+					a: "Still short of water, and the estuary is still {$distance} km to the {$direction}.",
+					b: "The river still isn't enough. The sea hasn't moved: {$distance} km to the {$direction}.",
+				},
+				advice:
+					"Buy the coastal land from the province and build an estuary plant there. Its trunk main can cross the province's land back to the city by right of way.",
+			},
 			"river-tight": {
 				first: {
 					a: "Our pumps are taking most of what the river can spare. In a dry month that won't be enough.",

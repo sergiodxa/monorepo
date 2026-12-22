@@ -403,6 +403,11 @@ export interface Stats {
 	unemployed: number;
 	/** Where each class lives and what its rent costs it; none before the first census. */
 	housing?: HousingStats;
+	/**
+	 * Tiles of dry land within the city's limits, and those with no building, zone or road yet;
+	 * none on an open map, where the city has no limits to fill.
+	 */
+	land?: { area: number; free: number };
 	electricity: UtilityStats;
 	water: UtilityStats;
 	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */

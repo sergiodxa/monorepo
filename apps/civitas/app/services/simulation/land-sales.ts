@@ -8,11 +8,14 @@
  */
 
 import type { Point, Rect } from "./geometry";
+import type { LayerData } from "./layer";
 import type { Government } from "./types";
 import type { World } from "./world";
 
+import { MONTH } from "./calendar";
 import { ROAD, TERRAIN } from "./catalog";
 import { landValueAt } from "./land-value";
+import { TileLayer } from "./layer";
 import { governs, hasLimits, landHolder, RURAL_LAND_PRICE } from "./limits";
 import { toCentavos } from "./money";
 import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
@@ -56,6 +59,39 @@ export interface ParcelOffer {
 	features: { water: boolean; highwayFrontage: boolean };
 	/** What already stands on it; each road and building keeps its owner. */
 	standing: { roads: number; buildings: number };
+}
+
+/** What the player's city may buy, with each tile's parcel for a page to look up under a pointer. */
+export interface ParcelsOffered {
+	offers: ParcelOffer[];
+	/** Per tile, 0 off every parcel and `n` on `offers[n − 1]`. */
+	index: LayerData;
+}
+
+/**
+ * The parcels on offer to the player's city with their tile index; none on an open map or
+ * before a player government exists.
+ */
+export function offeredParcels(world: World): ParcelsOffered {
+	let { width, height } = world.data.config;
+	let government = world.data.governments[world.data.player.government];
+	let offers = government === undefined ? [] : parcelsOnOffer(world, government);
+	let index = new TileLayer(width, height);
+	offers.forEach((offer, position) => {
+		for (let tile of offer.tiles) {
+			index.set({ x: tile % width, y: Math.floor(tile / width) }, position + 1);
+		}
+	});
+	return { offers, index: index.toJSON() };
+}
+
+/**
+ * What the offer depends on: the land changing hands, the ground, and the month, since prices
+ * follow the rent at the city's edge. A page needs the offer again only when this changes.
+ */
+export function offerSignature(world: World): string {
+	let month = Math.floor(world.data.time / MONTH);
+	return `${world.territoryRevision}:${world.groundRevision}:${month}`;
 }
 
 /** The parcels a world last derived, kept until its limits or ground change. */

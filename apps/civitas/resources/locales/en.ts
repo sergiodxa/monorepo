@@ -1183,6 +1183,8 @@ export default {
 	engine: {
 		development: {
 			started: "Started {$started} for {$zone} demand of {$demand}.",
+			"water-inland":
+				"The city has no shore of its own: the nearest sea is {$distance} km to the {$direction}.",
 			"water-near":
 				"Buildings use {$committed} of the {$available} of water developers plan on, what the city's sources give in a dry month; new buildings stop once it is all committed.",
 			stalled: "No {$zone} building started: {$lots} zoned lots, {$blocks}.",
@@ -1375,6 +1377,16 @@ export default {
 			open: "{$count} open",
 		},
 		utilityNames: { electricity: "Electricity", water: "Water" },
+		directions: {
+			north: "north",
+			"north-east": "north-east",
+			east: "east",
+			"south-east": "south-east",
+			south: "south",
+			"south-west": "south-west",
+			west: "west",
+			"north-west": "north-west",
+		},
 		careKinds: {
 			primary: "primary-care visits",
 			emergency: "emergencies",

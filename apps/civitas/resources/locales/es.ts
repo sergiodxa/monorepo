@@ -1213,6 +1213,8 @@ export default {
 	engine: {
 		development: {
 			started: "Se empezó a construir {$started} por una demanda {$zone} de {$demand}.",
+			"water-inland":
+				"La ciudad no tiene costa propia: el mar más cerca está a {$distance} km al {$direction}.",
 			"water-near":
 				"Los edificios ya usan {$committed} de los {$available} de agua con los que cuentan los desarrolladores, lo que dan las fuentes en un mes seco; cuando se comprometa todo, no se empiezan edificios nuevos.",
 			stalled: "No se empezó ningún edificio {$zone}: {$lots} lotes zonificados, {$blocks}.",
@@ -1408,6 +1410,16 @@ export default {
 			open: "{$count} libres",
 		},
 		utilityNames: { electricity: "Electricidad", water: "Agua" },
+		directions: {
+			north: "norte",
+			"north-east": "noreste",
+			east: "este",
+			"south-east": "sudeste",
+			south: "sur",
+			"south-west": "sudoeste",
+			west: "oeste",
+			"north-west": "noroeste",
+		},
 		careKinds: {
 			primary: "consultas de atención primaria",
 			emergency: "urgencias",

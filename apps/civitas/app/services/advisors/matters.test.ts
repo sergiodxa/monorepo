@@ -204,6 +204,17 @@ describe("raisedBy", () => {
 		}
 	});
 
+	test("a city with no shore hears which way the sea lies", () => {
+		let report = message("development.water-inland", { direction: "east", distance: 0.8 });
+		expect(raisedBy(report)).toEqual([
+			{
+				matter: "utilities.water-inland",
+				severe: false,
+				params: { direction: "east", distance: 0.8 },
+			},
+		]);
+	});
+
 	test("a utility serving everyone raises nothing, and under half is severe", () => {
 		let report = (served: number) =>
 			message("utility.isolated", {

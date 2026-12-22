@@ -18,7 +18,9 @@ import type { WorldStateV48 } from "./types";
 import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
 import {
+	inlandCoast,
 	insideLimits,
+	landWithinLimits,
 	RIGHT_OF_WAY_SHARE,
 	RURAL_LAND_PRICE,
 	START_AREA_TILES,
@@ -77,6 +79,25 @@ describe("the start", () => {
 		expect(territoryAt(sim.world, { x: 0, y: 0 })).toBe("t-ar-ba");
 	});
 
+	test("the land figure counts dry land inside the limits and what is still free", () => {
+		let sim = game();
+		let land = landWithinLimits(sim.world);
+		expect(land?.area).toBeGreaterThan(0);
+		expect(land?.area).toBeLessThanOrEqual(START_AREA_TILES * START_AREA_TILES);
+		expect(land?.free).toBeLessThan(land?.area ?? 0);
+		let tile = cityTiles(sim).find(
+			(point) =>
+				sim.world.layers.transport.get(point) === ROAD.none &&
+				sim.world.layers.zoning.get(point) === 0 &&
+				sim.world.layers.terrain.get(point) !== TERRAIN.water &&
+				sim.world.buildingAt(point) === undefined,
+		);
+		if (tile === undefined) throw new Error("No free tile in the city");
+		sim.world.setTile("zoning", tile, 1);
+		expect(landWithinLimits(sim.world)?.free).toBe((land?.free ?? 0) - 1);
+		expect(landWithinLimits(game(512, PRESETS.sandbox).world)).toBeNull();
+	});
+
 	test("the sea lies within two blocks of the start on the full map", () => {
 		let sim = Simulation.create({
 			seed: "limits",
@@ -90,6 +111,14 @@ describe("the start", () => {
 		let shore = east;
 		while (sim.world.layers.terrain.get({ x: shore, y: row }) !== TERRAIN.water) shore += 1;
 		expect(shore - east).toBeLessThanOrEqual(2 * 64);
+		let coast = inlandCoast(sim.world);
+		expect(coast?.direction).toMatch(/east/);
+		expect(coast?.kilometres).toBeGreaterThan(0);
+		expect(coast?.kilometres).toBeLessThanOrEqual(1.4);
+	});
+
+	test("an open map has no inland coast to point at", () => {
+		expect(inlandCoast(game(512, PRESETS.sandbox).world)).toBeNull();
 	});
 
 	test("the sandbox, a small town's map and a map the start area covers stay open", () => {

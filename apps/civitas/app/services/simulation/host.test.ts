@@ -90,6 +90,40 @@ describe("SimulationHost", () => {
 		expect(snapshot.state.time).toBeGreaterThan(0);
 	});
 
+	test("sends the parcels on offer after the snapshot of a map with limits, and again after a purchase", () => {
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+		host.handle({
+			type: "init",
+			config: { seed: "host-test", width: 512, height: 512, settings: PRESETS.realistic },
+			scenario: "buenos-aires",
+		});
+
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "parcels"]);
+		let offered = messages[1];
+		if (offered?.type !== "parcels") throw new Error("No parcels sent");
+		let first = offered.offers[0];
+		expect(first).toBeDefined();
+		expect(offered.index.fill).toBe(0);
+
+		host.handle({
+			type: "command",
+			id: 1,
+			command: { type: "buy-land", actor: "g-ar-caba", parcel: first?.id ?? "" },
+		});
+		let result = messages.find((message) => message.type === "result");
+		expect(result?.type === "result" && (result.ok ? "ok" : result.error?.code)).toBe("ok");
+		let again = messages.filter((message) => message.type === "parcels");
+		expect(again).toHaveLength(2);
+		let latest = again[1];
+		if (latest?.type !== "parcels") throw new Error("No parcels sent");
+		expect(latest.offers.some((offer) => offer.id === first?.id)).toBe(false);
+
+		host.handle({ type: "parcels", id: 2 });
+		let answer = messages.at(-1);
+		expect(answer?.type === "parcels" && answer.id).toBe(2);
+	});
+
 	test("reports an unknown scenario as a failure instead of a snapshot", () => {
 		let messages: WorkerMessage[] = [];
 		let host = new SimulationHost((message) => messages.push(message), new FakeClock());

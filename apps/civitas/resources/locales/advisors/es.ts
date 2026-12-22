@@ -227,6 +227,19 @@ export default {
 				advice:
 					"No dependamos solo del río: unos pozos o una toma en el estuario sostienen el agua en un mes seco.",
 			},
+			"water-inland": {
+				first: {
+					a: "El río no da abasto y no tenemos costa propia. El estuario queda a {$distance} km al {$direction}.",
+					b: "Somos una ciudad sin costa. El agua del estuario más cerca está a {$distance} km al {$direction}.",
+					c: "Hay un estuario entero a {$distance} km al {$direction}, y no tenemos ni un metro de costa.",
+				},
+				lasting: {
+					a: "Seguimos cortos de agua, y el estuario sigue a {$distance} km al {$direction}.",
+					b: "El río sigue sin alcanzar. El mar no se movió: sigue a {$distance} km al {$direction}.",
+				},
+				advice:
+					"Comprale a la provincia la tierra de la costa y construí ahí una planta de agua del estuario; su acueducto troncal puede cruzar tierra provincial hasta la ciudad pagando servidumbre de paso.",
+			},
 			"river-tight": {
 				first: {
 					a: "Las bombas ya sacan casi todo lo que el río puede dar. En un mes seco no va a alcanzar.",

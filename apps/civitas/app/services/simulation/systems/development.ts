@@ -38,6 +38,7 @@ import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
 import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
+import { inlandCoast } from "../limits";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
 import { UTILITY_NETWORKS } from "../utility-networks";
@@ -178,6 +179,7 @@ export const development: System = {
 			}
 			world.report("development", reports);
 			world.report("waterPlan", load === null ? null : { ...load.water });
+			world.report("coast", inlandCoast(world));
 		},
 	},
 };

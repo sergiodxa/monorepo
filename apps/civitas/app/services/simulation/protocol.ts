@@ -13,7 +13,7 @@ import type { DiagnosticsSummary } from "./diagnostics";
 import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
 import type { HouseholdsMap } from "./housing";
-import type { ParcelOffer } from "./land-sales";
+import type { ParcelsOffered } from "./land-sales";
 import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
@@ -64,7 +64,7 @@ export type ClientMessage =
 	| { type: "land-value-at"; id: number; point: Point; use: LandUse }
 	/** Asks where each social class lives, answered by `households` with the same `id`. */
 	| { type: "households"; id: number }
-	/** Asks which parcels the player's city may buy, answered by `parcels` with the same `id`. */
+	/** Asks which parcels the player's city may buy now, answered by `parcels` with the same `id`. */
 	| { type: "parcels"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
@@ -111,8 +111,11 @@ export type WorkerMessage =
 	| { type: "land-value-at"; id: number; value: LandValue }
 	/** Residents per class and their median rent burden in every district. */
 	| { type: "households"; id: number; map: HouseholdsMap }
-	/** The parcels beyond the limits on offer now; empty on an open map. */
-	| { type: "parcels"; id: number; parcels: ParcelOffer[] }
+	/**
+	 * The parcels beyond the limits on offer now, empty on an open map: sent after the snapshot,
+	 * whenever the offer changes, and with `id` in answer to a request.
+	 */
+	| ({ type: "parcels"; id?: number } & ParcelsOffered)
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

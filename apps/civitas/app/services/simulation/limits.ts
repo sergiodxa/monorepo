@@ -12,6 +12,8 @@ import type { AggregateCity } from "./region";
 import type { CityLimits, Government, Territory } from "./types";
 import type { World } from "./world";
 
+import { ROAD, TERRAIN, ZONE } from "./catalog";
+import { isSea } from "./elevation";
 import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
 
 /** Tiles along each side of the land a new city starts with: two blocks, 1.6 km². */
@@ -77,6 +79,120 @@ export function territoryAt(world: World, tile: Point): string {
 /** Whether `tile` lies within the city's limits. */
 export function insideLimits(world: World, tile: Point): boolean {
 	return territoryAt(world, tile) === world.municipality;
+}
+
+/**
+ * The dry land within the city's limits, in tiles, and how much of it has no building, zone or
+ * road yet; null on an open map.
+ */
+export function landWithinLimits(world: World): { area: number; free: number } | null {
+	if (!hasLimits(world)) return null;
+	let { terrain, transport, zoning } = world.layers;
+	let area = 0;
+	let free = 0;
+	world.layers.territory.eachNonFill((x, y, value) => {
+		if (value !== 0) return;
+		let tile = { x, y };
+		if (terrain.get(tile) === TERRAIN.water) return;
+		area++;
+		if (zoning.get(tile) !== ZONE.none || transport.get(tile) !== ROAD.none) return;
+		if (world.buildingAt(tile) === undefined) free++;
+	});
+	return { area, free };
+}
+
+/** A compass point, as advisors name where something lies. */
+export type Direction =
+	| "north"
+	| "north-east"
+	| "east"
+	| "south-east"
+	| "south"
+	| "south-west"
+	| "west"
+	| "north-west";
+
+/** The compass points clockwise from east, in steps of 45°, with south down the map. */
+const DIRECTIONS: ReadonlyArray<Direction> = [
+	"east",
+	"south-east",
+	"south",
+	"south-west",
+	"west",
+	"north-west",
+	"north",
+	"north-east",
+];
+
+/** Where the sea lies from a city with no shore of its own: its direction and distance. */
+export interface InlandCoast {
+	direction: Direction;
+	/** From the edge of the city's land to the nearest sea, to one decimal. */
+	kilometres: number;
+}
+
+/** The coast found for a world, kept until its land changes hands or its ground changes. */
+const COASTS = new WeakMap<World, { revision: string; coast: InlandCoast | null }>();
+
+/**
+ * Which way and how far the sea lies when the city owns no tile beside it; null on an open
+ * map, when the city has its own shore, or when the map has no sea.
+ */
+export function inlandCoast(world: World): InlandCoast | null {
+	if (!hasLimits(world)) return null;
+	let revision = `${world.territoryRevision}:${world.groundRevision}`;
+	let cached = COASTS.get(world);
+	if (cached !== undefined && cached.revision === revision) return cached.coast;
+	let coast = findCoast(world);
+	COASTS.set(world, { revision, coast });
+	return coast;
+}
+
+/** Tiles between the sea tiles a coast search samples, ample for a distance in tenths of a km. */
+const COAST_STRIDE = 4;
+
+/** The nearest sea to the city's land, or null when the city touches it or none exists. */
+function findCoast(world: World): InlandCoast | null {
+	let city: Array<{ x: number; y: number }> = [];
+	let shore = false;
+	world.layers.territory.eachNonFill((x, y, value) => {
+		if (value !== 0 || shore) return;
+		city.push({ x, y });
+		for (let [dx, dy] of [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1],
+		] as const) {
+			if (isSea(world, { x: x + dx, y: y + dy })) shore = true;
+		}
+	});
+	if (shore || city.length === 0) return null;
+	let { width, height } = world.data.config;
+	let best: { distance: number; from: Point; to: Point } | null = null;
+	let edge = city.filter(
+		(tile) =>
+			!insideLimits(world, { x: tile.x + 1, y: tile.y }) ||
+			!insideLimits(world, { x: tile.x - 1, y: tile.y }) ||
+			!insideLimits(world, { x: tile.x, y: tile.y + 1 }) ||
+			!insideLimits(world, { x: tile.x, y: tile.y - 1 }),
+	);
+	for (let y = 0; y < height; y += COAST_STRIDE) {
+		for (let x = 0; x < width; x += COAST_STRIDE) {
+			if (!isSea(world, { x, y })) continue;
+			for (let from of edge) {
+				let distance = Math.hypot(x - from.x, y - from.y);
+				if (best === null || distance < best.distance) best = { distance, from, to: { x, y } };
+			}
+		}
+	}
+	if (best === null) return null;
+	let angle = Math.atan2(best.to.y - best.from.y, best.to.x - best.from.x);
+	let sector = (Math.round(angle / (Math.PI / 4)) + 8) % 8;
+	return {
+		direction: DIRECTIONS[sector] ?? "east",
+		kilometres: Math.round((best.distance * TILE_AREA ** 0.5) / 100) / 10,
+	};
 }
 
 /** The index `territory` holds in the territory layer, added to the limits when it is new. */

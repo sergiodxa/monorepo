@@ -11,6 +11,7 @@ import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
 import type { ExposureBurden } from "./exposure-care";
 import type { HouseholdBudget } from "./households";
+import type { InlandCoast } from "./limits";
 import type { Message } from "./messages";
 import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
@@ -239,6 +240,8 @@ export interface Diagnostics {
 	development: DevelopmentReport[];
 	/** The regional network's water committed to buildings against what a dry month supplies. */
 	waterPlan: Load | null;
+	/** Where the sea lies when the city has no shore of its own; null when it has one. */
+	coast: InlandCoast | null;
 	migration: MigrationReport | null;
 	utilities: UtilityReport[];
 	economy: EconomyReport | null;
@@ -267,6 +270,7 @@ export function emptyDiagnostics(): Diagnostics {
 	return {
 		development: [],
 		waterPlan: null,
+		coast: null,
 		migration: null,
 		utilities: [],
 		economy: null,
@@ -289,6 +293,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	if (diagnostics.waterPlan !== null) messages.push(...explainWaterPlan(diagnostics.waterPlan));
 	if (diagnostics.migration !== null) messages.push(...explainMigration(diagnostics.migration));
 	for (let report of diagnostics.utilities) messages.push(...explainUtility(report));
+	messages.push(...explainCoast(diagnostics.coast, messages));
 	if (diagnostics.economy !== null) messages.push(...explainEconomy(diagnostics.economy));
 	if (diagnostics.reliability !== null) {
 		messages.push(...explainReliability(diagnostics.reliability));
@@ -304,6 +309,30 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		);
 	}
 	return messages;
+}
+
+/** Reports that mean the city's water is short or soon will be. */
+const WATER_TROUBLE: ReadonlySet<string> = new Set(["development.water-near", "utility.river"]);
+
+/**
+ * Where the sea lies, said beside a report that the water is short or soon will be, when the
+ * city has no shore of its own to build an estuary plant on.
+ */
+function explainCoast(coast: InlandCoast | null, said: ReadonlyArray<Message>): Message[] {
+	if (coast === null) return [];
+	let short = said.some(
+		(report) =>
+			WATER_TROUBLE.has(report.id) ||
+			((report.id === "utility.regional" || report.id === "utility.isolated") &&
+				report.params.utility === "water"),
+	);
+	if (!short) return [];
+	return [
+		message("development.water-inland", {
+			direction: coast.direction,
+			distance: coast.kilometres,
+		}),
+	];
 }
 
 /** Share of the dry-month water supply that, once committed, warns growth will soon stop. */

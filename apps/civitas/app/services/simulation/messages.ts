@@ -40,6 +40,8 @@ export interface ParamKinds {
 	account: string;
 	/** A ledger reason, such as `commuter-wages`. */
 	reason: string;
+	/** A compass point: north, north-east, east and so on round. */
+	direction: string;
 	/** A government id; the page shows its name. */
 	government: string;
 	power: string;
@@ -132,6 +134,7 @@ export const MESSAGES = {
 	},
 	"utility.river": { allowance: "m3/day", firm: "m3/day", capacity: "m3/day", served: "share" },
 	"development.water-near": { committed: "m3/day", available: "m3/day" },
+	"development.water-inland": { direction: "direction", distance: "number" },
 	"utility.at-largest": {
 		utility: "utility",
 		segments: "count",

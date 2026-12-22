@@ -110,6 +110,7 @@ const FORMATS: { [Kind in ParamKind]: (value: ParamKinds[Kind], context: Context
 	buildings: (value, { locale }) => buildingList(locale, value),
 	account: (value, { locale, names }) => accountName(locale, names, value),
 	reason: (value, { locale }) => reasonName(locale, value),
+	direction: (value, { locale }) => messageOr(locale, `engine.directions.${value}`, value),
 	government: (value, { names }) => governmentName(names, value),
 	power: (value, { locale }) => messageOr(locale, `engine.powers.${value}`, value),
 	tax: (value, { locale }) => messageOr(locale, `engine.taxes.${value}`, value),

@@ -17,6 +17,7 @@ import { laborForce, splitByProfile, totalPopulation } from "../demography";
 import { connectionsOf } from "../growth";
 import { placeResidents } from "../housing";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
+import { landWithinLimits } from "../limits";
 import { capabilitiesOf } from "../technology";
 import { rationWater } from "../water-rationing";
 
@@ -38,6 +39,7 @@ export const census: System = {
 		"stats.inboundCommuters",
 		"stats.unemployed",
 		"stats.housing",
+		"stats.land",
 	],
 	phases: {
 		allocate({ world }) {
@@ -65,6 +67,9 @@ export const census: System = {
 			stats.inboundCommuters = inbound;
 			stats.unemployed = labor - employed - commuters;
 			stats.housing = housing;
+			let land = landWithinLimits(world);
+			if (land === null) delete stats.land;
+			else stats.land = land;
 		},
 	},
 	invariants: [

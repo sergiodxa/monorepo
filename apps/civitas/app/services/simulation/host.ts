@@ -21,7 +21,7 @@ import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
 import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
-import { parcelsOnOffer } from "./land-sales";
+import { offeredParcels, offerSignature } from "./land-sales";
 import { landValueAt, landValueMap } from "./land-value";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
@@ -76,6 +76,8 @@ export class SimulationHost {
 	#generation = 0;
 	#simulation: Simulation | null = null;
 	#speed: Speed = 0;
+	/** The offer signature the page last received parcels for; null before any. */
+	#offered: string | null = null;
 	#cancel: (() => void) | null = null;
 	#last = 0;
 	/** Fractional ticks owed from earlier frames, so slow speeds keep their exact pace. */
@@ -163,10 +165,8 @@ export class SimulationHost {
 			});
 		}
 		if (message.type === "parcels") {
-			let world = simulation.world;
-			let government = world.data.governments[world.data.player.government];
-			let parcels = government === undefined ? [] : parcelsOnOffer(world, government);
-			return this.#post({ type: "parcels", id: message.id, parcels });
+			this.#offered = offerSignature(simulation.world);
+			return this.#post({ type: "parcels", id: message.id, ...offeredParcels(simulation.world) });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
@@ -242,6 +242,8 @@ export class SimulationHost {
 			state: this.#simulation.snapshot(),
 			labels: neighbourhoodLabels(this.#simulation.world),
 		});
+		this.#offered = null;
+		this.#offerParcels();
 		if (this.#speed > 0) this.#run();
 	}
 
@@ -328,6 +330,17 @@ export class SimulationHost {
 	#flush() {
 		let changes = this.#simulation?.takeChanges() ?? [];
 		if (changes.length > 0) this.#post({ type: "changes", changes });
+		this.#offerParcels();
+	}
+
+	/** Sends the parcels on offer when they may have changed since the page last had them. */
+	#offerParcels() {
+		let simulation = this.#simulation;
+		if (simulation === null || simulation.world.data.limits === undefined) return;
+		let signature = offerSignature(simulation.world);
+		if (signature === this.#offered) return;
+		this.#offered = signature;
+		this.#post({ type: "parcels", ...offeredParcels(simulation.world) });
 	}
 }
 

@@ -259,6 +259,17 @@ describe("water planning diagnostics", () => {
 		expect(plan(1_000)).toEqual([]);
 	});
 
+	test("says where the sea lies beside a water warning when the city has no shore", () => {
+		let coast = { direction: "east" as const, kilometres: 0.8 };
+		let plan = { committed: 900, available: 1_000 };
+		expect(explained({ waterPlan: plan, coast })).toEqual([
+			"development.water-near",
+			"development.water-inland",
+		]);
+		expect(explained({ coast })).toEqual([]);
+		expect(explained({ waterPlan: plan })).toEqual(["development.water-near"]);
+	});
+
 	test("names the river once intakes could take 70% of a dry month's allowance, in any month", () => {
 		let river = (capacity: number, allowance: number) =>
 			explained({
@@ -306,6 +317,7 @@ describe("diagnostics as observers", () => {
 
 		let changes = sim.takeChanges().filter((change) => change.type === "diagnostics");
 		expect(changes.map((change) => change.key).sort()).toEqual([
+			"coast",
 			"development",
 			"migration",
 			"utilities",
