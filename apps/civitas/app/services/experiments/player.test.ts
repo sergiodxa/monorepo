@@ -152,6 +152,26 @@ test("a city out of land raises its nearest block a tier instead", () => {
 	expect(raised).toBe(true);
 }, 60_000);
 
+test("a city out of room inside its limits buys the nearest parcel before building upward", () => {
+	let sim = wealthy({
+		seed: "well-run",
+		width: 256,
+		height: 192,
+		settings: { ...DEFAULT_CONFIG.settings, cityLimits: "neighbours" },
+	});
+	let account = sim.world.data.governments[sim.world.data.player.government]!.account;
+	let spent = () => -(sim.world.data.ledger.current[account]?.["land-purchase"] ?? 0);
+	let raisedFirst = false;
+	for (let block = 0; block < 400 && spent() === 0; block++) {
+		let before = tilesByTier(sim)[1] ?? 0;
+		if (!zoneMore(sim, "residential", [])) break;
+		raisedFirst ||= spent() === 0 && (tilesByTier(sim)[1] ?? 0) > before;
+	}
+
+	expect(spent()).toBeGreaterThan(0);
+	expect(raisedFirst).toBe(false);
+}, 60_000);
+
 test("a city past 250,000 residents gets its new blocks at the skyscraper tier", () => {
 	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
 	layoutGridCity(sim);

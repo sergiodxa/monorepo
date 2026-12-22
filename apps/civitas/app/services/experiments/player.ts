@@ -20,6 +20,7 @@ import type { UtilityStats } from "~/app/services/simulation/types";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 import { ROAD, ZONE } from "~/app/services/simulation/catalog";
+import { parcelsOnOffer } from "~/app/services/simulation/land-sales";
 import {
 	buildRoad,
 	buildWatersidePump,
@@ -266,14 +267,18 @@ function affords(sim: Simulation, type: string): boolean {
 	let world = sim.world;
 	let account = world.data.governments[world.data.player.government]?.account;
 	if (account === undefined) return false;
-	let upkeep = 0;
-	for (let building of world.buildings()) {
-		if (building.owner !== account) continue;
-		upkeep += figuresOf(building, world.content).monthlyUpkeep;
-	}
 	let cost = figuresOf({ type }, world.content);
-	let reserve = (upkeep + cost.monthlyUpkeep) * RESERVE_MONTHS;
+	let reserve = (monthlyUpkeep(sim, account) + cost.monthlyUpkeep) * RESERVE_MONTHS;
 	return world.balance(account) / 100 >= cost.constructionCost + reserve;
+}
+
+/** The monthly upkeep `account`'s buildings ask, in currency units. */
+function monthlyUpkeep(sim: Simulation, account: string): number {
+	let upkeep = 0;
+	for (let building of sim.world.buildings()) {
+		if (building.owner === account) upkeep += figuresOf(building, sim.world.content).monthlyUpkeep;
+	}
+	return upkeep;
 }
 
 /**
@@ -438,7 +443,45 @@ function placement(sim: Simulation, type: string, lot: Point): Command {
  * when no land is left to zone, the nearest block of that zone raised one tier. Whether it did.
  */
 export function zoneMore(sim: Simulation, zone: ZoneName, rejections: StepRejection[]): boolean {
-	return zoneBlock(sim, zone, rejections) || raiseBlock(sim, zone, rejections);
+	if (zoneBlock(sim, zone, rejections)) return true;
+	if (buyNearestParcel(sim, rejections) && zoneBlock(sim, zone, rejections)) return true;
+	return raiseBlock(sim, zone, rejections);
+}
+
+/** The share of a parcel's ground that must be land before the player buys it to build on. */
+const MIN_LAND_SHARE = 0.5;
+
+/**
+ * Buys the parcel on offer nearest the starter town that the treasury pays for with its reserve
+ * kept, so a city out of room inside its limits spreads outward as a city on an open map does;
+ * whether it bought one. A parcel mostly under water is passed over.
+ */
+function buyNearestParcel(sim: Simulation, rejections: StepRejection[]): boolean {
+	let world = sim.world;
+	let government = world.data.governments[world.data.player.government];
+	if (government === undefined) return false;
+	let tile = world.data.config.tileSizeMeters ** 2;
+	let offers = parcelsOnOffer(world, government).filter(
+		(parcel) => parcel.area >= parcel.tiles.length * tile * MIN_LAND_SHARE,
+	);
+	if (offers.length === 0) return false;
+	let origin = starterLayout(sim).origin;
+	let distance = ({ bounds }: { bounds: Rect }) =>
+		Math.hypot(bounds.x + bounds.width / 2 - origin.x, bounds.y + bounds.height / 2 - origin.y);
+	offers.sort((a, b) => distance(a) - distance(b));
+	let reserve = monthlyUpkeep(sim, government.account) * RESERVE_MONTHS * 100;
+	for (let parcel of offers) {
+		if (world.balance(government.account) - parcel.price < reserve) continue;
+		let bought = sim.execute({ type: "buy-land", actor: sim.player, parcel: parcel.id });
+		if (!isFailure(bought)) return true;
+		rejections.push(refusal(`buy ${parcel.id}`, bought.error));
+	}
+	rejections.push({
+		step: "buy-land",
+		code: "reserve",
+		message: "No parcel on offer leaves the treasury its reserve",
+	});
+	return false;
 }
 
 /** The density tier a new block gets for the city's residents today. */
