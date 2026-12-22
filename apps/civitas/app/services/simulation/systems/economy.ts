@@ -15,6 +15,7 @@ import type { World } from "../world";
 import { MONTH } from "../calendar";
 import { serviceCredit } from "../developer-credit";
 import { payDividends } from "../dividends";
+import { dieselPrice } from "../fuel";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -133,6 +134,10 @@ function bill(world: World, utility: string) {
 	);
 	let waterImports = toCentavos(meter.importedWater * prices.waterImport);
 	world.transfer(utility, external, waterImports, "water-imports");
+	let diesel = dieselPrice();
+	for (let [account, litres] of Object.entries(meter.dieselLitres ?? {})) {
+		world.transfer(account, external, toCentavos(litres * diesel), "generation-fuel");
+	}
 }
 
 /** Flows the monthly economy record lists in each direction. */

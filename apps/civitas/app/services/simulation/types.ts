@@ -453,6 +453,8 @@ export interface UtilityMeter {
 	waterByAccount: Record<string, number>;
 	/** m³ wells pumped, by the aquifer they drew from; none before the first well runs. */
 	abstraction?: Record<string, number>;
+	/** Litres diesel generators burned for the kWh they delivered, by the account that owns them. */
+	dieselLitres?: Record<string, number>;
 }
 
 /**

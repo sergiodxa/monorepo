@@ -24,6 +24,7 @@ import {
 	noisePointTaps,
 	soundEnergy,
 } from "./environment";
+import { GENERATOR_LITRES_PER_KWH } from "./fuel";
 import { LITRES_PER_KM } from "./fuel";
 import { efficiency } from "./indicators";
 import { ROAD_DESIGNS } from "./roads";
@@ -50,9 +51,6 @@ export const VEHICLE_EMISSIONS_PER_LITRE = {
 
 /** Kilograms of PM2.5 from brakes and tyres per vehicle-km, electric or not. */
 export const WEAR_PM25_PER_KM = 0.000_012;
-
-/** Litres of diesel a generator burns per kWh it makes. */
-export const GENERATOR_LITRES_PER_KWH = 0.27;
 
 /** A light vehicle's sound power at 50 km/h, dB(A). */
 export const VEHICLE_SOUND_POWER = 103;

@@ -1191,6 +1191,7 @@ export default {
 			maintenance: "mantenimiento preventivo",
 			repair: "reparaciones",
 			"backup-fuel": "combustible de respaldo",
+			"generation-fuel": "combustible de generación",
 			"car-repairs": "arreglos de autos",
 			patching: "bacheo",
 			resurfacing: "repavimentación",

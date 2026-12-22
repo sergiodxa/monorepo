@@ -21,6 +21,7 @@ import type { World } from "../world";
 import { HOUR, MONTH } from "../calendar";
 import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
 import { elevationAt, isSea } from "../elevation";
+import { GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { rectEdgeNeighbors } from "../geometry";
 import { compareIds } from "../graph";
 import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
@@ -182,6 +183,8 @@ interface Gathered {
 	sources: FlowSource[];
 	demand: Map<string, number>;
 	produced: number;
+	/** The diesel generators among `sources`, by their position there, with each one's owner. */
+	generators: Array<{ position: number; owner: string }>;
 }
 
 /**
@@ -198,7 +201,12 @@ function distribute(
 	let parts = componentParts(utility.key, graph, lines, world.data.config.tileSizeMeters);
 	let gathered = new Map<number, Gathered>();
 	let gather = (component: number) => {
-		let entry = gathered.get(component) ?? { sources: [], demand: new Map(), produced: 0 };
+		let entry = gathered.get(component) ?? {
+			sources: [],
+			demand: new Map(),
+			produced: 0,
+			generators: [],
+		};
 		gathered.set(component, entry);
 		return entry;
 	};
@@ -222,7 +230,12 @@ function distribute(
 		produced += output;
 		let entry = gather(component);
 		entry.produced += output;
-		if (output > 0) entry.sources.push({ node, supply: output, cost: 0 });
+		if (output > 0) {
+			if (burnsDiesel(world, building)) {
+				entry.generators.push({ position: entry.sources.length, owner: building.owner });
+			}
+			entry.sources.push({ node, supply: output, cost: 0 });
+		}
 		let need = demandOf(world, building, capabilities, utility);
 		if (need > 0) entry.demand.set(node, (entry.demand.get(node) ?? 0) + need);
 	}
@@ -275,6 +288,7 @@ function distribute(
 			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
 		});
 	}
+	if (utility.key === "electricity") meterDiesel(world, gathered, solutions, utility.perHour);
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (pumped > 0 && aquifer !== undefined) {
 		let abstraction = (world.data.meter.current.abstraction ??= {});
@@ -398,6 +412,33 @@ function alertBreakdowns(world: World) {
 				without,
 			},
 		});
+	}
+}
+
+/** Whether `building` makes its power from diesel, and so buys fuel for every kWh it delivers. */
+function burnsDiesel(world: World, building: Building): boolean {
+	return world.content.buildings[building.type]?.requires?.includes("diesel-generation") === true;
+}
+
+/**
+ * Meters the diesel each generator burned this hour for what the flow drew from it, by its owner,
+ * so the economy bills the fuel for the power actually delivered.
+ */
+function meterDiesel(
+	world: World,
+	gathered: Map<number, Gathered>,
+	solutions: Map<number, Solved>,
+	hours: number,
+) {
+	for (let [component, entry] of gathered) {
+		let drawn = solutions.get(component)?.solution?.drawn;
+		if (drawn === undefined) continue;
+		for (let { position, owner } of entry.generators) {
+			let kWh = (drawn[position] ?? 0) * hours;
+			if (kWh <= 0) continue;
+			let litres = (world.data.meter.current.dieselLitres ??= {});
+			litres[owner] = (litres[owner] ?? 0) + kWh * GENERATOR_LITRES_PER_KWH;
+		}
 	}
 }
 

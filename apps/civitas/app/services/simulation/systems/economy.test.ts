@@ -13,6 +13,7 @@ import { coreContent } from "~/app/services/content/core";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH, YEAR } from "../calendar";
+import { dieselPrice } from "../fuel";
 import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "../households";
 import { monthlyRent } from "../indicators";
 import { dwellingRentPerSquareMeter } from "../land-value";
@@ -82,6 +83,31 @@ describe("utility bills", () => {
 			expect(kWh).toBeGreaterThan(0);
 			expect(sim.world.data.ledger.previous[businesses]?.electricity).toBe(-toCentavos(kWh * rate));
 		}
+	});
+});
+
+describe("generation fuel", () => {
+	test("a diesel generator's owner buys the litres it burned for the power it delivered", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(MONTH);
+
+		let owner = sim.world.data.governments[sim.world.data.player.government]?.account ?? "";
+		let litres = sim.world.data.meter.closed.dieselLitres?.[owner] ?? 0;
+		expect(litres).toBeGreaterThan(0);
+		expect(sim.world.data.ledger.previous[owner]?.["generation-fuel"]).toBe(
+			-toCentavos(litres * dieselPrice()),
+		);
+	});
+
+	test("a city on imported power buys no diesel", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(MONTH);
+
+		expect(sim.world.data.meter.closed.dieselLitres ?? {}).toEqual({});
+		let owner = sim.world.data.governments[sim.world.data.player.government]?.account ?? "";
+		expect(sim.world.data.ledger.previous[owner]?.["generation-fuel"]).toBeUndefined();
 	});
 });
 

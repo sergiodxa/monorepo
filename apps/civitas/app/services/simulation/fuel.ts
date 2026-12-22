@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { LITRES_PER_BARREL } from "./oil";
+import { LITRES_PER_BARREL, OIL_BASE_PRICE } from "./oil";
+
+/** Litres of diesel a generator burns per kWh it makes. */
+export const GENERATOR_LITRES_PER_KWH = 0.27;
 
 /** Litres a combustion car burns per km. */
 export const LITRES_PER_KM = 0.08;
@@ -95,4 +98,12 @@ export function subsidyDrag(
 /** The energy a car costs per km at the fleet's electric share. */
 export function energyCostPerKm(pump: number, tariff: number, electricShare: number): number {
 	return (1 - electricShare) * pump * LITRES_PER_KM + electricShare * tariff * KWH_PER_KM;
+}
+
+/**
+ * What a litre of diesel costs a generator's owner today: the wholesale price the world oil price
+ * implies once passed through, at the steady world price every game buys at for now.
+ */
+export function dieselPrice(): number {
+	return wholesaleTarget(OIL_BASE_PRICE);
 }

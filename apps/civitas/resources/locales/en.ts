@@ -1173,6 +1173,7 @@ export default {
 			maintenance: "maintenance",
 			repair: "repairs",
 			"backup-fuel": "backup fuel",
+			"generation-fuel": "generation fuel",
 			"car-repairs": "car repairs",
 			patching: "pothole patching",
 			resurfacing: "resurfacing",
