@@ -666,8 +666,8 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
   to as little as half and its capacity to 70% at 0%, which congested travel times, routes and
   traffic assignment all use, and driving it costs up to 0.2 a km in car repairs. Each month
   households pay that damage to local businesses (`car-repairs`, checked by the invariant
-  `car-repairs-from-households`), and development counts the city's average pothole cost per
-  km in what commuting costs. Below 35% the pavement is broken.
+  `car-repairs-from-households`). Development prices commuting at `carCostPerKm`: 0.25 a km
+  to run a car plus the network's average pothole repairs. Below 35% the pavement is broken.
 - **Repaving**: the maintenance budget patches potholed segments (+20% condition at 15% of
   replacement value, `patching`) and resurfaces broken ones to new (40%, `resurfacing`), doing
   the share of the work it funds; unfunded roads keep their potholes. The monthly report adds
