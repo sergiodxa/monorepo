@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import advisors from "./advisors/en";
+
 export default {
+	advisors,
 	language: {
 		label: "Language",
 		en: "English",

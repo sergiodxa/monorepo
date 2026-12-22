@@ -11,7 +11,10 @@ import type { LocaleMessages } from "@sdxc/i18n";
 
 import type en from "./en";
 
+import advisors from "./advisors/es";
+
 export default {
+	advisors,
 	language: {
 		label: "Idioma",
 		en: "English",

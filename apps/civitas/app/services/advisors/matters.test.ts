@@ -1,0 +1,242 @@
+/**
+ * Coverage of the advisors: every engine report raises a known matter, and every matter has its
+ * lines, levels and advice in every language, quoting only the figures it carries.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { localeFor } from "../../../resources/components/game/language";
+import en from "../../../resources/locales/advisors/en";
+import es from "../../../resources/locales/advisors/es";
+import { MESSAGES, message } from "../simulation/messages";
+
+import type { Level, MatterId, ReportId } from "./matters";
+
+import { ADVISORS, MATTERS, MESSAGE_MATTERS, levelOf, raisedBy, variant } from "./matters";
+
+/** A language's advisor lines, read loosely so a missing entry fails a test instead of typing. */
+interface Bundle {
+	people: Record<string, unknown>;
+	matters: Record<string, Record<string, Record<string, unknown> | undefined> | undefined>;
+}
+
+/** The languages the advisors speak. */
+const BUNDLES: ReadonlyArray<[string, Bundle]> = [
+	["en", en],
+	["es", es],
+];
+
+/** Every matter id. */
+const MATTER_IDS = Object.keys(MATTERS) as Array<MatterId>;
+
+/** The variables a line uses, `{$name}`. */
+function variables(line: string): Set<string> {
+	return new Set([...line.matchAll(/\{\$(\w+)/g)].map((match) => match[1] ?? ""));
+}
+
+/** A matter's entry in a bundle. */
+function entryOf(bundle: Bundle, matter: MatterId): Record<string, unknown> | undefined {
+	let [advisor, name] = matter.split(".") as [string, string];
+	return bundle.matters[advisor]?.[name];
+}
+
+describe("advisor coverage", () => {
+	test("every engine report other than a command refusal maps to its matters", () => {
+		let reports = Object.keys(MESSAGES).filter((id) => !id.startsWith("command."));
+		expect(Object.keys(MESSAGE_MATTERS).sort()).toEqual(reports.sort());
+	});
+
+	test("every matter is raised by some report", () => {
+		let raised = new Set(Object.values(MESSAGE_MATTERS).flat());
+		expect(MATTER_IDS.filter((matter) => !raised.has(matter))).toEqual([]);
+	});
+
+	test.each(BUNDLES)("%s names every advisor", (_, bundle) => {
+		expect(Object.keys(bundle.people).sort()).toEqual([...ADVISORS].sort());
+	});
+
+	test.each(BUNDLES)("%s has every matter's levels, advice and no others", (_, bundle) => {
+		for (let matter of MATTER_IDS) {
+			let entry = entryOf(bundle, matter);
+			expect(entry, matter).toBeDefined();
+			let { levels, tone } = MATTERS[matter];
+			let expected: Array<string> = [...levels];
+			if (tone !== "good" || entry?.advice !== undefined) expected.push("advice");
+			expect(Object.keys(entry ?? {}).sort(), matter).toEqual(expected.sort());
+			for (let level of levels) {
+				let lines = Object.values((entry?.[level] ?? {}) as Record<string, string>);
+				expect(lines.length, `${matter} ${level}`).toBeGreaterThanOrEqual(
+					level === "first" ? 3 : 2,
+				);
+			}
+		}
+	});
+
+	test.each(BUNDLES)("%s lines quote only their matter's figures", (_, bundle) => {
+		for (let matter of MATTER_IDS) {
+			let allowed = new Set(Object.keys(MATTERS[matter].params));
+			let entry = entryOf(bundle, matter) ?? {};
+			let lines = Object.values(entry).flatMap((value) =>
+				typeof value === "string" ? [value] : Object.values(value as Record<string, string>),
+			);
+			for (let line of lines) {
+				for (let name of variables(line)) expect(allowed, `${matter}: ${line}`).toContain(name);
+			}
+		}
+	});
+
+	test("both languages give a matter the same variants", () => {
+		for (let matter of MATTER_IDS) {
+			for (let level of MATTERS[matter].levels) {
+				let english = Object.keys((entryOf(en, matter)?.[level] ?? {}) as object);
+				let spanish = Object.keys((entryOf(es, matter)?.[level] ?? {}) as object);
+				expect(spanish, `${matter} ${level}`).toEqual(english);
+			}
+		}
+	});
+});
+
+describe("advisor lines render", () => {
+	test.each(["en", "es"] as const)("%s writes every line with one and with many", (language) => {
+		let { t } = localeFor(language);
+		let bundle: Bundle = language === "en" ? en : es;
+		for (let matter of MATTER_IDS) {
+			let [advisor, name] = matter.split(".") as [string, string];
+			let entry = entryOf(bundle, matter) ?? {};
+			for (let count of [1, 3]) {
+				let params = Object.fromEntries(
+					Object.entries(MATTERS[matter].params).map(([param, kind]) => [
+						param,
+						kind === "count" ? count : "x",
+					]),
+				);
+				for (let [part, value] of Object.entries(entry)) {
+					let keys = typeof value === "string" ? [""] : Object.keys(value as object);
+					for (let key of keys) {
+						let path = `advisors.matters.${advisor}.${name}.${part}${key ? `.${key}` : ""}`;
+						let line = t(path as never, params as never);
+						expect(line, path).not.toMatch(/[{}]|^\s*$/);
+						expect(line, path).not.toBe(path);
+					}
+				}
+			}
+		}
+	});
+});
+
+test("plural lines say one differently from many", () => {
+	for (let language of ["en", "es"] as const) {
+		let { t } = localeFor(language);
+		let one = t("advisors.matters.planning.newcomers.first.a" as never, { people: 1 } as never);
+		let many = t("advisors.matters.planning.newcomers.first.a" as never, { people: 3 } as never);
+		expect(one, language).not.toBe(many);
+		expect(many, language).toContain("3");
+	}
+});
+
+describe("raisedBy", () => {
+	test("raises only the matters its report lists", () => {
+		let samples = [
+			message("utility.regional", {
+				utility: "water",
+				demand: 10,
+				available: 4,
+				served: 0.4,
+				imported: 0,
+				importCapacity: 0,
+			}),
+			message("migration.left.services-missing", { people: 3, school: 0.5, care: 1 }),
+			message("reliability.potholes", { segments: 4, broken: 1, carDamage: 100 }),
+		];
+		for (let report of samples) {
+			for (let raised of raisedBy(report)) {
+				expect(MESSAGE_MATTERS[report.id as ReportId]).toContain(raised.matter);
+			}
+		}
+	});
+
+	test("a utility serving everyone raises nothing, and under half is severe", () => {
+		let report = (served: number) =>
+			message("utility.isolated", {
+				utility: "electricity",
+				network: 2,
+				demand: 10,
+				available: 10 * served,
+				served,
+			});
+		expect(raisedBy(report(1))).toEqual([]);
+		expect(raisedBy(report(0.4))).toEqual([
+			{ matter: "utilities.power-shortage", severe: true, params: {} },
+		]);
+		expect(raisedBy(report(0.8))[0]?.severe).toBe(false);
+	});
+
+	test("families leaving follow the service that is missing", () => {
+		let leaving = (school: number, care: number) =>
+			raisedBy(message("migration.left.services-missing", { people: 2, school, care }))[0]?.matter;
+		expect(leaving(0.5, 1)).toBe("services.leaving-school");
+		expect(leaving(1, 0.5)).toBe("services.leaving-care");
+		expect(leaving(0.5, 0.5)).toBe("services.leaving-both");
+		expect(leaving(1, 1)).toBeUndefined();
+	});
+
+	test("the treasury speaks of the month's balance only when the page knows it", () => {
+		let outflow = message("economy.largest-outflow", {
+			account: "treasury",
+			amount: 100,
+			reason: "wages",
+		});
+		expect(raisedBy(outflow)).toEqual([]);
+		expect(raisedBy(outflow, { net: -5 })[0]?.matter).toBe("treasury.in-the-red");
+		expect(raisedBy(outflow, { net: 5 })).toEqual([]);
+	});
+
+	test("a stalled zone with no lot raises nowhere to build", () => {
+		let stalled = message("development.stalled", {
+			zone: "residential",
+			lots: 0,
+			noRoad: 0,
+			site: 0,
+			noDemand: 0,
+			electricity: 0,
+			water: 0,
+			funds: 0,
+			open: 0,
+			powerCommitted: 0,
+			powerAvailable: 0,
+			waterCommitted: 0,
+			waterAvailable: 0,
+			fundsBalance: 0,
+			fundsCost: 0,
+		});
+		expect(raisedBy(stalled).map((raised) => raised.matter)).toEqual(["planning.no-land"]);
+	});
+});
+
+describe("levels and variants", () => {
+	test("a matter speaks at the highest level it has lines for", () => {
+		let cases: Array<[MatterId, boolean, number, Level]> = [
+			["utilities.power-shortage", true, 0, "severe"],
+			["utilities.power-shortage", false, 1, "lasting"],
+			["planning.no-land", true, 0, "first"],
+			["planning.newcomers", false, 3, "first"],
+		];
+		for (let [matter, severe, held, level] of cases) {
+			expect(levelOf(matter, severe, held), matter).toBe(level);
+		}
+	});
+
+	test("a variant is the same on every replay and stays in range", () => {
+		let picks = Array.from({ length: 12 }, (_, period) =>
+			variant("planning.no-land", "first", period, 6),
+		);
+		expect(picks).toEqual(
+			Array.from({ length: 12 }, (_, period) => variant("planning.no-land", "first", period, 6)),
+		);
+		expect(picks.every((pick) => pick >= 0 && pick < 6)).toBe(true);
+		expect(new Set(picks).size).toBeGreaterThan(1);
+	});
+});
