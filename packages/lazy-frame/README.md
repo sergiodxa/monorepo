@@ -2,6 +2,33 @@
 
 A `remix/component` frame that loads its page once the reader reaches it, by scrolling near it or by opening the dialog around it.
 
+> [!WARNING]
+> Deprecated. Remix loads frames lazily by itself since `@remix-run/component` 1.5.0: use
+> [`<Frame loading="lazy">`](#move-to-remixs-lazy-frames) instead.
+
+## Move to Remix's lazy frames
+
+Put what the server sends in `fallback`, and remove `@sdxc/lazy-frame/ui` from the browser entry's `loadModule`:
+
+```tsx
+import { Frame } from "remix/component";
+
+<Frame
+	src="/posts?page=2&frame"
+	loading="lazy"
+	fallback={
+		<p>
+			<a href="/posts?page=2">Older posts</a>
+		</p>
+	}
+/>;
+```
+
+- `loadOn="open"`: put the same `Frame` inside the `<dialog>`, `<details>` or `[popover]`. It waits while its container is closed and loads once it opens.
+- `rootMargin`: Remix loads a frame one viewport ahead when the page itself scrolls. Inside an element with its own scrollbar it loads as the fallback shows.
+- The fallback needs at least one element; one of only text loads at once.
+- `url` and `parentUrl`, `sitsAbove`, `opener` and `prefetch` have no equivalent.
+
 ## Installation
 
 ```sh

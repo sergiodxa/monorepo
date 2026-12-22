@@ -456,6 +456,7 @@ function watchApproach(
  * with `fallback` (or `children`) covering the request. The swap latches: a frame that
  * loaded keeps its content when it leaves the viewport or its container closes.
  *
+ * @deprecated Use `<Frame loading="lazy">` from `remix/component`.
  * @example <LazyFrame src="/posts?page=2"><a href="/posts?page=2">Older posts</a></LazyFrame>
  * @example <LazyFrame src="/jobs/1?frame" loadOn="open" opener="job-1"><a href="/jobs/1">Read</a></LazyFrame>
  * @example <LazyFrame src="/jobs/1?frame" loadOn="open" opener="job-1" prefetch><a href="/jobs/1">Read</a></LazyFrame>

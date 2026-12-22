@@ -333,7 +333,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/desktop](packages/desktop)       | Run a Remix fetch router as a native macOS app inside WebKit, with no third-party shell                      |
 | [@sdxc/i18n](packages/i18n)             | Language detection and MessageFormat 2 translators for Remix routers and remix/component                     |
 | [@sdxc/icons](packages/icons)           | Lucide icons for Remix UI                                                                                    |
-| [@sdxc/lazy-frame](packages/lazy-frame) | A remix/component frame that loads once the reader scrolls near it or opens its dialog                       |
+| [@sdxc/lazy-frame](packages/lazy-frame) | Deprecated for Remix's `<Frame loading="lazy">`: a frame that loads once the reader reaches it               |
 | [@sdxc/novel](packages/novel)           | Visual novels declared like routes: typed scenes, a cast and assets, played as an async generator of frames  |
 | [@sdxc/u](packages/u)                   | Tailwind-like Remix UI styling utilities                                                                     |
 | [@sdxc/ui](packages/ui)                 | Remix v3 UI component library                                                                                |
