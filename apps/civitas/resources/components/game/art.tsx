@@ -213,17 +213,26 @@ function shapes(name: ArtName): RemixNode {
 			return (
 				<>
 					<path
-						d="M8 8h32a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H22l-9 8v-8H8a4 4 0 0 1-4-4V12a4 4 0 0 1 4-4Z"
+						d="M6 9h22a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H16l-7 6v-6H6a4 4 0 0 1-4-4V13a4 4 0 0 1 4-4Z"
 						fill={LIGHT}
 					/>
+					<g fill="#b42a5c">
+						<circle cx="11" cy="18.5" r="2" />
+						<circle cx="17" cy="18.5" r="2" />
+						<circle cx="23" cy="18.5" r="2" />
+					</g>
 					<path
-						d="M19 17a5 5 0 1 1 7 4.6c-1.3.6-2 1.4-2 2.9V26"
+						d="M24 21h18a4 4 0 0 1 4 4v9a4 4 0 0 1-4 4h-2v6l-7-6h-9a4 4 0 0 1-4-4v-9a4 4 0 0 1 4-4Z"
+						fill="#ffd1e0"
 						stroke="#b42a5c"
-						stroke-width="3.5"
-						fill="none"
+						stroke-width="2"
+					/>
+					<path
+						d="M29 28h11M29 32.5h7"
+						stroke="#b42a5c"
+						stroke-width="2.4"
 						stroke-linecap="round"
 					/>
-					<circle cx="24" cy="30.5" r="2.2" fill="#b42a5c" />
 				</>
 			);
 		case "policies":

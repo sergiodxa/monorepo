@@ -62,7 +62,7 @@ export default {
 		networks: "Redes",
 		services: "Servicios",
 		city: "Ciudad",
-		why: "¿Por qué?",
+		why: "Asesores",
 		policies: "Leyes",
 		debt: "Deuda",
 		trends: "Tendencias",
@@ -71,7 +71,7 @@ export default {
 	},
 	windows: {
 		city: "Cifras de la ciudad",
-		why: "¿Por qué pasa esto?",
+		why: "Asesores",
 		policies: "Leyes",
 		debt: "Deuda y préstamos",
 		trends: "Tendencias",
@@ -312,17 +312,8 @@ export default {
 		newCity: "Fundar una ciudad nueva",
 	},
 	stall: {
-		why: "¿Por qué?",
+		why: "Preguntar",
 		title: "La ciudad dejó de crecer",
-		unzoned: "Hay demanda {$zones}: zonificá terreno junto a una calle conectada con la ruta.",
-		noRoad:
-			"Los desarrolladores solo construyen en lotes que dan a una calle conectada con la ruta: abrí calles nuevas en tus zonas.",
-		site: "Algunos lotes tienen demasiada pendiente para lo que hay que construir: nivelalos con la herramienta Nivelar.",
-		electricity:
-			"La red eléctrica no da para otro edificio: poné un generador diésel o un parque solar.",
-		water: "La red de agua no da para otro edificio: poné una bomba de agua.",
-		funds:
-			"Los desarrolladores están ahorrando para su próximo edificio; la ciudad vuelve a crecer cuando puedan pagarlo.",
 	},
 	neighbourhoods: {
 		founded:
@@ -588,6 +579,7 @@ export default {
 		owed: "Deuda pendiente",
 	},
 	lot: {
+		perMonth: "{$amount} por mes",
 		title: "Lote",
 		use: "Uso",
 		holder: "Titular",
@@ -1008,37 +1000,6 @@ export default {
 		noRevenue: "Como todavía no hay ingresos registrados, el mercado cobra su mayor diferencial.",
 		service:
 			"La deuda se llevaría {$share} de los ingresos anuales; cuanto más se lleve, más alta es la tasa.",
-	},
-	why: {
-		title: "¿Por qué?",
-		noFigures: "Todavía no hay cifras.",
-		topics: {
-			growth: "Crecimiento",
-			construction: "Construcción",
-			utilities: "Servicios",
-			budget: "Presupuesto",
-		},
-		noMovesYet: "Todavía nadie llegó ni se fue.",
-		noMoves: "Esta semana nadie llegó ni se fue.",
-		noDemand: "Hoy ninguna zona tiene demanda de edificios nuevos.",
-		waitingForLand: "La demanda {$zones} espera tierra zonificada libre.",
-		noLoad: "La electricidad y el agua todavía no tienen consumo.",
-		booksOpen: "Las cuentas del primer mes siguen abiertas.",
-		noMoney: "El mes pasado no entró ni salió plata.",
-		arrived: "Llegaron esta semana",
-		left: "Se fueron esta semana",
-		choosing: "Mudanzas que eligen la ciudad",
-		vacant: "Viviendas libres",
-		openJobs: "Puestos libres",
-		regionIncome: "Ingreso de un hogar en la región",
-		newcomerKeeps: "Un hogar recién llegado se queda con",
-		perMonth: "{$amount} por mes",
-		started: "demanda {$demand} · empezó {$buildings}",
-		lots: "demanda {$demand} · {$lots} lotes libres, {$open} disponibles",
-		regional: "{$utility}, red regional",
-		network: "{$utility}, red {$network}",
-		load: "{$demand} pedidos · {$produced} producidos · {$imported} de {$importCapacity} importados · {$served} cubierto",
-		flow: "{$account}: {$reason}",
 	},
 	engine: {
 		development: {

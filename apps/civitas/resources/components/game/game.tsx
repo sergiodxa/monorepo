@@ -18,7 +18,6 @@ import type { SaveFile } from "~/app/services/engines/catalog";
 import type { EngineSession } from "~/app/services/engines/session";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
-import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Message } from "~/app/services/simulation/messages";
@@ -39,6 +38,8 @@ import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 
+import type { Heard, Matters } from "./advisors";
+import type { Talk } from "./advisors-panel";
 import type { ArtName } from "./art";
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
@@ -51,6 +52,17 @@ import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
+import {
+	conversations,
+	hear,
+	quietLine,
+	raisedByChanges,
+	speak as speakMatter,
+	standing,
+	track,
+	waiting,
+} from "./advisors";
+import { AdvisorsPanel } from "./advisors-panel";
 import { buildingArt, isArt } from "./art";
 import {
 	COMMAND_SAVE_DELAY_MS,
@@ -133,7 +145,6 @@ import {
 	segmentAt,
 	treasuryBalance,
 } from "./view";
-import { whyTopics } from "./why";
 
 /** Where the last saved city is kept between visits. */
 const SAVE_KEY = "civitas:save";
@@ -239,6 +250,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
 	let sentBill: string | null = null;
+	/** What the advisors have to say, kept open while the city still raises it. */
+	let matters: Matters = new Map();
+	/** When the player last read each matter, so the advisors' tile counts only what is news. */
+	let heard: Heard = new Map();
 	/** The neighbourhoods the city named last, announced until dismissed, renamed or a month on. */
 	let founded: string[] = [];
 	let drag: Drag | null = null;
@@ -377,6 +392,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	async function begin(save: SaveFile | null, init: ClientMessage): Promise<boolean> {
 		let attempt = ++opening;
 		founded = [];
+		matters = new Map();
+		heard = new Map();
 		let opened = await openEngine({
 			save,
 			dev: import.meta.env.DEV,
@@ -471,6 +488,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					sentBill = null;
 					notice = { ok: true, text: () => sentLine(locale, current, sent) };
 				}
+				matters = track(matters, standing(view), raisedByChanges(view, message.changes), view.time);
 				founded = announced(
 					founded,
 					message.changes,
@@ -489,7 +507,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return refreshPanel();
 		}
 		if (message.type === "diagnostics") {
-			if (view !== null) view.diagnostics = message.diagnostics;
+			if (view !== null) {
+				view.diagnostics = message.diagnostics;
+				matters = track(matters, standing(view), [], view.time);
+			}
 			return refreshPanel();
 		}
 		if (message.type === "flood-risk") {
@@ -708,6 +729,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let command =
 			readBillCommand(data, intent, view) ?? readPolicyCommand(data, intent, view.player);
 		if (command !== null) execute(command);
+	}
+
+	/** What the advisors speaking now say about `current`, which the player then has heard. */
+	function advisorTalks(current: WorldView): Talk[] {
+		let talks = conversations(matters, current.time);
+		heard = hear(heard, talks, current.time);
+		return talks.map((talk) => ({
+			advisor: talk.advisor,
+			speeches: talk.matters.map((entry) =>
+				speakMatter(locale, namesOf(current), entry, current.time),
+			),
+		}));
+	}
+
+	/** How many advisors speaking now have something the player has not read yet. */
+	function advisorsWaiting(current: WorldView): number {
+		return waiting(conversations(matters, current.time), heard, current.time);
 	}
 
 	/** Sends the rename the neighbourhood notice's form asks for. */
@@ -1202,19 +1240,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							case "why":
 								return (
 									<>
-										{findStall(view.diagnostics) === null ? null : (
-											<GrowthHint view={view} locale={locale} />
-										)}
-										{session?.features.has("diagnostics") === true ? (
-											<WhyPanel view={view} locale={locale} />
-										) : null}
-										<Decisions view={view} locale={locale} />
+										<AdvisorsPanel
+											talks={advisorTalks(view)}
+											locale={locale}
+											quiet={(advisor) => quietLine(locale, advisor, city.time)}
+										/>
 									</>
 								);
 							case "policies":
 								return (
 									<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 										<LegislaturePanel view={view} locale={locale} />
+										<Decisions view={view} locale={locale} />
 										<PoliciesPanel
 											policies={view.governments[view.player]?.policies ?? {}}
 											pending={pendingLines(locale, view)}
@@ -1645,6 +1682,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								label={t(`windows.${id}`)}
 								caption={t(`captions.${id}`)}
 								pressed={windows.includes(id)}
+								badge={iife(() => {
+									if (id !== "why" || view === null) return undefined;
+									let count = advisorsWaiting(view);
+									return { count, label: t("advisors.ui.badge", { count }) };
+								})}
 							/>
 						))}
 						<RailFlyout
@@ -2222,7 +2264,7 @@ function Lot(handle: Handle<{ view: WorldView; tile: Point | null; locale: Local
 			if (lease.instalment > 0) {
 				rows.push([
 					t("lot.instalment"),
-					t("why.perMonth", { amount: money(toUnits(lease.instalment)) }),
+					t("lot.perMonth", { amount: money(toUnits(lease.instalment)) }),
 				]);
 			}
 		}
@@ -2344,45 +2386,6 @@ function Decisions(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	};
 }
 
-function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
-	return () => {
-		let { view, locale } = handle.props;
-		return (
-			<section mix={css({ display: "grid", gap: "0.375rem" })}>
-				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{locale.t("why.title")}</h2>
-				<Disclosure.Group>
-					{whyTopics(locale, namesOf(view), view.diagnostics).map((topic) => (
-						<Disclosure key={topic.id}>
-							<Disclosure.Trigger>
-								<span mix={css({ display: "grid", gap: "0.125rem" })}>
-									<strong>{topic.title}</strong>
-									<span mix={css({ fontSize: "0.8125rem", opacity: "0.8", textWrap: "pretty" })}>
-										{topic.summary}
-									</span>
-								</span>
-							</Disclosure.Trigger>
-							<Disclosure.Panel>
-								{topic.sentences.slice(1).map((sentence) => (
-									<p key={sentence} mix={css({ margin: "0 0 0.5rem", fontSize: "0.8125rem" })}>
-										{sentence}
-									</p>
-								))}
-								{topic.facts.length === 0 ? (
-									<p mix={css({ margin: "0", fontSize: "0.8125rem" })}>
-										{locale.t("why.noFigures")}
-									</p>
-								) : (
-									<Facts facts={topic.facts} />
-								)}
-							</Disclosure.Panel>
-						</Disclosure>
-					))}
-				</Disclosure.Group>
-			</section>
-		);
-	};
-}
-
 /**
  * The city's months as small trend lines, each beside its latest reading in words. A utility
  * draws its supply in grey behind its use, on one scale, and turns red in a month of shortage.
@@ -2430,48 +2433,6 @@ function Trends(handle: Handle<{ view: WorldView; locale: Locale }>) {
 			))}
 		</section>
 	);
-}
-
-/** The message for what the player can do about each reason the engine gives for empty lots. */
-const STALL_ADVICE = {
-	"no-road": "stall.noRoad",
-	site: "stall.site",
-	electricity: "stall.electricity",
-	water: "stall.water",
-	funds: "stall.funds",
-	"no-demand": null,
-} as const satisfies Record<LotBlock, string | null>;
-
-/**
- * Tells the player why the city stalled, in the engine's own words, followed by what to do
- * about each reason it gives.
- */
-function GrowthHint(handle: Handle<{ view: WorldView; locale: Locale }>) {
-	return () => {
-		let { locale } = handle.props;
-		let stall = findStall(handle.props.view.diagnostics);
-		if (stall === null) return null;
-		return (
-			<>
-				{stall.messages
-					.map((message) => say(locale, namesOf(handle.props.view), message))
-					.map((sentence) => (
-						<p key={sentence}>{sentence}</p>
-					))}
-				{stall.unzoned.length === 0 ? null : (
-					<p>
-						{locale.t("stall.unzoned", {
-							zones: stall.unzoned.map((zone) => locale.t(`zoneNames.${zone}`)).join(", "),
-						})}
-					</p>
-				)}
-				{stall.blocks.map((block) => {
-					let advice = STALL_ADVICE[block];
-					return advice === null ? null : <p key={block}>{locale.t(advice)}</p>;
-				})}
-			</>
-		);
-	};
 }
 
 /**

@@ -30,7 +30,7 @@ export interface Names {
 }
 
 /** What a parameter is formatted with: the language, the city's names and its sibling params. */
-interface Context {
+export interface Context {
 	locale: Locale;
 	names: Names;
 	params: Record<string, unknown>;
@@ -113,7 +113,7 @@ const FORMATS: { [Kind in ParamKind]: (value: ParamKinds[Kind], context: Context
 };
 
 /** One parameter as the sentence shows it, formatted by the kind the catalogue gives it. */
-function formatParam(kind: ParamKind, value: unknown, context: Context): string {
+export function formatParam(kind: ParamKind, value: unknown, context: Context): string {
 	let format = FORMATS[kind] as (value: unknown, context: Context) => string;
 	return format(value, context);
 }

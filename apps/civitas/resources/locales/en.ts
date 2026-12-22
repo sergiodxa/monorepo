@@ -58,7 +58,7 @@ export default {
 		networks: "Networks",
 		services: "Services",
 		city: "City",
-		why: "Why?",
+		why: "Advisors",
 		policies: "Laws",
 		debt: "Debt",
 		trends: "Trends",
@@ -67,7 +67,7 @@ export default {
 	},
 	windows: {
 		city: "City figures",
-		why: "Why is this happening?",
+		why: "Advisors",
 		policies: "Laws",
 		debt: "Debt and loans",
 		trends: "Trends",
@@ -303,18 +303,8 @@ export default {
 		newCity: "Found a new city",
 	},
 	stall: {
-		why: "Why?",
+		why: "Ask",
 		title: "The city has stopped growing",
-		unzoned:
-			"There is demand for {$zones} buildings: zone land beside a road connected to the highway.",
-		noRoad:
-			"Developers only build on lots that touch a road connected to the highway: run new streets through your zones.",
-		site: "Some lots are too steep for the buildings they need: level them with the Grade tool.",
-		electricity:
-			"Electricity has no room for another building: place a diesel generator or a solar farm.",
-		water: "Water has no room for another building: place a water pump.",
-		funds:
-			"Developers are saving for their next building; growth resumes once they can pay for it.",
 	},
 	neighbourhoods: {
 		founded:
@@ -573,6 +563,7 @@ export default {
 		owed: "Still owed",
 	},
 	lot: {
+		perMonth: "{$amount} a month",
 		title: "Lot",
 		use: "Use",
 		holder: "Held by",
@@ -990,37 +981,6 @@ export default {
 		quote: "{$rate} a year, {$instalment} a month.",
 		noRevenue: "With no revenue on record yet, the market charges its highest spread.",
 		service: "Debt would take {$share} of yearly revenue; the more it takes, the higher the rate.",
-	},
-	why: {
-		title: "Why?",
-		noFigures: "No figures yet.",
-		topics: {
-			growth: "Growth",
-			construction: "Construction",
-			utilities: "Utilities",
-			budget: "Budget",
-		},
-		noMovesYet: "Nobody has moved in or out yet.",
-		noMoves: "Nobody moved in or out this week.",
-		noDemand: "No zone has demand for new buildings today.",
-		waitingForLand: "Demand for {$zones} is waiting for free zoned land.",
-		noLoad: "Electricity and water have no load yet.",
-		booksOpen: "The first month's books are still open.",
-		noMoney: "No money moved in or out last month.",
-		arrived: "Arrived this week",
-		left: "Left this week",
-		choosing: "Movers choosing the city",
-		vacant: "Vacant dwellings",
-		openJobs: "Open jobs",
-		regionIncome: "Region's household income",
-		newcomerKeeps: "A newcomer keeps",
-		perMonth: "{$amount} a month",
-		started: "demand {$demand} · started {$buildings}",
-		lots: "demand {$demand} · {$lots} free lots, {$open} open",
-		regional: "{$utility}, regional network",
-		network: "{$utility}, network {$network}",
-		load: "{$demand} demanded · {$produced} produced · {$imported} of {$importCapacity} imported · {$served} served",
-		flow: "{$account}: {$reason}",
 	},
 	engine: {
 		development: {

@@ -279,15 +279,18 @@ export function RailAction(
 		window?: string;
 		pressed: boolean;
 		shortcut?: string;
+		/** A count drawn on the tile's corner, such as advisors waiting to talk, with its sentence. */
+		badge?: { count: number; label: string };
 	}>,
 ) {
 	return () => {
-		let { art, caption, label, pressed, shortcut, tool, window } = handle.props;
+		let { art, badge, caption, label, pressed, shortcut, tool, window } = handle.props;
+		let named = badge === undefined || badge.count === 0 ? label : `${label}: ${badge.label}`;
 		return (
-			<div mix={tileSlot()}>
+			<div mix={[tileSlot(), css({ position: "relative" })]}>
 				<button
 					type="button"
-					aria-label={label}
+					aria-label={named}
 					aria-pressed={pressed}
 					title={shortcut === undefined ? label : `${label} (${shortcut})`}
 					data-tool={tool}
@@ -297,6 +300,32 @@ export function RailAction(
 				>
 					<Art name={art} size={30} />
 				</button>
+				{badge === undefined || badge.count === 0 ? null : (
+					<span
+						data-badge
+						aria-hidden="true"
+						mix={css({
+							position: "absolute",
+							insetBlockStart: "-4px",
+							insetInlineEnd: "calc(50% - var(--hud-key) / 2 - 6px)",
+							minInlineSize: "1.25rem",
+							blockSize: "1.25rem",
+							padding: "0 0.25rem",
+							display: "grid",
+							placeItems: "center",
+							borderRadius: "999px",
+							fontFamily: DISPLAY_FONT,
+							fontSize: "0.75rem",
+							fontWeight: "900",
+							color: "#fff",
+							background: "#e03131",
+							boxShadow: "0 0 0 2px var(--hud-panel-flat)",
+							pointerEvents: "none",
+						})}
+					>
+						{badge.count}
+					</span>
+				)}
 				<TileCaption caption={caption} />
 			</div>
 		);

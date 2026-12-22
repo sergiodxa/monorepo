@@ -55,9 +55,6 @@ describe("localeFor", () => {
 		expect(stalled(t("zoneNames.residential"))).toMatch(
 			/^No se empezó ningún edificio residencial:/,
 		);
-		expect(t("stall.unzoned", { zones: t("zoneNames.industrial") })).toMatch(
-			/^Hay demanda industrial:/,
-		);
 		expect(t("summary.zoned", { width: 4, height: 4, zone: mixed })).toBe(
 			"Zonificaste 4×4 como zona de uso mixto",
 		);
