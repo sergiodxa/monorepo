@@ -13,7 +13,8 @@ import { createSmallWorld } from "~/app/test/simulation";
 
 import { ROAD, ZONE } from "./catalog";
 import { Simulation } from "./engine";
-import { buildStarterUtilities, layoutStarterCity } from "./layouts";
+import { buildStarterUtilities, buildWatersidePump, layoutStarterCity } from "./layouts";
+import { DEFAULT_SETTINGS } from "./settings";
 
 describe("layoutStarterCity", () => {
 	test("joins its streets to the highway and zones one block for each kind", () => {
@@ -44,5 +45,41 @@ describe("layoutStarterCity", () => {
 		let layout = layoutStarterCity(large);
 		expect(isSuccess(layout)).toBe(true);
 		if (isSuccess(layout)) expect(isSuccess(buildStarterUtilities(large, layout.data))).toBe(true);
+	});
+});
+
+describe("buildWatersidePump", () => {
+	/**
+	 * A town on the bluff with a street laid on the low ground below it, beside the river and
+	 * nearer the water than any of the town's own streets, but joined to none of them.
+	 */
+	function bluffTownWithStrandedStreet(): Simulation {
+		let settings = { ...DEFAULT_SETTINGS, cityLimits: "open" as const };
+		let sim = Simulation.create({ seed: "growth", width: 512, height: 384, settings });
+		layoutStarterCity(sim);
+		let stranded = sim.execute({
+			type: "build-road",
+			actor: sim.player,
+			from: { x: 415, y: 194 },
+			to: { x: 426, y: 194 },
+		});
+		expect(isSuccess(stranded)).toBe(true);
+		return sim;
+	}
+
+	test("joins a shore pump to the town's water and power, never to a stranded street", () => {
+		let sim = bluffTownWithStrandedStreet();
+		let { world } = sim;
+		let stranded = world.utilityNetwork("water").componentOf({ x: 426, y: 194 });
+		expect(stranded).not.toBe(world.regionalUtilityComponent("water"));
+
+		expect(isSuccess(buildWatersidePump(sim))).toBe(true);
+		let pump = world.buildings().find((building) => building.type === "waterPump");
+		if (pump === undefined) throw new Error("no pump");
+
+		for (let network of ["water", "electricity"] as const) {
+			let access = world.utilityNetwork(network).accessOf(pump);
+			expect(access).toBe(world.regionalUtilityComponent(network));
+		}
 	});
 });

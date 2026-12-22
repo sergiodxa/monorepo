@@ -15,6 +15,7 @@ import type { ZoneName } from "./catalog";
 import type { Command } from "./commands";
 import type { CommandReceipt, Simulation } from "./engine";
 import type { Point, Rect } from "./geometry";
+import type { UtilityNetwork } from "./utility-networks";
 import type { WaterOffer } from "./water-sources";
 
 import { ROAD, TERRAIN } from "./catalog";
@@ -23,6 +24,7 @@ import { elevationAt, isSea } from "./elevation";
 import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
 import { insideLimits } from "./limits";
 import { message } from "./messages";
+import { networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
 /** The layouts a headless run can found its city with. */
 export const LAYOUTS = ["starter"] as const;
@@ -150,52 +152,108 @@ export function buildWaterSource(
 	return buildReached(sim, offer.building, offer.site === "coastal");
 }
 
-/** Lays a street to the nearest lot `building` fits on, beside the sea with `coast`, and places it. */
+/**
+ * Places `building` on the nearest lot beside water, beside the sea with `coast`, joined to the
+ * city's networks: by a street from the city's own streets where one can climb there, or else by
+ * a buried water main and a power line from the city's lines down any slope.
+ */
 function buildReached(
 	sim: Simulation,
 	building: string,
 	coast: boolean,
 ): Result<CommandReceipt, CommandRejected> {
-	let found = findReachedLot(sim, building, coast);
-	if (found === null) {
+	let served = servedTiles(sim);
+	let byStreet = findReachedLot(sim, building, coast, served, "street");
+	if (byStreet !== null) {
+		for (let run of straightRuns(byStreet.path)) {
+			if (run.length < 2) continue;
+			let from = run[0];
+			let to = run[run.length - 1];
+			if (from === undefined || to === undefined) continue;
+			let crossing = run.some((tile) => !insideLimits(sim.world, tile));
+			let design = crossing ? CROSSING_DESIGN : undefined;
+			let road = sim.execute({ type: "build-road", actor: sim.player, from, to, design });
+			if (isFailure(road)) return road;
+		}
+		return place(sim, building, byStreet.lot);
+	}
+	let byLine = findReachedLot(sim, building, coast, served, "line");
+	if (byLine === null) {
 		return failure(new CommandRejected("needs-water", message("command.no-waterside-lot", {})));
 	}
-	for (let run of straightRuns(found.path)) {
-		if (run.length < 2) continue;
-		let from = run[0];
-		let to = run[run.length - 1];
-		if (from === undefined || to === undefined) continue;
-		let crossing = run.some((tile) => !insideLimits(sim.world, tile));
-		let design = crossing ? CROSSING_DESIGN : undefined;
-		let road = sim.execute({ type: "build-road", actor: sim.player, from, to, design });
-		if (isFailure(road)) return road;
+	for (let network of streetNetworks(sim)) {
+		for (let run of straightRuns(byLine.path)) {
+			let from = run[0];
+			let to = run[run.length - 1];
+			if (from === undefined || to === undefined) continue;
+			let line = sim.execute({ type: "build-line", actor: sim.player, network, from, to });
+			if (isFailure(line)) return line;
+		}
 	}
-	return place(sim, building, found.lot);
+	return place(sim, building, byLine.lot);
 }
 
-/** A lot and the street, from an existing road tile, that reaches it. */
+/** The networks a street carries that this game runs. */
+function streetNetworks(sim: Simulation): UtilityNetwork[] {
+	let { settings } = sim.world.data.config;
+	return UTILITY_NETWORKS.filter(
+		(network) => networkKind(network).alongStreets && networkOn(settings, network),
+	);
+}
+
+/**
+ * The tiles inside the city's limits whose lines join every street network to the region's
+ * supply, so a source reached from one of them feeds the city rather than a stranded patch.
+ */
+function servedTiles(sim: Simulation): Point[] {
+	let { world } = sim;
+	let networks = streetNetworks(sim).map((network) => ({
+		graph: world.utilityNetwork(network),
+		regional: world.regionalUtilityComponent(network),
+	}));
+	let tiles: Point[] = [];
+	let { width, height } = world.layers.transport;
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			let tile = { x, y };
+			if (!insideLimits(world, tile)) continue;
+			let joined = networks.every(
+				({ graph, regional }) => regional !== null && graph.componentOf(tile) === regional,
+			);
+			if (joined) tiles.push(tile);
+		}
+	}
+	return tiles;
+}
+
+/** A lot and the street or line, from a tile of the city's networks, that reaches it. */
 interface ReachedLot {
 	lot: Point;
 	path: Point[];
 }
 
 /**
- * Breadth-first from every road tile over buildable land no steeper than a street climbs; the
- * first tile with a lot for `building` beside it the player could build on wins.
+ * Breadth-first from `served` over land: by `street`, only from its road tiles and no steeper
+ * than a street climbs; by `line`, from every served tile up any slope a buried line takes. The
+ * first tile with a lot for `building` beside water the player could build on wins.
  */
-function findReachedLot(sim: Simulation, building: string, coast: boolean): ReachedLot | null {
+function findReachedLot(
+	sim: Simulation,
+	building: string,
+	coast: boolean,
+	served: ReadonlyArray<Point>,
+	by: "street" | "line",
+): ReachedLot | null {
 	let type = sim.world.content.buildings[building];
 	if (type === undefined) return null;
 	let { terrain, transport } = sim.world.layers;
-	let maxClimb = sim.world.data.config.roadMaxClimb;
+	let maxClimb = by === "street" ? sim.world.data.config.roadMaxClimb : Infinity;
 	let previous = new Map<string, Point | null>();
 	let queue: Point[] = [];
-	for (let y = 0; y < transport.height; y++) {
-		for (let x = 0; x < transport.width; x++) {
-			if (transport.get({ x, y }) === ROAD.none || !insideLimits(sim.world, { x, y })) continue;
-			queue.push({ x, y });
-			previous.set(tileKey({ x, y }), null);
-		}
+	for (let tile of served) {
+		if (by === "street" && transport.get(tile) === ROAD.none) continue;
+		queue.push(tile);
+		previous.set(tileKey(tile), null);
 	}
 	for (let head = 0; head < queue.length; head++) {
 		let tile = queue[head];
