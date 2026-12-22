@@ -147,7 +147,7 @@ A `Building` is one physical structure:
 
 Building types come in two kinds. `zone` types (houses, apartments, shops, offices, mixed-use,
 workshops, factories) are raised by private developers on matching zoned land. `government`
-types (schools, clinics, generators, solar farms, water pumps, wells, parks, ports) are placed by a
+types (schools, clinics, generators, solar farms, water pumps, wells, extractors, parks, ports) are placed by a
 government holding the power their category needs. They open at once, except the port, which
 is built in 90 days.
 
@@ -279,7 +279,16 @@ A type may declare `site.load` in kPa. Where the weakest soil under the footprin
 construction costs that soil's foundation cost × the footprint's m² more. Apartments, offices,
 mixed use and factories press 100 kPa and houses 40, so they pay for piles on silt, wet clay
 and made ground, and nothing on loess. The shallow aquifer's rain recharge is weighted by the
-open ground's infiltration. Deposits, extractors, survey and farms are not modelled yet.
+open ground's infiltration.
+
+**Deposits** (`world.data.deposits`, `resources.ts`; step 4) are finite stocks of a resource
+under part of the map. The default map has three: estuary sand along the east edge, surveyed
+from the start, and tosca and brick clay under parts of the plateau, hidden until surveyed.
+With `resourceDiscovery: revealed` every deposit shows from the start. Extractors (tosca quarry
+120 t a day, clay pit 80 t a day, and the coastal sand dredger berth 200 m³ a day) need a
+revealed deposit of their resource under them, or are refused with `no-deposit`; a content
+pack sets this with `extracts: { resource, perDay }`. Farms and rural zoning are not modelled
+yet.
 
 ## Elevation
 
@@ -397,10 +406,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 26. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 27. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 26 → 27**: the save gains its scenario's deposits, full.
 - **Version 25 → 26**: the save gains `opinion` and starts judging from the next month.
 - **Version 24 → 25**: the save gains `agreements`, with none in force.
 - **Version 23 → 24**: the map gains its soil, the classes a new world of the same seed and

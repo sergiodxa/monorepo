@@ -87,7 +87,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   power and household water; aquifers, wells and river and sea intakes —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
 - A soil layer pricing foundations and weighting aquifer recharge —
-  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md) (steps 1–3).
+  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md) (steps 1–3); deposits
+  found by survey and worked by extractors (step 4).
 - Storm flooding of low ground and sea surges that damage and close what stands there, and a
   10-year and 100-year flood-risk map —
   [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md) (first

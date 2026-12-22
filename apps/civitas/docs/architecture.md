@@ -81,6 +81,7 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `agreement`           | a transfer agreement proposed, answered, paid or ended |
 | `opinion`             | a government's monthly approval and its breakdown      |
 | `parcel-removed`      | a lot removed by dezoning, re-platting or a lease      |
+| `deposits`            | stocks taken from or revealed in a deposit             |
 | `decision`            | a simulated government's rule-based decision           |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
@@ -97,7 +98,6 @@ yet, so play is unchanged. Each is documented in the rules when a system wires i
 | Land and leases (ADR-015)           | `parcels.ts`, `bids.ts`                                                                                                                                                                                            |
 | Transport (ADR-021, ADR-022)        | `transit.ts`, `logistics.ts`                                                                                                                                                                                       |
 | Utility networks (ADR-023, ADR-044) | `utility-networks.ts`: electricity, water, sewer, storm drain, internet and gas as catalog networks, each with a unit, designs, whether streets lay it, its producers and, for internet and gas, a shortage effect |
-| Deposits (ADR-037)                  | `resources.ts`                                                                                                                                                                                                     |
 | Emissions (ADR-039)                 | `environment.ts`                                                                                                                                                                                                   |
 | Sanitation (ADR-040)                | `sanitation.ts`                                                                                                                                                                                                    |
 

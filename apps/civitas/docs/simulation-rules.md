@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                                                                                            |
-| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                |
-| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                         |
-| settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, leasing, reliability, renewal |
-| respond  | react to what was allocated      | development, opinion, governance                                                                   |
-| publish  | record and emit                  | history                                                                                            |
+| Phase    | Work                             | Systems                                                                                                        |
+| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                            |
+| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                                     |
+| settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, extraction, leasing, reliability, renewal |
+| respond  | react to what was allocated      | development, opinion, governance                                                                               |
+| publish  | record and emit                  | history                                                                                                        |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -71,11 +71,12 @@ Systems in `SYSTEMS` order:
 | 13  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                        |
 | 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                  |
 | 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                       |
-| 16  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
-| 17  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
-| 18  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 19  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
-| 20  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
+| 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                   |
+| 17  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
+| 18  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
+| 19  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 20  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
+| 21  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -107,6 +108,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `public-finance`                                  | `debt`, `agreements`                                                                                                                                                                                          |
 | `economy`                                         | `ledger`                                                                                                                                                                                                      |
 | `opinion`                                         | `opinion`                                                                                                                                                                                                     |
+| `extraction`                                      | `deposits`                                                                                                                                                                                                    |
 | `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
 | `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
 | `history`                                         | `history`                                                                                                                                                                                                     |
@@ -595,6 +597,15 @@ collector booked of the listed taxes in the month just closed:
 A sharing recipient may borrow against its share, `borrow { guarantee: "shared-revenue" }`:
 the spread is halved, and arrears are paid from the share under `debt-guarantee`.
 
+## Extraction (daily)
+
+Each day, in the settle phase after service is allocated, every operating extractor takes whole
+units from the revealed deposit under it, scaled by its electricity service, and sells them on
+the external market ([ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md), step 4).
+Its owner books the margin, price × grade − extraction cost (which rises with depth), under
+`extraction`. An empty deposit yields nothing more, and changed deposits reach the page as a
+`deposits` change.
+
 ## Leasing (monthly)
 
 In the settle phase the `leasing` system asks the `land` owner to charge each lease its ground
@@ -712,6 +723,7 @@ removals, and so costs about 7% of a run.
 | `transfer-road`       | the segment's owner                                                                                                          | free                                             | hands a segment and its upkeep to another government                                                                                                                                                                     |
 | `zone`                | urban-planning                                                                                                               | free                                             | sets the zone on every dry, road-free tile                                                                                                                                                                               |
 | `plat`                | urban-planning                                                                                                               | free                                             | `{ area, frontage, depth }`: re-plats the area's unleased lots at `frontage` × `depth` m, each from 5 to 200 m, in an area zoned for one use; refused with `invalid-parameter` or `invalid-area`                         |
+| `survey`              | urban-planning or infrastructure                                                                                             | 1,500 per hectare (`survey`)                     | `{ area }`: reveals every deposit under the area                                                                                                                                                                         |
 | `demolish`            | urban-planning (or owning the building); for a road, the road's owner                                                        | free                                             | removes a building or a road segment; only its owner may remove a road, so the city cannot remove the national highway                                                                                                   |
 | `set-tax-rate`        | taxation                                                                                                                     | free                                             | income or business rate, from 0 to 0.5                                                                                                                                                                                   |
 | `enact-policy`        | the policy's power                                                                                                           | free                                             | puts `{ policy, parameters? }` in force for its mechanism, amending one already enacted; refused with `unknown-policy` or `invalid-parameter`                                                                            |
