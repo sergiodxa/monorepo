@@ -71,12 +71,12 @@ export function placeResidents(world: World, total: number): HousingStats {
 		if (building.classes === undefined && building.residents === 0) continue;
 		release(world, building, seekers);
 	}
-	balanceClasses(world, homes, classes, seekers);
+	let priced = balanceClasses(world, homes, classes, seekers);
 	let kept = monthStart ? undefined : previous;
 	let moved = kept === undefined ? noClasses() : [...kept.moved];
 	let unhoused = kept === undefined ? noClasses() : [...kept.unhoused];
 	let fresh = kept === undefined;
-	if (fresh || seekers.length > 0) priceHomes(world, homes);
+	if (fresh || seekers.length > 0) priceHomes(world, homes, priced);
 	if (monthStart) burdenedMovers(world, homes, pressure, random, seekers);
 
 	if (seekers.length > 0) {
@@ -164,11 +164,11 @@ function cityClasses(world: World, total: number): number[] {
 }
 
 /**
- * Gives every home the rent it asks today and sorts them dearest first, ties by building id, so
- * placement walks them in a fixed order.
+ * Gives every home the rent it asks today, unless `priced` says they already hold it, and sorts
+ * them dearest first, ties by building id, so placement walks them in a fixed order.
  */
-function priceHomes(world: World, homes: Home[]) {
-	for (let home of homes) home.rent = homeRent(world, home.building);
+function priceHomes(world: World, homes: Home[], priced = false) {
+	if (!priced) for (let home of homes) home.rent = homeRent(world, home.building);
 	homes.sort((a, b) => b.rent - a.rent || (a.building.id < b.building.id ? -1 : 1));
 }
 
@@ -226,9 +226,15 @@ function release(world: World, building: Building, seekers: Seeker[]) {
 
 /**
  * Matches housed residents to the city's class counts: a class with more housed than counted
- * leaves its dearest homes first, and one with fewer joins the seekers as newcomers.
+ * leaves its dearest homes first, and one with fewer joins the seekers as newcomers. Answers
+ * whether it priced the homes, which it does only when someone leaves.
  */
-function balanceClasses(world: World, homes: Home[], classes: number[], seekers: Seeker[]) {
+function balanceClasses(
+	world: World,
+	homes: Home[],
+	classes: number[],
+	seekers: Seeker[],
+): boolean {
 	let housed = noClasses();
 	for (let home of homes) {
 		for (let [index, count] of (home.building.classes ?? []).entries()) {
@@ -237,7 +243,8 @@ function balanceClasses(world: World, homes: Home[], classes: number[], seekers:
 	}
 	for (let seeker of seekers) housed[seeker.index] = (housed[seeker.index] ?? 0) + seeker.count;
 	let leaving = classes.some((target, index) => (housed[index] ?? 0) > target);
-	let order = leaving ? dearestFirst(world, homes) : homes;
+	if (leaving) for (let home of homes) home.rent = homeRent(world, home.building);
+	let order = leaving ? dearestFirst(homes) : homes;
 	for (let [index, target] of classes.entries()) {
 		let extra = (housed[index] ?? 0) - target;
 		if (extra < 0) seekers.push({ index, count: -extra, from: null });
@@ -257,6 +264,7 @@ function balanceClasses(world: World, homes: Home[], classes: number[], seekers:
 			extra -= gone;
 		}
 	}
+	return leaving;
 }
 
 /**
@@ -271,11 +279,9 @@ function rentHeadroom(world: World, pressure: (typeof HOUSING_PRESSURE)["full"])
 	return net < 0 ? 0 : pressure.scarcity;
 }
 
-/** `homes` from the dearest rent down, ties by id, so the people who leave a class are those it costs most. */
-function dearestFirst(world: World, homes: Home[]): Home[] {
-	let priced = homes.map((home) => ({ home, rent: homeRent(world, home.building) }));
-	priced.sort((a, b) => b.rent - a.rent || (a.home.building.id < b.home.building.id ? -1 : 1));
-	return priced.map((each) => each.home);
+/** Priced `homes` from the dearest rent down, ties by id, so the people who leave a class are those it costs most. */
+function dearestFirst(homes: Home[]): Home[] {
+	return [...homes].sort((a, b) => b.rent - a.rent || (a.building.id < b.building.id ? -1 : 1));
 }
 
 /**
