@@ -59,6 +59,11 @@ const COAST_WANDER = 0.03;
 /** The low strip between the sea and the bluff: its width as a share of the map, and its top. */
 const COASTAL_STRIP = { share: 0.08, top: 6 } as const;
 
+/** Tiles across the low strip between the sea and the bluff on a map `width` tiles wide. */
+export function coastalStripTiles(width: number): number {
+	return Math.max(2, Math.round(width * COASTAL_STRIP.share));
+}
+
 /** Tiles the bluff (the barranca) takes to climb from the coastal strip to the plateau. */
 const BLUFF_WIDTH = 2;
 

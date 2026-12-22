@@ -111,8 +111,9 @@ import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
 import { nextSession } from "./legislature";
-import { startArea, surroundingTerritory } from "./limits";
+import { START_AREA_TILES, startArea, surroundingTerritory } from "./limits";
 import { toCentavos } from "./money";
+import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
 import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
 import { foundAggregate, foundingReserves } from "./region";
@@ -122,7 +123,7 @@ import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, MAP_SIZES, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
-import { generateTerrain } from "./terrain";
+import { coastalStripTiles, generateTerrain } from "./terrain";
 import {
 	designCode,
 	emptyUtilities,
@@ -148,8 +149,26 @@ export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"density",
 ];
 
-/** The share of the map's width the regional highway runs in from the west, where the first town begins. */
-export const HIGHWAY_SHARE = 0.25;
+/** The share of a small map's width the regional highway runs in from the west. */
+const HIGHWAY_SHARE = 0.25;
+
+/** Widest map whose highway stops at `HIGHWAY_SHARE`, as the small town's map always has. */
+const SMALL_MAP_TILES = 2 * START_AREA_TILES;
+
+/**
+ * Tiles the regional highway runs in from the west edge, where the first town begins: a quarter
+ * of a small map, and on a larger one up to the plateau half a block short of the bluff, so the
+ * city starts within reach of the estuary, as Buenos Aires stands on its barranca.
+ */
+function highwayLength(terrain: TileLayer, row: number): number {
+	let { width } = terrain;
+	let quarter = Math.floor(width * HIGHWAY_SHARE);
+	if (width <= SMALL_MAP_TILES) return quarter;
+	let shore = width;
+	while (shore > 0 && terrain.get({ x: shore - 1, y: row }) === TERRAIN.water) shore -= 1;
+	let bluff = shore - coastalStripTiles(width);
+	return Math.max(quarter, bluff - NEIGHBOURHOOD_BLOCK_TILES / 2);
+}
 
 /** A 128 by 96 tile map of 10 m tiles, hour-long ticks, and modest regional links. */
 export const DEFAULT_CONFIG: WorldConfig = {
@@ -1255,7 +1274,7 @@ export class World {
 
 		enactAtFounding({ governments, territories }, playable.id, scenario.policies ?? []);
 
-		let highwayEnd = { x: Math.floor(config.width * HIGHWAY_SHARE), y: highwayRow };
+		let highwayEnd = { x: highwayLength(layers.terrain, highwayRow), y: highwayRow };
 		let start = startArea(config.width, config.height, highwayEnd);
 		let limited =
 			config.settings.cityLimits !== "open" &&
@@ -1344,8 +1363,7 @@ export class World {
 			world.random("climate"),
 		);
 
-		let highwayLength = highwayEnd.x;
-		let highway = Array.from({ length: highwayLength }, (_, x) => ({ x, y: highwayRow }));
+		let highway = Array.from({ length: highwayEnd.x }, (_, x) => ({ x, y: highwayRow }));
 		for (let tile of highway) world.setTile("transport", tile, ROAD.highway);
 		let lineOwner = roadOwner(world.data, ROAD.highway);
 		for (let kind of NETWORKS) {

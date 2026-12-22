@@ -45,8 +45,9 @@ export interface StarterLayout {
 /** Where the starter layout goes on the simulation's map, without building anything. */
 export function starterLayout(sim: Simulation): StarterLayout {
 	let { width, height } = sim.world.data.config;
-	let x = Math.floor(width * 0.25);
 	let y = Math.floor(height / 2);
+	let x = 0;
+	while (x < width && sim.world.layers.transport.get({ x, y }) === ROAD.highway) x += 1;
 	return {
 		origin: { x: x - 1, y },
 		plantSite: { x: x - 3, y: y - 2 },

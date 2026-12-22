@@ -15,7 +15,7 @@ import type { Point } from "./geometry";
 import type { GameSettings } from "./settings";
 import type { WorldStateV48 } from "./types";
 
-import { BUILDING_TYPES, TERRAIN } from "./catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
 import {
 	insideLimits,
@@ -57,13 +57,17 @@ function cityTiles(sim: Simulation): Point[] {
 }
 
 describe("the start", () => {
-	test("a city owns two blocks around the end of the highway, and the province the rest", () => {
+	test("a city owns two blocks at the highway's end near the bluff, and the province the rest", () => {
 		let sim = game();
 		let tiles = cityTiles(sim);
 		expect(tiles).toHaveLength(START_AREA_TILES * START_AREA_TILES);
 		let xs = tiles.map((tile) => tile.x);
 		let ys = tiles.map((tile) => tile.y);
-		let highwayEnd = { x: 128, y: 256 };
+		let row = 256;
+		let end = 0;
+		while (sim.world.layers.transport.get({ x: end, y: row }) === ROAD.highway) end += 1;
+		let highwayEnd = { x: end, y: row };
+		expect(end).toBeGreaterThan(512 / 2);
 		expect(Math.min(...xs)).toBeLessThanOrEqual(highwayEnd.x);
 		expect(Math.max(...xs)).toBeGreaterThan(highwayEnd.x);
 		expect(Math.min(...ys)).toBeLessThanOrEqual(highwayEnd.y);
@@ -71,6 +75,21 @@ describe("the start", () => {
 		expect(Math.min(...xs) % 64).toBe(0);
 		expect(Math.min(...ys) % 64).toBe(0);
 		expect(territoryAt(sim.world, { x: 0, y: 0 })).toBe("t-ar-ba");
+	});
+
+	test("the sea lies within two blocks of the start on the full map", () => {
+		let sim = Simulation.create({
+			seed: "limits",
+			width: 1420,
+			height: 1420,
+			settings: PRESETS.realistic,
+		});
+		let tiles = cityTiles(sim);
+		let east = Math.max(...tiles.map((tile) => tile.x));
+		let row = tiles[0]?.y ?? 0;
+		let shore = east;
+		while (sim.world.layers.terrain.get({ x: shore, y: row }) !== TERRAIN.water) shore += 1;
+		expect(shore - east).toBeLessThanOrEqual(2 * 64);
 	});
 
 	test("the sandbox, a small town's map and a map the start area covers stay open", () => {
