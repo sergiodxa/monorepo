@@ -770,8 +770,15 @@ lower, working, lower middle, middle, upper middle, new rich and traditional. Ea
 number of basic baskets a month (`CLASS_INCOME`, a basket costing one wage) and carries a share
 of a home's rent (`RENT_SHARE`): the two poorest a third and a half, since they live in rooms of
 shared homes, the working class three quarters, since it rents a building's smaller units, and
-the rest all of it. A new game starts, and newcomers arrive, in the City of Buenos Aires' mix of
-2026 unless the scenario gives its own.
+the rest all of it. A new game starts in the City of Buenos Aires' mix of 2026 unless the
+scenario gives its own. Under `arrivals: open-posts` (the default) a newcomer household joins the
+class its pay places it in: its earners take the city's open jobs at what their building type
+pays, or the region's at its wage, and its income is measured against its own basic basket by
+the number and ages of its members (INDEC adult equivalents), with IDECBA's cut-offs at 0.54, 1,
+1.59, 2.5 and 5.09 baskets. About a quarter of employees earn half the average, as unregistered
+employees do, and as many earn half again above it, so a city of better-paid jobs draws a
+better-off population. Under `city-mix`, and in saves from before version 61, newcomers arrive
+in the Buenos Aires mix.
 
 The census places residents each day (`housing.ts`). A home asks its floor area at the rent a m²
 asks where it stands: the city's rent level, raised by the land value for homes there and by the
