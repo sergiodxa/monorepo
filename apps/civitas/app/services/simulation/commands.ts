@@ -45,7 +45,7 @@ import { planShape } from "./ground-shaping";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { parcelOnOffer } from "./land-sales";
-import { governs, hasLimits, rightOfWay, territoryAt } from "./limits";
+import { governs, hasLimits, landHolder, rightOfWay, territoryAt } from "./limits";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
@@ -532,7 +532,7 @@ function planPlacement(
 			message("command.city-too-small", { building: type.id, population: needed }),
 		);
 	}
-	let crossing = type.waterSource === "intake" && type.scale !== "major";
+	let crossing = (type.waterSource === "intake" || type.outfall === true) && type.scale !== "major";
 	let site = checkSite(world, government, footprint, type.site, crossing);
 	if (isFailure(site)) return site;
 	let deposit = checkDeposit(world, type, footprint);
@@ -574,7 +574,25 @@ function planPlacement(
 				world.setUtilities(line.network, line.tiles, line.design, government.id);
 			}
 			startConstruction(world, type, footprint, government.account, technology);
+			if (type.outfall === true) recordOutfallLeave(world, government, footprint);
 		},
+	});
+}
+
+/**
+ * Records the shore holder's leave for an outfall built on shore the city does not govern, so
+ * the agreements list shows on whose land the city drains; nothing for one on its own land.
+ */
+function recordOutfallLeave(world: World, government: Government, footprint: Rect) {
+	let centre = { x: footprint.x, y: footprint.y };
+	let territory = territoryAt(world, centre);
+	if (governs(world, government, territory)) return;
+	let holder = landHolder(world, territory);
+	if (holder === null || holder.id === government.id) return;
+	proposeAgreement(world, government.id, holder.id, "outfall", {
+		grantor: holder.id,
+		grantee: government.id,
+		site: { ...footprint },
 	});
 }
 

@@ -35,6 +35,20 @@ export interface AgreementKinds {
 	cession: CessionTerms;
 	interconnection: InterconnectionTerms;
 	"bulk-water": BulkWaterTerms;
+	outfall: OutfallTerms;
+}
+
+/**
+ * Leave from the government holding a stretch of shore for a city's sewage outfall on it; it
+ * holds while the outfall stands and costs nothing beyond the right of way paid when it is built.
+ */
+export interface OutfallTerms {
+	/** The government holding the shore, which grants the leave. */
+	grantor: string;
+	/** The city's government, which builds and runs the outfall. */
+	grantee: string;
+	/** Where the outfall stands. */
+	site: { x: number; y: number; width: number; height: number };
 }
 
 /**
@@ -157,6 +171,7 @@ export type ResponseReason =
 	| "demand-covers"
 	| "demand-short"
 	| "sells-water"
+	| "nowhere-else-to-drain"
 	| "player";
 
 /** A party's answer to a proposal, with the measurement its rule compared, in centavos. */
@@ -239,6 +254,14 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 			agreement.monthsPaid += 1;
 			if (agreement.monthsPaid >= agreement.terms.months) complete(world, agreement);
 		},
+	},
+	outfall: {
+		respond: (_world, agreement) => ({
+			by: agreement.counterparty,
+			accepted: true,
+			reason: "nowhere-else-to-drain",
+		}),
+		settle() {},
 	},
 	"bulk-water": {
 		respond: (_world, agreement) => ({

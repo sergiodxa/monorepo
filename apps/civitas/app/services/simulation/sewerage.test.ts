@@ -18,7 +18,9 @@ import type { GameSettings } from "./settings";
 import { DAY, MONTH } from "./calendar";
 import { sewerOffers } from "./commands";
 import { Simulation } from "./engine";
+import { rectTiles } from "./geometry";
 import { buildStarterUtilities } from "./layouts";
+import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
 import { needsSewer, sewerageOf, unseweredStreets } from "./sewerage";
@@ -204,6 +206,26 @@ describe("sewerage", () => {
 	});
 });
 
+describe("an outfall on the province's shore", () => {
+	test("is placed paying the province its right of way, which records the province's leave", () => {
+		let sim = bluffTown({ cityLimits: DEFAULT_SETTINGS.cityLimits });
+		shoreToProvince(sim);
+		let spot = SHORE;
+		let preview = sim.preview(place(sim, "sewageOutfall", spot));
+		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+		expect(preview.data.rightOfWay).toBeGreaterThan(0);
+
+		run(sim, place(sim, "sewageOutfall", spot));
+		let leaves = Object.values(sim.world.data.agreements).filter(
+			(agreement) => agreement.kind === "outfall",
+		);
+		expect(leaves).toHaveLength(1);
+		expect(leaves[0]?.status).toBe("active");
+		expect(leaves[0]?.response?.reason).toBe("nowhere-else-to-drain");
+		expect(sewerOffers(sim.world, sim.player).outfall).toBe(true);
+	});
+});
+
 describe("sewer requirement", () => {
 	test("under the dense requirement only homes that take their hectare past 150 a hectare wait", () => {
 		let sim = bluffTown({ sewerRequirement: "dense" });
@@ -261,6 +283,15 @@ describe("sewer requirement", () => {
 		expect(zoned()).toBeGreaterThan(0);
 	});
 });
+
+/** Hands the shore round `SHORE` to the province, so an outfall there stands outside the limits. */
+function shoreToProvince(sim: Simulation) {
+	let limits = sim.world.data.limits;
+	if (limits === undefined) throw new Error("the town has no limits");
+	let province = territoryIndex(limits, "t-ar-ba");
+	let tiles = [...rectTiles({ x: SHORE.x - 6, y: SHORE.y - 6, width: 14, height: 14 })];
+	sim.world.setTiles("territory", tiles, province);
+}
 
 /** The first lot near the outfall, in row order, where lagoons may stand joined to its sewer. */
 function lagoonSpot(sim: Simulation): { x: number; y: number } | null {
