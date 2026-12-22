@@ -650,7 +650,9 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
 - **Road failures**: worn road segments fail and close for 2 days, and routes go around them.
   Wear and closures survive edits elsewhere on the network.
 - **Backup power**: clinics and hospitals keep power from backup generators for up to 72 hours
-  a month, paying for fuel (`backup-fuel`); `Building.backup` counts the month's hours.
+  a month, paying for fuel (`backup-fuel`); after that the building goes dark for the rest of
+  the month, and its hours and power return with the next. `Building.backup` counts the month's
+  hours, so the page can show the hours left.
 - **Report**: each month the system reports condition, maintenance paid against needed,
   failures and what is out of service under the `reliability` diagnostics key.
 - **Alerts**: a `breakdown` change goes to the page only when a failure leaves residents without
