@@ -425,7 +425,8 @@ anything reads it.
 
 - **Version 28 → 29**: the save gains `floods` and starts with no flood history.
 - **Version 27 → 28**: power and water move into lines of their own; every road gets a line of
-  each under it, owned as the road is, so the same buildings stay served.
+  each under it, owned as the road is, so the same buildings stay served. Utility nodes carry a
+  `design`; a node without one loads with its network's first design.
 - **Version 26 → 27**: the save gains its scenario's deposits, full.
 - **Version 25 → 26**: the save gains `opinion` and starts judging from the next month.
 - **Version 24 → 25**: the save gains `agreements`, with none in force.
