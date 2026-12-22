@@ -155,6 +155,18 @@ test("plural lines say one differently from many", () => {
 	}
 });
 
+test.each(["en", "es"] as const)("%s gives every advisor three quiet lines", (language) => {
+	let { t } = localeFor(language);
+	for (let advisor of ADVISORS) {
+		for (let key of ["a", "b", "c"]) {
+			let path = `advisors.people.${advisor}.quiet.${key}`;
+			let line = t(path as never);
+			expect(line, path).not.toMatch(/[{}]|^\s*$/);
+			expect(line, path).not.toBe(path);
+		}
+	}
+});
+
 test.each(BUNDLES)("%s labels each advisor's area in two words at most", (_, bundle) => {
 	for (let person of Object.values(bundle.people) as Array<{ area: string }>) {
 		expect(person.area.split(/\s+/).length, person.area).toBeLessThanOrEqual(2);

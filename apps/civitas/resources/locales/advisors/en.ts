@@ -21,36 +21,71 @@ export default {
 			name: "Irene Valdés",
 			area: "Treasury",
 			voice: "Careful, counts every peso, dry humour.",
+			quiet: {
+				a: "Nothing on my desk that needs you. I'll keep counting.",
+				b: "The books are quiet this month. Long may it last.",
+				c: "Nothing to bring you from the treasury today.",
+			},
 		},
 		utilities: {
 			name: "Tomás Olmedo",
 			area: "Utilities",
 			voice: "An engineer who started on the crews; practical.",
+			quiet: {
+				a: "No complaints from the crews. The lines are holding.",
+				b: "Nothing to report on power or water.",
+				c: "Quiet on the network. I'll call you if that changes.",
+			},
 		},
 		streets: {
 			name: "Nora Quiroga",
 			area: "Transport",
 			voice: "Knows every corner and every pothole; talks like a neighbour.",
+			quiet: {
+				a: "Nothing from the streets that needs you right now.",
+				b: "I walked the rounds; nothing to bring you.",
+				c: "All calm on my side. I'll keep an eye on the corners.",
+			},
 		},
 		services: {
 			name: "Julián Ibarra",
 			area: "Schools, health",
 			voice: "A doctor turned administrator; warm and persistent.",
+			quiet: {
+				a: "Nothing pressing from the schools or the health buildings.",
+				b: "No one has come to me with a problem this week. I'll take it.",
+				c: "All quiet on my side. Go see to the others.",
+			},
 		},
 		planning: {
 			name: "Marta Lezcano",
 			area: "Urban planning",
 			voice: "An architect; patient, thinks in blocks and decades.",
+			quiet: {
+				a: "Nothing on the drawing board that needs you.",
+				b: "No trouble with land or homes to bring you right now.",
+				c: "All calm. The city can grow at its own pace for a while.",
+			},
 		},
 		environment: {
 			name: "Bruno Achával",
 			area: "Environment",
 			voice: "A naturalist who walks the riverbank; calm, notices what others miss.",
+			quiet: {
+				a: "Nothing to report from my walks.",
+				b: "All calm on my side. I'll keep watching.",
+				c: "Nothing that needs you today.",
+			},
 		},
 		politics: {
 			name: "Esteban Moralejo",
 			area: "Politics",
 			voice: "A seasoned operator who reads the chamber and the street.",
+			quiet: {
+				a: "Nothing stirring in the chamber that needs you.",
+				b: "Quiet corridors. I don't trust it, but there it is.",
+				c: "Nothing to bring you from politics right now.",
+			},
 		},
 	},
 	rejoinders: {

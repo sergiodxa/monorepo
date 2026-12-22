@@ -25,36 +25,71 @@ export default {
 			name: "Irene Valdés",
 			area: "Tesorería",
 			voice: "Cuidadosa, cuenta cada peso, humor seco.",
+			quiet: {
+				a: "No tengo nada en el escritorio que te necesite. Yo sigo contando.",
+				b: "Los números vienen tranquilos. Que dure.",
+				c: "Hoy no tengo nada para traerte desde la tesorería.",
+			},
 		},
 		utilities: {
 			name: "Tomás Olmedo",
 			area: "Servicios públicos",
 			voice: "Ingeniero que empezó en las cuadrillas; práctico.",
+			quiet: {
+				a: "Las cuadrillas no tienen quejas. Las líneas aguantan.",
+				b: "Nada que reportar de luz ni de agua.",
+				c: "La red está tranquila. Si cambia algo, te aviso.",
+			},
 		},
 		streets: {
 			name: "Nora Quiroga",
 			area: "Transporte",
 			voice: "Conoce cada esquina y cada pozo; habla como una vecina.",
+			quiet: {
+				a: "Por ahora no hay nada de las calles que te necesite.",
+				b: "Hice la recorrida; no tengo nada para traerte.",
+				c: "Todo tranquilo por mi lado. Sigo mirando las esquinas.",
+			},
 		},
 		services: {
 			name: "Julián Ibarra",
 			area: "Escuelas, salud",
 			voice: "Médico devenido funcionario; cálido e insistente.",
+			quiet: {
+				a: "Nada urgente de las escuelas ni de los centros de salud.",
+				b: "Esta semana nadie me trajo un problema. Lo tomo.",
+				c: "Todo tranquilo por mi lado. Andá a ver a los demás.",
+			},
 		},
 		planning: {
 			name: "Marta Lezcano",
 			area: "Planeamiento urbano",
 			voice: "Arquitecta; paciente, piensa en manzanas y en décadas.",
+			quiet: {
+				a: "No hay nada en el tablero que te necesite.",
+				b: "Por ahora no tengo problemas de suelo ni de vivienda para traerte.",
+				c: "Todo tranquilo. La ciudad puede crecer a su ritmo por un rato.",
+			},
 		},
 		environment: {
 			name: "Bruno Achával",
 			area: "Ambiente",
 			voice: "Naturalista que recorre la costa; tranquilo, ve lo que otros no ven.",
+			quiet: {
+				a: "Nada que contar de mis caminatas.",
+				b: "Todo tranquilo por mi lado. Sigo atento.",
+				c: "Hoy no hay nada que te necesite.",
+			},
 		},
 		politics: {
 			name: "Esteban Moralejo",
 			area: "Política",
 			voice: "Operador de muchos años; lee la legislatura y la calle.",
+			quiet: {
+				a: "En la legislatura no se mueve nada que te necesite.",
+				b: "Los pasillos están tranquilos. No me fío, pero es así.",
+				c: "Por ahora no tengo nada de política para traerte.",
+			},
 		},
 	},
 	rejoinders: {
