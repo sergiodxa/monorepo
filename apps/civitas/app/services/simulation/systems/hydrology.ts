@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Point } from "../geometry";
 import type { Aquifer } from "../hydrology";
 import type { System } from "../system";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
 import { isWater } from "../elevation";
+import { rectTiles } from "../geometry";
 import {
 	BUENOS_AIRES_RIVER,
 	headOf,
@@ -92,17 +94,47 @@ export function stepAquifers(world: World, days: number): Aquifer[] {
  * sand 0.3, so recharge follows the ground the city leaves open.
  */
 export function soakingTiles(world: World): number {
+	let soaking = landSoaking(world);
+	for (let { point } of world.layers.transport.nonFill()) {
+		if (!isWater(world, point)) soaking -= soakingOf(world, point);
+	}
+	for (let building of world.buildings()) {
+		for (let point of rectTiles(building)) {
+			if (isWater(world, point) || world.layers.transport.get(point) !== 0) continue;
+			soaking -= soakingOf(world, point);
+		}
+	}
+	return soaking / INFILTRATION_SCALE;
+}
+
+/** Infiltration is summed in thousandths, so subtracting sealed tiles from the cached total is exact. */
+const INFILTRATION_SCALE = 1_000;
+
+/** Each world's soaking over all its land, with the ground revision it was summed at. */
+const LAND_SOAKING = new WeakMap<World, { ground: number; soaking: number }>();
+
+/**
+ * Every land tile's infiltration in thousandths, summed once per change to the ground, so the
+ * monthly figure costs the city's roads and buildings rather than the map's area.
+ */
+function landSoaking(world: World): number {
+	let cached = LAND_SOAKING.get(world);
+	if (cached?.ground === world.groundRevision) return cached.soaking;
 	let { width, height } = world.data.config;
 	let soaking = 0;
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			let point = { x, y };
-			if (isWater(world, point) || world.layers.transport.get(point) !== 0) continue;
-			if (world.buildingAt(point) !== undefined) continue;
-			soaking += soilClass(world.layers.soil.get(point)).infiltration;
+			if (!isWater(world, point)) soaking += soakingOf(world, point);
 		}
 	}
+	LAND_SOAKING.set(world, { ground: world.groundRevision, soaking });
 	return soaking;
+}
+
+/** A tile's soil infiltration in thousandths. */
+function soakingOf(world: World, point: Point): number {
+	return Math.round(soilClass(world.layers.soil.get(point)).infiltration * INFILTRATION_SCALE);
 }
 
 /** Tiles of land with neither a road nor a building on them, where rain can soak in. */

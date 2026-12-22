@@ -104,6 +104,9 @@ import {
 } from "./utility-networks";
 
 /** Every layer a save holds, in the order they are generated and saved. */
+/** The layers whose writes change the ground itself. */
+const GROUND_LAYERS: ReadonlySet<LayerName> = new Set<LayerName>(["terrain", "elevation", "soil"]);
+
 export const LAYER_NAMES: ReadonlyArray<SavedLayerName> = [
 	"terrain",
 	"elevation",
@@ -747,6 +750,7 @@ export class World {
 	#utilityLayers = new Map<UtilityNetwork, TileLayer>();
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
 	#revision = 0;
+	#groundRevision = 0;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -1156,6 +1160,14 @@ export class World {
 		return this.#revision;
 	}
 
+	/**
+	 * Counts writes to the terrain, elevation and soil layers only, so a figure derived from the
+	 * ground alone stays current while buildings and roads come and go. Runtime only.
+	 */
+	get groundRevision(): number {
+		return this.#groundRevision;
+	}
+
 	/** Places a building and clears the vegetation under it. */
 	addBuilding(building: Building) {
 		this.#revision += 1;
@@ -1190,6 +1202,7 @@ export class World {
 		let target = this.layers[layer];
 		if (!target.inBounds(point) || target.get(point) === value) return;
 		this.#revision += 1;
+		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#retraceRoads();
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });

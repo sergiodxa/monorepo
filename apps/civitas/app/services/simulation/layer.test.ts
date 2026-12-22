@@ -97,4 +97,17 @@ describe("TileLayer", () => {
 		expect(JSON.stringify(first)).toBe(JSON.stringify(second));
 		expect(Object.keys(first.toJSON().chunks)).toEqual(Object.keys(first.toJSON().chunks).sort());
 	});
+
+	test("lists only tiles that differ from the fill, chunk by chunk", () => {
+		let layer = new TileLayer(70, 40, 0, 32);
+		layer.set({ x: 65, y: 3 }, 2);
+		layer.set({ x: 1, y: 1 }, 5);
+		layer.set({ x: 2, y: 1 }, 5);
+		layer.set({ x: 2, y: 1 }, 0);
+
+		expect([...layer.nonFill()]).toEqual([
+			{ point: { x: 1, y: 1 }, value: 5 },
+			{ point: { x: 65, y: 3 }, value: 2 },
+		]);
+	});
 });

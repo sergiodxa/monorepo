@@ -14,11 +14,12 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import type { Simulation } from "../engine";
 
 import { DAY, HOUR, MONTH, YEAR } from "../calendar";
-import { isSea } from "../elevation";
+import { isSea, isWater } from "../elevation";
 import { rectEdgeNeighbors } from "../geometry";
 import { headOf, storageAtHead, wellAquifer } from "../hydrology";
+import { SOIL, soilClass } from "../soil";
 
-import { openTiles } from "./hydrology";
+import { openTiles, soakingTiles } from "./hydrology";
 
 /** The starter city with its generator and waterside pump. */
 function starterCity(): Simulation {
@@ -107,5 +108,25 @@ describe("hydrology", () => {
 		let city = starterCity();
 
 		expect(openTiles(city.world)).toBeLessThan(openTiles(empty.world));
+	});
+
+	test("the soaking count over roads and buildings matches a scan of every tile", () => {
+		let sim = starterCity();
+		sim.advanceTo(YEAR);
+		let world = sim.world;
+		let scanned = 0;
+		let { width, height } = world.data.config;
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				let point = { x, y };
+				if (isWater(world, point) || world.layers.transport.get(point) !== 0) continue;
+				if (world.buildingAt(point) !== undefined) continue;
+				scanned += Math.round(soilClass(world.layers.soil.get(point)).infiltration * 1_000);
+			}
+		}
+
+		expect(soakingTiles(world)).toBe(scanned / 1_000);
+		world.setTile("soil", { x: 1, y: 1 }, SOIL.sand);
+		expect(soakingTiles(world)).not.toBe(scanned / 1_000);
 	});
 });

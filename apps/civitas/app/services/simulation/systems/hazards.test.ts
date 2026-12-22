@@ -56,6 +56,18 @@ function damaged(world: World): number {
 }
 
 describe("hazards", () => {
+	test("a pit filled in by grading no longer ponds", () => {
+		let { sim, site } = cityWithPit();
+		expect(stormFlood(sim.world, 100, 3).some((tile) => tile.x === site.x)).toBe(true);
+		for (let y = site.y - 1; y <= site.y + 2; y++) {
+			for (let x = site.x - 1; x <= site.x + 2; x++) sim.world.setTile("elevation", { x, y }, 3);
+		}
+
+		expect(
+			stormFlood(sim.world, 100, 3).some((tile) => tile.x === site.x && tile.y === site.y),
+		).toBe(false);
+	});
+
 	test("a heavy storm ponds in a land pit, and the building there loses condition", () => {
 		let { sim, site } = cityWithPit();
 		let flooded = stormFlood(sim.world, 100, 3);

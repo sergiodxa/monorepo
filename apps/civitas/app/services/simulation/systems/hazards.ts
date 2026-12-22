@@ -96,22 +96,18 @@ export function floodOf(world: World, hazard: DrawnHazard): FloodedTile[] {
  * ponds the rest from its lowest tiles up to where it would spill.
  */
 export function stormFlood(world: World, intensity: number, hours: number): FloodedTile[] {
-	let reader = readerOf(world);
-	let drainage = buildDrainage(reader);
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let rain = (intensity * hours) / MM_PER_METRE;
 	let drained = (STREET_DRAINAGE * hours) / MM_PER_METRE;
 	let flooded: FloodedTile[] = [];
-	for (let basin of basinsOf(drainage, reader)) {
-		if (!basin.pit) continue;
-		let tiles = basin.tiles.map((index) => pointOf(drainage, index));
+	for (let { tiles, spill } of pitsOf(world)) {
 		let runoff = 0;
 		for (let point of tiles) {
 			let share = isSealed(world, point) ? SEALED_RUNOFF : OPEN_RUNOFF;
 			runoff += Math.max(0, rain * share - drained) * tileArea;
 		}
 		let elevation = (point: Point) => elevationAt(world, point);
-		let pond = pondBasin(tiles, elevation, runoff, tileArea, spillHeight(basin, drainage, reader));
+		let pond = pondBasin(tiles, elevation, runoff, tileArea, spill);
 		flooded.push(...pond.tiles);
 	}
 	return flooded.sort((a, b) => a.y - b.y || a.x - b.x);
@@ -205,6 +201,34 @@ function isSealed(world: World, point: Point): boolean {
 }
 
 /** What drainage and surges read of the live world. */
+/** A basin that holds water, with its tiles and the height at which it spills. */
+interface Pit {
+	tiles: Point[];
+	spill: number;
+}
+
+/** Each world's pit basins, with the ground revision they were traced at. */
+const PITS = new WeakMap<World, { ground: number; pits: Pit[] }>();
+
+/**
+ * The basins rain can pond in, traced once per change to the ground, so a month's storms cost
+ * the basins' tiles rather than a drainage pass over the whole map.
+ */
+function pitsOf(world: World): Pit[] {
+	let cached = PITS.get(world);
+	if (cached?.ground === world.groundRevision) return cached.pits;
+	let reader = readerOf(world);
+	let drainage = buildDrainage(reader);
+	let pits = basinsOf(drainage, reader)
+		.filter((basin) => basin.pit)
+		.map((basin) => ({
+			tiles: basin.tiles.map((index) => pointOf(drainage, index)),
+			spill: spillHeight(basin, drainage, reader),
+		}));
+	PITS.set(world, { ground: world.groundRevision, pits });
+	return pits;
+}
+
 function readerOf(world: World): DrainageReader {
 	return {
 		width: world.data.config.width,

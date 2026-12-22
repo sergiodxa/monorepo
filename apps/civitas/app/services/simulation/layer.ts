@@ -73,6 +73,27 @@ export class TileLayer {
 		return this.#chunks.size;
 	}
 
+	/**
+	 * Every tile in an allocated chunk whose value differs from the fill, chunk by chunk in key
+	 * order, so a pass over a sparse layer costs what it holds rather than the map's area.
+	 *
+	 * @yields Each such tile with its value.
+	 */
+	*nonFill(): Generator<{ point: Point; value: number }> {
+		for (let key of [...this.#chunks.keys()].sort()) {
+			let chunk = this.#chunks.get(key);
+			if (chunk === undefined) continue;
+			let [cx = 0, cy = 0] = key.split(":").map(Number);
+			for (let offset = 0; offset < chunk.length; offset++) {
+				let value = chunk[offset] ?? this.fill;
+				if (value === this.fill) continue;
+				let x = cx * this.chunkSize + (offset % this.chunkSize);
+				let y = cy * this.chunkSize + Math.floor(offset / this.chunkSize);
+				if (x < this.width && y < this.height) yield { point: { x, y }, value };
+			}
+		}
+	}
+
 	/** The layer as plain JSON, chunks in a stable key order. */
 	toJSON(): LayerData {
 		let chunks: Record<string, string> = {};
