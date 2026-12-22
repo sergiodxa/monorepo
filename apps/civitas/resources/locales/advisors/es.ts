@@ -205,6 +205,23 @@ export default {
 			},
 		},
 		utilities: {
+			"treatment-full": {
+				first: {
+					a: ".input {$volume :number}\n.match $volume\none {{La planta está llena: un metro cúbico por día sale crudo al agua.}}\n* {{La planta está llena: {$volume} m³ por día salen crudos al agua.}}",
+					b: "La planta no da abasto con todo el líquido cloacal que le llega, y el resto sale sin tratar.",
+					c: "Las cloacas le traen a la planta más de lo que puede tratar; lo que sobra va al agua tal como llegó.",
+				},
+				lasting: {
+					a: "La planta sigue llena, y lo que sobra sigue saliendo crudo.",
+					b: ".input {$volume :number}\n.match $volume\none {{Sigue saliendo un metro cúbico por día sin tratar.}}\n* {{Siguen saliendo {$volume} m³ por día sin tratar.}}",
+				},
+				severe: {
+					a: "Más de la mitad del líquido cloacal sale crudo: la planta no alcanza para la ciudad.",
+					b: ".input {$volume :number}\n.match $volume\none {{La planta trata menos de la mitad de lo que le llega.}}\n* {{Salen {$volume} m³ por día crudos, más de lo que la planta trata.}}",
+				},
+				advice:
+					"Una planta más grande, o una segunda en la red, toma lo que hoy sale crudo; las lagunas son baratas donde hay terreno, una planta compacta donde no.",
+			},
 			"fuel-exposed": {
 				first: {
 					a: "El combustible y el gas se llevaron {$share} de lo que gastó la ciudad el mes pasado: {$amount}.",
@@ -1224,6 +1241,23 @@ export default {
 				},
 				advice:
 					"Las familias que perdieron su casa piden que nadie vuelva a vivir donde llega el agua; el mapa de riesgo de inundación muestra hasta dónde. Donde ya hay casas, rellenar el terreno ayuda.",
+			},
+			"river-dirty": {
+				first: {
+					a: "El río huele mal aguas abajo de la descarga. En ese tramo ya no hay peces.",
+					b: "Los vecinos de la costa dicen que el agua se puso gris y ya nadie pesca ahí.",
+					c: "El río sale de la ciudad más sucio de lo que entra.",
+				},
+				lasting: {
+					a: "El río sigue sucio aguas abajo de la descarga.",
+					b: "Otro mes con el río gris y con olor.",
+				},
+				severe: {
+					a: "El río está podrido aguas abajo de la descarga. Nadie se acerca a la orilla.",
+					b: "Hay tramos del río muertos: agua negra, y el olor llega a las casas.",
+				},
+				advice:
+					"El río se limpia solo, despacio, cuando deja de recibir líquido cloacal crudo: lo que lo da vuelta es tratar lo que sale por la descarga. Lo que se asentó en el fondo tarda años en irse.",
 			},
 			"cesspits-overflow": {
 				first: {

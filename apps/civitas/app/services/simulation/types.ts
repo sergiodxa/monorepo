@@ -34,6 +34,7 @@ import type { StaffPosts } from "./recruitment";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
 import type { Deposit } from "./resources";
+import type { RiverQuality } from "./river-quality";
 import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
@@ -418,6 +419,11 @@ export interface SanitationStats {
 	worst: string;
 	/** m³ a day of sewage reaching the water untreated. */
 	untreated: number;
+	/** m³ a day sewers collect, and the part their full treatment works send out untreated. */
+	collected: number;
+	overloaded: number;
+	/** mg/L of oxygen demand in the river's worst stretch; none on a map without a river. */
+	river?: number;
 }
 
 export interface Stats {
@@ -612,6 +618,8 @@ export interface WorldState {
 	 * no lot waits for a sewer and overflow calls for no extra care. Absent in every other game.
 	 */
 	sanitationGrace?: number;
+	/** The river's water and bed, stretch by stretch; absent in a game without sanitation. */
+	riverQuality?: RiverQuality;
 	/** The bodies that vote each government's bills, by id. */
 	chambers: Record<string, Chamber>;
 	/** Bills pending a vote, and those decided within the last year. */

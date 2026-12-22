@@ -9,7 +9,12 @@
 
 import type { BuildingType } from "./catalog";
 import type { Point, Rect } from "./geometry";
-import type { SanitationBuilding, SanitationCause, SanitationResult } from "./sanitation";
+import type {
+	SanitationBuilding,
+	SanitationCause,
+	SanitationLoads,
+	SanitationResult,
+} from "./sanitation";
 import type { Building, SanitationStats } from "./types";
 import type { World } from "./world";
 
@@ -58,6 +63,8 @@ export interface SewerNetwork {
 	untreated: number;
 	/** Collected sewage with nowhere to go, backing up where it was made. */
 	overflow: number;
+	/** kg a day of what its outfalls discharge, after whatever treatment it had. */
+	loads: SanitationLoads;
 }
 
 /** The city's sewerage on one day. */
@@ -310,6 +317,7 @@ function solveSewerage(world: World, day: number): Sewerage {
 			capacity,
 			buildings: network.buildings.length,
 			collected: result.generated,
+			loads: result.outfallLoads,
 			treated: result.treated,
 			untreated: result.untreated,
 			overflow: result.overflow,
@@ -557,7 +565,15 @@ function neighbourhoodBeside(world: World, tile: Point): string | null {
  */
 export function sanitationStats(world: World): SanitationStats {
 	let sewerage = sewerageOf(world);
-	let stats: SanitationStats = { sewered: 0, cesspits: 0, overflowing: 0, worst: "", untreated: 0 };
+	let stats: SanitationStats = {
+		sewered: 0,
+		cesspits: 0,
+		overflowing: 0,
+		worst: "",
+		untreated: 0,
+		collected: 0,
+		overloaded: 0,
+	};
 	let byNeighbourhood = new Map<string, number>();
 	for (let building of world.buildings()) {
 		if (building.residents <= 0) continue;
@@ -579,6 +595,12 @@ export function sanitationStats(world: World): SanitationStats {
 		if (people > most.people) most = { id, people };
 	}
 	stats.worst = world.data.neighbourhoods.find((each) => each.id === most.id)?.name ?? "";
-	stats.untreated = sewerage.networks.reduce((sum, network) => sum + network.untreated, 0);
+	for (let network of sewerage.networks) {
+		stats.untreated += network.untreated;
+		stats.collected += network.collected;
+		if (network.works.length > 0) stats.overloaded += network.untreated;
+	}
+	let river = world.data.riverQuality?.bod;
+	if (river !== undefined && river.length > 0) stats.river = Math.max(...river);
 	return stats;
 }

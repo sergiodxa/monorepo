@@ -201,6 +201,23 @@ export default {
 			},
 		},
 		utilities: {
+			"treatment-full": {
+				first: {
+					a: ".input {$volume :number}\n.match $volume\none {{The treatment works are full: a cubic metre a day goes out to the water raw.}}\n* {{The treatment works are full: {$volume} m³ a day go out to the water raw.}}",
+					b: "The works can't take all the sewage that reaches them, and the rest goes out untreated.",
+					c: "The sewers bring the works more than they were built for; the extra goes to the water as it came.",
+				},
+				lasting: {
+					a: "The works are still full, and the extra sewage still goes out raw.",
+					b: ".input {$volume :number}\n.match $volume\none {{Still a cubic metre a day leaving untreated.}}\n* {{Still {$volume} m³ a day leaving untreated.}}",
+				},
+				severe: {
+					a: "More than half the sewage goes out raw: the works can't keep up with the city.",
+					b: ".input {$volume :number}\n.match $volume\none {{The works treat less than half of what reaches them.}}\n* {{{$volume} m³ a day go out raw, more than the works treat.}}",
+				},
+				advice:
+					"A larger works, or a second one on the network, takes the sewage that goes out raw now; lagoons are cheap where there is land, a plant where there isn't.",
+			},
 			"fuel-exposed": {
 				first: {
 					a: "Fuel and gas took {$share} of what the city spent last month: {$amount}.",
@@ -1219,6 +1236,23 @@ export default {
 				},
 				advice:
 					"The families who lost their homes ask that nobody be housed where the water reaches again; the flood-risk map shows how far. Where homes already stand, raising the ground helps.",
+			},
+			"river-dirty": {
+				first: {
+					a: "The river smells below the outfall. The fish are gone from that stretch.",
+					b: "Neighbours by the river say the water has turned grey and nobody fishes there any more.",
+					c: "The river leaves the city dirtier than it came in.",
+				},
+				lasting: {
+					a: "The river is still dirty below the outfall.",
+					b: "Another month with the river grey and smelling.",
+				},
+				severe: {
+					a: "The river is foul below the outfall. Nobody goes near the banks.",
+					b: "Stretches of the river are dead: black water and the smell reaches the homes.",
+				},
+				advice:
+					"The river cleans itself slowly once sewage stops reaching it raw: treatment works on the outfall are what turn it around. What settled on the bed takes years to go.",
 			},
 			"cesspits-overflow": {
 				first: {

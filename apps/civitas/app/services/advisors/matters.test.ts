@@ -541,6 +541,26 @@ describe("raisedByStats", () => {
 		]);
 	});
 
+	test("a dirty river and full treatment works are raised, severe when foul or mostly raw", () => {
+		let raised = (river: number, overloaded: number) =>
+			raisedByStats({
+				...stats(),
+				sanitation: {
+					sewered: 1000,
+					cesspits: 0,
+					overflowing: 0,
+					worst: "",
+					untreated: overloaded,
+					collected: 200,
+					overloaded,
+					river,
+				},
+			} as unknown as Stats).map(({ matter, severe }) => `${matter}${severe ? "!" : ""}`);
+		expect(raised(5, 0)).toEqual([]);
+		expect(raised(8, 50)).toEqual(["environment.river-dirty", "utilities.treatment-full"]);
+		expect(raised(15, 120)).toEqual(["environment.river-dirty!", "utilities.treatment-full!"]);
+	});
+
 	test("empty homes raise falling rents only once the rent level has dropped", () => {
 		let housing = (vacancy: number, scarcity: number) =>
 			raisedByStats({

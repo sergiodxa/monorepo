@@ -576,6 +576,18 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { drag: "share" },
 	},
+	"environment.river-dirty": {
+		advisor: "environment",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: {},
+	},
+	"utilities.treatment-full": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { volume: "count" },
+	},
 	"environment.cesspits-overflow": {
 		advisor: "environment",
 		tone: "problem",
@@ -809,6 +821,8 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.air",
 	"environment.noise",
 	"environment.cesspits-overflow",
+	"environment.river-dirty",
+	"utilities.treatment-full",
 	"services.students-leave",
 	"services.graduates-drained",
 	"planning.no-room",
@@ -835,6 +849,10 @@ const NO_ROOM_SHARE = 0.05;
 
 /** Below this share of free land, no room is severe: the city must buy land to grow at all. */
 const NO_ROOM_SEVERE = 0.01;
+
+/** mg/L of oxygen demand above which a stretch of river reads poor, and foul. */
+const RIVER_POOR = 6;
+const RIVER_FOUL = 12;
 
 /** Residents living beside an overflowing cesspit from which the environment advisor says so. */
 const OVERFLOW_NOTICED = 50;
@@ -1305,6 +1323,23 @@ function raisedBySanitation(sanitation: Stats["sanitation"]): Raised[] {
 }
 
 /**
+ * The river once its worst stretch reads poor, severe once foul; and treatment works sending
+ * sewage out raw once they are full, severe once they pass on half of what reaches them.
+ */
+function raisedByRiver(sanitation: Stats["sanitation"]): Raised[] {
+	if (sanitation === undefined) return [];
+	let raised: Raised[] = [];
+	let river = sanitation.river ?? 0;
+	if (river > RIVER_POOR) raised.push(raise("environment.river-dirty", river > RIVER_FOUL));
+	let volume = Math.round(sanitation.overloaded);
+	if (volume > 0) {
+		let severe = sanitation.overloaded * 2 >= sanitation.collected;
+		raised.push(raise("utilities.treatment-full", severe, { volume }));
+	}
+	return raised;
+}
+
+/**
  * The matters the month's statistics raise: full schools, staff hired from the region, the last
  * exams against the year before, residents who found no home they could afford, and the air and
  * noise residents live with.
@@ -1355,7 +1390,7 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 		raised.push(raise("environment.air"));
 	if (exposure !== undefined && exposure.noise > LOUD_NOISE)
 		raised.push(raise("environment.noise"));
-	raised.push(...raisedBySanitation(stats.sanitation));
+	raised.push(...raisedBySanitation(stats.sanitation), ...raisedByRiver(stats.sanitation));
 	return raised;
 }
 

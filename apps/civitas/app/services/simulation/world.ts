@@ -441,6 +441,7 @@ const FIELD_REPAIRS: {
 	travel: "optional",
 	waste: "optional",
 	sanitationGrace: "optional",
+	riverQuality: "optional",
 	traffic: "optional",
 	developerCredit: "optional",
 	connections: "required",
