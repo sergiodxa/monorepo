@@ -109,6 +109,28 @@ export class TileLayer {
 		}
 	}
 
+	/**
+	 * Calls `visit` with every non-fill tile, chunk by chunk in key order, allocating nothing per
+	 * tile, for whole-map passes where `nonFill`'s per-tile objects would dominate the cost.
+	 */
+	eachNonFill(visit: (x: number, y: number, value: number) => void) {
+		let size = this.chunkSize;
+		for (let index of this.#inKeyOrder()) {
+			let chunk = this.#chunks[index];
+			if (chunk === undefined) continue;
+			let left = (index % this.#chunksAcross) * size;
+			let top = Math.floor(index / this.#chunksAcross) * size;
+			let rows = Math.min(size, this.height - top);
+			let columns = Math.min(size, this.width - left);
+			for (let row = 0; row < rows; row++) {
+				for (let column = 0; column < columns; column++) {
+					let value = chunk[row * size + column] ?? this.fill;
+					if (value !== this.fill) visit(left + column, top + row, value);
+				}
+			}
+		}
+	}
+
 	/** The layer as plain JSON, chunks in a stable key order. */
 	toJSON(): LayerData {
 		let chunks: Record<string, string> = {};

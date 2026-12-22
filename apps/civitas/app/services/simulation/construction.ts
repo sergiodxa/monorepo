@@ -36,6 +36,11 @@ import { constructionFigures, renovationFigures } from "./technology";
 export type ConstructionRequest =
 	/** Whether `footprint` could hold a building with `site`'s needs; changes nothing. */
 	| { kind: "check-site"; footprint: Rect; site?: SiteRequirements }
+	/**
+	 * Whether the ground under and beside `footprint` meets `site`'s needs, for a footprint the
+	 * caller already knows nothing stands on and no water covers; changes nothing.
+	 */
+	| { kind: "check-ground"; footprint: Rect; site?: SiteRequirements }
 	/** Pays for and starts a building of `type` on `footprint`, owned and paid for by `actor`. */
 	| { kind: "place-building"; type: string; footprint: Rect; actor: string }
 	/** Renovates a standing building to today's technologies, paid for by its owner. */
@@ -64,6 +69,11 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		if (request.kind === "check-site") {
 			let site = checkSite(world, null, request.footprint, request.site);
 			return isFailure(site) ? site : success(null);
+		}
+		if (request.kind === "check-ground") {
+			if (request.site === undefined) return success(null);
+			let ground = checkGround(world, request.footprint, request.site);
+			return isFailure(ground) ? ground : success(null);
 		}
 		if (request.kind === "renovate") return renovate(world, request.building);
 		if (request.kind === "redevelop") return redevelop(world, request.building, request.type);

@@ -59,11 +59,11 @@ describe("development", () => {
 	test("the survey settles a footprint as occupied exactly when the site check refuses it so", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
-		sim.advanceTo(3 * MONTH);
 		let { world } = sim;
-		let { width, height } = world.data.config;
 		let road = [...world.layers.transport.nonFill()][0]?.point ?? expect.fail("no road");
 		world.layers.terrain.set(road, TERRAIN.water);
+		sim.advanceTo(3 * MONTH);
+		let { width, height } = world.data.config;
 		let settled = 0;
 		for (let y = 0; y + 2 <= height; y++) {
 			for (let x = 0; x + 2 <= width; x++) {

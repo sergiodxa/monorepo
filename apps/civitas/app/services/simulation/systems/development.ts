@@ -32,7 +32,7 @@ import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
 import { requiredTier, ROAD, TERRAIN, tierAllows, typesForZone, ZONE } from "../catalog";
 import { borrowFor, canFund, repayUnspent } from "../developer-credit";
-import { rectsOverlap, rectTiles, tileKey } from "../geometry";
+import { rectsOverlap, rectTiles } from "../geometry";
 import { connectionsOf } from "../growth";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
@@ -40,6 +40,7 @@ import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
+import { UTILITY_NETWORKS } from "../utility-networks";
 import { firmWaterShare } from "../water-sources";
 
 /** Each zone code's name, as reports and commands write it. */
@@ -323,21 +324,64 @@ function lotGeometry(
 	let cached = cache.get(zone);
 	if (cached?.revision === world.revision && cached.regional === regional) return cached;
 	let geometry: LotGeometry = { revision: world.revision, regional, lots: 0, noRoad: 0, site: 0 };
-	let taken = new Set<string>();
+	let ground = groundOf(world);
+	let taken = new Uint8Array(ground.width * ground.height);
 	let network = world.network();
 	for (let rect of zonedLots(world, zone, type)) {
-		if (occupied(world, rect)) continue;
-		let tiles = [...rectTiles(rect)].map(tileKey);
-		if (tiles.some((key) => taken.has(key))) continue;
-		let site = builder.check(rect, type);
-		if (isFailure(site) && site.error.code === "occupied") continue;
-		for (let key of tiles) taken.add(key);
+		if (refusesAsOccupied(ground, rect) || covers(taken, ground.width, rect)) continue;
+		mark(taken, ground.width, rect);
 		geometry.lots += 1;
 		if (regional === null || network.accessOf(rect) !== regional) geometry.noRoad += 1;
-		else if (isFailure(site)) geometry.site += 1;
+		else if (covered(ground, rect, WATER) || isFailure(builder.checkGround(rect, type))) {
+			geometry.site += 1;
+		}
 	}
 	cache.set(zone, geometry);
 	return geometry;
+}
+
+/** What stands on each tile, row-major: `BLOCKED` for a road, line or building, `WATER` for water. */
+interface Ground {
+	revision: number;
+	width: number;
+	height: number;
+	tiles: Uint8Array;
+}
+
+const BLOCKED = 1;
+const WATER = 2;
+
+/** The ground per world as of its last change, so a day's surveys of every zone share one read of the map. */
+const GROUND = new WeakMap<World, Ground>();
+
+/**
+ * Marks every tile a road, utility line or building stands on, and every water tile, reading
+ * only what the map holds rather than every tile, so its cost follows the built city.
+ */
+function groundOf(world: World): Ground {
+	let cached = GROUND.get(world);
+	if (cached?.revision === world.revision) return cached;
+	let { width, height } = world.data.config;
+	let tiles = new Uint8Array(width * height);
+	let block = (x: number, y: number) => {
+		if (x >= 0 && y >= 0 && x < width && y < height)
+			tiles[y * width + x] = (tiles[y * width + x] ?? 0) | BLOCKED;
+	};
+	world.layers.transport.eachNonFill((x, y, value) => {
+		if (value !== ROAD.none) block(x, y);
+	});
+	for (let line of UTILITY_NETWORKS) world.utilityLayer(line).eachNonFill(block);
+	for (let building of world.buildings()) {
+		for (let y = building.y; y < building.y + building.height; y++) {
+			for (let x = building.x; x < building.x + building.width; x++) block(x, y);
+		}
+	}
+	world.layers.terrain.eachNonFill((x, y, value) => {
+		if (value === TERRAIN.water) tiles[y * width + x] = (tiles[y * width + x] ?? 0) | WATER;
+	});
+	let ground = { revision: world.revision, width, height, tiles };
+	GROUND.set(world, ground);
+	return ground;
 }
 
 /**
@@ -346,18 +390,41 @@ function lotGeometry(
  * occupied, so the survey settles them here without building a refusal for each.
  */
 export function occupied(world: World, rect: Rect): boolean {
-	let { terrain, transport } = world.layers;
-	let blocked = false;
-	for (let tile of rectTiles(rect)) {
-		if (terrain.get(tile) === TERRAIN.water) return false;
-		if (!blocked) {
-			blocked =
-				transport.get(tile) !== ROAD.none ||
-				world.buildingAt(tile) !== undefined ||
-				world.hasLine(tile);
+	return refusesAsOccupied(groundOf(world), rect);
+}
+
+/** `occupied` over a ground already read; `rect` lies on the map, as every footprint does. */
+function refusesAsOccupied(ground: Ground, rect: Rect): boolean {
+	let found = 0;
+	for (let y = rect.y; y < rect.y + rect.height; y++) {
+		let row = y * ground.width;
+		for (let x = rect.x; x < rect.x + rect.width; x++) found |= ground.tiles[row + x] ?? 0;
+	}
+	return found === BLOCKED;
+}
+
+/** Whether any tile of `rect` carries `flag` on the ground read. */
+function covered(ground: Ground, rect: Rect, flag: number): boolean {
+	for (let y = rect.y; y < rect.y + rect.height; y++) {
+		for (let x = rect.x; x < rect.x + rect.width; x++) {
+			if ((ground.tiles[y * ground.width + x] ?? 0) & flag) return true;
 		}
 	}
-	return blocked;
+	return false;
+}
+
+/** Whether any tile of `rect` is set in `mask`, a row-major map `width` tiles across. */
+function covers(mask: Uint8Array, width: number, rect: Rect): boolean {
+	for (let y = rect.y; y < rect.y + rect.height; y++) {
+		for (let x = rect.x; x < rect.x + rect.width; x++) if (mask[y * width + x]) return true;
+	}
+	return false;
+}
+
+/** Sets every tile of `rect` in `mask`. */
+function mark(mask: Uint8Array, width: number, rect: Rect) {
+	for (let y = rect.y; y < rect.y + rect.height; y++)
+		mask.fill(1, y * width + rect.x, y * width + rect.x + rect.width);
 }
 
 /** The first reason whose condition holds, in the order given, or null when none does. */
@@ -620,6 +687,8 @@ type SiteCache = Map<string, Rect[]>;
 interface Builder {
 	/** Whether `rect` could hold `type`, or why not. */
 	check(rect: Rect, type: BuildingType): ConstructionAnswer;
+	/** Checks only the ground rules for `type` on `rect`, which nothing stands on and no water covers. */
+	checkGround(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Pays for and starts `type` on `rect` from `account`. */
 	place(type: BuildingType, rect: Rect, account: string): ConstructionAnswer;
 	/** Replaces the standing building `id` with a new one of `type` on its footprint. */
@@ -633,6 +702,13 @@ function builderFor(ctx: SystemContext): Builder {
 	return {
 		check(rect, type) {
 			return ctx.request("construction", { kind: "check-site", footprint: rect, site: type.site });
+		},
+		checkGround(rect, type) {
+			return ctx.request("construction", {
+				kind: "check-ground",
+				footprint: rect,
+				site: type.site,
+			});
 		},
 		place(type, rect, account) {
 			return ctx.request("construction", {
