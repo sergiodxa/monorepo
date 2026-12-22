@@ -1170,17 +1170,17 @@ export default {
 			},
 			"cesspits-overflow": {
 				first: {
-					a: "En los bajos las familias dicen que los pozos ciegos rebalsan cada vez que llueve.",
+					a: ".input {$people :number}\n.match $people\none {{Un vecino dice que el pozo ciego al lado de su casa rebalsa.}}\n* {{Unas {$people} personas viven al lado de pozos ciegos que rebalsan, dicen las familias: ahí la tierra ya no absorbe más.}}",
 					b: "Hay vecinos con líquido cloacal en el patio. Dicen que el pozo ya no da más.",
 					c: "Las salitas cerca de las manzanas bajas atienden más diarreas: ahí los pozos rebalsan.",
 				},
 				lasting: {
-					a: "Los pozos siguen rebalsando, y los chicos de ahí se siguen enfermando.",
-					b: "Otro mes con líquido cloacal en los patios de los bajos.",
+					a: "Los pozos siguen rebalsando, y las familias de ahí se siguen enfermando.",
+					b: "Otro mes con líquido cloacal en los patios, donde las manzanas son más densas o la tierra está húmeda.",
 				},
 				severe: {
-					a: "Hay manzanas enteras con aguas servidas en la puerta. Las salitas están llenas de chicos con diarrea.",
-					b: "Los pozos que rebalsan están enfermando a gente en toda la ciudad.",
+					a: "Hay manzanas enteras con aguas servidas en la puerta. Las salitas de ahí están llenas de diarreas.",
+					b: ".input {$people :number}\n.match $people\none {{Los pozos que rebalsan están enfermando a la gente.}}\n* {{{$people} personas viven al lado de pozos que rebalsan, y las salitas lo sienten.}}",
 				},
 				advice:
 					"Las familias con pozos que rebalsan piden cloaca en su calle; donde no hay a qué conectarse, piden primero una descarga.",

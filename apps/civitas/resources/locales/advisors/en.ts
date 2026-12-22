@@ -1165,17 +1165,17 @@ export default {
 			},
 			"cesspits-overflow": {
 				first: {
-					a: "On the low ground the families say the cesspits overflow every time it rains.",
+					a: ".input {$people :number}\n.match $people\none {{One neighbour says the cesspit beside their home overflows.}}\n* {{About {$people} people live beside cesspits that overflow, the families say: the ground there can't take any more.}}",
 					b: "Some neighbours have sewage in the yard. They say the cesspit can't take any more.",
 					c: "The clinics near the wet blocks see more stomach bugs: the cesspits there overflow.",
 				},
 				lasting: {
-					a: "The cesspits are still overflowing, and the children there keep getting sick.",
-					b: "Another month of sewage in the yards on the low ground.",
+					a: "The cesspits are still overflowing, and the families there keep getting sick.",
+					b: "Another month of sewage in the yards where the blocks are densest or the ground is wet.",
 				},
 				severe: {
-					a: "Whole blocks live with sewage at the door. The clinics there are full of children with diarrhoea.",
-					b: "The overflowing cesspits are making people ill across the city.",
+					a: "Whole blocks live with sewage at the door. The clinics there are full of stomach bugs.",
+					b: ".input {$people :number}\n.match $people\none {{The overflowing cesspits are making people ill.}}\n* {{{$people} people live beside overflowing cesspits, and the clinics feel it.}}",
 				},
 				advice:
 					"Families with overflowing cesspits ask for a sewer in their street; where there's none to join, they ask for an outfall first.",
