@@ -260,7 +260,7 @@ describe("the remaining routes", () => {
 			new Request(`${ORIGIN}${routes.authorize.href()}`, { redirect: "manual" }),
 		);
 
-		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
+		expect(response.headers.get("location")).toBe(routes.account.profile.href());
 	});
 });
 

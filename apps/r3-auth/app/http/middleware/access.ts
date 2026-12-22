@@ -28,7 +28,7 @@ export function answerRefusal(
 	decision: Refusal,
 ): Response | Promise<Response> {
 	if (decision.as === "notFound") return defaultHandler(ctx);
-	return redirect(routes.account.sessions.index.href(), { status: redirect.Status.SeeOther });
+	return redirect(routes.account.profile.href(), { status: redirect.Status.SeeOther });
 }
 
 /**

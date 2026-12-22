@@ -2,7 +2,7 @@
 # first, so an anonymous caller is redirected to `/authorize` (303) exactly as in
 # the account area — the guard fires before any lookup, so a placeholder id on the
 # parameterized routes never has to exist. A signed-in *non-admin* would instead be
-# sent to `/account/sessions`, but the reachable observable here is the anonymous
+# sent to `/account/profile`, but the reachable observable here is the anonymous
 # guard: GET followed by a browser onto the sign-in page, POST followed by `http`
 # to a final 200. The all-zero UUID is a well-formed id that stands in for the
 # `:clientId`/`:subjectId` segment.

@@ -87,7 +87,7 @@ export default createAction(routes.auth.callback, async (ctx) => {
 
 		ctx.log.note("auth.callback.completed");
 
-		return redirect(takeReturnTo() ?? routes.account.sessions.index.href(), {
+		return redirect(takeReturnTo() ?? routes.account.profile.href(), {
 			status: redirect.Status.SeeOther,
 		});
 	} catch (error) {

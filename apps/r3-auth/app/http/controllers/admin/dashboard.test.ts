@@ -130,14 +130,14 @@ describe("GET /admin", () => {
 });
 
 describe("the admin area's authorization", () => {
-	test("redirects a signed-in non-admin subject to /account/sessions", async () => {
+	test("redirects a signed-in non-admin subject to their profile", async () => {
 		await signIn(app, fixtures);
 		await passSecondStep(app, fixtures.subjectId);
 
 		let response = await get(routes.admin.dashboard.href());
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
+		expect(response.headers.get("location")).toBe(routes.account.profile.href());
 	});
 
 	test("refuses a non-admin on every admin URL, not only the dashboard", async () => {
@@ -155,7 +155,7 @@ describe("the admin area's authorization", () => {
 		]) {
 			let response = await get(path);
 			expect(response.status).toBe(303);
-			expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
+			expect(response.headers.get("location")).toBe(routes.account.profile.href());
 		}
 	});
 

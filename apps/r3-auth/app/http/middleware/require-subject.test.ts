@@ -207,7 +207,7 @@ describe("requireAdminArea", () => {
 		);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
+		expect(response.headers.get("location")).toBe(routes.account.profile.href());
 	});
 
 	test("lets an admin through", async () => {

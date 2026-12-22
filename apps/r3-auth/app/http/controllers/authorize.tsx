@@ -195,7 +195,7 @@ export default createAction(routes.authorize, async (ctx) => {
 		let maxAge = ctx.url.searchParams.get("max_age");
 		if (subjectId && getAccessToken() && !secondStep && maxAge === null) {
 			ctx.log.note("oidc.authorize.already_signed_in");
-			return redirect(routes.account.sessions.index.href(), {
+			return redirect(routes.account.profile.href(), {
 				status: redirect.Status.SeeOther,
 			});
 		}

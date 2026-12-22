@@ -13,8 +13,8 @@ test "signing in with valid credentials lands on the authenticated account area"
 	}
 	then {
 		eventually {
-			expect browser.url "http://localhost:3002/account/sessions"
-			expect browser.text "This device"
+			expect browser.url "http://localhost:3002/account/profile"
+			expect browser.text "spec-user@spec.test"
 		}
 	}
 }

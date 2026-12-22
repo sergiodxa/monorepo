@@ -374,7 +374,7 @@ discovery.
 ### Admin
 
 Every route requires the `admin.access` ability, which only the `admin` role holds; anyone
-else is redirected to `/account/sessions`. It also requires the second step: an admin signed in
+else is redirected to `/account/profile`. It also requires the second step: an admin signed in
 with one is asked for a code, or to set an authenticator up, and returns to the page they opened. This server's own client offers no edit, secret or delete
 control, and a request to change it returns to its detail page unchanged.
 

@@ -24,7 +24,7 @@ command login(email, password) {
 	browser.fill field "password" with creds.password
 	browser.click button "Continue"
 	# The POST answers with a redirect chain (…/auth/callback sets the session
-	# cookie, then → /account/sessions). agent-browser returns from the click before
+	# cookie, then → /account/profile). agent-browser returns from the click before
 	# that chain lands, and a navigation issued too early aborts it before the cookie
 	# is written; two read-only URL observations let the chain finish undisturbed, so
 	# the caller's first navigation is already authenticated.

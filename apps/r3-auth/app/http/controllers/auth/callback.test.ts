@@ -59,10 +59,10 @@ describe("GET /auth/callback", () => {
 		let response = await visit(callback);
 
 		expect(response.status).toBe(303);
-		expect(response.headers.get("location")).toBe(routes.account.sessions.index.href());
+		expect(response.headers.get("location")).toBe(routes.account.profile.href());
 
 		let afterwards = await visit(`${ORIGIN}${routes.authorize.href()}`);
-		expect(afterwards.headers.get("location")).toBe(routes.account.sessions.index.href());
+		expect(afterwards.headers.get("location")).toBe(routes.account.profile.href());
 	});
 
 	test("redeems the code with this client's newest secret, whichever it registered with", async () => {
@@ -71,9 +71,7 @@ describe("GET /auth/callback", () => {
 		let first = (await app.models.clientSecrets.listByClient(AUTH_SERVER_CLIENT_ID)).at(-1)!;
 		await app.models.clientSecrets.revoke(AUTH_SERVER_CLIENT_ID, first.id);
 
-		expect((await visit(callback)).headers.get("location")).toBe(
-			routes.account.sessions.index.href(),
-		);
+		expect((await visit(callback)).headers.get("location")).toBe(routes.account.profile.href());
 	});
 
 	test("refuses a callback with no code or state", async () => {
