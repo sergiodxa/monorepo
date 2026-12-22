@@ -9,6 +9,7 @@
 
 import type { System } from "../system";
 
+import { settleAgreements } from "../agreements";
 import { MONTH } from "../calendar";
 import { recordRevenue, serviceLoan } from "../debt";
 import { settleSharing } from "../sharing";
@@ -20,11 +21,12 @@ import { settleSharing } from "../sharing";
 export const publicFinance: System = {
 	name: "public-finance",
 	interval: MONTH,
-	owns: ["debt"],
+	owns: ["debt", "agreements"],
 	phases: {
 		settle({ world }) {
 			recordRevenue(world);
 			for (let rule of world.data.revenueSharing) settleSharing(world, rule);
+			settleAgreements(world);
 			for (let loan of Object.values(world.data.debt.loans)) serviceLoan(world, loan);
 		},
 	},

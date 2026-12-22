@@ -59,6 +59,7 @@ import type {
 	WorldStateV21,
 	WorldStateV22,
 	WorldStateV23,
+	WorldStateV24,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -202,7 +203,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 20) return migrateState(migrateV20(state));
 	if (state.version === 21) return migrateState(migrateV21(state));
 	if (state.version === 22) return migrateState(migrateV22(state));
-	if (state.version === 23) return migrateV23(state);
+	if (state.version === 23) return migrateState(migrateV23(state));
+	if (state.version === 24) return migrateV24(state);
 	return state;
 }
 
@@ -210,7 +212,7 @@ export function migrateState(state: SavedWorldState): WorldState {
  * Version 23 had no soil: the save's own map gets the soil a new world of the same seed and
  * ground would, on the same `soil` stream, so graded ground keeps its natural class.
  */
-function migrateV23(state: WorldStateV23): WorldState {
+function migrateV23(state: WorldStateV23): WorldStateV24 {
 	let { width, height, seed, elevationStep } = state.config;
 	let terrain = TileLayer.fromJSON(state.layers.terrain);
 	let elevation = TileLayer.fromJSON(state.layers.elevation);
@@ -276,6 +278,11 @@ function migrateV18(state: WorldStateV18): WorldStateV19 {
 /** Version 22 simulated no city around the playable one, so it resumes with none. */
 function migrateV22(state: WorldStateV22): WorldStateV23 {
 	return { ...state, version: 23, aggregates: {} };
+}
+
+/** Version 24 governments had made no agreements, so none is proposed or in force. */
+function migrateV24(state: WorldStateV24): WorldState {
+	return { ...state, version: 25, agreements: {} };
 }
 
 /**
@@ -714,7 +721,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 24,
+				version: 25,
 				config,
 				content,
 				time: 0,
@@ -734,6 +741,7 @@ export class World {
 				roads: emptyRoads(),
 				governance: { streaks: {}, decisions: [] },
 				aggregates,
+				agreements: {},
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },

@@ -736,6 +736,11 @@ export default {
 			"unknown-provider": "{$government} regulates no school or clinic {$provider}.",
 			"repay-positive": "Repay an amount above zero.",
 			"nothing-to-repay": "{$government} owes nothing.",
+			"invalid-agreement":
+				"Offer another government a positive monthly amount for 1 to {$maxMonths} months, paying or receiving it yourself.",
+			"unknown-agreement": "{$government} is party to no agreement {$agreement}.",
+			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",
+			"not-in-force": "{$government} is party to no agreement {$agreement} in force.",
 			"cannot-grade": "{$government} cannot grade land.",
 			"height-not-a-number": "Enter a height in metres.",
 			"height-below-sea": "{$height} is below the lowest allowed, {$lowest}.",

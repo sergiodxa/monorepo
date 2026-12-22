@@ -259,3 +259,17 @@ game never runs with the city's income tax taken away and nothing shared back:
 - **The guarantee** pays a pledged loan's arrears out of the share once it reaches the borrower,
   booked as `debt-guarantee`. A pledged loan's spread is halved, and only a government paid a
   share may pledge.
+
+Step 5's transfers were built on 2026-12-22:
+
+- **An agreement is a record in `agreements`.** A party proposes a monthly transfer for 1 to
+  360 months, as payer or payee. `public-finance` pays each active one in id order before
+  servicing loans, under the `transfer` reason. A payer short of money pays what it has, and
+  the rest is recorded as `shortfall`. The agreement ends after its last month or when either
+  party terminates it.
+- **A simulated counterparty answers at once.** As payee it accepts (`receives-funds`). As
+  payer it accepts only when last month's budget, financing aside, left a surplus of at least
+  the monthly amount (`surplus-covers` or `no-surplus`, with the measured surplus). A
+  counterparty the player controls, as in sandbox, waits for `respond-agreement`.
+- **Co-funded works and service contracts come later.** Co-funding needs a `funding` option on
+  work commands. Service contracts need ADR-032's utility links.

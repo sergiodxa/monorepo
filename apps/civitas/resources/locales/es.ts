@@ -749,6 +749,11 @@ export default {
 			"unknown-provider": "{$government} no regula ninguna escuela ni clínica {$provider}.",
 			"repay-positive": "Pagá un monto mayor a cero.",
 			"nothing-to-repay": "{$government} no debe nada.",
+			"invalid-agreement":
+				"Ofrecé a otro gobierno un monto mensual positivo por 1 a {$maxMonths} meses, pagándolo o recibiéndolo vos.",
+			"unknown-agreement": "{$government} no es parte de ningún acuerdo {$agreement}.",
+			"not-awaiting-answer": "El acuerdo {$agreement} no espera respuesta de {$government}.",
+			"not-in-force": "{$government} no es parte de ningún acuerdo {$agreement} vigente.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
 			"height-not-a-number": "Ingresá una altura en metros.",
 			"height-below-sea": "{$height} está por debajo del mínimo permitido, {$lowest}.",

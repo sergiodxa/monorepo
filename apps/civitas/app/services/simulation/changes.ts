@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Agreement } from "./agreements";
 import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
@@ -61,6 +62,7 @@ export type WorldChange =
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }
 	| { type: "aggregate"; aggregate: AggregateCity }
+	| { type: "agreement"; agreement: Agreement }
 	/** A school or clinic provider was founded or changed operator. */
 	| { type: "provider"; provider: Provider }
 	| { type: "provider-removed"; id: string }

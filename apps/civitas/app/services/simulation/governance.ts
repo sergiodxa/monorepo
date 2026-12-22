@@ -10,7 +10,7 @@
 import type { Government } from "./types";
 import type { World } from "./world";
 
-import { controlledGovernments } from "./institutions";
+import { controlledGovernments } from "./control";
 import { POLICIES, policyFor, resolveParameters } from "./policies";
 import { MAX_TAX_RATE } from "./taxes";
 
@@ -63,19 +63,28 @@ const FINANCING: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * An account's budget in the month just closed, in centavos: what it took in less what it paid
+ * out, and what it paid out, with borrowing, repayments and founding reserves left out.
+ */
+export function lastMonthBudget(world: World, account: string): { net: number; spending: number } {
+	let lines = Object.entries(world.data.ledger.previous[account] ?? {}).filter(
+		([reason]) => !FINANCING.has(reason),
+	);
+	let net = lines.reduce((sum, [, amount]) => sum + amount, 0);
+	let spending = -lines.reduce((sum, [, amount]) => sum + Math.min(0, amount), 0);
+	return { net, spending };
+}
+
+/**
  * The balance-budget rule for a government with a bounded treasury: three deficit months in a
  * row raise a levied tax by one step, and six surplus months with a year of spending in reserve
- * lower one. Borrowing, repayments and founding reserves are financing, outside that budget.
+ * lower one, measured on the budget `lastMonthBudget` reads.
  */
 function balanceBudget(world: World, government: Government, streaks: Governance["streaks"]) {
 	if (world.data.accounts[government.account]?.unbounded !== false) return null;
 	let tax = government.levies[0];
 	if (tax === undefined || !government.powers.includes("taxation")) return null;
-	let lines = Object.entries(world.data.ledger.previous[government.account] ?? {}).filter(
-		([reason]) => !FINANCING.has(reason),
-	);
-	let net = lines.reduce((sum, [, amount]) => sum + amount, 0);
-	let spending = -lines.reduce((sum, [, amount]) => sum + Math.min(0, amount), 0);
+	let { net, spending } = lastMonthBudget(world, government.account);
 	let streak = streaks[government.id] ?? 0;
 	if (net < 0) streak = Math.min(streak, 0) - 1;
 	else if (net > 0) streak = Math.max(streak, 0) + 1;

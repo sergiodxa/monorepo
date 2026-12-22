@@ -11,6 +11,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { Agreement } from "./agreements";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { Message } from "./messages";
@@ -20,6 +21,7 @@ import type { RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
+import { answer, proposeAgreement, terminateAgreement } from "./agreements";
 import { DAY } from "./calendar";
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
@@ -69,6 +71,18 @@ export type Command =
 			guarantee?: "shared-revenue";
 	  }
 	| { type: "repay"; actor: string; loan: string; amount: number }
+	/** Offers another government a monthly transfer, `amount` in currency units, as payer or payee. */
+	| {
+			type: "propose-agreement";
+			actor: string;
+			kind: "transfer";
+			payer: string;
+			payee: string;
+			amount: number;
+			months: number;
+	  }
+	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
+	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/**
 	 * Hands a school or clinic provider to private operators, who then pay its costs and are
 	 * paid by contract, or takes it back into the regulator's own budget.
@@ -108,7 +122,10 @@ export type RejectionCode =
 	| "unknown-design"
 	| "segment-not-found"
 	| "not-owner"
-	| "invalid-toll";
+	| "invalid-toll"
+	| "invalid-agreement"
+	| "unknown-agreement"
+	| "not-a-party";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -188,6 +205,9 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "repeal-policy") return planRepeal(world, government, command);
 	if (command.type === "borrow") return planBorrowing(world, government, command);
 	if (command.type === "repay") return planRepayment(world, government, command);
+	if (command.type === "propose-agreement") return planProposal(world, government, command);
+	if (command.type === "respond-agreement") return planResponse(world, government, command);
+	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "contract-provider") return planContract(world, government, command);
 	return planTaxRate(world, government, command);
 }
@@ -683,6 +703,113 @@ function planEnactment(
  * government with an instalment past due borrows nothing until it catches up, and only one
  * paid a share of revenue can pledge it.
  */
+/** The most months one transfer agreement may run: thirty years. */
+const MAX_AGREEMENT_MONTHS = 360;
+
+/**
+ * Plans a transfer proposal: the actor is the payer or the payee, the other party is a different
+ * known government, and the amount and months are positive; the counterparty answers by its rule
+ * when the player does not control it.
+ */
+function planProposal(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "propose-agreement" }>,
+): Result<CommandPlan, CommandRejected> {
+	let { payer, payee } = command;
+	let counterparty = payer === government.id ? payee : payer;
+	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
+	let valid =
+		command.kind === "transfer" &&
+		(payer === government.id || payee === government.id) &&
+		counterparty !== government.id &&
+		ownEntry(world.data.governments, counterparty) !== undefined &&
+		amount > 0 &&
+		Number.isSafeInteger(command.months) &&
+		command.months >= 1 &&
+		command.months <= MAX_AGREEMENT_MONTHS;
+	if (!valid) {
+		return reject(
+			"invalid-agreement",
+			message("command.invalid-agreement", { maxMonths: MAX_AGREEMENT_MONTHS }),
+		);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () =>
+			void proposeAgreement(world, government.id, counterparty, {
+				payer,
+				payee,
+				amount,
+				months: command.months,
+			}),
+	});
+}
+
+/** Finds the agreement a command names, refusing one that does not exist. */
+function findAgreement(
+	world: World,
+	government: Government,
+	id: string,
+): Result<Agreement, CommandRejected> {
+	let agreement = ownEntry(world.data.agreements, id);
+	if (agreement === undefined) {
+		return reject(
+			"unknown-agreement",
+			message("command.unknown-agreement", { government: government.id, agreement: id }),
+		);
+	}
+	return success(agreement);
+}
+
+/** Plans an answer to a proposal, which only its counterparty may give while it is proposed. */
+function planResponse(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "respond-agreement" }>,
+): Result<CommandPlan, CommandRejected> {
+	let found = findAgreement(world, government, command.agreement);
+	if (isFailure(found)) return found;
+	let agreement = found.data;
+	if (agreement.counterparty !== government.id || agreement.status !== "proposed") {
+		return reject(
+			"not-a-party",
+			message("command.not-awaiting-answer", {
+				government: government.id,
+				agreement: agreement.id,
+			}),
+		);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			answer(agreement, { by: government.id, accepted: command.accept, reason: "player" });
+			world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
+		},
+	});
+}
+
+/** Plans ending an active agreement, which either party may do. */
+function planTermination(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "terminate-agreement" }>,
+): Result<CommandPlan, CommandRejected> {
+	let found = findAgreement(world, government, command.agreement);
+	if (isFailure(found)) return found;
+	let agreement = found.data;
+	let party = agreement.proposer === government.id || agreement.counterparty === government.id;
+	if (!party || agreement.status !== "active") {
+		return reject(
+			"not-a-party",
+			message("command.not-in-force", { government: government.id, agreement: agreement.id }),
+		);
+	}
+	return success({ cost: 0, tiles: [], apply: () => terminateAgreement(world, agreement) });
+}
+
 function planBorrowing(
 	world: World,
 	government: Government,

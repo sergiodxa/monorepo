@@ -11,6 +11,7 @@ import type { RandomState, Seed } from "@sdxc/random";
 
 import type { ContentSet } from "~/app/services/content/load";
 
+import type { Agreement } from "./agreements";
 import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
@@ -382,7 +383,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 24;
+	version: 25;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -401,6 +402,8 @@ export interface WorldState {
 	governance: Governance;
 	/** The cities around the playable one, simulated in aggregate, by territory id. */
 	aggregates: Record<string, AggregateCity>;
+	/** Agreements between governments, by id, from proposal to end. */
+	agreements: Record<string, Agreement>;
 	governments: Record<string, Government>;
 	/** The government the player acts as; others are simulated. */
 	player: { government: string };
@@ -478,9 +481,14 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before governments made agreements. */
+export interface WorldStateV24 extends Omit<WorldState, "version" | "agreements"> {
+	version: 24;
+}
+
 /** A save from before the cities around the playable one were simulated. */
 /** A save from before soil: its layers hold no soil classes. */
-export interface WorldStateV23 extends Omit<WorldState, "version" | "layers"> {
+export interface WorldStateV23 extends Omit<WorldStateV24, "version" | "layers"> {
 	version: 23;
 	layers: Record<Exclude<SavedLayerName, "soil">, LayerData>;
 }
@@ -636,6 +644,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV24
 	| WorldStateV23
 	| WorldStateV22
 	| WorldStateV21

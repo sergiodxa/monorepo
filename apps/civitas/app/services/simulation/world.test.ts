@@ -40,6 +40,7 @@ import type {
 	WorldStateV21,
 	WorldStateV22,
 	WorldStateV23,
+	WorldStateV24,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -528,6 +529,14 @@ describe("migrateState", () => {
 		).snapshot();
 		let { governance: _governance, ...rest } = fresh;
 		let save: WorldStateV18 = { ...rest, version: 18 };
+
+		expect(migrateState(save)).toEqual(fresh);
+	});
+
+	test("a version 24 save resumes with no agreement proposed or in force", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { agreements: _agreements, ...rest } = fresh;
+		let save: WorldStateV24 = { ...rest, version: 24 };
 
 		expect(migrateState(save)).toEqual(fresh);
 	});
