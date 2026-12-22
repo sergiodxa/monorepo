@@ -86,6 +86,12 @@ export const MATTERS = {
 		levels: ONCE,
 		params: { change: "share", amount: "centavos" },
 	},
+	"treasury.running-cost": {
+		advisor: "treasury",
+		tone: "warning",
+		levels: ONCE,
+		params: { building: "building", cost: "currency", surplus: "currency" },
+	},
 	"treasury.surplus": { advisor: "treasury", tone: "good", levels: ONCE, params: {} },
 	"treasury.renovation-pays": {
 		advisor: "treasury",
@@ -685,7 +691,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"reliability.potholes": ["streets.potholes"],
 	"reliability.road-works": ["streets.repaved"],
 	"renewal.worth-it": ["treasury.renovation-pays"],
-	"finance.running-cost": [],
+	"finance.running-cost": ["treasury.running-cost"],
 };
 
 /** A matter an engine report raises, with the figures its lines quote. */
@@ -871,7 +877,7 @@ const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 };
 
 /**
- * The matters the fuel and shopping reports raise, null for any other report. A move in the oil
+ * The matters the fuel, shopping and running-cost reports raise, null for any other report. A move in the oil
  * price is quoted by its size; its direction picks rising or falling.
  */
 function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
@@ -893,6 +899,8 @@ function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
 			let { share, amount } = report.params;
 			return [raise("planning.shopping-away", share > SHOPPING_AWAY_SEVERE, { share, amount })];
 		}
+		case "finance.running-cost":
+			return [raise("treasury.running-cost", false, { ...report.params })];
 		default:
 			return null;
 	}

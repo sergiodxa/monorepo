@@ -537,6 +537,18 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("a building that costs more than the surplus raises its running cost", () => {
+		let report = message("finance.running-cost", {
+			building: "school",
+			cost: 29_272,
+			surplus: 1_000,
+		});
+		expect(raisedBy(report)[0]).toMatchObject({
+			matter: "treasury.running-cost",
+			params: { building: "school", cost: 29_272, surplus: 1_000 },
+		});
+	});
+
 	test("an oil move raises rising or falling by its direction, quoting its size", () => {
 		expect(raisedBy(message("fuel.oil-moved", { change: -0.3 }))[0]).toMatchObject({
 			matter: "treasury.oil-down",

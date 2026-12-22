@@ -1353,7 +1353,7 @@ export default {
 		},
 		finance: {
 			"running-cost":
-				"The new {$building} costs {$cost} a month to run, staff included, more than last month's surplus of {$surplus}.",
+				"{$building} opened: it costs {$cost} a month to run, staff included, more than last month's surplus of {$surplus}.",
 		},
 		renewal: {
 			"worth-it":

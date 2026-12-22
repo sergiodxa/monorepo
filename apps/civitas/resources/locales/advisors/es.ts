@@ -106,6 +106,15 @@ export default {
 	},
 	matters: {
 		treasury: {
+			"running-cost": {
+				first: {
+					a: "Abrió {$building}, y cuesta unos {$cost} por mes con su personal. El mes pasado nos sobraron {$surplus}.",
+					b: "El mantenimiento que figura en la ficha es lo de menos. Con su personal, {$building} cuesta {$cost} por mes, más que los {$surplus} que nos sobran.",
+					c: "Sumé {$building} a las cuentas del mes: {$cost}, sueldos incluidos. Es más de los {$surplus} que teníamos de margen.",
+				},
+				advice:
+					"Los sueldos del personal son la mayor parte de lo que cuesta un edificio público. Antes del próximo, asegurate de que el superávit lo cubra: más contribuyentes, un impuesto un poco más alto, o esperar a que el pueblo crezca.",
+			},
 			"oil-up": {
 				first: {
 					a: "El petróleo subió {$change} en el mercado mundial. El combustible y el gas nos van a costar más en los próximos meses.",

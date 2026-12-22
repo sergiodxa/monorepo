@@ -1386,7 +1386,7 @@ export default {
 		},
 		finance: {
 			"running-cost":
-				"El nuevo {$building} cuesta {$cost} por mes en funcionamiento, con su personal, más que el superávit del mes pasado de {$surplus}.",
+				"Abrió {$building}: cuesta {$cost} por mes con su personal, más que los {$surplus} que sobraron el mes pasado.",
 		},
 		renewal: {
 			"worth-it":

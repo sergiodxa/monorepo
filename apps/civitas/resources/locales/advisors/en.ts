@@ -102,6 +102,15 @@ export default {
 	},
 	matters: {
 		treasury: {
+			"running-cost": {
+				first: {
+					a: "{$building} opened, and it costs about {$cost} a month to run, staff included. Last month we had {$surplus} left over.",
+					b: "The upkeep on the card is the small part. With its staff, {$building} costs {$cost} a month, more than our {$surplus} surplus.",
+					c: "I've added {$building} to the monthly bills: {$cost}, wages included. That's more than the {$surplus} we had to spare.",
+				},
+				advice:
+					"Staff wages are most of what a public building costs. Before the next one, make sure the surplus covers it: more taxpayers, a tax a little higher, or waiting until the town grows.",
+			},
 			"oil-up": {
 				first: {
 					a: "Oil is up {$change} on the world market. Fuel and gas will cost us more over the coming months.",

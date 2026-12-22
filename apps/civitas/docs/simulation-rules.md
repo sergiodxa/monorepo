@@ -980,7 +980,11 @@ month (`upkeep`, `wages`), and the wages are the larger part. A school with 4,00
 upkeep employs 18 staff earning about 27,000, so it costs about 31,000 a month; in a bare-land
 town of about 316 residents that is more than the treasury takes in, and opening the first
 school without a surplus to match puts it into a fiscal emergency. Judge what a service costs
-by its upkeep plus its posts at their wage.
+by its upkeep plus its posts at their wage. `runningCost` (`wages.ts`) prices a type's upkeep plus a full staff at the
+city's current wages, and in the month one of the player's buildings opens with a running cost
+above last month's running surplus (`lastMonthRunningSurplus`, construction added back),
+`finance.running-cost` reports it and the treasury advisor raises `treasury.running-cost`; a
+college another government pays for costs the city nothing.
 
 Governments borrow from the external market ([ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
 step 1). A `Loan { id, borrower, lender, principal, outstanding, rate, termMonths, instalment,
