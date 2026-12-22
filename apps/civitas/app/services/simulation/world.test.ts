@@ -738,6 +738,22 @@ describe("saves that lack what their version promises", () => {
 		expect(started.data.snapshot().layers.soil).toEqual(full.layers.soil);
 	});
 
+	test("a save whose buildings are not buildings is refused before its first tick", () => {
+		let full = regionalSave();
+		let notBuildings = { ...full, buildings: "broken" } as unknown as WorldState;
+		let badBuilding = {
+			...full,
+			buildings: { ...full.buildings, "b-1": { id: "b-1", type: "house" } },
+		} as unknown as WorldState;
+
+		let first = startFromState(notBuildings, { trackChanges: false });
+		let second = startFromState(badBuilding, { trackChanges: false });
+
+		expect(isFailure(first) && first.error.invariant).toBe("shape");
+		expect(isFailure(first) && first.error.message).toContain("buildings");
+		expect(isFailure(second) && second.error.message).toContain("buildings.b-1.x");
+	});
+
 	test("a save without its buildings is refused as the wrong shape", () => {
 		let { buildings: _buildings, ...rest } = regionalSave();
 

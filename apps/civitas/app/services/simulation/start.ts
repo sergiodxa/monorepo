@@ -17,6 +17,7 @@ import type { World } from "./world";
 
 import { Simulation } from "./engine";
 import { allInvariants } from "./invariants";
+import { malformedFields } from "./save-shape";
 import { migrateState, missingFields, repairState } from "./world";
 
 /** Why a stored world cannot start a game, naming the invariant or reference it breaks. */
@@ -45,9 +46,9 @@ export function checkWorld(world: World): WorldInvalid | null {
 }
 
 /**
- * Restores `state`, migrated to the current shape with what its version promises filled in; a
- * state still lacking a field is refused as `shape`. The simulation resumes exactly where the
- * state was saved.
+ * Restores `state`, migrated to the current shape with what its version promises filled in. A
+ * state still lacking a field, or holding one of the wrong kind, is refused as `shape`; the
+ * simulation resumes exactly where the state was saved.
  */
 export function restoreState(
 	state: SavedWorldState,
@@ -57,6 +58,10 @@ export function restoreState(
 	let [missing] = missingFields(repaired);
 	if (missing !== undefined) {
 		return failure(new WorldInvalid("shape", `the save lacks ${missing}`));
+	}
+	let [malformed] = malformedFields(repaired);
+	if (malformed !== undefined) {
+		return failure(new WorldInvalid("shape", `the save's ${malformed}`));
 	}
 	return success(Simulation.restore(repaired, options));
 }

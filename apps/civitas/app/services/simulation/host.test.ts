@@ -360,6 +360,22 @@ describe("SimulationHost failures", () => {
 		expect(messages.some((message) => message.type === "failed")).toBe(false);
 	});
 
+	test("refuses a save whose buildings are malformed instead of restoring it", () => {
+		let save = { ...savedAfter(3), buildings: "broken" } as unknown as WorldState;
+		let messages: WorkerMessage[] = [];
+		let host = new SimulationHost((message) => messages.push(message), new FakeClock());
+
+		host.handle({ type: "init", save });
+		host.handle({ type: "save", id: 2 });
+
+		expect(messages).toEqual([
+			{
+				type: "failed",
+				failure: expect.objectContaining({ code: "invalid-save", check: "shape" }),
+			},
+		]);
+	});
+
 	test("refuses a save it cannot repair, and starts again on the next init", () => {
 		let { buildings: _buildings, ...rest } = savedAfter(3);
 		let messages: WorkerMessage[] = [];
