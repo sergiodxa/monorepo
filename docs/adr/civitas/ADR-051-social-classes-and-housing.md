@@ -355,6 +355,27 @@ the city-wide split, the poorest quintile (about 45% own, 40% rent and 15% infor
 from VivienDATA) and the rising ownership with income Labiano measures. `OWNER_COSTS` stands
 for a building's monthly fees (expensas) and upkeep, as a share of its rent.
 
+### Business ownership (step 2, fifth part)
+
+- Residents receive a fifth of the city's business dividends (`RESIDENT_OWNED_SHARE`); owners
+  outside the city take the rest, as most of a city's firms belong to national and foreign
+  shareholders. Saves from before it keep four fifths (`HOUSEHOLD_OWNED_SHARE`).
+- Businesses' profit is about half of what they add beyond utilities and fuel, close to
+  Argentina's labour share of 45–50%, so the payout itself stays. With four fifths to residents,
+  dividends reached 40–50% of wages; IDECBA puts about 80% of household income in labour, and
+  pensions (paid separately) take most of the rest, which leaves property income near a tenth of
+  wages.
+- Ownership by source was tried: residents owning 90% of rent, 25% of shop income and 5% of
+  exports. Weighted by what each earned it gave residents 20% in a city of shops and 18% in a
+  workshop town, the flat fifth within two points, so the flat share stands.
+- The setting `ownership` (`mostly-outside`, `residents`); a save from before it keeps
+  `residents`.
+
+Measured over 20 years on a 512×384 grid with census tenure, both runs capped near 8,300
+residents by water: dividends to residents fall from 40% to 10% of wages at year 10, household
+spending in the city by a third at year 20 and turnover tax by a sixth; years 1–5 are unchanged,
+since businesses pay no dividends before their reserve fills.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

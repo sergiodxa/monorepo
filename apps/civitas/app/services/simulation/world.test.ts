@@ -70,6 +70,7 @@ import type {
 	WorldStateV53,
 	WorldStateV55,
 	WorldStateV58,
+	WorldStateV59,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -212,6 +213,7 @@ const OPEN_MAP = {
 	fertility: "high",
 	shopping: "anywhere",
 	tenure: "everyone-rents",
+	ownership: "residents",
 } as const;
 
 /**
@@ -237,6 +239,7 @@ function unpressured(state: WorldState): WorldState {
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
+		ownership: "residents" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -264,6 +267,7 @@ function unopposed(state: WorldState): WorldState {
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
+		ownership: "residents" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -292,6 +296,7 @@ function byDecree(state: WorldState): WorldState {
 		fertility: "high" as const,
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
+		ownership: "residents" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -366,6 +371,17 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("saves from before business ownership pay residents four fifths of dividends", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { ownership: _ownership, ...settings } = fresh.config.settings;
+		let save: WorldStateV59 = { ...fresh, version: 59, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, ownership: "residents" } },
+		});
+	});
+
 	test("saves from before housing tenure charge every home its full rent", () => {
 		let fresh = createSmallWorld().snapshot();
 		let { tenure: _tenure, ...settings } = fresh.config.settings;
@@ -373,7 +389,10 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, tenure: "everyone-rents" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, tenure: "everyone-rents", ownership: "residents" },
+			},
 		});
 	});
 
@@ -386,7 +405,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, shopping: "anywhere", tenure: "everyone-rents" },
+				settings: {
+					...settings,
+					shopping: "anywhere",
+					tenure: "everyone-rents",
+					ownership: "residents",
+				},
 			},
 		});
 	});
@@ -405,6 +429,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 				},
 			},
 		});
@@ -425,6 +450,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 				},
 			},
 		});
@@ -446,6 +472,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 				},
 			},
 		});
@@ -468,6 +495,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 				},
 			},
 		});
@@ -496,6 +524,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 				},
 			},
 		});
@@ -629,6 +658,7 @@ describe("migrateState", () => {
 				fertility: "high",
 				shopping: "anywhere",
 				tenure: "everyone-rents",
+				ownership: "residents",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -700,6 +730,7 @@ describe("migrateState", () => {
 				fertility: "high",
 				shopping: "anywhere",
 				tenure: "everyone-rents",
+				ownership: "residents",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -755,6 +786,7 @@ describe("migrateState", () => {
 				fertility: "high",
 				shopping: "anywhere",
 				tenure: "everyone-rents",
+				ownership: "residents",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -805,6 +837,7 @@ describe("migrateState", () => {
 				fertility: "high",
 				shopping: "anywhere",
 				tenure: "everyone-rents",
+				ownership: "residents",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -996,6 +1029,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1031,6 +1065,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1063,6 +1098,7 @@ describe("migrateState", () => {
 					fertility: "high",
 					shopping: "anywhere",
 					tenure: "everyone-rents",
+					ownership: "residents",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

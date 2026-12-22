@@ -672,6 +672,7 @@ export default {
 		fertility: "Children per family",
 		shopping: "Where households shop",
 		tenure: "How households hold their homes",
+		ownership: "Who owns the city's businesses",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -757,6 +758,10 @@ export default {
 		tenure: {
 			census: "Own, rent or informal, as in the city",
 			"everyone-rents": "Every household pays full rent",
+		},
+		ownership: {
+			"mostly-outside": "Mostly owners outside the city",
+			residents: "Residents own most of them",
 		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",

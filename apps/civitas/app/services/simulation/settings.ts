@@ -141,6 +141,11 @@ export interface GameSettings {
 	 * rent in cash and owners pay their building's fees; saves from before it pay every home's rent.
 	 */
 	tenure: "census" | "everyone-rents";
+	/**
+	 * Who owns the city's businesses: mostly owners outside it, so residents take a fifth of the
+	 * dividends, or, in saves from before it, residents themselves, taking four fifths.
+	 */
+	ownership: "mostly-outside" | "residents";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -269,6 +274,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("fertility", "economy", "ADR-034", ["today", "high"]),
 	choice("shopping", "economy", "ADR-051", ["local-shops", "anywhere"]),
 	choice("tenure", "economy", "ADR-051", ["census", "everyone-rents"]),
+	choice("ownership", "economy", "ADR-051", ["mostly-outside", "residents"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -325,6 +331,7 @@ const REALISTIC: GameSettings = {
 	fertility: "today",
 	shopping: "local-shops",
 	tenure: "census",
+	ownership: "mostly-outside",
 };
 
 /**

@@ -687,6 +687,7 @@ export default {
 		fertility: "Hijos por familia",
 		shopping: "Dónde compran los hogares",
 		tenure: "Cómo tienen su vivienda los hogares",
+		ownership: "Quién es dueño de las empresas de la ciudad",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -784,6 +785,10 @@ export default {
 		tenure: {
 			census: "Propia, alquilada o informal, como en la ciudad",
 			"everyone-rents": "Todos pagan el alquiler completo",
+		},
+		ownership: {
+			"mostly-outside": "Sobre todo dueños de afuera de la ciudad",
+			residents: "Casi todas de los vecinos",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",

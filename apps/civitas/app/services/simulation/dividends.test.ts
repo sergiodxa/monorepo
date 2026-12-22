@@ -16,19 +16,25 @@ import type { GameSettings } from "./settings";
 import {
 	businessSpending,
 	HOUSEHOLD_OWNED_SHARE,
+	householdOwnedShare,
 	PAYOUT_SHARE,
 	payDividends,
 	RESERVE_MONTHS,
+	RESIDENT_OWNED_SHARE,
 } from "./dividends";
 import { DEFAULT_SETTINGS } from "./settings";
 
-/** A small world at `growthPace` whose businesses hold `funds` and spent `spent` this month. */
+/**
+ * A small world at `growthPace` and `ownership` whose businesses hold `funds` and spent `spent`
+ * this month.
+ */
 function businessesWith(
 	funds: number,
 	spent: number,
 	growthPace: GameSettings["growthPace"] = "normal",
+	ownership: GameSettings["ownership"] = "residents",
 ): Simulation {
-	let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, growthPace } });
+	let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, growthPace, ownership } });
 	let { businesses, external } = sim.world.data.city;
 	sim.world.transfer(businesses, external, sim.world.balance(businesses), "test-drain");
 	sim.world.transfer(external, businesses, funds + spent, "test-funds");
@@ -77,5 +83,15 @@ describe("businessSpending", () => {
 		sim.world.data.ledger.current[businesses] = { wages: -300, rent: 500, upkeep: -200 };
 
 		expect(businessSpending(sim.world)).toBe(500);
+	});
+});
+
+describe("householdOwnedShare", () => {
+	test("residents take a fifth of dividends, and saves from before take four fifths", () => {
+		let outside = businessesWith(1_000_000, 100_000, "normal", "mostly-outside");
+		let before = businessesWith(1_000_000, 100_000);
+
+		expect(householdOwnedShare(outside.world)).toBe(RESIDENT_OWNED_SHARE);
+		expect(householdOwnedShare(before.world)).toBe(HOUSEHOLD_OWNED_SHARE);
 	});
 });
