@@ -25,7 +25,7 @@ import { layoutGridCity } from "~/app/services/simulation/opening";
 
 import type { MetropolisOptions } from "./metropolis";
 
-import { buildMetropolis } from "./metropolis";
+import { METROPOLIS_SETTINGS, buildMetropolis } from "./metropolis";
 
 /** Every workload `runBench` knows, in the order it runs them. */
 export const BENCH_WORKLOADS = [
@@ -177,7 +177,7 @@ export function benchWorkloads(quick = false): Workload[] {
 		{
 			name: "metropolis-1m",
 			description: "About a million residents in apartments on a 1,000×1,000 grid, run for a week",
-			config: { seed: BENCH_SEED, width: 1000, height: 1000 },
+			config: { seed: BENCH_SEED, width: 1000, height: 1000, settings: METROPOLIS_SETTINGS },
 			city: false,
 			metropolis: { columns: 95, rows: 48, fill: "apartments" },
 			minutes: quick ? DAY : 7 * DAY,
@@ -187,7 +187,7 @@ export function benchWorkloads(quick = false): Workload[] {
 		{
 			name: "metropolis-4m",
 			description: "About four million residents in towers on a 1,000×1,000 grid, run for a week",
-			config: { seed: BENCH_SEED, width: 1000, height: 1000 },
+			config: { seed: BENCH_SEED, width: 1000, height: 1000, settings: METROPOLIS_SETTINGS },
 			city: false,
 			metropolis: { columns: 95, rows: 48, fill: "towers" },
 			minutes: quick ? DAY : 7 * DAY,
@@ -197,11 +197,12 @@ export function benchWorkloads(quick = false): Workload[] {
 		{
 			name: "metropolis-10m",
 			description:
-				"About ten million residents in a balanced city of mixed densities, avenues and its own " +
-				"schools, care, power and water on a 1,420×1,420 grid, run for a week",
-			config: { seed: BENCH_SEED, width: 1420, height: 1420 },
+				"About ten million residents in a balanced city of mixed densities, avenues, its own " +
+				"schools and care, grid contracts and estuary water plants on a 1,420×1,420 grid, run " +
+				"for a week",
+			config: { seed: BENCH_SEED, width: 1420, height: 1420, settings: METROPOLIS_SETTINGS },
 			city: false,
-			metropolis: { columns: 80, rows: 65, fill: "balanced" },
+			metropolis: { columns: 80, rows: 65, fill: "balanced", supply: "major" },
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,

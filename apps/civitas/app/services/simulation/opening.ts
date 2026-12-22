@@ -126,7 +126,7 @@ function describeCommand(command: Record<string, unknown>): string {
 }
 
 /** Tiles from one street to the next: a six-tile block and its street. */
-const BLOCK_PITCH = 7;
+export const BLOCK_PITCH = 7;
 
 /** The zone each block gets, in turn along the grid, weighted towards homes. */
 const ZONE_CYCLE: ReadonlyArray<ZoneName> = [
@@ -150,6 +150,12 @@ export interface GridCityOptions {
 	avenueEvery?: number;
 	/** Tiles from one street to the next, its block one tile narrower: seven unless given. */
 	blockPitch?: number;
+	/**
+	 * The column of the grid's westernmost street, for a grid that reaches back west past the
+	 * highway's end over the starter's plant sites, so it lays no starter plants; the tile after
+	 * the highway's end unless given.
+	 */
+	west?: number;
 }
 
 /**
@@ -166,11 +172,12 @@ export function layoutGridCity(
 		services = false,
 		avenueEvery = 0,
 		blockPitch = BLOCK_PITCH,
+		west,
 	}: GridCityOptions = { columns: 4, rows: 2 },
 ): StepRejection[] {
 	let rejections: StepRejection[] = [];
 	let layout = starterLayout(sim);
-	let x = layout.origin.x + 1;
+	let x = west ?? layout.origin.x + 1;
 	let y = layout.origin.y;
 	let east = x + columns * blockPitch;
 	let north = y - rows * blockPitch;
@@ -226,6 +233,7 @@ export function layoutGridCity(
 		}
 	}
 
+	if (west !== undefined) return rejections;
 	let utilities = buildStarterUtilities(sim, layout);
 	if (isFailure(utilities)) rejections.push(rejection("starter utilities", utilities.error));
 	let site = { x: layout.plantSite.x - 2, y: layout.plantSite.y };

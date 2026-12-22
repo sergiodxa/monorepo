@@ -10,15 +10,20 @@
 import type { Weather } from "~/app/services/simulation/climate";
 import type { Simulation } from "~/app/services/simulation/engine";
 import type { StepRejection } from "~/app/services/simulation/opening";
+import type { GameSettings } from "~/app/services/simulation/settings";
 import type { Building } from "~/app/services/simulation/types";
 
 import { DAY } from "~/app/services/simulation/calendar";
 import { ZONE } from "~/app/services/simulation/catalog";
 import { coolingLoad, warmWeatherWater } from "~/app/services/simulation/climate";
 import { AGE_BANDS, splitByProfile, students } from "~/app/services/simulation/demography";
+import { isSea, isWater } from "~/app/services/simulation/elevation";
+import { rectEdgeNeighbors } from "~/app/services/simulation/geometry";
+import { starterLayout } from "~/app/services/simulation/layouts";
 import { toCentavos } from "~/app/services/simulation/money";
-import { layoutGridCity } from "~/app/services/simulation/opening";
+import { BLOCK_PITCH, layoutGridCity } from "~/app/services/simulation/opening";
 import { ESTABLISHED_PROFILE } from "~/app/services/simulation/region";
+import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 import { TEACHING_SHARE } from "~/app/services/simulation/systems/education";
 import { CLINICAL_SHARE } from "~/app/services/simulation/systems/healthcare";
 
@@ -145,7 +150,22 @@ export interface MetropolisOptions {
 	columns: number;
 	rows: number;
 	fill: MetropolisFill;
+	/**
+	 * How a balanced city is supplied: `"local"` packs generators and wells into its industrial
+	 * blocks, and `"major"` signs grid contracts there and builds water plants on the estuary.
+	 * @default "local"
+	 */
+	supply?: MetropolisSupply;
 }
+
+/** The works that supply a balanced city's power and water. */
+export type MetropolisSupply = "local" | "major";
+
+/**
+ * A metropolis's game settings: the default game's, with the whole map open to the city, since
+ * its grid runs far past any starting city's limits.
+ */
+export const METROPOLIS_SETTINGS: GameSettings = { ...DEFAULT_SETTINGS, cityLimits: "open" };
 
 /**
  * A balanced city's street pitch: eight-tile blocks hold four towers each, where the default
@@ -186,14 +206,16 @@ export function buildMetropolis(sim: Simulation, options: MetropolisOptions): St
 		world.transfer(world.data.city.external, treasury, ROAD_FUNDS, "metropolis-roads");
 	}
 	let balanced = options.fill === "balanced";
+	let blockPitch = balanced ? BALANCED_PITCH : BLOCK_PITCH;
 	let rejections = layoutGridCity(sim, {
 		...options,
 		avenueEvery: balanced ? AVENUE_EVERY : 0,
-		...(balanced ? { blockPitch: BALANCED_PITCH } : {}),
+		blockPitch,
+		...gridWest(sim, options.columns * blockPitch, options.rows * blockPitch),
 	});
 	sim.advanceTo(sim.time + GROWTH_DAYS * DAY);
 	let { fill } = options;
-	if (fill === "balanced") fillBalanced(sim);
+	if (fill === "balanced") fillBalanced(sim, options.supply ?? "local");
 	else
 		scaleCensus(
 			sim,
@@ -202,10 +224,35 @@ export function buildMetropolis(sim: Simulation, options: MetropolisOptions): St
 	return rejections;
 }
 
+/** Land a metropolis leaves between its grid and the sea, room for its coastal water plants. */
+const SHORE_ROOM = 40;
+
+/**
+ * Where a grid `width` tiles wide and `reach` tiles each side of the main street starts: at the
+ * highway's end where it fits before the sea, and otherwise far enough west that it stops
+ * `SHORE_ROOM` short of the coast.
+ */
+function gridWest(sim: Simulation, width: number, reach: number): { west?: number } {
+	let world = sim.world;
+	let { origin } = starterLayout(sim);
+	let coast = world.data.config.width;
+	for (let y = Math.max(0, origin.y - reach); y <= origin.y + reach; y++) {
+		for (let x = origin.x; x < coast; x++) {
+			if (isSea(world, { x, y })) {
+				coast = x;
+				break;
+			}
+		}
+	}
+	let west = Math.max(1, coast - SHORE_ROOM - width);
+	return west < origin.x + 1 ? { west } : {};
+}
+
 /**
  * A balanced city's own supply, per unit of the demand it meets: generators for power and wells
  * for water through its industrial blocks, since the regional connection enters at one node and
- * its street lines carry a fraction of a large city's demand. Stands in for large works.
+ * its street lines carry a fraction of a large city's demand. A major supply replaces them on the
+ * regional network.
  */
 const SUPPLY: ReadonlyArray<{ type: string; utility: "electricity" | "water" }> = [
 	{ type: "generator", utility: "electricity" },
@@ -218,12 +265,18 @@ const SUPPLY: ReadonlyArray<{ type: string; utility: "electricity" | "water" }> 
  */
 const SUPPLY_MARGIN = 1.25;
 
+/** The grid contract a major supply signs in each industrial block it takes, filling the block. */
+const POWER_CONTRACT = "gridContractMedium";
+
+/** The estuary plant a major supply builds on the coast, each feeding one avenue's trunk main. */
+const ESTUARY_PLANT = "estuaryPlantLarge";
+
 /**
  * Fills a balanced city. Evenly spaced homes blocks first take the schools and care its residents
  * will need, and industrial blocks the generators and wells for their power and water; every
  * footprint left fills by ring, and the added residents arrive with a migrant's savings.
  */
-function fillBalanced(sim: Simulation) {
+function fillBalanced(sim: Simulation, supply: MetropolisSupply) {
 	let world = sim.world;
 	let blocks = zonedBlocks(sim);
 	let ringOf = rings(blocks);
@@ -243,7 +296,7 @@ function fillBalanced(sim: Simulation) {
 		owner,
 		world.regionalComponent() ?? undefined,
 	);
-	placeSupply(sim, blocks, ringOf, owner);
+	placeSupply(sim, blocks, ringOf, owner, supply);
 	let added = fillZones(sim, ringOf);
 	world.data.config.connections.electricityImport = BALANCED_IMPORT;
 	world.data.config.connections.waterImport = BALANCED_IMPORT;
@@ -504,13 +557,15 @@ function warmestMonth(sim: Simulation): Weather {
  * what its homes and offices draw in the warmest month, so a district a river cuts off from the
  * regional connection is served too, from its other blocks when those run out. A block a cut-off
  * district reaches counts in full there, and what the regional component's industrial blocks
- * cannot hold falls to the regional import.
+ * cannot hold falls to the regional import. A major supply serves the regional component from
+ * grid contracts and estuary plants, with wells for any water the coast cannot give.
  */
 function placeSupply(
 	sim: Simulation,
 	blocks: ReadonlyArray<Block>,
 	ringOf: (block: Block) => ZoneTypes,
 	owner: string,
+	supply: MetropolisSupply,
 ) {
 	let world = sim.world;
 	let weather = warmestMonth(sim);
@@ -543,23 +598,150 @@ function placeSupply(
 		found.water += draw.water;
 	}
 	for (let [component, found] of components) {
+		let regional = component === world.regionalComponent();
+		let need = {
+			electricity: found.electricity * SUPPLY_MARGIN,
+			water: found.water * SUPPLY_MARGIN,
+		};
+		if (regional && supply === "major") {
+			let plants = placeEstuaryPlants(sim, blocks, need.water, owner);
+			need.water = Math.max(0, need.water - plants.water);
+			let contracts = repeat(
+				POWER_CONTRACT,
+				(need.electricity + plants.electricity) / rateOf(sim, POWER_CONTRACT, "electricity"),
+			);
+			let empty = found.blocks.filter((block) => world.isFree(block));
+			spread(sim, empty, ["industrial"], contracts, owner, component);
+			need.electricity = 0;
+		}
 		let queue = interleave(
-			SUPPLY.flatMap(({ type, utility }) => {
-				let output = world.content.buildings[type]?.capabilities;
-				let rate =
-					(utility === "electricity" ? output?.electricityProduction : output?.waterProduction) ??
-					1;
-				return Array.from(
-					{ length: Math.ceil((found[utility] * SUPPLY_MARGIN) / rate) },
-					() => type,
-				);
-			}),
+			SUPPLY.flatMap(({ type, utility }) =>
+				repeat(type, need[utility] / rateOf(sim, type, utility)),
+			),
 		);
 		spread(sim, found.blocks, ["industrial"], queue, owner, component);
-		if (component !== world.regionalComponent()) {
+		if (!regional) {
 			spread(sim, found.blocks, ["commercial", "mixed", "residential"], queue, owner, component);
 		}
 	}
+}
+
+/** `type` once for each whole or partial unit of `count`. */
+function repeat(type: string, count: number): string[] {
+	return Array.from({ length: Math.max(0, Math.ceil(count)) }, () => type);
+}
+
+/** What one building of `type` produces of `utility`, at least one unit so a count stays finite. */
+function rateOf(sim: Simulation, type: string, utility: "electricity" | "water"): number {
+	let output = sim.world.content.buildings[type]?.capabilities;
+	let rate = utility === "electricity" ? output?.electricityProduction : output?.waterProduction;
+	return Math.max(1, rate ?? 0);
+}
+
+/**
+ * Builds estuary plants on the coast east of the grid until they cover `demand`, each against
+ * the sea on one avenue's line, with a trunk main laid along that avenue across the whole grid
+ * so its output reaches every street it crosses, and a feeder beside it to power the plant.
+ * Avenues whose line meets other water are passed.
+ *
+ * @returns the water the plants produce and the power they draw
+ */
+function placeEstuaryPlants(
+	sim: Simulation,
+	blocks: ReadonlyArray<Block>,
+	demand: number,
+	owner: string,
+): { water: number; electricity: number } {
+	let world = sim.world;
+	let type = world.content.buildings[ESTUARY_PLANT];
+	let output = type?.capabilities.waterProduction ?? 0;
+	let placed = { water: 0, electricity: 0 };
+	if (type === undefined || output === 0 || demand <= 0 || blocks.length === 0) return placed;
+	let west = blocks.reduce((least, block) => Math.min(least, block.x), Infinity) - 1;
+	let east = blocks.reduce((most, block) => Math.max(most, block.x + block.width), 0);
+	let lines = avenueLines(sim, blocks, west);
+	let wanted = Math.ceil(demand / output);
+	let every = Math.max(1, Math.floor(lines.length / wanted));
+	let order = [
+		...lines.filter((_, index) => index % every === Math.floor(every / 2)),
+		...lines.filter((_, index) => index % every !== Math.floor(every / 2)),
+	];
+	for (let row of order) {
+		if (placed.water >= demand) break;
+		let site = coastalSite(sim, east, row, type.width, type.height);
+		if (site === null) continue;
+		world.addBuilding(occupant(sim, type.id, site, owner, 0, type.capabilities.jobs ?? 0));
+		let across = Array.from({ length: site.x - west }, (_, offset) => ({
+			x: west + offset,
+			y: row,
+		}));
+		world.setUtilities("water", across, "trunk-main", sim.player);
+		world.setUtilities("electricity", across, "feeder", sim.player);
+		placed.water += output;
+		placed.electricity += type.capabilities.electricityDemand ?? 0;
+	}
+	return placed;
+}
+
+/**
+ * The rows whose water mains run along the grid's main street and avenues, found under each
+ * one's paving, the main street first and then outwards.
+ */
+function avenueLines(sim: Simulation, blocks: ReadonlyArray<Block>, west: number): number[] {
+	let world = sim.world;
+	let water = world.utilityLayer("water");
+	let origin = starterLayout(sim).origin.y;
+	let top = blocks.reduce((least, block) => Math.min(least, block.y), Infinity) - 1;
+	let bottom = blocks.reduce((most, block) => Math.max(most, block.y + block.height), 0);
+	let step = BALANCED_PITCH * AVENUE_EVERY;
+	let middle = west + Math.floor(BALANCED_PITCH / 2);
+	let lines: number[] = [];
+	for (let offset = 0; origin - offset >= top || origin + offset <= bottom; offset += step) {
+		for (let avenue of new Set([origin - offset, origin + offset])) {
+			if (avenue < top || avenue > bottom) continue;
+			for (let row = avenue - 3; row <= avenue + 3; row++) {
+				if (water.inBounds({ x: middle, y: row }) && water.get({ x: middle, y: row }) !== 0) {
+					lines.push(row);
+					break;
+				}
+			}
+		}
+	}
+	return lines;
+}
+
+/**
+ * A free land site of `width` by `height` against the sea, as far east as the coast allows,
+ * with `row` crossing its west edge and reached over dry land from the grid's eastern street;
+ * null when other water comes first or no such site is free.
+ */
+function coastalSite(
+	sim: Simulation,
+	east: number,
+	row: number,
+	width: number,
+	height: number,
+): Rect | null {
+	let world = sim.world;
+	let shore = new Map<number, number>();
+	let shoreOf = (y: number) => {
+		let found = shore.get(y);
+		if (found !== undefined) return found;
+		let x = east + 1;
+		while (x < world.data.config.width && !isWater(world, { x, y })) x++;
+		shore.set(y, x);
+		return x;
+	};
+	for (let shift = 0; shift < height; shift++) {
+		let y = row - Math.floor(height / 2) + (shift % 2 === 0 ? shift / 2 : -(shift + 1) / 2);
+		if (row < y || row >= y + height) continue;
+		let edge = Infinity;
+		for (let tileY = y; tileY < y + height; tileY++) edge = Math.min(edge, shoreOf(tileY));
+		let site = { x: edge - width, y, width, height };
+		if (site.x <= east + 1 || !world.isFree(site)) continue;
+		if (rectEdgeNeighbors(site).some((tile) => isSea(world, tile))) return site;
+	}
+	return null;
 }
 
 /**

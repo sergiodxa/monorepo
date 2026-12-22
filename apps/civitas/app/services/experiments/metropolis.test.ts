@@ -10,8 +10,9 @@ import { describe, expect, test } from "vitest";
 
 import { DAY } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
+import { starterLayout } from "~/app/services/simulation/layouts";
 
-import { buildMetropolis } from "./metropolis";
+import { METROPOLIS_SETTINGS, buildMetropolis } from "./metropolis";
 
 /** A small metropolis on the default map, filled with `fill`. */
 function small(fill: "apartments" | "towers") {
@@ -87,5 +88,46 @@ describe("a balanced metropolis", () => {
 	test("employs nearly every resident who works", () => {
 		let { stats } = balanced().sim.world.data;
 		expect(stats.employed / stats.laborForce).toBeGreaterThan(0.95);
+	});
+});
+
+describe("a balanced metropolis on major supply", () => {
+	/** One row of blocks each side of the main street, across the full map to the estuary. */
+	let built: Simulation | undefined;
+	function coastal() {
+		if (built !== undefined) return built;
+		let config = {
+			seed: "civitas-bench",
+			width: 1420,
+			height: 1420,
+			settings: METROPOLIS_SETTINGS,
+		};
+		built = Simulation.create(config, { trackChanges: false });
+		buildMetropolis(built, { columns: 80, rows: 2, fill: "balanced", supply: "major" });
+		built.advanceTo(built.time + 2 * DAY);
+		return built;
+	}
+
+	test("builds estuary plants and grid contracts in place of wells and generators", () => {
+		let sim = coastal();
+		let types = sim.world.buildings().map((building) => building.type);
+		let regional = sim.world.regionalComponent();
+		let grid = starterLayout(sim).origin.x;
+		let local = sim.world
+			.buildings()
+			.filter((building) => building.network === regional && building.x > grid)
+			.filter((building) => building.type === "well" || building.type === "generator");
+		expect(types).toContain("estuaryPlantLarge");
+		expect(types).toContain("gridContractMedium");
+		expect(local).toEqual([]);
+	});
+
+	test("serves the city's power and water from them, importing none", () => {
+		let sim = coastal();
+		for (let report of sim.diagnostics().utilities) {
+			let regional = report.components.find((component) => component.regional);
+			expect(regional?.served).toBe(1);
+			expect(regional?.imported).toBe(0);
+		}
 	});
 });
