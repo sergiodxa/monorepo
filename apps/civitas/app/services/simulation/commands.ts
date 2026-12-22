@@ -40,7 +40,7 @@ import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
-import { foundationSurcharge, SOIL } from "./soil";
+import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures, renovationFigures } from "./technology";
 import { NETWORKS, networkKind, UTILITY_NETWORKS } from "./utility-networks";
@@ -128,6 +128,7 @@ export type RejectionCode =
 	| "elevation-out-of-range"
 	| "needs-coast"
 	| "needs-water"
+	| "soft-ground"
 	| "not-controlled"
 	| "unknown-policy"
 	| "invalid-parameter"
@@ -1527,6 +1528,12 @@ function checkGround(
 	}
 	if (site.waterside === true && !beside.some((tile) => isWater(world, tile))) {
 		return reject("needs-water", message("command.needs-water", {}));
+	}
+	if (site.load !== undefined) {
+		let limit = carryingLimit([...rectTiles(footprint)].map((tile) => world.layers.soil.get(tile)));
+		if (site.load > limit) {
+			return reject("soft-ground", message("command.ground-too-soft", { load: site.load, limit }));
+		}
 	}
 	return success(true);
 }

@@ -845,6 +845,7 @@ export class World {
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
 	#revision = 0;
 	#groundRevision = 0;
+	#planRevision = 0;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -1280,6 +1281,14 @@ export class World {
 		return this.#groundRevision;
 	}
 
+	/**
+	 * A counter that moves whenever a tile's zone or density tier changes, and only then, so a
+	 * cache of what the plan allows stays valid while buildings come and go.
+	 */
+	get planRevision(): number {
+		return this.#planRevision;
+	}
+
 	/** Places a building and clears the vegetation under it. */
 	addBuilding(building: Building) {
 		this.#revision += 1;
@@ -1315,6 +1324,7 @@ export class World {
 		if (!target.inBounds(point) || target.get(point) === value) return;
 		this.#revision += 1;
 		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
+		if (layer === "zoning" || layer === "density") this.#planRevision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#retraceRoads();
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });

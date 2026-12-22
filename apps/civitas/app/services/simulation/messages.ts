@@ -197,6 +197,7 @@ export const MESSAGES = {
 	"command.ground-too-steep": { fall: "metres", maximum: "metres" },
 	"command.needs-coast": {},
 	"command.needs-water": {},
+	"command.ground-too-soft": { load: "count", limit: "count" },
 	"command.no-waterside-lot": {},
 	"command.outside-jurisdiction": { government: "government" },
 	"command.area-not-whole-tiles": {},

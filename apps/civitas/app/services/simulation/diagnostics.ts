@@ -49,6 +49,28 @@ export interface DevelopmentReport {
 	started: Record<string, number>;
 	/** Why nothing started; null on a day something did. */
 	survey: LotSurvey | null;
+	/** Why nothing taller than the lowest tier started where the plan allows it; absent otherwise. */
+	taller?: TallerSurvey;
+}
+
+/**
+ * What a developer lacks for a taller building: demand to fill it, network room, funds, a lot
+ * large enough, ground that carries it, or land worth enough to pay for building up.
+ */
+export type TallerBlock =
+	| "demand"
+	| "electricity"
+	| "water"
+	| "funds"
+	| "lot"
+	| "soil"
+	| "land-value";
+
+/** The tallest type a zone's density allows and the first thing that kept it from starting. */
+export interface TallerSurvey {
+	type: string;
+	floors: number;
+	block: TallerBlock;
 }
 
 /** What held the week's arrivals back, or `chosen` when movers prefer the city. */

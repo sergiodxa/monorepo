@@ -11,7 +11,13 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
+import type { DevelopmentReport } from "./diagnostics";
+
+import { MONTH } from "./calendar";
+import { BUILDING_TYPES, TERRAIN } from "./catalog";
+import { checkSite } from "./commands";
 import { rectTiles } from "./geometry";
+import { carryingLimit, SOIL } from "./soil";
 
 describe("density", () => {
 	test("zoning puts tiles at the zone's lowest tier unless it names another", () => {
@@ -66,5 +72,56 @@ describe("density", () => {
 			density: "towering",
 		});
 		expect(isFailure(unknown) && unknown.error.code).toBe("invalid-parameter");
+	});
+
+	test("piles carry four times the weakest soil's bearing capacity, and heavier towers are refused", () => {
+		expect(carryingLimit([SOIL.loess, SOIL.hydromorphic])).toBe(160);
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let site = { x: 2, y: 2, width: 4, height: 4 };
+		let level = sim.world.layers.elevation.get(site);
+		for (let tile of rectTiles(site)) {
+			sim.world.setTile("soil", tile, SOIL.hydromorphic);
+			sim.world.setTile("elevation", tile, level);
+			sim.world.setTile("terrain", tile, TERRAIN.grass);
+		}
+
+		let tower = checkSite(sim.world, null, site, BUILDING_TYPES.highrise?.site);
+		let midrise = checkSite(sim.world, null, site, BUILDING_TYPES.midrise?.site);
+
+		expect(isFailure(tower) && tower.error.code).toBe("soft-ground");
+		expect(isSuccess(midrise)).toBe(true);
+	});
+
+	test("developers build up only where the tier allows it, and say what keeps them low", () => {
+		let low = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(low);
+		low.advanceTo(3 * MONTH);
+		let lowTypes = new Set(low.world.buildings().map((building) => building.type));
+		expect(lowTypes.has("midrise")).toBe(false);
+		expect(lowTypes.has("officeBuilding")).toBe(false);
+
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		for (let block of layout.blocks) {
+			let set = sim.execute({
+				type: "set-density",
+				actor: sim.player,
+				area: block.area,
+				density: "medium",
+			});
+			expect(isSuccess(set)).toBe(true);
+		}
+		let reasons = new Set<string>();
+		for (let month = 1; month <= 6; month++) {
+			sim.advanceTo(month * MONTH);
+			let reports = (sim.diagnostics().development ?? []) as DevelopmentReport[];
+			for (let report of reports) if (report.taller) reasons.add(report.taller.block);
+		}
+		let floors = sim.world
+			.buildings()
+			.map((building) => BUILDING_TYPES[building.type]?.floors ?? 0);
+		expect(Math.max(...floors)).toBeGreaterThan(3);
+		expect(Math.max(...floors)).toBeLessThanOrEqual(8);
+		expect(reasons.size).toBeGreaterThan(0);
 	});
 });

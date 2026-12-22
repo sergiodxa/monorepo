@@ -169,6 +169,19 @@ function waterWithin(ground: SoilGround, point: Point, distance: number): boolea
 	return false;
 }
 
+/** How many times its bearing capacity a soil carries on piles. */
+export const PILE_FACTOR = 4;
+
+/**
+ * The heaviest load, in kPa, the ground under a footprint carries even on piles: the weakest
+ * soil's bearing capacity times the pile factor. Infinity for an empty list.
+ */
+export function carryingLimit(codes: ReadonlyArray<number>): number {
+	let weakest = Infinity;
+	for (let code of codes) weakest = Math.min(weakest, soilClass(code).bearingCapacity);
+	return weakest * PILE_FACTOR;
+}
+
 /**
  * The extra foundation cost of a footprint: where the building's load exceeds the weakest soil
  * under it, its area pays that soil's piling cost per m². Zero on ground that bears the load.

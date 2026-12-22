@@ -9,11 +9,19 @@
 
 import type { Random } from "@sdxc/random";
 
+import { iife } from "@sdxc/iife";
 import { isFailure } from "@sdxc/result";
 
 import type { BuildingType, Zone, ZoneName } from "../catalog";
 import type { ConstructionAnswer } from "../construction";
-import type { DevelopmentReport, Load, LotBlock, LotSurvey } from "../diagnostics";
+import type {
+	DevelopmentReport,
+	Load,
+	LotBlock,
+	LotSurvey,
+	TallerBlock,
+	TallerSurvey,
+} from "../diagnostics";
 import type { Rect } from "../geometry";
 import type { CommuteCost } from "../land-prices";
 import type { LeaseUse } from "../leases";
@@ -23,7 +31,7 @@ import type { World } from "../world";
 
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
-import { tierAllows, typesForZone, ZONE } from "../catalog";
+import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
 import { rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
@@ -133,12 +141,22 @@ export const development: System = {
 				let survey = idle
 					? surveyLots(world, builder, plan.zone, seen, headroom, regional, load)
 					: null;
+				let taller = tallerSurvey(
+					world,
+					builder,
+					plan.zone,
+					remaining[plan.market],
+					headroom,
+					regional,
+					started,
+				);
 				reports.push({
 					zone: ZONE_NAMES[plan.zone],
 					market: plan.market,
 					demand: seen,
 					started,
 					survey,
+					...(taller === null ? {} : { taller }),
 				});
 			}
 			world.report("development", reports);
@@ -346,24 +364,116 @@ function develop(
 	regional: number,
 	random: Random,
 ): BuildingType | null {
-	let types = typesForZone(zone, world.content.buildings).filter((type) => fits(type, headroom));
+	let tiers = world.content.densities;
+	let highest = highestTiers(world).get(zone) ?? 0;
+	let types = typesForZone(zone, world.content.buildings).filter(
+		(type) => fits(type, headroom) && requiredTier(tiers, type.floors ?? 1) <= highest,
+	);
 	let smallest = types.reduce((min, type) => Math.min(min, capacityOf(type)), Infinity);
 	let eligible = types.filter((type) => capacityOf(type) <= Math.max(demand, smallest));
 	if (eligible.length === 0 || demand < smallest / 2) return null;
-	let type = random.pick(eligible);
 	let { businesses } = world.data.city;
-	if (world.balance(businesses) < outlay(world, type)) return null;
+	for (let tier = highest; tier >= 0; tier--) {
+		let group = eligible.filter((type) => requiredTier(tiers, type.floors ?? 1) === tier);
+		if (group.length === 0) continue;
+		let type = random.pick(group);
+		let placed = placeType(world, builder, zone, type, regional, random, businesses);
+		if (placed) {
+			headroom.electricity -= type.capabilities.electricityDemand ?? 0;
+			headroom.water -= type.capabilities.waterDemand ?? 0;
+			return type;
+		}
+	}
+	return null;
+}
 
-	let sites = findSites(world, builder, zone, type, regional);
-	if (sites.length === 0) return null;
+/**
+ * Starts `type` on a random site that pays for it, when the developers can fund it; whether it
+ * started. A tier's type that cannot start leaves development to try the tier below.
+ */
+function placeType(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	type: BuildingType,
+	regional: number,
+	random: Random,
+	businesses: string,
+): boolean {
+	if (world.balance(businesses) < outlay(world, type)) return false;
+	let sites = paying(world, findSites(world, builder, zone, type, regional), type);
+	if (sites.length === 0) return false;
 	let site = random.pick(sites);
-	if (isFailure(builder.place(type, site, businesses))) return null;
+	if (isFailure(builder.place(type, site, businesses))) return false;
 	let use = USE_FOR_ZONE[zone];
 	if (use !== null)
 		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site)));
-	headroom.electricity -= type.capabilities.electricityDemand ?? 0;
-	headroom.water -= type.capabilities.waterDemand ?? 0;
-	return type;
+	return true;
+}
+
+/**
+ * What kept the zone's tallest allowed type from starting today, checked in the order a
+ * developer weighs it; null when the zone's land allows nothing above the lowest tier, or a type
+ * above it started. Runs only on such days, so a city of low zones pays nothing for it.
+ */
+function tallerSurvey(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	demand: number,
+	headroom: Headroom,
+	regional: number | null,
+	started: Record<string, number>,
+): TallerSurvey | null {
+	let tiers = world.content.densities;
+	let highest = highestTiers(world).get(zone) ?? 0;
+	if (highest === 0) return null;
+	let tall = typesForZone(zone, world.content.buildings).filter((type) => {
+		let tier = requiredTier(tiers, type.floors ?? 1);
+		return tier > 0 && tier <= highest;
+	});
+	if (tall.length === 0 || tall.some((type) => (started[type.id] ?? 0) > 0)) return null;
+	let type = tall.reduce((best, each) => ((each.floors ?? 1) > (best.floors ?? 1) ? each : best));
+	let block = iife((): TallerBlock => {
+		if (regional === null) return "lot";
+		if (capacityOf(type) > demand) return "demand";
+		if ((type.capabilities.electricityDemand ?? 0) > headroom.electricity) return "electricity";
+		if ((type.capabilities.waterDemand ?? 0) > headroom.water) return "water";
+		if (world.balance(world.data.city.businesses) < outlay(world, type)) return "funds";
+		let { sites, soft } = surveySites(world, builder, zone, type, regional);
+		if (sites.length === 0) return soft > 0 ? "soil" : "lot";
+		return paying(world, sites, type).length === 0 ? "land-value" : "lot";
+	});
+	return { type: type.id, floors: type.floors ?? 1, block };
+}
+
+/** The sites `type` could stand on, and how many more the ground under them was too soft for. */
+function surveySites(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	type: BuildingType,
+	regional: number,
+): { sites: Rect[]; soft: number } {
+	let sites: Rect[] = [];
+	let soft = 0;
+	let { zoning } = world.layers;
+	let network = world.network();
+	for (let y = 0; y + type.height <= zoning.height; y++) {
+		for (let x = 0; x + type.width <= zoning.width; x++) {
+			if (zoning.get({ x, y }) !== zone) continue;
+			let rect = { x, y, width: type.width, height: type.height };
+			if (!wholly(world, rect, zone, type)) continue;
+			if (network.accessOf(rect) !== regional) continue;
+			let answer = builder.check(rect, type);
+			if (isFailure(answer)) {
+				if (answer.error.code === "soft-ground") soft += 1;
+				continue;
+			}
+			sites.push(rect);
+		}
+	}
+	return { sites, soft };
 }
 
 /** Every footprint for `type` wholly inside `zone`, buildable, and beside the regional road. */
@@ -374,20 +484,7 @@ function findSites(
 	type: BuildingType,
 	regional: number,
 ): Rect[] {
-	let sites: Rect[] = [];
-	let { zoning } = world.layers;
-	let network = world.network();
-	for (let y = 0; y + type.height <= zoning.height; y++) {
-		for (let x = 0; x + type.width <= zoning.width; x++) {
-			if (zoning.get({ x, y }) !== zone) continue;
-			let rect = { x, y, width: type.width, height: type.height };
-			if (!wholly(world, rect, zone, type)) continue;
-			if (network.accessOf(rect) !== regional) continue;
-			if (isFailure(builder.check(rect, type))) continue;
-			sites.push(rect);
-		}
-	}
-	return sites;
+	return surveySites(world, builder, zone, type, regional).sites;
 }
 
 /** The construction requests development makes during one tick. */
@@ -436,6 +533,43 @@ function wholly(world: World, rect: Rect, zone: Zone, type: BuildingType): boole
 		}
 	}
 	return true;
+}
+
+/** The highest density tier on any tile of each zone, as of the last change to the plan. */
+const PLAN_TIERS = new WeakMap<World, { revision: number; highest: Map<Zone, number> }>();
+
+/**
+ * The highest density tier any tile of each zone stands at. The plan changes only when a tile
+ * is zoned or its tier set, so a day with no such change reuses the last scan.
+ */
+function highestTiers(world: World): Map<Zone, number> {
+	let cached = PLAN_TIERS.get(world);
+	if (cached?.revision === world.planRevision) return cached.highest;
+	let { zoning, density } = world.layers;
+	let highest = new Map<Zone, number>();
+	for (let y = 0; y < zoning.height; y++) {
+		for (let x = 0; x < zoning.width; x++) {
+			let zone = zoning.get({ x, y }) as Zone;
+			if (zone === ZONE.none) continue;
+			let tier = density.get({ x, y });
+			if (tier > (highest.get(zone) ?? -1)) highest.set(zone, tier);
+		}
+	}
+	PLAN_TIERS.set(world, { revision: world.planRevision, highest });
+	return highest;
+}
+
+/**
+ * The sites among `sites` where `type` pays off: those whose location commands at least the
+ * rent premium its density tier asks, the land value tall buildings need. A type the lowest
+ * tiers allow pays off anywhere.
+ */
+function paying(world: World, sites: Rect[], type: BuildingType): Rect[] {
+	let tiers = world.content.densities;
+	let needed = tiers[requiredTier(tiers, type.floors ?? 1)]?.minLocationRent ?? 0;
+	if (needed <= 0 || sites.length === 0) return sites;
+	let premiums = districtPremiums(world);
+	return sites.filter((site) => (premiums[districtOf(world, site)] ?? 0) >= needed);
 }
 
 /** Whether the networks have room for the type's full load. */
@@ -518,6 +652,14 @@ function residualValue(world: World, type: BuildingType, location: number): numb
  * week's peak-hour traffic; none for a district no road joins to the jobs.
  */
 function locationRent(world: World, site: Rect): number {
+	return districtPremiums(world)[districtOf(world, site)] ?? 0;
+}
+
+/**
+ * The monthly rent premium a home in each district commands over one in the occupied district
+ * with the costliest commute to the city's jobs, at last week's peak-hour traffic.
+ */
+function districtPremiums(world: World): number[] {
 	let skims = travelSkims(world);
 	let count = skims.km.length;
 	let jobs = Array.from({ length: count }, () => 0);
@@ -532,6 +674,5 @@ function locationRent(world: World, site: Rect): number {
 		valuePerMinute: (world.data.config.prices.wage / WORK_MINUTES_PER_MONTH) * VALUE_OF_TIME_SHARE,
 		tripsPerMonth: TRIPS_PER_MONTH,
 	};
-	let premiums = commutingPremiums(commutingCosts(skims, jobs, commute), occupied);
-	return premiums[districtOf(world, site)] ?? 0;
+	return commutingPremiums(commutingCosts(skims, jobs, commute), occupied);
 }
