@@ -8,7 +8,8 @@
 
 import { expect, test } from "vitest";
 
-import { byScale, categoryOf, networkMenu } from "./rail";
+import { localeFor } from "./language";
+import { byScale, categoryOf, networkMenu, toolDetail } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 test("files every placeable building under a flyout", () => {
@@ -53,4 +54,13 @@ test("splits large works from everyday buildings, each in its given order", () =
 	]);
 	expect(everyday).toEqual(["build:well", "inspect"]);
 	expect(major).toEqual(["build:estuaryPlantLarge", "build:estuaryWorksFirstStage"]);
+});
+
+test("tells power producers apart by capacity, and contracts by their price a kWh", () => {
+	let locale = localeFor("es");
+	expect(toolDetail(locale, "build:gridContractSmall")).toMatch(/^10 MW · .*0,14\/kWh$/);
+	expect(toolDetail(locale, "build:gridContractLarge")).toMatch(/^1 GW · /);
+	expect(toolDetail(locale, "build:generator")).toBe("400 kW");
+	expect(toolDetail(locale, "build:well")).toBeUndefined();
+	expect(toolDetail(locale, "road")).toBeUndefined();
 });

@@ -149,7 +149,7 @@ import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { overlayMaps } from "./overlay-maps";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
-import { RAIL_CATEGORIES, byScale, categoryOf, networkMenu } from "./rail";
+import { RAIL_CATEGORIES, byScale, categoryOf, networkMenu, toolDetail } from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -2222,6 +2222,7 @@ function ToolCards(
 						art={toolArt(entry)}
 						name={toolName(locale, entry)}
 						price={toolPrice(locale, entry)}
+						detail={toolDetail(locale, entry)}
 						shortcut={shortcuts ? keyForTool(entry) : undefined}
 						active={current === entry}
 					/>

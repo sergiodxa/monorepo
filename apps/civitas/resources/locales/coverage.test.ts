@@ -41,6 +41,7 @@ const SAME_IN_BOTH = new Set<string>([
 	"language.es",
 	"networks.internet",
 	"options.growthPace.normal",
+	"toolCard.contract",
 	"zoneNames.industrial",
 ]);
 

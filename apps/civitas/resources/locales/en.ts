@@ -291,6 +291,12 @@ export default {
 			"{$temperature} °C · {$rainfall} mm rain ({$normal} of normal) · {$sun} kWh/m² sun",
 		engine: "Engine",
 	},
+	toolCard: {
+		kw: "{$amount} kW",
+		mw: "{$amount} MW",
+		gw: "{$amount} GW",
+		contract: "{$capacity} · {$price}/kWh",
+	},
 	expansion: {
 		start: "Expand: {$building}",
 		years:

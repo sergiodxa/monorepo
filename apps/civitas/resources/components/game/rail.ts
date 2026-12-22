@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { NetworkListing } from "~/app/services/simulation/utility-networks";
 
@@ -14,6 +16,7 @@ import { coreContent } from "~/app/services/content/core";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 import { networkListings } from "~/app/services/simulation/utility-networks";
 
+import type { Locale } from "./language";
 import type { Tool } from "./tools";
 
 import { PLACEABLE_TYPES, ZONE_TOOLS } from "./tools";
@@ -72,4 +75,26 @@ export function byScale(tools: ReadonlyArray<Tool>): { everyday: Tool[]; major: 
 		(type?.scale === "major" ? major : everyday).push(tool);
 	}
 	return { everyday, major };
+}
+
+/**
+ * What sets a power producer apart in its flyout: its capacity, and for a contract the price it
+ * charges a kWh, both from the catalog; nothing for any other tool.
+ */
+export function toolDetail(locale: Locale, tool: Tool): string | undefined {
+	if (!tool.startsWith("build:")) return undefined;
+	let capabilities = BUILDING_TYPES[tool.slice(6)]?.capabilities;
+	let kilowatts = capabilities?.electricityProduction;
+	if (kilowatts === undefined) return undefined;
+	let capacity = iife(() => {
+		if (kilowatts >= 1_000_000)
+			return locale.t("toolCard.gw", { amount: locale.integer(kilowatts / 1_000_000) });
+		if (kilowatts >= 1_000)
+			return locale.t("toolCard.mw", { amount: locale.integer(kilowatts / 1_000) });
+		return locale.t("toolCard.kw", { amount: locale.integer(kilowatts) });
+	});
+	let price = capabilities?.electricityPrice;
+	return price === undefined
+		? capacity
+		: locale.t("toolCard.contract", { capacity, price: locale.price(price) });
 }

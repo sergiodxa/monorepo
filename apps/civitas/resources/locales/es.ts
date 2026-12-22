@@ -298,6 +298,12 @@ export default {
 			"{$temperature} °C · {$rainfall} mm de lluvia ({$normal} de lo normal) · {$sun} kWh/m² de sol",
 		engine: "Motor",
 	},
+	toolCard: {
+		kw: "{$amount} kW",
+		mw: "{$amount} MW",
+		gw: "{$amount} GW",
+		contract: "{$capacity} · {$price}/kWh",
+	},
 	expansion: {
 		start: "Ampliar: {$building}",
 		years:

@@ -468,13 +468,15 @@ export function ToolCard(
 		art: ArtName;
 		name: string;
 		price?: string;
+		/** A short line under the name comparing it with its neighbours, such as its capacity. */
+		detail?: string;
 		shortcut?: string;
 		design?: string;
 		active: boolean;
 	}>,
 ) {
 	return () => {
-		let { active, art, design, name, price, shortcut, tool } = handle.props;
+		let { active, art, design, detail, name, price, shortcut, tool } = handle.props;
 		return (
 			<button
 				type="button"
@@ -535,6 +537,20 @@ export function ToolCard(
 				>
 					{name}
 				</span>
+				{detail === undefined ? null : (
+					<span
+						data-detail
+						mix={css({
+							fontSize: "0.6875rem",
+							lineHeight: "1.15",
+							textAlign: "center",
+							fontVariantNumeric: "tabular-nums",
+							color: "var(--hud-muted)",
+						})}
+					>
+						{detail}
+					</span>
+				)}
 				{price === undefined ? null : (
 					<span
 						mix={css({
