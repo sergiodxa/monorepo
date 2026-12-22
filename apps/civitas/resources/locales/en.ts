@@ -1609,6 +1609,10 @@ export default {
 			"reservoir-drawn": "A reservoir is built by marking out the land it floods.",
 			"needs-river": "A reservoir needs the river within 5 km of the land it floods.",
 			"no-connection": "No line of the city's lies within 5 km to join it to.",
+			"intake-below-outfall":
+				"This intake would stand {$distance} downstream of the city's own sewage outfall, and draw what it discharges.",
+			"outfall-above-intake":
+				"This outfall would stand {$distance} upstream of the city's own water intake, which would draw its sewage.",
 			"sewer-unjoined":
 				"No road joins these streets to the outfall's sewer. Build one, or place the outfall with its connection.",
 			"sanitation-off": "Sanitation is off in this game.",

@@ -25,6 +25,7 @@ import type {
 } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
+import type { Message } from "./messages";
 import type { ReservoirSummary } from "./reservoirs";
 import type { Scenario } from "./scenario";
 import type {
@@ -148,6 +149,8 @@ export interface CommandReceipt {
 	shape?: ShapeSummary;
 	/** For a bus line drawn or changed, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
+	/** What the player should know before going ahead, which does not stop the command. */
+	warnings?: Message[];
 }
 
 /** Options for a new or restored simulation. */
@@ -371,7 +374,7 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine } = plan;
+	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine, warnings } = plan;
 	return {
 		cost,
 		tiles,
@@ -381,5 +384,6 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		...(trunk === undefined ? {} : { trunk }),
 		...(shape === undefined ? {} : { shape }),
 		...(busLine === undefined ? {} : { busLine }),
+		...(warnings === undefined ? {} : { warnings }),
 	};
 }

@@ -29,6 +29,16 @@ function town(): Simulation {
 	return sim;
 }
 
+/** A spot for `building` on the river's north bank at column `x`, or null when none fits. */
+function bank(sim: Simulation, building: string, x: number): { x: number; y: number } | null {
+	let top = Math.min(
+		...riverCourse(sim.world)
+			.tiles.filter((tile) => tile.x === x)
+			.map((tile) => tile.y),
+	);
+	return shoreSiteNear(sim.world, sim.player, building, { x, y: top - 2 });
+}
+
 /** Sends `command`, failing the test with its refusal when it is refused. */
 function run(sim: Simulation, command: Command) {
 	let result = sim.execute(command);
@@ -67,6 +77,45 @@ describe("river quality", () => {
 		expect(reaches[below]?.bod).toBeGreaterThan(BACKGROUND_BOD + 0.05);
 		expect(sim.world.data.riverQuality?.bed[below]).toBeGreaterThan(0);
 		expect(sim.world.data.stats.sanitation?.river).toBeGreaterThan(BACKGROUND_BOD);
+	});
+
+	test("a town is warned before drawing water below its own outfall, or discharging above it", () => {
+		let sim = town();
+		let near = (x: number) => bank(sim, "waterPump", x);
+		let outfall = bank(sim, "sewageOutfall", 364);
+		let below = near(400);
+		let above = near(320);
+		if (outfall === null || below === null || above === null) throw new Error("no river bank");
+		let pump = (at: { x: number; y: number }): Command => ({
+			type: "place-building",
+			actor: sim.player,
+			building: "waterPump",
+			...at,
+		});
+		run(sim, { type: "place-building", actor: sim.player, building: "sewageOutfall", ...outfall });
+
+		let downstream = sim.preview(pump(below));
+		if (isFailure(downstream)) throw new Error(JSON.stringify(downstream.error));
+		expect(downstream.data.warnings?.map((each) => each.id)).toEqual([
+			"command.intake-below-outfall",
+		]);
+		let upstream = sim.preview(pump(above));
+		if (isFailure(upstream)) throw new Error(JSON.stringify(upstream.error));
+		expect(upstream.data.warnings).toBeUndefined();
+
+		run(sim, pump(below));
+		let second = bank(sim, "sewageOutfall", 340);
+		if (second === null) throw new Error("no river bank");
+		let discharge = sim.preview({
+			type: "place-building",
+			actor: sim.player,
+			building: "sewageOutfall",
+			...second,
+		});
+		if (isFailure(discharge)) throw new Error(JSON.stringify(discharge.error));
+		expect(discharge.data.warnings?.map((each) => each.id)).toEqual([
+			"command.outfall-above-intake",
+		]);
 	});
 
 	test("what lies on the bed keeps the water above clean for years after the source stops", () => {

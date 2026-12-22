@@ -68,6 +68,7 @@ import {
 } from "./regional-water";
 import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
+import { riverColumnBeside } from "./river-quality";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import {
@@ -431,6 +432,8 @@ export interface CommandPlan {
 	shape?: ShapeSummary;
 	/** For a bus line drawn or changed, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
+	/** What the player should know before going ahead, which does not stop the command. */
+	warnings?: Message[];
 	apply: () => void;
 }
 
@@ -629,9 +632,11 @@ function planPlacement(
 	}
 	let technology = construction.technology;
 
+	let warnings = riverWarnings(world, type, footprint);
 	return success({
 		cost: paid + charges.data.total,
 		...rightOfWayOf(charges.data),
+		...(warnings.length === 0 ? {} : { warnings }),
 		tiles: crossed,
 		...(joining === null || joining === undefined ? {} : { connection: joining.offer }),
 		...(trunk === undefined ? {} : { trunk: { length: trunk.length, cost: trunk.cost } }),
@@ -663,6 +668,34 @@ function recordOutfallLeave(world: World, government: Government, footprint: Rec
 		grantee: government.id,
 		site: { ...footprint },
 	});
+}
+
+/**
+ * Warnings for an intake on the river below one of the city's outfalls, or an outfall above one
+ * of its intakes, with the metres between them: the intake would draw the city's own sewage.
+ */
+function riverWarnings(world: World, type: BuildingType, footprint: Rect): Message[] {
+	let intake = type.waterSource === "intake";
+	if (!intake && type.outfall !== true) return [];
+	let column = riverColumnBeside(world, footprint);
+	if (column === null) return [];
+	let nearest = Infinity;
+	for (let building of world.buildings()) {
+		let other = world.content.buildings[building.type];
+		if (other === undefined) continue;
+		if (intake ? other.outfall !== true : other.waterSource !== "intake") continue;
+		let at = riverColumnBeside(world, building);
+		if (at === null) continue;
+		let apart = intake ? column - at : at - column;
+		if (apart >= 0) nearest = Math.min(nearest, apart);
+	}
+	if (nearest === Infinity) return [];
+	let distance = Math.round(nearest * world.data.config.tileSizeMeters);
+	return [
+		intake
+			? message("command.intake-below-outfall", { distance })
+			: message("command.outfall-above-intake", { distance }),
+	];
 }
 
 /**
@@ -2251,7 +2284,10 @@ export interface SewerOffer {
 	length: number;
 	/** In whole centavos. */
 	cost: number;
-	/** Whether a road joins these streets to the sewers already laid; refused while none does. */
+	/**
+	 * Whether a road joins these streets to the sewers already laid; refused while none does, and
+	 * then `length` and `cost` are its own streets', before an outfall as well.
+	 */
 	joined: boolean;
 	/** Lots developers passed over today for want of a sewer here. */
 	waiting: number;
@@ -2289,19 +2325,20 @@ export function sewerOffers(world: World, actor: string): SewerOffers {
 	let streets = unseweredStreets(world);
 	let joins = sewerJoins(world, streets);
 	let waiting = waitingForSewers(world);
-	let offer = (tiles: ReadonlyArray<Point> | null, lots: number): SewerOffer => ({
-		length: (tiles?.length ?? 0) * tileSize,
-		cost: toCentavos((tiles?.length ?? 0) * price),
-		joined: tiles !== null,
+	let offer = (tiles: ReadonlyArray<Point>, joined: boolean, lots: number): SewerOffer => ({
+		length: tiles.length * tileSize,
+		cost: toCentavos(tiles.length * price),
+		joined,
 		waiting: lots,
 	});
-	for (let neighbourhood of streets.keys()) {
+	for (let [neighbourhood, own] of streets) {
 		if (neighbourhood === "") continue;
 		let tiles = sewerRun(streets, joins, neighbourhood);
-		offers.neighbourhoods[neighbourhood] = offer(tiles, waiting.get(neighbourhood) ?? 0);
+		let lots = waiting.get(neighbourhood) ?? 0;
+		offers.neighbourhoods[neighbourhood] = offer(tiles ?? own, tiles !== null, lots);
 	}
 	let all = [...waiting.values()].reduce((sum, lots) => sum + lots, 0);
-	offers.city = offer(sewerRun(streets, joins, undefined), all);
+	offers.city = offer(sewerRun(streets, joins, undefined) ?? [], true, all);
 	return offers;
 }
 

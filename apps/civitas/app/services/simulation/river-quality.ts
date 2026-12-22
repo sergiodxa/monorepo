@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Point } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { World } from "./world";
 
 import { TERRAIN } from "./catalog";
@@ -118,6 +118,33 @@ const SIDES = [
 	[-1, 0],
 ] as const;
 
+/**
+ * The column of the river beside `rect`, the westmost when it borders several, which orders it
+ * downstream against other things on the river; null for a rect not beside the river.
+ */
+export function riverColumnBeside(world: World, rect: Rect): number | null {
+	let onRiver = riverTiles(world);
+	let { width } = world.data.config;
+	let columns = rectEdgeNeighbors(rect)
+		.filter((tile) => onRiver.has(tile.y * width + tile.x))
+		.map((tile) => tile.x);
+	return columns.length === 0 ? null : Math.min(...columns);
+}
+
+/** The river's tiles as `y × width + x`, kept with the course they were read from. */
+const RIVER_TILES = new WeakMap<RiverCourse, Set<number>>();
+
+/** The river's tiles as `y × width + x`. */
+function riverTiles(world: World): Set<number> {
+	let course = riverCourse(world);
+	let tiles = RIVER_TILES.get(course);
+	if (tiles !== undefined) return tiles;
+	let { width } = world.data.config;
+	tiles = new Set(course.tiles.map((tile) => tile.y * width + tile.x));
+	RIVER_TILES.set(course, tiles);
+	return tiles;
+}
+
 /** How water with `bod` mg/L of oxygen demand reads. */
 export function riverGrade(bod: number): RiverGrade {
 	if (bod <= 3) return "good";
@@ -132,16 +159,15 @@ export function riverGrade(bod: number): RiverGrade {
  */
 function outfallLoads(world: World, course: RiverCourse): number[] {
 	let loads: number[] = Array.from({ length: course.reaches }, () => 0);
-	let onRiver = new Set(course.tiles.map((tile) => `${tile.x},${tile.y}`));
 	for (let network of sewerageOf(world).networks) {
 		if (network.outfalls.length === 0) continue;
 		let share = network.loads.bod / network.outfalls.length;
 		for (let id of network.outfalls) {
 			let building = world.data.buildings[id];
 			if (building === undefined) continue;
-			let tile = rectEdgeNeighbors(building).find((each) => onRiver.has(`${each.x},${each.y}`));
-			if (tile === undefined) continue;
-			let reach = Math.floor((tile.x - course.start) / course.span);
+			let column = riverColumnBeside(world, building);
+			if (column === null) continue;
+			let reach = Math.floor((column - course.start) / course.span);
 			loads[reach] = (loads[reach] ?? 0) + share;
 		}
 	}

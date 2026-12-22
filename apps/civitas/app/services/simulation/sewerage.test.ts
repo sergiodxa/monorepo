@@ -198,6 +198,9 @@ describe("sewerage", () => {
 		let neighbourhood = largestUnsewered(sim);
 		let refused = sim.preview({ type: "sewer-neighbourhood", actor: sim.player, neighbourhood });
 		expect(isFailure(refused) && refused.error.code).toBe("no-outfall");
+		let before = sewerOffers(sim.world, sim.player).neighbourhoods[neighbourhood];
+		let streets = unseweredStreets(sim.world).get(neighbourhood) ?? [];
+		expect(before).toMatchObject({ length: streets.length * 10, joined: false });
 
 		let off = bluffTown({ sanitation: "off" });
 		run(off, place(off, "sewageOutfall", SHORE));

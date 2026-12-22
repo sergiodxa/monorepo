@@ -279,6 +279,8 @@ export const MESSAGES = {
 	"command.no-waterside-lot": {},
 	"command.no-connection": {},
 	"command.sewer-unjoined": {},
+	"command.intake-below-outfall": { distance: "metres" },
+	"command.outfall-above-intake": { distance: "metres" },
 	"command.sanitation-off": {},
 	"command.sanitation-already-on": {},
 	"command.no-outfall": {},
