@@ -208,7 +208,7 @@ export default {
 					b: "Hay casas con la canilla seca. La gente acarrea agua. Así no se puede seguir.",
 				},
 				advice:
-					"Hace falta más agua: otra bomba sobre el río o un pozo donde el suelo lo permita. Si alcanza, fijate en la vista de la red si hay un caño al tope.",
+					"Hace falta más agua: un pozo donde el suelo lo permita, o una toma en el estuario; más bombas en el río solo se reparten el mismo río. Si alcanza, fijate en la vista de la red si hay un caño al tope.",
 			},
 			"river-low": {
 				first: {
@@ -328,7 +328,7 @@ export default {
 					b: "La ciudad quiere crecer y el agua no alcanza. Todavía.",
 				},
 				advice:
-					"Sumá agua antes de que se construya más: otra bomba o un pozo. Los desarrolladores arrancan apenas la red tiene agua para ellos.",
+					"Sumá agua antes de que se construya más: un pozo o una toma en el estuario. Los desarrolladores cuentan con lo que da un mes seco, así que el río solo sostiene una ciudad chica.",
 			},
 			"plant-down": {
 				first: {

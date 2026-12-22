@@ -204,7 +204,7 @@ export default {
 					b: "There are homes with dry taps. People are carrying water. That can't go on.",
 				},
 				advice:
-					"We need more water: another pump beside the river or a well where the ground allows it. If supply is fine, check the network view for a main that's full.",
+					"We need more water: a well where the ground allows it, or an intake on the estuary; more river pumps only share the same river. If supply is fine, check the network view for a main that's full.",
 			},
 			"river-low": {
 				first: {
@@ -324,7 +324,7 @@ export default {
 					b: "The city wants to grow and the water won't stretch. Still.",
 				},
 				advice:
-					"Add water before more is built: another pump or a well. Developers start as soon as the network has water for them.",
+					"Add water before more is built: a well or an estuary intake. Developers plan on what a dry month delivers, so the river alone carries only a small city.",
 			},
 			"plant-down": {
 				first: {
