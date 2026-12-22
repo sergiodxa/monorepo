@@ -17,12 +17,23 @@ import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/
 import { rectContains } from "~/app/services/simulation/geometry";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
+import type { ArtContext } from "./building-art";
 import type { Camera, Viewport } from "./camera";
 import type { LandValueRange } from "./land-value-view";
 import type { ElevationRange } from "./relief";
 import type { WorldView } from "./view";
 
 import { attentionMarkers, drawAttention } from "./attention";
+import {
+	ART_MIN_ZOOM,
+	SHADOW_REACH,
+	drawBuildingArt,
+	drawBuildingShadow,
+	drawInfill,
+	infillFor,
+	tileKey,
+	tree,
+} from "./building-art";
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
@@ -271,6 +282,8 @@ function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 		box.height,
 	);
 
+	if (size >= ART_MIN_ZOOM) groundTexture(context, camera, box);
+
 	if (ground.interval !== null && size >= CONTOUR_MIN_ZOOM) {
 		context.save();
 		context.setTransform(context.getTransform().scale(size).translate(-camera.x, -camera.y));
@@ -286,7 +299,16 @@ function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 			if (view.layers.vegetation.get({ x, y }) !== VEGETATION.trees) continue;
 			let at = worldToScreen(camera, { x, y });
 			if (size < 6) context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
-			else {
+			else if (size >= ART_MIN_ZOOM) {
+				let jitter = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 5;
+				tree(
+					context,
+					at.x + size * (0.38 + jitter * 0.06),
+					at.y + size * (0.62 - jitter * 0.05),
+					size * (0.4 + jitter * 0.03),
+				);
+				context.fillStyle = "rgba(28, 72, 36, 0.6)";
+			} else {
 				context.beginPath();
 				context.arc(at.x + size / 2, at.y + size / 2, size * 0.36, 0, Math.PI * 2);
 				context.fill();
@@ -335,6 +357,7 @@ const ROAD_STYLES: Readonly<Record<number, RoadStyle>> = {
 function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, view } = scene;
 	let size = camera.zoom;
+	let trees: Point[] = [];
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
 			let road = view.layers.transport.get({ x, y });
@@ -343,11 +366,123 @@ function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			let style = ROAD_STYLES[road] ?? ROAD_STYLE_STREET;
 			context.fillStyle = style.fill;
 			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+			if (size >= ART_MIN_ZOOM) {
+				let planted = kerbs(context, view, x, y, at, size);
+				if (planted !== null) trees.push(planted);
+			}
 			if (style.lines.length === 0 || size < 12) continue;
 			context.fillStyle = style.marking;
 			for (let offset of style.lines) context.fillRect(at.x, at.y + size * offset - 1, size, 2);
 		}
 	}
+	for (let at of trees) tree(context, at.x, at.y, Math.max(2, size * 0.2));
+}
+
+/** The pavement where a road meets land, so streets read as paved edges between the lots. */
+const PAVEMENT = "#d8d0bf";
+
+/** The kerb line between pavement and carriageway. */
+const KERB = "#a9a08e";
+
+/** Road kinds lined with pavements and trees; highways and freeways run bare. */
+const LINED_ROADS: ReadonlySet<number> = new Set([ROAD.street, ROAD.avenue, ROAD.arterial]);
+
+/**
+ * Draws a pavement along each side of the road tile at `x`,`y` that borders land, and returns
+ * where a street tree stands on it, on tiles chosen by position so the same trees stand on every
+ * draw; null where none does.
+ */
+function kerbs(
+	context: CanvasRenderingContext2D,
+	view: WorldView,
+	x: number,
+	y: number,
+	at: Point,
+	size: number,
+): Point | null {
+	let transport = view.layers.transport;
+	let road = transport.get({ x, y });
+	if (!LINED_ROADS.has(road)) return null;
+	let width = Math.max(1.5, size * 0.17);
+	let open = (point: Point) => transport.inBounds(point) && transport.get(point) === ROAD.none;
+	let sides = [
+		{
+			open: open({ x, y: y - 1 }),
+			rect: [at.x, at.y, size, width],
+			kerb: [at.x, at.y + width - 1, size, 1],
+		},
+		{
+			open: open({ x, y: y + 1 }),
+			rect: [at.x, at.y + size - width, size, width],
+			kerb: [at.x, at.y + size - width, size, 1],
+		},
+		{
+			open: open({ x: x - 1, y }),
+			rect: [at.x, at.y, width, size],
+			kerb: [at.x + width - 1, at.y, 1, size],
+		},
+		{
+			open: open({ x: x + 1, y }),
+			rect: [at.x + size - width, at.y, width, size],
+			kerb: [at.x + size - width, at.y, 1, size],
+		},
+	] as const;
+	let hash = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+	for (let side of sides) {
+		if (!side.open) continue;
+		context.fillStyle = PAVEMENT;
+		context.fillRect(side.rect[0], side.rect[1], side.rect[2], side.rect[3]);
+		context.fillStyle = KERB;
+		context.fillRect(side.kerb[0], side.kerb[1], side.kerb[2], side.kerb[3]);
+	}
+	if (hash % 4 !== 0) return null;
+	let side = sides.find((candidate) => candidate.open);
+	if (side === undefined) return null;
+	let [left, top, w, h] = side.rect;
+	return { x: left + w / 2, y: top + h / 2 };
+}
+
+/** Pixels along a side of the ground's texture tile. */
+const TEXTURE_SIDE = 128;
+
+/** The texture tile, made once: specks and short blades lighter and darker than the ground. */
+const GROUND_TILE: { canvas: OffscreenCanvas | null } = { canvas: null };
+
+/**
+ * Makes the ground's texture tile from a fixed sequence, so the ground looks the same on every
+ * load: faint light and dark specks with a few grass blades, which keep the ground's own colour.
+ */
+function textureTile(): OffscreenCanvas {
+	if (GROUND_TILE.canvas !== null) return GROUND_TILE.canvas;
+	let tile = new OffscreenCanvas(TEXTURE_SIDE, TEXTURE_SIDE);
+	let paint = tile.getContext("2d")!;
+	let seed = 0x2545f491;
+	let next = () => {
+		seed ^= seed << 13;
+		seed ^= seed >>> 17;
+		seed ^= seed << 5;
+		return (seed >>> 0) / 4294967296;
+	};
+	for (let index = 0; index < 900; index++) {
+		let light = next() < 0.5;
+		paint.fillStyle = light ? "rgba(255, 252, 230, 0.09)" : "rgba(30, 45, 15, 0.08)";
+		let x = next() * TEXTURE_SIDE;
+		let y = next() * TEXTURE_SIDE;
+		if (next() < 0.3) paint.fillRect(x, y, 1, 2 + next() * 2);
+		else paint.fillRect(x, y, 1 + next() * 2, 1 + next() * 2);
+	}
+	GROUND_TILE.canvas = tile;
+	return tile;
+}
+
+/** Lays the texture over `box`, anchored to the world's origin so it stays put while panning. */
+function groundTexture(context: CanvasRenderingContext2D, camera: Camera, box: Rect) {
+	let pattern = context.createPattern(textureTile(), "repeat");
+	if (pattern === null) return;
+	let origin = worldToScreen(camera, { x: 0, y: 0 });
+	pattern.setTransform(new DOMMatrix([1, 0, 0, 1, origin.x, origin.y]));
+	context.fillStyle = pattern;
+	context.fillRect(box.x, box.y, box.width, box.height);
 }
 
 /** Water-table depth bands in metres, shallowest first, each fainter than the one before. */
@@ -487,6 +622,29 @@ function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, overlays, view } = scene;
 	let service = activeService(overlays);
+	let drawn = service === null && camera.zoom >= ART_MIN_ZOOM && overlays.landValue !== true;
+	let art: ArtContext = { view, zoom: camera.zoom, parks: new Set<number>() };
+	if (drawn) {
+		let reach = Math.ceil(SHADOW_REACH);
+		let around = {
+			x: area.x - reach,
+			y: area.y - reach,
+			width: area.width + reach,
+			height: area.height + reach,
+		};
+		let parks = new Set<number>();
+		let nearby = [...view.buildings.values()].filter((building) => overlaps(building, around));
+		if (overlays.zoning !== true) drawBlockGround(context, scene, area, nearby);
+		for (let building of nearby) {
+			drawBuildingShadow(context, view, building, screenRect(camera, building), camera.zoom);
+			if (BUILDING_TYPES[building.type]?.category !== "park") continue;
+			for (let y = building.y; y < building.y + building.height; y++) {
+				for (let x = building.x; x < building.x + building.width; x++)
+					parks.add(tileKey(x, y, view.width));
+			}
+		}
+		art = { view, zoom: camera.zoom, parks };
+	}
 	let visible: Building[] = [];
 	for (let building of view.buildings.values()) {
 		if (!overlaps(building, area)) continue;
@@ -507,6 +665,7 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 			continue;
 		}
 		if (building.status === "construction") hatch(context, x, y, width, height, fill);
+		else if (drawn) drawBuildingArt(context, art, building, box);
 		else {
 			context.fillStyle = fill;
 			context.fillRect(x, y, width, height);
@@ -515,19 +674,95 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 			context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
 		}
 
-		if (type !== undefined && camera.zoom >= 8) {
+		let lettered = !drawn || overlays.zoning || building.status === "construction";
+		if (type !== undefined && camera.zoom >= 8 && lettered) {
 			let fontSize = Math.min(18, Math.max(8, camera.zoom * 0.6));
 			context.font = `600 ${fontSize}px system-ui, sans-serif`;
 			context.textAlign = "center";
 			context.textBaseline = "middle";
-			context.fillStyle =
-				building.status === "construction" ? "#1d2a33" : (LABEL_COLORS[category] ?? "#fff");
-			context.fillText(type.label, x + width / 2, y + height / 2, width);
+			let centre = { x: x + width / 2, y: y + height / 2 };
+			if (drawn && building.status !== "construction") {
+				let badge = Math.min(width, context.measureText(type.label).width + fontSize * 0.8);
+				context.fillStyle = "rgba(20, 28, 34, 0.78)";
+				context.beginPath();
+				context.roundRect(
+					centre.x - badge / 2,
+					centre.y - fontSize * 0.7,
+					badge,
+					fontSize * 1.4,
+					4,
+				);
+				context.fill();
+				context.fillStyle = "#ffffff";
+			} else {
+				context.fillStyle =
+					building.status === "construction" ? "#1d2a33" : (LABEL_COLORS[category] ?? "#fff");
+			}
+			context.fillText(type.label, centre.x, centre.y, width);
 		}
 
 		visible.push(building);
 	}
 	drawAttention(context, attentionMarkers(camera, visible));
+}
+
+/** The category an empty zoned tile is filled for, when no building stands beside it. */
+const ZONED_AS: Readonly<Record<number, BuildingCategory>> = {
+	[ZONE.residential]: "residential",
+	[ZONE.commercial]: "commercial",
+	[ZONE.industrial]: "industrial",
+	[ZONE.mixed]: "mixed",
+};
+
+/**
+ * The unbuilt, roadless tiles among `nearby` buildings, or zoned for building, filled by what
+ * stands around them or what they are zoned for, so a block reads as lived in: lawns, plazas, car
+ * parks or yards. Open, unzoned country keeps its terrain.
+ */
+function drawBlockGround(
+	context: CanvasRenderingContext2D,
+	scene: Scene,
+	area: Rect,
+	nearby: ReadonlyArray<Building>,
+) {
+	let { camera, view } = scene;
+	let occupied = new Map<number, BuildingCategory | "port">();
+	for (let building of nearby) {
+		let category =
+			building.type === "port"
+				? "port"
+				: (BUILDING_TYPES[building.type]?.category ?? "residential");
+		for (let y = building.y; y < building.y + building.height; y++) {
+			for (let x = building.x; x < building.x + building.width; x++)
+				occupied.set(tileKey(x, y, view.width), category);
+		}
+	}
+	let neighbours: Array<BuildingCategory | "port"> = [];
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			if (occupied.has(tileKey(x, y, view.width))) continue;
+			let point = { x, y };
+			if (view.layers.transport.get(point) !== ROAD.none) continue;
+			if (view.layers.terrain.get(point) === TERRAIN.water) continue;
+			if (view.layers.vegetation.get(point) === VEGETATION.trees) continue;
+			neighbours.length = 0;
+			for (let dy = -1; dy <= 1; dy++) {
+				for (let dx = -1; dx <= 1; dx++) {
+					if (dx === 0 && dy === 0) continue;
+					if (x + dx < 0 || y + dy < 0 || x + dx >= view.width || y + dy >= view.height) continue;
+					let category = occupied.get(tileKey(x + dx, y + dy, view.width));
+					if (category !== undefined) neighbours.push(category);
+				}
+			}
+			if (neighbours.length === 0) {
+				let zoned = ZONED_AS[view.layers.zoning.get(point)];
+				if (zoned !== undefined) neighbours.push(zoned);
+			}
+			let infill = infillFor(neighbours, x, y);
+			if (infill !== null)
+				drawInfill(context, screenRect(camera, { x, y, width: 1, height: 1 }), infill, x, y);
+		}
+	}
 }
 
 /** The service a building overlay shows, electricity winning when both are on. */
