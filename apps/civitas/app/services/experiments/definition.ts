@@ -13,17 +13,16 @@ import { failure, isFailure, success } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
-import type { ZoneName } from "~/app/services/simulation/catalog";
 import type { Step } from "~/app/services/simulation/opening";
 import type {
 	MigrationConfig,
 	PriceList,
-	TaxRates,
 	TickLength,
 	WorldConfig,
 } from "~/app/services/simulation/types";
 
 import { DAY, HOUR, MONTH, YEAR } from "~/app/services/simulation/calendar";
+import { OPENING_STEP } from "~/app/services/simulation/opening";
 import { TICK_LENGTHS } from "~/app/services/simulation/types";
 
 /** A stretch of simulated time; the parts add up, so `{ years: 1, months: 6 }` is 18 months. */
@@ -139,7 +138,6 @@ const SPAN = s.object({
 });
 
 /** A tile in JSON. */
-const POINT = s.object({ x: s.number(), y: s.number() });
 
 /** Prices a JSON definition may set, each a number. */
 const PRICES = s.object({
@@ -185,62 +183,11 @@ const CONFIG_PATCH = {
 	minutesPerTick: s.optional(s.enum_(TICK_LENGTHS)),
 };
 
-/** The zone names a `zone` command accepts. */
-const ZONE_NAMES = [
-	"none",
-	"residential",
-	"commercial",
-	"industrial",
-	"mixed",
-] as const satisfies ReadonlyArray<ZoneName>;
-
-/** The taxes a `set-tax-rate` command accepts. */
-const TAX_NAMES = ["income", "business"] as const satisfies ReadonlyArray<keyof TaxRates>;
-
-/** A script step in JSON: any command or built-in layout, each told apart by its `type`. */
-const STEP = s.variant("type", {
-	"place-building": s.object({
-		type: s.literal("place-building"),
-		actor: s.optional(s.string()),
-		building: s.string(),
-		x: s.number(),
-		y: s.number(),
-	}),
-	"build-road": s.object({
-		type: s.literal("build-road"),
-		actor: s.optional(s.string()),
-		from: POINT,
-		to: POINT,
-		design: s.optional(s.string()),
-	}),
-	zone: s.object({
-		type: s.literal("zone"),
-		actor: s.optional(s.string()),
-		zone: s.enum_(ZONE_NAMES),
-		area: s.object({ x: s.number(), y: s.number(), width: s.number(), height: s.number() }),
-	}),
-	demolish: s.object({
-		type: s.literal("demolish"),
-		actor: s.optional(s.string()),
-		x: s.number(),
-		y: s.number(),
-	}),
-	"set-tax-rate": s.object({
-		type: s.literal("set-tax-rate"),
-		actor: s.optional(s.string()),
-		tax: s.enum_(TAX_NAMES),
-		rate: s.number(),
-	}),
-	layout: s.object({ type: s.literal("layout"), layout: s.enum_(["starter", "grid"] as const) }),
-	"starter-utilities": s.object({ type: s.literal("starter-utilities") }),
-	"water-pump": s.object({ type: s.literal("water-pump") }),
-});
-
 /** A timed change in JSON. */
 const CHANGE = s.object({
 	at: s.optional(SPAN),
 	config: s.optional(s.object(CONFIG_PATCH)),
-	commands: s.optional(s.array(STEP)),
+	commands: s.optional(s.array(OPENING_STEP)),
 });
 
 /** A variant in JSON. */
@@ -268,7 +215,7 @@ const DEFINITION = s.object({
 				startingInvestment: s.optional(s.number()),
 			}),
 		),
-		script: s.optional(s.array(STEP)),
+		script: s.optional(s.array(OPENING_STEP)),
 		warmup: s.optional(SPAN),
 	}),
 	variants: s.array(VARIANT),

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Step } from "./opening";
 import type { RevenueSharingRule } from "./sharing";
 import type { Power, TaxKind, TaxRates } from "./types";
 
@@ -43,6 +44,15 @@ export interface Scenario {
 	governments: ScenarioGovernment[];
 	/** How taxes are shared when a game shares them; a game that does not keeps none. */
 	revenueSharing: RevenueSharingRule[];
+	/** Steps that build a developed start at minute 0, already built and paid as founding capital. */
+	opening?: Step[];
+	/** The playable city's residents by age band at founding, booked under the `founding` flow. */
+	population?: number[];
+	/**
+	 * Opening balances in currency units, by government id, or `households` and `businesses` for
+	 * the city's: each account starts at exactly this balance, funded as founding capital.
+	 */
+	balances?: Record<string, number>;
 }
 
 /**

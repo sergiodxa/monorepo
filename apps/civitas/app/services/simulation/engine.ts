@@ -201,6 +201,22 @@ export class Simulation {
 		if (ran) world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
 	}
 
+	/**
+	 * Runs every system's allocate phase once at the current minute, leaving the clock where it
+	 * is, so service, occupancy and employment agree with a city built outside the tick.
+	 */
+	settle() {
+		let context = this.#context();
+		for (let system of SYSTEMS) {
+			let handler = system.phases.allocate;
+			if (handler === undefined) continue;
+			let run = () => handler(context);
+			if (this.#around === undefined) run();
+			else this.#around(system, "allocate", run);
+		}
+		this.#world.changes.push({ type: "stats", stats: structuredClone(this.#world.data.stats) });
+	}
+
 	/** The context phase handlers run with, routing each request to its owner. */
 	#context(): SystemContext {
 		let world = this.#world;

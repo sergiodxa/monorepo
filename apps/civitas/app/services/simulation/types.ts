@@ -318,7 +318,13 @@ export interface Ledger {
 }
 
 /** Why people joined or left the city: by birth or arrival, or by death, departure or eviction. */
-export type PopulationFlow = "births" | "deaths" | "arrivals" | "departures" | "evictions";
+export type PopulationFlow =
+	| "births"
+	| "deaths"
+	| "arrivals"
+	| "departures"
+	| "evictions"
+	| "founding";
 
 /**
  * People who joined or left the city this month and last, by cause, all as positive counts:
