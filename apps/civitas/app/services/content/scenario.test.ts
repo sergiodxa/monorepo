@@ -16,6 +16,7 @@ import { ARGENTINA } from "~/app/services/simulation/scenario";
 import { corePack } from "./core";
 import { loadContent } from "./load";
 import { validateScenario } from "./scenario";
+import { parsePack } from "./schema";
 
 /** The error code and path `change` makes the Argentina scenario fail with. */
 function refusal(change: (scenario: Scenario) => void) {
@@ -82,5 +83,29 @@ describe("validateScenario", () => {
 		]);
 
 		expect(isFailure(loaded) && loaded.error.code).toBe("missing-funder");
+	});
+
+	test("a pack's scenario may carry an opening, a population and balances", async () => {
+		let pack = (opening: unknown[]) => ({
+			id: "town",
+			version: "1.0.0",
+			format: 1,
+			name: "Town",
+			requires: [{ id: "core", version: "^1.0.0" }],
+			scenarios: {
+				"town/grid": {
+					...structuredClone(ARGENTINA),
+					opening,
+					population: [10, 10, 10, 10, 10, 10, 10],
+					balances: { "g-ar-caba": 100_000 },
+				},
+			},
+		});
+
+		let good = await parsePack(pack([{ type: "generate", generator: "grid-town", version: 1 }]));
+		let bad = await parsePack(pack([{ type: "summon", what: "dragon" }]));
+
+		expect(isSuccess(good)).toBe(true);
+		expect(isFailure(bad) && bad.error.code).toBe("invalid-pack");
 	});
 });

@@ -22,7 +22,7 @@ import type {
 } from "~/app/services/simulation/types";
 
 import { DAY, HOUR, MONTH, YEAR } from "~/app/services/simulation/calendar";
-import { OPENING_STEP } from "~/app/services/simulation/opening";
+import { OPENING_STEP } from "~/app/services/simulation/opening-schema";
 import { TICK_LENGTHS } from "~/app/services/simulation/types";
 
 /** A stretch of simulated time; the parts add up, so `{ years: 1, months: 6 }` is 18 months. */

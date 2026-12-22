@@ -8,13 +8,12 @@
  */
 
 import { isFailure } from "@sdxc/result";
-import * as s from "remix/data-schema";
 
 import type { ZoneName } from "./catalog";
 import type { Command } from "./commands";
 import type { Simulation } from "./engine";
 import type { Point } from "./geometry";
-import type { TaxRates } from "./types";
+import type { GeneratorId } from "./opening-schema";
 
 import {
 	buildRoad,
@@ -23,6 +22,7 @@ import {
 	layoutStarterCity,
 	starterLayout,
 } from "./layouts";
+import { GENERATORS } from "./opening-schema";
 
 /** `T` without `K`, for each member of a union in turn. */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -41,61 +41,8 @@ export type Step =
 	| { type: "layout"; layout: "starter" | "grid" }
 	| { type: "starter-utilities" }
 	| { type: "water-pump" }
+	| { type: "generate"; generator: GeneratorId; version: number; columns?: number; rows?: number }
 	| { type: "custom"; label: string; command: (sim: Simulation) => Command };
-
-/** A tile in JSON. */
-const POINT = s.object({ x: s.number(), y: s.number() });
-
-/** The zone names a `zone` command accepts. */
-const ZONE_NAMES = [
-	"none",
-	"residential",
-	"commercial",
-	"industrial",
-	"mixed",
-] as const satisfies ReadonlyArray<ZoneName>;
-
-/** The taxes a `set-tax-rate` command accepts. */
-const TAX_NAMES = ["income", "business"] as const satisfies ReadonlyArray<keyof TaxRates>;
-
-/** An opening step in JSON: any command or built-in layout, each told apart by its `type`. */
-export const OPENING_STEP = s.variant("type", {
-	"place-building": s.object({
-		type: s.literal("place-building"),
-		actor: s.optional(s.string()),
-		building: s.string(),
-		x: s.number(),
-		y: s.number(),
-	}),
-	"build-road": s.object({
-		type: s.literal("build-road"),
-		actor: s.optional(s.string()),
-		from: POINT,
-		to: POINT,
-		design: s.optional(s.string()),
-	}),
-	zone: s.object({
-		type: s.literal("zone"),
-		actor: s.optional(s.string()),
-		zone: s.enum_(ZONE_NAMES),
-		area: s.object({ x: s.number(), y: s.number(), width: s.number(), height: s.number() }),
-	}),
-	demolish: s.object({
-		type: s.literal("demolish"),
-		actor: s.optional(s.string()),
-		x: s.number(),
-		y: s.number(),
-	}),
-	"set-tax-rate": s.object({
-		type: s.literal("set-tax-rate"),
-		actor: s.optional(s.string()),
-		tax: s.enum_(TAX_NAMES),
-		rate: s.number(),
-	}),
-	layout: s.object({ type: s.literal("layout"), layout: s.enum_(["starter", "grid"] as const) }),
-	"starter-utilities": s.object({ type: s.literal("starter-utilities") }),
-	"water-pump": s.object({ type: s.literal("water-pump") }),
-});
 
 /** A step the engine refused, with the code and message it gave. */
 export interface StepRejection {
@@ -121,6 +68,21 @@ export function runStep(sim: Simulation, step: Step, reject: (rejection: StepRej
 			}
 			let laid = layoutStarterCity(sim);
 			if (isFailure(laid)) reject(rejection("starter layout", laid.error));
+			return;
+		}
+		case "generate": {
+			let current = GENERATORS[step.generator].version;
+			if (step.version !== current) {
+				let message = `${step.generator} is at version ${current}, not ${step.version}`;
+				reject({
+					step: `generate ${step.generator}@${step.version}`,
+					code: "unknown-version",
+					message,
+				});
+				return;
+			}
+			let grid = { columns: step.columns ?? 4, rows: step.rows ?? 2 };
+			for (let refused of layoutGridCity(sim, grid)) reject(refused);
 			return;
 		}
 		case "starter-utilities": {

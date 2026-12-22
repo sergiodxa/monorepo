@@ -22,6 +22,8 @@ import type {
 import type { Scenario } from "~/app/services/simulation/scenario";
 import type { Power } from "~/app/services/simulation/types";
 
+import { OPENING_STEP } from "~/app/services/simulation/opening-schema";
+
 /** The pack format this app reads; older formats are migrated forward when they exist. */
 export const PACK_FORMAT = 1;
 
@@ -277,6 +279,11 @@ const SCENARIO = s.object(
 		territories: s.array(TERRITORY),
 		governments: s.array(GOVERNMENT),
 		revenueSharing: s.array(SHARING_RULE),
+		opening: s.optional(s.array(OPENING_STEP)),
+		population: s.optional(
+			s.array(s.number().refine((n) => Number.isInteger(n) && n >= 0, "A whole count")),
+		),
+		balances: s.optional(s.record(s.string(), s.number())),
 		aliases: s.optional(s.array(s.string())),
 	},
 	{ unknownKeys: "error" },

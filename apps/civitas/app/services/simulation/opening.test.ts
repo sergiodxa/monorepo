@@ -10,6 +10,8 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld } from "~/app/test/simulation";
 
+import type { Step } from "./opening";
+
 import { Simulation } from "./engine";
 import { applyOpening } from "./opening";
 
@@ -37,5 +39,23 @@ describe("applyOpening", () => {
 
 		expect(first.rejections).toEqual([]);
 		expect(found()).toEqual(first);
+	});
+
+	test("a generator step lays out the same town as its layout, and refuses another version", () => {
+		let found = (step: Step) => {
+			let sim = Simulation.create({ seed: 7 }, { trackChanges: false });
+			let rejections = applyOpening(sim, [step]);
+			return { rejections, state: JSON.stringify(sim.snapshot()) };
+		};
+		let generated = found({ type: "generate", generator: "grid-town", version: 1 });
+
+		expect(generated).toEqual(found({ type: "layout", layout: "grid" }));
+		expect(found({ type: "generate", generator: "grid-town", version: 2 }).rejections).toEqual([
+			{
+				step: "generate grid-town@2",
+				code: "unknown-version",
+				message: "grid-town is at version 1, not 2",
+			},
+		]);
 	});
 });
