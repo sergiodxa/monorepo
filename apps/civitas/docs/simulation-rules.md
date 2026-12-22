@@ -673,6 +673,17 @@ even, where it is charged. A charge that rounds to 0 moves nothing.
 | 12  | `upkeep`              | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
 | 13  | `dividends`           | businesses → households, external    | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
 
+**Wages by qualification** (`wages.ts`, under `wages: qualified`): each building type lists the
+shares of its jobs whose post needs a qualification (`posts`): shops ask secondary school of a
+third of their staff, offices the computing track and technicians, workshops and factories the
+mechanical and electrical tracks, power plants and pumps skilled staff only. Every month the
+posts are filled from the residents holding each qualification, best-paid first. A filled post
+pays that qualification's wage factor, and a post nobody qualified fills pays what its worker
+holds. Graduates beyond the posts that use them earn the basic wage, 0.945 of the scenario's
+wage; the economy report counts them by qualification (`wages.unused`, above secondary school
+only), and Why? names them (`economy.graduates-idle`). Under `wages: flat` every job pays the
+scenario's wage.
+
 **Generation fuel**: each hour, utilities meter 0.27 litres of diesel for every kWh the network
 draws from a diesel generator, by the account that owns it. The month's bill prices it at the
 wholesale price the world oil price implies, about 0.82 a litre at a steady 75 a barrel, so a
