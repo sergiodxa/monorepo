@@ -10,6 +10,7 @@
 import type { Handle } from "remix/component";
 
 import { iife } from "@sdxc/iife";
+import { failure } from "@sdxc/result";
 import { Button, Callout, Disclosure, Label, NumberField, Select, ToggleButton } from "@sdxc/ui";
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
@@ -30,7 +31,7 @@ import type {
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
-import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
+import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
 import { DAY, MONTH, YEAR } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, DENSITIES, ZONE } from "~/app/services/simulation/catalog";
@@ -49,6 +50,7 @@ import type { Facts as FactRows } from "./inspector";
 import type { KeyAction } from "./keys";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
+import type { SaveStore } from "./save-store";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
@@ -128,6 +130,7 @@ import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
+import { localSaveStore, moveLegacySaves, openSaveStore } from "./save-store";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import {
 	PLACEABLE_TYPES,
@@ -151,7 +154,6 @@ import {
 } from "./view";
 
 /** Where the last saved city is kept between visits. */
-const SAVE_KEY = "civitas:save";
 
 /** How often the indicators re-render while time runs, in milliseconds. */
 const PANEL_REFRESH_MS = 200;
@@ -268,6 +270,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let drawnRevision = -1;
 	let panelTimer: ReturnType<typeof setTimeout> | undefined;
 	let autosaves = new Set<number>();
+	/** The saved cities; refuses writes until `resume` has opened the store. */
+	let saves: SaveStore = UNOPENED_SAVES;
 	let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 	let autosavedAt: number | null = null;
 	/** Where the last autosave stands, and why the browser refused it when it did. */
@@ -283,16 +287,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	handle.queueTask(() => {
 		if (handle.signal.aborted) return;
 		speak(chooseLanguage(localStorage.getItem(LANGUAGE_KEY), navigator.languages));
-		let autosave = readAutosave(localStorage);
-		if (autosave === null) {
-			void begin(null, { type: "init" });
-			document.querySelector<HTMLDialogElement>(`#${NEW_CITY_DIALOG}`)?.showModal();
-		} else {
-			restoreView = autosave.view;
-			playing = true;
-			autosavedAt = autosave.file.state.time;
-			void begin(autosave.file, { type: "init", save: autosave.file.state });
-		}
+		void resume();
 		window.addEventListener("pagehide", () => leave(), { signal: handle.signal });
 		document.addEventListener(
 			"visibilitychange",
@@ -383,6 +378,57 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		autosave();
 	}
 
+	/**
+	 * Opens the save store, moves saves from before into it, then resumes the autosaved city, or
+	 * asks for a new one when there is none. A browser that refuses IndexedDB saves in localStorage.
+	 */
+	async function resume() {
+		let opened = await openSaveStore();
+		saves = opened.status === "success" ? opened.data : localSaveStore(localStorage);
+		if (opened.status === "success") await moveLegacySaves(saves, localStorage);
+		if (handle.signal.aborted) return;
+		let autosave = await readAutosave(saves, localStorage);
+		if (autosave === null) {
+			void begin(null, { type: "init" });
+			document.querySelector<HTMLDialogElement>(`#${NEW_CITY_DIALOG}`)?.showModal();
+		} else {
+			restoreView = autosave.view;
+			playing = true;
+			autosavedAt = autosave.file.state.time;
+			void begin(autosave.file, { type: "init", save: autosave.file.state });
+		}
+	}
+
+	/** Writes the autosave and marks the bar saved, or failed with the storage's reason. */
+	async function storeAutosave(file: SaveFile) {
+		let written = await writeAutosave(saves, file);
+		if (written.status === "success") {
+			autosavedAt = file.state.time;
+			saveState = "saved";
+		} else {
+			saveState = "failed";
+			saveError = written.error.message;
+			notice = {
+				ok: false,
+				text: () => locale.t("autosave.failed", { error: written.error.message }),
+			};
+		}
+		void handle.update();
+	}
+
+	/** Writes the player's own save and says so, or why it could not be kept. */
+	async function storeSave(file: SaveFile) {
+		let written = await saves.write("save", file);
+		notice =
+			written.status === "success"
+				? { ok: true, text: () => locale.t("notice.saved", { date: locale.date(file.state.time) }) }
+				: {
+						ok: false,
+						text: () => locale.t("notice.saveFailed", { error: written.error.message }),
+					};
+		void handle.update();
+	}
+
 	/** Posts a message to the running engine once there is one. */
 	function send(message: ClientMessage) {
 		session?.send(message);
@@ -434,13 +480,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * The last saved city as a save file naming its engine, or null when there is none or it no
 	 * longer parses. Its state may be an older save version; the engine migrates it on restore.
 	 */
-	function readSave(): SaveFile | null {
-		try {
-			let saved = localStorage.getItem(SAVE_KEY);
-			return saved === null ? null : readSaveFile(JSON.parse(saved));
-		} catch {
-			return null;
-		}
+	function readSave(): Promise<SaveFile | null> {
+		return saves.read("save");
 	}
 
 	/** Applies one message from the worker to the mirror and the interface. */
@@ -532,32 +573,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (message.type === "saved" && autosaves.delete(message.id)) {
 			if (session === null) return;
-			let written = writeAutosave(localStorage, session.saveFile(message.state));
-			if (written.status === "success") {
-				autosavedAt = message.state.time;
-				saveState = "saved";
-			} else {
-				saveState = "failed";
-				saveError = written.error.message;
-				notice = {
-					ok: false,
-					text: () => locale.t("autosave.failed", { error: written.error.message }),
-				};
-			}
-			return void handle.update();
+			void storeAutosave(session.saveFile(message.state));
+			return;
 		}
 		if (message.type === "saved") {
-			try {
-				if (session === null) throw new Error("No engine is running");
-				localStorage.setItem(SAVE_KEY, JSON.stringify(session.saveFile(message.state)));
-				notice = {
-					ok: true,
-					text: () => locale.t("notice.saved", { date: locale.date(message.state.time) }),
-				};
-			} catch (error) {
-				notice = { ok: false, text: () => locale.t("notice.saveFailed", { error: String(error) }) };
-			}
-			return void handle.update();
+			if (session !== null) void storeSave(session.saveFile(message.state));
+			return;
 		}
 		if (message.type === "failed") {
 			stop(message.failure);
@@ -844,7 +865,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Reloads the last save on the engine it names, discarding everything since. */
 	async function load() {
-		let save = readSave();
+		let save = await readSave();
 		if (save === null) {
 			notice = { ok: false, text: () => locale.t("notice.noSave") };
 			return void handle.update();
@@ -872,7 +893,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * engine never overwrites, or the player's own save when there is no autosave.
 	 */
 	async function reloadLast() {
-		let autosave = readAutosave(localStorage);
+		let autosave = await readAutosave(saves, localStorage);
 		if (autosave === null) return load();
 		restoreView = autosave.view;
 		autosavedAt = autosave.file.state.time;
@@ -1934,6 +1955,12 @@ const WINDOWS: ReadonlyArray<WindowId> = ["city", "why", "policies", "debt", "tr
 
 /** The map height, in CSS pixels, under which the left column holds one panel at a time. */
 const SHORT_SCREEN = 560;
+
+/** The saves before the store opens: nothing to read, and writes wait for the store. */
+const UNOPENED_SAVES: SaveStore = {
+	read: async () => null,
+	write: async () => failure(new Error("The save store is still opening")),
+};
 
 /** How many windows stay open at once, so the map keeps most of the screen. */
 const MAX_WINDOWS = 2;

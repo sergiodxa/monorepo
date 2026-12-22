@@ -14,6 +14,7 @@ import { MONTH } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import type { AutosaveStorage, ViewState } from "./autosave";
+import type { LegacyStorage } from "./save-store";
 
 import {
 	AUTOSAVE_VIEW_KEY,
@@ -22,13 +23,15 @@ import {
 	writeAutosave,
 	writeViewState,
 } from "./autosave";
+import { localSaveStore } from "./save-store";
 
 /** A storage held in memory, which refuses writes once `full` is set. */
-function memoryStorage(): AutosaveStorage & { full: boolean } {
+function memoryStorage(): AutosaveStorage & LegacyStorage & { full: boolean } {
 	let items = new Map<string, string>();
 	return {
 		full: false,
 		getItem: (key) => items.get(key) ?? null,
+		removeItem: (key) => void items.delete(key),
 		setItem(key, value) {
 			if (this.full) throw new DOMException("Storage is full", "QuotaExceededError");
 			items.set(key, value);
@@ -43,53 +46,56 @@ const VIEW: ViewState = {
 };
 
 describe("autosave", () => {
-	test("reads back the city it wrote and how the player was looking at it", () => {
+	test("reads back the city it wrote and how the player was looking at it", async () => {
 		let storage = memoryStorage();
 		let simulation = Simulation.create({ seed: "autosave-test", width: 32, height: 24 });
 		simulation.advance(50);
 		let file = saveFile("dev", simulation.snapshot());
 
-		writeAutosave(storage, file);
+		await writeAutosave(localSaveStore(storage), file);
 		writeViewState(storage, VIEW);
-		let restored = readAutosave(storage);
+		let restored = await readAutosave(localSaveStore(storage), storage);
 
 		expect(restored?.file.engine).toBe("dev");
 		expect(restored?.file.state.time).toBe(simulation.snapshot().time);
 		expect(restored?.view).toEqual(VIEW);
 	});
 
-	test("remembers the growth notice the player dismissed across a reload", () => {
+	test("remembers the growth notice the player dismissed across a reload", async () => {
 		let storage = memoryStorage();
-		writeAutosave(
-			storage,
+		await writeAutosave(
+			localSaveStore(storage),
 			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
 		);
 		writeViewState(storage, { ...VIEW, dismissedHint: "residential,no-road" });
 
-		expect(readAutosave(storage)?.view?.dismissedHint).toBe("residential,no-road");
+		expect((await readAutosave(localSaveStore(storage), storage))?.view?.dismissedHint).toBe(
+			"residential,no-road",
+		);
 	});
 
-	test("has nothing to resume before the first autosave", () => {
-		expect(readAutosave(memoryStorage())).toBeNull();
-	});
-
-	test("keeps the city when the saved view no longer reads", () => {
+	test("has nothing to resume before the first autosave", async () => {
 		let storage = memoryStorage();
-		writeAutosave(
-			storage,
+		expect(await readAutosave(localSaveStore(storage), storage)).toBeNull();
+	});
+
+	test("keeps the city when the saved view no longer reads", async () => {
+		let storage = memoryStorage();
+		await writeAutosave(
+			localSaveStore(storage),
 			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
 		);
 		storage.setItem(AUTOSAVE_VIEW_KEY, "{not json");
 
-		expect(readAutosave(storage)?.view).toBeNull();
+		expect((await readAutosave(localSaveStore(storage), storage))?.view).toBeNull();
 	});
 
-	test("reports a full storage instead of throwing", () => {
+	test("reports a full storage instead of throwing", async () => {
 		let storage = memoryStorage();
 		storage.full = true;
 
-		let result = writeAutosave(
-			storage,
+		let result = await writeAutosave(
+			localSaveStore(storage),
 			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
 		);
 

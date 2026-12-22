@@ -1,7 +1,7 @@
 /**
- * The autosave slot: the running city's save file, kept apart from the player's manual save, and
- * beside it the page's own state (camera, speed, overlays) so a reload continues where the
- * player was looking. Writes report failure instead of throwing, so a full storage never stops play.
+ * The autosave slot: the running city's save file in the save store, apart from the player's
+ * manual save, and the page's own state (camera, speed, overlays) in localStorage so a reload
+ * continues where the player was looking. Writes report failure, so a full storage never stops play.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,14 +14,11 @@ import { failure, success } from "@sdxc/result";
 import type { SaveFile } from "~/app/services/engines/catalog";
 import type { Speed } from "~/app/services/simulation/protocol";
 
-import { readSaveFile } from "~/app/services/engines/catalog";
 import { MONTH } from "~/app/services/simulation/calendar";
 
 import type { Camera } from "./camera";
 import type { Overlays } from "./renderer";
-
-/** Where the running city's autosave is kept. */
-export const AUTOSAVE_KEY = "civitas:autosave";
+import type { SaveStore } from "./save-store";
 
 /** Where the page's view of the autosaved city is kept, apart from the world. */
 export const AUTOSAVE_VIEW_KEY = "civitas:autosave:view";
@@ -29,7 +26,7 @@ export const AUTOSAVE_VIEW_KEY = "civitas:autosave:view";
 /** How long after the player's last command the city is autosaved, in milliseconds. */
 export const COMMAND_SAVE_DELAY_MS = 2_000;
 
-/** The part of `Storage` the autosave uses. */
+/** The part of `Storage` the view state uses. */
 export interface AutosaveStorage {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
@@ -75,21 +72,19 @@ function isViewState(value: unknown): value is ViewState {
 }
 
 /** The autosaved city, or null when the slot is empty or holds no readable save. */
-export function readAutosave(storage: AutosaveStorage): Autosave | null {
-	let file = readSaveFile(parse(storage.getItem(AUTOSAVE_KEY)));
+export async function readAutosave(
+	saves: SaveStore,
+	storage: AutosaveStorage,
+): Promise<Autosave | null> {
+	let file = await saves.read("autosave");
 	if (file === null) return null;
 	let view = parse(storage.getItem(AUTOSAVE_VIEW_KEY));
 	return { file, view: isViewState(view) ? view : null };
 }
 
 /** Writes the city to the autosave slot, reporting a storage error such as a full quota. */
-export function writeAutosave(storage: AutosaveStorage, file: SaveFile): Result<null, Error> {
-	try {
-		storage.setItem(AUTOSAVE_KEY, JSON.stringify(file));
-		return success(null);
-	} catch (error) {
-		return failure(error instanceof Error ? error : new Error(String(error)));
-	}
+export function writeAutosave(saves: SaveStore, file: SaveFile): Promise<Result<null, Error>> {
+	return saves.write("autosave", file);
 }
 
 /** Writes how the player is looking at the city; small and synchronous, so safe while unloading. */
