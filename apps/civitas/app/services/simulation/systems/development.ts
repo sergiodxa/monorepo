@@ -354,13 +354,23 @@ function smallestType(world: World, zone: Zone): BuildingType | null {
  * @yields Each footprint, overlapping ones included.
  */
 function* zonedLots(world: World, zone: Zone, type: BuildingType): Generator<Rect> {
+	for (let rect of footprints(world, zone, type)) {
+		if (wholly(world, rect, zone, type)) yield rect;
+	}
+}
+
+/**
+ * Every footprint for `type` whose corner tile is zoned `zone` and that fits on the map, in row
+ * order, read from the plan index rather than every tile of the map.
+ * @yields Each footprint, overlapping ones included.
+ */
+function* footprints(world: World, zone: Zone, type: BuildingType): Generator<Rect> {
 	let { zoning } = world.layers;
-	for (let y = 0; y + type.height <= zoning.height; y++) {
-		for (let x = 0; x + type.width <= zoning.width; x++) {
-			if (zoning.get({ x, y }) !== zone) continue;
-			let rect = { x, y, width: type.width, height: type.height };
-			if (wholly(world, rect, zone, type)) yield rect;
-		}
+	for (let index of planIndex(world).tiles.get(zone) ?? []) {
+		let x = index % zoning.width;
+		let y = Math.floor(index / zoning.width);
+		if (x + type.width > zoning.width || y + type.height > zoning.height) continue;
+		yield { x, y, width: type.width, height: type.height };
 	}
 }
 
@@ -543,21 +553,15 @@ function surveySites(
 ): { sites: Rect[]; soft: number } {
 	let sites: Rect[] = [];
 	let soft = 0;
-	let { zoning } = world.layers;
 	let network = world.network();
-	for (let y = 0; y + type.height <= zoning.height; y++) {
-		for (let x = 0; x + type.width <= zoning.width; x++) {
-			if (zoning.get({ x, y }) !== zone) continue;
-			let rect = { x, y, width: type.width, height: type.height };
-			if (!wholly(world, rect, zone, type)) continue;
-			if (network.accessOf(rect) !== regional) continue;
-			let answer = builder.check(rect, type);
-			if (isFailure(answer)) {
-				if (answer.error.code === "soft-ground") soft += 1;
-				continue;
-			}
-			sites.push(rect);
+	for (let rect of zonedLots(world, zone, type)) {
+		if (network.accessOf(rect) !== regional) continue;
+		let answer = builder.check(rect, type);
+		if (isFailure(answer)) {
+			if (answer.error.code === "soft-ground") soft += 1;
+			continue;
 		}
+		sites.push(rect);
 	}
 	return { sites, soft };
 }
@@ -632,28 +636,47 @@ function wholly(world: World, rect: Rect, zone: Zone, type: BuildingType): boole
 	return true;
 }
 
-/** The highest density tier on any tile of each zone, as of the last change to the plan. */
-const PLAN_TIERS = new WeakMap<World, { revision: number; highest: Map<Zone, number> }>();
+/** Each zone's tiles, row by row, and the highest density tier on any of them. */
+interface PlanIndex {
+	revision: number;
+	/** Row-major tile indexes zoned for each zone, in row order. */
+	tiles: Map<Zone, number[]>;
+	highest: Map<Zone, number>;
+}
+
+/** The plan index per world, as of its last change to the plan. */
+const PLAN_INDEX = new WeakMap<World, PlanIndex>();
 
 /**
- * The highest density tier any tile of each zone stands at. The plan changes only when a tile
- * is zoned or its tier set, so a day with no such change reuses the last scan.
+ * The tiles of each zone and their highest density tier. The plan changes only when a tile is
+ * zoned or its tier set, so a day with no such change reuses the last scan, and surveys walk
+ * only zoned tiles: an empty map costs nothing to survey however large it is.
  */
-function highestTiers(world: World): Map<Zone, number> {
-	let cached = PLAN_TIERS.get(world);
-	if (cached?.revision === world.planRevision) return cached.highest;
+function planIndex(world: World): PlanIndex {
+	let cached = PLAN_INDEX.get(world);
+	if (cached?.revision === world.planRevision) return cached;
 	let { zoning, density } = world.layers;
+	let tiles = new Map<Zone, number[]>();
 	let highest = new Map<Zone, number>();
 	for (let y = 0; y < zoning.height; y++) {
 		for (let x = 0; x < zoning.width; x++) {
 			let zone = zoning.get({ x, y }) as Zone;
 			if (zone === ZONE.none) continue;
+			let list = tiles.get(zone) ?? [];
+			list.push(y * zoning.width + x);
+			tiles.set(zone, list);
 			let tier = density.get({ x, y });
 			if (tier > (highest.get(zone) ?? -1)) highest.set(zone, tier);
 		}
 	}
-	PLAN_TIERS.set(world, { revision: world.planRevision, highest });
-	return highest;
+	let index = { revision: world.planRevision, tiles, highest };
+	PLAN_INDEX.set(world, index);
+	return index;
+}
+
+/** The highest density tier any tile of each zone stands at. */
+function highestTiers(world: World): Map<Zone, number> {
+	return planIndex(world).highest;
 }
 
 /**
