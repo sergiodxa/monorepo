@@ -734,6 +734,10 @@ export default {
 				"Edificios en condición {$buildings}, calles en {$roads}. Mantenimiento pagado: {$paid} de {$needed} necesarios. {$failures} fallas este mes, {$outOfService} aún fuera de servicio.",
 			"plant-failed": "Se rompió un {$building}; su reparación costó {$cost}.",
 			"road-failed": "El tramo {$segment} falló y se cerró por reparaciones que costaron {$cost}.",
+			potholes:
+				"{$segments} tramos de calle tienen baches, {$broken} de ellos destruidos; circular por ellos les costó a los hogares {$carDamage} en arreglos de autos este mes.",
+			"road-works":
+				"Las cuadrillas bachearon {$patched} tramos y repavimentaron {$resurfaced}, por {$cost}.",
 		},
 		renewal: {
 			"worth-it":
@@ -854,6 +858,9 @@ export default {
 			maintenance: "mantenimiento preventivo",
 			repair: "reparaciones",
 			"backup-fuel": "combustible de respaldo",
+			"car-repairs": "arreglos de autos",
+			patching: "bacheo",
+			resurfacing: "repavimentación",
 			"ground-rent": "canon del suelo",
 			"lease-premium": "primas de tierra",
 			"lease-renewal": "renovaciones de concesión",

@@ -138,6 +138,13 @@ export interface ReliabilityReport {
 	roads: { count: number; condition: number };
 	/** Public maintenance paid and needed this month, in centavos; the gap is the backlog. */
 	maintenance: { paid: number; needed: number };
+	/** Road segments patched and resurfaced this month, and what the works cost in centavos. */
+	works: { patched: number; resurfaced: number; cost: number };
+	/**
+	 * Road segments with potholes at the month's close, those broken up, and the car repairs
+	 * households paid for driving them this month, in centavos.
+	 */
+	potholes: { segments: number; broken: number; carDamage: number };
 	failures: FailureRecord[];
 	/** Plants and road segments still out of service at the month's close. */
 	outOfService: { buildings: number; roads: number };
@@ -312,6 +319,24 @@ function explainReliability(report: ReliabilityReport): Message[] {
 			outOfService: report.outOfService.buildings + report.outOfService.roads,
 		}),
 	];
+	if (report.potholes.segments > 0) {
+		messages.push(
+			message("reliability.potholes", {
+				segments: report.potholes.segments,
+				broken: report.potholes.broken,
+				carDamage: report.potholes.carDamage,
+			}),
+		);
+	}
+	if (report.works.patched + report.works.resurfaced > 0) {
+		messages.push(
+			message("reliability.road-works", {
+				patched: report.works.patched,
+				resurfaced: report.works.resurfaced,
+				cost: report.works.cost,
+			}),
+		);
+	}
 	for (let failure of report.failures) {
 		messages.push(
 			failure.asset === "building"

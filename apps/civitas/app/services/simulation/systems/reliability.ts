@@ -18,14 +18,17 @@ import type { World } from "../world";
 import { DAY, MONTH } from "../calendar";
 import { toCentavos } from "../money";
 import {
+	BROKEN_CONDITION,
 	conditionAt,
 	FAILURE_FREQUENCY,
 	failureDraw,
 	FULL_CONDITION,
 	hazardPerYear,
+	POTHOLE_CONDITION,
 	repairCost,
 	wearRate,
 } from "../reliability";
+import { carDamage, potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { figuresOf } from "../technology";
 
@@ -71,6 +74,15 @@ const ROAD_REPAIR_DAYS = 2;
 /** Days a repair crew takes to bring a failed plant back. */
 const REPAIR_DAYS = 3;
 
+/** Condition, in thousandths, patching potholes restores. */
+const PATCH_RESTORES = 200;
+
+/** Patching's cost as a share of replacing the condition it restores: cheap, and partial. */
+const PATCH_SHARE = 0.15;
+
+/** Resurfacing's cost as a share of replacing the condition it restores. */
+const RESURFACE_SHARE = 0.4;
+
 /** Condition, in thousandths, a repair restores. */
 const REPAIR_RESTORES = 250;
 
@@ -90,6 +102,8 @@ export const reliability: System = {
 				buildings: { count: 0, condition: FULL_CONDITION },
 				roads: { count: 0, condition: FULL_CONDITION },
 				maintenance: { paid: 0, needed: 0 },
+				works: { patched: 0, resurfaced: 0, cost: 0 },
+				potholes: { segments: 0, broken: 0, carDamage: 0 },
 				failures: [],
 				outOfService: { buildings: 0, roads: 0 },
 			};
@@ -129,11 +143,37 @@ export const reliability: System = {
 					rate,
 				});
 				checkRoadFailure(ctx, segment, account, report);
+				repave(ctx, segment, account, report);
 			}
+			chargeCarDamage(world, report);
 			summarise(world, report);
 			world.report("reliability", report);
 		},
 	},
+	invariants: [
+		{
+			name: "car-repairs-from-households",
+			watch: () => (world) => {
+				let { households, businesses } = world.data.city;
+				let found: string[] = [];
+				let { current, previous } = world.data.ledger;
+				for (let [side, book] of [
+					["current", current],
+					["previous", previous],
+				] as const) {
+					for (let [account, entries] of Object.entries(book)) {
+						let amount = entries["car-repairs"] ?? 0;
+						let allowed =
+							amount === 0 ||
+							(account === households && amount < 0) ||
+							(account === businesses && amount > 0);
+						if (!allowed) found.push(`${side} car-repairs moves ${amount} for ${account}`);
+					}
+				}
+				return found;
+			},
+		},
+	],
 };
 
 /**
@@ -224,11 +264,7 @@ function maintain(
 	replacement: number,
 	report: ReliabilityReport,
 ): number {
-	let government = Object.values(world.data.governments).find((each) => each.account === account);
-	if (government === undefined) return 1;
-	let enacted = government.policies["asset-maintenance"];
-	let funded =
-		enacted?.policy === "asset-maintenance/budget" ? (enacted.parameters.funded ?? 1) : 1;
+	let funded = fundedShare(world, account);
 	let need = toCentavos((replacement * MAINTENANCE_RATE) / 12);
 	if (need <= 0) return funded;
 	let paid = world.transfer(
@@ -240,6 +276,73 @@ function maintain(
 	report.maintenance.paid += paid;
 	report.maintenance.needed += need;
 	return paid / need;
+}
+
+/**
+ * The share of its maintenance need an account's budget funds: the government's enacted budget,
+ * or 1 for a private owner, who maintains from its upkeep.
+ */
+function fundedShare(world: World, account: string): number {
+	let government = Object.values(world.data.governments).find((each) => each.account === account);
+	if (government === undefined) return 1;
+	let enacted = government.policies["asset-maintenance"];
+	return enacted?.policy === "asset-maintenance/budget" ? (enacted.parameters.funded ?? 1) : 1;
+}
+
+/**
+ * Repaves a segment with potholes out of its owner's maintenance budget: crews patch potholed
+ * pavement, restoring part of its condition cheaply, and resurface broken pavement to new. A
+ * budget below full does that share of the work, and a short treasury as much as it can pay.
+ */
+function repave(
+	ctx: SystemContext,
+	segment: RoadSegment,
+	account: string,
+	report: ReliabilityReport,
+) {
+	let { world } = ctx;
+	if (segment.condition === undefined) return;
+	let condition = conditionAt(segment.condition, world.data.time);
+	if (condition >= POTHOLE_CONDITION) return;
+	let resurface = condition < BROKEN_CONDITION;
+	let target = resurface ? FULL_CONDITION : Math.min(FULL_CONDITION, condition + PATCH_RESTORES);
+	let share = resurface ? RESURFACE_SHARE : PATCH_SHARE;
+	let replacement = segmentReplacement(world, segment);
+	let need = toCentavos(repairCost(condition, target, replacement, share));
+	let funded = Math.min(1, fundedShare(world, account));
+	report.maintenance.needed += need;
+	if (need <= 0 || funded <= 0) return;
+	let paid = world.transfer(
+		account,
+		world.data.city.external,
+		Math.round(need * funded),
+		resurface ? "resurfacing" : "patching",
+	);
+	if (paid <= 0) return;
+	report.maintenance.paid += paid;
+	report.works.cost += paid;
+	report.works[resurface ? "resurfaced" : "patched"] += 1;
+	ctx.request("condition", {
+		kind: "restore",
+		asset: { type: "road-segment", id: segment.id },
+		value: Math.round(condition + (target - condition) * (paid / need)),
+	});
+}
+
+/**
+ * Charges the month's pothole damage to the households who drive the city's roads, paid to
+ * local businesses that repair their cars, as far as their savings allow.
+ */
+function chargeCarDamage(world: World, report: ReliabilityReport) {
+	let { households, businesses } = world.data.city;
+	for (let segment of Object.values(world.data.roads.segments)) {
+		let state = potholesOf(world, segment).state;
+		if (state !== "smooth") report.potholes.segments += 1;
+		if (state === "broken") report.potholes.broken += 1;
+	}
+	let damage = toCentavos(carDamage(world));
+	if (damage <= 0) return;
+	report.potholes.carDamage = world.transfer(households, businesses, damage, "car-repairs");
 }
 
 /** What rebuilding a segment costs: its tiles at its design's price per tile. */

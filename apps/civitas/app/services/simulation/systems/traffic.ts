@@ -16,6 +16,7 @@ import type { World } from "../world";
 import { WEEK } from "../calendar";
 import { rectEdgeNeighbors, tileKey } from "../geometry";
 import { compareIds, Graph } from "../graph";
+import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { assign, distribute } from "../traffic";
 import { districtOf, freeFlowSkims, segmentMinutes } from "../zones";
@@ -124,7 +125,10 @@ export function assignPeakHour(world: World) {
 			from: segment.from,
 			to: segment.to,
 			freeFlowMinutes: segmentMinutes(world, segment),
-			capacity: design === undefined ? 0 : directionCapacity(design),
+			capacity:
+				design === undefined
+					? 0
+					: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
 		};
 	});
 	let graph = Graph.from(Object.keys(world.data.roads.nodes), edges);

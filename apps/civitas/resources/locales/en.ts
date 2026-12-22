@@ -724,6 +724,10 @@ export default {
 				"Buildings at {$buildings} condition, roads at {$roads}. Maintenance paid {$paid} of {$needed} needed. {$failures} failures this month, {$outOfService} still out of service.",
 			"plant-failed": "A {$building} broke down; its repair cost {$cost}.",
 			"road-failed": "Road segment {$segment} failed and closed for repairs costing {$cost}.",
+			potholes:
+				"{$segments} road segments have potholes, {$broken} of them broken up; driving them cost households {$carDamage} in car repairs this month.",
+			"road-works":
+				"Crews patched {$patched} road segments and resurfaced {$resurfaced}, for {$cost}.",
 		},
 		renewal: {
 			"worth-it":
@@ -842,6 +846,9 @@ export default {
 			maintenance: "maintenance",
 			repair: "repairs",
 			"backup-fuel": "backup fuel",
+			"car-repairs": "car repairs",
+			patching: "pothole patching",
+			resurfacing: "resurfacing",
 			"ground-rent": "ground rent",
 			"lease-premium": "land premiums",
 			"lease-renewal": "lease renewals",

@@ -185,3 +185,54 @@ export function availability(
 	if (asset.condition === undefined) return 1;
 	return capacityFactor(conditionAt(asset.condition, now), PRODUCER_CURVE);
 }
+
+/** Below this condition, in thousandths, a road's pavement has potholes: slower and hard on cars. */
+export const POTHOLE_CONDITION = 700;
+
+/** Below this condition the pavement is broken, and crews resurface it instead of patching. */
+export const BROKEN_CONDITION = 350;
+
+/** How potholes slow traffic: full speed down to the pothole condition, half of it at 0. */
+const PAVEMENT_SPEED: CapacityCurve = { wornThreshold: POTHOLE_CONDITION, minCapacity: 0.5 };
+
+/** How potholes cut a lane's throughput: full down to the pothole condition, 70% of it at 0. */
+const PAVEMENT_CAPACITY: CapacityCurve = { wornThreshold: POTHOLE_CONDITION, minCapacity: 0.7 };
+
+/** Extra car repairs a vehicle-km costs on pavement at condition 0, in currency units. */
+const POTHOLE_COST_AT_ZERO = 0.2;
+
+/** How a road's pavement reads on the map: smooth, potholed, or broken up. */
+export type PavementState = "smooth" | "potholed" | "broken";
+
+/** What a segment's potholes cost the people who drive it. */
+export interface Potholes {
+	state: PavementState;
+	/** Share of its free-flow speed the segment has lost, 0 to 1. */
+	speedLoss: number;
+	/** Share of its capacity the segment has lost, 0 to 1. */
+	capacityLoss: number;
+	/** Extra car repairs per vehicle-km, in currency units. */
+	costPerKm: number;
+}
+
+/** The pavement's state, speed and capacity losses, and car damage at `condition` thousandths. */
+export function potholesAt(condition: number): Potholes {
+	return {
+		state: pavementState(condition),
+		speedLoss: 1 - capacityFactor(condition, PAVEMENT_SPEED),
+		capacityLoss: 1 - capacityFactor(condition, PAVEMENT_CAPACITY),
+		costPerKm: potholeCostPerKm(condition),
+	};
+}
+
+/** How pavement at `condition` thousandths reads on the map. */
+export function pavementState(condition: number): PavementState {
+	if (condition >= POTHOLE_CONDITION) return "smooth";
+	return condition >= BROKEN_CONDITION ? "potholed" : "broken";
+}
+
+/** Extra car repairs a vehicle-km on pavement at `condition` costs, in currency units. */
+export function potholeCostPerKm(condition: number): number {
+	if (condition >= POTHOLE_CONDITION) return 0;
+	return POTHOLE_COST_AT_ZERO * (1 - Math.max(0, condition) / POTHOLE_CONDITION);
+}

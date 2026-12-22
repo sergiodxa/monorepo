@@ -13,8 +13,11 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { DAY, HOUR, MONTH } from "../calendar";
 import { conditionAt, FULL_CONDITION } from "../reliability";
+import { potholesOf } from "../road-wear";
 import { DEFAULT_SETTINGS } from "../settings";
 import { segmentMinutes } from "../zones";
+
+import { reliability as reliabilitySystem } from "./reliability";
 
 describe("reliability", () => {
 	test("operating buildings and road segments wear from their first month", () => {
@@ -65,13 +68,19 @@ describe("reliability", () => {
 		expect(outages("off")).toBe(0);
 	});
 
-	test("worn road segments fail and close for repairs, more with frequent breakdowns", () => {
+	test("worn, unrepaved road segments fail and close for repairs, more with frequent breakdowns", () => {
 		let closures = (failures: "off" | "frequent") => {
 			let sim = createSmallWorld(
 				{ settings: { ...DEFAULT_SETTINGS, failures } },
 				{ trackChanges: false },
 			);
 			layoutStarterCity(sim);
+			sim.execute({
+				type: "enact-policy",
+				actor: sim.player,
+				policy: "asset-maintenance/budget",
+				parameters: { funded: 0 },
+			});
 			sim.advanceTo(MONTH);
 			for (let segment of Object.values(sim.world.data.roads.segments)) {
 				segment.condition = { value: 0, at: sim.world.data.time, rate: 0 };
@@ -165,5 +174,62 @@ describe("reliability", () => {
 		let none = rates(0);
 		expect(full.length).toBeGreaterThan(0);
 		for (let [index, rate] of none.entries()) expect(rate).toBeGreaterThan(full[index] ?? Infinity);
+	});
+
+	test("potholes slow a worn segment's traffic well before it fails", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		let segment = Object.values(sim.world.data.roads.segments)[0]!;
+		let smooth = segmentMinutes(sim.world, segment);
+		segment.condition = { value: 400, at: sim.world.data.time, rate: 0 };
+		expect(potholesOf(sim.world, segment).state).toBe("potholed");
+		expect(segmentMinutes(sim.world, segment)).toBeGreaterThan(smooth);
+	});
+
+	test("an unfunded budget leaves potholes that cost households car repairs paid to businesses", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.execute({
+			type: "enact-policy",
+			actor: sim.player,
+			policy: "asset-maintenance/budget",
+			parameters: { funded: 0 },
+		});
+		sim.advanceTo(12 * MONTH);
+		for (let segment of Object.values(sim.world.data.roads.segments)) {
+			segment.condition = { value: 300, at: sim.world.data.time, rate: 0 };
+		}
+		sim.advanceTo(13 * MONTH);
+		let { reliability, messages } = sim.diagnostics();
+		let { households, businesses } = sim.world.data.city;
+		let book = sim.world.data.ledger.current;
+		expect(reliability?.potholes.broken).toBeGreaterThan(0);
+		expect(reliability?.potholes.carDamage).toBeGreaterThan(0);
+		expect(reliability?.works.patched).toBe(0);
+		expect(book[households]?.["car-repairs"]).toBe(-reliability!.potholes.carDamage);
+		expect(book[businesses]?.["car-repairs"]).toBe(reliability!.potholes.carDamage);
+		expect(messages.some((each) => each.id === "reliability.potholes")).toBe(true);
+		let invariant = reliabilitySystem.invariants!.find(
+			(each) => each.name === "car-repairs-from-households",
+		)!;
+		expect(invariant.watch(sim.world)(sim.world)).toEqual([]);
+	});
+
+	test("a funded budget patches potholed segments and resurfaces broken ones", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		layoutStarterCity(sim);
+		sim.advanceTo(MONTH);
+		let [potholed, broken] = Object.values(sim.world.data.roads.segments);
+		potholed!.condition = { value: 500, at: sim.world.data.time, rate: 0 };
+		broken!.condition = { value: 200, at: sim.world.data.time, rate: 0 };
+		sim.advanceTo(2 * MONTH);
+		let now = sim.world.data.time;
+		expect(conditionAt(potholed!.condition!, now)).toBeGreaterThan(650);
+		expect(conditionAt(potholed!.condition!, now)).toBeLessThan(FULL_CONDITION - 250);
+		expect(conditionAt(broken!.condition!, now)).toBeGreaterThan(950);
+		let works = sim.diagnostics().reliability?.works;
+		expect(works?.patched).toBeGreaterThanOrEqual(1);
+		expect(works?.resurfaced).toBeGreaterThanOrEqual(1);
+		expect(works?.cost).toBeGreaterThan(0);
 	});
 });

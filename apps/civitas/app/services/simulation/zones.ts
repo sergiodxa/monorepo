@@ -12,6 +12,7 @@ import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { World } from "./world";
 
 import { compareIds } from "./graph";
+import { pavementCondition, potholesOf } from "./road-wear";
 import { directionCapacity, freeFlowMinutes, ROAD_DESIGNS } from "./roads";
 import { bprMinutes } from "./traffic";
 
@@ -92,7 +93,8 @@ export function freeFlowSkims(world: World): TravelSkims {
 export function segmentMinutes(world: World, segment: RoadSegment): number {
 	let design = ROAD_DESIGNS[segment.design];
 	if (design === undefined || isClosed(world, segment)) return Infinity;
-	return freeFlowMinutes(design, segmentMeters(world, segment));
+	let speed = 1 - potholesOf(world, segment).speedLoss;
+	return freeFlowMinutes(design, segmentMeters(world, segment), speed);
 }
 
 /** Whether a segment is closed for repairs at this minute, so no route may cross it. */
@@ -111,7 +113,8 @@ function measure(world: World, congested: boolean): TravelSkims {
 	let network = world.network();
 	let segments = Object.values(world.data.roads.segments);
 	let closed = segments.filter((segment) => isClosed(world, segment)).map((segment) => segment.id);
-	let flows = `${congested ? segments.map((segment) => segment.flow).join(",") : ""}|${closed.join(",")}`;
+	let worn = segments.map((segment) => pavementCondition(world, segment)).join(",");
+	let flows = `${congested ? segments.map((segment) => segment.flow).join(",") : ""}|${closed.join(",")}|${worn}`;
 	let kind = congested ? "congested" : "free";
 	let cache = SKIMS.get(network) ?? new Map<string, { flows: string; skims: TravelSkims }>();
 	SKIMS.set(network, cache);
@@ -130,8 +133,10 @@ function measure(world: World, congested: boolean): TravelSkims {
 	let minutesOf = (segment: RoadSegment) => {
 		let design = ROAD_DESIGNS[segment.design];
 		if (design === undefined || isClosed(world, segment)) return Infinity;
-		let free = freeFlowMinutes(design, lengthOf(segment));
-		return congested ? bprMinutes(free, segment.flow, directionCapacity(design)) : free;
+		let potholes = potholesOf(world, segment);
+		let free = freeFlowMinutes(design, lengthOf(segment), 1 - potholes.speedLoss);
+		if (!congested) return free;
+		return bprMinutes(free, segment.flow, directionCapacity(design, 1 - potholes.capacityLoss));
 	};
 
 	let all = districts(world);

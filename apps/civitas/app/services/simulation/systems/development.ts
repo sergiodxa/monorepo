@@ -30,6 +30,7 @@ import { LAND_DISCOUNT_RATE } from "../land";
 import { commutingCosts, commutingPremiums } from "../land-prices";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
+import { networkPotholeCostPerKm } from "../road-wear";
 import { capabilitiesOf, constructionFigures } from "../technology";
 import { districtOf, travelSkims } from "../zones";
 
@@ -522,7 +523,7 @@ function locationRent(world: World, site: Rect): number {
 		if (building.residents > 0) occupied[district] = true;
 	}
 	let commute: CommuteCost = {
-		costPerKm: COST_PER_KM,
+		costPerKm: COST_PER_KM + networkPotholeCostPerKm(world),
 		valuePerMinute: (world.data.config.prices.wage / WORK_MINUTES_PER_MONTH) * VALUE_OF_TIME_SHARE,
 		tripsPerMonth: TRIPS_PER_MONTH,
 	};

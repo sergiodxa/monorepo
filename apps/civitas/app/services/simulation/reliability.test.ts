@@ -11,6 +11,8 @@ import { describe, expect, test } from "vitest";
 
 import { DAY, YEAR } from "./calendar";
 import {
+	POTHOLE_CONDITION,
+	potholesAt,
 	availability,
 	capacityFactor,
 	conditionAt,
@@ -181,5 +183,28 @@ describe("availability", () => {
 	test("a worn plant delivers what its condition allows, and a new one all of it", () => {
 		expect(availability({}, 0)).toBe(1);
 		expect(availability({ condition: { value: 0, at: 0, rate: 0 } }, 0)).toBe(0.5);
+	});
+});
+
+describe("potholesAt", () => {
+	test("pavement above the pothole condition is smooth and costs nothing", () => {
+		expect(potholesAt(POTHOLE_CONDITION)).toEqual({
+			state: "smooth",
+			speedLoss: 0,
+			capacityLoss: 0,
+			costPerKm: 0,
+		});
+	});
+
+	test("speed, capacity and car damage worsen as the pavement wears, and it breaks up", () => {
+		let potholed = potholesAt(500);
+		let broken = potholesAt(100);
+		expect(potholed.state).toBe("potholed");
+		expect(broken.state).toBe("broken");
+		expect(potholed.speedLoss).toBeGreaterThan(0);
+		expect(broken.speedLoss).toBeGreaterThan(potholed.speedLoss);
+		expect(broken.capacityLoss).toBeGreaterThan(potholed.capacityLoss);
+		expect(broken.costPerKm).toBeGreaterThan(potholed.costPerKm);
+		expect(potholesAt(0).speedLoss).toBeCloseTo(0.5);
 	});
 });
