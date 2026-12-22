@@ -5,7 +5,7 @@ section:
     title: Routing & forms
     order: 4
 order: 4
-lastUpdated: 2026-10-25
+lastUpdated: 2026-12-22
 outcomes:
     - "How to redirect to one canonical host and path with the trailing-slash and no-www middleware"
     - "How to end a request from any depth by throwing a `Response`"
@@ -27,7 +27,7 @@ parses the RFC 9651 header values that newer HTTP fields use.
 
 ```bash
 npm add @sdxc/catch-response-middleware @sdxc/http @sdxc/lazy-route @sdxc/logger \
-	@sdxc/no-www-middleware @sdxc/result @sdxc/structured-fields \
+	@sdxc/no-www-middleware @sdxc/result @sdxc/rolling-cookie-middleware @sdxc/structured-fields \
 	@sdxc/trailing-slash-middleware remix
 ```
 
@@ -214,6 +214,31 @@ nothing onto the context; publish values from the router's chain instead.
 > [!NOTE]
 > Write each loader as a bare `import()` of a fixed path, so the bundler splits it into its own
 > chunk. A computed specifier lands in the main bundle, and the deferral saves nothing.
+
+## Expire a cookie after some time without a request
+
+A cookie's `maxAge` counts from when it was set, so one that lasts 30 minutes disappears in the
+middle of a long visit. [`@sdxc/rolling-cookie-middleware`](/pkg/rolling-cookie-middleware) sends
+it again with every response, and it then lasts 30 minutes from the latest request:
+
+```typescript {% title="app/initializers/router.ts" %}
+import { rollingCookie } from "@sdxc/rolling-cookie-middleware";
+import { createCookie } from "remix/cookie";
+import { createRouter } from "remix/router";
+
+const VISIT = createCookie("visit", {
+	maxAge: 30 * 60,
+	httpOnly: true,
+	secure: true,
+});
+
+export function createWebRouter() {
+	return createRouter({ middleware: [rollingCookie(VISIT)] });
+}
+```
+
+It only renews a cookie the browser already has. A handler that sets or clears the cookie wins, and
+a response a CDN may keep is left alone, so one visitor's value never reaches another.
 
 ## Read structured header fields
 

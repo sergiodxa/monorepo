@@ -38,6 +38,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"assets-middleware",
 			"trailing-slash-middleware",
 			"no-www-middleware",
+			"rolling-cookie-middleware",
 			"well-known",
 		],
 	},
