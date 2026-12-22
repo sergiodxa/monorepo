@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-22
+**Accepted** - 2026-12-22
 
 ## Background
 
@@ -125,11 +125,9 @@ map views.
 
 ### Facts the engine does not give yet
 
-Lines use general variants until these exist:
+Lines use general variants until these exist; no line names a time of day:
 
 - **Names for parts of the city**: districts have no names, so no line can say "the east side".
-- **When a shortage happens**: utilities do not keep an hourly profile of shortfall, so no line
-  can say "every afternoon".
 - **Lines close to full**: the utility report names full lines only, so "a line close to full"
   needs a load share per line.
 - **Reserve months each month**: the fiscal-emergency figures reach only a bill's vote; a
