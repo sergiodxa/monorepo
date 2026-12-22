@@ -20,6 +20,7 @@ import { BUILDING_TYPES, ROAD } from "./catalog";
 import { demolishBuilding } from "./commands";
 import { rectEdgeNeighbors } from "./geometry";
 import { toCentavos } from "./money";
+import { checkRepeatedHours } from "./systems/utilities";
 import { networkListings } from "./utility-networks";
 import { World } from "./world";
 
@@ -82,6 +83,19 @@ describe("a water storage tank", () => {
 		expect(only(sim, "clinic").service.water).toBe(1);
 		expect(only(sim, "waterTank").tank?.stored).toBeLessThan(5_000);
 		expect(only(sim, "waterTank").tank?.stored).toBeGreaterThan(0);
+	});
+
+	test("hours repeated while it fills, stays full and draws down book what fresh solves book", () => {
+		let sim = town();
+		let differences = checkRepeatedHours(sim.world);
+		placeOnStreet(sim, "waterTank");
+		placeOnStreet(sim, "clinic");
+		sim.advanceTo(140 * DAY);
+		demolishBuilding(sim.world, only(sim, "waterPump"));
+		sim.advance(24);
+
+		expect(only(sim, "waterTank").tank?.stored).toBeLessThan(5_000);
+		expect(differences).toEqual([]);
 	});
 
 	test("without one, the same clinic goes dry when the pump is lost", () => {

@@ -286,17 +286,23 @@ export const utilities: System = {
 			let buildings = [...world.buildings()];
 			let last = LAST_HOURS.get(world);
 			let reads = readHour(world, buildings, last?.reads);
+			let repeated =
+				last !== undefined && last.replayable && sameReads(last.reads, reads) ? last : null;
+			let repeats = repeated !== null;
+			let checks = CHECKS.get(world);
 			let hour =
-				last !== undefined && last.replayable && sameReads(last.reads, reads)
-					? last
-					: solveHour(world, buildings, reads);
+				repeated !== null && checks === undefined ? repeated : solveHour(world, buildings, reads);
+			if (repeated !== null && checks !== undefined) {
+				let difference = replayDifference(repeated, hour, reads);
+				if (difference !== null) checks.push(`minute ${world.data.time}: ${difference}`);
+			}
 			LAST_HOURS.set(world, hour);
 			let reports: UtilityReport[] = [];
 			for (let outcome of hour.outcomes) {
 				meterHour(world, outcome);
 				let { utility, stats, components, unjoined, river } = outcome;
 				world.data.stats[utility.key] = { ...stats };
-				let solved = hour === last ? 0 : outcome.solved;
+				let solved = repeats ? 0 : outcome.solved;
 				let report: UtilityReport = { utility: utility.key, components, solved };
 				if (unjoined > 0) report.unjoined = unjoined;
 				if (river !== null && river.capacity > 0) {
@@ -310,6 +316,15 @@ export const utilities: System = {
 			world.report("utilities", reports);
 		},
 	},
+	invariants: [
+		{
+			name: "repeated-hours-match",
+			watch(world) {
+				let found = checkRepeatedHours(world);
+				return () => found.splice(0);
+			},
+		},
+	],
 };
 
 /** One utility's solved hour: its stats and reports, and what the meter books for it. */
@@ -327,7 +342,7 @@ interface Outcome {
 	pumped: number;
 	gathered: Map<number, Gathered>;
 	solutions: Map<number, Solved>;
-	/** No backup generator ran and no tank moved, so an hour that reads the same ends the same. */
+	/** No backup generator ran, so an hour that reads the same, tanks included, ends the same. */
 	settled: boolean;
 }
 
@@ -348,10 +363,16 @@ interface HourReads {
 
 /** An hour's reads and the outcome of each utility it solved, electricity first. */
 interface Hour {
+	/**
+	 * What the next hour must read to repeat this one: the world as the solve left it, before
+	 * the meter moves any tank, so a tank that moved reads differently and is solved afresh.
+	 */
 	reads: HourReads;
 	outcomes: Outcome[];
 	/** Whether the next hour may repeat this one's outcome when it reads the same. */
 	replayable: boolean;
+	/** Each building's service and road access as the hour left them, in building order. */
+	services: ReadonlyArray<string>;
 }
 
 /**
@@ -457,6 +478,72 @@ function sameReads(a: HourReads, b: HourReads): boolean {
 	return true;
 }
 
+/** Worlds whose repeatable hours are solved afresh anyway, with each way a repeat would have differed. */
+const CHECKS = new WeakMap<World, string[]>();
+
+/**
+ * Has every hour `world` would repeat solved afresh as well, and returns the list each difference
+ * between the two is added to, so a test proves a repeated hour books what a fresh solve books.
+ */
+export function checkRepeatedHours(world: World): string[] {
+	let found = CHECKS.get(world) ?? [];
+	CHECKS.set(world, found);
+	return found;
+}
+
+/**
+ * How a fresh solve of an hour that read the same differs from the hour it would have repeated:
+ * a backup that ran or a tank that moved, a building's service or road access, or any figure
+ * the meter, stats and reports take. Null when they agree.
+ */
+function replayDifference(last: Hour, fresh: Hour, reads: HourReads): string | null {
+	if (!fresh.replayable) return "a backup generator ran";
+	let { buildings } = reads;
+	for (let [index, building] of buildings.entries()) {
+		let before = last.services[index];
+		let after = serviceOf(building);
+		if (before !== after) return `${building.id} serves ${after} against ${before}`;
+	}
+	for (let [index, outcome] of fresh.outcomes.entries()) {
+		let earlier = last.outcomes[index];
+		let a = earlier === undefined ? "" : outcomeKey(earlier);
+		let b = outcomeKey(outcome);
+		if (a !== b) return `${outcome.utility.key} books differently`;
+	}
+	return null;
+}
+
+/** A building's service and road access, as one comparable string. */
+function serviceOf(building: Building): string {
+	let { electricity, water } = building.service;
+	return `${electricity}/${water}/${building.network}/${building.connected}`;
+}
+
+/** Every figure one utility's hour books, as one comparable string. */
+function outcomeKey(outcome: Outcome): string {
+	let { stats, components, unjoined, river, owners, amounts, imported, pumped } = outcome;
+	let flows = [...outcome.gathered].map(([component, entry]) => [
+		component,
+		entry.sources,
+		entry.generators,
+		entry.contracts,
+		entry.burners,
+		entry.deliveries,
+		outcome.solutions.get(component)?.solution.drawn,
+	]);
+	return JSON.stringify([
+		stats,
+		components,
+		unjoined,
+		river,
+		owners,
+		amounts,
+		imported,
+		pumped,
+		flows,
+	]);
+}
+
 /**
  * Solves the hour from the buildings up: where each building meets the roads, then electricity
  * and water in turn, since a pump's output follows its own power.
@@ -478,7 +565,12 @@ function solveHour(world: World, buildings: ReadonlyArray<Building>, reads: Hour
 		distribute(world, utility, buildings, reads.capabilities),
 	);
 	let replayable = outcomes.every((outcome) => outcome.settled);
-	return { reads: replayable ? readHour(world, buildings, reads) : reads, outcomes, replayable };
+	return {
+		reads: replayable ? readHour(world, buildings, reads) : reads,
+		outcomes,
+		replayable,
+		services: buildings.map(serviceOf),
+	};
 }
 
 /**
@@ -645,8 +737,6 @@ function distribute(
 			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
 		});
 	}
-	let tanks = [...gathered.values()].some((entry) => entry.tanks.length > 0);
-
 	let components = [...gathered.keys()]
 		.sort((a, b) => a - b)
 		.map((network) => {
@@ -679,7 +769,7 @@ function distribute(
 		pumped,
 		gathered,
 		solutions,
-		settled: !backup && !tanks,
+		settled: !backup,
 	};
 }
 

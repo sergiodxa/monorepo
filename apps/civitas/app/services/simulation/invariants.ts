@@ -26,7 +26,7 @@ import { buildStarterUtilities, layoutStarterCity } from "./layouts";
 import { POLICIES } from "./policies";
 import { segmentTiles } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
-import { capabilitiesOf } from "./technology";
+import { capabilitiesOf, TECHNOLOGIES } from "./technology";
 import { NETWORKS, UTILITY_NETWORKS } from "./utility-networks";
 
 /**
@@ -384,6 +384,7 @@ function landCommand(
 	let open = agreements.filter((each) => each.status === "proposed");
 	let chosen = pick(random, open.length > 0 && random.next() < 0.7 ? open : agreements, undefined);
 	let agreement = chosen?.id ?? "no-agreement";
+	if (kind === 17 && random.next() < 0.4) return supplyAgreement(world, random, actor);
 	if (kind === 17) {
 		let governments = Object.keys(data.governments);
 		let payer = pick(random, governments, actor);
@@ -397,6 +398,27 @@ function landCommand(
 		return { type: "respond-agreement", actor: responder, agreement, accept: random.next() < 0.6 };
 	}
 	return { type: "terminate-agreement", actor, agreement };
+}
+
+/**
+ * A proposal that changes what the city's lines can draw on: leave to build on a technology
+ * ahead of its era, or bulk water by aqueduct, at sizes and terms in range and out of it.
+ */
+function supplyAgreement(world: World, random: Random, actor: string): Command {
+	if (random.next() < 0.5) {
+		let capacity = pick(random, [50_000, 200_000, 75_000], 50_000);
+		return {
+			type: "propose-agreement",
+			actor,
+			kind: "bulk-water",
+			capacity,
+			years: random.int(0, 31),
+		};
+	}
+	let grantor = pick(random, Object.keys(world.data.governments), actor);
+	let technology = pick(random, [...Object.keys(TECHNOLOGIES), "no-technology"], "no-technology");
+	let months = random.int(0, 120);
+	return { type: "propose-agreement", actor, kind: "interconnection", grantor, technology, months };
 }
 
 /** A command and the minute it was issued, so a run can be replayed exactly. */

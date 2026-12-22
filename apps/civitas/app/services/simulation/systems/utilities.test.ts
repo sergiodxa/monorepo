@@ -23,6 +23,8 @@ import { networkKind } from "../utility-networks";
 import { firmWaterShare } from "../water-sources";
 import { emptyMeter } from "../world";
 
+import { checkRepeatedHours } from "./utilities";
+
 describe("utilities", () => {
 	test("lines lose a share of what they carry, and a radial street's lines are single points of failure", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
@@ -132,6 +134,21 @@ describe("utilities", () => {
 			demands.add(sim.world.data.stats.electricity.demand);
 		}
 		expect(demands.size).toBe(3);
+	});
+
+	test("hours repeated across a change of the region's connections book what fresh solves book", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let differences = checkRepeatedHours(sim.world);
+		sim.advance(6);
+		sim.world.data.config.connections = {
+			...sim.world.data.config.connections,
+			electricityImport: 0,
+		};
+		sim.advance(6);
+
+		expect(differences).toEqual([]);
 	});
 
 	test("a line laid apart from the grid solves nothing again and serves what a fresh load does", () => {

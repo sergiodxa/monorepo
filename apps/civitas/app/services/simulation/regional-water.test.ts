@@ -24,6 +24,7 @@ import { rectEdgeNeighbors } from "./geometry";
 import { toCentavos } from "./money";
 import { droughtShare, trunkRoute, waterSeller } from "./regional-water";
 import { DEFAULT_SETTINGS } from "./settings";
+import { checkRepeatedHours } from "./systems/utilities";
 import { World } from "./world";
 
 /** A starter town with no regional import, so what its taps draw comes from its own sources. */
@@ -113,6 +114,20 @@ describe("regional supply by aqueduct", () => {
 		sim.execute(askForWater(sim));
 		sim.advance(24);
 		expect(sim.world.data.meter.current.bulkWater?.[account]).toBeGreaterThan(0);
+	});
+
+	test("an hour repeated while the agreement starts and ends books what a fresh solve books", () => {
+		let { sim, account } = stationTown();
+		let differences = checkRepeatedHours(sim.world);
+		sim.advance(24);
+		sim.execute(askForWater(sim));
+		sim.advance(24);
+		let agreement = activeAgreement(sim.world, sim.player, "bulk-water");
+		sim.execute({ type: "terminate-agreement", actor: sim.player, agreement: agreement?.id ?? "" });
+		sim.advance(24);
+
+		expect(sim.world.data.meter.current.bulkWater?.[account]).toBeGreaterThan(0);
+		expect(differences).toEqual([]);
 	});
 
 	test("each month bills the buyer for what its stations drew, at the agreed price", () => {
