@@ -12,30 +12,33 @@ const SETTINGS = {
 	size: ["s", "m", "l", "xl"],
 	spacing: ["tight", "normal", "loose"],
 	face: ["book", "legible"],
-	speakers: ["colors", "names", "off"],
+	speakers: ["off", "colors", "names", "both"],
 	letters: ["hand", "plain"],
 	papers: ["print", "plain"],
 };
 
 /**
- * The version of the stored settings whose speaker choice a reader made; earlier versions saved
- * the old default with every visit, so their speaker choice reads as unset.
+ * The version of the stored settings. In version 2 "names" meant names with colors, which is now
+ * "both"; versions before it saved the old speaker default with every visit, so their speaker
+ * choice reads as unset.
  */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
 /**
- * Copies each valid stored choice onto `<html>`, starting from speaker names, the default;
+ * Copies each valid stored choice onto `<html>`, starting from speakers named and
+ * colored, the default;
  * unreadable storage leaves the defaults.
  */
 function applyStoredSettings() {
-	document.documentElement.dataset.speakers = "names";
+	document.documentElement.dataset.speakers = "both";
 	let stored = {};
 	try {
 		stored = JSON.parse(localStorage.getItem("stories:reading") ?? "{}") ?? {};
 	} catch {
 		return;
 	}
-	if (stored.version !== SETTINGS_VERSION) delete stored.speakers;
+	if (stored.version === 2 && stored.speakers === "names") stored.speakers = "both";
+	else if (stored.version !== 2 && stored.version !== SETTINGS_VERSION) delete stored.speakers;
 	for (let [setting, values] of Object.entries(SETTINGS)) {
 		if (values.includes(stored[setting]))
 			document.documentElement.dataset[setting] = stored[setting];
@@ -453,7 +456,7 @@ function placeCharacterCards() {
 			return;
 		}
 		let words = target?.closest(".chapter .say .q");
-		if (!words || document.documentElement.dataset.speakers === "off") return;
+		if (!words || ["off", "names"].includes(document.documentElement.dataset.speakers)) return;
 		if (getSelection()?.isCollapsed === false) return;
 		let owner = words.closest(".say")?.querySelector("button.who");
 		let card = owner && document.getElementById(owner.getAttribute("popovertarget") ?? "");

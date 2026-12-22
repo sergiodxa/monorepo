@@ -640,17 +640,20 @@
 	margin: 0 0 0.9em;
 }
 
-/* Speech: only the quoted words take the speaker's color. */
+/*
+ * Speech: only the quoted words take the speaker's color. The reader's choice is "both" for
+ * names and colors, "names" or "colors" for one of them, or "off".
+ */
 .chapter .say .q {
 	color: var(--v, inherit);
 }
 
-:root[data-speakers="off"] .chapter .say .q {
+:root:is([data-speakers="names"], [data-speakers="off"]) .chapter .say .q {
 	color: inherit;
 }
 
 /* Words two characters say at once run in diagonal stripes of both their colors. */
-:root:not([data-speakers="off"]) .chapter .say.together .q {
+:root:not([data-speakers="names"], [data-speakers="off"]) .chapter .say.together .q {
 	background: repeating-linear-gradient(135deg, var(--v) 0 0.3em, var(--w) 0.3em 0.6em);
 	-webkit-background-clip: text;
 	background-clip: text;
@@ -692,12 +695,12 @@
 	-webkit-user-select: none;
 }
 
-:root[data-speakers="names"] .chapter .say .who-and {
+:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who-and {
 	display: inline;
 }
 
 @media (hover: hover) and (min-width: 861px) {
-	:root:not([data-speakers="names"], [data-speakers="off"])
+	:root:not([data-speakers="names"], [data-speakers="both"], [data-speakers="off"])
 		.chapter
 		.say:hover
 		.who-pair:has(button.who)
@@ -708,17 +711,17 @@
 }
 
 @media (max-width: 860px) {
-	:root[data-speakers="names"] .chapter .say .who-pair {
+	:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who-pair {
 		display: inline;
 		position: static;
 		margin-inline-end: 0.45em;
 	}
 
-	:root:root[data-speakers="names"] .chapter .say .who-pair .who {
+	:root:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who-pair .who {
 		margin-inline-end: 0;
 	}
 
-	:root[data-speakers="names"] .chapter .say .who-and {
+	:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who-and {
 		margin-inline: 0.35em;
 		line-height: 1;
 		vertical-align: 0.12em;
@@ -727,7 +730,7 @@
 
 /*
  * The speaker's name before their words: in the margin on wide pages and inline in small caps
- * on narrow ones, in names mode. In colors mode a name with a card appears in the margin while
+ * on narrow ones, when the reader has names on. In colors mode a name with a card appears in the margin while
  * the pointer rests on the line, so the card stays one click away.
  */
 .chapter .say {
@@ -762,18 +765,23 @@
 	border-radius: 2px;
 }
 
-:root[data-speakers="names"] .chapter .say .who {
+:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who {
 	display: block;
 	position: absolute;
 	inset-inline-end: calc(100% + 16px);
 	inset-block-start: 0;
 }
 
+/* Names on their own share one quiet color, so nothing on the page changes with the speaker. */
+:root[data-speakers="names"] .chapter .say .who {
+	color: var(--st-soft);
+}
+
 /*
- * Outside names mode a name with a card waits invisible in the margin, where the keyboard still
+ * With names off a name with a card waits invisible in the margin, where the keyboard still
  * reaches it, and shows on focus or while the pointer rests on the line.
  */
-:root:not([data-speakers="names"]) .chapter .say button.who {
+:root:not([data-speakers="names"], [data-speakers="both"]) .chapter .say button.who {
 	display: block;
 	position: absolute;
 	inset-inline-end: calc(100% + 16px);
@@ -782,25 +790,28 @@
 	pointer-events: none;
 }
 
-:root:not([data-speakers="names"]) .chapter .say button.who:focus-visible {
+:root:not([data-speakers="names"], [data-speakers="both"]) .chapter .say button.who:focus-visible {
 	opacity: 0.75;
 	pointer-events: auto;
 }
 
 @media (hover: hover) and (min-width: 861px) {
-	:root:not([data-speakers="names"], [data-speakers="off"]) .chapter .say:hover button.who {
+	:root:not([data-speakers="names"], [data-speakers="both"], [data-speakers="off"])
+		.chapter
+		.say:hover
+		button.who {
 		opacity: 0.75;
 		pointer-events: auto;
 	}
 }
 
 /* A speaker's colored words open their card too, which is how a phone reaches it. */
-:root:not([data-speakers="off"]) .chapter .say:has(button.who) .q {
+:root:not([data-speakers="names"], [data-speakers="off"]) .chapter .say:has(button.who) .q {
 	cursor: pointer;
 }
 
 @media (max-width: 860px) {
-	:root[data-speakers="names"] .chapter .say .who {
+	:root:is([data-speakers="names"], [data-speakers="both"]) .chapter .say .who {
 		display: inline;
 		position: static;
 		margin-inline-end: 0.45em;

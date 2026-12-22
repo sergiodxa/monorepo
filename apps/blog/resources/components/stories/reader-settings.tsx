@@ -17,7 +17,7 @@ const SETTINGS = {
 	size: ["s", "m", "l", "xl"],
 	spacing: ["tight", "normal", "loose"],
 	face: ["book", "legible"],
-	speakers: ["off", "colors", "names"],
+	speakers: ["off", "colors", "names", "both"],
 	letters: ["plain", "hand"],
 	papers: ["plain", "print"],
 } as const;
@@ -38,7 +38,7 @@ const LABELS: { [K in Setting]: { legend: string; choices: Record<Choices[K], st
 	face: { legend: "Typeface", choices: { book: "Book", legible: "Hyperlegible" } },
 	speakers: {
 		legend: "Speakers",
-		choices: { colors: "Colors", names: "Names", off: "Off" },
+		choices: { off: "Off", colors: "Colors", names: "Names", both: "Both" },
 	},
 	letters: { legend: "Letters and notes", choices: { hand: "Handwriting", plain: "Book text" } },
 	papers: { legend: "Newspapers", choices: { print: "Newsprint", plain: "Book text" } },
@@ -48,17 +48,18 @@ const LABELS: { [K in Setting]: { legend: string; choices: Record<Choices[K], st
 const STORAGE_KEY = "stories:reading";
 
 /**
- * The version written with the choices; stored choices from an earlier version saved the old
- * speaker default on every visit, so their speaker choice reads as unset.
+ * The version written with the choices. In version 2 "names" meant names with colors, which is
+ * now "both"; versions before it saved the old speaker default on every visit, so their speaker
+ * choice reads as unset.
  */
-const SETTINGS_VERSION = 2;
+const SETTINGS_VERSION = 3;
 
-/** The defaults: every style on, speakers named. */
+/** The defaults: every style on, speakers named and colored. */
 const DEFAULTS: Choices = {
 	size: "m",
 	spacing: "normal",
 	face: "book",
-	speakers: "names",
+	speakers: "both",
 	letters: "hand",
 	papers: "print",
 };
@@ -80,7 +81,8 @@ function readChoices(): Choices {
 	} catch {
 		stored = {};
 	}
-	if (stored.version !== SETTINGS_VERSION) delete stored.speakers;
+	if (stored.version === 2 && stored.speakers === "names") stored.speakers = "both";
+	else if (stored.version !== 2 && stored.version !== SETTINGS_VERSION) delete stored.speakers;
 	let choices = { ...DEFAULTS };
 	for (let setting of Object.keys(SETTINGS) as Array<Setting>) {
 		let value = stored[setting];

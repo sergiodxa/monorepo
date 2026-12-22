@@ -1,6 +1,6 @@
 /**
- * Tests the story pages' reading script in a browser: speaker names are the default, a speaker
- * choice saved before names became the default reads as unset while the rest carries over, an
+ * Tests the story pages' reading script in a browser: speakers named and colored are the default,
+ * a stored speaker choice keeps its meaning across versions while the rest carries over, an
  * open character card closes once the page scrolls instead of covering the text, the time left
  * matches the time the page quotes, and the chapter list opens on the reader's part.
  *
@@ -41,15 +41,15 @@ afterEach(() => {
 });
 
 describe("reading settings", () => {
-	test("name speakers for a reader with no stored settings", () => {
+	test("name and color speakers for a reader with no stored settings", () => {
 		runScript();
-		expect(document.documentElement.dataset.speakers).toBe("names");
+		expect(document.documentElement.dataset.speakers).toBe("both");
 	});
 
 	test("read a speaker choice saved under the old default as unset, keeping the rest", () => {
 		localStorage.setItem("stories:reading", JSON.stringify({ size: "xl", speakers: "colors" }));
 		runScript();
-		expect(document.documentElement.dataset.speakers).toBe("names");
+		expect(document.documentElement.dataset.speakers).toBe("both");
 		expect(document.documentElement.dataset.size).toBe("xl");
 	});
 
@@ -57,6 +57,16 @@ describe("reading settings", () => {
 		localStorage.setItem("stories:reading", JSON.stringify({ speakers: "colors", version: 2 }));
 		runScript();
 		expect(document.documentElement.dataset.speakers).toBe("colors");
+	});
+
+	test("keep the colors of a reader whose names came with them, and tell the two apart since", () => {
+		localStorage.setItem("stories:reading", JSON.stringify({ speakers: "names", version: 2 }));
+		runScript();
+		expect(document.documentElement.dataset.speakers).toBe("both");
+
+		localStorage.setItem("stories:reading", JSON.stringify({ speakers: "names", version: 3 }));
+		runScript();
+		expect(document.documentElement.dataset.speakers).toBe("names");
 	});
 });
 

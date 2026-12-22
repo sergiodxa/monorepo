@@ -133,8 +133,9 @@ always Dracaena's, so they need no voice.
 - **Scene breaks** are an ornament taken from the cover. The bottom bar splits the chapter's progress into
   its scenes, says "Scene 4 of 10", and each segment jumps to its scene. Resuming returns to the scene
   start when the reader was near it.
-- **Every one of these is a reader setting,** in the "Aa" menu: speakers as colors, colors with names
-  (in the margin on wide screens, as a small capitalized name before the line on phones) or off; letters and notes in handwriting or book text; newspapers as newsprint or book text; and
+- **Every one of these is a reader setting,** in the "Aa" menu: speakers as colors, names (in
+  the margin on wide screens, as a small capitalized name before the line on phones), both, which is
+  the default, or off; letters and notes in handwriting or book text; newspapers as newsprint or book text; and
   "Plain reading" turns them all off at once. Settings follow the reader's account like the others.
 - **Copy for Wattpad** and the EPUB drop the colors and fall back to italics, so nothing is lost there.
 

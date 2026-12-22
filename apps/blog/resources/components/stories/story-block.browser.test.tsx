@@ -77,7 +77,7 @@ describe("a line said together", () => {
 		addStyle(STYLESHEET);
 		addStyle(voiceStyles([DRACAENA, THEO]));
 		document.documentElement.classList.add("stories");
-		document.documentElement.dataset.speakers = "names";
+		document.documentElement.dataset.speakers = "both";
 		mounted = render(
 			<div class="chapter" style="margin-inline-start: 200px">
 				<StoryBlock block={BLOCK} voice={DRACAENA} together={THEO} />
@@ -99,5 +99,38 @@ describe("a line said together", () => {
 		expect(document.querySelector(".say .who-pair")?.textContent).toBe("Dracaena&Theo");
 		expect(second!.top).toBe(first!.top);
 		expect(second!.left).toBeGreaterThan(first!.right);
+	});
+});
+
+describe("speaker names without colors", () => {
+	test("keep every speaker's words and name in the same colors", () => {
+		addStyle(STYLESHEET);
+		addStyle(voiceStyles([DRACAENA, THEO]));
+		document.documentElement.classList.add("stories");
+		document.documentElement.dataset.speakers = "names";
+		mounted = render(
+			<div class="chapter" style="margin-inline-start: 200px">
+				<StoryBlock
+					block={{ ...BLOCK, together_character_id: null }}
+					voice={DRACAENA}
+					together={null}
+				/>
+				<StoryBlock
+					block={{ ...BLOCK, id: "other", character_id: THEO.id, together_character_id: null }}
+					voice={THEO}
+					together={null}
+				/>
+				<StoryBlock block={{ ...BLOCK, id: "pair" }} voice={DRACAENA} together={THEO} />
+			</div>,
+		);
+
+		let page = getComputedStyle(document.querySelector(".chapter")!).color;
+		let words = [...document.querySelectorAll(".say .q")].map((said) => getComputedStyle(said));
+		expect(words.map((style) => style.color)).toEqual([page, page, page]);
+		expect(words.map((style) => style.backgroundImage)).toEqual(["none", "none", "none"]);
+
+		let names = [...document.querySelectorAll(".say .who")].map((name) => getComputedStyle(name));
+		expect(names.map((style) => style.display)).not.toContain("none");
+		expect(new Set(names.map((style) => style.color)).size).toBe(1);
 	});
 });
