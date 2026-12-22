@@ -92,6 +92,7 @@ export default {
 	status: {
 		cityArea: "Ciudad",
 		figures: "Cifras",
+		actions: "Partida",
 		timeArea: "Tiempo",
 		label: "Estado de la ciudad",
 		speedTitle: "Velocidad {$speed} (más lenta {$slower}, más rápida {$faster})",

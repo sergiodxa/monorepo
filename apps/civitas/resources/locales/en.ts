@@ -88,6 +88,7 @@ export default {
 	status: {
 		cityArea: "City",
 		figures: "Figures",
+		actions: "Game",
 		timeArea: "Time",
 		label: "City status",
 		speedTitle: "Speed {$speed} (slower {$slower}, faster {$faster})",

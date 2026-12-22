@@ -47,6 +47,13 @@ export function hudTheme() {
 		"--hud-shadow": "0 10px 30px rgba(60, 40, 10, 0.22), 0 2px 0 rgba(255, 255, 255, 0.8) inset",
 		"--hud-accent": "#ff8a3d",
 		"--hud-inset": "0.75rem",
+		"--hud-item-gap": "0.5rem",
+		"--hud-group-gap": "1rem",
+		"--hud-pace": "1.875rem",
+		"--hud-pace-pad": "0.375rem",
+		"--hud-chip-pad": "0.5rem",
+		"--hud-value-size": "0.9375rem",
+		"--hud-badge-icon": "grid",
 		"--hud-key": "3rem",
 		"--hud-col": "4.5rem",
 		"--hud-caption": "block",
@@ -56,12 +63,24 @@ export function hudTheme() {
 		"--hud-status": "calc(2.25rem + 4 * var(--hud-inset) + 2px)",
 		"@media (max-height: 1040px)": { "--hud-rail-columns": "2" },
 		"@media (max-height: 640px)": {
+			"--hud-item-gap": "0.375rem",
+			"--hud-group-gap": "0.5rem",
+			"--hud-pace": "1.5rem",
+			"--hud-pace-pad": "0.125rem",
+			"--hud-chip-pad": "0.375rem",
+			"--hud-value-size": "0.875rem",
+			"--hud-badge-icon": "none",
 			"--hud-rail-columns": "3",
 			"--hud-key": "2.5rem",
 			"--hud-col": "2.5rem",
 			"--hud-caption": "none",
 		},
 		"@media (max-width: 560px)": {
+			"--hud-pace-pad": "0.25rem",
+			"--hud-pace": "1.5rem",
+			"--hud-chip-pad": "0.375rem",
+			"--hud-value-size": "0.875rem",
+			"--hud-group-gap": "0.5rem",
 			"--hud-rail-columns": "2",
 			"--hud-key": "2.5rem",
 			"--hud-col": "2.5rem",
@@ -159,7 +178,7 @@ export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 					maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - ${HUD_INSET})`,
 					display: "flex",
 					flexDirection: "column",
-					gap: HUD_INSET,
+					gap: "1rem",
 					padding: HUD_INSET,
 					borderRadius: "20px",
 					overflowY: "auto",
@@ -221,11 +240,10 @@ function TileCaption(handle: Handle<{ caption: string }>) {
 				fontFamily: DISPLAY_FONT,
 				fontSize: "0.6875rem",
 				fontWeight: "800",
-				lineHeight: "1",
+				lineHeight: "1.3",
 				textAlign: "center",
 				color: "var(--hud-ink)",
 				whiteSpace: "nowrap",
-				overflow: "hidden",
 			})}
 		>
 			{handle.props.caption}
@@ -673,7 +691,7 @@ export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>
 					display: "flex",
 					flexWrap: "wrap",
 					alignItems: "center",
-					gap: `0.5rem ${HUD_INSET}`,
+					gap: "0.5rem var(--hud-group-gap)",
 					padding: HUD_INSET,
 					borderRadius: "20px",
 					whiteSpace: "nowrap",
@@ -698,8 +716,13 @@ export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>
 	);
 }
 
-/** One of the bar's three areas, named for screen readers; `end` pushes it to the bar's far side. */
-export function BarArea(handle: Handle<{ label: string; end?: boolean; children: RemixNode }>) {
+/**
+ * One of the bar's areas, named for screen readers. `end` pushes it to the bar's far side, and
+ * the `actions` area (saved state, Game) sits last on wide bars and beside the city on phones.
+ */
+export function BarArea(
+	handle: Handle<{ label: string; end?: boolean; actions?: boolean; children: RemixNode }>,
+) {
 	return () => (
 		<div
 			role="group"
@@ -708,8 +731,11 @@ export function BarArea(handle: Handle<{ label: string; end?: boolean; children:
 				display: "flex",
 				flexWrap: "wrap",
 				alignItems: "center",
-				gap: "0.5rem",
+				gap: "var(--hud-item-gap)",
 				marginInlineStart: handle.props.end === true ? "auto" : undefined,
+				order: handle.props.actions === true ? "1" : undefined,
+				"@media (max-width: 560px)":
+					handle.props.actions === true ? { order: "0", marginInlineStart: "auto" } : {},
 			})}
 		>
 			{handle.props.children}
@@ -751,11 +777,13 @@ export function CityBadge(handle: Handle<{ name: string; label: string; pressed:
 				"@media (prefers-reduced-motion: reduce)": { transition: "none" },
 			})}
 		>
-			<TileIcon art="city" />
+			<span mix={css({ display: "var(--hud-badge-icon)" })}>
+				<TileIcon art="city" />
+			</span>
 			<strong
 				mix={css({
 					fontFamily: DISPLAY_FONT,
-					fontSize: "0.9375rem",
+					fontSize: "var(--hud-value-size)",
 					fontWeight: "900",
 				})}
 			>
@@ -821,7 +849,7 @@ export function Stat(
 					gap: "0.375rem",
 					flexShrink: "0",
 					blockSize: "2.25rem",
-					paddingInline: "0.5rem 0.625rem",
+					paddingInline: "var(--hud-chip-pad)",
 					borderRadius: "8px",
 					background: "var(--hud-well)",
 				})}
@@ -831,7 +859,7 @@ export function Stat(
 				<span
 					mix={css({
 						fontFamily: DISPLAY_FONT,
-						fontSize: "0.9375rem",
+						fontSize: "var(--hud-value-size)",
 						fontWeight: "900",
 						fontVariantNumeric: "tabular-nums",
 						color: tone === "down" ? "#e5484d" : "inherit",
@@ -866,7 +894,10 @@ export function SavedMark(handle: Handle<{ label: string }>) {
 	);
 }
 
-/** A button on the bar that opens a menu above it, such as the Game menu. */
+/**
+ * A button on the bar that opens a menu above it, such as the Game menu. The menu's edge lines
+ * up with the bar's and keeps the HUD's gap above it, whichever bar button opens it.
+ */
 export function BarMenu(
 	handle: Handle<{ id: string; art: ArtName; label: string; children: RemixNode }>,
 ) {
@@ -906,8 +937,9 @@ export function BarMenu(
 					mix={[
 						hudSurface(),
 						css({
-							"--ui-popover-offset": HUD_INSET,
-							borderRadius: "18px",
+							"--ui-popover-offset": `calc(2 * ${HUD_INSET} + 1px)`,
+							marginInlineEnd: `calc(-1 * (${HUD_INSET} + 1px))`,
+							borderRadius: "20px",
 							padding: HUD_INSET,
 							inlineSize: "min(20rem, calc(100vw - 2rem))",
 							maxBlockSize: "min(32rem, calc(100dvh - 8rem))",
@@ -964,9 +996,9 @@ export function PaceButton(
 				title={title}
 				data-speed={speed}
 				mix={css({
-					minInlineSize: "1.875rem",
+					minInlineSize: "var(--hud-pace)",
 					blockSize: "1.875rem",
-					padding: "0 0.375rem",
+					padding: "0 var(--hud-pace-pad)",
 					border: "0",
 					borderRadius: "6px",
 					fontFamily: DISPLAY_FONT,

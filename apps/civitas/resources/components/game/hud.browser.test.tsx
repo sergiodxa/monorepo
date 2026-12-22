@@ -44,6 +44,25 @@ const GROUPS: ReadonlyArray<{ id: string; tiles: ReadonlyArray<ArtName> }> = [
 	{ id: "city", tiles: ["city", "why", "policies", "debt", "trends", "views"] },
 ];
 
+/** The figures a bar shows, as the game writes them. */
+interface Figures {
+	population: string;
+	treasury: string;
+	date: string;
+}
+
+/** A young city's figures in each language. */
+const FIGURES: Readonly<Record<Language, Figures>> = {
+	en: { population: "12,480", treasury: "$400,000", date: "Aug 22 · Year 21" },
+	es: { population: "12.480", treasury: "$ 400.000", date: "22 ago · Año 21" },
+};
+
+/** A metropolis's figures, the widest the bar has to hold. */
+const LARGE: Readonly<Record<Language, Figures>> = {
+	en: { population: "10,000,000", treasury: "-$1,234,567,890", date: "Sep 30 · Year 120" },
+	es: { population: "10.000.000", treasury: "-$ 1.234.567.890", date: "30 sep · Año 120" },
+};
+
 /** The space every panel keeps from its content and from the window's edge, in pixels. */
 const INSET = 12;
 
@@ -55,9 +74,11 @@ let result: RenderResult | undefined;
 afterEach(() => result?.cleanup());
 
 /** The HUD's rail and bar over an empty stage, written in `language`. */
-function Hud(handle: Handle<{ language: Language }>) {
+function Hud(handle: Handle<{ language: Language; figures?: Figures }>) {
 	return () => {
-		let { t } = localeFor(handle.props.language);
+		let { language } = handle.props;
+		let { t } = localeFor(language);
+		let figures = handle.props.figures ?? FIGURES[language];
 		return (
 			<div mix={[hudTheme(), css({ position: "fixed", inset: "0", background: "#c9b78f" })]}>
 				<Rail label={t("rail.label")}>
@@ -83,12 +104,18 @@ function Hud(handle: Handle<{ language: Language }>) {
 					<BarArea label={t("status.cityArea")}>
 						<CityBadge name="Buenos Aires" label={t("windows.city")} pressed={false} />
 					</BarArea>
+					<BarArea label={t("status.actions")} actions>
+						<SavedMark label={t("autosave.saved", { date: "ago · Año 21" })} />
+						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
+							{t("toolbar.save")}
+						</BarMenu>
+					</BarArea>
 					<BarArea label={t("status.figures")}>
-						<Stat art="people" label={t("city.population")} value="12,480" />
-						<Stat art="coins" label={t("city.treasury")} value="$400,000" />
+						<Stat art="people" label={t("city.population")} value={figures.population} />
+						<Stat art="coins" label={t("city.treasury")} value={figures.treasury} />
 					</BarArea>
 					<BarArea label={t("status.timeArea")} end>
-						<Stat art="clock" label={t("city.date")} value="22 ago · Año 21" />
+						<Stat art="clock" label={t("city.date")} value={figures.date} />
 						<PaceControl label={t("toolbar.time")}>
 							{[0, 1, 2, 3, 4].map((speed) => (
 								<PaceButton
@@ -98,14 +125,16 @@ function Hud(handle: Handle<{ language: Language }>) {
 									title=""
 									pressed={speed === 0}
 								>
-									{speed === 0 ? "❚❚" : "▶".repeat(speed)}
+									{speed === 0 ? (
+										"❚❚"
+									) : (
+										<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
+											{"▶".repeat(speed)}
+										</span>
+									)}
 								</PaceButton>
 							))}
 						</PaceControl>
-						<SavedMark label={t("autosave.saved", { date: "ago · Año 21" })} />
-						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
-							{t("toolbar.save")}
-						</BarMenu>
 					</BarArea>
 				</StatusBar>
 			</div>
@@ -114,9 +143,9 @@ function Hud(handle: Handle<{ language: Language }>) {
 }
 
 /** Renders the HUD at a window of `width` by `height`. */
-async function show(width: number, height: number, language: Language = "en") {
+async function show(width: number, height: number, language: Language = "en", figures?: Figures) {
 	await page.viewport(width, height);
-	result = render(<Hud language={language} />);
+	result = render(<Hud language={language} figures={figures} />);
 	await expect.poll(() => document.querySelector("footer")?.offsetHeight ?? 0).toBeGreaterThan(0);
 }
 
@@ -266,6 +295,55 @@ describe("HUD layout", () => {
 			expect(after.top, target.getAttribute("aria-label") ?? "").toBe(before.top);
 			expect(after.left).toBe(before.left);
 			expect(getComputedStyle(target).transform).toBe("none");
+		}
+	});
+
+	test("opens the Game menu 12px above the bar, lined up with its edge", async () => {
+		await show(1280, 720);
+		await userEvent.click(one("[commandfor=game-menu]"));
+		let menu = one("#game-menu");
+		await expect.poll(() => menu.matches(":popover-open")).toBe(true);
+		let bar = one("footer").getBoundingClientRect();
+		let box = menu.getBoundingClientRect();
+
+		expect(bar.top - box.bottom).toBeCloseTo(INSET, 0);
+		expect(Math.abs(bar.right - box.right)).toBeLessThanOrEqual(1);
+	});
+
+	/** The distinct rows the bar's areas sit on. */
+	function rows(): number {
+		let centres = [...one("footer").querySelectorAll("[data-stat], button")].map((piece) => {
+			let box = piece.getBoundingClientRect();
+			return Math.round((box.top + box.height / 2) / 8);
+		});
+		return new Set(centres).size;
+	}
+
+	test("keeps a portrait phone's bar to three rows, saved state and Game beside the city", async () => {
+		await show(375, 812);
+		let city = one("[data-window=city]").getBoundingClientRect();
+		let game = one("[commandfor=game-menu]").getBoundingClientRect();
+
+		expect(rows()).toBe(3);
+		expect(game.top).toBeCloseTo(city.top, 0);
+	});
+
+	test.each(["en", "es"] as const)(
+		"fits a landscape phone's bar in one row in %s",
+		async (language) => {
+			await show(812, 375, language);
+			expect(rows()).toBe(1);
+		},
+	);
+
+	test.each(["en", "es"] as const)("holds a metropolis's figures in %s", async (language) => {
+		await show(1280, 720, language, LARGE[language]);
+		let bar = one("footer").getBoundingClientRect();
+
+		expect(rows()).toBe(1);
+		for (let piece of one("footer").querySelectorAll<HTMLElement>("[data-stat]")) {
+			expect(piece.scrollWidth).toBeLessThanOrEqual(piece.clientWidth);
+			expect(piece.getBoundingClientRect().right).toBeLessThanOrEqual(bar.right);
 		}
 	});
 });

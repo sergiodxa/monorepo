@@ -1504,6 +1504,78 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							pressed={windows.includes("city")}
 						/>
 					</BarArea>
+					<BarArea label={t("status.actions")} actions>
+						{autosavedAt === null ? null : (
+							<SavedMark label={t("autosave.saved", { date: locale.day(autosavedAt) })} />
+						)}
+						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
+							<div mix={css({ display: "grid", gap: "0.375rem" })}>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									mix={[
+										css({ justifyContent: "flex-start" }),
+										on("click", () => send({ type: "save", id: requests.reserve() })),
+									]}
+								>
+									{t("toolbar.save")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
+								>
+									{t("toolbar.load")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									commandfor={NEW_CITY_DIALOG}
+									command="show-modal"
+									mix={css({ justifyContent: "flex-start" })}
+								>
+									{t("toolbar.newCity")}
+								</Button>
+								<Facts
+									facts={[
+										[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
+										[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
+									]}
+								/>
+								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
+								<label
+									mix={[
+										css({
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: "0.5rem",
+											padding: "0.25rem 0",
+										}),
+										on("change", (event) =>
+											speak((event.target as HTMLSelectElement).value as Language),
+										),
+									]}
+								>
+									{t("language.label")}
+									<Select name="language">
+										{LANGUAGES.map((language) => (
+											<Select.Option
+												key={language}
+												value={language}
+												selected={language === locale.language}
+											>
+												{t(`language.${language}`)}
+											</Select.Option>
+										))}
+									</Select>
+								</label>
+							</div>
+						</BarMenu>
+					</BarArea>
 					{view === null ? null : (
 						<BarArea label={t("status.figures")}>
 							<Stat
@@ -1577,76 +1649,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								</PaceButton>
 							))}
 						</PaceControl>
-						{autosavedAt === null ? null : (
-							<SavedMark label={t("autosave.saved", { date: locale.day(autosavedAt) })} />
-						)}
-						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
-							<div mix={css({ display: "grid", gap: "0.375rem" })}>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									mix={[
-										css({ justifyContent: "flex-start" }),
-										on("click", () => send({ type: "save", id: requests.reserve() })),
-									]}
-								>
-									{t("toolbar.save")}
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
-								>
-									{t("toolbar.load")}
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="outline"
-									commandfor={NEW_CITY_DIALOG}
-									command="show-modal"
-									mix={css({ justifyContent: "flex-start" })}
-								>
-									{t("toolbar.newCity")}
-								</Button>
-								<Facts
-									facts={[
-										[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
-										[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
-									]}
-								/>
-								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
-								<label
-									mix={[
-										css({
-											display: "flex",
-											alignItems: "center",
-											justifyContent: "space-between",
-											gap: "0.5rem",
-											padding: "0.25rem 0",
-										}),
-										on("change", (event) =>
-											speak((event.target as HTMLSelectElement).value as Language),
-										),
-									]}
-								>
-									{t("language.label")}
-									<Select name="language">
-										{LANGUAGES.map((language) => (
-											<Select.Option
-												key={language}
-												value={language}
-												selected={language === locale.language}
-											>
-												{t(`language.${language}`)}
-											</Select.Option>
-										))}
-									</Select>
-								</label>
-							</div>
-						</BarMenu>
 					</BarArea>
 				</StatusBar>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
