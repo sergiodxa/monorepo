@@ -447,10 +447,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 32. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 33. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 32 → 33**: a Buenos Aires chamber gains its election calendar from the save's own
+  date.
 - **Version 31 → 32**: bills gain `votesAt` and `nextVoteAt`, and Buenos Aires's moderate
   opposition gains emergency support.
 - **Version 30 → 31**: the save gains density tiers; an older save gets the core tiers and

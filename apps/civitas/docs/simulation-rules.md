@@ -54,30 +54,30 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval                           | Reads                                                              | Writes                                                                          |
-| --- | ---------------- | ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| 1   | `climate`        | month                              | the climate normals, the weather setting                           | `weather`                                                                       |
-| 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings                   | `flooded` on buildings; flood damage through `condition`                        |
-| 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                          | `aquifers`, `river`                                                             |
-| 4   | `utilities`      | hour                               | buildings, roads, capacities                                       | building network and service, meter, stats                                      |
-| 5   | `migration`      | week                               | stats, housing, home quality, income tax                           | people through `population`, migrant savings                                    |
-| 6   | `demographics`   | month                              | cohorts, housing                                                   | people through `population`                                                     |
-| 7   | `census`         | day                                | cohorts, building efficiency                                       | residents and workers per building, stats                                       |
-| 8   | `traffic`        | week                               | commuters, district travel times, road designs                     | `flow` on road segments                                                         |
-| 9   | `education`      | day                                | cohorts, qualifications, school staffing                           | `stats.education`; qualifications through `population`                          |
-| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                           | `stats.healthcare`; urgent-care deaths through `population`                     |
-| 11  | `development`    | day                                | stats, zoning, roads, headroom                                     | demand; buildings through `construction`                                        |
-| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                         | `aggregates`                                                                    |
-| 13  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                        |
-| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                  |
-| 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                       |
-| 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                   |
-| 17  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, and what a passed bill's command writes                                |
-| 18  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
-| 19  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
-| 20  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 21  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
-| 22  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
+| #   | System           | Interval                           | Reads                                                              | Writes                                                                               |
+| --- | ---------------- | ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 1   | `climate`        | month                              | the climate normals, the weather setting                           | `weather`                                                                            |
+| 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings                   | `flooded` on buildings; flood damage through `condition`                             |
+| 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                          | `aquifers`, `river`                                                                  |
+| 4   | `utilities`      | hour                               | buildings, roads, capacities                                       | building network and service, meter, stats                                           |
+| 5   | `migration`      | week                               | stats, housing, home quality, income tax                           | people through `population`, migrant savings                                         |
+| 6   | `demographics`   | month                              | cohorts, housing                                                   | people through `population`                                                          |
+| 7   | `census`         | day                                | cohorts, building efficiency                                       | residents and workers per building, stats                                            |
+| 8   | `traffic`        | week                               | commuters, district travel times, road designs                     | `flow` on road segments                                                              |
+| 9   | `education`      | day                                | cohorts, qualifications, school staffing                           | `stats.education`; qualifications through `population`                               |
+| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                           | `stats.healthcare`; urgent-care deaths through `population`                          |
+| 11  | `development`    | day                                | stats, zoning, roads, headroom                                     | demand; buildings through `construction`                                             |
+| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                         | `aggregates`                                                                         |
+| 13  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                             |
+| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                       |
+| 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                            |
+| 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                        |
+| 17  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, `chambers` (seats after elections), and what a passed bill's command writes |
+| 18  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                        |
+| 19  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                         |
+| 20  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition`      |
+| 21  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                                   |
+| 22  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                      |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -110,7 +110,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `economy`                                         | `ledger`                                                                                                                                                                                                      |
 | `opinion`                                         | `opinion`                                                                                                                                                                                                     |
 | `extraction`                                      | `deposits`                                                                                                                                                                                                    |
-| `legislature`                                     | `bills`                                                                                                                                                                                                       |
+| `legislature`                                     | `bills`, `chambers`                                                                                                                                                                                           |
 | `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
 | `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
 | `history`                                         | `history`                                                                                                                                                                                                     |
@@ -794,6 +794,17 @@ votes for tax and borrowing bills at any approval, with the reason `fiscal-emerg
 recovers through this rule, cuts by decree, transfer agreements and expectations adapting. A
 bill records `votesAt`, the session that votes or voted it, and `nextVoteAt`: a failed or lapsed
 bill may be sent again at once and is voted then.
+
+**Elections** (`elections.ts`): the legislature holds due elections before its weekly session
+votes. A scenario chamber's `elections` gives `{ month, everyYears, firstYear, classes,
+voteWeights }`; Buenos Aires renews one of two 30-seat classes every October in odd years (in
+step with 2025), so each seat serves four years. The executive's bloc takes its government's
+approval as its vote share, every bloc keeps a 10% core vote (`CORE_VOTE_SHARE`), and the
+opposition splits the rest by its weights (60/40). Seats go by D'Hondt; a tie goes to the larger
+share, then the first bloc. At 50% approval the governing bloc wins 15 of 30 (27 in all); at
+20%, 6 (18 in all). `elections` keeps `nextAt`, a weekly `projection` and the `last` result,
+each `{ at, approval, renewed, blocs: [{ bloc, share, won, lost, seats }] }`, sent with the
+`chamber` change. The player's own office is never elected.
 
 ## Governance (monthly)
 

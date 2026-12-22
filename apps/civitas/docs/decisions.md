@@ -128,6 +128,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - A legislature that votes the player's taxes, loans and laws as bills, by governing and
   opposition blocs with approval thresholds —
   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 2).
+- Chamber elections by class, with vote shares from approval and seats by D'Hondt —
+  [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 4).
 - Simulated governments that balance their budgets and relieve utility tariffs by rule —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md) (rule-based
   step).
