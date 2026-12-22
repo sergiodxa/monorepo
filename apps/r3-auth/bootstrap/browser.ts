@@ -11,20 +11,9 @@ import { run } from "remix/component";
 
 import { needsDocumentLoad } from "~/app/services/document-load";
 
-/**
- * Islands that ship inside a package, keyed by the specifier the server writes for them,
- * which a browser can only resolve through the bundler.
- */
-const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
-	"@sdxc/ui/app/filter-bar": () => import("@sdxc/ui/app/filter-bar"),
-	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
-};
-
 run({
 	async loadModule(moduleUrl, exportName) {
-		let load = PACKAGE_MODULES[moduleUrl];
-		let mod: unknown = load ? await load() : await import(moduleUrl);
+		let mod: unknown = await import(moduleUrl);
 
 		if (!mod || typeof mod !== "object") {
 			throw new Error(`Invalid client entry module: ${moduleUrl}`);

@@ -13,6 +13,8 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { remix } from "@pitlane/vite-plugin-remix";
 import { defineConfig } from "vite";
 
+import { packageIslands } from "../../scripts/package-islands-plugin.ts";
+
 export default defineConfig({
 	server: { port: 3002 },
 
@@ -21,6 +23,7 @@ export default defineConfig({
 	environments: { client: { build: { sourcemap: true } } },
 
 	plugins: [
+		packageIslands(),
 		remix({
 			clientEntry: "bootstrap/browser.ts",
 			serverEntry: "bootstrap/worker.ts",
