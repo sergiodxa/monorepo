@@ -15,6 +15,7 @@ import type { Agreement } from "./agreements";
 import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
+import type { DeveloperCredit } from "./developer-credit";
 import type { FloodRecord } from "./flood";
 import type { Point, Rect } from "./geometry";
 import type { FiscalState, Governance } from "./governance";
@@ -532,6 +533,8 @@ export interface WorldState {
 	 * the one being measured. Small cities, and saves from before it, measure on demand.
 	 */
 	travel?: TravelState;
+	/** What the city's businesses owe outside lenders; a save from before it owes nothing. */
+	developerCredit?: DeveloperCredit;
 	stats: Stats;
 	/** One record per closed month, oldest first, at most `config.historyMonths` of them. */
 	history: MonthlyRecord[];

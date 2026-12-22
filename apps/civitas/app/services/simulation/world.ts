@@ -328,6 +328,7 @@ const FIELD_REPAIRS: {
 	buildings: "required",
 	parcels: "optional",
 	travel: "optional",
+	developerCredit: "optional",
 	connections: "required",
 	population: "required",
 	events: "required",

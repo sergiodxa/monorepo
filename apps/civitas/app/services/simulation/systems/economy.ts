@@ -13,6 +13,7 @@ import type { System } from "../system";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
+import { serviceCredit } from "../developer-credit";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -83,6 +84,7 @@ export const economy: System = {
 				"consumption",
 			);
 			collectTax(world, businesses, revenue, "business");
+			serviceCredit(world);
 
 			for (let building of world.buildings()) {
 				let upkeep = world.content.buildings[building.type]?.monthlyUpkeep ?? 0;

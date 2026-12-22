@@ -37,6 +37,12 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
 - **Leaving is gradual.** At a growing pace at most a quarter of a percent of residents leave in a
   week, about 1% a month, whatever the cause. A city that loses its jobs, its water or its
   services shrinks over seasons, and its player has months to repair the cause before it empties.
+- **Developers build on credit.** At a growing pace a developer that holds 30% of a building's
+  outlay borrows the rest from outside lenders, for a site development already found paying for
+  itself. Businesses repay monthly, interest at 8% a year and a tenth of the principal a year;
+  what they cannot pay waits as arrears and stops new credit until paid. Money only moves by
+  transfers, so nothing is created. A young city's first developers hold almost nothing, and
+  this lets them build: a well-run city reaches about 900 residents in two years instead of 470.
 - `fixed` keeps the configured constants, so games created before this decision play as they did.
   Saves from before it take `fixed` and a market equal to their configured one.
 
@@ -48,5 +54,5 @@ Presets keep `fixed` until the growth curves for `slow`, `normal` and `fast` are
   and a well-run one reaches the cap.
 - The market, labour and regional jobs no longer cap a large city; land, networks, services, housing
   cost and money are what slow it, and Why? names them.
-- Developer funds, smoothing arrivals, utilities that fail gradually, and the city's money sinks are
+- Business profits that pile up unspent, smoothing arrivals, utilities that fail gradually, and the city's money sinks are
   separate steps of the same work.

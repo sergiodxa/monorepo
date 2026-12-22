@@ -12,12 +12,17 @@ import { describe, expect, test } from "vitest";
 import { coreContent } from "~/app/services/content/core";
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { MONTH } from "../calendar";
+import type { GameSettings } from "../settings";
+
+import { DAY, MONTH } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
+import { creditOf } from "../developer-credit";
 import { elevationAt } from "../elevation";
 import { rectsOverlap, rectTiles } from "../geometry";
 import { households } from "../indicators";
 import { landAccount, parcelsOf } from "../land";
+import { toCentavos } from "../money";
+import { DEFAULT_SETTINGS } from "../settings";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -85,6 +90,31 @@ describe("development", () => {
 			expect(slope).toBeLessThanOrEqual(BUILDING_TYPES[building.type]?.site?.maxSlope ?? Infinity);
 			expect(rectsOverlap(building, residential)).toBe(false);
 		}
+	});
+
+	test("under a growing pace developers build on credit once they hold 30% of a building", () => {
+		let cheapest = Math.min(
+			...Object.values(BUILDING_TYPES)
+				.filter((type) => type.developer === "zone")
+				.map((type) => type.constructionCost),
+		);
+		let startWith = (growthPace: GameSettings["growthPace"]) => {
+			let sim = createSmallWorld(
+				{ settings: { ...DEFAULT_SETTINGS, growthPace } },
+				{ trackChanges: false },
+			);
+			layoutStarterCity(sim);
+			let { businesses, external } = sim.world.data.city;
+			sim.world.transfer(businesses, external, sim.world.balance(businesses), "test-drain");
+			sim.world.transfer(external, businesses, toCentavos(cheapest * 0.4), "test-funds");
+			sim.advanceTo(10 * DAY);
+			return { built: privateBuildings(sim).length, owed: creditOf(sim.world).outstanding };
+		};
+
+		expect(startWith("fixed")).toEqual({ built: 0, owed: 0 });
+		let normal = startWith("normal");
+		expect(normal.built).toBeGreaterThan(0);
+		expect(normal.owed).toBeGreaterThan(0);
 	});
 
 	test("buildings appear once the networks have capacity", () => {

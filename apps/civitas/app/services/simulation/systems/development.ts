@@ -31,6 +31,7 @@ import type { World } from "../world";
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
 import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
+import { borrowFor, canFund, repayUnspent } from "../developer-credit";
 import { rectsOverlap, rectTiles, tileKey } from "../geometry";
 import { connectionsOf } from "../growth";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
@@ -266,7 +267,7 @@ function surveyLots(
 		["no-demand", demand < size / 2],
 		["electricity", electricity > headroom.electricity],
 		["water", water > headroom.water],
-		["funds", balance < cost],
+		["funds", !canFund(world, cost)],
 	]);
 	let empty = { committed: 0, available: 0 };
 	let survey: LotSurvey = {
@@ -426,7 +427,7 @@ function placeType(
 	businesses: string,
 	cache: SiteCache,
 ): boolean {
-	if (world.balance(businesses) < outlay(world, type)) return false;
+	if (!canFund(world, outlay(world, type))) return false;
 	let found = cache.get(type.id);
 	if (found === undefined) {
 		found = paying(world, findSites(world, builder, zone, type, regional), type, zone);
@@ -434,7 +435,11 @@ function placeType(
 	}
 	if (found.length === 0) return false;
 	let site = random.pick(found);
-	if (isFailure(builder.place(type, site, businesses))) return false;
+	let lent = borrowFor(world, outlay(world, type));
+	if (isFailure(builder.place(type, site, businesses))) {
+		repayUnspent(world, lent);
+		return false;
+	}
 	for (let [id, rects] of cache) {
 		cache.set(
 			id,
@@ -485,7 +490,7 @@ function redevelop(
 			if (needed > 0) {
 				if (locationRent(world, building, zone) < needed) continue;
 			}
-			if (world.balance(businesses) < outlay(world, type)) continue;
+			if (!canFund(world, outlay(world, type))) continue;
 			options.push({ building, type, gain });
 		}
 	}
@@ -493,7 +498,11 @@ function redevelop(
 	let choice = random.pick(options);
 	let { building, type, gain } = choice;
 	let old = world.content.buildings[building.type];
-	if (isFailure(builder.redevelop(building.id, type))) return null;
+	let lent = borrowFor(world, outlay(world, type));
+	if (isFailure(builder.redevelop(building.id, type))) {
+		repayUnspent(world, lent);
+		return null;
+	}
 	headroom.electricity -=
 		(type.capabilities.electricityDemand ?? 0) - (old?.capabilities.electricityDemand ?? 0);
 	headroom.water -= (type.capabilities.waterDemand ?? 0) - (old?.capabilities.waterDemand ?? 0);
@@ -535,7 +544,7 @@ function tallerSurvey(
 		if (capacityOf(type) > demand) return "demand";
 		if ((type.capabilities.electricityDemand ?? 0) > headroom.electricity) return "electricity";
 		if ((type.capabilities.waterDemand ?? 0) > headroom.water) return "water";
-		if (world.balance(world.data.city.businesses) < outlay(world, type)) return "funds";
+		if (!canFund(world, outlay(world, type))) return "funds";
 		let { sites, soft } = surveySites(world, builder, zone, type, regional);
 		if (sites.length === 0) return soft > 0 ? "soil" : "lot";
 		return paying(world, sites, type, zone).length === 0 ? "land-value" : "lot";
