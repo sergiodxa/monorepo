@@ -13,10 +13,9 @@ import { coreContent } from "~/app/services/content/core";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH, YEAR } from "../calendar";
+import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "../households";
 import { monthlyRent } from "../indicators";
 import { toCentavos } from "../money";
-
-import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "./economy";
 
 /** Room for a run that simulates twenty years, which takes over 20 seconds on a busy CI runner. */
 const TWENTY_YEARS_TIMEOUT_MS = 60_000;

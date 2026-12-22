@@ -91,6 +91,7 @@ describe("time", () => {
 			"hazards",
 			"education",
 			"healthcare",
+			"region",
 			"public-finance",
 			"economy",
 			"leasing",

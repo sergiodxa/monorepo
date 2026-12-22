@@ -8,6 +8,7 @@
  */
 
 import type { Step } from "./opening";
+import type { ScenarioAggregate } from "./region";
 import type { RevenueSharingRule } from "./sharing";
 import type { Power, SavedWorldState, TaxKind, TaxRates } from "./types";
 
@@ -60,6 +61,8 @@ export interface Scenario {
 	 * or a large city shipped whole. It is checked against every invariant before it plays.
 	 */
 	start?: SavedWorldState;
+	/** The cities around the playable one, simulated in aggregate. */
+	aggregates: ScenarioAggregate[];
 }
 
 /**
@@ -85,6 +88,50 @@ export const COPARTICIPACION: RevenueSharingRule = {
 };
 
 /**
+ * The Provincia de Buenos Aires's cities around the playable one, governed by the province: the
+ * conurbano's north, west and south corridors and its main cities, with 2022 census populations
+ * rounded, the land each has left to build on, and positions in kilometres from the city.
+ */
+export const BUENOS_AIRES_CITIES: ScenarioAggregate[] = [
+	{
+		territory: "t-ar-ba-norte",
+		population: 3_400_000,
+		developableLand: 6_000,
+		position: { x: -10, y: -25 },
+	},
+	{
+		territory: "t-ar-ba-oeste",
+		population: 4_000_000,
+		developableLand: 5_000,
+		position: { x: -25, y: 0 },
+	},
+	{
+		territory: "t-ar-ba-sur",
+		population: 4_400_000,
+		developableLand: 7_000,
+		position: { x: 5, y: 25 },
+	},
+	{
+		territory: "t-ar-ba-la-plata",
+		population: 900_000,
+		developableLand: 4_000,
+		position: { x: 45, y: 50 },
+	},
+	{
+		territory: "t-ar-ba-mar-del-plata",
+		population: 680_000,
+		developableLand: 3_000,
+		position: { x: 300, y: 330 },
+	},
+	{
+		territory: "t-ar-ba-bahia-blanca",
+		population: 340_000,
+		developableLand: 2_500,
+		position: { x: -330, y: 520 },
+	},
+];
+
+/**
  * Argentina's federal structure, reduced to what the first playable city needs. The nation keeps
  * policing and ports; the Autonomous City of Buenos Aires, the player, holds provincial-level
  * powers; commuter rail across the metropolitan area belongs to an authority city and province share.
@@ -108,6 +155,17 @@ export const ARGENTINA: Scenario = {
 			name: "Área Metropolitana de Buenos Aires",
 			parent: "t-ar",
 		},
+		{ id: "t-ar-ba-norte", kind: "aggregate-city", name: "Conurbano Norte", parent: "t-ar-ba" },
+		{ id: "t-ar-ba-oeste", kind: "aggregate-city", name: "Conurbano Oeste", parent: "t-ar-ba" },
+		{ id: "t-ar-ba-sur", kind: "aggregate-city", name: "Conurbano Sur", parent: "t-ar-ba" },
+		{ id: "t-ar-ba-la-plata", kind: "aggregate-city", name: "La Plata", parent: "t-ar-ba" },
+		{
+			id: "t-ar-ba-mar-del-plata",
+			kind: "aggregate-city",
+			name: "Mar del Plata",
+			parent: "t-ar-ba",
+		},
+		{ id: "t-ar-ba-bahia-blanca", kind: "aggregate-city", name: "Bahía Blanca", parent: "t-ar-ba" },
 	],
 	governments: [
 		{
@@ -173,4 +231,5 @@ export const ARGENTINA: Scenario = {
 		},
 	],
 	revenueSharing: [COPARTICIPACION],
+	aggregates: BUENOS_AIRES_CITIES,
 };

@@ -13,6 +13,7 @@ import type { Diagnostics } from "./diagnostics";
 import type { Decision } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
+import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
@@ -59,6 +60,7 @@ export type WorldChange =
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }
+	| { type: "aggregate"; aggregate: AggregateCity }
 	/** A school or clinic provider was founded or changed operator. */
 	| { type: "provider"; provider: Provider }
 	| { type: "provider-removed"; id: string }

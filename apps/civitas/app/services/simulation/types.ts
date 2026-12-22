@@ -20,6 +20,7 @@ import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { PolicySet } from "./policies";
+import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
 import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
@@ -381,7 +382,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 22;
+	version: 23;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -398,6 +399,8 @@ export interface WorldState {
 	territories: Record<string, Territory>;
 	/** What simulated governments decided, and the runs of months their rules count. */
 	governance: Governance;
+	/** The cities around the playable one, simulated in aggregate, by territory id. */
+	aggregates: Record<string, AggregateCity>;
 	governments: Record<string, Government>;
 	/** The government the player acts as; others are simulated. */
 	player: { government: string };
@@ -475,8 +478,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before the cities around the playable one were simulated. */
+export interface WorldStateV22 extends Omit<WorldState, "version" | "aggregates"> {
+	version: 22;
+}
+
 /** A save from before pupils sat exams grade by grade. */
-export interface WorldStateV21 extends Omit<WorldState, "version" | "schools"> {
+export interface WorldStateV21 extends Omit<WorldStateV22, "version" | "schools"> {
 	version: 21;
 }
 
@@ -622,6 +630,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV22
 	| WorldStateV21
 	| WorldStateV20
 	| WorldStateV19

@@ -52,6 +52,7 @@ import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
 import { migration } from "./systems/migration";
 import { publicFinance } from "./systems/public-finance";
+import { region } from "./systems/region";
 import { reliability } from "./systems/reliability";
 import { traffic } from "./systems/traffic";
 import { utilities } from "./systems/utilities";
@@ -75,6 +76,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	education,
 	healthcare,
 	development,
+	region,
 	publicFinance,
 	economy,
 	governance,

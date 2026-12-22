@@ -74,11 +74,13 @@ describe("balance-budget", () => {
 		let province = sim.world.data.governments[PROVINCE];
 		let before = province?.taxRates.business ?? 0;
 
+		let { external } = sim.world.data.city;
+		let account = province?.account ?? "";
+		sim.world.transfer(account, external, sim.world.balance(account), "test");
 		closeMonths(sim, SURPLUS_MONTHS, 1000);
 		expect(province?.taxRates.business).toBe(before);
 
-		let { external } = sim.world.data.city;
-		sim.world.transfer(external, province?.account ?? "", toCentavos(1_000_000), "test");
+		sim.world.transfer(external, account, toCentavos(1_000_000), "test");
 		closeMonths(sim, 1, 1000);
 		expect(province?.taxRates.business).toBe(before - RATE_STEP);
 	});

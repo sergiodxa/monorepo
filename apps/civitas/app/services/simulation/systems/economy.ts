@@ -13,6 +13,7 @@ import type { System } from "../system";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
+import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
 import { roundCentavos, toCentavos } from "../money";
 import { utilityTariff } from "../policies";
@@ -91,22 +92,6 @@ export const economy: System = {
 		},
 	},
 };
-
-/** Share of a month's disposable income households spend at local businesses. */
-export const CONSUMPTION_SHARE = 0.85;
-
-/** Share of their savings households spend each month on top of their income. */
-export const SAVINGS_DRAWDOWN = 0.03;
-
-/**
- * What households spend locally in a month: most of what their wages leave after rent, income
- * tax and bills, plus a little of their savings. Spending follows income, so households never
- * spend themselves into debt, and savings settle where the drawdown matches what they put aside.
- */
-export function householdSpending(disposable: number, savings: number): number {
-	let fromIncome = CONSUMPTION_SHARE * Math.max(0, disposable);
-	return fromIncome + SAVINGS_DRAWDOWN * Math.max(0, savings - fromIncome);
-}
 
 /**
  * Bills each consumer for the electricity and water metered in the month utilities just closed,

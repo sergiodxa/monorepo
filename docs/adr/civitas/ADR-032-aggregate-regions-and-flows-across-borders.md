@@ -249,3 +249,30 @@ The user answered on 2026-12-20:
 2. **Simulated governments on the player's map**: they act there with the powers they hold,
    such as the nation's ports and policing. They place works on sites the city has reserved, or
    by a documented site rule, and the player receives a notice.
+
+The first slice was built on 2026-12-22 (implementation plan steps 2 and 7, with public spending
+from step 6), so the province has an economy before links and flows exist:
+
+- **State.** `aggregates` holds each city's cohorts (in the record itself), dwellings, jobs,
+  developable hectares and map position. Jobs are one count for now, not split by sector.
+- **The `region` system** runs monthly in the settle phase, before `public-finance` and
+  `economy`. For each city in territory order, it:
+  - draws births, deaths and ageing with the same `monthOfLife` the playable city uses;
+  - settles wages, exports, rent, income tax, consumption, imports and business tax;
+  - has the governing government (the innermost one with the public-spending power) pay
+    `SERVICE_COST_PER_RESIDENT` (40) a month per resident;
+  - grows dwellings, then jobs, toward need, capped at 0.5% a month and by land and the
+    businesses' funds.
+
+  A month lets anyone no dwelling houses go.
+
+- **Taxes collected outside the playable city** are booked as `regional-income-tax` and
+  `regional-business-tax`, so revenue sharing still pools only what was collected in the city.
+- **The province is founded with a year of its cities' service costs** in reserve, from the
+  external market. Its 4% business tax covers about 60% of those services, so its budget rule
+  raises the rate to about 5% in the first months and then holds it near balance.
+- **Argentina's units** are the conurbano's north, west and south corridors plus La Plata,
+  Mar del Plata and Bahía Blanca, with rounded 2022 census populations.
+
+Links, commuters, trade, utility flows, regional migration, `add-capacity` and the province map
+are the next steps.

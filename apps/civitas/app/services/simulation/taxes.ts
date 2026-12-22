@@ -43,15 +43,30 @@ export function levyingGovernments(
 	return levying;
 }
 
+/** The ledger reason each kind of tax collected outside the playable city is booked under. */
+export const REGIONAL_TAX_REASONS: Readonly<Record<TaxKind, string>> = {
+	income: "regional-income-tax",
+	business: "regional-business-tax",
+};
+
 /**
- * Collects `kind` on `base` centavos from `payer` for every government levying it over the
- * city, innermost first, and returns what was paid; a payer short of money pays what it has.
+ * Collects `kind` on `base` centavos from `payer` for every government levying it over
+ * `territory`, innermost first, and returns what was paid; a payer short of money pays what it
+ * has. Taxes collected outside the playable city are booked apart, so revenue sharing pools
+ * only what was collected in the city.
  */
-export function collectTax(world: World, payer: string, base: number, kind: TaxKind): number {
+export function collectTax(
+	world: World,
+	payer: string,
+	base: number,
+	kind: TaxKind,
+	territory: string = world.municipality,
+): number {
+	let reason = territory === world.municipality ? TAX_REASONS[kind] : REGIONAL_TAX_REASONS[kind];
 	let paid = 0;
-	for (let government of levyingGovernments(world.data, world.municipality, kind)) {
+	for (let government of levyingGovernments(world.data, territory, kind)) {
 		let tax = roundCentavos(base * government.taxRates[kind]);
-		paid += world.transfer(payer, government.account, tax, TAX_REASONS[kind]);
+		paid += world.transfer(payer, government.account, tax, reason);
 	}
 	return paid;
 }

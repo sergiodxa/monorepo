@@ -99,6 +99,36 @@ export function stochasticRound(expected: number, random: Random): number {
 	return whole + (random.next() < expected - whole ? 1 : 0);
 }
 
+/** A month of births, deaths and ageing drawn for a territory's cohorts. */
+export interface MonthOfLife {
+	deaths: number[];
+	ageing: number[];
+	births: number;
+}
+
+/**
+ * Draws a month of births, deaths and ageing from each band's yearly rates. Each band draws its
+ * deaths and then its ageing, and births are drawn last, so a seed gives the same month to any
+ * territory with the same cohorts.
+ */
+export function monthOfLife(cohorts: ReadonlyArray<number>, random: Random): MonthOfLife {
+	let deaths = cohorts.map(() => 0);
+	let ageing = cohorts.map(() => 0);
+	let births = 0;
+	for (let [index, band] of AGE_BANDS.entries()) {
+		let count = cohorts[index] ?? 0;
+		births += count * (band.fertility / 12);
+		let died = Math.min(count, stochasticRound(count * (band.mortality / 12), random));
+		let years = band.to - band.from;
+		deaths[index] = died;
+		ageing[index] =
+			Number.isFinite(years) && index + 1 < cohorts.length
+				? Math.min(count - died, stochasticRound(count / (years * 12), random))
+				: 0;
+	}
+	return { deaths, ageing, births: stochasticRound(births, random) };
+}
+
 /**
  * Splits `count` people over the bands in proportion to `profile`, by largest remainder with ties
  * to the younger band, so the parts always add up to exactly `count`.

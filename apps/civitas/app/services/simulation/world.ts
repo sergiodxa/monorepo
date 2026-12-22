@@ -56,6 +56,7 @@ import type {
 	WorldStateV19,
 	WorldStateV20,
 	WorldStateV21,
+	WorldStateV22,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -71,6 +72,7 @@ import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } fr
 import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
 import { emptyQualified, seedQualified } from "./qualifications";
+import { foundAggregate, foundingReserves } from "./region";
 import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
@@ -194,7 +196,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 18) return migrateState(migrateV18(state));
 	if (state.version === 19) return migrateState(migrateV19(state));
 	if (state.version === 20) return migrateState(migrateV20(state));
-	if (state.version === 21) return migrateV21(state);
+	if (state.version === 21) return migrateState(migrateV21(state));
+	if (state.version === 22) return migrateV22(state);
 	return state;
 }
 
@@ -208,7 +211,7 @@ function migrateV20(state: WorldStateV20): WorldStateV21 {
 }
 
 /** Version 21 kept no school roll; schools seat their pupils on the next day they run. */
-function migrateV21(state: WorldStateV21): WorldState {
+function migrateV21(state: WorldStateV21): WorldStateV22 {
 	return { ...state, version: 22, schools: [] };
 }
 
@@ -231,6 +234,11 @@ function migrateV19(state: WorldStateV19): WorldStateV20 {
 /** Version 18 governments followed no rules, so none has a run of months or a decision yet. */
 function migrateV18(state: WorldStateV18): WorldStateV19 {
 	return { ...state, version: 19, governance: { streaks: {}, decisions: [] } };
+}
+
+/** Version 22 simulated no city around the playable one, so it resumes with none. */
+function migrateV22(state: WorldStateV22): WorldState {
+	return { ...state, version: 23, aggregates: {} };
 }
 
 /**
@@ -649,10 +657,26 @@ export class World {
 			}),
 		);
 
+		let aggregates = Object.fromEntries(
+			scenario.aggregates.map((seed) => [seed.territory, foundAggregate(seed)]),
+		);
+		for (let city of Object.values(aggregates)) {
+			let name = territories[city.territory]?.name ?? city.territory;
+			for (let [role, account] of Object.entries(city.accounts)) {
+				let label = role === "households" ? "Households" : "Businesses";
+				accounts[account] = {
+					id: account,
+					name: `${label} of ${name}`,
+					balance: 0,
+					unbounded: false,
+				};
+			}
+		}
+
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 22,
+				version: 23,
 				config,
 				content,
 				time: 0,
@@ -671,6 +695,7 @@ export class World {
 				buildings: {},
 				roads: emptyRoads(),
 				governance: { streaks: {}, decisions: [] },
+				aggregates,
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },
@@ -716,6 +741,10 @@ export class World {
 			toCentavos(config.startingInvestment),
 			"investment",
 		);
+		let reserves = foundingReserves(world.data, Object.values(aggregates));
+		for (let [account, reserve] of Object.entries(reserves)) {
+			world.transfer(CITY_ACCOUNTS.external, account, reserve, "founding-reserve");
+		}
 		world.changes.flush();
 		return world;
 	}

@@ -11,6 +11,7 @@ import { unwrap } from "@sdxc/result";
 
 import type { SimulationOptions } from "~/app/services/simulation/engine";
 import type { StarterLayout } from "~/app/services/simulation/layouts";
+import type { Scenario } from "~/app/services/simulation/scenario";
 import type { WorldConfig } from "~/app/services/simulation/types";
 
 import { Simulation } from "~/app/services/simulation/engine";
@@ -33,7 +34,7 @@ export interface WorldOverrides extends Omit<
 /** A simulation on `SMALL_WORLD`, with any setting overridden. */
 export function createSmallWorld(
 	config: WorldOverrides = {},
-	options: SimulationOptions = {},
+	options: SimulationOptions & { scenario?: Scenario } = {},
 ): Simulation {
 	return Simulation.create(
 		{

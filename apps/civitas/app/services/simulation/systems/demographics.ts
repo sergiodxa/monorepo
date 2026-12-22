@@ -10,7 +10,7 @@
 import type { System } from "../system";
 
 import { MONTH } from "../calendar";
-import { AGE_BANDS, EMIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
+import { EMIGRANT_PROFILE, monthOfLife, totalPopulation } from "../demography";
 import { housingCapacity } from "../indicators";
 import { isConsistent } from "../qualifications";
 
@@ -23,24 +23,8 @@ export const demographics: System = {
 		declare({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts;
 			if (cohorts === undefined) return;
-			let random = world.random("demographics");
-			let start = [...cohorts];
-			let deaths = start.map(() => 0);
-			let ageing = start.map(() => 0);
-			let births = 0;
-			for (let [index, band] of AGE_BANDS.entries()) {
-				let count = start[index] ?? 0;
-				births += count * (band.fertility / 12);
-				let died = Math.min(count, stochasticRound(count * (band.mortality / 12), random));
-				let years = band.to - band.from;
-				deaths[index] = died;
-				ageing[index] =
-					Number.isFinite(years) && index + 1 < start.length
-						? Math.min(count - died, stochasticRound(count / (years * 12), random))
-						: 0;
-			}
-			let born = stochasticRound(births, random);
-			request("population", { kind: "age", deaths, ageing, births: born });
+			let { deaths, ageing, births } = monthOfLife(cohorts, world.random("demographics"));
+			request("population", { kind: "age", deaths, ageing, births });
 
 			let excess = totalPopulation(cohorts) - housingCapacity(world);
 			if (excess > 0) {

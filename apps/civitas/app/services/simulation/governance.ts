@@ -56,12 +56,16 @@ export const TARIFF_BURDEN_EASED = 0.05;
 export const DECISIONS_KEPT = 24;
 
 /** Ledger reasons that are borrowing or its repayment, which the budget rule leaves out. */
-const FINANCING: ReadonlySet<string> = new Set(["loan-disbursement", "principal"]);
+const FINANCING: ReadonlySet<string> = new Set([
+	"loan-disbursement",
+	"principal",
+	"founding-reserve",
+]);
 
 /**
  * The balance-budget rule for a government with a bounded treasury: three deficit months in a
  * row raise a levied tax by one step, and six surplus months with a year of spending in reserve
- * lower one. Borrowing and repayments are financing, outside the budget it balances.
+ * lower one. Borrowing, repayments and founding reserves are financing, outside that budget.
  */
 function balanceBudget(world: World, government: Government, streaks: Governance["streaks"]) {
 	if (world.data.accounts[government.account]?.unbounded !== false) return null;

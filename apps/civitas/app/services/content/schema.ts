@@ -272,6 +272,17 @@ const SHARING_RULE = s.object(
 	{ unknownKeys: "error" },
 );
 
+/** A city of a scenario simulated in aggregate, sized from its population. */
+const AGGREGATE = s.object(
+	{
+		territory: s.string(),
+		population: s.number(),
+		developableLand: s.number(),
+		position: s.object({ x: s.number(), y: s.number() }, { unknownKeys: "error" }),
+	},
+	{ unknownKeys: "error" },
+);
+
 /** A scenario. */
 const SCENARIO = s.object(
 	{
@@ -288,6 +299,7 @@ const SCENARIO = s.object(
 			s.number().refine((n) => Number.isInteger(n) && n >= 0 && n <= 1200, "Whole months"),
 		),
 		start: s.optional(s.any()),
+		aggregates: s.array(AGGREGATE),
 		aliases: s.optional(s.array(s.string())),
 	},
 	{ unknownKeys: "error" },
