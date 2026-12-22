@@ -15,6 +15,7 @@ import type { Simulation } from "../engine";
 import type { GameSettings } from "../settings";
 
 import { MONTH } from "../calendar";
+import { emptyDiagnostics, explain } from "../diagnostics";
 import { BASE_WHOLESALE, FREIGHT_FUEL_SHARE } from "../fuel";
 import { toCentavos } from "../money";
 import { DEFAULT_SETTINGS } from "../settings";
@@ -162,5 +163,39 @@ describe("fuel", () => {
 		sim.advanceTo(12 * MONTH + 60);
 		let added = sim.world.data.stats.electricity.demand - demand;
 		expect(added).toBeCloseTo(sim.world.data.stats.population, -1);
+	});
+
+	test("each month reports the city's fuel exposure for the advisors", () => {
+		let sim = city("volatile");
+		sim.advanceTo(4 * MONTH);
+		let report = sim.diagnostics().fuel;
+		expect(report?.treasuryAmount).toBeGreaterThan(0);
+		expect(report?.treasuryShare).toBeGreaterThan(0);
+		expect(report?.quarterChange).not.toBeNull();
+		expect(report?.householdsAmount).toBeGreaterThan(0);
+	});
+
+	test("the advisors hear of a shock, an exposed treasury, a costly subsidy and a jump in families' bills", () => {
+		let fuel = {
+			shock: "supply-cut" as const,
+			monthChange: 0.5,
+			quarterChange: 0.6,
+			treasuryShare: 0.3,
+			treasuryAmount: 1_000,
+			subsidyDrag: 0.08,
+			householdsChange: 0.4,
+			householdsAmount: 500,
+		};
+		let ids = explain({ ...emptyDiagnostics(), fuel }).map((message) => message.id);
+		expect(ids).toEqual([
+			"fuel.oil-supply-cut",
+			"fuel.treasury-exposed",
+			"fuel.subsidy-drag",
+			"fuel.households-jump",
+		]);
+		let calm = { ...fuel, shock: null, quarterChange: -0.3, treasuryShare: 0.1, subsidyDrag: 0 };
+		expect(
+			explain({ ...emptyDiagnostics(), fuel: { ...calm, householdsChange: 0.1 } }).map((m) => m.id),
+		).toEqual(["fuel.oil-moved"]);
 	});
 });

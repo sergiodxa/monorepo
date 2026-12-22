@@ -32,6 +32,22 @@ export function fuelPolicy(world: World): FuelPolicy {
 	return { tax: taxed ? perLitre : 0, subsidy: taxed ? 0 : perLitre, account };
 }
 
+/** Ledger reasons that pay for fuel or gas, or for a fuel policy. */
+const FUEL_REASONS: ReadonlyArray<string> = [
+	"commuting-fuel",
+	"freight-fuel",
+	"generation-fuel",
+	"generation-gas",
+	"fuel-tax",
+	"fuel-subsidy",
+];
+
+/** Centavos `account` paid last month for fuel, gas and fuel policy: positive, and 0 (never -0) for none. */
+export function fuelSpending(world: World, account: string): number {
+	let lines = world.data.ledger.previous[account] ?? {};
+	return 0 - FUEL_REASONS.reduce((sum, reason) => sum + Math.min(0, lines[reason] ?? 0), 0);
+}
+
 /**
  * The km residents' cars drove last month on the city's roads: every car-km, less the share
  * regional commuters drove into the city's jobs.

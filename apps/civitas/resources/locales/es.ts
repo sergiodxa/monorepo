@@ -682,8 +682,8 @@ export default {
 			free: "Funcionan con combustible gratis",
 		},
 		vehicleFuel: {
-			bought: "Compran el combustible que queman",
-			free: "Funcionan con combustible gratis",
+			bought: "Pagan el combustible que usan",
+			free: "Circulan con combustible gratis",
 		},
 		pensions: { national: "Una jubilación nacional para cada jubilado", none: "Sin jubilaciones" },
 		streetsOpinion: { judged: "Por los baches que recorren", ignored: "Para nada" },
@@ -1317,6 +1317,19 @@ export default {
 				"Las tomas del río podrían bombear {$capacity}; el río deja sacar {$allowance} este mes y {$firm} en un mes seco; {$served} del agua cubierta. Los pozos y las tomas sobre el estuario siguen bombeando en un mes seco.",
 			"at-largest":
 				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, que ya es del diseño más grande; tendé una segunda línea hasta los edificios más allá. {$served} cubierto.",
+		},
+		fuel: {
+			"oil-supply-cut":
+				"Un corte de suministro subió el precio mundial del petróleo {$change} este mes; el combustible y el gas lo seguirán en los próximos meses.",
+			"oil-glut":
+				"Un exceso de oferta bajó el precio mundial del petróleo {$change} este mes; el combustible y el gas lo seguirán en los próximos meses.",
+			"oil-moved": "El precio mundial del petróleo se movió {$change} en tres meses.",
+			"treasury-exposed":
+				"El combustible y el gas fueron {$share} del gasto del tesoro el mes pasado, {$amount}; un contrato con la red o una central a gas lo cubriría.",
+			"subsidy-drag":
+				"El subsidio al combustible frena los autos eléctricos en {$drag} de las ventas de autos nuevos.",
+			"households-jump":
+				"Las familias pagaron {$amount} de combustible el mes pasado, {$change} más que tres meses antes.",
 		},
 		economy: {
 			"largest-outflow": "Mayor egreso: {$amount} en {$reason}, pagados por {$account}.",

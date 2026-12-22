@@ -12,7 +12,7 @@ import type { AccountMonth, FuelMonth, MonthlyRecord } from "../types";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
-import { pumpPriceIn } from "../fuel-purchases";
+import { fuelSpending, pumpPriceIn } from "../fuel-purchases";
 import { households } from "../indicators";
 
 /**
@@ -69,28 +69,13 @@ export function monthlyRecord(world: World): MonthlyRecord {
 	};
 }
 
-/** Ledger reasons that pay for fuel or gas, or for a fuel policy. */
-const FUEL_REASONS: ReadonlyArray<string> = [
-	"commuting-fuel",
-	"freight-fuel",
-	"generation-fuel",
-	"generation-gas",
-	"fuel-tax",
-	"fuel-subsidy",
-];
-
 /**
  * The fuel market now and what the city's accounts spent on fuel over the month just closed. An
  * account that bought none spent 0, a figure a saved game restores unchanged.
  */
 function fuelMonth(world: World): FuelMonth {
-	let { fuel, city, ledger } = world.data;
-	let spent = (account: string) =>
-		0 -
-		FUEL_REASONS.reduce(
-			(sum, reason) => sum + Math.min(0, ledger.previous[account]?.[reason] ?? 0),
-			0,
-		);
+	let { fuel, city } = world.data;
+	let spent = (account: string) => fuelSpending(world, account);
 	return {
 		oil: fuel?.oil.price ?? 0,
 		pump: pumpPriceIn(world),

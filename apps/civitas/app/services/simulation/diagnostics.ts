@@ -13,6 +13,7 @@ import type { ExposureBurden } from "./exposure-care";
 import type { HouseholdBudget } from "./households";
 import type { InlandCoast } from "./limits";
 import type { Message } from "./messages";
+import type { OilShockKind } from "./oil";
 import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
 
@@ -187,6 +188,38 @@ export interface Flow {
 	amount: number;
 }
 
+/**
+ * The fuel market's month and the city's exposure to it, for the advisors: what moved the oil
+ * price, what fuel cost the treasury and households, and how far a subsidy holds back electric cars.
+ */
+export interface FuelReport {
+	/** The shock that began this month; null with none. */
+	shock: OilShockKind | null;
+	/** The oil price's signed change over the month just closed. */
+	monthChange: number;
+	/** The oil price's signed change against three months before; null without a record then. */
+	quarterChange: number | null;
+	/** The treasury's fuel and gas spending over its expenses last month, 0 to 1. */
+	treasuryShare: number;
+	/** Centavos the treasury spent last month on fuel, gas and fuel policy. */
+	treasuryAmount: number;
+	/** Points of new-car electric share a fuel subsidy costs; 0 with none. */
+	subsidyDrag: number;
+	/** Households' fuel spending's signed change against three months before; null without a record. */
+	householdsChange: number | null;
+	/** Centavos households spent last month on fuel and fuel tax. */
+	householdsAmount: number;
+}
+
+/** The share of last month's oil or household fuel change beyond which advisors speak. */
+const FUEL_ALARM = 0.25;
+
+/** The share of the treasury's expenses going to fuel beyond which it counts as exposed. */
+const TREASURY_EXPOSED = 0.15;
+
+/** Points of electric share a subsidy must cost before the advisors name it. */
+const NOTABLE_DRAG = 0.05;
+
 /** The month's largest movements of the city's own accounts. */
 export interface EconomyReport {
 	inflows: Flow[];
@@ -252,6 +285,8 @@ export interface Diagnostics {
 	economy: EconomyReport | null;
 	reliability: ReliabilityReport | null;
 	renewal: RenewalCandidate[];
+	/** Null in a game that never priced fuel. */
+	fuel: FuelReport | null;
 }
 
 /** One kind of care in a month: units left untreated, sent to the province, and idle in the city. */
@@ -281,6 +316,7 @@ export function emptyDiagnostics(): Diagnostics {
 		economy: null,
 		reliability: null,
 		renewal: [],
+		fuel: null,
 	};
 }
 
@@ -303,6 +339,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	if (diagnostics.reliability !== null) {
 		messages.push(...explainReliability(diagnostics.reliability));
 	}
+	if (diagnostics.fuel != null) messages.push(...explainFuel(diagnostics.fuel));
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
 			message("renewal.worth-it", {
@@ -567,6 +604,41 @@ function explainSupply(report: UtilityReport): Message[] {
 				importCapacity: round(component.importCapacity),
 			});
 		});
+}
+
+/**
+ * A shock that began this month, or a large move in the oil price over three months; a treasury
+ * heavily spent on fuel; a subsidy holding back electric cars; and a jump in families' fuel bill.
+ */
+function explainFuel(report: FuelReport): Message[] {
+	let messages: Message[] = [];
+	if (report.shock === "supply-cut") {
+		messages.push(message("fuel.oil-supply-cut", { change: report.monthChange }));
+	} else if (report.shock === "glut") {
+		messages.push(message("fuel.oil-glut", { change: report.monthChange }));
+	} else if (report.quarterChange !== null && Math.abs(report.quarterChange) > FUEL_ALARM) {
+		messages.push(message("fuel.oil-moved", { change: report.quarterChange }));
+	}
+	if (report.treasuryShare > TREASURY_EXPOSED) {
+		messages.push(
+			message("fuel.treasury-exposed", {
+				share: report.treasuryShare,
+				amount: report.treasuryAmount,
+			}),
+		);
+	}
+	if (report.subsidyDrag > NOTABLE_DRAG) {
+		messages.push(message("fuel.subsidy-drag", { drag: report.subsidyDrag }));
+	}
+	if (report.householdsChange !== null && report.householdsChange >= FUEL_ALARM) {
+		messages.push(
+			message("fuel.households-jump", {
+				change: report.householdsChange,
+				amount: report.householdsAmount,
+			}),
+		);
+	}
+	return messages;
 }
 
 /** The share of household spending going to the region past which the month reports it. */

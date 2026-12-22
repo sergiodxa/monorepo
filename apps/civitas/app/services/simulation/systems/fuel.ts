@@ -8,6 +8,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { FuelReport } from "../diagnostics";
+import type { FuelState } from "../fuel";
+import type { OilShockKind } from "../oil";
 import type { System } from "../system";
 import type { World } from "../world";
 
@@ -20,8 +23,9 @@ import {
 	nextElectricShare,
 	nextWholesale,
 	pumpPrice,
+	subsidyDrag,
 } from "../fuel";
-import { fuelPolicy, residentCarKm } from "../fuel-purchases";
+import { fuelPolicy, fuelSpending, residentCarKm } from "../fuel-purchases";
 import { nextOilMonth } from "../oil";
 import { utilityTariff } from "../policies";
 import { BUENOS_AIRES_ERA_TABLE, yearAt } from "../technology";
@@ -46,7 +50,7 @@ export const fuel: System = {
 			let buyers = settings.vehicleFuel === "bought";
 			let policy = fuelPolicy(world);
 			if (settings.oilMarket === "steady" && !buyers && world.data.fuel === undefined) return;
-			let { state } = nextOilMonth(
+			let { state, started } = nextOilMonth(
 				current.oil,
 				world.random("fuel"),
 				settings.oilMarket,
@@ -63,6 +67,17 @@ export const fuel: System = {
 				electricShare,
 				...(charging === undefined ? {} : { chargingPerResident: charging }),
 			};
+			world.report(
+				"fuel",
+				fuelReport(
+					world,
+					current.oil.price,
+					world.data.fuel,
+					started?.kind ?? null,
+					pump,
+					policy.subsidy,
+				),
+			);
 		},
 	},
 	invariants: [
@@ -91,11 +106,51 @@ export const fuel: System = {
  * km costs at the pump, fuel tax and subsidy included, against the household electricity tariff.
  */
 function newCarTarget(world: World, pump: number): number {
+	let { tariff, availability } = carBuyers(world);
+	return electricTarget(pump, tariff, availability);
+}
+
+/** What car buyers weigh besides the pump: the household tariff and the era's electric models. */
+function carBuyers(world: World): { tariff: number; availability: number } {
 	let { config, city, time } = world.data;
 	let year = yearAt(config.settings.startYear, time);
 	let era = BUENOS_AIRES_ERA_TABLE.filter((entry) => entry.from <= year).at(-1)?.era ?? "";
 	let tariff = utilityTariff(world.data, world.municipality, city.households, "electricity");
-	return electricTarget(pump, tariff, ELECTRIC_AVAILABILITY[era] ?? 0);
+	return { tariff, availability: ELECTRIC_AVAILABILITY[era] ?? 0 };
+}
+
+/**
+ * The month's fuel report: the shock that began, the oil price's move over the month and over
+ * three, the treasury's and households' fuel spending, and what a subsidy costs electric cars.
+ */
+function fuelReport(
+	world: World,
+	before: number,
+	now: FuelState,
+	shock: OilShockKind | null,
+	pump: number,
+	subsidy: number,
+): FuelReport {
+	let { city, history, ledger } = world.data;
+	let quarter = history.at(-3)?.fuel;
+	let treasuryAmount = fuelSpending(world, city.municipality);
+	let expenses = -Object.values(ledger.previous[city.municipality] ?? {}).reduce(
+		(sum, amount) => sum + Math.min(0, amount),
+		0,
+	);
+	let householdsAmount = fuelSpending(world, city.households);
+	let earlier = quarter?.spending.households ?? 0;
+	let { tariff, availability } = carBuyers(world);
+	return {
+		shock,
+		monthChange: now.oil.price / before - 1,
+		quarterChange: quarter === undefined ? null : now.oil.price / quarter.oil - 1,
+		treasuryShare: expenses > 0 ? treasuryAmount / expenses : 0,
+		treasuryAmount,
+		subsidyDrag: subsidy > 0 ? subsidyDrag(pump, subsidy, tariff, availability) : 0,
+		householdsChange: earlier > 0 ? householdsAmount / earlier - 1 : null,
+		householdsAmount,
+	};
 }
 
 /**
