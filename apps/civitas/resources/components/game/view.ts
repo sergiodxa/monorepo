@@ -9,6 +9,7 @@
 
 import { iife } from "@sdxc/iife";
 
+import type { Agreement } from "~/app/services/simulation/agreements";
 import type { WorldChange } from "~/app/services/simulation/changes";
 import type { MonthlyNormal, Weather } from "~/app/services/simulation/climate";
 import type { Debt } from "~/app/services/simulation/debt";
@@ -69,6 +70,8 @@ export interface WorldView {
 	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
+	/** Every agreement between governments, proposed, active or ended, by id. */
+	agreements: Record<string, Agreement>;
 	/** The bodies that vote each government's bills, by id, with their blocs and elections. */
 	chambers: Record<string, Chamber>;
 	/** Bills pending or announced, and those decided within the last year, by id. */
@@ -165,6 +168,7 @@ export function createView(state: WorldState): WorldView {
 		roads: structuredClone(state.roads),
 		utilities: structuredClone(state.utilities),
 		decisions: structuredClone(state.governance.decisions),
+		agreements: structuredClone(state.agreements ?? {}),
 		chambers: structuredClone(state.chambers ?? {}),
 		bills: structuredClone(state.bills ?? {}),
 		opinion: structuredClone(state.opinion?.governments ?? {}),
@@ -282,6 +286,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 		case "groundwater":
 			view.aquifers = change.aquifers;
 			view.river = change.river;
+			return;
+		case "agreement":
+			view.agreements[change.agreement.id] = change.agreement;
 			return;
 		case "decision":
 			view.decisions = [...view.decisions, change.decision].slice(-DECISIONS_KEPT);

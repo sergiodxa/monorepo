@@ -17,7 +17,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { EngineSession } from "~/app/services/engines/session";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
-import type { Command, ConnectionOffer } from "~/app/services/simulation/commands";
+import type { Command, ConnectionOffer, TrunkMain } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
@@ -200,6 +200,7 @@ import {
 	segmentAt,
 	treasuryBalance,
 } from "./view";
+import { heldWater, waterAgreement, WaterRequest } from "./water-request";
 
 /** Where the last saved city is kept between visits. */
 
@@ -349,6 +350,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	let apart: { key: string; offer: ConnectionOffer } | null = null;
 	/** The placement waiting on the connection panel's answer, previewed with its lines. */
+	/** Why the last request for bulk water was refused, shown in its panel until the next one. */
+	let waterRefusal: Notice | null = null;
 	let connecting: { command: PlaceBuilding; offer: ConnectionOffer; total?: number } | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
@@ -660,6 +663,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					: null;
 			if (apart !== null) hint = apartHint(locale, hint, apart.offer);
 		}
+		if (message.ok && message.trunk !== undefined) hint = trunkHint(locale, hint, message.trunk);
 		if (connecting !== null && command.type === "place-building" && command.connect === true) {
 			connecting = { ...connecting, ...(message.ok ? { total: cost } : {}) };
 			if (message.ok) hint = null;
@@ -831,6 +835,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			autosaveSoon();
 		}
 		sentBill = message.ok ? (message.bill ?? null) : null;
+		if (command.type === "propose-agreement" && command.kind === "bulk-water") {
+			waterRefusal = message.ok ? null : notice;
+		}
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -1014,6 +1021,22 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * Answers the connection panel: builds the placement with its lines, builds it alone, or
 	 * drops it, and in every case returns the tool to following the pointer.
 	 */
+	/** Asks the government above for the bulk water the panel's choices name. */
+	function askWater(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let form = new FormData(event.target as HTMLFormElement);
+		waterRefusal = null;
+		execute({
+			type: "propose-agreement",
+			actor: view.player,
+			kind: "bulk-water",
+			capacity: Number(form.get("capacity")),
+			years: Number(form.get("years")),
+		});
+	}
+
+	/** Splits a connection panel's answer: connect and build, build alone, or drop the placement. */
 	function decideConnection(event: SubmitEvent) {
 		event.preventDefault();
 		let choice = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
@@ -1960,6 +1983,39 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					</div>
 				)}
+				{iife(() => {
+					if (view === null || connecting !== null || !RECEPTION_TOOLS.has(tool)) return null;
+					let agreement = waterAgreement(view);
+					let seller = view.governments[agreement?.counterparty ?? ""]?.name ?? "";
+					let accepted = agreement?.status === "active" && agreement.response?.accepted === true;
+					return (
+						<div
+							mix={[
+								hudSurface(),
+								css({
+									position: "absolute",
+									insetBlockStart: HUD_INSET,
+									insetInlineStart: "50%",
+									transform: "translateX(-50%)",
+									padding: HUD_INSET,
+									borderRadius: "14px",
+									zIndex: "4",
+								}),
+								on("submit", (event) => askWater(event)),
+							]}
+						>
+							<WaterRequest
+								locale={locale}
+								held={agreement === null ? undefined : heldWater(locale, agreement, seller)}
+								answer={iife(() => {
+									if (waterRefusal !== null) return { ok: false, text: waterRefusal.text() };
+									if (accepted) return { ok: true, text: locale.t("water.accepted", { seller }) };
+									return undefined;
+								})}
+							/>
+						</div>
+					);
+				})}
 				{connecting === null ? null : (
 					<div
 						mix={[
@@ -3193,6 +3249,29 @@ function namesOf(view: WorldView | null): Names {
  * The preview's line for a placement no line of the city reaches: that it stands apart and what
  * joining it takes, after the price the preview already named.
  */
+/** The tools that place a reception station, which deliver only what a bulk-water agreement buys. */
+const RECEPTION_TOOLS: ReadonlySet<Tool> = new Set<Tool>([
+	"build:aqueductStation",
+	"build:aqueductStationLarge",
+]);
+
+/** The trunk main a reception station brings with it, added to the preview's line. */
+function trunkHint(locale: Locale, hint: Notice | null, trunk: TrunkMain): Notice {
+	return {
+		ok: hint?.ok ?? true,
+		text: () =>
+			[
+				hint?.text(),
+				locale.t("water.trunk", {
+					length: (trunk.length / 1000).toLocaleString(locale.tag, { maximumFractionDigits: 1 }),
+					cost: locale.money(toUnits(trunk.cost)),
+				}),
+			]
+				.filter((part) => part !== undefined && part !== "")
+				.join(" · "),
+	};
+}
+
 function apartHint(locale: Locale, hint: Notice | null, offer: ConnectionOffer): Notice {
 	return {
 		ok: true,
