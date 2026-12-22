@@ -862,14 +862,16 @@ streets they drive.
   the young care more about schools, the old about clinics.
 - **Streets** (under `streetsOpinion: judged`): residents judge last month's driving on each
   government's own streets against streets in good repair, always, so they never get used to
-  potholes. Each road segment counts by how much it was driven: a smooth street counts nothing, a
-  potholed one half and more as its potholes slow traffic, a broken or closed one all of it. What
-  residents remember moves halfway to the streets as they are now every 3 months
-  (`STREETS_MEMORY_MONTHS`), so the cost builds over months and repairs win it back over a few.
-  Up to 5% of driving on bad streets costs nothing (`STREETS_TOLERANCE`), and dissatisfaction
-  peaks at 50%. Each government answers in full for the streets it owns, whose repaving its
-  maintenance budget pays. Streets nearly all potholed cost about 5 points of approval in a town
-  of 2,000, 10 at 20,000 and 15 at 100,000 residents or more.
+  potholes. Each road segment counts by how much it was driven and how bad it is: a smooth
+  street counts nothing, fresh potholes a fifth, deep ones up to four fifths, a broken or closed
+  street all of it. What residents remember moves halfway to the streets as they are now every 3
+  months (`STREETS_MEMORY_MONTHS`), so the cost builds over months and repairs win it back over a
+  few. Dissatisfaction follows `STREETS_SEVERITY`: nothing within the first 5% of driving gone
+  bad, a third with every street lightly potholed, most once potholes run deep, all with every
+  street broken, so each further cut in maintenance costs more. Each government answers in full
+  for the streets it owns, whose repaving its maintenance budget pays. With all of them broken it
+  loses about 7 points of approval in a town of 2,000, 14 at 20,000 and 18 at 100,000 residents
+  or more; deep potholes everywhere cost a large city about 16.
 
 `opinion` keeps the city's expectations and each government's last approval, and each judged
 government reaches the page monthly as an `opinion` change with its breakdown.
