@@ -113,8 +113,46 @@ test("the well-run player keeps the city solvent for ten years with full primary
 
 		expect(sim.world.balance(account)).toBeGreaterThan(0);
 		expect(primary?.treated).toBe(primary?.need);
+		expect(idleSupplies(sim), `year ${year + 1}`).toEqual([]);
 	}
 }, 300_000);
+
+test("a well-run default game keeps growing, every source feeding the city", () => {
+	let sim = Simulation.create(
+		{
+			seed: "growth",
+			width: 512,
+			height: 384,
+			settings: { ...DEFAULT_CONFIG.settings, growthPace: "normal" },
+		},
+		{ trackChanges: false },
+	);
+	layoutGridCity(sim);
+	for (let year = 1; year <= GROWTH_FLOOR_YEAR; year++) {
+		playMonths(sim, 12);
+		expect(idleSupplies(sim), `year ${year}`).toEqual([]);
+	}
+
+	expect(sim.world.data.stats.population).toBeGreaterThan(GROWTH_FLOOR);
+}, 120_000);
+
+/** The year the growth guard reads the city's residents, before a stall's plateau ends. */
+const GROWTH_FLOOR_YEAR = 8;
+
+/** Residents a well-run default game passes by its eighth year: 70% of the 6,008 it reaches. */
+const GROWTH_FLOOR = 4_200;
+
+/**
+ * Each utility network that produces and serves nobody, named by utility and network: a source
+ * cut off from the city it was built for.
+ */
+function idleSupplies(sim: Simulation): string[] {
+	return sim.world.diagnostics.utilities.flatMap((report) =>
+		report.components
+			.filter((component) => component.produced > 0 && component.demand === 0)
+			.map((component) => `${report.utility} ${component.network}`),
+	);
+}
 
 test("a player told to skip services opens no school or clinic", () => {
 	let { owned } = played(24, { services: false }, { opposition: "silent" });
