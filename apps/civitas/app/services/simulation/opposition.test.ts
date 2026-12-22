@@ -162,11 +162,7 @@ describe("proposals", () => {
 	});
 
 	test("a game started from any preset sees none, its opposition silent", () => {
-		for (let settings of [
-			PRESETS.realistic,
-			PRESETS.relaxed,
-			PRESETS.sandbox,
-		]) {
+		for (let settings of [PRESETS.realistic, PRESETS.relaxed, PRESETS.sandbox]) {
 			let sim = inTheRed();
 			sim.world.data.config.settings = settings;
 
