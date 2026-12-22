@@ -6,12 +6,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isSuccess } from "@sdxc/result";
+import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import { MONTH } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { foundScenario } from "~/app/services/simulation/founding";
 
-import { coreContent, corePack } from "./core";
+import { coreContent, corePack, DEVELOPED_BUENOS_AIRES } from "./core";
 import { parsePack } from "./schema";
 
 /** Every core building id a save may hold; ids are only ever added to this list. */
@@ -58,5 +60,23 @@ describe("the core pack", () => {
 	test("loads alone, and every world shares the one frozen set", () => {
 		expect(coreContent()).toBe(coreContent());
 		expect(coreContent().buildings).toEqual(BUILDING_TYPES);
+	});
+
+	test("founds the developed Buenos Aires start housed, employed and the same every time", () => {
+		let scenario = coreContent().scenarios[DEVELOPED_BUENOS_AIRES];
+		if (scenario === undefined) throw new Error("The core content lacks the developed start");
+		let found = () => {
+			let founded = foundScenario({ seed: "core-test" }, scenario, { trackChanges: false });
+			if (isFailure(founded)) throw founded.error;
+			return founded.data;
+		};
+		let sim = found();
+		let { stats } = sim.world.data;
+
+		expect(sim.time).toBe(24 * MONTH);
+		expect(stats.population).toBeGreaterThan(0);
+		expect(stats.population).toBeLessThanOrEqual(stats.housingCapacity);
+		expect(stats.employed).toBeGreaterThan(0);
+		expect(found().snapshot()).toEqual(sim.snapshot());
 	});
 });

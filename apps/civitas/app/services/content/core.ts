@@ -10,6 +10,7 @@
 import { isFailure } from "@sdxc/result";
 
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { GENERATORS } from "~/app/services/simulation/opening-schema";
 import { ARGENTINA } from "~/app/services/simulation/scenario";
 
 import type { ContentSet } from "./load";
@@ -32,7 +33,10 @@ export function corePack(): ContentPack {
 			...(requires === undefined ? {} : { requires: [...requires] }),
 		};
 	}
-	let scenarios: Record<string, ScenarioData> = { argentina: structuredClone(ARGENTINA) };
+	let scenarios: Record<string, ScenarioData> = {
+		argentina: structuredClone(ARGENTINA),
+		[DEVELOPED_BUENOS_AIRES]: developedBuenosAires(),
+	};
 	return {
 		id: "core",
 		version: CORE_VERSION,
@@ -40,6 +44,26 @@ export function corePack(): ContentPack {
 		name: "Civitas",
 		buildings,
 		scenarios,
+	};
+}
+
+/** The developed Buenos Aires start's id in the core content. */
+export const DEVELOPED_BUENOS_AIRES = "buenos-aires";
+
+/**
+ * Argentina with Buenos Aires already standing: the grid town, two years of growth before the
+ * player takes over, and a treasury of two million. Its residents arrive during the warmup, so
+ * every one of them has a home and a history in the ledger.
+ */
+function developedBuenosAires(): ScenarioData {
+	return {
+		...structuredClone(ARGENTINA),
+		name: "Buenos Aires, developed",
+		opening: [
+			{ type: "generate", generator: "grid-town", version: GENERATORS["grid-town"].version },
+		],
+		balances: { "g-ar-caba": 2_000_000 },
+		warmupMonths: 24,
 	};
 }
 

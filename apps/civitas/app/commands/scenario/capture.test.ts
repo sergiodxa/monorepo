@@ -21,7 +21,7 @@ import { Simulation } from "~/app/services/simulation/engine";
 import { foundScenario } from "~/app/services/simulation/founding";
 import { applyOpening } from "~/app/services/simulation/opening";
 
-/** A directory holding `save.json`, a starter town two months in, and `overdrawn.json`. */
+/** A directory holding `save.json`, a starter town a week in, and `overdrawn.json`. */
 let directory = "";
 
 /** The state `save.json` holds. */
@@ -31,7 +31,7 @@ beforeAll(async () => {
 	directory = await mkdtemp(join(tmpdir(), "civitas-capture-"));
 	let sim = Simulation.create({ seed: "capture", width: 64, height: 48 }, { trackChanges: false });
 	applyOpening(sim, [{ type: "layout", layout: "starter" }, { type: "starter-utilities" }]);
-	sim.advance(2 * 30 * 24 * 60);
+	sim.advance(7 * 24 * 60);
 	saved = sim.snapshot();
 	let overdrawn = structuredClone(saved);
 	let account = overdrawn.accounts["a-g-ar-caba"];
