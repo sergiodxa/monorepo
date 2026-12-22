@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
@@ -113,5 +114,19 @@ describe("wages", () => {
 		let technician = wages?.posts.technician;
 		expect(technician?.asked).toBeGreaterThan(0);
 		expect(technician?.filled).toBe(technician?.asked);
+	});
+});
+
+describe("scientist posts", () => {
+	test("office towers, skyscrapers and factories post for scientists from their secondary posts", () => {
+		let buildings = coreContent().buildings;
+		let posts = (id: string) => buildings[id]?.posts ?? {};
+
+		expect(posts("officeTower").scientist).toBe(0.02);
+		expect(posts("officeSkyscraper").scientist).toBe(0.02);
+		expect(posts("factory").scientist).toBe(0.01);
+		expect(posts("verticalFactory").scientist).toBe(0.01);
+		expect(posts("officeTower").secondary).toBe(0.28);
+		expect(posts("factory").secondary).toBe(0.14);
 	});
 });

@@ -275,7 +275,9 @@ which no system needs at that grain.
 - Three degrees pay what professional work pays: engineers 2 basic wages, accountants and lawyers
   (`professional`) 1.9, computing graduates 1.8. Office towers and skyscrapers ask a degree of
   nearly a third of their staff, smaller offices of a sixth, and power plants, waterworks and factories
-  ask for a few engineers. Until the city has universities, its graduates are the ones who
+  ask for a few engineers. Scientists (`scientist`, 1.9) hold 2% of tower and skyscraper posts,
+  for research and analytics, and 1% of factory posts, as chemists; with no post open to them
+  they take sciences-track posts. Until the city has universities, its graduates are the ones who
   arrive holding a degree: about 7% of working-age arrivals.
 
 ### Pensions (step 2, second part)

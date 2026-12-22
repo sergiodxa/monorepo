@@ -288,11 +288,12 @@ const OFFICE_POSTS: Readonly<Record<string, number>> = {
 };
 
 /**
- * Office towers and skyscrapers, where firms keep their head offices: a quarter of the posts
- * need a degree, so these jobs are what a city's middle classes live on.
+ * Office towers and skyscrapers, where firms keep their head offices: about a third of the posts
+ * need a degree, research and analytics among them, so these jobs keep a city's middle classes.
  */
 const OFFICE_TOWER_POSTS: Readonly<Record<string, number>> = {
-	secondary: 0.3,
+	secondary: 0.28,
+	scientist: 0.02,
 	"secondary-computing": 0.15,
 	technician: 0.15,
 	professional: 0.15,
@@ -308,9 +309,11 @@ const INDUSTRY_POSTS: Readonly<Record<string, number>> = {
 	technician: 0.1,
 };
 
-/** Factories: industry's posts with a few engineers running the plant. */
+/** Factories: industry's posts with a few engineers running the plant and chemists checking it. */
 const HEAVY_INDUSTRY_POSTS: Readonly<Record<string, number>> = {
 	...INDUSTRY_POSTS,
+	secondary: 0.14,
+	scientist: 0.01,
 	technician: 0.1,
 	engineer: 0.05,
 };
