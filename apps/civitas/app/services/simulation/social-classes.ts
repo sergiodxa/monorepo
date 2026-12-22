@@ -34,9 +34,10 @@ export const CLASS_INCOME: ReadonlyArray<number> = [0.35, 0.77, 1.3, 2, 3.5, 8, 
 
 /**
  * The share of a dwelling's rent a household of each class carries: the two poorest classes live
- * in rooms of homes shared with other households, so each pays a part of the rent.
+ * in rooms of homes shared with other households, and the working class in the smaller units,
+ * so the cheapest flat stays within its reach in a city where every street is well placed.
  */
-export const RENT_SHARE: ReadonlyArray<number> = [1 / 3, 1 / 2, 1, 1, 1, 1, 1, 1];
+export const RENT_SHARE: ReadonlyArray<number> = [1 / 3, 1 / 2, 3 / 4, 1, 1, 1, 1, 1];
 
 /**
  * The share of each class's pupils and patients who choose a private school or clinic when one

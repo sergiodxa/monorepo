@@ -275,7 +275,10 @@ which no system needs at that grain.
   from the jobs they hold.
 - Each class earns the middle of its band (classes 7 and 8: 18 baskets), and the basket is one
   month's wage. Classes 1 and 2 carry a third and a half of a home's rent, since they live in
-  rooms of shared homes; step 3 turns that into overcrowding.
+  rooms of shared homes; step 3 turns that into overcrowding. Class 3 carries three quarters,
+  since it rents a building's smaller units: at the full rent, the cheapest flat in a city whose
+  every street is near jobs cost it over 40% of its income, and class 3 left every large city.
+  Burden at the same rent then falls from each class to the next.
 - Scarcity moves the rent level gradually: up by at most 2 points a month and down by 5, so a
   city that fills up sees rents climb over about two years rather than overnight.
 - Scarcity lifts rents only while the city's households closed the previous month even or

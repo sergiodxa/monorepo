@@ -14,8 +14,14 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { DAY, MONTH } from "./calendar";
 import { householdBudget } from "./households";
-import { homeRent, householdsMap, pricedOut } from "./housing";
-import { easedScarcity, scarcityMultiple, SOCIAL_CLASSES } from "./social-classes";
+import { homeRent, householdsMap, pricedOut, rentBurden } from "./housing";
+import { HOME_AREA } from "./land-value";
+import {
+	easedScarcity,
+	HOUSING_PRESSURE,
+	scarcityMultiple,
+	SOCIAL_CLASSES,
+} from "./social-classes";
 
 /** A starter city `months` in, with homes, jobs and residents of every class. */
 function city(months = 6) {
@@ -31,6 +37,19 @@ function sum(values: ReadonlyArray<number>): number {
 }
 
 describe("housing by social class", () => {
+	test("the working class can rent the cheapest flat where land is dearest, at no scarcity", () => {
+		let { world } = createSmallWorld();
+		let { rentPerSquareMeter } = world.data.config.prices;
+		let flat = HOME_AREA * rentPerSquareMeter;
+		let wellPlaced = flat * 1.45;
+
+		expect(rentBurden(world, wellPlaced, 2)).toBeLessThan(HOUSING_PRESSURE.full.fallback);
+		let burdens = SOCIAL_CLASSES.slice(0, 5).map((_, index) => rentBurden(world, flat, index));
+		for (let index = 1; index < burdens.length; index++) {
+			expect(burdens[index]).toBeLessThan(burdens[index - 1] ?? 0);
+		}
+	});
+
 	test("every resident lives in a home, and the buildings hold each class's count", () => {
 		let sim = city();
 		let { world } = sim;
