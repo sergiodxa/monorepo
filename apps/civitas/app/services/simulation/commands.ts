@@ -1873,14 +1873,21 @@ export interface SewerOffers {
 	neighbourhoods: Record<string, SewerOffer>;
 	/** Every street in the city's limits that lacks one, named neighbourhood or not. */
 	city: SewerOffer;
+	/**
+	 * Whether the asking government has an outfall, built or under way; without one every offer
+	 * is refused with `no-outfall`.
+	 */
+	outfall: boolean;
 }
 
 /**
- * The offers to sewer the streets that lack one, priced as `sewer-neighbourhood` charges them;
- * nothing to offer in a game without sanitation.
+ * The offers to `actor` to sewer the streets that lack one, priced as `sewer-neighbourhood`
+ * charges them; nothing to offer in a game without sanitation.
  */
-export function sewerOffers(world: World): SewerOffers {
-	let offers: SewerOffers = { neighbourhoods: {}, city: { length: 0, cost: 0 } };
+export function sewerOffers(world: World, actor: string): SewerOffers {
+	let account = world.data.governments[actor]?.account;
+	let outfall = account !== undefined && laysSewers(world, account);
+	let offers: SewerOffers = { neighbourhoods: {}, city: { length: 0, cost: 0 }, outfall };
 	let design = networkKind("sewer").designs[0];
 	if (!sanitationModelled(world) || design === undefined) return offers;
 	let tileSize = world.data.config.tileSizeMeters;

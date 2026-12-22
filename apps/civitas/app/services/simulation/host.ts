@@ -203,7 +203,7 @@ export class SimulationHost {
 				type: "sewerage",
 				id: message.id,
 				sewerage: sewerageOf(world),
-				offers: sewerOffers(world),
+				offers: sewerOffers(world, simulation.player),
 			});
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);

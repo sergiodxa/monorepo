@@ -35,6 +35,7 @@ const OFFERS: SewerOffers = {
 		"nb-2": { length: 3_400, cost: 4_080_000 },
 	},
 	city: { length: 5_100, cost: 6_120_000 },
+	outfall: true,
 };
 
 test("lists the neighbourhoods costliest first, then the whole city, each with its quote", () => {
@@ -56,7 +57,7 @@ test("says an outfall comes first, and says so once every street is sewered", ()
 			<SewerOffersPanel locale={SPANISH} offers={OFFERS} names={NAMES} outfall={false} />
 			<SewerOffersPanel
 				locale={SPANISH}
-				offers={{ neighbourhoods: {}, city: { length: 0, cost: 0 } }}
+				offers={{ neighbourhoods: {}, city: { length: 0, cost: 0 }, outfall: true }}
 				names={NAMES}
 				outfall
 			/>

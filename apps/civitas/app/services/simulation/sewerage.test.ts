@@ -106,8 +106,10 @@ describe("sewerage", () => {
 		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
 		expect(preview.data.connection?.networks).toEqual(["sewer"]);
 		expect(preview.data.connection?.length).toBeGreaterThan(0);
+		expect(sewerOffers(sim.world, sim.player).outfall).toBe(false);
 
 		run(sim, place(sim, "sewageOutfall", SHORE));
+		expect(sewerOffers(sim.world, sim.player).outfall).toBe(true);
 		let street = newStreet(sim);
 		let sewers = sim.world.utilityLayer("sewer");
 
@@ -122,7 +124,7 @@ describe("sewerage", () => {
 		run(sim, place(sim, "sewageOutfall", SHORE));
 		let neighbourhood = largestUnsewered(sim);
 		let tiles = unseweredStreets(sim.world).get(neighbourhood) ?? [];
-		let offer = sewerOffers(sim.world).neighbourhoods[neighbourhood];
+		let offer = sewerOffers(sim.world, sim.player).neighbourhoods[neighbourhood];
 		let command: Command = { type: "sewer-neighbourhood", actor: sim.player, neighbourhood };
 
 		let preview = sim.preview(command);
@@ -140,7 +142,7 @@ describe("sewerage", () => {
 	test("sewage reaching an outfall with no works goes out untreated, and lagoons treat their share", () => {
 		let sim = bluffTown();
 		run(sim, place(sim, "sewageOutfall", SHORE));
-		let city = sewerOffers(sim.world).city;
+		let city = sewerOffers(sim.world, sim.player).city;
 		let preview = sim.preview({ type: "sewer-neighbourhood", actor: sim.player });
 		expect(isSuccess(preview) && preview.data.cost).toBe(city.cost);
 		run(sim, { type: "sewer-neighbourhood", actor: sim.player });
@@ -194,7 +196,11 @@ describe("sewerage", () => {
 		});
 		expect(isFailure(offRefused) && offRefused.error.code).toBe("sanitation-off");
 		expect(sewerageOf(off.world).buildings).toEqual({});
-		expect(sewerOffers(off.world)).toEqual({ neighbourhoods: {}, city: { length: 0, cost: 0 } });
+		expect(sewerOffers(off.world, off.player)).toEqual({
+			neighbourhoods: {},
+			city: { length: 0, cost: 0 },
+			outfall: false,
+		});
 	});
 });
 
