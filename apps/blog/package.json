@@ -21,6 +21,7 @@
 		"@sdxc/cache": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/color": "workspace:*",
+		"@sdxc/confetti": "workspace:*",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/data-model": "workspace:*",
 		"@sdxc/data-table-d1": "workspace:*",

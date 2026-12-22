@@ -1,7 +1,8 @@
 /**
  * Sends the kudos form by reloading only its frame, filling or emptying the heart the moment it
  * is tapped. Holding the button grows the heart from its center while small ones pop out and
- * linger around it, each one more kudos on the count, until the reader has given all they can.
+ * linger around it, each one more kudos on the count, until the reader has given all they can
+ * and the heart bursts into confetti.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,6 +10,7 @@
 
 import type { Handle } from "remix/component";
 
+import { confetti } from "@sdxc/confetti";
 import { clientEntry, ref } from "remix/component";
 
 import { READER_KUDOS_MAX } from "~/config/kudos";
@@ -21,9 +23,6 @@ const POP_EVERY_MS = 150;
 
 /** The small hearts a tap lets out, so a single kudos gets its moment too. */
 const TAP_POPS = 3;
-
-/** The small hearts let out at once when the reader has given every kudos they can. */
-const FULL_POPS = 8;
 
 /** Small hearts on screen at a time, however long the button is held. */
 const MAX_HEARTS = 40;
@@ -104,6 +103,16 @@ function popHearts(form: HTMLFormElement, count: number) {
 	for (let popped = 0; popped < count; popped++) popHeart(heart);
 }
 
+/**
+ * Bursts the form's heart into confetti of its own color, for the moment the reader has given
+ * every kudos they can.
+ */
+function celebrate(form: HTMLFormElement) {
+	let heart = form.querySelector(".kudos-heart");
+	if (heart === null) return;
+	void confetti({ from: heart, shapes: "heart", colors: getComputedStyle(heart).color });
+}
+
 /** The reader's own kudos and the chapter's, as the server last rendered them. */
 function kudosIn(form: HTMLFormElement): { given: number; count: number } {
 	return { given: Number(form.dataset.given), count: Number(form.dataset.count) };
@@ -170,7 +179,7 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, host: HoldHost) 
 				reached = given;
 				showGiven(form, given);
 				if (given < READER_KUDOS_MAX) return;
-				popHearts(form, FULL_POPS);
+				celebrate(form);
 				sendReached();
 			}, POP_EVERY_MS);
 		},

@@ -109,6 +109,30 @@ describe("KudosFormFrame", () => {
 		expect(new Set(functions)).toEqual(new Set(["translate translate rotate scale"]));
 	});
 
+	test("bursts into confetti once, with the last kudos the reader can give", async () => {
+		let bursts = () => document.querySelectorAll("canvas[data-confetti]").length;
+		let shown = vi.spyOn(HTMLCanvasElement.prototype, "showPopover");
+		let button = await mount((body) => {
+			let total = Number(body.get("total"));
+			return fragment(4 + total, total);
+		});
+		await hold(button, 600);
+		expect(shown).not.toHaveBeenCalled();
+		await vi.waitFor(() =>
+			expect(Number(document.querySelector("form")?.dataset.given)).toBeGreaterThan(0),
+		);
+
+		await hold(document.querySelector("button")!, 2300);
+		expect(bursts()).toBe(1);
+		await vi.waitFor(() =>
+			expect(document.querySelector("form")?.dataset.given).toBe(String(READER_KUDOS_MAX)),
+		);
+		await hold(document.querySelector("button")!, 600);
+		expect(shown).toHaveBeenCalledTimes(1);
+		await vi.waitFor(() => expect(bursts()).toBe(0), 4000);
+		shown.mockRestore();
+	});
+
 	test("empties the heart again when the send fails", async () => {
 		let button = await mount(() => Promise.reject(new Error("offline")));
 		button.click();
