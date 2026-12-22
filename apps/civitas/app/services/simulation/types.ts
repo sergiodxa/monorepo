@@ -541,6 +541,62 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** Game settings as saved before taxes were assigned to the governments that levy them. */
+export type SavedSettingsV14 = Omit<GameSettings, "taxAssignment">;
+
+/** Prices as saved before migration priced service shortfalls and recreation. */
+export type SavedPricesV6 = Omit<
+	PriceList,
+	"schoolShortfall" | "healthcareShortfall" | "recreationValue"
+>;
+
+/** Prices as saved before grading had prices. */
+export type SavedPricesV2 = Omit<SavedPricesV6, "earthworks" | "reclamation">;
+
+/** Prices as saved before rent was priced per dwelling: a flat rent and consumption per resident. */
+export type SavedPricesV1 = Omit<SavedPricesV2, "rentPerSquareMeter"> & {
+	rent: number;
+	consumption: number;
+};
+
+/** The configuration saved from version 14, before taxes were assigned. */
+export interface SavedConfigV14 extends Omit<WorldConfig, "settings"> {
+	settings: SavedSettingsV14;
+}
+
+/** The configuration saved from version 13, before the climate drew the weather. */
+export interface SavedConfigV13 extends Omit<WorldConfig, "settings" | "climate"> {
+	settings: SavedSettingsV14;
+}
+
+/** The configuration saved from version 8, before games had settings. */
+export type SavedConfigV8 = Omit<WorldConfig, "settings" | "climate">;
+
+/** The configuration saved from version 7, before the city kept a monthly history. */
+export type SavedConfigV7 = Omit<WorldConfig, "settings" | "climate" | "historyMonths">;
+
+/** The configuration saved from version 6, before migration followed household budgets. */
+export interface SavedConfigV6 extends Omit<
+	WorldConfig,
+	"settings" | "climate" | "historyMonths" | "migration" | "connections" | "prices"
+> {
+	connections: Omit<WorldConfig["connections"], "regionalLabor">;
+	prices: SavedPricesV6;
+}
+
+/** The configuration saved from version 3, before the road climb limit and reclaimed water depth. */
+export type SavedConfigV3 = Omit<SavedConfigV6, "roadMaxClimb" | "reclaimedWaterDepth">;
+
+/** The configuration saved from version 2, before land had a height in metres. */
+export interface SavedConfigV2 extends Omit<SavedConfigV3, "elevationStep" | "prices"> {
+	prices: SavedPricesV2;
+}
+
+/** The configuration saved from version 1, before rent was priced per dwelling. */
+export interface SavedConfigV1 extends Omit<SavedConfigV2, "prices"> {
+	prices: SavedPricesV1;
+}
+
 /** A save from before governments' monthly accounts were recorded. */
 export interface WorldStateV34 extends Omit<WorldState, "version" | "governance"> {
 	version: 34;
@@ -548,212 +604,890 @@ export interface WorldStateV34 extends Omit<WorldState, "version" | "governance"
 }
 
 /** A save from before the opposition proposed bills of its own. */
-export interface WorldStateV33 extends Omit<WorldStateV34, "version"> {
+export interface WorldStateV33 extends Omit<WorldState, "version" | "governance"> {
 	version: 33;
+	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before chambers held elections. */
-export interface WorldStateV32 extends Omit<WorldStateV33, "version" | "chambers"> {
+export interface WorldStateV32 extends Omit<WorldState, "version" | "chambers" | "governance"> {
 	version: 32;
 	chambers: Record<string, Omit<Chamber, "elections">>;
+	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before bills said when they are voted and chambers backed fiscal emergencies. */
-export interface WorldStateV31 extends Omit<WorldStateV32, "version" | "bills"> {
+export interface WorldStateV31 extends Omit<
+	WorldState,
+	"version" | "bills" | "chambers" | "governance"
+> {
 	version: 31;
 	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
-}
-
-/** A save from before chambers voted the player's bills. */
-export interface WorldStateV29 extends Omit<WorldStateV30, "version" | "chambers" | "bills"> {
-	version: 29;
-}
-
-/** A save from before floods were kept on record. */
-export interface WorldStateV28 extends Omit<WorldStateV29, "version" | "floods"> {
-	version: 28;
+	chambers: Record<string, Omit<Chamber, "elections">>;
+	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before zone densities: no density layer, and content with no density tiers. */
-export interface WorldStateV30 extends Omit<WorldStateV31, "version" | "layers" | "content"> {
+export interface WorldStateV30 extends Omit<
+	WorldState,
+	"version" | "bills" | "chambers" | "content" | "governance" | "layers"
+> {
 	version: 30;
-	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
+	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
+	chambers: Record<string, Omit<Chamber, "elections">>;
 	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
+}
+
+/** A save from before chambers voted the player's bills. */
+export interface WorldStateV29 extends Omit<
+	WorldState,
+	"version" | "bills" | "chambers" | "content" | "governance" | "layers"
+> {
+	version: 29;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
+}
+
+/** A save from before floods were kept on record. */
+export interface WorldStateV28 extends Omit<
+	WorldState,
+	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers"
+> {
+	version: 28;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 }
 
 /** A save from before utility networks: power and water ran along every road. */
-export interface WorldStateV27 extends Omit<WorldStateV28, "version" | "utilities"> {
+export interface WorldStateV27 extends Omit<
+	WorldState,
+	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers" | "utilities"
+> {
 	version: 27;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 }
 
 /** A save from before deposits: nothing lay under its map. */
-export interface WorldStateV26 extends Omit<WorldStateV27, "version" | "deposits"> {
+export interface WorldStateV26 extends Omit<
+	WorldState,
+	| "version"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "utilities"
+> {
 	version: 26;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 }
 
 /** A save from before residents judged their governments. */
-export interface WorldStateV25 extends Omit<WorldStateV26, "version" | "opinion"> {
+export interface WorldStateV25 extends Omit<
+	WorldState,
+	| "version"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "utilities"
+> {
 	version: 25;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 }
 
 /** A save from before governments made agreements. */
-export interface WorldStateV24 extends Omit<WorldStateV25, "version" | "agreements"> {
+export interface WorldStateV24 extends Omit<
+	WorldState,
+	| "version"
+	| "agreements"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "utilities"
+> {
 	version: 24;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 }
 
 /** A save from before soil: its layers hold no soil classes. */
-export interface WorldStateV23 extends Omit<WorldStateV24, "version" | "layers"> {
+export interface WorldStateV23 extends Omit<
+	WorldState,
+	| "version"
+	| "agreements"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "utilities"
+> {
 	version: 23;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
 	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before the cities around the playable one were simulated. */
-export interface WorldStateV22 extends Omit<WorldStateV23, "version" | "aggregates"> {
+export interface WorldStateV22 extends Omit<
+	WorldState,
+	| "version"
+	| "aggregates"
+	| "agreements"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "utilities"
+> {
 	version: 22;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before pupils sat exams grade by grade. */
-export interface WorldStateV21 extends Omit<WorldStateV22, "version" | "schools"> {
+export interface WorldStateV21 extends Omit<
+	WorldState,
+	| "version"
+	| "aggregates"
+	| "agreements"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "schools"
+	| "utilities"
+> {
 	version: 21;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before the hydrology system kept aquifers and a river. */
-export interface WorldStateV20 extends Omit<WorldStateV21, "version" | "aquifers" | "river"> {
+export interface WorldStateV20 extends Omit<
+	WorldState,
+	| "version"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "river"
+	| "schools"
+	| "utilities"
+> {
 	version: 20;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before the state advanced care bills households could not pay. */
-export interface WorldStateV19 extends Omit<WorldStateV20, "version" | "advances"> {
+export interface WorldStateV19 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "river"
+	| "schools"
+	| "utilities"
+> {
 	version: 19;
+	content: Omit<ContentSet, "densities">;
+	governance: Omit<Governance, "fiscal">;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before simulated governments followed rules. */
-export interface WorldStateV18 extends Omit<WorldStateV19, "version" | "governance"> {
+export interface WorldStateV18 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "river"
+	| "schools"
+	| "utilities"
+> {
 	version: 18;
+	content: Omit<ContentSet, "densities">;
+	layers: Record<Exclude<SavedLayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before roads were a graph of segments: it holds the transport layer instead. */
-export interface WorldStateV17 extends Omit<WorldStateV18, "version" | "layers" | "roads"> {
+export interface WorldStateV17 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+> {
 	version: 17;
+	content: Omit<ContentSet, "densities">;
 	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before schools and clinics belonged to providers. */
-export interface WorldStateV16 extends Omit<WorldStateV17, "version" | "providers"> {
+export interface WorldStateV16 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "providers"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+> {
 	version: 16;
+	content: Omit<ContentSet, "densities">;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before it embedded its content: it plays by the core pack. */
-export interface WorldStateV15 extends Omit<WorldStateV16, "version" | "content"> {
+export interface WorldStateV15 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "opinion"
+	| "providers"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+> {
 	version: 15;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before taxes were assigned to the governments that levy them and shared. */
 export interface WorldStateV14 extends Omit<
-	WorldStateV15,
-	"version" | "config" | "governments" | "revenueSharing"
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "opinion"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
 > {
 	version: 14;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "taxAssignment"> };
+	config: SavedConfigV14;
 	governments: Record<string, Omit<Government, "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before the climate drew each month's weather. */
-export interface WorldStateV13 extends Omit<WorldStateV14, "version" | "config" | "weather"> {
+export interface WorldStateV13 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "opinion"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 13;
-	config: Omit<WorldStateV14["config"], "climate">;
+	config: SavedConfigV13;
+	governments: Record<string, Omit<Government, "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before governments could borrow. */
-export interface WorldStateV12 extends Omit<WorldStateV13, "version" | "debt"> {
+export interface WorldStateV12 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "opinion"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 12;
+	config: SavedConfigV13;
+	governments: Record<string, Omit<Government, "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 }
 
 /** A save from before residents held qualifications. */
-export interface WorldStateV11 extends Omit<WorldStateV12, "version" | "population"> {
+export interface WorldStateV11 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 11;
+	config: SavedConfigV13;
+	governments: Record<string, Omit<Government, "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
 /** A save from before the meter kept billing periods. */
-export interface WorldStateV10 extends Omit<WorldStateV11, "version" | "meter"> {
+export interface WorldStateV10 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 10;
+	config: SavedConfigV13;
+	governments: Record<string, Omit<Government, "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
 	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
 /** A save from before governments held policies. */
-export interface WorldStateV9 extends Omit<WorldStateV10, "version" | "governments"> {
+export interface WorldStateV9 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 9;
+	config: SavedConfigV13;
 	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
 /** A save from before games had settings chosen at the start. */
-export interface WorldStateV8 extends Omit<WorldStateV9, "version" | "config"> {
+export interface WorldStateV8 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 8;
-	config: Omit<WorldStateV9["config"], "settings">;
+	config: SavedConfigV8;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
 /** A save from before the city kept a monthly history. */
-export interface WorldStateV7 extends Omit<WorldStateV8, "version" | "config" | "history"> {
+export interface WorldStateV7 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "utilities"
+	| "weather"
+> {
 	version: 7;
-	config: Omit<WorldStateV8["config"], "historyMonths">;
+	config: SavedConfigV7;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
 }
 
 /**
  * A save from before migration followed household budgets: no migration settings, no regional
  * labour pool, no service shortfall or recreation prices, and no inbound commuters.
  */
-export interface WorldStateV6 extends Omit<WorldStateV7, "version" | "config" | "stats"> {
+export interface WorldStateV6 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 6;
-	config: Omit<WorldStateV7["config"], "migration" | "connections" | "prices"> & {
-		connections: Omit<WorldConfig["connections"], "regionalLabor">;
-		prices: Omit<PriceList, "schoolShortfall" | "healthcareShortfall" | "recreationValue">;
-	};
+	config: SavedConfigV6;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
 	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /** A save from before money was kept in whole centavos: balances and ledger held currency units. */
-export interface WorldStateV5 extends Omit<WorldStateV6, "version"> {
+export interface WorldStateV5 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 5;
+	config: SavedConfigV6;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
+	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /** A save from before population changes were booked by cause. */
-export interface WorldStateV4 extends Omit<WorldStateV5, "version" | "populationFlows"> {
+export interface WorldStateV4 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "populationFlows"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 4;
+	config: SavedConfigV6;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
+	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /**
  * A save from before the road climb limit and the reclaimed water depth were part of the world's
  * configuration.
  */
-export interface WorldStateV3 extends Omit<WorldStateV4, "version" | "config"> {
+export interface WorldStateV3 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "populationFlows"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 3;
-	config: Omit<WorldStateV4["config"], "roadMaxClimb" | "reclaimedWaterDepth">;
+	config: SavedConfigV3;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
+	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /**
  * A save from before land had a height in metres: its elevation layer held unitless noise from
  * 0 to 255, and grading had no prices.
  */
-export interface WorldStateV2 extends Omit<WorldStateV3, "version" | "config"> {
+export interface WorldStateV2 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "populationFlows"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 2;
-	config: Omit<WorldStateV3["config"], "elevationStep" | "prices"> & {
-		prices: Omit<WorldStateV3["config"]["prices"], "earthworks" | "reclamation">;
-	};
+	config: SavedConfigV2;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
+	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /**
  * A save from before rent was priced per dwelling and spending followed income: `prices.rent`
  * and `prices.consumption` each charged every resident a flat amount.
  */
-export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
+export interface WorldStateV1 extends Omit<
+	WorldState,
+	| "version"
+	| "advances"
+	| "aggregates"
+	| "agreements"
+	| "aquifers"
+	| "bills"
+	| "chambers"
+	| "config"
+	| "content"
+	| "debt"
+	| "deposits"
+	| "floods"
+	| "governance"
+	| "governments"
+	| "history"
+	| "layers"
+	| "meter"
+	| "opinion"
+	| "population"
+	| "populationFlows"
+	| "providers"
+	| "revenueSharing"
+	| "river"
+	| "roads"
+	| "schools"
+	| "stats"
+	| "utilities"
+	| "weather"
+> {
 	version: 1;
-	config: Omit<WorldStateV2["config"], "prices"> & {
-		prices: Omit<WorldStateV2["config"]["prices"], "rentPerSquareMeter"> & {
-			rent: number;
-			consumption: number;
-		};
-	};
+	config: SavedConfigV1;
+	governments: Record<string, Omit<Government, "policies" | "levies">>;
+	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
+	meter: UtilityMeter;
+	population: Record<string, Omit<Demographics, "qualified">>;
+	stats: Omit<Stats, "inboundCommuters">;
 }
 
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
