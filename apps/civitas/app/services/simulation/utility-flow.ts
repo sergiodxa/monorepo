@@ -67,12 +67,12 @@ export function solveFlow(input: FlowInput): FlowSolution {
 	let segments = input.segments.filter(
 		(segment) => index.has(segment.from) && index.has(segment.to),
 	);
-	let ends = segments.map((segment) => [index.get(segment.from) ?? 0, index.get(segment.to) ?? 0]);
-	let around: number[][] = Array.from({ length: count }, () => []);
-	ends.forEach(([from = 0, to = 0], edge) => {
-		around[from]?.push(edge);
-		if (to !== from) around[to]?.push(edge);
+	let ends = new Int32Array(segments.length * 2);
+	segments.forEach((segment, edge) => {
+		ends[edge * 2] = index.get(segment.from) ?? 0;
+		ends[edge * 2 + 1] = index.get(segment.to) ?? 0;
 	});
+	let around = adjacency(count, ends);
 	let demand = new Float64Array(count);
 	for (let [node, amount] of input.demand) {
 		let position = index.get(node);
@@ -85,8 +85,8 @@ export function solveFlow(input: FlowInput): FlowSolution {
 		roots.set(position, Math.min(roots.get(position) ?? Infinity, source.cost));
 	}
 	let other = (edge: number, node: number) => {
-		let [from = 0, to = 0] = ends[edge] ?? [];
-		return from === node ? to : from;
+		let from = ends[edge * 2] ?? 0;
+		return from === node ? (ends[edge * 2 + 1] ?? 0) : from;
 	};
 	let weight = Float64Array.from(segments, (segment) => segment.loss);
 	let best: Round | null = null;
@@ -120,11 +120,47 @@ interface Round {
 	tree: Tree;
 }
 
+/** Each node's segments in input order, as offsets into one list. */
+interface Adjacency {
+	first: Int32Array;
+	edges: Int32Array;
+}
+
+/** The segments at each node, in input order, a self-loop listed once. */
+function adjacency(count: number, ends: Int32Array): Adjacency {
+	let first = new Int32Array(count + 1);
+	let segments = ends.length / 2;
+	for (let edge = 0; edge < segments; edge++) {
+		let from = ends[edge * 2] ?? 0;
+		let to = ends[edge * 2 + 1] ?? 0;
+		first[from + 1] = (first[from + 1] ?? 0) + 1;
+		if (to !== from) first[to + 1] = (first[to + 1] ?? 0) + 1;
+	}
+	for (let node = 0; node < count; node++)
+		first[node + 1] = (first[node + 1] ?? 0) + (first[node] ?? 0);
+	let edges = new Int32Array(first[count] ?? 0);
+	let fill = first.slice(0, count);
+	for (let edge = 0; edge < segments; edge++) {
+		let from = ends[edge * 2] ?? 0;
+		let to = ends[edge * 2 + 1] ?? 0;
+		edges[take(fill, from)] = edge;
+		if (to !== from) edges[take(fill, to)] = edge;
+	}
+	return { first, edges };
+}
+
+/** The next free slot in a node's run of `fill`, advancing it. */
+function take(fill: Int32Array, node: number): number {
+	let slot = fill[node] ?? 0;
+	fill[node] = slot + 1;
+	return slot;
+}
+
 /** Grows the shortest-weight forest from every root at once, each starting at its own cost. */
 function grow(
 	count: number,
 	roots: ReadonlyMap<number, number>,
-	around: ReadonlyArray<ReadonlyArray<number>>,
+	around: Adjacency,
 	weight: Float64Array,
 	other: (edge: number, node: number) => number,
 ): Tree {
@@ -142,7 +178,9 @@ function grow(
 		if (done[node] === 1) continue;
 		done[node] = 1;
 		order.push(node);
-		for (let edge of around[node] ?? []) {
+		let end = around.first[node + 1] ?? 0;
+		for (let slot = around.first[node] ?? 0; slot < end; slot++) {
+			let edge = around.edges[slot] ?? 0;
 			let next = other(edge, node);
 			let reach = (distance[node] ?? 0) + (weight[edge] ?? 0);
 			if (reach < (distance[next] ?? Infinity)) {

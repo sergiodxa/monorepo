@@ -64,9 +64,71 @@ export class Graph<E extends GraphEdge> {
 	 */
 	static from<E extends GraphEdge>(nodes: Iterable<string>, edges: Iterable<E>): Graph<E> {
 		let graph = new Graph<E>();
-		for (let node of nodes) graph.addNode(node);
-		for (let edge of edges) graph.addEdge(edge);
+		let list = [...edges];
+		if (new Set(list.map((edge) => edge.id)).size !== list.length) {
+			for (let node of nodes) graph.addNode(node);
+			for (let edge of list) graph.addEdge(edge);
+			return graph;
+		}
+		graph.#fill(nodes, list);
 		return graph;
+	}
+
+	/**
+	 * Loads an empty graph with nodes and edges of distinct ids in one pass: the same steps,
+	 * components, names and version that adding them one by one gives, joined by union-find.
+	 */
+	#fill(nodes: Iterable<string>, edges: ReadonlyArray<E>): void {
+		let index = new Map<string, number>();
+		let parent: number[] = [];
+		let ids: string[] = [];
+		let add = (id: string) => {
+			if (index.has(id)) return;
+			index.set(id, ids.length);
+			parent.push(ids.length);
+			ids.push(id);
+			this.#adjacency.set(id, []);
+			this.version++;
+		};
+		let root = (at: number): number => {
+			let node = at;
+			while (parent[node] !== node) {
+				let up = parent[node] ?? node;
+				parent[node] = parent[up] ?? up;
+				node = up;
+			}
+			return node;
+		};
+		for (let node of nodes) add(node);
+		for (let edge of edges) {
+			add(edge.from);
+			add(edge.to);
+			this.#edges.set(edge.id, edge);
+			this.#adjacency.get(edge.from)?.push({ edge: edge.id, node: edge.to });
+			if (edge.to !== edge.from)
+				this.#adjacency.get(edge.to)?.push({ edge: edge.id, node: edge.from });
+			let a = root(index.get(edge.from) ?? 0);
+			let b = root(index.get(edge.to) ?? 0);
+			if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+			this.version++;
+		}
+		for (let steps of this.#adjacency.values()) {
+			if (steps.length > 1) steps.sort((x, y) => compareIds(x.edge, y.edge));
+		}
+		let keys = new Map<number, string>();
+		ids.forEach((id, at) => {
+			let top = root(at);
+			let key = keys.get(top);
+			if (key === undefined) {
+				key = id;
+				keys.set(top, key);
+				this.#members.set(key, new Set());
+				this.#name.set(key, id);
+			}
+			this.#members.get(key)?.add(id);
+			this.#label.set(id, key);
+			if (compareIds(id, this.#name.get(key) ?? id) < 0) this.#name.set(key, id);
+		});
 	}
 
 	/** Node ids in creation order. */

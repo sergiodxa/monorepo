@@ -222,4 +222,31 @@ describe("bridges", () => {
 			.sort(compareIds);
 		expect(graph.bridges()).toEqual(expected);
 	});
+
+	test("a graph loaded at once matches one built edge by edge, and through later edits", () => {
+		let random = createRandom("graph-bulk");
+		let nodes = Array.from({ length: 60 }, (_, index) => `n-${index + 1}`);
+		let edges: GraphEdge[] = Array.from({ length: 70 }, (_, index) => ({
+			id: `e-${70 - index}`,
+			from: nodes[random.int(0, 59)] ?? "n-1",
+			to: index % 9 === 0 ? `n-${61 + index}` : (nodes[random.int(0, 59)] ?? "n-1"),
+		}));
+		let loaded = Graph.from(nodes, edges);
+		let built = new Graph<GraphEdge>();
+		for (let node of nodes) built.addNode(node);
+		for (let edge of edges) built.addEdge(edge);
+		let state = (graph: Graph<GraphEdge>) => ({
+			version: graph.version,
+			components: graph.components(),
+			steps: graph.nodes().map((node) => [node, graph.componentOf(node), graph.neighbors(node)]),
+		});
+		expect(state(loaded)).toEqual(state(built));
+		for (let graph of [loaded, built]) {
+			graph.removeEdge("e-5");
+			graph.removeEdge("e-30");
+			graph.addEdge({ id: "e-100", from: "n-3", to: "n-40" });
+			graph.addNode("n-200");
+		}
+		expect(state(loaded)).toEqual(state(built));
+	});
 });

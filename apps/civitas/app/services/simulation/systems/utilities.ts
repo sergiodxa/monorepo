@@ -150,7 +150,8 @@ function placementOn(
 
 /**
  * A component's flow, solved again only when its sources or demand moved since the last solve
- * on the same graph; `solve` counts the solves that ran.
+ * on the same graph, whose lines and so whose bridges stay as they were; `solve` counts the
+ * solves that ran.
  */
 function solveComponent(
 	graph: object,
@@ -172,7 +173,11 @@ function solveComponent(
 		return before.solved;
 	}
 	solve();
-	let fresh = { key, solution: solveFlow(input), bridges: bridges(input.nodes, input.segments) };
+	let fresh = {
+		key,
+		solution: solveFlow(input),
+		bridges: last?.bridges ?? bridges(input.nodes, input.segments),
+	};
 	solved.set(component, fresh);
 	earlier.set(first, { input, solved: fresh });
 	return fresh;
@@ -310,20 +315,16 @@ export const utilities: System = {
 
 /**
  * Builds a restored world's utility graphs, their components and where each building meets
- * them, so loading pays for that once and the first hour only solves the flows.
+ * them, and solves each component as the saved city stands, so loading pays for that once and
+ * the first hour solves again only what changed since.
  */
 export function warmUtilities(world: World) {
 	let network = world.network();
 	let reached = accessCache(network);
 	let buildings = [...world.buildings()];
 	for (let building of buildings) accessOn(network, reached, building);
-	for (let utility of UTILITIES) {
-		let graph = world.utilityNetwork(utility.key);
-		let lines = world.data.utilities[utility.key];
-		componentParts(utility.key, graph, lines, world.data.config.tileSizeMeters);
-		let placements = placementCache(graph);
-		for (let building of buildings) placementOn(graph, lines, placements, building);
-	}
+	let capabilities = buildings.map((building) => capabilitiesOf(building, world.content));
+	for (let utility of UTILITIES) gatherAndSolve(world, utility, buildings, capabilities);
 }
 
 /**
@@ -360,6 +361,92 @@ function distribute(
 	solved: number;
 	river: { allowance: number; capacity: number } | null;
 } {
+	let {
+		lines,
+		regional,
+		gathered,
+		placed,
+		needs,
+		produced,
+		pumped,
+		importCapacity,
+		solutions,
+		solved,
+		sources,
+	} = gatherAndSolve(world, utility, buildings, capabilitiesByBuilding);
+
+	let totalDemand = 0;
+	let met = 0;
+	for (let [index, building] of buildings.entries()) {
+		let need = needs[index] ?? 0;
+		let where = placed[index] ?? { component: null, node: null };
+		let share = serviceShare(building, where, need, solutions);
+		if (utility.key === "electricity" && share < 1 && need > 0) {
+			share = runBackup(world, building, need * (1 - share), share);
+		}
+		if (building.service[utility.key] !== share) {
+			building.service[utility.key] = share;
+			world.touchBuilding(building);
+		}
+		if (building.status !== "operating" || need === 0) continue;
+		totalDemand += need;
+		met += need * share;
+		let meter =
+			utility.key === "electricity"
+				? world.data.meter.current.electricityByAccount
+				: world.data.meter.current.waterByAccount;
+		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
+	}
+	let imported = 0;
+	if (regional !== null) {
+		let entry = gathered.get(regional);
+		let solution = solutions.get(regional)?.solution;
+		entry?.sources.forEach((source, position) => {
+			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
+		});
+	}
+	if (utility.key === "electricity") meterDiesel(world, gathered, solutions, utility.perHour);
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (pumped > 0 && aquifer !== undefined) {
+		let abstraction = (world.data.meter.current.abstraction ??= {});
+		abstraction[aquifer.id] = (abstraction[aquifer.id] ?? 0) + pumped * utility.perHour;
+	}
+	if (utility.key === "electricity")
+		world.data.meter.current.importedKWh += imported * utility.perHour;
+	else world.data.meter.current.importedWater += imported * utility.perHour;
+
+	let components = [...gathered.keys()]
+		.sort((a, b) => a - b)
+		.map((network) => {
+			let entry = gathered.get(network);
+			return componentReport(network, regional, entry, solutions.get(network), {
+				imported: network === regional ? imported : 0,
+				importCapacity: network === regional ? importCapacity : 0,
+				relay: (segment) => relayDesign(utility.key, lines.segments[segment]?.design),
+			});
+		})
+		.filter((report) => report.demand > 0 || report.produced > 0);
+	let stranded = components.reduce((sum, report) => sum + strandedSupply(report), 0);
+	let stats = {
+		supply: produced + (regional === null ? 0 : importCapacity) - stranded,
+		demand: totalDemand,
+		produced,
+		imported,
+		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
+	};
+	return { stats, components, solved, river: sources?.river ?? null };
+}
+
+/**
+ * Gathers one utility's sources and demand by component for the hour and solves each component
+ * whose inputs moved, touching nothing in the world, so loading can prime the solves.
+ */
+function gatherAndSolve(
+	world: World,
+	utility: Utility,
+	buildings: ReadonlyArray<Building>,
+	capabilitiesByBuilding: ReadonlyArray<Capabilities>,
+) {
 	let graph = world.utilityNetwork(utility.key);
 	let lines = world.data.utilities[utility.key];
 	let regional = world.regionalUtilityComponent(utility.key);
@@ -425,67 +512,19 @@ function distribute(
 			solveComponent(graph, component, input, () => (solved += 1), earlier),
 		);
 	}
-
-	let totalDemand = 0;
-	let met = 0;
-	for (let [index, building] of buildings.entries()) {
-		let need = needs[index] ?? 0;
-		let where = placed[index] ?? { component: null, node: null };
-		let share = serviceShare(building, where, need, solutions);
-		if (utility.key === "electricity" && share < 1 && need > 0) {
-			share = runBackup(world, building, need * (1 - share), share);
-		}
-		if (building.service[utility.key] !== share) {
-			building.service[utility.key] = share;
-			world.touchBuilding(building);
-		}
-		if (building.status !== "operating" || need === 0) continue;
-		totalDemand += need;
-		met += need * share;
-		let meter =
-			utility.key === "electricity"
-				? world.data.meter.current.electricityByAccount
-				: world.data.meter.current.waterByAccount;
-		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
-	}
-	let imported = 0;
-	if (regional !== null) {
-		let entry = gathered.get(regional);
-		let solution = solutions.get(regional)?.solution;
-		entry?.sources.forEach((source, position) => {
-			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
-		});
-	}
-	if (utility.key === "electricity") meterDiesel(world, gathered, solutions, utility.perHour);
-	let aquifer = wellAquifer(world.data.aquifers);
-	if (pumped > 0 && aquifer !== undefined) {
-		let abstraction = (world.data.meter.current.abstraction ??= {});
-		abstraction[aquifer.id] = (abstraction[aquifer.id] ?? 0) + pumped * utility.perHour;
-	}
-	if (utility.key === "electricity")
-		world.data.meter.current.importedKWh += imported * utility.perHour;
-	else world.data.meter.current.importedWater += imported * utility.perHour;
-
-	let components = [...gathered.keys()]
-		.sort((a, b) => a - b)
-		.map((network) => {
-			let entry = gathered.get(network);
-			return componentReport(network, regional, entry, solutions.get(network), {
-				imported: network === regional ? imported : 0,
-				importCapacity: network === regional ? importCapacity : 0,
-				relay: (segment) => relayDesign(utility.key, lines.segments[segment]?.design),
-			});
-		})
-		.filter((report) => report.demand > 0 || report.produced > 0);
-	let stranded = components.reduce((sum, report) => sum + strandedSupply(report), 0);
-	let stats = {
-		supply: produced + (regional === null ? 0 : importCapacity) - stranded,
-		demand: totalDemand,
+	return {
+		lines,
+		regional,
+		gathered,
+		placed,
+		needs,
 		produced,
-		imported,
-		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
+		pumped,
+		importCapacity,
+		solutions,
+		solved,
+		sources,
 	};
-	return { stats, components, solved, river: sources?.river ?? null };
 }
 
 /** A component's line in the hour's report, with what its flow lost and where it is weak. */
