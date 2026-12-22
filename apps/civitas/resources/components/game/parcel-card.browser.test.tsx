@@ -61,10 +61,10 @@ test("names the seller, the price, the size and what it touches", () => {
 	expect(text).toContain("Ya hay 3 tramos de calle, que siguen siendo de sus dueños");
 });
 
-test("asks for the click when the treasury can pay, and says what is missing when it cannot", () => {
-	expect(card(1_000_000_000).querySelector("[data-parcel-action]")!.textContent).toBe(
-		"Hacé clic para comprarla",
-	);
+test("buys with a button when the treasury can pay, and says what is missing when it cannot", () => {
+	let button = card(1_000_000_000).querySelector<HTMLButtonElement>("[data-parcel-action] button");
+	expect(button?.type).toBe("submit");
+	expect(button?.textContent).toMatch(/^Comprar por \$\s?7\.552\.800$/);
 	result!.cleanup();
 	expect(card(500_000_000).querySelector("[data-parcel-action]")!.textContent).toMatch(
 		/^A la tesorería le faltan \$\s?2\.552\.800 para este terreno$/,

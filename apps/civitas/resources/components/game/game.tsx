@@ -140,7 +140,7 @@ import {
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
-import { buyCommand, parcelIndex } from "./land";
+import { offerAt, parcelIndex, stillOffered } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
@@ -314,6 +314,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	let offers: ParcelOffer[] | null = null;
 	let offerIndex = new Map<number, ParcelOffer>();
+	/** The parcel the player clicked, whose card offers to buy it beside the tile clicked. */
+	let pickedParcel: string | null = null;
+	let pickedAt: Point = { x: 0, y: 0 };
 	/** The map marker under the pointer or last tapped, whose plain line the tip shows. */
 	let attentionTip: AttentionMarker | null = null;
 	/** The request in flight for the place under the cursor; one at a time, the latest wins. */
@@ -399,7 +402,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				selection: selected(),
 				offers:
 					tool === "buy-land" && offers !== null
-						? { parcels: offers, hovered: hoveredParcel()?.id ?? null }
+						? { parcels: offers, hovered: pickedParcel ?? hoveredParcel()?.id ?? null }
 						: null,
 			});
 		}
@@ -699,6 +702,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (message.type === "parcels") {
 			offers = message.offers;
+			pickedParcel = stillOffered(offers, pickedParcel);
 			offerIndex = parcelIndex(offers);
 			previewKey = "";
 			preview();
@@ -793,12 +797,22 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** The parcel on offer under the pointer while buying land. */
 	function hoveredParcel(): ParcelOffer | undefined {
 		if (tool !== "buy-land" || hover === null || view === null) return undefined;
-		return offerIndex.get(hover.y * view.width + hover.x);
+		return offerAt(offerIndex, view.width, hover);
+	}
+
+	/** Buys the parcel the card shows, once the player pressed its button. */
+	function buyPicked(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null || pickedParcel === null) return;
+		execute({ type: "buy-land", actor: view.player, parcel: pickedParcel });
+		pickedParcel = null;
+		dirty = true;
+		void handle.update();
 	}
 
 	/**
-	 * The command the tool in hand makes from `anchor` to `current`: buying the parcel under the
-	 * pointer, or what the tool builds with the picked road design or density.
+	 * The command the tool in hand makes from `anchor` to `current`, with the picked road design or
+	 * density; none for buying land, which the parcel card's button buys.
 	 */
 	function toolCommand(
 		world: WorldView,
@@ -806,9 +820,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		current: Point,
 		elevation = 0,
 	): Command | null {
-		if (tool === "buy-land") {
-			return buyCommand(offerIndex, world, current);
-		}
+		if (tool === "buy-land") return null;
 		return designed(commandFor(tool, world.player, anchor, current, elevation));
 	}
 
@@ -912,6 +924,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		tool = next;
+		pickedParcel = null;
 		grading = null;
 		damming = null;
 		ghost = null;
@@ -1201,6 +1214,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (event.type === "keydown" && event.key !== "Escape") return pressKey(event);
 		if (event.type !== "keydown") return;
 		if (grading !== null) return cancelGrade();
+		if (pickedParcel !== null) {
+			pickedParcel = null;
+			dirty = true;
+			return void handle.update();
+		}
 		if (damming !== null) {
 			damming = null;
 			ghost = null;
@@ -1430,6 +1448,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		drag = null;
 		if (finished.kind !== "tool" || view === null) return;
 		let anchor = isDragTool(tool) ? finished.anchor : finished.current;
+		if (tool === "buy-land") {
+			pickedParcel = offerAt(offerIndex, view.width, finished.current)?.id ?? null;
+			pickedAt = finished.current;
+			dirty = true;
+			return void handle.update();
+		}
 		if (tool === "grade") {
 			let area = rectFromCorners(anchor, finished.current);
 			grading = { area, elevation: averageElevation(view, area) };
@@ -1650,16 +1674,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					)}
 					{iife(() => {
-						let parcel = hoveredParcel();
-						if (parcel === undefined || view === null || hover === null) return null;
+						let parcel = offers?.find((offer) => offer.id === pickedParcel);
+						if (parcel === undefined || view === null || tool !== "buy-land") return null;
 						return (
-							<ParcelCard
-								parcel={parcel}
-								seller={view.governments[parcel.seller]?.name ?? parcel.seller}
-								balance={view.accounts[view.treasury]?.balance ?? 0}
-								locale={locale}
-								at={cardPlace(worldToScreen(camera, hover), camera.zoom, viewport)}
-							/>
+							<div mix={[css({ display: "contents" }), on("submit", (event) => buyPicked(event))]}>
+								<ParcelCard
+									parcel={parcel}
+									seller={view.governments[parcel.seller]?.name ?? parcel.seller}
+									balance={view.accounts[view.treasury]?.balance ?? 0}
+									locale={locale}
+									at={cardPlace(worldToScreen(camera, pickedAt), camera.zoom, viewport)}
+								/>
+							</div>
 						);
 					})}
 					{attentionTip === null ? null : (
@@ -1670,7 +1696,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{overlays.landValue !== true || landValue === null ? null : (
 						<LandValueLegend locale={locale} />
 					)}
-					{tool !== "buy-land" || hoveredParcel() !== undefined ? null : (
+					{tool !== "buy-land" || pickedParcel !== null || notice !== null ? null : (
 						<StatusLine ok>{t(offers?.length === 0 ? "land.none" : "land.hint")}</StatusLine>
 					)}
 					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}

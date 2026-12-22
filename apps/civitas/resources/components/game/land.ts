@@ -7,17 +7,20 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
 import type { Camera } from "./camera";
+import type { WorldView } from "./view";
 
 /** The dashed line around a parcel on offer. */
 const OFFER_EDGE = "rgba(255, 255, 255, 0.85)";
 
-/** The line around the parcel under the pointer. */
+/** The line around the parcel under the pointer or picked. */
 const HOVER_EDGE = "#ffb020";
+
+/** The city limits' line, a cream that reads on grass, earth and the dimmed land beyond. */
+const CITY_EDGE = "#fff3c4";
 
 /** Each parcel's outline in tile units, traced once per offer the worker sent. */
 const EDGES = new WeakMap<ParcelOffer, Path2D>();
@@ -32,16 +35,85 @@ export function parcelIndex(parcels: ReadonlyArray<ParcelOffer>): Map<number, Pa
 }
 
 /**
- * The purchase of the parcel on offer under `tile` for `world`'s player, or null where nothing is
- * on offer, as on land just bought, which clears the price the map showed for it.
+ * The parcel on offer under `tile` on a map `width` tiles wide, or undefined where nothing is on
+ * offer, as on land just bought, so a click there leaves nothing picked.
  */
-export function buyCommand(
+export function offerAt(
 	index: ReadonlyMap<number, ParcelOffer>,
-	world: { player: string; width: number },
+	width: number,
 	tile: Point,
-): Command | null {
-	let parcel = index.get(tile.y * world.width + tile.x);
-	return parcel === undefined ? null : { type: "buy-land", actor: world.player, parcel: parcel.id };
+): ParcelOffer | undefined {
+	return index.get(tile.y * width + tile.x);
+}
+
+/**
+ * The parcel the player picked, while it is still on offer; a purchase or a new month that takes
+ * it off the market drops the pick, so the card never offers land that is gone.
+ */
+export function stillOffered(
+	parcels: ReadonlyArray<ParcelOffer> | null,
+	picked: string | null,
+): string | null {
+	if (picked === null || parcels === null) return null;
+	return parcels.some((parcel) => parcel.id === picked) ? picked : null;
+}
+
+/** The city's own land, outlined along its edge, traced once per change of hands. */
+const CITY_EDGES = new WeakMap<object, { revision: number; path: Path2D }>();
+
+/**
+ * The sides of tiles of territory 0 that face another territory or the map's edge: the city
+ * limits as segments `[x1, y1, x2, y2]` in tile corners.
+ */
+export function cityEdges(view: {
+	width: number;
+	height: number;
+	layers: { territory?: { get(point: Point): number } };
+}): Array<[number, number, number, number]> {
+	let territory = view.layers.territory;
+	if (territory === undefined) return [];
+	let city = (x: number, y: number) =>
+		x >= 0 && y >= 0 && x < view.width && y < view.height && territory.get({ x, y }) === 0;
+	let edges: Array<[number, number, number, number]> = [];
+	for (let y = 0; y < view.height; y++) {
+		for (let x = 0; x < view.width; x++) {
+			if (!city(x, y)) continue;
+			if (!city(x, y - 1)) edges.push([x, y, x + 1, y]);
+			if (!city(x, y + 1)) edges.push([x, y + 1, x + 1, y + 1]);
+			if (!city(x - 1, y)) edges.push([x, y, x, y + 1]);
+			if (!city(x + 1, y)) edges.push([x + 1, y, x + 1, y + 1]);
+		}
+	}
+	return edges;
+}
+
+/**
+ * Outlines the city's own land in a solid line, bolder while the player buys land, so its edge
+ * reads apart from the dashed parcels around it; an open world has no limits to draw.
+ */
+export function drawCityOutline(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	view: WorldView,
+	buying: boolean,
+) {
+	if (view.limits === null) return;
+	let cached = CITY_EDGES.get(view);
+	if (cached === undefined || cached.revision !== view.limitsRevision) {
+		let path = new Path2D();
+		for (let [x1, y1, x2, y2] of cityEdges(view)) {
+			path.moveTo(x1, y1);
+			path.lineTo(x2, y2);
+		}
+		cached = { revision: view.limitsRevision, path };
+		CITY_EDGES.set(view, cached);
+	}
+	context.save();
+	context.setTransform(context.getTransform().scale(camera.zoom).translate(-camera.x, -camera.y));
+	context.lineWidth = (buying ? 3 : 1.5) / camera.zoom;
+	context.strokeStyle = CITY_EDGE;
+	context.stroke(cached.path);
+	context.restore();
 }
 
 /**

@@ -335,10 +335,10 @@ export default {
 		buildings:
 			".input {$count :number}\n.match $count\none {{{$count} building}}\n* {{{$count} buildings}}",
 		and: "{$first} and {$second}",
-		buy: "Click to buy it",
+		buy: "Buy for {$price}",
 		short: "The treasury is short {$amount} for this land",
 		whereToBuy: "{$reason} Use Land › Buy land.",
-		hint: "Buy land from the province next to the city, up to 41 ha at a time. The city owns it at once and can zone and build on it.",
+		hint: "Pick a parcel to see its price. Buy land from the province next to the city, up to 41 ha at a time. The city owns it at once and can zone and build on it.",
 		none: "The province offers no land beside the city",
 	},
 	expansion: {

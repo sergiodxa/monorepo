@@ -1,7 +1,7 @@
 /**
  * The card beside the parcel under the pointer while buying land: what it costs, who sells it,
  * how large it is, what it touches and what already stands on it, and whether the treasury can
- * pay, so a click to buy is never a guess.
+ * pay, with the button that buys it, so a purchase is always a deliberate second step.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,6 +9,7 @@
 
 import type { Handle } from "remix/component";
 
+import { Button } from "@sdxc/ui";
 import { css } from "remix/component";
 
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
@@ -69,7 +70,7 @@ export function ParcelCard(
 						display: "grid",
 						gap: "0.375rem",
 						fontSize: "0.8125rem",
-						pointerEvents: "none",
+						pointerEvents: "auto",
 					}),
 				]}
 			>
@@ -122,7 +123,7 @@ export function ParcelCard(
 						{t("land.standing", { what: standingLine(locale, parcel.standing) })}
 					</p>
 				)}
-				<p
+				<form
 					data-parcel-action
 					mix={css({
 						margin: "0",
@@ -130,10 +131,17 @@ export function ParcelCard(
 						borderBlockStart: "1px solid var(--hud-edge)",
 						fontWeight: "700",
 					})}
-					style={{ color: short > 0 ? "#c92a2a" : "var(--hud-ink)" }}
 				>
-					{short > 0 ? t("land.short", { amount: locale.money(toUnits(short)) }) : t("land.buy")}
-				</p>
+					{short > 0 ? (
+						<span style={{ color: "#c92a2a" }}>
+							{t("land.short", { amount: locale.money(toUnits(short)) })}
+						</span>
+					) : (
+						<Button type="submit" size="sm">
+							{t("land.buy", { price: locale.money(toUnits(parcel.price)) })}
+						</Button>
+					)}
+				</form>
 			</aside>
 		);
 	};

@@ -10,7 +10,7 @@ import { expect, test } from "vitest";
 
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
-import { buyCommand, parcelEdges, parcelIndex } from "./land";
+import { cityEdges, offerAt, parcelEdges, parcelIndex, stillOffered } from "./land";
 
 /** The map width the offers below are laid out on. */
 const WIDTH = 10;
@@ -38,16 +38,34 @@ test("finds each tile's parcel, and nothing for a tile not on offer", () => {
 	expect(index.get(2)).toBeUndefined();
 });
 
-test("buys the parcel under the pointer, and nothing once it has been bought", () => {
-	let world = { player: "g-city", width: WIDTH };
+test("picks the parcel under the pointer, and nothing once it has been bought", () => {
 	let before = parcelIndex([offer("parcel-1-1", [11, 12])]);
-	expect(buyCommand(before, world, { x: 2, y: 1 })).toEqual({
-		type: "buy-land",
-		actor: "g-city",
-		parcel: "parcel-1-1",
-	});
+	expect(offerAt(before, WIDTH, { x: 2, y: 1 })?.id).toBe("parcel-1-1");
 	let after = parcelIndex([offer("parcel-3-1", [13])]);
-	expect(buyCommand(after, world, { x: 2, y: 1 })).toBeNull();
+	expect(offerAt(after, WIDTH, { x: 2, y: 1 })).toBeUndefined();
+});
+
+test("drops a pick once its parcel leaves the market", () => {
+	let offers = [offer("parcel-3-1", [13])];
+	expect(stillOffered(offers, "parcel-3-1")).toBe("parcel-3-1");
+	expect(stillOffered(offers, "parcel-1-1")).toBeNull();
+	expect(stillOffered(null, "parcel-3-1")).toBeNull();
+});
+
+test("outlines the city's land along its edge with the land beyond", () => {
+	let city = new Set([11, 12, 21]);
+	let view = {
+		width: WIDTH,
+		height: 4,
+		layers: {
+			territory: {
+				get: (point: { x: number; y: number }) => (city.has(point.y * WIDTH + point.x) ? 0 : 1),
+			},
+		},
+	};
+	let edges = cityEdges(view);
+	expect(edges).toHaveLength(8);
+	expect(edges).toContainEqual([1, 1, 2, 1]);
 });
 
 test("outlines a square parcel with its four sides and nothing inside", () => {

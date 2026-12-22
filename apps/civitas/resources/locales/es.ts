@@ -343,10 +343,10 @@ export default {
 		buildings:
 			".input {$count :number}\n.match $count\none {{{$count} edificio}}\n* {{{$count} edificios}}",
 		and: "{$first} y {$second}",
-		buy: "Hacé clic para comprarla",
+		buy: "Comprar por {$price}",
 		short: "A la tesorería le faltan {$amount} para este terreno",
 		whereToBuy: "{$reason} Usá Terreno › Comprar tierra.",
-		hint: "Comprale tierra a la provincia junto a la ciudad, hasta 41 ha por vez. Pasa a ser de la ciudad en el acto y se puede zonificar y construir.",
+		hint: "Elegí una parcela para ver su precio. Comprale tierra a la provincia junto a la ciudad, hasta 41 ha por vez. Pasa a ser de la ciudad en el acto y se puede zonificar y construir.",
 		none: "La provincia no ofrece tierra junto a la ciudad",
 	},
 	expansion: {

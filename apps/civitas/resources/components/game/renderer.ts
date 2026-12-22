@@ -44,7 +44,7 @@ import {
 } from "./building-art";
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
-import { drawOffers } from "./land";
+import { drawCityOutline, drawOffers } from "./land";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { drawLimits } from "./limits";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
@@ -160,6 +160,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);
+	drawCityOutline(context, camera, view, scene.offers != null);
 	if (scene.offers != null) {
 		drawOffers(context, camera, scene.offers.parcels, scene.offers.hovered, view.width);
 	}
