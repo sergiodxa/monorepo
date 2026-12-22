@@ -1,7 +1,7 @@
 /**
  * The notes the window is holding, in the `notes` table of the app's SQLite database,
- * read and written through `remix/data-table`, newest first. They stay on disk across
- * quits and rebuilds, and every store over one database hears the others' changes.
+ * newest first. They stay on disk across quits and rebuilds, and every store over one
+ * database hears the others' changes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,12 +9,26 @@
 
 import type { Database } from "remix/data-table";
 
-import { column as c, table } from "remix/data-table";
+import { createModel } from "@sdxc/data-model";
+import { unwrap } from "@sdxc/result";
+import { sql } from "remix/data-table";
 
-/** The table the notes live in, as the first migration creates it. */
-export const NOTES_TABLE = table({
-	name: "notes",
-	columns: { id: c.integer().primaryKey(), body: c.text() },
+import { notes } from "~/database/schema";
+
+/** The stored notes. SQLite numbers a new one, so `create` takes its text alone. */
+export const Notes = createModel(notes, {
+	optional: ["id"],
+	scopes: {
+		newestFirst: (query) => query.orderBy("id", "desc"),
+	},
+	methods: {
+		/** Adds `line` to a note in one statement, so two lines sent at once are both kept. */
+		async append(id: number, line: string): Promise<void> {
+			await this.db.exec(
+				sql`update "notes" set "body" = "body" || char(10) || ${line} where "id" = ${id}`,
+			);
+		},
+	},
 });
 
 /** A note's text, as the visitor wrote it or a file, a service or a shortcut sent it. */
@@ -73,21 +87,22 @@ function changed(db: Database): void {
 
 /** The notes in `db`, which must have the `notes` table the migrations create. */
 export function createNoteStore(db: Database): NoteStore {
+	let model = Notes.bind({ db });
+
 	return {
 		async list() {
-			let rows = await db.findMany(NOTES_TABLE, { orderBy: ["id", "desc"] });
-			return rows.map((row) => ({ id: row.id, body: row.body }));
+			return await model.newestFirst().all();
 		},
 		async add(body: string) {
-			await db.exec("insert into notes (body) values (?)", [body]);
+			unwrap(await model.create({ body }));
 			changed(db);
 		},
 		async append(id: number, line: string) {
-			await db.exec("update notes set body = body || char(10) || ? where id = ?", [line, id]);
+			await model.append(id, line);
 			changed(db);
 		},
 		async clear() {
-			await db.exec("delete from notes");
+			await model.query().delete();
 			changed(db);
 		},
 		revision() {
