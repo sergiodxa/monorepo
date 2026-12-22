@@ -88,15 +88,14 @@ emitted first, so a busy frame stays one compact message. A headless run passes
 These pure modules in `app/services/simulation/` are built and tested, and no system calls them
 yet, so play is unchanged. Each is documented in the rules when a system wires it in.
 
-| Design                                        | Modules                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------ |
-| Land and leases (ADR-015)                     | `parcels.ts`, `appraisal.ts`, `leases.ts`, `land-prices.ts`, `bids.ts`   |
-| Education and healthcare (ADR-033 to ADR-035) | `qualifications.ts`, `access.ts`, `care.ts`, `claims.ts`, `schooling.ts` |
-| Transport (ADR-019 to ADR-023)                | `graph.ts`, `roads.ts`, `traffic.ts`, `transit.ts`, `logistics.ts`       |
-| Soil and deposits (ADR-037)                   | `soil.ts`, `resources.ts`                                                |
-| Floods and hazards (ADR-038)                  | `hazards.ts`, `basins.ts`, `flood.ts`                                    |
-| Emissions (ADR-039)                           | `environment.ts`                                                         |
-| Sanitation (ADR-040)                          | `sanitation.ts`                                                          |
+| Design                              | Modules                                                                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Land and leases (ADR-015)           | `parcels.ts`, `bids.ts`                                                                                                                                                                                            |
+| Transport (ADR-021, ADR-022)        | `transit.ts`, `logistics.ts`                                                                                                                                                                                       |
+| Utility networks (ADR-023, ADR-044) | `utility-networks.ts`: electricity, water, sewer, storm drain, internet and gas as catalog networks, each with a unit, designs, whether streets lay it, its producers and, for internet and gas, a shortage effect |
+| Soil and deposits (ADR-037)         | `resources.ts`                                                                                                                                                                                                     |
+| Emissions (ADR-039)                 | `environment.ts`                                                                                                                                                                                                   |
+| Sanitation (ADR-040)                | `sanitation.ts`                                                                                                                                                                                                    |
 
 ## Host
 
