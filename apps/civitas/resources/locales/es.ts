@@ -318,6 +318,7 @@ export default {
 			".input {$months :number}\n.match $months\none {{se paga en {$months} mes}}\n* {{se paga en {$months} meses}}",
 		running: "{$total} por mes",
 		runningWithWages: "{$total} por mes · {$wages} en sueldos",
+		runningPaidBy: "{$payer} paga sus {$total} por mes",
 	},
 	connection: {
 		group: "Conexión",

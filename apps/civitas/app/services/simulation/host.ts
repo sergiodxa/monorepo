@@ -27,6 +27,7 @@ import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { restoreState } from "./start";
+import { collegePayer } from "./systems/higher-education";
 import { runningCost, wageRates } from "./wages";
 
 /** Where the host reads the time and schedules its next frame. */
@@ -187,7 +188,9 @@ export class SimulationHost {
 				Object.values(world.content.buildings).flatMap((type) => {
 					if (type.developer !== "government") return [];
 					let cost = runningCost(world, type.id, rates);
-					return cost === null ? [] : [[type.id, cost] as const];
+					if (cost === null) return [];
+					let payer = collegePayer(world, type.id);
+					return [[type.id, typeof payer === "string" ? { ...cost, payer } : cost] as const];
 				}),
 			);
 			return this.#post({ type: "running-costs", id: message.id, costs });

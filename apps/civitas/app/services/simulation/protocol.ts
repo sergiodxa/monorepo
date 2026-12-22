@@ -28,6 +28,11 @@ import type { ReservoirSummary } from "./reservoirs";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 import type { RunningCost } from "./wages";
 
+/** A building's monthly cost, with the government that pays it when that is not the city. */
+export interface CityRunningCost extends RunningCost {
+	payer?: string;
+}
+
 /**
  * The version of the messages below. It rises whenever a message changes shape, and the page
  * keeps an adapter for every version an archived engine still speaks.
@@ -140,7 +145,7 @@ export type WorkerMessage =
 	 * keyed by building type; a type that makes no power is left out.
 	 */
 	| { type: "power-terms"; id: number; terms: Record<string, PowerTerms> }
-	| { type: "running-costs"; id: number; costs: Record<string, RunningCost> }
+	| { type: "running-costs"; id: number; costs: Record<string, CityRunningCost> }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

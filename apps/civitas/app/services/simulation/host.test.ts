@@ -91,6 +91,7 @@ describe("SimulationHost", () => {
 		let school = answer.costs.school;
 		expect(school?.staff).toBeGreaterThan(0);
 		expect(school?.wages).toBeGreaterThan(school?.upkeep ?? 0);
+		expect(school?.payer).toBeUndefined();
 		expect(answer.costs.house).toBeUndefined();
 		expect(answer.costs.privateUniversity).toBeUndefined();
 	});

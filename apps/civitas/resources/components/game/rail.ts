@@ -11,10 +11,10 @@ import { iife } from "@sdxc/iife";
 
 import type { BuildingCategory, BuildingType } from "~/app/services/simulation/catalog";
 import type { PowerTerms } from "~/app/services/simulation/power-offers";
+import type { CityRunningCost } from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { MonthlyRecord } from "~/app/services/simulation/types";
 import type { NetworkListing } from "~/app/services/simulation/utility-networks";
-import type { RunningCost } from "~/app/services/simulation/wages";
 
 import { coreContent } from "~/app/services/content/core";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
@@ -124,16 +124,25 @@ export interface RunningLine {
 /**
  * What a building costs the city a month, upkeep and staff together, then the staff's share;
  * `over` when it exceeds what the treasury had left last month, so an unaffordable service shows
- * before it is built. Null for a type that costs nothing to run.
+ * before it is built. A building another government pays names it and costs the city nothing.
+ * Null for a type that costs nothing to run.
  */
 export function runningLine(
 	locale: Locale,
-	cost: RunningCost | undefined,
+	cost: CityRunningCost | undefined,
 	last: MonthlyRecord | undefined,
+	payerName?: string,
 ): RunningLine | null {
 	if (cost === undefined) return null;
 	let total = cost.upkeep + cost.wages;
 	if (total <= 0) return null;
+	if (cost.payer !== undefined) {
+		let payer = payerName ?? cost.payer;
+		return {
+			text: locale.t("toolCard.runningPaidBy", { payer, total: locale.money(total) }),
+			over: false,
+		};
+	}
 	let text =
 		cost.wages > 0
 			? locale.t("toolCard.runningWithWages", {

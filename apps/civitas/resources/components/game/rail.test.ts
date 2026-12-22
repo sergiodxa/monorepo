@@ -133,3 +133,12 @@ test("a monthly cost above what the treasury had left last month is marked", () 
 	expect(runningLine(locale, cost, monthWith(9_000_000, 2_000_000))?.over).toBe(false);
 	expect(runningLine(locale, cost, monthWith(1_000_000, 2_000_000))?.over).toBe(true);
 });
+
+test("a building another government pays names it and costs the city nothing", () => {
+	let locale = localeFor("es");
+	let cost = { upkeep: 38_000, wages: 294_000, staff: 200, payer: "g-ar" };
+	let line = runningLine(locale, cost, monthWith(0, 1_000_000), "la Nación");
+
+	expect(line?.text).toMatch(/^la Nación paga sus \$\s332\.000 por mes$/);
+	expect(line?.over).toBe(false);
+});

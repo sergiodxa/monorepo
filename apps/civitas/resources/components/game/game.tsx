@@ -25,6 +25,7 @@ import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation
 import type { Message } from "~/app/services/simulation/messages";
 import type { PowerTerms } from "~/app/services/simulation/power-offers";
 import type {
+	CityRunningCost,
 	ClientMessage,
 	EngineFailure,
 	ResultMessage,
@@ -35,7 +36,6 @@ import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { MonthlyRecord } from "~/app/services/simulation/types";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
-import type { RunningCost } from "~/app/services/simulation/wages";
 
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
@@ -146,7 +146,7 @@ import {
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
-import { offerAt, parcelIndex, stillOffered } from "./land";
+import { offerAt, parcelIndex, sellerName, stillOffered } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
@@ -340,7 +340,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let powerTermsAt = -1;
 	let powerTermsRequest: number | null = null;
 	/** Each public building type's monthly cost, asked alongside the power terms. */
-	let runningCosts: Record<string, RunningCost> = {};
+	let runningCosts: Record<string, CityRunningCost> = {};
 	let runningCostsRequest: number | null = null;
 	let damming: Damming | null = null;
 	/**
@@ -1792,7 +1792,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<div mix={[css({ display: "contents" }), on("submit", (event) => buyPicked(event))]}>
 								<ParcelCard
 									parcel={parcel}
-									seller={view.governments[parcel.seller]?.name ?? parcel.seller}
+									seller={sellerName(view, parcel)}
 									balance={view.accounts[view.treasury]?.balance ?? 0}
 									locale={locale}
 									at={cardPlace(worldToScreen(camera, pickedAt), camera.zoom, viewport)}
@@ -2131,6 +2131,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														locale={locale}
 														terms={powerTermsById}
 														running={runningCosts}
+														governments={view?.governments}
 														last={view?.history.at(-1)}
 													/>
 												)}
@@ -2174,6 +2175,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 													view?.settings.universityFunding ?? DEFAULT_SETTINGS.universityFunding
 												}
 												running={runningCosts}
+												governments={view?.governments}
 												last={view?.history.at(-1)}
 												shortcuts
 											/>
@@ -2563,7 +2565,9 @@ function ToolCards(
 		/** Who funds universities once the city outgrows paying for them, which a college card names. */
 		funding?: GameSettings["universityFunding"];
 		/** What each public building type costs to run a month, as the worker last priced it. */
-		running?: Readonly<Record<string, RunningCost>>;
+		running?: Readonly<Record<string, CityRunningCost>>;
+		/** Government names by id, for a card whose running cost another government pays. */
+		governments?: Readonly<Record<string, { name: string }>>;
 		/** The last closed month, whose treasury balance a monthly cost is weighed against. */
 		last?: MonthlyRecord;
 	}>,
@@ -2572,6 +2576,7 @@ function ToolCards(
 		let {
 			current,
 			funding,
+			governments = {},
 			last,
 			locale,
 			running = {},
@@ -2590,7 +2595,14 @@ function ToolCards(
 						name={toolName(locale, entry)}
 						price={toolPrice(locale, entry)}
 						detail={toolDetail(locale, entry, terms[entry.slice(6)], funding)}
-						running={runningLine(locale, running[entry.slice(6)], last) ?? undefined}
+						running={
+							runningLine(
+								locale,
+								running[entry.slice(6)],
+								last,
+								governments[running[entry.slice(6)]?.payer ?? ""]?.name,
+							) ?? undefined
+						}
 						shortcut={shortcuts ? keyForTool(entry) : undefined}
 						active={current === entry}
 					/>
