@@ -17,14 +17,17 @@ import { hillShade, isSea, landColor, SAND_COLOR } from "./relief";
 /** Tiles along a farm block's side: about 560 m, the large lots of open plains. */
 export const FIELD_BLOCK = 56;
 
-/** The colours a field's crop shows from afar, kept close so the town reads above them. */
+/** The colours a field's crop shows from afar, kept close so the town and the relief read above them. */
 export const CROPS: ReadonlyArray<Rgb> = [
-	[196, 184, 120],
-	[150, 176, 100],
-	[136, 166, 96],
-	[170, 182, 116],
-	[164, 146, 104],
+	[180, 176, 116],
+	[158, 172, 106],
+	[150, 168, 104],
+	[166, 174, 112],
+	[164, 160, 110],
 ];
+
+/** How much a crop tints the ground's height colour; the rest stays the land's own tint. */
+const CROP_TINT = 0.28;
 
 /** A hedgerow or farm track between some neighbouring fields. */
 const HEDGE: Rgb = [86, 112, 62];
@@ -63,7 +66,7 @@ const WETLAND_HEIGHT = 3;
 const WETLAND_REACH = 6;
 
 /** How much stronger the far view lights slopes than the close one, so a bluff reads from afar. */
-const RELIEF_GAIN = 2.2;
+const RELIEF_GAIN = 3;
 
 /** A stable pseudo-random value in [0, 1) for a pair of integers, the same on every draw. */
 export function hash(x: number, y: number): number {
@@ -224,7 +227,7 @@ function tileColor(
 	let rise = slope(meters, view.width, view.height, x, y);
 	let base = landColor(here, range);
 	let soil = noise(x, y, 70);
-	base = mix(base, [soil * 30 + 150, 152, 100], 0.2);
+	base = mix(base, [soil * 30 + 150, 152, 100], 0.08);
 	let low = here - range.min < WETLAND_HEIGHT && reach <= WETLAND_REACH;
 	let color = surface(view, base, rise, reach, low, x, y);
 	let shade = hillShade(rise * RELIEF_GAIN) * (0.97 + noise(x, y, 5) * 0.06);
@@ -265,11 +268,11 @@ function surface(
 	let bank = reach <= BANK_REACH ? (BANK_REACH + 1 - reach) / (BANK_REACH + 1) : 0;
 	let wild = noise(x, y, 120) < 0.22;
 	if (bank > 0 || Math.abs(rise) > FARMABLE_RISE || wild) {
-		let grass = mix(base, GRASSLAND, 0.55);
+		let grass = mix(base, GRASSLAND, 0.3);
 		return mix(mix(grass, [112, 146, 84], noise(x, y, 6) * 0.5), [92, 150, 78], bank * 0.5);
 	}
 	let cell = fieldAt(x, y);
-	if (cell.edge) return mix(base, HEDGE, 0.4);
+	if (cell.edge) return mix(base, HEDGE, 0.22);
 	let crop = CROPS[cell.field % CROPS.length] ?? base;
-	return mix(base, crop, 0.5);
+	return mix(base, crop, CROP_TINT);
 }
