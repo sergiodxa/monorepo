@@ -1,0 +1,189 @@
+# ADR-062: City Bus Lines
+
+## Status
+
+**Accepted** - 2026-12-22
+
+## Context
+
+[ADR-021](./ADR-021-buses-and-commuter-rail-as-transit-lines.md) designed transit as
+frequency-based lines inside the travel model. The engine has since changed: travel is measured
+between districts (one transport chunk each), the peak hour is assigned weekly, and a large city
+routes its far trips from one junction per district over the week
+([ADR-056](./ADR-056-traffic-and-travel-times-for-large-cities.md)). The user settled three
+choices for the first transit step:
+
+- the player draws lines, and a "Suggest a line" button proposes the next one;
+- one flat fare for the whole city, chosen by policy;
+- a bus runs whether or not it is full, so an empty line adds traffic.
+
+A city without lines must play exactly as before, old saves included, and those saves must be
+able to build lines.
+
+## Decision
+
+### Lines, stops and depots
+
+- **A depot is a building** (`bus-depot`, category `transport`, power `transportation`) with
+  12 mechanics' jobs, 2k upkeep a month and 40 `busBerths`. The fleets of the lines it runs
+  must fit its berths.
+- **A line is drawn through waypoints**: road nodes in order. Its route is the fastest
+  free-flow road path through them. Stops are placed at the first node, then at the first
+  junction 400 m or more past the last stop, and at the last node. A line runs 1 to 20 buses an
+  hour each way at the peak, and half that for the 14 off-peak hours.
+- **Commands**: `create-bus-line`, `edit-bus-line` and `remove-bus-line`. Buses a line newly
+  needs are bought with the command, at the catalog's diesel bus price. A removed line's buses
+  sell back for a quarter of their price. The refusals are `no-depot`, `depot-full`,
+  `stop-off-network`, `route-unreachable`, `invalid-frequency` and `unknown-line`.
+- **Preview**: a draft line's route, stops, length, round-trip minutes, buses, purchase,
+  monthly running cost (crew, fuel, maintenance and renewal), expected riders and fares, how
+  full it would run, and which of its segments traffic slows, all measured against the week's
+  other lines, so the line tool can show it while the player draws.
+
+### Suggest a line
+
+The page asks the worker with `suggest-bus-line`. The answer is `bus-line-suggestion`: waypoints,
+buses an hour and the same preview a drawn line gets, or null. The player accepts it as drawn,
+moves its ends, or ignores it.
+
+1. **Corridors.** Every pair of districts 2 to 30 free-flow minutes apart that no line joins yet
+   is scored by its commuting drivers, both ways, after the buses already running take their
+   share. The four busiest are kept, each district the end of one at most, so the candidates
+   spread over the city.
+2. **Candidates.** Each corridor is previewed as a line between its districts' junctions at 6
+   buses an hour. Its frequency is then set to seat the riders it would draw at its busiest leg,
+   between 2 and 20, and it is previewed again at that frequency.
+3. **Choice.** The suggestion is the candidate with the most riders for its monthly running
+   cost. A candidate with fewer than 200 riders a day is dropped, so a town too small for buses
+   gets no suggestion. Ties fall in district order, so the same city always gets the same
+   suggestion.
+
+Corridors are ranked by drivers times minutes, so a long busy corridor outranks a short one. On
+the 100k fixture a suggestion takes about 0.1 s. Accepting them one after another gives five
+lines before nothing reaches 200 riders. On the 1M fixture twenty accepted lines run 4–7 km each.
+
+### Depot
+
+A line names its depot or leaves it to the engine, which takes the operator's finished depot with
+the most free berths, the lowest id among equals.
+
+### The week's service
+
+At each week's start, before traffic assigns the week, the service of every line is frozen in
+`transit.service`:
+
+- its riding minutes between stops, at the last peak flows with every bus on the road;
+- its round trip, and the frequency its fleet sustains. Buses a line lacks are bought then, as
+  far as the operator can pay.
+
+Every reader that week reads that frozen service: traffic, riders, the buses on the roads, and
+land value. A game saved mid-week plays on exactly as the running one.
+
+### Mode choice
+
+- **Bus minutes** come from one search per district over a graph of stops. Commuters walk up to
+  800 m from a district's centre, board for half a headway plus a 5-minute change penalty
+  (the first boarding's penalty is taken back), ride, alight free and walk on. The fare counts
+  as minutes at 0.07 a minute. A trip that only walks is no bus trip.
+- **Walking and waiting count double.** A minute walking to the stop or waiting weighs twice a
+  minute riding, the usual weight in transport appraisal. Short trips, mostly walk and wait, win
+  few drivers, and long ones win most.
+- **Who rides.** Buses draw only from drivers. The 40% of commuters the traffic model leaves out
+  of cars (walking, cycling, lifts) are untouched, so every rider is a car trip saved.
+- **Drivers choose by logit**, at 0.1 a minute of difference, between that and the car's
+  congested minutes plus its running cost per km and a 0.8 trip cost. Each pair of districts
+  keeps the drivers who stay in the car, `1 − share`. With no line serving a pair, everyone
+  stays.
+- **Room aboard**: a line's busiest leg carries 60% of its peak hour's riders one way. When
+  that exceeds its buses' capacity, every pair riding it loses the same share of its riders to
+  the car. Those riders are counted on the line their trip ends on.
+- **Riders a day** are counted at the week's start from the same gravity model traffic uses.
+- **Load**: a line runs `empty` below 30% of its seats on its busiest leg at the peak, `full`
+  from 90%, and `fine` between. It is the player's cue to change the frequency.
+
+### Effects
+
+| What | How |
+|---|---|
+| Car traffic | Traffic multiplies each pair's drivers by the pair's car share, in both the exact and the junction assignment. |
+| Buses on the road | Each bus takes 3 passenger-car units of capacity from every segment of its route, each way, at the peak. |
+| Road wear | A segment wears from its car flow plus its buses. |
+| Fuel | Fewer car-km means less household fuel. Buses buy diesel at the pump through the operator, with the fuel tax or subsidy. |
+| Land value | Access to jobs uses the cheaper of car and bus for each pair, as minutes saved. |
+
+### Money
+
+Monthly, for each line, at the week's service:
+
+| Flow | From → to | Reason |
+|---|---|---|
+| Crew | operator → households | `transit-wages`: driver hours, plus 0.5 staff per bus owned at 1.2 basic wages |
+| Fuel | operator → pump | `transit-fuel`: bus-km × 0.4 L |
+| Maintenance | operator → outside | `transit-maintenance`: 0.2 a bus-km |
+| Renewal | operator → outside | `transit-vehicles`: each bus owned, its price over 12 years |
+| Fares | households → operator | `transit-fares`: rides a day × 22 days × the fare |
+| Buses | operator ↔ outside | `transit-vehicles`: on purchase and resale |
+
+- **Drivers** are paid for vehicle-hours × 1.35, for shift changes, breaks, depot runs and cover
+  for leave and sickness: about 2.5 drivers for a bus on the road all day. Each earns 1.5 times
+  the basic wage's hourly rate.
+- **Running time** is the congested road minutes, 0.5 minutes boarding and 0.3 minutes slowing at
+  each stop, and a layover at each end of 3 minutes or a tenth of the one-way run, whichever is
+  longer. That gives about 15–18 km/h on clear streets.
+- **The fleet** is the buses in service plus 10% spares, rounded up. Berths and the purchase
+  count the whole fleet.
+- **Cost structure:** these figures put a line's cost at roughly 63% crew, 15% fuel, 9%
+  maintenance and 13% renewal.
+
+- **The fare is a policy**: `transit-fares/flat` (`perTrip`, 0.6 by default) or
+  `transit-fares/free`. With neither in force, 0.6.
+- **The subsidy** is what the operator pays beyond the fares. Each line keeps its last month's
+  figures for the line and depot cards.
+
+### Saves
+
+Version 64 adds the core pack's transport types to a save's building catalog, so an old city can
+place a depot. `transit` is optional and stays absent until the first line, so a city without
+lines saves and plays as before.
+
+## Consequences
+
+### Positive
+
+- **Buses pay for themselves where they run full.** On the 100k fixture, 11 short lines cut
+  commuting car-km and peak vehicle-hours by a third, for a monthly surplus at the default fare.
+- **The player sees the whole cost**, crew wages included, before drawing a line.
+- **One model serves later modes.** A tram, metro or train is another vehicle and right of way
+  on the same stop graph.
+
+### Negative
+
+- **Approval does not see commutes.** Opinion has no commute component, so buses move approval
+  only through street wear. A commute component is its own step.
+- **Riders are counted on their last line**, and room aboard is checked per line, not per leg.
+- **Walkers and cyclists stay where they are.** Buses draw only from drivers, so the 40% of
+  commuters out of cars never move to a bus, and a bus never takes a walker or cyclist off the
+  street. Later work on walking and bikes needs a choice among all modes.
+- **Crews are paid, not hired.** They take no jobs from the labour force yet.
+
+### Neutral
+
+- Routes follow free-flow times when drawn, and keep them until redrawn.
+
+## Alternatives Considered
+
+### Per-line fares
+
+ADR-021 chose a fare per line. The user chose one city fare, which a policy expresses without a
+fare field on every line.
+
+### Counting a bus only once it carries riders
+
+- **For**: a new line never makes traffic worse.
+- **Against**: the user chose realism. An empty bus still takes road space, which is the reason to
+  draw lines where people travel.
+
+## References
+
+- [ADR-021](./ADR-021-buses-and-commuter-rail-as-transit-lines.md),
+  [ADR-056](./ADR-056-traffic-and-travel-times-for-large-cities.md).

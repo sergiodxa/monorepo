@@ -259,12 +259,34 @@ export function randomCommand(world: World, random: Random): Command {
 		let tax = pick(random, [...taxes, "no-tax"], "income");
 		return { type: "set-tax-rate", actor, tax, rate: random.float(-0.1, 0.6) } as Command;
 	}
-	if (random.next() < 0.2) {
+	let draw = random.next();
+	if (draw < 0.1) return busCommand(world, random, actor);
+	if (draw < 0.28) {
 		let area = { ...at, width: random.int(4, 40), height: random.int(4, 40) };
 		return { type: "build-reservoir", actor, area, floodHomes: random.next() < 0.5 };
 	}
 	let area = { ...at, width: random.int(1, 4), height: random.int(1, 4) };
 	return { type: "grade", actor, area, elevation: random.int(-4, 60) };
+}
+
+/**
+ * A bus line drawn between random road nodes from a random depot, a change of frequency, or a
+ * line removed, some of them on lines or depots that do not exist.
+ */
+function busCommand(world: World, random: Random, actor: string): Command {
+	let nodes = Object.keys(world.data.roads.nodes);
+	let lines = Object.keys(world.data.transit?.lines ?? {});
+	let depots = Object.values(world.data.buildings)
+		.filter((building) => building.type === "bus-depot")
+		.map((building) => building.id);
+	let line = pick(random, [...lines, "tl-0"], "tl-0");
+	let draw = random.next();
+	if (draw < 0.15) return { type: "remove-bus-line", actor, line };
+	let frequency = random.int(0, 22);
+	if (draw < 0.35) return { type: "edit-bus-line", actor, line, frequency };
+	let waypoints = Array.from({ length: random.int(2, 4) }, () => pick(random, nodes, "rn-0"));
+	let depot = pick(random, [...depots, "b-0"], "b-0");
+	return { type: "create-bus-line", actor, waypoints, frequency, depot };
 }
 
 /**

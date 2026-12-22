@@ -122,6 +122,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 		),
 	),
 	fuel: s.optional(OBJECT),
+	transit: s.optional(OBJECT),
 };
 
 /**

@@ -1037,8 +1037,21 @@ export default {
 			scholarships: "Scholarships",
 			"school-transport": "School transport",
 			"fuel-pricing": "Fuel tax or subsidy",
+			"transit-fares": "Bus fares",
 		},
 		catalog: {
+			"transit-fares": {
+				flat: {
+					name: "Flat fare",
+					description:
+						"Every bus ride in the city costs the same. The fare pays part of running the lines; the city covers the rest.",
+				},
+				free: {
+					name: "Free buses",
+					description:
+						"Nobody pays to ride. More drivers leave the car at home, and the city pays every line's whole running cost.",
+				},
+			},
 			"fuel-pricing": {
 				tax: {
 					name: "Fuel tax",
@@ -1218,6 +1231,7 @@ export default {
 		},
 		parameters: {
 			perLitre: "Per litre",
+			perTrip: "Per ride",
 			electricityTariff: "Electricity price",
 			waterTariff: "Water price",
 			householdShare: "Households pay",
@@ -1243,6 +1257,7 @@ export default {
 			"currency/kWh": "$ per kWh",
 			"currency/m³": "$ per m³",
 			"currency/litre": "$ per litre",
+			"currency/trip": "$ per ride",
 			"currency/month": "$ a month",
 			"share-of-need": "% of what assets need",
 			years: "years later",
@@ -1584,6 +1599,12 @@ export default {
 			"lot-size-out-of-range": "Lots must be between {$min} and {$max} on each side.",
 			"plat-one-zone": "Choose an area zoned for one use to plat.",
 			"invalid-toll": "Pick a toll of zero or more.",
+			"unknown-line": "There is no bus line {$line} of yours.",
+			"invalid-frequency": "Run between 1 and {$max} buses an hour.",
+			"no-depot": "Pick a finished bus depot of yours for the line.",
+			"depot-full": "The depot has room for {$berths} buses; pick another or build one more.",
+			"stop-off-network": "Draw the line along roads.",
+			"route-unreachable": "No road joins those points.",
 			"unknown-tax": "There is no tax called {$tax}.",
 			"tax-not-levied": "{$government} does not levy {$tax}.",
 			"tax-rate-out-of-range": "Pick a rate from 0 to {$max}.",
@@ -1743,6 +1764,11 @@ export default {
 			"bulk-water": "bulk water",
 			"generation-gas": "generation gas",
 			"commuting-fuel": "commuting fuel",
+			"transit-fares": "bus fares",
+			"transit-wages": "bus crews",
+			"transit-maintenance": "bus maintenance",
+			"transit-fuel": "bus fuel",
+			"transit-vehicles": "buses",
 			"freight-fuel": "freight fuel",
 			"fuel-tax": "fuel tax",
 			"fuel-subsidy": "fuel subsidy",
@@ -1827,6 +1853,7 @@ export default {
 		medicalSchool: "Faculty of medicine",
 		privateUniversity: "Private university",
 		clinic: "Health post",
+		"bus-depot": "Bus depot",
 		healthCentre: "Health centre",
 		emergencyDepartment: "Emergency department",
 		diagnosticCentre: "Imaging and laboratory",
@@ -1867,5 +1894,6 @@ export default {
 		sandDredger: "Sand dredger berth",
 		park: "Park",
 		port: "Port",
+		transport: "Transport",
 	},
 } as const;

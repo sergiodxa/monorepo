@@ -16,6 +16,7 @@ import type { System, SystemContext } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
+import { busFlowOn } from "../buses";
 import { DAY, MONTH, YEAR } from "../calendar";
 import { toCentavos } from "../money";
 import {
@@ -46,6 +47,7 @@ const BUILDING_DURABILITY: Readonly<Record<BuildingCategory, Durability>> = {
 	park: { designLifeYears: 30, loadSensitivity: 0, useSensitivity: 0.5 },
 	port: { designLifeYears: 50, loadSensitivity: 1, useSensitivity: 0.5 },
 	waste: { designLifeYears: 30, loadSensitivity: 1, useSensitivity: 0.5 },
+	transport: { designLifeYears: 40, loadSensitivity: 1, useSensitivity: 0.5 },
 };
 
 /** How a road's pavement wears: traffic over capacity ruins it fastest. */
@@ -168,7 +170,8 @@ export const reliability: System = {
 			for (let segment of Object.values(world.data.roads.segments)) {
 				let design = ROAD_DESIGNS[segment.design];
 				let capacity = design === undefined ? 0 : directionCapacity(design);
-				let utilisation = capacity > 0 ? segment.flow / capacity : 0;
+				let load = segment.flow + busFlowOn(world, segment.id);
+				let utilisation = capacity > 0 ? load / capacity : 0;
 				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
 				let coverage = maintain(world, account, segmentReplacement(world, segment), report);
 				let rate =

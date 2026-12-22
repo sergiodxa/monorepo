@@ -1068,8 +1068,21 @@ export default {
 			scholarships: "Becas",
 			"school-transport": "Transporte escolar",
 			"fuel-pricing": "Impuesto o subsidio al combustible",
+			"transit-fares": "Boleto de colectivo",
 		},
 		catalog: {
+			"transit-fares": {
+				flat: {
+					name: "Boleto único",
+					description:
+						"Todos los viajes en colectivo de la ciudad cuestan lo mismo. El boleto paga parte de las líneas; la ciudad pone el resto.",
+				},
+				free: {
+					name: "Colectivo gratis",
+					description:
+						"Nadie paga por viajar. Más gente deja el auto en casa y la ciudad paga todo lo que cuestan las líneas.",
+				},
+			},
 			"fuel-pricing": {
 				tax: {
 					name: "Impuesto al combustible",
@@ -1250,6 +1263,7 @@ export default {
 		},
 		parameters: {
 			perLitre: "Por litro",
+			perTrip: "Por viaje",
 			electricityTariff: "Precio de la electricidad",
 			waterTariff: "Precio del agua",
 			householdShare: "Pagan los hogares",
@@ -1275,6 +1289,7 @@ export default {
 			"currency/kWh": "$ por kWh",
 			"currency/m³": "$ por m³",
 			"currency/litre": "$ por litro",
+			"currency/trip": "$ por viaje",
 			"currency/month": "$ por mes",
 			"share-of-need": "% de lo que necesitan los activos",
 			years: "años más tarde",
@@ -1621,6 +1636,13 @@ export default {
 			"lot-size-out-of-range": "Cada lado de un lote debe medir entre {$min} y {$max}.",
 			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
+			"unknown-line": "No tenés una línea de colectivo {$line}.",
+			"invalid-frequency": "Poné entre 1 y {$max} colectivos por hora.",
+			"no-depot": "Elegí un depósito de colectivos tuyo ya terminado para la línea.",
+			"depot-full":
+				"El depósito tiene lugar para {$berths} colectivos; elegí otro o construí uno más.",
+			"stop-off-network": "Dibujá la línea sobre calles.",
+			"route-unreachable": "Ninguna calle une esos puntos.",
 			"unknown-tax": "No hay ningún impuesto llamado {$tax}.",
 			"tax-not-levied": "{$government} no cobra {$tax}.",
 			"tax-rate-out-of-range": "Elegí una alícuota entre 0 y {$max}.",
@@ -1782,6 +1804,11 @@ export default {
 			"bulk-water": "agua en bloque",
 			"generation-gas": "gas para generar electricidad",
 			"commuting-fuel": "combustible de viajes al trabajo",
+			"transit-fares": "boletos de colectivo",
+			"transit-wages": "choferes de colectivo",
+			"transit-maintenance": "mantenimiento de colectivos",
+			"transit-fuel": "combustible de colectivos",
+			"transit-vehicles": "colectivos",
 			"freight-fuel": "combustible del transporte de carga",
 			"fuel-tax": "impuesto al combustible",
 			"fuel-subsidy": "subsidio al combustible",
@@ -1866,6 +1893,7 @@ export default {
 		medicalSchool: "Facultad de medicina",
 		privateUniversity: "Universidad privada",
 		clinic: "Salita",
+		"bus-depot": "Depósito de colectivos",
 		healthCentre: "Centro de salud",
 		emergencyDepartment: "Guardia",
 		diagnosticCentre: "Diagnóstico por imágenes y laboratorio",
@@ -1906,5 +1934,6 @@ export default {
 		sandDredger: "Muelle de draga de arena",
 		park: "Plaza",
 		port: "Puerto",
+		transport: "Transporte",
 	},
 } satisfies LocaleMessages<typeof en>;

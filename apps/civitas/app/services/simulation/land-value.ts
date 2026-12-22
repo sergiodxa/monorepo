@@ -14,6 +14,7 @@ import type { PavementState } from "./reliability";
 import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { World } from "./world";
 
+import { busSkims, cheaperMinutes, weekCarPerKm } from "./buses";
 import { YEAR } from "./calendar";
 import { ROAD, TERRAIN, ZONE } from "./catalog";
 import { AIR_CELL_TILES } from "./environment";
@@ -788,10 +789,13 @@ function accessShares(world: World): number[] {
 		jobs[district] = (jobs[district] ?? 0) + building.workers;
 	}
 	let working = [...jobs.entries()].filter(([, count]) => count > 0);
-	return skims.minutes.map((row) => {
+	let buses = busSkims(world);
+	let perKm = buses === null ? 0 : weekCarPerKm(world);
+	return skims.minutes.map((row, from) => {
 		let reach = 0;
 		for (let [to, count] of working) {
-			let minutes = row[to] ?? Infinity;
+			let car = { minutes: row[to] ?? Infinity, km: skims.km[from]?.[to] ?? 0, perKm };
+			let minutes = cheaperMinutes(buses, from, to, car);
 			if (Number.isFinite(minutes)) reach += count * Math.exp(-minutes / ACCESS_MINUTES);
 		}
 		return BASE_SHARE * (reach / BASE_JOBS) ** BASE_EXPONENT;

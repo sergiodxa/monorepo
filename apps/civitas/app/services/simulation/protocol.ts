@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { BusLinePreview } from "./bus-riders";
+import type { BusLineSuggestion } from "./bus-suggestion";
 import type { WorldChange } from "./changes";
 import type {
 	Command,
@@ -89,7 +91,9 @@ export type ClientMessage =
 	 * Asks today's sewerage and what sewering each neighbourhood would cost, answered by
 	 * `sewerage` with the same `id`.
 	 */
-	| { type: "sewerage"; id: number };
+	| { type: "sewerage"; id: number }
+	/** Asks for the next bus line worth drawing, answered by `bus-line-suggestion`. */
+	| { type: "suggest-bus-line"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -115,6 +119,8 @@ export interface ResultMessage {
 	connection?: ConnectionOffer;
 	/** On the preview of a reception station, its trunk main from the map's edge, in its cost. */
 	trunk?: TrunkMain;
+	/** On the preview or receipt of a bus line, what it would run, cost and carry. */
+	busLine?: BusLinePreview;
 	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
 	error?: {
 		code: RejectionCode;
@@ -165,6 +171,11 @@ export type WorkerMessage =
 	 * and each neighbourhood's offer to sewer its streets, keyed by neighbourhood id.
 	 */
 	| { type: "sewerage"; id: number; sewerage: Sewerage; offers: SewerOffers }
+	/**
+	 * The line the city would gain most from, as waypoints, buses an hour and its preview; null
+	 * when no corridor has drivers a bus would win.
+	 */
+	| { type: "bus-line-suggestion"; id: number; suggestion: BusLineSuggestion | null }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

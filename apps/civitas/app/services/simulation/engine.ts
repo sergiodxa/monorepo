@@ -13,6 +13,7 @@ import { isFailure, success } from "@sdxc/result";
 
 import type { ContentSet } from "~/app/services/content/load";
 
+import type { BusLinePreview } from "./bus-riders";
 import type { WorldChange } from "./changes";
 import type {
 	Command,
@@ -77,6 +78,7 @@ import { reliability } from "./systems/reliability";
 import { renewal } from "./systems/renewal";
 import { sanitation } from "./systems/sanitation";
 import { traffic } from "./systems/traffic";
+import { transit } from "./systems/transit";
 import { travel } from "./systems/travel";
 import { utilities, warmUtilities } from "./systems/utilities";
 import { waste } from "./systems/waste";
@@ -99,6 +101,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	migration,
 	demographics,
 	census,
+	transit,
 	traffic,
 	education,
 	higherEducation,
@@ -143,6 +146,8 @@ export interface CommandReceipt {
 	trunk?: TrunkMain;
 	/** For shaping ground, the slope round the area, what holds tiles and the earth moved. */
 	shape?: ShapeSummary;
+	/** For a bus line drawn or changed, what it would run, cost and carry. */
+	busLine?: BusLinePreview;
 }
 
 /** Options for a new or restored simulation. */
@@ -366,7 +371,7 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape } = plan;
+	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine } = plan;
 	return {
 		cost,
 		tiles,
@@ -375,5 +380,6 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		...(connection === undefined ? {} : { connection }),
 		...(trunk === undefined ? {} : { trunk }),
 		...(shape === undefined ? {} : { shape }),
+		...(busLine === undefined ? {} : { busLine }),
 	};
 }

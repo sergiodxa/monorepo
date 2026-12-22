@@ -414,8 +414,12 @@ function removeStep(steps: GraphStep[] | undefined, edge: string): void {
  * A binary min-heap of `[cost, node]` pairs. Equal costs pop in node id order, which is what
  * makes shortest-path trees identical across runs.
  */
-class MinHeap {
+export class MinHeap {
 	#items: Array<[number, string]> = [];
+
+	get size(): number {
+		return this.#items.length;
+	}
 
 	push(cost: number, node: string): void {
 		let items = this.#items;

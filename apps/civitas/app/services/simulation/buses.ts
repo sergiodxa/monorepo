@@ -1,0 +1,742 @@
+/**
+ * City bus lines: the road route through a line's waypoints, its stops, what running it costs,
+ * the service frozen at each week's start, and what commuters pay in minutes to ride it, which
+ * traffic weighs against the car for every pair of districts.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { RoadSegment } from "./road-graph";
+import type { BusLine, BusService, TransitState } from "./types";
+import type { World } from "./world";
+
+import { pumpPriceIn } from "./fuel-purchases";
+import { MinHeap } from "./graph";
+import { toCentavos } from "./money";
+import { policyFor } from "./policies";
+import { directionCapacity, ROAD_DESIGNS } from "./roads";
+import { bprMinutes } from "./traffic";
+import {
+	cycleMinutes,
+	DWELL_MINUTES,
+	TRANSFER_PENALTY_MINUTES,
+	TRANSIT_VEHICLES,
+	vehiclesNeeded,
+	waitMinutes,
+} from "./transit";
+import { carCostPerKm } from "./vehicle-costs";
+import { basicWage } from "./wages";
+import {
+	districtOf,
+	districts,
+	isClosed,
+	segmentMeters,
+	segmentMinutes,
+	travelSkims,
+} from "./zones";
+
+/** The vehicle every city bus line runs. */
+export const BUS_VEHICLE = "bus-diesel";
+
+/** Passenger-car units one bus takes up on the road. */
+export const BUS_PCU = 3;
+
+/** How far apart stops are placed along a route, at the next junction past it. */
+export const STOP_SPACING_METERS = 400;
+
+/** The farthest a commuter walks to or from a stop. */
+export const MAX_WALK_METERS = 800;
+
+/** Walking speed, in metres a minute. */
+export const WALK_METERS_PER_MINUTE = 80;
+
+/** Peak hours a day, run at a line's full frequency; the rest of the service day runs at half. */
+export const PEAK_HOURS_PER_DAY = 4;
+
+/** Off-peak hours of service a day. */
+export const OFF_PEAK_HOURS_PER_DAY = 14;
+
+/** Days in a month a line runs, for its crew, fuel and maintenance. */
+export const SERVICE_DAYS_PER_MONTH = 30;
+
+/** Working days a month commuters ride, and pay fares on. */
+export const RIDING_DAYS_PER_MONTH = 22;
+
+/**
+ * Driver hours paid per vehicle-hour: shift changes, breaks, runs to and from the depot, and
+ * cover for leave, sickness and training, about 2.5 drivers for every bus on the road all day.
+ */
+export const CREW_OVERHEAD = 1.35;
+
+/** A driver's hourly pay as a multiple of the basic wage's hourly rate, a skilled licence's. */
+export const DRIVER_WAGE_FACTOR = 1.5;
+
+/** Mechanics, controllers and office staff per bus owned. */
+export const STAFF_PER_BUS = 0.5;
+
+/** Their pay as a multiple of the basic wage. */
+export const STAFF_WAGE_FACTOR = 1.2;
+
+/** Buses kept beyond those in service, for repairs and breakdowns. */
+export const SPARE_SHARE = 0.1;
+
+/** Years a bus serves; each month sets aside its share of a replacement. */
+export const BUS_LIFE_YEARS = 12;
+
+/** Minutes a bus loses slowing for, and pulling out of, each stop beyond the boarding itself. */
+export const STOP_LOSS_MINUTES = 0.3;
+
+/** Least minutes a bus waits at each end of its route, to keep to its timetable. */
+export const LAYOVER_MINUTES = 3;
+
+/** The share of a one-way run a bus waits at each end, when that is longer than the least. */
+export const LAYOVER_SHARE = 0.1;
+
+/**
+ * How much longer a minute walking to the stop or waiting for the bus feels than one riding it,
+ * so short trips, mostly walk and wait, win few drivers.
+ */
+export const OUT_OF_VEHICLE_WEIGHT = 2;
+
+/** Hours a month the basic wage pays for. */
+export const PAID_HOURS_PER_MONTH = 176;
+
+/** Tyres, parts and servicing per bus-km, in currency units: about two-thirds of its diesel. */
+export const BUS_MAINTENANCE_PER_KM = 0.2;
+
+/** The fare a city charges per ride before it enacts a fare policy, in currency units. */
+export const DEFAULT_FARE = 0.6;
+
+/** Money a commuter weighs as one minute of travel, in currency units. */
+export const VALUE_OF_MINUTE = 0.07;
+
+/** What a car trip costs beyond its running cost per km: parking and the car's own time. */
+export const CAR_TRIP_COST = 0.8;
+
+/** How sharply commuters prefer the cheaper of car and bus, per minute of difference. */
+export const MODE_SCALE = 0.1;
+
+/** The building type lines are kept and serviced at; its `busBerths` bound their fleets. */
+export const DEPOT_TYPE = "bus-depot";
+
+/** A route through waypoints: its segments and nodes in running order, and its length. */
+export interface Route {
+	segments: string[];
+	nodes: string[];
+	meters: number;
+}
+
+/** What a line costs and brings in a month, in centavos. */
+export interface LineMonth {
+	/** Drivers, and the staff kept for each bus owned. */
+	crew: number;
+	fuel: number;
+	maintenance: number;
+	/** Set aside for buses that wear out, paid out as replacements are bought. */
+	renewal: number;
+	fares: number;
+}
+
+/**
+ * The fastest open road route through `waypoints` in order, at free-flow speed, or null when a
+ * waypoint is not a road node or no road joins two consecutive ones.
+ */
+export function routeThrough(world: World, waypoints: ReadonlyArray<string>): Route | null {
+	let { nodes } = world.data.roads;
+	if (waypoints.length < 2 || waypoints.some((id) => !Object.hasOwn(nodes, id))) return null;
+	let route: Route = { segments: [], nodes: [waypoints[0] ?? ""], meters: 0 };
+	for (let index = 1; index < waypoints.length; index++) {
+		let leg = fastestPath(world, waypoints[index - 1] ?? "", waypoints[index] ?? "");
+		if (leg === null) return null;
+		for (let [segment, node] of leg) {
+			route.segments.push(segment);
+			route.nodes.push(node);
+			let found = world.data.roads.segments[segment];
+			if (found !== undefined) route.meters += segmentMeters(world, found);
+		}
+	}
+	return route;
+}
+
+/** The `[segment, node]` steps of the fastest open path from `from` to `to`, or null. */
+function fastestPath(world: World, from: string, to: string): Array<[string, string]> | null {
+	if (from === to) return [];
+	let graph = world.network().graph;
+	let distance = new Map<string, number>([[from, 0]]);
+	let via = new Map<string, [string, string]>();
+	let queue = new MinHeap();
+	queue.push(0, from);
+	let done = new Set<string>();
+	for (let entry = queue.pop(); entry !== undefined; entry = queue.pop()) {
+		let [cost, node] = entry;
+		if (done.has(node)) continue;
+		done.add(node);
+		if (node === to) break;
+		for (let step of graph.neighbors(node)) {
+			let segment = world.data.roads.segments[step.edge];
+			if (segment === undefined) continue;
+			let next = cost + segmentMinutes(world, segment);
+			if (!Number.isFinite(next) || next >= (distance.get(step.node) ?? Infinity)) continue;
+			distance.set(step.node, next);
+			via.set(step.node, [step.edge, node]);
+			queue.push(next, step.node);
+		}
+	}
+	if (!done.has(to)) return null;
+	let steps: Array<[string, string]> = [];
+	for (let node = to; node !== from;) {
+		let back = via.get(node);
+		if (back === undefined) return null;
+		steps.push([back[0], node]);
+		node = back[1];
+	}
+	return steps.reverse();
+}
+
+/**
+ * The route's stops: its first node, then the first junction at least `STOP_SPACING_METERS`
+ * past the last stop, and always its last node.
+ */
+export function stopsAlong(world: World, route: Route): string[] {
+	let first = route.nodes[0];
+	if (first === undefined) return [];
+	let stops = [first];
+	let since = 0;
+	route.segments.forEach((id, index) => {
+		let segment = world.data.roads.segments[id];
+		since += segment === undefined ? 0 : segmentMeters(world, segment);
+		let node = route.nodes[index + 1];
+		let last = index === route.segments.length - 1;
+		if (node === undefined || (!last && since < STOP_SPACING_METERS)) return;
+		if (node !== stops.at(-1)) stops.push(node);
+		since = 0;
+	});
+	return stops;
+}
+
+/**
+ * Riding minutes between consecutive stops, at the roads' last peak flows with every bus on
+ * them, plus a dwell at the stop boarded; the bus shares the cars' congestion.
+ */
+export function legMinutes(world: World, route: Route, stops: ReadonlyArray<string>): number[] {
+	let legs: number[] = [];
+	let at = 0;
+	let running = 0;
+	route.segments.forEach((id, index) => {
+		let segment = world.data.roads.segments[id];
+		running += segment === undefined ? Infinity : congestedMinutes(world, segment);
+		let node = route.nodes[index + 1];
+		if (node !== undefined && node === stops[at + 1]) {
+			legs.push(running + DWELL_MINUTES + STOP_LOSS_MINUTES);
+			running = 0;
+			at += 1;
+		}
+	});
+	return legs;
+}
+
+/** Peak minutes against free-flow minutes from which a segment counts as slowing its buses. */
+export const CONGESTED_RATIO = 1.5;
+
+/** How full a line's buses run at the peak: its busiest leg's riders against its seats. */
+export type BusLoad = "empty" | "fine" | "full";
+
+/** The busiest leg's share of seats below which a line runs empty. */
+export const EMPTY_LOAD = 0.3;
+
+/** The busiest leg's share of seats from which a line runs full. */
+export const FULL_LOAD = 0.9;
+
+/** Whether a line's peak riders on its busiest leg, `peak` an hour, fill the seats it runs. */
+export function loadOf(peak: number, frequency: number): BusLoad {
+	let seats = frequency * (TRANSIT_VEHICLES[BUS_VEHICLE]?.capacity ?? 0);
+	if (seats <= 0) return "full";
+	let share = peak / seats;
+	if (share < EMPTY_LOAD) return "empty";
+	return share >= FULL_LOAD ? "full" : "fine";
+}
+
+/**
+ * The route's segments in running order, each marked when its peak traffic slows buses to
+ * `CONGESTED_RATIO` times their free-flow minutes or worse; the place a bus lane would help.
+ */
+export function routeTraffic(world: World, route: ReadonlyArray<string>) {
+	return route.map((id) => {
+		let segment = world.data.roads.segments[id];
+		if (segment === undefined) return { id, congested: false };
+		let free = segmentMinutes(world, segment);
+		let peak = congestedMinutes(world, segment);
+		return { id, congested: Number.isFinite(peak) && peak >= free * CONGESTED_RATIO };
+	});
+}
+
+/** A segment's minutes at its last peak flow and the buses this week runs on it. */
+function congestedMinutes(world: World, segment: RoadSegment): number {
+	let design = ROAD_DESIGNS[segment.design];
+	if (design === undefined || isClosed(world, segment)) return Infinity;
+	let free = segmentMinutes(world, segment);
+	return bprMinutes(free, segment.flow + busFlowOn(world, segment.id), directionCapacity(design));
+}
+
+/** The fare per ride the city charges today, in currency units: the policy's, or the default. */
+export function fareIn(world: World): number {
+	let policy = policyFor(world.data, world.municipality, "transit-fares");
+	if (policy === null) return DEFAULT_FARE;
+	if (policy.policy === "transit-fares/free") return 0;
+	return policy.parameters.perTrip ?? DEFAULT_FARE;
+}
+
+/** The service one line runs this week, from its stored route at today's road times. */
+export function serviceOf(world: World, line: BusLine): BusService | null {
+	let route = storedRoute(world, line);
+	if (route === null || line.stops.length < 2) return null;
+	let legs = legMinutes(world, route, line.stops);
+	if (legs.length !== line.stops.length - 1 || legs.some((minutes) => !Number.isFinite(minutes))) {
+		return null;
+	}
+	let cycle = lineCycle(legs);
+	let running = Math.floor(line.fleet / (1 + SPARE_SHARE) + 1e-9);
+	let sustained = Math.min(line.frequency, (running * 60) / Math.max(cycle, 1));
+	return {
+		line: line.id,
+		stops: [...line.stops],
+		legs,
+		route: [...line.route],
+		frequency: sustained,
+		km: route.meters / 1000,
+		cycle,
+	};
+}
+
+/**
+ * A round trip's minutes from its legs' running and stop times, with the layover at each end that
+ * keeps a timetable: the least or a tenth of the one-way run, whichever is longer.
+ */
+export function lineCycle(legs: ReadonlyArray<number>): number {
+	let cycle = cycleMinutes(legs.map((minutes) => minutes - DWELL_MINUTES));
+	return cycle + 2 * Math.max(LAYOVER_MINUTES, (LAYOVER_SHARE * cycle) / 2);
+}
+
+/** Buses a line owns to keep `frequency` on its `cycle`, spares included. */
+export function fleetNeeded(cycle: number, frequency: number): number {
+	let running = vehiclesNeeded(cycle, frequency);
+	return running === 0 ? 0 : Math.ceil(running * (1 + SPARE_SHARE) - 1e-9);
+}
+
+/** A line's stored route with its nodes and length, or null once a segment of it is gone. */
+function storedRoute(world: World, line: BusLine): Route | null {
+	let first = line.waypoints[0];
+	if (first === undefined) return null;
+	let route: Route = { segments: [...line.route], nodes: [first], meters: 0 };
+	for (let id of line.route) {
+		let segment = world.data.roads.segments[id];
+		let at = route.nodes.at(-1);
+		if (segment === undefined || at === undefined) return null;
+		route.nodes.push(segment.from === at ? segment.to : segment.from);
+		route.meters += segmentMeters(world, segment);
+	}
+	return route;
+}
+
+/** Bus-km a line runs a day, both ways, at full peak and half off-peak frequency. */
+export function busKmPerDay(frequency: number, km: number): number {
+	let runs = frequency * PEAK_HOURS_PER_DAY + frequency * 0.5 * OFF_PEAK_HOURS_PER_DAY;
+	return 2 * runs * km;
+}
+
+/** Vehicle-hours a line runs a day on its `cycle`-minute round trip. */
+export function busHoursPerDay(frequency: number, cycle: number): number {
+	return (
+		vehiclesNeeded(cycle, frequency) * PEAK_HOURS_PER_DAY +
+		vehiclesNeeded(cycle, frequency * 0.5) * OFF_PEAK_HOURS_PER_DAY
+	);
+}
+
+/** A driver's pay per hour today, in currency units. */
+export function driverHourly(world: World): number {
+	return (basicWage(world) / PAID_HOURS_PER_MONTH) * DRIVER_WAGE_FACTOR;
+}
+
+/**
+ * What a line running `frequency` on a `cycle`-minute round trip of `km` each way, owning `fleet`
+ * buses, costs a month, and what `ridersPerDay` bring in fares, in centavos.
+ */
+export function lineMonth(
+	world: World,
+	figures: { frequency: number; cycle: number; km: number; ridersPerDay: number; fleet: number },
+): LineMonth {
+	let vehicle = TRANSIT_VEHICLES[BUS_VEHICLE];
+	let kmPerDay = busKmPerDay(figures.frequency, figures.km);
+	let hours = busHoursPerDay(figures.frequency, figures.cycle) * CREW_OVERHEAD;
+	let litres = kmPerDay * (vehicle?.energyPerKm ?? 0) * SERVICE_DAYS_PER_MONTH;
+	let drivers = hours * (vehicle?.crew ?? 1) * driverHourly(world) * SERVICE_DAYS_PER_MONTH;
+	let staff = figures.fleet * STAFF_PER_BUS * basicWage(world) * STAFF_WAGE_FACTOR;
+	return {
+		crew: toCentavos(drivers + staff),
+		fuel: toCentavos(litres * pumpPriceIn(world)),
+		maintenance: toCentavos(kmPerDay * BUS_MAINTENANCE_PER_KM * SERVICE_DAYS_PER_MONTH),
+		renewal: toCentavos((figures.fleet * (vehicle?.price ?? 0)) / (BUS_LIFE_YEARS * 12)),
+		fares: toCentavos(figures.ridersPerDay * RIDING_DAYS_PER_MONTH * fareIn(world)),
+	};
+}
+
+/** The service this week runs, as the week's start froze it; none without lines. */
+export function weekService(world: World): ReadonlyArray<BusService> {
+	return world.data.transit?.service ?? [];
+}
+
+/** Each segment's buses an hour each way at the peak, as passenger-car units, per service. */
+const BUS_FLOWS = new WeakMap<ReadonlyArray<BusService>, Map<string, number>>();
+
+/** Passenger-car units of buses an hour each way at the peak on segment `id` this week. */
+export function busFlowOn(world: World, id: string): number {
+	let service = weekService(world);
+	if (service.length === 0) return 0;
+	let flows = BUS_FLOWS.get(service);
+	if (flows === undefined) {
+		flows = new Map();
+		for (let line of service) {
+			for (let segment of new Set(line.route)) {
+				flows.set(segment, (flows.get(segment) ?? 0) + line.frequency * BUS_PCU);
+			}
+		}
+		BUS_FLOWS.set(service, flows);
+	}
+	return flows.get(id) ?? 0;
+}
+
+/**
+ * What riding the bus costs from each district to each other, in generalised minutes (walks,
+ * wait, ride, transfers and the fare), and the line each trip last rides; Infinity and -1 where
+ * no line serves the pair. Rows are row-major over districts.
+ */
+export interface BusSkims {
+	count: number;
+	minutes: Float32Array;
+	line: Int16Array;
+}
+
+/** Bus skims per week's service and fare. */
+const BUS_SKIMS = new WeakMap<ReadonlyArray<BusService>, { fare: number; skims: BusSkims }>();
+
+/**
+ * The week's bus skims, or null without service. They depend only on the frozen service, the
+ * map and the fare, so a loaded game measures the same ones.
+ */
+export function busSkims(world: World): BusSkims | null {
+	let service = weekService(world);
+	if (service.length === 0) return null;
+	let fare = fareIn(world);
+	let cached = BUS_SKIMS.get(service);
+	if (cached !== undefined && cached.fare === fare) return cached.skims;
+	let skims = measureBusSkims(world, service, fare);
+	BUS_SKIMS.set(service, { fare, skims });
+	return skims;
+}
+
+/**
+ * Measures bus skims over a graph of stops: commuters walk to a stop, wait half a headway, ride,
+ * may change at a stop two lines share for a penalty, and walk from the last stop.
+ */
+export function measureBusSkims(
+	world: World,
+	service: ReadonlyArray<BusService>,
+	fare: number,
+): BusSkims {
+	let zones = districts(world);
+	let count = zones.length;
+	let graph = stopGraph(service);
+	let walks = walkTable(world, graph.streets, count);
+	let minutes = new Float32Array(count * count).fill(Infinity);
+	let line = new Int16Array(count * count).fill(-1);
+	let fareMinutes = fare / VALUE_OF_MINUTE - TRANSFER_PENALTY_MINUTES;
+	let best = new Float64Array(graph.size);
+	let last = new Int16Array(graph.size);
+	for (let from = 0; from < count; from++) {
+		let starts = walks.byDistrict[from] ?? [];
+		if (starts.length === 0) continue;
+		cheapestRides(graph, starts, best, last);
+		let row = from * count;
+		for (let street = 0; street < graph.streets.length; street++) {
+			let reached = best[street] ?? Infinity;
+			if (!Number.isFinite(reached) || (last[street] ?? -1) < 0) continue;
+			for (let [to, walk] of walks.byStreet[street] ?? []) {
+				if (to === from) continue;
+				let cost = reached + walk + fareMinutes;
+				if (cost < (minutes[row + to] ?? Infinity)) {
+					minutes[row + to] = cost;
+					line[row + to] = last[street] ?? -1;
+				}
+			}
+		}
+	}
+	return { count, minutes, line };
+}
+
+/** The stops as a graph: a street node per stop's road node, then a platform per line stop. */
+interface StopGraph {
+	/** Road node ids, the first `streets.length` graph nodes. */
+	streets: string[];
+	size: number;
+	/** `[to, minutes, line]` per graph node; a line of -1 is a walk or a boarding. */
+	edges: Array<Array<readonly [number, number, number]>>;
+}
+
+/** Builds the stop graph: boarding costs a wait and a change penalty, alighting nothing. */
+function stopGraph(service: ReadonlyArray<BusService>): StopGraph {
+	let streets = [...new Set(service.flatMap((line) => line.stops))].sort();
+	let streetOf = new Map(streets.map((id, index) => [id, index]));
+	let edges: Array<Array<readonly [number, number, number]>> = streets.map(() => []);
+	service.forEach((line, index) => {
+		let wait = waitMinutes(line.frequency) * OUT_OF_VEHICLE_WEIGHT + TRANSFER_PENALTY_MINUTES;
+		let base = edges.length;
+		line.stops.forEach((stop, at) => {
+			let street = streetOf.get(stop) ?? 0;
+			edges.push([[street, 0, index]]);
+			edges[street]?.push([base + at, wait, -1]);
+			let ahead = line.legs[at];
+			let behind = line.legs[at - 1];
+			let platform = edges[base + at];
+			if (ahead !== undefined) platform?.push([base + at + 1, ahead, index]);
+			if (behind !== undefined) platform?.push([base + at - 1, behind, index]);
+		});
+	});
+	return { streets, size: edges.length, edges };
+}
+
+/** Which districts each stop's street node is within walking distance of, and back. */
+interface WalkTable {
+	byDistrict: Array<Array<readonly [street: number, minutes: number]>>;
+	byStreet: Array<Array<readonly [district: number, minutes: number]>>;
+}
+
+/** Weighted walking minutes from each district's centre to every stop within `MAX_WALK_METERS`. */
+function walkTable(world: World, streets: ReadonlyArray<string>, count: number): WalkTable {
+	let chunk = world.layers.transport.chunkSize;
+	let columns = Math.ceil(world.data.config.width / chunk);
+	let tile = world.data.config.tileSizeMeters;
+	let reach = Math.ceil(MAX_WALK_METERS / (chunk * tile)) + 1;
+	let byDistrict: WalkTable["byDistrict"] = Array.from({ length: count }, () => []);
+	let byStreet: WalkTable["byStreet"] = streets.map(() => []);
+	streets.forEach((id, street) => {
+		let node = world.data.roads.nodes[id];
+		if (node === undefined) return;
+		let home = districtOf(world, node);
+		let column = home % columns;
+		let row = Math.floor(home / columns);
+		for (let dy = -reach; dy <= reach; dy++) {
+			for (let dx = -reach; dx <= reach; dx++) {
+				let x = column + dx;
+				let y = row + dy;
+				let district = y * columns + x;
+				if (x < 0 || x >= columns || y < 0 || district >= count) continue;
+				let centreX = (x + 0.5) * chunk;
+				let centreY = (y + 0.5) * chunk;
+				let meters = (Math.abs(node.x - centreX) + Math.abs(node.y - centreY)) * tile;
+				if (meters > MAX_WALK_METERS) continue;
+				let walk = (meters / WALK_METERS_PER_MINUTE) * OUT_OF_VEHICLE_WEIGHT;
+				byDistrict[district]?.push([street, walk]);
+				byStreet[street]?.push([district, walk]);
+			}
+		}
+	});
+	return { byDistrict, byStreet };
+}
+
+/**
+ * The cheapest minutes from `starts` to every graph node, and the line last ridden into each,
+ * into `best` and `last`; equal costs settle in node order, so every run finds the same rides.
+ */
+function cheapestRides(
+	graph: StopGraph,
+	starts: ReadonlyArray<readonly [number, number]>,
+	best: Float64Array,
+	last: Int16Array,
+) {
+	best.fill(Infinity);
+	last.fill(-1);
+	let done = new Uint8Array(graph.size);
+	let heap = new IndexHeap();
+	for (let [street, walk] of starts) {
+		if (walk >= (best[street] ?? Infinity)) continue;
+		best[street] = walk;
+		heap.push(walk, street);
+	}
+	for (let node = heap.pop(); node >= 0; node = heap.pop()) {
+		if (done[node] === 1) continue;
+		done[node] = 1;
+		let cost = best[node] ?? Infinity;
+		for (let [to, minutes, line] of graph.edges[node] ?? []) {
+			let next = cost + minutes;
+			if (next >= (best[to] ?? Infinity)) continue;
+			best[to] = next;
+			last[to] = line >= 0 ? line : (last[node] ?? -1);
+			heap.push(next, to);
+		}
+	}
+}
+
+/** A binary min-heap of graph node indexes by cost; equal costs pop the lower index first. */
+class IndexHeap {
+	#costs: number[] = [];
+	#nodes: number[] = [];
+
+	push(cost: number, node: number) {
+		let costs = this.#costs;
+		let nodes = this.#nodes;
+		let at = costs.length;
+		costs.push(cost);
+		nodes.push(node);
+		while (at > 0) {
+			let parent = (at - 1) >> 1;
+			if (!this.#before(at, parent)) break;
+			this.#swap(at, parent);
+			at = parent;
+		}
+	}
+
+	/** The cheapest node, or -1 once empty. */
+	pop(): number {
+		let costs = this.#costs;
+		let nodes = this.#nodes;
+		let top = nodes[0];
+		if (top === undefined) return -1;
+		let lastCost = costs.pop() ?? 0;
+		let lastNode = nodes.pop() ?? 0;
+		if (nodes.length === 0) return top;
+		costs[0] = lastCost;
+		nodes[0] = lastNode;
+		let at = 0;
+		for (;;) {
+			let left = at * 2 + 1;
+			let smallest = at;
+			if (left < nodes.length && this.#before(left, smallest)) smallest = left;
+			if (left + 1 < nodes.length && this.#before(left + 1, smallest)) smallest = left + 1;
+			if (smallest === at) return top;
+			this.#swap(at, smallest);
+			at = smallest;
+		}
+	}
+
+	#before(a: number, b: number): boolean {
+		let costA = this.#costs[a] ?? Infinity;
+		let costB = this.#costs[b] ?? Infinity;
+		if (costA !== costB) return costA < costB;
+		return (this.#nodes[a] ?? 0) < (this.#nodes[b] ?? 0);
+	}
+
+	#swap(a: number, b: number) {
+		let costs = this.#costs;
+		let nodes = this.#nodes;
+		[costs[a], costs[b]] = [costs[b] ?? 0, costs[a] ?? 0];
+		[nodes[a], nodes[b]] = [nodes[b] ?? 0, nodes[a] ?? 0];
+	}
+}
+
+/**
+ * The share of drivers between two districts who take the bus instead: a logit on the bus's
+ * generalised minutes against the car's time, running cost and trip cost.
+ */
+export function busShare(busMinutes: number, carMinutes: number, carKm: number, perKm: number) {
+	if (!Number.isFinite(busMinutes) || !Number.isFinite(carMinutes)) return 0;
+	let car = carMinutes + (carKm * perKm + CAR_TRIP_COST) / VALUE_OF_MINUTE;
+	return 1 / (1 + Math.exp(MODE_SCALE * (busMinutes - car)));
+}
+
+/**
+ * The service every line runs this week, frozen at the week's start in `transit.service` so the
+ * week's traffic, riders and bus traffic read one set of figures; a line lacking buses for its
+ * frequency runs what its fleet sustains.
+ */
+export function freezeService(world: World) {
+	let transit = world.data.transit;
+	if (transit === undefined) return;
+	let service: BusService[] = [];
+	for (let line of Object.values(transit.lines)) {
+		let depot = world.data.buildings[line.depot];
+		if (depot === undefined) continue;
+		let running = serviceOf(world, line);
+		if (running !== null && running.frequency > 0) service.push(running);
+	}
+	transit.service = service;
+	transit.carPerKm = carCostPerKm(world);
+}
+
+/** A car's running cost per km this week, as its start froze it. */
+export function weekCarPerKm(world: World): number {
+	return world.data.transit?.carPerKm ?? carCostPerKm(world);
+}
+
+/**
+ * Sets the week's service to `next`, the same lines with new figures that leave their stops and
+ * minutes alone, so the bus skims already measured for the week carry over.
+ */
+export function replaceService(world: World, next: BusService[]) {
+	let transit = world.data.transit;
+	if (transit === undefined) return;
+	let measured = BUS_SKIMS.get(transit.service);
+	if (measured !== undefined) BUS_SKIMS.set(next, measured);
+	transit.service = next;
+}
+
+/** A fresh transit state, for the first line a city draws. */
+export function emptyTransit(): TransitState {
+	return { lines: {}, service: [] };
+}
+
+/** Each origin's car factors, per week's bus skims and the car skims they were weighed against. */
+const CAR_FACTORS = new WeakMap<
+	BusSkims,
+	{ car: object; perKm: number; rows: Map<number, Float64Array> }
+>();
+
+/**
+ * The share of the drivers from district `from` to each district who still drive, after the
+ * bus takes its share; null when no line serves `from`, which leaves every driver in the car.
+ */
+export function carFactors(world: World, from: number): Float64Array | null {
+	let skims = busSkims(world);
+	if (skims === null || from < 0 || from >= skims.count) return null;
+	let car = travelSkims(world);
+	let perKm = weekCarPerKm(world);
+	let cached = CAR_FACTORS.get(skims);
+	if (cached === undefined || cached.car !== car || cached.perKm !== perKm) {
+		cached = { car, perKm, rows: new Map() };
+		CAR_FACTORS.set(skims, cached);
+	}
+	let known = cached.rows.get(from);
+	if (known !== undefined) return known.length === 0 ? null : known;
+	let row = from * skims.count;
+	let factors = new Float64Array(skims.count).fill(1);
+	let served = false;
+	for (let to = 0; to < skims.count; to++) {
+		let bus = skims.minutes[row + to] ?? Infinity;
+		if (!Number.isFinite(bus)) continue;
+		let carried = weekService(world)[skims.line[row + to] ?? -1]?.carried ?? 1;
+		let share =
+			carried * busShare(bus, car.minutes[from]?.[to] ?? Infinity, car.km[from]?.[to] ?? 0, perKm);
+		factors[to] = 1 - share;
+		served = served || share > 0;
+	}
+	let result = served ? factors : new Float64Array(0);
+	cached.rows.set(from, result);
+	return served ? factors : null;
+}
+
+/**
+ * Travel minutes from `from` to `to` as commuting by the cheaper of car and bus feels: the car's
+ * minutes, less what the bus saves in generalised minutes where it is cheaper.
+ */
+export function cheaperMinutes(
+	skims: BusSkims | null,
+	from: number,
+	to: number,
+	car: { minutes: number; km: number; perKm: number },
+): number {
+	if (skims === null) return car.minutes;
+	let bus = skims.minutes[from * skims.count + to] ?? Infinity;
+	if (!Number.isFinite(bus) || !Number.isFinite(car.minutes)) return car.minutes;
+	let driving = car.minutes + (car.km * car.perKm + CAR_TRIP_COST) / VALUE_OF_MINUTE;
+	return Math.max(0, Math.min(car.minutes, car.minutes - (driving - bus)));
+}

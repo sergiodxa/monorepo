@@ -580,7 +580,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 63;
+	version: 64;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -680,6 +680,8 @@ export interface WorldState {
 	weather: Weather;
 	/** The world oil price and the local fuel price; absent plays at the base price. */
 	fuel?: FuelState;
+	/** The city's bus lines and this week's service; absent until the first line is drawn. */
+	transit?: TransitState;
 	/** The aquifers under the map, top first, as the hydrology system last left them. */
 	aquifers: Aquifer[];
 	/** This month's river flow and what intakes may take of it. */
@@ -839,6 +841,11 @@ export interface WorldStateV60 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV61 extends Omit<WorldState, "version" | "config"> {
 	version: 61;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeSanitation };
+}
+
+/** A save from before bus lines: its content has no bus depot, and it runs no lines. */
+export interface WorldStateV63 extends Omit<WorldState, "version"> {
+	version: 63;
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -2008,9 +2015,10 @@ export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
-	| WorldStateV62
+	| WorldStateV63
 	| WorldStateV56
 	| WorldStateV61
+	| WorldStateV62
 	| WorldStateV60
 	| WorldStateV59
 	| WorldStateV58
@@ -2172,6 +2180,59 @@ export interface TravelSnapshot {
 	sources: Array<string | null>;
 	segments: number;
 	nodes: number;
+}
+
+/** City bus lines as drawn, and the service each runs this week. */
+export interface TransitState {
+	lines: Record<string, BusLine>;
+	/** Frozen at each week's start; traffic, riders and the buses on the roads read only this. */
+	service: BusService[];
+	/** A car's running cost per km as the week began, which commuters weigh the bus against. */
+	carPerKm?: number;
+}
+
+/** A bus line as the player drew it, with what it carried and cost last. */
+export interface BusLine {
+	/** "tl-<n>". */
+	id: string;
+	name: string;
+	/** The government that runs and pays for it. */
+	operator: string;
+	/** The bus depot building its buses are kept at. */
+	depot: string;
+	/** The road nodes the player picked, in order; the route runs through them. */
+	waypoints: string[];
+	/** Road segments in running order from the first waypoint. */
+	route: string[];
+	/** Road nodes the line stops at, in running order. */
+	stops: string[];
+	/** Buses an hour each way at the peak; off-peak runs half. */
+	frequency: number;
+	/** Buses the line owns. */
+	fleet: number;
+	/** Rides a working day, from the last week's traffic. */
+	ridersPerDay: number;
+	/** The last closed month's costs and fares, in centavos; zeros before the first. */
+	lastMonth: { crew: number; fuel: number; maintenance: number; renewal: number; fares: number };
+	/** How full its buses ran at last week's peak, the cue to change its frequency. */
+	load: "empty" | "fine" | "full";
+}
+
+/** One line's service for a week: its stops, the minutes between them and what it runs. */
+export interface BusService {
+	line: string;
+	stops: string[];
+	/** Riding minutes from each stop to the next, dwell included. */
+	legs: number[];
+	route: string[];
+	/** Buses an hour each way at the peak, as many as the fleet sustains. */
+	frequency: number;
+	/** Route length one way. */
+	km: number;
+	/** Minutes out and back. */
+	cycle: number;
+	/** The share of the riders who would take it that it has room for at the peak; 1 when absent. */
+	carried?: number;
 }
 
 /** The peak-hour assignment's method, its last flows and a large city's week under way. */

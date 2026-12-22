@@ -14,6 +14,7 @@ import type { System } from "../system";
 import type { Building, TrafficRun, TrafficState } from "../types";
 import type { World } from "../world";
 
+import { busFlowOn, carFactors } from "../buses";
 import { HOUR, WEEK } from "../calendar";
 import { rectEdgeNeighbors, tileKey } from "../geometry";
 import { compareIds } from "../graph";
@@ -105,7 +106,11 @@ function unitsDue(run: TrafficRun, hour: number): number {
 
 /** The district travel minutes the hour's trips are spread by. */
 function runContext(world: World) {
-	return { minutes: freeFlowSkims(world).minutes, beta: COMMUTE_DETERRENCE };
+	return {
+		minutes: freeFlowSkims(world).minutes,
+		beta: COMMUTE_DETERRENCE,
+		drivers: (from: number) => carFactors(world, from),
+	};
 }
 
 /**
@@ -228,7 +233,11 @@ function linkOf(world: World, segment: RoadSegment, indexOf: ReadonlyMap<string,
 		capacity:
 			design === undefined
 				? 0
-				: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
+				: Math.max(
+						0,
+						directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss) -
+							busFlowOn(world, segment.id),
+					),
 		meters: segmentMeters(world, segment),
 	};
 }
@@ -250,8 +259,9 @@ export function assignPeakHour(world: World) {
 		let weight = sumOf(nodes);
 		if (weight <= 0 || trips[district] === undefined) return none;
 		let row = new Float64Array(count);
+		let drivers = carFactors(world, district);
 		for (let to = 0; to < count; to++) {
-			row[to] = ((trips[district]?.[to] ?? 0) * hour) / weight;
+			row[to] = ((trips[district]?.[to] ?? 0) * hour * (drivers?.[to] ?? 1)) / weight;
 		}
 		return row;
 	});

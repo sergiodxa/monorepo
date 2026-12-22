@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Agreement } from "./agreements";
+import type { BusLinePreview } from "./bus-riders";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { BlockedTile, ShapeMode } from "./ground-shaping";
@@ -20,7 +21,7 @@ import type { MechanismKey } from "./policies";
 import type { ReservoirSummary } from "./reservoirs";
 import type { RoadSegment } from "./road-graph";
 import type { ConstructionFigures, RenovationFigures } from "./technology";
-import type { Building, Government, Power, TaxRates } from "./types";
+import type { Building, BusLine, Government, Power, TaxRates } from "./types";
 import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
 
@@ -33,6 +34,8 @@ import {
 	proposeAgreement,
 	terminateAgreement,
 } from "./agreements";
+import { previewLine } from "./bus-riders";
+import { BUS_VEHICLE, emptyTransit } from "./buses";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { apartNetworks, connectionRoute, sewerApart, sewerRoute } from "./connections";
@@ -42,6 +45,7 @@ import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { fiscalState, RECOVERY_MONTHS } from "./governance";
+import { compareIds } from "./graph";
 import { planShape } from "./ground-shaping";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
@@ -76,6 +80,7 @@ import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
+import { TRANSIT_VEHICLES } from "./transit";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 import { askRegionForWaste, beginWaste } from "./waste";
 
@@ -262,7 +267,32 @@ export type Command =
 	 * Proposes a cession of a parcel beyond the city's limits at its asking price, paid at once or
 	 * over `months` instalments; the seller answers by its rule and the land changes hands on yes.
 	 */
-	| { type: "buy-land"; actor: string; parcel: string; months?: number };
+	| { type: "buy-land"; actor: string; parcel: string; months?: number }
+	/**
+	 * Draws a bus line along the fastest roads through `waypoints`, with stops about every 400 m,
+	 * running `frequency` buses an hour each way at the peak from `depot`, or from the actor's depot
+	 * with the most free berths when none is named; its buses are bought now.
+	 */
+	| {
+			type: "create-bus-line";
+			actor: string;
+			waypoints: ReadonlyArray<string>;
+			frequency: number;
+			depot?: string;
+			name?: string;
+	  }
+	/** Redraws, retimes, renames or moves a line; buses it newly needs are bought now. */
+	| {
+			type: "edit-bus-line";
+			actor: string;
+			line: string;
+			waypoints?: ReadonlyArray<string>;
+			frequency?: number;
+			depot?: string;
+			name?: string;
+	  }
+	/** Stops a line; its buses are sold back at a quarter of their price. */
+	| { type: "remove-bus-line"; actor: string; line: string };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -314,6 +344,12 @@ export type RejectionCode =
 	| "segment-not-found"
 	| "not-owner"
 	| "invalid-toll"
+	| "route-unreachable"
+	| "stop-off-network"
+	| "no-depot"
+	| "depot-full"
+	| "invalid-frequency"
+	| "unknown-line"
 	| "invalid-agreement"
 	| "unknown-agreement"
 	| "not-a-party"
@@ -325,6 +361,12 @@ export type RejectionCode =
 	| "nothing-to-sewer"
 	| "invalid-name"
 	| "not-on-offer";
+
+/** The most buses an hour each way a line may run at the peak. */
+const MAX_BUS_FREQUENCY = 20;
+
+/** The share of a bus's price a removed line's buses sell back for. */
+const BUS_RESALE_SHARE = 0.25;
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -384,6 +426,8 @@ export interface CommandPlan {
 	trunk?: TrunkMain;
 	/** For shaping ground, the slope round the area, what holds tiles and the earth moved. */
 	shape?: ShapeSummary;
+	/** For a bus line drawn or changed, what it would run, cost and carry. */
+	busLine?: BusLinePreview;
 	apply: () => void;
 }
 
@@ -430,6 +474,7 @@ export const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
 	park: "urban-planning",
 	port: "ports",
 	waste: "urban-services",
+	transport: "transportation",
 };
 
 /**
@@ -475,6 +520,9 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "rename-neighbourhood") return planRename(world, government, command);
 	if (command.type === "sewer-neighbourhood") return planSewering(world, government, command);
 	if (command.type === "buy-land") return planLandPurchase(world, government, command);
+	if (command.type === "create-bus-line") return planBusLine(world, government, command);
+	if (command.type === "edit-bus-line") return planBusLine(world, government, command);
+	if (command.type === "remove-bus-line") return planBusLineRemoval(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -863,6 +911,164 @@ function planToll(
 			if (toll === null) delete segment.toll;
 			else segment.toll = { car: toll.car, truck: toll.truck, collector: government.account };
 			world.touchRoadSegment(segment);
+		},
+	});
+}
+
+/** A finished depot's berths when `government` owns it; undefined for anything else. */
+function depotBerths(world: World, government: Government, depot: Building): number | undefined {
+	let berths = world.content.buildings[depot.type]?.capabilities.busBerths;
+	if (depot.owner !== government.account || depot.status === "construction") return undefined;
+	return berths;
+}
+
+/** Buses the lines kept at `depot` own, leaving out line `except`. */
+function parkedAt(world: World, depot: string, except?: string): number {
+	return Object.values(world.data.transit?.lines ?? {})
+		.filter((line) => line.depot === depot && line.id !== except)
+		.reduce((sum, line) => sum + line.fleet, 0);
+}
+
+/**
+ * The government's finished depot with the most free berths, the lowest id among equals, so a
+ * line drawn without naming one goes where it fits best; undefined when it has none.
+ */
+function roomiestDepot(
+	world: World,
+	government: Government,
+	except?: string,
+): Building | undefined {
+	let best: { depot: Building; free: number } | undefined;
+	for (let depot of Object.values(world.data.buildings)) {
+		let berths = depotBerths(world, government, depot);
+		if (berths === undefined) continue;
+		let free = berths - parkedAt(world, depot.id, except);
+		if (
+			best === undefined ||
+			free > best.free ||
+			(free === best.free && compareIds(depot.id, best.depot.id) < 0)
+		) {
+			best = { depot, free };
+		}
+	}
+	return best?.depot;
+}
+
+/** Plans drawing a new bus line or changing one, buying the buses it newly needs. */
+function planBusLine(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "create-bus-line" | "edit-bus-line" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("transportation")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "transportation" }),
+		);
+	}
+	let existing: BusLine | undefined;
+	if (command.type === "edit-bus-line") {
+		existing = ownEntry(world.data.transit?.lines ?? {}, command.line);
+		if (existing === undefined || existing.operator !== government.id) {
+			return reject("unknown-line", message("command.unknown-line", { line: command.line }));
+		}
+	}
+	let waypoints = [...(command.waypoints ?? existing?.waypoints ?? [])];
+	let frequency = command.frequency ?? existing?.frequency ?? 0;
+	let named = command.depot ?? existing?.depot;
+	if (!Number.isInteger(frequency) || frequency < 1 || frequency > MAX_BUS_FREQUENCY) {
+		return reject(
+			"invalid-frequency",
+			message("command.invalid-frequency", { max: MAX_BUS_FREQUENCY }),
+		);
+	}
+	let drawn = previewLine(world, {
+		waypoints,
+		frequency,
+		...(existing === undefined ? {} : { replacing: existing.id }),
+	});
+	if (drawn === "off-network") {
+		return reject("stop-off-network", message("command.stop-off-network", {}));
+	}
+	if (drawn === "unreachable") {
+		return reject("route-unreachable", message("command.route-unreachable", {}));
+	}
+	let { preview } = drawn;
+	let fleet = Math.max(existing?.fleet ?? 0, preview.buses);
+	let depot =
+		named === undefined
+			? roomiestDepot(world, government, existing?.id)
+			: ownEntry(world.data.buildings, named);
+	let berths = depot === undefined ? undefined : depotBerths(world, government, depot);
+	if (depot === undefined || berths === undefined) {
+		return reject("no-depot", message("command.no-depot", {}));
+	}
+	if (parkedAt(world, depot.id, existing?.id) + fleet > berths) {
+		return reject("depot-full", message("command.depot-full", { berths }));
+	}
+	let chosen = depot.id;
+	let funds = checkFunds(world, government, preview.purchase);
+	if (isFailure(funds)) return funds;
+	let tiles = preview.route.flatMap((segment) => world.network().tilesOf(segment));
+	return success({
+		cost: preview.purchase,
+		tiles,
+		busLine: { ...preview, depot: chosen },
+		apply: () => {
+			let transit = (world.data.transit ??= emptyTransit());
+			world.transfer(
+				government.account,
+				world.data.city.external,
+				preview.purchase,
+				"transit-vehicles",
+			);
+			let id = existing?.id ?? world.nextId("tl");
+			let line: BusLine = {
+				id,
+				name: command.name ?? existing?.name ?? id,
+				operator: government.id,
+				depot: chosen,
+				waypoints,
+				route: preview.route,
+				stops: preview.stops,
+				frequency,
+				fleet,
+				ridersPerDay: existing?.ridersPerDay ?? 0,
+				load: preview.load,
+				lastMonth: existing?.lastMonth ?? {
+					crew: 0,
+					fuel: 0,
+					maintenance: 0,
+					renewal: 0,
+					fares: 0,
+				},
+			};
+			transit.lines[id] = line;
+			world.changes.push({ type: "transit-line", line: structuredClone(line) });
+		},
+	});
+}
+
+/** Plans stopping a line: its buses are sold back at `BUS_RESALE_SHARE` of their price. */
+function planBusLineRemoval(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "remove-bus-line" }>,
+): Result<CommandPlan, CommandRejected> {
+	let line = ownEntry(world.data.transit?.lines ?? {}, command.line);
+	if (line === undefined || line.operator !== government.id) {
+		return reject("unknown-line", message("command.unknown-line", { line: command.line }));
+	}
+	let resale = toCentavos(
+		line.fleet * (TRANSIT_VEHICLES[BUS_VEHICLE]?.price ?? 0) * BUS_RESALE_SHARE,
+	);
+	return success({
+		cost: 0,
+		tiles: line.route.flatMap((segment) => world.network().tilesOf(segment)),
+		apply: () => {
+			world.transfer(world.data.city.external, government.account, resale, "transit-vehicles");
+			delete world.data.transit?.lines[line.id];
+			world.changes.push({ type: "transit-line-removed", id: line.id });
 		},
 	});
 }

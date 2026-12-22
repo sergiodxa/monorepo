@@ -23,7 +23,8 @@ export type MechanismKey =
 	| "grade-progression"
 	| "scholarships"
 	| "school-transport"
-	| "fuel-pricing";
+	| "fuel-pricing"
+	| "transit-fares";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -105,6 +106,24 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		parameters: {
 			perLitre: { unit: "currency/litre", default: 0.2, min: 0, max: 2, readBy: "economy" },
 		},
+	},
+	/** One fare for every bus ride in the city, which the bus lines' operator collects. */
+	"transit-fares/flat": {
+		id: "transit-fares/flat",
+		key: "transit-fares",
+		power: "transportation",
+		enactment: "decree",
+		parameters: {
+			perTrip: { unit: "currency/trip", default: 0.6, min: 0.05, max: 5, readBy: "transit" },
+		},
+	},
+	/** Rides cost nothing; the operator pays every line's running cost from its own account. */
+	"transit-fares/free": {
+		id: "transit-fares/free",
+		key: "transit-fares",
+		power: "transportation",
+		enactment: "decree",
+		parameters: {},
 	},
 	"utility-tariffs/flat": {
 		id: "utility-tariffs/flat",

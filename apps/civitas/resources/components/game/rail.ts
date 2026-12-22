@@ -81,6 +81,7 @@ const SERVICE_CATEGORIES: ReadonlyArray<ServiceCategory> = [
 	"park",
 	"port",
 	"waste",
+	"transport",
 ];
 
 /**

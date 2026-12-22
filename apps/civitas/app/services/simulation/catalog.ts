@@ -110,7 +110,8 @@ export type BuildingCategory =
 	| "water"
 	| "park"
 	| "port"
-	| "waste";
+	| "waste"
+	| "transport";
 
 /**
  * What one operating building contributes or consumes at full service. Electricity is in kW of
@@ -124,6 +125,8 @@ export interface Capabilities {
 	/** Floor area of one dwelling in m², which its rent is priced by. */
 	dwellingArea?: number;
 	jobs?: number;
+	/** Buses a depot keeps and services, which bounds the fleets of the lines it runs. */
+	busBerths?: number;
 	electricityProduction?: number;
 	waterProduction?: number;
 	/** What a storage tank holds full, in m³, to give back when its network runs short. */
@@ -983,6 +986,27 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterDemand: 12,
 			internetDemand: 20,
 			heating: 1.2,
+		},
+	},
+	"bus-depot": {
+		id: "bus-depot",
+		name: "Bus depot",
+		label: "B",
+		category: "transport",
+		width: 3,
+		height: 4,
+		constructionCost: 400_000,
+		constructionDays: 0,
+		monthlyUpkeep: 2_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 12,
+			busBerths: 40,
+			electricityDemand: 15,
+			waterDemand: 2,
+			internetDemand: 1,
+			heating: 0.2,
 		},
 	},
 	clinic: {

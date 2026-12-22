@@ -44,6 +44,8 @@ const GOLDEN_RATIO = (Math.sqrt(5) - 1) / 2;
 export interface RunContext {
 	minutes: ReadonlyArray<ReadonlyArray<number>>;
 	beta: number;
+	/** The share of each district's drivers to each other who stay in the car; null keeps all. */
+	drivers?: (from: number) => ArrayLike<number> | null;
 }
 
 /** One home node of a district: its share of the district's trips and its trips to the entry. */
@@ -321,10 +323,13 @@ function addTo(totals: number[], index: number, amount: number) {
 /** The trips district `from` sends to each district this hour, by the run's gravity weights. */
 function rowOf(run: TrafficRun, from: number, context: RunContext): number[] {
 	let minutes = context.minutes[from];
-	return scaled(
+	let row = scaled(
 		run.columns.map((column, to) => weightOf(column, minutes?.[to], context.beta)),
 		run.productions[from] ?? 0,
 	);
+	let drivers = context.drivers?.(from) ?? null;
+	if (drivers === null) return row;
+	return row.map((trips, to) => trips * (drivers[to] ?? 1));
 }
 
 /** The regional entry's inbound commuters, routed from the entry to the jobs they fill. */

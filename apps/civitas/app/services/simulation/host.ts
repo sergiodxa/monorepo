@@ -16,6 +16,7 @@ import type { Command } from "./commands";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
 import type { WorldConfig } from "./types";
 
+import { suggestLine } from "./bus-suggestion";
 import { sewerOffers } from "./commands";
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
@@ -205,6 +206,10 @@ export class SimulationHost {
 				sewerage: sewerageOf(world),
 				offers: sewerOffers(world, simulation.player),
 			});
+		}
+		if (message.type === "suggest-bus-line") {
+			let suggestion = suggestLine(simulation.world);
+			return this.#post({ type: "bus-line-suggestion", id: message.id, suggestion });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
@@ -404,7 +409,7 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 			...(outcome.error.reservoir === undefined ? {} : { reservoir: outcome.error.reservoir }),
 		};
 	}
-	let { cost, tiles, bill, rightOfWay, reservoir, connection, trunk } = outcome.data;
+	let { cost, tiles, bill, rightOfWay, reservoir, connection, trunk, busLine } = outcome.data;
 	return {
 		type: "result",
 		id,
@@ -416,6 +421,7 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 		...(reservoir === undefined ? {} : { reservoir }),
 		...(connection === undefined ? {} : { connection }),
 		...(trunk === undefined ? {} : { trunk }),
+		...(busLine === undefined ? {} : { busLine }),
 	};
 }
 

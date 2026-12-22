@@ -102,6 +102,7 @@ import type {
 	WorldStateV60,
 	WorldStateV61,
 	WorldStateV62,
+	WorldStateV63,
 } from "./types";
 import type {
 	Utilities,
@@ -372,7 +373,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 59) return migrateState(migrateV59(state));
 	if (state.version === 60) return migrateState(migrateV60(state));
 	if (state.version === 61) return migrateState(migrateV61(state));
-	if (state.version === 62) return migrateV62(state);
+	if (state.version === 62) return migrateState(migrateV62(state));
+	if (state.version === 63) return migrateV63(state);
 	return state;
 }
 
@@ -467,6 +469,7 @@ const FIELD_REPAIRS: {
 	privateRoll: "optional",
 	privateCampuses: "optional",
 	fuel: "optional",
+	transit: "optional",
 };
 
 /**
@@ -984,7 +987,7 @@ function migrateV61(state: WorldStateV61): WorldStateV62 {
  * Keeps a save from before waste playing without it until its player turns it on, and gives the
  * playable city's government the urban-services power that builds depots and landfills.
  */
-function migrateV62(state: WorldStateV62): WorldState {
+function migrateV62(state: WorldStateV62): WorldStateV63 {
 	let settings = { ...state.config.settings, waste: "off" as const };
 	let governments = { ...state.governments };
 	let player = governments[state.player.government];
@@ -992,6 +995,19 @@ function migrateV62(state: WorldStateV62): WorldState {
 		governments[player.id] = { ...player, powers: [...player.powers, "urban-services"] };
 	}
 	return { ...state, version: 63, config: { ...state.config, settings }, governments };
+}
+
+/**
+ * Version 63 had no bus lines: the save's content takes the core pack's transport types, so the
+ * city can build a bus depot and draw lines; it runs none until it does.
+ */
+function migrateV63(state: WorldStateV63): WorldState {
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(coreContent().buildings)) {
+		if (type.category === "transport" && buildings[id] === undefined)
+			buildings[id] = structuredClone(type);
+	}
+	return { ...state, version: 64, content: { ...state.content, buildings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1499,7 +1515,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 63,
+				version: 64,
 				config,
 				content,
 				time: 0,

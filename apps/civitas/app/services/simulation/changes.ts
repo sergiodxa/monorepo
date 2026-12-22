@@ -25,6 +25,7 @@ import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
 	Account,
 	Building,
+	BusLine,
 	Government,
 	LayerName,
 	Ledger,
@@ -54,6 +55,9 @@ export type WorldChange =
 	/** A road segment created or changed, by an edit, an upgrade, a toll or a transfer. */
 	| { type: "road-segment"; segment: RoadSegment }
 	| { type: "road-segment-removed"; id: string }
+	/** A bus line drawn or changed, or its month's riders and costs updated. */
+	| { type: "transit-line"; line: BusLine }
+	| { type: "transit-line-removed"; id: string }
 	| { type: "road-node"; node: RoadNode }
 	| { type: "road-node-removed"; id: string }
 	/** A utility segment created or changed; its network names which lines it belongs to. */
