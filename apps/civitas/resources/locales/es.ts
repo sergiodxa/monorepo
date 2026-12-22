@@ -1036,6 +1036,8 @@ export default {
 	engine: {
 		development: {
 			started: "Se empezó a construir {$started} por una demanda {$zone} de {$demand}.",
+			"water-near":
+				"Los edificios ya usan {$committed} de los {$available} de agua con los que cuentan los desarrolladores, lo que dan las fuentes en un mes seco; cuando se comprometa todo, no se empiezan edificios nuevos.",
 			stalled: "No se empezó ningún edificio {$zone}: {$lots} lotes zonificados, {$blocks}.",
 		},
 		migration: {
@@ -1081,7 +1083,7 @@ export default {
 			"at-capacity":
 				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, y dejan cortos a los edificios más allá; {$served} cubierto. Reemplazala por {$design} para llevar más.",
 			river:
-				"El río viene bajo: este mes las tomas pueden sacar {$allowance} y podrían bombear {$capacity}; {$served} del agua cubierta. Los pozos y las tomas sobre el estuario siguen bombeando en un mes seco.",
+				"Las tomas del río podrían bombear {$capacity}; el río deja sacar {$allowance} este mes y {$firm} en un mes seco; {$served} del agua cubierta. Los pozos y las tomas sobre el estuario siguen bombeando en un mes seco.",
 			"at-largest":
 				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, que ya es del diseño más grande; tendé una segunda línea hasta los edificios más allá. {$served} cubierto.",
 		},

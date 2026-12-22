@@ -243,6 +243,13 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: {},
 	},
+	"planning.water-near": {
+		advisor: "planning",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+		rejoinder: "cost",
+	},
 	"planning.bad-sites": {
 		advisor: "planning",
 		tone: "problem",
@@ -473,6 +480,7 @@ export type ReportId = Exclude<MessageId, `command.${string}`>;
  */
 export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>> = {
 	"development.started": ["planning.building"],
+	"development.water-near": ["planning.water-near"],
 	"development.stalled": [
 		"planning.no-land",
 		"planning.bad-sites",
@@ -653,6 +661,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			if (water > 0) raised.push(raise("utilities.water-holding-growth"));
 			return raised;
 		}
+		case "development.water-near":
+			return [raise("planning.water-near")];
 		case "migration.arrived":
 			return report.params.people > 0
 				? [raise("planning.newcomers", false, { people: report.params.people })]

@@ -176,6 +176,7 @@ export const development: System = {
 				});
 			}
 			world.report("development", reports);
+			world.report("waterPlan", load === null ? null : { ...load.water });
 		},
 	},
 };

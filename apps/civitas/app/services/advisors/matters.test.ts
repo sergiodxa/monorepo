@@ -222,11 +222,17 @@ describe("raisedBy", () => {
 
 	test("a river short of the intakes' capacity is a problem while water runs short, else a warning", () => {
 		let river = (allowance: number, served: number) =>
-			raisedBy(message("utility.river", { allowance, capacity: 150, served }));
+			raisedBy(message("utility.river", { allowance, firm: 30, capacity: 150, served }));
 		expect(river(30, 0.8)).toEqual([{ matter: "utilities.river-low", severe: false, params: {} }]);
 		expect(river(30, 0.4)[0]?.severe).toBe(true);
 		expect(river(30, 1)).toEqual([{ matter: "utilities.river-tight", severe: false, params: {} }]);
 		expect(river(200, 1)).toEqual([{ matter: "utilities.river-tight", severe: false, params: {} }]);
+	});
+
+	test("water nearly committed warns the planner that growth will stop", () => {
+		expect(raisedBy(message("development.water-near", { committed: 80, available: 100 }))).toEqual([
+			{ matter: "planning.water-near", severe: false, params: {} },
+		]);
 	});
 
 	test("families leaving follow the service that is missing", () => {

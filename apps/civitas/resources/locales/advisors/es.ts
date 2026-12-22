@@ -659,6 +659,19 @@ export default {
 					e: "Esta semana aprobé planos nuevos de {$zone}. Da gusto verlos construirse.",
 				},
 			},
+			"water-near": {
+				first: {
+					a: "Los desarrolladores cuentan con lo que da un mes seco, y estamos cerca de ese límite. Pronto se van a frenar las obras nuevas.",
+					b: "Casi toda el agua con la que cuentan los desarrolladores ya está comprometida. Unas manzanas más y dejan de presentar planos.",
+					c: "Ahora miro más la cifra del agua que el mapa de zonas: estamos cerca de lo que da un mes seco.",
+				},
+				lasting: {
+					a: "Seguimos cerca del agua con la que cuentan los desarrolladores. Cuando se acabe, se frena la construcción.",
+					b: "Otro mes al límite con el agua. Los planos siguen llegando, pero no por mucho.",
+				},
+				advice:
+					"Sumá agua antes de que se frene el crecimiento: un pozo donde el suelo lo permita, o una toma en el estuario. Más bombas en el río solo se reparten el mismo río.",
+			},
 			"no-land": {
 				first: {
 					a: "Los desarrolladores pasan por mi oficina y se van con los planos bajo el brazo.",

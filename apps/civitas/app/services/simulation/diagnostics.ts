@@ -158,6 +158,8 @@ export interface ComponentReport {
  */
 export interface RiverReport {
 	allowance: number;
+	/** What the river allows in a dry month, the figure developers plan new buildings on. */
+	firm: number;
 	capacity: number;
 	/** The share of the city's water demand met this hour. */
 	served: number;
@@ -218,6 +220,8 @@ export interface ReliabilityReport {
 /** Every system's latest record; a system that has not run yet holds its empty value. */
 export interface Diagnostics {
 	development: DevelopmentReport[];
+	/** The regional network's water committed to buildings against what a dry month supplies. */
+	waterPlan: Load | null;
 	migration: MigrationReport | null;
 	utilities: UtilityReport[];
 	economy: EconomyReport | null;
@@ -245,6 +249,7 @@ export interface DiagnosticsSummary extends Diagnostics {
 export function emptyDiagnostics(): Diagnostics {
 	return {
 		development: [],
+		waterPlan: null,
 		migration: null,
 		utilities: [],
 		economy: null,
@@ -264,6 +269,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		let explained = explainDevelopment(report);
 		if (explained !== null) messages.push(explained);
 	}
+	if (diagnostics.waterPlan !== null) messages.push(...explainWaterPlan(diagnostics.waterPlan));
 	if (diagnostics.migration !== null) messages.push(...explainMigration(diagnostics.migration));
 	for (let report of diagnostics.utilities) messages.push(...explainUtility(report));
 	if (diagnostics.economy !== null) messages.push(...explainEconomy(diagnostics.economy));
@@ -281,6 +287,25 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		);
 	}
 	return messages;
+}
+
+/** Share of the dry-month water supply that, once committed, warns growth will soon stop. */
+export const WATER_PLAN_WARNING_SHARE = 0.8;
+
+/**
+ * A warning while developers still have water to plan on but most of it is committed, so the
+ * player hears of the stall before new buildings stop; silent once they have stopped.
+ */
+function explainWaterPlan(plan: Load): Message[] {
+	let { committed, available } = plan;
+	if (available <= 0 || committed < available * WATER_PLAN_WARNING_SHARE) return [];
+	if (committed >= available) return [];
+	return [
+		message("development.water-near", {
+			committed: round(committed),
+			available: round(available),
+		}),
+	];
 }
 
 /** A zone's day: what started, or how many lots each block holds back; null with no lots. */
@@ -407,10 +432,12 @@ function explainUtility(report: UtilityReport): Message[] {
  */
 function explainRiver(report: UtilityReport): Message[] {
 	let { river } = report;
-	if (river === undefined || river.capacity < river.allowance * RIVER_TIGHT_SHARE) return [];
+	if (river === undefined) return [];
+	if (river.capacity < Math.min(river.firm, river.allowance) * RIVER_TIGHT_SHARE) return [];
 	return [
 		message("utility.river", {
 			allowance: round(river.allowance),
+			firm: round(river.firm),
 			capacity: round(river.capacity),
 			served: Math.round(river.served * 100) / 100,
 		}),

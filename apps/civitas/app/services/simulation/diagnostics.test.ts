@@ -247,6 +247,44 @@ describe("utility and economy diagnostics", () => {
 	});
 });
 
+describe("water planning diagnostics", () => {
+	/** The messages one water plan, or one river report, explains. */
+	let explained = (diagnostics: Partial<ReturnType<typeof emptyDiagnostics>>) =>
+		explain({ ...emptyDiagnostics(), ...diagnostics }).map((entry) => entry.id);
+
+	test("warns from 80% of the dry-month water committed until developers stop", () => {
+		let plan = (committed: number) => explained({ waterPlan: { committed, available: 1_000 } });
+		expect(plan(700)).toEqual([]);
+		expect(plan(800)).toEqual(["development.water-near"]);
+		expect(plan(1_000)).toEqual([]);
+	});
+
+	test("names the river once intakes could take 70% of a dry month's allowance, in any month", () => {
+		let river = (capacity: number, allowance: number) =>
+			explained({
+				utilities: [
+					{
+						utility: "water",
+						components: [],
+						solved: 0,
+						river: { allowance, firm: 2_340, capacity, served: 1 },
+					},
+				],
+			});
+		expect(river(1_500, 8_000)).toEqual([]);
+		expect(river(1_700, 8_000)).toEqual(["utility.river"]);
+		expect(river(1_700, 2_000)).toEqual(["utility.river"]);
+	});
+
+	test("reports the regional water committed against what a dry month supplies", () => {
+		let sim = laidOut({}, true);
+		sim.advance(DAY);
+		let plan = sim.diagnostics().waterPlan;
+		expect(plan?.available).toBeGreaterThan(0);
+		expect(plan?.committed).toBeGreaterThan(0);
+	});
+});
+
 describe("diagnostics as observers", () => {
 	test("reading them never changes what happens", () => {
 		let watched = laidOut({}, true);
@@ -271,6 +309,7 @@ describe("diagnostics as observers", () => {
 			"development",
 			"migration",
 			"utilities",
+			"waterPlan",
 		]);
 		let migration = changes.find((change) => change.key === "migration");
 		expect(migration?.value).toEqual(sim.diagnostics().migration);

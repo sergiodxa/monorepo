@@ -106,7 +106,7 @@ describe("hydrology", () => {
 		if (pump === undefined) throw new Error("no pump in the starter city");
 		expect(rectEdgeNeighbors(pump).some((tile) => isSea(starterCity().world, tile))).toBe(false);
 
-		expect(riverMessage(30)?.params).toEqual({ allowance: 30, capacity: 150, served: 1 });
+		expect(riverMessage(30)?.params).toMatchObject({ allowance: 30, capacity: 150, served: 1 });
 		expect(riverMessage(200)?.params).toMatchObject({ allowance: 200, capacity: 150 });
 		expect(riverMessage(300)).toBeUndefined();
 	});

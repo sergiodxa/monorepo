@@ -123,7 +123,8 @@ export const MESSAGES = {
 		design: "name",
 		served: "share",
 	},
-	"utility.river": { allowance: "m3/day", capacity: "m3/day", served: "share" },
+	"utility.river": { allowance: "m3/day", firm: "m3/day", capacity: "m3/day", served: "share" },
+	"development.water-near": { committed: "m3/day", available: "m3/day" },
 	"utility.at-largest": {
 		utility: "utility",
 		segments: "count",

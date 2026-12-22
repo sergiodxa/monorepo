@@ -655,6 +655,19 @@ export default {
 					e: "I signed off new {$zone} plans this week. It's good to see them built.",
 				},
 			},
+			"water-near": {
+				first: {
+					a: "Developers plan on what a dry month delivers, and we're close to that line. New buildings will stop soon.",
+					b: "Most of the water developers count on is already spoken for. A few more blocks and they stop drawing plans.",
+					c: "I'm watching the water figure more than the zoning map now: we're near what a dry month gives.",
+				},
+				lasting: {
+					a: "We're still near the water developers plan on. When it runs out, building stops with it.",
+					b: "Another month close to the edge on water. The plans keep coming, but not for long.",
+				},
+				advice:
+					"Add water before growth stops: a well where the ground allows it, or an intake on the estuary. More pumps on the river only share the same river.",
+			},
 			"no-land": {
 				first: {
 					a: "Developers keep coming to my office and leave with their plans under their arm.",

@@ -1017,6 +1017,8 @@ export default {
 	engine: {
 		development: {
 			started: "Started {$started} for {$zone} demand of {$demand}.",
+			"water-near":
+				"Buildings use {$committed} of the {$available} of water developers plan on, what the city's sources give in a dry month; new buildings stop once it is all committed.",
 			stalled: "No {$zone} building started: {$lots} zoned lots, {$blocks}.",
 		},
 		migration: {
@@ -1062,7 +1064,7 @@ export default {
 			"at-capacity":
 				"{$utility}: {$segments} lines run at capacity, first {$segment}, leaving the buildings beyond them short; {$served} served. Relay it as {$design} to carry more.",
 			river:
-				"The river is low: intakes may take {$allowance} this month and could pump {$capacity}; {$served} of water served. Wells and intakes on the estuary keep pumping in a dry month.",
+				"River intakes could pump {$capacity}; the river allows {$allowance} this month and {$firm} in a dry month; {$served} of water served. Wells and intakes on the estuary keep pumping in a dry month.",
 			"at-largest":
 				"{$utility}: {$segments} lines run at capacity, first {$segment}, already the largest design; lay a second line to the buildings beyond it. {$served} served.",
 		},

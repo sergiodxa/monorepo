@@ -18,12 +18,18 @@ import type { FlowInput, FlowSolution, FlowSource } from "../utility-flow";
 import type { UtilityGraph, UtilityLines, UtilityNetwork } from "../utility-networks";
 import type { World } from "../world";
 
-import { HOUR, MONTH } from "../calendar";
+import { DAY, HOUR, MONTH } from "../calendar";
 import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
 import { elevationAt } from "../elevation";
 import { GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { compareIds } from "../graph";
-import { headOf, liftEnergy, wellAquifer } from "../hydrology";
+import {
+	BUENOS_AIRES_RIVER,
+	firmRiverAllowance,
+	headOf,
+	liftEnergy,
+	wellAquifer,
+} from "../hydrology";
 import { toCentavos } from "../money";
 import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
@@ -286,7 +292,12 @@ export const utilities: System = {
 				world.data.stats[utility.key] = stats;
 				let report: UtilityReport = { utility: utility.key, components, solved };
 				if (river !== null && river.capacity > 0) {
-					report.river = { ...river, served: stats.satisfaction };
+					let firm = firmRiverAllowance(
+						BUENOS_AIRES_RIVER,
+						world.data.config.climate.months,
+						MONTH / DAY,
+					);
+					report.river = { ...river, firm, served: stats.satisfaction };
 				}
 				reports.push(report);
 			}
