@@ -11,7 +11,7 @@ import type { Command } from "~/app/services/simulation/commands";
 import type { Bill, BlocVote, Chamber } from "~/app/services/simulation/legislature";
 import type { ComponentId, Opinion } from "~/app/services/simulation/opinion";
 
-import { MONTH } from "~/app/services/simulation/calendar";
+import { DAY, MONTH } from "~/app/services/simulation/calendar";
 import { toUnits } from "~/app/services/simulation/money";
 import { VETO_PENALTY } from "~/app/services/simulation/opinion";
 import { OVERRIDE_MAJORITY } from "~/app/services/simulation/opposition";
@@ -19,6 +19,7 @@ import { POLICIES } from "~/app/services/simulation/policies";
 
 import type { Facts } from "./inspector";
 import type { Locale } from "./language";
+import type { ApprovalMark, SeatPart } from "./seats";
 import type { WorldView } from "./view";
 
 import { say } from "./engine-messages";
@@ -119,7 +120,10 @@ export function billStatus(locale: Locale, view: WorldView, bill: Bill): string 
 			return t("bills.status.votes", { date: locale.day(bill.votesAt) });
 		case "passed":
 			if (bill.enactsAt !== undefined && bill.enactedAt === undefined) {
-				return t("bills.status.enacts", { tally, date: locale.day(bill.enactsAt) });
+				return t("bills.status.enacts", {
+					tally,
+					when: countdown(locale, view.time, bill.enactsAt),
+				});
 			}
 			return t("bills.status.passed", { tally, date: locale.day(bill.decidedAt ?? bill.votesAt) });
 		case "failed":
@@ -176,33 +180,10 @@ function voteReason(locale: Locale, vote: BlocVote): string {
 	return locale.t(`bills.reasons.${vote.reason}`, { approval, threshold });
 }
 
-/**
- * Each bloc's seats and the approval it asks of the executive before it backs a bill, so the
- * player reads a pending bill's chances against today's approval.
- */
-export function supportRows(locale: Locale, chamber: Chamber): Facts {
-	return chamber.blocs.map((bloc) => [
-		blocName(locale, bloc.id),
-		bloc.id === chamber.executive
-			? locale.t("bills.support.executive", { seats: bloc.seats })
-			: locale.t("bills.support.threshold", {
-					seats: bloc.seats,
-					threshold: locale.percent(bloc.supportThreshold),
-				}),
-	]);
-}
-
-/** Why the opposition proposed `bill` and what it would do each month. */
+/** Why the opposition proposed `bill`, from the figures it read; its effects show as chips. */
 export function oppositionReason(locale: Locale, bill: Bill): string {
-	let { t } = locale;
-	let trigger = bill.trigger;
-	let reason = triggerReason(locale, trigger);
-	if (bill.effect === undefined) return reason;
-	return t("bills.opposition.effect", {
-		reason,
-		revenue: signedMoney(locale, toUnits(bill.effect.revenue)),
-		household: signedMoney(locale, toUnits(bill.effect.disposableIncome)),
-	});
+	let reason = triggerReason(locale, bill.trigger);
+	return reason === "" ? "" : `${reason}.`;
 }
 
 /**
@@ -235,53 +216,36 @@ function triggerReason(locale: Locale, trigger: Bill["trigger"]): string {
 }
 
 /**
- * What vetoing `bill` costs and risks: the approval it takes off now and the seats the chamber
- * needs to insist, or null when the bill is past the point a veto reaches.
+ * What vetoing `bill` costs and risks: `price`, the approval it takes off now, for the button,
+ * and `terms`, the seats the chamber needs to insist; null when the bill is past a veto's reach.
  */
-export function vetoTerms(locale: Locale, chamber: Chamber, bill: Bill): string | null {
+export function vetoCost(
+	locale: Locale,
+	chamber: Chamber,
+	bill: Bill,
+): { price: string; terms: string } | null {
 	if (bill.status !== "passed" || bill.enactedAt !== undefined || bill.sponsor === undefined) {
 		return null;
 	}
 	let seats = chamber.blocs.reduce((sum, bloc) => sum + bloc.seats, 0);
-	return locale.t("bills.veto.terms", {
-		points: locale.integer(Math.round(VETO_PENALTY * 100)),
-		seats: Math.ceil(seats * OVERRIDE_MAJORITY),
-	});
+	return {
+		price: locale.t("bills.veto.price", { points: locale.integer(Math.round(VETO_PENALTY * 100)) }),
+		terms: locale.t("bills.veto.terms", { seats: Math.ceil(seats * OVERRIDE_MAJORITY) }),
+	};
 }
 
-/** The next election, as the engine projects it at today's approval, and the last one held. */
-export function electionLines(locale: Locale, chamber: Chamber, now: number): string[] {
+/**
+ * When the next election is and the approval the engine projects its seats from, or null for
+ * a chamber that holds none.
+ */
+export function electionCaption(locale: Locale, chamber: Chamber, now: number): string | null {
 	let elections = chamber.elections;
-	if (elections === undefined) return [];
-	let executive = chamber.executive;
-	let seats = chamber.blocs.find((bloc) => bloc.id === executive)?.seats ?? 0;
-	let projected = elections.projection.blocs.find((bloc) => bloc.bloc === executive);
-	let lines = [
-		locale.t("bills.election.next", {
-			months: locale.integer(Math.max(0, Math.ceil((elections.nextAt - now) / MONTH))),
-			date: locale.month(elections.nextAt),
-			approval: locale.percent(elections.projection.approval),
-			bloc: blocName(locale, executive),
-			from: seats,
-			to: projected?.seats ?? seats,
-		}),
-	];
-	let last = elections.last;
-	let held = last?.blocs.find((bloc) => bloc.bloc === executive);
-	if (last !== null && held !== undefined) {
-		lines.push(
-			locale.t("bills.election.last", {
-				date: locale.month(last.at),
-				bloc: blocName(locale, executive),
-				won: held.won,
-				renewed: last.renewed,
-				lost: held.lost,
-				from: held.seats - held.won + held.lost,
-				to: held.seats,
-			}),
-		);
-	}
-	return lines;
+	if (elections === undefined) return null;
+	return locale.t("bills.electionIn", {
+		months: Math.max(0, Math.ceil((elections.nextAt - now) / MONTH)),
+		date: locale.month(elections.nextAt),
+		approval: locale.percent(elections.projection.approval),
+	});
 }
 
 /** The order the approval rows follow: what residents judge most often. */
@@ -389,4 +353,97 @@ export function sentLine(locale: Locale, view: WorldView, bill: Bill): string {
 		title: billTitle(locale, view, bill.command),
 		date: locale.day(bill.votesAt),
 	});
+}
+
+/** How long until `at`, as the player counts it: today, or in so many days. */
+export function countdown(locale: Locale, now: number, at: number): string {
+	let days = Math.max(0, Math.ceil((at - now) / DAY));
+	return days === 0 ? locale.t("bills.when.today") : locale.t("bills.when.inDays", { days });
+}
+
+/** A chip for one monthly effect: its line and whether it is a gain or a loss for whom it names. */
+export interface EffectChip {
+	label: string;
+	tone: "up" | "down" | "flat";
+}
+
+/** An opposition bill's two monthly effects as chips: for the treasury and for each household. */
+export function effectChips(locale: Locale, bill: Bill): EffectChip[] {
+	let effect = bill.effect;
+	if (effect === undefined) return [];
+	let chip = (key: "treasury" | "household", centavos: number): EffectChip => ({
+		label: locale.t(`bills.chips.${key}`, { amount: signedMoney(locale, toUnits(centavos)) }),
+		tone: toneOf(centavos),
+	});
+	return [chip("treasury", effect.revenue), chip("household", effect.disposableIncome)];
+}
+
+/** Whether an amount is a gain, a loss or nothing. */
+function toneOf(amount: number): EffectChip["tone"] {
+	if (amount > 0) return "up";
+	if (amount < 0) return "down";
+	return "flat";
+}
+
+/** The chamber's blocs as they sit today, the executive's first. */
+export function chamberParts(locale: Locale, chamber: Chamber): SeatPart[] {
+	return ordered(chamber).map((bloc) => ({
+		key: bloc.id,
+		bloc: bloc.id,
+		label: blocName(locale, bloc.id),
+		seats: bloc.seats,
+	}));
+}
+
+/**
+ * The chamber after the next election as the engine projects it, each bloc at the seats it
+ * would hold; a bloc the projection leaves out keeps its seats.
+ */
+export function projectedParts(locale: Locale, chamber: Chamber): SeatPart[] {
+	let projection = chamber.elections?.projection.blocs ?? [];
+	return ordered(chamber).map((bloc) => ({
+		key: bloc.id,
+		bloc: bloc.id,
+		label: blocName(locale, bloc.id),
+		seats: projection.find((entry) => entry.bloc === bloc.id)?.seats ?? bloc.seats,
+	}));
+}
+
+/** A vote as seats: every bloc that voted yes from the left, then those that voted no, hollow. */
+export function voteParts(locale: Locale, votes: ReadonlyArray<BlocVote>): SeatPart[] {
+	let side = (yes: boolean) =>
+		votes
+			.filter((vote) => vote.yes === yes)
+			.map((vote) => ({
+				key: `${vote.bloc}:${yes ? "yes" : "no"}`,
+				bloc: vote.bloc,
+				label: locale.t(yes ? "bills.side.yes" : "bills.side.no", {
+					bloc: blocName(locale, vote.bloc),
+				}),
+				seats: vote.seats,
+				hollow: !yes,
+			}));
+	return [...side(true), ...side(false)];
+}
+
+/** The blocs with the executive's first, so it holds the left of every picture. */
+function ordered(chamber: Chamber): Chamber["blocs"] {
+	return [...chamber.blocs].sort(
+		(a, b) => Number(b.id === chamber.executive) - Number(a.id === chamber.executive),
+	);
+}
+
+/** Each opposition bloc's mark on the approval bar: where it starts backing the player. */
+export function approvalMarks(locale: Locale, chamber: Chamber): ApprovalMark[] {
+	return ordered(chamber)
+		.filter((bloc) => bloc.id !== chamber.executive)
+		.map((bloc) => ({
+			bloc: bloc.id,
+			label: locale.t("bills.support.threshold", {
+				seats: bloc.seats,
+				threshold: locale.percent(bloc.supportThreshold),
+			}),
+			threshold: bloc.supportThreshold,
+			value: locale.percent(bloc.supportThreshold),
+		}));
 }

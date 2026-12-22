@@ -25,6 +25,9 @@ export const HUD_INSET = "var(--hud-inset)";
 /** The rail's width with the space on both its sides, which pieces beside it keep clear of. */
 export const RAIL_WIDTH = "var(--hud-rail)";
 
+/** The width of a column of windows beside the map, narrowed so the rail always fits beside it. */
+export const COLUMN_WIDTH = `min(22rem, calc(100% - ${RAIL_WIDTH} - 2 * ${HUD_INSET}))`;
+
 /** The status bar's height with the space on both its sides, which floating pieces keep clear of. */
 export const STATUS_HEIGHT = "var(--hud-status)";
 
@@ -1202,4 +1205,68 @@ export function HintCard(
 			</button>
 		</aside>
 	);
+}
+
+/**
+ * A chunky game button in the HUD's material: `primary` in the accent's orange, `danger` in
+ * red for an action with a price, which it carries in `cost` beside the verb so the price is read
+ * before the press. It submits its form with its `name` and `value`, like a plain button.
+ */
+export function GameButton(
+	handle: Handle<{
+		tone?: "primary" | "danger";
+		name?: string;
+		value?: string;
+		cost?: string;
+		children: RemixNode;
+	}>,
+) {
+	return () => {
+		let { tone = "primary", name, value, cost, children } = handle.props;
+		let [top, bottom, edge] =
+			tone === "danger" ? ["#f25c5c", "#c92a2a", "#8a1c1c"] : ["#ff9d52", "#f0731f", "#b8510c"];
+		return (
+			<button
+				type="submit"
+				name={name}
+				value={value}
+				mix={css({
+					display: "inline-flex",
+					alignItems: "center",
+					gap: "0.5rem",
+					minBlockSize: "2.25rem",
+					padding: "0.375rem 0.875rem",
+					border: "0",
+					borderRadius: "10px",
+					fontFamily: DISPLAY_FONT,
+					fontSize: "0.875rem",
+					fontWeight: "900",
+					color: "#fff",
+					textShadow: "0 1px 0 rgba(0,0,0,0.25)",
+					background: `linear-gradient(180deg, ${top}, ${bottom})`,
+					boxShadow: `0 3px 0 ${edge}, inset 0 1px 0 rgba(255,255,255,0.4)`,
+					cursor: "pointer",
+					transition: "transform 80ms, box-shadow 80ms",
+					"&:hover": { filter: "brightness(1.06)" },
+					"&:active": { transform: "translateY(2px)", boxShadow: `0 1px 0 ${edge}` },
+					"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "2px" },
+					"@media (prefers-reduced-motion: reduce)": { transition: "none" },
+				})}
+			>
+				<span>{children}</span>
+				{cost === undefined ? null : (
+					<span
+						mix={css({
+							padding: "0.0625rem 0.375rem",
+							borderRadius: "6px",
+							fontSize: "0.75rem",
+							background: "rgba(0,0,0,0.22)",
+						})}
+					>
+						{cost}
+					</span>
+				)}
+			</button>
+		);
+	};
 }

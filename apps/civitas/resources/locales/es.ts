@@ -72,7 +72,7 @@ export default {
 	windows: {
 		city: "Cifras de la ciudad",
 		why: "¿Por qué pasa esto?",
-		policies: "Políticas",
+		policies: "Leyes",
 		debt: "Deuda y préstamos",
 		trends: "Tendencias",
 		close: "Cerrar",
@@ -817,6 +817,23 @@ export default {
 		},
 	},
 	bills: {
+		when: {
+			today: "hoy",
+			inDays: ".input {$days :number} .match $days one {{en {$days} día}} * {{en {$days} días}}",
+		},
+		chips: {
+			treasury: "{$amount}/mes al tesoro",
+			household: "{$amount}/mes por hogar",
+		},
+		side: { yes: "{$bloc}, a favor", no: "{$bloc}, en contra" },
+		today: "Hoy",
+		projected: "Tras la elección",
+		chamberLabel: "Las bancas de la Legislatura por bloque",
+		voteLabel: "Cómo votó la Legislatura: {$yes} a favor, hacían falta {$required}",
+		approvalLabel:
+			"Tu aprobación, {$approval}, frente al umbral desde el que cada bloque apoya tus proyectos",
+		electionIn:
+			".input {$months :number} .match $months one {{En {$months} mes ({$date}), con {$approval} de aprobación}} * {{En {$months} meses ({$date}), con {$approval} de aprobación}}",
 		heading: "Legislatura",
 		pendingHeading: "Tus proyectos",
 		oppositionHeading: "Proyectos de la oposición",
@@ -847,7 +864,7 @@ export default {
 		},
 		status: {
 			votes: "Se vota el {$date}",
-			enacts: "Aprobado ({$tally}); rige desde el {$date}",
+			enacts: "Aprobado ({$tally}); rige {$when}",
 			passed: "Aprobado el {$date} ({$tally})",
 			failed: "Rechazado ({$tally})",
 			failedAgain: "Rechazado ({$tally}); podés volver a enviarlo para la sesión del {$date}",
@@ -860,14 +877,13 @@ export default {
 		},
 		vote: { yes: "Sí, {$seats} bancas: {$reason}", no: "No, {$seats} bancas: {$reason}" },
 		reasons: {
-			executive: "es tu bloque",
 			"approval-met": "tu aprobación ({$approval}) llega a su umbral ({$threshold})",
 			"approval-short": "tu aprobación ({$approval}) no llega a su umbral ({$threshold})",
 			"fiscal-emergency": "apoya impuestos y préstamos mientras el tesoro está en emergencia",
+			executive: "es tu bloque",
 			sponsor: "propuso el proyecto",
 		},
 		support: {
-			executive: "{$seats} bancas, vota todo lo que mandás",
 			threshold: "{$seats} bancas, te apoya desde {$threshold} de aprobación",
 		},
 		opposition: {
@@ -876,19 +892,15 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{la reserva alcanza para {$months} mes y piden {$limit}}} * {{la reserva alcanza para {$months} meses y piden {$limit}}}",
 			unpopular: "Tu aprobación ({$approval}) está por debajo de {$threshold}",
-			effect: "{$reason}. {$revenue} por mes para el tesoro, {$household} por mes para cada hogar",
 		},
 		veto: {
 			button: "Vetar",
-			terms: "Cuesta {$points} puntos de aprobación; la Legislatura insiste con {$seats} bancas",
+			price: "−{$points} de aprobación",
+			terms: "La Legislatura puede insistir con {$seats} bancas.",
 		},
 		counter: {
 			label: "Tu propia tasa",
 			button: "Mandar mi proyecto",
-		},
-		election: {
-			next: "En {$months} meses ({$date}): con {$approval} de aprobación, el {$bloc} pasaría de {$from} a {$to} bancas",
-			last: "En {$date} el {$bloc} ganó {$won} de las {$renewed} bancas en juego (perdió {$lost}): {$from} → {$to}",
 		},
 		components: {
 			income: "Ingresos",
@@ -984,7 +996,7 @@ export default {
 			},
 			services: {
 				"no-school-in-reach":
-					"{$pupils} alumnos no tienen escuela a distancia de caminata: construí una escuela más cerca de sus casas, o aprobá micros escolares en Políticas para llevarlos más lejos.",
+					"{$pupils} alumnos no tienen escuela a distancia de caminata: construí una escuela más cerca de sus casas, o aprobá micros escolares en Leyes para llevarlos más lejos.",
 				"no-school-by-bus":
 					"{$pupils} alumnos no tienen escuela ni en micro escolar: construí una escuela más cerca de sus casas, o dejá que los micros viajen más tiempo.",
 				"care-unmet":

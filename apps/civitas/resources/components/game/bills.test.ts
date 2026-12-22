@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Bill, Chamber } from "~/app/services/simulation/legislature";
 
-import { MONTH, WEEK } from "~/app/services/simulation/calendar";
+import { DAY, MONTH, WEEK } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import {
@@ -19,13 +19,18 @@ import {
 	billNotices,
 	billStatus,
 	billTitle,
-	electionLines,
+	chamberParts,
+	countdown,
+	effectChips,
+	electionCaption,
+	projectedParts,
+	voteParts,
 	oppositionReason,
 	pendingFor,
 	pendingLines,
 	playerBills,
 	readBillCommand,
-	vetoTerms,
+	vetoCost,
 	voteRows,
 } from "./bills";
 import { localeFor } from "./language";
@@ -174,19 +179,55 @@ describe("wording", () => {
 			enactsAt: 2 * WEEK,
 		});
 
-		expect(vetoTerms(SPANISH, chamber, passed)).toBe(
-			"Cuesta 3 puntos de aprobación; la Legislatura insiste con 40 bancas",
-		);
-		expect(vetoTerms(SPANISH, chamber, { ...passed, enactedAt: 2 * WEEK })).toBeNull();
-		expect(vetoTerms(SPANISH, chamber, { ...passed, sponsor: undefined })).toBeNull();
+		expect(vetoCost(SPANISH, chamber, passed)).toEqual({
+			price: "−3 de aprobación",
+			terms: "La Legislatura puede insistir con 40 bancas.",
+		});
+		expect(vetoCost(SPANISH, chamber, { ...passed, enactedAt: 2 * WEEK })).toBeNull();
+		expect(vetoCost(SPANISH, chamber, { ...passed, sponsor: undefined })).toBeNull();
 	});
 
-	test("projects the next election for the governing bloc", () => {
+	test("draws the chamber today and after the next election, the executive's bloc on the left", () => {
 		let { chamber } = viewWithChamber();
 
-		expect(electionLines(SPANISH, chamber, 0)).toEqual([
-			`En 3 meses (${SPANISH.month(3 * MONTH)}): con ${SPANISH.percent(0.46)} de aprobación, el Oficialismo pasaría de 24 a 22 bancas`,
+		expect(electionCaption(SPANISH, chamber, 0)).toBe(
+			`En 3 meses (${SPANISH.month(3 * MONTH)}), con ${SPANISH.percent(0.46)} de aprobación`,
+		);
+		expect(chamberParts(SPANISH, chamber)[0]?.bloc).toBe(chamber.executive);
+		expect(projectedParts(SPANISH, chamber)[0]).toMatchObject({
+			bloc: chamber.executive,
+			seats: 22,
+		});
+	});
+
+	test("draws a vote with the yes seats first and the no seats hollow", () => {
+		let parts = voteParts(SPANISH, [
+			{ bloc: "hard-opposition", seats: 16, yes: false, reason: "approval-met" },
+			{ bloc: "moderate-opposition", seats: 20, yes: true, reason: "sponsor" },
 		]);
+
+		expect(parts.map((part) => [part.label, part.seats, part.hollow])).toEqual([
+			["Oposición moderada, a favor", 20, false],
+			["Oposición dura, en contra", 16, true],
+		]);
+	});
+
+	test("counts the days to a session and colours each effect by who gains", () => {
+		expect(countdown(SPANISH, 0, 8 * DAY)).toBe("en 8 días");
+		expect(countdown(SPANISH, 0, 0.5 * DAY)).toBe("en 1 día");
+		expect(countdown(SPANISH, DAY, DAY)).toBe("hoy");
+		let chips = effectChips(
+			SPANISH,
+			bill({
+				id: "bill-2",
+				status: "announced",
+				sponsor: "moderate-opposition",
+				command: { type: "set-tax-rate", actor: "a", tax: "business", rate: 0.055 },
+				effect: { revenue: 1_000_000, disposableIncome: -50_000 },
+			}),
+		);
+		expect(chips.map((chip) => chip.tone)).toEqual(["up", "down"]);
+		expect(chips[0]?.label).toMatch(/^\+\u2060.*\/mes al tesoro$/);
 	});
 
 	test("lists approval with its least satisfied outcome first", () => {
@@ -202,23 +243,24 @@ describe("wording", () => {
 	});
 });
 
-describe("oppositionReason", () => {
+describe("effectChips", () => {
 	test("keeps each signed amount on one line", () => {
 		let { view } = viewWithChamber();
-		let reason = oppositionReason(
-			SPANISH,
-			bill({
-				id: "bill-1",
-				status: "announced",
-				sponsor: "moderate-opposition",
-				command: { type: "set-tax-rate", actor: view.player, tax: "business", rate: 0.05 },
-				effect: { revenue: -3_900_000, disposableIncome: 41_000 },
-			}),
-		);
+		let announced = bill({
+			id: "bill-1",
+			status: "announced",
+			sponsor: "moderate-opposition",
+			command: { type: "set-tax-rate", actor: view.player, tax: "business", rate: 0.05 },
+			effect: { revenue: -3_900_000, disposableIncome: 41_000 },
+		});
+		let chips = effectChips(SPANISH, announced);
 
-		expect(reason).toMatch(
-			/−\u2060\$\u00a039\.000 por mes para el tesoro, \+\u2060\$\u00a0410 por mes/,
-		);
+		expect(oppositionReason(SPANISH, announced)).toBe("");
+
+		expect(chips).toEqual([
+			{ label: "−\u2060$\u00a039.000/mes al tesoro", tone: "down" },
+			{ label: "+\u2060$\u00a0410/mes por hogar", tone: "up" },
+		]);
 	});
 });
 

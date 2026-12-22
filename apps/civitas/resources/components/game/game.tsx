@@ -79,6 +79,7 @@ import {
 	HudWindow,
 	PaceButton,
 	PaceControl,
+	COLUMN_WIDTH,
 	RAIL_WIDTH,
 	BarArea,
 	BarMenu,
@@ -1195,6 +1196,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						justifyItems: "center",
 						pointerEvents: "none",
 						zIndex: "2",
+						":has(> [data-hud-column] > *) > &": {
+							insetInlineStart: `calc(2 * ${HUD_INSET} + ${COLUMN_WIDTH})`,
+						},
+						":has(> [data-hud-column-end] > *) > &": {
+							insetInlineEnd: `calc(${RAIL_WIDTH} + ${HUD_INSET} + ${COLUMN_WIDTH})`,
+						},
 					})}
 				>
 					{hint === null ? null : <Line ok={hint.ok}>{hint.text()}</Line>}
@@ -1332,12 +1339,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					</div>
 				)}
 				<div
+					data-hud-column
 					mix={css({
 						position: "absolute",
 						insetBlockStart: HUD_INSET,
 						insetInlineStart: HUD_INSET,
 						insetBlockEnd: STATUS_HEIGHT,
-						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 2 * ${HUD_INSET}))`,
+						inlineSize: COLUMN_WIDTH,
 						display: "flex",
 						flexDirection: "column",
 						gap: HUD_INSET,
@@ -1380,12 +1388,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</div>
 				<div
+					data-hud-column-end
 					mix={css({
 						position: "absolute",
 						insetBlockStart: HUD_INSET,
 						insetInlineEnd: RAIL_WIDTH,
 						insetBlockEnd: STATUS_HEIGHT,
-						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 2 * ${HUD_INSET}))`,
+						inlineSize: COLUMN_WIDTH,
 						display: "flex",
 						flexDirection: "column",
 						alignItems: "flex-end",

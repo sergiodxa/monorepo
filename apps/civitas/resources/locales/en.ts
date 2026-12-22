@@ -68,7 +68,7 @@ export default {
 	windows: {
 		city: "City figures",
 		why: "Why is this happening?",
-		policies: "Policies",
+		policies: "Laws",
 		debt: "Debt and loans",
 		trends: "Trends",
 		close: "Close",
@@ -804,6 +804,23 @@ export default {
 		},
 	},
 	bills: {
+		when: {
+			today: "today",
+			inDays: ".input {$days :number} .match $days one {{in {$days} day}} * {{in {$days} days}}",
+		},
+		chips: {
+			treasury: "{$amount}/mo to the treasury",
+			household: "{$amount}/mo per household",
+		},
+		side: { yes: "{$bloc}, for", no: "{$bloc}, against" },
+		today: "Today",
+		projected: "After the election",
+		chamberLabel: "The chamber's seats by bloc",
+		voteLabel: "How the chamber voted: {$yes} for, {$required} needed",
+		approvalLabel:
+			"Your approval, {$approval}, against the bar at which each bloc backs your bills",
+		electionIn:
+			".input {$months :number} .match $months one {{In {$months} month ({$date}), at {$approval} approval}} * {{In {$months} months ({$date}), at {$approval} approval}}",
 		heading: "Legislature",
 		pendingHeading: "Your bills",
 		oppositionHeading: "Opposition bills",
@@ -834,7 +851,7 @@ export default {
 		},
 		status: {
 			votes: "Votes on {$date}",
-			enacts: "Passed ({$tally}); takes effect on {$date}",
+			enacts: "Passed ({$tally}); takes effect {$when}",
 			passed: "Passed on {$date} ({$tally})",
 			failed: "Failed ({$tally})",
 			failedAgain: "Failed ({$tally}); you can send it again for the session on {$date}",
@@ -847,14 +864,13 @@ export default {
 		},
 		vote: { yes: "Yes, {$seats} seats: {$reason}", no: "No, {$seats} seats: {$reason}" },
 		reasons: {
-			executive: "your own bloc",
 			"approval-met": "your approval ({$approval}) reaches its bar ({$threshold})",
 			"approval-short": "your approval ({$approval}) is below its bar ({$threshold})",
 			"fiscal-emergency": "it backs taxes and loans while the treasury is in an emergency",
+			executive: "your own bloc",
 			sponsor: "it proposed the bill",
 		},
 		support: {
-			executive: "{$seats} seats, votes for every bill you send",
 			threshold: "{$seats} seats, backs you from {$threshold} approval",
 		},
 		opposition: {
@@ -863,19 +879,15 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{its reserve covers {$months} month, and they ask for {$limit}}} * {{its reserve covers {$months} months, and they ask for {$limit}}}",
 			unpopular: "Your approval ({$approval}) is below {$threshold}",
-			effect: "{$reason}. {$revenue}/month for the treasury, {$household}/month for a household",
 		},
 		veto: {
 			button: "Veto",
-			terms: "Costs {$points} approval points; the legislature overrides it with {$seats} seats",
+			price: "−{$points} approval",
+			terms: "The legislature can insist with {$seats} seats.",
 		},
 		counter: {
 			label: "Your own rate",
 			button: "Send my bill instead",
-		},
-		election: {
-			next: "In {$months} months ({$date}): at {$approval} approval the {$bloc} would go from {$from} to {$to} seats",
-			last: "In {$date} the {$bloc} won {$won} of the {$renewed} seats up (lost {$lost}): {$from} → {$to}",
 		},
 		components: {
 			income: "Income",
@@ -969,7 +981,7 @@ export default {
 			},
 			services: {
 				"no-school-in-reach":
-					"{$pupils} pupils have no school within walking reach: build a school nearer their homes, or enact school buses in Policies to carry them farther.",
+					"{$pupils} pupils have no school within walking reach: build a school nearer their homes, or enact school buses in Laws to carry them farther.",
 				"no-school-by-bus":
 					"{$pupils} pupils have no school even by school bus: build a school nearer their homes, or let buses ride longer.",
 				"care-unmet":

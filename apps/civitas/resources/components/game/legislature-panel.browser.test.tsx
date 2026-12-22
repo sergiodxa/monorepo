@@ -82,15 +82,19 @@ describe("LegislaturePanel", () => {
 		let counter = result.container.querySelector<HTMLButtonElement>('button[value="counter"]');
 		let veto = result.container.querySelector<HTMLButtonElement>('button[value="veto"]');
 		expect(counter?.textContent).toBe("Mandar mi proyecto");
-		expect(veto?.textContent).toBe("Vetar");
+		expect(veto?.textContent).toBe("Vetar−3 de aprobación");
 		let spanish = localeFor("es");
 		expect(result.container.textContent).toContain(
 			"La ciudad gasta más de lo que recauda hace 3 meses; la reserva alcanza para 2 meses y piden 12.",
 		);
 		expect(result.container.textContent).toContain(
-			`+\u2060${spanish.money(10_000)} por mes para el tesoro, −\u2060${spanish.money(500)} por mes para cada hogar`,
+			`+\u2060${spanish.money(10_000)}/mes al tesoro−\u2060${spanish.money(500)}/mes por hogar`,
 		);
-		expect(result.container.textContent).toContain("Cuesta 3 puntos de aprobación");
+		expect(result.container.textContent).toContain("La Legislatura puede insistir con");
+		let chips = [...result.container.querySelectorAll<HTMLElement>("[data-tone]")];
+		expect(chips.map((chip) => chip.dataset.tone)).toEqual(["up", "down"]);
+		expect(getComputedStyle(chips[0] as HTMLElement).color).toBe("rgb(31, 122, 58)");
+		expect(result.container.querySelectorAll('svg[role="img"] circle').length).toBeGreaterThan(30);
 
 		let counterForm = counter?.form;
 		let vetoForm = veto?.form;
