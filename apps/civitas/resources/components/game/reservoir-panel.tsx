@@ -12,6 +12,7 @@ import type { Handle } from "remix/component";
 import { Button } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 
 import type { Locale } from "./language";
@@ -42,6 +43,17 @@ export function drownedLine(locale: Locale, lost: ReservoirSummary["lost"]): str
 }
 
 /**
+ * The point on `area`'s edge nearest `from`, where a feeder main from the river meets the basin;
+ * `from` itself when it lies inside.
+ */
+export function feederEnd(from: Point, area: Rect): Point {
+	return {
+		x: Math.min(Math.max(from.x, area.x), area.x + area.width),
+		y: Math.min(Math.max(from.y, area.y), area.y + area.height),
+	};
+}
+
+/**
  * Shows `summary` for the marked-out area; `cost` is in currency units, null until the engine
  * priced it. The form submits `choice` "build" or "cancel", and the build button asks to flood
  * the homes when `floodsHomes` is set.
@@ -50,12 +62,14 @@ export function ReservoirPanel(
 	handle: Handle<{
 		summary: ReservoirSummary;
 		cost: number | null;
+		/** The part of `cost` paid as right of way, named beside it when above zero. */
+		rightOfWay?: number;
 		floodsHomes: boolean;
 		locale: Locale;
 	}>,
 ) {
 	return () => {
-		let { cost, floodsHomes, locale, summary } = handle.props;
+		let { cost, floodsHomes, locale, rightOfWay = 0, summary } = handle.props;
 		let { t } = locale;
 		let drowned = drownedLine(locale, summary.lost);
 		return (
@@ -80,7 +94,26 @@ export function ReservoirPanel(
 						release: measure(locale, "water", Math.round(summary.release)),
 					})}
 				</span>
-				{cost === null ? null : <span>{t("reservoir.cost", { cost: locale.money(cost) })}</span>}
+				{summary.feeder === undefined ? null : (
+					<span data-feeder>
+						{t("reservoir.feeder", {
+							length: (summary.feeder.length / 1000).toLocaleString(locale.tag, {
+								maximumFractionDigits: 1,
+							}),
+							cost: locale.money(summary.feeder.cost),
+						})}
+					</span>
+				)}
+				{cost === null ? null : (
+					<span data-cost>
+						{rightOfWay > 0
+							? t("notice.costWithRightOfWay", {
+									cost: locale.money(cost),
+									rightOfWay: locale.money(rightOfWay),
+								})
+							: t("reservoir.cost", { cost: locale.money(cost) })}
+					</span>
+				)}
 				<span
 					data-drowns
 					style={{ color: floodsHomes ? "#c92a2a" : undefined }}

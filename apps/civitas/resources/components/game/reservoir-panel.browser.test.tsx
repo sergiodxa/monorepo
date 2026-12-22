@@ -14,7 +14,7 @@ import { afterEach, expect, test } from "vitest";
 import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 
 import { localeFor } from "./language";
-import { drownedLine, ReservoirPanel } from "./reservoir-panel";
+import { drownedLine, feederEnd, ReservoirPanel } from "./reservoir-panel";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
@@ -37,11 +37,12 @@ function survey(lost: Partial<ReservoirSummary["lost"]> = {}): ReservoirSummary 
 }
 
 /** The rendered panel for `summary`. */
-function panel(summary: ReservoirSummary, floodsHomes: boolean): HTMLElement {
+function panel(summary: ReservoirSummary, floodsHomes: boolean, rightOfWay = 0): HTMLElement {
 	result = render(
 		<ReservoirPanel
 			summary={summary}
 			cost={12_000_000}
+			rightOfWay={rightOfWay}
 			floodsHomes={floodsHomes}
 			locale={SPANISH}
 		/>,
@@ -51,7 +52,7 @@ function panel(summary: ReservoirSummary, floodsHomes: boolean): HTMLElement {
 
 test("names its size, storage, drought release and price, and that it drowns nothing", () => {
 	let text = panel(survey(), false).textContent ?? "";
-	expect(text).toContain("25 ha junto al río");
+	expect(text).toContain("Embalse de 25 ha");
 	expect(text).toContain("Guarda 1.250.000 m³");
 	expect(text).toContain("12.000.000");
 	expect(text).toContain("No inunda nada construido");
@@ -71,4 +72,24 @@ test("lists the homes and residents it floods and asks to flood them", () => {
 
 test("says nothing of what it does not drown", () => {
 	expect(drownedLine(SPANISH, survey({ lineTiles: 1 }).lost)).toBe("1 tramo de red");
+});
+
+test("names the main that fills a basin away from the river, and where it meets the basin", () => {
+	let summary = { ...survey(), feeder: { from: { x: 2, y: 50 }, length: 4_200, cost: 147_000 } };
+	expect(panel(summary, false).querySelector("[data-feeder]")!.textContent).toMatch(
+		/^Lo llena una cañería de 4,2 km desde el río, por \$\s147\.000$/,
+	);
+	expect(feederEnd({ x: 2, y: 50 }, { x: 10, y: 10, width: 20, height: 20 })).toEqual({
+		x: 10,
+		y: 30,
+	});
+});
+
+test("names the right of way inside the price, since the status line stays quiet while the panel is up", () => {
+	expect(panel(survey(), false, 7_360).querySelector("[data-cost]")!.textContent).toMatch(
+		/^Cuesta \$\s12\.000\.000, de los que \$\s7\.360 son servidumbre de paso$/,
+	);
+	expect(panel(survey(), false).querySelector("[data-cost]")!.textContent).toMatch(
+		/^Cuesta \$\s12\.000\.000$/,
+	);
 });

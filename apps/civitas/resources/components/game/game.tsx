@@ -164,7 +164,7 @@ import {
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
-import { ReservoirPanel } from "./reservoir-panel";
+import { feederEnd, ReservoirPanel } from "./reservoir-panel";
 import { readRoadCommand, roadLoad } from "./road";
 import {
 	localSaveStore,
@@ -251,6 +251,8 @@ interface Damming {
 	area: Rect;
 	summary: ReservoirSummary | null;
 	cost: number | null;
+	/** The part of `cost` paid as right of way over land the city does not govern. */
+	rightOfWay: number;
 	floodsHomes: boolean;
 }
 
@@ -400,6 +402,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodRisk,
 				landValue,
 				selection: selected(),
+				feeder:
+					damming?.summary?.feeder === undefined
+						? null
+						: {
+								from: damming.summary.feeder.from,
+								to: feederEnd(damming.summary.feeder.from, damming.area),
+							},
 				offers:
 					tool === "buy-land" && offers !== null
 						? { parcels: offers, hovered: pickedParcel ?? hoveredParcel()?.id ?? null }
@@ -724,6 +733,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					...damming,
 					summary: message.reservoir ?? null,
 					cost: message.ok || floodsHomes ? cost : null,
+					rightOfWay: toUnits(message.rightOfWay ?? 0),
 					floodsHomes,
 				};
 			}
@@ -736,6 +746,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				namesOf(view),
 				toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
 			);
+			if (damming?.cost != null) hint = null;
 			dirty = true;
 			return void handle.update();
 		}
@@ -1463,7 +1474,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (tool === "reservoir") {
 			let area = rectFromCorners(anchor, finished.current);
-			damming = { area, summary: null, cost: null, floodsHomes: false };
+			damming = { area, summary: null, cost: null, rightOfWay: 0, floodsHomes: false };
 			previewKey = "";
 			preview();
 			return void handle.update();
@@ -1832,6 +1843,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<ReservoirPanel
 							summary={damming.summary}
 							cost={damming.cost}
+							rightOfWay={damming.rightOfWay}
 							floodsHomes={damming.floodsHomes}
 							locale={locale}
 						/>

@@ -305,9 +305,10 @@ export default {
 	},
 	reservoir: {
 		group: "Reservoir",
-		size: "{$hectares} ha beside the river",
+		size: "A {$hectares} ha reservoir",
 		holds: "Holds {$volume} m³ and releases {$release} through a drought",
 		cost: "Costs {$cost}",
+		feeder: "A {$length} km main fills it from the river, for {$cost}",
 		drowns: "Floods {$what}",
 		nothing: "Floods nothing built",
 		homes: ".input {$count :number}\n.match $count\none {{{$count} home}}\n* {{{$count} homes}}",

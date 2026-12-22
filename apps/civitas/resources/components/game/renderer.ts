@@ -85,6 +85,8 @@ export interface Scene {
 	/** The selected tile or building's footprint, outlined. */
 	selection: Rect | null;
 	ghost: Ghost | null;
+	/** The main a planned reservoir away from the river needs, from the river tile to the basin. */
+	feeder?: { from: Point; to: Point } | null;
 	/** The engine's flood depths in metres per tile, once asked for; drawn while `flood` is on. */
 	floodRisk?: FloodRisk | null;
 	/** The engine's land value per 40 m cell and its highest value, drawn while `landValue` is on. */
@@ -166,6 +168,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	}
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
+	if (scene.feeder != null) drawFeeder(context, camera, scene.feeder);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
 }
 
@@ -889,6 +892,25 @@ function hatch(
 }
 
 /** Fills the planned command's tiles in translucent green or red, outlining each one. */
+/** A planned feeder main as a dashed water-blue line from the river tile's centre to the basin. */
+function drawFeeder(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	feeder: { from: Point; to: Point },
+) {
+	let from = worldToScreen(camera, { x: feeder.from.x + 0.5, y: feeder.from.y + 0.5 });
+	let to = worldToScreen(camera, feeder.to);
+	context.save();
+	context.strokeStyle = RESERVOIR_WATER;
+	context.lineWidth = Math.max(2, camera.zoom * 0.3);
+	context.setLineDash([8, 5]);
+	context.beginPath();
+	context.moveTo(from.x, from.y);
+	context.lineTo(to.x, to.y);
+	context.stroke();
+	context.restore();
+}
+
 function drawGhost(context: CanvasRenderingContext2D, scene: Scene, ghost: Ghost) {
 	let { camera } = scene;
 	context.fillStyle = ghost.ok ? "rgba(64, 192, 87, 0.45)" : "rgba(240, 62, 62, 0.45)";

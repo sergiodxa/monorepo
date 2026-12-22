@@ -312,9 +312,10 @@ export default {
 	},
 	reservoir: {
 		group: "Embalse",
-		size: "{$hectares} ha junto al río",
+		size: "Embalse de {$hectares} ha",
 		holds: "Guarda {$volume} m³ y suelta {$release} en una sequía",
 		cost: "Cuesta {$cost}",
+		feeder: "Lo llena una cañería de {$length} km desde el río, por {$cost}",
 		drowns: "Inunda {$what}",
 		nothing: "No inunda nada construido",
 		homes:
