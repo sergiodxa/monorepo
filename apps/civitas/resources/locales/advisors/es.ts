@@ -898,6 +898,42 @@ export default {
 				},
 				advice: "Mirá quién paga y por cuánto tiempo, y después aceptalo o rechazalo.",
 			},
+			"demand-building": {
+				first: {
+					a: "La oposición exige un edificio para los vecinos que se quedan sin atender: {$building}. Se vota el mes que viene.",
+					b: "El proyecto ya dice qué y dónde: {$building}, cerca de donde vive la gente.",
+					c: "Tres meses con gente sin atender, y los de enfrente se dieron cuenta. Piden construir: {$building}.",
+				},
+				advice:
+					"Construilo vos antes de la votación, donde te parezca mejor, y el proyecto se cae solo. Si pasa, la plata queda reservada y todavía tenés tres meses para hacerlo a tu manera.",
+			},
+			"demand-set-aside": {
+				first: {
+					a: "La legislatura aprobó la exigencia de la oposición: {$building}. Cuando se cierre el plazo de veto, su costo queda reservado.",
+					b: "Se salieron con la suya: {$building}. O lo construimos nosotros en tres meses, o se hace donde ellos eligieron.",
+					c: "La exigencia es ley: {$building}. La plata queda apartada hasta que se construya.",
+				},
+				advice:
+					"Construí uno donde mejor sirva dentro de los tres meses y la plata vuelve; si no, se hace en el lugar que eligieron. Podés vetarlo antes de que se reserve la plata, con un costo en la calle.",
+			},
+			"demand-maintenance": {
+				first: {
+					a: "La oposición quiere una ley que financie el mantenimiento completo. Dicen que dejamos que la ciudad se gaste. Se vota el mes que viene.",
+					b: "Medio año con el mantenimiento corto, y ahora hay un proyecto al respecto.",
+					c: "Los de enfrente hacen campaña con el mantenimiento de la ciudad. Su proyecto lo financia completo.",
+				},
+				advice:
+					"Subí el presupuesto de mantenimiento antes de la votación y el proyecto se cae solo. Si pasa, el mantenimiento queda financiado completo por un año.",
+			},
+			"maintenance-fixed": {
+				first: {
+					a: "La legislatura aprobó el mantenimiento completo. Cuando entre en vigencia, queda fijo por un año.",
+					b: "El mantenimiento no depende de nosotros por un año: cambiarlo ahora pide una votación.",
+					c: "Sacaron la ley de mantenimiento. Las calles lo van a agradecer; la caja, no tanto.",
+				},
+				advice:
+					"Armá el presupuesto del año contándolo. Si de verdad la ciudad no puede pagarlo, podés vetarlo antes de que entre en vigencia, con un costo en la calle.",
+			},
 		},
 	},
 } satisfies LocaleMessages<typeof en>;

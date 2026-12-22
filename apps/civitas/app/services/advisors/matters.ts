@@ -414,6 +414,30 @@ export const MATTERS = {
 		levels: ONCE,
 		params: { tax: "tax" },
 	},
+	"politics.demand-building": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { building: "building" },
+	},
+	"politics.demand-set-aside": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { building: "building" },
+	},
+	"politics.demand-maintenance": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: {},
+	},
+	"politics.maintenance-fixed": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: {},
+	},
 	"politics.veto-overridden": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
 	"politics.bill-passed": { advisor: "politics", tone: "good", levels: ONCE, params: {} },
 	"politics.bill-failed": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
@@ -516,6 +540,10 @@ export const CHANGE_MATTERS = {
 		"politics.opposition-raise",
 		"politics.opposition-cut",
 		"politics.opposition-passed",
+		"politics.demand-building",
+		"politics.demand-set-aside",
+		"politics.demand-maintenance",
+		"politics.maintenance-fixed",
 		"politics.veto-overridden",
 		"politics.bill-passed",
 		"politics.bill-failed",
@@ -780,13 +808,20 @@ export function raisedByChange(
 type Bill = Extract<WorldChange, { type: "bill" }>["bill"];
 
 /**
- * What a bill's news raises: an opposition tax bill when it is announced, passes or overrides a
- * veto, and the executive's own bill when the chamber decides it.
+ * What a bill's news raises: an opposition bill on a tax, a building or maintenance when it is
+ * announced, passes or overrides a veto, and the executive's own bill when the chamber decides it.
  */
 function billMatters(bill: Bill): ReadonlyArray<Raised> {
 	if (bill.sponsor === undefined) {
 		if (bill.status === "passed") return [raise("politics.bill-passed")];
 		if (bill.status === "failed") return [raise("politics.bill-failed")];
+		return [];
+	}
+	if (bill.status === "overridden") return [raise("politics.veto-overridden")];
+	if (bill.demand !== undefined) return demandMatters(bill, bill.demand.building);
+	if (bill.command.type === "enact-policy") {
+		if (bill.status === "announced") return [raise("politics.demand-maintenance")];
+		if (bill.status === "passed") return [raise("politics.maintenance-fixed")];
 		return [];
 	}
 	if (bill.command.type !== "set-tax-rate") return [];
@@ -797,7 +832,13 @@ function billMatters(bill: Bill): ReadonlyArray<Raised> {
 		return [raise(matter, false, { tax })];
 	}
 	if (bill.status === "passed") return [raise("politics.opposition-passed", false, { tax })];
-	if (bill.status === "overridden") return [raise("politics.veto-overridden")];
+	return [];
+}
+
+/** What an opposition demand for a building raises: when it is announced, and when it passes. */
+function demandMatters(bill: Bill, building: string): ReadonlyArray<Raised> {
+	if (bill.status === "announced") return [raise("politics.demand-building", false, { building })];
+	if (bill.status === "passed") return [raise("politics.demand-set-aside", false, { building })];
 	return [];
 }
 

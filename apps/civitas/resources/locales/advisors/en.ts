@@ -889,6 +889,42 @@ export default {
 				},
 				advice: "Look at who pays and for how long, then accept or reject it.",
 			},
+			"demand-building": {
+				first: {
+					a: "The opposition is demanding a building for the people going without: {$building}. It goes to the vote next month.",
+					b: "Their bill already names the building and the lot: {$building}, near where people live.",
+					c: "Three months of people going unserved, and the other side noticed. They want {$building} built.",
+				},
+				advice:
+					"Build it yourself before the vote, wherever you think best, and the bill falls on its own. If it passes, the money is set aside and you still get three months to build one your way.",
+			},
+			"demand-set-aside": {
+				first: {
+					a: "The chamber passed the opposition's demand: {$building}. Once the veto window closes, its cost is set aside.",
+					b: "They carried it: {$building}. Either we build one in three months, or it goes up where they chose.",
+					c: "The demand is law: {$building}. The money will sit aside until it's built.",
+				},
+				advice:
+					"Build one where it serves best within three months and the money comes back; otherwise it goes up at their site. You can veto it before the money is set aside, at a cost on the street.",
+			},
+			"demand-maintenance": {
+				first: {
+					a: "The opposition wants a law to fund maintenance in full. They say we've let the city wear down. The vote is next month.",
+					b: "Half a year of short maintenance budgets, and now there's a bill about it.",
+					c: "The other side is campaigning on the city's upkeep. Their bill funds all of it.",
+				},
+				advice:
+					"Raise the maintenance budget before the vote and the bill falls on its own. If it passes, maintenance stays fully funded for a year.",
+			},
+			"maintenance-fixed": {
+				first: {
+					a: "The chamber passed full maintenance. Once it's in force, it stays for a year.",
+					b: "Maintenance is out of our hands for a year: changing it now takes a vote.",
+					c: "They carried the maintenance law. The streets will thank them; the till less so.",
+				},
+				advice:
+					"Plan the year's budget around it. If the city truly can't pay, you can veto it before it takes effect, at a cost on the street.",
+			},
 		},
 	},
 } as const;

@@ -324,7 +324,7 @@ describe("raisedByChange", () => {
 		]);
 	});
 
-	test("an opposition tax bill raises or cuts by what moved it, and the executive's own by its vote", () => {
+	test("an opposition bill speaks of its tax, building or maintenance, and the executive's own of its vote", () => {
 		let matters = (bill: Parameters<typeof billChange>[0]) =>
 			raisedByChange(billChange(bill)).map((raised) => raised.matter);
 		let deficit = { kind: "deficit" } as never;
@@ -337,6 +337,30 @@ describe("raisedByChange", () => {
 		]);
 		expect(matters({ sponsor: "o", status: "passed" })).toEqual(["politics.opposition-passed"]);
 		expect(matters({ status: "failed" })).toEqual(["politics.bill-failed"]);
+		let demand = {
+			service: "school",
+			building: "school",
+			site: { x: 1, y: 1 },
+			cost: 1,
+			capacity: 1,
+		} as never;
+		expect(matters({ sponsor: "o", status: "announced", demand })).toEqual([
+			"politics.demand-building",
+		]);
+		expect(matters({ sponsor: "o", status: "passed", demand })).toEqual([
+			"politics.demand-set-aside",
+		]);
+		let maintenance = {
+			type: "enact-policy",
+			actor: "city",
+			policy: "asset-maintenance/full",
+		} as never;
+		expect(matters({ sponsor: "o", status: "announced", command: maintenance })).toEqual([
+			"politics.demand-maintenance",
+		]);
+		expect(matters({ sponsor: "o", status: "passed", command: maintenance })).toEqual([
+			"politics.maintenance-fixed",
+		]);
 		expect(matters({ status: "pending" })).toEqual([]);
 	});
 
