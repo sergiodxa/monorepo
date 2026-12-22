@@ -310,6 +310,7 @@ export default {
 	toolCard: {
 		collects: "Collects {$tonnes} t a day",
 		holds: "Holds {$tonnes} t",
+		sorts: "Sorts {$tonnes} t a day",
 		treats: "Treats {$volume} m³ a day · {$residents} residents",
 		outfall: "Discharges untreated, until works treat it",
 		kw: "{$amount} kW",
@@ -376,6 +377,7 @@ export default {
 		siteIdle: "Takes no waste",
 		siteFill: "Filled",
 		depotUse: "Trucks in use",
+		plantUse: "Sorting in use",
 		siteLabel: "Room left",
 	},
 	sewers: {

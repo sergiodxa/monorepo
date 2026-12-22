@@ -145,7 +145,7 @@ describe("wasteRows", () => {
 			capacity: 48,
 			quote: { regional: 9_000, own: 12_000 },
 			regionalService: true,
-			plants: [],
+			plants: [{ building: "b-plant", use: 0.4 }],
 			sorted: 0,
 			dirt: {},
 			dirtShare: 0,
@@ -161,6 +161,7 @@ describe("wasteRows", () => {
 		]);
 		expect(wasteRows(ENGLISH, view, "b-dump")[1]).toEqual(["Room left", "Takes no waste"]);
 		expect(wasteRows(ENGLISH, view, "b-depot")).toEqual([["Trucks in use", "75%"]]);
+		expect(wasteRows(ENGLISH, view, "b-plant")).toEqual([["Sorting in use", "40%"]]);
 	});
 
 	test("adds nothing for other buildings or a game without waste", () => {

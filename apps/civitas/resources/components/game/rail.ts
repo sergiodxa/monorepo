@@ -48,6 +48,7 @@ const TOOL_PURPOSES: Readonly<
 		| "purposes.wasteDepotLarge"
 		| "purposes.openDump"
 		| "purposes.landfill"
+		| "purposes.recyclingPlant"
 	>
 > = {
 	sewageOutfall: "purposes.outfall",
@@ -60,6 +61,7 @@ const TOOL_PURPOSES: Readonly<
 	wasteDepotLarge: "purposes.wasteDepotLarge",
 	openDump: "purposes.openDump",
 	landfill: "purposes.landfill",
+	recyclingPlant: "purposes.recyclingPlant",
 };
 
 /** What the picked building tool is for, in a sentence or two; undefined for any other tool. */
@@ -255,6 +257,9 @@ export function toolDetail(
 		return locale.t("toolCard.collects", {
 			tonnes: locale.integer(capabilities.wasteTrucks * TRUCK_TONNES_PER_DAY),
 		});
+	}
+	if (capabilities?.wasteSorting !== undefined) {
+		return locale.t("toolCard.sorts", { tonnes: locale.integer(capabilities.wasteSorting) });
 	}
 	if (capabilities?.wasteFill !== undefined) {
 		return locale.t("toolCard.holds", { tonnes: locale.integer(capabilities.wasteFill) });

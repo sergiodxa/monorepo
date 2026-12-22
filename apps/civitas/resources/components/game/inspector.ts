@@ -73,8 +73,8 @@ export function areaLine(
 }
 
 /**
- * A landfill or dump's fill and how long its room lasts at the last day's intake, or a depot's
- * trucks in use, from the engine's daily waste report; nothing for other buildings.
+ * A landfill or dump's fill and how long its room lasts at the last day's intake, a recycling
+ * plant's sorting in use, or a depot's trucks in use, from the day's waste report.
  */
 export function wasteRows(
 	locale: Locale,
@@ -96,6 +96,8 @@ export function wasteRows(
 			],
 		];
 	}
+	let plant = report.plants.find((each) => each.building === building);
+	if (plant !== undefined) return [[t("waste.plantUse"), locale.percent(plant.use)]];
 	let depot = report.depots.find((each) => each.building === building);
 	if (depot !== undefined) return [[t("waste.depotUse"), locale.percent(depot.use)]];
 	return [];

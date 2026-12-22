@@ -318,6 +318,7 @@ export default {
 	toolCard: {
 		collects: "Recoge {$tonnes} t por día",
 		holds: "Entran {$tonnes} t",
+		sorts: "Separa {$tonnes} t por día",
 		treats: "Trata {$volume} m³ por día · {$residents} vecinos",
 		outfall: "Vuelca sin tratar, hasta que una planta lo trate",
 		kw: "{$amount} kW",
@@ -387,6 +388,7 @@ export default {
 		siteIdle: "No recibe basura",
 		siteFill: "Ocupado",
 		depotUse: "Camiones en uso",
+		plantUse: "Separación en uso",
 		siteLabel: "Lugar que queda",
 	},
 	sewers: {
