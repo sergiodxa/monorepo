@@ -298,6 +298,11 @@ export interface Stats {
 	commuters: number;
 	/** Workers from the region filling city jobs no resident took. */
 	inboundCommuters: number;
+	/**
+	 * Car vehicle-km a month of commuting on the map, both ways over the working days, from the
+	 * last weekly assignment; regional commutes count up to the highway entry. None before it.
+	 */
+	commuteCarKm?: number;
 	unemployed: number;
 	electricity: UtilityStats;
 	water: UtilityStats;

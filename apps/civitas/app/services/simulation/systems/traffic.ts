@@ -1,7 +1,8 @@
 /**
  * The weekly peak hour on the roads: residents' commutes are spread over the districts with jobs
  * by a gravity model, regional commuters drive to and from the highway entry, and the cars are
- * assigned to the road graph with congestion, leaving each segment's peak-hour flow.
+ * assigned to the road graph with congestion, leaving each segment's peak-hour flow and the
+ * month's commuting car-km.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,7 +20,7 @@ import { compareIds, Graph } from "../graph";
 import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { assign, distribute } from "../traffic";
-import { districtOf, freeFlowSkims, segmentMinutes } from "../zones";
+import { districtOf, freeFlowSkims, segmentMeters, segmentMinutes } from "../zones";
 
 /** The share of commuters who drive. */
 export const CAR_SHARE = 0.6;
@@ -30,11 +31,14 @@ export const PEAK_HOUR_SHARE = 0.25;
 /** How fast willingness to commute falls with each minute of travel, in the gravity model. */
 export const COMMUTE_DETERRENCE = 0.08;
 
+/** Working days in a month, each with a commute out and back. */
+export const COMMUTING_DAYS_PER_MONTH = 22;
+
 /** Assigns the peak hour once a week. */
 export const traffic: System = {
 	name: "traffic",
 	interval: WEEK,
-	owns: ["roads.segments.*.flow"],
+	owns: ["roads.segments.*.flow", "stats.commuteCarKm"],
 	phases: {
 		/** Spreads commutes, assigns them and stores each segment's busier direction. */
 		allocate(ctx) {
@@ -133,13 +137,16 @@ export function assignPeakHour(world: World) {
 	});
 	let graph = Graph.from(Object.keys(world.data.roads.nodes), edges);
 	let { flows } = assign(graph, demand);
+	let peakKm = 0;
 	for (let segment of segments) {
 		let [forward, back] = flows.get(segment.id) ?? [0, 0];
+		peakKm += (forward + back) * (segmentMeters(world, segment) / 1000);
 		let flow = Math.round(Math.max(forward, back));
 		if (flow === segment.flow) continue;
 		segment.flow = flow;
 		world.touchRoadSegment(segment);
 	}
+	world.data.stats.commuteCarKm = (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
 }
 
 /** The road node on the regional highway's connection tile, where commuters enter and leave. */

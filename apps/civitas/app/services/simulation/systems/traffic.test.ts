@@ -11,7 +11,9 @@ import { describe, expect, test } from "vitest";
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "../calendar";
-import { freeFlowSkims, travelSkims } from "../zones";
+import { freeFlowSkims, segmentMeters, travelSkims } from "../zones";
+
+import { COMMUTING_DAYS_PER_MONTH, PEAK_HOUR_SHARE } from "./traffic";
 
 /** The starter city two months in, on a map wide enough to hold several districts. */
 function starterCity() {
@@ -50,6 +52,23 @@ describe("traffic", () => {
 		let row = sim.world.data.config.height / 2;
 		let [highway] = sim.world.network().segmentsAt({ x: 2, y: row });
 		expect(sim.world.data.roads.segments[highway ?? ""]?.flow).toBeGreaterThan(0);
+	});
+
+	test("counts a month of commuting car-km from the peak hour's assigned trips", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		expect(sim.world.data.stats.commuteCarKm ?? 0).toBe(0);
+		layoutStarterCity(sim);
+		sim.advanceTo(2 * MONTH);
+
+		let busier = 0;
+		for (let segment of Object.values(sim.world.data.roads.segments)) {
+			let km = segmentMeters(sim.world, segment) / 1000;
+			busier += Math.max(0, segment.flow - 0.5) * km;
+		}
+		let month = (peakKm: number) => (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
+		let carKm = sim.world.data.stats.commuteCarKm ?? 0;
+		expect(carKm).toBeGreaterThan(0);
+		expect(carKm).toBeGreaterThanOrEqual(month(busier));
 	});
 
 	test("a one-district town's commutes load its own streets, not only the highway", () => {
