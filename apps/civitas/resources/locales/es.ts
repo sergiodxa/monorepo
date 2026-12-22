@@ -162,6 +162,7 @@ export default {
 		noSave: "Todavía no hay ninguna ciudad guardada",
 		loaded: "Cargada del {$date} · {$engine}",
 		cost: "Cuesta {$cost}",
+		costWithRightOfWay: "Cuesta {$cost}, de los que {$rightOfWay} son servidumbre de paso",
 		withCost: "{$action} · costó {$cost}",
 	},
 	grade: {
@@ -312,6 +313,8 @@ export default {
 		underway: "Ampliándose a {$building}, lista el {$date}",
 	},
 	inspector: {
+		beyondLimits: "{$holder}, fuera del ejido",
+		jurisdiction: "Jurisdicción",
 		waterTable: "Napa freática",
 		waterBelow: "A {$meters} m bajo tierra",
 		waterAtSurface: "En la superficie",

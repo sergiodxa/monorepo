@@ -14,6 +14,7 @@ import type { WorldView } from "./view";
 
 import { capacityOf } from "./capacity";
 import { depthToWater, waterTable } from "./groundwater";
+import { holderOf } from "./limits";
 import { buildingName } from "./names";
 import { elevationAt, isSea } from "./relief";
 import { buildingAt } from "./view";
@@ -81,7 +82,11 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 	let building = buildingAt(view, tile);
 	let terrain = codeKey(TERRAIN, view.layers.terrain.get(tile));
 	let zone = codeKey(ZONE, view.layers.zoning.get(tile));
+	let holder = holderOf(view, tile);
 	let ground: Array<readonly [string, string]> = [
+		...(holder === null
+			? []
+			: [[t("inspector.jurisdiction"), t("inspector.beyondLimits", { holder })] as const]),
 		[t("inspector.terrain"), terrain === undefined ? "?" : t(`terrain.${terrain}`)],
 		[t("inspector.elevation"), describeElevation(locale, view, tile)],
 		...waterTableRow(locale, view, tile),

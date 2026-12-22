@@ -671,7 +671,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") {
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = previewHint(locale, command, cost, message.error, namesOf(view));
+			hint = previewHint(
+				locale,
+				command,
+				cost,
+				message.error,
+				namesOf(view),
+				toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
+			);
 			dirty = true;
 			return void handle.update();
 		}
@@ -2798,6 +2805,7 @@ function previewHint(
 	cost: number,
 	error: { reason: Message } | undefined,
 	names: Names,
+	rightOfWay = 0,
 ): Notice | null {
 	if (error !== undefined) return { ok: false, text: () => say(locale, names, error.reason) };
 	if (command.type === "grade") {
@@ -2813,9 +2821,18 @@ function previewHint(
 				}),
 		};
 	}
-	return cost > 0
-		? { ok: true, text: () => locale.t("notice.cost", { cost: signedMoney(locale, cost) }) }
-		: null;
+	if (cost <= 0) return null;
+	if (rightOfWay > 0) {
+		return {
+			ok: true,
+			text: () =>
+				locale.t("notice.costWithRightOfWay", {
+					cost: signedMoney(locale, cost),
+					rightOfWay: locale.money(rightOfWay),
+				}),
+		};
+	}
+	return { ok: true, text: () => locale.t("notice.cost", { cost: signedMoney(locale, cost) }) };
 }
 
 /** An amount of money in the locale's format, with a minus sign when negative. */

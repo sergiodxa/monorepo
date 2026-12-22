@@ -157,6 +157,7 @@ export default {
 		noSave: "There is no saved city yet",
 		loaded: "Loaded {$date} · {$engine}",
 		cost: "Cost {$cost}",
+		costWithRightOfWay: "Cost {$cost}, of which {$rightOfWay} is right of way",
 		withCost: "{$action} · cost {$cost}",
 	},
 	grade: {
@@ -305,6 +306,8 @@ export default {
 		underway: "Expanding into {$building}, ready {$date}",
 	},
 	inspector: {
+		beyondLimits: "{$holder}, beyond the city limits",
+		jurisdiction: "Jurisdiction",
 		waterTable: "Water table",
 		waterBelow: "{$meters} m below ground",
 		waterAtSurface: "At the surface",

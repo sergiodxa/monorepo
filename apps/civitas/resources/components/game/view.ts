@@ -120,6 +120,13 @@ export interface WorldView {
 	 * is repainted only when the ground itself changed.
 	 */
 	terrainRevision: number;
+	/**
+	 * The territories of a world whose city has limits, in the order the territory layer indexes
+	 * them, the city first; null in an open world, where the city holds every tile.
+	 */
+	limits: Array<{ id: string; name: string }> | null;
+	/** Bumped whenever a tile changes hands, so the map repaints its limits. */
+	limitsRevision: number;
 }
 
 /** The layers the ground's tint is painted from. */
@@ -184,6 +191,14 @@ export function createView(state: WorldState): WorldView {
 		historyMonths: state.config.historyMonths,
 		revision: 0,
 		terrainRevision: 0,
+		limits:
+			state.limits === undefined
+				? null
+				: state.limits.territories.map((id) => {
+						let territory = state.territories[id];
+						return { id, name: territory?.shortName ?? territory?.name ?? id };
+					}),
+		limitsRevision: 0,
 	};
 }
 
@@ -209,6 +224,7 @@ function applyChange(view: WorldView, change: WorldChange) {
 			let layer = view.layers[change.layer];
 			for (let tile of change.tiles) layer.set(tile, tile.value);
 			if (GROUND_LAYERS.has(change.layer)) view.terrainRevision++;
+			if (change.layer === "territory") view.limitsRevision++;
 			return;
 		}
 		case "stats":
@@ -336,13 +352,43 @@ export function lastMonthNet(view: WorldView): number {
 	return toUnits(Object.values(entries).reduce((sum, amount) => sum + amount, 0));
 }
 
-/** The middle of the box around every building, or the end of the highway when there are none. */
+/**
+ * The middle of the box around the buildings on the city's own land, so a pump out on the
+ * river leaves the town centred; before any stands, the middle of that land, or in an open
+ * world a third of the way across the map.
+ */
 export function cityCenter(view: WorldView): Point {
-	let buildings = [...view.buildings.values()];
-	if (buildings.length === 0) return { x: view.width * 0.3, y: view.height / 2 };
+	let territory = view.layers.territory;
+	let limited = view.limits !== null && territory !== undefined;
+	let buildings = [...view.buildings.values()].filter(
+		(building) => !limited || territory.get(building) === 0,
+	);
+	if (buildings.length === 0) {
+		return limitsCenter(view) ?? { x: view.width * 0.3, y: view.height / 2 };
+	}
 	let left = Math.min(...buildings.map((building) => building.x));
 	let top = Math.min(...buildings.map((building) => building.y));
 	let right = Math.max(...buildings.map((building) => building.x + building.width));
 	let bottom = Math.max(...buildings.map((building) => building.y + building.height));
 	return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
+
+/** The middle of the land the city holds, in a world with limits; null in an open world. */
+function limitsCenter(view: WorldView): Point | null {
+	let territory = view.layers.territory;
+	if (view.limits === null || territory === undefined) return null;
+	let left = view.width;
+	let top = view.height;
+	let right = 0;
+	let bottom = 0;
+	for (let y = 0; y < view.height; y++) {
+		for (let x = 0; x < view.width; x++) {
+			if (territory.get({ x, y }) !== 0) continue;
+			left = Math.min(left, x);
+			top = Math.min(top, y);
+			right = Math.max(right, x + 1);
+			bottom = Math.max(bottom, y + 1);
+		}
+	}
+	return right === 0 ? null : { x: (left + right) / 2, y: (top + bottom) / 2 };
 }

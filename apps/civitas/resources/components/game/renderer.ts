@@ -37,6 +37,7 @@ import {
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
+import { drawLimits } from "./limits";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 
@@ -147,6 +148,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
+	drawLimits(context, view, camera, area);
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
