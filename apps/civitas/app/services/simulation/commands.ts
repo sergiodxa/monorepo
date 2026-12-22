@@ -541,7 +541,7 @@ function planPlacement(
 			message("command.city-too-small", { building: type.id, population: needed }),
 		);
 	}
-	let crossing = (type.waterSource === "intake" || type.outfall === true) && type.scale !== "major";
+	let crossing = reachesPastLimits(type);
 	let site = checkSite(world, government, footprint, type.site, crossing);
 	if (isFailure(site)) return site;
 	let deposit = checkDeposit(world, type, footprint);
@@ -603,6 +603,45 @@ function recordOutfallLeave(world: World, government: Government, footprint: Rec
 		grantee: government.id,
 		site: { ...footprint },
 	});
+}
+
+/**
+ * Whether a building may stand on land beyond the city's limits, paying right of way: a small
+ * river intake or a sewage outfall, which go where the water is.
+ */
+function reachesPastLimits(type: BuildingType): boolean {
+	return (type.waterSource === "intake" || type.outfall === true) && type.scale !== "major";
+}
+
+/** How far, in tiles, `shoreSiteNear` looks for a spot a building's site rules accept. */
+export const SHORE_SNAP_TILES = 2;
+
+/**
+ * The spot nearest `at`, within `SHORE_SNAP_TILES`, where `actor` may stand `building` by its site
+ * rules alone, such as an outfall that needs the water's edge; null when none does. A pointer
+ * snaps to it, so a placement a tile off the shore lands where the preview shows.
+ */
+export function shoreSiteNear(
+	world: World,
+	actor: string,
+	building: string,
+	at: Point,
+): Point | null {
+	let type = world.content.buildings[building];
+	let government = world.data.governments[actor];
+	if (type === undefined || government === undefined) return null;
+	let crossing = reachesPastLimits(type);
+	let offsets: Point[] = [];
+	for (let dy = -SHORE_SNAP_TILES; dy <= SHORE_SNAP_TILES; dy++) {
+		for (let dx = -SHORE_SNAP_TILES; dx <= SHORE_SNAP_TILES; dx++) offsets.push({ x: dx, y: dy });
+	}
+	offsets.sort((a, b) => a.x ** 2 + a.y ** 2 - (b.x ** 2 + b.y ** 2) || a.y - b.y || a.x - b.x);
+	for (let offset of offsets) {
+		let spot = { x: at.x + offset.x, y: at.y + offset.y };
+		let footprint = { ...spot, width: type.width, height: type.height };
+		if (!isFailure(checkSite(world, government, footprint, type.site, crossing))) return spot;
+	}
+	return null;
 }
 
 /**

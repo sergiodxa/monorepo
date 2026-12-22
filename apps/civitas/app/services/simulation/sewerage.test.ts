@@ -16,7 +16,7 @@ import type { Command } from "./commands";
 import type { GameSettings } from "./settings";
 
 import { DAY, HOUR, MONTH } from "./calendar";
-import { sewerOffers } from "./commands";
+import { sewerOffers, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { rectTiles } from "./geometry";
 import { buildStarterUtilities } from "./layouts";
@@ -236,6 +236,22 @@ describe("an outfall on the province's shore", () => {
 		expect(leaves[0]?.status).toBe("active");
 		expect(leaves[0]?.response?.reason).toBe("nowhere-else-to-drain");
 		expect(sewerOffers(sim.world, sim.player).outfall).toBe(true);
+	});
+});
+
+describe("snapping to the shore", () => {
+	test("finds the shore lot from a pointer a tile or two off it, and nothing farther", () => {
+		let sim = bluffTown();
+		let near = (x: number, y: number) =>
+			shoreSiteNear(sim.world, sim.player, "sewageOutfall", { x, y });
+		expect(near(SHORE.x, SHORE.y)).toEqual(SHORE);
+		let inland = near(SHORE.x - 2, SHORE.y);
+		let afloat = near(SHORE.x + 1, SHORE.y);
+		for (let spot of [inland, afloat]) {
+			if (spot === null) throw new Error("no shore within reach");
+			expect(isSuccess(sim.preview(place(sim, "sewageOutfall", spot)))).toBe(true);
+		}
+		expect(near(SHORE.x - 40, SHORE.y)).toBeNull();
 	});
 });
 
