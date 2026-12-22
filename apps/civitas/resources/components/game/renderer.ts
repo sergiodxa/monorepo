@@ -43,6 +43,7 @@ import {
 	tree,
 } from "./building-art";
 import { visibleTiles, worldToScreen } from "./camera";
+import { countrysidePixels } from "./countryside";
 import { depthToWater, waterTable } from "./groundwater";
 import { drawCityOutline, drawOffers } from "./land";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
@@ -256,6 +257,42 @@ export interface Ground {
 /** Each view's painted ground, dropped along with the view. */
 const GROUNDS = new WeakMap<WorldView, Ground>();
 
+/** Each view's painted countryside for the far view, dropped along with the view. */
+const COUNTRYSIDES = new WeakMap<WorldView, { revision: number; image: OffscreenCanvas }>();
+
+/**
+ * The view's countryside, painted on the first far draw after its terrain changed; drawn below
+ * the zoom where building art starts, where tile-sized detail would be lost.
+ */
+export function countrysideOf(view: WorldView): OffscreenCanvas {
+	let cached = COUNTRYSIDES.get(view);
+	if (cached !== undefined && cached.revision === view.terrainRevision) return cached.image;
+	let image = new OffscreenCanvas(view.width, view.height);
+	let pixels = new ImageData(
+		countrysidePixels(view, groundOf(view).range),
+		view.width,
+		view.height,
+	);
+	image.getContext("2d")?.putImageData(pixels, 0, 0);
+	COUNTRYSIDES.set(view, { revision: view.terrainRevision, image });
+	return image;
+}
+
+/** The zoom, in pixels per tile, at and below which the map shows only the countryside. */
+const COUNTRYSIDE_FULL_ZOOM = 6;
+
+/** The zoom at and above which the countryside has faded out under the close ground and art. */
+const COUNTRYSIDE_GONE_ZOOM = 10;
+
+/**
+ * How opaque the countryside lies over the close ground at `zoom`: 1 when far out, 0 close in,
+ * and a linear fade between, so zooming never jumps from one look to the other.
+ */
+export function countrysideBlend(zoom: number): number {
+	let span = COUNTRYSIDE_GONE_ZOOM - COUNTRYSIDE_FULL_ZOOM;
+	return Math.min(1, Math.max(0, (COUNTRYSIDE_GONE_ZOOM - zoom) / span));
+}
+
 /** The smallest zoom, in pixels per tile, at which contour lines stay apart enough to read. */
 const CONTOUR_MIN_ZOOM = 4;
 
@@ -289,18 +326,27 @@ function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 	let size = camera.zoom;
 	let ground = groundOf(view);
 	let box = screenRect(camera, area);
+	let far = countrysideBlend(size);
 	context.imageSmoothingEnabled = false;
-	context.drawImage(
-		ground.image,
-		area.x,
-		area.y,
-		area.width,
-		area.height,
-		box.x,
-		box.y,
-		box.width,
-		box.height,
-	);
+	let images = [
+		...(far < 1 ? [{ image: ground.image, alpha: 1 }] : []),
+		...(far > 0 ? [{ image: countrysideOf(view), alpha: far }] : []),
+	];
+	for (let { image, alpha } of images) {
+		context.globalAlpha = alpha;
+		context.drawImage(
+			image,
+			area.x,
+			area.y,
+			area.width,
+			area.height,
+			box.x,
+			box.y,
+			box.width,
+			box.height,
+		);
+	}
+	context.globalAlpha = 1;
 
 	if (size >= ART_MIN_ZOOM) groundTexture(context, camera, box);
 
@@ -313,6 +359,7 @@ function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 		context.restore();
 	}
 
+	if (far === 1) return;
 	context.fillStyle = "rgba(28, 72, 36, 0.6)";
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
