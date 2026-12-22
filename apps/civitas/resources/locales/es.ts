@@ -1322,10 +1322,10 @@ export default {
 			"oil-supply-cut":
 				"Un corte de suministro subió el precio mundial del petróleo {$change} este mes; el combustible y el gas lo seguirán en los próximos meses.",
 			"oil-glut":
-				"Un exceso de oferta bajó el precio mundial del petróleo {$change} este mes; el combustible y el gas lo seguirán en los próximos meses.",
+				"Un exceso de oferta movió el precio mundial del petróleo {$change} este mes; el combustible y el gas lo seguirán en los próximos meses.",
 			"oil-moved": "El precio mundial del petróleo se movió {$change} en tres meses.",
 			"treasury-exposed":
-				"El combustible y el gas fueron {$share} del gasto del tesoro el mes pasado, {$amount}; un contrato con la red o una central a gas lo cubriría.",
+				"El combustible y el gas fueron {$share} del gasto de la tesorería el mes pasado, {$amount}; un contrato con la red o una central a gas lo cubriría.",
 			"subsidy-drag":
 				"El subsidio al combustible frena los autos eléctricos en {$drag} de las ventas de autos nuevos.",
 			"households-jump":

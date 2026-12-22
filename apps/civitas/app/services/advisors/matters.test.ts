@@ -520,6 +520,16 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("an oil move raises rising or falling by its direction, quoting its size", () => {
+		expect(raisedBy(message("fuel.oil-moved", { change: -0.3 }))[0]).toMatchObject({
+			matter: "treasury.oil-down",
+			params: { change: 0.3 },
+		});
+		expect(raisedBy(message("fuel.oil-supply-cut", { change: 0.6 }))[0]?.matter).toBe(
+			"treasury.oil-up",
+		);
+	});
+
 	test("shopping in the region raises shopping away, severe above half", () => {
 		let away = (share: number) =>
 			raisedBy(message("economy.shopping-away", { share, amount: 1000 }));

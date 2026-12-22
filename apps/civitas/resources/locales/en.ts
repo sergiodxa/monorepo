@@ -1291,7 +1291,7 @@ export default {
 			"oil-supply-cut":
 				"A supply cut lifted the world oil price {$change} this month; fuel and gas will follow over the next months.",
 			"oil-glut":
-				"A glut lowered the world oil price {$change} this month; fuel and gas will follow over the next months.",
+				"A glut moved the world oil price {$change} this month; fuel and gas will follow over the next months.",
 			"oil-moved": "The world oil price moved {$change} in three months.",
 			"treasury-exposed":
 				"Fuel and gas took {$share} of the treasury's spending last month, {$amount}; a grid contract or gas plant would hedge it.",

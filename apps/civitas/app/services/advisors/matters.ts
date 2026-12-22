@@ -68,6 +68,24 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { reason: "reason" },
 	},
+	"treasury.oil-up": {
+		advisor: "treasury",
+		tone: "warning",
+		levels: ONCE,
+		params: { change: "share" },
+	},
+	"treasury.oil-down": {
+		advisor: "treasury",
+		tone: "good",
+		levels: ONCE,
+		params: { change: "share" },
+	},
+	"treasury.families-fuel": {
+		advisor: "treasury",
+		tone: "warning",
+		levels: ONCE,
+		params: { change: "share", amount: "centavos" },
+	},
 	"treasury.surplus": { advisor: "treasury", tone: "good", levels: ONCE, params: {} },
 	"treasury.renovation-pays": {
 		advisor: "treasury",
@@ -357,6 +375,12 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"utilities.fuel-exposed": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { share: "share", amount: "centavos" },
+	},
 	"utilities.diesel-large": {
 		advisor: "utilities",
 		tone: "warning",
@@ -455,6 +479,12 @@ export const MATTERS = {
 		tone: "problem",
 		levels: ONCE,
 		params: { people: "count" },
+	},
+	"environment.subsidy-drag": {
+		advisor: "environment",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { drag: "share" },
 	},
 	"environment.air": {
 		advisor: "environment",
@@ -605,12 +635,12 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"economy.largest-inflow": ["treasury.surplus"],
 	"economy.graduates-idle": ["services.graduates-idle"],
 	"economy.shopping-away": ["planning.shopping-away"],
-	"fuel.oil-supply-cut": [],
-	"fuel.oil-glut": [],
-	"fuel.oil-moved": [],
-	"fuel.treasury-exposed": [],
-	"fuel.subsidy-drag": [],
-	"fuel.households-jump": [],
+	"fuel.oil-supply-cut": ["treasury.oil-up"],
+	"fuel.oil-glut": ["treasury.oil-down"],
+	"fuel.oil-moved": ["treasury.oil-up", "treasury.oil-down"],
+	"fuel.treasury-exposed": ["utilities.fuel-exposed"],
+	"fuel.subsidy-drag": ["environment.subsidy-drag"],
+	"fuel.households-jump": ["treasury.families-fuel"],
 	"reliability.month": ["streets.roads-worn", "planning.buildings-worn"],
 	"reliability.plant-failed": ["utilities.plant-down"],
 	"reliability.road-failed": ["streets.road-closed"],
@@ -798,6 +828,34 @@ const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 };
 
 /**
+ * The matters the fuel and shopping reports raise, null for any other report. A move in the oil
+ * price is quoted by its size; its direction picks rising or falling.
+ */
+function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
+	switch (report.id) {
+		case "fuel.oil-supply-cut":
+		case "fuel.oil-glut":
+		case "fuel.oil-moved": {
+			let { change } = report.params;
+			let matter: MatterId = change > 0 ? "treasury.oil-up" : "treasury.oil-down";
+			return [raise(matter, false, { change: Math.abs(change) })];
+		}
+		case "fuel.treasury-exposed":
+			return [raise("utilities.fuel-exposed", false, { ...report.params })];
+		case "fuel.subsidy-drag":
+			return [raise("environment.subsidy-drag", false, { drag: report.params.drag })];
+		case "fuel.households-jump":
+			return [raise("treasury.families-fuel", false, { ...report.params })];
+		case "economy.shopping-away": {
+			let { share, amount } = report.params;
+			return [raise("planning.shopping-away", share > SHOPPING_AWAY_SEVERE, { share, amount })];
+		}
+		default:
+			return null;
+	}
+}
+
+/**
  * The matters one engine report raises. Each has a figure that shows it is really happening:
  * service under one, a month in the red, a zone that started nothing; a report that shows the
  * city doing fine raises only good news or nothing.
@@ -805,6 +863,8 @@ const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyArray<Raised> {
 	let plain = PLAIN_RAISES[report.id];
 	if (plain !== undefined) return [raise(plain)];
+	let markets = raisedByMarkets(report);
+	if (markets !== null) return markets;
 	switch (report.id) {
 		case "development.started":
 			return [raise("planning.building", false, { zone: report.params.zone })];
@@ -894,10 +954,6 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return context.net !== undefined && context.net < 0
 				? [raise("treasury.in-the-red", false, { reason: report.params.reason })]
 				: [];
-		case "economy.shopping-away": {
-			let { share, amount } = report.params;
-			return [raise("planning.shopping-away", share > SHOPPING_AWAY_SEVERE, { share, amount })];
-		}
 		case "economy.graduates-idle":
 			return [raise("services.graduates-idle", false, { people: report.params.people })];
 		case "economy.largest-inflow":

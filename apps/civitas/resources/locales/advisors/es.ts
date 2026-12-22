@@ -106,6 +106,33 @@ export default {
 	},
 	matters: {
 		treasury: {
+			"oil-up": {
+				first: {
+					a: "El petróleo subió {$change} en el mercado mundial. El combustible y el gas nos van a costar más en los próximos meses.",
+					b: "El barril saltó {$change}. Cada generador, camión y auto de la ciudad lo va a sentir pronto.",
+					c: "Malas noticias de afuera: el petróleo subió {$change}. Las facturas de combustible lo siguen en un trimestre.",
+				},
+				advice:
+					"El combustible que se compra afuera es un costo que no manejamos. La energía de la red a precio de contrato, la solar y los autos eléctricos dejan el próximo salto fuera de nuestras cuentas.",
+			},
+			"oil-down": {
+				first: {
+					a: "El petróleo bajó {$change} en el mercado mundial. El combustible y el gas van a estar más baratos por un tiempo.",
+					b: "El barril cayó {$change}. Un respiro para todas las facturas de combustible de la ciudad.",
+					c: "Buenas noticias de afuera: el petróleo bajó {$change}. Lo que gastamos en combustible va a aflojar en los próximos meses.",
+				},
+				advice:
+					"El petróleo barato va y viene. Aprovechá el ahorro, pero no apoyes la energía de la ciudad en él.",
+			},
+			"families-fuel": {
+				first: {
+					a: "Las familias pagaron {$amount} de combustible el mes pasado, {$change} más que hace tres meses.",
+					b: "Llenar el tanque les cuesta a las familias {$change} más que hace una temporada. Es plata que no llega a los comercios.",
+					c: "Lo que pagan los hogares en combustible subió {$change}. La gente lo nota en el surtidor antes que en ningún lado.",
+				},
+				advice:
+					"Una familia que vive cerca del trabajo maneja menos. Empleos y comercios cerca de las casas, y autos eléctricos a medida que se renuevan, amortiguan el próximo salto.",
+			},
 			"in-the-red": {
 				first: {
 					a: "Cerramos el mes en rojo. La cuenta que más pesó fue {$reason}.",
@@ -169,6 +196,19 @@ export default {
 			},
 		},
 		utilities: {
+			"fuel-exposed": {
+				first: {
+					a: "El combustible y el gas se llevaron {$share} de lo que gastó la ciudad el mes pasado: {$amount}.",
+					b: "Nuestras plantas funcionan con combustible con precio de afuera. El mes pasado fueron {$amount}, {$share} del gasto.",
+					c: "Si mañana salta el petróleo, {$share} de nuestro gasto salta con él.",
+				},
+				lasting: {
+					a: "Sigue yéndose {$share} del gasto en combustible y gas.",
+					b: "La factura de combustible mantiene su parte grande del gasto: {$amount} el mes pasado.",
+				},
+				advice:
+					"Un contrato con la red vende la energía a precio fijo por kWh, y la solar no quema nada; cualquiera de los dos saca el precio del petróleo de la factura de energía de la ciudad.",
+			},
 			"power-shortage": {
 				first: {
 					a: "Me llegan quejas de vecinos que se quedan sin luz. Por ahora es de a ratos.",
@@ -952,6 +992,19 @@ export default {
 			},
 		},
 		environment: {
+			"subsidy-drag": {
+				first: {
+					a: "El subsidio mantiene barata la nafta, y los autos eléctricos pierden {$drag} de las ventas de autos nuevos.",
+					b: "Quien compra un auto mira el precio en el surtidor. Con el subsidio, menos eligen eléctrico: {$drag} de las ventas.",
+					c: "Combustible barato hoy es más humo por años: el subsidio frena {$drag} de los autos eléctricos nuevos.",
+				},
+				lasting: {
+					a: "El subsidio sigue frenando los autos eléctricos: {$drag} de las ventas de autos nuevos.",
+					b: "Cada auto vendido con el subsidio quema combustible una década. Otra vez se fue {$drag} de las ventas para ese lado.",
+				},
+				advice:
+					"El subsidio ayuda a las familias en el surtidor pero frena el paso a autos eléctricos. Retirarlo de a poco, o ayudar a los hogares de otra forma, deja que el parque se limpie a medida que se renueva.",
+			},
 			"flood-storm": {
 				first: {
 					a: ".input {$buildings :number}\n.match $buildings\none {{Después de la tormenta, el agua entró en un edificio.}}\n* {{Después de la tormenta, el agua entró en {$buildings} edificios.}}",

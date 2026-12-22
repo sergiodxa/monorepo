@@ -102,6 +102,33 @@ export default {
 	},
 	matters: {
 		treasury: {
+			"oil-up": {
+				first: {
+					a: "Oil is up {$change} on the world market. Fuel and gas will cost us more over the coming months.",
+					b: "The barrel jumped {$change}. Every generator, truck and car in the city will feel it soon.",
+					c: "Bad news from abroad: oil rose {$change}. Our fuel bills follow within a quarter.",
+				},
+				advice:
+					"Fuel bought abroad is a cost we don't control. Power from the grid at a fixed contract price, solar and electric cars all keep the next jump out of our books.",
+			},
+			"oil-down": {
+				first: {
+					a: "Oil fell {$change} on the world market. Fuel and gas will be cheaper for a while.",
+					b: "The barrel dropped {$change}. A little relief for every fuel bill in the city.",
+					c: "Good news from abroad: oil is down {$change}. Our fuel costs will ease over the coming months.",
+				},
+				advice:
+					"Cheap oil comes and goes. Enjoy the savings, but don't build the city's power on it.",
+			},
+			"families-fuel": {
+				first: {
+					a: "Families paid {$amount} for fuel last month, {$change} more than three months ago.",
+					b: "Filling the tank costs families {$change} more than a season ago. That's money that won't reach the shops.",
+					c: "Household fuel bills are up {$change}. People notice that at the pump before anywhere else.",
+				},
+				advice:
+					"A family that lives near its work drives less. Jobs and shops near the homes, and electric cars as the fleet renews, soften the next jump.",
+			},
 			"in-the-red": {
 				first: {
 					a: "We closed the month in the red. The heaviest bill was {$reason}.",
@@ -165,6 +192,19 @@ export default {
 			},
 		},
 		utilities: {
+			"fuel-exposed": {
+				first: {
+					a: "Fuel and gas took {$share} of what the city spent last month: {$amount}.",
+					b: "Our plants run on fuel priced abroad. Last month that was {$amount}, {$share} of the spending.",
+					c: "If oil jumps tomorrow, {$share} of our spending jumps with it.",
+				},
+				lasting: {
+					a: "Still {$share} of the spending going on fuel and gas.",
+					b: "The fuel bill keeps its large share of our spending: {$amount} last month.",
+				},
+				advice:
+					"A grid contract sells power at a fixed price a kWh, and solar burns nothing; either takes the oil price out of the city's power bill.",
+			},
 			"power-shortage": {
 				first: {
 					a: "I'm getting complaints from people losing power. For now it comes and goes.",
@@ -944,6 +984,19 @@ export default {
 			},
 		},
 		environment: {
+			"subsidy-drag": {
+				first: {
+					a: "The fuel subsidy keeps petrol cheap, and electric cars lose {$drag} of new-car sales to it.",
+					b: "People buying a car look at the pump price. With the subsidy, fewer pick electric: {$drag} of sales.",
+					c: "Cheap fuel today means more exhaust for years: the subsidy holds back {$drag} of new electric cars.",
+				},
+				lasting: {
+					a: "The subsidy is still holding back electric cars: {$drag} of new-car sales.",
+					b: "Every car sold under the subsidy burns fuel for a decade. {$drag} of sales went that way again.",
+				},
+				advice:
+					"A subsidy helps families at the pump but slows the switch to electric cars. Phasing it out, or helping households another way, lets the fleet clean up as it renews.",
+			},
 			"flood-storm": {
 				first: {
 					a: ".input {$buildings :number}\n.match $buildings\none {{After the storm, water got into a building.}}\n* {{After the storm, water got into {$buildings} buildings.}}",
