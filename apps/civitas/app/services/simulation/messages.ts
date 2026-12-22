@@ -235,6 +235,13 @@ export const MESSAGES = {
 		max: "number",
 		unit: "name",
 	},
+	"command.policy-parameter-off-step": {
+		policy: "policy",
+		parameter: "name",
+		min: "number",
+		step: "number",
+		unit: "name",
+	},
 	"command.no-policy-in-force": { government: "government", key: "name" },
 	"command.unknown-provider": { government: "government", provider: "name" },
 	"command.invalid-loan-terms": { minMonths: "months", maxMonths: "months" },

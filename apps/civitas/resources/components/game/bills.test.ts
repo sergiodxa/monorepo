@@ -243,6 +243,37 @@ describe("wording", () => {
 	});
 });
 
+describe("oppositionReason", () => {
+	test("names the outcome residents are unhappy with and the step the bill takes, or its repeal", () => {
+		let { view } = viewWithChamber();
+		let trigger = {
+			kind: "discontent" as const,
+			component: "affordability" as const,
+			satisfaction: 0.2,
+			threshold: 0.35,
+			policy: "fuel-pricing/tax",
+			parameter: "perLitre",
+			from: 0.3,
+			to: 0.25,
+			unit: "currency/litre",
+		};
+		let command = { type: "enact-policy" as const, actor: view.player, policy: "fuel-pricing/tax" };
+		let stepped = bill({ id: "bill-1", status: "announced", sponsor: "o", command, trigger });
+		let repealed = bill({
+			id: "bill-2",
+			status: "announced",
+			sponsor: "o",
+			command,
+			trigger: { ...trigger, to: null },
+		});
+
+		expect(oppositionReason(SPANISH, stepped)).toBe(
+			"La satisfacción de los vecinos con costo de vida es de 20%, por debajo de 35%; el proyecto la lleva de 0,3 a 0,25.",
+		);
+		expect(oppositionReason(SPANISH, repealed)).toMatch(/; el proyecto la deroga\.$/);
+	});
+});
+
 describe("effectChips", () => {
 	test("keeps each signed amount on one line", () => {
 		let { view } = viewWithChamber();

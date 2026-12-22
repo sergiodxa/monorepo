@@ -223,6 +223,21 @@ function triggerReason(locale: Locale, trigger: Bill["trigger"]): string {
 			months: trigger.months,
 		});
 	}
+	if (trigger.kind === "discontent") {
+		let satisfaction = locale.t("bills.opposition.discontent", {
+			component: locale.t(`bills.components.${trigger.component}`).toLocaleLowerCase(),
+			satisfaction: locale.percent(trigger.satisfaction),
+			threshold: locale.percent(trigger.threshold),
+		});
+		let change =
+			trigger.to === null
+				? locale.t("bills.opposition.discontent-repeal")
+				: locale.t("bills.opposition.discontent-step", {
+						from: trigger.from,
+						to: trigger.to,
+					});
+		return `${satisfaction}; ${change}`;
+	}
 	return locale.t("bills.opposition.unpopular", {
 		approval: locale.percent(trigger.approval),
 		threshold: locale.percent(trigger.threshold),

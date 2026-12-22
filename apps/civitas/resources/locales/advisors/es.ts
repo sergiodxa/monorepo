@@ -1460,6 +1460,23 @@ export default {
 				advice:
 					"Si construimos uno donde mejor sirva en tres meses, la plata vuelve; si no, se levanta en el lugar que ellos eligieron. Un veto antes de que se reserve la plata lo frena, con costo en la calle.",
 			},
+			"opposition-policy": {
+				first: {
+					a: "La oposición presentó un proyecto sobre {$policy}. Dicen que la gente está harta de lo que le cuesta. Se vota el mes que viene.",
+					b: "La oposición eligió {$policy} como bandera. Tienen un proyecto para el mes que viene.",
+					c: "La gente se queja y la oposición lo escuchó: su proyecto cambia {$policy}.",
+				},
+				advice:
+					"Si la gente se siente mejor antes de la votación, el proyecto se cae solo; si cambiamos {$policy} nosotros, también. Si pasa, un veto lo frena, con costo en la calle.",
+			},
+			"opposition-policy-passed": {
+				first: {
+					a: "La legislatura aprobó el proyecto de la oposición sobre {$policy}. Entra en vigor pronto, salvo que lo vetes.",
+					b: "Sacaron lo de {$policy}. Ahora te toca a vos.",
+					c: "Pasó el proyecto sobre {$policy}. El veto está en tus manos, y su costo también.",
+				},
+				advice: "Un veto antes de que entre en vigor lo frena, con costo en la calle.",
+			},
 			"demand-maintenance": {
 				first: {
 					a: "La oposición quiere una ley que financie el mantenimiento completo. Dicen que dejamos que la ciudad se gaste. Se vota el mes que viene.",

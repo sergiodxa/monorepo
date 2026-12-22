@@ -672,6 +672,18 @@ export const MATTERS = {
 		levels: ONCE,
 		params: {},
 	},
+	"politics.opposition-policy": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { policy: "policy" },
+	},
+	"politics.opposition-policy-passed": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { policy: "policy" },
+	},
 	"politics.veto-overridden": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
 	"politics.bill-passed": { advisor: "politics", tone: "good", levels: ONCE, params: {} },
 	"politics.bill-failed": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
@@ -807,6 +819,8 @@ export const CHANGE_MATTERS = {
 		"politics.demand-set-aside",
 		"politics.demand-maintenance",
 		"politics.maintenance-fixed",
+		"politics.opposition-policy",
+		"politics.opposition-policy-passed",
 		"politics.veto-overridden",
 		"politics.bill-passed",
 		"politics.bill-failed",
@@ -1277,6 +1291,15 @@ function billMatters(bill: Bill): ReadonlyArray<Raised> {
 	}
 	if (bill.status === "overridden") return [raise("politics.veto-overridden")];
 	if (bill.demand !== undefined) return demandMatters(bill, bill.demand.building);
+	if (bill.trigger?.kind === "discontent") {
+		let policy = bill.trigger.policy;
+		if (bill.status === "announced")
+			return [raise("politics.opposition-policy", false, { policy })];
+		if (bill.status === "passed") {
+			return [raise("politics.opposition-policy-passed", false, { policy })];
+		}
+		return [];
+	}
 	if (bill.command.type === "enact-policy") {
 		if (bill.status === "announced") return [raise("politics.demand-maintenance")];
 		if (bill.status === "passed") return [raise("politics.maintenance-fixed")];

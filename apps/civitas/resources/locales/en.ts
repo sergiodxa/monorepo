@@ -1421,6 +1421,11 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{its reserve covers {$months} month, and they ask for {$limit}}} * {{its reserve covers {$months} months, and they ask for {$limit}}}",
 			unpopular: "Your approval ({$approval}) is below {$threshold}",
+			discontent:
+				"Residents' satisfaction with {$component} is {$satisfaction}, below {$threshold}",
+			"discontent-step":
+				".input {$from :number} .input {$to :number} {{the bill takes it from {$from} to {$to}}}",
+			"discontent-repeal": "the bill repeals it",
 			unserved:
 				"{$share} of the people needing {$service} went unserved for {$months} months, above {$threshold}",
 			neglect:
@@ -1670,6 +1675,7 @@ export default {
 			"unknown-policy": "There is no policy called {$policy}.",
 			"unknown-policy-parameter": "{$policy} has no setting called {$parameter}.",
 			"policy-parameter-out-of-range": "Pick {$parameter} from {$min} to {$max} {$unit}.",
+			"policy-parameter-off-step": "Pick {$parameter} in steps of {$step} {$unit} from {$min}.",
 			"no-policy-in-force": "{$government} has no policy in force for {$key}.",
 			"invalid-loan-terms": "Pick a term from {$minMonths} to {$maxMonths} months.",
 			"in-arrears": "{$government} is behind on a loan and can borrow again once it is paid up.",

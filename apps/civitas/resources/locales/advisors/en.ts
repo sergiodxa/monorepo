@@ -1455,6 +1455,23 @@ export default {
 				advice:
 					"If we build one where it serves best within three months, the money comes back; otherwise it goes up at their site. A veto before the money is set aside stops it, at a cost on the street.",
 			},
+			"opposition-policy": {
+				first: {
+					a: "The opposition has a bill on {$policy}. They say people are fed up with what it costs them. The vote is next month.",
+					b: "The other side picked {$policy} as their fight. They have a bill on it for next month.",
+					c: "People are grumbling, and the opposition heard: their bill changes {$policy}.",
+				},
+				advice:
+					"If people feel better about it before the vote, the bill falls on its own; changing {$policy} ourselves does too. If it passes, a veto stops it, at a cost on the street.",
+			},
+			"opposition-policy-passed": {
+				first: {
+					a: "The chamber passed the opposition's bill on {$policy}. It takes effect soon unless you veto it.",
+					b: "They carried {$policy}. Now it's your move.",
+					c: "The bill on {$policy} went through. The veto's in your hands, and so is its cost.",
+				},
+				advice: "A veto before it takes effect stops it, at a cost on the street.",
+			},
 			"demand-maintenance": {
 				first: {
 					a: "The opposition wants a law to fund maintenance in full. They say we've let the city wear down. The vote is next month.",

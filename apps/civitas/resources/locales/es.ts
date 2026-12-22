@@ -1453,6 +1453,11 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{la reserva alcanza para {$months} mes y piden {$limit}}} * {{la reserva alcanza para {$months} meses y piden {$limit}}}",
 			unpopular: "Tu aprobación ({$approval}) está por debajo de {$threshold}",
+			discontent:
+				"La satisfacción de los vecinos con {$component} es de {$satisfaction}, por debajo de {$threshold}",
+			"discontent-step":
+				".input {$from :number} .input {$to :number} {{el proyecto la lleva de {$from} a {$to}}}",
+			"discontent-repeal": "el proyecto la deroga",
 			unserved:
 				"El {$share} de quienes necesitaban {$service} quedó sin atender durante {$months} meses, por encima del {$threshold}",
 			neglect:
@@ -1708,6 +1713,7 @@ export default {
 			"unknown-policy": "No hay ninguna política llamada {$policy}.",
 			"unknown-policy-parameter": "{$policy} no tiene un ajuste llamado {$parameter}.",
 			"policy-parameter-out-of-range": "Elegí {$parameter} entre {$min} y {$max} {$unit}.",
+			"policy-parameter-off-step": "Elegí {$parameter} en pasos de {$step} {$unit} desde {$min}.",
 			"no-policy-in-force": "{$government} no tiene una política vigente para {$key}.",
 			"invalid-loan-terms": "Elegí un plazo de {$minMonths} a {$maxMonths} meses.",
 			"in-arrears":

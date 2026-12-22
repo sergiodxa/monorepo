@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ComponentId } from "./opinion";
 import type { Power, WorldState } from "./types";
 
 /** A decision a system makes that a government may set by policy. */
@@ -29,6 +30,17 @@ export type MechanismKey =
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
 
+/**
+ * What residents judge a parameter by, and which way moving it relieves them: the opposition
+ * proposes one step that way while they are unhappy with `component`.
+ */
+export interface ParameterConcern {
+	component: ComponentId;
+	relief: "raise" | "lower";
+	/** At the relieving limit the opposition proposes repealing the policy instead. */
+	repealAtLimit?: true;
+}
+
 /** One number a policy sets, read by the system named in `readBy`. */
 export interface ParameterDefinition {
 	unit: string;
@@ -36,6 +48,9 @@ export interface ParameterDefinition {
 	min: number;
 	max: number;
 	readBy: string;
+	/** Values lie on this grid from `min`, so a chamber votes whole steps. */
+	step?: number;
+	concern?: ParameterConcern;
 }
 
 /** A catalog entry. Its id never changes once a save references it; a retired one stays. */
@@ -91,7 +106,15 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		power: "taxation",
 		enactment: "law",
 		parameters: {
-			perLitre: { unit: "currency/litre", default: 0.3, min: 0, max: 3, readBy: "economy" },
+			perLitre: {
+				unit: "currency/litre",
+				default: 0.3,
+				min: 0,
+				max: 3,
+				readBy: "economy",
+				step: 0.05,
+				concern: { component: "affordability", relief: "lower", repealAtLimit: true },
+			},
 		},
 	},
 	/**
@@ -114,7 +137,15 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		power: "transportation",
 		enactment: "decree",
 		parameters: {
-			perTrip: { unit: "currency/trip", default: 0.6, min: 0.05, max: 5, readBy: "transit" },
+			perTrip: {
+				unit: "currency/trip",
+				default: 0.6,
+				min: 0.05,
+				max: 5,
+				readBy: "transit",
+				step: 0.05,
+				concern: { component: "affordability", relief: "lower" },
+			},
 		},
 	},
 	/** Rides cost nothing; the operator pays every line's running cost from its own account. */
@@ -238,7 +269,15 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		power: "healthcare",
 		enactment: "law",
 		parameters: {
-			copayShare: { unit: "share", default: 0.2, min: 0.05, max: 0.9, readBy: "healthcare" },
+			copayShare: {
+				unit: "share",
+				default: 0.2,
+				min: 0.05,
+				max: 0.9,
+				readBy: "healthcare",
+				step: 0.05,
+				concern: { component: "clinics", relief: "lower" },
+			},
 		},
 	},
 	/** Public buildings charge the whole regulated fee, as private providers do. */
@@ -271,7 +310,15 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		power: "education",
 		enactment: "law",
 		parameters: {
-			perStudent: { unit: "currency/month", default: 180, min: 0, max: 5000, readBy: "education" },
+			perStudent: {
+				unit: "currency/month",
+				default: 180,
+				min: 0,
+				max: 5000,
+				readBy: "education",
+				step: 20,
+				concern: { component: "schools", relief: "raise" },
+			},
 		},
 	},
 	/**
@@ -425,7 +472,7 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 /** Why a policy's parameters were refused, for the command that named them to explain. */
 export interface ParameterProblem {
 	parameter: string;
-	problem: "unknown-parameter" | "out-of-range";
+	problem: "unknown-parameter" | "out-of-range" | "off-step";
 }
 
 /**
@@ -449,9 +496,32 @@ export function resolveParameters(
 			return { parameter, problem: "out-of-range" };
 		}
 		if (value < range.min || value > range.max) return { parameter, problem: "out-of-range" };
+		if (!onStep(range, value)) return { parameter, problem: "off-step" };
 		parameters[parameter] = value;
 	}
 	return { parameters };
+}
+
+/** Whether `value` lies on the parameter's grid of whole steps from its minimum. */
+function onStep(range: ParameterDefinition, value: number): boolean {
+	if (range.step === undefined) return true;
+	let steps = (value - range.min) / range.step;
+	return Math.abs(steps - Math.round(steps)) < 1e-6;
+}
+
+/**
+ * The value one step from `from` in the direction that relieves the parameter's concern, on its
+ * grid and within its range; `"repeal"` at the limit when the concern asks for it, and null when
+ * the parameter carries no concern or step, or sits at its limit.
+ */
+export function reliefStep(range: ParameterDefinition, from: number): number | "repeal" | null {
+	let { concern, step } = range;
+	if (concern === undefined || step === undefined) return null;
+	let moved = concern.relief === "raise" ? from + step : from - step;
+	let to = Math.min(range.max, Math.max(range.min, moved));
+	to = Math.round((range.min + Math.round((to - range.min) / step) * step) * 1e6) / 1e6;
+	if (to !== from) return to;
+	return concern.repealAtLimit === true ? "repeal" : null;
 }
 
 /** The parts of a world that say who governs a territory and what they enacted. */

@@ -1,7 +1,7 @@
 /**
  * Opposition bills: in a game played with `opposition: "proposes"`, an opposition bloc proposes a
- * one-step tax change, a building for an underserved service or full maintenance when its trigger
- * holds, announced a month ahead, withdrawn once the cause is fixed, and enacted unless vetoed.
+ * one-step tax or policy change, a building for an underserved service or full maintenance when
+ * its trigger holds, announced a month ahead, withdrawn once fixed, and enacted unless vetoed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,7 +11,8 @@ import { isFailure } from "@sdxc/result";
 
 import type { DemandService } from "./demands";
 import type { Bill, BlocVote, Chamber } from "./legislature";
-import type { TaxKind } from "./types";
+import type { ComponentId } from "./opinion";
+import type { Government, TaxKind } from "./types";
 import type { World } from "./world";
 
 import { MONTH, YEAR } from "./calendar";
@@ -33,6 +34,7 @@ import {
 import { RATE_STEP } from "./governance";
 import { residentHousehold } from "./households";
 import { fiscalEmergency, nextSession, UNJUDGED_APPROVAL } from "./legislature";
+import { POLICIES, reliefStep } from "./policies";
 import { MAX_TAX_RATE, TAX_REASONS } from "./taxes";
 
 /** What moves a bloc to propose: the city's accounts, or an unpopular government. */
@@ -58,7 +60,19 @@ export type Trigger =
 			months: number;
 			reserve: number;
 	  }
-	| { kind: "neglect"; paid: number; needed: number; threshold: number; months: number };
+	| { kind: "neglect"; paid: number; needed: number; threshold: number; months: number }
+	| {
+			kind: "discontent";
+			component: ComponentId;
+			satisfaction: number;
+			threshold: number;
+			policy: string;
+			parameter: string;
+			from: number;
+			/** Null when the bill repeals the policy. */
+			to: number | null;
+			unit: string;
+	  };
 
 /** What an opposition bill would do each month: to revenue and to a household's disposable income, in centavos. */
 export interface Effect {
@@ -68,6 +82,12 @@ export interface Effect {
 
 /** Months of spending in reserve under which a city in deficit is heading into the red. */
 export const DEFICIT_RESERVE_MONTHS = 12;
+
+/**
+ * Residents' satisfaction with what a policy parameter affects under which the opposition
+ * proposes moving it a step their way; one half means outcomes meet expectations.
+ */
+export const DISCONTENT_SATISFACTION = 0.35;
 
 /** The approval under which the hard opposition proposes cutting a tax. */
 export const UNPOPULAR_APPROVAL = 0.4;
@@ -145,6 +165,7 @@ function propose(world: World, chamber: Chamber): void {
 	let bills = Object.values(world.data.bills).filter((bill) => bill.chamber === chamber.id);
 	if (bills.some(inProgress)) return;
 	if (proposeTax(world, chamber, bills)) return;
+	if (proposePolicy(world, chamber, bills)) return;
 	if (proposeDemand(world, chamber, bills)) return;
 	proposeMaintenance(world, chamber, bills);
 }
@@ -166,6 +187,89 @@ function demandingBloc(chamber: Chamber) {
 function announce(world: World, bill: Bill): void {
 	world.data.bills[bill.id] = bill;
 	world.changes.push({ type: "bill", bill: structuredClone(bill) });
+}
+
+/** The mechanism a policy bill enacts or repeals, or null for any other bill. */
+function policyKey(bill: Bill): string | null {
+	let command = bill.command;
+	if (command.type === "repeal-policy") return command.key;
+	if (command.type === "enact-policy") return POLICIES[command.policy]?.key ?? null;
+	return null;
+}
+
+/**
+ * The first step residents' discontent asks of a policy in force: the parameter whose concern
+ * they judge under `DISCONTENT_SATISFACTION`, moved one step toward relief, or the policy repealed
+ * at its limit; policies with a bill decided within the cooldown wait.
+ */
+export function measureDiscontent(
+	world: World,
+	government: Government,
+	cooling: (key: string) => boolean = () => false,
+): Extract<Trigger, { kind: "discontent" }> | null {
+	let components = world.data.opinion.governments[government.id]?.components ?? {};
+	for (let enacted of Object.values(government.policies)) {
+		let definition = enacted === undefined ? undefined : POLICIES[enacted.policy];
+		if (enacted === undefined || definition === undefined || definition.retired === true) continue;
+		if (cooling(definition.key)) continue;
+		for (let [parameter, range] of Object.entries(definition.parameters)) {
+			let concern = range.concern;
+			let from = enacted.parameters[parameter] ?? range.default;
+			let to = reliefStep(range, from);
+			if (concern === undefined || to === null) continue;
+			let satisfaction = components[concern.component]?.satisfaction;
+			if (satisfaction === undefined || satisfaction >= DISCONTENT_SATISFACTION) continue;
+			return {
+				kind: "discontent",
+				component: concern.component,
+				satisfaction,
+				threshold: DISCONTENT_SATISFACTION,
+				policy: definition.id,
+				parameter,
+				from,
+				to: to === "repeal" ? null : to,
+				unit: range.unit,
+			};
+		}
+	}
+	return null;
+}
+
+/**
+ * A one-step change to a policy whose effect residents are unhappy with, or its repeal at the
+ * limit, unless a bill on that policy was decided within the cooldown. Whether one was proposed.
+ */
+function proposePolicy(world: World, chamber: Chamber, bills: Bill[]): boolean {
+	let bloc = demandingBloc(chamber);
+	let government = world.data.governments[chamber.government];
+	if (bloc === undefined || government === undefined) return false;
+	let trigger = measureDiscontent(world, government, (key) =>
+		bills.some((bill) => recent(world, bill) && policyKey(bill) === key),
+	);
+	let definition = trigger === null ? undefined : POLICIES[trigger.policy];
+	if (trigger === null || definition === undefined) return false;
+	let parameters = { ...government.policies[definition.key]?.parameters };
+	announce(world, {
+		id: world.nextId("bill"),
+		chamber: chamber.id,
+		kind: "law",
+		command:
+			trigger.to === null
+				? { type: "repeal-policy", actor: government.id, key: definition.key }
+				: {
+						type: "enact-policy",
+						actor: government.id,
+						policy: definition.id,
+						parameters: { ...parameters, [trigger.parameter]: trigger.to },
+					},
+		submittedAt: world.data.time,
+		votesAt: nextSession(world.data.time + NOTICE_MINUTES - 1),
+		status: "announced",
+		sponsor: bloc.id,
+		trigger,
+		effect: { revenue: 0, disposableIncome: 0 },
+	});
+	return true;
 }
 
 /**
@@ -384,7 +488,32 @@ function resolved(world: World, bill: Bill, government: string): boolean {
 	if (trigger === undefined) return false;
 	if (trigger.kind === "unserved") return demandResolved(world, trigger.service);
 	if (trigger.kind === "neglect") return neglectResolved(world, government);
+	if (trigger.kind === "discontent") return discontentResolved(world, government, trigger);
 	return measureTrigger(world, government, trigger.kind) === null;
+}
+
+/**
+ * Whether residents are content again with what a discontent bill's parameter affects, or the
+ * policy no longer stands where the bill found it, so the bill has nothing left to change.
+ */
+function discontentResolved(
+	world: World,
+	government: string,
+	trigger: Extract<Trigger, { kind: "discontent" }>,
+): boolean {
+	let definition = POLICIES[trigger.policy];
+	let enacted =
+		definition === undefined
+			? undefined
+			: world.data.governments[government]?.policies[definition.key];
+	if (
+		enacted?.policy !== trigger.policy ||
+		enacted.parameters[trigger.parameter] !== trigger.from
+	) {
+		return true;
+	}
+	let components = world.data.opinion.governments[government]?.components ?? {};
+	return (components[trigger.component]?.satisfaction ?? 1) >= trigger.threshold;
 }
 
 /**

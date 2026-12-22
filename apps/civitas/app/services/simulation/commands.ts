@@ -1888,13 +1888,21 @@ function planEnactment(
 						policy: definition.id,
 						parameter: resolved.parameter,
 					})
-				: message("command.policy-parameter-out-of-range", {
-						policy: definition.id,
-						parameter: resolved.parameter,
-						min: range.min,
-						max: range.max,
-						unit: range.unit,
-					}),
+				: resolved.problem === "off-step"
+					? message("command.policy-parameter-off-step", {
+							policy: definition.id,
+							parameter: resolved.parameter,
+							min: range.min,
+							step: range.step ?? 0,
+							unit: range.unit,
+						})
+					: message("command.policy-parameter-out-of-range", {
+							policy: definition.id,
+							parameter: resolved.parameter,
+							min: range.min,
+							max: range.max,
+							unit: range.unit,
+						}),
 		);
 	}
 	let { parameters } = resolved;

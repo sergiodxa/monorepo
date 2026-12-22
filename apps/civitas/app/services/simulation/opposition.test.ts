@@ -22,6 +22,7 @@ import { VETO_PENALTY, vetoPenalty } from "./opinion";
 import {
 	COOLDOWN_MINUTES,
 	DEFICIT_CLOSES,
+	DISCONTENT_SATISFACTION,
 	holdOppositionBusiness,
 	NOTICE_MINUTES,
 } from "./opposition";
@@ -226,6 +227,135 @@ describe("notice", () => {
 
 		let [bill] = oppositionBills(sim);
 		expect(bill).toMatchObject({ status: "withdrawn", withdrawal: "countered" });
+	});
+});
+
+/**
+ * A city in surplus, half approved, with a fuel tax of `perLitre` in force and residents
+ * judging the cost of living at `satisfaction`.
+ */
+function taxedFuel(perLitre: number, satisfaction: number): Simulation {
+	let sim = opposed();
+	accounts(sim, 100_000, 12);
+	sim.world.data.opinion.governments[CITY] = {
+		approval: 0.5,
+		components: { affordability: { outcome: 0, expectation: 1, satisfaction } },
+	};
+	let city = sim.world.data.governments[CITY];
+	if (city === undefined) throw new TypeError("missing city");
+	city.policies["fuel-pricing"] = {
+		policy: "fuel-pricing/tax",
+		parameters: { perLitre },
+		enactedAt: 0,
+	};
+	return sim;
+}
+
+/** The city's fuel tax per litre, or null with none in force. */
+function fuelTax(sim: Simulation): number | null {
+	return sim.world.data.governments[CITY]?.policies["fuel-pricing"]?.parameters.perLitre ?? null;
+}
+
+describe("policies", () => {
+	test("residents unhappy with the cost of living are announced a step off the fuel tax", () => {
+		let sim = taxedFuel(0.3, 0.2);
+
+		sitAt(sim, WEEK);
+
+		expect(only(sim)).toMatchObject({
+			kind: "law",
+			status: "announced",
+			command: {
+				type: "enact-policy",
+				actor: CITY,
+				policy: "fuel-pricing/tax",
+				parameters: { perLitre: 0.25 },
+			},
+			trigger: {
+				kind: "discontent",
+				component: "affordability",
+				satisfaction: 0.2,
+				threshold: DISCONTENT_SATISFACTION,
+				from: 0.3,
+				to: 0.25,
+			},
+		});
+	});
+
+	test("residents content with what a policy affects see no bill on it", () => {
+		let sim = taxedFuel(0.3, 0.5);
+
+		sitAt(sim, WEEK);
+
+		expect(oppositionBills(sim)).toEqual([]);
+	});
+
+	test("a fuel tax already at nothing is proposed for repeal", () => {
+		let sim = taxedFuel(0, 0.2);
+
+		sitAt(sim, WEEK);
+
+		expect(only(sim)).toMatchObject({
+			command: { type: "repeal-policy", actor: CITY, key: "fuel-pricing" },
+			trigger: { kind: "discontent", to: null },
+		});
+	});
+
+	test("the bill withdraws once residents are content again, or the player moves the policy first", () => {
+		let content = taxedFuel(0.3, 0.2);
+		sitAt(content, WEEK);
+		content.world.data.opinion.governments[CITY]!.components.affordability!.satisfaction = 0.5;
+		sitAt(content, 2 * WEEK);
+
+		let moved = taxedFuel(0.3, 0.2);
+		sitAt(moved, WEEK);
+		moved.world.data.governments[CITY]!.policies["fuel-pricing"]!.parameters.perLitre = 0.1;
+		sitAt(moved, 2 * WEEK);
+
+		expect(only(content)).toMatchObject({ status: "withdrawn", withdrawal: "resolved" });
+		expect(only(moved)).toMatchObject({ status: "withdrawn", withdrawal: "resolved" });
+		expect(fuelTax(moved)).toBe(0.1);
+	});
+
+	test("carried under half approval, the step takes effect", () => {
+		let sim = taxedFuel(0.3, 0.2);
+		sitAt(sim, WEEK);
+		let bill = only(sim);
+		sim.world.data.opinion.governments[CITY]!.approval = 0.3;
+
+		sitAt(sim, bill.votesAt);
+		sitAt(sim, bill.enactsAt ?? 0);
+
+		expect(bill).toMatchObject({ status: "passed", enactedAt: bill.enactsAt });
+		expect(fuelTax(sim)).toBe(0.25);
+	});
+
+	test("no new bill on a policy for a year after the last one on it was decided", () => {
+		let sim = taxedFuel(0.3, 0.2);
+		sitAt(sim, WEEK);
+		sim.world.data.opinion.governments[CITY]!.components.affordability!.satisfaction = 0.5;
+		sitAt(sim, 2 * WEEK);
+		sim.world.data.opinion.governments[CITY]!.components.affordability!.satisfaction = 0.2;
+
+		sitAt(sim, 3 * WEEK);
+		let during = oppositionBills(sim).length;
+		sitAt(sim, 2 * WEEK + COOLDOWN_MINUTES);
+
+		expect(during).toBe(1);
+		expect(oppositionBills(sim)).toHaveLength(2);
+	});
+
+	test("a policy's value must lie on whole steps", () => {
+		let sim = opposed();
+
+		let result = sim.execute({
+			type: "enact-policy",
+			actor: CITY,
+			policy: "fuel-pricing/tax",
+			parameters: { perLitre: 0.33 },
+		});
+
+		expect(isFailure(result) && result.error.code).toBe("invalid-parameter");
 	});
 });
 
