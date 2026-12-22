@@ -1299,3 +1299,54 @@ export function GameButton(
 		);
 	};
 }
+
+/**
+ * The stack of short lines over the map's foot: hints, results and notices. It clears the
+ * start column and the rail. The end column (the inspector) hangs from the top, so the stack
+ * keeps the map's whole width beside the start column and every line stays readable.
+ */
+export function StatusStack(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<div
+			role="status"
+			data-status-stack
+			mix={css({
+				position: "absolute",
+				insetInlineStart: HUD_INSET,
+				insetInlineEnd: RAIL_WIDTH,
+				insetBlockEnd: STATUS_HEIGHT,
+				display: "grid",
+				gap: "0.25rem",
+				justifyItems: "center",
+				pointerEvents: "none",
+				zIndex: "2",
+				":has(> [data-hud-column] > *) > &": {
+					insetInlineStart: `calc(2 * ${HUD_INSET} + ${COLUMN_WIDTH})`,
+				},
+			})}
+		>
+			{handle.props.children}
+		</div>
+	);
+}
+
+/** One line of the status stack, green when it reports success and red when it reports a refusal. */
+export function StatusLine(handle: Handle<{ ok: boolean; children: string }>) {
+	return () => (
+		<span
+			mix={css({
+				boxSizing: "border-box",
+				minInlineSize: "min(16rem, 100%)",
+				maxInlineSize: "min(32rem, 100%)",
+				padding: "0.25rem 0.625rem",
+				borderRadius: "0.375rem",
+				color: "#fff",
+				textAlign: "center",
+				textWrap: "balance",
+				background: handle.props.ok ? "rgba(20, 60, 30, 0.85)" : "rgba(150, 20, 20, 0.9)",
+			})}
+		>
+			{handle.props.children}
+		</span>
+	);
+}

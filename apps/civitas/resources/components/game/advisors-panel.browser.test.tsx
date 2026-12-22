@@ -12,14 +12,14 @@ import type { RenderResult } from "remix/component/test";
 import { css } from "remix/component";
 import { render } from "remix/component/test";
 import { afterEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 
 import type { AdvisorId } from "~/app/services/advisors/matters";
 
 import type { Talk } from "./advisors-panel";
 
 import { AdvisorsPanel } from "./advisors-panel";
-import { hudTheme } from "./hud";
+import { HudWindow, hudTheme } from "./hud";
 import { localeFor } from "./language";
 
 import "@sdxc/ui/reset.css";
@@ -118,5 +118,24 @@ describe("AdvisorsPanel", () => {
 		expect(container.querySelector("[data-advisors] > p")?.textContent).toBe(
 			"Todo tranquilo. Nadie te necesita ahora.",
 		);
+	});
+
+	test("keeps the team in view at the window's foot while many cards scroll", async () => {
+		await page.viewport(900, 600);
+		let talks: Talk[] = (["services", "planning", "streets"] as const).map((advisor) => ({
+			advisor,
+			speeches: SERVICES.speeches.map((speech) => ({ ...speech, advisor })),
+		}));
+		result = render(
+			<div mix={[hudTheme(), css({ display: "grid", inlineSize: "22rem", blockSize: "24rem" })]}>
+				<HudWindow id="why" art="why" title="Asesores" closeLabel="Cerrar">
+					<AdvisorsPanel talks={talks} locale={localeFor("es")} quiet={() => null} />
+				</HudWindow>
+			</div>,
+		);
+		let dialog = result.container.querySelector("dialog")!.getBoundingClientRect();
+		let row = result.container.querySelector("[data-team-row]")!.getBoundingClientRect();
+		expect(row.bottom).toBeLessThanOrEqual(dialog.bottom + 0.5);
+		expect(row.bottom).toBeGreaterThan(dialog.bottom - 8);
 	});
 });

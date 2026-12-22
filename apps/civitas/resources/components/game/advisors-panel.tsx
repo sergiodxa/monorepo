@@ -18,7 +18,7 @@ import { ADVISORS } from "~/app/services/advisors/matters";
 import type { Speech } from "./advisors";
 import type { Locale } from "./language";
 
-import { DISPLAY_FONT } from "./hud";
+import { DISPLAY_FONT, HUD_INSET } from "./hud";
 import { Portrait } from "./portraits";
 
 /** One advisor speaking, with their lines in rank order. */
@@ -136,8 +136,8 @@ function TalkCard(handle: Handle<{ talk: Talk; picked: boolean; locale: Locale }
 }
 
 /**
- * The advisors' window body: who wants to talk, or a quiet line, above the team. Picking a face
- * in the team brings that advisor's card forward, or their word that all is calm.
+ * The advisors' window body: who wants to talk, or a quiet line, above the team, which stays
+ * pinned to the window's foot while the cards scroll. Picking a face brings that advisor forward.
  */
 export function AdvisorsPanel(
 	handle: Handle<{
@@ -189,13 +189,19 @@ export function AdvisorsPanel(
 				)}
 				<ul
 					aria-label={t("advisors.ui.title")}
+					data-team-row
 					mix={css({
+						position: "sticky",
+						insetBlockEnd: `calc(-1 * ${HUD_INSET})`,
+						zIndex: "1",
 						display: "flex",
 						flexWrap: "wrap",
 						gap: "0.375rem",
-						margin: "0",
-						padding: "0",
+						margin: `0 calc(-1 * ${HUD_INSET}) calc(-1 * ${HUD_INSET})`,
+						padding: `0.5rem ${HUD_INSET} ${HUD_INSET}`,
 						listStyle: "none",
+						background: "var(--hud-panel-flat)",
+						borderBlockStart: "1px solid var(--hud-edge)",
 					})}
 				>
 					{ADVISORS.map((advisor) => {

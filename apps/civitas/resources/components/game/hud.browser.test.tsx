@@ -31,6 +31,8 @@ import {
 	SavedMark,
 	Stat,
 	StatusBar,
+	StatusLine,
+	StatusStack,
 	hudTheme,
 } from "./hud";
 import { localeFor } from "./language";
@@ -419,5 +421,29 @@ describe("HUD layout", () => {
 			expect(piece.scrollWidth).toBeLessThanOrEqual(piece.clientWidth);
 			expect(piece.getBoundingClientRect().right).toBeLessThanOrEqual(bar.right);
 		}
+	});
+});
+
+describe("StatusStack", () => {
+	test("keeps a line readable with a window open on each side of the map", async () => {
+		await page.viewport(1211, 908);
+		result = render(
+			<div
+				mix={[hudTheme(), css({ position: "relative", inlineSize: "1211px", blockSize: "908px" })]}
+			>
+				<div data-hud-column>
+					<div />
+				</div>
+				<div data-hud-column-end>
+					<div />
+				</div>
+				<StatusStack>
+					<StatusLine ok>Zonificaste 12×8 como zona residencial</StatusLine>
+				</StatusStack>
+			</div>,
+		);
+		let line = one("[data-status-stack] > span").getBoundingClientRect();
+		expect(line.width).toBeGreaterThanOrEqual(16 * 16);
+		expect(line.height).toBeLessThan(2 * 24);
 	});
 });

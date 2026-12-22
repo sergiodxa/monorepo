@@ -82,29 +82,31 @@ import { engineFailureText, engineLabel, engineNote, failureNotice } from "./eng
 import { Facts } from "./facts";
 import { findStall, noticesStall } from "./growth";
 import {
+	BarArea,
+	BarMenu,
+	COLUMN_WIDTH,
 	CardGrid,
 	CityBadge,
 	DISPLAY_FONT,
 	DemandMeter,
 	FlyoutGroup,
 	FlyoutNote,
+	HUD_INSET,
 	HintCard,
 	HudWindow,
 	PaceButton,
 	PaceControl,
-	COLUMN_WIDTH,
 	RAIL_WIDTH,
-	BarArea,
-	BarMenu,
-	HUD_INSET,
-	SavedMark,
 	Rail,
 	RailAction,
-	RailGroup,
 	RailFlyout,
+	RailGroup,
 	STATUS_HEIGHT,
+	SavedMark,
 	Stat,
 	StatusBar,
+	StatusLine,
+	StatusStack,
 	ToolCard,
 	hudSurface,
 	hudTheme,
@@ -1310,28 +1312,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						]}
 					/>
 				</div>
-				<div
-					role="status"
-					mix={css({
-						position: "absolute",
-						insetInlineStart: HUD_INSET,
-						insetInlineEnd: RAIL_WIDTH,
-						insetBlockEnd: STATUS_HEIGHT,
-						display: "grid",
-						gap: "0.25rem",
-						justifyItems: "center",
-						pointerEvents: "none",
-						zIndex: "2",
-						":has(> [data-hud-column] > *) > &": {
-							insetInlineStart: `calc(2 * ${HUD_INSET} + ${COLUMN_WIDTH})`,
-						},
-						":has(> [data-hud-column-end] > *) > &": {
-							insetInlineEnd: `calc(${RAIL_WIDTH} + ${HUD_INSET} + ${COLUMN_WIDTH})`,
-						},
-					})}
-				>
-					{hint === null ? null : <Line ok={hint.ok}>{hint.text()}</Line>}
-					{notice === null ? null : <Line ok={notice.ok}>{notice.text()}</Line>}
+				<StatusStack>
+					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}
+					{notice === null ? null : <StatusLine ok={notice.ok}>{notice.text()}</StatusLine>}
 					{view === null || founded.length === 0 ? null : (
 						<div
 							mix={[
@@ -1353,7 +1336,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							/>
 						</div>
 					)}
-				</div>
+				</StatusStack>
 				{failure === null ? null : (
 					<section
 						role="alert"
@@ -2069,22 +2052,6 @@ function toolPrice(locale: Locale, tool: Tool): string | undefined {
 	if (!tool.startsWith("build:")) return undefined;
 	let type = PLACEABLE_TYPES.find((candidate) => candidate.id === tool.slice(6));
 	return type === undefined ? undefined : locale.money(type.constructionCost);
-}
-
-/** A one-line report over the map, red for a refusal. */
-function Line(handle: Handle<{ ok: boolean; children: string }>) {
-	return () => (
-		<span
-			mix={css({
-				padding: "0.25rem 0.5rem",
-				borderRadius: "0.375rem",
-				color: "#fff",
-				background: handle.props.ok ? "rgba(20, 60, 30, 0.85)" : "rgba(150, 20, 20, 0.9)",
-			})}
-		>
-			{handle.props.children}
-		</span>
-	);
 }
 
 /**
