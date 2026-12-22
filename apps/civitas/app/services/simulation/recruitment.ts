@@ -10,7 +10,7 @@
 import type { World } from "./world";
 
 import { toCentavos } from "./money";
-import { providerOf } from "./providers";
+import { providersByBuilding } from "./providers";
 
 /** Share of the unfilled posts regional recruitment fills each month, one post at least. */
 export const RECRUITED_PER_MONTH = 1 / 3;
@@ -56,8 +56,9 @@ export function payRegionalPremium(
 	if (regional === 0 || needed === 0) return 0;
 	let premium = regional * world.data.config.prices.wage * REGIONAL_PREMIUM;
 	let paid = 0;
+	let providers = providersByBuilding(world);
 	for (let { building, needed: own } of posts) {
-		let payer = providerOf(world, building.id)?.account ?? building.owner;
+		let payer = providers.get(building.id)?.account ?? building.owner;
 		let amount = toCentavos((premium * own) / needed);
 		paid += world.transfer(payer, world.data.city.external, amount, "regional-staff");
 	}

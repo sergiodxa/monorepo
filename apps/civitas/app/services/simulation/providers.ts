@@ -35,6 +35,19 @@ export function givesService(
 	return service === "education" ? (capabilities.education ?? 0) > 0 : givesCare(capabilities);
 }
 
+/**
+ * Every building's provider, built in one pass over the providers so a loop over many buildings
+ * looks each one up in constant time.
+ */
+export function providersByBuilding(world: World): Map<string, Provider> {
+	let index = new Map<string, Provider>();
+	for (let provider of Object.values(world.data.providers)) {
+		for (let building of provider.buildings)
+			if (!index.has(building)) index.set(building, provider);
+	}
+	return index;
+}
+
 /** The provider running `building`, if any. */
 export function providerOf(world: World, building: string): Provider | undefined {
 	return Object.values(world.data.providers).find((provider) =>

@@ -49,15 +49,16 @@ export interface Reach {
 /**
  * Sends `demand` people from the districts residents live in, in proportion to residents, to
  * `sites` no more than `maxMinutes` away by road. While nobody is housed yet, every site is in
- * reach, so a city keeps its service through the day its census first runs.
+ * reach, so a city keeps its service through the day its census first runs. A caller reaching
+ * several services the same day passes `residents` from one `homeDistricts`.
  */
 export function reach(
 	world: World,
 	demand: number,
 	sites: ReadonlyArray<Site>,
 	maxMinutes: number,
+	residents: ReadonlyMap<number, number> = homeDistricts(world),
 ): Reach {
-	let residents = homeDistricts(world);
 	let homes = [...residents.keys()];
 	let shares =
 		homes.length === 0
@@ -73,19 +74,14 @@ export function reach(
 		sites.map((site) => [site.building.id, districtOf(world, site.building)]),
 	);
 	let pairs = pairsFor(skims, homes, sites, siteDistrict, maxMinutes, () =>
-		candidatePairs(
-			origins,
-			destinations,
-			(origin, destination) => {
-				if (skims === null) return 0;
-				let from = Number(origin.id);
-				let to = siteDistrict.get(destination.id) ?? -1;
-				if (from === to) return 0;
-				let minutes = skims.minutes[from]?.[to] ?? Infinity;
-				return Number.isFinite(minutes) ? minutes : null;
-			},
-			maxMinutes,
-		),
+		skims === null
+			? candidatePairs(origins, destinations, () => 0, maxMinutes)
+			: pairsByDistrict(
+					skims,
+					homes,
+					sites.map((site) => siteDistrict.get(site.building.id) ?? -1),
+					maxMinutes,
+				),
 	);
 	let allocation = allocateAlong(origins, destinations, pairs);
 	let unmet: Record<AccessShortfall, number> = { "no-reachable-provider": 0, full: 0 };
@@ -166,6 +162,134 @@ function pairsFor(
 	let pairs = build();
 	cache.set(key, pairs);
 	return pairs;
+}
+
+/**
+ * The pairs `candidatePairs` gives for home districts `homes` and sites in `siteDistricts`, priced
+ * once per pair of districts: every site in a district is as far as its district, so the groups
+ * are sorted instead of each site. Groups are made in home order, then first-site order, so a
+ * stable sort by cost alone gives `candidatePairs`'s order; ties within one home are merged.
+ */
+export function pairsByDistrict(
+	skims: TravelSkims,
+	homes: ReadonlyArray<number>,
+	siteDistricts: ReadonlyArray<number>,
+	maxMinutes: number,
+): CandidatePairs {
+	let members = new Map<number, number[]>();
+	for (let [index, district] of siteDistricts.entries()) {
+		let list = members.get(district);
+		if (list === undefined) members.set(district, [index]);
+		else list.push(index);
+	}
+	let groups = [...members.values()];
+	let groupDistricts = [...members.keys()];
+	let costs: number[] = [];
+	let origins: number[] = [];
+	let found: number[] = [];
+	let reachable = homes.map(() => false);
+	let total = 0;
+	for (let [o, from] of homes.entries()) {
+		let row = skims.minutes[from];
+		for (let [g, to] of groupDistricts.entries()) {
+			let minutes = from === to ? 0 : (row?.[to] ?? Infinity);
+			if (!Number.isFinite(minutes) || minutes > maxMinutes) continue;
+			costs.push(minutes);
+			origins.push(o);
+			found.push(g);
+			reachable[o] = true;
+			total += groups[g]?.length ?? 0;
+		}
+	}
+	let order = orderByCost(Float64Array.from(costs));
+	let pairs: CandidatePairs = {
+		origins: new Int32Array(total),
+		destinations: new Int32Array(total),
+		costs: new Float64Array(total),
+		reachable,
+	};
+	let at = 0;
+	for (let start = 0; start < order.length;) {
+		let first = order[start] ?? 0;
+		let end = start + 1;
+		while (
+			end < order.length &&
+			costs[order[end] ?? 0] === costs[first] &&
+			origins[order[end] ?? 0] === origins[first]
+		)
+			end++;
+		let tied =
+			end - start === 1
+				? (groups[found[first] ?? 0] ?? [])
+				: tiedSites(order, start, end, found, groups);
+		for (let destination of tied) {
+			pairs.origins[at] = origins[first] ?? 0;
+			pairs.destinations[at] = destination;
+			pairs.costs[at] = costs[first] ?? 0;
+			at++;
+		}
+		start = end;
+	}
+	return pairs;
+}
+
+/** The radix passes over a cost's two 32-bit words, low word first: word and first bit. */
+const RADIX_PASSES: ReadonlyArray<readonly [number, number]> = [
+	[0, 0],
+	[0, 11],
+	[0, 22],
+	[1, 0],
+	[1, 11],
+	[1, 22],
+];
+
+/**
+ * Indices of `costs` in ascending order, equal costs in index order: a least-significant-digit
+ * radix sort over each cost's bits, whose order matches the order of non-negative numbers.
+ */
+function orderByCost(costs: Float64Array): Uint32Array {
+	let words = new Uint32Array(costs.buffer, costs.byteOffset, costs.length * 2);
+	let order = Uint32Array.from(costs.keys());
+	let next = new Uint32Array(costs.length);
+	let counts = new Uint32Array(2048);
+	let length = costs.length;
+	for (let [word, bits] of RADIX_PASSES) {
+		counts.fill(0);
+		for (let at = 0; at < length; at++) {
+			let digit = ((words[(order[at] ?? 0) * 2 + word] ?? 0) >>> bits) & 2047;
+			counts[digit] = (counts[digit] ?? 0) + 1;
+		}
+		if (counts.includes(length)) continue;
+		let sum = 0;
+		for (let digit = 0; digit < counts.length; digit++) {
+			let count = counts[digit] ?? 0;
+			counts[digit] = sum;
+			sum += count;
+		}
+		for (let at = 0; at < length; at++) {
+			let index = order[at] ?? 0;
+			let digit = ((words[index * 2 + word] ?? 0) >>> bits) & 2047;
+			let to = counts[digit] ?? 0;
+			next[to] = index;
+			counts[digit] = to + 1;
+		}
+		[order, next] = [next, order];
+	}
+	return order;
+}
+
+/** The sites of every group in `order[start..end)`, one home at one cost, in site order. */
+function tiedSites(
+	order: Uint32Array,
+	start: number,
+	end: number,
+	found: ReadonlyArray<number>,
+	groups: ReadonlyArray<ReadonlyArray<number>>,
+): number[] {
+	let sites: number[] = [];
+	for (let index = start; index < end; index++)
+		sites.push(...(groups[found[order[index] ?? 0] ?? 0] ?? []));
+	return sites.sort((a, b) => a - b);
 }
 
 /** Pair sets kept per set of skims: one per service and time limit, with room for a change. */

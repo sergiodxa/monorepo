@@ -26,13 +26,13 @@ import {
 	noKinds,
 	staffingShare,
 } from "../care-kinds";
-import { reach } from "../catchment";
+import { homeDistricts, reach } from "../catchment";
 import { AGE_BANDS, stochasticRound, totalPopulation } from "../demography";
 import { exposureFactors, exposureTarget, nextBurden } from "../exposure-care";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
-import { providerOf } from "../providers";
+import { providersByBuilding } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { capabilitiesOf } from "../technology";
@@ -131,6 +131,7 @@ export function clinicCare(world: World): Care {
 	let open: Array<{ building: Building; capacity: Record<CareKind, number>; running: number }> = [];
 	let posts: Post[] = [];
 	let offered = new Map<string, Set<CareKind>>();
+	let providers = providersByBuilding(world);
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let capacity = careCapacities(capabilities);
@@ -140,7 +141,7 @@ export function clinicCare(world: World): Care {
 		let jobs = Math.ceil((capabilities.jobs ?? 0) * staffingShare(world, building));
 		posts.push({ building, needed: jobs * CLINICAL_SHARE * running });
 		if (running === 0) continue;
-		let provider = providerOf(world, building.id)?.id ?? building.id;
+		let provider = providers.get(building.id)?.id ?? building.id;
 		let kinds = offered.get(provider) ?? new Set<CareKind>();
 		for (let kind of CARE_KINDS) if (capacity[kind] > 0) kinds.add(kind);
 		offered.set(provider, kinds);
@@ -165,7 +166,7 @@ export function clinicCare(world: World): Care {
 	let full = new Map<string, Record<CareKind, number>>();
 	for (let { building, capacity: own, running } of open) {
 		full.set(building.id, own);
-		let provider = providerOf(world, building.id)?.id ?? building.id;
+		let provider = providers.get(building.id)?.id ?? building.id;
 		let kinds = offered.get(provider) ?? new Set<CareKind>();
 		for (let kind of CARE_KINDS) {
 			let units = Math.floor(own[kind] * running * staffed);
@@ -205,13 +206,14 @@ function allocateCare(world: World): Stats["healthcare"] {
 	let care = clinicCare(world);
 	let forgone = forgoneShare(world);
 	let regional = residents <= 0 ? 1 : Math.min(1, REFERRAL_RESIDENTS / residents);
+	let homes = homeDistricts(world);
 	let byKind = {} as Record<CareKind, KindCare>;
 	let served = new Map<string, number>();
 	let weighted = { capacity: 0, demand: 0, treated: 0, referred: 0, unreached: 0, full: 0 };
 	for (let kind of CARE_KINDS) {
 		let needed = Math.round(need[kind]);
 		let sought = Math.round(needed * (1 - forgone));
-		let access = reach(world, sought, care.sites[kind], CLINIC_TRAVEL_MINUTES);
+		let access = reach(world, sought, care.sites[kind], CLINIC_TRAVEL_MINUTES, homes);
 		for (let [id, count] of Object.entries(access.byBuilding)) {
 			let fullCapacity = care.full.get(id)?.[kind] ?? 0;
 			if (fullCapacity > 0) served.set(id, Math.max(served.get(id) ?? 0, count / fullCapacity));
@@ -314,11 +316,12 @@ function paySpending(world: World): { pay: number; supplies: number } {
 	let load = world.data.stats.healthcare.load ?? {};
 	let spent = { pay: 0, supplies: 0 };
 	let { external } = world.data.city;
+	let providers = providersByBuilding(world);
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let supplies = capabilities.careSupplies ?? 0;
 		if (supplies === 0 && load[building.id] === undefined) continue;
-		let payer = providerOf(world, building.id)?.account ?? building.owner;
+		let payer = providers.get(building.id)?.account ?? building.owner;
 		let pay = toCentavos(building.workers * wage * HEALTH_PAY_SUPPLEMENT);
 		spent.pay += world.transfer(payer, external, pay, "clinical-pay");
 		let used = toCentavos(supplies * Math.min(1, load[building.id] ?? 0));
@@ -339,13 +342,14 @@ function billMonth(world: World) {
 	let weights = new Map<string, number>();
 	let charged = noKinds();
 	let sites = clinicCare(world).sites;
+	let providers = providersByBuilding(world);
 	for (let kind of CARE_KINDS) {
 		let care = byKind?.[kind];
 		if (care === undefined || care.need <= 0) continue;
 		let billable = 0;
 		let total = 0;
 		for (let site of sites[kind]) {
-			let account = providerOf(world, site.building.id)?.account ?? site.building.owner;
+			let account = providers.get(site.building.id)?.account ?? site.building.owner;
 			let factor = publicAccounts.has(account) ? share : 1;
 			let weight = site.capacity * KIND_WEIGHT[kind] * factor;
 			total += site.capacity;

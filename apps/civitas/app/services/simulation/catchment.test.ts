@@ -12,8 +12,10 @@ import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Building } from "./types";
 import type { World } from "./world";
+import type { TravelSkims } from "./zones";
 
-import { homeDistricts } from "./catchment";
+import { candidatePairs } from "./access";
+import { homeDistricts, pairsByDistrict } from "./catchment";
 import { districtOf } from "./zones";
 
 /** An operating, served building of `type` at `x`, `y` housing `residents`. */
@@ -68,3 +70,43 @@ describe("home districts", () => {
 		expect(homeDistricts(world).size).toBe(0);
 	});
 });
+
+describe("pairs by district", () => {
+	test("match pricing every site, ties at one cost from one home kept in site order", () => {
+		let random = seeded(7);
+		let districts = 40;
+		let minutes = Array.from({ length: districts }, (_, from) =>
+			Array.from({ length: districts }, (_, to) => {
+				if (from === to) return 0;
+				let roll = random();
+				if (roll < 0.1) return Infinity;
+				return roll < 0.5 ? Math.floor(roll * 8) * 5 : roll * 30;
+			}),
+		);
+		let skims: TravelSkims = { districts: [], km: minutes, minutes };
+		let homes = [0, 2, 3, 5, 7, 8, 11, 19, 23, 31, 38];
+		let siteDistricts = Array.from({ length: 300 }, () => Math.floor(random() * districts));
+		let expected = candidatePairs(
+			homes.map((district) => ({ id: String(district), demand: 1 })),
+			siteDistricts.map((district, index) => ({ id: `${index}:${district}`, capacity: 1 })),
+			(origin, destination) => {
+				let from = Number(origin.id);
+				let to = Number(destination.id.split(":")[1]);
+				let cost = from === to ? 0 : (minutes[from]?.[to] ?? Infinity);
+				return Number.isFinite(cost) ? cost : null;
+			},
+			25,
+		);
+
+		expect(pairsByDistrict(skims, homes, siteDistricts, 25)).toEqual(expected);
+	});
+});
+
+/** A repeatable stream of numbers in [0, 1). */
+function seeded(seed: number): () => number {
+	let state = seed;
+	return () => {
+		state = (state * 1_103_515_245 + 12_345) % 2_147_483_648;
+		return state / 2_147_483_648;
+	};
+}
