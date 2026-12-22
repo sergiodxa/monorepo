@@ -590,24 +590,14 @@ function relayDesign(network: UtilityNetwork, design: string | undefined): strin
  */
 function alertBreakdowns(world: World) {
 	let now = world.data.time;
+	let short: Map<number, Shortfall> | null = null;
 	for (let plant of world.buildings()) {
 		let since = plant.outage?.since;
 		if (since === undefined || now <= since || now - since > HOUR) continue;
 		if (plant.network === null) continue;
-		let without = { electricity: 0, water: 0 };
-		let buildings = 0;
-		for (let building of world.buildings()) {
-			if (building.network !== plant.network || building.residents + building.workers === 0) {
-				continue;
-			}
-			let power = building.service.electricity < 1;
-			let water = building.service.water < 1;
-			if (!power && !water) continue;
-			buildings += 1;
-			if (power) without.electricity += building.residents;
-			if (water) without.water += building.residents;
-		}
-		if (buildings === 0) continue;
+		short ??= shortfallByNetwork(world);
+		let found = short.get(plant.network);
+		if (found === undefined) continue;
 		world.changes.push({
 			type: "breakdown",
 			alert: {
@@ -615,11 +605,40 @@ function alertBreakdowns(world: World) {
 				kind: plant.type,
 				at: since,
 				until: plant.outage!.until,
-				buildings,
-				without,
+				buildings: found.buildings,
+				without: { ...found.without },
 			},
 		});
 	}
+}
+
+/** The occupied buildings short of power or water on one network, and the residents each lacks. */
+interface Shortfall {
+	buildings: number;
+	without: { electricity: number; water: number };
+}
+
+/**
+ * Every network's shortfall, tallied in one pass over the buildings, so an hour in which many
+ * plants fail costs the same as an hour in which one does. Networks with no shortfall are absent.
+ */
+function shortfallByNetwork(world: World): Map<number, Shortfall> {
+	let short = new Map<number, Shortfall>();
+	for (let building of world.buildings()) {
+		if (building.network === null || building.residents + building.workers === 0) continue;
+		let power = building.service.electricity < 1;
+		let water = building.service.water < 1;
+		if (!power && !water) continue;
+		let entry = short.get(building.network) ?? {
+			buildings: 0,
+			without: { electricity: 0, water: 0 },
+		};
+		short.set(building.network, entry);
+		entry.buildings += 1;
+		if (power) entry.without.electricity += building.residents;
+		if (water) entry.without.water += building.residents;
+	}
+	return short;
 }
 
 /** Whether `building` makes its power from diesel, and so buys fuel for every kWh it delivers. */

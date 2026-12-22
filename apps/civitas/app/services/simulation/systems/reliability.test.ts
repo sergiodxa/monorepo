@@ -162,6 +162,45 @@ describe("reliability", () => {
 		}
 	});
 
+	test("plants failing in the same hour each send an alert counting their network's shortfall", () => {
+		let sim = createSmallWorld({ connections: { electricityImport: 0, waterImport: 0 } });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(DAY);
+		sim.takeChanges();
+		let world = sim.world;
+		let producers = world
+			.buildings()
+			.filter((building) => building.network !== null && building.residents === 0);
+		let network = producers[0]?.network;
+		let failed = producers.filter((building) => building.network === network).slice(0, 2);
+		expect(failed).toHaveLength(2);
+		for (let building of failed) {
+			building.outage = { since: world.data.time + 1, until: world.data.time + MONTH };
+		}
+		sim.advanceTo(world.data.time + HOUR);
+		let alerts = sim
+			.takeChanges()
+			.flatMap((change) => (change.type === "breakdown" ? [change.alert] : []));
+		let short = world
+			.buildings()
+			.filter(
+				(building) =>
+					building.network === network &&
+					building.residents + building.workers > 0 &&
+					(building.service.electricity < 1 || building.service.water < 1),
+			);
+		expect(short.length).toBeGreaterThan(0);
+		expect(alerts.map((alert) => alert.building)).toEqual(failed.map((building) => building.id));
+		for (let alert of alerts) {
+			expect(alert.buildings).toBe(short.length);
+			expect(alert.without.electricity).toBe(
+				short
+					.filter((building) => building.service.electricity < 1)
+					.reduce((sum, building) => sum + building.residents, 0),
+			);
+		}
+	});
+
 	test("routes go around a closed segment until its repair is done", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		layoutStarterCity(sim);
