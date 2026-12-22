@@ -92,6 +92,8 @@ export default {
 					a: "Cerramos el mes con superávit. No lo festejemos mucho, pero es un alivio.",
 					b: "Este mes entró más de lo que salió. Hoy duermo tranquila.",
 					c: "Un mes con plata de sobra. Ojalá sigamos así.",
+					d: "El mes cerró con plata de sobra. No la gastemos toda de golpe.",
+					e: "Este mes nos quedó a favor. Un poco de margen es lo mejor que puede tener una tesorería.",
 				},
 			},
 			"renovation-pays": {
@@ -102,6 +104,24 @@ export default {
 				},
 				advice:
 					"Renová el {$building} cuando haya plata en la caja; el inspector muestra cuánto cuesta y cuánto ahorra.",
+			},
+			emergency: {
+				first: {
+					a: "Estamos en emergencia fiscal: las reservas no sostienen el gasto corriente por mucho tiempo.",
+					b: "Las reservas están flacas y el presupuesto sigue en déficit. Hay que llamarlo por su nombre: emergencia.",
+					c: "En la legislatura ya saben cómo estamos. Hasta los de enfrente votan un impuesto con tal de no quebrar.",
+					d: "Cada mes en déficit se come lo poco que nos queda.",
+				},
+				lasting: {
+					a: "Seguimos en emergencia. Cada mes que pasa, el margen es más chico.",
+					b: "Otro mes en emergencia. Las reservas no se recuperaron.",
+				},
+				severe: {
+					a: "En la caja queda menos de un mes de gasto.",
+					b: "Si el mes que viene sale como este, no llegamos a pagar.",
+				},
+				advice:
+					"Es el momento de ordenar las cuentas: ahora la legislatura vota impuestos aunque la gente esté enojada. Subí uno o recortá gastos; un préstamo solo compra tiempo.",
 			},
 		},
 		utilities: {
@@ -274,6 +294,28 @@ export default {
 				},
 				advice:
 					"Las reparaciones salen del presupuesto de mantenimiento; con fondos, las roturas son más raras. Una planta más de las que necesitás cubre la próxima.",
+			},
+			"cut-off": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Una avería dejó a un vecino sin servicio hasta que la reparen.}}\n* {{Una avería dejó a {$people} vecinos sin servicio hasta que la reparen.}}",
+					b: "Se rompió una planta y las cuadrillas ya están trabajando. Mientras tanto, parte de la ciudad está sin servicio.",
+					c: "Los teléfonos no paran desde la avería. La gente quiere saber cuándo vuelve el servicio.",
+				},
+				advice:
+					"Una sola planta no debería cargar con toda la red: otra más, o una conexión con la región, sostiene el servicio mientras las cuadrillas reparan. Y financiá el mantenimiento, así se rompen menos.",
+			},
+			"diesel-loss": {
+				first: {
+					a: "Los generadores a gasoil gastan en combustible más de lo que cobra la tarifa. Cada kWh que hacen nos hace perder plata.",
+					b: "Llegó la factura del gasoil de los generadores. El gasoil no es barato.",
+					c: "Los generadores mantienen la luz, pero queman plata con cada litro.",
+				},
+				lasting: {
+					a: "Otro mes de gasoil para los generadores. Se va sumando.",
+					b: "Seguimos vendiendo la luz del gasoil por menos de lo que nos cuesta.",
+				},
+				advice:
+					"El gasoil es para emergencias. Un parque solar u otro tipo de planta sostiene la carga sin la factura de combustible.",
 			},
 		},
 		streets: {
@@ -458,6 +500,110 @@ export default {
 				advice:
 					"Escuelas y salitas cerca de las casas traerían familias que hoy eligen otro lugar.",
 			},
+			"first-bed": {
+				first: {
+					a: "Por primera vez, hubo vecinos que tuvieron que viajar a otra ciudad para conseguir una cama de internación.",
+					b: "Este mes mandamos pacientes a internarse en otra ciudad. Es la primera vez.",
+					c: "Llegamos al punto en que la ciudad necesita camas de internación propias.",
+				},
+				advice:
+					"Una sala de internación necesita una guardia al lado; con las dos en el mismo predio, los vecinos se internan acá.",
+			},
+			"care-unmet": {
+				first: {
+					a: "Atención que no pudimos dar este mes: {$kind}.",
+					b: "Los centros de salud no dieron abasto con {$kind}.",
+					c: "Me llegan quejas por las esperas. Donde no llegamos es en {$kind}.",
+					d: "Las salas de espera están llenas, y hay quien se va sin que lo atiendan. Donde no llegamos es en {$kind}.",
+					e: "Los vecinos necesitaron más {$kind} de lo que pudimos dar.",
+				},
+				lasting: {
+					a: "Seguimos sin dar abasto con {$kind}.",
+					b: "Otro mes en que no alcanzamos a cubrir {$kind}.",
+				},
+				advice: "Abrí más del módulo que da {$kind}, o poné personal en los que ya tenés.",
+			},
+			"care-referred": {
+				first: {
+					a: "Los vecinos están yendo a otras ciudades de la provincia por {$kind}.",
+					b: "La provincia nos cubre {$kind}. Es atención, pero lejos de casa.",
+					c: "Las familias me cuentan que tienen que viajar por {$kind}.",
+				},
+				lasting: {
+					a: "Seguimos mandando gente afuera por {$kind}.",
+					b: "Otro mes de {$kind} resueltos en otras ciudades.",
+				},
+				advice:
+					"La atención en casa vale más que en otra ciudad. Cuando puedas, poné acá el módulo de {$kind}.",
+			},
+			"care-blocked": {
+				first: {
+					a: "Hay capacidad para {$kind} parada: falta en el mismo predio el módulo del que depende.",
+					b: "Tenemos lugar para {$kind}, pero solo no puede funcionar.",
+					c: "Se armó un módulo de {$kind} sin lo que necesita al lado.",
+				},
+				lasting: {
+					a: "La capacidad para {$kind} sigue parada.",
+					b: "Otro mes con ese módulo parado.",
+				},
+				advice:
+					"Los quirófanos necesitan internación y diagnóstico en el mismo predio, la internación necesita una guardia y la terapia intensiva necesita internación. Sumá lo que falta al lado.",
+			},
+			"schools-full": {
+				first: {
+					a: ".input {$pupils :number}\n.match $pupils\none {{Hay un alumno con escuela cerca, pero todas las que le quedan a mano están llenas.}}\n* {{Hay {$pupils} alumnos con escuela cerca, pero todas las que les quedan a mano están llenas.}}",
+					b: "Las escuelas están llenas. Los directivos tienen que decirles que no a las familias.",
+					c: "Hay más alumnos que bancos en las escuelas cercanas.",
+				},
+				lasting: {
+					a: "Las escuelas siguen llenas.",
+					b: ".input {$pupils :number}\n.match $pupils\none {{Sigue habiendo un alumno sin banco.}}\n* {{Siguen {$pupils} alumnos sin banco.}}",
+				},
+				advice:
+					"Hacé otra escuela donde están las llenas, o agrandalas; lo que cuenta son bancos con docentes.",
+			},
+			"teachers-from-region": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Un docente viene de la región: no alcanzan los vecinos con título para enseñar.}}\n* {{{$people} docentes vienen de la región: no alcanzan los vecinos con título para enseñar.}}",
+					b: "Las escuelas toman docentes de afuera.",
+					c: "No tenemos suficientes vecinos con título para las escuelas, así que traemos docentes de la región.",
+				},
+				lasting: {
+					a: "Seguimos trayendo docentes de la región.",
+					b: "Las escuelas siguen dependiendo de docentes de afuera.",
+				},
+				advice:
+					"A medida que los vecinos se reciben, toman estos puestos. Las escuelas que llevan a los chicos hasta el título forman los docentes de la ciudad.",
+			},
+			"clinicians-from-region": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Un trabajador de la salud viene de la región: no alcanzan los vecinos con título.}}\n* {{{$people} trabajadores de la salud vienen de la región: no alcanzan los vecinos con título.}}",
+					b: "Los centros de salud toman personal de afuera.",
+					c: "No tenemos suficientes vecinos con título para los puestos de salud, así que traemos personal de la región.",
+				},
+				lasting: {
+					a: "Seguimos trayendo personal de salud de la región.",
+					b: "Los centros de salud siguen dependiendo de personal de afuera.",
+				},
+				advice:
+					"A medida que los vecinos se reciben, toman estos puestos. Las escuelas que llevan a los chicos hasta el título forman el personal de salud de la ciudad.",
+			},
+			"exams-better": {
+				first: {
+					a: "Los exámenes de este año salieron mejor que los del año pasado: aprobó una parte mayor de los chicos.",
+					b: "Buenas noticias de las escuelas: subió la proporción de aprobados.",
+					c: "Este año pasó de grado una parte mayor de los chicos que el año pasado.",
+				},
+			},
+			"exams-worse": {
+				first: {
+					a: "Los exámenes de este año salieron peor que los del año pasado: aprobó una parte menor de los chicos.",
+					b: "Este año bajó la proporción de aprobados.",
+					c: "En proporción, pasaron de grado menos chicos que el año pasado.",
+				},
+				advice:
+					"Las escuelas enseñan mejor con todos sus docentes: fijate que cada escuela tenga el personal completo.",
+			},
 		},
 		planning: {
 			building: {
@@ -465,6 +611,8 @@ export default {
 					a: "Se están levantando edificios nuevos de {$zone}. Hay grúas en el horizonte.",
 					b: "Los desarrolladores empezaron obra hoy. {$zone} crece.",
 					c: "Esta semana arrancaron obras de {$zone}. La ciudad se mueve.",
+					d: "Los lotes de {$zone} se están llenando. Hay movimiento en las obras.",
+					e: "Esta semana aprobé planos nuevos de {$zone}. Da gusto verlos construirse.",
 				},
 			},
 			"no-land": {
@@ -515,6 +663,8 @@ export default {
 					a: ".input {$people :number}\n.match $people\none {{Esta semana llegó un vecino nuevo. Se ve el camión de mudanza.}}\n* {{Esta semana llegaron {$people} vecinos nuevos. Se ven los camiones de mudanza.}}",
 					b: "Se nota gente nueva en el barrio: caras que no conocía.",
 					c: ".input {$people :number}\n.match $people\none {{Alguien eligió esta ciudad esta semana. Algo estamos haciendo bien.}}\n* {{{$people} personas eligieron esta ciudad esta semana. Algo estamos haciendo bien.}}",
+					d: ".input {$people :number}\n.match $people\none {{Esta semana se mudó un vecino nuevo. A la noche hay una luz más prendida en la cuadra.}}\n* {{Esta semana se mudaron {$people} vecinos nuevos. A la noche hay más luces prendidas en las cuadras.}}",
+					e: "Las inmobiliarias me cuentan que esta semana entregaron llaves.",
 				},
 			},
 			"no-homes": {
@@ -537,6 +687,8 @@ export default {
 					a: "La gente vendría, pero no hay trabajo para ellos.",
 					b: "Me preguntan dónde está el trabajo. Señalo el mapa y no hay nada.",
 					c: "Los recién llegados miran alrededor y no encuentran trabajo. No se quedan.",
+					d: "La ciudad tiene casas esperando, pero no trabajo que las acompañe.",
+					e: "La gente me pregunta por casas, y después por trabajo. Para lo segundo no tengo nada que ofrecer.",
 				},
 				lasting: {
 					a: "Sigue sin haber trabajo para los que llegan. La ciudad no crece.",
@@ -560,22 +712,26 @@ export default {
 			},
 			"priced-out": {
 				first: {
-					a: "Familias que viven acá hace años me dicen que ya no llegan con el alquiler.",
-					b: ".input {$people :number}\n.match $people\none {{Esta semana se mudó alguien: el alquiler creció más de lo que gana.}}\n* {{Esta semana se mudaron {$people} personas: el alquiler creció más de lo que ganan.}}",
-					c: "La gente busca algo más barato cerca y no hay nada.",
+					a: "Los alquileres crecieron más rápido que lo que ganan algunos hogares, y se están yendo.",
+					b: ".input {$people :number}\n.match $people\none {{Esta semana se fue un vecino: el alquiler le había quedado por encima de lo que gana.}}\n* {{Esta semana se fueron {$people} vecinos: el alquiler les había quedado por encima de lo que ganan.}}",
+					c: "Vinieron a decirme que se van: el alquiler ya no les entra en el sueldo.",
+					d: "Algunos hogares buscaron algo más barato cerca y no encontraron nada que pudieran pagar.",
+					e: "Salen camiones de mudanza, y no por gusto: el alquiler les quedó grande.",
 				},
 				lasting: {
-					a: "Los alquileres siguen subiendo más que los ingresos, y los vecinos se siguen yendo.",
-					b: "Otro mes de familias que se mudan porque el alquiler cuesta demasiado.",
+					a: "Los alquileres siguen corriendo más rápido que los sueldos, y los hogares se siguen yendo.",
+					b: "Sigue habiendo hogares que se mudan porque el alquiler les quedó grande.",
 				},
 				advice:
-					"Zonificá más viviendas, o subí la densidad en el suelo residencial: las viviendas libres bajan los alquileres.",
+					"Zonificá más viviendas, o subí la densidad en el suelo residencial: con más viviendas vacías, los alquileres dejan de subir.",
 			},
 			unemployment: {
 				first: {
 					a: "Hay gente sin trabajo que se está quedando sin ahorros. Algunos se van.",
 					b: ".input {$people :number}\n.match $people\none {{Esta semana se fue alguien porque se le acabaron los ahorros.}}\n* {{Esta semana se fueron {$people} personas porque se les acabaron los ahorros.}}",
 					c: "Me cuentan que hace rato que buscan trabajo y que no aguantan mucho más.",
+					d: "Hay más gente buscando trabajo que puestos para cubrir.",
+					e: "Sin trabajo y sin ahorros: algunos hogares están armando las valijas.",
 				},
 				lasting: {
 					a: "Sigue habiendo gente sin trabajo y sin plata. Se van porque no les queda otra.",
@@ -596,6 +752,151 @@ export default {
 				},
 				advice:
 					"Financiá el mantenimiento completo; un edificio gastado cuesta más cuanto más espera.",
+			},
+			"no-affordable-home": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Un vecino no encontró este mes una vivienda que pueda pagar cerca de su trabajo.}}\n* {{{$people} vecinos no encontraron este mes una vivienda que puedan pagar cerca de su trabajo.}}",
+					b: "Hay gente que trabaja y no encuentra un alquiler acorde a su sueldo cerca del trabajo.",
+					c: "Las viviendas cerca de los trabajos están por encima de lo que ganan algunos hogares.",
+					d: "La gente busca algo que pueda pagar cerca del trabajo, y no lo hay.",
+					e: "Algunos hogares se quedan donde están por ahora, pagando más de lo que pueden, porque cerca del trabajo no hay nada acorde a su sueldo.",
+				},
+				lasting: {
+					a: "Sigue habiendo hogares sin una vivienda que puedan pagar cerca del trabajo.",
+					b: "Otro mes de gente buscando un alquiler que pueda pagar.",
+				},
+				advice:
+					"Más viviendas, y más densas, cerca de los trabajos: zonificá residencial cerca de donde trabaja la gente, o subí la densidad ahí.",
+			},
+		},
+		environment: {
+			"flood-storm": {
+				first: {
+					a: ".input {$buildings :number}\n.match $buildings\none {{Después de la tormenta, el agua entró en un edificio.}}\n* {{Después de la tormenta, el agua entró en {$buildings} edificios.}}",
+					b: "Bajó el agua de la tormenta y quedó el barro. Los vecinos sacan lo que pudieron salvar.",
+					c: "La tormenta llenó lo bajo más rápido de lo que pudo desagotar.",
+				},
+				advice:
+					"Que no se construya en lo bajo: el mapa de riesgo de inundación muestra hasta dónde llega el agua. Donde ya hay casas, rellenar el terreno ayuda.",
+			},
+			"flood-surge": {
+				first: {
+					a: ".input {$buildings :number}\n.match $buildings\none {{Entró el mar y llegó a un edificio.}}\n* {{Entró el mar y llegó a {$buildings} edificios.}}",
+					b: "Pasó la sudestada. La costa baja está limpiando.",
+					c: "El mar subió sobre la costa baja y se metió en las calles.",
+				},
+				advice:
+					"Que no haya casas en la costa baja: el mapa de riesgo de inundación muestra hasta dónde llega el mar. Donde ya hay casas, rellenar el terreno ayuda.",
+			},
+			"flood-displaced": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Un vecino está en lo de familiares o vecinos hasta que se seque su casa.}}\n* {{{$people} vecinos están en lo de familiares o vecinos hasta que se sequen sus casas.}}",
+					b: "Hay familias que todavía no pueden volver a casa después del agua.",
+					c: ".input {$people :number}\n.match $people\none {{Un vecino quedó fuera de su casa por la inundación.}}\n* {{{$people} vecinos quedaron fuera de sus casas por la inundación.}}",
+				},
+				advice:
+					"Que no se construya en lo bajo: el mapa de riesgo de inundación muestra hasta dónde llega el agua. Donde ya hay casas, rellenar el terreno ayuda.",
+			},
+			air: {
+				first: {
+					a: "Hay hollín en los marcos de las ventanas. El aire cerca de las casas está pesado.",
+					b: "La gente me habla del aire: hay días en que se siente en la boca.",
+					c: "El aire donde vive la gente está más sucio que el de la región.",
+				},
+				lasting: {
+					a: "El aire no se limpió.",
+					b: "Sigue el mismo aire pesado sobre las casas.",
+				},
+				advice:
+					"Alejá la industria y las avenidas de las casas, y plantá árboles: sacan polvo del aire.",
+			},
+			noise: {
+				first: {
+					a: "Donde vive la gente hay mucho ruido.",
+					b: "Los vecinos se quejan de que no pueden abrir las ventanas por el ruido.",
+					c: "En mi caminata de la mañana casi no se escuchan los pájaros con tanto ruido.",
+				},
+				lasting: {
+					a: "Sigue habiendo mucho ruido cerca de las casas.",
+					b: "El ruido no afloja.",
+				},
+				advice:
+					"Poné distancia entre las casas y el ruido: plazas u oficinas entre las viviendas y las avenidas o la industria.",
+			},
+		},
+		politics: {
+			"opposition-raise": {
+				first: {
+					a: "La oposición dice que las cuentas no cierran y quiere subir {$tax}. Se vota el mes que viene.",
+					b: "En los pasillos se habla de un proyecto para subir {$tax}. Se vota el mes que viene.",
+					c: "Los de enfrente empujan una suba de {$tax}, con el déficit como bandera.",
+				},
+				advice:
+					"Tenés un mes. Si cerrás el déficit antes de la votación, el proyecto se cae solo; si pasa, podés vetarlo, pero te va a costar en la calle.",
+			},
+			"opposition-cut": {
+				first: {
+					a: "La oposición huele que la gente está enojada y propone bajar {$tax}. Se vota el mes que viene.",
+					b: "Van a presentar una baja de {$tax}. Queda lindo en los diarios; después vemos quién paga.",
+					c: "Con la aprobación así de baja, los de enfrente quieren bajar {$tax}.",
+				},
+				advice:
+					"Recuperá a la gente antes de la votación y el proyecto se cae solo. Si pasa y la ciudad no lo puede pagar, podés vetarlo, con un costo en la calle.",
+			},
+			"opposition-passed": {
+				first: {
+					a: "La legislatura aprobó el proyecto de la oposición sobre {$tax}. Entra en vigencia pronto, salvo que lo vetes.",
+					b: "Consiguieron los votos para {$tax}. Ahora te toca a vos.",
+					c: "Salió el proyecto sobre {$tax}. El veto está en tus manos, y su costo también.",
+				},
+				advice:
+					"Vetalo solo si la ciudad no lo aguanta: un veto cuesta aprobación, y dos tercios de la legislatura pueden insistir.",
+			},
+			"veto-overridden": {
+				first: {
+					a: "La legislatura insistió y tu veto cayó. La ley queda.",
+					b: "Dos tercios votaron contra el veto. Esa la perdimos.",
+					c: "Tenían los números: el veto cayó.",
+				},
+				advice:
+					"Contá los votos antes del próximo veto: dos tercios de la legislatura lo pueden voltear.",
+			},
+			"bill-passed": {
+				first: {
+					a: "La legislatura aprobó nuestro proyecto.",
+					b: "Tuvimos los votos. Es ley.",
+					c: "Salió. Ahora hay que hacerlo andar.",
+				},
+			},
+			"bill-failed": {
+				first: {
+					a: "La legislatura rechazó nuestro proyecto.",
+					b: "No tuvimos los votos.",
+					c: "Nuestro proyecto no pasó. Los bloques no nos acompañaron.",
+				},
+				advice:
+					"Ganá aprobación antes de mandarlo de nuevo: los bloques votan con un gobierno popular. Puede ir tal cual a la próxima sesión.",
+			},
+			"approval-low": {
+				first: {
+					a: "La gente está enojada. La aprobación está tan baja que la oposición huele sangre.",
+					b: "La calle no está con nosotros ahora.",
+					c: "En la legislatura cuentan cuán impopulares somos, y la cuenta les da a favor.",
+				},
+				lasting: {
+					a: "La aprobación sigue baja.",
+					b: "Otro mes con la calle en contra.",
+				},
+				advice:
+					"La aprobación sigue a lo que vive la gente: fijate qué es lo que más pesa y arreglá eso primero.",
+			},
+			"agreement-offer": {
+				first: {
+					a: "Otro gobierno nos propuso un acuerdo y espera respuesta.",
+					b: "Hay un acuerdo sobre la mesa. Quieren una respuesta.",
+					c: "Nos ofrecieron un acuerdo. Leé los términos antes de firmar.",
+				},
+				advice: "Mirá quién paga y por cuánto tiempo, y después aceptalo o rechazalo.",
 			},
 		},
 	},

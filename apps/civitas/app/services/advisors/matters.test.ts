@@ -8,6 +8,9 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { WorldChange } from "../simulation/changes";
+import type { Stats } from "../simulation/types";
+
 import { localeFor } from "../../../resources/components/game/language";
 import en from "../../../resources/locales/advisors/en";
 import es from "../../../resources/locales/advisors/es";
@@ -15,7 +18,18 @@ import { MESSAGES, message } from "../simulation/messages";
 
 import type { Level, MatterId, ReportId } from "./matters";
 
-import { ADVISORS, MATTERS, MESSAGE_MATTERS, levelOf, raisedBy, variant } from "./matters";
+import {
+	ADVISORS,
+	CHANGE_MATTERS,
+	MATTERS,
+	MESSAGE_MATTERS,
+	STATS_MATTERS,
+	levelOf,
+	raisedBy,
+	raisedByChange,
+	raisedByStats,
+	variant,
+} from "./matters";
 
 /** A language's advisor lines, read loosely so a missing entry fails a test instead of typing. */
 interface Bundle {
@@ -49,8 +63,12 @@ describe("advisor coverage", () => {
 		expect(Object.keys(MESSAGE_MATTERS).sort()).toEqual(reports.sort());
 	});
 
-	test("every matter is raised by some report", () => {
-		let raised = new Set(Object.values(MESSAGE_MATTERS).flat());
+	test("every matter is raised by some report, change or statistic", () => {
+		let raised = new Set<MatterId>([
+			...Object.values(MESSAGE_MATTERS).flat(),
+			...Object.values(CHANGE_MATTERS).flat(),
+			...STATS_MATTERS,
+		]);
 		expect(MATTER_IDS.filter((matter) => !raised.has(matter))).toEqual([]);
 	});
 
@@ -263,5 +281,150 @@ describe("levels and variants", () => {
 		);
 		expect(picks.every((pick) => pick >= 0 && pick < 6)).toBe(true);
 		expect(new Set(picks).size).toBeGreaterThan(1);
+	});
+});
+
+/** A bill change with the fields its matters read. */
+function billChange(bill: Partial<Extract<WorldChange, { type: "bill" }>["bill"]>): WorldChange {
+	return {
+		type: "bill",
+		bill: {
+			id: "b",
+			chamber: "c",
+			kind: "law",
+			command: { type: "set-tax-rate", actor: "city", tax: "income", rate: 0.1 },
+			submittedAt: 0,
+			votesAt: 0,
+			status: "pending",
+			...bill,
+		},
+	} as WorldChange;
+}
+
+describe("raisedByChange", () => {
+	test("a flood names its cause and the displaced only when there are some", () => {
+		let flood = (kind: "storm" | "surge", displaced: number): WorldChange => ({
+			type: "flood",
+			record: {
+				kind,
+				start: 0,
+				magnitude: 1,
+				tiles: 3,
+				deepest: 0.4,
+				buildings: [{ id: "a", depth: 0.4 }],
+				displaced,
+			},
+		});
+		expect(raisedByChange(flood("storm", 0)).map((raised) => raised.matter)).toEqual([
+			"environment.flood-storm",
+		]);
+		expect(raisedByChange(flood("surge", 4)).map((raised) => raised.matter)).toEqual([
+			"environment.flood-surge",
+			"environment.flood-displaced",
+		]);
+	});
+
+	test("an opposition tax bill raises or cuts by what moved it, and the executive's own by its vote", () => {
+		let matters = (bill: Parameters<typeof billChange>[0]) =>
+			raisedByChange(billChange(bill)).map((raised) => raised.matter);
+		let deficit = { kind: "deficit" } as never;
+		let unpopular = { kind: "unpopular" } as never;
+		expect(matters({ sponsor: "o", status: "announced", trigger: deficit })).toEqual([
+			"politics.opposition-raise",
+		]);
+		expect(matters({ sponsor: "o", status: "announced", trigger: unpopular })).toEqual([
+			"politics.opposition-cut",
+		]);
+		expect(matters({ sponsor: "o", status: "passed" })).toEqual(["politics.opposition-passed"]);
+		expect(matters({ status: "failed" })).toEqual(["politics.bill-failed"]);
+		expect(matters({ status: "pending" })).toEqual([]);
+	});
+
+	test("the fiscal emergency speaks only for the player's government, severe under a month", () => {
+		let fiscal = (government: string, reserveMonths: number): WorldChange => ({
+			type: "fiscal",
+			government,
+			fiscal: {
+				net: -1,
+				spending: 10,
+				capital: 0,
+				reserve: 5,
+				reserveMonths,
+				deficitMonths: 3,
+				emergency: true,
+			},
+		});
+		expect(raisedByChange(fiscal("city", 2), { government: "city" })).toEqual([
+			{ matter: "treasury.emergency", severe: false, params: {} },
+		]);
+		expect(raisedByChange(fiscal("city", 0.5), { government: "city" })[0]?.severe).toBe(true);
+		expect(raisedByChange(fiscal("province", 0.5), { government: "city" })).toEqual([]);
+	});
+
+	test("diesel fuel on last month's ledger raises the loss", () => {
+		let ledger = (fuel: number): WorldChange => ({
+			type: "ledger",
+			ledger: { current: {}, previous: { utility: { "generation-fuel": fuel } } },
+		});
+		expect(raisedByChange(ledger(-500))[0]?.matter).toBe("utilities.diesel-loss");
+		expect(raisedByChange(ledger(0))).toEqual([]);
+	});
+
+	test("raises only the matters its change lists", () => {
+		let changes: Array<WorldChange> = [
+			billChange({ sponsor: "o", status: "overridden" }),
+			{ type: "opinion", government: "city", opinion: { approval: 0.2, components: {} } },
+		];
+		for (let change of changes) {
+			for (let raised of raisedByChange(change)) {
+				expect(CHANGE_MATTERS[change.type as keyof typeof CHANGE_MATTERS]).toContain(raised.matter);
+			}
+		}
+	});
+});
+
+describe("raisedByStats", () => {
+	/** Statistics of a quiet city, with the fields the matters read. */
+	function stats(overrides: Partial<Stats["education"]> = {}): Stats {
+		let exams = { sitting: 0, promoted: 0, repeating: 0, droppedOut: 0, graduates: {}, honours: 0 };
+		return {
+			education: { unmet: { unreached: 0, full: 0 }, exams, ...overrides },
+			healthcare: {},
+		} as unknown as Stats;
+	}
+
+	test("a quiet city raises nothing", () => {
+		expect(raisedByStats(stats())).toEqual([]);
+	});
+
+	test("full schools and exams compare with the year before", () => {
+		let sat = (promoted: number) => ({
+			sitting: 100,
+			promoted,
+			repeating: 0,
+			droppedOut: 0,
+			graduates: {},
+			honours: 0,
+		});
+		let matters = raisedByStats(
+			stats({ unmet: { unreached: 0, full: 12 }, exams: sat(90), previousExams: sat(80) }),
+		).map((raised) => raised.matter);
+		expect(matters).toEqual(["services.schools-full", "services.exams-better"]);
+		expect(
+			raisedByStats(stats({ exams: sat(70), previousExams: sat(80) })).map(
+				(raised) => raised.matter,
+			),
+		).toEqual(["services.exams-worse"]);
+		expect(raisedByStats(stats({ exams: sat(82), previousExams: sat(80) }))).toEqual([]);
+	});
+
+	test("raises only the matters it lists", () => {
+		let all = raisedByStats({
+			...stats({ unmet: { unreached: 0, full: 1 } }),
+			exposure: { pm25: 40, nox: 30, noise: 70 },
+			housing: { unhoused: [2, 0] },
+		} as unknown as Stats);
+		for (let raised of all) expect(STATS_MATTERS).toContain(raised.matter);
+		expect(all.map((raised) => raised.matter)).toContain("planning.no-affordable-home");
 	});
 });

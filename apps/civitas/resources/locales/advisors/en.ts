@@ -88,6 +88,8 @@ export default {
 					a: "We closed the month in the black. Let's not celebrate too loudly, but it's a relief.",
 					b: "More came in than went out this month. I'll sleep well tonight.",
 					c: "A month with money left over. Let's keep it that way.",
+					d: "The month closed with money to spare. Don't spend it all at once.",
+					e: "We came out ahead this month. A little margin is the best thing a treasury can have.",
 				},
 			},
 			"renovation-pays": {
@@ -98,6 +100,24 @@ export default {
 				},
 				advice:
 					"Renovate the {$building} when there's money in the till; the inspector shows what it costs and what it saves.",
+			},
+			emergency: {
+				first: {
+					a: "We're in a fiscal emergency: the reserves won't hold the running budget for long.",
+					b: "The reserves are thin and the budget still runs a deficit. Let's call it what it is: an emergency.",
+					c: "The chamber knows how we stand. Even the other side would vote for a tax rather than see us go broke.",
+					d: "Every month in deficit eats into what little we have left.",
+				},
+				lasting: {
+					a: "We're still in an emergency. Every month that passes, the margin gets thinner.",
+					b: "Another month in emergency. The reserves haven't recovered.",
+				},
+				severe: {
+					a: "There's less than a month of spending left in the till.",
+					b: "If next month goes like this one, we won't be able to pay.",
+				},
+				advice:
+					"This is the moment to fix the books: the chamber passes taxes now even with people angry. Raise one, or cut spending; a loan only buys time.",
 			},
 		},
 		utilities: {
@@ -270,6 +290,28 @@ export default {
 				},
 				advice:
 					"Repairs come out of the maintenance budget; keep it funded and breakdowns get rarer. One more plant than you need covers the next one.",
+			},
+			"cut-off": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A breakdown left someone without service until it's repaired.}}\n* {{A breakdown left {$people} people without service until it's repaired.}}",
+					b: "A plant broke down and the crews are on it. Meanwhile, part of the city is without service.",
+					c: "The phones haven't stopped since the breakdown. People want to know when service is back.",
+				},
+				advice:
+					"One plant shouldn't carry a whole network: a second one, or a link to the region, keeps service up while the crews repair. And fund maintenance, so plants break down less.",
+			},
+			"diesel-loss": {
+				first: {
+					a: "The diesel generators cost more in fuel than the tariff brings in. Every kWh they make loses us money.",
+					b: "This month's fuel bill for the generators is in. Diesel isn't cheap.",
+					c: "The generators keep the lights on, but they burn money with every litre.",
+				},
+				lasting: {
+					a: "Another month of fuel for the generators. It adds up.",
+					b: "We're still selling diesel power for less than it costs us.",
+				},
+				advice:
+					"Diesel is for emergencies. A solar farm or another kind of plant carries the load without the fuel bill.",
 			},
 		},
 		streets: {
@@ -454,6 +496,110 @@ export default {
 				advice:
 					"Schools and clinics near the homes would bring families who are choosing elsewhere today.",
 			},
+			"first-bed": {
+				first: {
+					a: "For the first time, residents had to travel to another town for a hospital bed.",
+					b: "This month we sent patients to another town's hospital for a bed. It's the first time.",
+					c: "We've reached the point where the city needs hospital beds of its own.",
+				},
+				advice:
+					"A ward needs an emergency department beside it; with both on one campus, residents get their bed here.",
+			},
+			"care-unmet": {
+				first: {
+					a: "Care we couldn't give this month: {$kind}.",
+					b: "The health buildings couldn't keep up with {$kind}.",
+					c: "I'm getting complaints about waits. Where we fall short is {$kind}.",
+					d: "The waiting rooms are full, and some leave without being seen. Where we fall short is {$kind}.",
+					e: "Residents needed more {$kind} than we could give.",
+				},
+				lasting: {
+					a: "We're still short on {$kind}.",
+					b: "Another month where we couldn't cover {$kind}.",
+				},
+				advice: "Open more of the module that gives {$kind}, or staff the ones you have.",
+			},
+			"care-referred": {
+				first: {
+					a: "Residents are getting {$kind} in other towns of the province.",
+					b: "The province is covering our {$kind}. It's care, but far from home.",
+					c: "Families tell me they have to travel for {$kind}.",
+				},
+				lasting: {
+					a: "We're still sending people elsewhere for {$kind}.",
+					b: "Another month of {$kind} given in other towns.",
+				},
+				advice:
+					"Care at home counts for more than care in another town. Build the module for {$kind} here when you can.",
+			},
+			"care-blocked": {
+				first: {
+					a: "Capacity for {$kind} is standing idle: the module it depends on isn't on the same campus.",
+					b: "We have the room for {$kind}, but it can't work on its own.",
+					c: "A module for {$kind} was built without what it needs beside it.",
+				},
+				lasting: {
+					a: "The capacity for {$kind} is still idle.",
+					b: "Another month with that module idle.",
+				},
+				advice:
+					"Theatres need a ward and diagnostics on the same campus, a ward needs an emergency department, and intensive care needs a ward. Add what's missing beside it.",
+			},
+			"schools-full": {
+				first: {
+					a: ".input {$pupils :number}\n.match $pupils\none {{A pupil has a school within reach, but every one of them is full.}}\n* {{{$pupils} pupils have a school within reach, but every one of them is full.}}",
+					b: "The schools are full. Head teachers are having to turn families away.",
+					c: "There are more pupils than seats in the schools nearby.",
+				},
+				lasting: {
+					a: "The schools are still full.",
+					b: ".input {$pupils :number}\n.match $pupils\none {{There's still a pupil without a seat.}}\n* {{There are still {$pupils} pupils without a seat.}}",
+				},
+				advice:
+					"Build another school where the full ones are, or enlarge them; what counts is seats with teachers.",
+			},
+			"teachers-from-region": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A teacher commutes in from the region: not enough residents are qualified to teach.}}\n* {{{$people} teachers commute in from the region: not enough residents are qualified to teach.}}",
+					b: "The schools are hiring teachers from out of town.",
+					c: "We don't have enough qualified residents to staff the schools, so we bring teachers from the region.",
+				},
+				lasting: {
+					a: "We're still bringing teachers from the region.",
+					b: "The schools still lean on teachers from out of town.",
+				},
+				advice:
+					"As residents qualify, they take these posts. Schools that carry pupils through to their qualifications grow the city's own teachers.",
+			},
+			"clinicians-from-region": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A health worker commutes in from the region: not enough residents are qualified.}}\n* {{{$people} health workers commute in from the region: not enough residents are qualified.}}",
+					b: "The health buildings are hiring staff from out of town.",
+					c: "We don't have enough qualified residents for the health posts, so we bring staff from the region.",
+				},
+				lasting: {
+					a: "We're still bringing health staff from the region.",
+					b: "The health buildings still lean on staff from out of town.",
+				},
+				advice:
+					"As residents qualify, they take these posts. Schools that carry pupils through to their qualifications grow the city's own health staff.",
+			},
+			"exams-better": {
+				first: {
+					a: "This year's exams went better than last year's: a larger share of pupils passed.",
+					b: "Good news from the schools: the pass rate went up.",
+					c: "A larger share of pupils moved up a grade this year than last.",
+				},
+			},
+			"exams-worse": {
+				first: {
+					a: "This year's exams went worse than last year's: a smaller share of pupils passed.",
+					b: "The pass rate dropped this year.",
+					c: "In proportion, fewer pupils moved up a grade than last year.",
+				},
+				advice:
+					"Schools teach best with all their teachers: check that every school is fully staffed.",
+			},
 		},
 		planning: {
 			building: {
@@ -461,6 +607,8 @@ export default {
 					a: "There are new {$zone} buildings going up. Cranes on the skyline.",
 					b: "Developers broke ground today. {$zone} is growing.",
 					c: "New {$zone} building sites this week. The city is moving.",
+					d: "The {$zone} lots are filling up. There's work on the sites.",
+					e: "I signed off new {$zone} plans this week. It's good to see them built.",
 				},
 			},
 			"no-land": {
@@ -510,6 +658,8 @@ export default {
 					a: ".input {$people :number}\n.match $people\none {{A new neighbour arrived this week. You can see the moving van.}}\n* {{{$people} new neighbours arrived this week. You can see the moving vans.}}",
 					b: "You can tell there are new people around: faces I didn't know.",
 					c: ".input {$people :number}\n.match $people\none {{Someone chose this city this week. We must be doing something right.}}\n* {{{$people} people chose this city this week. We must be doing something right.}}",
+					d: ".input {$people :number}\n.match $people\none {{A new household moved in this week. The block has one more light on at night.}}\n* {{{$people} new residents moved in this week. The blocks have more lights on at night.}}",
+					e: "Estate agents tell me they've handed over keys this week.",
 				},
 			},
 			"no-homes": {
@@ -532,6 +682,8 @@ export default {
 					a: "People would come, but there's no work for them.",
 					b: "I get asked where the jobs are. I point at the map and there's nothing.",
 					c: "Newcomers look around and find no work. They don't stay.",
+					d: "The city has homes waiting, but no work to go with them.",
+					e: "People ask me about homes, and then about work. On the second, I have nothing to offer.",
 				},
 				lasting: {
 					a: "Still no jobs for newcomers. The city isn't growing.",
@@ -554,22 +706,26 @@ export default {
 			},
 			"priced-out": {
 				first: {
-					a: "Families who've lived here for years are telling me they can't keep up with the rent.",
+					a: "Rents have grown faster than what some households earn, and they're moving away.",
 					b: ".input {$people :number}\n.match $people\none {{Someone moved away this week: the rent had grown beyond what they earn.}}\n* {{{$people} people moved away this week: the rent had grown beyond what they earn.}}",
-					c: "People are looking for something cheaper nearby, and there isn't anything.",
+					c: "People came to tell me they're leaving: the rent no longer fits their pay.",
+					d: "Some households looked for something cheaper nearby and found nothing they could pay.",
+					e: "Moving vans are leaving, and not by choice: the rent has outgrown their pay.",
 				},
 				lasting: {
-					a: "Rents keep outpacing what people earn, and neighbours keep leaving.",
-					b: "Another month of families moving out because rent costs too much.",
+					a: "Rents keep outpacing what people earn, and households keep leaving.",
+					b: "Households are still moving away because the rent outgrew their pay.",
 				},
 				advice:
-					"Zone more homes, or raise the density on residential land: vacant homes bring rents back down.",
+					"Zone more homes, or raise the density on residential land: with more homes standing empty, rents stop climbing.",
 			},
 			unemployment: {
 				first: {
 					a: "There are people without work who are running out of savings. Some are leaving.",
 					b: ".input {$people :number}\n.match $people\none {{Someone left this week after their savings ran out.}}\n* {{{$people} people left this week after their savings ran out.}}",
 					c: "People tell me they've been looking for work for a while and can't hold on much longer.",
+					d: "There are more people looking for work than jobs to fill.",
+					e: "Out of work and out of savings: some households are packing up.",
 				},
 				lasting: {
 					a: "Still people out of work and out of money. They leave because they have to.",
@@ -588,6 +744,150 @@ export default {
 					b: "Still more wear than upkeep.",
 				},
 				advice: "Fund maintenance fully; worn buildings cost more the longer they wait.",
+			},
+			"no-affordable-home": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A resident couldn't find a home they can afford within reach of work this month.}}\n* {{{$people} residents couldn't find a home they can afford within reach of work this month.}}",
+					b: "There are working people who can't find a rent that fits their pay near their job.",
+					c: "The homes near the jobs are priced beyond what some households earn.",
+					d: "People are looking for something they can afford near work, and it isn't there.",
+					e: "Some households are staying where they are for now, paying more than they can, because nothing near work fits their pay.",
+				},
+				lasting: {
+					a: "Still households without an affordable home near work.",
+					b: "Another month of people searching for a rent they can pay.",
+				},
+				advice:
+					"More homes, and denser ones, near the jobs: zone residential close to where people work, or raise the density there.",
+			},
+		},
+		environment: {
+			"flood-storm": {
+				first: {
+					a: ".input {$buildings :number}\n.match $buildings\none {{After the storm, water got into a building.}}\n* {{After the storm, water got into {$buildings} buildings.}}",
+					b: "The storm water has gone down and left the mud. People are carrying out what they could save.",
+					c: "The storm filled the low ground faster than it could drain.",
+				},
+				advice:
+					"Let's keep building off low ground: the flood-risk map shows how far the water reaches. Where homes already stand, raising the ground helps.",
+			},
+			"flood-surge": {
+				first: {
+					a: ".input {$buildings :number}\n.match $buildings\none {{The sea came in and reached a building.}}\n* {{The sea came in and reached {$buildings} buildings.}}",
+					b: "The surge is over. The low coast is cleaning up.",
+					c: "The sea rose over the low coast and into the streets.",
+				},
+				advice:
+					"Keep homes off the low coast: the flood-risk map shows how far the sea reaches. Where homes already stand, raising the ground helps.",
+			},
+			"flood-displaced": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{A resident is staying with family or neighbours until their home dries out.}}\n* {{{$people} residents are staying with family or neighbours until their homes dry out.}}",
+					b: "Some families can't go home yet after the water.",
+					c: ".input {$people :number}\n.match $people\none {{One resident is out of their home after the flood.}}\n* {{{$people} residents are out of their homes after the flood.}}",
+				},
+				advice:
+					"Let's keep building off low ground: the flood-risk map shows how far the water reaches. Where homes already stand, raising the ground helps.",
+			},
+			air: {
+				first: {
+					a: "There's soot on the window sills. The air around the homes is heavy.",
+					b: "People mention the air when they talk to me: some days you can taste it.",
+					c: "The air where people live is dirtier than the region's around us.",
+				},
+				lasting: {
+					a: "The air hasn't cleared.",
+					b: "Still the same heavy air over the homes.",
+				},
+				advice:
+					"Keep industry and big roads away from homes, and plant trees: they take dust out of the air.",
+			},
+			noise: {
+				first: {
+					a: "Where people live, it's loud.",
+					b: "Neighbours complain they can't open the windows for the noise.",
+					c: "On my morning walk I can barely hear the birds over the noise.",
+				},
+				lasting: {
+					a: "It's still loud around the homes.",
+					b: "The noise hasn't let up.",
+				},
+				advice:
+					"Put distance between homes and the noise: parks or offices between the houses and the big roads or industry.",
+			},
+		},
+		politics: {
+			"opposition-raise": {
+				first: {
+					a: "The opposition says the books don't balance and wants to raise {$tax}. It goes to the vote next month.",
+					b: "The corridors are talking about a bill to raise {$tax}. The vote is next month.",
+					c: "The other side is pushing to raise {$tax}, with the deficit as their banner.",
+				},
+				advice:
+					"You've got a month. Close the deficit before the vote and the bill falls on its own; if it passes, you can veto it, but the street will make you pay.",
+			},
+			"opposition-cut": {
+				first: {
+					a: "The opposition can smell people's anger and proposes cutting {$tax}. It goes to the vote next month.",
+					b: "They're tabling a cut to {$tax}. Looks good in the papers; we'll see who pays later.",
+					c: "With approval this low, the other side wants to cut {$tax}.",
+				},
+				advice:
+					"Win people back before the vote and the bill falls on its own. If it passes and the city can't afford it, you can veto it, at a cost on the street.",
+			},
+			"opposition-passed": {
+				first: {
+					a: "The chamber passed the opposition's bill on {$tax}. It takes effect soon unless you veto it.",
+					b: "They got the votes on {$tax}. Now it's your move.",
+					c: "The bill on {$tax} went through. The veto's in your hands, and so is its cost.",
+				},
+				advice:
+					"Veto it only if the city can't live with it: a veto costs approval, and two thirds of the chamber can override it.",
+			},
+			"veto-overridden": {
+				first: {
+					a: "The chamber overrode your veto. The law stands.",
+					b: "Two thirds voted against the veto. That one's lost.",
+					c: "They had the numbers: the veto fell.",
+				},
+				advice: "Count the votes before the next veto: two thirds of the chamber can overturn it.",
+			},
+			"bill-passed": {
+				first: {
+					a: "The chamber passed our bill.",
+					b: "We had the votes. It's law.",
+					c: "Passed. Now we have to make it work.",
+				},
+			},
+			"bill-failed": {
+				first: {
+					a: "The chamber voted down our bill.",
+					b: "We didn't have the votes.",
+					c: "Our bill failed. The blocs weren't with us.",
+				},
+				advice:
+					"Win approval before sending it again: blocs vote with a popular government. It can go to the next session as it is.",
+			},
+			"approval-low": {
+				first: {
+					a: "People are angry. Approval is low enough that the opposition smells blood.",
+					b: "The street isn't with us right now.",
+					c: "In the chamber they're counting how unpopular we are, and the count favours them.",
+				},
+				lasting: {
+					a: "Approval is still low.",
+					b: "Another month with the street against us.",
+				},
+				advice:
+					"Approval follows what people live with: see what weighs on it most and fix that first.",
+			},
+			"agreement-offer": {
+				first: {
+					a: "Another government proposed an agreement and is waiting for our answer.",
+					b: "There's an agreement on the table. They want an answer.",
+					c: "We've been offered an agreement. Read the terms before you sign.",
+				},
+				advice: "Look at who pays and for how long, then accept or reject it.",
 			},
 		},
 	},

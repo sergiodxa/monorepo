@@ -7,7 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { WorldChange } from "../simulation/changes";
 import type { Message, MessageId, ParamKind } from "../simulation/messages";
+import type { Stats } from "../simulation/types";
 
 /** The seven advisors, each owning one area of the city. */
 export const ADVISORS = [
@@ -296,6 +298,137 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"treasury.emergency": {
+		advisor: "treasury",
+		tone: "problem",
+		levels: ALL_LEVELS,
+		params: {},
+	},
+	"utilities.cut-off": {
+		advisor: "utilities",
+		tone: "problem",
+		levels: ONCE,
+		params: { people: "count" },
+	},
+	"utilities.diesel-loss": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+		rejoinder: "cost",
+	},
+	"services.first-bed": { advisor: "services", tone: "warning", levels: ONCE, params: {} },
+	"services.care-unmet": {
+		advisor: "services",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { kind: "careKind" },
+		rejoinder: "cost",
+	},
+	"services.care-referred": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { kind: "careKind" },
+		rejoinder: "cost",
+	},
+	"services.care-blocked": {
+		advisor: "services",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { kind: "careKind" },
+		rejoinder: "cost",
+	},
+	"services.schools-full": {
+		advisor: "services",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { pupils: "count" },
+		rejoinder: "cost",
+	},
+	"services.teachers-from-region": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
+	"services.clinicians-from-region": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
+	"services.exams-better": { advisor: "services", tone: "good", levels: ONCE, params: {} },
+	"services.exams-worse": { advisor: "services", tone: "warning", levels: ONCE, params: {} },
+	"planning.no-affordable-home": {
+		advisor: "planning",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
+	"environment.flood-storm": {
+		advisor: "environment",
+		tone: "problem",
+		levels: ONCE,
+		params: { buildings: "count" },
+	},
+	"environment.flood-surge": {
+		advisor: "environment",
+		tone: "problem",
+		levels: ONCE,
+		params: { buildings: "count" },
+	},
+	"environment.flood-displaced": {
+		advisor: "environment",
+		tone: "problem",
+		levels: ONCE,
+		params: { people: "count" },
+	},
+	"environment.air": {
+		advisor: "environment",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
+	"environment.noise": {
+		advisor: "environment",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
+	"politics.opposition-raise": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { tax: "tax" },
+	},
+	"politics.opposition-cut": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { tax: "tax" },
+	},
+	"politics.opposition-passed": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: { tax: "tax" },
+	},
+	"politics.veto-overridden": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
+	"politics.bill-passed": { advisor: "politics", tone: "good", levels: ONCE, params: {} },
+	"politics.bill-failed": { advisor: "politics", tone: "problem", levels: ONCE, params: {} },
+	"politics.approval-low": {
+		advisor: "politics",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
+	"politics.agreement-offer": {
+		advisor: "politics",
+		tone: "warning",
+		levels: ONCE,
+		params: {},
+	},
 } as const satisfies Readonly<Record<string, Matter>>;
 
 /** A matter's id. */
@@ -335,10 +468,10 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	],
 	"migration.services.no-school-in-reach": ["services.school-too-far"],
 	"migration.services.no-school-by-bus": ["services.school-too-far-by-bus"],
-	"migration.services.care-unmet": [],
-	"migration.services.care-referred": [],
-	"migration.services.care-blocked": [],
-	"migration.services.first-bed-referral": [],
+	"migration.services.care-unmet": ["services.care-unmet"],
+	"migration.services.care-referred": ["services.care-referred"],
+	"migration.services.care-blocked": ["services.care-blocked"],
+	"migration.services.first-bed-referral": ["services.first-bed"],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
@@ -364,10 +497,56 @@ export interface Raised {
 	params: Readonly<Record<string, string | number>>;
 }
 
-/** What the page knows beyond the report itself: last month's net, in centavos. */
+/**
+ * What the page knows beyond the report itself: last month's net, in centavos, and the player's
+ * government, whose fiscal state, approval and pending answers the advisors speak of.
+ */
 export interface RaiseContext {
 	net?: number;
+	government?: string;
 }
+
+/** The engine changes that raise matters, each with every matter it can raise. */
+export const CHANGE_MATTERS = {
+	fiscal: ["treasury.emergency"],
+	breakdown: ["utilities.cut-off"],
+	ledger: ["utilities.diesel-loss"],
+	flood: ["environment.flood-storm", "environment.flood-surge", "environment.flood-displaced"],
+	bill: [
+		"politics.opposition-raise",
+		"politics.opposition-cut",
+		"politics.opposition-passed",
+		"politics.veto-overridden",
+		"politics.bill-passed",
+		"politics.bill-failed",
+	],
+	opinion: ["politics.approval-low"],
+	agreement: ["politics.agreement-offer"],
+} as const satisfies Partial<Record<WorldChange["type"], ReadonlyArray<MatterId>>>;
+
+/** Every matter the month's statistics can raise. */
+export const STATS_MATTERS: ReadonlyArray<MatterId> = [
+	"services.schools-full",
+	"services.teachers-from-region",
+	"services.clinicians-from-region",
+	"services.exams-better",
+	"services.exams-worse",
+	"planning.no-affordable-home",
+	"environment.air",
+	"environment.noise",
+];
+
+/** Residents' PM2.5 above this, µg/m³, is air worth a word: well over the metro background. */
+const POOR_AIR_PM25 = 25;
+
+/** Residents' noise above this, dB(A), is louder than a quiet residential street. */
+const LOUD_NOISE = 55;
+
+/** Approval under which the opposition starts proposing tax cuts. */
+const LOW_APPROVAL = 0.4;
+
+/** A change in the exam pass share this large, either way, is news. */
+const EXAM_SHIFT = 0.05;
 
 /** A service counts as missing below this share of what is needed. */
 const MISSING_SHARE = 0.95;
@@ -453,6 +632,14 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return [raise("services.school-too-far", false, { pupils: report.params.pupils })];
 		case "migration.services.no-school-by-bus":
 			return [raise("services.school-too-far-by-bus", false, { pupils: report.params.pupils })];
+		case "migration.services.care-unmet":
+			return [raise("services.care-unmet", false, { kind: report.params.kind })];
+		case "migration.services.care-referred":
+			return [raise("services.care-referred", false, { kind: report.params.kind })];
+		case "migration.services.care-blocked":
+			return [raise("services.care-blocked", false, { kind: report.params.kind })];
+		case "migration.services.first-bed-referral":
+			return [raise("services.first-bed")];
 		case "migration.left.priced-out":
 			return [raise("planning.priced-out", false, { people: report.params.people })];
 		case "migration.left.savings-exhausted":
@@ -523,6 +710,127 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 		default:
 			return [];
 	}
+}
+
+/**
+ * The matters one engine change raises. Fiscal state, approval and agreements count only for the
+ * player's government when the page names it; a bill speaks of a tax only when it changes one.
+ */
+export function raisedByChange(
+	change: WorldChange,
+	context: RaiseContext = {},
+): ReadonlyArray<Raised> {
+	let ours = (government: string) =>
+		context.government === undefined || context.government === government;
+	switch (change.type) {
+		case "fiscal": {
+			let { emergency, reserveMonths } = change.fiscal;
+			if (!emergency || !ours(change.government)) return [];
+			return [raise("treasury.emergency", reserveMonths !== null && reserveMonths < 1)];
+		}
+		case "breakdown": {
+			let { electricity, water } = change.alert.without;
+			let people = Math.max(electricity, water);
+			return people > 0 ? [raise("utilities.cut-off", false, { people })] : [];
+		}
+		case "ledger": {
+			let fuel = 0;
+			for (let lines of Object.values(change.ledger.previous)) {
+				fuel += Math.abs(lines["generation-fuel"] ?? 0);
+			}
+			return fuel > 0 ? [raise("utilities.diesel-loss")] : [];
+		}
+		case "flood": {
+			let { kind, buildings, displaced } = change.record;
+			if (buildings.length === 0) return [];
+			let matter: MatterId =
+				kind === "storm" ? "environment.flood-storm" : "environment.flood-surge";
+			let raised = [raise(matter, false, { buildings: buildings.length })];
+			if (displaced > 0) {
+				raised.push(raise("environment.flood-displaced", false, { people: displaced }));
+			}
+			return raised;
+		}
+		case "bill":
+			return billMatters(change.bill);
+		case "opinion":
+			return ours(change.government) && change.opinion.approval < LOW_APPROVAL
+				? [raise("politics.approval-low")]
+				: [];
+		case "agreement": {
+			let { status, counterparty } = change.agreement;
+			return status === "proposed" && context.government === counterparty
+				? [raise("politics.agreement-offer")]
+				: [];
+		}
+		default:
+			return [];
+	}
+}
+
+/** The bill a `bill` change carries. */
+type Bill = Extract<WorldChange, { type: "bill" }>["bill"];
+
+/**
+ * What a bill's news raises: an opposition tax bill when it is announced, passes or overrides a
+ * veto, and the executive's own bill when the chamber decides it.
+ */
+function billMatters(bill: Bill): ReadonlyArray<Raised> {
+	if (bill.sponsor === undefined) {
+		if (bill.status === "passed") return [raise("politics.bill-passed")];
+		if (bill.status === "failed") return [raise("politics.bill-failed")];
+		return [];
+	}
+	if (bill.command.type !== "set-tax-rate") return [];
+	let tax = bill.command.tax;
+	if (bill.status === "announced") {
+		let matter: MatterId =
+			bill.trigger?.kind === "unpopular" ? "politics.opposition-cut" : "politics.opposition-raise";
+		return [raise(matter, false, { tax })];
+	}
+	if (bill.status === "passed") return [raise("politics.opposition-passed", false, { tax })];
+	if (bill.status === "overridden") return [raise("politics.veto-overridden")];
+	return [];
+}
+
+/** The pass share of a year's exams, or null when nobody sat. */
+function passShare(exams: { sitting: number; promoted: number } | undefined): number | null {
+	return exams !== undefined && exams.sitting > 0 ? exams.promoted / exams.sitting : null;
+}
+
+/**
+ * The matters the month's statistics raise: full schools, staff hired from the region, the last
+ * exams against the year before, residents who found no home they could afford, and the air and
+ * noise residents live with.
+ */
+export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
+	let raised: Array<Raised> = [];
+	let { education, healthcare, housing, exposure } = stats;
+	let pupils = Math.round(education.unmet.full);
+	if (pupils > 0) raised.push(raise("services.schools-full", false, { pupils }));
+	let teachers = Math.round(education.staff?.regional ?? 0);
+	if (teachers > 0) {
+		raised.push(raise("services.teachers-from-region", false, { people: teachers }));
+	}
+	let clinicians = Math.round(healthcare.staff?.regional ?? 0);
+	if (clinicians > 0) {
+		raised.push(raise("services.clinicians-from-region", false, { people: clinicians }));
+	}
+	let latest = passShare(education.exams);
+	let before = passShare(education.previousExams);
+	if (latest !== null && before !== null) {
+		if (latest - before >= EXAM_SHIFT) raised.push(raise("services.exams-better"));
+		if (before - latest >= EXAM_SHIFT) raised.push(raise("services.exams-worse"));
+	}
+	let unhoused = Math.round(housing?.unhoused.reduce((sum, people) => sum + people, 0) ?? 0);
+	if (unhoused > 0) {
+		raised.push(raise("planning.no-affordable-home", false, { people: unhoused }));
+	}
+	if (exposure !== undefined && exposure.pm25 > POOR_AIR_PM25)
+		raised.push(raise("environment.air"));
+	if (exposure !== undefined && exposure.noise > LOUD_NOISE)
+		raised.push(raise("environment.noise"));
+	return raised;
 }
 
 /**
