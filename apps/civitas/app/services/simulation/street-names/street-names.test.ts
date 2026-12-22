@@ -20,7 +20,7 @@ describe("street names", () => {
 		});
 	}
 
-	test("Argentina has enough names for a large city", () => {
+	test("Argentina has enough names to suggest for a large city", () => {
 		let names = STREET_NAME_LISTS.ar?.groups.flatMap((group) => group.names) ?? [];
 		expect(names.length).toBeGreaterThanOrEqual(700);
 	});
