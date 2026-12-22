@@ -44,6 +44,28 @@ function row(y: number, x0: number, x1: number): Point[] {
 }
 
 describe("traceRoads", () => {
+	test("reads only the road tiles' chunks, so a big map with a short road traces cheaply", () => {
+		let layer = streets(row(700, 10, 40), 1_420);
+		let reads = 0;
+		let get = layer.get.bind(layer);
+		layer.get = (point) => {
+			reads += 1;
+			return get(point);
+		};
+
+		let roads = trace(layer);
+
+		expect(Object.keys(roads.segments).length).toBeGreaterThan(0);
+		expect(reads).toBeLessThan(2_000);
+	});
+
+	test("finds roads in row order across chunks, as a full scan would", () => {
+		let layer = streets([...row(40, 2, 6), ...row(3, 50, 54), ...row(3, 2, 6)], 64);
+		let nodes = Object.values(trace(layer).nodes).map(({ x, y }) => `${x},${y}`);
+
+		expect(nodes).toEqual(["2,3", "6,3", "50,3", "54,3", "2,40", "6,40"]);
+	});
+
 	test("a straight street is one segment between its two ends", () => {
 		let roads = trace(streets(row(2, 1, 6)));
 		expect(Object.values(roads.nodes).map(({ x, y }) => ({ x, y }))).toEqual([

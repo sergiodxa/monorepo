@@ -275,6 +275,26 @@ interface TracedTiles {
  * run: a junction or dead end, a class change, an anchor, or a step into another chunk; a ring
  * with none of those gets one on its row-major first tile.
  */
+/**
+ * Every road tile in row order, north to south and west to east. Only the layer's allocated
+ * chunks are read, so tracing costs what the roads cover rather than the whole map.
+ */
+function roadTilesOf(transport: TileLayer): Point[] {
+	let tiles: Point[] = [];
+	if (transport.fill === ROAD.none) {
+		for (let { point, value } of transport.nonFill()) {
+			if (value !== ROAD.none) tiles.push(point);
+		}
+	} else {
+		for (let y = 0; y < transport.height; y++) {
+			for (let x = 0; x < transport.width; x++) {
+				if (transport.get({ x, y }) !== ROAD.none) tiles.push({ x, y });
+			}
+		}
+	}
+	return tiles.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
 function traceTiles(transport: TileLayer, anchors: ReadonlyArray<Point>): TracedTiles {
 	let road = (point: Point) => (transport.inBounds(point) ? transport.get(point) : ROAD.none);
 	let around = (point: Point) =>
@@ -328,23 +348,18 @@ function traceTiles(transport: TileLayer, anchors: ReadonlyArray<Point>): Traced
 		}
 	};
 
-	for (let y = 0; y < transport.height; y++) {
-		for (let x = 0; x < width; x++) {
-			let tile = { x, y };
-			if (road(tile) === ROAD.none || !isNode(tile)) continue;
-			nodeKeys.add(tileKey(tile));
-			nodes.push(tile);
-		}
+	let roadTiles = roadTilesOf(transport);
+	for (let tile of roadTiles) {
+		if (!isNode(tile)) continue;
+		nodeKeys.add(tileKey(tile));
+		nodes.push(tile);
 	}
 	for (let node of nodes) traceFrom(node);
-	for (let y = 0; y < transport.height; y++) {
-		for (let x = 0; x < width; x++) {
-			let tile = { x, y };
-			if (road(tile) === ROAD.none || reached.has(tileKey(tile))) continue;
-			nodeKeys.add(tileKey(tile));
-			nodes.push(tile);
-			traceFrom(tile);
-		}
+	for (let tile of roadTiles) {
+		if (reached.has(tileKey(tile))) continue;
+		nodeKeys.add(tileKey(tile));
+		nodes.push(tile);
+		traceFrom(tile);
 	}
 	nodes.sort((a, b) => a.y - b.y || a.x - b.x);
 	return { nodes, paths };
