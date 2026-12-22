@@ -18,9 +18,11 @@ import type { Point } from "./geometry";
 
 import { MONTH } from "./calendar";
 import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
+import { renovateBuilding } from "./commands";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
+import { renovationFigures } from "./technology";
 
 /** A grass lot inside the highway corridor, which terrain generation always keeps clear. */
 const CORRIDOR_LOT: Point = { x: 2, y: 13 };
@@ -504,5 +506,53 @@ describe("rejected commands", () => {
 			rejection(poor, { type: "build-road", actor: poor.player, from: lot, to: { x: 10, y: 13 } }),
 		).toBe("insufficient-funds");
 		expect(JSON.stringify(poor.snapshot())).toBe(before);
+	});
+});
+
+describe("renovate", () => {
+	/** A solar farm built in 2029, a year before tracking panels arrive. */
+	function solarBefore2030() {
+		let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, startYear: 2029 } });
+		sim.execute({ type: "place-building", actor: sim.player, building: "solar", x: 2, y: 12 });
+		let solar = sim.world.buildings().find((building) => building.type === "solar")!;
+		return { sim, solar };
+	}
+
+	test("refuses a building that already has today's technology, or none at all", () => {
+		let { sim, solar } = solarBefore2030();
+		expect(rejection(sim, { type: "renovate", actor: sim.player, building: solar.id })).toBe(
+			"nothing-to-renovate",
+		);
+		expect(rejection(sim, { type: "renovate", actor: sim.player, building: "b-404" })).toBe(
+			"unknown-building",
+		);
+	});
+
+	test("records the new era's technology and pays its share of the new cost", () => {
+		let { sim, solar } = solarBefore2030();
+		sim.advanceTo(12 * MONTH);
+		let before = sim.world.balance(solar.owner);
+		let renovated = sim.execute({ type: "renovate", actor: sim.player, building: solar.id });
+		expect(isSuccess(renovated)).toBe(true);
+		expect(solar.technology).toContain("tracking-bifacial-pv");
+		expect(before - sim.world.balance(solar.owner)).toBe(toCentavos(60_000 * 1.1 * 0.35));
+	});
+
+	test("a building with construction days stops working until its renovation completes", () => {
+		let settings = { ...DEFAULT_SETTINGS, startYear: 2029 };
+		let sim = createSmallWorld({ settings });
+		layoutStarterCity(sim);
+		sim.advanceTo(6 * MONTH);
+		let house = sim.world.buildings().find((building) => building.type === "house")!;
+		sim.advanceTo(13 * MONTH);
+		expect(rejection(sim, { type: "renovate", actor: sim.player, building: house.id })).toBe(
+			"unauthorized",
+		);
+		let type = sim.world.content.buildings.house!;
+		let figures = renovationFigures(type, house.technology ?? [], settings, 13 * MONTH);
+		renovateBuilding(sim.world, house, { ...figures!, days: 10 }, 0);
+		expect(house.status).toBe("renovating");
+		sim.advanceTo(house.completesAt!);
+		expect(house.status).toBe("operating");
 	});
 });

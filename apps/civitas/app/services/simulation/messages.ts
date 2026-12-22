@@ -131,6 +131,8 @@ export const MESSAGES = {
 	"command.not-road-owner": { owner: "government" },
 	"command.unknown-road-design": { design: "name" },
 	"command.segment-not-found": { segment: "name" },
+	"command.building-not-found": { building: "name" },
+	"command.nothing-to-renovate": { building: "building" },
 	"command.invalid-toll": {},
 	"command.unknown-tax": { tax: "name" },
 	"command.tax-not-levied": { government: "government", tax: "tax" },

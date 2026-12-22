@@ -16,6 +16,7 @@ import type { Point, Rect } from "./geometry";
 import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
 import type { RoadSegment } from "./road-graph";
+import type { RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
 import type { World } from "./world";
 
@@ -34,7 +35,7 @@ import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
 import { MAX_TAX_RATE } from "./taxes";
-import { constructionFigures } from "./technology";
+import { constructionFigures, renovationFigures } from "./technology";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -55,6 +56,7 @@ export type Command =
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "demolish"; actor: string; x: number; y: number }
+	| { type: "renovate"; actor: string; building: string }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
 	| { type: "repeal-policy"; actor: string; key: MechanismKey }
@@ -84,6 +86,8 @@ export type RejectionCode =
 	| "unbuildable-terrain"
 	| "insufficient-funds"
 	| "nothing-to-demolish"
+	| "nothing-to-renovate"
+	| "unknown-building"
 	| "invalid-rate"
 	| "invalid-area"
 	| "uneven-ground"
@@ -178,6 +182,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
+	if (command.type === "renovate") return planRenovation(world, government, command);
 	if (command.type === "enact-policy") return planEnactment(world, government, command);
 	if (command.type === "repeal-policy") return planRepeal(world, government, command);
 	if (command.type === "borrow") return planBorrowing(world, government, command);
@@ -441,6 +446,93 @@ function planZoning(
 			for (let tile of tiles) world.setTile("zoning", tile, zone);
 		},
 	});
+}
+
+/**
+ * Renovates a standing building to the technologies new construction would record today. Its
+ * owner may, and for a public category so may a government holding its power; the owner pays.
+ */
+function planRenovation(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "renovate" }>,
+): Result<CommandPlan, CommandRejected> {
+	let building = ownEntry(world.data.buildings, command.building);
+	let type = building === undefined ? undefined : world.content.buildings[building.type];
+	if (building === undefined || type === undefined) {
+		return reject(
+			"unknown-building",
+			message("command.building-not-found", { building: command.building }),
+		);
+	}
+	let power = POWER_FOR_CATEGORY[type.category];
+	if (building.owner !== government.account) {
+		if (power === undefined) {
+			return reject(
+				"unauthorized",
+				message("command.private-building-type", { building: type.id }),
+			);
+		}
+		if (!government.powers.includes(power)) {
+			return reject(
+				"unauthorized",
+				message("command.lacks-power", { government: government.id, power }),
+			);
+		}
+	}
+	let settings = world.data.config.settings;
+	let recorded = building.technology ?? type.requires ?? [];
+	let construction = constructionFigures(type, settings, world.data.time);
+	if (construction === null) {
+		return reject(
+			"technology-unavailable",
+			message("command.technology-unavailable", { building: type.id }),
+		);
+	}
+	let renovation = renovationFigures(type, recorded, settings, world.data.time);
+	if (building.status !== "operating" || renovation === null) {
+		return reject(
+			"nothing-to-renovate",
+			message("command.nothing-to-renovate", { building: type.id }),
+		);
+	}
+	let cost = toCentavos(renovation.cost);
+	if (world.balance(building.owner) < cost) {
+		return reject(
+			"insufficient-funds",
+			message("command.actor-cannot-pay", { account: building.owner, building: type.id }),
+		);
+	}
+	let target = building;
+	return success({
+		cost,
+		tiles: [...rectTiles(target)],
+		apply: () => renovateBuilding(world, target, renovation, cost),
+	});
+}
+
+/**
+ * Pays for a renovation and records its technologies. The building stops working while crews
+ * renovate it, for its type's construction days, then a scheduled event puts it back in service.
+ */
+export function renovateBuilding(
+	world: World,
+	building: Building,
+	renovation: RenovationFigures,
+	cost: number,
+) {
+	world.transfer(building.owner, world.data.city.external, cost, "renovation");
+	building.technology = [...renovation.technology];
+	if (renovation.days > 0) {
+		building.status = "renovating";
+		building.completesAt = world.data.time + renovation.days * DAY;
+		world.schedule({
+			at: building.completesAt,
+			type: "renovation-complete",
+			building: building.id,
+		});
+	}
+	world.touchBuilding(building);
 }
 
 function planDemolition(

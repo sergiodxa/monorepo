@@ -264,7 +264,9 @@ export class Simulation {
 /** Runs one scheduled event. */
 function handleEvent(world: World, event: ScheduledEvent) {
 	let building = world.data.buildings[event.building];
-	if (building === undefined || building.status !== "construction") return;
+	if (building === undefined) return;
+	let expected = event.type === "renovation-complete" ? "renovating" : "construction";
+	if (building.status !== expected) return;
 	building.status = "operating";
 	delete building.completesAt;
 	world.touchBuilding(building);

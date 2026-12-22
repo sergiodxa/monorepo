@@ -207,7 +207,7 @@ export interface Account {
 }
 
 /** Where a building is in its lifecycle. */
-export type BuildingStatus = "construction" | "operating";
+export type BuildingStatus = "construction" | "operating" | "renovating";
 
 /** One physical building, occupying its footprint's tiles. */
 export interface Building {
@@ -267,7 +267,7 @@ export interface Demographics {
 export interface ScheduledEvent {
 	at: number;
 	seq: number;
-	type: "construction-complete";
+	type: "construction-complete" | "renovation-complete";
 	building: string;
 }
 

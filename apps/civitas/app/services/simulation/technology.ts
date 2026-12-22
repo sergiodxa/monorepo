@@ -346,6 +346,39 @@ export function yearAt(startYear: number, minutes: number): number {
 	return startYear + Math.floor(minutes / YEAR);
 }
 
+/** What renovating a building to today's technologies records, costs and takes. */
+export interface RenovationFigures {
+	technology: string[];
+	figures: TechnologyFigures;
+	/** In currency units: the share of the renovated type's construction cost. */
+	cost: number;
+	days: number;
+}
+
+/**
+ * What renovating a building of `type` that records `recorded` would do at minute `minutes`:
+ * the technologies new construction would record, priced at the highest renovation share among
+ * those it adds. Null when nothing would change, or when the type needs a retired technology.
+ */
+export function renovationFigures(
+	type: BuildingType,
+	recorded: ReadonlyArray<string>,
+	settings: Pick<GameSettings, "startYear" | "retireTechnology">,
+	minutes: number,
+): RenovationFigures | null {
+	let construction = constructionFigures(type, settings, minutes);
+	if (construction === null) return null;
+	let added = construction.technology.filter((id) => !recorded.includes(id));
+	let removed = recorded.filter((id) => !construction.technology.includes(id));
+	if (added.length === 0 && removed.length === 0) return null;
+	let share = Math.max(0, ...added.map((id) => TECHNOLOGIES[id]?.renovationShare ?? 0));
+	return {
+		...construction,
+		cost: construction.figures.constructionCost * share,
+		days: type.constructionDays,
+	};
+}
+
 /** What new construction of a type records and costs when it starts. */
 export interface ConstructionFigures {
 	technology: string[];
