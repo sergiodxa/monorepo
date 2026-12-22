@@ -29,6 +29,7 @@ import { acceptedPasskeys } from "~/app/http/view-models/passkey-signal";
 import { typedValue } from "~/app/http/view-models/typed-value";
 import { enrolPasskey, issuePasskeyEnrolment } from "~/app/services/passkeys";
 import PasskeyEnrol from "~/resources/components/passkey-enrol";
+import PasskeyNotice from "~/resources/components/passkey-notice";
 import PasskeySignal from "~/resources/components/passkey-signal";
 import AccountLayout from "~/resources/layouts/account";
 import PasskeysView from "~/resources/views/account/passkeys";
@@ -85,7 +86,8 @@ function refusalMessage(ctx: AppContext, reason: PasskeyRefusal): string {
 
 /**
  * Renders the list with a fresh enrolment challenge, so every view of the page can enrol
- * once. A refused submission re-renders at a 400, its reason under the control it came from.
+ * once. A refused submission re-renders at a 400, with why above the list, or in the dialog of the
+ * name that was refused.
  */
 async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Response> {
 	let subject = ctx.subject;
@@ -99,7 +101,6 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 			label={t("passkeys.enrol.label")}
 			unsupported={t("passkeys.enrol.unsupported")}
 			failed={t("passkeys.enrol.failed")}
-			error={refusal.enrol ?? null}
 		/>
 	);
 
@@ -115,6 +116,7 @@ async function passkeysPage(ctx: AppContext, refusal: Refusal = {}): Promise<Res
 			actions={passkeys.length > 0 && enrol}
 		>
 			<PasskeySignal message={acceptedPasskeys(ctx, subject, passkeys)} />
+			<PasskeyNotice error={refusal.enrol ?? null} />
 			<PasskeysView
 				empty={{
 					title: t("passkeys.empty.title"),

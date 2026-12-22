@@ -179,7 +179,7 @@ describe("enrolling a passkey", () => {
 		let refused = await postForm(app, action, { intent: "enrol", credential: "{}" });
 		let html = await refused.text();
 
-		expect(islandProps(html, "PasskeyEnrol")["error"]).toBe(en.passkeys.errors.challenge);
+		expect(islandProps(html, "PasskeyNotice")["error"]).toBe(en.passkeys.errors.challenge);
 		let form = /<form[^>]*>(?=<input type="hidden" name="intent" value="enrol")/.exec(html);
 		expect(form?.[0]).toContain("data-rmx-document");
 	});

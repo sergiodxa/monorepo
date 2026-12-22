@@ -1,6 +1,6 @@
 /**
- * Browser tests for where the enrol button says why there is no passkey: under itself on a page
- * with other content, and through the page's notice where it fills the step.
+ * Browser tests for where the enrol button says why there is no passkey: in the page's notice, so
+ * the button keeps its size and place.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -21,8 +21,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-/** Mounts the button under a notice, in a browser that cannot create passkeys, and presses it. */
-function press(fill: boolean) {
+test.each([true, false])("says why in the page's notice, with fill %s", async (fill) => {
 	vi.stubGlobal("PublicKeyCredential", undefined);
 	result = render(
 		<>
@@ -37,18 +36,14 @@ function press(fill: boolean) {
 			/>
 		</>,
 	);
-	result.container.querySelector("button")?.click();
-	return result.container;
-}
-
-test.each([
-	["through the notice when it fills the step", true],
-	["under itself elsewhere", false],
-])("says why once, %s", async (_, fill) => {
-	let container = press(fill);
+	let { container } = result;
+	let form = container.querySelector("form")!;
+	let height = form.offsetHeight;
+	container.querySelector("button")?.click();
 
 	await vi.waitFor(() => expect(container.querySelectorAll("[role=alert]")).toHaveLength(1));
 	let alert = container.querySelector("[role=alert]");
 	expect(alert?.textContent).toBe("Not here.");
-	expect(alert?.closest("form") === null).toBe(fill);
+	expect(form.contains(alert)).toBe(false);
+	expect(form.offsetHeight).toBe(height);
 });
