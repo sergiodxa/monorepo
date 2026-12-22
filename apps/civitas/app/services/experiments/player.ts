@@ -28,6 +28,7 @@ import {
 } from "~/app/services/simulation/layouts";
 import { figuresOf } from "~/app/services/simulation/technology";
 import { networkKind } from "~/app/services/simulation/utility-networks";
+import { firmWaterShare } from "~/app/services/simulation/water-sources";
 
 /** The street grid's spacing: a six-tile block and its street. */
 const BLOCK_PITCH = 7;
@@ -45,6 +46,15 @@ const DEMAND_PER_BLOCK = 100;
 /** Most blocks the player zones for one market in a month. */
 const MAX_BLOCKS_PER_MONTH = 6;
 
+/** Most plants or water sources the player adds for one utility in a month. */
+const MAX_SOURCES_PER_MONTH = 6;
+
+/** The smallest water source's daily output, so a month's count covers the shortfall. */
+const SMALLEST_WATER_SOURCE = 80;
+
+/** The share of its capacity a well must still yield for the player to sink another. */
+const MIN_WELL_YIELD = 0.5;
+
 /** Months of the city's upkeep the player keeps in the treasury after paying for a building. */
 const RESERVE_MONTHS = 12;
 
@@ -57,6 +67,8 @@ export interface WellRunOptions {
 	power?: PowerChoice;
 	/** Whether it opens schools and clinics, so a run can measure a city without them. */
 	services?: boolean;
+	/** Whether it adds water sources, so a run can measure a city that neglects its water. */
+	water?: boolean;
 }
 
 /**
@@ -66,11 +78,12 @@ export interface WellRunOptions {
 const TIER_BY_RESIDENTS: ReadonlyArray<{ below: number; tier: string }> = [
 	{ below: 3_000, tier: "low" },
 	{ below: 20_000, tier: "medium" },
-	{ below: Infinity, tier: "high" },
+	{ below: 250_000, tier: "high" },
+	{ below: Infinity, tier: "skyscraper" },
 ];
 
-/** The tallest tier the player raises a block to; towers wait on land value it cannot set. */
-const HIGHEST_RAISED_TIER = "high";
+/** The tallest tier the player raises a block to; developers build towers only where they pay. */
+const HIGHEST_RAISED_TIER = "skyscraper";
 
 /** The market each zone's development report answers, and the zone a new block gets. */
 const ZONE_FOR_MARKET: Readonly<Record<string, ZoneName>> = {
@@ -90,15 +103,19 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	let blocked = (reason: LotBlock) =>
 		reports.some((report) => (report.survey?.blocked[reason] ?? 0) > 0 && report.demand > 0);
 
-	if (short(stats.water) || blocked("water")) {
-		if (affords(sim, "waterPump")) {
-			let pump = buildWatersidePump(sim);
-			if (isFailure(pump)) rejections.push(refusal("water pump", pump.error));
+	if ((options.water ?? true) && (short(stats.water) || blocked("water"))) {
+		let count = sourcesNeeded(stats.water, firmWater(sim), SMALLEST_WATER_SOURCE);
+		for (let source = 0; source < count; source++) {
+			if (!addWaterSource(sim, rejections)) break;
 		}
 	}
 	if (short(stats.electricity) || blocked("electricity")) {
 		let plant = options.power === "solar" && available(sim, "solar") ? "solar" : "generator";
-		if (affords(sim, plant)) place(sim, plant, rejections);
+		let output = figuresOf({ type: plant }, sim.world.content).capabilities.electricityProduction;
+		let count = sourcesNeeded(stats.electricity, stats.electricity.supply, output ?? 1);
+		for (let built = 0; built < count && affords(sim, plant); built++) {
+			if (!placeWithStreets(sim, plant, rejections)) break;
+		}
 	}
 	relayFullLines(sim, rejections);
 	let education = stats.education;
@@ -123,6 +140,54 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 		for (let block = 0; block < blocks; block++) zoneMore(sim, zone, rejections);
 	}
 	return rejections;
+}
+
+/**
+ * How many sources of `output` the player adds this month: enough to bring `supply` back to the
+ * headroom it keeps over demand, at least one, at most `MAX_SOURCES_PER_MONTH`.
+ */
+function sourcesNeeded(utility: UtilityStats, supply: number, output: number): number {
+	let missing = utility.demand / UTILITY_HEADROOM - supply;
+	return Math.min(MAX_SOURCES_PER_MONTH, Math.max(1, Math.ceil(missing / output)));
+}
+
+/** The water the city can count on through a dry month: imports and each source's firm share. */
+function firmWater(sim: Simulation): number {
+	let world = sim.world;
+	let share = firmWaterShare(world);
+	let supply = world.data.config.connections.waterImport;
+	for (let building of world.buildings()) {
+		if (building.status !== "operating") continue;
+		supply +=
+			(figuresOf(building, world.content).capabilities.waterProduction ?? 0) * share(building);
+	}
+	return supply;
+}
+
+/**
+ * Adds one water source: a river pump while the river's dry-month allowance has room, then a
+ * pump on the coast, then a well while the aquifer still yields. Whether it built one.
+ */
+export function addWaterSource(sim: Simulation, rejections: StepRejection[]): boolean {
+	let world = sim.world;
+	let share = firmWaterShare(world);
+	let pumps = world.buildings().filter((building) => building.type === "waterPump");
+	let riverFull = pumps.some((pump) => share(pump) < 1);
+	if (!riverFull && affords(sim, "waterPump") && !isFailure(buildWatersidePump(sim))) return true;
+	if (affords(sim, "waterPump") && !isFailure(buildWatersidePump(sim, { coast: true }))) {
+		return true;
+	}
+	let well = world.buildings().find((building) => building.type === "well");
+	if (well !== undefined && share(well) < MIN_WELL_YIELD) {
+		rejections.push({
+			step: "well",
+			code: "aquifer-low",
+			message: "The aquifer yields too little",
+		});
+		return false;
+	}
+	if (!affords(sim, "well")) return false;
+	return placeWithStreets(sim, "well", rejections);
 }
 
 /**
@@ -222,6 +287,89 @@ export function place(sim: Simulation, type: string, rejections: StepRejection[]
 	}
 	let placed = sim.execute(placement(sim, type, lot));
 	if (isFailure(placed)) rejections.push(refusal(type, placed.error));
+}
+
+/**
+ * Places `type` beside a street, first laying the streets of an empty block for it when no
+ * street has a lot left, so plants keep finding room as the city fills. Whether it placed one.
+ */
+export function placeWithStreets(
+	sim: Simulation,
+	type: string,
+	rejections: StepRejection[],
+): boolean {
+	let lot = findLot(sim, type);
+	if (lot === null && layEmptyBlock(sim)) lot = findLot(sim, type);
+	if (lot === null) {
+		rejections.push({ step: type, code: "no-lot", message: `No lot fits a ${type}` });
+		return false;
+	}
+	let placed = sim.execute(placement(sim, type, lot));
+	if (isFailure(placed)) rejections.push(refusal(type, placed.error));
+	return !isFailure(placed);
+}
+
+/**
+ * Lays the four streets of the empty block nearest the city's origin, leaving it unzoned for
+ * public buildings; whether it found one.
+ */
+function layEmptyBlock(sim: Simulation): boolean {
+	for (let { left, top } of blockCells(sim)) {
+		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
+		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
+		if (occupied(sim, area) || streeted(sim, left, top)) continue;
+		for (let [from, to] of blockStreets(left, top)) buildRoad(sim, from, to);
+		return true;
+	}
+	return false;
+}
+
+/** Whether a building stands on any tile of `area`. */
+function occupied(sim: Simulation, area: Rect): boolean {
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			if (sim.world.buildingAt({ x, y }) !== undefined) return true;
+		}
+	}
+	return false;
+}
+
+/** Whether the block cell at `left`, `top` already has all four corners on a street. */
+function streeted(sim: Simulation, left: number, top: number): boolean {
+	let { transport } = sim.world.layers;
+	let corners = [
+		{ x: left, y: top },
+		{ x: left + BLOCK_PITCH, y: top },
+		{ x: left, y: top + BLOCK_PITCH },
+		{ x: left + BLOCK_PITCH, y: top + BLOCK_PITCH },
+	];
+	return corners.every(
+		(corner) => transport.inBounds(corner) && transport.get(corner) !== ROAD.none,
+	);
+}
+
+/** The four streets around the block cell at `left`, `top`. */
+function blockStreets(left: number, top: number): Array<[Point, Point]> {
+	let right = left + BLOCK_PITCH;
+	let bottom = top + BLOCK_PITCH;
+	return [
+		[
+			{ x: left, y: top },
+			{ x: right, y: top },
+		],
+		[
+			{ x: left, y: bottom },
+			{ x: right, y: bottom },
+		],
+		[
+			{ x: left, y: top },
+			{ x: left, y: bottom },
+		],
+		[
+			{ x: right, y: top },
+			{ x: right, y: bottom },
+		],
+	];
 }
 
 /**
@@ -335,6 +483,7 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 	for (let { left, top } of blockCells(sim)) {
 		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
 		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
+		if (occupied(sim, area)) continue;
 		let command: Command = {
 			type: "zone",
 			actor: sim.player,
@@ -343,27 +492,7 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 			density: tierForCity(sim),
 		};
 		if (isFailure(sim.preview(command))) continue;
-		let right = left + BLOCK_PITCH;
-		let bottom = top + BLOCK_PITCH;
-		let streets: Array<[Point, Point]> = [
-			[
-				{ x: left, y: top },
-				{ x: right, y: top },
-			],
-			[
-				{ x: left, y: bottom },
-				{ x: right, y: bottom },
-			],
-			[
-				{ x: left, y: top },
-				{ x: left, y: bottom },
-			],
-			[
-				{ x: right, y: top },
-				{ x: right, y: bottom },
-			],
-		];
-		for (let [from, to] of streets) buildRoad(sim, from, to);
+		for (let [from, to] of blockStreets(left, top)) buildRoad(sim, from, to);
 		let zoned = sim.execute(command);
 		if (isFailure(zoned)) rejections.push(refusal(`zone ${zone}`, zoned.error));
 		return true;

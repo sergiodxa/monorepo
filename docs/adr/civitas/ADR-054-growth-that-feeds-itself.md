@@ -47,7 +47,7 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
   so a dry season costs a few months' closures and the city stops swinging with the river.
 - **Developers plan on water a dry month delivers.** River intakes count for their share of the
   river's firm allowance, what it allows with half its driest normal month's rain, and wells for
-  what the aquifer yields today. A city on river water alone stops growing near 7,000 residents
+  what the aquifer yields today. A city on river water alone stops growing near 8,600 residents
   until it adds wells or an estuary intake; it no longer grows on wet months' water and loses it
   every dry season.
 - **Developers build on credit.** At a growing pace a developer that holds 30% of a building's

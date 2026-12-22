@@ -18,8 +18,8 @@ import type { Point, Rect } from "./geometry";
 
 import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
 import { CommandRejected } from "./commands";
-import { elevationAt } from "./elevation";
-import { neighbors, rectTiles, tileKey } from "./geometry";
+import { elevationAt, isSea } from "./elevation";
+import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
 import { message } from "./messages";
 
 /** The layouts a headless run can found its city with. */
@@ -120,11 +120,15 @@ export function buildStarterUtilities(
 
 /**
  * Lays a street from the existing roads to the nearest lot beside water a pump fits on, and
- * places the pump there. The search walks only land a street can climb, nearest first in a fixed
- * order, so one map always gets the same pump.
+ * places the pump there; with `coast`, only a lot beside the sea, so the pump draws on the
+ * estuary rather than the river. The search walks only land a street can climb, nearest first in
+ * a fixed order, so one map always gets the same pump.
  */
-export function buildWatersidePump(sim: Simulation): Result<CommandReceipt, CommandRejected> {
-	let found = findWatersideLot(sim);
+export function buildWatersidePump(
+	sim: Simulation,
+	options: { coast?: boolean } = {},
+): Result<CommandReceipt, CommandRejected> {
+	let found = findWatersideLot(sim, options.coast ?? false);
 	if (found === null) {
 		return failure(new CommandRejected("needs-water", message("command.no-waterside-lot", {})));
 	}
@@ -149,7 +153,7 @@ interface WatersideLot {
  * Breadth-first from every road tile over buildable land no steeper than a street climbs; the
  * first tile with a pump lot beside it the player could build on wins.
  */
-function findWatersideLot(sim: Simulation): WatersideLot | null {
+function findWatersideLot(sim: Simulation, coast: boolean): WatersideLot | null {
 	let type = BUILDING_TYPES.waterPump;
 	if (type === undefined) return null;
 	let { terrain, transport } = sim.world.layers;
@@ -174,8 +178,9 @@ function findWatersideLot(sim: Simulation): WatersideLot | null {
 				...lot,
 			};
 			if (isFailure(sim.preview(command))) continue;
-			let path = pathTo(previous, tile);
 			let area = { ...lot, width: type.width, height: type.height };
+			if (coast && !rectEdgeNeighbors(area).some((next) => isSea(sim.world, next))) continue;
+			let path = pathTo(previous, tile);
 			let blocked = new Set([...rectTiles(area)].map(tileKey));
 			if (path.some((step) => blocked.has(tileKey(step)))) continue;
 			return { lot, path };

@@ -8,13 +8,15 @@
 
 import { expect, test } from "vitest";
 
-import { DAY } from "~/app/services/simulation/calendar";
+import { DAY, MONTH } from "~/app/services/simulation/calendar";
+import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
+import { firmWaterShare } from "~/app/services/simulation/water-sources";
 
 import type { WellRunOptions } from "./player";
 
-import { playMonth, playMonths, zoneMore } from "./player";
+import { addWaterSource, placeWithStreets, playMonth, playMonths, zoneMore } from "./player";
 
 /** The grid town every test starts from, played for `months` by the well-run player. */
 function played(months: number, options: WellRunOptions = {}) {
@@ -137,4 +139,62 @@ test("a city out of land raises its nearest block a tier instead", () => {
 	}
 
 	expect(raised).toBe(true);
+}, 60_000);
+
+test("a city past 250,000 residents gets its new blocks at the skyscraper tier", () => {
+	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	layoutGridCity(sim);
+	sim.world.data.stats.population = 300_000;
+	let before = tilesByTier(sim)[3] ?? 0;
+
+	expect(zoneMore(sim, "residential", [])).toBe(true);
+
+	expect(tilesByTier(sim)[3] ?? 0).toBeGreaterThan(before);
+});
+
+/** The grid town with a treasury deep enough that money never decides a test's moves. */
+function wealthy(config: Parameters<typeof Simulation.create>[0] = { seed: "well-run" }) {
+	let sim = Simulation.create(config, { trackChanges: false });
+	layoutGridCity(sim);
+	let world = sim.world;
+	let account = world.data.governments[world.data.player.government]!.account;
+	world.transfer(world.data.city.external, account, 100_000_000_00, "founding-reserve");
+	return sim;
+}
+
+test("when no street has a lot left for a plant, the player lays an empty block for it", () => {
+	let sim = wealthy({ seed: "well-run", width: 64, height: 48 });
+	let rejections: Parameters<typeof placeWithStreets>[2] = [];
+	let roads = () => [...sim.world.layers.transport.nonFill()].length;
+	let before = roads();
+
+	let placed = 0;
+	while (placed < 400 && roads() === before) {
+		if (placeWithStreets(sim, "generator", rejections)) placed += 1;
+		else break;
+	}
+	expect(placeWithStreets(sim, "generator", rejections)).toBe(true);
+
+	expect(rejections).toEqual([]);
+	expect(roads()).toBeGreaterThan(before);
+}, 60_000);
+
+test("once the river's dry-month allowance is spoken for, new water comes from wells or the coast", () => {
+	let months = BUENOS_AIRES_CLIMATE.months.map((month) => ({ ...month, rainfall: 0 }));
+	let sim = wealthy({ seed: "well-run", climate: { ...BUENOS_AIRES_CLIMATE, months } });
+	let rejections: Parameters<typeof addWaterSource>[1] = [];
+
+	for (let source = 0; source < 16; source++) {
+		expect(addWaterSource(sim, rejections)).toBe(true);
+		sim.advanceTo(sim.world.data.time + DAY);
+	}
+	sim.advanceTo(sim.world.data.time + MONTH);
+
+	let share = firmWaterShare(sim.world);
+	let sources = sim.world.buildings().filter((b) => b.type === "waterPump" || b.type === "well");
+	let river = sources.filter((b) => b.type === "waterPump" && share(b) < 1);
+	let other = sources.filter((b) => share(b) === 1 || b.type === "well");
+	expect(river.length).toBeLessThanOrEqual(Math.ceil(900 / 150) + 1);
+	expect(other.length).toBeGreaterThan(0);
+	expect(sources.length).toBeGreaterThanOrEqual(16);
 }, 60_000);
