@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
@@ -17,7 +17,7 @@ import type { Building } from "./types";
 
 import { DAY } from "./calendar";
 import { BUILDING_TYPES } from "./catalog";
-import { decibels } from "./environment";
+import { decibels, Field } from "./environment";
 import {
 	buildingEmission,
 	cellOf,
@@ -153,6 +153,24 @@ describe("fields", () => {
 		let restored = World.fromJSON(sim.world.toJSON());
 
 		expect(valuesOf(pollutionOf(restored))).toEqual(kept);
+	});
+
+	test("a new month's wind spreads the air again and leaves the noise as it was", () => {
+		let { sim } = cityWithGenerator();
+		let segment = Object.values(sim.world.data.roads.segments)[0];
+		if (segment !== undefined) segment.flow += 37;
+		sim.world.data.weather = { ...sim.world.data.weather, windSpeed: 4, windFrom: 270 };
+		pollutionOf(sim.world);
+		let stamp = vi.spyOn(Field.prototype, "stamp");
+		sim.world.data.weather = { ...sim.world.data.weather, windSpeed: 7, windFrom: 90 };
+		let pollution = pollutionOf(sim.world);
+		let blown = valuesOf(pollution);
+		let noise = SOURCE_KINDS.map((kind) => pollution.sources[kind].noise);
+		let restamped = stamp.mock.contexts.filter((field) => noise.includes(field as Field));
+		stamp.mockRestore();
+
+		expect(restamped).toHaveLength(0);
+		expect(blown).toEqual(valuesOf(pollutionOf(World.fromJSON(sim.world.toJSON()))));
 	});
 
 	test("a stopped generator leaves the air as it was without it", () => {

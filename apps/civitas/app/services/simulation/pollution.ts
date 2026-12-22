@@ -152,7 +152,24 @@ interface State {
 	/** The vegetation revision and park ids the trees were counted for. */
 	greenery: string;
 	trees: Map<number, number>;
-	stamps: Map<string, Stamp>;
+	stamps: Map<string, Placed>;
+	/** Counts updates, so a stamp no source renewed in the latest one is known to be gone. */
+	generation: number;
+}
+
+/**
+ * A stamp on the fields with what it was built from, so a source whose emissions and place held
+ * keeps its stamp untouched. A road's place is its own tile list, which a road edit replaces.
+ */
+interface Placed {
+	stamp: Stamp;
+	emission: Emission;
+	source: SourceKind;
+	cellX: number;
+	cellY: number;
+	via: ReadonlyArray<Point> | null;
+	/** The latest update whose sources included this one. */
+	generation: number;
 }
 
 const STATES = new WeakMap<World, State>();
@@ -229,31 +246,73 @@ export function segmentEmission(world: World, segment: RoadSegment): Emission {
 }
 
 /**
- * The world's fields, brought up to date: rebuilt when the month's wind or the trees changed,
- * otherwise restamped only for the sources whose emissions changed. The result is the same
- * however many changes it caught up on, so a restored world reads what the running one did.
+ * The world's fields, brought up to date: rebuilt when the trees changed, the air spread again
+ * when the month's wind did, and otherwise restamped only where a source's emissions or place
+ * changed. A restored world reads exactly what the running one did.
  */
 export function pollutionOf(world: World): Pollution {
 	let state = STATES.get(world);
 	let { windSpeed, windFrom } = world.data.weather;
 	let wind = `${windSpeed}:${windFrom}`;
 	let greenery = `${world.vegetationRevision}:${parksOf(world).join(",")}`;
-	if (state === undefined || state.wind !== wind || state.greenery !== greenery) {
+	if (state === undefined || state.greenery !== greenery) {
 		state = freshState(world, wind, greenery);
 		STATES.set(world, state);
+	} else if (state.wind !== wind) {
+		blowAgain(world, state, wind);
 	}
-	let seen = new Set<string>();
-	for (let stamp of currentStamps(world)) {
-		seen.add(stamp.key);
-		let previous = state.stamps.get(stamp.key);
-		if (previous !== undefined && sameStamp(previous, stamp)) continue;
-		if (previous !== undefined) applyStamp(world, state, previous, -1);
-		applyStamp(world, state, stamp, 1);
-		state.stamps.set(stamp.key, stamp);
+	let generation = ++state.generation;
+	for (let building of world.buildings()) {
+		let emission = buildingEmission(world, building);
+		if (emission.pm25 === 0 && emission.nox === 0 && emission.sound === 0) continue;
+		let cell = cellOf({
+			x: building.x + Math.floor(building.width / 2),
+			y: building.y + Math.floor(building.height / 2),
+		});
+		let category = world.content.buildings[building.type]?.category;
+		let source: SourceKind = INDUSTRY_CATEGORIES.has(category ?? "") ? "industry" : "other";
+		let key = `b:${building.id}`;
+		let placed = state.stamps.get(key);
+		if (placed !== undefined && placedAs(placed, emission, source, cell.x, cell.y, null)) {
+			placed.generation = generation;
+			continue;
+		}
+		let stamp = pointStamp(key, source, cell, emission);
+		place(world, state, placed, {
+			stamp,
+			emission,
+			source,
+			cellX: cell.x,
+			cellY: cell.y,
+			via: null,
+			generation,
+		});
 	}
-	for (let [key, stamp] of state.stamps) {
-		if (seen.has(key)) continue;
-		applyStamp(world, state, stamp, -1);
+	let tile = world.data.config.tileSizeMeters;
+	for (let segment of Object.values(world.data.roads.segments)) {
+		let emission = segmentEmission(world, segment);
+		if (emission.pm25 === 0 && emission.nox === 0 && emission.sound === 0) continue;
+		let key = `r:${segment.id}`;
+		let placed = state.stamps.get(key);
+		if (placed !== undefined && placedAs(placed, emission, "traffic", 0, 0, segment.via)) {
+			placed.generation = generation;
+			continue;
+		}
+		let stamp = lineStamp(key, segment.via, tile, emission);
+		let source: SourceKind = "traffic";
+		place(world, state, placed, {
+			stamp,
+			emission,
+			source,
+			cellX: 0,
+			cellY: 0,
+			via: segment.via,
+			generation,
+		});
+	}
+	for (let [key, placed] of state.stamps) {
+		if (placed.generation === generation) continue;
+		applyStamp(world, state, placed.stamp, -1);
 		state.stamps.delete(key);
 	}
 	return state.pollution;
@@ -354,12 +413,11 @@ export function populationExposure(world: World): Exposure | null {
 
 /** Empty fields for this month's wind, with the trees' deposition already taken out. */
 function freshState(world: World, wind: string, greenery: string): State {
-	let { width, height, tileSizeMeters } = world.data.config;
+	let { width, height } = world.data.config;
 	let cells = {
 		width: Math.ceil(width / AIR_CELL_TILES),
 		height: Math.ceil(height / AIR_CELL_TILES),
 	};
-	let { windSpeed, windFrom } = world.data.weather;
 	let state: State = {
 		pollution: {
 			sources: {
@@ -370,12 +428,40 @@ function freshState(world: World, wind: string, greenery: string): State {
 			trees: new Field(cells.width, cells.height),
 		},
 		wind,
-		kernel: airKernel(tileSizeMeters * AIR_CELL_TILES, windVector(windSpeed, windFrom)),
-		windSpeed,
+		kernel: [],
+		windSpeed: 0,
 		greenery,
 		trees: treesByCell(world),
 		stamps: new Map(),
+		generation: 0,
 	};
+	windAir(world, state, wind);
+	return state;
+}
+
+/**
+ * Turns the air fields to a new month's wind: empties them, sets the plume for the wind and the
+ * trees' deposition, and spreads every source's stamp again. Noise ignores the wind and stays.
+ */
+function blowAgain(world: World, state: State, wind: string) {
+	windAir(world, state, wind);
+	for (let placed of state.stamps.values()) applyAir(state, placed.stamp, 1);
+}
+
+/** Empty air fields with the plume and the trees' deposition for `wind`. */
+function windAir(world: World, state: State, wind: string) {
+	let { tileSizeMeters } = world.data.config;
+	let { windSpeed, windFrom } = world.data.weather;
+	let cells = state.pollution.trees;
+	for (let kind of SOURCE_KINDS) {
+		let fields = state.pollution.sources[kind];
+		fields.pm25 = new Field(cells.width, cells.height);
+		fields.nox = new Field(cells.width, cells.height);
+	}
+	state.pollution.trees = new Field(cells.width, cells.height);
+	state.wind = wind;
+	state.kernel = airKernel(tileSizeMeters * AIR_CELL_TILES, windVector(windSpeed, windFrom));
+	state.windSpeed = windSpeed;
 	let canopy = tileSizeMeters ** 2;
 	let ownCell = state.kernel.filter((entry) => entry.dx === 0 && entry.dy === 0);
 	let deposition: FieldTap[] = [];
@@ -392,7 +478,6 @@ function freshState(world: World, wind: string, greenery: string): State {
 		if (tap !== undefined) deposition.push(tap);
 	}
 	state.pollution.trees.stamp(deposition);
-	return state;
 }
 
 /** The ids of every park, in id order, whose canopy cleans the air. */
@@ -449,43 +534,65 @@ function windVector(speed: number, from: number): Wind {
 	return { x: -Math.sin(radians) * speed, y: Math.cos(radians) * speed };
 }
 
+/** A building's stamp: everything released in the cell under its centre. */
+function pointStamp(key: string, source: SourceKind, cell: Point, emission: Emission): Stamp {
+	return {
+		key,
+		source,
+		air: {
+			cells: [{ cellX: cell.x, cellY: cell.y, share: 1 }],
+			pm25: emission.pm25,
+			nox: emission.nox,
+		},
+		noise: { kind: "point", cellX: cell.x, cellY: cell.y, sound: emission.sound },
+	};
+}
+
+/** A road's stamp: its air released along its pieces, and its noise heard along their length. */
+function lineStamp(
+	key: string,
+	via: ReadonlyArray<Point>,
+	tile: number,
+	emission: Emission,
+): Stamp {
+	let pieces = piecesOf(via, tile);
+	return {
+		key,
+		source: "traffic",
+		air: { cells: releaseCells(pieces, tile), pm25: emission.pm25, nox: emission.nox },
+		noise: { kind: "line", pieces, perMetre: emission.sound },
+	};
+}
+
+/** Whether a source emits the same amounts from the same place as when it was last stamped. */
+function placedAs(
+	placed: Placed,
+	emission: Emission,
+	source: SourceKind,
+	cellX: number,
+	cellY: number,
+	via: ReadonlyArray<Point> | null,
+): boolean {
+	return (
+		placed.emission.pm25 === emission.pm25 &&
+		placed.emission.nox === emission.nox &&
+		placed.emission.sound === emission.sound &&
+		placed.source === source &&
+		placed.cellX === cellX &&
+		placed.cellY === cellY &&
+		placed.via === via
+	);
+}
+
 /**
- * Every source's stamp today: buildings by id, then road segments by id.
- *
- * @yields The stamp of each source that emits anything.
+ * Records a source's new stamp, swapping it onto the fields for the one it replaces unless both
+ * put the same amounts in the same cells.
  */
-function* currentStamps(world: World): Generator<Stamp> {
-	for (let building of world.buildings()) {
-		let emission = buildingEmission(world, building);
-		if (emission.pm25 === 0 && emission.nox === 0 && emission.sound === 0) continue;
-		let cell = cellOf({
-			x: building.x + Math.floor(building.width / 2),
-			y: building.y + Math.floor(building.height / 2),
-		});
-		let category = world.content.buildings[building.type]?.category;
-		yield {
-			key: `b:${building.id}`,
-			source: INDUSTRY_CATEGORIES.has(category ?? "") ? "industry" : "other",
-			air: {
-				cells: [{ cellX: cell.x, cellY: cell.y, share: 1 }],
-				pm25: emission.pm25,
-				nox: emission.nox,
-			},
-			noise: { kind: "point", cellX: cell.x, cellY: cell.y, sound: emission.sound },
-		};
-	}
-	let tile = world.data.config.tileSizeMeters;
-	for (let segment of Object.values(world.data.roads.segments)) {
-		let emission = segmentEmission(world, segment);
-		if (emission.pm25 === 0 && emission.nox === 0 && emission.sound === 0) continue;
-		let pieces = piecesOf(segment.via, tile);
-		yield {
-			key: `r:${segment.id}`,
-			source: "traffic",
-			air: { cells: releaseCells(pieces, tile), pm25: emission.pm25, nox: emission.nox },
-			noise: { kind: "line", pieces, perMetre: emission.sound },
-		};
-	}
+function place(world: World, state: State, previous: Placed | undefined, next: Placed) {
+	state.stamps.set(next.stamp.key, next);
+	if (previous !== undefined && sameStamp(previous.stamp, next.stamp)) return;
+	if (previous !== undefined) applyStamp(world, state, previous.stamp, -1);
+	applyStamp(world, state, next.stamp, 1);
 }
 
 /**
@@ -548,8 +655,13 @@ function sameStamp(a: Stamp, b: Stamp): boolean {
 
 /** Puts a source's taps onto the fields with `sign` 1, or takes them off with −1. */
 function applyStamp(world: World, state: State, stamp: Stamp, sign: 1 | -1) {
-	let cellMetres = world.data.config.tileSizeMeters * AIR_CELL_TILES;
-	let { pm25, nox, noise } = state.pollution.sources[stamp.source];
+	applyAir(state, stamp, sign);
+	applyNoise(world, state, stamp, sign);
+}
+
+/** Spreads a source's air pollution down this month's wind, or takes it off with −1. */
+function applyAir(state: State, stamp: Stamp, sign: 1 | -1) {
+	let { pm25, nox } = state.pollution.sources[stamp.source];
 	for (let { cellX, cellY, share } of stamp.air.cells) {
 		let { kernel, windSpeed } = state;
 		if (stamp.air.pm25 > 0) {
@@ -559,6 +671,12 @@ function applyStamp(world: World, state: State, stamp: Stamp, sign: 1 | -1) {
 			nox.stamp(airTaps(cellX, cellY, stamp.air.nox * share, kernel, windSpeed), sign);
 		}
 	}
+}
+
+/** Spreads a source's noise around it, whatever the wind, or takes it off with −1. */
+function applyNoise(world: World, state: State, stamp: Stamp, sign: 1 | -1) {
+	let cellMetres = world.data.config.tileSizeMeters * AIR_CELL_TILES;
+	let { noise } = state.pollution.sources[stamp.source];
 	let source = stamp.noise;
 	if (source.kind === "point") {
 		if (source.sound > 0) {
