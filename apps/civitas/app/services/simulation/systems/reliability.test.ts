@@ -82,11 +82,11 @@ describe("reliability", () => {
 				parameters: { funded: 0 },
 			});
 			sim.advanceTo(MONTH);
-			for (let segment of Object.values(sim.world.data.roads.segments)) {
-				segment.condition = { value: 0, at: sim.world.data.time, rate: 0 };
-			}
 			let seen = 0;
-			for (let month = 2; month <= 24; month++) {
+			for (let month = 2; month <= 60; month++) {
+				for (let segment of Object.values(sim.world.data.roads.segments)) {
+					segment.condition = { value: 0, at: sim.world.data.time, rate: 0 };
+				}
 				sim.advanceTo(month * MONTH);
 				let segments = Object.values(sim.world.data.roads.segments);
 				seen += segments.filter((segment) => segment.outage !== undefined).length;
