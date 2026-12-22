@@ -21,6 +21,7 @@ import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation/land-value";
 import type { Message } from "~/app/services/simulation/messages";
 import type {
 	ClientMessage,
@@ -116,6 +117,7 @@ import {
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
+import { LAND_USES, LandValueCard, landValueMax } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
@@ -123,6 +125,7 @@ import { NeighbourhoodNotice, announced, readRename } from "./neighbourhood-noti
 import { NetworkLoad } from "./network-load";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
+import { overlayMaps } from "./overlay-maps";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import { RAIL_CATEGORIES, categoryOf, networkMenu } from "./rail";
@@ -251,6 +254,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let hover: Point | null = null;
 	let ghost: Ghost | null = null;
 	let floodRisk: FloodRisk | null = null;
+	/** The use the land value view shows, and the engine's map for it once asked for. */
+	let landUse: LandUse = "homes";
+	let landValue: { map: LandValueMap; max: number } | null = null;
+	/** What the place under the cursor is worth and why, for the tile it was asked for. */
+	let landAt: { point: Point; value: LandValue } | null = null;
+	/** The request in flight for the place under the cursor; one at a time, the latest wins. */
+	let landAsking: { id: number; point: Point } | null = null;
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
 	let notice: Notice | null = null;
@@ -325,6 +335,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				overlays,
 				ghost,
 				floodRisk,
+				landValue,
 				selection: selected(),
 			});
 		}
@@ -502,6 +513,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			if (session?.features.has("diagnostics") === true) {
 				send({ type: "diagnostics", id: requests.reserve() });
 			}
+			askOverlayMaps();
 			frame();
 			if (saveOnSnapshot) {
 				saveOnSnapshot = false;
@@ -543,6 +555,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				if (monthTurned(before, view.time)) {
 					autosave();
 					if (overlays.flood === true) askFloodRisk();
+					if (overlays.landValue === true) askLandValue();
 				}
 				for (let change of message.changes) {
 					if (change.type !== "decision") continue;
@@ -563,12 +576,21 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			dirty = true;
 			return;
 		}
-		if (
-			message.type === "land-value" ||
-			message.type === "land-value-at" ||
-			message.type === "households" ||
-			message.type === "saved-bytes"
-		) {
+		if (message.type === "land-value") {
+			if (message.map.use !== landUse) return;
+			landValue = { map: message.map, max: landValueMax(message.map) };
+			dirty = true;
+			return;
+		}
+		if (message.type === "land-value-at") {
+			if (landAsking?.id !== message.id) return;
+			let { point } = landAsking;
+			landAsking = null;
+			landAt = { point, value: message.value };
+			askLandValueAt();
+			return void handle.update();
+		}
+		if (message.type === "households" || message.type === "saved-bytes") {
 			return;
 		}
 		if (message.type === "saved" && autosaves.delete(message.id)) {
@@ -726,10 +748,54 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/**
+	 * Drops the flood and land value maps of the city shown before and asks the engine again for
+	 * those of the overlays on now, so a resumed or loaded city's views show its own maps.
+	 */
+	function askOverlayMaps() {
+		floodRisk = null;
+		landValue = null;
+		landAt = null;
+		landAsking = null;
+		let maps = overlayMaps(overlays, session?.features ?? new Set());
+		if (maps.includes("flood-risk")) askFloodRisk();
+		if (maps.includes("land-value")) askLandValue();
+	}
+
 	/** Asks the engine for flood depths, when its version can answer. */
 	function askFloodRisk() {
 		if (session?.features.has("flood-risk") !== true) return;
 		send({ type: "flood-risk", id: requests.reserve() });
+	}
+
+	/** Asks the engine for the land value map of the use on show, when its version can answer. */
+	function askLandValue() {
+		if (session?.features.has("land-value") !== true) return;
+		send({ type: "land-value", id: requests.reserve(), use: landUse });
+	}
+
+	/**
+	 * Asks what the hovered place is worth while the land value view is on. One request is in
+	 * flight at a time; when it answers for a tile the cursor has left, the current tile is asked next.
+	 */
+	function askLandValueAt() {
+		if (overlays.landValue !== true || hover === null || landAsking !== null) return;
+		if (session?.features.has("land-value") !== true) return;
+		if (landAt !== null && landAt.point.x === hover.x && landAt.point.y === hover.y) return;
+		landAsking = { id: requests.reserve(), point: hover };
+		send({ type: "land-value-at", id: landAsking.id, point: hover, use: landUse });
+	}
+
+	/** Shows the land value of `use`, asking the engine again for its map and the hovered place. */
+	function chooseLandUse(use: LandUse) {
+		landUse = use;
+		landValue = null;
+		landAt = null;
+		landAsking = null;
+		askLandValue();
+		askLandValueAt();
+		dirty = true;
+		void handle.update();
 	}
 
 	/** Toggles one overlay; the two service overlays are exclusive. */
@@ -737,6 +803,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let shown = overlays[overlay] !== true;
 		overlays = { ...overlays, [overlay]: shown };
 		if (shown && overlay === "flood") askFloodRisk();
+		if (shown && overlay === "landValue") {
+			askLandValue();
+			askLandValueAt();
+		}
+		if (!shown && overlay === "landValue") landAt = null;
 		if (shown && overlay === "electricity") overlays.water = false;
 		if (shown && overlay === "water") overlays.electricity = false;
 		dirty = true;
@@ -1113,6 +1184,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		hover = tile;
 		if (drag?.kind === "tool") drag.current = tile;
 		preview();
+		askLandValueAt();
 	}
 
 	/** Finishes a gesture: a tool drag or click executes its command. */
@@ -1151,6 +1223,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		hover = null;
 		ghost = null;
 		hint = null;
+		landAt = null;
 		previewKey = "";
 		dirty = true;
 		void handle.update();
@@ -1334,6 +1407,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							ref(attachCanvas),
 						]}
 					/>
+					{landAt === null || view === null || overlays.landValue !== true ? null : (
+						<LandValueCard
+							value={landAt.value}
+							use={landUse}
+							view={view}
+							locale={locale}
+							at={cardPlace(worldToScreen(camera, landAt.point), camera.zoom, viewport)}
+						/>
+					)}
 				</div>
 				<StatusStack>
 					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}
@@ -1717,6 +1799,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								{OVERLAY_TOGGLES.filter(
 									(overlay) =>
 										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
+										(overlay !== "landValue" || session?.features.has("land-value") === true) &&
 										(overlay !== "hundredYear" || overlays.flood === true),
 								).map((overlay) => (
 									<ToggleButton
@@ -1734,6 +1817,27 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										{t(`toolbar.${overlay}`)}
 									</ToggleButton>
 								))}
+								{overlays.landValue !== true ? null : (
+									<div
+										role="group"
+										aria-label={t("landValue.useGroup")}
+										mix={css({ display: "flex", gap: "0.25rem", paddingInlineStart: "0.75rem" })}
+									>
+										{LAND_USES.map((use) => (
+											<ToggleButton
+												key={use}
+												type="button"
+												size="sm"
+												variant="outline"
+												data-land-use={use}
+												aria-pressed={landUse === use}
+												mix={on("click", () => chooseLandUse(use))}
+											>
+												{t(`landValue.uses.${use}`)}
+											</ToggleButton>
+										))}
+									</div>
+								)}
 								<ToggleButton
 									type="button"
 									size="sm"
@@ -1945,6 +2049,7 @@ const OVERLAY_TOGGLES: ReadonlyArray<keyof Overlays> = [
 	"groundwater",
 	"flood",
 	"hundredYear",
+	"landValue",
 ];
 
 /** A window the rail opens: the city's figures, the advisor's reasons, policies, debt and trends. */
@@ -1955,6 +2060,26 @@ const WINDOWS: ReadonlyArray<WindowId> = ["city", "why", "policies", "debt", "tr
 
 /** The map height, in CSS pixels, under which the left column holds one panel at a time. */
 const SHORT_SCREEN = 560;
+
+/** The card's width in CSS pixels, matching its 16rem at the HUD's 16px root. */
+const LAND_CARD_WIDTH = 256;
+
+/** Room kept below the cursor for the card with its usual handful of reasons. */
+const LAND_CARD_HEIGHT = 220;
+
+/**
+ * Where the land value card sits for a tile drawn at `at`: just past the tile's lower right
+ * corner, flipped to its left or above when that would run past the map's edge.
+ */
+function cardPlace(at: Point, tile: number, viewport: Viewport): { left: number; top: number } {
+	let gap = 12;
+	let left = at.x + tile + gap;
+	if (left + LAND_CARD_WIDTH > viewport.width - gap)
+		left = Math.max(gap, at.x - gap - LAND_CARD_WIDTH);
+	let top = at.y + tile + gap;
+	if (top + LAND_CARD_HEIGHT > viewport.height) top = Math.max(gap, at.y - gap - LAND_CARD_HEIGHT);
+	return { left, top };
+}
 
 /** The saves before the store opens: nothing to read, and writes wait for the store. */
 const UNOPENED_SAVES: SaveStore = {

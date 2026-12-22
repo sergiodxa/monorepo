@@ -100,6 +100,7 @@ describe("openEngine", () => {
 			"history",
 			"flood-risk",
 			"save-bytes",
+			"land-value",
 		]);
 	});
 

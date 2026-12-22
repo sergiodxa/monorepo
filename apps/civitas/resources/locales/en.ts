@@ -109,6 +109,7 @@ export default {
 	toolbar: {
 		groundwater: "Groundwater",
 		flood: "Flood risk",
+		landValue: "Land value",
 		hundredYear: "100-year storm",
 		hundredYearTitle:
 			"Show the flooding a storm seen once a century would leave, instead of once a decade",
@@ -315,6 +316,27 @@ export default {
 	stall: {
 		why: "Ask",
 		title: "The city has stopped growing",
+	},
+	landValue: {
+		useGroup: "Land value for",
+		uses: { homes: "Homes", commerce: "Shops", industry: "Industry" },
+		perSquareMeter: "{$amount} per m² a month",
+		more: ".input {$count :number}\n.match $count\none {{And {$count} smaller reason}}\n* {{And {$count} smaller reasons}}",
+		total: "Together, after the caps: +{$raise} and −{$lower}",
+		base: "Access to jobs adds {$share} to the city's rent",
+		nearby: "What is nearby changes that share:",
+		from: "{$reason} · {$source}",
+		reasons: {
+			park: "Parks nearby",
+			"school-or-clinic": "Schools and clinics nearby",
+			"water-edge": "By the water",
+			"busy-street": "Busy street",
+			noise: "Noise",
+			air: "Dirty air",
+			"highway-access": "Highway access",
+			flooded: "Flooded before",
+			potholes: "Potholed streets",
+		},
 	},
 	figures: {
 		arrived: "Arrived this week",

@@ -38,6 +38,7 @@ export const ENGINE_FEATURES: ReadonlyArray<string> = [
 	"history",
 	"flood-risk",
 	"save-bytes",
+	"land-value",
 ];
 
 /** A dedicated worker's global scope, as the engine uses it. */

@@ -10,6 +10,7 @@
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { LandValueMap } from "~/app/services/simulation/land-value";
 import type { Building } from "~/app/services/simulation/types";
 
 import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
@@ -22,6 +23,7 @@ import type { WorldView } from "./view";
 
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
+import { landValueColor } from "./land-value-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 
@@ -41,6 +43,8 @@ export interface Overlays {
 	flood?: boolean;
 	/** Shows the 100-year storm's flooding instead of the 10-year one's. */
 	hundredYear?: boolean;
+	/** Tints land by what it is worth for the use the views menu picked. */
+	landValue?: boolean;
 }
 
 /** The planned command's footprint, green where the engine accepts it and red where it refuses. */
@@ -60,6 +64,8 @@ export interface Scene {
 	ghost: Ghost | null;
 	/** The engine's flood depths in metres per tile, once asked for; drawn while `flood` is on. */
 	floodRisk?: FloodRisk | null;
+	/** The engine's land value per 40 m cell and its highest value, drawn while `landValue` is on. */
+	landValue?: { map: LandValueMap; max: number } | null;
 }
 
 /** Translucent zone tints, by zone code. */
@@ -124,6 +130,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.zoning) drawZoning(context, scene, area);
 	if (scene.overlays.groundwater === true) drawGroundwater(context, scene, area);
 	if (scene.overlays.flood === true) drawFlood(context, scene, area);
+	if (scene.overlays.landValue === true) drawLandValue(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
@@ -397,6 +404,28 @@ function drawFlood(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			let at = worldToScreen(camera, { x, y });
 			context.fillStyle = floodColor(depth);
 			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
+		}
+	}
+}
+
+/** Every cell of the land value map over `area`, tinted from least to most valuable. */
+function drawLandValue(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, landValue } = scene;
+	if (landValue === undefined || landValue === null) return;
+	let { map, max } = landValue;
+	let side = map.cell * camera.zoom;
+	let first = { column: Math.floor(area.x / map.cell), row: Math.floor(area.y / map.cell) };
+	let last = {
+		column: Math.min(map.columns - 1, Math.floor((area.x + area.width - 1) / map.cell)),
+		row: Math.min(map.rows - 1, Math.floor((area.y + area.height - 1) / map.cell)),
+	};
+	for (let row = first.row; row <= last.row; row++) {
+		for (let column = first.column; column <= last.column; column++) {
+			let color = landValueColor(map.values[row * map.columns + column] ?? 0, max);
+			if (color === null) continue;
+			let at = worldToScreen(camera, { x: column * map.cell, y: row * map.cell });
+			context.fillStyle = color;
+			context.fillRect(at.x, at.y, side + 0.5, side + 0.5);
 		}
 	}
 }

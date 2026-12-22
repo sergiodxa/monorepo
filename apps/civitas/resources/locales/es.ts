@@ -113,6 +113,7 @@ export default {
 	toolbar: {
 		groundwater: "Agua subterránea",
 		flood: "Inundación",
+		landValue: "Valor del suelo",
 		hundredYear: "Tormenta de 100 años",
 		hundredYearTitle:
 			"Mostrar lo que inundaría una tormenta de las que pasan una vez por siglo, en lugar de una por década",
@@ -324,6 +325,27 @@ export default {
 	stall: {
 		why: "Preguntar",
 		title: "La ciudad dejó de crecer",
+	},
+	landValue: {
+		useGroup: "Valor del suelo para",
+		uses: { homes: "Viviendas", commerce: "Comercios", industry: "Industria" },
+		perSquareMeter: "{$amount} por m² al mes",
+		more: ".input {$count :number}\n.match $count\none {{Y {$count} razón menor}}\n* {{Y {$count} razones menores}}",
+		total: "En total, con los topes: +{$raise} y −{$lower}",
+		base: "El acceso a empleos suma {$share} al alquiler de la ciudad",
+		nearby: "Lo que hay cerca cambia esa parte:",
+		from: "{$reason} · {$source}",
+		reasons: {
+			park: "Plazas cerca",
+			"school-or-clinic": "Escuelas y salitas cerca",
+			"water-edge": "Cerca del agua",
+			"busy-street": "Calle con movimiento",
+			noise: "Ruido",
+			air: "Aire contaminado",
+			"highway-access": "Acceso a la autopista",
+			flooded: "Se inundó antes",
+			potholes: "Calles con baches",
+		},
 	},
 	figures: {
 		arrived: "Llegaron esta semana",
