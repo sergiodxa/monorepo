@@ -331,8 +331,10 @@ export default {
 		wasteDepot: "Four trucks that collect up to 48 t a day from the homes and shops around it.",
 		wasteDepotLarge: "Twenty trucks, up to 240 t a day.",
 		openDump:
-			"A fenced field where waste is tipped. Cheap to open, it holds 25,600 t. For now it harms no one; its smell, illness and smoke come in a later version.",
+			"A fenced field where waste is tipped. Cheap to open, it holds 25,600 t. Neighbours nearby smell it and breathe its smoke, and homes within 2 km lose value.",
 		landfill: "Waste buried in lined cells. It holds 213,000 t and costs 12 a tonne to run.",
+		recyclingPlant:
+			"Sorts 150 t a day and sells a fifth as materials; the rest goes on to a landfill or dump, which it needs to work.",
 		outfall:
 			"Gives the city's sewers somewhere to discharge. From then on every new street lays a sewer.",
 		sewageWorks:

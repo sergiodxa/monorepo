@@ -874,7 +874,7 @@ export default {
 				},
 				lasting: {
 					a: ".input {$districts :number}\n.match $districts\none {{En un distrito la basura se sigue juntando.}}\n* {{En {$districts} distritos la basura se sigue juntando.}}",
-					b: "Siguen las bolsas en las esquinas. Algunos vecinos ya las llevan a algún lado por su cuenta.",
+					b: "Siguen las bolsas en las esquinas. Las salitas de ahí atienden más chicos con diarrea.",
 				},
 				severe: {
 					a: "Después de {$days} días sin camión, algunos vecinos queman la basura en la calle.",

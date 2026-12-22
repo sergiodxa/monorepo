@@ -340,7 +340,9 @@ export default {
 			"Cuatro camiones que recogen hasta 48 t por día de las casas y comercios de alrededor.",
 		wasteDepotLarge: "Veinte camiones, hasta 240 t por día.",
 		openDump:
-			"Un campo alambrado donde se tira la basura. Barato de abrir, entran 25.600 t. Por ahora no le hace daño a nadie; el olor, las enfermedades y el humo llegan en una próxima versión.",
+			"Un campo alambrado donde se tira la basura. Barato de abrir, entran 25.600 t. Los vecinos de alrededor lo huelen y respiran su humo, y las casas a menos de 2 km pierden valor.",
+		recyclingPlant:
+			"Separa 150 t por día y vende una quinta parte como materiales; el resto sigue a un relleno o basural, que necesita para funcionar.",
 		landfill:
 			"La basura se entierra en celdas impermeabilizadas. Entran 213.000 t y operarlo cuesta 12 por tonelada.",
 		outfall:

@@ -869,7 +869,7 @@ export default {
 				},
 				lasting: {
 					a: ".input {$districts :number}\n.match $districts\none {{The rubbish keeps piling up in one district.}}\n* {{The rubbish keeps piling up in {$districts} districts.}}",
-					b: "Still bags at the corners. The neighbours have started taking them somewhere themselves.",
+					b: "Still bags at the corners. The clinics there see more children with stomach bugs.",
 				},
 				severe: {
 					a: "After {$days} days with no truck, some neighbours are burning their rubbish in the street.",
