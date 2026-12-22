@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
+import type { Simulation } from "../engine";
 import type { GameSettings } from "../settings";
 
 import { MONTH } from "../calendar";
@@ -26,6 +27,19 @@ function city(oilMarket: GameSettings["oilMarket"], settings: Partial<GameSettin
 	);
 	buildStarterUtilities(sim, layoutStarterCity(sim));
 	return sim;
+}
+
+/**
+ * Puts `policy` in force at `perLitre` for the government with taxation over the city.
+ * @returns That government's account.
+ */
+function enactFuelPolicy(sim: Simulation, policy: string, perLitre: number): string {
+	let holder = Object.values(sim.world.data.governments).find(
+		(government) => government.id === sim.player && government.powers.includes("taxation"),
+	);
+	if (holder === undefined) throw new Error("the player levies no taxes");
+	holder.policies["fuel-pricing"] = { policy, parameters: { perLitre }, enactedAt: 0 };
+	return holder.account;
 }
 
 /** The local wholesale price at the start of each of the first `months` months. */
@@ -100,5 +114,29 @@ describe("fuel", () => {
 		let present = today.world.data.fuel?.electricShare ?? 0;
 		expect(present).toBeGreaterThan(0);
 		expect(near.world.data.fuel?.electricShare ?? 0).toBeGreaterThan(present);
+	});
+
+	test("a fuel tax charges every litre and goes to the government that levies it", () => {
+		let sim = city("steady");
+		let treasury = enactFuelPolicy(sim, "fuel-pricing/tax", 0.5);
+		sim.advanceTo(3 * MONTH);
+		let { ledger, city: accounts } = sim.world.data;
+		let paid =
+			(ledger.previous[accounts.households]?.["fuel-tax"] ?? 0) +
+			(ledger.previous[accounts.businesses]?.["fuel-tax"] ?? 0);
+		expect(paid).toBeLessThan(0);
+		expect(ledger.previous[treasury]?.["fuel-tax"]).toBe(-paid);
+	});
+
+	test("a fuel subsidy costs the government and slows the turn to electric cars", () => {
+		let plain = city("steady");
+		let subsidised = city("steady");
+		let treasury = enactFuelPolicy(subsidised, "fuel-pricing/subsidy", 0.5);
+		plain.advanceTo(12 * MONTH);
+		subsidised.advanceTo(12 * MONTH);
+		expect(subsidised.world.data.ledger.previous[treasury]?.["fuel-subsidy"]).toBeLessThan(0);
+		expect(subsidised.world.data.fuel?.electricShare ?? 0).toBeLessThan(
+			plain.world.data.fuel?.electricShare ?? 0,
+		);
 	});
 });

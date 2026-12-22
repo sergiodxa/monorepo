@@ -18,7 +18,9 @@ import {
 	initialFuel,
 	nextElectricShare,
 	nextWholesale,
+	pumpPrice,
 } from "../fuel";
+import { fuelPolicy } from "../fuel-purchases";
 import { nextOilMonth } from "../oil";
 import { utilityTariff } from "../policies";
 import { BUENOS_AIRES_ERA_TABLE, yearAt } from "../technology";
@@ -33,6 +35,7 @@ export const fuel: System = {
 			let { settings } = world.data.config;
 			let current = world.data.fuel ?? initialFuel();
 			let buyers = settings.vehicleFuel === "bought";
+			let policy = fuelPolicy(world);
 			if (settings.oilMarket === "steady" && !buyers && world.data.fuel === undefined) return;
 			let { state } = nextOilMonth(
 				current.oil,
@@ -42,7 +45,8 @@ export const fuel: System = {
 			);
 			let wholesale = nextWholesale(current.wholesale, state.price);
 			let share = current.electricShare ?? 0;
-			let electricShare = buyers ? nextElectricShare(share, newCarTarget(world, wholesale)) : share;
+			let pump = pumpPrice(wholesale, policy.tax, policy.subsidy);
+			let electricShare = buyers ? nextElectricShare(share, newCarTarget(world, pump)) : share;
 			world.data.fuel = { oil: state, wholesale, electricShare };
 		},
 	},
@@ -69,7 +73,7 @@ export const fuel: System = {
 
 /**
  * The share of new cars residents buy electric this month: what the era offers, weighed by what a
- * km costs at the pump against the household electricity tariff.
+ * km costs at the pump, fuel tax and subsidy included, against the household electricity tariff.
  */
 function newCarTarget(world: World, pump: number): number {
 	let { config, city, time } = world.data;

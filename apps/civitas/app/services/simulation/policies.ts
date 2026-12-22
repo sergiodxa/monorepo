@@ -22,7 +22,8 @@ export type MechanismKey =
 	| "health-charges"
 	| "grade-progression"
 	| "scholarships"
-	| "school-transport";
+	| "school-transport"
+	| "fuel-pricing";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -79,6 +80,32 @@ const WATER_TARIFF: ParameterDefinition = {
 
 /** The catalog, keyed by id. */
 export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
+	/**
+	 * A tax on each litre households and shops buy, paid to the government that levies it. It
+	 * raises the pump price, which speeds the turn to electric cars.
+	 */
+	"fuel-pricing/tax": {
+		id: "fuel-pricing/tax",
+		key: "fuel-pricing",
+		power: "taxation",
+		enactment: "law",
+		parameters: {
+			perLitre: { unit: "currency/litre", default: 0.3, min: 0, max: 3, readBy: "economy" },
+		},
+	},
+	/**
+	 * A subsidy on each litre households and shops buy, paid by the government to the supplier.
+	 * It lowers the pump price, which slows the turn to electric cars.
+	 */
+	"fuel-pricing/subsidy": {
+		id: "fuel-pricing/subsidy",
+		key: "fuel-pricing",
+		power: "taxation",
+		enactment: "law",
+		parameters: {
+			perLitre: { unit: "currency/litre", default: 0.2, min: 0, max: 2, readBy: "economy" },
+		},
+	},
 	"utility-tariffs/flat": {
 		id: "utility-tariffs/flat",
 		key: "utility-tariffs",

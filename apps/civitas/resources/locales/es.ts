@@ -806,8 +806,21 @@ export default {
 			"grade-progression": "Pasar de grado",
 			scholarships: "Becas",
 			"school-transport": "Transporte escolar",
+			"fuel-pricing": "Impuesto o subsidio al combustible",
 		},
 		catalog: {
+			"fuel-pricing": {
+				tax: {
+					name: "Impuesto al combustible",
+					description:
+						"Un impuesto por cada litro que compran hogares y comercios, cobrado por el gobierno. El combustible más caro acelera el paso a autos eléctricos.",
+				},
+				subsidy: {
+					name: "Subsidio al combustible",
+					description:
+						"El gobierno paga parte de cada litro que compran hogares y comercios. El combustible más barato frena el paso a autos eléctricos.",
+				},
+			},
 			"utility-tariffs": {
 				flat: {
 					name: "Tarifa plana",
@@ -975,6 +988,7 @@ export default {
 			},
 		},
 		parameters: {
+			perLitre: "Por litro",
 			electricityTariff: "Precio de la electricidad",
 			waterTariff: "Precio del agua",
 			householdShare: "Pagan los hogares",
@@ -999,6 +1013,7 @@ export default {
 			multiple: "× el precio",
 			"currency/kWh": "$ por kWh",
 			"currency/m³": "$ por m³",
+			"currency/litre": "$ por litro",
 			"currency/month": "$ por mes",
 			"share-of-need": "% de lo que necesitan los activos",
 			years: "años más tarde",
@@ -1432,6 +1447,8 @@ export default {
 			"generation-gas": "gas de generación",
 			"commuting-fuel": "combustible de viajes al trabajo",
 			"freight-fuel": "combustible del transporte de carga",
+			"fuel-tax": "impuesto al combustible",
+			"fuel-subsidy": "subsidio al combustible",
 			"car-repairs": "arreglos de autos",
 			patching: "bacheo",
 			resurfacing: "repavimentación",

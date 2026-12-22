@@ -779,8 +779,21 @@ export default {
 			"grade-progression": "Moving up a grade",
 			scholarships: "Scholarships",
 			"school-transport": "School transport",
+			"fuel-pricing": "Fuel tax or subsidy",
 		},
 		catalog: {
+			"fuel-pricing": {
+				tax: {
+					name: "Fuel tax",
+					description:
+						"A tax on each litre households and shops buy, paid to the government. Dearer fuel speeds the turn to electric cars.",
+				},
+				subsidy: {
+					name: "Fuel subsidy",
+					description:
+						"The government pays part of each litre households and shops buy. Cheaper fuel slows the turn to electric cars.",
+				},
+			},
 			"utility-tariffs": {
 				flat: {
 					name: "Flat tariff",
@@ -947,6 +960,7 @@ export default {
 			},
 		},
 		parameters: {
+			perLitre: "Per litre",
 			electricityTariff: "Electricity price",
 			waterTariff: "Water price",
 			householdShare: "Households pay",
@@ -971,6 +985,7 @@ export default {
 			multiple: "× the price",
 			"currency/kWh": "$ per kWh",
 			"currency/m³": "$ per m³",
+			"currency/litre": "$ per litre",
 			"currency/month": "$ a month",
 			"share-of-need": "% of what assets need",
 			years: "years later",
@@ -1399,6 +1414,8 @@ export default {
 			"generation-gas": "generation gas",
 			"commuting-fuel": "commuting fuel",
 			"freight-fuel": "freight fuel",
+			"fuel-tax": "fuel tax",
+			"fuel-subsidy": "fuel subsidy",
 			"car-repairs": "car repairs",
 			patching: "pothole patching",
 			resurfacing: "resurfacing",
