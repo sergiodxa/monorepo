@@ -12,7 +12,7 @@ import type { Government } from "./types";
 import type { World } from "./world";
 
 import { toCalendar } from "./calendar";
-import { landHolder } from "./limits";
+import { landHolder, territoryAt } from "./limits";
 
 /** What the seller charges for each m³ it delivers. */
 export const BULK_WATER_PRICE = 0.6;
@@ -46,10 +46,28 @@ export interface BulkWaterTerms {
 }
 
 /**
- * The government that sells `government` its regional water: the one holding the territory its
- * own jurisdiction sits in: a municipality's province, a capital's nation; null for none.
+ * The government that sells `government` its regional water: the one holding most of the land
+ * along the map's edge, where every aqueduct enters, as a province holds the land around a city
+ * it sells parcels of. A map with no other holder there falls back to the government above.
  */
 export function waterSeller(world: World, government: Government): Government | null {
+	let { width, height } = world.layers.terrain;
+	let held = new Map<string, number>();
+	let count = (tile: Point) => {
+		let holder = landHolder(world, territoryAt(world, tile));
+		if (holder === null || holder.id === government.id) return;
+		held.set(holder.id, (held.get(holder.id) ?? 0) + 1);
+	};
+	for (let x = 0; x < width; x++) {
+		count({ x, y: 0 });
+		count({ x, y: height - 1 });
+	}
+	for (let y = 1; y < height - 1; y++) {
+		count({ x: 0, y });
+		count({ x: width - 1, y });
+	}
+	let most = [...held].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+	if (most !== undefined) return world.data.governments[most[0]] ?? null;
 	let parent = world.data.territories[government.jurisdiction]?.parent ?? null;
 	return parent === null ? null : landHolder(world, parent);
 }

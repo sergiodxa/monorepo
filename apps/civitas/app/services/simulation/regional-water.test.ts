@@ -13,16 +13,17 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Command } from "./commands";
-import type { Simulation } from "./engine";
 import type { Building, WorldStateV57 } from "./types";
 
 import { activeAgreement, settleAgreements } from "./agreements";
 import { toCalendar } from "./calendar";
 import { BUILDING_TYPES, ROAD } from "./catalog";
 import { demolishBuilding } from "./commands";
+import { Simulation } from "./engine";
 import { rectEdgeNeighbors } from "./geometry";
 import { toCentavos } from "./money";
-import { droughtShare, trunkRoute } from "./regional-water";
+import { droughtShare, trunkRoute, waterSeller } from "./regional-water";
+import { DEFAULT_SETTINGS } from "./settings";
 import { World } from "./world";
 
 /** A starter town with no regional import, so what its taps draw comes from its own sources. */
@@ -79,7 +80,16 @@ function askForWater(sim: Simulation, capacity = 50_000, years = 10): Command {
 }
 
 describe("regional supply by aqueduct", () => {
-	test("the government above the city agrees to sell it bulk water at the set price", () => {
+	test("the province holding the land along the map's edge is the one that sells", () => {
+		let settings = DEFAULT_SETTINGS;
+		let sim = Simulation.create({ seed: "growth", width: 512, height: 384, settings });
+		let government = sim.world.data.governments[sim.player];
+		if (government === undefined) throw new Error("no player government");
+
+		expect(waterSeller(sim.world, government)?.id).toBe("g-ar-ba");
+	});
+
+	test("a map the city fills is sold water by the government above it", () => {
 		let sim = town();
 		expect(isSuccess(sim.execute(askForWater(sim)))).toBe(true);
 		let agreement = activeAgreement(sim.world, sim.player, "bulk-water");
