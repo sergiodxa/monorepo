@@ -11,6 +11,8 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { HeartIcon } from "@sdxc/icons";
 
+import { READER_KUDOS_MAX } from "~/config/kudos";
+
 /** Props of {@link KudosForm}. */
 export interface KudosFormProps {
 	action: string;
@@ -20,6 +22,14 @@ export interface KudosFormProps {
 	given: number;
 	/** The island that sends the form through its frame, where there is one. */
 	children?: RemixNode;
+}
+
+/**
+ * How many characters the count can reach while this reader holds the button, which its box keeps
+ * free from the start so the heart stays put as the number gains a digit.
+ */
+function countWidth(count: number, given: number): number {
+	return (count - given + READER_KUDOS_MAX).toLocaleString("en").length;
 }
 
 /** The heart button; a chapter without kudos yet shows no number. */
@@ -43,7 +53,9 @@ export function KudosForm(handle: Handle<KudosFormProps>) {
 						</span>
 					</span>
 					<span>Kudos</span>
-					<span class="kudos-count">{count ? count.toLocaleString("en") : ""}</span>
+					<span class="kudos-count" style={{ "--digits": countWidth(count ?? 0, given) }}>
+						{count ? count.toLocaleString("en") : ""}
+					</span>
 				</button>
 				{handle.props.children}
 			</form>

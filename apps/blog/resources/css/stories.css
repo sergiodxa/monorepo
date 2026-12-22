@@ -1438,7 +1438,9 @@
 }
 
 .kudos-count {
+	min-width: calc(var(--digits) * 1ch);
 	font-variant-numeric: tabular-nums;
+	text-align: start;
 }
 
 .kudos-count:empty {

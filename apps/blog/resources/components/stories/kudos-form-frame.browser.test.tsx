@@ -126,6 +126,22 @@ describe("KudosFormFrame", () => {
 		await vi.waitFor(() => expect(document.querySelector(".kudos-hearts")).toBeNull(), 4000);
 	});
 
+	test.each([0, 95])("keeps the heart in place as a hold counts up from %i", async (count) => {
+		document.body.innerHTML = await new Response(
+			renderToStream(<KudosForm action={ACTION} count={count} given={0} />),
+		).text();
+		let styles = document.createElement("style");
+		styles.textContent = STYLES;
+		document.body.appendChild(styles);
+		let label = document.querySelector(".kudos-count")!;
+		let heart = document.querySelector(".kudos-heart")!;
+		let places = [1, 9, 10].map((given) => {
+			label.textContent = String(count + given);
+			return heart.getBoundingClientRect().x;
+		});
+		expect(new Set(places).size).toBe(1);
+	});
+
 	test("keeps the small hearts beside the button as the page scrolls", async () => {
 		let button = await mount(() => fragment(5, 1));
 		let styles = document.createElement("style");
