@@ -17,22 +17,14 @@ import { fg } from "@sdxc/u/color";
 import { gap, grid, gridTemplate, hstack, justify, vstack } from "@sdxc/u/layout";
 import { bs, m } from "@sdxc/u/size";
 import { font, fontSize, text, weight } from "@sdxc/u/typography";
-import {
-	AlertDialog,
-	Badge,
-	Button,
-	LinkButton,
-	Menu,
-	PropertyList,
-	RelativeTime,
-	StatusDot,
-} from "@sdxc/ui";
+import { AlertDialog, Badge, Button, LinkButton, Menu, PropertyList, RelativeTime } from "@sdxc/ui";
 import { Skeleton, StatCard } from "@sdxc/ui/app";
 import { menuKeys } from "@sdxc/ui/mixins";
 import { Frame } from "remix/component";
 import * as s from "remix/data-schema";
 import { getContext } from "remix/middleware/async-context";
 import { createAction } from "remix/router";
+import { Session } from "remix/session";
 
 import type { SslStatus } from "~/app/services/ssl-info";
 import type { SelectMonitor } from "~/database/schema";
@@ -44,8 +36,10 @@ import { getViewer } from "~/app/http/middleware/auth";
 import requireTeam from "~/app/http/middleware/require-team";
 import requireUser from "~/app/http/middleware/require-user";
 import abilities from "~/app/policies/abilities";
+import { isFirstMonitorVisit } from "~/app/services/first-monitor";
 import { calculateSslStatus } from "~/app/services/ssl-info";
 import { badgeVariant } from "~/resources/components/badge";
+import MonitorStatus from "~/resources/components/monitor-status";
 import RunMonitorButton from "~/resources/components/run-monitor-button";
 import AppShell from "~/resources/layouts/app-shell";
 import DocumentLayout from "~/resources/layouts/document";
@@ -55,16 +49,9 @@ import routes from "~/routes/web";
 /** The request's translator, as every section below receives it. */
 type Intl = ReturnType<typeof getContext>["intl"];
 
-/** The dot the header draws for each cached check outcome; a never-checked monitor is neutral. */
-const STATUS_COLOR = {
-	up: "success",
-	degraded: "warning",
-	down: "danger",
-	unknown: "neutral",
-} as const;
-
-/** Narrows the cached `last_status` column to a state the header draws. */
-function cachedStatus(monitor: SelectMonitor): keyof typeof STATUS_COLOR {
+/** Narrows the cached `last_status` column to a state the header draws; a paused one is `disabled`. */
+function headerStatus(monitor: SelectMonitor) {
+	if (monitor.enabled_at === null) return "disabled";
 	let status = monitor.last_status;
 	return status === "up" || status === "degraded" || status === "down" ? status : "unknown";
 }
@@ -103,7 +90,8 @@ export default createAction(routes.app.team.monitors.show, {
 
 		let t = ctx.intl.t;
 		let params = { team: ctx.team.slug, monitorId: monitor.id };
-		let status = cachedStatus(monitor);
+		/** Monitoring is paused while the billing banner shows, so there is no first check to wait for. */
+		let celebrate = !ctx.shell?.billingProblem && isFirstMonitorVisit(ctx.get(Session), monitor.id);
 
 		return ctx.render(
 			<DocumentLayout
@@ -130,13 +118,13 @@ export default createAction(routes.app.team.monitors.show, {
 					]}
 					description={<code mix={[font("mono"), fontSize("sm")]}>{monitor.url}</code>}
 					status={
-						monitor.enabled_at === null ? (
-							<StatusDot color="neutral">{t("page.httpMonitors.table.disabled")}</StatusDot>
-						) : (
-							<StatusDot color={STATUS_COLOR[status]}>
-								{t(`page.httpMonitors.table.status.${status}`)}
-							</StatusDot>
-						)
+						<IntlProvider intl={ctx.intl}>
+							<MonitorStatus
+								status={headerStatus(monitor)}
+								statusUrl={routes.app.team.monitors.runStatus.href(params)}
+								celebrate={celebrate}
+							/>
+						</IntlProvider>
 					}
 					overflow={
 						<OverflowMenu

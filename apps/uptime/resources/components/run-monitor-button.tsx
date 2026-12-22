@@ -19,6 +19,8 @@ import { pageToaster, Toast } from "@sdxc/ui/app";
 import { clientEntry, on } from "remix/component";
 import * as s from "remix/data-schema";
 
+import { RunStatusSchema, waitForCheck } from "./wait-for-check";
+
 /**
  * Every named `Frame` on the monitor detail page whose content a completed check can
  * change. Listed here rather than derived, because the button sits in the page header,
@@ -32,27 +34,9 @@ const MONITOR_FRAMES = [
 	"monitor-card-uptime-history",
 ];
 
-/** How long to wait between run-status polls while a queued check is still outstanding. */
-const POLL_INTERVAL_MS = 2000;
-
-/**
- * How long to keep polling before giving up. Generous, since the wait covers queue
- * delivery plus the probe's own timeout; giving up only means no toast, never a wrong one.
- */
-const POLL_TIMEOUT_MS = 45_000;
-
-/** What a completed check can classify a monitor as, mirrored from the column's value set. */
-const RunStatusSchema = s.nullable(s.enum_(["up", "down", "degraded"]));
-
 /** The action's JSON answer: whether a check was enqueued, plus the state to compare against. */
 const PlayResponseSchema = s.object({
 	queued: s.boolean(),
-	status: RunStatusSchema,
-	checkedAt: s.nullable(s.number()),
-});
-
-/** The run-status route's answer: the monitor row's cached last check outcome. */
-const RunStatusResponseSchema = s.object({
 	status: RunStatusSchema,
 	checkedAt: s.nullable(s.number()),
 });
@@ -66,51 +50,6 @@ type RunMonitorButtonProps = {
 	/** The monitor's name, interpolated into the toast copy. */
 	name: string;
 };
-
-/** Resolves after `ms`, or as soon as `signal` aborts, whichever comes first. */
-function delay(ms: number, signal: AbortSignal): Promise<void> {
-	return new Promise((resolve) => {
-		let timer = setTimeout(resolve, ms);
-		signal.addEventListener("abort", () => {
-			clearTimeout(timer);
-			resolve();
-		});
-	});
-}
-
-/**
- * Polls `statusUrl` until the monitor's last-checked instant moves past `since`,
- * distinguishing the queued check's own result from one already there. Returns
- * `undefined` on timeout or an unusable response — both read as "say nothing."
- */
-async function waitForCheck(
-	statusUrl: string,
-	since: number | null,
-	signal: AbortSignal,
-): Promise<"up" | "down" | "degraded" | null | undefined> {
-	let deadline = Date.now() + POLL_TIMEOUT_MS;
-
-	while (Date.now() < deadline && !signal.aborted) {
-		await delay(POLL_INTERVAL_MS, signal);
-		if (signal.aborted) return undefined;
-
-		try {
-			let response = await fetch(statusUrl, {
-				credentials: "same-origin",
-				headers: { accept: "application/json" },
-				signal,
-			});
-			if (!response.ok) return undefined;
-
-			let result = s.parse(RunStatusResponseSchema, await response.json());
-			if (result.checkedAt !== since) return result.status;
-		} catch {
-			return undefined;
-		}
-	}
-
-	return undefined;
-}
 
 /**
  * The toast a status change deserves, or `undefined` when the check left the

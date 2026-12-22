@@ -824,3 +824,66 @@ describe("createMonitor funnel event", () => {
 		expect(funnelEvents(records)).toHaveLength(0);
 	});
 });
+
+/** The note that makes the new monitor's page celebrate its first check, which only a first one earns. */
+describe("createMonitor first-monitor flash", () => {
+	/** Creates a monitor through the real action and answers the id it flashed as a first, if any. */
+	async function flashedBy(
+		db: Database,
+		team: SelectTeam,
+		membership: SelectMembership,
+		name: string,
+	): Promise<unknown> {
+		let session = createFakeSession();
+		await send(
+			db,
+			team,
+			membership,
+			routes.actions.monitor.http.create,
+			createMonitor as RequestHandler<any>,
+			"POST",
+			{ name, url: "https://example.com" },
+			[],
+			session,
+		);
+		let calls = session.flash.mock.calls as unknown as [string, unknown][];
+		return calls.find(([key]) => key === "firstMonitor")?.[1];
+	}
+
+	test("names the monitor when it is the team's only one and its check was queued", async () => {
+		let { db, team, membership } = await createFixture();
+
+		let flashed = await flashedBy(db, team, membership, "First");
+
+		let created = await db.findOne(monitors, { where: { team_id: team.id } });
+		expect(created).not.toBeNull();
+		expect(flashed).toBe(created!.id);
+	});
+
+	test("stays quiet for a team that already had a monitor", async () => {
+		let { db, team, membership } = await createFixture();
+		await flashedBy(db, team, membership, "First");
+
+		expect(await flashedBy(db, team, membership, "Second")).toBeUndefined();
+	});
+
+	test("counts only this team's monitors", async () => {
+		let { db, team, membership } = await createFixture();
+		let other = await db.create(
+			teams,
+			{ id: generateUUID(), owner_id: "owner-2", name: "Other", slug: "other", logo: null },
+			{ touch: true, returnRow: true },
+		);
+		await flashedBy(db, other, membership, "Theirs");
+
+		expect(await flashedBy(db, team, membership, "Ours")).toBeDefined();
+	});
+
+	test("stays quiet when the subscription ended, since no check was queued", async () => {
+		let { db, team, membership } = await createFixture();
+		await createRevokedSubscription(db, team.owner_id);
+
+		expect(await flashedBy(db, team, membership, "First")).toBeUndefined();
+		expect(queue.sent).toHaveLength(0);
+	});
+});

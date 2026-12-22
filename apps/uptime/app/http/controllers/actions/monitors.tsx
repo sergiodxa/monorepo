@@ -30,6 +30,7 @@ import { issueField, translateIssues } from "~/app/http/validators/form-submissi
 import { CreateMonitorSchema, UpdateMonitorSchema } from "~/app/http/validators/monitor";
 import jobs from "~/app/jobs";
 import abilities from "~/app/policies/abilities";
+import { flashFirstMonitor } from "~/app/services/first-monitor";
 import { trackSecondMonitorCreated } from "~/app/services/funnel-events";
 import EditMonitorPage from "~/resources/views/monitors/edit-page";
 import NewMonitorPage from "~/resources/views/monitors/new-page";
@@ -128,7 +129,7 @@ export const createMonitor = createAction(routes.actions.monitor.http.create, as
 			...result.data,
 		}),
 	);
-	await ping(ctx.access, ctx.jobs, monitor.id);
+	let queued = await ping(ctx.access, ctx.jobs, monitor.id);
 
 	/**
 	 * Counted after creation, so the number is the team's total including this one, and
@@ -145,6 +146,7 @@ export const createMonitor = createAction(routes.actions.monitor.http.create, as
 		});
 	}
 
+	flashFirstMonitor(session, { monitorId: monitor.id, queued, monitorCount });
 	session?.flash("toast", {
 		intent: "success",
 		message: ctx.intl.t("actions.createMonitor.success", { name: monitor.name }),

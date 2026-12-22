@@ -17,17 +17,23 @@ import { database } from "@sdxc/database-middleware";
 import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { renderToStream } from "remix/component/server";
+import { createCookie } from "remix/cookie";
 import { asyncContext } from "remix/middleware/async-context";
 import { Auth } from "remix/middleware/auth";
 import { renderWith } from "remix/middleware/render";
+import { session } from "remix/middleware/session";
 import { createRouter } from "remix/router";
+import { Session } from "remix/session";
+import { createMemorySessionStorage } from "remix/session-storage/memory";
 import { describe, expect, test, vi } from "vitest";
 
 import type { Viewer } from "~/app/http/middleware/auth";
+import type { BillingProblem } from "~/app/services/billing-problem";
 import type { SelectMembership, SelectTeam } from "~/database/schema";
 
 import { teamAccess } from "~/app/http/middleware/access";
 import i18n from "~/app/http/middleware/i18n";
+import { flashFirstMonitor } from "~/app/services/first-monitor";
 import { createTestDatabase } from "~/app/test/db";
 import { testAssets } from "~/app/test/document-assets";
 import { memberships, teams } from "~/database/schema";
@@ -170,5 +176,115 @@ describe("monitorShow", () => {
 
 		let response = await send(db, team, membership, generateUUID());
 		expect(response.status).toBe(404);
+	});
+});
+
+describe("monitorShow first check", () => {
+	/** Creates one HTTP monitor on the fixture's team. */
+	async function createMonitor(db: Database, team: SelectTeam, membership: SelectMembership) {
+		return unwrap(
+			await bindModels(db).monitors.create({
+				id: generateUUID(),
+				team_id: team.id,
+				author_id: membership.subject_id,
+				enabled_at: Date.now(),
+				name: "Homepage",
+				url: "https://example.com",
+			}),
+		);
+	}
+
+	/**
+	 * One visitor's browser right after creating `createdId` as the team's first monitor: each
+	 * visit carries the same session cookie, and answers whether the page asked to celebrate.
+	 */
+	async function visitorWhoCreated(
+		db: Database,
+		team: SelectTeam,
+		membership: SelectMembership,
+		createdId: string,
+		billingProblem: BillingProblem | null = null,
+	) {
+		let router = createRouter({
+			middleware: [
+				asyncContext(),
+				database(db),
+				models(),
+				session(
+					createCookie("uptime:session", { path: "/", secrets: ["test-secret"] }),
+					createMemorySessionStorage(),
+				),
+			],
+		});
+		router.post("/created", (ctx) => {
+			flashFirstMonitor(ctx.get(Session), {
+				monitorId: createdId,
+				queued: true,
+				monitorCount: 1,
+			});
+			return new Response(null, { status: 204 });
+		});
+		router.map(routes.app.team.monitors.show, {
+			middleware: [
+				seedTeam(team, membership),
+				(ctx, next) => {
+					ctx.shell = {
+						attention: { http: 0, dns: 0, tcp: 0, cron: 0, flow: 0 } as never,
+						billingProblem,
+						isOwner: false,
+						accountUrl: null,
+					};
+					return next();
+				},
+				teamAccess,
+				i18n,
+				testAssets(),
+				renderWith(createHtmlRenderer) as Middleware,
+			],
+			handler,
+		});
+
+		let created = await router.fetch(
+			new Request("https://uptime.test/created", { method: "POST" }),
+		);
+		let cookie = created.headers
+			.getSetCookie()
+			.map((value) => value.split(";")[0])
+			.join("; ");
+
+		return async (monitorId: string) => {
+			let href = routes.app.team.monitors.show.href({ team: team.slug, monitorId });
+			let response = await router.fetch(
+				new Request(new URL(href, "https://uptime.test"), { headers: { Cookie: cookie } }),
+			);
+			let [, celebrate] = /"celebrate":(true|false)/.exec(await response.text()) ?? [];
+			return { celebrate, cacheControl: response.headers.get("cache-control") };
+		};
+	}
+
+	test("celebrates on the visit after creating it, and not on a reload", async () => {
+		let { db, team, membership } = await createFixture();
+		let monitor = await createMonitor(db, team, membership);
+		let visit = await visitorWhoCreated(db, team, membership, monitor.id);
+
+		expect((await visit(monitor.id)).celebrate).toBe("true");
+		expect((await visit(monitor.id)).celebrate).toBe("false");
+	});
+
+	test("leaves another monitor's page alone", async () => {
+		let { db, team, membership } = await createFixture();
+		let monitor = await createMonitor(db, team, membership);
+		let other = await createMonitor(db, team, membership);
+		let visit = await visitorWhoCreated(db, team, membership, monitor.id);
+
+		expect((await visit(other.id)).celebrate).toBe("false");
+	});
+
+	test("does nothing while the billing banner says monitoring is paused", async () => {
+		let { db, team, membership } = await createFixture();
+		let monitor = await createMonitor(db, team, membership);
+		let visit = await visitorWhoCreated(db, team, membership, monitor.id, "unsubscribed");
+
+		expect((await visit(monitor.id)).celebrate).toBe("false");
 	});
 });

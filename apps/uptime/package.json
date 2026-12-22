@@ -22,6 +22,7 @@
 		"@sdxc/captcha": "workspace:*",
 		"@sdxc/cli": "workspace:*",
 		"@sdxc/cloudflare-pricing": "workspace:*",
+		"@sdxc/confetti": "workspace:*",
 		"@sdxc/cron": "workspace:*",
 		"@sdxc/crypto": "workspace:*",
 		"@sdxc/csv": "workspace:*",
