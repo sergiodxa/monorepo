@@ -566,20 +566,6 @@ function unload(day: Unloading, depot: Depot, district: number, waiting: number)
 	return tonnes;
 }
 
-/** The entry of `items` with the least finite `cost`, the first on ties; undefined when none. */
-function nearest<Item>(items: ReadonlyArray<Item>, cost: (item: Item) => number): Item | undefined {
-	let best: Item | undefined;
-	let bestCost = Infinity;
-	for (let item of items) {
-		let each = cost(item);
-		if (each < bestCost) {
-			best = item;
-			bestCost = each;
-		}
-	}
-	return best;
-}
-
 /**
  * Collects one day's waste: trucks fill from the district–depot pairs nearest in travel time first
  * and unload at the nearest sorting plant with room, else the nearest landfill or dump; a plant

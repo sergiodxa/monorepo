@@ -17,7 +17,7 @@ import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { BlockedTile, ShapeMode } from "./ground-shaping";
 import type { Message } from "./messages";
-import type { MechanismKey } from "./policies";
+import type { MechanismKey, ParameterProblem, PolicyDefinition } from "./policies";
 import type { ReservoirSummary } from "./reservoirs";
 import type { RoadSegment } from "./road-graph";
 import type { ConstructionFigures, RenovationFigures } from "./technology";
@@ -1858,6 +1858,32 @@ function planTaxRate(
 	});
 }
 
+/** Why a policy's parameter was refused: unknown to the policy, off its grid, or out of range. */
+function parameterRefusal(definition: PolicyDefinition, problem: ParameterProblem) {
+	let { parameter } = problem;
+	let range = definition.parameters[parameter];
+	if (range === undefined) {
+		return message("command.unknown-policy-parameter", { policy: definition.id, parameter });
+	}
+	let { min, max, unit } = range;
+	if (problem.problem === "off-step") {
+		return message("command.policy-parameter-off-step", {
+			policy: definition.id,
+			parameter,
+			min,
+			step: range.step ?? 0,
+			unit,
+		});
+	}
+	return message("command.policy-parameter-out-of-range", {
+		policy: definition.id,
+		parameter,
+		min,
+		max,
+		unit,
+	});
+}
+
 /**
  * Puts a catalog policy in force for the actor, replacing whatever it held for the same
  * mechanism; parameters left out take the catalog's defaults. Enacting the same policy again
@@ -1880,30 +1906,7 @@ function planEnactment(
 	}
 	let resolved = resolveParameters(definition, command.parameters);
 	if (!("parameters" in resolved)) {
-		let range = definition.parameters[resolved.parameter];
-		return reject(
-			"invalid-parameter",
-			range === undefined
-				? message("command.unknown-policy-parameter", {
-						policy: definition.id,
-						parameter: resolved.parameter,
-					})
-				: resolved.problem === "off-step"
-					? message("command.policy-parameter-off-step", {
-							policy: definition.id,
-							parameter: resolved.parameter,
-							min: range.min,
-							step: range.step ?? 0,
-							unit: range.unit,
-						})
-					: message("command.policy-parameter-out-of-range", {
-							policy: definition.id,
-							parameter: resolved.parameter,
-							min: range.min,
-							max: range.max,
-							unit: range.unit,
-						}),
-		);
+		return reject("invalid-parameter", parameterRefusal(definition, resolved));
 	}
 	let { parameters } = resolved;
 	return success({
