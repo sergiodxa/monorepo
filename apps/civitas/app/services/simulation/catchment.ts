@@ -177,38 +177,32 @@ export function pairsByDistrict(
 	maxMinutes: number,
 ): CandidatePairs {
 	let members = new Map<number, number[]>();
-	for (let [index, district] of siteDistricts.entries()) {
+	for (let index = 0; index < siteDistricts.length; index++) {
+		let district = siteDistricts[index] ?? -1;
 		let list = members.get(district);
 		if (list === undefined) members.set(district, [index]);
 		else list.push(index);
 	}
 	let groups = [...members.values()];
-	let groupDistricts = [...members.keys()];
-	let costs: number[] = [];
-	let origins: number[] = [];
-	let found: number[] = [];
-	let reachable = homes.map(() => false);
+	let districts = new Int32Array(members.size);
+	let at = 0;
+	for (let district of members.keys()) districts[at++] = district;
+	let { costs, origins, found, order, reachable } = districtOrder(
+		skims,
+		homes,
+		districts,
+		maxMinutes,
+	);
 	let total = 0;
-	for (let [o, from] of homes.entries()) {
-		let row = skims.minutes[from];
-		for (let [g, to] of groupDistricts.entries()) {
-			let minutes = from === to ? 0 : (row?.[to] ?? Infinity);
-			if (!Number.isFinite(minutes) || minutes > maxMinutes) continue;
-			costs.push(minutes);
-			origins.push(o);
-			found.push(g);
-			reachable[o] = true;
-			total += groups[g]?.length ?? 0;
-		}
-	}
-	let order = orderByCost(Float64Array.from(costs));
+	for (let index = 0; index < found.length; index++)
+		total += groups[found[index] ?? 0]?.length ?? 0;
 	let pairs: CandidatePairs = {
 		origins: new Int32Array(total),
 		destinations: new Int32Array(total),
 		costs: new Float64Array(total),
-		reachable,
+		reachable: [...reachable],
 	};
-	let at = 0;
+	at = 0;
 	for (let start = 0; start < order.length;) {
 		let first = order[start] ?? 0;
 		let end = start + 1;
@@ -222,15 +216,63 @@ export function pairsByDistrict(
 			end - start === 1
 				? (groups[found[first] ?? 0] ?? [])
 				: tiedSites(order, start, end, found, groups);
-		for (let destination of tied) {
-			pairs.origins[at] = origins[first] ?? 0;
-			pairs.destinations[at] = destination;
-			pairs.costs[at] = costs[first] ?? 0;
+		let origin = origins[first] ?? 0;
+		let cost = costs[first] ?? 0;
+		for (let index = 0; index < tied.length; index++) {
+			pairs.origins[at] = origin;
+			pairs.destinations[at] = tied[index] ?? 0;
+			pairs.costs[at] = cost;
 			at++;
 		}
 		start = end;
 	}
 	return pairs;
+}
+
+/** Each district pair within reach, priced, and their order by cost, home and first site. */
+interface DistrictOrder {
+	costs: Float64Array;
+	origins: Int32Array;
+	found: Int32Array;
+	order: Uint32Array;
+	reachable: ReadonlyArray<boolean>;
+}
+
+/** The district pairs from `homes` to `groupDistricts` within `maxMinutes`, cheapest first. */
+function districtOrder(
+	skims: TravelSkims,
+	homes: ReadonlyArray<number>,
+	groupDistricts: Int32Array,
+	maxMinutes: number,
+): DistrictOrder {
+	let most = homes.length * groupDistricts.length;
+	let costs = new Float64Array(most);
+	let origins = new Int32Array(most);
+	let found = new Int32Array(most);
+	let count = 0;
+	let reachable = homes.map(() => false);
+	for (let o = 0; o < homes.length; o++) {
+		let from = homes[o] ?? -1;
+		let row = skims.minutes[from] ?? [];
+		for (let g = 0; g < groupDistricts.length; g++) {
+			let to = groupDistricts[g] ?? -1;
+			let minutes = from === to ? 0 : (row[to] ?? Infinity);
+			if (!(minutes <= maxMinutes)) continue;
+			costs[count] = minutes;
+			origins[count] = o;
+			found[count] = g;
+			count++;
+			reachable[o] = true;
+		}
+	}
+	costs = costs.subarray(0, count);
+	return {
+		costs,
+		origins: origins.subarray(0, count),
+		found: found.subarray(0, count),
+		order: orderByCost(costs),
+		reachable,
+	};
 }
 
 /** The radix passes over a cost's two 32-bit words, low word first: word and first bit. */
@@ -249,7 +291,8 @@ const RADIX_PASSES: ReadonlyArray<readonly [number, number]> = [
  */
 function orderByCost(costs: Float64Array): Uint32Array {
 	let words = new Uint32Array(costs.buffer, costs.byteOffset, costs.length * 2);
-	let order = Uint32Array.from(costs.keys());
+	let order = new Uint32Array(costs.length);
+	for (let index = 0; index < order.length; index++) order[index] = index;
 	let next = new Uint32Array(costs.length);
 	let counts = new Uint32Array(2048);
 	let length = costs.length;
@@ -283,7 +326,7 @@ function tiedSites(
 	order: Uint32Array,
 	start: number,
 	end: number,
-	found: ReadonlyArray<number>,
+	found: Int32Array,
 	groups: ReadonlyArray<ReadonlyArray<number>>,
 ): number[] {
 	let sites: number[] = [];
