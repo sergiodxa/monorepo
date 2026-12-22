@@ -275,10 +275,13 @@ export function pollutionOf(world: World): Pollution {
 	let { windSpeed, windFrom } = world.data.weather;
 	let wind = windKey(windSpeed, windFrom);
 	let greenery = `${world.vegetationRevision}:${parksOf(world).join(",")}`;
-	if (state === undefined || state.greenery !== greenery) {
+	if (state === undefined) {
 		state = freshState(world, greenery, windSpeed, windFrom);
 		STATES.set(world, state);
-	} else if (state.wind !== wind) {
+	} else if (state.greenery !== greenery) {
+		regreen(world, state, greenery);
+	}
+	if (state.wind !== wind) {
 		let pending = state.pending?.wind === wind ? state.pending : null;
 		if (pending === null) blowAgain(world, state, windSpeed, windFrom);
 		else {
@@ -539,24 +542,43 @@ function emptyAir(world: World, state: State, windSpeed: number, windFrom: numbe
 		nox: new Field(width, height),
 	});
 	let kernel = airKernel(tileSizeMeters * AIR_CELL_TILES, windVector(windSpeed, windFrom));
-	let trees = new Field(width, height);
-	let canopy = tileSizeMeters ** 2;
-	let ownCell = kernel.filter((entry) => entry.dx === 0 && entry.dy === 0);
-	let deposition: FieldTap[] = [];
-	for (let [index, count] of state.trees) {
-		let removed =
-			(count * canopy * TREE_DEPOSITION_GRAMS_PER_YEAR) / GRAMS_PER_KILOGRAM / DAYS_PER_YEAR;
-		let [tap] = airTaps(index % width, Math.floor(index / width), removed, ownCell, windSpeed);
-		if (tap !== undefined) deposition.push(tap);
-	}
-	trees.stamp(deposition);
 	return {
 		wind: windKey(windSpeed, windFrom),
 		kernel,
 		windSpeed,
 		fields: { traffic: fields(), industry: fields(), other: fields() },
-		trees,
+		trees: deposition(world, state, kernel, windSpeed),
 	};
+}
+
+/** What the trees counted in `state` take out of the air each day, for one wind's plume. */
+function deposition(world: World, state: State, kernel: KernelWeight[], windSpeed: number): Field {
+	let { tileSizeMeters } = world.data.config;
+	let { width, height } = state.pollution.trees;
+	let trees = new Field(width, height);
+	let canopy = tileSizeMeters ** 2;
+	let ownCell = kernel.filter((entry) => entry.dx === 0 && entry.dy === 0);
+	let taps: FieldTap[] = [];
+	for (let [index, count] of state.trees) {
+		let removed =
+			(count * canopy * TREE_DEPOSITION_GRAMS_PER_YEAR) / GRAMS_PER_KILOGRAM / DAYS_PER_YEAR;
+		let [tap] = airTaps(index % width, Math.floor(index / width), removed, ownCell, windSpeed);
+		if (tap !== undefined) taps.push(tap);
+	}
+	trees.stamp(taps);
+	return trees;
+}
+
+/**
+ * Recounts the trees after vegetation or parks changed and redraws only what they take out of
+ * the air, for the map shown and the one being spread; every source's stamp holds as it was.
+ */
+function regreen(world: World, state: State, greenery: string) {
+	state.greenery = greenery;
+	state.trees = treesByCell(world);
+	state.pollution.trees = deposition(world, state, state.kernel, state.windSpeed);
+	let pending = state.pending;
+	if (pending !== null) pending.trees = deposition(world, state, pending.kernel, pending.windSpeed);
 }
 
 /** The ids of every park, in id order, whose canopy cleans the air. */

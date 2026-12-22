@@ -15,7 +15,7 @@ import type { Pollution } from "./pollution";
 import type { Building } from "./types";
 
 import { DAY, HOUR, MONTH } from "./calendar";
-import { BUILDING_TYPES } from "./catalog";
+import { BUILDING_TYPES, VEGETATION } from "./catalog";
 import { Simulation } from "./engine";
 import { decibels, Field } from "./environment";
 import {
@@ -215,6 +215,21 @@ describe("fields", () => {
 		restored.advanceTo(MONTH + HOUR);
 
 		expect(valuesOf(pollutionOf(restored.world))).toEqual(valuesOf(pollutionOf(sim.world)));
+	});
+
+	test("new trees redraw only what the trees take out of the air", () => {
+		let { sim, generator } = cityWithGenerator();
+		pollutionOf(sim.world);
+		let stamp = vi.spyOn(Field.prototype, "stamp");
+		for (let x = 0; x < 6; x++) {
+			sim.world.setTile("vegetation", { x: generator.x + x, y: generator.y + 8 }, VEGETATION.trees);
+		}
+		let planted = valuesOf(pollutionOf(sim.world));
+		let stamps = stamp.mock.calls.length;
+		stamp.mockRestore();
+
+		expect(stamps).toBe(1);
+		expect(planted).toEqual(valuesOf(pollutionOf(World.fromJSON(sim.world.toJSON()))));
 	});
 
 	test("a stopped generator leaves the air as it was without it", () => {
