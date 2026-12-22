@@ -32,6 +32,8 @@ export const storyCommenters = table({
 		trust: c.enum(COMMENTER_TRUST),
 		/** Comments approved since the commenter was last marked as a spammer. */
 		approved_count: c.integer(),
+		/** Whether an email tells them of each reply, which its stop link turns off. */
+		reply_emails: c.boolean(),
 		created_at: c.text(),
 		updated_at: c.text(),
 	},
@@ -76,6 +78,8 @@ export const storyComments = table({
 		/** HMAC of the client's network under this month's key; the raw address is never kept. */
 		ip_hash: c.text().nullable(),
 		edited_at: c.text().nullable(),
+		/** When whoever this reply answers was emailed about it, which happens once. */
+		reply_emailed_at: c.text().nullable(),
 		created_at: c.text(),
 		updated_at: c.text(),
 	},
@@ -84,6 +88,7 @@ export const storyComments = table({
 			{ name: "created_at", nullable: false },
 			{ name: "updated_at", nullable: false },
 			{ name: "edited_at", nullable: true },
+			{ name: "reply_emailed_at", nullable: true },
 		]);
 	},
 });

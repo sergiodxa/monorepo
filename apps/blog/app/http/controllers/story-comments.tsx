@@ -375,6 +375,9 @@ async function createComment(ctx: AppContext, target: CommentTarget): Promise<Re
 	if (!outcome.comment.is_author) {
 		await ctx.jobs.enqueue(jobs.stories.notifyComment, { commentId: outcome.comment.id });
 	}
+	if (outcome.kind === "published" && outcome.comment.parent_id !== null) {
+		await ctx.jobs.enqueue(jobs.stories.notifyReply, { commentId: outcome.comment.id });
+	}
 	return seeOther(answerHref(target, place, view, answerOf(outcome)));
 }
 

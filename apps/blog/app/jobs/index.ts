@@ -77,5 +77,7 @@ export default jobs({
 	stories: {
 		/** Emails the author about one new comment, off the request that posted it. */
 		notifyComment: job({ input: s.object({ commentId: s.string() }) }),
+		/** Emails whoever a published reply answers, unless they turned reply emails off. */
+		notifyReply: job({ input: s.object({ commentId: s.string() }) }),
 	},
 });

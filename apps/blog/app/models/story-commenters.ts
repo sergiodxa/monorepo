@@ -23,7 +23,7 @@ export const TRUSTED_AFTER = 3;
 export type CommenterTrust = SelectStoryCommenter["trust"];
 
 export const StoryCommenters = createModel(storyCommenters, {
-	optional: ["trust", "approved_count"],
+	optional: ["trust", "approved_count", "reply_emails"],
 
 	methods: {
 		/** A person's trust; someone who never commented is `new`. */
@@ -45,6 +45,23 @@ export const StoryCommenters = createModel(storyCommenters, {
 					"approved_count" = "approved_count" + 1,
 					"trust" = case when "approved_count" + 1 >= ${TRUSTED_AFTER} then 'trusted' else "trust" end,
 					"updated_at" = ${now}
+			`);
+		},
+
+		/** Whether a person wants an email when someone replies to them, which starts as yes. */
+		async wantsReplyEmails(userId: string): Promise<boolean> {
+			let row = await this.find(userId);
+			return row === null || Boolean(row.reply_emails);
+		},
+
+		/** Turns a person's reply emails on or off; sent again, it changes nothing. */
+		async setReplyEmails(userId: string, on: boolean): Promise<void> {
+			let now = new Date().toISOString();
+			let value = on ? 1 : 0;
+			await this.db.exec(sql`
+				insert into "story_commenters" ("user_id", "reply_emails", "created_at", "updated_at")
+				values (${userId}, ${value}, ${now}, ${now})
+				on conflict ("user_id") do update set "reply_emails" = ${value}, "updated_at" = ${now}
 			`);
 		},
 

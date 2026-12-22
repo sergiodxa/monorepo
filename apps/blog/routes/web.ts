@@ -260,6 +260,8 @@ export default route({
 	},
 	/** Likes a comment or takes the like back, with no account. */
 	commentLike: post("/stories/comments/:id/like"),
+	/** Where a reply email's stop link leads, signed for one commenter; it needs no session. */
+	replyEmails: form("/stories/reply-emails/:token"),
 
 	post: get("/:postType/:postSlug(.:ext)"),
 	postRelated: get("/frames/posts/:postType/:postSlug/related"),

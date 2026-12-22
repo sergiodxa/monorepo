@@ -22,6 +22,7 @@ import {
 	CommentDecisionSchema,
 	CommentQueueSchema,
 } from "~/app/http/validators/cms/comment";
+import jobs from "~/app/jobs";
 import { deleteComment, moderateComment } from "~/app/services/stories/comments";
 import { commentsTag } from "~/app/services/stories/purges";
 import { blockAnchor } from "~/resources/components/stories/story-block";
@@ -119,7 +120,10 @@ export default createController(routes.cms.comments, {
 			return ctx.render(CMSCommentsView, { status, counts, items });
 		},
 
-		/** Approves, hides or marks a comment as spam; an unknown one changes nothing. */
+		/**
+		 * Approves, hides or marks a comment as spam; an unknown one changes nothing. A reply
+		 * approved is visible from now on, so whoever it answers is told.
+		 */
 		update: async (ctx) => {
 			let form = ctx.get(FormData);
 			let back = queueHref(await queueOf(form));
@@ -129,6 +133,9 @@ export default createController(routes.cms.comments, {
 			let found = await moderateComment(ctx.models, ctx.params.id ?? "", parsed.data.decision);
 			if (found) flashToast(DECISION_TOASTS[parsed.data.decision]);
 			if (found && comment !== null) ctx.cache.purgeLater(commentsTag(comment));
+			if (found && parsed.data.decision === "approve" && comment?.parent_id) {
+				await ctx.jobs.enqueue(jobs.stories.notifyReply, { commentId: comment.id });
+			}
 			return redirect(back, { status: redirect.Status.SeeOther });
 		},
 

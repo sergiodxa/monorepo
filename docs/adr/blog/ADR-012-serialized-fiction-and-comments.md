@@ -340,8 +340,10 @@ comments    id, subject_type (post|chapter), subject_id, block_id (nullable),
 - **Shape:** one level of replies, plain text with `||spoiler||` marks, at most 1,000
   characters. The commenter can edit for 15 minutes and delete any time; a deleted
   comment with replies keeps its place as `[deleted]`, whoever deleted it and whatever the reason.
-- **Replies:** a reply to your comment emails you (at most one digest an hour, with a one-click
-  unsubscribe, sent to the address the provider holds at that moment), and the page also shows "2 new replies to your comments" on your next visit.
+- **Replies:** each reply to your comment emails you once, when readers can see it, so a held reply
+  waits for its approval. A reply that opens with someone's `@username` goes to them; any other goes to
+  whoever started the thread. The email has a one-click unsubscribe, and its signed link opens a page
+  that turns reply emails off or back on without signing in. The author gets the new-comment email instead.
 - **Held comments stay visible to whoever wrote them:** a comment waiting for review shows in its place to
   its own commenter, marked "Waiting for review", on every visit and device they sign in on. The author
   sees it in the moderation queue, and nobody else sees it or finds it in a count.
@@ -407,7 +409,7 @@ boundaries so a term does not match inside an innocent word. It also ships a che
 comments and any other user text use it.
 
 **Email delivery:** everything goes through `@sdxc/mail` and the blog's existing `send_email`
-binding (`CloudflareTransport`): reply digests, chapter emails and moderation alerts. The provider
+binding (`CloudflareTransport`): reply emails, chapter emails and moderation alerts. The provider
 sends its own sign-in codes. Chapter emails are one message per subscriber from a job, batched, with
 `List-Unsubscribe` one-click headers. A newsletter service (`@sdxc/newsletter` speaks
 Buttondown and Kit) is the fallback if the subscriber list outgrows Cloudflare's sending limits
@@ -489,16 +491,16 @@ New abilities: `comments.create`, `comments.moderate`, `stories.write` in
 
 The blog's sign-in was written for one editor. Opening it to readers changes these:
 
-| Today                                                                                                                                                                | Change                                                                                                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A login with no `next` lands on the CMS dashboard, which sends a guest to the feed                                                                                   | An admin lands on the dashboard; anyone else lands on the stories index                                                                                                                                            |
-| The login page talks about CMS tools                                                                                                                                 | Its text covers readers, and names the page they came from                                                                                                                                                         |
-| Signing out wipes everything the browser holds for the site                                                                                                          | It stays, so a shared computer keeps nothing. Progress and settings are sent to the account first, and come back at the next sign-in                                                                               |
-| `users.username` is unique, and the copy is refreshed only at sign-in, so a username given up by one reader and taken by another makes the second one's sign-in fail | Auth alone keeps usernames unique. The blog's copy drops the constraint, since an old copy can briefly repeat a name. `email` stays unique, and a stale row holding an address someone else now proved gives it up |
-| `users.email` is refreshed only at sign-in, and a session lasts a year                                                                                               | A job about to email someone reads their current address first, with `ManagementClient` from `@sdxc/auth` against the provider's `GET /api/subjects/:id`                                                           |
-| `Users.forget` deletes a guest's row and looks only at posts                                                                                                         | It also deletes their `commenters` row, progress, settings and subscriptions. A comment with replies keeps its place as `[deleted]`, with no name, text or reason; one without replies goes                        |
-| `guest` holds no abilities                                                                                                                                           | `guest` gets `comments.create`; `comments.moderate` and `stories.write` stay with `admin`                                                                                                                          |
-| Post and chapter pages are cached and shared by everyone                                                                                                             | They stay so and hold nothing about the reader. Comments load in a frame, as below                                                                                                                                 |
+| Today                                                                                                                                                                | Change                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A login with no `next` lands on the CMS dashboard, which sends a guest to the feed                                                                                   | An admin lands on the dashboard; anyone else lands on the stories index                                                                                                                                                                                                 |
+| The login page talks about CMS tools                                                                                                                                 | Its text covers readers, and names the page they came from                                                                                                                                                                                                              |
+| Signing out wipes everything the browser holds for the site                                                                                                          | It stays, so a shared computer keeps nothing. Progress and settings are sent to the account first, and come back at the next sign-in                                                                                                                                    |
+| `users.username` is unique, and the copy is refreshed only at sign-in, so a username given up by one reader and taken by another makes the second one's sign-in fail | Auth alone keeps usernames unique. The blog's copy drops the constraint, since an old copy can briefly repeat a name. `email` stays unique, and a stale row holding an address someone else now proved gives it up                                                      |
+| `users.email` is refreshed only at sign-in, and a session lasts a year                                                                                               | Reply emails go to the blog's own copy, so someone who changed their address gets them at the old one until they sign in again. Chapter emails read the current address first, with `ManagementClient` from `@sdxc/auth` against the provider's `GET /api/subjects/:id` |
+| `Users.forget` deletes a guest's row and looks only at posts                                                                                                         | It also deletes their `commenters` row, progress, settings and subscriptions. A comment with replies keeps its place as `[deleted]`, with no name, text or reason; one without replies goes                                                                             |
+| `guest` holds no abilities                                                                                                                                           | `guest` gets `comments.create`; `comments.moderate` and `stories.write` stay with `admin`                                                                                                                                                                               |
+| Post and chapter pages are cached and shared by everyone                                                                                                             | They stay so and hold nothing about the reader. Comments load in a frame, as below                                                                                                                                                                                      |
 
 **Comments are Remix frames, and only a frame reloads.** The chapter page is cached at the edge
 until a chapter changes and holds nothing that a comment changes. Its comments are a lazy `<Frame>`
@@ -571,7 +573,7 @@ do not wait for it.
    privacy page, chapter and post comment sections behind the "Write a comment" button, the
    moderation layers and the CMS queue.
 5. **Paragraph comments:** margin counts, the side panel and sheet, paragraph links.
-6. **Following:** web push, email subscriptions, reply digests, "Your stories".
+6. **Following:** web push, email subscriptions, "Your stories".
 7. **Kudos and distribution:** kudos, "Copy for Wattpad" with arrival counts, ActivityPub
    announcements.
 8. **Story extras:** Who's who and Dracaena's correspondence.

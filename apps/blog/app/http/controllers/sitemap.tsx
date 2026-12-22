@@ -92,6 +92,7 @@ export default createAction(
 			searchFrame: false,
 			storyMedia: false,
 			storyComments: { index: false },
+			replyEmails: { index: false },
 			chapterComments: { index: false },
 			chapterCommentCounts: false,
 			chapterKudos: { index: false },

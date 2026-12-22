@@ -30,7 +30,15 @@ const THREAD_STATUSES: Array<CommentStatus> = ["published", "pending", "deleted"
 
 export const StoryComments = createModel(storyComments, {
 	generateId: generateUUID,
-	optional: ["is_author", "quote", "review_reason", "spam_score", "spam_signals", "edited_at"],
+	optional: [
+		"is_author",
+		"quote",
+		"review_reason",
+		"spam_score",
+		"spam_signals",
+		"edited_at",
+		"reply_emailed_at",
+	],
 
 	methods: {
 		/**

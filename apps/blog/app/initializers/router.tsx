@@ -563,6 +563,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.commentLike,
 		lazy(() => import("~/app/http/controllers/comment-like")),
 	);
+	router.map(
+		routes.replyEmails,
+		lazy(() => import("~/app/http/controllers/reply-emails")),
+	);
 	/** A post page negotiates to its `Article`, which `ctx.activityPub` answers. */
 	router.map(
 		routes.post,

@@ -110,5 +110,22 @@ export default emails({
 				queueUrl: s.string(),
 			}),
 		}),
+		/** One published reply, delivered to the reader whose comment it answers. */
+		reply: email({
+			props: s.object({
+				storyTitle: s.string(),
+				/** Where the thread sits, such as "Chapter 7: The Match" or "the story". */
+				place: s.string(),
+				replier: s.string(),
+				/** The reply, its spoilers already hidden. */
+				body: s.string(),
+				/** The start of the reader's own comment. */
+				yours: s.string(),
+				/** The reply on its thread's page; absolute. */
+				url: s.string(),
+				/** The signed page that stops these emails; absolute. */
+				stopUrl: s.string(),
+			}),
+		}),
 	},
 });

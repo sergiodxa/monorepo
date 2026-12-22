@@ -12,13 +12,10 @@ import { isFailure } from "@sdxc/result";
 
 import emails from "~/app/emails";
 import jobs from "~/app/jobs";
+import { commentUrl, placeOf, SITE } from "~/app/services/stories/comment-emails";
 import { STORIES_FROM } from "~/config/mail";
 import { PROFILE } from "~/config/profile";
-import { blockAnchor } from "~/resources/components/stories/story-block";
 import routes from "~/routes/web";
-
-/** The site the email's links open, since a mail client has no page to resolve them against. */
-const SITE = "https://sergiodxa.com";
 
 /** Sends the email; a refused send retries in ten minutes, and the job acks once it is sent. */
 export default createJobHandler(jobs.stories.notifyComment, async (ctx) => {
@@ -34,28 +31,18 @@ export default createJobHandler(jobs.stories.notifyComment, async (ctx) => {
 	]);
 	if (story === null) return ctx.ack("The story is gone");
 
-	let thread = chapter
-		? routes.chapterComments.index.href({
-				story: story.slug,
-				chapter: `${chapter.number}-${chapter.slug}`,
-			})
-		: routes.storyComments.index.href({ story: story.slug });
-	let url = new URL(thread, SITE);
-	if (comment.block_id) url.searchParams.set("block", blockAnchor(comment.block_id));
-	url.searchParams.set("comment", comment.id);
-	url.hash = `comment-${comment.id}`;
 	let sent = await ctx.email.send(emails.stories.newComment, {
 		to: { email: PROFILE.email },
 		from: STORIES_FROM,
 		props: {
 			storyTitle: story.title,
-			place: chapter ? `Chapter ${chapter.number}: ${chapter.title}` : "the story",
+			place: placeOf({ story, chapter }),
 			commenter: user?.display_name ?? "A reader",
 			body: comment.body,
 			quote: comment.quote,
 			reply: comment.parent_id !== null,
 			held: comment.status === "pending",
-			url: url.href,
+			url: commentUrl({ story, chapter }, comment),
 			queueUrl: new URL(routes.cms.comments.index.href(), SITE).href,
 		},
 	});

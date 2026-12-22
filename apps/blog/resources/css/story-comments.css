@@ -22,6 +22,11 @@
 	border: 0;
 }
 
+.reply-emails h1 {
+	margin: 0;
+	font: 600 26px/1.25 var(--st-serif);
+}
+
 .comment-page > p a {
 	color: var(--st-soft);
 }

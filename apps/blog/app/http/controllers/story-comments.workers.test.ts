@@ -13,13 +13,15 @@ import type { Database } from "remix/data-table";
 import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v4";
 import { env } from "cloudflare:test";
-import { beforeAll, describe, expect, test } from "vitest";
+import { beforeAll, describe, expect, test, vi } from "vitest";
 
 import type { BlogModels } from "~/app/models";
 
 import { PUBLISHED_COMMENTS } from "~/app/initializers/cache";
 import { commentHoneypot } from "~/app/initializers/comment-honeypot";
+import { jobQueue } from "~/app/initializers/queue";
 import { createWebRouter } from "~/app/initializers/router";
+import { replyEmailsUrl } from "~/app/services/stories/comment-emails";
 import { NETWORK_COMMENT_CAP } from "~/app/services/stories/comment-likes";
 import { importManuscript } from "~/app/services/stories/import";
 import { readManuscript } from "~/app/services/stories/manuscript";
@@ -601,6 +603,83 @@ describe("comment likes", () => {
 		);
 		unwrap(await models.storyComments.update(held, { status: "published" }));
 		expect((await like(held, "love")).status).toBe(422);
+	});
+});
+
+describe("reply emails", () => {
+	/** The replies queued for an email while `write` ran. */
+	async function queuedBy(write: () => Promise<unknown>): Promise<Array<string>> {
+		let send = vi.spyOn(jobQueue, "send");
+		try {
+			await write();
+			return send.mock.calls
+				.map(([message]) => JSON.stringify(message))
+				.filter((message) => message.includes("stories.notifyReply"));
+		} finally {
+			send.mockRestore();
+		}
+	}
+
+	test("wait for a held reply's approval, and go out at once for a published one", async () => {
+		let parent = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Ask me anything" }, adminCookie),
+		);
+		let guest = await newGuest();
+		let held = "";
+		let whileHeld = await queuedBy(async () => {
+			let fields = { ...(await formFields()), body: "Who wins?", parent };
+			held = commentIdOf(await post(chapterPath, fields, guest.cookie));
+		});
+		expect(whileHeld).toHaveLength(0);
+
+		let approved = await queuedBy(() =>
+			post(
+				routes.cms.comments.update.href({ id: held }),
+				{ _method: "PUT", decision: "approve", status: "pending" },
+				adminCookie,
+			),
+		);
+		expect((await models.storyComments.find(held))?.status).toBe("published");
+		expect(approved).toHaveLength(1);
+		expect(approved[0]).toContain(held);
+
+		let answered = await queuedBy(async () =>
+			post(chapterPath, { ...(await formFields()), body: "You will see", parent }, adminCookie),
+		);
+		expect(answered).toHaveLength(1);
+	});
+
+	test("stop from the link's page signed out, and start again there", async () => {
+		let guest = await newGuest();
+		let path = new URL(unwrap(await replyEmailsUrl(SECRET, guest.id))).pathname;
+		let page = await fetchPath(path);
+		expect(page.headers.get("cache-control")).toBe("no-store");
+		expect(await page.text()).toContain("Stop the emails");
+		expect(await models.storyCommenters.wantsReplyEmails(guest.id)).toBe(true);
+
+		expect((await post(path, { replies: "off" }, undefined, "same-origin", false)).status).toBe(
+			303,
+		);
+		expect(await models.storyCommenters.wantsReplyEmails(guest.id)).toBe(false);
+		expect(await (await fetchPath(path)).text()).toContain("Turn them back on");
+		await post(path, { replies: "on" }, undefined, "same-origin", false);
+		expect(await models.storyCommenters.wantsReplyEmails(guest.id)).toBe(true);
+	});
+
+	test("stop on a mailbox provider's one-click request, which sends no cookie or origin", async () => {
+		let guest = await newGuest();
+		let path = new URL(unwrap(await replyEmailsUrl(SECRET, guest.id))).pathname;
+		let response = await fetchPath(path, {
+			method: "POST",
+			body: new URLSearchParams({ "List-Unsubscribe": "One-Click" }),
+		});
+		expect(response.status).toBe(200);
+		expect(await models.storyCommenters.wantsReplyEmails(guest.id)).toBe(false);
+	});
+
+	test("answer 404 to a link this site did not sign", async () => {
+		let path = routes.replyEmails.index.href({ token: "made-up" });
+		expect((await fetchPath(path)).status).toBe(404);
 	});
 });
 
