@@ -164,19 +164,24 @@ function solveSewerage(world: World, day: number): Sewerage {
 		return found;
 	};
 	let onSite: SanitationBuilding[] = [];
-	let placed = placements(graph);
+	let reach = reachOf(graph);
+	let grounds = groundsOf(world);
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let heads = world.data.aquifers.map((aquifer) => headOf(aquifer, tileArea));
 	for (let building of world.buildings()) {
 		if (building.status !== "operating") continue;
 		let type = world.content.buildings[building.type];
 		if (type === undefined) continue;
-		let place = placed.get(building.id);
-		if (place === undefined) {
-			place = placementOf(world, graph, building);
-			placed.set(building.id, place);
+		let component = reach.get(building.id);
+		if (component === undefined) {
+			component = graph.accessOf(building);
+			reach.set(building.id, component);
 		}
-		let { component } = place;
+		let place = grounds.get(building.id);
+		if (place === undefined) {
+			place = groundOf(world, building);
+			grounds.set(building.id, place);
+		}
 		if (component !== null && isSewerageWork(type))
 			addWork(gathered(component), building, type, world);
 		let made = wastewaterOf(world, building);
@@ -274,11 +279,10 @@ function wastewaterOf(world: World, building: Building): number {
 }
 
 /**
- * What a building's lot gives its drainage, which holds while it stands: the sewer network along
- * its edge, what its soil soaks away a day, and the aquifer under it with the ground's height.
+ * What a building's lot gives a cesspit, which holds while it stands: what its soil soaks away a
+ * day, and the aquifer under it with the ground's height.
  */
-interface Placement {
-	component: number | null;
+interface Ground {
 	/** m³ a day the soil under its centre soaks away from a cesspit on its lot. */
 	absorption: number;
 	/** The index of the unconfined aquifer under its centre in the world's list, or −1. */
@@ -286,25 +290,37 @@ interface Placement {
 	elevation: number;
 }
 
-/** Each sewer graph's placements by building id; a building never moves while it stands. */
-const PLACEMENTS = new WeakMap<object, Map<string, Placement>>();
+/** Each sewer graph's network along each building's edge, by building id. */
+const REACH = new WeakMap<object, Map<string, number | null>>();
 
-/** The placements worked out so far on `graph`. */
-function placements(graph: object): Map<string, Placement> {
-	let found = PLACEMENTS.get(graph);
+/** The sewer networks worked out so far on `graph`, which a change of sewers replaces. */
+function reachOf(graph: object): Map<string, number | null> {
+	let found = REACH.get(graph);
 	if (found === undefined) {
 		found = new Map();
-		PLACEMENTS.set(graph, found);
+		REACH.set(graph, found);
 	}
 	return found;
 }
 
-/** Where a building's wastewater can go, read from the sewers, soil and aquifers under it. */
-function placementOf(
-	world: World,
-	graph: { accessOf(building: Building): number | null },
-	building: Building,
-): Placement {
+/**
+ * Each world's grounds by building id, kept across changes of sewers: a building's lot is never
+ * regraded while it stands, and a new building has a new id.
+ */
+const GROUNDS = new WeakMap<World, Map<string, Ground>>();
+
+/** The grounds worked out so far in `world`. */
+function groundsOf(world: World): Map<string, Ground> {
+	let found = GROUNDS.get(world);
+	if (found === undefined) {
+		found = new Map();
+		GROUNDS.set(world, found);
+	}
+	return found;
+}
+
+/** What the soil and aquifer under a building give a cesspit on its lot. */
+function groundOf(world: World, building: Building): Ground {
 	let centre = centreOf(building);
 	let area = building.width * building.height * world.data.config.tileSizeMeters ** 2;
 	let aquifer = world.data.aquifers.findIndex(
@@ -319,7 +335,6 @@ function placementOf(
 			),
 	);
 	return {
-		component: graph.accessOf(building),
 		absorption: soilClass(world.layers.soil.get(centre)).onSiteSanitation * area,
 		aquifer,
 		elevation: elevationAt(world, centre),
