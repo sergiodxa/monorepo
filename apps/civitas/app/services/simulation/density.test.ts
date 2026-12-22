@@ -17,6 +17,7 @@ import { MONTH } from "./calendar";
 import { BUILDING_TYPES, TERRAIN } from "./catalog";
 import { checkSite } from "./commands";
 import { rectTiles } from "./geometry";
+import { housingCapacity } from "./indicators";
 import { carryingLimit, SOIL } from "./soil";
 
 describe("density", () => {
@@ -123,5 +124,34 @@ describe("density", () => {
 		expect(Math.max(...floors)).toBeGreaterThan(3);
 		expect(Math.max(...floors)).toBeLessThanOrEqual(8);
 		expect(reasons.size).toBeGreaterThan(0);
+	});
+
+	test("raising density rebuilds full land taller on the same lots, and lowering it demolishes nothing", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		sim.advanceTo(12 * MONTH);
+		let apartments = sim.world.buildings().find((building) => building.type === "apartments");
+		expect(apartments).toBeDefined();
+		let lot = { x: apartments!.x, y: apartments!.y };
+		let capacity = housingCapacity(sim.world);
+
+		for (let block of layout.blocks) {
+			sim.execute({ type: "set-density", actor: sim.player, area: block.area, density: "medium" });
+		}
+		sim.advanceTo(24 * MONTH);
+
+		let rebuilt = sim.world
+			.buildings()
+			.find((building) => building.x === lot.x && building.y === lot.y);
+		expect(rebuilt?.type).toBe("midrise");
+		expect(housingCapacity(sim.world)).toBeGreaterThan(capacity);
+
+		let standing = sim.world.buildings().map((building) => building.id);
+		for (let block of layout.blocks) {
+			sim.execute({ type: "set-density", actor: sim.player, area: block.area, density: "low" });
+		}
+		sim.advanceTo(30 * MONTH);
+		let ids = new Set(sim.world.buildings().map((building) => building.id));
+		for (let id of standing) expect(ids.has(id)).toBe(true);
 	});
 });

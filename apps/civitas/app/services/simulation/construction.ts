@@ -21,7 +21,9 @@ import type { World } from "./world";
 import {
 	CommandRejected,
 	checkDeposit,
+	checkGround,
 	checkSite,
+	demolishBuilding,
 	foundationCost,
 	renovateBuilding,
 	startConstruction,
@@ -37,7 +39,12 @@ export type ConstructionRequest =
 	/** Pays for and starts a building of `type` on `footprint`, owned and paid for by `actor`. */
 	| { kind: "place-building"; type: string; footprint: Rect; actor: string }
 	/** Renovates a standing building to today's technologies, paid for by its owner. */
-	| { kind: "renovate"; building: string };
+	| { kind: "renovate"; building: string }
+	/**
+	 * Replaces a standing building with a new one of `type` on the same footprint, paid for by its
+	 * owner: the old one comes down, and households it housed beyond what the city still holds leave.
+	 */
+	| { kind: "redevelop"; building: string; type: string };
 
 /**
  * The building a placement started, null for a site check that passed, or why either was
@@ -59,6 +66,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 			return isFailure(site) ? site : success(null);
 		}
 		if (request.kind === "renovate") return renovate(world, request.building);
+		if (request.kind === "redevelop") return redevelop(world, request.building, request.type);
 		let type = world.content.buildings[request.type];
 		if (type === undefined) {
 			return refuse(
@@ -123,6 +131,56 @@ function renovate(world: World, id: string): ConstructionAnswer {
 	}
 	renovateBuilding(world, building, renovation, cost);
 	return success(building);
+}
+
+/**
+ * Pulls down a standing building and starts `typeId` on its footprint, when the new type fits
+ * that footprint, the ground carries it and the owner can pay; refused, changing nothing,
+ * otherwise.
+ */
+function redevelop(world: World, id: string, typeId: string): ConstructionAnswer {
+	let building = world.data.buildings[id];
+	if (building === undefined || building.status !== "operating") {
+		return refuse("unknown-building", message("command.building-not-found", { building: id }));
+	}
+	let type = world.content.buildings[typeId];
+	if (type === undefined) {
+		return refuse(
+			"unknown-building-type",
+			message("command.unknown-building-type", { building: typeId }),
+		);
+	}
+	let footprint = { x: building.x, y: building.y, width: building.width, height: building.height };
+	if (type.width !== footprint.width || type.height !== footprint.height) {
+		return refuse(
+			"invalid-parameter",
+			message("command.redevelop-footprint", { building: type.id }),
+		);
+	}
+	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+	if (construction === null) {
+		return refuse(
+			"technology-unavailable",
+			message("command.technology-unavailable", { building: type.id }),
+		);
+	}
+	let cost = toCentavos(
+		construction.figures.constructionCost + foundationCost(world, footprint, type.site),
+	);
+	if (world.balance(building.owner) < cost) {
+		return refuse(
+			"insufficient-funds",
+			message("command.actor-cannot-pay", { account: building.owner, building: type.id }),
+		);
+	}
+	if (type.site !== undefined) {
+		let ground = checkGround(world, footprint, type.site);
+		if (isFailure(ground)) return ground;
+	}
+	let owner = building.owner;
+	demolishBuilding(world, building);
+	world.transfer(owner, world.data.city.external, cost, "construction");
+	return success(startConstruction(world, type, footprint, owner, construction.technology));
 }
 
 /** A refused request with its reason. */

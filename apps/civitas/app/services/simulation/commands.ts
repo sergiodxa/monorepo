@@ -1493,7 +1493,7 @@ export function checkSite(
 }
 
 /** Whether the ground under and beside `footprint` meets every requirement `site` names. */
-function checkGround(
+export function checkGround(
 	world: World,
 	footprint: Rect,
 	site: SiteRequirements,

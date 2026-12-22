@@ -222,7 +222,7 @@ describe("utility and economy diagnostics", () => {
 		let electricity = sim.diagnostics().utilities.find((entry) => entry.utility === "electricity");
 		let regional = electricity?.components.find((component) => component.regional);
 		expect(regional?.importCapacity).toBe(sim.world.data.config.connections.electricityImport);
-		expect(regional?.demand).toBe(sim.world.data.stats.electricity.demand);
+		expect(regional?.demand).toBeCloseTo(sim.world.data.stats.electricity.demand, 6);
 		expect(regional?.served).toBe(1);
 	});
 

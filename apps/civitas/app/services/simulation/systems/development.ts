@@ -26,13 +26,13 @@ import type { Rect } from "../geometry";
 import type { CommuteCost } from "../land-prices";
 import type { LeaseUse } from "../leases";
 import type { System, SystemContext } from "../system";
-import type { Stats } from "../types";
+import type { Building, Stats } from "../types";
 import type { World } from "../world";
 
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
 import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
-import { rectTiles, tileKey } from "../geometry";
+import { rectsOverlap, rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
 import { commutingCosts, commutingPremiums } from "../land-prices";
@@ -47,8 +47,14 @@ const ZONE_NAMES = Object.fromEntries(
 	Object.entries(ZONE).map(([name, code]) => [code, name]),
 ) as Record<Zone, ZoneName>;
 
-/** Most buildings one zone kind can start in a day. */
-const DAILY_STARTS = 2;
+/** Starts a market gets each day however small its demand, so a young town still grows. */
+const MIN_DAILY_STARTS = 2;
+
+/**
+ * The share of a market's unmet demand developers start building in one day. Demand grows with
+ * the city, so a larger city starts more buildings a day, up to what its free land holds.
+ */
+const DAILY_DEMAND_SHARE = 0.25;
 
 /**
  * Which market each zone builds for, in the order developers act. Mixed use answers the demand
@@ -119,9 +125,13 @@ export const development: System = {
 			for (let plan of PLANS) {
 				let seen = remaining[plan.market];
 				let started: Record<string, number> = {};
+				let sites: SiteCache = new Map();
+				let budget = seen * DAILY_DEMAND_SHARE;
 				for (
-					let start = 0;
-					regional !== null && start < DAILY_STARTS && remaining[plan.market] > 0;
+					let start = 0, capacity = 0;
+					regional !== null &&
+					(start < MIN_DAILY_STARTS || capacity < budget) &&
+					remaining[plan.market] > 0;
 					start++
 				) {
 					let built = develop(
@@ -132,10 +142,25 @@ export const development: System = {
 						headroom,
 						regional,
 						random,
+						sites,
 					);
-					if (built === null) break;
+					let gain = built === null ? 0 : capacityOf(built);
+					if (built === null) {
+						let rebuilt = redevelop(
+							world,
+							builder,
+							plan.zone,
+							remaining[plan.market],
+							headroom,
+							random,
+						);
+						if (rebuilt === null) break;
+						built = rebuilt.type;
+						gain = rebuilt.gain;
+					}
 					started[built.id] = (started[built.id] ?? 0) + 1;
-					remaining[plan.market] -= capacityOf(built);
+					remaining[plan.market] -= gain;
+					capacity += gain;
 				}
 				let idle = Object.keys(started).length === 0;
 				let survey = idle
@@ -363,6 +388,7 @@ function develop(
 	headroom: Headroom,
 	regional: number,
 	random: Random,
+	cache: SiteCache,
 ): BuildingType | null {
 	let tiers = world.content.densities;
 	let highest = highestTiers(world).get(zone) ?? 0;
@@ -377,7 +403,7 @@ function develop(
 		let group = eligible.filter((type) => requiredTier(tiers, type.floors ?? 1) === tier);
 		if (group.length === 0) continue;
 		let type = random.pick(group);
-		let placed = placeType(world, builder, zone, type, regional, random, businesses);
+		let placed = placeType(world, builder, zone, type, regional, random, businesses, cache);
 		if (placed) {
 			headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 			headroom.water -= type.capabilities.waterDemand ?? 0;
@@ -399,16 +425,88 @@ function placeType(
 	regional: number,
 	random: Random,
 	businesses: string,
+	cache: SiteCache,
 ): boolean {
 	if (world.balance(businesses) < outlay(world, type)) return false;
-	let sites = paying(world, findSites(world, builder, zone, type, regional), type);
-	if (sites.length === 0) return false;
-	let site = random.pick(sites);
+	let found = cache.get(type.id);
+	if (found === undefined) {
+		found = paying(world, findSites(world, builder, zone, type, regional), type);
+		cache.set(type.id, found);
+	}
+	if (found.length === 0) return false;
+	let site = random.pick(found);
 	if (isFailure(builder.place(type, site, businesses))) return false;
+	for (let [id, rects] of cache) {
+		cache.set(
+			id,
+			rects.filter((rect) => !rectsOverlap(rect, site)),
+		);
+	}
 	let use = USE_FOR_ZONE[zone];
 	if (use !== null)
 		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site)));
 	return true;
+}
+
+/**
+ * Where a zone has no free lot left, replaces one of the developers' standing buildings with a
+ * taller type its tier allows on the same footprint, holding at least twice as much, that the
+ * market can fill, the networks can serve, the land pays for and the developers can fund.
+ * Zones at the lowest tier skip the search, so a city that never raised its density pays nothing.
+ */
+function redevelop(
+	world: World,
+	builder: Builder,
+	zone: Zone,
+	demand: number,
+	headroom: Headroom,
+	random: Random,
+): { type: BuildingType; gain: number } | null {
+	if ((highestTiers(world).get(zone) ?? 0) === 0 || demand <= 0) return null;
+	let tiers = world.content.densities;
+	let { businesses } = world.data.city;
+	let premiums: number[] | null = null;
+	let options: Array<{ building: Building; type: BuildingType; gain: number }> = [];
+	for (let building of world.buildings()) {
+		if (building.owner !== businesses || building.status !== "operating") continue;
+		let old = world.content.buildings[building.type];
+		if (old === undefined || old.developer !== "zone" || !(old.zones ?? []).includes(zone)) continue;
+		let tier = lowestTierUnder(world, building);
+		for (let type of typesForZone(zone, world.content.buildings)) {
+			if (type.width !== building.width || type.height !== building.height) continue;
+			let required = requiredTier(tiers, type.floors ?? 1);
+			if (required < 0 || required > tier) continue;
+			let gain = capacityOf(type) - capacityOf(old);
+			if (gain < capacityOf(old) || demand < gain / 2) continue;
+			let power =
+				(type.capabilities.electricityDemand ?? 0) - (old.capabilities.electricityDemand ?? 0);
+			let water = (type.capabilities.waterDemand ?? 0) - (old.capabilities.waterDemand ?? 0);
+			if (power > headroom.electricity || water > headroom.water) continue;
+			let needed = tiers[required]?.minLocationRent ?? 0;
+			if (needed > 0) {
+				premiums ??= districtPremiums(world);
+				if ((premiums[districtOf(world, building)] ?? 0) < needed) continue;
+			}
+			if (world.balance(businesses) < outlay(world, type)) continue;
+			options.push({ building, type, gain });
+		}
+	}
+	if (options.length === 0) return null;
+	let choice = random.pick(options);
+	let { building, type, gain } = choice;
+	let old = world.content.buildings[building.type];
+	if (isFailure(builder.redevelop(building.id, type))) return null;
+	headroom.electricity -=
+		(type.capabilities.electricityDemand ?? 0) - (old?.capabilities.electricityDemand ?? 0);
+	headroom.water -= (type.capabilities.waterDemand ?? 0) - (old?.capabilities.waterDemand ?? 0);
+	return { type, gain };
+}
+
+/** The lowest density tier on any tile under `rect`, which caps what may replace what stands there. */
+function lowestTierUnder(world: World, rect: Rect): number {
+	let lowest = Infinity;
+	for (let tile of rectTiles(rect)) lowest = Math.min(lowest, world.layers.density.get(tile));
+	return Number.isFinite(lowest) ? lowest : 0;
 }
 
 /**
@@ -487,12 +585,20 @@ function findSites(
 	return surveySites(world, builder, zone, type, regional).sites;
 }
 
+/**
+ * The sites found today for each type id, so a day of many starts scans the map once per type.
+ * Placing a building only takes land, so dropping the sites it overlaps keeps the rest valid.
+ */
+type SiteCache = Map<string, Rect[]>;
+
 /** The construction requests development makes during one tick. */
 interface Builder {
 	/** Whether `rect` could hold `type`, or why not. */
 	check(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Pays for and starts `type` on `rect` from `account`. */
 	place(type: BuildingType, rect: Rect, account: string): ConstructionAnswer;
+	/** Replaces the standing building `id` with a new one of `type` on its footprint. */
+	redevelop(id: string, type: BuildingType): ConstructionAnswer;
 	/** Leases `rect` to `account` for `use` at `premium` centavos. */
 	lease(rect: Rect, use: LeaseUse, account: string, premium: number): void;
 }
@@ -510,6 +616,9 @@ function builderFor(ctx: SystemContext): Builder {
 				footprint: rect,
 				actor: account,
 			});
+		},
+		redevelop(id, type) {
+			return ctx.request("construction", { kind: "redevelop", building: id, type: type.id });
 		},
 		lease(rect, use, account, premium) {
 			ctx.request("land", { kind: "lease-site", footprint: rect, use, holder: account, premium });

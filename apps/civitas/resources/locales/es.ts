@@ -879,6 +879,8 @@ export default {
 				"El terreno es muy desparejo acá ({$fall} de desnivel, como máximo {$maximum}): nivelalo primero.",
 			"needs-coast": "Esto necesita un terreno en la costa.",
 			"needs-water": "Esto necesita un terreno junto al agua.",
+			"redevelop-footprint":
+				"Un {$building} necesita otro lote que el del edificio que reemplazaría.",
 			"ground-too-soft":
 				"El suelo de acá soporta como máximo {$limit} kPa aun con pilotes, y este edificio carga {$load} kPa.",
 			"no-waterside-lot": "Ninguna parte del terreno toca el agua.",

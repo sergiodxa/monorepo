@@ -198,6 +198,7 @@ export const MESSAGES = {
 	"command.needs-coast": {},
 	"command.needs-water": {},
 	"command.ground-too-soft": { load: "count", limit: "count" },
+	"command.redevelop-footprint": { building: "building" },
 	"command.no-waterside-lot": {},
 	"command.outside-jurisdiction": { government: "government" },
 	"command.area-not-whole-tiles": {},

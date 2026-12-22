@@ -864,6 +864,8 @@ export default {
 				"The ground is too uneven here ({$fall} of fall, at most {$maximum}): grade it level first.",
 			"needs-coast": "This needs a site on the coast.",
 			"needs-water": "This needs a site beside water.",
+			"redevelop-footprint":
+				"A {$building} needs a different lot than the building it would replace.",
 			"ground-too-soft":
 				"The ground here carries at most {$limit} kPa even on piles, and this building presses {$load} kPa.",
 			"no-waterside-lot": "No part of the site touches water.",
