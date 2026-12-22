@@ -292,6 +292,12 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   a category rail, a status bar, a minimap and a news line) with an original, modern look that
   feels like a video game.
 - **View**: the map stays top-down; an isometric view is the project's last step.
+- **Potholes**: worn roads stay open but drive slower and damage cars before they fail.
+- **Oil and fuel**: a world oil price moves the cost of everything that burns fuel; the
+  non-electric share of vehicles sets how much it hurts, and fuel tax and subsidy are policies.
+  Local oil wells and refining come later, on
+  [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md)'s
+  deposits.
 
 ## Open design questions
 
