@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { TERRAIN } from "~/app/services/simulation/catalog";
+import { TERRAIN, VEGETATION } from "~/app/services/simulation/catalog";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import { countrysidePixels, FIELD_BLOCK, fieldAt, shoreDistances } from "./countryside";
@@ -83,6 +83,39 @@ test("shades a slope facing away from the light darker than one facing it", () =
 function ridgeHeight(x: number): number {
 	return 40 - Math.abs(x - 12) * 8 + 100;
 }
+
+test("shades a one-step rise over a few tiles, so it reads as a slope and draws no line", () => {
+	let stepAt = (step: number) => {
+		let view = flatView(100, 10);
+		for (let y = 0; y < 10; y++) {
+			for (let x = step; x < 100; x++) view.layers.elevation.set({ x, y }, 11);
+		}
+		return countrysidePixels(view, landRange(view));
+	};
+	let near = stepAt(40);
+	let far = stepAt(60);
+	let shaded = 0;
+	for (let x = 30; x < 40; x++) {
+		if (Math.abs(brightness(near, 100, x, 5) - brightness(far, 100, x, 5)) > 3) shaded++;
+	}
+	expect(shaded).toBeGreaterThanOrEqual(3);
+});
+
+test("frays a wood's outline, thinning its edge while its heart stays whole", () => {
+	let bare = countrysidePixels(flatView(60, 60), { min: 10, max: 10 });
+	let view = flatView(60, 60);
+	for (let y = 15; y < 45; y++) {
+		for (let x = 15; x < 45; x++) view.layers.vegetation.set({ x, y }, VEGETATION.trees);
+	}
+	let wooded = countrysidePixels(view, { min: 10, max: 10 });
+	let same = (x: number, y: number) => brightness(bare, 60, x, y) === brightness(wooded, 60, x, y);
+	let thinned = 0;
+	let heart = 0;
+	for (let i = 15; i < 45; i++) if (same(i, 15)) thinned++;
+	for (let i = 18; i < 42; i++) if (same(i, 30)) heart++;
+	expect(thinned).toBeGreaterThan(0);
+	expect(heart).toBe(0);
+});
 
 test("leaves low ground by the water as marsh, greener than any ripe field", () => {
 	let view = flatView(16, 4);
