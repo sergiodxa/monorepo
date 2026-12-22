@@ -650,6 +650,38 @@ at the start of the month:
 - Residents over housing capacity leave by the emigrant profile. Demolishing a home applies
   the same rule at once.
 
+## Housing and social classes (daily, in the census)
+
+Residents belong to eight social classes, poorest first (`social-classes.ts`): extreme lower,
+lower, working, lower middle, middle, upper middle, new rich and traditional. Each earns a set
+number of basic baskets a month (`CLASS_INCOME`, a basket costing one wage) and carries a share
+of a home's rent (`RENT_SHARE`): the two poorest a third and a half, since they live in rooms of
+shared homes, the working class three quarters, since it rents a building's smaller units, and
+the rest all of it. A new game starts, and newcomers arrive, in the City of Buenos Aires' mix of
+2026 unless the scenario gives its own.
+
+The census places residents each day (`housing.ts`). A home asks its floor area at the rent a m²
+asks where it stands: the city's rent level, raised by the land value for homes there and by the
+scarcity multiple. Newcomers take the dearest home they can afford, under 30% of their income,
+within 45 peak-hour minutes of work, settling for up to 75 minutes and the `fallback` burden
+when nothing nearer fits. On a month's first day a share of households paying too much look for
+a cheaper home; those who find none are counted as unhoused, and migration weighs their leaving
+(`priced-out`). The `housingPressure` setting sets the thresholds:
+
+| `housingPressure` | Looks to move above | Cannot pay above | Fallback | Rents rise to | Rents fall to |
+| ----------------- | ------------------- | ---------------- | -------- | ------------- | ------------- |
+| full              | 30%                 | 50%              | 40%      | ×1.5          | ×0.7          |
+| soft              | 40%                 | 65%              | 50%      | ×1.25         | ×0.85         |
+| off               | never               | never            | —        | ×1            | ×1            |
+
+**Scarcity multiple** (`scarcityMultiple`): 1 at 5% of homes vacant, rising as vacancy falls to
+its peak with no home free, and, under `vacancyRents: fall`, falling below 1 as vacancy grows to
+its floor at a fifth of homes empty. It eases toward that target by at most 2 points a month
+on the way up, 5 on the way back down to 1, and 2 below 1, so a filling city sees rents climb over
+years and an emptying one takes over a year to reach its floor. Under `vacancyRents: hold` it
+never falls below 1. Developers' land bids follow the rents, and the planning advisor warns
+while rents fall (`planning.rents-falling`).
+
 ## Economy (monthly)
 
 Every flow is `world.transfer`, in the order money reaches each party. A bounded payer pays
