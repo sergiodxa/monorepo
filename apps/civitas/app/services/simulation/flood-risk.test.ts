@@ -53,6 +53,7 @@ describe("floodRisk", () => {
 		world.setTile("elevation", { x: 20, y: 10 }, 3);
 		let second = floodRisk(world);
 		expect(second).not.toBe(first);
-		expect(second.hundredYear[10 * second.width + 20]).toBe(0);
+		let pit = 10 * second.width + 20;
+		expect(second.hundredYear[pit]).toBeLessThan((first.hundredYear[pit] ?? 0) / 4);
 	});
 });

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Point, Rect } from "./geometry";
+import type { Point } from "./geometry";
 
 /** What basins read of a map: its size, each tile's height in metres and where water lies. */
 export interface DrainageReader {
@@ -119,6 +119,7 @@ export function buildDrainage(reader: DrainageReader): Drainage {
 		drainage.flow[index] = flowOf(reader, index);
 		stale.add(index);
 	}
+	resolveFlats(drainage, reader);
 	resolveOutlets(
 		drainage,
 		Array.from({ length: size }, (_, index) => index),
@@ -128,42 +129,53 @@ export function buildDrainage(reader: DrainageReader): Drainage {
 }
 
 /**
- * Updates `drainage` in place after the heights or water in `touched` changed. It recomputes
- * flow for the touched tiles and the ring around them, then the outlet of every tile upstream of
- * them; every other tile's path is unchanged, so the result equals a full rebuild.
- *
- * @returns The indices whose outlet was recomputed.
+ * Routes every tile of a flat, a connected run of land at one height, toward the nearest of its
+ * tiles that has a lower neighbour, so a plain drains as one surface. A flat with no way down is
+ * one pit, outlet at its first tile, so a flat-floored hollow ponds as a whole.
  */
-export function rebuildDrainage(
-	drainage: Drainage,
-	reader: DrainageReader,
-	touched: Rect,
-): number[] {
-	let changed: number[] = [];
-	for (let y = touched.y - 1; y < touched.y + touched.height + 1; y++) {
-		for (let x = touched.x - 1; x < touched.x + touched.width + 1; x++) {
-			let index = indexOf(reader, { x, y });
-			if (index === NO_FLOW) continue;
-			drainage.flow[index] = flowOf(reader, index);
-			changed.push(index);
+function resolveFlats(drainage: Drainage, reader: DrainageReader) {
+	let size = drainage.flow.length;
+	let done = new Uint8Array(size);
+	for (let start = 0; start < size; start++) {
+		if (done[start] === 1 || drainage.flow[start] !== NO_FLOW) continue;
+		if (reader.isWater(pointOf(reader, start))) continue;
+		let flat = flatAround(reader, start);
+		for (let index of flat) done[index] = 1;
+		let exits = flat.filter((index) => drainage.flow[index] !== NO_FLOW);
+		let queue = exits.length > 0 ? exits : [Math.min(...flat)];
+		let members = new Set(flat);
+		let reached = new Set(queue);
+		for (let head = 0; head < queue.length; head++) {
+			let index = queue[head]!;
+			let point = pointOf(reader, index);
+			for (let step of STEPS) {
+				let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
+				if (neighbour === NO_FLOW || !members.has(neighbour) || reached.has(neighbour)) continue;
+				reached.add(neighbour);
+				drainage.flow[neighbour] = index;
+				queue.push(neighbour);
+			}
 		}
 	}
-	let stale = new Set<number>(changed);
-	let queue = [...changed];
-	while (queue.length > 0) {
-		let index = queue.pop()!;
-		let point = pointOf(drainage, index);
+}
+
+/** The land tiles at `start`'s height connected to it, in ascending index order. */
+function flatAround(reader: DrainageReader, start: number): number[] {
+	let height = reader.elevation(pointOf(reader, start));
+	let found = new Set([start]);
+	let queue = [start];
+	for (let head = 0; head < queue.length; head++) {
+		let point = pointOf(reader, queue[head]!);
 		for (let step of STEPS) {
 			let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
-			if (neighbour === NO_FLOW || stale.has(neighbour)) continue;
-			if (drainage.flow[neighbour] !== index) continue;
-			stale.add(neighbour);
+			if (neighbour === NO_FLOW || found.has(neighbour)) continue;
+			let next = pointOf(reader, neighbour);
+			if (reader.isWater(next) || reader.elevation(next) !== height) continue;
+			found.add(neighbour);
 			queue.push(neighbour);
 		}
 	}
-	let recomputed = [...stale].sort((a, b) => a - b);
-	resolveOutlets(drainage, recomputed, stale);
-	return recomputed;
+	return [...found].sort((a, b) => a - b);
 }
 
 /** Every basin of the map, ordered by outlet index, with its tiles and lowest land height. */
@@ -194,15 +206,30 @@ export function basinsOf(drainage: Drainage, reader: DrainageReader): Basin[] {
  * two. Water above it spills downhill; a basin with no neighbour never spills.
  */
 export function spillHeight(basin: Basin, drainage: Drainage, reader: DrainageReader): number {
-	let lowest = Infinity;
+	return spillOf(basin, drainage, reader).height;
+}
+
+/** Where a basin pours over: the height, and the outlet of the basin on the other side. */
+export interface Spill {
+	height: number;
+	/** The neighbouring basin's outlet, or null for a basin that never spills. */
+	into: number | null;
+}
+
+/**
+ * The pour point of `basin`, as `spillHeight` finds it, with the basin its overflow runs into;
+ * ties keep the first pair in tile order, so the same map always spills the same way.
+ */
+export function spillOf(basin: Basin, drainage: Drainage, reader: DrainageReader): Spill {
+	let spill: Spill = { height: Infinity, into: null };
 	for (let index of basin.tiles) {
 		let point = pointOf(drainage, index);
 		for (let step of STEPS) {
 			let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
 			if (neighbour === NO_FLOW || drainage.outlet[neighbour] === basin.outlet) continue;
 			let pour = Math.max(reader.elevation(point), reader.elevation(pointOf(drainage, neighbour)));
-			lowest = Math.min(lowest, pour);
+			if (pour < spill.height) spill = { height: pour, into: drainage.outlet[neighbour]! };
 		}
 	}
-	return lowest;
+	return spill;
 }

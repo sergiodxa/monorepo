@@ -16,6 +16,26 @@ export interface FloodedTile {
 	depth: number;
 }
 
+/** Years of floods a world keeps on record, for the inspector and households' sense of risk. */
+export const FLOOD_HISTORY_YEARS = 10;
+
+/** One flood as the world remembers it: what caused it, how bad, and whom it reached. */
+export interface FloodRecord {
+	kind: "storm" | "surge";
+	/** Minute the flood was drawn at. */
+	start: number;
+	/** mm/h of rain for a storm, metres of sea for a surge. */
+	magnitude: number;
+	/** Land tiles under water. */
+	tiles: number;
+	/** Metres of water at the deepest flooded tile. */
+	deepest: number;
+	/** Every flooded building with its deepest water, in id order. */
+	buildings: Array<{ id: string; depth: number }>;
+	/** Residents of the flooded buildings, who stay in the city. */
+	displaced: number;
+}
+
 /** Where a basin's excess water stands, and what it could not hold. */
 export interface Pond {
 	/** The water surface in metres above sea level, or `-Infinity` when nothing ponds. */

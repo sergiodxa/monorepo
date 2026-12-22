@@ -17,12 +17,21 @@ import type { World } from "../world";
 import { DAY, HOUR, MONTH, YEAR } from "../calendar";
 import { condition } from "../condition";
 import { Simulation } from "../engine";
+import { FLOOD_HISTORY_YEARS } from "../flood";
 import { efficiency } from "../indicators";
 import { starterLayout } from "../layouts";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { PRESETS } from "../settings";
 
-import { damageFlooded, damageFor, floodOf, stormFlood } from "./hazards";
+import {
+	damageFlooded,
+	damageFor,
+	floodOf,
+	hazards,
+	pondPits,
+	recordFlood,
+	stormFlood,
+} from "./hazards";
 
 /** A city whose diesel generator stands in a pit: its footprint 2–4 m up, ringed by 6 m ground. */
 function cityWithPit() {
@@ -56,16 +65,17 @@ function damaged(world: World): number {
 }
 
 describe("hazards", () => {
-	test("a pit filled in by grading no longer ponds", () => {
+	test("a pit filled in by grading floods far less deep", () => {
 		let { sim, site } = cityWithPit();
-		expect(stormFlood(sim.world, 100, 3).some((tile) => tile.x === site.x)).toBe(true);
+		let depthAt = (tiles: ReturnType<typeof stormFlood>) =>
+			tiles.find((tile) => tile.x === site.x && tile.y === site.y)?.depth ?? 0;
+		let before = depthAt(stormFlood(sim.world, 100, 3));
+		expect(before).toBeGreaterThan(0);
 		for (let y = site.y - 1; y <= site.y + 2; y++) {
 			for (let x = site.x - 1; x <= site.x + 2; x++) sim.world.setTile("elevation", { x, y }, 3);
 		}
 
-		expect(
-			stormFlood(sim.world, 100, 3).some((tile) => tile.x === site.x && tile.y === site.y),
-		).toBe(false);
+		expect(depthAt(stormFlood(sim.world, 100, 3))).toBeLessThan(before / 4);
 	});
 
 	test("a heavy storm ponds in a land pit, and the building there loses condition", () => {
@@ -140,5 +150,43 @@ describe("hazards", () => {
 		resumed.advanceTo(2 * YEAR);
 
 		expect(resumed.snapshot()).toEqual(straight.snapshot());
+	});
+
+	test("a full hollow overflows into the one downhill, which floods though no rain fell on it", () => {
+		let heights = new Map([
+			["0,0", 4],
+			["2,0", 1],
+		]);
+		let elevation = (point: { x: number; y: number }) => heights.get(`${point.x},${point.y}`) ?? 9;
+		let upper = { outlet: 0, tiles: [{ x: 0, y: 0 }], spill: 5, into: 2 };
+		let lower = { outlet: 2, tiles: [{ x: 2, y: 0 }], spill: 6, into: null };
+		let runoff = (tiles: ReadonlyArray<{ x: number }>) => (tiles[0]?.x === 0 ? 300 : 0);
+
+		let flooded = pondPits([lower, upper], runoff, elevation, 100);
+
+		expect(flooded).toEqual([
+			{ x: 0, y: 0, depth: 1 },
+			{ x: 2, y: 0, depth: 2 },
+		]);
+	});
+
+	test("a month's flood is kept on record with the buildings it reached, for ten years", () => {
+		let { sim, site } = cityWithPit();
+		let world = sim.world;
+		let plant = world.buildingAt(site);
+		world.data.time = MONTH;
+		let hazard = { kind: "storm" as const, start: 0, magnitude: 100, duration: 3 };
+		let flooded = floodOf(world, hazard);
+		recordFlood(world, hazard, flooded);
+
+		let [record] = world.data.floods;
+		expect(record?.kind).toBe("storm");
+		expect(record?.buildings.map(({ id }) => id)).toContain(plant?.id);
+		expect(record?.tiles).toBe(flooded.length);
+
+		world.data.config.settings = { ...world.data.config.settings, hazards: "off" };
+		world.data.time = MONTH + FLOOD_HISTORY_YEARS * YEAR + MONTH;
+		hazards.phases.settle?.(contextOf(world));
+		expect(world.data.floods).toEqual([]);
 	});
 });

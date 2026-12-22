@@ -63,6 +63,7 @@ import type {
 	WorldStateV25,
 	WorldStateV26,
 	WorldStateV27,
+	WorldStateV28,
 } from "./types";
 import type {
 	Utilities,
@@ -230,7 +231,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 24) return migrateState(migrateV24(state));
 	if (state.version === 25) return migrateState(migrateV25(state));
 	if (state.version === 26) return migrateState(migrateV26(state));
-	if (state.version === 27) return migrateV27(state);
+	if (state.version === 27) return migrateState(migrateV27(state));
+	if (state.version === 28) return migrateV28(state);
 	return state;
 }
 
@@ -310,6 +312,7 @@ const FIELD_REPAIRS: {
 	river: (state) => groundwaterFor(state.config, state.time).river,
 	deposits: (state) => depositsFor(BUENOS_AIRES_DEPOSITS, state.config.width, state.config.height),
 	utilities: (state) => linesUnderRoads(state, "r"),
+	floods: () => [],
 };
 
 /**
@@ -345,10 +348,17 @@ export function missingFields(state: WorldState): string[] {
  * Version 27 carried power and water along every road; each road gets a line of each under
  * it, owned as the road is, so the next day serves exactly the buildings it served before.
  */
-function migrateV27(state: WorldStateV27): WorldState {
+function migrateV27(state: WorldStateV27): WorldStateV28 {
 	let nextId = state.nextId;
 	let utilities = linesUnderRoads(state, "", () => nextId++);
 	return { ...state, version: 28, utilities, nextId };
+}
+
+/**
+ * Version 28 kept no flood history, so the record starts empty.
+ */
+function migrateV28(state: WorldStateV28): WorldState {
+	return { ...state, version: 29, floods: [] };
 }
 
 /**
@@ -884,7 +894,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 28,
+				version: 29,
 				config,
 				content,
 				time: 0,
@@ -929,6 +939,7 @@ export class World {
 				weather: normalWeather(config.climate, 0),
 				...groundwaterFor(config, 0),
 				deposits: depositsFor(BUENOS_AIRES_DEPOSITS, config.width, config.height),
+				floods: [],
 			},
 			layers,
 			random,

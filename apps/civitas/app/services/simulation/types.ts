@@ -15,6 +15,7 @@ import type { Agreement } from "./agreements";
 import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
+import type { FloodRecord } from "./flood";
 import type { Point, Rect } from "./geometry";
 import type { Governance } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
@@ -392,7 +393,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 28;
+	version: 29;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -461,6 +462,8 @@ export interface WorldState {
 	river: RiverMonth;
 	/** Finite stocks under the map, hidden from every actor until surveyed or revealed. */
 	deposits: Deposit[];
+	/** Floods of the last ten years, oldest first. */
+	floods: FloodRecord[];
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -499,8 +502,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before floods were kept on record. */
+export interface WorldStateV28 extends Omit<WorldState, "version" | "floods"> {
+	version: 28;
+}
+
 /** A save from before utility networks: power and water ran along every road. */
-export interface WorldStateV27 extends Omit<WorldState, "version" | "utilities"> {
+export interface WorldStateV27 extends Omit<WorldStateV28, "version" | "utilities"> {
 	version: 27;
 }
 
@@ -677,6 +685,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV28
 	| WorldStateV27
 	| WorldStateV26
 	| WorldStateV25

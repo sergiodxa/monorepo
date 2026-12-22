@@ -45,6 +45,7 @@ import type {
 	WorldStateV25,
 	WorldStateV26,
 	WorldStateV27,
+	WorldStateV28,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -511,6 +512,17 @@ describe("migrateState", () => {
 			let player = id === fresh.player.government;
 			expect(government.levies).toEqual(player ? ["income", "business"] : []);
 		}
+	});
+
+	test("a version 28 save starts with no floods on record", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { floods: _floods, ...rest } = fresh;
+		let save: WorldStateV28 = { ...rest, version: 28 };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
 	});
 
 	test("a version 27 save lays power and water under every road and serves the same day", () => {

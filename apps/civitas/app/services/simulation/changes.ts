@@ -11,6 +11,7 @@ import type { Agreement } from "./agreements";
 import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
+import type { FloodRecord } from "./flood";
 import type { Decision } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
@@ -68,6 +69,7 @@ export type WorldChange =
 	| { type: "weather"; weather: Weather }
 	| { type: "groundwater"; aquifers: Aquifer[]; river: RiverMonth }
 	| { type: "deposits"; deposits: Deposit[] }
+	| { type: "flood"; record: FloodRecord }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }

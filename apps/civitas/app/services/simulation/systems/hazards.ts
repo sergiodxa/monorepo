@@ -8,16 +8,16 @@
  */
 
 import type { DrainageReader } from "../basins";
-import type { FloodedTile } from "../flood";
+import type { FloodedTile, FloodRecord } from "../flood";
 import type { Point } from "../geometry";
 import type { DrawnHazard, HazardKind, HazardProfile } from "../hazards";
 import type { System, SystemContext } from "../system";
 import type { World } from "../world";
 
-import { basinsOf, buildDrainage, pointOf, spillHeight } from "../basins";
-import { DAY, MONTH, toCalendar } from "../calendar";
+import { basinsOf, buildDrainage, pointOf, spillOf } from "../basins";
+import { DAY, MONTH, toCalendar, YEAR } from "../calendar";
 import { elevationAt, isSea, isWater } from "../elevation";
-import { pondBasin, spreadSurge } from "../flood";
+import { FLOOD_HISTORY_YEARS, pondBasin, spreadSurge } from "../flood";
 import { BUENOS_AIRES_HAZARDS, drawMonthHazards } from "../hazards";
 import { FULL_CONDITION } from "../reliability";
 
@@ -50,13 +50,15 @@ const MM_PER_METRE = 1_000;
 export const hazards: System = {
 	name: "hazards",
 	interval: DAY,
-	owns: ["buildings.*.flooded"],
+	owns: ["buildings.*.flooded", "floods"],
 	phases: {
 		settle(context) {
 			let { world } = context;
 			let { settings } = world.data.config;
 			drainBuildings(world);
-			if (settings.hazards === "off" || world.data.time % MONTH !== 0) return;
+			if (world.data.time % MONTH !== 0) return;
+			forgetOldFloods(world);
+			if (settings.hazards === "off") return;
 			let scale = settings.hazardFrequency === "frequent" ? FREQUENT_HAZARD_SCALE : 1;
 			let month = toCalendar(world.data.time).month - 1;
 			let drawn = drawMonthHazards(
@@ -65,7 +67,11 @@ export const hazards: System = {
 				world.random("hazards"),
 				MONTH,
 			);
-			for (let hazard of drawn) damageFlooded(context, hazard.kind, floodOf(world, hazard));
+			for (let hazard of drawn) {
+				let flooded = floodOf(world, hazard);
+				recordFlood(world, hazard, flooded);
+				damageFlooded(context, hazard.kind, flooded);
+			}
 		},
 	},
 };
@@ -99,16 +105,40 @@ export function stormFlood(world: World, intensity: number, hours: number): Floo
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let rain = (intensity * hours) / MM_PER_METRE;
 	let drained = (STREET_DRAINAGE * hours) / MM_PER_METRE;
-	let flooded: FloodedTile[] = [];
-	for (let { tiles, spill } of pitsOf(world)) {
+	let runoffOf = (tiles: ReadonlyArray<Point>) => {
 		let runoff = 0;
 		for (let point of tiles) {
 			let share = isSealed(world, point) ? SEALED_RUNOFF : OPEN_RUNOFF;
 			runoff += Math.max(0, rain * share - drained) * tileArea;
 		}
-		let elevation = (point: Point) => elevationAt(world, point);
+		return runoff;
+	};
+	return pondPits(pitsOf(world), runoffOf, (point) => elevationAt(world, point), tileArea);
+}
+
+/**
+ * Ponds each pit's own runoff plus what the pits above it spilled, highest pour point first, so a
+ * full hollow overflows into the one downhill. Water spilled toward a basin that drains to the
+ * river or sea leaves the map.
+ *
+ * @returns Every flooded tile with its depth, north to south, west to east.
+ */
+export function pondPits(
+	pits: ReadonlyArray<Pit>,
+	runoffOf: (tiles: ReadonlyArray<Point>) => number,
+	elevation: (point: Point) => number,
+	tileArea: number,
+): FloodedTile[] {
+	let flooded: FloodedTile[] = [];
+	let byOutlet = new Map(pits.map((pit) => [pit.outlet, pit]));
+	let inflow = new Map<number, number>();
+	for (let { outlet, tiles, spill, into } of spillOrder(pits)) {
+		let runoff = (inflow.get(outlet) ?? 0) + runoffOf(tiles);
 		let pond = pondBasin(tiles, elevation, runoff, tileArea, spill);
 		flooded.push(...pond.tiles);
+		if (pond.spilled > 0 && into !== null && byOutlet.has(into)) {
+			inflow.set(into, (inflow.get(into) ?? 0) + pond.spilled);
+		}
 	}
 	return flooded.sort((a, b) => a.y - b.y || a.x - b.x);
 }
@@ -201,10 +231,82 @@ function isSealed(world: World, point: Point): boolean {
 }
 
 /** What drainage and surges read of the live world. */
-/** A basin that holds water, with its tiles and the height at which it spills. */
-interface Pit {
+/** A basin that holds water: its tiles, the height it spills at and the basin it spills into. */
+export interface Pit {
+	outlet: number;
 	tiles: Point[];
 	spill: number;
+	into: number | null;
+}
+
+/**
+ * Pits in an order where every pit comes after each pit that spills into it, ties going to the
+ * highest pour point and then the lowest outlet; pits spilling into each other at one height
+ * keep that order between them.
+ */
+function spillOrder(pits: ReadonlyArray<Pit>): Pit[] {
+	let feeders = new Map<number, number>();
+	let outlets = new Set(pits.map((pit) => pit.outlet));
+	for (let pit of pits) {
+		if (pit.into !== null && outlets.has(pit.into)) {
+			feeders.set(pit.into, (feeders.get(pit.into) ?? 0) + 1);
+		}
+	}
+	let waiting = [...pits].sort(highestSpillFirst);
+	let ordered: Pit[] = [];
+	while (waiting.length > 0) {
+		let index = waiting.findIndex((pit) => (feeders.get(pit.outlet) ?? 0) === 0);
+		let [next] = waiting.splice(Math.max(0, index), 1);
+		if (next === undefined) break;
+		ordered.push(next);
+		if (next.into !== null) feeders.set(next.into, (feeders.get(next.into) ?? 1) - 1);
+	}
+	return ordered;
+}
+
+/** Highest pour point first, then lowest outlet. */
+function highestSpillFirst(a: Pit, b: Pit): number {
+	if (a.spill !== b.spill) return a.spill > b.spill ? -1 : 1;
+	return a.outlet - b.outlet;
+}
+
+/**
+ * Keeps a record of a hazard that put water on land, with the buildings it reached and their
+ * residents, and pushes it to the page.
+ */
+export function recordFlood(
+	world: World,
+	hazard: DrawnHazard,
+	flooded: ReadonlyArray<FloodedTile>,
+) {
+	if (flooded.length === 0 || (hazard.kind !== "storm" && hazard.kind !== "surge")) return;
+	let depths = new Map<string, number>();
+	for (let tile of flooded) {
+		let building = world.buildingAt(tile);
+		if (building !== undefined) deepest(depths, building.id, tile.depth);
+	}
+	let buildings = [...depths].sort(byId).map(([id, depth]) => ({ id, depth }));
+	let record: FloodRecord = {
+		kind: hazard.kind,
+		start: world.data.time + hazard.start,
+		magnitude: hazard.magnitude,
+		tiles: flooded.length,
+		deepest: Math.max(...flooded.map((tile) => tile.depth)),
+		buildings,
+		displaced: buildings.reduce(
+			(sum, { id }) => sum + (world.data.buildings[id]?.residents ?? 0),
+			0,
+		),
+	};
+	world.data.floods.push(record);
+	world.changes.push({ type: "flood", record: structuredClone(record) });
+}
+
+/** Drops floods older than the history a world keeps. */
+function forgetOldFloods(world: World) {
+	let since = world.data.time - FLOOD_HISTORY_YEARS * YEAR;
+	if (world.data.floods.every((record) => record.start >= since)) return;
+	world.data.floods = world.data.floods.filter((record) => record.start >= since);
 }
 
 /** Each world's pit basins, with the ground revision they were traced at. */
@@ -221,12 +323,18 @@ function pitsOf(world: World): Pit[] {
 	let drainage = buildDrainage(reader);
 	let pits = basinsOf(drainage, reader)
 		.filter((basin) => basin.pit)
-		.map((basin) => ({
-			tiles: basin.tiles.map((index) => pointOf(drainage, index)),
-			spill: spillHeight(basin, drainage, reader),
-		}));
-	PITS.set(world, { ground: world.groundRevision, pits });
-	return pits;
+		.map((basin) => {
+			let spill = spillOf(basin, drainage, reader);
+			return {
+				outlet: basin.outlet,
+				tiles: basin.tiles.map((index) => pointOf(drainage, index)),
+				spill: spill.height,
+				into: spill.into,
+			};
+		});
+	let ordered = spillOrder(pits);
+	PITS.set(world, { ground: world.groundRevision, pits: ordered });
+	return ordered;
 }
 
 function readerOf(world: World): DrainageReader {
