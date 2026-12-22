@@ -142,6 +142,36 @@ export default {
 				advice:
 					"We need more water: another pump beside the river or a well where the ground allows it. If supply is fine, check the network view for a main that's full.",
 			},
+			"river-low": {
+				first: {
+					a: "The river's running low this month. The intakes can't take all they're built for.",
+					b: "Less water than usual is coming down the river; the intakes are taking what it allows.",
+					c: "Dry month. The river's down, and the taps feel it first.",
+				},
+				lasting: {
+					a: "The river's still low. As long as it doesn't rain upstream, the intakes stay short.",
+					b: "Another month waiting on the river. We can't keep hanging the whole city on it.",
+				},
+				severe: {
+					a: "The river gives us less than half of what the city drinks. This is a drought now.",
+					b: "More pumps on the river won't help: they all share the same thin stream.",
+				},
+				advice:
+					"Don't rely on the river alone: a well field or an estuary intake keeps water flowing in a dry month.",
+			},
+			"river-tight": {
+				first: {
+					a: "Our pumps are taking most of what the river can spare. In a dry month that won't be enough.",
+					b: "The river's fine for now. But we lean on it more every month, and it doesn't rain every month.",
+					c: "Heads up: if we get a dry spell, the river won't keep up with the city.",
+				},
+				lasting: {
+					a: "We're still leaning on the river for nearly everything. One dry month and we'll feel it.",
+					b: "The city keeps drinking more from the same river. That margin is thin.",
+				},
+				advice:
+					"Before the dry season, add water that doesn't depend on rain: a well where the ground allows it, or an intake on the estuary.",
+			},
 			"power-line-full": {
 				first: {
 					a: "At one end of the network people say the power comes through weak; nearer in, it's all fine.",

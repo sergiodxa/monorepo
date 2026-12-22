@@ -84,6 +84,20 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"utilities.river-low": {
+		advisor: "utilities",
+		tone: "problem",
+		levels: ALL_LEVELS,
+		params: {},
+		rejoinder: "cost",
+	},
+	"utilities.river-tight": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+		rejoinder: "cost",
+	},
 	"utilities.power-line-full": {
 		advisor: "utilities",
 		tone: "problem",
@@ -331,6 +345,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"utility.isolated": ["utilities.power-shortage", "utilities.water-shortage"],
 	"utility.at-capacity": ["utilities.power-line-full", "utilities.water-line-full"],
 	"utility.at-largest": ["utilities.power-line-largest", "utilities.water-line-largest"],
+	"utility.river": ["utilities.river-low", "utilities.river-tight"],
 	"economy.largest-outflow": ["treasury.in-the-red"],
 	"economy.largest-inflow": ["treasury.surplus"],
 	"reliability.month": ["streets.roads-worn", "planning.buildings-worn"],
@@ -455,6 +470,13 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			let matter: MatterId =
 				utility === "electricity" ? "utilities.power-line-full" : "utilities.water-line-full";
 			return [raise(matter, served <= SEVERE_SERVICE)];
+		}
+		case "utility.river": {
+			let { allowance, capacity, served } = report.params;
+			if (capacity > allowance && served < 1) {
+				return [raise("utilities.river-low", served <= SEVERE_SERVICE)];
+			}
+			return [raise("utilities.river-tight")];
 		}
 		case "utility.at-largest":
 			return [

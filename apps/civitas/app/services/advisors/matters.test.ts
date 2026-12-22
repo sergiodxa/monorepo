@@ -190,6 +190,15 @@ describe("raisedBy", () => {
 		expect(raisedBy(report(0.8))[0]?.severe).toBe(false);
 	});
 
+	test("a river short of the intakes' capacity is a problem while water runs short, else a warning", () => {
+		let river = (allowance: number, served: number) =>
+			raisedBy(message("utility.river", { allowance, capacity: 150, served }));
+		expect(river(30, 0.8)).toEqual([{ matter: "utilities.river-low", severe: false, params: {} }]);
+		expect(river(30, 0.4)[0]?.severe).toBe(true);
+		expect(river(30, 1)).toEqual([{ matter: "utilities.river-tight", severe: false, params: {} }]);
+		expect(river(200, 1)).toEqual([{ matter: "utilities.river-tight", severe: false, params: {} }]);
+	});
+
 	test("families leaving follow the service that is missing", () => {
 		let leaving = (school: number, care: number) =>
 			raisedBy(message("migration.left.services-missing", { people: 2, school, care }))[0]?.matter;

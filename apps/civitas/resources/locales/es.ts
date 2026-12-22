@@ -1061,6 +1061,8 @@ export default {
 				"{$utility} en la red aislada {$network}: {$demand} pedidos, {$available} disponibles, {$served} cubierto.",
 			"at-capacity":
 				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, y dejan cortos a los edificios más allá; {$served} cubierto. Reemplazala por {$design} para llevar más.",
+			river:
+				"El río viene bajo: este mes las tomas pueden sacar {$allowance} y podrían bombear {$capacity}; {$served} del agua cubierta. Los pozos y las tomas sobre el estuario siguen bombeando en un mes seco.",
 			"at-largest":
 				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, que ya es del diseño más grande; tendé una segunda línea hasta los edificios más allá. {$served} cubierto.",
 		},

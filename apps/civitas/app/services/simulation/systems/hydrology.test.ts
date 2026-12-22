@@ -1,7 +1,8 @@
 /**
  * Tests for the hydrology system and water sources: the founding sets aquifers at their natural
  * heads and a river at its normal flow, wells draw the deep aquifer down and cost more power as
- * it falls, river intakes share what the river allows, and a dry month lowers the river.
+ * it falls, river intakes share what the river allows and Why? names a river running short, and a
+ * dry month lowers the river.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -90,6 +91,24 @@ describe("hydrology", () => {
 		sim.advanceTo(DAY);
 
 		expect(sim.world.data.stats.water.produced).toBeCloseTo(estuary ? 150 : 30);
+	});
+
+	test("Why? names the river once intakes could take most of what it allows this month", () => {
+		let riverMessage = (allowance: number) => {
+			let sim = starterCity();
+			sim.world.data.river = { flow: allowance / 0.3, allowance };
+			sim.advanceTo(DAY);
+			return sim.diagnostics().messages.find((each) => each.id === "utility.river");
+		};
+		let pump = starterCity()
+			.world.buildings()
+			.find((building) => building.type === "waterPump");
+		if (pump === undefined) throw new Error("no pump in the starter city");
+		expect(rectEdgeNeighbors(pump).some((tile) => isSea(starterCity().world, tile))).toBe(false);
+
+		expect(riverMessage(30)?.params).toEqual({ allowance: 30, capacity: 150, served: 1 });
+		expect(riverMessage(200)?.params).toMatchObject({ allowance: 200, capacity: 150 });
+		expect(riverMessage(300)).toBeUndefined();
 	});
 
 	test("the river follows the month's rain", () => {

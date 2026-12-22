@@ -157,9 +157,13 @@ export const utilities: System = {
 			}
 			let reports: UtilityReport[] = [];
 			for (let utility of UTILITIES) {
-				let { stats, components, solved } = distribute(world, utility);
+				let { stats, components, solved, river } = distribute(world, utility);
 				world.data.stats[utility.key] = stats;
-				reports.push({ utility: utility.key, components, solved });
+				let report: UtilityReport = { utility: utility.key, components, solved };
+				if (river !== null && river.capacity > 0) {
+					report.river = { ...river, served: stats.satisfaction };
+				}
+				reports.push(report);
 			}
 			alertBreakdowns(world);
 			if (world.data.time % MONTH === 0) closeMonth(world);
@@ -194,7 +198,12 @@ interface Gathered {
 function distribute(
 	world: World,
 	utility: Utility,
-): { stats: UtilityStats; components: ComponentReport[]; solved: number } {
+): {
+	stats: UtilityStats;
+	components: ComponentReport[];
+	solved: number;
+	river: { allowance: number; capacity: number } | null;
+} {
 	let graph = world.utilityNetwork(utility.key);
 	let lines = world.data.utilities[utility.key];
 	let regional = world.regionalUtilityComponent(utility.key);
@@ -317,7 +326,7 @@ function distribute(
 		imported,
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
-	return { stats, components, solved };
+	return { stats, components, solved, river: sources?.river ?? null };
 }
 
 /** A component's line in the hour's report, with what its flow lost and where it is weak. */
@@ -523,7 +532,10 @@ interface SourceShare {
  * The month's limits on water sources: wells yield what the aquifer's head allows, the estuary
  * is unlimited, and river intakes share the river's allowance in proportion to their capacity.
  */
-function waterSources(world: World): { factor: (building: Building) => SourceShare } {
+function waterSources(world: World): {
+	factor: (building: Building) => SourceShare;
+	river: { allowance: number; capacity: number };
+} {
 	let aquifer = wellAquifer(world.data.aquifers);
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let wellShare = aquifer === undefined ? 0 : wellYieldShare(aquifer, tileArea);
@@ -538,6 +550,7 @@ function waterSources(world: World): { factor: (building: Building) => SourceSha
 	}
 	let riverShare = riverCapacity > 0 ? Math.min(1, world.data.river.allowance / riverCapacity) : 1;
 	return {
+		river: { allowance: world.data.river.allowance, capacity: riverCapacity },
 		factor(building) {
 			let source = sourceOf(building);
 			if (source === "well") return { share: wellShare, well: true };

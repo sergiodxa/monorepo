@@ -152,12 +152,25 @@ export interface ComponentReport {
 	bridges: string[];
 }
 
+/**
+ * The river's share of the month and what river intakes could pump at full capacity, in m³ a
+ * day; when capacity passes the allowance, every river intake runs at the same reduced share.
+ */
+export interface RiverReport {
+	allowance: number;
+	capacity: number;
+	/** The share of the city's water demand met this hour. */
+	served: number;
+}
+
 /** A utility's components, in kW for electricity and m³ a day for water. */
 export interface UtilityReport {
 	utility: "electricity" | "water";
 	components: ComponentReport[];
 	/** Components solved this hour; the others kept their last solution, their inputs unchanged. */
 	solved: number;
+	/** Water only, while operating intakes draw on the river. */
+	river?: RiverReport;
 }
 
 /** One line of the month's books, as a positive amount in whole centavos. */
@@ -377,9 +390,31 @@ function explainMigration(report: MigrationReport): Message[] {
 	return messages;
 }
 
+/**
+ * River intakes reach this share of the month's allowance before the river is reported, so a
+ * player hears it is running short while the taps still run.
+ */
+export const RIVER_TIGHT_SHARE = 0.7;
+
 /** Each component with load that is not fully served, and the regional one whenever it has load. */
 function explainUtility(report: UtilityReport): Message[] {
-	return [...explainSupply(report), ...explainCapacity(report)];
+	return [...explainSupply(report), ...explainRiver(report), ...explainCapacity(report)];
+}
+
+/**
+ * The river once intakes could take most of what it allows this month: the cause of a water
+ * shortage in a dry month, or the warning that the next dry month brings one.
+ */
+function explainRiver(report: UtilityReport): Message[] {
+	let { river } = report;
+	if (river === undefined || river.capacity < river.allowance * RIVER_TIGHT_SHARE) return [];
+	return [
+		message("utility.river", {
+			allowance: round(river.allowance),
+			capacity: round(river.capacity),
+			served: Math.round(river.served * 100) / 100,
+		}),
+	];
 }
 
 /** Each component whose full lines leave consumers short, naming the first full line. */

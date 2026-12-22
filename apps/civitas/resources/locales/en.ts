@@ -1043,6 +1043,8 @@ export default {
 				"{$utility} on isolated network {$network}: {$demand} demanded, {$available} available, {$served} served.",
 			"at-capacity":
 				"{$utility}: {$segments} lines run at capacity, first {$segment}, leaving the buildings beyond them short; {$served} served. Relay it as {$design} to carry more.",
+			river:
+				"The river is low: intakes may take {$allowance} this month and could pump {$capacity}; {$served} of water served. Wells and intakes on the estuary keep pumping in a dry month.",
 			"at-largest":
 				"{$utility}: {$segments} lines run at capacity, first {$segment}, already the largest design; lay a second line to the buildings beyond it. {$served} served.",
 		},

@@ -146,6 +146,36 @@ export default {
 				advice:
 					"Hace falta más agua: otra bomba sobre el río o un pozo donde el suelo lo permita. Si alcanza, fijate en la vista de la red si hay un caño al tope.",
 			},
+			"river-low": {
+				first: {
+					a: "El río viene bajo este mes. Las tomas no pueden sacar todo lo que dan.",
+					b: "Baja menos agua que de costumbre; las tomas sacan lo que el río deja.",
+					c: "Mes seco. El río bajó, y las canillas son las primeras en notarlo.",
+				},
+				lasting: {
+					a: "El río sigue bajo. Mientras no llueva río arriba, las tomas no dan abasto.",
+					b: "Otro mes esperando al río. No podemos colgar toda la ciudad de él.",
+				},
+				severe: {
+					a: "El río no nos da ni la mitad de lo que toma la ciudad. Esto ya es una sequía.",
+					b: "Poner más bombas en el río no sirve: todas se reparten el mismo hilo de agua.",
+				},
+				advice:
+					"No dependamos solo del río: unos pozos o una toma en el estuario sostienen el agua en un mes seco.",
+			},
+			"river-tight": {
+				first: {
+					a: "Las bombas ya sacan casi todo lo que el río puede dar. En un mes seco no va a alcanzar.",
+					b: "Por ahora el río aguanta. Pero cada mes dependemos más de él, y no llueve todos los meses.",
+					c: "Te aviso: si viene una seca, el río no va a dar abasto para la ciudad.",
+				},
+				lasting: {
+					a: "Seguimos sacando casi toda el agua del río. Un mes seco y lo vamos a sentir.",
+					b: "La ciudad toma cada vez más del mismo río. El margen es muy justo.",
+				},
+				advice:
+					"Antes de la seca, sumá agua que no dependa de la lluvia: un pozo donde el suelo lo permita, o una toma sobre el estuario.",
+			},
 			"power-line-full": {
 				first: {
 					a: "En una punta de la red la gente dice que la luz llega floja; más acá anda todo bien.",
