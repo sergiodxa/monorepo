@@ -15,10 +15,11 @@ import { connectionsOf, nextExportJobs, yearlyGrowthCap } from "./growth";
 import { DEFAULT_SETTINGS } from "./settings";
 
 describe("yearlyGrowthCap", () => {
-	test("a young city at normal pace may grow about 30% a year, a million about 12%", () => {
-		expect(yearlyGrowthCap("normal", 1_000)).toBeCloseTo(0.291, 3);
-		expect(yearlyGrowthCap("normal", 100_000)).toBeCloseTo(0.15, 3);
-		expect(yearlyGrowthCap("normal", 1_000_000)).toBeCloseTo(0.1235, 3);
+	test("a city at normal pace may grow about 30% a year until tens of thousands, a million 12%", () => {
+		expect(yearlyGrowthCap("normal", 1_000)).toBeCloseTo(0.3, 3);
+		expect(yearlyGrowthCap("normal", 20_000)).toBeCloseTo(0.282, 3);
+		expect(yearlyGrowthCap("normal", 100_000)).toBeCloseTo(0.1676, 3);
+		expect(yearlyGrowthCap("normal", 1_000_000)).toBeCloseTo(0.1206, 3);
 	});
 
 	test("the cap eases as the city grows", () => {

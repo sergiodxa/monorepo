@@ -28,8 +28,10 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
   towards a ceiling of `max(base, 0.5 × residents)`, by at most the yearly rate cap over twelve, and
   falls towards it at the same pace when the city shrinks. A city that grows earns a larger market;
   one that stalls stops raising it; one that loses residents loses demand gradually.
-- **The rate is capped, never the size.** The yearly cap is `0.12 + 0.18 / (1 + residents / 20,000)`:
-  about 30% for a young city, 21% at 20,000, 15% at 100,000 and 12% at a million. `slow` takes two
+- **The rate is capped, never the size.** The yearly cap is
+  `0.12 + 0.18 / (1 + (residents / 60,000)²)`: about 30% until a city reaches tens of thousands,
+  28% at 20,000, 17% at 100,000 and 12% at a million. Followed from 1,000 residents at year 2, it
+  gives about 8,000 at year 10, 80,000 at year 20 and a million near year 40. `slow` takes two
   thirds of it and `fast` one and a half times.
 - **The region scales with the city.** Regional jobs become `max(base, 0.05 × residents)` and the
   regional labour pool `max(base, 0.1 × residents)`, so the first homes and jobs no longer wait on

@@ -28,8 +28,11 @@ const MATURE_RATE = 0.12;
 /** What a young city's cap adds to the mature rate. */
 const YOUNG_EXTRA = 0.18;
 
-/** Residents at which a city's cap has eased half way to the mature rate. */
-const EASING_RESIDENTS = 20_000;
+/**
+ * Residents at which a city's cap has eased half way to the mature rate; the cap holds near the
+ * young rate well below it and falls quickly past it.
+ */
+const EASING_RESIDENTS = 60_000;
 
 /** The outside market's ceiling, in jobs per resident; above what a city needs, so it never binds. */
 export const EXPORT_JOBS_PER_RESIDENT = 0.5;
@@ -42,10 +45,11 @@ export const REGIONAL_LABOR_PER_RESIDENT = 0.1;
 
 /**
  * The most the outside market grows in a year at `pace` for a city of `residents`: about 30% for a
- * young city at normal pace, easing to 12% near a million.
+ * city of tens of thousands at normal pace, 17% at 100,000 and 12% near a million.
  */
 export function yearlyGrowthCap(pace: GrowthPace, residents: number): number {
-	let normal = MATURE_RATE + YOUNG_EXTRA / (1 + Math.max(0, residents) / EASING_RESIDENTS);
+	let scale = Math.max(0, residents) / EASING_RESIDENTS;
+	let normal = MATURE_RATE + YOUNG_EXTRA / (1 + scale * scale);
 	return normal * PACE_FACTOR[pace];
 }
 
