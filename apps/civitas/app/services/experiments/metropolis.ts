@@ -7,12 +7,14 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Weather } from "~/app/services/simulation/climate";
 import type { Simulation } from "~/app/services/simulation/engine";
 import type { StepRejection } from "~/app/services/simulation/opening";
 import type { Building } from "~/app/services/simulation/types";
 
 import { DAY } from "~/app/services/simulation/calendar";
 import { ZONE } from "~/app/services/simulation/catalog";
+import { coolingLoad, warmWeatherWater } from "~/app/services/simulation/climate";
 import { AGE_BANDS } from "~/app/services/simulation/demography";
 import { toCentavos } from "~/app/services/simulation/money";
 import { layoutGridCity } from "~/app/services/simulation/opening";
@@ -51,7 +53,7 @@ const FILL_TYPES: Readonly<Record<"apartments" | "towers", ZoneTypes>> = {
  */
 const RINGS: ReadonlyArray<{ reach: number; types: ZoneTypes }> = [
 	{
-		reach: 0.6,
+		reach: 0.8,
 		types: {
 			residential: "residentialTower",
 			commercial: "officeSkyscraper",
@@ -60,7 +62,7 @@ const RINGS: ReadonlyArray<{ reach: number; types: ZoneTypes }> = [
 		},
 	},
 	{
-		reach: 0.85,
+		reach: 0.92,
 		types: {
 			residential: "midrise",
 			commercial: "officeBuilding",
@@ -69,7 +71,7 @@ const RINGS: ReadonlyArray<{ reach: number; types: ZoneTypes }> = [
 		},
 	},
 	{
-		reach: 0.95,
+		reach: 0.97,
 		types: {
 			residential: "apartments",
 			commercial: "offices",
@@ -131,6 +133,12 @@ export interface MetropolisOptions {
 	fill: MetropolisFill;
 }
 
+/**
+ * A balanced city's street pitch: eight-tile blocks hold four towers each, where the default
+ * six-tile block fits one and leaves most of its land empty.
+ */
+const BALANCED_PITCH = 9;
+
 /** A balanced city's avenues: every fifth street each way carries four lanes. */
 const AVENUE_EVERY = 5;
 
@@ -163,9 +171,11 @@ export function buildMetropolis(sim: Simulation, options: MetropolisOptions): St
 	if (treasury !== undefined) {
 		world.transfer(world.data.city.external, treasury, ROAD_FUNDS, "metropolis-roads");
 	}
+	let balanced = options.fill === "balanced";
 	let rejections = layoutGridCity(sim, {
 		...options,
-		avenueEvery: options.fill === "balanced" ? AVENUE_EVERY : 0,
+		avenueEvery: balanced ? AVENUE_EVERY : 0,
+		...(balanced ? { blockPitch: BALANCED_PITCH } : {}),
 	});
 	sim.advanceTo(sim.time + GROWTH_DAYS * DAY);
 	let { fill } = options;
@@ -183,9 +193,9 @@ export function buildMetropolis(sim: Simulation, options: MetropolisOptions): St
  * for water through its industrial blocks, since the regional connection enters at one node and
  * its street lines carry a fraction of a large city's demand. Stands in for large works.
  */
-const SUPPLY: ReadonlyArray<{ type: string; demand: "electricityDemand" | "waterDemand" }> = [
-	{ type: "generator", demand: "electricityDemand" },
-	{ type: "well", demand: "waterDemand" },
+const SUPPLY: ReadonlyArray<{ type: string; utility: "electricity" | "water" }> = [
+	{ type: "generator", utility: "electricity" },
+	{ type: "well", utility: "water" },
 ];
 
 /**
@@ -195,35 +205,24 @@ const SUPPLY: ReadonlyArray<{ type: string; demand: "electricityDemand" | "water
 const SUPPLY_MARGIN = 1.25;
 
 /**
- * Fills a balanced city. Evenly spaced residential blocks first take the schools and care the
- * city's residents will need, and evenly spaced industrial blocks the generators and wells for
- * their power and water; every footprint left then fills by ring, and the added residents
- * arrive with a migrant's savings.
+ * Fills a balanced city. Evenly spaced homes blocks first take the schools and care its residents
+ * will need, and industrial blocks the generators and wells for their power and water; every
+ * footprint left fills by ring, and the added residents arrive with a migrant's savings.
  */
 function fillBalanced(sim: Simulation) {
 	let world = sim.world;
 	let blocks = zonedBlocks(sim);
 	let ringOf = rings(blocks);
-	let housed = estimate(sim, blocks, ringOf, "housing");
+	let housed = housedBeside(sim, blocks, estimate(sim, blocks, ringOf, "housing"));
 	let civic = interleave(
 		CIVIC_PER_RESIDENT.flatMap(({ type, perResident }) =>
 			Array.from({ length: Math.ceil(housed * perResident) }, () => type),
 		),
 	);
 	let owner = world.data.governments[sim.player]?.account ?? world.data.city.businesses;
-	let hospitals = placeHospitals(sim, blocks, Math.ceil(housed / RESIDENTS_PER_HOSPITAL), owner);
-	let civicDemand = demandOf(sim, [...civic, ...hospitals]);
-	spread(sim, blocks, "residential", civic, owner);
-	let supply = interleave(
-		SUPPLY.flatMap(({ type, demand }) => {
-			let output = world.content.buildings[type]?.capabilities;
-			let rate =
-				demand === "electricityDemand" ? output?.electricityProduction : output?.waterProduction;
-			let needed = estimate(sim, blocks, ringOf, demand) + civicDemand[demand];
-			return Array.from({ length: Math.ceil((needed * SUPPLY_MARGIN) / (rate ?? 1)) }, () => type);
-		}),
-	);
-	spread(sim, blocks, "industrial", supply, owner);
+	placeHospitals(sim, blocks, Math.ceil(housed / RESIDENTS_PER_HOSPITAL), owner);
+	spread(sim, blocks, ["residential", "mixed"], civic, owner);
+	placeSupply(sim, blocks, ringOf, owner);
 	let added = fillZones(sim, ringOf);
 	world.data.config.connections.electricityImport = BALANCED_IMPORT;
 	world.data.config.connections.waterImport = BALANCED_IMPORT;
@@ -326,17 +325,17 @@ function qualify(
 }
 
 /**
- * Places `queue` in blocks of `zone` spaced evenly through the grid, packing each chosen block
+ * Places `queue` in blocks of `zones` spaced evenly through the grid, packing each chosen block
  * until the next building finds no room, so every neighbourhood holds its share.
  */
 function spread(
 	sim: Simulation,
 	blocks: ReadonlyArray<Block>,
-	zone: string,
+	zones: ReadonlyArray<string>,
 	queue: string[],
 	owner: string,
 ) {
-	let candidates = blocks.filter((block) => block.zone === zone);
+	let candidates = blocks.filter((block) => zones.includes(block.zone));
 	let perBlock = Math.max(1, packed(sim, candidates[0], queue[0]));
 	let needed = Math.ceil(queue.length / perBlock);
 	let every = Math.max(1, Math.floor(candidates.length / Math.max(1, needed)));
@@ -372,12 +371,26 @@ function packed(sim: Simulation, block: Block | undefined, type: string | undefi
 	return columns * rows - Math.max(0, columns - 2) * Math.max(0, rows - 2);
 }
 
+/**
+ * Residents the homes blocks house once their schools and care take their share of them: those
+ * buildings scale with the residents, and the residents with the blocks they leave.
+ */
+function housedBeside(sim: Simulation, blocks: ReadonlyArray<Block>, full: number): number {
+	let homes = blocks.filter((block) => block.zone === "residential" || block.zone === "mixed");
+	if (homes.length === 0) return full;
+	let perResident = CIVIC_PER_RESIDENT.reduce(
+		(sum, { type, perResident }) => sum + perResident / packed(sim, homes[0], type),
+		2 / RESIDENTS_PER_HOSPITAL,
+	);
+	return full / (1 + (full * perResident) / homes.length);
+}
+
 /** The sum of `capability` over every building the ring fill would place in the empty blocks. */
 function estimate(
 	sim: Simulation,
 	blocks: ReadonlyArray<Block>,
 	ringOf: (block: Block) => ZoneTypes,
-	capability: "housing" | "electricityDemand" | "waterDemand",
+	capability: "housing",
 ): number {
 	let total = 0;
 	for (let block of blocks) {
@@ -388,15 +401,90 @@ function estimate(
 	return total;
 }
 
-/** The power and water `types` draw together. */
-function demandOf(sim: Simulation, types: ReadonlyArray<string>) {
-	let demand = { electricityDemand: 0, waterDemand: 0 };
-	for (let type of types) {
-		let capabilities = sim.world.content.buildings[type]?.capabilities;
-		demand.electricityDemand += capabilities?.electricityDemand ?? 0;
-		demand.waterDemand += capabilities?.waterDemand ?? 0;
+/** Power and water a building of `type` draws, full, in a month as warm as `weather`. */
+function peakDemand(sim: Simulation, type: string | undefined, weather: Weather) {
+	let capabilities = sim.world.content.buildings[type ?? ""]?.capabilities;
+	return {
+		electricity:
+			(capabilities?.electricityDemand ?? 0) + coolingLoad(capabilities?.cooling ?? 0, weather),
+		water: (capabilities?.waterDemand ?? 0) + warmWeatherWater(capabilities?.housing ?? 0, weather),
+	};
+}
+
+/** The share of `block`'s tiles no building stands on yet. */
+function freeShare(sim: Simulation, block: Rect): number {
+	let free = 0;
+	for (let y = block.y; y < block.y + block.height; y++) {
+		for (let x = block.x; x < block.x + block.width; x++) {
+			if (sim.world.buildingAt({ x, y }) === undefined) free++;
+		}
 	}
-	return demand;
+	return free / (block.width * block.height);
+}
+
+/**
+ * The warmest month a balanced city plans for: its climate's warmest normal, two standard
+ * deviations warmer, so its supply covers a hot summer's cooling and watering.
+ */
+function warmestMonth(sim: Simulation): Weather {
+	let { climate } = sim.world.data.config;
+	let warmest = Math.max(...climate.months.map((month) => month.temperature));
+	return { ...sim.world.data.weather, temperature: warmest + 2 * climate.temperatureVariation };
+}
+
+/**
+ * Plants each network component's own generators and wells, sized to what its blocks will draw
+ * in the warmest month, in its industrial blocks and then any other, so a district a river
+ * cuts off from the regional connection is served as fully as the rest.
+ */
+function placeSupply(
+	sim: Simulation,
+	blocks: ReadonlyArray<Block>,
+	ringOf: (block: Block) => ZoneTypes,
+	owner: string,
+) {
+	let world = sim.world;
+	let weather = warmestMonth(sim);
+	let components = new Map<number, { blocks: Block[]; electricity: number; water: number }>();
+	let entry = (component: number) => {
+		let found = components.get(component) ?? { blocks: [], electricity: 0, water: 0 };
+		components.set(component, found);
+		return found;
+	};
+	for (let block of blocks) {
+		let component = world.network().accessOf(block);
+		if (component === null) continue;
+		let found = entry(component);
+		found.blocks.push(block);
+		let type = ringOf(block)[block.zone];
+		let draw = peakDemand(sim, type, weather);
+		let count = packed(sim, block, type) * freeShare(sim, block);
+		found.electricity += draw.electricity * count;
+		found.water += draw.water * count;
+	}
+	for (let building of world.buildings()) {
+		if (building.network === null) continue;
+		let found = entry(building.network);
+		let draw = peakDemand(sim, building.type, weather);
+		found.electricity += draw.electricity;
+		found.water += draw.water;
+	}
+	for (let found of components.values()) {
+		let queue = interleave(
+			SUPPLY.flatMap(({ type, utility }) => {
+				let output = world.content.buildings[type]?.capabilities;
+				let rate =
+					(utility === "electricity" ? output?.electricityProduction : output?.waterProduction) ??
+					1;
+				return Array.from(
+					{ length: Math.ceil((found[utility] * SUPPLY_MARGIN) / rate) },
+					() => type,
+				);
+			}),
+		);
+		spread(sim, found.blocks, ["industrial"], queue, owner);
+		spread(sim, found.blocks, ["commercial", "mixed", "residential"], queue, owner);
+	}
 }
 
 /**

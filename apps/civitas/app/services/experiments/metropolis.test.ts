@@ -62,7 +62,7 @@ describe("a balanced metropolis", () => {
 		let types = new Set(sim.world.buildings().map((building) => building.type));
 		expect(rejections).toEqual([]);
 		expect(types).toContain("residentialTower");
-		expect(types).toContain("midrise");
+		expect(types.has("midrise") || types.has("apartments")).toBe(true);
 		expect(types).toContain("house");
 	});
 

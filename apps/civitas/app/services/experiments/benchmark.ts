@@ -201,7 +201,7 @@ export function benchWorkloads(quick = false): Workload[] {
 				"schools, care, power and water on a 1,420×1,420 grid, run for a week",
 			config: { seed: BENCH_SEED, width: 1420, height: 1420 },
 			city: false,
-			metropolis: { columns: 145, rows: 95, fill: "balanced" },
+			metropolis: { columns: 80, rows: 65, fill: "balanced" },
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,

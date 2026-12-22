@@ -148,6 +148,8 @@ export interface GridCityOptions {
 	services?: boolean;
 	/** Every this-many-th street each way, counted from the main street, is a four-lane avenue. */
 	avenueEvery?: number;
+	/** Tiles from one street to the next, its block one tile narrower: seven unless given. */
+	blockPitch?: number;
 }
 
 /**
@@ -158,35 +160,41 @@ export interface GridCityOptions {
  */
 export function layoutGridCity(
 	sim: Simulation,
-	{ columns, rows, services = false, avenueEvery = 0 }: GridCityOptions = { columns: 4, rows: 2 },
+	{
+		columns,
+		rows,
+		services = false,
+		avenueEvery = 0,
+		blockPitch = BLOCK_PITCH,
+	}: GridCityOptions = { columns: 4, rows: 2 },
 ): StepRejection[] {
 	let rejections: StepRejection[] = [];
 	let layout = starterLayout(sim);
 	let x = layout.origin.x + 1;
 	let y = layout.origin.y;
-	let east = x + columns * BLOCK_PITCH;
-	let north = y - rows * BLOCK_PITCH;
-	let south = y + rows * BLOCK_PITCH;
+	let east = x + columns * blockPitch;
+	let north = y - rows * blockPitch;
+	let south = y + rows * blockPitch;
 
 	let streets: Array<[Point, Point, string | undefined]> = [];
 	let designOf = (line: number) =>
 		avenueEvery > 0 && line > 0 && line % avenueEvery === 0 ? "avenue-4" : undefined;
 	for (let row = 0; row <= rows; row++) {
 		streets.push([
-			{ x, y: y - row * BLOCK_PITCH },
-			{ x: east, y: y - row * BLOCK_PITCH },
+			{ x, y: y - row * blockPitch },
+			{ x: east, y: y - row * blockPitch },
 			designOf(row),
 		]);
 		if (row > 0) {
 			streets.push([
-				{ x, y: y + row * BLOCK_PITCH },
-				{ x: east, y: y + row * BLOCK_PITCH },
+				{ x, y: y + row * blockPitch },
+				{ x: east, y: y + row * blockPitch },
 				designOf(row),
 			]);
 		}
 	}
 	for (let column = 0; column <= columns; column++) {
-		let street = x + column * BLOCK_PITCH;
+		let street = x + column * blockPitch;
 		streets.push([{ x: street, y }, { x: street, y: north }, designOf(column)]);
 		streets.push([{ x: street, y }, { x: street, y: south }, designOf(column)]);
 	}
@@ -202,10 +210,10 @@ export function layoutGridCity(
 		for (let row = -rows; row < rows; row++) {
 			let zone = ZONE_CYCLE[block++ % ZONE_CYCLE.length] ?? "residential";
 			let area = {
-				x: x + column * BLOCK_PITCH + 1,
-				y: y + row * BLOCK_PITCH + 1,
-				width: BLOCK_PITCH - 1,
-				height: BLOCK_PITCH - 1,
+				x: x + column * blockPitch + 1,
+				y: y + row * blockPitch + 1,
+				width: blockPitch - 1,
+				height: blockPitch - 1,
 			};
 			if (civic && zone === "commercial") {
 				civic = false;
