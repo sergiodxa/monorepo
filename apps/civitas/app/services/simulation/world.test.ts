@@ -78,7 +78,7 @@ import type {
 	WorldStateV64,
 } from "./types";
 
-import { DAY, MONTH } from "./calendar";
+import { DAY, MONTH, YEAR } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { AGE_BANDS } from "./demography";
 import { Simulation } from "./engine";
@@ -87,9 +87,9 @@ import { isConsistent, seedQualified } from "./qualifications";
 import { paintRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { DEFAULT_SETTINGS, PRESETS } from "./settings";
-import { startFromState } from "./start";
+import { restoreState, startFromState } from "./start";
 import { capabilitiesOf } from "./technology";
-import { emptyMeter, migrateState } from "./world";
+import { emptyMeter, emptyStats, migrateState } from "./world";
 
 /** The default settings without waste, as every save from before waste restores. */
 const WASTELESS: GameSettings = { ...DEFAULT_SETTINGS, waste: "off" };
@@ -1592,6 +1592,48 @@ describe("saves that lack what their version promises", () => {
 
 		expect(started.data.snapshot().layers.soil).toEqual(full.layers.soil);
 	});
+
+	test("a save stored without the last exams resumes past the month's end", () => {
+		let full = regionalSave();
+		let { exams: _exams, ...education } = full.stats.education;
+		let save = { ...full, stats: { ...full.stats, education } } as unknown as WorldState;
+
+		let started = restoreState(save, { trackChanges: false });
+		if (isFailure(started)) return expect.fail(started.error.message);
+		started.data.advanceTo(3 * MONTH);
+
+		expect(started.data.world.data.stats.education.exams).toBeDefined();
+	});
+
+	test("a save lacking any stat a new game starts with resumes past a year's end", () => {
+		let full = regionalSave();
+		let paths: Array<[string, string | null]> = [];
+		for (let [key, value] of Object.entries(emptyStats())) {
+			paths.push([key, null]);
+			if (typeof value !== "object" || value === null) continue;
+			for (let inner of Object.keys(value)) paths.push([key, inner]);
+		}
+		let failed: string[] = [];
+		for (let [key, inner] of paths) {
+			let save = structuredClone(full) as unknown as {
+				stats: Record<string, Record<string, unknown>>;
+			};
+			if (inner === null) delete save.stats[key];
+			else if (save.stats[key] !== undefined) delete save.stats[key][inner];
+			let started = restoreState(save as unknown as WorldState, { trackChanges: false });
+			if (isFailure(started)) {
+				failed.push(`${key}.${inner}: ${started.error.message}`);
+				continue;
+			}
+			try {
+				started.data.advanceTo(YEAR + MONTH);
+			} catch (error) {
+				failed.push(`${key}.${inner}: ${String(error)}`);
+			}
+		}
+
+		expect(failed).toEqual([]);
+	}, 600_000);
 
 	test("a save whose buildings are not buildings is refused before its first tick", () => {
 		let full = regionalSave();

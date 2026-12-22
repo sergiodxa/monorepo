@@ -499,7 +499,33 @@ export function repairState(state: WorldState): WorldState {
 		let density = densityFor(fixed.layers.zoning, fixed.content?.densities ?? DENSITIES);
 		fixed = { ...fixed, layers: { ...fixed.layers, density } };
 	}
-	return withEveryNetwork(fixed);
+	return withEveryNetwork(withEveryStat(fixed));
+}
+
+/**
+ * Gives a save every stat a new game starts with: a figure the save lacks, at the top or one
+ * level down, takes its starting value, so systems reading last month's figures always find them.
+ */
+function withEveryStat(state: WorldState): WorldState {
+	if (state.stats == null) return state;
+	let stats: Record<string, unknown> = { ...state.stats };
+	for (let [key, start] of Object.entries(emptyStats())) {
+		let saved = stats[key];
+		if (saved == null) {
+			stats[key] = start;
+			continue;
+		}
+		if (!isRecord(start) || !isRecord(saved)) continue;
+		let filled: Record<string, unknown> = { ...saved };
+		for (let [inner, value] of Object.entries(start)) filled[inner] ??= value;
+		stats[key] = filled;
+	}
+	return { ...state, stats: stats as unknown as Stats };
+}
+
+/** Whether `value` is a plain object of named fields. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /**
