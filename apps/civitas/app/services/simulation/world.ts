@@ -78,6 +78,7 @@ import type {
 	WorldStateV38,
 	WorldStateV39,
 	WorldStateV40,
+	WorldStateV41,
 } from "./types";
 import type {
 	Utilities,
@@ -267,7 +268,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 37) return migrateState(migrateV37(state));
 	if (state.version === 38) return migrateState(migrateV38(state));
 	if (state.version === 39) return migrateState(migrateV39(state));
-	if (state.version === 40) return migrateV40(state);
+	if (state.version === 40) return migrateState(migrateV40(state));
+	if (state.version === 41) return migrateV41(state);
 	return state;
 }
 
@@ -663,9 +665,20 @@ function migrateV39(state: WorldStateV39): WorldStateV40 {
  * Version 40 ran diesel generators on fuel nobody paid for, so the migrated game keeps it free and
  * its accounts unchanged, which its player may switch to bought.
  */
-function migrateV40(state: WorldStateV40): WorldState {
+function migrateV40(state: WorldStateV40): WorldStateV41 {
 	let settings = { ...state.config.settings, generationFuel: "free" as const };
 	return { ...state, version: 41, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 41 wore roads by rules the maintenance budget barely moved: a save that wore keeps them
+ * as `original`, which its player may switch to the current pace.
+ */
+function migrateV41(state: WorldStateV41): WorldState {
+	let { wear } = state.config.settings;
+	if (wear === "on") wear = "original";
+	let settings = { ...state.config.settings, wear };
+	return { ...state, version: 42, config: { ...state.config, settings } };
 }
 
 /**
@@ -1122,7 +1135,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 41,
+				version: 42,
 				config,
 				content,
 				time: 0,

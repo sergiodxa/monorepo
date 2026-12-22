@@ -105,6 +105,26 @@ Maintenance is spending, and every payment is a transfer:
   cross it, a scheduled event queues its repair. A government's default policy repairs failed
   assets immediately.
 
+### Road wear and repaving
+
+Roads wear by the budget their owner funds (calibrated 2026-12-22 against the developed Buenos
+Aires):
+
+- **Pace.** A quiet street that is fully maintained wears from new to its first potholes
+  (condition 700) in 15 years. Traffic multiplies that by `1 + 1.5 × utilisation`, plus the
+  overload term above capacity. Underfunding multiplies it by `1 + 9 × unfunded share`: ×3.25 at
+  75%, ×5.5 at 50%, ×7.75 at 25%.
+- **Repaving.** With the budget fully funded, a segment that reaches potholes is resurfaced to
+  new at 40% of the replacement cost of the condition restored. A partial budget patches, at 15%,
+  only the funded share of each month's wear, so potholes stay. A broken segment (below 350) is
+  rebuilt as new road at the full replacement cost, paid in proportion to the funding.
+- **Result.** Potholes appear at 4.2 years at 75%, 2.5 years at 50% and 1.8 years at 25%, and
+  segments break by about 4.7 years at 25%. Full funding resurfaces at about 12.75 years.
+  At year 5, 25% still costs the city less than full funding (23.6k against 26.3k). Both 25%
+  and 50% pass it by year 10 (66.9k and 52.5k against 51.6k), and by year 15 they cost 117.9k and
+  87.4k against 84.3k, before households' car repairs. 75% stays cheaper (70.4k) at the price of
+  potholes, car repairs and twice the closures, a trade-off left to the player.
+
 ### Failures
 
 - **Hazard rises as condition falls**, in failures a year, with both coefficients per type (and
@@ -187,11 +207,11 @@ structure:
 
 Chosen at setup and saved with the game; the scenario supplies the defaults.
 
-| Setting                 | Options                                                          | Default                         |
-| ----------------------- | ---------------------------------------------------------------- | ------------------------------- |
-| Infrastructure failures | off, rare (hazard × 0.25), normal (× 1), frequent (× 3)          | normal                          |
-| Wear                    | on, off (assets stay new; failures, if on, keep their base rate) | on                              |
-| Repair crews            | contracted crews plus optional depots, unlimited instant repair  | contracted plus optional depots |
+| Setting                 | Options                                                                                                                             | Default                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Infrastructure failures | off, rare (hazard × 0.25), normal (× 1), frequent (× 3)                                                                             | normal                          |
+| Wear                    | on, slow (half the pace), off (assets stay new), original (saves before version 42: patches restore 200 and broken roads resurface) | on; Relaxed slow; Sandbox off   |
+| Repair crews            | contracted crews plus optional depots, unlimited instant repair                                                                     | contracted plus optional depots |
 
 Contracted crews are always available, so building a depot is a choice that makes repairs
 cheaper and faster, never a requirement. Every owner starts with full preventive funding, and

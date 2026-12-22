@@ -48,7 +48,11 @@ export interface GameSettings {
 	retireTechnology: "by-era" | "never";
 	privateRenovation: "when-it-pays" | "on-order";
 	failures: "off" | "rare" | "normal" | "frequent";
-	wear: "on" | "off";
+	/**
+	 * How fast buildings and roads wear: `slow` at half the pace, and `original`, for saves from
+	 * before version 41, by the rules they were played with.
+	 */
+	wear: "on" | "slow" | "off" | "original";
 	repairs: "crews-and-depots" | "instant";
 	busOperation: "public" | "contracted";
 	weather: "normal" | "steady";
@@ -158,7 +162,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("retireTechnology", "technology", "ADR-016", ["by-era", "never"]),
 	choice("privateRenovation", "technology", "ADR-016", ["when-it-pays", "on-order"]),
 	choice("failures", "infrastructure", "ADR-018", ["off", "rare", "normal", "frequent"]),
-	choice("wear", "infrastructure", "ADR-018", ["on", "off"]),
+	choice("wear", "infrastructure", "ADR-018", ["on", "slow", "off", "original"]),
 	choice("repairs", "infrastructure", "ADR-018", ["crews-and-depots", "instant"]),
 	choice("busOperation", "transport", "ADR-021", ["public", "contracted"]),
 	choice("weather", "environment", "ADR-036", ["normal", "steady"]),
@@ -232,6 +236,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		reservePrice: 0.4,
 		retireTechnology: "never",
 		failures: "rare",
+		wear: "slow",
 		housingPressure: "soft",
 		weather: "steady",
 		resourceDiscovery: "revealed",

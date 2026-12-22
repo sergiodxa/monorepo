@@ -447,7 +447,7 @@ export default {
 			"on-order": "Solo cuando el municipio lo ordena",
 		},
 		failures: { off: "No", rare: "Pocas", normal: "Normales", frequent: "Frecuentes" },
-		wear: { on: "Sí", off: "No" },
+		wear: { on: "Sí", slow: "Lento", off: "No", original: "Como en partidas anteriores" },
 		repairs: { "crews-and-depots": "Cuadrillas desde depósitos", instant: "Instantáneas" },
 		busOperation: { public: "Los opera el municipio", contracted: "Tercerizados" },
 		weather: { normal: "Variable", steady: "Estable" },

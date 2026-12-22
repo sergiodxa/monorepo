@@ -11,11 +11,12 @@ import type { BuildingCategory } from "../catalog";
 import type { ReliabilityReport } from "../diagnostics";
 import type { Condition, Durability, FailureProfile } from "../reliability";
 import type { RoadSegment } from "../road-graph";
+import type { GameSettings } from "../settings";
 import type { System, SystemContext } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
-import { DAY, MONTH } from "../calendar";
+import { DAY, MONTH, YEAR } from "../calendar";
 import { toCentavos } from "../money";
 import {
 	BROKEN_CONDITION,
@@ -53,6 +54,38 @@ const ROAD_DURABILITY: Durability = {
 	useSensitivity: 0.5,
 };
 
+/**
+ * How fast assets wear under each setting: `slow` at half the pace, and `original` at the pace and
+ * by the road rules saves kept before the budget scaled all maintenance.
+ */
+const WEAR_PACE: Readonly<Record<GameSettings["wear"], number>> = {
+	on: 1,
+	slow: 0.5,
+	off: 0,
+	original: 1,
+};
+
+/** Years a quiet, fully maintained street takes to wear from new pavement to its first potholes. */
+const ROAD_YEARS_TO_POTHOLES = 15;
+
+/** How many times faster pavement wears with no maintenance than with it fully funded. */
+const UNMAINTAINED_WEAR = 10;
+
+/** Extra wear at design traffic, over a quiet street's weather and age. */
+const TRAFFIC_WEAR = 1.5;
+
+/**
+ * Thousandths of condition a road segment loses a day: weather and age on every street, more with
+ * traffic and most over capacity, all multiplied as maintenance falls short of its need.
+ */
+function roadWearRate(utilisation: number, coverage: number): number {
+	let base = (FULL_CONDITION - POTHOLE_CONDITION) / ((ROAD_YEARS_TO_POTHOLES * YEAR) / DAY);
+	let traffic =
+		1 + TRAFFIC_WEAR * utilisation + ROAD_DURABILITY.loadSensitivity * Math.max(0, utilisation - 1);
+	let upkeep = 1 + (UNMAINTAINED_WEAR - 1) * (1 - Math.min(1, coverage));
+	return base * traffic * upkeep;
+}
+
 /** Maintenance an asset needs a year, as a share of what replacing it costs. */
 const MAINTENANCE_RATE = 0.015;
 
@@ -74,7 +107,7 @@ const ROAD_REPAIR_DAYS = 2;
 /** Days a repair crew takes to bring a failed plant back. */
 const REPAIR_DAYS = 3;
 
-/** Condition, in thousandths, patching potholes restores. */
+/** Condition, in thousandths, a patch restores under `original` wear. */
 const PATCH_RESTORES = 200;
 
 /** Patching's cost as a share of replacing the condition it restores: cheap, and partial. */
@@ -82,6 +115,12 @@ const PATCH_SHARE = 0.15;
 
 /** Resurfacing's cost as a share of replacing the condition it restores. */
 const RESURFACE_SHARE = 0.4;
+
+/**
+ * Rebuilding a broken segment's cost as a share of replacing the condition it restores: its base
+ * has failed and is dug out and laid again, so it costs as much as new road.
+ */
+const REBUILD_SHARE = 1;
 
 /** Condition, in thousandths, a repair restores. */
 const REPAIR_RESTORES = 250;
@@ -97,7 +136,8 @@ export const reliability: System = {
 	phases: {
 		settle(ctx) {
 			let { world } = ctx;
-			let wear = world.data.config.settings.wear !== "off";
+			let { wear } = world.data.config.settings;
+			let pace = WEAR_PACE[wear];
 			let report: ReliabilityReport = {
 				buildings: { count: 0, condition: FULL_CONDITION },
 				roads: { count: 0, condition: FULL_CONDITION },
@@ -114,9 +154,9 @@ export const reliability: System = {
 				if (durability === undefined) continue;
 				let replacement = figuresOf(building, world.content).constructionCost;
 				let coverage = maintain(world, building.owner, replacement, report);
-				let rate = wear
-					? wearRate(durability, { utilisation: 1, coverage, preventiveEffect: PREVENTIVE_EFFECT })
-					: 0;
+				let rate =
+					pace *
+					wearRate(durability, { utilisation: 1, coverage, preventiveEffect: PREVENTIVE_EFFECT });
 				ctx.request("condition", {
 					kind: "wear",
 					asset: { type: "building", id: building.id },
@@ -130,20 +170,21 @@ export const reliability: System = {
 				let utilisation = capacity > 0 ? segment.flow / capacity : 0;
 				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
 				let coverage = maintain(world, account, segmentReplacement(world, segment), report);
-				let rate = wear
-					? wearRate(ROAD_DURABILITY, {
-							utilisation,
-							coverage,
-							preventiveEffect: PREVENTIVE_EFFECT,
-						})
-					: 0;
+				let rate =
+					wear === "original"
+						? wearRate(ROAD_DURABILITY, {
+								utilisation,
+								coverage,
+								preventiveEffect: PREVENTIVE_EFFECT,
+							})
+						: pace * roadWearRate(utilisation, coverage);
 				ctx.request("condition", {
 					kind: "wear",
 					asset: { type: "road-segment", id: segment.id },
 					rate,
 				});
 				checkRoadFailure(ctx, segment, account, report);
-				repave(ctx, segment, account, report);
+				repave(ctx, segment, account, report, rate);
 			}
 			chargeCarDamage(world, report);
 			summarise(world, report);
@@ -299,17 +340,21 @@ function repave(
 	segment: RoadSegment,
 	account: string,
 	report: ReliabilityReport,
+	rate: number,
 ) {
 	let { world } = ctx;
 	if (segment.condition === undefined) return;
 	let condition = conditionAt(segment.condition, world.data.time);
 	if (condition >= POTHOLE_CONDITION) return;
-	let resurface = condition < BROKEN_CONDITION;
-	let target = resurface ? FULL_CONDITION : Math.min(FULL_CONDITION, condition + PATCH_RESTORES);
-	let share = resurface ? RESURFACE_SHARE : PATCH_SHARE;
+	let funded = Math.min(1, fundedShare(world, account));
+	let { resurface, target, share } = repaving(
+		condition,
+		funded,
+		rate,
+		world.data.config.settings.wear === "original",
+	);
 	let replacement = segmentReplacement(world, segment);
 	let need = toCentavos(repairCost(condition, target, replacement, share));
-	let funded = Math.min(1, fundedShare(world, account));
 	report.maintenance.needed += need;
 	if (need <= 0 || funded <= 0) return;
 	let paid = world.transfer(
@@ -327,6 +372,35 @@ function repave(
 		asset: { type: "road-segment", id: segment.id },
 		value: Math.round(condition + (target - condition) * (paid / need)),
 	});
+}
+
+/** One month's work on a potholed segment: what it is, the condition it aims for, and its cost share. */
+interface Repaving {
+	resurface: boolean;
+	target: number;
+	share: number;
+}
+
+/**
+ * The month's work on a segment in `condition`. A fully funded budget resurfaces potholes away, a
+ * partial one patches the funded share of the month's wear, and a broken segment is rebuilt as
+ * new road. Under `original` wear, patching restores a fixed amount and broken roads resurface.
+ */
+function repaving(condition: number, funded: number, rate: number, original: boolean): Repaving {
+	let broken = condition < BROKEN_CONDITION;
+	if (original) {
+		return broken
+			? { resurface: true, target: FULL_CONDITION, share: RESURFACE_SHARE }
+			: {
+					resurface: false,
+					target: Math.min(FULL_CONDITION, condition + PATCH_RESTORES),
+					share: PATCH_SHARE,
+				};
+	}
+	if (broken) return { resurface: true, target: FULL_CONDITION, share: REBUILD_SHARE };
+	if (funded >= 1) return { resurface: true, target: FULL_CONDITION, share: RESURFACE_SHARE };
+	let patched = Math.min(FULL_CONDITION, condition + (rate * MONTH) / DAY);
+	return { resurface: false, target: patched, share: PATCH_SHARE };
 }
 
 /**

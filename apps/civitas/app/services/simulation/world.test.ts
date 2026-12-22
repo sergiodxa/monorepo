@@ -55,8 +55,9 @@ import type {
 	WorldStateV36,
 	WorldStateV37,
 	WorldStateV38,
-	WorldStateV40,
 	WorldStateV39,
+	WorldStateV40,
+	WorldStateV41,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -172,12 +173,16 @@ const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" 
  */
 const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], chambers: [] };
 
-/** A new world as a save from before housing pressure resumes: rent burden moves nobody. */
+/**
+ * A new world as a save from before housing pressure resumes: rent burden moves nobody, and its
+ * roads wear by the rules it was played with.
+ */
 function unpressured(state: WorldState): WorldState {
 	let settings = {
 		...state.config.settings,
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
+		wear: "original" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -189,6 +194,7 @@ function unopposed(state: WorldState): WorldState {
 		opposition: "silent" as const,
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
+		wear: "original" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -201,6 +207,7 @@ function byDecree(state: WorldState): WorldState {
 		opposition: "silent" as const,
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
+		wear: "original" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -597,6 +604,25 @@ describe("migrateState", () => {
 		let save: WorldStateV34 = { ...fresh, version: 34, governance };
 
 		expect(migrateState(save)).toEqual(unpressured(fresh));
+	});
+
+	test("a version 41 save keeps the road wear it was played with, and off stays off", () => {
+		let fresh = createSmallWorld().snapshot();
+		let save: WorldStateV41 = { ...fresh, version: 41 };
+		let migrated = migrateState(save);
+		expect(migrated.config.settings.wear).toBe("original");
+		expect(migrated).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...fresh.config.settings, wear: "original" } },
+		});
+
+		let still = { ...fresh.config.settings, wear: "off" as const };
+		let off: WorldStateV41 = {
+			...fresh,
+			version: 41,
+			config: { ...fresh.config, settings: still },
+		};
+		expect(migrateState(off).config.settings.wear).toBe("off");
 	});
 
 	test("a version 38 save keeps housing pressure off, so rents move nobody", () => {

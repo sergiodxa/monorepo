@@ -2,6 +2,7 @@
  * Tests for the reliability system's wear: standing buildings and road segments start new and
  * wear month by month, a game with wear off keeps everything as built, and plants fail into
  * repairs as often as the game's breakdown setting says, and worn roads close while repaired.
+ * The budget sets how fast roads wear and whether potholes are resurfaced or only patched.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,6 +12,8 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
+import type { GameSettings } from "../settings";
+
 import { DAY, HOUR, MONTH } from "../calendar";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { potholesOf } from "../road-wear";
@@ -18,6 +21,23 @@ import { DEFAULT_SETTINGS } from "../settings";
 import { segmentMinutes } from "../zones";
 
 import { reliability as reliabilitySystem } from "./reliability";
+
+/** The starter city a month in, wearing at `wear`, its roads' owner funding `funded` of their upkeep. */
+function streets(funded = 1, wear: GameSettings["wear"] = "on") {
+	let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, wear } }, { trackChanges: false });
+	layoutStarterCity(sim);
+	let [segment] = Object.values(sim.world.data.roads.segments);
+	let owner = sim.world.data.governments[segment?.owner ?? ""];
+	if (owner !== undefined) {
+		owner.policies["asset-maintenance"] = {
+			policy: "asset-maintenance/budget",
+			parameters: { funded },
+			enactedAt: 0,
+		};
+	}
+	sim.advanceTo(MONTH);
+	return sim;
+}
 
 describe("reliability", () => {
 	test("operating buildings and road segments wear from their first month", () => {
@@ -215,10 +235,33 @@ describe("reliability", () => {
 		expect(invariant.watch(sim.world)(sim.world)).toEqual([]);
 	});
 
-	test("a funded budget patches potholed segments and resurfaces broken ones", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
-		layoutStarterCity(sim);
-		sim.advanceTo(MONTH);
+	test("a full budget resurfaces potholes away and rebuilds a broken segment as new", () => {
+		let sim = streets();
+		let [potholed, broken] = Object.values(sim.world.data.roads.segments);
+		potholed!.condition = { value: 500, at: sim.world.data.time, rate: 0 };
+		broken!.condition = { value: 200, at: sim.world.data.time, rate: 0 };
+		sim.advanceTo(2 * MONTH);
+		let now = sim.world.data.time;
+		expect(conditionAt(potholed!.condition!, now)).toBeGreaterThan(950);
+		expect(conditionAt(broken!.condition!, now)).toBeGreaterThan(950);
+		let works = sim.diagnostics().reliability?.works;
+		expect(works?.resurfaced).toBeGreaterThanOrEqual(2);
+		expect(works?.patched).toBe(0);
+	});
+
+	test("a partial budget patches only part of a month's wear, so potholes stay", () => {
+		let sim = streets(0.5);
+		let [potholed] = Object.values(sim.world.data.roads.segments);
+		potholed!.condition = { value: 500, at: sim.world.data.time, rate: 0 };
+		sim.advanceTo(2 * MONTH);
+		let condition = conditionAt(potholed!.condition!, sim.world.data.time);
+		expect(condition).toBeGreaterThan(490);
+		expect(condition).toBeLessThan(520);
+		expect(sim.diagnostics().reliability?.works.patched).toBeGreaterThanOrEqual(1);
+	});
+
+	test("original wear patches a fixed amount and resurfaces broken segments, as older saves did", () => {
+		let sim = streets(1, "original");
 		let [potholed, broken] = Object.values(sim.world.data.roads.segments);
 		potholed!.condition = { value: 500, at: sim.world.data.time, rate: 0 };
 		broken!.condition = { value: 200, at: sim.world.data.time, rate: 0 };
@@ -227,9 +270,18 @@ describe("reliability", () => {
 		expect(conditionAt(potholed!.condition!, now)).toBeGreaterThan(650);
 		expect(conditionAt(potholed!.condition!, now)).toBeLessThan(FULL_CONDITION - 250);
 		expect(conditionAt(broken!.condition!, now)).toBeGreaterThan(950);
-		let works = sim.diagnostics().reliability?.works;
-		expect(works?.patched).toBeGreaterThanOrEqual(1);
-		expect(works?.resurfaced).toBeGreaterThanOrEqual(1);
-		expect(works?.cost).toBeGreaterThan(0);
+	});
+
+	test("roads wear at half the pace when slow, and faster as the budget falls short", () => {
+		let rate = (funded: number, wear: GameSettings["wear"]) => {
+			let sim = streets(funded, wear);
+			sim.advanceTo(3 * MONTH);
+			let [segment] = Object.values(sim.world.data.roads.segments);
+			return segment!.condition!.rate;
+		};
+		let full = rate(1, "on");
+		expect(full).toBeGreaterThan(0);
+		expect(rate(1, "slow") / full).toBeCloseTo(0.5, 6);
+		expect(rate(0.25, "on") / full).toBeCloseTo(7.75, 2);
 	});
 });

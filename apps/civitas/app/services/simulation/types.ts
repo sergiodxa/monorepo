@@ -478,7 +478,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 41;
+	version: 42;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -667,6 +667,11 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before road wear followed the maintenance budget. */
+export interface WorldStateV41 extends Omit<WorldState, "version"> {
+	version: 41;
 }
 
 /** A save from before generators bought their fuel. */
@@ -1690,8 +1695,9 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
-	| WorldStateV39
+	| WorldStateV41
 	| WorldStateV40
+	| WorldStateV39
 	| WorldStateV38
 	| WorldStateV37
 	| WorldStateV36

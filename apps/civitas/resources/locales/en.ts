@@ -438,7 +438,7 @@ export default {
 			"on-order": "Only when the city orders it",
 		},
 		failures: { off: "Off", rare: "Rare", normal: "Normal", frequent: "Frequent" },
-		wear: { on: "On", off: "Off" },
+		wear: { on: "On", slow: "Slow", off: "Off", original: "As in older saves" },
 		repairs: { "crews-and-depots": "Crews from depots", instant: "Instant" },
 		busOperation: { public: "Run by the city", contracted: "Contracted out" },
 		weather: { normal: "Varies", steady: "Steady" },
