@@ -652,6 +652,19 @@ export default {
 					c: "Este año pasó de grado una parte mayor de los chicos que el año pasado.",
 				},
 			},
+			"graduates-idle": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Una persona egresada trabaja en un puesto que no pide lo que estudió. La escuela hizo su parte; el trabajo no la acompañó.}}\n* {{{$people} egresados trabajan en puestos que no piden lo que estudiaron. Las escuelas hicieron su parte; el trabajo no las acompañó.}}",
+					b: "Formamos técnicos y programadores, y algunos terminan reponiendo góndolas.",
+					c: ".input {$people :number}\n.match $people\none {{Una persona egresada cobra el sueldo básico porque acá ningún puesto usa lo que aprendió.}}\n* {{{$people} egresados cobran el sueldo básico porque acá ningún puesto usa lo que aprendieron.}}",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Sigue una persona egresada en un puesto por debajo de lo que estudió. Un título rinde solo donde hay trabajo que lo pida.}}\n* {{Siguen {$people} egresados en puestos por debajo de lo que estudiaron. Un título rinde solo donde hay trabajo que lo pida.}}",
+					b: "Otro mes de egresados cobrando lo mismo que cualquiera. Es desaprovechar una buena escuela.",
+				},
+				advice:
+					"Las escuelas rinden junto con los trabajos que usan lo que enseñan: zonificá para oficinas, fábricas y trabajo técnico cerca de los egresados, y los sueldos acompañan.",
+			},
 			"exams-worse": {
 				first: {
 					a: "Los exámenes de este año salieron peor que los del año pasado: aprobó una parte menor de los chicos.",

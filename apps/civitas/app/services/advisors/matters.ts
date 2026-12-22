@@ -386,6 +386,12 @@ export const MATTERS = {
 	},
 	"services.exams-better": { advisor: "services", tone: "good", levels: ONCE, params: {} },
 	"services.exams-worse": { advisor: "services", tone: "warning", levels: ONCE, params: {} },
+	"services.graduates-idle": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
 	"planning.no-affordable-home": {
 		advisor: "planning",
 		tone: "problem",
@@ -556,6 +562,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"utility.river": ["utilities.river-low", "utilities.river-tight"],
 	"economy.largest-outflow": ["treasury.in-the-red"],
 	"economy.largest-inflow": ["treasury.surplus"],
+	"economy.graduates-idle": ["services.graduates-idle"],
 	"reliability.month": ["streets.roads-worn", "planning.buildings-worn"],
 	"reliability.plant-failed": ["utilities.plant-down"],
 	"reliability.road-failed": ["streets.road-closed"],
@@ -806,6 +813,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return context.net !== undefined && context.net < 0
 				? [raise("treasury.in-the-red", false, { reason: report.params.reason })]
 				: [];
+		case "economy.graduates-idle":
+			return [raise("services.graduates-idle", false, { people: report.params.people })];
 		case "economy.largest-inflow":
 			return context.net !== undefined && context.net > 0 ? [raise("treasury.surplus")] : [];
 		case "reliability.month": {

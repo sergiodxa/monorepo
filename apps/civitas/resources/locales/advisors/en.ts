@@ -648,6 +648,19 @@ export default {
 					c: "A larger share of pupils moved up a grade this year than last.",
 				},
 			},
+			"graduates-idle": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{One of our graduates works a job that doesn't ask for what they studied. The school did its part; the jobs haven't caught up.}}\n* {{{$people} of our graduates work jobs that don't ask for what they studied. The schools did their part; the jobs haven't caught up.}}",
+					b: "We're training technicians and programmers, and some of them end up stacking shelves.",
+					c: ".input {$people :number}\n.match $people\none {{A graduate here earns the basic wage because no post uses what they learned.}}\n* {{{$people} graduates here earn the basic wage because no post uses what they learned.}}",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Still a graduate in a job below what they studied. A diploma pays off only where there's work that needs it.}}\n* {{Still {$people} graduates in jobs below what they studied. A diploma pays off only where there's work that needs it.}}",
+					b: "Another month of graduates earning what anyone would. That's a good school going to waste.",
+				},
+				advice:
+					"Schools pay off together with the jobs that use what they teach: zone for offices, factories and technical work near the graduates, and their wages follow.",
+			},
 			"exams-worse": {
 				first: {
 					a: "This year's exams went worse than last year's: a smaller share of pupils passed.",

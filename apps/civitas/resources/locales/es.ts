@@ -1153,6 +1153,8 @@ export default {
 		economy: {
 			"largest-outflow": "Mayor egreso: {$amount} en {$reason}, pagados por {$account}.",
 			"largest-inflow": "Mayor ingreso: {$amount} en {$reason}, cobrados por {$account}.",
+			"graduates-idle":
+				".input {$people :number}\n.match $people\none {{Una persona egresada trabaja en un puesto que pide menos de lo que estudió y cobra el sueldo básico.}}\n* {{{$people} egresados trabajan en puestos que piden menos de lo que estudiaron y cobran el sueldo básico.}}",
 		},
 		reliability: {
 			month:

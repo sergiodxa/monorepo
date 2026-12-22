@@ -535,6 +535,9 @@ function explainEconomy(report: EconomyReport): Message[] {
 	let [inflow] = report.inflows;
 	if (outflow !== undefined) messages.push(message("economy.largest-outflow", { ...outflow }));
 	if (inflow !== undefined) messages.push(message("economy.largest-inflow", { ...inflow }));
+	let unused = Object.values(report.wages?.unused ?? {}).reduce((sum, count) => sum + count, 0);
+	let people = Math.round(unused);
+	if (people > 0) messages.push(message("economy.graduates-idle", { people }));
 	return messages;
 }
 

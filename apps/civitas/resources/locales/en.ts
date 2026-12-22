@@ -1125,6 +1125,8 @@ export default {
 		economy: {
 			"largest-outflow": "Largest outflow: {$account} paid {$amount} in {$reason}.",
 			"largest-inflow": "Largest inflow: {$account} received {$amount} in {$reason}.",
+			"graduates-idle":
+				".input {$people :number}\n.match $people\none {{A graduate works a post that asks for less than they studied and earns the basic wage.}}\n* {{{$people} graduates work posts that ask for less than they studied and earn the basic wage.}}",
 		},
 		reliability: {
 			month:

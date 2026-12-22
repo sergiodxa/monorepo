@@ -140,6 +140,7 @@ export const MESSAGES = {
 	},
 	"economy.largest-outflow": { account: "account", amount: "centavos", reason: "reason" },
 	"economy.largest-inflow": { account: "account", amount: "centavos", reason: "reason" },
+	"economy.graduates-idle": { people: "count" },
 	"reliability.month": {
 		buildings: "share",
 		roads: "share",

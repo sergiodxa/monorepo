@@ -229,6 +229,12 @@ describe("raisedBy", () => {
 		expect(river(200, 1)).toEqual([{ matter: "utilities.river-tight", severe: false, params: {} }]);
 	});
 
+	test("graduates in posts below their studies reach the services advisor with their count", () => {
+		expect(raisedBy(message("economy.graduates-idle", { people: 12 }))).toEqual([
+			{ matter: "services.graduates-idle", severe: false, params: { people: 12 } },
+		]);
+	});
+
 	test("water nearly committed warns the planner that growth will stop", () => {
 		expect(raisedBy(message("development.water-near", { committed: 80, available: 100 }))).toEqual([
 			{ matter: "planning.water-near", severe: false, params: {} },
