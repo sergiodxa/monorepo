@@ -109,6 +109,15 @@ describe("the new-comment email", () => {
 		);
 	});
 
+	test("come from Stories, whatever sender the other jobs default to", async () => {
+		await notify(await comment({}));
+
+		expect(transport.last?.from).toEqual({
+			email: "stories@support.sergiodxa.com",
+			name: "Stories",
+		});
+	});
+
 	test("say a held comment waits for review", async () => {
 		await notify(await comment({ status: "pending" }));
 

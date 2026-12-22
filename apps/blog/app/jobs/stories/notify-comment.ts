@@ -12,6 +12,7 @@ import { isFailure } from "@sdxc/result";
 
 import emails from "~/app/emails";
 import jobs from "~/app/jobs";
+import { STORIES_FROM } from "~/config/mail";
 import { PROFILE } from "~/config/profile";
 import { blockAnchor } from "~/resources/components/stories/story-block";
 import routes from "~/routes/web";
@@ -45,6 +46,7 @@ export default createJobHandler(jobs.stories.notifyComment, async (ctx) => {
 	url.hash = `comment-${comment.id}`;
 	let sent = await ctx.email.send(emails.stories.newComment, {
 		to: { email: PROFILE.email },
+		from: STORIES_FROM,
 		props: {
 			storyTitle: story.title,
 			place: chapter ? `Chapter ${chapter.number}: ${chapter.title}` : "the story",
