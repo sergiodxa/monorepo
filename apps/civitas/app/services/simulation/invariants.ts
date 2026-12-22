@@ -21,6 +21,8 @@ import { BUILDING_TYPES, ZONE } from "./catalog";
 import { SYSTEMS, Simulation } from "./engine";
 import { population } from "./indicators";
 import { buildStarterUtilities, layoutStarterCity } from "./layouts";
+import { POLICIES } from "./policies";
+import { ROAD_DESIGNS } from "./roads";
 import { capabilitiesOf } from "./technology";
 
 /**
@@ -222,7 +224,8 @@ export function randomCommand(world: World, random: Random): Command {
 	let actor = random.next() < 0.85 ? world.data.player.government : "g-ar";
 	let { width, height } = world.data.config;
 	let at = { x: random.int(0, width - 1), y: random.int(Math.floor(height / 4), height - 1) };
-	let kind = random.int(0, 5);
+	let kind = random.int(0, 13);
+	if (kind >= 6) return governingCommand(world, random, actor, kind);
 	if (kind === 0) {
 		let building = PLACEABLE[random.int(0, PLACEABLE.length - 1)] ?? "park";
 		return { type: "place-building", actor, building, ...at };
@@ -238,11 +241,68 @@ export function randomCommand(world: World, random: Random): Command {
 	}
 	if (kind === 3) return { type: "demolish", actor, ...at };
 	if (kind === 4) {
-		let tax = random.next() < 0.5 ? "income" : "property";
+		let taxes = Object.keys(world.data.governments[actor]?.taxRates ?? {});
+		let tax = pick(random, [...taxes, "no-tax"], "income");
 		return { type: "set-tax-rate", actor, tax, rate: random.float(-0.1, 0.6) } as Command;
 	}
 	let area = { ...at, width: random.int(1, 4), height: random.int(1, 4) };
 	return { type: "grade", actor, area, elevation: random.int(-4, 60) };
+}
+
+/** One of `items`, or `fallback` when it is empty. */
+function pick<Item>(random: Random, items: ReadonlyArray<Item>, fallback: Item): Item {
+	return items.length === 0 ? fallback : (items[random.int(0, items.length - 1)] ?? fallback);
+}
+
+/**
+ * A command on what the city already has: its road segments, loans, providers and policies,
+ * with some ids that do not exist and figures out of range.
+ */
+function governingCommand(world: World, random: Random, actor: string, kind: number): Command {
+	let { data } = world;
+	let segment = pick(random, Object.keys(data.roads.segments), "no-segment");
+	let design = pick(random, Object.keys(ROAD_DESIGNS), "street-2");
+	let government = pick(random, Object.keys(data.governments), actor);
+	if (kind === 6) return { type: "upgrade-road", actor, segment, design };
+	if (kind === 7) {
+		let toll =
+			random.next() < 0.3 ? null : { car: random.int(-10, 500), truck: random.int(0, 2000) };
+		return { type: "set-road-toll", actor, segment, toll };
+	}
+	if (kind === 8) return { type: "transfer-road", actor, segment, to: government };
+	if (kind === 9) {
+		let policy = pick(random, Object.keys(POLICIES), "no-policy");
+		let parameters = Object.fromEntries(
+			Object.keys(POLICIES[policy]?.parameters ?? {}).map((name) => [name, random.float(-1, 200)]),
+		);
+		return { type: "enact-policy", actor, policy, parameters };
+	}
+	if (kind === 10) {
+		let key = pick(
+			random,
+			["utility-tariffs", "street-utilities", "school-funding"] as const,
+			"utility-tariffs",
+		);
+		return { type: "repeal-policy", actor, key };
+	}
+	if (kind === 11) {
+		let guarantee = random.next() < 0.3 ? ("shared-revenue" as const) : undefined;
+		let amount = random.int(-1_000, 2_000_000);
+		return {
+			type: "borrow",
+			actor,
+			amount,
+			termMonths: random.int(0, 400),
+			...(guarantee && { guarantee }),
+		};
+	}
+	if (kind === 12) {
+		let loan = pick(random, Object.keys(data.debt.loans), "no-loan");
+		return { type: "repay", actor, loan, amount: random.int(-100, 500_000) };
+	}
+	let provider = pick(random, Object.keys(data.providers), "no-provider");
+	let operator = random.next() < 0.5 ? ("public" as const) : ("private" as const);
+	return { type: "contract-provider", actor, provider, operator };
 }
 
 /** A command and the minute it was issued, so a run can be replayed exactly. */
