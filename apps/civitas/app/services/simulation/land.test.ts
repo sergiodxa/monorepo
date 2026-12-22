@@ -170,6 +170,30 @@ describe("platting", () => {
 		expect(lots.some((lot) => rectContains(block, lot))).toBe(false);
 	});
 
+	test("the plat command re-plats unleased lots of one zone with the lot size it names", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let block = layoutStarterCity(sim).blocks[0]!.area;
+		let platted = sim.execute({
+			type: "plat",
+			actor: sim.player,
+			area: block,
+			frontage: 10,
+			depth: 30,
+		});
+		expect(isSuccess(platted)).toBe(true);
+		let lots = Object.values(parcelsOf(sim.world.data)).filter((lot) => rectContains(block, lot));
+		expect(lots.filter((lot) => lot.y === block.y).every((lot) => lot.width === 1)).toBe(true);
+
+		let tiny = sim.execute({
+			type: "plat",
+			actor: sim.player,
+			area: block,
+			frontage: 1,
+			depth: 30,
+		});
+		expect(isFailure(tiny) && tiny.error.code).toBe("invalid-parameter");
+	});
+
 	test("a lease takes its footprint out of the lots it overlaps and keeps the rest platted", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		let block = layoutStarterCity(sim).blocks[0]!.area;

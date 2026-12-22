@@ -733,6 +733,8 @@ export default {
 			"segment-not-found": "No hay ningún tramo de calle {$segment}.",
 			"building-not-found": "No hay ningún edificio {$building}.",
 			"nothing-to-renovate": "Este {$building} ya tiene la mejor tecnología disponible.",
+			"lot-size-out-of-range": "Cada lado de un lote debe medir entre {$min} y {$max}.",
+			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
 			"unknown-tax": "No hay ningún impuesto llamado {$tax}.",
 			"tax-not-levied": "{$government} no cobra {$tax}.",

@@ -58,6 +58,7 @@ export type Command =
 	/** Hands a segment the actor owns, with its upkeep, to another government. */
 	| { type: "transfer-road"; actor: string; segment: string; to: string }
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
+	| { type: "plat"; actor: string; area: Rect; frontage: number; depth: number }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "demolish"; actor: string; x: number; y: number }
 	| { type: "renovate"; actor: string; building: string }
@@ -199,6 +200,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "set-road-toll") return planToll(world, government, command);
 	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
+	if (command.type === "plat") return planPlatting(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	if (command.type === "renovate") return planRenovation(world, government, command);
@@ -470,6 +472,53 @@ function planZoning(
 			for (let tile of tiles) world.setTile("zoning", tile, zone);
 			platZoned(world, command.area, zone);
 		},
+	});
+}
+
+/** The smallest and largest lot side a plat may ask for, in metres. */
+const LOT_SIDE_METERS = { min: 5, max: 200 } as const;
+
+/**
+ * Re-plats the unleased lots of one zone in `area` with lots of `frontage` by `depth` metres,
+ * for a government with the urban-planning power. Leased parcels keep their bounds.
+ */
+function planPlatting(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "plat" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("urban-planning")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
+	}
+	if (command.area.width < 1 || command.area.height < 1) {
+		return reject("invalid-area", message("command.empty-area", {}));
+	}
+	let sides = [command.frontage, command.depth];
+	if (sides.some((side) => !(side >= LOT_SIDE_METERS.min && side <= LOT_SIDE_METERS.max))) {
+		return reject(
+			"invalid-parameter",
+			message("command.lot-size-out-of-range", {
+				min: LOT_SIDE_METERS.min,
+				max: LOT_SIDE_METERS.max,
+			}),
+		);
+	}
+	let inside = checkJurisdiction(world, government, command.area);
+	if (isFailure(inside)) return inside;
+	let zones = new Set([...rectTiles(command.area)].map((tile) => world.layers.zoning.get(tile)));
+	zones.delete(ZONE.none);
+	let [zone] = zones;
+	if (zone === undefined || zones.size > 1) {
+		return reject("invalid-area", message("command.plat-one-zone", {}));
+	}
+	let pattern = { frontage: command.frontage, depth: command.depth };
+	return success({
+		cost: 0,
+		tiles: [...rectTiles(command.area)],
+		apply: () => platZoned(world, command.area, zone, pattern),
 	});
 }
 
@@ -1226,7 +1275,7 @@ function mappedBounds(world: World, territory: string): Rect[] {
  * tiles: a fractional coordinate names no tile, and a road drawn from one would never arrive.
  */
 function checkPositions(command: Command): Result<true, CommandRejected> {
-	if (command.type === "zone" || command.type === "grade") {
+	if (command.type === "zone" || command.type === "grade" || command.type === "plat") {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);
 		return reject("invalid-area", message("command.area-not-whole-tiles", {}));

@@ -721,6 +721,8 @@ export default {
 			"segment-not-found": "There is no road segment {$segment}.",
 			"building-not-found": "There is no building {$building}.",
 			"nothing-to-renovate": "This {$building} already has the best technology available.",
+			"lot-size-out-of-range": "Lots must be between {$min} and {$max} on each side.",
+			"plat-one-zone": "Choose an area zoned for one use to plat.",
 			"invalid-toll": "Pick a toll of zero or more.",
 			"unknown-tax": "There is no tax called {$tax}.",
 			"tax-not-levied": "{$government} does not levy {$tax}.",

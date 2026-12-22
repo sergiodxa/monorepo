@@ -134,6 +134,8 @@ export const MESSAGES = {
 	"command.segment-not-found": { segment: "name" },
 	"command.building-not-found": { building: "name" },
 	"command.nothing-to-renovate": { building: "building" },
+	"command.lot-size-out-of-range": { min: "metres", max: "metres" },
+	"command.plat-one-zone": {},
 	"command.invalid-toll": {},
 	"command.unknown-tax": { tax: "name" },
 	"command.tax-not-levied": { government: "government", tax: "tax" },

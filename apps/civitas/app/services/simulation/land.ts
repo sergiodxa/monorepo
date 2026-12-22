@@ -246,11 +246,12 @@ export const LOT_PATTERNS: Readonly<Record<LeaseUse, LotPattern>> = {
 };
 
 /**
- * Plats `area` as `zone` after it was zoned: unleased lots overlapping it are removed, then the
- * area is cut into lots by the zone's pattern, running back from the streets beside it. A lot
- * that would overlap a leased parcel, a road or water is left unplatted, and dezoning plats nothing.
+ * Plats `area` as `zone`: unleased lots overlapping it are removed, then the area is cut into
+ * lots by `pattern` in metres, the zone's own by default, running back from the streets beside
+ * it. A lot that would overlap a leased parcel, a road or water is left unplatted, and so is
+ * everything when the zone is none.
  */
-export function platZoned(world: World, area: Rect, zone: Zone) {
+export function platZoned(world: World, area: Rect, zone: Zone, pattern?: LotPattern) {
 	let state = world.data;
 	let parcels = { ...parcelsOf(state) };
 	for (let parcel of Object.values(parcels)) {
@@ -260,10 +261,10 @@ export function platZoned(world: World, area: Rect, zone: Zone) {
 	}
 	let use = USE_FOR_ZONE[zone];
 	if (use !== null) {
-		let pattern = lotPatternInTiles(LOT_PATTERNS[use], state.config.tileSizeMeters);
+		let tiles = lotPatternInTiles(pattern ?? LOT_PATTERNS[use], state.config.tileSizeMeters);
 		let isRoad = (point: Point) =>
 			rectContains(world.bounds, point) && world.layers.transport.get(point) !== ROAD.none;
-		for (let lot of platBlock(area, pattern, isRoad)) {
+		for (let lot of platBlock(area, tiles, isRoad)) {
 			if (!platable(world, parcels, lot, zone)) continue;
 			let parcel: Parcel = { id: world.nextId("p"), ...lot, use, lease: null };
 			parcels[parcel.id] = parcel;
