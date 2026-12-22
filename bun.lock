@@ -301,6 +301,7 @@
         "@sdxc/qr": "workspace:*",
         "@sdxc/rate-limit": "workspace:*",
         "@sdxc/result": "workspace:*",
+        "@sdxc/rolling-cookie-middleware": "workspace:*",
         "@sdxc/security-headers": "workspace:*",
         "@sdxc/server-timing": "workspace:*",
         "@sdxc/session-storage-kv": "workspace:*",
@@ -2886,6 +2887,18 @@
         "@sdxc/cli",
       ],
     },
+    "packages/rolling-cookie-middleware": {
+      "name": "@sdxc/rolling-cookie-middleware",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@remix-run/cookie": "1.0.4",
+        "@remix-run/fetch-router": "1.1.1",
+      },
+      "peerDependencies": {
+        "@remix-run/cookie": "^1.0.4",
+        "@remix-run/fetch-router": "^1.1.1",
+      },
+    },
     "packages/rss": {
       "name": "@sdxc/rss",
       "version": "0.0.1",
@@ -4681,6 +4694,8 @@
     "@sdxc/result": ["@sdxc/result@workspace:packages/result"],
 
     "@sdxc/robots": ["@sdxc/robots@workspace:packages/robots"],
+
+    "@sdxc/rolling-cookie-middleware": ["@sdxc/rolling-cookie-middleware@workspace:packages/rolling-cookie-middleware"],
 
     "@sdxc/rss": ["@sdxc/rss@workspace:packages/rss"],
 

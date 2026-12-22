@@ -1,0 +1,21 @@
+{
+	"name": "@sdxc/rolling-cookie-middleware",
+	"version": "0.0.1",
+	"description": "Router middleware that renews a cookie on every request, so it expires after a time without any",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"devDependencies": {
+		"@remix-run/cookie": "1.0.4",
+		"@remix-run/fetch-router": "1.1.1"
+	},
+	"peerDependencies": {
+		"@remix-run/cookie": "^1.0.4",
+		"@remix-run/fetch-router": "^1.1.1"
+	}
+}
