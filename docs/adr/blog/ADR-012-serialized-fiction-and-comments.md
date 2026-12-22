@@ -441,6 +441,22 @@ story_kudos  chapter_id, voter_hash, ip_hash, amount, created_at   -- primary ke
   and both beside the reads in the CMS. The edge keeps the story page an hour at most, so its counts
   catch up without a purge per tap. Removing one IP's burst from the CMS waits until it happens.
 
+### 7b. Comment likes
+
+A heart on each published comment, one like per reader, with the reader identity and cookie of kudos.
+
+```text
+story_comment_likes  comment_id, voter_hash, ip_hash, created_at   -- primary key (comment_id, voter_hash)
+```
+
+- **Keyed per chapter:** `voter_hash` is keyed per chapter (or per story, for its own comments), so
+  one read answers every like a reader gave in a thread.
+- **The cached thread stays shared:** a like purges the thread's tag, so its counts are current, and
+  the device notes which comments it liked to fill those hearts without another request. The
+  reader's own thread takes both from the server.
+- **Sent in place:** the heart posts on its own and reads JSON back instead of reloading the thread's
+  frame, which would lose an open reply. Without JavaScript it is a form `POST`.
+
 ### 8. Wattpad and the fediverse
 
 The blog becomes the canonical home, and Wattpad stays as the place readers discover the story.

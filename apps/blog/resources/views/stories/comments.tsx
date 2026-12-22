@@ -18,6 +18,7 @@ import type { ThreadComment } from "~/app/services/stories/comments";
 import { COMMENT_MAX_LENGTH } from "~/app/services/stories/comment-moderation";
 import { CommentFocus } from "~/resources/components/stories/comment-focus";
 import { CommentFormFrame } from "~/resources/components/stories/comment-form-frame";
+import { CommentLike } from "~/resources/components/stories/comment-like";
 import { CommentReader } from "~/resources/components/stories/comment-reader";
 import {
 	CommentComposeOpen,
@@ -344,20 +345,31 @@ function CommentItem(handle: Handle<CommentItemProps>) {
 				<article>
 					{comment.author && comment.body !== null ? (
 						<header>
-							<img
-								class="comment-avatar"
-								src={comment.author.avatar}
-								alt=""
-								width={28}
-								height={28}
-							/>
-							<strong>{comment.author.name}</strong>
-							<span class="comment-username">@{comment.author.username}</span>
-							{comment.isAuthor ? <span class="comment-badge">Author</span> : null}
-							<CommentDate at={comment.createdAt} edited={comment.editedAt} />
-							{comment.waiting ? (
-								<span class="comment-badge waiting">Waiting for review</span>
-							) : null}
+							<div class="comment-byline">
+								<img
+									class="comment-avatar"
+									src={comment.author.avatar}
+									alt=""
+									width={28}
+									height={28}
+								/>
+								<strong>{comment.author.name}</strong>
+								<span class="comment-username">@{comment.author.username}</span>
+								{comment.isAuthor ? <span class="comment-badge">Author</span> : null}
+								<CommentDate at={comment.createdAt} edited={comment.editedAt} />
+								{comment.waiting ? (
+									<span class="comment-badge waiting">Waiting for review</span>
+								) : null}
+							</div>
+							{comment.waiting ? null : (
+								<CommentLike
+									comment={comment.id}
+									action={routes.commentLike.href({ id: comment.id })}
+									count={comment.likes}
+									liked={comment.liked}
+									personal={model.part !== "published"}
+								/>
+							)}
 						</header>
 					) : (
 						<header>

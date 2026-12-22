@@ -254,6 +254,9 @@ button (`config/kudos.ts`). A signed, random cookie (`story-reader`) remembers t
 hash of its own per chapter, and one network counts at most 30 readers per chapter and 300 a day
 (`app/services/stories/kudos.ts`). The story page's counts are up to an hour old.
 
+The heart on a comment works the same way with one like per reader, capped at 30 per comment and 300 a
+day from one network (`app/services/stories/comment-likes.ts`).
+
 ### Manuscript format
 
 Chapters are Markdown, and the CMS text box and the import read the same tagged form. A plain

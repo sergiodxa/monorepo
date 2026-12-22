@@ -30,9 +30,11 @@ import {
 	NewCommentSchema,
 } from "~/app/http/validators/story-comments";
 import { PUBLISHED_COMMENTS, TAGS } from "~/app/initializers/cache";
+import { readerCookie } from "~/app/initializers/reader-cookie";
 import jobs from "~/app/jobs";
 import abilities from "~/app/policies/abilities";
 import { accountPortalUrl } from "~/app/services/account-portal";
+import { likerHashes } from "~/app/services/stories/comment-likes";
 import {
 	blockByAnchor,
 	commentTarget,
@@ -157,6 +159,19 @@ async function targetFromParams(
 	return commentTarget(ctx.models, params.data.story, segment.number, now);
 }
 
+/** The hashes the likes a reader gave this story's or chapter's comments are stored under. */
+async function readerHashes(
+	ctx: AppContext,
+	target: CommentTarget,
+	userId: string | null,
+): Promise<Array<string>> {
+	let secret = getEnv("COOKIE_SESSION_SECRET");
+	let cookie = readerCookie(secret, getEnv("IS_PROD"));
+	let token = await cookie.parse(ctx.request.headers.get("cookie"));
+	let where = { story_id: target.story.id, chapter_id: target.chapter?.id ?? null };
+	return likerHashes(secret, where, { userId, token });
+}
+
 /** What a thread's query asks for, as parsed from the URL or made for a refused comment. */
 interface ThreadQuery {
 	block?: string;
@@ -234,7 +249,8 @@ async function renderThread(
 	if (frame) part = query.you === undefined ? "published" : "reader";
 	let user = part === "published" ? null : getAuthUser();
 	let subject = subjectOf(target, block?.id ?? null);
-	let comments = await loadThread(ctx.models, subject, { user }, new Date());
+	let hashes = part === "published" ? [] : await readerHashes(ctx, target, user?.id ?? null);
+	let comments = await loadThread(ctx.models, subject, { user, hashes }, new Date());
 	let place: Place = block ? blockAnchor(block.id) : "end";
 	let readingHref = readingHrefOf(target);
 	let writable = user !== null && ctx.access.can(abilities.comments.create);

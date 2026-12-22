@@ -52,6 +52,9 @@ export const CommentChangeSchema = object({
 	view: VIEW,
 });
 
+/** A tap on a comment's heart: the state the reader wants, so a repeated send changes nothing. */
+export const CommentLikeSchema = object({ like: enum_(["give", "remove"]) });
+
 /** What the moderation layers can say back about a comment sent. */
 export const COMMENT_NOTICES = [
 	"held",

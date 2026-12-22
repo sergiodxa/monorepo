@@ -38,24 +38,22 @@ async function keyedHash(key: string, value: string): Promise<string> {
 }
 
 /**
- * The hashes a reader's kudos may be stored under, the account's first. A reader who gave
+ * The hashes a reader's kudos or likes may be stored under, the account's first. A reader who gave
  * kudos before signing in keeps them, since both of their identities are looked up.
  *
  * @param secret The key, held by the Worker.
- * @param chapterId The chapter, part of the key so hashes differ from one chapter to the next.
+ * @param scope What the hashes are for, such as a chapter's id, so they differ from one to the next.
  * @param reader Who is asking.
  */
 export function voterHashes(
 	secret: string,
-	chapterId: string,
+	scope: string,
 	reader: KudosReader,
 ): Promise<Array<string>> {
 	let identities: Array<string> = [];
 	if (reader.userId !== null) identities.push(`user:${reader.userId}`);
 	if (reader.token !== null) identities.push(`reader:${reader.token}`);
-	return Promise.all(
-		identities.map((identity) => keyedHash(`kudos:${chapterId}:${secret}`, identity)),
-	);
+	return Promise.all(identities.map((identity) => keyedHash(`kudos:${scope}:${secret}`, identity)));
 }
 
 /**

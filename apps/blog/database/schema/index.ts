@@ -48,6 +48,7 @@ export {
 	COMMENT_STATUSES,
 	COMMENTER_TRUST,
 	storyCommenters,
+	storyCommentLikes,
 	storyComments,
 } from "./story-comments";
 export type { SelectStoryComment, SelectStoryCommenter } from "./story-comments";

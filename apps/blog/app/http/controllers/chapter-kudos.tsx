@@ -7,13 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Cookie } from "remix/cookie";
-
 import { randomToken } from "@sdxc/crypto";
 import { redirect } from "@sdxc/http/response";
 import { isFailure } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
-import { createCookie } from "remix/cookie";
 import { createController } from "remix/router";
 
 import type { AppContext } from "~/app/initializers/router";
@@ -26,6 +23,7 @@ import { getAuthUser } from "~/app/http/middleware/auth";
 import { getEnv } from "~/app/http/middleware/env";
 import { ChapterParamsSchema, chapterSegment } from "~/app/http/validators/stories";
 import { KudosSchema } from "~/app/http/validators/story-kudos";
+import { readerCookie } from "~/app/initializers/reader-cookie";
 import { commentTarget } from "~/app/services/stories/comments";
 import { giveKudos, kudosGiven, voterHashes } from "~/app/services/stories/kudos";
 import { KUDOS_ID } from "~/resources/components/stories/kudos-section";
@@ -33,23 +31,8 @@ import { ChapterKudosView } from "~/resources/views/stories/kudos";
 import { chapterHref } from "~/resources/views/stories/story";
 import routes from "~/routes/web";
 
-/** How long a reader's cookie lasts, in seconds: 400 days, the longest browsers keep one. */
-const COOKIE_TTL_SECONDS = 400 * 24 * 60 * 60;
-
 /** The button as one reader sees it, so no cache anywhere keeps it. */
 const KUDOS_HEADERS = { "cache-control": "no-store", "x-robots-tag": "noindex" };
-
-/** The cookie holding a signed-out reader's random token, sent only to story pages. */
-function readerCookie(): Cookie {
-	return createCookie("story-reader", {
-		path: "/stories",
-		maxAge: COOKIE_TTL_SECONDS,
-		httpOnly: true,
-		sameSite: "Lax",
-		secure: getEnv("IS_PROD"),
-		secrets: [getEnv("COOKIE_SESSION_SECRET")],
-	});
-}
 
 /** The story and chapter the URL names, when readers can open it now. */
 async function chapterOf(
@@ -104,11 +87,13 @@ export default createController(routes.chapterKudos, {
 			let where = await chapterOf(ctx, ctx.params);
 			if (where === null) return storyNotFound(ctx);
 			if (!fromFrame(ctx)) return toChapter(where.story, where.chapter);
+			let secret = getEnv("COOKIE_SESSION_SECRET");
+			let cookie = readerCookie(secret, getEnv("IS_PROD"));
 			let reader: KudosReader = {
 				userId: getAuthUser()?.id ?? null,
-				token: await readerCookie().parse(ctx.request.headers.get("cookie")),
+				token: await cookie.parse(ctx.request.headers.get("cookie")),
 			};
-			let hashes = await voterHashes(getEnv("COOKIE_SESSION_SECRET"), where.chapter.id, reader);
+			let hashes = await voterHashes(secret, where.chapter.id, reader);
 			let given = await kudosGiven(ctx.models, where.chapter.id, hashes);
 			return renderKudos(ctx, where, given, false);
 		},
@@ -124,7 +109,7 @@ export default createController(routes.chapterKudos, {
 			if (isFailure(form)) return new Response("Invalid kudos", { status: 422 });
 
 			let secret = getEnv("COOKIE_SESSION_SECRET");
-			let cookie = readerCookie();
+			let cookie = readerCookie(secret, getEnv("IS_PROD"));
 			let reader: KudosReader = {
 				userId: getAuthUser()?.id ?? null,
 				token: await cookie.parse(ctx.request.headers.get("cookie")),

@@ -35,6 +35,7 @@ const registry = createModels({
 	storyImages: () => import("./story-images"),
 	storyChapterReads: () => import("./story-chapter-reads"),
 	storyComments: () => import("./story-comments"),
+	storyCommentLikes: () => import("./story-comment-likes"),
 	storyCommenters: () => import("./story-commenters"),
 	storyKudos: () => import("./story-kudos"),
 	followers: () => import("./followers"),

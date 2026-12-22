@@ -88,6 +88,18 @@ export const storyComments = table({
 	},
 });
 
+/** One reader's like of a comment; the hashes are keyed, so neither names a reader or address. */
+export const storyCommentLikes = table({
+	name: "story_comment_likes",
+	primaryKey: ["comment_id", "voter_hash"],
+	columns: {
+		comment_id: c.text(),
+		voter_hash: c.text(),
+		ip_hash: c.text(),
+		created_at: c.text(),
+	},
+});
+
 /** A stored comment. */
 export type SelectStoryComment = TableRow<typeof storyComments>;
 /** A commenter's stored standing. */

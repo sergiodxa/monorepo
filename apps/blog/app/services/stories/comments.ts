@@ -55,6 +55,10 @@ export interface ThreadComment {
 	own: boolean;
 	/** The reader looking can still edit it. */
 	editable: boolean;
+	/** How many readers liked it. */
+	likes: number;
+	/** The reader looking is one of them. */
+	liked: boolean;
 	createdAt: string;
 	editedAt: string | null;
 	replies: Array<ThreadComment>;
@@ -63,6 +67,8 @@ export interface ThreadComment {
 /** Who is reading a thread. */
 export interface Viewer {
 	user: SelectUser | null;
+	/** The hashes their likes on this chapter or story are stored under. */
+	hashes: ReadonlyArray<string>;
 }
 
 /** A story readers can open, with the chapter a comment is on when it is on one. */
@@ -157,7 +163,10 @@ export async function loadThread(
 	viewer: Viewer,
 	now: Date,
 ): Promise<Array<ThreadComment>> {
-	let rows = await models.storyComments.inThread(subject);
+	let [rows, likes] = await Promise.all([
+		models.storyComments.inThread(subject),
+		models.storyCommentLikes.onSubject(subject, viewer.hashes),
+	]);
 	let userIds = [...new Set(rows.flatMap((row) => (row.user_id ? [row.user_id] : [])))];
 	let users =
 		userIds.length === 0 ? [] : await models.users.query().where(inList("id", userIds)).all();
@@ -181,6 +190,8 @@ export async function loadThread(
 			waiting: row.status === "pending",
 			own: own && !gone,
 			editable: own && !gone && canEdit(row, now),
+			likes: likes.get(row.id)?.count ?? 0,
+			liked: likes.get(row.id)?.liked ?? false,
 			createdAt: row.created_at,
 			editedAt: gone ? null : row.edited_at,
 			replies: [],

@@ -258,6 +258,8 @@ export default route({
 		update: put("/stories/comments/:id"),
 		destroy: del("/stories/comments/:id"),
 	},
+	/** Likes a comment or takes the like back, with no account. */
+	commentLike: post("/stories/comments/:id/like"),
 
 	post: get("/:postType/:postSlug(.:ext)"),
 	postRelated: get("/frames/posts/:postType/:postSlug/related"),

@@ -63,9 +63,187 @@
 
 .comment article header {
 	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+}
+
+.comment-byline {
+	display: flex;
+	flex: 1;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px 8px;
+	min-inline-size: 0;
+}
+
+/* The heart closes the heading line; its count grows toward the name, so the heart stays put. */
+.comment-like {
+	flex: none;
+	margin: 0;
+}
+
+.comment-like button {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	block-size: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--st-soft);
+	font: inherit;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+/* A thumb's worth of room around the heart, without moving the line it sits on. */
+.comment-like button::after {
+	content: "";
+	position: absolute;
+	inset: -8px -12px;
+}
+
+.comment-like button:is(:hover, [aria-pressed="true"]) {
+	color: var(--st-accent);
+}
+
+.comment-like-heart {
+	--dot-a: var(--st-accent);
+	--dot-b: light-dark(#b98a2f, #e3c06b);
+	--dot-c: light-dark(#7c8f9c, #b9c6cf);
+	position: relative;
+	display: grid;
+	place-items: center;
+}
+
+.comment-like [aria-pressed="true"] svg {
+	fill: currentColor;
+}
+
+/*
+ * A like bursts: a disc grows and hollows into a ring, the heart springs up inside it, and pairs
+ * of dots fly out and shrink away. Only a tap starts it, so a heart already given stays still.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	.comment-like [data-burst] svg {
+		animation: comment-like-heart 700ms both;
+	}
+
+	.comment-like [data-burst] .comment-like-heart::before {
+		content: "";
+		position: absolute;
+		inset: calc(50% - 15px);
+		box-sizing: border-box;
+		border: 0 solid color-mix(in oklab, var(--st-accent) 70%, var(--st-bg));
+		border-radius: 50%;
+		pointer-events: none;
+		animation: comment-like-ring 330ms both;
+	}
+
+	.comment-like [data-burst] .comment-like-heart::after {
+		content: "";
+		position: absolute;
+		inset: calc(50% - 2px);
+		border-radius: 50%;
+		pointer-events: none;
+		animation: comment-like-dots 850ms 150ms;
+	}
+}
+
+@keyframes comment-like-heart {
+	0%,
+	18% {
+		scale: 0;
+		animation-timing-function: ease-out;
+	}
+	50% {
+		scale: 1.2;
+		animation-timing-function: ease-in-out;
+	}
+	75% {
+		scale: 0.94;
+		animation-timing-function: ease-in-out;
+	}
+	100% {
+		scale: 1;
+	}
+}
+
+@keyframes comment-like-ring {
+	0% {
+		scale: 0.1;
+		border-width: 15px;
+		animation-timing-function: ease-out;
+	}
+	42% {
+		scale: 1;
+		border-width: 15px;
+		animation-timing-function: ease-out;
+	}
+	100% {
+		scale: 1;
+		border-width: 0;
+	}
+}
+
+@keyframes comment-like-dots {
+	0% {
+		box-shadow:
+			0px -13px 0 0 var(--dot-a),
+			2.9px -12.7px 0 -0.4px var(--dot-b),
+			10.2px -8.1px 0 0 var(--dot-b),
+			11.7px -5.6px 0 -0.4px var(--dot-c),
+			12.7px 2.9px 0 0 var(--dot-c),
+			11.7px 5.7px 0 -0.4px var(--dot-a),
+			5.6px 11.7px 0 0 var(--dot-a),
+			2.9px 12.7px 0 -0.4px var(--dot-b),
+			-5.6px 11.7px 0 0 var(--dot-b),
+			-8.1px 10.1px 0 -0.4px var(--dot-c),
+			-12.7px 2.9px 0 0 var(--dot-c),
+			-13px -0px 0 -0.4px var(--dot-a),
+			-10.2px -8.1px 0 0 var(--dot-a),
+			-8.1px -10.2px 0 -0.4px var(--dot-b);
+		animation-timing-function: ease-out;
+	}
+	35% {
+		box-shadow:
+			0px -21px 0 0 var(--dot-a),
+			4px -17.5px 0 -0.4px var(--dot-b),
+			16.4px -13.1px 0 0 var(--dot-b),
+			16.2px -7.8px 0 -0.4px var(--dot-c),
+			20.5px 4.7px 0 0 var(--dot-c),
+			16.2px 7.9px 0 -0.4px var(--dot-a),
+			9.1px 18.9px 0 0 var(--dot-a),
+			4px 17.6px 0 -0.4px var(--dot-b),
+			-9.1px 18.9px 0 0 var(--dot-b),
+			-11.3px 14px 0 -0.4px var(--dot-c),
+			-20.5px 4.7px 0 0 var(--dot-c),
+			-18px -0px 0 -0.4px var(--dot-a),
+			-16.4px -13.1px 0 0 var(--dot-a),
+			-11.2px -14.1px 0 -0.4px var(--dot-b);
+		animation-timing-function: ease-out;
+	}
+	100% {
+		box-shadow:
+			0px -26px 0 -2px var(--dot-a),
+			4.7px -20.5px 0 -2px var(--dot-b),
+			20.3px -16.2px 0 -2px var(--dot-b),
+			18.9px -9.1px 0 -2px var(--dot-c),
+			25.3px 5.8px 0 -2px var(--dot-c),
+			18.9px 9.2px 0 -2px var(--dot-a),
+			11.3px 23.4px 0 -2px var(--dot-a),
+			4.6px 20.5px 0 -2px var(--dot-b),
+			-11.3px 23.4px 0 -2px var(--dot-b),
+			-13.1px 16.4px 0 -2px var(--dot-c),
+			-25.3px 5.8px 0 -2px var(--dot-c),
+			-21px -0.1px 0 -2px var(--dot-a),
+			-20.3px -16.2px 0 -2px var(--dot-a),
+			-13.1px -16.5px 0 -2px var(--dot-b);
+	}
 }
 
 .comment-avatar {
@@ -461,7 +639,7 @@
 	font-size: 13px;
 }
 
-.comment-thread button[type="submit"],
+.comment-buttons button[type="submit"],
 .comment-sign-in button,
 .comment-shell-post {
 	justify-self: start;

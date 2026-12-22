@@ -559,6 +559,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		routes.storyComment,
 		lazy(() => import("~/app/http/controllers/story-comments").then((it) => it.commentController)),
 	);
+	router.map(
+		routes.commentLike,
+		lazy(() => import("~/app/http/controllers/comment-like")),
+	);
 	/** A post page negotiates to its `Article`, which `ctx.activityPub` answers. */
 	router.map(
 		routes.post,

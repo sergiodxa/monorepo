@@ -20,6 +20,7 @@ import type { BlogModels } from "~/app/models";
 import { PUBLISHED_COMMENTS } from "~/app/initializers/cache";
 import { commentHoneypot } from "~/app/initializers/comment-honeypot";
 import { createWebRouter } from "~/app/initializers/router";
+import { NETWORK_COMMENT_CAP } from "~/app/services/stories/comment-likes";
 import { importManuscript } from "~/app/services/stories/import";
 import { readManuscript } from "~/app/services/stories/manuscript";
 import { migratedDatabase } from "~/app/test/d1";
@@ -54,9 +55,14 @@ let address = 0;
 
 /** Sends one request through the router, the way the Worker entrypoint does. */
 function fetchPath(path: string, init: RequestInit = {}) {
-	let headers = new Headers(init.headers);
 	address += 1;
-	headers.set("cf-connecting-ip", `198.51.${Math.floor(address / 250)}.${address % 250}`);
+	return fetchFrom(`198.51.${Math.floor(address / 250)}.${address % 250}`, path, init);
+}
+
+/** Sends one request from the network at `ip`. */
+function fetchFrom(ip: string, path: string, init: RequestInit = {}) {
+	let headers = new Headers(init.headers);
+	headers.set("cf-connecting-ip", ip);
 	return createWebRouter(environment()).fetch(
 		new Request(new URL(path, "https://blog.test"), { ...init, headers }),
 	);
@@ -504,6 +510,97 @@ describe("chapter comments", () => {
 			reader.cookie,
 		);
 		expect(await models.storyComments.find(reply)).toBeNull();
+	});
+});
+
+/** Taps a comment's heart as the page's script does, or as a plain form with `script` false. */
+async function like(id: string, state: string, cookie?: string, script = true, ip?: string) {
+	let body = new FormData();
+	body.set("like", state);
+	let headers = new Headers({ "sec-fetch-site": "same-origin" });
+	if (script) headers.set("accept", "application/json");
+	if (cookie) headers.set("cookie", cookie);
+	let path = routes.commentLike.href({ id });
+	return ip === undefined
+		? fetchPath(path, { method: "POST", body, headers })
+		: fetchFrom(ip, path, { method: "POST", body, headers });
+}
+
+/** The reader cookie a like sets, as the browser sends it back. */
+function readerOf(response: Response): string {
+	let [cookie] = response.headers.getSetCookie().filter((it) => it.startsWith("story-reader="));
+	expect(cookie).toBeDefined();
+	return cookie!.split(";")[0]!;
+}
+
+/** The heart's button in a thread, from its form's action to its icon. */
+function heart(html: string, id: string): string {
+	return html.split(`action="${routes.commentLike.href({ id })}"`)[1]!.split("<svg")[0]!;
+}
+
+describe("comment likes", () => {
+	test("count once per reader, show as theirs alone, and are taken back", async () => {
+		let id = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Worth a like" }, adminCookie),
+		);
+		let first = await like(id, "give");
+		expect(first.headers.get("cache-control")).toBe("no-store");
+		expect(await first.json()).toEqual({ count: 1, liked: true });
+		let reader = readerOf(first);
+		expect(await (await like(id, "give", reader)).json()).toEqual({ count: 1, liked: true });
+		expect(await (await like(id, "give")).json()).toEqual({ count: 2, liked: true });
+
+		expect(heart(await thread(chapterPath, reader), id)).toContain('aria-pressed="true"');
+		expect(heart(await thread(chapterPath), id)).toContain('aria-pressed="false"');
+		let shared = heart(await published(chapterPath), id);
+		expect(shared).toContain('aria-pressed="false"');
+		expect(shared).toContain("Like, 2 likes");
+
+		expect(await (await like(id, "remove", reader)).json()).toEqual({ count: 1, liked: false });
+	});
+
+	test("stay the reader's own once they sign in", async () => {
+		let id = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Liked, then signed" }, adminCookie),
+		);
+		let reader = readerOf(await like(id, "give"));
+		let guest = await newGuest();
+		let both = `${reader}; ${guest.cookie}`;
+		expect(await (await like(id, "give", both)).json()).toEqual({ count: 1, liked: true });
+		expect(await (await like(id, "remove", both)).json()).toEqual({ count: 0, liked: false });
+	});
+
+	test("stop counting past one network's cap", async () => {
+		let id = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Everyone at once" }, adminCookie),
+		);
+		for (let count = 1; count <= NETWORK_COMMENT_CAP; count += 1) {
+			await like(id, "give", undefined, true, "203.0.113.7");
+		}
+		let past = await like(id, "give", undefined, true, "203.0.113.7");
+		expect(await past.json()).toEqual({ count: NETWORK_COMMENT_CAP, liked: false });
+	});
+
+	test("return a plain form post to the comment in its thread", async () => {
+		let id = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Liked by form" }, adminCookie),
+		);
+		let response = await like(id, "give", undefined, false);
+		expect(response.status).toBe(303);
+		expect(response.headers.get("location")).toBe(`${chapterPath}#comment-${id}`);
+	});
+
+	test("are refused on a held comment, which shows no heart, and for an unknown tap", async () => {
+		let guest = await newGuest();
+		let held = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Still waiting" }, guest.cookie),
+		);
+		expect((await like(held, "give")).status).toBe(404);
+		expect(await thread(chapterPath, guest.cookie)).not.toContain(
+			`action="${routes.commentLike.href({ id: held })}"`,
+		);
+		unwrap(await models.storyComments.update(held, { status: "published" }));
+		expect((await like(held, "love")).status).toBe(422);
 	});
 });
 

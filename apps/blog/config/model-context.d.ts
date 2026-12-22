@@ -22,6 +22,7 @@ import type { Releases } from "~/app/models/releases";
 import type { Stories } from "~/app/models/stories";
 import type { StoryChapterReads } from "~/app/models/story-chapter-reads";
 import type { StoryCharacters } from "~/app/models/story-characters";
+import type { StoryCommentLikes } from "~/app/models/story-comment-likes";
 import type { StoryCommenters } from "~/app/models/story-commenters";
 import type { StoryComments } from "~/app/models/story-comments";
 import type { StoryImages } from "~/app/models/story-images";
@@ -62,6 +63,7 @@ interface BlogModelEntries {
 	storyImages: typeof StoryImages;
 	storyChapterReads: typeof StoryChapterReads;
 	storyComments: typeof StoryComments;
+	storyCommentLikes: typeof StoryCommentLikes;
 	storyCommenters: typeof StoryCommenters;
 	storyKudos: typeof StoryKudos;
 	followers: typeof Followers;
