@@ -89,6 +89,44 @@ export function seedRoll(pupilsAged: (age: number) => number, instruction: numbe
 }
 
 /**
+ * The roll with the pupils who arrived since the last exams placed in the grade for their age:
+ * each grade gains what `pupilsAged` exceeds the pupils it already holds, with scores as a year
+ * of `instruction` leaves them, so children who move in with their families sit the next exams.
+ */
+export function enrolArrivals(
+	roll: ReadonlyArray<SchoolGrade>,
+	pupilsAged: (age: number) => number,
+	instruction: number,
+): SchoolGrade[] {
+	let held = new Map<number, number>();
+	let merged = new Map<string, SchoolGrade>();
+	for (let current of roll) {
+		let stage = EDUCATION_STAGES.find((each) => each.id === current.stage);
+		if (stage !== undefined) {
+			let age = stage.entryAge + current.grade - 1;
+			held.set(age, (held.get(age) ?? 0) + sum(current.bands));
+		}
+		let bands = inCurrentBands(current.bands);
+		merged.set(`${current.stage}/${current.grade}/${current.track ?? ""}`, { ...current, bands });
+	}
+	let arriving = seedRoll(
+		(age) => Math.max(0, pupilsAged(age) - (held.get(age) ?? 0)),
+		instruction,
+	);
+	for (let grade of arriving) {
+		let key = `${grade.stage}/${grade.grade}/${grade.track ?? ""}`;
+		let entry = merged.get(key);
+		merged.set(
+			key,
+			entry === undefined
+				? grade
+				: { ...entry, bands: entry.bands.map((count, band) => count + (grade.bands[band] ?? 0)) },
+		);
+	}
+	return ordered([...merged.values()]);
+}
+
+/**
  * The end of an academic year: every grade learns by `instruction`, sits its exams and
  * progresses under `policy`, `intake` new pupils start primary, and each stage's final grade
  * graduates with its qualification, a track's own in a tracked stage.

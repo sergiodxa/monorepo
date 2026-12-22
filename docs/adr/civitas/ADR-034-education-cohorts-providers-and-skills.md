@@ -88,6 +88,9 @@ interface Enrollment {
   that attend it (its nominal age plus repeaters a year older), and when people of school age
   leave the city or die, education withdraws the same share from the grades they attend, by
   reacting to the population ledger's removals by band.
+- **Children who move in join their age's grade.** At each academic year's close, before exams,
+  every grade gains the pupils of its age the roll does not hold yet, scored as a year of the
+  city's instruction leaves them, so a city that grows by migration graduates its arrivals too.
 - **Not enrolled** is the remainder of each school-age band, split by cause: no reachable
   school, no seat, or past compulsory age and not continuing.
 

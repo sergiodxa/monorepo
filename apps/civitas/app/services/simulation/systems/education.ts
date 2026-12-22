@@ -23,7 +23,7 @@ import { toCentavos } from "../money";
 import { policyFor } from "../policies";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
-import { DEFAULT_PROGRESSION, seedRoll, yearEnd } from "../school-roll";
+import { DEFAULT_PROGRESSION, enrolArrivals, seedRoll, yearEnd } from "../school-roll";
 import { capabilitiesOf } from "../technology";
 
 /** Share of a school's positions that teach; the rest run the building. */
@@ -237,7 +237,8 @@ export const education: System = {
 		},
 		/**
 		 * Seats the pupils who reach a school, starts the roll the first day it is empty, and closes
-		 * the academic year as each year ends: exams, progression, and graduates' qualifications.
+		 * the academic year as each year ends: arrivals join their age's grade, then exams,
+		 * progression, and graduates' qualifications.
 		 */
 		allocate({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
@@ -272,7 +273,7 @@ export const education: System = {
 			if (world.data.time === 0 || world.data.time % YEAR !== 0) return;
 
 			let year = yearEnd(
-				world.data.schools,
+				enrolArrivals(world.data.schools, attending, staffed),
 				attending(ENTRY_AGE),
 				staffed,
 				progression(world),

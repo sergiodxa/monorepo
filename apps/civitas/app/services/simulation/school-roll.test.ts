@@ -14,6 +14,7 @@ import type { SchoolGrade } from "./types";
 
 import {
 	DEFAULT_PROGRESSION,
+	enrolArrivals,
 	rollSize,
 	SCORE_EDGES,
 	seedRoll,
@@ -163,3 +164,22 @@ function entering(roll: ReadonlyArray<SchoolGrade>, tracks: ReadonlyArray<string
 		.filter((grade) => tracks.includes(grade.track ?? ""))
 		.reduce((total, grade) => total + grade.bands.reduce((sum, count) => sum + count, 0), 0);
 }
+
+describe("enrolArrivals", () => {
+	test("places children who moved in in the grade for their age", () => {
+		let roll = seedRoll((age) => (age === 6 ? 100 : 0), 1);
+		let next = enrolArrivals(roll, () => 100, 1);
+		let last = next
+			.filter((grade) => grade.stage === "upper-secondary" && grade.grade === 3)
+			.reduce((total, grade) => total + grade.bands.reduce((a, b) => a + b, 0), 0);
+
+		expect(rollSize(next)).toBe(1_200);
+		expect(last).toBe(100);
+	});
+
+	test("adds nobody to grades already holding their age's pupils", () => {
+		let roll = fullRoll();
+
+		expect(enrolArrivals(roll, () => 80, 1)).toEqual(roll);
+	});
+});
