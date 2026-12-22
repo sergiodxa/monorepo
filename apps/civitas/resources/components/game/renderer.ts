@@ -405,6 +405,17 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 	}
 }
 
+/** The capabilities a building offers the city without a street to reach it. */
+const ROADLESS_CAPABILITIES: ReadonlySet<string> = new Set(["recreation"]);
+
+/** Whether anything the building offers needs the road network: homes, jobs, utilities. */
+function needsRoad(building: Building): boolean {
+	let capabilities = BUILDING_TYPES[building.type]?.capabilities ?? {};
+	return Object.entries(capabilities).some(
+		([name, value]) => !ROADLESS_CAPABILITIES.has(name) && typeof value === "number" && value > 0,
+	);
+}
+
 /** The service a building overlay shows, electricity winning when both are on. */
 function activeService(overlays: Overlays): "electricity" | "water" | null {
 	if (overlays.electricity) return "electricity";
@@ -423,11 +434,12 @@ function overlaps(rect: Rect, area: Rect): boolean {
 }
 
 /**
- * Whether a building wants the player's attention: off the regional road network, or
- * operating with less than half the electricity it needs.
+ * Whether a building wants the player's attention: off the regional road network while it
+ * houses, employs or serves people, or operating with less than half the electricity it needs.
+ * A park serves the whole city without a street, so standing off one is no fault of a park.
  */
 export function needsAttention(building: Building): boolean {
-	if (!building.connected) return true;
+	if (!building.connected && needsRoad(building)) return true;
 	if (building.status !== "operating") return false;
 	let demand = BUILDING_TYPES[building.type]?.capabilities.electricityDemand ?? 0;
 	return demand > 0 && building.service.electricity < UNSERVED_THRESHOLD;
