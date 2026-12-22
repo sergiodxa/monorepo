@@ -16,8 +16,9 @@ import type { Point } from "./geometry";
 import type { Message } from "./messages";
 import type { World } from "./world";
 
-import { YEAR } from "./calendar";
+import { WEEK, YEAR } from "./calendar";
 import { CommandRejected, executeCommand, planCommand } from "./commands";
+import { lastMonthBudget } from "./governance";
 import { message } from "./messages";
 import { POLICIES } from "./policies";
 
@@ -30,6 +31,8 @@ export interface Bloc {
 	seats: number;
 	/** The executive's approval at or above which this bloc supports its bills. */
 	supportThreshold: number;
+	/** Whether the bloc backs tax and borrowing bills, at any approval, in a fiscal emergency. */
+	emergencySupport?: boolean;
 }
 
 /** The body that votes the bills of one government. */
@@ -44,7 +47,17 @@ export interface Chamber {
 }
 
 /** Why a bloc voted as it did. */
-export type VoteReason = "executive" | "approval-met" | "approval-short";
+export type VoteReason = "executive" | "approval-met" | "approval-short" | "fiscal-emergency";
+
+/**
+ * A treasury running out: its reserves cover under `EMERGENCY_RESERVE_MONTHS` of last month's
+ * spending and last month took in no more than it paid out. Figures in centavos.
+ */
+export interface FiscalEmergency {
+	reserve: number;
+	spending: number;
+	net: number;
+}
 
 /** One bloc's vote on a bill, with the figures an opposition bloc compared. */
 export interface BlocVote {
@@ -54,6 +67,8 @@ export interface BlocVote {
 	reason: VoteReason;
 	approval?: number;
 	threshold?: number;
+	/** The treasury figures a bloc backing an emergency bill read. */
+	emergency?: FiscalEmergency;
 }
 
 /**
@@ -66,6 +81,8 @@ export interface Bill {
 	kind: BillKind;
 	command: Command;
 	submittedAt: number;
+	/** The session that votes, or voted, the bill. */
+	votesAt: number;
 	status: "pending" | "passed" | "failed" | "lapsed";
 	votes?: BlocVote[];
 	/** Seats voting yes, and the seats a yes needs. */
@@ -73,6 +90,8 @@ export interface Bill {
 	/** Set when the chair's bloc decided a tied vote. */
 	tieBroken?: true;
 	decidedAt?: number;
+	/** For a failed or lapsed bill: it may be sent again at once, to the session at this minute. */
+	nextVoteAt?: number;
 	refusal?: { code: RejectionCode; reason: Message };
 }
 
@@ -93,6 +112,9 @@ export const MAJORITY: Readonly<Record<BillKind, number>> = {
 
 /** The executive's approval before residents first judge it: an outcome that meets expectations. */
 export const UNJUDGED_APPROVAL = 0.5;
+
+/** Months of spending a treasury's reserves must cover for its government to be out of emergency. */
+export const EMERGENCY_RESERVE_MONTHS = 3;
 
 /** How long a decided bill stays on record for the page. */
 export const BILL_RECORD_MINUTES = YEAR;
@@ -156,11 +178,30 @@ export function submitCommand(world: World, command: Command): Result<Submission
 		kind,
 		command: structuredClone(command),
 		submittedAt: world.data.time,
+		votesAt: nextSession(world.data.time),
 		status: "pending",
 	};
 	world.data.bills[bill.id] = bill;
 	world.changes.push({ type: "bill", bill: structuredClone(bill) });
 	return success({ cost: 0, tiles: planned.data.tiles, bill: bill.id });
+}
+
+/** The first weekly session after `time`, when a bill sent then is voted. */
+export function nextSession(time: number): number {
+	return (Math.floor(time / WEEK) + 1) * WEEK;
+}
+
+/**
+ * The government's fiscal emergency, or null when its treasury is unbounded or holds enough:
+ * read from last month's budget, financing left out, so a loan alone never ends one.
+ */
+export function fiscalEmergency(world: World, government: string): FiscalEmergency | null {
+	let account = world.data.governments[government]?.account;
+	if (account === undefined || world.data.accounts[account]?.unbounded !== false) return null;
+	let { net, spending } = lastMonthBudget(world, account);
+	let reserve = world.balance(account);
+	if (net > 0 || reserve >= EMERGENCY_RESERVE_MONTHS * spending) return null;
+	return { reserve, spending, net };
 }
 
 /** A plan's receipt for the page, with the step that applied it left behind. */
@@ -169,15 +210,33 @@ function receipt(plan: CommandPlan): Submission {
 }
 
 /**
- * Each bloc's vote: the executive's bloc for, and an opposition bloc for when the executive's
- * approval reaches its threshold.
+ * Each bloc's vote: the executive's bloc for, an opposition bloc for when the executive's
+ * approval reaches its threshold, and a bloc that backs emergencies for a tax or borrowing bill
+ * while the government is in one, so a city short of money can always raise it.
  */
-export function votesOn(chamber: Chamber, approval: number): BlocVote[] {
+export function votesOn(
+	chamber: Chamber,
+	approval: number,
+	kind: BillKind = "law",
+	emergency: FiscalEmergency | null = null,
+): BlocVote[] {
 	return chamber.blocs.map((bloc) => {
 		if (bloc.id === chamber.executive) {
 			return { bloc: bloc.id, seats: bloc.seats, yes: true, reason: "executive" };
 		}
 		let yes = approval >= bloc.supportThreshold;
+		let raisesMoney = kind === "tax" || kind === "borrowing";
+		if (!yes && raisesMoney && emergency !== null && bloc.emergencySupport === true) {
+			return {
+				bloc: bloc.id,
+				seats: bloc.seats,
+				yes: true,
+				reason: "fiscal-emergency",
+				approval,
+				threshold: bloc.supportThreshold,
+				emergency,
+			};
+		}
 		return {
 			bloc: bloc.id,
 			seats: bloc.seats,
@@ -223,7 +282,8 @@ export function holdSession(world: World): void {
 		if (chamber === undefined) continue;
 		let approval =
 			world.data.opinion.governments[chamber.government]?.approval ?? UNJUDGED_APPROVAL;
-		let votes = votesOn(chamber, approval);
+		let emergency = fiscalEmergency(world, chamber.government);
+		let votes = votesOn(chamber, approval, bill.kind, emergency);
 		let outcome = carries(chamber, bill.kind, votes);
 		bill.votes = votes;
 		bill.tally = { yes: outcome.yes, required: outcome.required };
@@ -237,6 +297,7 @@ export function holdSession(world: World): void {
 				bill.refusal = { code: executed.error.code, reason: executed.error.reason };
 			}
 		}
+		if (bill.status !== "passed") bill.nextVoteAt = nextSession(world.data.time);
 		world.changes.push({ type: "bill", bill: structuredClone(bill) });
 	}
 	for (let [id, bill] of Object.entries(world.data.bills)) {

@@ -16,7 +16,7 @@ import type { Simulation } from "./engine";
 import type { Chamber } from "./legislature";
 
 import { WEEK } from "./calendar";
-import { carries, holdSession, votesOn } from "./legislature";
+import { carries, EMERGENCY_RESERVE_MONTHS, holdSession, votesOn } from "./legislature";
 import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
@@ -38,6 +38,19 @@ const EVEN: Chamber = {
 /** Sets the city government's approval as residents last judged it. */
 function judge(sim: Simulation, approval: number) {
 	sim.world.data.opinion.governments[CITY] = { approval, components: {} };
+}
+
+/**
+ * Leaves the city's treasury with `months` of last month's spending in reserve, after a month
+ * that spent everything it took in.
+ */
+function reserves(sim: Simulation, months: number) {
+	let city = sim.world.data.governments[CITY];
+	let account = city === undefined ? undefined : sim.world.data.accounts[city.account];
+	if (city === undefined || account === undefined) throw new TypeError("missing treasury");
+	account.unbounded = false;
+	account.balance = months * 1_000_000;
+	sim.world.data.ledger.previous[city.account] = { "business-tax": 1_000_000, payroll: -1_000_000 };
 }
 
 /** The city's business tax rate. */
@@ -149,6 +162,61 @@ describe("bills", () => {
 			status: "lapsed",
 			refusal: { code: "unauthorized" },
 		});
+	});
+
+	test("a pending bill names its session, and a failed one when it can be voted again", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		judge(sim, 0.2);
+		let submitted = sim.submit(RAISE);
+		if (isFailure(submitted)) throw submitted.error;
+		let id = submitted.data.bill ?? "";
+		expect(sim.world.data.bills[id]?.votesAt).toBe(WEEK);
+
+		sim.advanceTo(WEEK);
+
+		expect(sim.world.data.bills[id]).toMatchObject({
+			status: "failed",
+			votesAt: WEEK,
+			nextVoteAt: 2 * WEEK,
+		});
+	});
+
+	test("a city running out of money passes taxes and loans at any approval, and laws by approval", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		judge(sim, 0.1);
+		reserves(sim, EMERGENCY_RESERVE_MONTHS - 1);
+		let tax = sim.submit(RAISE);
+		let law = sim.submit({
+			type: "enact-policy",
+			actor: CITY,
+			policy: "utility-tariffs/cross-subsidy",
+		});
+		if (isFailure(tax) || isFailure(law)) throw new TypeError("refused");
+
+		holdSession(sim.world);
+
+		let bills = sim.world.data.bills;
+		expect(bills[tax.data.bill ?? ""]?.status).toBe("passed");
+		expect(bills[tax.data.bill ?? ""]?.votes?.[1]).toMatchObject({
+			bloc: "moderate-opposition",
+			yes: true,
+			reason: "fiscal-emergency",
+			emergency: { reserve: 2_000_000, spending: 1_000_000, net: 0 },
+		});
+		expect(bills[law.data.bill ?? ""]?.status).toBe("failed");
+		expect(businessRate(sim)).toBe(0.06);
+	});
+
+	test("a treasury with enough in reserve is in no emergency", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		judge(sim, 0.1);
+		reserves(sim, EMERGENCY_RESERVE_MONTHS);
+		let tax = sim.submit(RAISE);
+		if (isFailure(tax)) throw tax.error;
+
+		holdSession(sim.world);
+
+		expect(sim.world.data.bills[tax.data.bill ?? ""]?.status).toBe("failed");
 	});
 
 	test("the same command waits for one vote at a time", () => {

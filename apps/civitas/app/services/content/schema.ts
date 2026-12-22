@@ -318,7 +318,12 @@ const CHAMBER = s.object(
 		chair: s.string(),
 		blocs: s.array(
 			s.object(
-				{ id: s.string(), seats: s.number(), supportThreshold: s.number() },
+				{
+					id: s.string(),
+					seats: s.number(),
+					supportThreshold: s.number(),
+					emergencySupport: s.optional(s.boolean()),
+				},
 				{ unknownKeys: "error" },
 			),
 		),

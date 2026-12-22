@@ -406,7 +406,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 31;
+	version: 32;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -519,6 +519,12 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before bills said when they are voted and chambers backed fiscal emergencies. */
+export interface WorldStateV31 extends Omit<WorldState, "version" | "bills"> {
+	version: 31;
+	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
+}
+
 /** A save from before chambers voted the player's bills. */
 export interface WorldStateV29 extends Omit<WorldStateV30, "version" | "chambers" | "bills"> {
 	version: 29;
@@ -530,7 +536,7 @@ export interface WorldStateV28 extends Omit<WorldStateV29, "version" | "floods">
 }
 
 /** A save from before zone densities: no density layer, and content with no density tiers. */
-export interface WorldStateV30 extends Omit<WorldState, "version" | "layers" | "content"> {
+export interface WorldStateV30 extends Omit<WorldStateV31, "version" | "layers" | "content"> {
 	version: 30;
 	layers: Record<Exclude<SavedLayerName, "density">, LayerData>;
 	content: Omit<ContentSet, "densities">;
@@ -714,6 +720,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV31
 	| WorldStateV30
 	| WorldStateV29
 	| WorldStateV28

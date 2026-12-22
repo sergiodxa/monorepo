@@ -47,6 +47,7 @@ import type {
 	WorldStateV28,
 	WorldStateV29,
 	WorldStateV30,
+	WorldStateV31,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -519,6 +520,28 @@ describe("migrateState", () => {
 			let player = id === fresh.player.government;
 			expect(government.levies).toEqual(player ? ["income", "business"] : []);
 		}
+	});
+
+	test("a version 31 save gives its bills their sessions and its chamber emergency support", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let submitted = sim.submit({
+			type: "set-tax-rate",
+			actor: "g-ar-caba",
+			tax: "business",
+			rate: 0.06,
+		});
+		if (isFailure(submitted)) throw submitted.error;
+		let fresh = sim.snapshot();
+		let bills = Object.fromEntries(
+			Object.entries(fresh.bills).map(([id, { votesAt: _votesAt, ...bill }]) => [id, bill]),
+		);
+		let chambers = structuredClone(fresh.chambers);
+		for (let chamber of Object.values(chambers)) {
+			for (let bloc of chamber.blocs) delete bloc.emergencySupport;
+		}
+		let save: WorldStateV31 = { ...fresh, version: 31, bills, chambers };
+
+		expect(migrateState(save)).toEqual(fresh);
 	});
 
 	test("a version 29 save keeps applying every command at once, with no chamber", () => {

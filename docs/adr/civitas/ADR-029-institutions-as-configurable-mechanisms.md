@@ -326,3 +326,18 @@ plays with `bills`; relaxed and sandbox play by `decree`. Saves from before it k
   - `hard-opposition`, 16 seats, supporting from 65% approval.
 
   A new game's bills pass. They start failing once approval drops below one half.
+
+**Fiscal emergencies.** Approval recovers slowly after a sharp cut. With a 12-month half-life,
+a city whose clinics lose half their capacity stays near 28% approval and is only back to 39%
+after three years. Without another rule, a city short of money would see its tax and loan bills
+fail for years. A bloc marked `emergencySupport` therefore backs `tax` and `borrowing` bills at
+any approval while its government is in a fiscal emergency. In Buenos Aires that is the moderate
+opposition, which gives such a bill 44 of 60 seats. An emergency means two things: last month
+took in no more than it paid out, financing excluded, and the bounded treasury holds less than
+three months of last month's spending. Laws still follow approval. A city in trouble can always
+raise taxes or borrow. It can also cut spending by decree, ask the province or nation for a
+transfer agreement, and wait for expectations to adapt.
+
+Each bill carries `votesAt`, the session that votes it or voted it. A failed or lapsed bill
+carries `nextVoteAt`: it may be sent again at once and is voted at that session. Version 32
+fills both on saved bills and gives a Buenos Aires chamber its emergency support.

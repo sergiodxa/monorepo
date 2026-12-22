@@ -68,6 +68,7 @@ import type {
 	WorldStateV28,
 	WorldStateV29,
 	WorldStateV30,
+	WorldStateV31,
 } from "./types";
 import type {
 	Utilities,
@@ -89,6 +90,7 @@ import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
+import { nextSession } from "./legislature";
 import { toCentavos } from "./money";
 import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
@@ -242,7 +244,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 27) return migrateState(migrateV27(state));
 	if (state.version === 28) return migrateState(migrateV28(state));
 	if (state.version === 29) return migrateState(migrateV29(state));
-	if (state.version === 30) return migrateV30(state);
+	if (state.version === 30) return migrateState(migrateV30(state));
+	if (state.version === 31) return migrateV31(state);
 	return state;
 }
 
@@ -385,7 +388,7 @@ function migrateV28(state: WorldStateV28): WorldStateV29 {
  * Version 30 had no densities: the content takes the core tiers, and every zoned tile its zone's
  * lowest tier, which allows every building its zone allowed before.
  */
-function migrateV30(state: WorldStateV30): WorldState {
+function migrateV30(state: WorldStateV30): WorldStateV31 {
 	let densities = structuredClone([...DENSITIES]);
 	return {
 		...state,
@@ -495,6 +498,34 @@ function migrateV25(state: WorldStateV25): WorldStateV26 {
 function migrateV29(state: WorldStateV29): WorldStateV30 {
 	let settings = { ...state.config.settings, legislature: "decree" as const };
 	return { ...state, version: 30, config: { ...state.config, settings }, chambers: {}, bills: {} };
+}
+
+/**
+ * Version 31 bills gain the session that votes them, and a failed one the session it may be sent
+ * to again; a chamber founded from Buenos Aires gets the scenario's emergency support.
+ */
+function migrateV31(state: WorldStateV31): WorldState {
+	let bills = Object.fromEntries(
+		Object.entries(state.bills).map(([id, bill]) => {
+			let votesAt = bill.decidedAt ?? nextSession(bill.submittedAt);
+			let failed = bill.status === "failed" || bill.status === "lapsed";
+			return [
+				id,
+				failed ? { ...bill, votesAt, nextVoteAt: nextSession(state.time) } : { ...bill, votesAt },
+			];
+		}),
+	);
+	let founded = new Map((ARGENTINA.chambers ?? []).map((chamber) => [chamber.id, chamber]));
+	let chambers = Object.fromEntries(
+		Object.entries(state.chambers).map(([id, chamber]) => {
+			let blocs = chamber.blocs.map((bloc) => {
+				let support = founded.get(id)?.blocs.find((seed) => seed.id === bloc.id)?.emergencySupport;
+				return support === undefined ? bloc : { ...bloc, emergencySupport: support };
+			});
+			return [id, { ...chamber, blocs }];
+		}),
+	);
+	return { ...state, version: 32, bills, chambers };
 }
 
 /**
@@ -948,7 +979,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 31,
+				version: 32,
 				config,
 				content,
 				time: 0,

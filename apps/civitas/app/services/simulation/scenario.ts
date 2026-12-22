@@ -256,7 +256,12 @@ export const ARGENTINA: Scenario = {
 			chair: "governing",
 			blocs: [
 				{ id: "governing", seats: 24, supportThreshold: 0 },
-				{ id: "moderate-opposition", seats: 20, supportThreshold: 0.5 },
+				{
+					id: "moderate-opposition",
+					seats: 20,
+					supportThreshold: 0.5,
+					emergencySupport: true,
+				},
 				{ id: "hard-opposition", seats: 16, supportThreshold: 0.65 },
 			],
 		},
