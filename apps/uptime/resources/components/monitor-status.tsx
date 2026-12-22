@@ -65,13 +65,9 @@ export const MonitorStatus = clientEntry(
 			return true;
 		}
 
-		/**
-		 * Waits out the first check of the monitor a visit opened. The visitor arrives from a form
-		 * they had scrolled down, which the shell keeps, so the status comes into view first.
-		 */
+		/** Waits out the first check of the monitor a visit opened, then celebrates it. */
 		let follow = whileLive(handle, async (current: MonitorStatusProps, signal: AbortSignal) => {
 			if (!current.celebrate) return;
-			indicator?.scrollIntoView({ block: "center" });
 			let status = current.status;
 
 			if (status === "unknown") {

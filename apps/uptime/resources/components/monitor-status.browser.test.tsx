@@ -88,19 +88,18 @@ afterAll(() => worker.stop());
 /** The monitor page's body, with a line standing in for the rows and cards a check changes. */
 function page(status: Status, celebrate: boolean, checked: string, statusUrl = STATUS_URL) {
 	return (
-		<main style="block-size: 200px; overflow-y: auto">
+		<main>
 			<MonitorStatus status={status} statusUrl={statusUrl} celebrate={celebrate} />
-			<p style="block-size: 600px">{checked}</p>
+			<p>{checked}</p>
 		</main>
 	);
 }
 
-/** Opens the page as the server rendered it, scrolled down by `scrolled`, and hydrates it. */
-async function open(status: Status, celebrate: boolean, scrolled = 0) {
+/** Opens the page as the server rendered it and hydrates it. */
+async function open(status: Status, celebrate: boolean) {
 	document.body.innerHTML = await new Response(
 		renderToStream(page(status, celebrate, "Never checked")),
 	).text();
-	document.querySelector("main")!.scrollTop = scrolled;
 	app = run({
 		loadModule: () => MonitorStatus,
 		resolveFrame: async () => {
@@ -173,20 +172,6 @@ describe("MonitorStatus", () => {
 		await vi.waitFor(() => expect(bursts).toHaveLength(1));
 		expect(polls).toBe(0);
 		expect(reloads).toBe(0);
-	});
-
-	test("brings the status into view for a visitor who arrives scrolled down", async () => {
-		await open("up", true, 300);
-
-		await vi.waitFor(() => expect(bursts).toHaveLength(1));
-		expect(document.querySelector("main")!.scrollTop).toBe(0);
-	});
-
-	test("leaves the scroll of any other visit where it is", async () => {
-		await open("up", false, 300);
-		await pass(1000);
-
-		expect(document.querySelector("main")!.scrollTop).toBe(300);
 	});
 
 	test.each([
