@@ -42,6 +42,16 @@ isometric view is the project's last step.
   `git diff main <new>` for lines you did not mean to remove. Landing is always `git merge --ff-only <new>`, run
   from the main checkout, never `update-ref`: it refuses when `main` moved and keeps that folder
   up to date. On failure, rebase and repeat.
+- **When `main` moves after a green full run**: if the new commits touch neither the same files
+  nor the same systems, rebase, rerun the area's tests and `vp lint apps/civitas`, and land
+  without another full run. If they overlap, run the full suite again.
+- **The shared test lock** (`mkdir /private/tmp/claude-501/civitas-full-tests.lock`, released
+  with `rmdir`) is only for full civitas runs (`--maxWorkers=4`) and exact timings of five
+  minutes at most. Long experiments run without it, one per session, and stop while the load
+  is above 10.
+- **A sweep of `main`** follows every five or so landings: civitas-tests runs the full suite and
+  `vp lint apps/civitas` on `main` under the lock. A red result is traced to the commit that
+  caused it, and that commit's session and the coordinator are told.
 - **Save versions** are taken at landing, not reserved: while rebasing, the landing session
   takes `main`'s current version plus one and renumbers its upgrade step to match.
 - **New systems live in their own files**, in the phases ADR-025 defines once it lands.
