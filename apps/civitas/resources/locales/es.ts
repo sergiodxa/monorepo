@@ -351,6 +351,17 @@ export default {
 		accepted: "{$seller} acepta venderle agua a la ciudad",
 		trunk: "Incluye {$length} km de acueducto troncal desde el borde del mapa, por {$cost}",
 	},
+	interconnection: {
+		title: "Conexión a la red regional",
+		lead: "El contrato L llega antes de su época si {$grantor} conecta la ciudad a la red regional. Acepta cuando la ciudad ya consume {$threshold}.",
+		demand: "Hoy la ciudad consume {$demand}",
+		term: "Por cuánto tiempo",
+		ask: "Pedirle a {$grantor} que nos conecte",
+		awaiting: "Esperando la respuesta de {$grantor}",
+		held: "Conectada a la red regional de {$grantor} por {$years} años: el contrato L ya se puede tomar",
+		accepted: "{$grantor} acepta conectar la ciudad",
+		refused: "{$grantor} no acepta todavía: la ciudad consume {$measured} y pide {$threshold}",
+	},
 	reservoir: {
 		group: "Embalse",
 		size: "Embalse de {$hectares} ha",

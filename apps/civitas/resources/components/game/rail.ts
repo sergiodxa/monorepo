@@ -155,6 +155,16 @@ export function runningLine(
 	return { text, over: total > toUnits(income - expenses) };
 }
 
+/** A power in kW as a card reads it: in kW, MW or GW, whichever keeps the number short. */
+export function powerText(locale: Locale, kilowatts: number): string {
+	if (kilowatts >= 1_000_000) {
+		return locale.t("toolCard.gw", { amount: locale.integer(kilowatts / 1_000_000) });
+	}
+	if (kilowatts >= 1_000)
+		return locale.t("toolCard.mw", { amount: locale.integer(kilowatts / 1_000) });
+	return locale.t("toolCard.kw", { amount: locale.integer(kilowatts) });
+}
+
 /**
  * What sets a power producer apart in its flyout: its capacity, and with the engine's `terms` what a
  * kWh costs over its life and how long it takes to repay; before they arrive, a contract's price
@@ -175,13 +185,7 @@ export function toolDetail(
 	let capabilities = type?.capabilities;
 	let kilowatts = capabilities?.electricityProduction;
 	if (kilowatts === undefined) return undefined;
-	let capacity = iife(() => {
-		if (kilowatts >= 1_000_000)
-			return locale.t("toolCard.gw", { amount: locale.integer(kilowatts / 1_000_000) });
-		if (kilowatts >= 1_000)
-			return locale.t("toolCard.mw", { amount: locale.integer(kilowatts / 1_000) });
-		return locale.t("toolCard.kw", { amount: locale.integer(kilowatts) });
-	});
+	let capacity = powerText(locale, kilowatts);
 	if (terms !== undefined) {
 		let quoted = locale.t("toolCard.contract", {
 			capacity,

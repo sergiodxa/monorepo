@@ -344,6 +344,18 @@ export default {
 		accepted: "{$seller} agrees to sell the city water",
 		trunk: "Includes {$length} km of trunk main from the map's edge, for {$cost}",
 	},
+	interconnection: {
+		title: "Joining the regional grid",
+		lead: "Grid contract L comes ahead of its era if {$grantor} connects the city to the regional grid. It agrees once the city already draws {$threshold}.",
+		demand: "The city draws {$demand} today",
+		term: "For how long",
+		ask: "Ask {$grantor} to connect us",
+		awaiting: "Waiting for {$grantor} to answer",
+		held: "Joined to {$grantor}'s regional grid for {$years} years: grid contract L can be taken now",
+		accepted: "{$grantor} agrees to connect the city",
+		refused:
+			"{$grantor} does not agree yet: the city draws {$measured} and it asks for {$threshold}",
+	},
 	reservoir: {
 		group: "Reservoir",
 		size: "A {$hectares} ha reservoir",

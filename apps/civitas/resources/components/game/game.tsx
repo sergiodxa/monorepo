@@ -145,6 +145,11 @@ import {
 	hudTheme,
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
+import {
+	InterconnectionRequest,
+	interconnectionAnswer,
+	latestInterconnection,
+} from "./interconnection-request";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
 import { offerAt, parcelIndex, sellerName, stillOffered } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
@@ -352,6 +357,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** The placement waiting on the connection panel's answer, previewed with its lines. */
 	/** Why the last request for bulk water was refused, shown in its panel until the next one. */
 	let waterRefusal: Notice | null = null;
+	/** Why the last request to join the regional grid was refused by the engine, until the next. */
+	let gridRefusal: Notice | null = null;
 	let connecting: { command: PlaceBuilding; offer: ConnectionOffer; total?: number } | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
@@ -838,6 +845,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (command.type === "propose-agreement" && command.kind === "bulk-water") {
 			waterRefusal = message.ok ? null : notice;
 		}
+		if (command.type === "propose-agreement" && command.kind === "interconnection") {
+			gridRefusal = message.ok ? null : notice;
+		}
 		previewKey = "";
 		ghost = null;
 		dirty = true;
@@ -1033,6 +1043,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			kind: "bulk-water",
 			capacity: Number(form.get("capacity")),
 			years: Number(form.get("years")),
+		});
+	}
+
+	/** Asks the government running the region's grid to open contract L's technology early. */
+	function askInterconnection(event: SubmitEvent) {
+		event.preventDefault();
+		let gate = powerTermsById[LARGE_CONTRACT]?.gate;
+		if (view === null || gate?.kind !== "technology" || gate.grantor === undefined) return;
+		let years = Number(new FormData(event.target as HTMLFormElement).get("years"));
+		gridRefusal = null;
+		execute({
+			type: "propose-agreement",
+			actor: view.player,
+			kind: "interconnection",
+			grantor: gate.grantor,
+			technology: gate.technology,
+			months: years * 12,
 		});
 	}
 
@@ -1989,21 +2016,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					let seller = view.governments[agreement?.counterparty ?? ""]?.name ?? "";
 					let accepted = agreement?.status === "active" && agreement.response?.accepted === true;
 					return (
-						<div
-							mix={[
-								hudSurface(),
-								css({
-									position: "absolute",
-									insetBlockStart: HUD_INSET,
-									insetInlineStart: "50%",
-									transform: "translateX(-50%)",
-									padding: HUD_INSET,
-									borderRadius: "14px",
-									zIndex: "4",
-								}),
-								on("submit", (event) => askWater(event)),
-							]}
-						>
+						<div mix={[...topPanel(), on("submit", (event) => askWater(event))]}>
 							<WaterRequest
 								locale={locale}
 								held={agreement === null ? undefined : heldWater(locale, agreement, seller)}
@@ -2012,6 +2025,42 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									if (accepted) return { ok: true, text: locale.t("water.accepted", { seller }) };
 									return undefined;
 								})}
+							/>
+						</div>
+					);
+				})}
+				{iife(() => {
+					if (view === null || connecting !== null || tool !== `build:${LARGE_CONTRACT}`)
+						return null;
+					let gate = powerTermsById[LARGE_CONTRACT]?.gate;
+					let latest = latestInterconnection(view);
+					let open = gate?.kind === "technology" && gate.grantor !== undefined;
+					let binding = latest?.status === "active" || latest?.status === "proposed";
+					if (!open && !binding) return null;
+					let grantorId =
+						(gate?.kind === "technology" ? gate.grantor : undefined) ?? latest?.counterparty ?? "";
+					let grantor = view.governments[grantorId]?.name ?? grantorId;
+					let held = iife(() => {
+						if (latest?.status === "active") {
+							return locale.t("interconnection.held", { grantor, years: latest.terms.months / 12 });
+						}
+						if (latest?.status === "proposed")
+							return locale.t("interconnection.awaiting", { grantor });
+						return undefined;
+					});
+					return (
+						<div mix={[...topPanel(), on("submit", (event) => askInterconnection(event))]}>
+							<InterconnectionRequest
+								locale={locale}
+								grantor={grantor}
+								threshold={gate?.kind === "technology" ? (gate.threshold ?? 0) : 0}
+								demand={view.stats.electricity.demand}
+								held={held}
+								answer={
+									gridRefusal === null
+										? interconnectionAnswer(locale, latest, grantor)
+										: { ok: false, text: gridRefusal.text() }
+								}
 							/>
 						</div>
 					);
@@ -3249,6 +3298,25 @@ function namesOf(view: WorldView | null): Names {
  * The preview's line for a placement no line of the city reaches: that it stands apart and what
  * joining it takes, after the price the preview already named.
  */
+/** The grid contract that waits for regional interconnection, which an agreement opens early. */
+const LARGE_CONTRACT = "gridContractLarge";
+
+/** A panel floating at the top centre of the map, above the tools that open it. */
+function topPanel() {
+	return [
+		hudSurface(),
+		css({
+			position: "absolute",
+			insetBlockStart: HUD_INSET,
+			insetInlineStart: "50%",
+			transform: "translateX(-50%)",
+			padding: HUD_INSET,
+			borderRadius: "14px",
+			zIndex: "4",
+		}),
+	];
+}
+
 /** The tools that place a reception station, which deliver only what a bulk-water agreement buys. */
 const RECEPTION_TOOLS: ReadonlySet<Tool> = new Set<Tool>([
 	"build:aqueductStation",
