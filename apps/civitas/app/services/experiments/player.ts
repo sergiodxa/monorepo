@@ -20,6 +20,7 @@ import type { UtilityStats } from "~/app/services/simulation/types";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 import { ROAD, ZONE } from "~/app/services/simulation/catalog";
+import { elevationAt } from "~/app/services/simulation/elevation";
 import { parcelsOnOffer } from "~/app/services/simulation/land-sales";
 import {
 	buildRoad,
@@ -345,10 +346,28 @@ function layEmptyBlock(sim: Simulation): boolean {
 		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
 		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
 		if (occupied(sim, area) || streeted(sim, left, top)) continue;
+		if (!joinsStreets(sim, left, top)) continue;
 		for (let [from, to] of blockStreets(left, top)) buildRoad(sim, from, to);
 		return true;
 	}
 	return false;
+}
+
+/**
+ * Whether the block cell at `left`, `top` joins the city's streets: a corner already on a street,
+ * and every corner within a road's climb of it, so the block's streets can never stand apart
+ * from the town, as on low ground below a bluff.
+ */
+function joinsStreets(sim: Simulation, left: number, top: number): boolean {
+	let { transport } = sim.world.layers;
+	let corners = blockStreets(left, top).map(([from]) => from);
+	corners.push({ x: left + BLOCK_PITCH, y: top + BLOCK_PITCH });
+	if (!corners.every((corner) => transport.inBounds(corner))) return false;
+	let joined = corners.find((corner) => transport.get(corner) !== ROAD.none);
+	if (joined === undefined) return false;
+	let climb = sim.world.data.config.roadMaxClimb;
+	let base = elevationAt(sim.world, joined);
+	return corners.every((corner) => Math.abs(elevationAt(sim.world, corner) - base) <= climb);
 }
 
 /** Whether a building stands on any tile of `area`. */
@@ -548,7 +567,7 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 	for (let { left, top } of blockCells(sim)) {
 		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
 		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
-		if (occupied(sim, area)) continue;
+		if (occupied(sim, area) || !joinsStreets(sim, left, top)) continue;
 		let command: Command = {
 			type: "zone",
 			actor: sim.player,

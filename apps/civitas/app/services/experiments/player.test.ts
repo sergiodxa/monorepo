@@ -11,7 +11,9 @@ import { expect, test } from "vitest";
 import type { GameSettings } from "~/app/services/simulation/settings";
 
 import { DAY, MONTH } from "~/app/services/simulation/calendar";
+import { ROAD } from "~/app/services/simulation/catalog";
 import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
+import { levelFor } from "~/app/services/simulation/elevation";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 import { firmWaterShare } from "~/app/services/simulation/water-sources";
@@ -170,6 +172,36 @@ test("a city out of room inside its limits buys the nearest parcel before buildi
 
 	expect(spent()).toBeGreaterThan(0);
 	expect(raisedFirst).toBe(false);
+}, 60_000);
+
+/** Tiles a block and its street take, so the low ground in the cliff test fits a whole block. */
+const BLOCK_SPAN = 7;
+
+test("the player lays no street block on low ground a road cannot climb to", () => {
+	let sim = wealthy({ seed: "well-run", width: 64, height: 48 });
+	let { world } = sim;
+	let { elevation, transport } = world.layers;
+	let { roadMaxClimb, elevationStep, height, width } = world.data.config;
+	let high = levelFor(roadMaxClimb * 3, elevationStep);
+	let lowFrom = 0;
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) if (transport.get({ x, y }) !== ROAD.none) lowFrom = y + 1;
+	}
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) elevation.set({ x, y }, y >= lowFrom ? 0 : high);
+	}
+	let lowRoads = () => {
+		let count = 0;
+		for (let y = lowFrom; y < height; y++) {
+			for (let x = 0; x < width; x++) if (transport.get({ x, y }) !== ROAD.none) count++;
+		}
+		return count;
+	};
+	expect(lowFrom).toBeLessThan(height - BLOCK_SPAN);
+
+	for (let block = 0; block < 80; block++) zoneMore(sim, "residential", []);
+
+	expect(lowRoads()).toBe(0);
 }, 60_000);
 
 test("a city past 250,000 residents gets its new blocks at the skyscraper tier", () => {
