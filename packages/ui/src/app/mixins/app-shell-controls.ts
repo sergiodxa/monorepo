@@ -139,7 +139,8 @@ function enhance(
 
 	let navigation = doc.defaultView?.navigation;
 	let scrolls = new Map<string, number>();
-	let leaving: { type: NavigationType; path: string } | null = null;
+	let type: NavigationType | null = null;
+	let shownPath = doc.location.pathname;
 	let panel = () => doc.querySelector<HTMLElement>('[data-slot="app-shell-content"]');
 
 	navigation?.addEventListener(
@@ -148,7 +149,15 @@ function enhance(
 			let key = navigation.currentEntry?.key;
 			let element = panel();
 			if (key !== undefined && element) scrolls.set(key, element.scrollTop);
-			leaving = { type: event.navigationType, path: doc.location.pathname };
+			type = event.navigationType;
+		},
+		{ signal },
+	);
+
+	navigation?.addEventListener(
+		"currententrychange",
+		(event) => {
+			if (event.navigationType && !navigation.transition) shownPath = doc.location.pathname;
 		},
 		{ signal },
 	);
@@ -156,9 +165,13 @@ function enhance(
 	navigation?.addEventListener(
 		"navigatesuccess",
 		() => {
-			let left = leaving;
-			leaving = null;
-			doc.defaultView?.setTimeout(() => restorePanelScroll(panel(), left, scrolls, doc), 0);
+			let top = settledScroll(navigation, type, shownPath, scrolls);
+			type = null;
+			shownPath = doc.location.pathname;
+			doc.defaultView?.setTimeout(() => {
+				let element = panel();
+				if (element && top !== undefined) element.scrollTop = top;
+			}, 0);
 			let element = sidebar();
 			if (element) markCurrentRow(element, doc.location.pathname);
 			let title = doc.querySelector<HTMLElement>('[data-slot="app-shell-main"][data-title]')
@@ -198,20 +211,39 @@ async function closeAnsweredDialog({ element, method, finished }: NavigationEven
 }
 
 /**
- * Puts the content panel's scroll where the visitor expects it once an in-place navigation
- * settles, since the panel scrolls rather than the window: Back and Forward return to where
- * the entry was left, and a link to another path starts at the top; a query change keeps it.
+ * Where a settled navigation puts the content panel, which scrolls in the window's place: Back
+ * and Forward return to where the entry was left, and another page opens at the top.
+ * `shownPath` is the page last drawn, so a form's redirect counts as leaving the form's page.
+ *
+ * @returns The offset, or `undefined` to keep the panel where it is.
  */
-function restorePanelScroll(
-	panel: HTMLElement | null,
-	left: { type: NavigationType; path: string } | null,
+function settledScroll(
+	navigation: Navigation,
+	type: NavigationType | null,
+	shownPath: string,
 	scrolls: Map<string, number>,
-	doc: Document,
-) {
-	if (panel === null || left === null) return;
-	let key = doc.defaultView?.navigation?.currentEntry?.key;
-	if (left.type === "traverse" && key !== undefined) panel.scrollTop = scrolls.get(key) ?? 0;
-	else if (left.type === "push" && left.path !== doc.location.pathname) panel.scrollTop = 0;
+): number | undefined {
+	let entry = navigation.currentEntry;
+	if (!entry?.url || type === null) return undefined;
+	if (type === "traverse") return scrolls.get(entry.key) ?? 0;
+	let url = new URL(entry.url);
+	if (url.pathname === shownPath || url.hash) return undefined;
+	let { resetScroll, target } = navigationOptions(entry);
+	if (resetScroll === "manual" || (target && type === "replace")) return undefined;
+	return 0;
+}
+
+/** The scroll and frame options Remix keeps in an entry's state, absent from any other entry. */
+function navigationOptions(entry: NavigationHistoryEntry): {
+	resetScroll?: unknown;
+	target?: unknown;
+} {
+	let state: unknown = entry.getState();
+	if (typeof state !== "object" || state === null) return {};
+	return {
+		resetScroll: "resetScroll" in state ? state.resetScroll : undefined,
+		target: "target" in state ? state.target : undefined,
+	};
 }
 
 /**

@@ -8,19 +8,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RemixNode } from "@remix-run/component";
+import type { AppRuntime, Handle, RemixNode } from "@remix-run/component";
 import type { RenderResult } from "@remix-run/component/test";
 import type {} from "@vitest/browser-playwright";
 
+import { Frame, navigate, run, updateUrl } from "@remix-run/component";
+import { renderToStream } from "@remix-run/component/server";
 import { render } from "@remix-run/component/test";
 import { bs, is } from "@sdxc/u/size";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { cdp, page, userEvent } from "vitest/browser";
 
 import { Avatar } from "../components/avatar.js";
 import { Dialog } from "../components/dialog.js";
 import { Menu } from "../components/menu.js";
 
+import { AppShellToggle } from "./app-shell-toggle.js";
 import { APP_SHELL_COOKIE, AppShell, readAppShellCookie } from "./app-shell.js";
 
 let mounted: RenderResult | undefined;
@@ -843,5 +846,169 @@ describe("AppShell content scroll across in-place navigations", () => {
 
 		await navigation.navigate(start, { history: "replace" }).finished;
 		stop();
+	});
+});
+
+describe("AppShell content scroll under the Remix runtime", () => {
+	let app: AppRuntime | undefined;
+	let start = "";
+
+	/** The path each request is answered from, for a route that redirects. */
+	let redirects = new Map<string, string>();
+
+	beforeEach(async () => {
+		await page.viewport(1280, 800);
+		start = location.href;
+		history.replaceState(null, "", "/monitors/new");
+		redirects.clear();
+	});
+
+	afterEach(() => {
+		app?.dispose();
+		app = undefined;
+		history.replaceState(null, "", start);
+	});
+
+	/** The panel the shell's content scrolls in. */
+	function panel(): HTMLElement {
+		return document.querySelector<HTMLElement>('[data-slot="app-shell-content"]')!;
+	}
+
+	/** A tall page titled with its path, holding every kind of navigation the tests start. */
+	function Screen(handle: Handle<{ path: string }>) {
+		return () => (
+			<html lang="en">
+				<head>
+					<title>Monitors</title>
+				</head>
+				<body>
+					<AppShell>
+						<AppShell.Sidebar aria-label={LABELS.nav}>
+							<AppShell.Nav aria-label={LABELS.nav} />
+						</AppShell.Sidebar>
+						<AppShell.Content>
+							<AppShell.Topbar menuLabel={LABELS.menu} collapseLabel={LABELS.collapse} />
+							<AppShell.Main>
+								<h1>{handle.props.path}</h1>
+								<form method="post" action="/monitors">
+									<button type="submit">Create</button>
+								</form>
+								<Frame name="checks" src="/checks" />
+								<div style={{ height: "2000px" }} />
+								<h2 id="alerts">Alerts</h2>
+								<div style={{ height: "2000px" }} />
+							</AppShell.Main>
+						</AppShell.Content>
+					</AppShell>
+				</body>
+			</html>
+		);
+	}
+
+	/** Answers an address the way the server does, with a frame's part or the whole page. */
+	function answer(path: string): Promise<string> {
+		if (path === "/checks") return Promise.resolve("<p>Checks</p>");
+		let stream = renderToStream(<Screen path={path} />, { resolveFrame: () => "<p>Checks</p>" });
+		return new Response(stream).text();
+	}
+
+	/** Hydrates the page at the current address, scrolled down to where its form was sent from. */
+	async function openScrolled() {
+		let html = new DOMParser().parseFromString(await answer(location.pathname), "text/html");
+		for (let style of html.head.querySelectorAll("style")) document.head.appendChild(style);
+		document.body.replaceChildren(...html.body.childNodes);
+		app = run({
+			loadModule: () => AppShellToggle,
+			resolveFrame: async (src, options) => {
+				if (options?.target) return "<p>Checks</p>";
+				let { pathname } = new URL(src, location.href);
+				let target = redirects.get(pathname);
+				let response = new Response(await answer(target ?? pathname), {
+					headers: { "Content-Type": "text/html" },
+				});
+				if (target) {
+					Object.defineProperties(response, {
+						redirected: { value: true },
+						url: { value: new URL(target, location.href).href },
+					});
+				}
+				return response;
+			},
+		});
+		await app.ready();
+		panel().scrollTop = 177;
+		expect(panel().scrollTop).toBe(177);
+	}
+
+	/** Waits until the page at `path` is drawn and whatever its navigation left to run has run. */
+	async function settled(path: string) {
+		await expect.poll(() => document.querySelector("h1")?.textContent).toBe(path);
+		await expect.poll(() => navigation.transition).toBeNull();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+	}
+
+	test("opens the page a posted form redirects to at the top, in the same panel", async () => {
+		redirects.set("/monitors", "/monitors/1");
+		await openScrolled();
+		let before = panel();
+
+		document.querySelector<HTMLButtonElement>("form button")!.click();
+		await settled("/monitors/1");
+
+		expect(location.pathname).toBe("/monitors/1");
+		expect(panel()).toBe(before);
+		expect(panel().scrollTop).toBe(0);
+
+		await navigation.back().finished;
+		await settled("/monitors/new");
+		expect(panel().scrollTop).toBe(177);
+	});
+
+	test("opens a page that replaces the history entry at the top", async () => {
+		await openScrolled();
+		await navigate("/monitors/2", { history: "replace" });
+		await settled("/monitors/2");
+		expect(panel().scrollTop).toBe(0);
+	});
+
+	test("keeps the position when the navigation turns its scroll reset off", async () => {
+		await openScrolled();
+		await navigate("/monitors/2", { resetScroll: "manual" });
+		await settled("/monitors/2");
+		expect(panel().scrollTop).toBe(177);
+	});
+
+	test("leaves a link to a section of another page at that section", async () => {
+		await openScrolled();
+		await navigate("/monitors/2#alerts");
+		await settled("/monitors/2");
+		expect(panel().scrollTop).toBeGreaterThan(1000);
+	});
+
+	test("keeps the position through a reload in place, a query change and a URL update", async () => {
+		await openScrolled();
+		await app!.frames.top.reload();
+		await settled("/monitors/new");
+		expect(panel().scrollTop).toBe(177);
+
+		await navigate("/monitors/new?tab=http");
+		await settled("/monitors/new");
+		expect(panel().scrollTop).toBe(177);
+
+		await updateUrl("/monitors/draft", { history: "push" });
+		await settled("/monitors/new");
+		expect(location.pathname).toBe("/monitors/draft");
+		expect(panel().scrollTop).toBe(177);
+	});
+
+	test("keeps the position when a named frame inside the page navigates", async () => {
+		await openScrolled();
+		await navigate("/monitors/new?page=2", { target: "checks", src: "/checks" });
+		await settled("/monitors/new");
+		expect(panel().scrollTop).toBe(177);
+
+		await navigate("/monitors/checks", { target: "checks", src: "/checks", history: "replace" });
+		await settled("/monitors/new");
+		expect(panel().scrollTop).toBe(177);
 	});
 });
