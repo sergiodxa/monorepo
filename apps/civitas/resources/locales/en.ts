@@ -89,6 +89,8 @@ export default {
 		mixed: "mixed use",
 	},
 	city: {
+		unmet: { education: "Without a school", healthcare: "Without care" },
+		unmetValue: "{$total}: {$unreached} out of reach, {$full} turned away full",
 		more: "More about the city",
 		heading: "City",
 		date: "Date",
@@ -403,6 +405,9 @@ export default {
 			"street-utilities": "Utilities along streets",
 			"school-funding": "School funding",
 			"asset-maintenance": "Maintenance budget",
+			"health-coverage": "Health coverage",
+			"health-coordination": "Which health plan pays first",
+			"health-advances": "Unpaid care bills",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -452,6 +457,49 @@ export default {
 						"Schools are paid for through the budgets of the governments that run them; private schools receive nothing. This is the rule when nothing is in force.",
 				},
 			},
+			"health-coverage": {
+				"universal-public-insurance": {
+					name: "Universal public insurance",
+					description:
+						"A public plan pays a share of every resident's care bills, alongside any private plan.",
+				},
+				"private-plans-only": {
+					name: "Private plans only",
+					description:
+						"Care is paid by private plans and by households. This is the rule when nothing is in force.",
+				},
+			},
+			"health-coordination": {
+				"private-primary": {
+					name: "Private plan first",
+					description:
+						"A private plan pays first and the public plan tops it up. This is the rule when nothing is in force.",
+				},
+				"public-primary": {
+					name: "Public plan first",
+					description: "The public plan pays first and a private plan tops it up.",
+				},
+				"public-only": {
+					name: "Public plan only",
+					description: "Only the public plan pays; private plans pay nothing toward care.",
+				},
+				"private-only": {
+					name: "Private plan only",
+					description: "Only private plans pay; the public plan pays nothing toward care.",
+				},
+			},
+			"health-advances": {
+				"recoverable-advances": {
+					name: "Recoverable advances",
+					description:
+						"The city pays clinics what households cannot pay at once, and collects it in instalments capped at a share of their income, writing off what is left after some years.",
+				},
+				"no-advances": {
+					name: "No advances",
+					description:
+						"Clinics go unpaid for what households cannot pay. This is the rule when nothing is in force.",
+				},
+			},
 		},
 		parameters: {
 			electricityTariff: "Electricity price",
@@ -460,6 +508,10 @@ export default {
 			businessMultiplier: "Businesses pay",
 			perStudent: "Per pupil each month",
 			funded: "Funded",
+			benefitShare: "Public plan pays",
+			affordableShare: "Instalments up to",
+			monthlyInterest: "Monthly interest",
+			writeOffYears: "Written off after",
 		},
 		units: {
 			share: "% of the price",
@@ -468,6 +520,7 @@ export default {
 			"currency/m³": "$ per m³",
 			"currency/month": "$ a month",
 			"share-of-need": "% of what assets need",
+			years: "years later",
 		},
 	},
 	debt: {

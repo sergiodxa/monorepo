@@ -93,6 +93,8 @@ export default {
 		mixed: "uso mixto",
 	},
 	city: {
+		unmet: { education: "Sin escuela", healthcare: "Sin atención" },
+		unmetValue: "{$total}: {$unreached} fuera de alcance, {$full} sin lugar",
 		more: "Más sobre la ciudad",
 		heading: "Ciudad",
 		date: "Fecha",
@@ -410,6 +412,9 @@ export default {
 			"street-utilities": "Servicios en las calles",
 			"school-funding": "Financiamiento escolar",
 			"asset-maintenance": "Presupuesto de mantenimiento",
+			"health-coverage": "Cobertura de salud",
+			"health-coordination": "Qué plan de salud paga primero",
+			"health-advances": "Cuentas de salud impagas",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -459,6 +464,49 @@ export default {
 						"Las escuelas se pagan con el presupuesto de los gobiernos que las gestionan; las privadas no reciben nada. Es la regla cuando no hay nada vigente.",
 				},
 			},
+			"health-coverage": {
+				"universal-public-insurance": {
+					name: "Seguro público universal",
+					description:
+						"Un plan público paga una parte de las cuentas de salud de cada residente, junto a cualquier plan privado.",
+				},
+				"private-plans-only": {
+					name: "Solo planes privados",
+					description:
+						"La atención la pagan los planes privados y los hogares. Es la regla cuando no hay nada vigente.",
+				},
+			},
+			"health-coordination": {
+				"private-primary": {
+					name: "Primero el plan privado",
+					description:
+						"Paga primero el plan privado y el público completa. Es la regla cuando no hay nada vigente.",
+				},
+				"public-primary": {
+					name: "Primero el plan público",
+					description: "Paga primero el plan público y un plan privado completa.",
+				},
+				"public-only": {
+					name: "Solo el plan público",
+					description: "Solo paga el plan público; los planes privados no aportan a la atención.",
+				},
+				"private-only": {
+					name: "Solo el plan privado",
+					description: "Solo pagan los planes privados; el plan público no aporta a la atención.",
+				},
+			},
+			"health-advances": {
+				"recoverable-advances": {
+					name: "Adelantos recuperables",
+					description:
+						"La ciudad paga a las clínicas lo que los hogares no pueden pagar en el momento y lo cobra en cuotas limitadas a una parte de sus ingresos, condonando el resto después de algunos años.",
+				},
+				"no-advances": {
+					name: "Sin adelantos",
+					description:
+						"Las clínicas no cobran lo que los hogares no pueden pagar. Es la regla cuando no hay nada vigente.",
+				},
+			},
 		},
 		parameters: {
 			electricityTariff: "Precio de la electricidad",
@@ -467,6 +515,10 @@ export default {
 			businessMultiplier: "Pagan las empresas",
 			perStudent: "Por alumno cada mes",
 			funded: "Financiado",
+			benefitShare: "El plan público paga",
+			affordableShare: "Cuotas de hasta",
+			monthlyInterest: "Interés mensual",
+			writeOffYears: "Se condona después de",
 		},
 		units: {
 			share: "% del precio",
@@ -475,6 +527,7 @@ export default {
 			"currency/m³": "$ por m³",
 			"currency/month": "$ por mes",
 			"share-of-need": "% de lo que necesitan los activos",
+			years: "años más tarde",
 		},
 	},
 	debt: {
