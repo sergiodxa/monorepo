@@ -300,7 +300,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let id = requests.reserve();
 		autosaves.add(id);
 		send({ type: "save", id });
-		writeViewState(localStorage, { camera, speed, overlays });
+		writeViewState(localStorage, { camera, speed, overlays, dismissedHint });
 	}
 
 	/** Autosaves a little after the player's last command, so a burst of edits saves once. */
@@ -377,6 +377,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			if (restoreView !== null) {
 				camera = restoreView.camera;
 				overlays = restoreView.overlays;
+				dismissedHint = restoreView.dismissedHint ?? null;
 				framed = true;
 				setSpeed(restoreView.speed);
 				restoreView = null;
@@ -754,6 +755,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (data.close !== undefined) return toggleWindow(data.close as WindowId);
 		if (data.dismiss !== undefined) {
 			dismissedHint = data.dismiss;
+			writeViewState(localStorage, { camera, speed, overlays, dismissedHint });
 			return void handle.update();
 		}
 		if (data.speed !== undefined) return setSpeed(Number(data.speed) as Speed);
@@ -946,29 +948,41 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				>
 					{iife(() => {
 						if (view === null) return null;
+						let city = view;
 						switch (id) {
 							case "city":
 								return (
 									<>
-										<Facts facts={offTheBar(locale, headline(locale, view))} />
-										<Disclosure>
-											<Disclosure.Trigger>{t("city.more")}</Disclosure.Trigger>
-											<Disclosure.Panel>
-												<Facts
-													facts={[
-														...offTheBar(locale, details(locale, view)),
-														[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
-													]}
-												/>
-												<CareBills view={view} locale={locale} />
-												<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
-											</Disclosure.Panel>
-										</Disclosure>
+										<Facts
+											facts={[[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))]]}
+										/>
+										{cityGroups(locale, view).map(([group, facts]) => (
+											<section key={group} mix={css({ display: "grid", gap: "0.125rem" })}>
+												<h3
+													mix={css({
+														margin: "0.5rem 0 0",
+														fontFamily: DISPLAY_FONT,
+														fontSize: "0.75rem",
+														fontWeight: "900",
+														letterSpacing: "0.06em",
+														textTransform: "uppercase",
+														color: "var(--hud-muted)",
+													})}
+												>
+													{t(`city.groups.${group}`)}
+												</h3>
+												<Facts facts={facts} />
+												{group === "services" ? <CareBills view={city} locale={locale} /> : null}
+											</section>
+										))}
 									</>
 								);
 							case "why":
 								return (
 									<>
+										{findStall(view.diagnostics) === null ? null : (
+											<GrowthHint view={view} locale={locale} />
+										)}
 										{session?.features.has("diagnostics") === true ? (
 											<WhyPanel view={view} locale={locale} />
 										) : null}
@@ -1114,26 +1128,32 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					) : null}
 					{side === "start" ? inspector() : null}
 					{shownWindows().map((id) => hudWindow(id))}
-				</div>
-				{view === null || stall === null || stallKey === dismissedHint ? null : (
-					<div
-						mix={css({
-							position: "absolute",
-							insetInlineStart: "0.5rem",
-							insetBlockEnd: STATUS_HEIGHT,
-							maxInlineSize: `min(24rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
-							zIndex: "3",
-						})}
-					>
+					{view === null || stall === null || stallKey === dismissedHint ? null : (
 						<HintCard
 							title={t("stall.title")}
 							closeLabel={t("windows.dismiss")}
 							dismiss={stallKey ?? ""}
 						>
-							<GrowthHint view={view} locale={locale} />
+							<button
+								type="button"
+								data-window="why"
+								mix={css({
+									border: "0",
+									borderRadius: "8px",
+									padding: "0.125rem 0.5rem",
+									font: "inherit",
+									fontWeight: "800",
+									color: "#fff",
+									background: "var(--tile)",
+									cursor: "pointer",
+									"&:focus-visible": { outline: "3px solid var(--hud-accent)" },
+								})}
+							>
+								{t("stall.why")}
+							</button>
 						</HintCard>
-					</div>
-				)}
+					)}
+				</div>
 				<div
 					mix={css({
 						position: "absolute",
@@ -1345,6 +1365,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							>
 								{t("toolbar.newCity")}
 							</Button>
+							<Facts
+								facts={[
+									[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
+									[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
+								]}
+							/>
+							<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
 							<label
 								mix={[
 									css({
@@ -1394,7 +1421,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								value={signedMoney(locale, balance)}
 								tone={balance < 0 ? "down" : undefined}
 							/>
-							<Stat art="clock" label={t("city.date")} value={locale.month(view.time)} wide />
+							<Stat art="clock" label={t("city.date")} value={locale.day(view.time)} wide />
 						</>
 					)}
 					<PaceControl label={t("toolbar.time")}>
@@ -2174,15 +2201,6 @@ function CareBills(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	};
 }
 
-/** The rows a player checks at a glance: the date, people, jobs and money. */
-function headline(locale: Locale, view: WorldView): Facts {
-	let keys = new Set(headlineLabels(locale));
-	return [
-		...indicators(locale, view).filter(([label]) => keys.has(label)),
-		...shortfalls(locale, view),
-	];
-}
-
 /** The water table under `tile`, when an aquifer lies there and the tile is land. */
 function waterTableRow(locale: Locale, view: WorldView, tile: Point): Facts {
 	let table = waterTable(view);
@@ -2231,92 +2249,73 @@ function shortfalls(locale: Locale, view: WorldView): Facts {
 	return rows;
 }
 
-/** The rows the status bar leaves out: it already shows the date, population and treasury. */
-function offTheBar(locale: Locale, facts: Facts): Facts {
-	let { t } = locale;
-	let shown = new Set([t("city.date"), t("city.population"), t("city.treasury")]);
-	return facts.filter(([label]) => !shown.has(label));
-}
-
-/** Every other city row, one disclosure away. */
-function details(locale: Locale, view: WorldView): Facts {
-	let keys = new Set(headlineLabels(locale));
-	return [
-		...indicators(locale, view).filter(([label]) => !keys.has(label)),
-		...riverRow(locale, view),
-	];
-}
-
-/** The labels of the headline rows, in the player's language. */
-function headlineLabels(locale: Locale): string[] {
-	let { t } = locale;
-	return [
-		t("city.date"),
-		t("city.population"),
-		t("city.jobs"),
-		t("city.treasury"),
-		t("city.lastMonth"),
-	];
-}
-
-function indicators(locale: Locale, view: WorldView): Facts {
+/**
+ * The City window's rows in short groups, leaving out what the status bar already shows (date,
+ * population, treasury) and the demand its meter draws.
+ */
+function cityGroups(
+	locale: Locale,
+	view: WorldView,
+): Array<["people" | "services" | "networks" | "nature", Facts]> {
 	let { stats } = view;
 	let { integer: count, percent, t } = locale;
 	return [
-		[t("city.date"), locale.date(view.time)],
-		[t("city.rules"), rulesLabel(locale, view.settings)],
 		[
-			t("city.population"),
-			t("city.populationValue", {
-				population: count(stats.population),
-				housing: count(stats.housingCapacity),
-			}),
+			"people",
+			[
+				[t("city.housing"), t("city.housingValue", { count: count(stats.housingCapacity) })],
+				[
+					t("city.jobs"),
+					t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
+				],
+				[t("city.commuters"), count(stats.commuters)],
+				[t("city.unemployed"), count(stats.unemployed)],
+			],
 		],
 		[
-			t("city.jobs"),
-			t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
-		],
-		[t("city.commuters"), count(stats.commuters)],
-		[t("city.unemployed"), count(stats.unemployed)],
-		[t("city.treasury"), signedMoney(locale, treasuryBalance(view))],
-		[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))],
-		[
-			t("city.electricity"),
-			t("city.electricityValue", {
-				demand: count(stats.electricity.demand),
-				supply: count(stats.electricity.supply),
-				share: percent(stats.electricity.satisfaction),
-			}),
-		],
-		[
-			t("city.water"),
-			t("city.waterValue", {
-				demand: count(stats.water.demand),
-				supply: count(stats.water.supply),
-				share: percent(stats.water.satisfaction),
-			}),
+			"services",
+			[
+				[
+					t("city.education"),
+					t("city.educationValue", {
+						enrolled: count(stats.education.enrolled),
+						students: count(stats.education.students),
+						seats: count(stats.education.capacity),
+					}),
+				],
+				[
+					t("city.healthcare"),
+					t("city.healthcareValue", {
+						treated: count(stats.healthcare.treated),
+						demand: count(stats.healthcare.demand),
+						capacity: count(stats.healthcare.capacity),
+					}),
+				],
+				...shortfalls(locale, view),
+			],
 		],
 		[
-			t("city.education"),
-			t("city.educationValue", {
-				enrolled: count(stats.education.enrolled),
-				students: count(stats.education.students),
-				seats: count(stats.education.capacity),
-			}),
+			"networks",
+			[
+				[
+					t("city.electricity"),
+					t("city.electricityValue", {
+						demand: count(stats.electricity.demand),
+						supply: count(stats.electricity.supply),
+						share: percent(stats.electricity.satisfaction),
+					}),
+				],
+				[
+					t("city.water"),
+					t("city.waterValue", {
+						demand: count(stats.water.demand),
+						supply: count(stats.water.supply),
+						share: percent(stats.water.satisfaction),
+					}),
+				],
+			],
 		],
-		[
-			t("city.healthcare"),
-			t("city.healthcareValue", {
-				treated: count(stats.healthcare.treated),
-				demand: count(stats.healthcare.demand),
-				capacity: count(stats.healthcare.capacity),
-			}),
-		],
-		[t("city.weather"), weatherLine(locale, view)],
-		[
-			t("city.demand"),
-			`${count(stats.demand.residential)} / ${count(stats.demand.commercial)} / ${count(stats.demand.industrial)}`,
-		],
+		["nature", [[t("city.weather"), weatherLine(locale, view)], ...riverRow(locale, view)]],
 	];
 }
 

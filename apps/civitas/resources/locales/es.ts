@@ -18,6 +18,7 @@ export default {
 		es: "Español",
 	},
 	calendar: {
+		day: "A{$year} M{$month} D{$day}",
 		date: "A{$year} M{$month} D{$day} {$time}",
 		month: "A{$year} M{$month}",
 	},
@@ -153,6 +154,14 @@ export default {
 		mixed: "uso mixto",
 	},
 	city: {
+		housing: "Viviendas",
+		housingValue: "lugar para {$count} personas",
+		groups: {
+			people: "Población",
+			services: "Servicios",
+			networks: "Redes",
+			nature: "Naturaleza",
+		},
 		river: "Río",
 		riverValue: "{$flow} m³ por día · las tomas pueden sacar {$allowance}",
 		unmet: { education: "Sin escuela", healthcare: "Sin atención" },
@@ -247,6 +256,7 @@ export default {
 		newCity: "Fundar una ciudad nueva",
 	},
 	stall: {
+		why: "¿Por qué?",
 		title: "La ciudad dejó de crecer",
 		unzoned:
 			"Hay demanda de edificios {$zones}: zonificá terreno junto a una calle conectada con la ruta.",

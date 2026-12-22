@@ -53,6 +53,8 @@ export interface Locale {
 	date: (minutes: number) => string;
 	/** A minute of the game's clock as its year and month only. */
 	month: (minutes: number) => string;
+	/** The game day, year to day, without the hour: the status bar's clock. */
+	day: (minutes: number) => string;
 }
 
 /** Whether `value` names one of the game's languages. */
@@ -103,6 +105,14 @@ export function localeFor(language: Language): Locale {
 		month: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.month", { year: date.year, month: pad(date.month) });
+		},
+		day: (minutes) => {
+			let date = toCalendar(minutes);
+			return i18n.t("calendar.day", {
+				year: date.year,
+				month: pad(date.month),
+				day: pad(date.day),
+			});
 		},
 		date: (minutes) => {
 			let date = toCalendar(minutes);

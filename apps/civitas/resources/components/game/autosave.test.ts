@@ -58,6 +58,17 @@ describe("autosave", () => {
 		expect(restored?.view).toEqual(VIEW);
 	});
 
+	test("remembers the growth notice the player dismissed across a reload", () => {
+		let storage = memoryStorage();
+		writeAutosave(
+			storage,
+			saveFile("dev", Simulation.create({ seed: "autosave-test" }).snapshot()),
+		);
+		writeViewState(storage, { ...VIEW, dismissedHint: "residential,no-road" });
+
+		expect(readAutosave(storage)?.view?.dismissedHint).toBe("residential,no-road");
+	});
+
 	test("has nothing to resume before the first autosave", () => {
 		expect(readAutosave(memoryStorage())).toBeNull();
 	});

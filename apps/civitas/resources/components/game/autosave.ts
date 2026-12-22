@@ -40,6 +40,8 @@ export interface ViewState {
 	camera: Camera;
 	speed: Speed;
 	overlays: Overlays;
+	/** The growth notice the player dismissed, by the reason it gave; absent in older saves. */
+	dismissedHint?: string | null;
 }
 
 /** What the autosave slot holds: the city, and how the player was looking at it when present. */

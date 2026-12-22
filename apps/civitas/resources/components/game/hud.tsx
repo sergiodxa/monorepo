@@ -138,7 +138,7 @@ export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 					position: "absolute",
 					insetInlineEnd: "0.5rem",
 					insetBlockStart: "0.5rem",
-					insetBlockEnd: STATUS_HEIGHT,
+					maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - 0.5rem)`,
 					inlineSize: "calc(var(--hud-rail) - 1rem)",
 					display: "grid",
 					gridTemplateColumns: "repeat(var(--hud-rail-columns), var(--hud-key))",
@@ -952,7 +952,10 @@ export function DemandMeter(
 	};
 }
 
-/** A small card over the map that the player can wave away, such as the growth hint. */
+/**
+ * A one-line notice over the map with an action beside its title, such as the growth notice and
+ * its Why? button; the player can wave it away.
+ */
 export function HintCard(
 	handle: Handle<{ title: string; closeLabel: string; dismiss: string; children: RemixNode }>,
 ) {
@@ -962,54 +965,32 @@ export function HintCard(
 			mix={[
 				hudSurface(),
 				css({
-					position: "relative",
+					display: "flex",
+					alignItems: "center",
+					gap: "0.5rem",
+					alignSelf: "flex-start",
+					marginBlockStart: "auto",
+					"&&": { flexShrink: "0" },
+					padding: "0.375rem 0.375rem 0.375rem 0.75rem",
 					borderRadius: "14px",
 					borderInlineStart: "6px solid var(--tile)",
 					fontSize: "0.8125rem",
-					"& p": { margin: "0" },
-					"& > details > summary": {
-						display: "flex",
-						alignItems: "center",
-						gap: "0.5rem",
-						padding: "0.5rem 2.5rem 0.5rem 0.75rem",
-						cursor: "pointer",
-						listStyle: "none",
-						fontFamily: DISPLAY_FONT,
-						fontWeight: "900",
-					},
-					"& > details > summary::-webkit-details-marker": { display: "none" },
-					"& > details > summary::after": { content: '"▸"', color: "var(--hud-muted)" },
-					"& > details[open] > summary::after": { content: '"▾"' },
-					"& > details > summary:focus-visible": {
-						outline: "3px solid var(--hud-accent)",
-						outlineOffset: "-3px",
-						borderRadius: "14px",
-					},
-					"& > details > div": {
-						display: "grid",
-						gap: "0.375rem",
-						padding: "0 0.75rem 0.625rem",
-						maxBlockSize: "40dvh",
-						overflowY: "auto",
-					},
 				}),
 			]}
 		>
-			<details>
-				<summary>{handle.props.title}</summary>
-				<div>{handle.props.children}</div>
-			</details>
+			<strong mix={css({ fontFamily: DISPLAY_FONT, fontWeight: "900" })}>
+				{handle.props.title}
+			</strong>
+			{handle.props.children}
 			<button
 				type="button"
 				data-dismiss={handle.props.dismiss}
 				aria-label={handle.props.closeLabel}
 				title={handle.props.closeLabel}
 				mix={css({
-					position: "absolute",
-					insetBlockStart: "0.375rem",
-					insetInlineEnd: "0.375rem",
 					inlineSize: "1.5rem",
 					blockSize: "1.5rem",
+					flexShrink: "0",
 					border: "0",
 					borderRadius: "8px",
 					background: "var(--hud-well)",
