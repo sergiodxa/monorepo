@@ -359,7 +359,7 @@ export default {
 					b: "There are streets that are more hole than road. People avoid them entirely.",
 				},
 				advice:
-					"Raise the maintenance budget: with money, the crews patch what's worn and resurface what's broken. It's cheaper than waiting for it all to break.",
+					"Fund maintenance fully: at the full budget the crews resurface potholed streets to new, a partial one only patches, and a street left to break is rebuilt at full cost. At half the budget or less, it ends up costing the city more.",
 			},
 			repaved: {
 				first: {
@@ -379,7 +379,7 @@ export default {
 					b: "Still more wear than repair. It adds up.",
 				},
 				advice:
-					"Fund maintenance fully: worn streets are patched cheaply, broken ones cost a full resurfacing.",
+					"Fund maintenance fully: at the full budget a worn street is resurfaced to new; a broken one is rebuilt at full cost.",
 			},
 		},
 		services: {

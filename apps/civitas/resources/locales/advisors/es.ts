@@ -363,7 +363,7 @@ export default {
 					b: "Hay calles que son más pozo que asfalto. La gente directamente no pasa.",
 				},
 				advice:
-					"Subí el presupuesto de mantenimiento: con plata, las cuadrillas bachean lo gastado y repavimentan lo roto. Sale más barato que esperar a que se rompa del todo.",
+					"Financiá el mantenimiento completo: con todo el presupuesto, las cuadrillas repavimentan a nuevo las calles con baches; con una parte solo bachean, y una calle que se deja romper se rehace entera. Con la mitad del presupuesto o menos, a la ciudad le termina saliendo más caro.",
 			},
 			repaved: {
 				first: {
@@ -383,7 +383,7 @@ export default {
 					b: "Sigue habiendo más desgaste que arreglo. Se va sumando.",
 				},
 				advice:
-					"Financiá el mantenimiento completo: una calle gastada se bachea barato; una rota se repavimenta entera.",
+					"Financiá el mantenimiento completo: con todo el presupuesto, una calle gastada se repavimenta a nuevo; una rota se rehace entera al costo completo.",
 			},
 		},
 		services: {
