@@ -43,7 +43,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                |
 | allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                         |
 | settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, leasing, reliability, renewal |
-| respond  | react to what was allocated      | development, governance                                                                            |
+| respond  | react to what was allocated      | development, opinion, governance                                                                   |
 | publish  | record and emit                  | history                                                                                            |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
@@ -54,27 +54,28 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval                           | Reads                                                        | Writes                                                                          |
-| --- | ---------------- | ---------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| 1   | `climate`        | month                              | the climate normals, the weather setting                     | `weather`                                                                       |
-| 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings             | `flooded` on buildings; flood damage through `condition`                        |
-| 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                    | `aquifers`, `river`                                                             |
-| 4   | `utilities`      | hour                               | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
-| 5   | `migration`      | week                               | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
-| 6   | `demographics`   | month                              | cohorts, housing                                             | people through `population`                                                     |
-| 7   | `census`         | day                                | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
-| 8   | `traffic`        | week                               | commuters, district travel times, road designs               | `flow` on road segments                                                         |
-| 9   | `education`      | day                                | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
-| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
-| 11  | `development`    | day                                | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
-| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                   | `aggregates`                                                                    |
-| 13  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
-| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
-| 15  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
-| 16  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
-| 17  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 18  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal` | renovations through `construction`                                              |
-| 19  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
+| #   | System           | Interval                           | Reads                                                              | Writes                                                                          |
+| --- | ---------------- | ---------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 1   | `climate`        | month                              | the climate normals, the weather setting                           | `weather`                                                                       |
+| 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings                   | `flooded` on buildings; flood damage through `condition`                        |
+| 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                          | `aquifers`, `river`                                                             |
+| 4   | `utilities`      | hour                               | buildings, roads, capacities                                       | building network and service, meter, stats                                      |
+| 5   | `migration`      | week                               | stats, housing, home quality, income tax                           | people through `population`, migrant savings                                    |
+| 6   | `demographics`   | month                              | cohorts, housing                                                   | people through `population`                                                     |
+| 7   | `census`         | day                                | cohorts, building efficiency                                       | residents and workers per building, stats                                       |
+| 8   | `traffic`        | week                               | commuters, district travel times, road designs                     | `flow` on road segments                                                         |
+| 9   | `education`      | day                                | cohorts, qualifications, school staffing                           | `stats.education`; qualifications through `population`                          |
+| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                           | `stats.healthcare`; urgent-care deaths through `population`                     |
+| 11  | `development`    | day                                | stats, zoning, roads, headroom                                     | demand; buildings through `construction`                                        |
+| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                         | `aggregates`                                                                    |
+| 13  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                        |
+| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                  |
+| 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                       |
+| 16  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
+| 17  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
+| 18  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 19  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
+| 20  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -105,6 +106,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `region`                                          | `aggregates`                                                                                                                                                                                                  |
 | `public-finance`                                  | `debt`, `agreements`                                                                                                                                                                                          |
 | `economy`                                         | `ledger`                                                                                                                                                                                                      |
+| `opinion`                                         | `opinion`                                                                                                                                                                                                     |
 | `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
 | `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
 | `history`                                         | `history`                                                                                                                                                                                                     |
@@ -630,6 +632,28 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
 
 A hard reserve margin, emergency imports, repair crews and queues, and closures that split the
 utility networks are not modelled yet.
+
+## Public approval (monthly)
+
+Residents judge their governments each month in the respond phase, before governance
+(`opinion.ts`, [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md), step 1).
+Approval, from 0 to 1, is the share of adults satisfied with seven outcomes against what they
+have come to expect: disposable income per household, employment, rent affordability,
+electricity and water service, school seats and clinic care.
+
+- **Satisfaction** with each is a logistic of the gap between outcome and expectation over its
+  sensitivity, so an outcome that meets expectations satisfies half of residents.
+- **Expectations** move halfway to a changed outcome in 12 months, so a cut hurts approval at
+  first and fades.
+- **Attribution**: each outcome counts against the government holding its power over the city
+  (urban planning for employment and affordability, infrastructure for utilities, education
+  for schools, healthcare for clinics); income is split among the governments that taxed the
+  city, by what each took.
+- **Weights**: adult bands count by population, each weighing the outcomes by `BAND_WEIGHTS`:
+  the young care more about schools, the old about clinics.
+
+`opinion` keeps the city's expectations and each government's last approval, and each judged
+government reaches the page monthly as an `opinion` change with its breakdown.
 
 ## Governance (monthly)
 

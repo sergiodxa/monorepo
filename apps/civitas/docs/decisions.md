@@ -114,6 +114,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   monthly reliability report — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
 - The province's other cities simulated as aggregates that age, trade, pay taxes and grow —
   [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md) (first slice).
+- Public approval of each government from seven outcomes against adaptive expectations —
+  [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 1).
 - Simulated governments that balance their budgets and relieve utility tariffs by rule —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md) (rule-based
   step).

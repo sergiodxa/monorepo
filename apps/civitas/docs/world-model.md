@@ -387,10 +387,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 25. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 26. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 25 → 26**: the save gains `opinion` and starts judging from the next month.
 - **Version 24 → 25**: the save gains `agreements`, with none in force.
 - **Version 23 → 24**: the map gains its soil, the classes a new world of the same seed and
   ground would have, so graded ground keeps its natural class.
