@@ -360,8 +360,9 @@ function lotGeometry(
 	let ground = groundOf(world);
 	let taken = new Uint8Array(ground.width * ground.height);
 	let network = world.network();
-	for (let rect of zonedLots(world, zone, type)) {
+	for (let rect of footprints(world, zone, type)) {
 		if (refusesAsOccupied(ground, rect) || covers(taken, ground.width, rect)) continue;
+		if (!wholly(world, rect, zone, type)) continue;
 		mark(taken, ground.width, rect);
 		geometry.lots += 1;
 		if (regional === null || network.accessOf(rect) !== regional) geometry.noRoad += 1;
@@ -438,9 +439,22 @@ function refusesAsOccupied(ground: Ground, rect: Rect): boolean {
 
 /** Whether any tile of `rect` carries `flag` on the ground read. */
 function covered(ground: Ground, rect: Rect, flag: number): boolean {
-	for (let y = rect.y; y < rect.y + rect.height; y++) {
-		for (let x = rect.x; x < rect.x + rect.width; x++) {
-			if ((ground.tiles[y * ground.width + x] ?? 0) & flag) return true;
+	return coveredAt(ground, rect.x, rect.y, rect.width, rect.height, flag);
+}
+
+/** `covered` for the rectangle at `x`, `y`, so a scan rejects a footprint before making one. */
+function coveredAt(
+	ground: Ground,
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	flag: number,
+): boolean {
+	for (let row = y; row < y + height; row++) {
+		let start = row * ground.width;
+		for (let column = x; column < x + width; column++) {
+			if ((ground.tiles[start + column] ?? 0) & flag) return true;
 		}
 	}
 	return false;
@@ -472,16 +486,6 @@ function smallestType(world: World, zone: Zone): BuildingType | null {
 		if (smallest === null || capacityOf(type) < capacityOf(smallest)) smallest = type;
 	}
 	return smallest;
-}
-
-/**
- * Every footprint for `type` wholly inside `zone`, in row order.
- * @yields Each footprint, overlapping ones included.
- */
-function* zonedLots(world: World, zone: Zone, type: BuildingType): Generator<Rect> {
-	for (let rect of footprints(world, zone, type)) {
-		if (wholly(world, rect, zone, type)) yield rect;
-	}
 }
 
 /**
@@ -692,9 +696,14 @@ function surveySites(
 	let soft = 0;
 	let network = world.network();
 	let ground = groundOf(world);
-	for (let rect of footprints(world, zone, type)) {
-		if (covered(ground, rect, BLOCKED | WATER) || !wholly(world, rect, zone, type)) continue;
-		if (network.accessOf(rect) !== regional) continue;
+	let { width } = ground;
+	for (let index of planIndex(world).tiles.get(zone) ?? []) {
+		let x = index % width;
+		let y = Math.floor(index / width);
+		if (x + type.width > width || y + type.height > ground.height) continue;
+		if (coveredAt(ground, x, y, type.width, type.height, BLOCKED | WATER)) continue;
+		let rect = { x, y, width: type.width, height: type.height };
+		if (!wholly(world, rect, zone, type) || network.accessOf(rect) !== regional) continue;
 		let answer = builder.checkGround(rect, type);
 		if (isFailure(answer)) {
 			if (answer.error.code === "soft-ground") soft += 1;
