@@ -13,6 +13,8 @@ import { createRandom } from "@sdxc/random";
 import { isFailure } from "@sdxc/result";
 
 import type { Command } from "./commands";
+import type { Point } from "./geometry";
+import type { Network } from "./road-graph";
 import type { PopulationLedger, WorldConfig, WorldState } from "./types";
 import type { World } from "./world";
 
@@ -22,6 +24,7 @@ import { SYSTEMS, Simulation } from "./engine";
 import { population } from "./indicators";
 import { buildStarterUtilities, layoutStarterCity } from "./layouts";
 import { POLICIES } from "./policies";
+import { segmentTiles } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { capabilitiesOf } from "./technology";
 
@@ -240,7 +243,7 @@ export function randomCommand(world: World, random: Random): Command {
 		let area = { ...at, width: random.int(1, 8), height: random.int(1, 8) };
 		return { type: "zone", actor, zone, area };
 	}
-	if (kind === 3) return { type: "demolish", actor, ...at };
+	if (kind === 3) return { type: "demolish", actor, ...demolitionTarget(world, random, at) };
 	if (kind === 4) {
 		let taxes = Object.keys(world.data.governments[actor]?.taxRates ?? {});
 		let tax = pick(random, [...taxes, "no-tax"], "income");
@@ -248,6 +251,19 @@ export function randomCommand(world: World, random: Random): Command {
 	}
 	let area = { ...at, width: random.int(1, 4), height: random.int(1, 4) };
 	return { type: "grade", actor, area, elevation: random.int(-4, 60) };
+}
+
+/**
+ * Where a demolition lands: on a street most of the time, on a power or water line some of the
+ * time, so roads are torn up, their lines left behind and then dug out, and otherwise `at`.
+ */
+function demolitionTarget(world: World, random: Random, at: Point): Point {
+	let draw = random.next();
+	if (draw >= 0.75) return at;
+	let network: Network = world.data.roads;
+	if (draw >= 0.5) network = pick(random, Object.values(world.data.utilities), network);
+	let segment = pick(random, Object.values(network.segments), undefined);
+	return segment === undefined ? at : pick(random, segmentTiles(network, segment), at);
 }
 
 /** One of `items`, or `fallback` when it is empty. */
