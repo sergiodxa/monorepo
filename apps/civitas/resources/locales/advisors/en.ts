@@ -863,16 +863,16 @@ export default {
 			},
 			"waiting-for-sewer": {
 				first: {
-					a: "Builders have plans for taller blocks, and they're waiting for a sewer before they start.",
-					b: "There are developers ready to build denser, but nobody signs without a sewer in the street.",
-					c: "Builders bring me plans and take them back: there's no sewer to carry the waste where they want to build.",
+					a: ".input {$lots :number}\n.match $lots\none {{A developer has plans for a denser building on one lot, and won't start without a sewer in the street.}}\n* {{Developers have plans for denser buildings on {$lots} lots, and won't start without a sewer in the street.}}",
+					b: "Builders bring me plans for apartment blocks and take them back: the street has no sewer to carry the waste.",
+					c: "The cesspits can't take a block of flats, the builders say. They want a sewer first.",
 				},
 				lasting: {
-					a: "Still no sewer where builders want to go denser. They keep putting up houses instead.",
-					b: "Another month of apartment plans waiting on a sewer.",
+					a: ".input {$lots :number}\n.match $lots\none {{One lot is still waiting for a sewer before anything denser goes up.}}\n* {{{$lots} lots are still waiting for a sewer before anything denser goes up.}}",
+					b: "Another month of apartment plans in a drawer, waiting on a sewer. Meanwhile they put up houses.",
 				},
 				advice:
-					"Developers say they'd build denser blocks once sewers run under the streets. They ask whether the city could open an outfall and lay sewers where they want to build.",
+					"Developers ask for sewers under the streets where they want to build denser. If the city has no outfall yet, they ask for that first.",
 			},
 			"water-near": {
 				first: {

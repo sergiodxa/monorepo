@@ -868,16 +868,16 @@ export default {
 			},
 			"waiting-for-sewer": {
 				first: {
-					a: "Hay desarrolladores con planos para edificios más altos, pero esperan una cloaca antes de empezar.",
-					b: "Hay quienes quieren construir más denso, pero nadie firma sin cloaca en la calle.",
-					c: "Los constructores me traen planos y se los vuelven a llevar: no hay cloaca que se lleve los desechos donde quieren construir.",
+					a: ".input {$lots :number}\n.match $lots\none {{Un desarrollador tiene planos para algo más denso en un lote, y no arranca sin cloaca en la calle.}}\n* {{Hay desarrolladores con planos para edificios más densos en {$lots} lotes, y no arrancan sin cloaca en la calle.}}",
+					b: "Los constructores me traen planos de edificios de departamentos y se los vuelven a llevar: la calle no tiene cloaca que se lleve los desechos.",
+					c: "Los pozos ciegos no dan abasto para un edificio, dicen los constructores. Primero quieren la cloaca.",
 				},
 				lasting: {
-					a: "Todavía no hay cloaca donde los constructores quieren construir más denso. Siguen levantando casas.",
-					b: "Otro mes de planos de departamentos esperando una cloaca.",
+					a: ".input {$lots :number}\n.match $lots\none {{Un lote sigue esperando la cloaca antes de que se levante algo más denso.}}\n* {{{$lots} lotes siguen esperando la cloaca antes de que se levante algo más denso.}}",
+					b: "Otro mes de planos de departamentos en un cajón, esperando la cloaca. Mientras tanto, levantan casas.",
 				},
 				advice:
-					"Los desarrolladores dicen que construirían manzanas más densas si hubiera cloacas bajo las calles. Preguntan si la ciudad podría abrir una descarga y tender cloacas donde quieren construir.",
+					"Los desarrolladores piden cloacas bajo las calles donde quieren construir más denso. Si la ciudad todavía no tiene descarga cloacal, piden eso primero.",
 			},
 			"water-near": {
 				first: {

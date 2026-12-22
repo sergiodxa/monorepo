@@ -304,7 +304,7 @@ export const MATTERS = {
 		advisor: "planning",
 		tone: "warning",
 		levels: OPEN_AND_LASTING,
-		params: {},
+		params: { lots: "count" },
 	},
 	"planning.water-near": {
 		advisor: "planning",
@@ -877,7 +877,6 @@ function exposureRaised(params: {
  */
 const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 	"development.water-near": "planning.water-near",
-	"development.sewer-needed": "planning.waiting-for-sewer",
 	"migration.no-arrivals.no-vacant-dwelling": "planning.no-homes",
 	"migration.no-arrivals.no-open-job": "planning.no-jobs",
 	"migration.services.word-spreading": "services.word-spreading",
@@ -914,9 +913,11 @@ function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
 	}
 }
 
-/** The matters a utility network's report raises, or null for a report of another kind. */
+/** The matters a utility or sewer report raises, or null for a report of another kind. */
 function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
 	switch (report.id) {
+		case "development.sewer-needed":
+			return [raise("planning.waiting-for-sewer", false, { lots: report.params.lots })];
 		case "utility.regional":
 		case "utility.isolated": {
 			let { utility, served } = report.params;

@@ -537,6 +537,18 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("lots waiting for a sewer raise waiting for sewer with their count", () => {
+		let report = message("development.sewer-needed", {
+			zone: "residential",
+			lots: 12,
+			neighbourhood: "",
+		});
+		expect(raisedBy(report)[0]).toMatchObject({
+			matter: "planning.waiting-for-sewer",
+			params: { lots: 12 },
+		});
+	});
+
 	test("a building that costs more than the surplus raises its running cost", () => {
 		let report = message("finance.running-cost", {
 			building: "school",
