@@ -82,6 +82,15 @@ describe("WorldView", () => {
 		expect(cityCenter(view)).toEqual({ x: 16, y: 8 });
 	});
 
+	test("keeps the snapshot's own objects, so mirroring a large city copies nothing", () => {
+		let state = Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot();
+		let view = createView(state);
+
+		expect(view.stats).toBe(state.stats);
+		expect(view.history).toBe(state.history);
+		expect(view.roads).toBe(state.roads);
+	});
+
 	test("names the city the way players call it, from the scenario for older saves", () => {
 		let state = Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot();
 		expect(createView(state).cityName).toBe("Buenos Aires");

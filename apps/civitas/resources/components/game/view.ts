@@ -139,7 +139,10 @@ const GROUND_LAYERS: ReadonlySet<LayerName> = new Set<LayerName>([
 	"vegetation",
 ]);
 
-/** A mirror of `state`, sharing nothing with it, so the snapshot can be dropped afterwards. */
+/**
+ * A mirror of `state` that takes ownership of it: the view keeps and later mutates the
+ * snapshot's own objects, so pass a fresh snapshot that nothing else reads afterwards.
+ */
 export function createView(state: WorldState): WorldView {
 	let transport = new TileLayer(state.config.width, state.config.height);
 	paintRoads(state.roads, transport);
@@ -154,27 +157,25 @@ export function createView(state: WorldState): WorldView {
 		height: state.config.height,
 		time: state.time,
 		layers,
-		buildings: new Map(
-			Object.values(state.buildings).map((building) => [building.id, structuredClone(building)]),
-		),
-		stats: structuredClone(state.stats),
-		accounts: structuredClone(state.accounts),
-		governments: structuredClone(state.governments),
-		ledger: structuredClone(state.ledger),
-		debt: structuredClone(state.debt),
-		revenueSharing: structuredClone(state.revenueSharing),
-		providers: structuredClone(state.providers),
-		parcels: structuredClone(state.parcels ?? {}),
-		roads: structuredClone(state.roads),
-		utilities: structuredClone(state.utilities),
-		decisions: structuredClone(state.governance.decisions),
-		agreements: structuredClone(state.agreements ?? {}),
-		chambers: structuredClone(state.chambers ?? {}),
-		bills: structuredClone(state.bills ?? {}),
-		opinion: structuredClone(state.opinion?.governments ?? {}),
+		buildings: new Map(Object.values(state.buildings).map((building) => [building.id, building])),
+		stats: state.stats,
+		accounts: state.accounts,
+		governments: state.governments,
+		ledger: state.ledger,
+		debt: state.debt,
+		revenueSharing: state.revenueSharing,
+		providers: state.providers,
+		parcels: state.parcels ?? {},
+		roads: state.roads,
+		utilities: state.utilities,
+		decisions: state.governance.decisions,
+		agreements: state.agreements ?? {},
+		chambers: state.chambers ?? {},
+		bills: state.bills ?? {},
+		opinion: state.opinion?.governments ?? {},
 		neighbourhoodLabels: null,
 		neighbourhoods: Object.fromEntries(
-			(state.neighbourhoods ?? []).map((entry) => [entry.id, structuredClone(entry)]),
+			(state.neighbourhoods ?? []).map((entry) => [entry.id, entry]),
 		),
 		player: state.player.government,
 		cityName: iife(() => {
@@ -185,13 +186,13 @@ export function createView(state: WorldState): WorldView {
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
 		tileSizeMeters: state.config.tileSizeMeters,
-		aquifers: structuredClone(state.aquifers ?? []),
-		river: structuredClone(state.river ?? { flow: 0, allowance: 0 }),
-		settings: structuredClone(state.config.settings),
-		weather: structuredClone(state.weather),
-		normals: structuredClone(state.config.climate.months),
+		aquifers: state.aquifers ?? [],
+		river: state.river ?? { flow: 0, allowance: 0 },
+		settings: state.config.settings,
+		weather: state.weather,
+		normals: state.config.climate.months,
 		diagnostics: emptyDiagnostics(),
-		history: structuredClone(state.history),
+		history: state.history,
 		historyMonths: state.config.historyMonths,
 		revision: 0,
 		terrainRevision: 0,
