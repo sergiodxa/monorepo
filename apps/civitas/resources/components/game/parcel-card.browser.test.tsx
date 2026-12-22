@@ -11,6 +11,7 @@ import type { RenderResult } from "remix/component/test";
 import { render } from "remix/component/test";
 import { afterEach, expect, test } from "vitest";
 
+import type { LandPlan } from "~/app/services/simulation/agreements";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
 import { localeFor } from "./language";
@@ -38,12 +39,21 @@ const PARCEL: ParcelOffer = {
 	standing: { roads: 3, buildings: 0 },
 };
 
+/** The seller's terms for PARCEL: cash, then 12, 60 and 120 months at rising yearly rates. */
+const PLANS: LandPlan[] = [
+	{ months: 1, rate: 0, instalment: 755_280_000, total: 755_280_000, interest: 0 },
+	{ months: 12, rate: 0.082, instalment: 65_700_000, total: 788_400_000, interest: 33_120_000 },
+	{ months: 60, rate: 0.09, instalment: 15_600_000, total: 936_000_000, interest: 180_720_000 },
+	{ months: 120, rate: 0.1, instalment: 9_800_000, total: 1_176_000_000, interest: 420_720_000 },
+];
+
 /** The card for a treasury holding `balance` centavos that had `surplus` left last month. */
 function card(balance: number, surplus: number | null = null): HTMLElement {
 	result = render(
 		<ParcelCard
 			parcel={PARCEL}
 			seller="Gobierno de la Provincia de Buenos Aires"
+			plans={PLANS}
 			balance={balance}
 			surplus={surplus}
 			locale={localeFor("es")}
@@ -62,18 +72,21 @@ test("names the seller, the price, the size and what it touches", () => {
 	expect(text).toContain("Ya hay 3 tramos de calle, que siguen siendo de sus dueños");
 });
 
-test("buys in cash by default, offering instalments with each month's payment", () => {
+test("buys in cash by default, offering instalments with each payment, total and interest", () => {
 	let action = card(1_000_000_000).querySelector<HTMLElement>("[data-parcel-action]")!;
 	let plans = [...action.querySelectorAll<HTMLLabelElement>("[data-plan]")];
 
 	expect(plans.map((plan) => plan.textContent)).toEqual([
 		expect.stringMatching(/^Al contado: \$\s?7\.552\.800$/),
-		expect.stringMatching(/^12 cuotas de \$\s?629\.400$/),
-		expect.stringMatching(/^60 cuotas de \$\s?125\.880$/),
-		expect.stringMatching(/^120 cuotas de \$\s?62\.940$/),
+		expect.stringMatching(
+			/^12 cuotas de \$\s?657\.000\$\s?7\.884\.000 en total, \$\s?331\.200 de interés al 8,2\s?% anual$/,
+		),
+		expect.stringMatching(
+			/^60 cuotas de \$\s?156\.000\$\s?9\.360\.000 en total, .* al 9\s?% anual$/,
+		),
+		expect.stringMatching(/^120 cuotas de \$\s?98\.000\$\s?11\.760\.000 en total/),
 	]);
 	expect(action.querySelector<HTMLInputElement>("input:checked")?.value).toBe("1");
-	expect(action.textContent).toContain("Sin interés: en cuotas se paga el mismo total");
 	expect(action.querySelector<HTMLButtonElement>("button")?.type).toBe("submit");
 });
 
@@ -91,6 +104,6 @@ test("marks an instalment above last month's surplus, and leaves out a payment t
 
 test("says what is missing when the treasury cannot pay even the smallest instalment", () => {
 	expect(card(5_000_000).querySelector("[data-parcel-action]")!.textContent).toMatch(
-		/^A la tesorería le faltan \$\s?12\.940 para este terreno$/,
+		/^A la tesorería le faltan \$\s?48\.000 para este terreno$/,
 	);
 });

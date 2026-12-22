@@ -39,6 +39,7 @@ import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/typ
 
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
+import { landPlan } from "~/app/services/simulation/agreements";
 import { DAY, MONTH, YEAR } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, DENSITIES, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
@@ -161,7 +162,7 @@ import { NetworkLoad } from "./network-load";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { overlayMaps } from "./overlay-maps";
-import { ParcelCard } from "./parcel-card";
+import { PAYMENT_MONTHS, ParcelCard } from "./parcel-card";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import {
@@ -1844,11 +1845,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{iife(() => {
 						let parcel = offers?.find((offer) => offer.id === pickedParcel);
 						if (parcel === undefined || view === null || tool !== "buy-land") return null;
+						let buyer = view;
 						return (
 							<div mix={[css({ display: "contents" }), on("submit", (event) => buyPicked(event))]}>
 								<ParcelCard
 									parcel={parcel}
 									seller={sellerName(view, parcel)}
+									plans={PAYMENT_MONTHS.map((months) =>
+										landPlan(buyer, buyer.player, parcel.price, months),
+									)}
 									balance={view.accounts[view.treasury]?.balance ?? 0}
 									surplus={iife(() => {
 										let books = view?.history.at(-1)?.accounts.treasury;

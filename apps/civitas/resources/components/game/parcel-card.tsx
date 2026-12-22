@@ -12,6 +12,7 @@ import type { Handle } from "remix/component";
 import { Button } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import type { LandPlan } from "~/app/services/simulation/agreements";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
 import { toUnits } from "~/app/services/simulation/money";
@@ -40,35 +41,28 @@ const HECTARE = 10_000;
 /** The ways the card offers to pay, in months: cash, then one, five and ten years of instalments. */
 export const PAYMENT_MONTHS: ReadonlyArray<number> = [1, 12, 60, 120];
 
-/** One way to pay a parcel: how many months, each month's payment and what the treasury can do. */
-export interface PaymentPlan {
-	months: number;
-	/** Centavos due each month; the first is due at once. */
-	instalment: number;
-	/** Whether the treasury holds the first payment. */
+/** One way to pay a parcel, as the seller prices it, with what the treasury can do about it. */
+export interface PaymentPlan extends LandPlan {
+	/** Whether the treasury holds the first payment, which is due at once. */
 	affordable: boolean;
 	/** Whether a month's payment is more than the treasury had left last month. */
 	overSurplus: boolean;
 }
 
 /**
- * Each way to pay `price`, split evenly with no interest the way the seller bills it. `surplus`
- * is last month's treasury income less spending, null before a month has closed.
+ * The seller's `plans` with what the treasury's `balance` can pay at once and which monthly
+ * payment exceeds `surplus`, last month's income less spending (null before a month closed).
  */
 export function paymentPlans(
-	price: number,
+	plans: ReadonlyArray<LandPlan>,
 	balance: number,
 	surplus: number | null,
 ): PaymentPlan[] {
-	return PAYMENT_MONTHS.map((months) => {
-		let instalment = Math.floor(price / months);
-		return {
-			months,
-			instalment,
-			affordable: instalment <= balance,
-			overSurplus: months > 1 && surplus !== null && instalment > surplus,
-		};
-	});
+	return plans.map((plan) => ({
+		...plan,
+		affordable: plan.instalment <= balance,
+		overSurplus: plan.months > 1 && surplus !== null && plan.instalment > surplus,
+	}));
 }
 
 /** Shows `parcel` at `at`, with what the treasury's `balance` (centavos) leaves to buy it. */
@@ -76,6 +70,8 @@ export function ParcelCard(
 	handle: Handle<{
 		parcel: ParcelOffer;
 		seller: string;
+		/** The seller's terms for each of `PAYMENT_MONTHS`, cash first. */
+		plans: ReadonlyArray<LandPlan>;
 		balance: number;
 		/** What the treasury had left last month, in centavos; null before a month has closed. */
 		surplus: number | null;
@@ -86,7 +82,7 @@ export function ParcelCard(
 	return () => {
 		let { at, balance, locale, parcel, seller, surplus } = handle.props;
 		let { t } = locale;
-		let plans = paymentPlans(parcel.price, balance, surplus);
+		let plans = paymentPlans(handle.props.plans, balance, surplus);
 		let chosen = plans.find((plan) => plan.affordable)?.months;
 		let short = (plans.at(-1)?.instalment ?? parcel.price) - balance;
 		let features = (["water", "highwayFrontage"] as const).filter(
@@ -208,11 +204,6 @@ export function ParcelCard(
 									{t("land.overSurplus")}
 								</span>
 							) : null}
-							<span
-								mix={css({ fontSize: "0.75rem", fontWeight: "400", color: "var(--hud-muted)" })}
-							>
-								{t("land.noInterest", { price: locale.money(toUnits(parcel.price)) })}
-							</span>
 							<Button type="submit" size="sm">
 								{t("land.buyPlan")}
 							</Button>
@@ -262,7 +253,18 @@ function PlanChoice(
 					defaultChecked={checked}
 					disabled={!plan.affordable}
 				/>
-				{label}
+				<span mix={css({ display: "grid" })}>
+					{label}
+					{plan.months === 1 ? null : (
+						<span data-plan-total mix={css({ fontSize: "0.75rem", opacity: "0.8" })}>
+							{t("land.planTotal", {
+								total: locale.money(toUnits(plan.total)),
+								interest: locale.money(toUnits(plan.interest)),
+								rate: locale.rate(plan.rate),
+							})}
+						</span>
+					)}
+				</span>
 			</label>
 		);
 	};

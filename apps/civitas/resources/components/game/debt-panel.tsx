@@ -14,6 +14,7 @@ import { css, on } from "remix/component";
 
 import type { Loan } from "~/app/services/simulation/debt";
 
+import { landPlansOf } from "~/app/services/simulation/agreements";
 import { toUnits } from "~/app/services/simulation/money";
 
 import type { Locale } from "./language";
@@ -33,6 +34,7 @@ export function DebtPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		let { view, locale } = handle.props;
 		let { t, money } = locale;
 		let debt = debtOf(view);
+		let land = landPlansOf(view, view.player);
 		return (
 			<section mix={css({ display: "grid", gap: "0.375rem" })}>
 				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{t("debt.title")}</h2>
@@ -45,6 +47,19 @@ export function DebtPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
 						<PropertyList.Label>{t("debt.monthly")}</PropertyList.Label>
 						<PropertyList.Value>{money(debt.monthly)}</PropertyList.Value>
 					</PropertyList.Item>
+					{land.plans.length === 0 ? null : (
+						<PropertyList.Item data-land-plans>
+							<PropertyList.Label>
+								{t("debt.land", { count: land.plans.length })}
+							</PropertyList.Label>
+							<PropertyList.Value>
+								{t("debt.landTerms", {
+									monthly: money(toUnits(land.monthly)),
+									remaining: money(toUnits(land.remaining)),
+								})}
+							</PropertyList.Value>
+						</PropertyList.Item>
+					)}
 					{debt.arrears === 0 ? null : (
 						<PropertyList.Item>
 							<PropertyList.Label>{t("debt.pastDue")}</PropertyList.Label>
