@@ -259,6 +259,10 @@ export function randomCommand(world: World, random: Random): Command {
 		let tax = pick(random, [...taxes, "no-tax"], "income");
 		return { type: "set-tax-rate", actor, tax, rate: random.float(-0.1, 0.6) } as Command;
 	}
+	if (random.next() < 0.2) {
+		let area = { ...at, width: random.int(4, 40), height: random.int(4, 40) };
+		return { type: "build-reservoir", actor, area, floodHomes: random.next() < 0.5 };
+	}
 	let area = { ...at, width: random.int(1, 4), height: random.int(1, 4) };
 	return { type: "grade", actor, area, elevation: random.int(-4, 60) };
 }
