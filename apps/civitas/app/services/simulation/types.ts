@@ -17,7 +17,7 @@ import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
 import type { FloodRecord } from "./flood";
 import type { Point, Rect } from "./geometry";
-import type { Governance } from "./governance";
+import type { FiscalState, Governance } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
@@ -428,7 +428,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 35;
+	version: 36;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -595,6 +595,14 @@ export interface SavedConfigV2 extends Omit<SavedConfigV3, "elevationStep" | "pr
 /** The configuration saved from version 1, before rent was priced per dwelling. */
 export interface SavedConfigV1 extends Omit<SavedConfigV2, "prices"> {
 	prices: SavedPricesV1;
+}
+
+/** A save whose monthly accounts counted construction as running spending. */
+export interface WorldStateV35 extends Omit<WorldState, "version" | "governance"> {
+	version: 35;
+	governance: Omit<Governance, "fiscal"> & {
+		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
+	};
 }
 
 /** A save from before governments' monthly accounts were recorded. */
@@ -1493,6 +1501,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV35
 	| WorldStateV34
 	| WorldStateV33
 	| WorldStateV32

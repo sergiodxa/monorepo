@@ -16,9 +16,15 @@ import type { Simulation } from "./engine";
 import type { Bill } from "./legislature";
 
 import { MONTH, WEEK, YEAR } from "./calendar";
+import { recordFiscalStates } from "./governance";
 import { nextSession } from "./legislature";
 import { VETO_PENALTY, vetoPenalty } from "./opinion";
-import { COOLDOWN_MINUTES, holdOppositionBusiness, NOTICE_MINUTES } from "./opposition";
+import {
+	COOLDOWN_MINUTES,
+	DEFICIT_CLOSES,
+	holdOppositionBusiness,
+	NOTICE_MINUTES,
+} from "./opposition";
 import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
@@ -36,10 +42,10 @@ function judge(sim: Simulation, approval: number) {
 }
 
 /**
- * Sets last month's accounts: `net` taken in over a spending of one million centavos, with
- * `months` of that spending in reserve.
+ * Closes `closes` months that each took in `net` over a running spending of one million
+ * centavos, with `months` of that spending in reserve.
  */
-function accounts(sim: Simulation, net: number, months: number) {
+function accounts(sim: Simulation, net: number, months: number, closes = DEFICIT_CLOSES) {
 	let city = sim.world.data.governments[CITY];
 	let account = city === undefined ? undefined : sim.world.data.accounts[city.account];
 	if (city === undefined || account === undefined) throw new TypeError("missing treasury");
@@ -48,6 +54,7 @@ function accounts(sim: Simulation, net: number, months: number) {
 		"business-tax": 1_000_000 + net,
 		payroll: -1_000_000,
 	};
+	for (let close = 0; close < closes; close++) recordFiscalStates(sim.world);
 }
 
 /** Runs the opposition's business at the session `at`. */
@@ -113,6 +120,19 @@ describe("proposals", () => {
 		expect(bill.effect?.revenue).toBeGreaterThan(0);
 		expect(bill.votesAt).toBeGreaterThanOrEqual(WEEK + NOTICE_MINUTES);
 		expect(bill.votesAt - WEEK).toBeLessThan(NOTICE_MINUTES + WEEK);
+	});
+
+	test("a single month in deficit proposes nothing; the second in a row does", () => {
+		let sim = opposed();
+		judge(sim, 0.45);
+		accounts(sim, -100_000, 2, 1);
+
+		sitAt(sim, WEEK);
+		expect(oppositionBills(sim)).toEqual([]);
+
+		recordFiscalStates(sim.world);
+		sitAt(sim, 2 * WEEK);
+		expect(only(sim).trigger).toMatchObject({ kind: "deficit", deficitMonths: 2 });
 	});
 
 	test("a city in deficit with a year in reserve is not yet heading into the red", () => {
@@ -318,26 +338,56 @@ describe("in a running game", () => {
 		expect(oppositionBills(sim)).toEqual([]);
 	});
 
-	test("a city overspending hears of a rise in its second month, has it enacted by its fourth, and recovers once it stops", () => {
+	/** A starter city that pays `amount` out under `reason` in the middle of each of its first `months` months. */
+	function spending(reason: string, amount: number, months: number): Simulation {
+		let sim = opposed();
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let account = sim.world.data.governments[CITY]?.account ?? "";
+		for (let month = 0; month < months; month++) {
+			sim.advanceTo(month * MONTH + MONTH / 2);
+			sim.world.transfer(account, sim.world.data.city.external, amount, reason);
+		}
+		return sim;
+	}
+
+	test("a city building something every month from a healthy surplus sees none in a year", () => {
+		let sim = spending("construction", 4_000_000, 12);
+
+		sim.advanceTo(YEAR + WEEK);
+
+		expect(oppositionBills(sim)).toEqual([]);
+		expect(sim.world.data.governance.fiscal[CITY]).toMatchObject({
+			deficitMonths: 0,
+			emergency: false,
+		});
+	});
+
+	test("a city overspending on running costs hears of a rise after two closes, has it enacted within five months, and recovers once it stops", () => {
 		let sim = opposed();
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let account = sim.world.data.governments[CITY]?.account ?? "";
 		let rate = businessRate(sim);
+		let first: Bill | undefined;
 
-		for (let month = 0; month < 3; month++) {
-			sim.advanceTo(month * MONTH + MONTH / 2);
-			sim.world.transfer(account, sim.world.data.city.businesses, 5_000_000, "wages");
+		for (let week = 1; sim.time < 5 * MONTH; week++) {
+			let month = Math.floor(sim.time / MONTH);
+			sim.advanceTo(Math.min(week * WEEK, 5 * MONTH));
+			if (Math.floor(sim.time / MONTH) > month && month < 5) {
+				sim.world.transfer(account, sim.world.data.city.external, 5_000_000, "wages");
+			}
+			first ??= structuredClone(oppositionBills(sim)[0]);
 		}
-		sim.advanceTo(2 * MONTH + WEEK);
-		expect(oppositionBills(sim).map((bill) => bill.status)).toEqual(["announced"]);
-		sim.advanceTo(4 * MONTH);
+
+		expect(first).toMatchObject({
+			status: "announced",
+			trigger: { kind: "deficit", deficitMonths: 2 },
+		});
 		let [bill] = oppositionBills(sim);
 		expect(bill).toMatchObject({ sponsor: "moderate-opposition", status: "passed" });
-		expect(bill?.enactedAt).toBeLessThan(4 * MONTH);
 		expect(businessRate(sim)).toBeCloseTo(rate + 0.005);
 
 		let low = sim.world.balance(account);
-		sim.advanceTo(8 * MONTH);
+		sim.advanceTo(9 * MONTH);
 		expect(sim.world.balance(account)).toBeGreaterThan(low);
 	});
 });

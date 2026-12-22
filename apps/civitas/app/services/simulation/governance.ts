@@ -44,14 +44,35 @@ export interface Governance {
 export interface FiscalState {
 	net: number;
 	spending: number;
+	/** Paid out for construction, renovation, earthworks and surveys, left out of `net` and `spending`. */
+	capital: number;
 	reserve: number;
 	reserveMonths: number | null;
-	/** No surplus, and reserves under `EMERGENCY_RESERVE_MONTHS` of spending. */
+	/** Month-closes in a row, this one included, whose running budget was in deficit. */
+	deficitMonths: number;
+	/**
+	 * Reserves under `EMERGENCY_RESERVE_MONTHS` of running spending (`RECOVERED_RESERVE_MONTHS` to
+	 * leave one), unless a year of the running surplus would rebuild them past the first.
+	 */
 	emergency: boolean;
 }
 
-/** Months of spending under which a treasury without a surplus is in a fiscal emergency. */
+/** Months of running spending under which a treasury enters a fiscal emergency. */
 export const EMERGENCY_RESERVE_MONTHS = 3;
+
+/** Months of running spending a treasury in emergency must rebuild to leave it. */
+export const RECOVERED_RESERVE_MONTHS = 4;
+
+/** Months over which a running surplus that rebuilds the reserve keeps a treasury out of emergency. */
+export const RECOVERY_MONTHS = 12;
+
+/** Paying for new or renewed assets: left out of the running budget, like financing. */
+const CAPITAL: ReadonlySet<string> = new Set([
+	"construction",
+	"renovation",
+	"earthworks",
+	"survey",
+]);
 
 /** Months of deficit in a row before a government raises a tax. */
 export const DEFICIT_MONTHS = 3;
@@ -94,15 +115,33 @@ export function lastMonthBudget(world: World, account: string): { net: number; s
 	return { net, spending };
 }
 
-/** A government's accounts as they stand now, or null for one with an unbounded treasury. */
+/**
+ * A government's running accounts now, judged against the state recorded at the last month-close,
+ * which sets the bar to leave an emergency and the deficit run this month extends; null for an
+ * unbounded treasury.
+ */
 export function fiscalState(world: World, government: string): FiscalState | null {
 	let account = world.data.governments[government]?.account;
 	if (account === undefined || world.data.accounts[account]?.unbounded !== false) return null;
-	let { net, spending } = lastMonthBudget(world, account);
+	let previous = world.data.governance.fiscal[government];
+	let net = 0;
+	let spending = 0;
+	let capital = 0;
+	for (let [reason, amount] of Object.entries(world.data.ledger.previous[account] ?? {})) {
+		if (FINANCING.has(reason)) continue;
+		if (CAPITAL.has(reason)) capital -= Math.min(0, amount);
+		else {
+			net += amount;
+			spending -= Math.min(0, amount);
+		}
+	}
 	let reserve = world.balance(account);
 	let reserveMonths = spending === 0 ? null : reserve / spending;
-	let emergency = net <= 0 && reserve < EMERGENCY_RESERVE_MONTHS * spending;
-	return { net, spending, reserve, reserveMonths, emergency };
+	let deficitMonths = net < 0 ? (previous?.deficitMonths ?? 0) + 1 : 0;
+	let bar = previous?.emergency === true ? RECOVERED_RESERVE_MONTHS : EMERGENCY_RESERVE_MONTHS;
+	let rebuilds = net > 0 && reserve + RECOVERY_MONTHS * net >= EMERGENCY_RESERVE_MONTHS * spending;
+	let emergency = reserve < bar * spending && !rebuilds;
+	return { net, spending, capital, reserve, reserveMonths, deficitMonths, emergency };
 }
 
 /** Records every bounded government's accounts as the month closes, for advisors and the player. */

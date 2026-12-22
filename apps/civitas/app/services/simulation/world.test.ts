@@ -51,6 +51,7 @@ import type {
 	WorldStateV32,
 	WorldStateV33,
 	WorldStateV34,
+	WorldStateV35,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -533,6 +534,27 @@ describe("migrateState", () => {
 			let player = id === fresh.player.government;
 			expect(government.levies).toEqual(player ? ["income", "business"] : []);
 		}
+	});
+
+	test("a version 35 save drops accounts that counted construction, to record them afresh", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		sim.advanceTo(MONTH + 1);
+		let fresh = sim.snapshot();
+		let fiscal = Object.fromEntries(
+			Object.entries(fresh.governance.fiscal).map(
+				([id, { capital: _capital, deficitMonths: _deficitMonths, ...record }]) => [id, record],
+			),
+		);
+		let save: WorldStateV35 = {
+			...fresh,
+			version: 35,
+			governance: { ...fresh.governance, fiscal },
+		};
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			governance: { ...fresh.governance, fiscal: {} },
+		});
 	});
 
 	test("a version 34 save records no government's accounts until a month closes", () => {

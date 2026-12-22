@@ -15,7 +15,7 @@ import type { World } from "./world";
 
 import { MONTH, YEAR } from "./calendar";
 import { executeCommand } from "./commands";
-import { lastMonthBudget, RATE_STEP } from "./governance";
+import { RATE_STEP } from "./governance";
 import { residentHousehold } from "./households";
 import { fiscalEmergency, nextSession, UNJUDGED_APPROVAL } from "./legislature";
 import { MAX_TAX_RATE, TAX_REASONS } from "./taxes";
@@ -25,7 +25,14 @@ export type TriggerKind = "deficit" | "unpopular";
 
 /** A trigger as measured when a bill was proposed or last checked, with the line it crossed. */
 export type Trigger =
-	| { kind: "deficit"; net: number; spending: number; reserve: number; reserveMonths: number }
+	| {
+			kind: "deficit";
+			net: number;
+			spending: number;
+			reserve: number;
+			reserveMonths: number;
+			deficitMonths: number;
+	  }
 	| { kind: "unpopular"; approval: number; threshold: number; reserve: number; spending: number };
 
 /** What an opposition bill would do each month: to revenue and to a household's disposable income, in centavos. */
@@ -56,22 +63,27 @@ function inProgress(bill: Bill): boolean {
 	return bill.status === "passed" && bill.enactedAt === undefined;
 }
 
+/** Month-closes in a row with a running deficit before the moderate opposition proposes a rise. */
+export const DEFICIT_CLOSES = 2;
+
 /**
- * The trigger a bloc leaning `kind` finds in the government's accounts and approval, or null:
- * a cut is never proposed while the city spends more than it takes in or is in an emergency.
+ * The trigger a bloc leaning `kind` finds in the government's accounts as recorded at the last
+ * month-close, its reserve as it stands now: a running budget that leaves construction out, so a
+ * city investing from a healthy surplus is never pressed, and a cut never while it is short.
  */
 export function measureTrigger(
 	world: World,
 	government: string,
 	kind: TriggerKind,
 ): Trigger | null {
+	let fiscal = world.data.governance.fiscal[government];
 	let account = world.data.governments[government]?.account;
-	if (account === undefined || world.data.accounts[account]?.unbounded !== false) return null;
-	let { net, spending } = lastMonthBudget(world, account);
+	if (fiscal === undefined || account === undefined) return null;
+	let { net, spending, deficitMonths } = fiscal;
 	let reserve = world.balance(account);
 	if (kind === "deficit") {
-		if (net >= 0 || reserve >= DEFICIT_RESERVE_MONTHS * spending) return null;
-		return { kind, net, spending, reserve, reserveMonths: DEFICIT_RESERVE_MONTHS };
+		if (deficitMonths < DEFICIT_CLOSES || reserve >= DEFICIT_RESERVE_MONTHS * spending) return null;
+		return { kind, net, spending, reserve, reserveMonths: DEFICIT_RESERVE_MONTHS, deficitMonths };
 	}
 	let approval = world.data.opinion.governments[government]?.approval ?? UNJUDGED_APPROVAL;
 	let healthy = net > 0 && reserve >= DEFICIT_RESERVE_MONTHS * spending;

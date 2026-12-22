@@ -332,9 +332,9 @@ a city whose clinics lose half their capacity stays near 28% approval and is onl
 after three years. Without another rule, a city short of money would see its tax and loan bills
 fail for years. A bloc marked `emergencySupport` therefore backs `tax` and `borrowing` bills at
 any approval while its government is in a fiscal emergency. In Buenos Aires that is the moderate
-opposition, which gives such a bill 44 of 60 seats. An emergency means two things: last month
-took in no more than it paid out, financing excluded, and the bounded treasury holds less than
-three months of last month's spending. Laws still follow approval. A city in trouble can always
+opposition, which gives such a bill 44 of 60 seats. An emergency is a bounded treasury holding
+less than three months of running spending (financing and paying for assets left out), unless a
+year of its running surplus would rebuild them; once in one, it takes four months to leave. Laws still follow approval. A city in trouble can always
 raise taxes or borrow. It can also cut spending by decree, ask the province or nation for a
 transfer agreement, and wait for expectations to adapt.
 

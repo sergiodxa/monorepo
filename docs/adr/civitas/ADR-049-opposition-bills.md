@@ -32,14 +32,25 @@ An opposition bloc proposes a bill for the chamber's government when a trigger h
 chamber has at most one opposition bill in progress at a time. Every proposal is a change of one
 step to a tax the government levies, and never takes the rate below zero or above `MAX_TAX_RATE`.
 
-| Trigger     | Backed by                         | Holds when                                                                                                   | Proposes                                |
-| ----------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| `deficit`   | the moderate bloc: sound accounts | last month took in less than it paid out, financing excluded, and reserves cover under 12 months of spending | raise the first levied tax by 0.5 point |
-| `unpopular` | the hard bloc: popular measures   | approval is under 40%, last month ended in surplus, and reserves cover at least 12 months of spending        | cut the first levied tax by 0.5 point   |
+| Trigger     | Backed by                         | Holds when                                                                                                                                                   | Proposes                                |
+| ----------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| `deficit`   | the moderate bloc: sound accounts | the last two month-closes in a row took in less than they paid out on the running budget, and reserves cover under 12 months of running spending             | raise the first levied tax by 0.5 point |
+| `unpopular` | the hard bloc: popular measures   | approval is under 40%, last month's running budget ended in surplus, reserves cover at least 12 months of running spending, and there is no fiscal emergency | cut the first levied tax by 0.5 point   |
 
 A bloc's leaning is scenario data: `proposes: "deficit" | "unpopular"`. A cut is never proposed
 while the city is in deficit or in a fiscal emergency, so the two blocs never push a struggling
 city deeper.
+
+The running budget leaves out financing (loans, repayments, founding reserves) and paying for
+assets (construction, renovation, earthworks, surveys), so a city investing from a healthy
+surplus is never pressed. Investing down to low reserves still counts, through the reserve test.
+Each government's running budget, capital spending, reserves and run of deficit closes are
+recorded as each month closes (`governance.fiscal`), and both triggers read that record.
+
+The fiscal emergency that moves the moderate bloc to back the executive's tax and loan bills
+reads the same record. A treasury enters it with reserves under 3 months of running spending,
+and leaves only above 4, so it does not flicker around the line. A running surplus that would
+rebuild the 3 months within a year keeps the treasury out of it.
 
 Failing-service demands, which would fund clinics, schools or maintenance, wait until those
 services have spending lines that a bill can set.

@@ -72,6 +72,7 @@ import type {
 	WorldStateV32,
 	WorldStateV33,
 	WorldStateV34,
+	WorldStateV35,
 } from "./types";
 import type {
 	Utilities,
@@ -255,7 +256,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 31) return migrateState(migrateV31(state));
 	if (state.version === 32) return migrateState(migrateV32(state));
 	if (state.version === 33) return migrateState(migrateV33(state));
-	if (state.version === 34) return migrateV34(state);
+	if (state.version === 34) return migrateState(migrateV34(state));
+	if (state.version === 35) return migrateV35(state);
 	return state;
 }
 
@@ -591,8 +593,16 @@ function migrateV33(state: WorldStateV33): WorldStateV34 {
 }
 
 /** Version 34 recorded no government's monthly accounts; the next month closed records them. */
-function migrateV34(state: WorldStateV34): WorldState {
+function migrateV34(state: WorldStateV34): WorldStateV35 {
 	return { ...state, version: 35, governance: { ...state.governance, fiscal: {} } };
+}
+
+/**
+ * Version 35 recorded accounts that counted construction as running spending: they are dropped,
+ * and the next month-close records them afresh, its deficit run starting from that month.
+ */
+function migrateV35(state: WorldStateV35): WorldState {
+	return { ...state, version: 36, governance: { ...state.governance, fiscal: {} } };
 }
 
 /**
@@ -1049,7 +1059,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 35,
+				version: 36,
 				config,
 				content,
 				time: 0,
