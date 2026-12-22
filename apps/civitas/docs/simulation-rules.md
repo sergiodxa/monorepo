@@ -100,7 +100,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `climate`                                         | `weather`                                                                                                                                                                                                     |
 | `hydrology`                                       | `aquifers`, `river`                                                                                                                                                                                           |
 | `census`                                          | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
-| `traffic`                                         | `roads.segments.*.flow`                                                                                                                                                                                       |
+| `traffic`                                         | `roads.segments.*.flow`, `stats.commuteCarKm`                                                                                                                                                                 |
 | `education`                                       | `stats.education`, `schools`                                                                                                                                                                                  |
 | `healthcare`                                      | `stats.healthcare`, `advances`                                                                                                                                                                                |
 | `development`                                     | `stats.demand`                                                                                                                                                                                                |
@@ -281,6 +281,9 @@ longer to cross. District travel times use those congested minutes.
 - **Endpoints**: each commute starts at the junction beside the home it leaves and ends at the
   one beside the workplace, a district's trips split over its buildings by residents and by
   workers, so trips within one district load its streets too.
+- **Car-km**: `stats.commuteCarKm` is a month of commuting car vehicle-km on the map, both
+  ways over 22 working days, scaled from the peak hour's assigned trips, with regional commutes
+  counted up to the highway entry. It is absent until the first weekly assignment.
 - **Regional commuters**: residents who work in the region drive to the highway entry, and
   commuters from the region drive from it to the jobs they fill. Local commutes are matched to
   the jobs left once inbound commuters are counted.
@@ -666,6 +669,8 @@ settle after leasing and posts `wear` and `restore` requests to it; the `wear` s
   the share of the work it funds; unfunded roads keep their potholes. The monthly report adds
   `works` and `potholes`.
 - **Road failures**: worn road segments fail and close for 2 days, and routes go around them.
+  Failures, pothole damage, maintenance and repair costs all follow a segment's length in
+  tiles, so long roads wear, fail and cost more.
   Wear and closures survive edits elsewhere on the network.
 - **Backup power**: clinics and hospitals keep power from backup generators for up to 72 hours
   a month, paying for fuel (`backup-fuel`); after that the building goes dark for the rest of
