@@ -193,6 +193,23 @@ export function riverAllowance(flow: number, abstractionShare: number): number {
 	return flow * abstractionShare;
 }
 
+/** The share of its driest month's normal rain a dry month brings, for a river's firm yield. */
+export const DRY_MONTH_RAIN_SHARE = 0.5;
+
+/**
+ * What intakes can count on taking from the river in a dry month, m³ a day: its allowance with
+ * half the driest normal month's rain. Developers plan on this, so a city grown on wet months'
+ * water is not left short every dry season.
+ */
+export function firmRiverAllowance(
+	catchment: RiverCatchment,
+	normals: ReadonlyArray<{ rainfall: number }>,
+	days: number,
+): number {
+	let driest = Math.min(...normals.map((normal) => normal.rainfall));
+	return riverMonth(catchment, driest * DRY_MONTH_RAIN_SHARE, days).allowance;
+}
+
 /** The river feeding the default map from beyond its south edge. */
 export interface RiverCatchment {
 	/** Catchment area beyond the map, m². */

@@ -40,6 +40,7 @@ import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
+import { firmWaterShare } from "../water-sources";
 
 /** Each zone code's name, as reports and commands write it. */
 const ZONE_NAMES = Object.fromEntries(
@@ -221,20 +222,21 @@ export function measureDemand(world: World): Stats["demand"] {
 }
 
 /**
- * The regional network's supply, imports and operating production, against the full demand of
- * every building on it, operating or under construction, so developers never commit more load
- * than exists.
+ * The regional network's supply, imports and operating production, water counted at what its
+ * sources yield through a dry month, against the full demand of every building on it, operating
+ * or under construction, so developers never commit more load than exists.
  */
 function measureLoad(world: World, regional: number): { electricity: Load; water: Load } {
 	let connections = world.data.config.connections;
 	let electricity = { committed: 0, available: connections.electricityImport };
 	let water = { committed: 0, available: connections.waterImport };
+	let firm = firmWaterShare(world);
 	for (let building of world.buildings()) {
 		if (building.network !== regional) continue;
 		let capabilities = capabilitiesOf(building, world.content);
 		if (building.status === "operating") {
 			electricity.available += capabilities.electricityProduction ?? 0;
-			water.available += capabilities.waterProduction ?? 0;
+			water.available += (capabilities.waterProduction ?? 0) * firm(building);
 		}
 		electricity.committed += capabilities.electricityDemand ?? 0;
 		water.committed += capabilities.waterDemand ?? 0;

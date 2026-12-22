@@ -17,11 +17,13 @@ import {
 	LOESS_INFILTRATION,
 	aquifersFor,
 	depthToWater,
+	firmRiverAllowance,
 	headOf,
 	liftEnergy,
 	nitrateConcentration,
 	rainRecharge,
 	riverAllowance,
+	riverMonth,
 	riverFlow,
 	stepAquifer,
 } from "./hydrology";
@@ -179,5 +181,15 @@ describe("lift and rivers", () => {
 		expect(dry).toBeLessThan(wet);
 		expect(dry).toBeGreaterThan(BUENOS_AIRES_RIVER.baseFlow);
 		expect(riverAllowance(dry, BUENOS_AIRES_RIVER.abstractionShare)).toBeCloseTo(dry * 0.3);
+	});
+
+	test("a river's firm allowance is what a dry month at half the driest normal's rain allows", () => {
+		let months = [{ rainfall: 120 }, { rainfall: 64 }, { rainfall: 90 }];
+
+		let firm = firmRiverAllowance(BUENOS_AIRES_RIVER, months, DAYS);
+
+		expect(firm).toBeCloseTo(riverMonth(BUENOS_AIRES_RIVER, 32, DAYS).allowance, 6);
+		expect(firm).toBeLessThan(riverMonth(BUENOS_AIRES_RIVER, 64, DAYS).allowance);
+		expect(firm).toBeGreaterThan(BUENOS_AIRES_RIVER.baseFlow * BUENOS_AIRES_RIVER.abstractionShare);
 	});
 });

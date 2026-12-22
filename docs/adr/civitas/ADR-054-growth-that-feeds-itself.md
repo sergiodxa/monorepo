@@ -45,6 +45,21 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
   1/180 of their jobs a day: six months for a full closure. Jobs come back within a month once the
   water returns. Residents complain first through approval, then jobs thin out, then people leave,
   so a dry season costs a few months' closures and the city stops swinging with the river.
+- **Developers plan on water a dry month delivers.** River intakes count for their share of the
+  river's firm allowance, what it allows with half its driest normal month's rain, and wells for
+  what the aquifer yields today. A city on river water alone stops growing near 7,000 residents
+  until it adds wells or an estuary intake; it no longer grows on wet months' water and loses it
+  every dry season.
+- **Developers build on credit.** At a growing pace a developer that holds 30% of a building's
+  outlay borrows the rest from outside lenders, for a site development already found paying for
+  itself. Businesses repay monthly, interest at 8% a year and a tenth of the principal a year;
+  what they cannot pay waits as arrears and stops new credit until paid. Money only moves by
+  transfers, so nothing is created. A young city's first developers hold almost nothing, and
+  this lets them build: a well-run city reaches about 900 residents in two years instead of 470.
+- **Profits reach their owners.** At a growing pace businesses keep six months of their own
+  spending as a reserve and each month pay a quarter of anything above it as dividends: 80% to
+  the city's households and 20% to owners outside it. Profits then circulate through households'
+  spending and savings instead of piling up in businesses' funds.
 - `fixed` keeps the configured constants, so games created before this decision play as they did.
   Saves from before it take `fixed` and a market equal to their configured one.
 

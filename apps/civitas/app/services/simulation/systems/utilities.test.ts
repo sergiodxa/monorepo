@@ -14,9 +14,11 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { DAY, HOUR, MONTH } from "../calendar";
 import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
+import { BUENOS_AIRES_RIVER, firmRiverAllowance } from "../hydrology";
 import { buildWatersidePump } from "../layouts";
 import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
 import { networkKind } from "../utility-networks";
+import { firmWaterShare } from "../water-sources";
 import { emptyMeter } from "../world";
 
 describe("utilities", () => {
@@ -118,6 +120,28 @@ describe("utilities", () => {
 		expect(powered.world.data.stats.electricity.supply).toBe(imports + 400);
 		expect(powered.world.data.stats.electricity.imported).toBe(0);
 		expect(powered.world.data.stats.water.produced).toBe(150);
+	});
+
+	test("river pumps past the river's dry-month allowance count only for their share of it", () => {
+		let months = BUENOS_AIRES_CLIMATE.months.map((month) => ({ ...month, rainfall: 0 }));
+		let sim = createSmallWorld(
+			{ climate: { ...BUENOS_AIRES_CLIMATE, months } },
+			{ trackChanges: false },
+		);
+		layoutStarterCity(sim);
+		let firm = firmRiverAllowance(BUENOS_AIRES_RIVER, months, MONTH / DAY);
+		let pumps = Math.ceil(firm / 150) + 1;
+		for (let count = 0; count < pumps; count++) {
+			expect(isSuccess(buildWatersidePump(sim))).toBe(true);
+		}
+		sim.advanceTo(2 * MONTH);
+		let built = sim.world.buildings().filter((building) => building.type === "waterPump");
+		expect(built.filter((building) => building.status === "operating")).toHaveLength(pumps);
+
+		let share = firmWaterShare(sim.world);
+
+		for (let pump of built) expect(share(pump)).toBeCloseTo(firm / (pumps * 150), 6);
+		expect(share(built[0]!)).toBeLessThan(1);
 	});
 
 	test("a pump without power pumps nothing", () => {
