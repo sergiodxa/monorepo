@@ -330,12 +330,13 @@ export default {
 		starts: {
 			empty: {
 				name: "Mapa vacío",
-				description: "Tierra libre y una autopista a la región: trazás la primera calle.",
+				pitch: "Tierra libre y una autopista a la región.",
+				detail: "Trazás la primera calle.",
 			},
 			"buenos-aires": {
 				name: "Buenos Aires ya construida",
-				description:
-					"Una ciudad chica que ya funciona: unos 400 vecinos, con viviendas, empleos y plata en la tesorería, tras dos años de crecimiento.",
+				pitch: "Una ciudad chica que ya funciona, tras dos años.",
+				detail: "Unos 400 vecinos, empleos y plata en la tesorería.",
 			},
 		},
 		title: "Fundar una ciudad nueva",

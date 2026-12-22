@@ -322,12 +322,13 @@ export default {
 		starts: {
 			empty: {
 				name: "Empty map",
-				description: "Bare land and a highway to the region: you lay the first street.",
+				pitch: "Bare land and a highway to the region.",
+				detail: "You lay the first street.",
 			},
 			"buenos-aires": {
 				name: "Buenos Aires, already built",
-				description:
-					"A small working city of about 400 residents, with homes, jobs and money in the treasury, after two years of growth.",
+				pitch: "A small city that already works, two years in.",
+				detail: "About 400 residents, jobs and money in the treasury.",
 			},
 		},
 		title: "Found a new city",
