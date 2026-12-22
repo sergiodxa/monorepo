@@ -292,6 +292,33 @@ advisor raises `planning.waiting-for-sewer`. Realistic and Relaxed play `nowhere
 Nobody falls ill yet: the effects of untreated sewage, overflowing cesspits and nitrate in wells
 come in later steps, with the environment, utilities and streets advisors.
 
+## Waste ([ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md))
+
+Under `waste: collected` (Realistic and Relaxed; Sandbox and saves before version 63 play `off`)
+homes make about 0.6 kg of waste a resident a day, more in richer households, and workplaces
+0.8 kg a job. A new game starts with the province collecting and burying all of it under a
+`waste-collection` agreement, at 80 a tonne billed at each month's close (`waste-collection`).
+The city takes over with buildings under the `urban-services` power:
+
+| Building               | Build     | Upkeep a month     | Staff | Does                 |
+| ---------------------- | --------- | ------------------ | ----- | -------------------- |
+| Collection depot       | 600,000   | 6,000              | 14    | 4 trucks, 48 t a day |
+| Large collection depot | 2,400,000 | 30,000             | 62    | 240 t a day          |
+| Open dump              | 5,000     | 200                | 1     | holds 25,600 t       |
+| Sanitary landfill      | 1,500,000 | 3,000 + 12 a tonne | 6     | holds 213,000 t      |
+
+Each day trucks serve the districts nearest their depot first and unload at the landfill or dump
+nearest it (`waste-disposal` records the landfill's 12 a tonne). While the regional agreement
+holds, the province takes whatever the city's trucks leave; once the city ends it, uncollected
+waste waits as its district's backlog. Why? reports districts whose waste waits
+(`waste.backlog`, with the days of its own waste the worst one holds) and the planning advisor
+raises `planning.waste-uncollected`, severe past a week; a site full or within a year of full at
+today's intake raises `waste.site-filling` and `planning.site-filling`, severe when full. Saves
+from before waste turn it on with `start-waste-collection`, which starts the regional service
+with a month's grace; a city that ended the agreement sends it to ask the region back. Trucks
+do not yet add to traffic or road wear, and dirt, illness, land value, approval and burning
+come in step 2.
+
 ## Hazards (daily)
 
 The `hazards` system runs daily in the settle phase and draws storms and surges on each month's

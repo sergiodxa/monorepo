@@ -522,7 +522,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `tenure`                                              | census           | —         | —         | ADR-051            | or everyone-rents: households own, rent or live informally by class, owners paying a fifth of rent; saves before version 59 play everyone-rents                                                                                                                          |
 | `ownership`                                           | mostly-outside   | —         | —         | ADR-051            | or residents: the share of business dividends the city's households receive, a fifth or four fifths; saves before version 60 play residents                                                                                                                              |
 | `arrivals`                                            | open-posts       | —         | —         | ADR-051            | or city-mix: whether newcomers join the class the jobs they take pay, or arrive in the Buenos Aires mix; saves before version 61 play city-mix                                                                                                                           |
-| `sanitation`                                          | modelled         | —         | —         | —                  | or off: sewers, outfalls, treatment works and cesspits; Sandbox and saves before version 62 play off                                                                                                                                                                     |
+| `sanitation`                                          | modelled         | —         | off       | ADR-040            | or off: sewers, outfalls, treatment works and cesspits; Sandbox and saves before version 62 play off                                                                                                                                                                     |
+| `waste`                                               | collected        | —         | off       | ADR-057            | or off: waste made, depots, dumps and landfills, with the province collecting until the city ends its agreement; saves before version 63 play off                                                                                                                        |
 | `pensions`                                            | national         | —         | —         | ADR-051            | or none: whether residents aged 65 or over draw a national pension; saves before version 53 play none                                                                                                                                                                    |
 | `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                                                                                                                    |
 
@@ -533,7 +534,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 62. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 63. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -552,6 +553,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 62 → 63**: older saves play at `waste: off`, and the player's government gains the
+  `urban-services` power.
 - **Version 61 → 62**: older saves play at `sanitation: off`, so their streets lay no sewers,
   and the core outfall and treatment works join their content.
 - **Version 60 → 61**: older saves play at `arrivals: city-mix`, newcomers arriving in the Buenos
