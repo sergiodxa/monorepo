@@ -99,6 +99,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   limits, crossing the province's land by right of way —
   [ADR-055](../../../docs/adr/civitas/ADR-055-city-limits-on-the-full-map.md) (step 1; buying land
   and cessions follow).
+- Grid contracts, gas plants and a large solar farm run cheapest first, and large works feed
+  every line along their edge —
+  [ADR-058](../../../docs/adr/civitas/ADR-058-large-power-supplies-and-how-they-deliver.md).
 - Estuary water plants from a 10,000 m³-a-day starter module to a 1,000,000 m³-a-day waterworks
   built in two halves —
   [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md).

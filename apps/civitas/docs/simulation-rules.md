@@ -295,6 +295,10 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
      `utility.at-largest` when the full line is already the largest); 1 when `c` demands nothing; 0 without a line or before it
      operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
+   - Electricity supplies run cheapest kWh first: solar, gas plants, grid contracts, diesel
+     generators, then the regional import, so a cheaper supply idles the generators it can
+     replace. A large work (`scale: "major"`) feeds every line along its edge, but each full line
+     still limits what leaves it: ten street feeders, or one transmission line, carry 1 GW.
 3. The meter's current period adds, per owning account, `need × service × hours` kWh and
    `need × service × hours / 24` m³, plus the imported volumes. On the tick a month ends,
    utilities closes the period into `meter.closed` with its month number, and the economy bills
@@ -706,23 +710,25 @@ each charge converts its price in units with `toCentavos`, or rounds an amount a
 centavos (a tax rate times wages paid, a share of income) with `roundCentavos`, once, half to
 even, where it is charged. A charge that rounds to 0 moves nothing.
 
-| #   | Flow                  | From → to                            | Amount                                                                                                          |
-| --- | --------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1   | `wages`               | building owner → households          | workers × wage, per building, less the inbound commuters' share                                                 |
-| 1b  | `commuter-wages`      | building owner → external            | the inbound commuters' share of each payroll                                                                    |
-| 2   | `exports`             | external → businesses                | workers × `exportsPerWorker`, per industrial building                                                           |
-| 3   | `regional-wages`      | external → households                | commuters × wage                                                                                                |
-| 4   | `rent`                | households → businesses              | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
-| 5   | `income-tax`          | households → each levying government | wages paid (local and regional) × each levying government's income rate, innermost first                        |
-| 6   | `electricity`         | each consumer → municipality         | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
-| 7   | `water`               | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
-| 8   | `electricity-imports` | municipality → external              | imported kWh × import price                                                                                     |
-| 9   | `water-imports`       | municipality → external              | imported m³ × import price                                                                                      |
-| 9b  | `generation-fuel`     | generator owner → external           | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
-| 10  | `consumption`         | households → businesses              | household spending, from disposable income and savings                                                          |
-| 11  | `business-tax`        | businesses → each levying government | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
-| 12  | `upkeep`              | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
-| 13  | `dividends`           | businesses → households, external    | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
+| #   | Flow                    | From → to                            | Amount                                                                                                          |
+| --- | ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `wages`                 | building owner → households          | workers × wage, per building, less the inbound commuters' share                                                 |
+| 1b  | `commuter-wages`        | building owner → external            | the inbound commuters' share of each payroll                                                                    |
+| 2   | `exports`               | external → businesses                | workers × `exportsPerWorker`, per industrial building                                                           |
+| 3   | `regional-wages`        | external → households                | commuters × wage                                                                                                |
+| 4   | `rent`                  | households → businesses              | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
+| 5   | `income-tax`            | households → each levying government | wages paid (local and regional) × each levying government's income rate, innermost first                        |
+| 6   | `electricity`           | each consumer → municipality         | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
+| 7   | `water`                 | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
+| 8   | `electricity-imports`   | municipality → external              | imported kWh × import price                                                                                     |
+| 9   | `water-imports`         | municipality → external              | imported m³ × import price                                                                                      |
+| 9b  | `generation-fuel`       | generator owner → external           | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
+| 9c  | `electricity-contracts` | contract owner → external            | kWh drawn from each grid contract × its price a kWh                                                             |
+| 9d  | `generation-gas`        | gas plant owner → external           | m³ of gas the month's generation burned × the gas price                                                         |
+| 10  | `consumption`           | households → businesses              | household spending, from disposable income and savings                                                          |
+| 11  | `business-tax`          | businesses → each levying government | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
+| 12  | `upkeep`                | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
+| 13  | `dividends`             | businesses → households, external    | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
 
 **Wages by qualification** (`wages.ts`, under `wages: qualified`): each building type lists the
 shares of its jobs whose post needs a qualification (`posts`): shops ask secondary school of a
@@ -745,6 +751,29 @@ draws from a diesel generator, by the account that owns it. The month's bill pri
 wholesale price the world oil price implies, about 0.82 a litre at a steady 75 a barrel, so a
 diesel kWh costs about 0.22, above the default 0.18 tariff. Under `generationFuel: free`
 generators burn fuel nobody pays for and the books carry no `generation-fuel` line.
+
+**Large power supplies** ([ADR-058](../../../docs/adr/civitas/ADR-058-large-power-supplies-and-how-they-deliver.md)):
+grid contracts buy power from the national grid at a substation, with the capacity charge paid
+as upkeep and each kWh billed as `electricity-contracts`:
+
+| Contract | Capacity | Build   | Upkeep a month | Price a kWh | Opens                      |
+| -------- | -------- | ------- | -------------- | ----------- | -------------------------- |
+| S        | 10 MW    | 150,000 | 20,000         | 0.14        | from the start             |
+| M        | 100 MW   | 1.5 M   | 200,000        | 0.12        | a city of 30,000 residents |
+| L        | 1 GW     | 12 M    | 2 M            | 0.10        | the near era               |
+
+Gas plants burn gas billed as `generation-gas`, at 0.30 a m³ when oil sells at 75 a barrel,
+following the oil price; under `gas: off` placing one is refused (`command.gas-off`):
+
+| Plant                    | Output | Build | Upkeep a month | Gas a kWh | Cost a kWh  |
+| ------------------------ | ------ | ----- | -------------- | --------- | ----------- |
+| Gas turbine (open cycle) | 50 MW  | 55 M  | 230,000        | 0.276 m³  | about 0.096 |
+| Combined-cycle plant     | 500 MW | 900 M | 1.5 M          | 0.167 m³  | about 0.063 |
+
+The large solar farm, 78 × 78 tiles, gives 100 MW on average over a year for 550 M and 220,000
+a month, following each month's sunlight and burning nothing; tracking bifacial panels raise
+its output by a quarter in the near era. Placing contract M in a smaller city is refused
+(`command.city-too-small`).
 
 **Dividends** (`dividends.ts`): under `growthPace` slow, normal or fast, businesses keep six
 months of their own spending as a reserve and each month pay out a quarter of their balance above
