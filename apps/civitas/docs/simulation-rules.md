@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                                                                                                        |
-| -------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                            |
-| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                                     |
-| settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, extraction, leasing, reliability, renewal |
-| respond  | react to what was allocated      | development, opinion, legislature, governance                                                                  |
-| publish  | record and emit                  | history                                                                                                        |
+| Phase    | Work                             | Systems                                                                                                                     |
+| -------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                                         |
+| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                                                  |
+| settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, extraction, environment, leasing, reliability, renewal |
+| respond  | react to what was allocated      | development, opinion, legislature, governance                                                                               |
+| publish  | record and emit                  | history                                                                                                                     |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -72,12 +72,13 @@ Systems in `SYSTEMS` order:
 | 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                       |
 | 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                            |
 | 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                        |
-| 17  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, `chambers` (seats after elections), and what a passed bill's command writes |
-| 18  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                        |
-| 19  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                         |
-| 20  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition`      |
-| 21  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                                   |
-| 22  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                      |
+| 17  | `environment`    | day                                | buildings' emissions, fuel burned, traffic flows                   | `stats.exposure`                                                                     |
+| 18  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, `chambers` (seats after elections), and what a passed bill's command writes |
+| 19  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                        |
+| 20  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                         |
+| 21  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition`      |
+| 22  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                                   |
+| 23  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                      |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -110,6 +111,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `economy`                                         | `ledger`                                                                                                                                                                                                      |
 | `opinion`                                         | `opinion`                                                                                                                                                                                                     |
 | `extraction`                                      | `deposits`                                                                                                                                                                                                    |
+| `environment`                                     | `stats.exposure`                                                                                                                                                                                              |
 | `legislature`                                     | `bills`, `chambers`                                                                                                                                                                                           |
 | `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
 | `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
@@ -842,6 +844,22 @@ sandbox, where the player controls every government.
 
 `governance.decisions` keeps the last 24 decisions, each sent to the page as a `decision`
 change.
+
+## Environment (daily)
+
+Buildings, generators and traffic emit air pollution and noise
+([ADR-039](../../../docs/adr/civitas/ADR-039-emissions-spread-as-derived-fields.md), `pollution.ts`).
+Each building type declares `pm25` and `nox` in kg a day and `soundPower` in dB(A) among its
+capabilities, which content packs may set; generators and vehicles emit by the litre of fuel they
+burn, and motorways and arterials carry through-traffic. Air spreads as a ground-level plume
+averaged over wind directions and leaning downwind; noise adds up as energy. The fields sit on
+40 m cells, restamped only for sources that changed and never saved, and count in fixed steps so a
+field kept up to date equals one rebuilt after a restore.
+
+`exposureAt`, `exposureBySource` (traffic, industry, other), `exposureOf`, `populationExposure`,
+`cellOf`, `pollutionOf` and `exposureInCell` read them. The daily `environment` system runs in
+the settle phase after extraction and writes `stats.exposure` each month: residents' average
+PM2.5, NOx and dB(A).
 
 ## History (monthly)
 

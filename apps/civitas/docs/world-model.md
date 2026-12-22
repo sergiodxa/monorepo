@@ -272,7 +272,8 @@ first write of a value other than the layer's fill. A mostly empty layer such as
 holds a handful of chunks. Saved, a layer is `{ width, height, chunkSize, fill, chunks }`, each
 chunk base64-encoded under its `cx:cy` key in sorted order. `TileLayer.nonFill()` lists the
 tiles that differ from the fill, and the runtime-only `World.groundRevision` counts writes to
-terrain, elevation and soil, so derived maps such as drainage and flood risk rebuild only when
+terrain, elevation and soil, and the runtime-only `World.vegetationRevision` counts changes to
+trees, so derived maps such as drainage and flood risk rebuild only when
 the ground changed.
 
 ## Roads
