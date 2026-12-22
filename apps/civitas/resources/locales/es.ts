@@ -315,6 +315,23 @@ export default {
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{se paga en {$months} mes}}\n* {{se paga en {$months} meses}}",
 	},
+	connection: {
+		group: "Conexión",
+		apart: "Ningún caño ni línea de la ciudad llega acá",
+		offer: "Conectarla tiende {$lines} de {$length} km por {$cost}",
+		lines: {
+			water: "un caño de agua",
+			electricity: "una línea eléctrica",
+			sewer: "una cloaca",
+			drain: "un desagüe",
+			internet: "una línea de internet",
+			gas: "un gasoducto",
+		},
+		total: "Con la conexión cuesta {$cost} en total",
+		connect: "Conectar y construir",
+		alone: "Construir sin conectar",
+		cancel: "Cancelar",
+	},
 	reservoir: {
 		group: "Embalse",
 		size: "Embalse de {$hectares} ha",

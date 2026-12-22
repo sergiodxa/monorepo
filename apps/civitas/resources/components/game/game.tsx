@@ -17,7 +17,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { EngineSession } from "~/app/services/engines/session";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
-import type { Command } from "~/app/services/simulation/commands";
+import type { Command, ConnectionOffer } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
@@ -94,6 +94,7 @@ import {
 	zoomAt,
 } from "./camera";
 import { capacityOf } from "./capacity";
+import { connectionLine, ConnectionPanel } from "./connection-panel";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
@@ -238,6 +239,9 @@ type Drag =
 	| { kind: "tool"; pointer: number; anchor: Point; current: Point };
 
 /** A line under the map reporting the outcome of the player's last command. */
+/** A building placement, the command the connection panel holds while the player decides. */
+type PlaceBuilding = Extract<Command, { type: "place-building" }>;
+
 interface Notice {
 	ok: boolean;
 	/** Writes the notice in the page's language when drawn, so switching language rewrites it. */
@@ -332,6 +336,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let powerTermsAt = -1;
 	let powerTermsRequest: number | null = null;
 	let damming: Damming | null = null;
+	/**
+	 * The last previewed placement no line of the city reaches, with the lines that would join it;
+	 * a click on that same placement opens the connection panel instead of building at once.
+	 */
+	let apart: { key: string; offer: ConnectionOffer } | null = null;
+	/** The placement waiting on the connection panel's answer, previewed with its lines. */
+	let connecting: { command: PlaceBuilding; offer: ConnectionOffer; total?: number } | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
 	let sentBill: string | null = null;
@@ -635,6 +646,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
 		);
 		if (damming?.cost != null) hint = null;
+		if (command.type === "place-building" && command.connect !== true) {
+			apart =
+				message.ok && message.connection !== undefined
+					? { key: JSON.stringify(command), offer: message.connection }
+					: null;
+			if (apart !== null) hint = apartHint(locale, hint, apart.offer);
+		}
+		if (connecting !== null && command.type === "place-building" && command.connect === true) {
+			connecting = { ...connecting, ...(message.ok ? { total: cost } : {}) };
+			if (message.ok) hint = null;
+		}
 		dirty = true;
 		void handle.update();
 	}
@@ -905,6 +927,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (tool === "reservoir" && damming !== null) {
 			return { type: "build-reservoir", actor: world.player, area: damming.area };
 		}
+		if (connecting !== null) return { ...connecting.command, connect: true };
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
 		let area = rectFromCorners(anchor, hover);
 		return toolCommand(world, anchor, hover, averageElevation(world, area));
@@ -962,12 +985,33 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/**
+	 * Answers the connection panel: builds the placement with its lines, builds it alone, or
+	 * drops it, and in every case returns the tool to following the pointer.
+	 */
+	function decideConnection(event: SubmitEvent) {
+		event.preventDefault();
+		let choice = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		let pending = connecting;
+		connecting = null;
+		apart = null;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		if (pending !== null && choice === "connect") execute({ ...pending.command, connect: true });
+		if (pending !== null && choice === "alone") execute(pending.command);
+		void handle.update();
+	}
+
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		tool = next;
 		pickedParcel = null;
 		grading = null;
 		damming = null;
+		connecting = null;
+		apart = null;
 		ghost = null;
 		hint = null;
 		previewKey = "";
@@ -1260,8 +1304,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			dirty = true;
 			return void handle.update();
 		}
-		if (damming !== null) {
+		if (damming !== null || connecting !== null) {
 			damming = null;
+			connecting = null;
 			ghost = null;
 			hint = null;
 			previewKey = "";
@@ -1458,6 +1503,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		grading = null;
 		damming = null;
+		connecting = null;
 		drag = { kind: "tool", pointer: event.pointerId, anchor: tile, current: tile };
 		hover = tile;
 		preview();
@@ -1510,6 +1556,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		let command = toolCommand(view, anchor, finished.current);
+		if (command?.type === "place-building" && apart?.key === JSON.stringify(command)) {
+			connecting = { command, offer: apart.offer };
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
 		if (command !== null) execute(command);
 	}
 
@@ -1877,6 +1929,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							floodsHomes={damming.floodsHomes}
 							locale={locale}
 						/>
+					</div>
+				)}
+				{connecting === null ? null : (
+					<div
+						mix={[
+							hudSurface(),
+							css({
+								position: "absolute",
+								insetBlockStart: HUD_INSET,
+								insetInlineStart: "50%",
+								transform: "translateX(-50%)",
+								padding: HUD_INSET,
+								borderRadius: "14px",
+								zIndex: "4",
+							}),
+							on("submit", (event) => decideConnection(event)),
+						]}
+					>
+						<ConnectionPanel offer={connecting.offer} total={connecting.total} locale={locale} />
 					</div>
 				)}
 				{grading === null || view === null ? null : (
@@ -3049,6 +3120,20 @@ function namesOf(view: WorldView | null): Names {
  * The line under the map for a previewed command: its cost when the engine accepts it, and
  * what to do about it when the engine refuses it.
  */
+/**
+ * The preview's line for a placement no line of the city reaches: that it stands apart and what
+ * joining it takes, after the price the preview already named.
+ */
+function apartHint(locale: Locale, hint: Notice | null, offer: ConnectionOffer): Notice {
+	return {
+		ok: true,
+		text: () =>
+			[hint?.text(), locale.t("connection.apart"), connectionLine(locale, offer)]
+				.filter((part) => part !== undefined && part !== "")
+				.join(" · "),
+	};
+}
+
 function previewHint(
 	locale: Locale,
 	command: Command,

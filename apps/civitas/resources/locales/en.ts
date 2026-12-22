@@ -308,6 +308,23 @@ export default {
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{repays in {$months} month}}\n* {{repays in {$months} months}}",
 	},
+	connection: {
+		group: "Connection",
+		apart: "No pipe or line of the city reaches here",
+		offer: "Joining it lays {$lines} of {$length} km for {$cost}",
+		lines: {
+			water: "a water main",
+			electricity: "a power line",
+			sewer: "a sewer",
+			drain: "a drain",
+			internet: "an internet line",
+			gas: "a gas main",
+		},
+		total: "With the connection it costs {$cost} in all",
+		connect: "Connect and build",
+		alone: "Build without connecting",
+		cancel: "Cancel",
+	},
 	reservoir: {
 		group: "Reservoir",
 		size: "A {$hectares} ha reservoir",
