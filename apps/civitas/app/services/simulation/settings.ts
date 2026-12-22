@@ -146,6 +146,11 @@ export interface GameSettings {
 	 * dividends, or, in saves from before it, residents themselves, taking four fifths.
 	 */
 	ownership: "mostly-outside" | "residents";
+	/**
+	 * Which classes newcomers belong to: the class the posts they come for pay, so a city's jobs
+	 * shape its classes, or, in saves from before it, the City of Buenos Aires' own mix.
+	 */
+	arrivals: "open-posts" | "city-mix";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -275,6 +280,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("shopping", "economy", "ADR-051", ["local-shops", "anywhere"]),
 	choice("tenure", "economy", "ADR-051", ["census", "everyone-rents"]),
 	choice("ownership", "economy", "ADR-051", ["mostly-outside", "residents"]),
+	choice("arrivals", "economy", "ADR-051", ["open-posts", "city-mix"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -332,6 +338,7 @@ const REALISTIC: GameSettings = {
 	shopping: "local-shops",
 	tenure: "census",
 	ownership: "mostly-outside",
+	arrivals: "open-posts",
 };
 
 /**

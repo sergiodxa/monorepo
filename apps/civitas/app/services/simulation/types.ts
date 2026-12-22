@@ -72,8 +72,11 @@ export interface CityLimits {
 /** The settings of a save from before residents had children at today's rates. */
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
+/** The settings of a save from before arrivals took the class of the posts they come for. */
+type SettingsBeforeArrivals = Omit<GameSettings, "arrivals">;
+
 /** The settings of a save from before business ownership. */
-type SettingsBeforeOwnership = Omit<GameSettings, "ownership">;
+type SettingsBeforeOwnership = Omit<SettingsBeforeArrivals, "ownership">;
 
 /** The settings of a save from before housing tenure. */
 type SettingsBeforeTenure = Omit<SettingsBeforeOwnership, "tenure">;
@@ -553,7 +556,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 60;
+	version: 61;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -793,6 +796,12 @@ export interface WorldStateV35 extends Omit<
 export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
 	version: 55;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
+}
+
+/** A save from before arrivals took the class of the posts they come for: every newcomer joins the Buenos Aires mix. */
+export interface WorldStateV60 extends Omit<WorldState, "version" | "config"> {
+	version: 60;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeArrivals };
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -1957,6 +1966,7 @@ export interface WorldStateV1 extends Omit<
 export type SavedWorldState =
 	| WorldState
 	| WorldStateV56
+	| WorldStateV60
 	| WorldStateV59
 	| WorldStateV58
 	| WorldStateV57

@@ -18,6 +18,7 @@ import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { CARE_KINDS } from "../care-kinds";
+import { arrivalClasses } from "../class-income";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
 import {
@@ -67,11 +68,16 @@ export const migration: System = {
 				offer === null ? 0 : movers * rules.arrivalShare * choosing * services.pull * offer.size;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
 			if (arrivals > 0) {
+				let classes =
+					world.data.config.settings.arrivals === "open-posts" && offer !== null
+						? arrivalClasses(world, offer.size)
+						: null;
 				request("population", {
 					kind: "add",
 					count: arrivals,
 					profile: MIGRANT_PROFILE,
 					flow: "arrivals",
+					...(classes === null ? {} : { classes }),
 				});
 				let savings = toCentavos(arrivals * prices.migrantSavings);
 				world.transfer(external, households, savings, "migrant-savings");

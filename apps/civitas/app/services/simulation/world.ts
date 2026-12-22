@@ -99,6 +99,7 @@ import type {
 	WorldStateV57,
 	WorldStateV58,
 	WorldStateV59,
+	WorldStateV60,
 } from "./types";
 import type {
 	Utilities,
@@ -365,7 +366,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 56) return migrateState(migrateV56(state));
 	if (state.version === 57) return migrateState(migrateV57(state));
 	if (state.version === 58) return migrateState(migrateV58(state));
-	if (state.version === 59) return migrateV59(state);
+	if (state.version === 59) return migrateState(migrateV59(state));
+	if (state.version === 60) return migrateV60(state);
 	return state;
 }
 
@@ -948,9 +950,17 @@ function migrateV58(state: WorldStateV58): WorldStateV59 {
 /**
  * Keeps a save from before business ownership paying four fifths of dividends to residents.
  */
-function migrateV59(state: WorldStateV59): WorldState {
+function migrateV59(state: WorldStateV59): WorldStateV60 {
 	let settings = { ...state.config.settings, ownership: "residents" as const };
 	return { ...state, version: 60, config: { ...state.config, settings } };
+}
+
+/**
+ * Moves a version-60 save forward: newcomers keep arriving in the Buenos Aires mix.
+ */
+function migrateV60(state: WorldStateV60): WorldState {
+	let settings = { ...state.config.settings, arrivals: "city-mix" as const };
+	return { ...state, version: 61, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1458,7 +1468,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 60,
+				version: 61,
 				config,
 				content,
 				time: 0,

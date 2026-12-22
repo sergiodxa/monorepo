@@ -674,6 +674,7 @@ export default {
 		shopping: "Where households shop",
 		tenure: "How households hold their homes",
 		ownership: "Who owns the city's businesses",
+		arrivals: "Who moves to the city",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -763,6 +764,10 @@ export default {
 		ownership: {
 			"mostly-outside": "Mostly owners outside the city",
 			residents: "Residents own most of them",
+		},
+		arrivals: {
+			"open-posts": "Households take the class their jobs pay",
+			"city-mix": "Households arrive in Buenos Aires' own mix",
 		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",

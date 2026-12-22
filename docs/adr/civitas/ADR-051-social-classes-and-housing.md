@@ -376,6 +376,30 @@ residents by water: dividends to residents fall from 40% to 10% of wages at year
 spending in the city by a third at year 20 and turnover tax by a sixth; years 1–5 are unchanged,
 since businesses pay no dividends before their reserve fills.
 
+In a growing city (seed "growth", normal pace, about 98,000 residents at year 20), tenure and
+ownership together leave dividends at 7.5% of wages, shop spending 8% above everyone renting
+with residents owning four fifths, turnover tax 6.5% below and the treasury 5% below.
+
+### Who arrives (step 2, sixth part)
+
+- A household moving in takes the class the posts it comes for pay (`arrivalClasses`): the
+  city's open jobs at their building type's pay and the region's open jobs at its wage.
+- Its income is measured against its own basket, by INDEC's adult equivalents for its size and
+  ages (`householdBasket`), with IDECBA's cut-offs: 0.54, 1, 1.59, 2.5 and 5.09 baskets.
+- Households have none, one or two earners in the proportion their workers give. Pay spreads
+  around each job's average: 27% of employees in the City are unregistered (IDECBA IR 2081) and
+  earn about half, and as many earn half again above it, so the wage bill holds.
+- The starting wage level stays `prices.wage`, one figure: a town poorer than the City would
+  lower it, and every class follows.
+- The setting `arrivals` (`open-posts`, `city-mix`); a save from before it keeps the Buenos
+  Aires mix.
+
+Measured over 20 years (seed "growth"), the lower middle, middle and upper middle classes hold
+about half of households from year 1 in a well-run city, a workshop town and a badly run one
+alike: the game's wages are the City's, two earners in basic jobs reach the middle class, and the
+three cities get the same jobs. Households in the lower class keep 0.52–0.62 of their basket
+after rent and bills.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

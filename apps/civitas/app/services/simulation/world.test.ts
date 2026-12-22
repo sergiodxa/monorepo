@@ -71,6 +71,7 @@ import type {
 	WorldStateV55,
 	WorldStateV58,
 	WorldStateV59,
+	WorldStateV60,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -214,6 +215,7 @@ const OPEN_MAP = {
 	shopping: "anywhere",
 	tenure: "everyone-rents",
 	ownership: "residents",
+	arrivals: "city-mix",
 } as const;
 
 /**
@@ -240,6 +242,7 @@ function unpressured(state: WorldState): WorldState {
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
+		arrivals: "city-mix" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -268,6 +271,7 @@ function unopposed(state: WorldState): WorldState {
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
+		arrivals: "city-mix" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -297,6 +301,7 @@ function byDecree(state: WorldState): WorldState {
 		shopping: "anywhere" as const,
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
+		arrivals: "city-mix" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -371,6 +376,17 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version-60 save keeps arrivals in the Buenos Aires mix", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { arrivals: _arrivals, ...settings } = fresh.config.settings;
+		let save: WorldStateV60 = { ...fresh, version: 60, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, arrivals: "city-mix" } },
+		});
+	});
+
 	test("saves from before business ownership pay residents four fifths of dividends", () => {
 		let fresh = createSmallWorld().snapshot();
 		let { ownership: _ownership, ...settings } = fresh.config.settings;
@@ -378,7 +394,10 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, ownership: "residents" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, ownership: "residents", arrivals: "city-mix" },
+			},
 		});
 	});
 
@@ -391,7 +410,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, tenure: "everyone-rents", ownership: "residents" },
+				settings: {
+					...settings,
+					tenure: "everyone-rents",
+					ownership: "residents",
+					arrivals: "city-mix",
+				},
 			},
 		});
 	});
@@ -410,6 +434,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -430,6 +455,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -451,6 +477,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -473,6 +500,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -496,6 +524,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -525,6 +554,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 				},
 			},
 		});
@@ -659,6 +689,7 @@ describe("migrateState", () => {
 				shopping: "anywhere",
 				tenure: "everyone-rents",
 				ownership: "residents",
+				arrivals: "city-mix",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -731,6 +762,7 @@ describe("migrateState", () => {
 				shopping: "anywhere",
 				tenure: "everyone-rents",
 				ownership: "residents",
+				arrivals: "city-mix",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -787,6 +819,7 @@ describe("migrateState", () => {
 				shopping: "anywhere",
 				tenure: "everyone-rents",
 				ownership: "residents",
+				arrivals: "city-mix",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -838,6 +871,7 @@ describe("migrateState", () => {
 				shopping: "anywhere",
 				tenure: "everyone-rents",
 				ownership: "residents",
+				arrivals: "city-mix",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1030,6 +1064,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1066,6 +1101,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1099,6 +1135,7 @@ describe("migrateState", () => {
 					shopping: "anywhere",
 					tenure: "everyone-rents",
 					ownership: "residents",
+					arrivals: "city-mix",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

@@ -154,14 +154,14 @@ describe("utilities", () => {
 	test("a line laid apart from the grid solves nothing again and serves what a fresh load does", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
-		sim.advanceTo(2 * MONTH);
+		sim.advanceTo(2 * MONTH + HOUR);
 		let design = networkKind("electricity").designs[0]?.id ?? "";
 		let corner = [1, 2, 3].map((x) => ({ x, y: 1 }));
 		sim.world.setUtilities("electricity", corner, design, sim.player);
 		let loaded = Simulation.restore(sim.snapshot(), { trackChanges: false });
 
-		sim.advanceTo(2 * MONTH + HOUR);
-		loaded.advanceTo(2 * MONTH + HOUR);
+		sim.advanceTo(2 * MONTH + 2 * HOUR);
+		loaded.advanceTo(2 * MONTH + 2 * HOUR);
 		let electricity = sim
 			.diagnostics()
 			.utilities.find((report) => report.utility === "electricity");

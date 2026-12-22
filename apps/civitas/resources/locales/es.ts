@@ -690,6 +690,7 @@ export default {
 		shopping: "Dónde compran los hogares",
 		tenure: "Cómo tienen su vivienda los hogares",
 		ownership: "Quién es dueño de las empresas de la ciudad",
+		arrivals: "Quién se muda a la ciudad",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -791,6 +792,10 @@ export default {
 		ownership: {
 			"mostly-outside": "Sobre todo dueños de afuera de la ciudad",
 			residents: "Casi todas de los vecinos",
+		},
+		arrivals: {
+			"open-posts": "Los hogares son de la clase que pagan sus empleos",
+			"city-mix": "Los hogares llegan en la mezcla de Buenos Aires",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
