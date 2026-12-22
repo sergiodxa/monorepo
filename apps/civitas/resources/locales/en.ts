@@ -1569,6 +1569,9 @@ export default {
 			"height-below-sea": "{$height} is below the lowest allowed, {$lowest}.",
 			"height-above-map": "{$height} is above the highest allowed, {$highest}.",
 			"grade-occupied": "Something stands at {$x},{$y}: clear it before grading.",
+			"shape-blocked":
+				"Nothing here can move: roads, buildings, water or the water table hold all {$count} tiles, the first at {$x},{$y}.",
+			"already-level": "The ground here already has that shape.",
 			"fill-under-water":
 				"Fill water at least to its surface, {$surface}, at {$x},{$y} ({$height} asked).",
 			"out-of-map": "That is outside the map.",

@@ -243,6 +243,8 @@ export const MESSAGES = {
 	"command.height-below-sea": { height: "metres", lowest: "metres" },
 	"command.height-above-map": { height: "metres", highest: "metres" },
 	"command.grade-occupied": { x: "tile", y: "tile" },
+	"command.shape-blocked": { x: "tile", y: "tile", count: "count" },
+	"command.already-level": {},
 	"command.fill-under-water": { height: "metres", surface: "metres", x: "tile", y: "tile" },
 	"command.out-of-map": {},
 	"command.water-on-site": { x: "tile", y: "tile" },

@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 import type { Agreement } from "./agreements";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
+import type { BlockedTile, ShapeMode } from "./ground-shaping";
 import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
 import type { ReservoirSummary } from "./reservoirs";
@@ -40,6 +41,7 @@ import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { fiscalState, RECOVERY_MONTHS } from "./governance";
+import { planShape } from "./ground-shaping";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { parcelOnOffer } from "./land-sales";
@@ -129,6 +131,14 @@ export type Command =
 	| { type: "set-density"; actor: string; area: Rect; density: string }
 	| { type: "plat"; actor: string; area: Rect; frontage: number; depth: number }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
+	| {
+			type: "shape-ground";
+			actor: string;
+			area: Rect;
+			mode: ShapeMode;
+			/** For `level`, the height in metres the area takes, usually the pressed tile's. */
+			elevation?: number;
+	  }
 	| { type: "survey"; actor: string; area: Rect }
 	/**
 	 * Clears the tile: its building, else its road, else its lines. With `network`, removes only
@@ -250,6 +260,7 @@ export type RejectionCode =
 	| "outside-jurisdiction"
 	| "outside-limits"
 	| "occupied"
+	| "nothing-to-shape"
 	| "unbuildable-terrain"
 	| "insufficient-funds"
 	| "invalid-funding"
@@ -357,7 +368,22 @@ export interface CommandPlan {
 	connection?: ConnectionOffer;
 	/** For a reception station, its trunk main from the map's edge: metres and centavos. */
 	trunk?: TrunkMain;
+	/** For shaping ground, the slope round the area, what holds tiles and the earth moved. */
+	shape?: ShapeSummary;
 	apply: () => void;
+}
+
+/**
+ * What shaping ground does besides the area itself: the slope graded round it, the area's tiles
+ * left short and why, the m³ cut, filled and reclaimed, and the metres of line re-laid.
+ */
+export interface ShapeSummary {
+	slope: Point[];
+	blocked: BlockedTile[];
+	cut: number;
+	fill: number;
+	reclaimed: number;
+	relaid: number;
 }
 
 /** A reception station's trunk main, priced in its placement's cost. */
@@ -414,6 +440,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "set-density") return planDensity(world, government, command);
 	if (command.type === "plat") return planPlatting(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
+	if (command.type === "shape-ground") return planShaping(world, government, command);
 	if (command.type === "survey") return planSurvey(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	if (command.type === "build-reservoir") return planReservoir(world, government, command);
@@ -2136,6 +2163,87 @@ function planGrading(
 }
 
 /**
+ * Shapes ground: levels, raises, lowers or flattens an area, leaving what stands on it, water
+ * and land the actor does not govern at their height and ramping the rest to meet them, and
+ * grades a slope round it. Refused when no tile of the area could move.
+ */
+function planShaping(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "shape-ground" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!GRADING_POWERS.some((power) => government.powers.includes(power))) {
+		return reject("unauthorized", message("command.cannot-grade", { government: government.id }));
+	}
+	if (command.area.width < 1 || command.area.height < 1) {
+		return reject("invalid-area", message("command.empty-area", {}));
+	}
+	if (!rectInside(world.bounds, command.area)) {
+		return reject("out-of-bounds", message("command.out-of-map", {}));
+	}
+	let elevation = command.elevation ?? 0;
+	if (command.mode === "level") {
+		let highest = MAX_ELEVATION_LEVEL * world.data.config.elevationStep;
+		if (command.elevation === undefined || !Number.isFinite(elevation)) {
+			return reject("elevation-out-of-range", message("command.height-not-a-number", {}));
+		}
+		if (elevation < SEA_LEVEL || elevation > highest) {
+			return reject(
+				"elevation-out-of-range",
+				message("command.height-above-map", { height: elevation, highest }),
+				{ measured: elevation, allowed: elevation < SEA_LEVEL ? SEA_LEVEL : highest, unit: "m" },
+			);
+		}
+	}
+	let verdicts = new Map<string, boolean>();
+	let governed = (tile: Point) => {
+		let territory = territoryAt(world, tile);
+		let verdict = verdicts.get(territory) ?? governs(world, government, territory);
+		verdicts.set(territory, verdict);
+		return verdict;
+	};
+	let plan = planShape(world, command.area, command.mode, elevation, governed);
+	let moved = plan.changes.some(
+		({ tile }) =>
+			tile.x >= command.area.x &&
+			tile.y >= command.area.y &&
+			tile.x < command.area.x + command.area.width &&
+			tile.y < command.area.y + command.area.height,
+	);
+	if (!moved) {
+		let first = plan.blocked[0];
+		if (first === undefined)
+			return reject("nothing-to-shape", message("command.already-level", {}));
+		return reject(
+			"occupied",
+			message("command.shape-blocked", { x: first.x, y: first.y, count: plan.blocked.length }),
+		);
+	}
+	let cost = toCentavos(plan.price);
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	let { changes, slope, blocked, cut, fill, reclaimed, relaid } = plan;
+	return success({
+		cost,
+		tiles: changes.map(({ tile }) => tile),
+		shape: { slope, blocked, cut, fill, reclaimed, relaid },
+		apply: () => {
+			if (cost > 0)
+				world.transfer(government.account, world.data.city.external, cost, "earthworks");
+			let step = world.data.config.elevationStep;
+			for (let { tile, level } of changes) {
+				if (level * step > elevationAt(world, tile) || isWater(world, tile)) {
+					world.setTile("soil", tile, SOIL.madeGround);
+				}
+				world.setTile("terrain", tile, TERRAIN.grass);
+				world.setTile("elevation", tile, level);
+				world.setTile("vegetation", tile, VEGETATION.none);
+			}
+		},
+	});
+}
+
+/**
  * Surveys `area` for deposits at a price per hectare, revealing every deposit lying under any of
  * its tiles; ground with nothing under it costs the same, since finding nothing is an answer.
  */
@@ -2494,6 +2602,7 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 	if (
 		command.type === "zone" ||
 		command.type === "grade" ||
+		command.type === "shape-ground" ||
 		command.type === "plat" ||
 		command.type === "survey" ||
 		command.type === "set-density" ||

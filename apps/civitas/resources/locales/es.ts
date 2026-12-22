@@ -1605,6 +1605,9 @@ export default {
 			"height-below-sea": "{$height} está por debajo del mínimo permitido, {$lowest}.",
 			"height-above-map": "{$height} está por encima del máximo permitido, {$highest}.",
 			"grade-occupied": "Hay algo en {$x},{$y}: despejalo antes de nivelar.",
+			"shape-blocked":
+				"Acá no se puede mover nada: calles, edificios, agua o la napa retienen las {$count} parcelas, la primera en {$x},{$y}.",
+			"already-level": "El terreno ya tiene esa forma acá.",
 			"fill-under-water":
 				"Rellená el agua al menos hasta su superficie, {$surface}, en {$x},{$y} (pediste {$height}).",
 			"out-of-map": "Eso está fuera del mapa.",

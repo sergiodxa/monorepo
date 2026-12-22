@@ -14,7 +14,14 @@ import { isFailure, success } from "@sdxc/result";
 import type { ContentSet } from "~/app/services/content/load";
 
 import type { WorldChange } from "./changes";
-import type { Command, CommandPlan, CommandRejected, ConnectionOffer, TrunkMain } from "./commands";
+import type {
+	Command,
+	CommandPlan,
+	CommandRejected,
+	ConnectionOffer,
+	ShapeSummary,
+	TrunkMain,
+} from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
 import type { ReservoirSummary } from "./reservoirs";
@@ -130,6 +137,8 @@ export interface CommandReceipt {
 	connection?: ConnectionOffer;
 	/** For a reception station, its trunk main from the map's edge. */
 	trunk?: TrunkMain;
+	/** For shaping ground, the slope round the area, what holds tiles and the earth moved. */
+	shape?: ShapeSummary;
 }
 
 /** Options for a new or restored simulation. */
@@ -353,7 +362,7 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay, reservoir, connection, trunk } = plan;
+	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape } = plan;
 	return {
 		cost,
 		tiles,
@@ -361,5 +370,6 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		...(reservoir === undefined ? {} : { reservoir }),
 		...(connection === undefined ? {} : { connection }),
 		...(trunk === undefined ? {} : { trunk }),
+		...(shape === undefined ? {} : { shape }),
 	};
 }
