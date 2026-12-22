@@ -311,6 +311,11 @@ function waterAmount(grid: Grid, cell: number, use: LandUse): number {
 	return effect[use] * Math.max(0, 1 - distance / effect.reach);
 }
 
+/** Builds a restored world's land-value grid while it loads, so the first rent read costs no more than any other. */
+export function warmLandValue(world: World) {
+	current(world);
+}
+
 /**
  * The world's grid brought up to the current minute and world revision: only sources that
  * changed are restamped, so a read after a command sees what it built.
