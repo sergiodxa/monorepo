@@ -1,0 +1,70 @@
+/**
+ * The land on offer as the map reads it: every tile finds its parcel, and a parcel's outline
+ * follows its own edge, ragged sides and map borders included.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { expect, test } from "vitest";
+
+import type { ParcelOffer } from "~/app/services/simulation/land-sales";
+
+import { buyCommand, parcelEdges, parcelIndex } from "./land";
+
+/** The map width the offers below are laid out on. */
+const WIDTH = 10;
+
+/** A parcel of `tiles` on a `WIDTH`-wide map, for the province to sell. */
+function offer(id: string, tiles: number[]): ParcelOffer {
+	return {
+		id,
+		territory: "t-ar-ba",
+		seller: "g-ar-ba",
+		sellerKind: "province",
+		tiles,
+		bounds: { x: 0, y: 0, width: 1, height: 1 },
+		area: tiles.length * 100,
+		price: 1_000_000,
+		features: { water: false, highwayFrontage: false },
+		standing: { roads: 0, buildings: 0 },
+	};
+}
+
+test("finds each tile's parcel, and nothing for a tile not on offer", () => {
+	let index = parcelIndex([offer("a", [0, 1]), offer("b", [12])]);
+	expect(index.get(1)?.id).toBe("a");
+	expect(index.get(12)?.id).toBe("b");
+	expect(index.get(2)).toBeUndefined();
+});
+
+test("buys the parcel under the pointer, and nothing once it has been bought", () => {
+	let world = { player: "g-city", width: WIDTH };
+	let before = parcelIndex([offer("parcel-1-1", [11, 12])]);
+	expect(buyCommand(before, world, { x: 2, y: 1 })).toEqual({
+		type: "buy-land",
+		actor: "g-city",
+		parcel: "parcel-1-1",
+	});
+	let after = parcelIndex([offer("parcel-3-1", [13])]);
+	expect(buyCommand(after, world, { x: 2, y: 1 })).toBeNull();
+});
+
+test("outlines a square parcel with its four sides and nothing inside", () => {
+	let edges = parcelEdges(offer("square", [11, 12, 21, 22]), WIDTH);
+	expect(edges).toHaveLength(8);
+	expect(edges).not.toContainEqual([2, 2, 2, 3]);
+});
+
+test("follows an L-shaped parcel round its inner corner", () => {
+	let edges = parcelEdges(offer("ell", [11, 21, 22]), WIDTH);
+	expect(edges).toHaveLength(8);
+	expect(edges).toContainEqual([2, 2, 3, 2]);
+	expect(edges).toContainEqual([2, 1, 2, 2]);
+});
+
+test("closes a parcel on the map's edge instead of reaching across to the next row", () => {
+	let edges = parcelEdges(offer("edge", [9, 10]), WIDTH);
+	expect(edges).toContainEqual([10, 0, 10, 1]);
+	expect(edges).toContainEqual([0, 1, 0, 2]);
+});

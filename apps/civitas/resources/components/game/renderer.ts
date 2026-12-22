@@ -10,6 +10,7 @@
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandValueMap } from "~/app/services/simulation/land-value";
 import type { Building } from "~/app/services/simulation/types";
 
@@ -43,6 +44,7 @@ import {
 } from "./building-art";
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
+import { drawOffers } from "./land";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { drawLimits } from "./limits";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
@@ -87,6 +89,8 @@ export interface Scene {
 	floodRisk?: FloodRisk | null;
 	/** The engine's land value per 40 m cell and its highest value, drawn while `landValue` is on. */
 	landValue?: { map: LandValueMap; range: LandValueRange } | null;
+	/** The parcels on offer, outlined while the player buys land, and the one under the pointer. */
+	offers?: { parcels: ReadonlyArray<ParcelOffer>; hovered: string | null } | null;
 }
 
 /** Translucent zone tints, by zone code. */
@@ -156,6 +160,9 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);
+	if (scene.offers != null) {
+		drawOffers(context, camera, scene.offers.parcels, scene.offers.hovered, view.width);
+	}
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);

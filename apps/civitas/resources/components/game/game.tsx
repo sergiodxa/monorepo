@@ -20,6 +20,7 @@ import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation/land-value";
 import type { Message } from "~/app/services/simulation/messages";
 import type {
@@ -139,6 +140,7 @@ import {
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
+import { buyCommand, parcelIndex } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
@@ -148,6 +150,7 @@ import { NetworkLoad } from "./network-load";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { overlayMaps } from "./overlay-maps";
+import { ParcelCard } from "./parcel-card";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import {
@@ -305,6 +308,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let landValue: { map: LandValueMap; range: LandValueRange } | null = null;
 	/** What the place under the cursor is worth and why, for the tile it was asked for. */
 	let landAt: { point: Point; value: LandValue } | null = null;
+	/**
+	 * The land on offer beside the city, as the worker last pushed it after a snapshot or a change
+	 * of hands, ground or month; null in an open world, which gets no offer.
+	 */
+	let offers: ParcelOffer[] | null = null;
+	let offerIndex = new Map<number, ParcelOffer>();
 	/** The map marker under the pointer or last tapped, whose plain line the tip shows. */
 	let attentionTip: AttentionMarker | null = null;
 	/** The request in flight for the place under the cursor; one at a time, the latest wins. */
@@ -388,6 +397,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodRisk,
 				landValue,
 				selection: selected(),
+				offers:
+					tool === "buy-land" && offers !== null
+						? { parcels: offers, hovered: hoveredParcel()?.id ?? null }
+						: null,
 			});
 		}
 	});
@@ -582,6 +595,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
 			founding = false;
+			offers = null;
+			offerIndex = new Map();
 			view = createView(message.state);
 			if (message.labels !== undefined) view.neighbourhoodLabels = message.labels;
 			playedFrom = message.state.time;
@@ -674,7 +689,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		if (message.type === "households") return;
-		if (message.type === "parcels") return;
 		if (message.type === "saved-bytes") {
 			let time = saveTimes.get(message.id) ?? view?.time ?? 0;
 			return keep(message.id, savedFromBytes(message.bytes, time));
@@ -682,6 +696,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "saved") {
 			if (session === null) return;
 			return keep(message.id, savedFromFile(session.saveFile(message.state)));
+		}
+		if (message.type === "parcels") {
+			offers = message.offers;
+			offerIndex = parcelIndex(offers);
+			previewKey = "";
+			preview();
+			dirty = true;
+			return void handle.update();
 		}
 		if (message.type === "failed") {
 			stop(message.failure);
@@ -768,16 +790,51 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		return building ?? { ...selection, width: 1, height: 1 };
 	}
 
+	/** The parcel on offer under the pointer while buying land. */
+	function hoveredParcel(): ParcelOffer | undefined {
+		if (tool !== "buy-land" || hover === null || view === null) return undefined;
+		return offerIndex.get(hover.y * view.width + hover.x);
+	}
+
+	/**
+	 * The command the tool in hand makes from `anchor` to `current`: buying the parcel under the
+	 * pointer, or what the tool builds with the picked road design or density.
+	 */
+	function toolCommand(
+		world: WorldView,
+		anchor: Point,
+		current: Point,
+		elevation = 0,
+	): Command | null {
+		if (tool === "buy-land") {
+			return buyCommand(offerIndex, world, current);
+		}
+		return designed(commandFor(tool, world.player, anchor, current, elevation));
+	}
+
 	/** Sends a command, remembering it so its result can be described. */
 	function execute(command: Command) {
 		send({ type: "command", id: requests.execute(command), command });
+	}
+
+	/**
+	 * Drops the last preview's ghost and line once the pointer rests where the tool makes no
+	 * command, such as land no longer on offer, so a price never lingers over what it was for.
+	 */
+	function clearPreview() {
+		if (ghost === null && hint === null) return;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		void handle.update();
 	}
 
 	/** Asks the worker to validate the tool's command under the pointer, unless it already did. */
 	function preview() {
 		if (view === null || hover === null || tool === "inspect") return;
 		let command = plannedCommand(view, hover);
-		if (command === null) return;
+		if (command === null) return clearPreview();
 		let key = JSON.stringify(command);
 		if (key === previewKey) return;
 		previewKey = key;
@@ -797,7 +854,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
 		let area = rectFromCorners(anchor, hover);
-		return designed(commandFor(tool, world.player, anchor, hover, averageElevation(world, area)));
+		return toolCommand(world, anchor, hover, averageElevation(world, area));
 	}
 
 	/** Re-checks the pending grade at the height the player typed. */
@@ -1387,7 +1444,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			preview();
 			return void handle.update();
 		}
-		let command = designed(commandFor(tool, view.player, anchor, finished.current));
+		let command = toolCommand(view, anchor, finished.current);
 		if (command !== null) execute(command);
 	}
 
@@ -1592,6 +1649,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							at={cardPlace(worldToScreen(camera, landAt.point), camera.zoom, viewport)}
 						/>
 					)}
+					{iife(() => {
+						let parcel = hoveredParcel();
+						if (parcel === undefined || view === null || hover === null) return null;
+						return (
+							<ParcelCard
+								parcel={parcel}
+								seller={view.governments[parcel.seller]?.name ?? parcel.seller}
+								balance={view.accounts[view.treasury]?.balance ?? 0}
+								locale={locale}
+								at={cardPlace(worldToScreen(camera, hover), camera.zoom, viewport)}
+							/>
+						);
+					})}
 					{attentionTip === null ? null : (
 						<AttentionTip marker={attentionTip} locale={locale} viewport={viewport} />
 					)}
@@ -1599,6 +1669,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				<StatusStack>
 					{overlays.landValue !== true || landValue === null ? null : (
 						<LandValueLegend locale={locale} />
+					)}
+					{tool !== "buy-land" || hoveredParcel() !== undefined ? null : (
+						<StatusLine ok>{t(offers?.length === 0 ? "land.none" : "land.hint")}</StatusLine>
 					)}
 					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}
 					{notice === null ? null : <StatusLine ok={notice.ok}>{notice.text()}</StatusLine>}
@@ -2368,7 +2441,9 @@ function toolArt(tool: Tool): ArtName {
 function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
 	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
-	return locale.t(`toolbar.${tool as "inspect" | "road" | "grade" | "demolish" | "reservoir"}`);
+	return locale.t(
+		`toolbar.${tool as "inspect" | "road" | "grade" | "demolish" | "reservoir" | "buy-land"}`,
+	);
 }
 
 /** What a key does, as the shortcuts window names it: a tool by its name, the rest by kind. */
@@ -2903,10 +2978,16 @@ function previewHint(
 	locale: Locale,
 	command: Command,
 	cost: number,
-	error: { reason: Message } | undefined,
+	error: { code?: string; reason: Message } | undefined,
 	names: Names,
 	rightOfWay = 0,
 ): Notice | null {
+	if (error?.code === "outside-limits") {
+		return {
+			ok: false,
+			text: () => locale.t("land.whereToBuy", { reason: say(locale, names, error.reason) }),
+		};
+	}
 	if (error !== undefined) return { ok: false, text: () => say(locale, names, error.reason) };
 	if (command.type === "grade") {
 		let { area, elevation } = command;
@@ -3279,6 +3360,7 @@ function summarize(locale: Locale, command: Command): string {
 	}
 	if (command.type === "demolish") return t("summary.demolished");
 	if (command.type === "build-reservoir") return t("summary.reservoir");
+	if (command.type === "buy-land") return t("summary.boughtLand");
 	if (command.type === "upgrade-building") {
 		return t("summary.upgrading", { building: buildingName(locale, command.to) });
 	}

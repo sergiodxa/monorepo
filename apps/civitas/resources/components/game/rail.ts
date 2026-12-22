@@ -41,7 +41,7 @@ export function networkMenu(): NetworkListing[] {
 
 /** The rail's flyouts, top to bottom, each with the tools it lists in order. */
 export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }> = [
-	{ id: "land", tools: ["grade", "demolish", ...buildTools(["industrial"])] },
+	{ id: "land", tools: ["grade", "demolish", "buy-land", ...buildTools(["industrial"])] },
 	{ id: "zones", tools: ZONE_TOOLS.map((zone): Tool => `zone:${zone.zone}`) },
 	{ id: "transport", tools: ["road"] },
 	{
