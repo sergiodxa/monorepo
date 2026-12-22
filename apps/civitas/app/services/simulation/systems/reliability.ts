@@ -9,8 +9,10 @@
 
 import type { BuildingCategory } from "../catalog";
 import type { Durability, FailureProfile } from "../reliability";
+import type { RoadSegment } from "../road-graph";
 import type { System, SystemContext } from "../system";
 import type { Building } from "../types";
+import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
 import { toCentavos } from "../money";
@@ -47,7 +49,10 @@ const ROAD_DURABILITY: Durability = {
 	useSensitivity: 0.5,
 };
 
-/** How much fully paid maintenance slows wear; every owner pays upkeep in full until budgets exist. */
+/** Maintenance an asset needs a year, as a share of what replacing it costs. */
+const MAINTENANCE_RATE = 0.015;
+
+/** How much fully funded maintenance slows wear. */
 const PREVENTIVE_EFFECT = 0.5;
 
 /** How often each kind of plant fails at full condition, and how fast that rises with wear. */
@@ -79,12 +84,10 @@ export const reliability: System = {
 				let type = world.content.buildings[building.type];
 				let durability = type === undefined ? undefined : BUILDING_DURABILITY[type.category];
 				if (durability === undefined) continue;
+				let replacement = figuresOf(building, world.content).constructionCost;
+				let coverage = maintain(world, building.owner, replacement);
 				let rate = wear
-					? wearRate(durability, {
-							utilisation: 1,
-							coverage: 1,
-							preventiveEffect: PREVENTIVE_EFFECT,
-						})
+					? wearRate(durability, { utilisation: 1, coverage, preventiveEffect: PREVENTIVE_EFFECT })
 					: 0;
 				ctx.request("condition", {
 					kind: "wear",
@@ -97,10 +100,12 @@ export const reliability: System = {
 				let design = ROAD_DESIGNS[segment.design];
 				let capacity = design === undefined ? 0 : directionCapacity(design);
 				let utilisation = capacity > 0 ? segment.flow / capacity : 0;
+				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
+				let coverage = maintain(world, account, segmentReplacement(world, segment));
 				let rate = wear
 					? wearRate(ROAD_DURABILITY, {
 							utilisation,
-							coverage: 1,
+							coverage,
 							preventiveEffect: PREVENTIVE_EFFECT,
 						})
 					: 0;
@@ -148,4 +153,35 @@ function checkFailure(ctx: SystemContext, building: Building) {
 	if (settings.repairs === "instant") return;
 	building.outage = { until: now + REPAIR_DAYS * DAY };
 	world.touchBuilding(building);
+}
+
+/**
+ * Pays this month's maintenance on an asset worth `replacement` units and answers the share of
+ * its need that was met. A government pays the share its maintenance budget funds, as far as
+ * its treasury allows; private owners maintain from their upkeep and always meet the need.
+ */
+function maintain(world: World, account: string, replacement: number): number {
+	let government = Object.values(world.data.governments).find((each) => each.account === account);
+	if (government === undefined) return 1;
+	let enacted = government.policies["asset-maintenance"];
+	let funded =
+		enacted?.policy === "asset-maintenance/budget" ? (enacted.parameters.funded ?? 1) : 1;
+	let need = toCentavos((replacement * MAINTENANCE_RATE) / 12);
+	if (need <= 0) return funded;
+	let paid = world.transfer(
+		account,
+		world.data.city.external,
+		Math.round(need * funded),
+		"maintenance",
+	);
+	return paid / need;
+}
+
+/** What rebuilding a segment costs: its tiles at its design's price per tile. */
+function segmentReplacement(world: World, segment: RoadSegment): number {
+	let design = ROAD_DESIGNS[segment.design];
+	let street = ROAD_DESIGNS["street-2"];
+	if (design === undefined || street === undefined) return 0;
+	let perTile = (world.data.config.prices.road * design.costPerMeter) / street.costPerMeter;
+	return Math.max(1, segment.via.length) * perTile;
 }

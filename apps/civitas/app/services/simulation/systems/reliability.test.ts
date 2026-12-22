@@ -63,4 +63,27 @@ describe("reliability", () => {
 		expect(outages("frequent")).toBeGreaterThan(0);
 		expect(outages("off")).toBe(0);
 	});
+
+	test("an unfunded maintenance budget wears public buildings faster", () => {
+		let rates = (funded: number) => {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			sim.execute({
+				type: "enact-policy",
+				actor: sim.player,
+				policy: "asset-maintenance/budget",
+				parameters: { funded },
+			});
+			sim.advanceTo(2 * MONTH);
+			let account = sim.world.data.governments[sim.player]?.account;
+			return sim.world
+				.buildings()
+				.filter((building) => building.owner === account)
+				.map((building) => building.condition?.rate ?? 0);
+		};
+		let full = rates(1);
+		let none = rates(0);
+		expect(full.length).toBeGreaterThan(0);
+		for (let [index, rate] of none.entries()) expect(rate).toBeGreaterThan(full[index] ?? Infinity);
+	});
 });

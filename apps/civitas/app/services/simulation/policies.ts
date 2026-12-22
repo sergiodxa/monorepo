@@ -10,7 +10,11 @@
 import type { Power, WorldState } from "./types";
 
 /** A decision a system makes that a government may set by policy. */
-export type MechanismKey = "utility-tariffs" | "street-utilities" | "school-funding";
+export type MechanismKey =
+	| "utility-tariffs"
+	| "street-utilities"
+	| "school-funding"
+	| "asset-maintenance";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -117,6 +121,27 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		parameters: {
 			perStudent: { unit: "currency/month", default: 180, min: 0, max: 5000, readBy: "education" },
 		},
+	},
+	/**
+	 * A government funds this share of the maintenance its buildings and roads need each month;
+	 * with no budget in force it funds all of it. Underfunded assets wear faster.
+	 */
+	"asset-maintenance/budget": {
+		id: "asset-maintenance/budget",
+		key: "asset-maintenance",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {
+			funded: { unit: "share-of-need", default: 1, min: 0, max: 1.5, readBy: "reliability" },
+		},
+	},
+	/** Every asset gets all the maintenance it needs: the rule with no budget in force. */
+	"asset-maintenance/full": {
+		id: "asset-maintenance/full",
+		key: "asset-maintenance",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {},
 	},
 	/** Schools are paid for only through the budgets of the governments that run them. */
 	"school-funding/public-provision": {
