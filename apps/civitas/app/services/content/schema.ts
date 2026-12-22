@@ -262,6 +262,7 @@ const TERRITORY = s.object(
 		id: s.string(),
 		kind: s.string(),
 		name: s.string(),
+		shortName: s.optional(s.string()),
 		parent: s.nullable(s.string()),
 		playable: s.optional(s.boolean()),
 	},
