@@ -175,6 +175,10 @@ interface Grid {
 	water: { revision: number; distance: Float32Array };
 	shares: number[];
 	pollution: Pollution | null;
+	/** Scratch for stamping: each cell's nearest reach offset to the source, −1 between stamps. */
+	nearest: Int32Array;
+	/** Scratch for stamping: the cells the source being stamped reaches. */
+	touched: Int32Array;
 }
 
 const GRIDS = new WeakMap<World, Grid>();
@@ -371,6 +375,8 @@ function current(world: World): Grid {
 			water: { revision: -1, distance: new Float32Array(columns * rows) },
 			shares: [],
 			pollution: null,
+			nearest: new Int32Array(columns * rows).fill(-1),
+			touched: new Int32Array(64),
 		};
 		GRIDS.set(world, grid);
 	}
@@ -483,9 +489,16 @@ function located(grid: Grid, found: Found): Source {
  */
 function stamp(grid: Grid, source: Source, sign: number) {
 	let effect = LAND_VALUE_EFFECTS[source.kind];
-	for (let [cell, distance] of nearestDistances(grid, source.homes, effect.reach)) {
+	let offsets = reachOffsets(effect.reach);
+	let amounts = fadedAmounts(source, offsets);
+	let count = nearestOffsets(grid, source.homes, offsets);
+	let { nearest, touched } = grid;
+	for (let index = 0; index < count; index++) {
+		let cell = touched[index] ?? 0;
+		let offset = nearest[cell] ?? 0;
+		nearest[cell] = -1;
 		for (let use = 0; use < USES.length; use++) {
-			let amount = faded(source, distance, use);
+			let amount = amounts[offset * USES.length + use] ?? 0;
 			if (amount === 0) continue;
 			let target = amount > 0 ? grid.raise : grid.lower;
 			target[cell * 3 + use] = (target[cell * 3 + use] ?? 0) + sign * Math.abs(amount);
@@ -493,27 +506,93 @@ function stamp(grid: Grid, source: Source, sign: number) {
 	}
 }
 
-/** For every cell within `reach` metres of any of `homes`, its distance to the nearest one. */
-function nearestDistances(grid: Grid, homes: Int32Array, reach: number): Map<number, number> {
-	let nearest = new Map<number, number>();
-	let span = Math.ceil(reach / (CELL_TILES * 10)) + 1;
+/**
+ * Lists every cell within reach of any of `homes` in `grid.touched`, returning how many, and
+ * leaves in `grid.nearest` the index in `offsets` of its nearest home; `stamp` resets each
+ * listed cell to −1 once read, so the next source starts from a clear grid.
+ */
+function nearestOffsets(grid: Grid, homes: Int32Array, offsets: ReachOffsets): number {
+	let { nearest } = grid;
+	let { rows, columns } = offsets;
+	let count = 0;
 	for (let home of homes) {
 		let homeRow = Math.floor(home / grid.columns);
 		let homeColumn = home % grid.columns;
-		for (let row = Math.max(0, homeRow - span); row <= homeRow + span; row++) {
-			if (row >= grid.rows) break;
-			let left = Math.max(0, homeColumn - span);
-			let right = Math.min(grid.columns - 1, homeColumn + span);
-			for (let column = left; column <= right; column++) {
-				let distance = Math.hypot(column - homeColumn, row - homeRow) * CELL_TILES * 10;
-				if (distance > reach) continue;
-				let cell = row * grid.columns + column;
-				let best = nearest.get(cell);
-				if (best === undefined || distance < best) nearest.set(cell, distance);
-			}
+		for (let index = 0; index < rows.length; index++) {
+			let row = homeRow + (rows[index] ?? 0);
+			let column = homeColumn + (columns[index] ?? 0);
+			if (row < 0 || row >= grid.rows || column < 0 || column >= grid.columns) continue;
+			let cell = row * grid.columns + column;
+			let best = nearest[cell] ?? -1;
+			if (best === -1) {
+				if (count === grid.touched.length) grid.touched = grown(grid.touched);
+				grid.touched[count++] = cell;
+				nearest[cell] = index;
+			} else if (index < best) nearest[cell] = index;
 		}
 	}
-	return nearest;
+	return count;
+}
+
+/** `list` copied into one twice its length, for a source reaching more cells than any before. */
+function grown(list: Int32Array): Int32Array {
+	let next = new Int32Array(list.length * 2);
+	next.set(list);
+	return next;
+}
+
+/** The cell offsets within a reach, nearest first, and each one's distance in metres. */
+interface ReachOffsets {
+	rows: Int32Array;
+	columns: Int32Array;
+	distances: Float64Array;
+}
+
+const REACH_OFFSETS = new Map<number, ReachOffsets>();
+
+/**
+ * Every cell offset within `reach` metres of a cell, sorted by distance so a lower index is
+ * never farther, worked out once per reach.
+ */
+function reachOffsets(reach: number): ReachOffsets {
+	let known = REACH_OFFSETS.get(reach);
+	if (known !== undefined) return known;
+	let span = Math.ceil(reach / (CELL_TILES * 10)) + 1;
+	let found: Array<{ row: number; column: number; distance: number }> = [];
+	for (let row = -span; row <= span; row++) {
+		for (let column = -span; column <= span; column++) {
+			let distance = Math.hypot(column, row) * CELL_TILES * 10;
+			if (distance <= reach) found.push({ row, column, distance });
+		}
+	}
+	found.sort((a, b) => a.distance - b.distance);
+	let offsets = {
+		rows: Int32Array.from(found, (offset) => offset.row),
+		columns: Int32Array.from(found, (offset) => offset.column),
+		distances: Float64Array.from(found, (offset) => offset.distance),
+	};
+	REACH_OFFSETS.set(reach, offsets);
+	return offsets;
+}
+
+const FADED_AMOUNTS = new Map<string, Float64Array>();
+
+/**
+ * What a source of this kind and strength adds at each offset of its reach, for every use in
+ * `USES` order; sources share a table whenever their kind and strength match.
+ */
+function fadedAmounts(source: Source, offsets: ReachOffsets): Float64Array {
+	let key = `${source.kind}|${source.strength}`;
+	let known = FADED_AMOUNTS.get(key);
+	if (known !== undefined) return known;
+	let amounts = new Float64Array(offsets.distances.length * USES.length);
+	for (let [index, distance] of offsets.distances.entries()) {
+		for (let use = 0; use < USES.length; use++) {
+			amounts[index * USES.length + use] = faded(source, distance, use);
+		}
+	}
+	FADED_AMOUNTS.set(key, amounts);
+	return amounts;
 }
 
 /**
