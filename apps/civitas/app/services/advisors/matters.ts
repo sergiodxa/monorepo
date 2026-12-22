@@ -193,6 +193,36 @@ export const MATTERS = {
 		levels: ONCE,
 		params: { building: "building" },
 	},
+	"streets.bus-suggested": {
+		advisor: "streets",
+		tone: "good",
+		levels: OPEN_AND_LASTING,
+		params: { from: "name", to: "name", drivers: "count", minutes: "number" },
+	},
+	"streets.bus-none": {
+		advisor: "streets",
+		tone: "good",
+		levels: ONCE,
+		params: { reason: "name" },
+	},
+	"streets.bus-crowded": {
+		advisor: "streets",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { line: "name", riders: "count", buses: "count" },
+	},
+	"streets.bus-empty": {
+		advisor: "streets",
+		tone: "warning",
+		levels: ONCE,
+		params: { line: "name", riders: "count", buses: "count" },
+	},
+	"streets.bus-late": {
+		advisor: "streets",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { line: "name", minutes: "number" },
+	},
 	"streets.no-road": {
 		advisor: "streets",
 		tone: "problem",
@@ -719,11 +749,11 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
 	"waste.site-filling": ["planning.site-filling"],
-	"transit.corridor": [],
-	"transit.no-corridor": [],
-	"transit.line-full": [],
-	"transit.line-empty": [],
-	"transit.line-late": [],
+	"transit.corridor": ["streets.bus-suggested"],
+	"transit.no-corridor": ["streets.bus-none"],
+	"transit.line-full": ["streets.bus-crowded"],
+	"transit.line-empty": ["streets.bus-empty"],
+	"transit.line-late": ["streets.bus-late"],
 };
 
 /** A matter an engine report raises, with the figures its lines quote. */
@@ -1004,6 +1034,24 @@ function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
 	}
 }
 
+/** The matters a bus report raises, each carrying its figures as reported, or null otherwise. */
+function raisedByTransit(report: Message): ReadonlyArray<Raised> | null {
+	switch (report.id) {
+		case "transit.corridor":
+			return [raise("streets.bus-suggested", false, { ...report.params })];
+		case "transit.no-corridor":
+			return [raise("streets.bus-none", false, { ...report.params })];
+		case "transit.line-full":
+			return [raise("streets.bus-crowded", false, { ...report.params })];
+		case "transit.line-empty":
+			return [raise("streets.bus-empty", false, { ...report.params })];
+		case "transit.line-late":
+			return [raise("streets.bus-late", false, { ...report.params })];
+		default:
+			return null;
+	}
+}
+
 /**
  * The matters one engine report raises. Each has a figure that shows it is really happening:
  * service under one, a month in the red, a zone that started nothing; a report that shows the
@@ -1016,6 +1064,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 	if (markets !== null) return markets;
 	let utilities = raisedByUtilities(report);
 	if (utilities !== null) return utilities;
+	let transit = raisedByTransit(report);
+	if (transit !== null) return transit;
 	switch (report.id) {
 		case "development.started":
 			return [raise("planning.building", false, { zone: report.params.zone })];

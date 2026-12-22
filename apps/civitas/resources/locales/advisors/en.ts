@@ -460,6 +460,63 @@ export default {
 			},
 		},
 		streets: {
+			"bus-suggested": {
+				first: {
+					a: ".input {$from :string}\n.input {$to :string}\n.match $from $to\n|| || {{Some neighbours lose {$minutes} minutes a trip in the car at rush hour. They're asking for a bus.}}\n|| * {{Some neighbours lose {$minutes} minutes a trip in the car getting to {$to}. They're asking for a bus.}}\n* || {{People in {$from} lose {$minutes} minutes a trip in the car. They're asking for a bus.}}\n* * {{People in {$from} lose {$minutes} minutes a trip in the car getting to {$to}. They're asking for a bus.}}",
+					b: ".input {$drivers :number}\n.match $drivers\none {{A driver tells me one person a day would leave the car for a bus there.}}\n* {{A driver tells me {$drivers} people a day would leave the car for a bus there.}}",
+					c: "The cars crawl along a route no line covers at rush hour. The neighbours ask for a bus.",
+				},
+				lasting: {
+					a: "The neighbours are still asking for that bus.",
+					b: "Still no line there; the people who drive it keep losing {$minutes} minutes a trip.",
+				},
+				advice:
+					"The neighbours have drawn the route in their heads already; it's ready to look at on the map, or to turn down.",
+			},
+			"bus-none": {
+				first: {
+					a: ".input {$reason :string}\n.match $reason\nno-depot {{Without a depot there's nowhere for the buses to leave from.}}\nall-served {{The neighbourhoods that asked for a bus already have their line.}}\n* {{Nobody travels far enough today to fill a line.}}",
+					b: ".input {$reason :string}\n.match $reason\nno-depot {{The drivers ask where the buses would sleep: the city has no depot yet.}}\nall-served {{I asked at the stops: the trips people make already have a line.}}\n* {{I asked at the stops: no trip today has riders enough for a line.}}",
+					c: ".input {$reason :string}\n.match $reason\nno-depot {{A line needs a depot to start from first.}}\nall-served {{Every corridor with riders already has its bus.}}\n* {{No neighbourhood is asking for a bus yet.}}",
+				},
+				advice:
+					".input {$reason :string}\n.match $reason\nno-depot {{The drivers ask for a depot near where the lines would run.}}\n* {{As the city grows and the trips get longer, the neighbours will start asking.}}",
+			},
+			"bus-crowded": {
+				first: {
+					a: ".input {$riders :number}\n.match $riders\none {{At the stops on Line {$line}, buses go by full and someone is left behind every day.}}\n* {{At the stops on Line {$line}, buses go by full and {$riders} people a day are left behind.}}",
+					b: "Line {$line}'s drivers skip some stops now: nobody else fits.",
+					c: "People ride Line {$line} hanging off the step.",
+				},
+				lasting: {
+					a: "Line {$line} is still leaving people at the stops.",
+					b: "Riders on Line {$line} leave half an hour early to get a place.",
+				},
+				advice:
+					".input {$buses :number}\n.match $buses\none {{Line {$line}'s riders ask for one more bus.}}\n* {{Line {$line}'s riders ask for {$buses} more buses.}}",
+			},
+			"bus-empty": {
+				first: {
+					a: ".input {$riders :number}\n.match $riders\none {{Line {$line} runs almost empty; the drivers say they carry one rider a day.}}\n* {{Line {$line} runs almost empty; the drivers say they carry {$riders} riders a day.}}",
+					b: "On Line {$line} the drivers know every rider by name.",
+					c: "Line {$line} goes by with its seats empty.",
+				},
+				advice:
+					".input {$buses :number}\n.match $buses\none {{The depot says Line {$line} would run as well with one bus fewer, or along a route where more people live.}}\n* {{The depot says Line {$line} would run as well with {$buses} buses fewer, or along a route where more people live.}}",
+			},
+			"bus-late": {
+				first: {
+					a: "At rush hour Line {$line} takes {$minutes} minutes longer to go round.",
+					b: "Line {$line}'s riders say the bus gets stuck in the cars' traffic.",
+					c: "Line {$line} turns up when it pleases: at the peak it's caught in traffic.",
+				},
+				lasting: {
+					a: "Line {$line} still runs late at rush hour.",
+					b: "Line {$line}'s riders have stopped trusting the timetable.",
+				},
+				advice:
+					"The drivers ask for a route that avoids the jammed streets; the line's preview shows where it slows.",
+			},
 			"no-road": {
 				first: {
 					a: "There's zoned land no street reaches. Nobody's going to build where you can't drive.",

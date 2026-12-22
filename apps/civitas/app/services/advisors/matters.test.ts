@@ -563,6 +563,32 @@ describe("raisedByStats", () => {
 		expect(site(1)).toMatchObject({ matter: "planning.site-filling", severe: true });
 	});
 
+	test("bus reports raise the streets advisor's bus matters with their figures", () => {
+		expect(
+			raisedBy(
+				message("transit.corridor", { from: "Centro", to: "", drivers: 240, minutes: 12 }),
+			)[0],
+		).toMatchObject({
+			matter: "streets.bus-suggested",
+			severe: false,
+			params: { from: "Centro", to: "", drivers: 240, minutes: 12 },
+		});
+		expect(raisedBy(message("transit.no-corridor", { reason: "no-depot" }))[0]).toMatchObject({
+			matter: "streets.bus-none",
+			params: { reason: "no-depot" },
+		});
+		expect(
+			raisedBy(message("transit.line-full", { line: "7", riders: 300, buses: 3 }))[0],
+		).toMatchObject({ matter: "streets.bus-crowded", params: { line: "7", buses: 3 } });
+		expect(
+			raisedBy(message("transit.line-empty", { line: "7 - Centro", riders: 40, buses: 2 }))[0],
+		).toMatchObject({ matter: "streets.bus-empty", params: { line: "7 - Centro", buses: 2 } });
+		expect(raisedBy(message("transit.line-late", { line: "7", minutes: 14 }))[0]).toMatchObject({
+			matter: "streets.bus-late",
+			params: { line: "7", minutes: 14 },
+		});
+	});
+
 	test("lots waiting for a sewer raise waiting for sewer with their count", () => {
 		let report = message("development.sewer-needed", {
 			zone: "residential",

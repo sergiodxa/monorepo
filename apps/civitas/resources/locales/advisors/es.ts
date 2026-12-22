@@ -464,6 +464,63 @@ export default {
 			},
 		},
 		streets: {
+			"bus-suggested": {
+				first: {
+					a: ".input {$from :string}\n.input {$to :string}\n.match $from $to\n|| || {{Algunos vecinos pierden {$minutes} minutos por viaje en el auto en hora pico. Piden un colectivo.}}\n|| * {{Algunos vecinos pierden {$minutes} minutos por viaje en el auto para llegar a {$to}. Piden un colectivo.}}\n* || {{Los de {$from} pierden {$minutes} minutos por viaje en el auto. Piden un colectivo.}}\n* * {{Los de {$from} pierden {$minutes} minutos por viaje en el auto para llegar a {$to}. Piden un colectivo.}}",
+					b: ".input {$drivers :number}\n.match $drivers\none {{Un chofer me dice que una persona por día dejaría el auto por un colectivo ahí.}}\n* {{Un chofer me dice que {$drivers} personas por día dejarían el auto por un colectivo ahí.}}",
+					c: "En hora pico los autos van a paso de hombre por un recorrido que ninguna línea cubre. Los vecinos piden un colectivo.",
+				},
+				lasting: {
+					a: "Los vecinos siguen pidiendo ese colectivo.",
+					b: "Sigue sin haber línea ahí; los que manejan siguen perdiendo {$minutes} minutos por viaje.",
+				},
+				advice:
+					"Los vecinos ya tienen el recorrido en la cabeza; está listo para verlo en el mapa, o para descartarlo.",
+			},
+			"bus-none": {
+				first: {
+					a: ".input {$reason :string}\n.match $reason\nno-depot {{Sin una cochera no hay de dónde salir los colectivos.}}\nall-served {{Los barrios que lo pedían ya tienen su línea.}}\n* {{Hoy nadie viaja tanto como para llenar una línea.}}",
+					b: ".input {$reason :string}\n.match $reason\nno-depot {{Los choferes preguntan dónde dormirían los colectivos: la ciudad todavía no tiene cochera.}}\nall-served {{Pregunté en las paradas: los viajes que hace la gente ya tienen línea.}}\n* {{Pregunté en las paradas: hoy ningún viaje tiene pasajeros para una línea.}}",
+					c: ".input {$reason :string}\n.match $reason\nno-depot {{Una línea necesita antes una cochera de donde salir.}}\nall-served {{Cada recorrido con pasajeros ya tiene su colectivo.}}\n* {{Todavía ningún barrio pide colectivo.}}",
+				},
+				advice:
+					".input {$reason :string}\n.match $reason\nno-depot {{Los choferes piden una cochera cerca de donde andarían las líneas.}}\n* {{Cuando la ciudad crezca y los viajes se alarguen, los vecinos lo van a empezar a pedir.}}",
+			},
+			"bus-crowded": {
+				first: {
+					a: ".input {$riders :number}\n.match $riders\none {{En las paradas de la {$line} pasan colectivos llenos y todos los días alguien se queda abajo.}}\n* {{En las paradas de la {$line} pasan colectivos llenos y {$riders} personas por día se quedan abajo.}}",
+					b: "Los choferes de la {$line} ya no paran en algunas paradas: no entra nadie más.",
+					c: "En la {$line} se viaja colgado del estribo.",
+				},
+				lasting: {
+					a: "La {$line} sigue dejando gente en las paradas.",
+					b: "Los de la {$line} ya salen media hora antes para conseguir lugar.",
+				},
+				advice:
+					".input {$buses :number}\n.match $buses\none {{Los pasajeros de la {$line} piden un colectivo más.}}\n* {{Los pasajeros de la {$line} piden {$buses} colectivos más.}}",
+			},
+			"bus-empty": {
+				first: {
+					a: ".input {$riders :number}\n.match $riders\none {{La {$line} anda casi vacía; los choferes dicen que llevan a un pasajero por día.}}\n* {{La {$line} anda casi vacía; los choferes dicen que llevan {$riders} pasajeros por día.}}",
+					b: "En la {$line} los choferes conocen a cada pasajero por el nombre.",
+					c: "La {$line} pasa con los asientos vacíos.",
+				},
+				advice:
+					".input {$buses :number}\n.match $buses\none {{En la cochera dicen que la {$line} andaría igual con un colectivo menos, o por donde vive más gente.}}\n* {{En la cochera dicen que la {$line} andaría igual con {$buses} colectivos menos, o por donde vive más gente.}}",
+			},
+			"bus-late": {
+				first: {
+					a: "En hora pico la {$line} tarda {$minutes} minutos más en dar la vuelta.",
+					b: "Los pasajeros de la {$line} dicen que el colectivo queda atrapado entre los autos.",
+					c: "La {$line} llega cuando quiere: en el pico se come el tránsito.",
+				},
+				lasting: {
+					a: "La {$line} sigue llegando tarde en hora pico.",
+					b: "Los de la {$line} ya no confían en el horario.",
+				},
+				advice:
+					"Los choferes piden un recorrido que esquive las calles trabadas; la vista de la línea muestra dónde se frena.",
+			},
 			"no-road": {
 				first: {
 					a: "Hay terreno zonificado al que no llega ninguna calle. Nadie va a construir donde no se puede entrar.",
