@@ -8,12 +8,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CareKind } from "./care-kinds";
 import type { Capabilities } from "./catalog";
 import type { Building } from "./types";
 import type { World } from "./world";
 
 import { activeAgreement, proposeAgreement, regionalGrantor } from "./agreements";
 import { DAY, MONTH } from "./calendar";
+import { noKinds } from "./care-kinds";
+import { homeDistricts } from "./catchment";
 import { CLASS_INCOME } from "./social-classes";
 import { figuresOf } from "./technology";
 import { runningCost } from "./wages";
@@ -67,6 +70,18 @@ export interface WasteState {
 	day: number;
 	/** Each district's assignment on the last day collected, for trucks on the roads. */
 	routes: WasteRoute[];
+	/**
+	 * How dirty each district with waste lying about is, from 0 to 1, by district index; clean
+	 * districts are absent. Saves from before dirt start clean.
+	 */
+	dirt?: Record<string, number>;
+	/** Tonnes a day each district burns of the waste piled in it, by district index. */
+	burning?: Record<string, number>;
+	/**
+	 * Children's extra care from living among waste, as a share of their primary and emergency
+	 * visits at its worst, built up and eased over months.
+	 */
+	illness?: number;
 }
 
 /** One district's collection on a day: which depot's trucks served it and where they unloaded. */
@@ -108,6 +123,10 @@ export interface WasteReport {
 	quote: WasteQuote;
 	/** Whether a regional agreement collects what the city's trucks leave. */
 	regionalService: boolean;
+	/** How dirty each district is, 0 to 1, by district index; clean districts are absent. */
+	dirt: Record<string, number>;
+	/** Residents' share of the city's dirt, weighted by where they live, 0 to 1. */
+	dirtShare: number;
 }
 
 /** A month of the city's waste priced both ways, in currency units, staff included. */
@@ -201,9 +220,86 @@ export function runWasteDay(world: World): void {
 		state.regionalLastMonth = state.regional;
 		state.regional = 0;
 		state.month = month;
+		let illness = state.illness ?? 0;
+		state.illness = illness + (dirtShare(world, state) - illness) / ILLNESS_MONTHS;
 	}
 	let regional = activeAgreement(world, world.data.player.government, "waste-collection");
 	world.report("waste", collectDay(world, state, regional !== undefined));
+}
+
+/** Days of a district's own waste left waiting that nobody notices yet. */
+export const UNNOTICED_DAYS = 2;
+
+/** Days of waiting waste at which a district is as dirty as it gets. */
+export const FILTHY_DAYS = 14;
+
+/** Days for a district's dirt to cover about two thirds of the way to what its backlog calls for. */
+const DIRT_DAYS = 5;
+
+/** Days of backlog past which residents burn some of what piles up. */
+export const BURNING_DAYS = 7;
+
+/** Share of a district's daily waste its residents burn once it has waited past `BURNING_DAYS`. */
+export const BURNED_SHARE = 0.2;
+
+/** Kilograms of PM2.5 and of NOx a tonne of household waste gives off burned in the open. */
+export const BURNING_EMISSIONS = { pm25: 8, nox: 3 };
+
+/** Months for children's health to cover about two thirds of the way to what the dirt calls for. */
+const ILLNESS_MONTHS = 6;
+
+/** Children's extra primary visits and emergencies in a district as dirty as it gets. */
+export const DIRTY_CHILD_CARE = 0.3;
+
+/**
+ * Moves each district's dirt a day towards what its backlog calls for, nothing up to
+ * `UNNOTICED_DAYS` and all of it at `FILTHY_DAYS`, and lists the districts burning waste.
+ */
+function soil(state: WasteState, made: Map<number, number>): void {
+	let dirt: Record<string, number> = {};
+	let burning: Record<string, number> = {};
+	let keys = new Set([...Object.keys(state.dirt ?? {}), ...Object.keys(state.backlog)]);
+	for (let key of [...keys].sort((a, b) => Number(a) - Number(b))) {
+		let daily = made.get(Number(key)) ?? 0;
+		let waiting = state.backlog[key] ?? 0;
+		let days = daily > 0 ? waiting / daily : Math.sign(waiting) * FILTHY_DAYS;
+		let target = Math.min(1, Math.max(0, (days - UNNOTICED_DAYS) / (FILTHY_DAYS - UNNOTICED_DAYS)));
+		let before = state.dirt?.[key] ?? 0;
+		let now = before + (target - before) / DIRT_DAYS;
+		if (now >= 0.001) dirt[key] = Math.round(now * 1_000) / 1_000;
+		if (days > BURNING_DAYS && daily > 0) {
+			burning[key] = Math.round(daily * BURNED_SHARE * 10) / 10;
+		}
+	}
+	state.dirt = dirt;
+	state.burning = burning;
+}
+
+/** Residents' share of the city's dirt, each district's dirt weighted by the people living in it. */
+export function dirtShare(world: World, state: WasteState | undefined = world.data.waste): number {
+	let dirt = state?.dirt ?? {};
+	if (Object.keys(dirt).length === 0) return 0;
+	let residents = 0;
+	let dirty = 0;
+	for (let [district, count] of homeDistricts(world)) {
+		residents += count;
+		dirty += count * (dirt[String(district)] ?? 0);
+	}
+	return residents > 0 ? dirty / residents : 0;
+}
+
+/**
+ * Children's extra care a month from living among waste: their own primary and emergency need,
+ * raised by up to `DIRTY_CHILD_CARE` as the dirt they live with has built up; zero in a clean
+ * city or a game without waste.
+ */
+export function dirtyChildCare(world: World, childNeed: Record<CareKind, number>) {
+	let extra = noKinds();
+	let illness = wasteCollected(world) ? (world.data.waste?.illness ?? 0) : 0;
+	if (illness <= 0) return extra;
+	extra.primary = childNeed.primary * DIRTY_CHILD_CARE * illness;
+	extra.emergency = childNeed.emergency * DIRTY_CHILD_CARE * illness;
+	return extra;
 }
 
 /** Kilograms a resident of each class throws away a day, richer classes more. */
@@ -383,6 +479,7 @@ export function collectDay(world: World, state: WasteState, regionalService: boo
 		else if (!grace) backlog[String(district)] = tonnes;
 	}
 	state.backlog = backlog;
+	soil(state, made);
 	state.regional += regional;
 	state.routes = routes;
 	return report(world, state, {
@@ -448,6 +545,8 @@ function report(
 		capacity: day.depots.reduce((sum, depot) => sum + depot.capacity, 0),
 		quote: wasteQuote(world, total),
 		regionalService: day.regionalService,
+		dirt: state.dirt ?? {},
+		dirtShare: dirtShare(world, state),
 	};
 }
 

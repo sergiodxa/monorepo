@@ -578,6 +578,9 @@ export default {
 			"highway-access": "Highway access",
 			flooded: "Flooded before",
 			potholes: "Potholed streets",
+			dump: "Open dump nearby",
+			landfill: "Landfill nearby",
+			dirty: "Uncollected waste",
 		},
 	},
 	figures: {
@@ -1412,6 +1415,7 @@ export default {
 			schools: "Schools",
 			clinics: "Health care",
 			streets: "Streets",
+			waste: "Waste collection",
 			vetoes: "Vetoes",
 		},
 		notice: {

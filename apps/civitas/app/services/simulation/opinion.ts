@@ -18,6 +18,7 @@ import { residentHousehold } from "./households";
 import { BROKEN_CONDITION, POTHOLE_CONDITION } from "./reliability";
 import { monthlyVehicleKm, pavementCondition } from "./road-wear";
 import { TAX_REASONS } from "./taxes";
+import { dirtShare, wasteCollected } from "./waste";
 
 /** What residents judge, each measured so that more is better. */
 export type ComponentId =
@@ -28,7 +29,8 @@ export type ComponentId =
 	| "water"
 	| "schools"
 	| "clinics"
-	| "streets";
+	| "streets"
+	| "waste";
 
 /** One judged outcome: this month's value, what residents expected, and how satisfied they are. */
 export interface Component {
@@ -80,21 +82,23 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
 	schools: 0.05,
 	clinics: 0.05,
 	streets: 0.05,
+	waste: 0.05,
 };
 
 /**
  * The power whose holder answers for each component; income goes to whoever taxes it, and the
  * streets to whoever owns them.
  */
-export const COMPONENT_POWER: Readonly<Record<Exclude<ComponentId, "income" | "streets">, Power>> =
-	{
-		employment: "urban-planning",
-		affordability: "urban-planning",
-		electricity: "infrastructure",
-		water: "infrastructure",
-		schools: "education",
-		clinics: "healthcare",
-	};
+export const COMPONENT_POWER: Readonly<
+	Record<Exclude<ComponentId, "income" | "streets" | "waste">, Power>
+> = {
+	employment: "urban-planning",
+	affordability: "urban-planning",
+	electricity: "infrastructure",
+	water: "infrastructure",
+	schools: "education",
+	clinics: "healthcare",
+};
 
 /**
  * How much each adult age band weighs each component, youngest adult band first (15–24, 25–44,
@@ -110,6 +114,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		schools: 2,
 		clinics: 0.5,
 		streets: 1,
+		waste: 1,
 	},
 	{
 		income: 1,
@@ -120,6 +125,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		schools: 1.5,
 		clinics: 1,
 		streets: 1,
+		waste: 1,
 	},
 	{
 		income: 1,
@@ -130,6 +136,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		schools: 0.5,
 		clinics: 1,
 		streets: 1,
+		waste: 1,
 	},
 	{
 		income: 1,
@@ -140,6 +147,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		schools: 0.2,
 		clinics: 2,
 		streets: 0.7,
+		waste: 1,
 	},
 	{
 		income: 1,
@@ -150,6 +158,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		schools: 0,
 		clinics: 3,
 		streets: 0.4,
+		waste: 1,
 	},
 ];
 
@@ -291,7 +300,7 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 
 /** Satisfaction with an outcome against its expectation: a logistic of the scaled gap. */
 export function satisfaction(id: ComponentId, outcome: number, expectation: number): number {
-	if (id === "streets") return streetsSatisfaction(outcome, expectation);
+	if (id === "streets" || id === "waste") return streetsSatisfaction(outcome, expectation);
 	let gap =
 		id === "income"
 			? (outcome - expectation) / Math.max(1, Math.abs(expectation))
@@ -348,7 +357,7 @@ function attribution(world: World, ids: ComponentId[]): Map<string, Map<Componen
 			for (let [government, weight] of incomeShares(world)) add(government, id, weight);
 			continue;
 		}
-		if (id === "streets") continue;
+		if (id === "streets" || id === "waste") continue;
 		let holder = holderOf(world.data, world.municipality, COMPONENT_POWER[id]);
 		if (holder !== null) add(holder.id, id, 1);
 	}
@@ -379,10 +388,42 @@ function judgeStreets(world: World): Map<string, { component: Component; share: 
 	return judged;
 }
 
+/** Components judged against perfect service, each taking its own share of approval. */
+const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste"];
+
+/** Share of the streets' share of approval a city's waste collection takes. */
+export const WASTE_SHARE_OF_STREETS = 0.6;
+
+/** Months for what residents have lived with to move halfway to the city's dirt as it is now. */
+export const WASTE_MEMORY_MONTHS = 3;
+
+/** Share of the gap to the city's dirt as it is now that residents' memory closes each month. */
+const WASTE_MEMORY = 1 - 0.5 ** (1 / WASTE_MEMORY_MONTHS);
+
+/**
+ * The city's waste collection as residents have lived with it lately, judged against regular
+ * collection, which they always expect, for the government holding urban services; none in a
+ * game without waste or a city nobody lives in.
+ */
+function judgeWaste(
+	world: World,
+): { government: string; component: Component; share: number } | null {
+	if (!wasteCollected(world) || world.data.waste === undefined) return null;
+	let holder = holderOf(world.data, world.municipality, "urban-services");
+	let share = WASTE_SHARE_OF_STREETS * streetsShare(world.data.stats.population);
+	if (holder === null || share <= 0) return null;
+	let outcome = 1 - dirtShare(world);
+	let before = world.data.opinion.waste ?? 1;
+	let now = before + WASTE_MEMORY * (outcome - before);
+	world.data.opinion.waste = now;
+	let component = { outcome: now, expectation: 1, satisfaction: satisfaction("waste", now, 1) };
+	return { government: holder.id, component, share };
+}
+
 /**
  * Approval among adults: each adult band's weighted satisfaction with the components the
- * government answers for, averaged over the bands by their adults, with the streets taking
- * their own share of it scaled by the band's weight for them. Null without adults.
+ * government answers for, averaged over the bands by their adults, with the streets and the
+ * waste each taking their own share of it scaled by the band's weight for them. Null without adults.
  */
 function approvalOf(
 	cohorts: ReadonlyArray<number>,
@@ -391,26 +432,30 @@ function approvalOf(
 ): number | null {
 	let adults = 0;
 	let total = 0;
-	let streets = judged.streets;
-	let streetsShareHere = streets === undefined ? 0 : (components.get("streets") ?? 0);
+	let perfect = JUDGED_AGAINST_PERFECT.filter((id) => judged[id] !== undefined);
 	for (let [offset, weights] of BAND_WEIGHTS.entries()) {
 		let count = cohorts[FIRST_ADULT_BAND + offset] ?? 0;
 		let weighted = 0;
 		let weightSum = 0;
 		for (let [id, share] of components) {
 			let component = judged[id];
-			if (component === undefined || id === "streets") continue;
+			if (component === undefined || JUDGED_AGAINST_PERFECT.includes(id)) continue;
 			let weight = weights[id] * share;
 			weighted += weight * component.satisfaction;
 			weightSum += weight;
 		}
 		let others = weightSum > 0 ? weighted / weightSum : null;
-		let part = Math.min(1, streetsShareHere * weights.streets);
+		let parts = 0;
+		let judgedParts = 0;
+		for (let id of perfect) {
+			let part = (components.get(id) ?? 0) * weights[id];
+			parts += part;
+			judgedParts += part * (judged[id]?.satisfaction ?? 0.5);
+		}
+		let part = Math.min(1, parts);
 		if (count === 0 || (others === null && part === 0)) continue;
-		let band =
-			others === null
-				? (streets?.satisfaction ?? 0.5)
-				: (1 - part) * others + part * (streets?.satisfaction ?? 0.5);
+		let own = parts > 0 ? judgedParts / parts : 0.5;
+		let band = others === null ? own : (1 - part) * others + part * own;
 		adults += count;
 		total += count * band;
 	}
@@ -441,9 +486,16 @@ export function updateOpinion(world: World): void {
 		components.set("streets", share);
 		attributed.set(owner, components);
 	}
+	let waste = judgeWaste(world);
+	if (waste !== null) {
+		let components = attributed.get(waste.government) ?? new Map<ComponentId, number>();
+		components.set("waste", waste.share);
+		attributed.set(waste.government, components);
+	}
 	for (let [government, components] of [...attributed].sort(([a], [b]) => a.localeCompare(b))) {
 		let own = streets.get(government);
-		let judgedHere = own === undefined ? judged : { ...judged, streets: own.component };
+		let judgedHere = own === undefined ? { ...judged } : { ...judged, streets: own.component };
+		if (waste !== null && waste.government === government) judgedHere.waste = waste.component;
 		let approval = approvalOf(cohorts, components, judgedHere);
 		if (approval === null) continue;
 		let penalty = vetoPenalty(world, government);

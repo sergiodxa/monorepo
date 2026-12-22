@@ -22,7 +22,8 @@ import { compareIds } from "./graph";
 import { exposureInCell, PM25_BACKGROUND, pollutionOf, SOURCE_KINDS } from "./pollution";
 import { pavementState } from "./reliability";
 import { pavementCondition } from "./road-wear";
-import { districtOf, travelSkims } from "./zones";
+import { wasteCollected } from "./waste";
+import { districtOf, districtRect, travelSkims } from "./zones";
 
 /** What a place is valued for. Mixed-use land averages homes and commerce. */
 export type LandUse = "homes" | "commerce" | "industry";
@@ -37,7 +38,10 @@ export type LandEffectKind =
 	| "air"
 	| "highway-access"
 	| "flooded"
-	| "potholes";
+	| "potholes"
+	| "dump"
+	| "landfill"
+	| "dirty";
 
 /**
  * How much one kind of source raises (positive) or lowers (negative) each use's value at the
@@ -50,6 +54,9 @@ export interface LandEffect {
 	reach: number;
 }
 
+/** Steps a district's dirt is rounded to before it lowers land value, so a day's drift restamps nothing. */
+const DIRT_STEPS = 10;
+
 /** The effects table, sized to what the decision record sets out. */
 export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = {
 	park: { homes: 0.15, commerce: 0.05, industry: 0, reach: 300 },
@@ -61,6 +68,9 @@ export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = 
 	"highway-access": { homes: 0, commerce: 0.05, industry: 0.15, reach: 1_000 },
 	flooded: { homes: -0.2, commerce: -0.15, industry: -0.1, reach: 20 },
 	potholes: { homes: -0.05, commerce: -0.05, industry: -0.05, reach: 30 },
+	dump: { homes: -0.2, commerce: -0.1, industry: 0, reach: 2_000 },
+	landfill: { homes: -0.1, commerce: -0.05, industry: 0, reach: 3_000 },
+	dirty: { homes: -0.15, commerce: -0.15, industry: 0, reach: 100 },
 };
 
 /** Tiles along each side of a grid cell, the same cells the air and noise fields use. */
@@ -422,7 +432,7 @@ function current(world: World): Grid {
 		grid.sharesAt = jobsAt;
 		grid.shares = accessShares(world);
 	}
-	let now = `${world.data.time}:${world.revision}`;
+	let now = `${world.data.time}:${world.revision}:${world.data.waste?.day ?? -1}`;
 	if (grid.readAt === now) return grid;
 	grid.readAt = now;
 	let network = world.network();
@@ -525,6 +535,18 @@ function fixedSources(world: World): Map<string, Found> {
 		if (type.category === "park") rect("park", building, building.id);
 		if (type.category === "education" || type.category === "health") {
 			rect("school-or-clinic", building, building.id);
+		}
+		let fill = type.capabilities.wasteFill ?? 0;
+		if (fill > 0)
+			rect(type.capabilities.wastePerTonne ? "landfill" : "dump", building, building.id);
+	}
+	if (wasteCollected(world)) {
+		for (let [district, dirt] of Object.entries(world.data.waste?.dirt ?? {})) {
+			let strength = Math.round(dirt * DIRT_STEPS) / DIRT_STEPS;
+			if (strength <= 0) continue;
+			let area = districtRect(world, Number(district));
+			let key = sourceKey("dirty", `d${district}`, strength, area, area.width * area.height);
+			sources.set(key, { kind: "dirty", strength, tiles: () => rectPoints(area) });
 		}
 	}
 	let since = world.data.time - FLOOD_MEMORY_YEARS * YEAR;

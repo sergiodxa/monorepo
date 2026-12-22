@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Point } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { EdgeFlows, IndexedNetwork, Tree } from "./road-assignment";
 import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { TravelSnapshot } from "./types";
@@ -50,6 +50,26 @@ export function districtOf(world: World, point: Point): number {
 	let chunk = world.layers.transport.chunkSize;
 	let columns = Math.ceil(world.data.config.width / chunk);
 	return Math.floor(point.y / chunk) * columns + Math.floor(point.x / chunk);
+}
+
+/** The tiles district `index` covers, its chunk cut to the map's edges. */
+export function districtRect(world: World, index: number): Rect {
+	let chunk = world.layers.transport.chunkSize;
+	let { width, height } = world.data.config;
+	let columns = Math.ceil(width / chunk);
+	let x = (index % columns) * chunk;
+	let y = Math.floor(index / columns) * chunk;
+	return { x, y, width: Math.min(chunk, width - x), height: Math.min(chunk, height - y) };
+}
+
+/** The tile at the middle of district `index`'s chunk, whether or not a road reaches it. */
+export function districtCentre(world: World, index: number): Point {
+	let chunk = world.layers.transport.chunkSize;
+	let columns = Math.ceil(world.data.config.width / chunk);
+	return {
+		x: Math.floor(((index % columns) + 0.5) * chunk),
+		y: Math.floor((Math.floor(index / columns) + 0.5) * chunk),
+	};
 }
 
 /** Every district, with the road node nearest its centre; ties go to the lower node id. */

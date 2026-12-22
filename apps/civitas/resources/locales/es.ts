@@ -596,6 +596,9 @@ export default {
 			"highway-access": "Acceso a la autopista",
 			flooded: "Se inundó antes",
 			potholes: "Calles con baches",
+			dump: "Basural cerca",
+			landfill: "Relleno sanitario cerca",
+			dirty: "Basura sin recoger",
 		},
 	},
 	figures: {
@@ -1444,6 +1447,7 @@ export default {
 			schools: "Escuelas",
 			clinics: "Salud",
 			streets: "Calles",
+			waste: "Recolección de residuos",
 			vetoes: "Vetos",
 		},
 		notice: {

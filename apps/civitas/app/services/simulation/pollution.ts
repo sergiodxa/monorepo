@@ -31,6 +31,8 @@ import { efficiency } from "./indicators";
 import { ROAD_DESIGNS } from "./roads";
 import { PEAK_HOUR_SHARE } from "./systems/traffic";
 import { capabilitiesOf } from "./technology";
+import { BURNING_EMISSIONS } from "./waste";
+import { districtCentre } from "./zones";
 
 /** Regional PM2.5 from beyond the map, µg/m³: an urban background for the metro area. */
 export const PM25_BACKGROUND = 14;
@@ -311,6 +313,30 @@ export function pollutionOf(world: World): Pollution {
 			stamp,
 			emission,
 			source,
+			cellX: cell.x,
+			cellY: cell.y,
+			via: null,
+			generation,
+		});
+	}
+	for (let [district, tonnes] of Object.entries(world.data.waste?.burning ?? {})) {
+		let emission = {
+			pm25: tonnes * BURNING_EMISSIONS.pm25,
+			nox: tonnes * BURNING_EMISSIONS.nox,
+			sound: 0,
+		};
+		let cell = cellOf(districtCentre(world, Number(district)));
+		let key = `w:${district}`;
+		let placed = state.stamps.get(key);
+		if (placed !== undefined && placedAs(placed, emission, "other", cell.x, cell.y, null)) {
+			placed.generation = generation;
+			continue;
+		}
+		let stamp = pointStamp(key, "other", cell, emission);
+		place(world, state, placed, {
+			stamp,
+			emission,
+			source: "other",
 			cellX: cell.x,
 			cellY: cell.y,
 			via: null,

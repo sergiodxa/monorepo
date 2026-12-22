@@ -621,6 +621,8 @@ export interface WorldState {
 		expectations: Partial<Record<ComponentId, number>>;
 		/** What residents expect of each road owner's streets, by owner; none before they are judged. */
 		streets?: Record<string, number>;
+		/** The city's freedom from waste as residents have lived with it lately; none before it is judged. */
+		waste?: number;
 		governments: Record<string, Opinion>;
 	};
 	governments: Record<string, Government>;

@@ -1815,7 +1815,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 200,
 		developer: "government",
 		site: { maxSlope: 3 },
-		capabilities: { jobs: 1, wasteFill: 25_600 },
+		capabilities: { jobs: 1, wasteFill: 25_600, pm25: 1.5, nox: 0.5 },
 	},
 	landfill: {
 		id: "landfill",

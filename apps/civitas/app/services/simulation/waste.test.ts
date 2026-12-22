@@ -17,21 +17,31 @@ import type { World } from "./world";
 import { activeAgreement, settleAgreements } from "./agreements";
 import { DAY, MONTH } from "./calendar";
 import { explain } from "./diagnostics";
+import { landValueAt } from "./land-value";
+import { updateOpinion } from "./opinion";
+import { exposureAt } from "./pollution";
 import { PRESETS } from "./settings";
 import {
+	BURNED_SHARE,
+	BURNING_DAYS,
 	buildingWasteKg,
 	collectDay,
+	dirtShare,
+	DIRTY_CHILD_CARE,
+	dirtyChildCare,
+	FILTHY_DAYS,
 	GRACE_DAYS,
 	HOME_KG_PER_RESIDENT,
 	REGIONAL_PRICE_PER_TONNE,
 	runWasteDay,
 	startWaste,
 	TRUCK_TONNES_PER_DAY,
+	UNNOTICED_DAYS,
 	wasteByDistrict,
 	wasteQuote,
 	wasteTruckTrips,
 } from "./waste";
-import { districtOf } from "./zones";
+import { districtCentre, districtOf } from "./zones";
 
 /** An operating building of `type` at `x`, `y`, owned by `owner` or the city's businesses. */
 function place(
@@ -358,5 +368,121 @@ describe("turning waste on", () => {
 		let actor = sim.world.data.player.government;
 
 		expect(isSuccess(sim.execute({ type: "start-waste-collection", actor }))).toBe(false);
+	});
+});
+
+describe("dirt", () => {
+	test("stays unseen for two days of backlog and builds towards filthy after", () => {
+		let world = collectingWorld();
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		let district = String(districtOf(world, home));
+		let state = world.data.waste!;
+
+		state.backlog = { [district]: 0.6 * UNNOTICED_DAYS };
+		collectDay(world, state, false);
+		let unseen = state.dirt?.[district] ?? 0;
+		for (let day = 0; day < 40; day++) {
+			state.backlog = { [district]: 0.6 * FILTHY_DAYS };
+			collectDay(world, state, false);
+		}
+
+		expect(unseen).toBeLessThan(0.05);
+		expect(state.dirt?.[district]).toBeGreaterThan(0.95);
+	});
+
+	test("lists districts past a week of backlog as burning a share of their waste", () => {
+		let world = collectingWorld();
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		let district = String(districtOf(world, home));
+		let state = world.data.waste!;
+		state.backlog = { [district]: 0.6 * (BURNING_DAYS + 1) };
+
+		collectDay(world, state, false);
+
+		expect(state.burning?.[district]).toBeCloseTo(0.6 * BURNED_SHARE, 1);
+	});
+
+	test("weighs each district by the residents living in it", () => {
+		let world = collectingWorld();
+		let dirty = place(world, "house", 2, 2, { residents: 300 });
+		place(world, "house", 60, 40, { residents: 100 });
+		world.data.waste!.dirt = { [String(districtOf(world, dirty))]: 1 };
+
+		expect(dirtShare(world)).toBeCloseTo(0.75);
+	});
+
+	test("raises children's primary and emergency care as the illness it brings builds up", () => {
+		let world = collectingWorld();
+		world.data.waste!.illness = 0.5;
+		let need = {
+			primary: 100,
+			emergency: 10,
+			diagnostics: 5,
+			inpatient: 1,
+			surgery: 1,
+			intensive: 1,
+		};
+
+		let extra = dirtyChildCare(world, need);
+
+		expect(extra.primary).toBeCloseTo(100 * DIRTY_CHILD_CARE * 0.5);
+		expect(extra.emergency).toBeCloseTo(10 * DIRTY_CHILD_CARE * 0.5);
+		expect(extra.diagnostics).toBe(0);
+	});
+
+	test("brings illness on over months, from the first day of each", () => {
+		let world = collectingWorld();
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		world.data.waste!.dirt = { [String(districtOf(world, home))]: 1 };
+		world.data.waste!.month -= 1;
+
+		runWasteDay(world);
+
+		expect(world.data.waste!.illness).toBeGreaterThan(0.1);
+		expect(world.data.waste!.illness).toBeLessThan(0.3);
+	});
+
+	test("lowers the land value of homes in a dirty district", () => {
+		let world = collectingWorld();
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		let clean = landValueAt(world, { x: 2, y: 2 }, "homes").lower;
+		world.data.waste!.dirt = { [String(districtOf(world, home))]: 1 };
+		world.data.time += 1;
+
+		let dirty = landValueAt(world, { x: 2, y: 2 }, "homes");
+
+		expect(dirty.lower).toBeGreaterThan(clean + 0.1);
+		expect(dirty.effects.find((effect) => effect.kind === "dirty")?.amount).toBeCloseTo(-0.15);
+	});
+
+	test("puts burning waste's smoke into the air", () => {
+		let world = collectingWorld();
+		let centre = districtCentre(world, 0);
+		let before = exposureAt(world, centre).pm25;
+		world.data.waste!.burning = { "0": 5 };
+		world.data.time += 1;
+
+		expect(exposureAt(world, centre).pm25).toBeGreaterThan(before);
+	});
+});
+
+describe("approval", () => {
+	test("falls as the city's waste piles up, judged against regular collection", () => {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		let world = sim.world;
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		world.data.stats.population = 1_000;
+		world.data.population[world.municipality]!.cohorts = [0, 0, 300, 400, 300, 0, 0];
+		let government = world.data.player.government;
+		updateOpinion(world);
+		let clean = world.data.opinion.governments[government]!;
+		world.data.waste!.dirt = { [String(districtOf(world, home))]: 1 };
+		for (let month = 0; month < 6; month++) updateOpinion(world);
+
+		let dirty = world.data.opinion.governments[government]!;
+
+		expect(clean.components.waste?.satisfaction).toBeCloseTo(0.5);
+		expect(dirty.components.waste?.satisfaction).toBeLessThan(0.1);
+		expect(dirty.approval).toBeLessThan(clean.approval - 0.02);
 	});
 });

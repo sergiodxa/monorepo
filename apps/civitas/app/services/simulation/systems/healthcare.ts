@@ -37,6 +37,7 @@ import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { sanitationGraced, sanitationModelled } from "../sewerage";
 import { capabilitiesOf } from "../technology";
+import { dirtyChildCare } from "../waste";
 
 /** Share of a health building's positions that are clinical; the rest run the building. */
 export const CLINICAL_SHARE = 0.8;
@@ -290,24 +291,33 @@ function allocateCare(world: World): Stats["healthcare"] {
 
 /**
  * A month's need of each kind, raised by the burden long exposure to dirty air and noise has
- * built up and by last month's overflowing cesspits; a game that counts neither needs what its
- * cohorts' ages alone call for.
+ * built up and by last month's overflowing cesspits, and children's by the waste they live
+ * among; a game that counts none of these needs what its cohorts' ages alone call for.
  */
 function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
-	let base = monthlyNeedByKind(cohorts, ageBandsFor(world.data.config.settings.fertility));
+	let bands = ageBandsFor(world.data.config.settings.fertility);
+	let base = monthlyNeedByKind(cohorts, bands);
 	let counted = world.data.config.settings.exposureCare === "counted";
 	let sewage = sewageOf(world);
-	if (!counted && sewage === null) return base;
+	let children = cohorts.map((count, band) => (band < CHILD_BANDS ? count : 0));
+	let childNeed = monthlyNeedByKind(children, bands);
+	let dirty = dirtyChildCare(world, childNeed.need);
+	let dirtyUrgent = dirtyChildCare(world, childNeed.urgent);
+	let clean = CARE_KINDS.every((kind) => dirty[kind] === 0);
+	if (!counted && sewage === null && clean) return base;
 	let air = counted ? exposureFactors(world.data.stats.healthcare.exposure) : null;
 	let need = noKinds();
 	let urgent = noKinds();
 	for (let kind of CARE_KINDS) {
 		let factor = (air?.[kind] ?? 1) * (sewage?.[kind] ?? 1);
-		need[kind] = base.need[kind] * factor;
-		urgent[kind] = base.urgent[kind] * factor;
+		need[kind] = base.need[kind] * factor + dirty[kind];
+		urgent[kind] = base.urgent[kind] * factor + dirtyUrgent[kind];
 	}
 	return { need, urgent };
 }
+
+/** Age bands of children: under 5 and 5 to 14. */
+const CHILD_BANDS = 2;
 
 /**
  * The extra care last month's overflowing cesspits call for, by kind, in a game that simulates
