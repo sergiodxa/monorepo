@@ -80,5 +80,12 @@ describe("neighbourhoodLabels", () => {
 		expect(neighbourhoodLabels(view, area)).toEqual([
 			{ id: "nb-1", name: "Barrio Norte", at: { x: 4, y: 4 } },
 		]);
+
+		applyChanges(view, [{ type: "neighbourhood-labels", labels: { "nb-1": { x: 9, y: 10 } } }]);
+		expect(neighbourhoodLabels(view, area)).toEqual([
+			{ id: "nb-1", name: "Barrio Norte", at: { x: 9, y: 10 } },
+		]);
+		applyChanges(view, [{ type: "neighbourhood-labels", labels: {} }]);
+		expect(neighbourhoodLabels(view, area)).toEqual([]);
 	});
 });

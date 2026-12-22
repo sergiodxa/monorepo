@@ -18,7 +18,7 @@ import type { Decision } from "~/app/services/simulation/governance";
 import type { Aquifer, RiverMonth } from "~/app/services/simulation/hydrology";
 import type { Parcel } from "~/app/services/simulation/land";
 import type { Bill, Chamber } from "~/app/services/simulation/legislature";
-import type { Neighbourhood } from "~/app/services/simulation/neighbourhoods";
+import type { Neighbourhood, NeighbourhoodLabels } from "~/app/services/simulation/neighbourhoods";
 import type { Opinion } from "~/app/services/simulation/opinion";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
@@ -77,6 +77,11 @@ export interface WorldView {
 	opinion: Record<string, Opinion>;
 	/** Every named neighbourhood, merged ones included, by id, as the engine last reported it. */
 	neighbourhoods: Record<string, Neighbourhood>;
+	/**
+	 * Where each live neighbourhood's name is drawn, by id, as the engine last placed it; null from
+	 * an engine that does not place names, whose names sit on their anchors.
+	 */
+	neighbourhoodLabels: NeighbourhoodLabels | null;
 	/**
 	 * The playable city's everyday name, from the territory its government governs; a save from
 	 * before territories carried one reads it from the scenario the city was founded in.
@@ -156,6 +161,7 @@ export function createView(state: WorldState): WorldView {
 		chambers: structuredClone(state.chambers ?? {}),
 		bills: structuredClone(state.bills ?? {}),
 		opinion: structuredClone(state.opinion?.governments ?? {}),
+		neighbourhoodLabels: null,
 		neighbourhoods: Object.fromEntries(
 			(state.neighbourhoods ?? []).map((entry) => [entry.id, structuredClone(entry)]),
 		),
@@ -290,6 +296,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "neighbourhood":
 			view.neighbourhoods[change.neighbourhood.id] = change.neighbourhood;
+			return;
+		case "neighbourhood-labels":
+			view.neighbourhoodLabels = change.labels;
 	}
 }
 

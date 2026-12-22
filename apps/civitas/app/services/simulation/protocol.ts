@@ -15,6 +15,7 @@ import type { Point } from "./geometry";
 import type { HouseholdsMap } from "./housing";
 import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
+import type { NeighbourhoodLabels } from "./neighbourhoods";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
 /**
@@ -83,7 +84,7 @@ export interface ResultMessage {
 /** A message from the worker to the page. */
 export type WorkerMessage =
 	/** The whole world, sent after `init`; changes apply on top of the latest one. */
-	| { type: "snapshot"; state: WorldState }
+	| { type: "snapshot"; state: WorldState; labels?: NeighbourhoodLabels }
 	| { type: "changes"; changes: WorldChange[] }
 	| ResultMessage
 	| { type: "saved"; id: number; state: WorldState }

@@ -1,7 +1,8 @@
 /**
  * Neighbourhood tests: water and main roads divide the land, a name founded where people live
  * stays put as streets and blocks fill in, merged names come back when the road returns, and the
- * player's rename sticks.
+ * player's rename sticks; and each name's label sits on its own buildings, holding still as
+ * the city grows.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -22,6 +23,7 @@ import { TileLayer } from "./layer";
 import { drawNeighbourhoodName, RESERVED_NAMES } from "./neighbourhood-names";
 import {
 	neighbourhoodAt,
+	neighbourhoodLabels,
 	neighbourhoods,
 	NEIGHBOURHOOD_MIN_RESIDENTS,
 	updateNeighbourhoods,
@@ -203,6 +205,47 @@ describe("neighbourhoods", () => {
 
 		expect(newer?.mergedInto).toBeUndefined();
 		expect(nameAt(world, { x: 70, y: 40 })).toBe(newer?.name);
+	});
+
+	test("an L-shaped neighbourhood's label sits on one of its own buildings", () => {
+		let world = bareWorld();
+		world.setRoads(column(45, 0, 89), ROAD.avenue);
+		home(world, "top", { x: 4, y: 4 }, CROWD);
+		home(world, "bottom", { x: 4, y: 80 }, CROWD);
+		home(world, "corner", { x: 38, y: 80 }, CROWD);
+		updateNeighbourhoods(world);
+
+		let label = Object.values(neighbourhoodLabels(world))[0];
+		expect([
+			{ x: 5, y: 5 },
+			{ x: 5, y: 81 },
+			{ x: 39, y: 81 },
+		]).toContainEqual(label);
+	});
+
+	test("labels are reported when they move, and growth nearby leaves them still", () => {
+		let world = bareWorld();
+		home(world, "first", { x: 20, y: 40 }, CROWD);
+		world.changes.flush();
+		updateNeighbourhoods(world);
+		let [id] = world.data.neighbourhoods.map((entry) => entry.id);
+		expect(world.changes.flush()).toContainEqual({
+			type: "neighbourhood-labels",
+			labels: { [id ?? ""]: { x: 21, y: 41 } },
+		});
+
+		home(world, "next door", { x: 23, y: 40 }, 10);
+		world.changes.flush();
+		updateNeighbourhoods(world);
+		expect(world.changes.flush()).toEqual([]);
+		expect(neighbourhoodLabels(world)).toEqual({ [id ?? ""]: { x: 21, y: 41 } });
+
+		home(world, "far", { x: 80, y: 80 }, CROWD * 4);
+		home(world, "farther", { x: 84, y: 84 }, CROWD * 4);
+		updateNeighbourhoods(world);
+		expect(world.changes.flush()).toContainEqual(
+			expect.objectContaining({ type: "neighbourhood-labels" }),
+		);
 	});
 
 	test("a founding is reported as a change the page can announce", () => {

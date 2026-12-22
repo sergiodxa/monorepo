@@ -403,6 +403,8 @@ interface Tally {
 	sumX: number;
 	sumY: number;
 	centres: Point[];
+	/** Each centre's building id, in the same order. */
+	ids: string[];
 }
 
 /** Residents, workers and building centres per area. */
@@ -414,7 +416,7 @@ function tally(world: World, areas: Areas): Map<number, Tally> {
 		if (area < 0) continue;
 		let found = tallies.get(area);
 		if (found === undefined) {
-			found = { residents: 0, workers: 0, first: centre, sumX: 0, sumY: 0, centres: [] };
+			found = { residents: 0, workers: 0, first: centre, sumX: 0, sumY: 0, centres: [], ids: [] };
 			tallies.set(area, found);
 		}
 		found.residents += building.residents;
@@ -422,6 +424,7 @@ function tally(world: World, areas: Areas): Map<number, Tally> {
 		found.sumX += centre.x;
 		found.sumY += centre.y;
 		found.centres.push(centre);
+		found.ids.push(building.id);
 		if (centre.y < found.first.y || (centre.y === found.first.y && centre.x < found.first.x)) {
 			found.first = centre;
 		}
@@ -449,21 +452,57 @@ export function neighbourhoods(world: World): NeighbourhoodSummary[] {
 		.sort((a, b) => compareIds(a.neighbourhood.id, b.neighbourhood.id));
 }
 
-/** The building centre nearest the mean of an area's building centres; ties to row order. */
+/** Tiles from the middle of an area's buildings within which its oldest building holds the name. */
+export const LABEL_REACH_TILES = 6;
+
+/**
+ * Where an area's name is drawn: the centre of the oldest of its buildings within
+ * `LABEL_REACH_TILES` of the mean of its building centres, else of the building nearest that
+ * mean. It is always one of the area's own buildings, so the name stays on its streets in an
+ * L-shaped or split area, and new buildings never take it over while the oldest stays in reach.
+ */
 function labelPoint(found: Tally): Point {
 	let meanX = found.sumX / found.centres.length;
 	let meanY = found.sumY / found.centres.length;
+	let reach = LABEL_REACH_TILES ** 2;
 	let best = found.first;
+	let bestId: string | null = null;
 	let nearest = Infinity;
-	for (let centre of found.centres) {
+	for (let [index, centre] of found.centres.entries()) {
+		let id = found.ids[index] ?? "";
 		let distance = (centre.x - meanX) ** 2 + (centre.y - meanY) ** 2;
-		let earlier = centre.y < best.y || (centre.y === best.y && centre.x < best.x);
-		if (distance < nearest || (distance === nearest && earlier)) {
+		let rank = distance <= reach ? -1 : distance;
+		let older = bestId === null || compareIds(id, bestId) < 0;
+		if (rank < nearest || (rank === nearest && older)) {
 			best = centre;
-			nearest = distance;
+			bestId = id;
+			nearest = rank;
 		}
 	}
 	return best;
+}
+
+/** Each live neighbourhood's label point by id; an emptied one has none to draw. */
+export type NeighbourhoodLabels = Record<string, Point>;
+
+/** The labels last reported for each world, so a month reports them only when one moved. */
+const REPORTED_LABELS = new WeakMap<World, string>();
+
+/** Where each live neighbourhood's name is drawn now, as the snapshot carries it. */
+export function neighbourhoodLabels(world: World): NeighbourhoodLabels {
+	let labels: NeighbourhoodLabels = {};
+	for (let { neighbourhood, label } of neighbourhoods(world)) {
+		if (label !== null) labels[neighbourhood.id] = label;
+	}
+	return labels;
+}
+
+/** Reports the month's labels when any moved, appeared or went since the last report. */
+function reportLabels(world: World, labels: NeighbourhoodLabels) {
+	let key = JSON.stringify(labels);
+	if (REPORTED_LABELS.get(world) === key) return;
+	REPORTED_LABELS.set(world, key);
+	world.changes.push({ type: "neighbourhood-labels", labels });
 }
 
 /**
@@ -508,6 +547,12 @@ export function updateNeighbourhoods(world: World) {
 		owners.set(area, neighbourhood);
 		report(world, neighbourhood, "founded");
 	}
+	let labels: NeighbourhoodLabels = {};
+	for (let [area, neighbourhood] of [...owners].sort(([, a], [, b]) => compareIds(a.id, b.id))) {
+		let found = tallies.get(area);
+		if (found !== undefined) labels[neighbourhood.id] = labelPoint(found);
+	}
+	reportLabels(world, labels);
 }
 
 /** The feature a place-led name refers to, water first. */

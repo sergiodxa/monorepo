@@ -427,6 +427,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "snapshot") {
 			founding = false;
 			view = createView(message.state);
+			if (message.labels !== undefined) view.neighbourhoodLabels = message.labels;
 			playedFrom = message.state.time;
 			if (restoreView !== null) {
 				camera = restoreView.camera;

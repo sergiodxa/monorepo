@@ -22,6 +22,7 @@ import { foundScenario } from "./founding";
 import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
 import { landValueAt, landValueMap } from "./land-value";
+import { neighbourhoodLabels } from "./neighbourhoods";
 import { restoreState } from "./start";
 
 /** Where the host reads the time and schedules its next frame. */
@@ -228,7 +229,11 @@ export class SimulationHost {
 		if (started === null) return;
 		this.#simulation = started;
 		this.#simulation.takeChanges();
-		this.#post({ type: "snapshot", state: this.#simulation.snapshot() });
+		this.#post({
+			type: "snapshot",
+			state: this.#simulation.snapshot(),
+			labels: neighbourhoodLabels(this.#simulation.world),
+		});
 		if (this.#speed > 0) this.#run();
 	}
 

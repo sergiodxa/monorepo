@@ -143,13 +143,18 @@ export interface MapLabel {
 const NEIGHBOURHOOD_MAX_ZOOM = 24;
 
 /**
- * The neighbourhood names the map draws inside `area`, each over the tile the engine pinned it
- * to. A neighbourhood merged into an older one draws nothing, since the older name covers it.
+ * The neighbourhood names the map draws inside `area`, each where the engine placed it, or over
+ * its anchor from an engine that places none. A merged or emptied neighbourhood draws nothing.
  */
 export function neighbourhoodLabels(view: WorldView, area: Rect): MapLabel[] {
-	return Object.values(view.neighbourhoods)
-		.filter((entry) => entry.mergedInto === undefined && rectContains(area, entry.anchor))
-		.map((entry) => ({ id: entry.id, name: entry.name, at: entry.anchor }));
+	let labels: MapLabel[] = [];
+	for (let entry of Object.values(view.neighbourhoods)) {
+		if (entry.mergedInto !== undefined) continue;
+		let at = view.neighbourhoodLabels === null ? entry.anchor : view.neighbourhoodLabels[entry.id];
+		if (at === undefined || !rectContains(area, at)) continue;
+		labels.push({ id: entry.id, name: entry.name, at });
+	}
+	return labels;
 }
 
 /**
