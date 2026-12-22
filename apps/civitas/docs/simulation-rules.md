@@ -356,7 +356,14 @@ capacity) cheapest trip first by the congested district travel times (`travelSki
 within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTES` (40) and
 patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
 `stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
-housed yet, everyone reaches every site.
+housed yet, everyone reaches every site. Reach also reports `trips` (count, minutes, km).
+
+**School transport**: under `school-transport/public-buses` (paid by the government holding the
+education power) or `family-paid` (paid by households), pupils reach schools within `busMinutes`
+(75). Each month the payer pays the pupil-km beyond 40 minutes × 2 × 20 school days ×
+`perPupilKm` (0.25) to external as `school-transport`, reported in
+`stats.education.transport`, `{ carried, km, paid }`. `school-transport/none` is the rule when
+none is in force.
 
 **Campus rooms**: each operating school's `laboratories`, `computerLabs` and `workshops`
 × efficiency × `PUPILS_PER_ROOM` (50) give the city's places per room kind (`trackPlaces`). At
@@ -517,8 +524,10 @@ arrivals   = min(room, stochasticRound(potential × arrivalShare × cityShare ×
 At parity half of the potential households choose the city, and none come when its value is
 0 or less. Arrivals join the cohorts by the migrant profile (mostly 25–44, some children) and
 bring `migrantSavings` (900) each, paid by the external market to households.
-Qualifications are split among arrivals by whole shares, and the people left over are drawn at
-random weighted by share, so rare qualifications arrive in proportion even in small groups.
+Splits by share (`drawByProfile`) are systematic draws: each part gets its whole share, plus
+one more with the probability of its fraction, from one random number. The age bands of arrivals
+and removals and the qualification splits on arrival, withdrawal and ageing use them, each on
+its own stream, so rare groups appear in proportion even in small numbers.
 
 **Service access** (`service-pull.ts`): `serviceAccess` takes the school share (enrolled ÷
 students, 1 with no students) and the care share (treated ÷ demand, 1 with no demand), weighted
