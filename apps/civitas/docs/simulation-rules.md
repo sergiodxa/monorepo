@@ -268,7 +268,10 @@ Under `sanitation: modelled` (Realistic and Relaxed; Sandbox and saves before ve
 builds the first outfall. From then on every new street lays a sewer main too, for 12 a metre
 more, and `sewer-neighbourhood` lays sewers under every unsewered street of a neighbourhood, or
 of the whole city when it names none (`no-outfall` before the first outfall, `nothing-to-sewer`
-when every street has one). A work placed where no sewer reaches can lay one from the nearest
+when every street has one). It also lays the shortest run along unsewered roads inside the
+limits, highways included, that joins those streets to the sewers already laid, priced the
+same, and is refused with `sewer-unjoined` when no road joins them; each offer reports whether
+it is `joined` and how many lots wait for a sewer there (`waiting`). A work placed where no sewer reaches can lay one from the nearest
 sewer, or the nearest street, with `connect: true`.
 
 | Work                                   | Treats m³ a day | Residents served | Build   | Removes (BOD, nitrogen) | Site              |
