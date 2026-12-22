@@ -880,6 +880,19 @@ export default {
 				advice:
 					"Alejá la industria y las avenidas de las casas, y plantá árboles: sacan polvo del aire.",
 			},
+			"exposure-care": {
+				first: {
+					a: "Las salitas ya lo notan: la gente que vive con aire sucio y ruido necesita más atención.",
+					b: "Lo que respiramos y escuchamos cerca de las casas empieza a aparecer en las guardias.",
+					c: "El aire y el ruido junto a las casas ya no son solo una molestia; están ocupando camas.",
+				},
+				lasting: {
+					a: "La atención que nos cuestan el aire y el ruido sigue subiendo, despacio, como siempre.",
+					b: "Otro mes con el mismo aire sobre las casas, y las salitas lo sienten.",
+				},
+				advice:
+					"Poné distancia entre las casas y las fábricas, las usinas y las avenidas que tienen al lado, o zonificá otra cosa en el medio. El aire limpio se nota en las salitas tan despacio como se notó el sucio.",
+			},
 			noise: {
 				first: {
 					a: "Donde vive la gente hay mucho ruido.",

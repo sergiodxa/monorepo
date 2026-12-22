@@ -244,6 +244,18 @@ describe("raisedBy", () => {
 		expect(raisedBy(spreading)[0]?.matter).toBe("services.word-spreading");
 	});
 
+	test("care that dirty air and noise add reaches the environment advisor", () => {
+		let report = message("migration.services.care-exposure", {
+			extra: 0.05,
+			traffic: 0.2,
+			industry: 0.7,
+			other: 0.1,
+		});
+		expect(raisedBy(report)).toEqual([
+			{ matter: "environment.exposure-care", severe: false, params: {} },
+		]);
+	});
+
 	test("families leaving follow the service that is missing", () => {
 		let leaving = (school: number, care: number) =>
 			raisedBy(message("migration.left.services-missing", { people: 2, school, care }))[0]?.matter;

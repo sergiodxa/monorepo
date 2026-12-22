@@ -872,6 +872,19 @@ export default {
 				advice:
 					"Keep industry and big roads away from homes, and plant trees: they take dust out of the air.",
 			},
+			"exposure-care": {
+				first: {
+					a: "The clinics are seeing it now: people who live with dirty air and noise need more care.",
+					b: "What we breathe and hear around the homes is starting to show up in emergencies.",
+					c: "The air and the noise by the homes aren't only a nuisance any more; they're filling hospital beds.",
+				},
+				lasting: {
+					a: "The care that air and noise cost us keeps climbing, slowly, as it does.",
+					b: "Another month of the same air over the homes, and the clinics feel it.",
+				},
+				advice:
+					"Put distance between homes and the factories, plants and busy roads beside them, or zone something else in between. Cleaner air shows in the clinics as slowly as dirty air did.",
+			},
 			noise: {
 				first: {
 					a: "Where people live, it's loud.",

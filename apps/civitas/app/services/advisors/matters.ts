@@ -410,6 +410,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: {},
 	},
+	"environment.exposure-care": {
+		advisor: "environment",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
 	"environment.noise": {
 		advisor: "environment",
 		tone: "warning",
@@ -518,7 +524,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.services.care-blocked": ["services.care-blocked"],
 	"migration.services.first-bed-referral": ["services.first-bed"],
 	"migration.services.word-spreading": ["services.word-spreading"],
-	"migration.services.care-exposure": [],
+	"migration.services.care-exposure": ["environment.exposure-care"],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
@@ -649,11 +655,26 @@ function careRaised(report: Message): ReadonlyArray<Raised> {
 }
 
 /**
+ * Reports that always raise one matter with no figures of its own, looked up before the reports
+ * whose figures decide what they raise.
+ */
+const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
+	"development.water-near": "planning.water-near",
+	"migration.services.care-exposure": "environment.exposure-care",
+	"migration.no-arrivals.no-vacant-dwelling": "planning.no-homes",
+	"migration.no-arrivals.no-open-job": "planning.no-jobs",
+	"migration.services.word-spreading": "services.word-spreading",
+	"reliability.road-failed": "streets.road-closed",
+};
+
+/**
  * The matters one engine report raises. Each has a figure that shows it is really happening:
  * service under one, a month in the red, a zone that started nothing; a report that shows the
  * city doing fine raises only good news or nothing.
  */
 export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyArray<Raised> {
+	let plain = PLAIN_RAISES[report.id];
+	if (plain !== undefined) return [raise(plain)];
 	switch (report.id) {
 		case "development.started":
 			return [raise("planning.building", false, { zone: report.params.zone })];
@@ -670,16 +691,10 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			if (water > 0) raised.push(raise("utilities.water-holding-growth"));
 			return raised;
 		}
-		case "development.water-near":
-			return [raise("planning.water-near")];
 		case "migration.arrived":
 			return report.params.people > 0
 				? [raise("planning.newcomers", false, { people: report.params.people })]
 				: [];
-		case "migration.no-arrivals.no-vacant-dwelling":
-			return [raise("planning.no-homes")];
-		case "migration.no-arrivals.no-open-job":
-			return [raise("planning.no-jobs")];
 		case "migration.no-arrivals.region-pays-better":
 		case "migration.left.region-pays-better":
 			return [raise("planning.region-better")];
@@ -699,8 +714,6 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			});
 			return matter ? [raise(matter, false, { people: report.params.people })] : [];
 		}
-		case "migration.services.word-spreading":
-			return [raise("services.word-spreading")];
 		case "migration.services.no-school-in-reach":
 			return [raise("services.school-too-far", false, { pupils: report.params.pupils })];
 		case "migration.services.no-school-by-bus":
@@ -752,8 +765,6 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 		}
 		case "reliability.plant-failed":
 			return [raise("utilities.plant-down", false, { building: report.params.building })];
-		case "reliability.road-failed":
-			return [raise("streets.road-closed")];
 		case "reliability.potholes": {
 			let { segments, broken, carDamage } = report.params;
 			if (segments === 0) return [];
