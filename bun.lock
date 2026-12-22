@@ -342,6 +342,7 @@
         "@sdxc/billing": "workspace:*",
         "@sdxc/cache": "workspace:*",
         "@sdxc/cli": "workspace:*",
+        "@sdxc/confetti": "workspace:*",
         "@sdxc/crypto": "workspace:*",
         "@sdxc/csv": "workspace:*",
         "@sdxc/data-model": "workspace:*",

@@ -11,6 +11,7 @@ import { redirect } from "@sdxc/http/response";
 import { parse } from "@sdxc/opml";
 import { isFailure } from "@sdxc/result";
 import { createAction } from "remix/router";
+import { Session } from "remix/session";
 
 import { forgetRailFeeds } from "~/app/http/controllers/chrome";
 import { getViewer } from "~/app/http/middleware/auth";
@@ -23,6 +24,12 @@ export const FILE_FIELD = "file";
 
 /** The query parameter the settings page reads the outcome of an import out of. */
 export const IMPORTED_PARAM = "imported";
+
+/**
+ * The session flash set when an import brought in a reader's first feeds. The settings page
+ * celebrates while it is present, which is one view: the query string outlives a refresh.
+ */
+export const FIRST_IMPORT_FLASH = "firstImport";
 
 /** What one value of {@link IMPORTED_PARAM} can be. */
 type Imported = "done" | "empty" | "unreadable" | "too-large" | "missing";
@@ -100,6 +107,11 @@ export default createAction(routes.feeds.import, {
 
 		/** The rail lists whatever the file brought in. */
 		await forgetRailFeeds(viewer.id);
+
+		/** A list the plan cut short leaves the reader a decision, so only a whole one celebrates. */
+		if (result.followedBefore === 0 && result.added > 0 && result.overLimit === 0) {
+			ctx.get(Session).flash(FIRST_IMPORT_FLASH, true);
+		}
 
 		return toSettings("done", {
 			added: result.added,

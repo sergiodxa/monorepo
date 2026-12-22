@@ -13,12 +13,15 @@ import featureFlags from "@sdxc/flags/middleware/router";
 import { lazy } from "@sdxc/lazy-route";
 import { securityHeaders } from "@sdxc/security-headers/middleware";
 import { remixCsp } from "@sdxc/security-headers/remix";
+import { createCookie } from "remix/cookie";
 import { asyncContext } from "remix/middleware/async-context";
 import { Auth } from "remix/middleware/auth";
 import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { methodOverride } from "remix/middleware/method-override";
+import { session } from "remix/middleware/session";
 import { createRouter } from "remix/router";
+import { createMemorySessionStorage } from "remix/session-storage/memory";
 
 import type { Viewer } from "~/app/http/middleware/auth";
 import type { createWebRouter } from "~/app/initializers/router";
@@ -76,6 +79,11 @@ export function createTestRouter(viewer: Viewer | null): AppRouter {
 			asyncContext(),
 			formData() as Middleware,
 			methodOverride(),
+			/** A session of this router's own, so a test follows a flash by returning its cookie. */
+			session(
+				createCookie("reader:session", { secrets: ["test-secret"], path: "/" }),
+				createMemorySessionStorage(),
+			) as Middleware,
 			seedAuth(viewer),
 			/**
 			 * The app's own flags, resolving against the definitions it ships. A page under

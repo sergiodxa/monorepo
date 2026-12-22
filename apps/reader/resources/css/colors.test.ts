@@ -21,6 +21,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, test } from "vitest";
 
+import { BRAND_COLOR } from "~/config/brand";
+
 /** The app's own palette, which is where every `--ui-color-{scale}-{step}` is declared. */
 const PALETTE = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "colors.css"), "utf8");
 
@@ -163,4 +165,8 @@ describe("the reading face", () => {
 		expect(PALETTE).not.toMatch(/--ui-font-sans:\s*var\(--ui-font-serif\)/);
 		expect(PALETTE).not.toMatch(/html\[data-face="serif"\]\s*\{[^}]*--ui-font-sans:/);
 	});
+});
+
+test("the brand color handed to a canvas is the palette's own", () => {
+	expect(BRAND_COLOR).toBe(`oklch(${paletteStep("brand-500").join(" ")})`);
 });

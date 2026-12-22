@@ -368,6 +368,18 @@ describe("where a limit is enforced", () => {
 		expect(imported.added).toBe(0);
 		expect(imported.overLimit).toBe(3);
 		expect(imported.failed).toEqual([]);
+		expect(imported.followedBefore).toBe(TIER_LIMITS.free.feeds);
+	});
+
+	test("an import counts the feeds followed before it, leaving out the ones it adds", async () => {
+		let { user } = await createReader();
+		await user.ensureUser(SUBJECT);
+
+		let first = await user.importFeeds([{ feedUrl: FEED_URL }]);
+		let second = await user.importFeeds([{ feedUrl: FEED_URL }]);
+
+		expect(first).toMatchObject({ added: 1, followedBefore: 0 });
+		expect(second).toMatchObject({ added: 0, alreadyFollowing: 1, followedBefore: 1 });
 	});
 
 	test("a Free reader pins as many feeds as Free allows, and is refused the next", async () => {

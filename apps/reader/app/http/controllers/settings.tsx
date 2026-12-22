@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Confetti } from "@sdxc/confetti/ui";
 import { redirect } from "@sdxc/http/response";
 import { iife } from "@sdxc/iife";
 import { bg, border, fg } from "@sdxc/u/color";
@@ -20,6 +21,7 @@ import { Alert, Button, Checkbox, LinkButton, Select, Text } from "@sdxc/ui";
 import { SettingsLayout } from "@sdxc/ui/app/settings-layout";
 import { SettingsSection } from "@sdxc/ui/app/settings-section";
 import { createAction } from "remix/router";
+import { Session } from "remix/session";
 
 import type { Presentation } from "~/app/initializers/cookies";
 import type { AppContext } from "~/app/initializers/router";
@@ -29,7 +31,11 @@ import type { Tier } from "~/app/services/entitlement";
 import { APPEARANCE_PARAM, FACE_FIELD, THEME_FIELD } from "~/app/http/controllers/appearance";
 import { BILLING_PARAM } from "~/app/http/controllers/billing/outcome";
 import { chrome } from "~/app/http/controllers/chrome";
-import { FILE_FIELD, IMPORTED_PARAM } from "~/app/http/controllers/feeds/import";
+import {
+	FILE_FIELD,
+	FIRST_IMPORT_FLASH,
+	IMPORTED_PARAM,
+} from "~/app/http/controllers/feeds/import";
 import {
 	CHANNELS_PARAM,
 	EMAIL_FIELD,
@@ -51,6 +57,7 @@ import { vapidPublicKey } from "~/app/initializers/vapid";
 import { userStore } from "~/app/models/user-store";
 import { accountPortalUrl } from "~/app/services/account-portal";
 import { overBy, TIERS, tierRank } from "~/app/services/entitlement";
+import { BRAND_COLOR } from "~/config/brand";
 import { POLL_FLOOR_MS } from "~/database/feed-schema";
 import { READING_FACES, THEMES } from "~/database/schema";
 import { formatInterval } from "~/resources/components/marketing/scenes";
@@ -942,6 +949,8 @@ async function settingsPage(
 					{transferSection(ctx)}
 				</SettingsLayout.Content>
 			</SettingsLayout>
+
+			{ctx.get(Session).get(FIRST_IMPORT_FLASH) === true && <Confetti colors={BRAND_COLOR} />}
 		</AppLayout>,
 		correction && { headers: correction },
 	);

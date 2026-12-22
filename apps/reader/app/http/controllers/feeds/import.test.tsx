@@ -1,14 +1,16 @@
 /**
  * Tests `POST /feeds/import`: the guard on it, the addresses it takes out of an uploaded
  * document and hands to the reader's own store, and the value each outcome travels back to
- * the settings page under. The controller renders nothing, so every assertion here is about
- * the redirect.
+ * the settings page under. The controller renders nothing, so assertions are about the
+ * redirect, and about the confetti the settings page throws when it is followed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import type { UserStore } from "~/app/models/user-store";
 
 import { createTestRouter, ORIGIN, VIEWER } from "~/app/test/controller";
 import { createUserStoreDouble } from "~/app/test/store";
@@ -22,6 +24,7 @@ let userStore = vi.fn(() => store);
 vi.doMock("~/app/models/user-store", () => ({ userStore }));
 
 let { default: importFeeds, FILE_FIELD } = await import("./import");
+let { default: settings } = await import("~/app/http/controllers/settings");
 
 /** Where an import returns the reader to, before the outcome is appended to it. */
 const SETTINGS_PATH = routes.settings.href();
@@ -168,5 +171,72 @@ describe("POST /feeds/import", () => {
 		expect(response.headers.get("location")).toBe(
 			`${SETTINGS_PATH}?imported=done&added=47&following=0&failed=3&overLimit=0`,
 		);
+	});
+});
+
+describe("the confetti a first import throws", () => {
+	/** What the store answers for a reader's first import, whole and with every feed followed. */
+	const FIRST_IMPORT: UserStore.ImportResult = {
+		added: 2,
+		alreadyFollowing: 0,
+		failed: [],
+		overLimit: 0,
+		followedBefore: 0,
+	};
+
+	/**
+	 * Imports a document the store answers `result` for, then opens the settings page it
+	 * redirects to twice, carrying one browser's session through all three requests.
+	 *
+	 * @param result - What differs from a whole first import.
+	 * @returns Whether each of the two views throws confetti.
+	 */
+	async function celebrations(result: Partial<UserStore.ImportResult> = {}) {
+		store.importFeeds.mockResolvedValue({ ...FIRST_IMPORT, ...result });
+
+		let router = createTestRouter(VIEWER);
+		router.map(routes.feeds.import, importFeeds);
+		router.map(routes.settings, settings);
+
+		let body = new FormData();
+		body.set(FILE_FIELD, opmlFile(OPML_DOCUMENT));
+		let imported = await router.fetch(
+			new Request(new URL(routes.feeds.import.href(), ORIGIN), { method: "POST", body }),
+		);
+
+		let landing = new URL(imported.headers.get("location") ?? "", ORIGIN);
+		let cookie = imported.headers.get("set-cookie")?.split(";")[0] ?? "";
+
+		let views: boolean[] = [];
+		for (let _view of ["landing", "refresh"]) {
+			let page = await router.fetch(new Request(landing, { headers: { cookie } }));
+			let html = await page.text();
+			expect(html).toContain("Followed");
+			views.push(html.includes("@sdxc/confetti/ui"));
+		}
+
+		return { landing: views[0], refresh: views[1] };
+	}
+
+	test("fires on the page the import lands on, and stays quiet on a refresh", async () => {
+		expect(await celebrations()).toEqual({ landing: true, refresh: false });
+	});
+
+	test("fires when a few feeds could not be retrieved", async () => {
+		let views = await celebrations({ failed: ["https://gone.example/feed.xml"] });
+
+		expect(views.landing).toBe(true);
+	});
+
+	test("stays quiet for a reader who already follows feeds", async () => {
+		expect((await celebrations({ followedBefore: 3 })).landing).toBe(false);
+	});
+
+	test("stays quiet when the import added nothing", async () => {
+		expect((await celebrations({ added: 0 })).landing).toBe(false);
+	});
+
+	test("stays quiet when the plan left feeds out", async () => {
+		expect((await celebrations({ overLimit: 1 })).landing).toBe(false);
 	});
 });

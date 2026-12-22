@@ -864,6 +864,8 @@ export namespace UserStore {
 		failed: string[];
 		/** Feeds left unfollowed because the plan already follows as many as it allows. */
 		overLimit: number;
+		/** Feeds followed when the import started; zero tells a caller this one began the list. */
+		followedBefore: number;
 	}
 
 	/** Why a reader's own check of one feed never reached the origin's answer. */
@@ -1519,6 +1521,7 @@ export class UserDO extends DurableObject<Cloudflare.Env> {
 			alreadyFollowing: 0,
 			failed: [],
 			overLimit: 0,
+			followedBefore: await this.countFeeds(),
 		};
 
 		let requested = new Map<string, UserStore.ImportEntry>();
