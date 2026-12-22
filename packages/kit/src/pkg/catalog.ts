@@ -74,6 +74,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"cloudflare-pricing",
 	"codemod",
 	"color",
+	"confetti",
 	"csv",
 	"data-model",
 	"data-table-d1",
