@@ -474,12 +474,29 @@ recreation = size × park coverage × recreationValue                (15)
 potential  = min(vacant dwellings, openJobs ÷ workers per household)
 openJobs   = (jobs − employed) + (regionalJobs − commuters)
 cityShare  = r^e ÷ (1 + r^e),  r = value ÷ referenceIncome,  e = elasticity
-arrivals   = min(room, stochasticRound(potential × arrivalShare × cityShare × size))
+arrivals   = min(room, stochasticRound(potential × arrivalShare × cityShare × size × pull))
 ```
 
 At parity half of the potential households choose the city, and none come when its value is
 0 or less. Arrivals join the cohorts by the migrant profile (mostly 25–44, some children) and
 bring `migrantSavings` (900) each, paid by the external market to households.
+Qualifications are split among arrivals by whole shares, and the people left over are drawn at
+random weighted by share, so rare qualifications arrive in proportion even in small groups.
+
+**Service access** (`service-pull.ts`): `serviceAccess` takes the school share (enrolled ÷
+students, 1 with no students) and the care share (treated ÷ demand, 1 with no demand), weighted
+by residents ÷ (residents + 2,000). Shares judge a city of any size alike, so a hamlet grows
+without services and a large city cannot:
+
+```text
+shortfall = 0.5 × (1 − school) + 0.3 × (1 − care)
+pull      = 1 − weight × shortfall
+leaving   = weight × shortfall × 0.002   (weekly share of households)
+```
+
+Households with no other reason leave at that share, with the cause `services-missing`; the
+Why? panel explains fewer arrivals (`migration.services.fewer-arrivals`) and those departures
+(`migration.left.services-missing`).
 
 **Departures**: every household has a reason to leave when
 `(referenceIncome − value) × paybackMonths > movingCost`, that is, when the income lost over two
