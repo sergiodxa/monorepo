@@ -483,12 +483,7 @@ function CommentThread(handle: Handle<{ model: StoryCommentsView.Model }>) {
 				{model.block && model.part !== "page" ? (
 					<ParagraphCount anchor={model.block.anchor} count={model.count} />
 				) : null}
-				{model.part === "published" ? (
-					<CommentReader src={model.readerHref} signedIn={false} />
-				) : null}
-				{model.part === "reader" ? (
-					<CommentReader src={null} signedIn={model.viewer !== null} />
-				) : null}
+				{model.part === "published" ? <CommentReader src={model.readerHref} /> : null}
 				{model.part === "reader" && (model.focus || model.reveal) ? (
 					<CommentFocus
 						focus={model.focus ?? undefined}

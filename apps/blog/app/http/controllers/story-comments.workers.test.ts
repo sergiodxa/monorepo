@@ -28,6 +28,7 @@ import { readManuscript } from "~/app/services/stories/manuscript";
 import { migratedDatabase } from "~/app/test/d1";
 import { bindModels } from "~/app/test/models";
 import { seedAdmin, seedUser, signedInCookie } from "~/app/test/session";
+import { SIGNED_IN_COOKIE } from "~/config/signed-in";
 import { blockAnchor } from "~/resources/components/stories/story-block";
 import routes from "~/routes/web";
 
@@ -603,6 +604,38 @@ describe("comment likes", () => {
 		);
 		unwrap(await models.storyComments.update(held, { status: "published" }));
 		expect((await like(held, "love")).status).toBe(422);
+	});
+});
+
+describe("the signed-in cookie", () => {
+	/** The cookie a thread's answer writes for a reader sending `cookie`, or `null` for none. */
+	async function written(path: string, cookie = ""): Promise<string | null> {
+		let response = await fetchPath(path, { headers: { cookie } });
+		await response.body?.cancel();
+		let cookies = response.headers.getSetCookie();
+		return cookies.find((value) => value.startsWith(`${SIGNED_IN_COOKIE}=`)) ?? null;
+	}
+
+	/** Regression: scripts learned who was signed in from storage only the comment form wrote. */
+	test("is set for a signed-in reader who lacks it, readable by the page's scripts", async () => {
+		let guest = await newGuest();
+		let set = await written(`${chapterPath}?frame&you`, guest.cookie);
+		expect(set).not.toBeNull();
+		expect(set).not.toMatch(/httponly/i);
+		let held = `${guest.cookie}; ${set!.split(";")[0]}`;
+		expect(await written(`${chapterPath}?frame&you`, held)).toBeNull();
+	});
+
+	test("is cleared once the session is gone, and never written for a visitor", async () => {
+		expect(await written(`${chapterPath}?frame&you`, `${SIGNED_IN_COOKIE}=MQ==`)).toMatch(
+			/max-age=0/i,
+		);
+		expect(await written(`${chapterPath}?frame&you`)).toBeNull();
+	});
+
+	test("stays off the thread the edge caches for everyone", async () => {
+		let guest = await newGuest();
+		expect(await written(`${chapterPath}?frame`, guest.cookie)).toBeNull();
 	});
 });
 

@@ -58,6 +58,7 @@ import requireAdmin from "~/app/http/middleware/require-admin";
 import requireDevLogin from "~/app/http/middleware/require-dev-login";
 import requireSecondStep from "~/app/http/middleware/require-second-step";
 import session from "~/app/http/middleware/session";
+import signedInCookie from "~/app/http/middleware/signed-in-cookie";
 import socialCards from "~/app/http/middleware/social-cards";
 import supportDesk from "~/app/http/middleware/support-desk";
 import { viewRenderer } from "~/app/http/middleware/view-renderer";
@@ -253,6 +254,7 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 			htmlOnly(redirects),
 			htmlOnly(auth),
 			htmlOnly(access),
+			htmlOnly(signedInCookie),
 			cspPatch(),
 			csp({
 				reportOnlyPolicy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce),

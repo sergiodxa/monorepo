@@ -1,7 +1,7 @@
 /**
- * Remembers on this device that the reader signs in to comment, so every thread after the first
- * swaps the shared, cached thread for the reader's own as soon as it loads: their comments come
- * with Edit and Delete without pressing Reply first. A thread that finds them signed out forgets.
+ * Swaps the shared, cached thread for the reader's own as soon as it loads when they are signed
+ * in, so their comments come with Edit and Delete without pressing Reply first. Everyone else
+ * keeps the cached thread and costs the server nothing.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,45 +11,41 @@ import type { Handle } from "remix/component";
 
 import { clientEntry, ref } from "remix/component";
 
-/** The device's note that the reader was signed in when a thread last showed them their own. */
-const SIGNED_IN_KEY = "story-comments:signed-in";
+import { SIGNED_IN_COOKIE } from "~/config/signed-in";
 
 /** Props of {@link CommentReader}, serialized into the thread for hydration. */
 export type CommentReaderProps = {
-	/** On the shared thread, the reader's version to swap in; on the reader's own, `null`. */
-	src: string | null;
-	/** On the reader's own thread, whether they are signed in. */
-	signedIn: boolean;
+	/** The reader's version of the thread. */
+	src: string;
 };
 
-/** Reads or writes the note, which a browser refusing storage treats as never written. */
-function remembered(value?: boolean): boolean {
-	try {
-		if (value === true) localStorage.setItem(SIGNED_IN_KEY, "1");
-		if (value === false) localStorage.removeItem(SIGNED_IN_KEY);
-		return localStorage.getItem(SIGNED_IN_KEY) === "1";
-	} catch {
-		return false;
-	}
+/** Whether the server has told this browser the reader is signed in. */
+function isSignedIn(): boolean {
+	return document.cookie.split("; ").some((pair) => pair.startsWith(`${SIGNED_IN_COOKIE}=`));
 }
 
 /**
- * On the shared thread, reloads its frame as the reader's own when the device remembers them
- * signed in; on the reader's own, records whether they are.
+ * Reloads its frame as the reader's own once the browser holds the signed-in cookie, which on a
+ * first visit may arrive with another frame of the page after the thread is already up.
  */
 export const CommentReader = clientEntry(
 	import.meta.url,
 	function CommentReader(handle: Handle<CommentReaderProps>) {
+		let asked = false;
+
+		/** Asks for the reader's thread once; a failed load leaves the shared one up. */
+		function swap(): void {
+			if (asked || !isSignedIn()) return;
+			asked = true;
+			void handle.frame.reload({ src: handle.props.src }).catch(() => {});
+		}
+
 		return () => (
 			<span
 				hidden
-				mix={ref(() => {
-					let { src, signedIn } = handle.props;
-					if (src === null) {
-						remembered(signedIn);
-						return;
-					}
-					if (remembered()) void handle.frame.reload({ src }).catch(() => {});
+				mix={ref((_node, signal) => {
+					swap();
+					if ("cookieStore" in window) cookieStore.addEventListener("change", swap, { signal });
 				})}
 			/>
 		);
