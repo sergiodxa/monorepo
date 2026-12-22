@@ -65,7 +65,7 @@ export interface CityLimits {
 }
 
 /** The settings of a save from before households and shops bought fuel. */
-type SettingsBeforeVehicleFuel = Omit<GameSettings, "vehicleFuel">;
+type SettingsBeforeVehicleFuel = Omit<GameSettings, "vehicleFuel" | "pensions">;
 
 /** The settings of a save from before the world oil price moved. */
 type SettingsBeforeOilMarket = Omit<SettingsBeforeVehicleFuel, "oilMarket">;
@@ -523,7 +523,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 52;
+	version: 53;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -738,6 +738,12 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before pensions: residents of pension age had no income. */
+export interface WorldStateV52 extends Omit<WorldState, "version" | "config"> {
+	version: 52;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "pensions"> };
 }
 
 /** A save from before households and shops bought fuel. */
@@ -1859,6 +1865,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV52
 	| WorldStateV51
 	| WorldStateV50
 	| WorldStateV49

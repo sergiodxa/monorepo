@@ -18,6 +18,8 @@ import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "../house
 import { monthlyRent } from "../indicators";
 import { dwellingRentPerSquareMeter } from "../land-value";
 import { toCentavos } from "../money";
+import { PENSION_WAGES, retirees } from "../pensions";
+import { DEFAULT_CONFIG } from "../world";
 
 /** Room for a run that simulates twenty years, which takes over 20 seconds on a busy CI runner. */
 const TWENTY_YEARS_TIMEOUT_MS = 60_000;
@@ -54,6 +56,36 @@ describe("rent", () => {
 			if (flat > 0) expect(expected).toBeGreaterThan(flat);
 		}
 		expect(sim.world.data.ledger.previous[sim.world.data.city.businesses]?.rent).toBeGreaterThan(0);
+	});
+});
+
+describe("pensions", () => {
+	test("every resident of pension age draws a national pension from outside the city", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(6 * MONTH);
+
+		let { external, households } = sim.world.data.city;
+		let ledger = sim.world.data.ledger.previous;
+		let expected = toCentavos(
+			retirees(sim.world) * sim.world.data.config.prices.wage * PENSION_WAGES,
+		);
+		expect(retirees(sim.world)).toBeGreaterThan(0);
+		expect(ledger[households]?.pensions).toBe(expected);
+		expect(ledger[external]?.pensions).toBe(-expected);
+	});
+
+	test("saves from before pensions pay none", () => {
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_CONFIG.settings, pensions: "none" } },
+			{ trackChanges: false },
+		);
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(6 * MONTH);
+
+		expect(
+			sim.world.data.ledger.previous[sim.world.data.city.households]?.pensions,
+		).toBeUndefined();
 	});
 });
 

@@ -278,6 +278,19 @@ which no system needs at that grain.
   ask for a few engineers. Until the city has universities, its graduates are the ones who
   arrive holding a degree: about 7% of working-age arrivals.
 
+### Pensions (step 2, second part)
+
+- Every resident aged 65 or over draws a national pension of 0.55 of `prices.wage` a month,
+  paid from outside the city into the households' account and spent like any other income. In
+  the City of Buenos Aires in the third quarter of 2026, people drawing income from outside work
+  received on average 0.57 of the basic basket of a family of four, and one wage buys about one
+  such basket (IDECBA IR 2082 and IR 2078).
+- Pensions are untaxed and leave each household's budget for moving untouched: they are paid the
+  same wherever a retiree lives, so they never decide where a working household goes.
+- A well-run city of 108,000 at year 20 draws about 5M a month in pensions, 6% of its wage
+  bill; its households spend 10% more and its treasury holds 12% more than without them.
+- The setting `pensions` (`national`, `none`); a save from before it keeps `none`.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

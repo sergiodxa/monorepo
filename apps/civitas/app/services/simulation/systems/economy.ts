@@ -22,6 +22,7 @@ import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
 import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos, toUnits } from "../money";
+import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
 import { monthlyVehicleKm } from "../road-wear";
 import { collectTax } from "../taxes";
@@ -65,6 +66,12 @@ export const economy: System = {
 				toCentavos(world.data.stats.commuters * prices.wage),
 				"regional-wages",
 			);
+			let pensions = world.transfer(
+				external,
+				households,
+				toCentavos(retirees(world) * pension(world)),
+				"pensions",
+			);
 
 			let rent = toCentavos(
 				world
@@ -84,7 +91,7 @@ export const economy: System = {
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
 			let fuelPaid = payCommutingFuel(world, 1 - inboundShare);
-			let disposable = wages - rentPaid - taxPaid - billsPaid - fuelPaid;
+			let disposable = wages + pensions - rentPaid - taxPaid - billsPaid - fuelPaid;
 			let sales = world.transfer(
 				households,
 				businesses,

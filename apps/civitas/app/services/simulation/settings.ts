@@ -85,6 +85,11 @@ export interface GameSettings {
 	 * burns; saves from before it play with both free.
 	 */
 	vehicleFuel: "bought" | "free";
+	/**
+	 * Whether residents of pension age draw a national pension paid from outside the city; saves
+	 * from before it pay none.
+	 */
+	pensions: "national" | "none";
 	/** Whether diesel generators buy the fuel they burn; saves from before it play with it free. */
 	generationFuel: "bought" | "free";
 	/** Whether residents judge the state of the streets they drive; saves from before it leave them out. */
@@ -236,6 +241,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("oilMarket", "economy", "ADR-045", ["steady", "normal", "volatile"]),
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
 	choice("vehicleFuel", "economy", "ADR-045", ["bought", "free"]),
+	choice("pensions", "economy", "ADR-051", ["national", "none"]),
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
 	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
@@ -288,6 +294,7 @@ const REALISTIC: GameSettings = {
 	oilMarket: "normal",
 	generationFuel: "bought",
 	vehicleFuel: "bought",
+	pensions: "national",
 	streetsOpinion: "judged",
 	missingServices: "felt",
 	exposureCare: "counted",

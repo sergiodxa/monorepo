@@ -8,19 +8,29 @@
 
 import { expect, test } from "vitest";
 
+import type { GameSettings } from "~/app/services/simulation/settings";
+
 import { DAY, MONTH } from "~/app/services/simulation/calendar";
 import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 import { firmWaterShare } from "~/app/services/simulation/water-sources";
+import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 
 import type { WellRunOptions } from "./player";
 
 import { addWaterSource, placeWithStreets, playMonth, playMonths, zoneMore } from "./player";
 
 /** The grid town every test starts from, played for `months` by the well-run player. */
-function played(months: number, options: WellRunOptions = {}) {
-	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+function played(
+	months: number,
+	options: WellRunOptions = {},
+	settings: Partial<GameSettings> = {},
+) {
+	let sim = Simulation.create(
+		{ seed: "well-run", settings: { ...DEFAULT_CONFIG.settings, ...settings } },
+		{ trackChanges: false },
+	);
 	layoutGridCity(sim);
 	let rejections = playMonths(sim, months, options);
 	let world = sim.world;
@@ -104,7 +114,7 @@ test("the well-run player keeps the city solvent for ten years with full primary
 }, 300_000);
 
 test("a player told to skip services opens no school or clinic", () => {
-	let { owned } = played(24, { services: false });
+	let { owned } = played(24, { services: false }, { opposition: "silent" });
 	expect(owned.some((building) => building.type === "school")).toBe(false);
 	expect(owned.some((building) => building.type === "clinic")).toBe(false);
 }, 60_000);
