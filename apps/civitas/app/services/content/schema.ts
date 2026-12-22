@@ -253,7 +253,6 @@ const BUILDING = s.object(
 		),
 		floors: s.optional(SIZE),
 		posts: s.optional(s.record(s.string(), AMOUNT)),
-		scale: s.optional(s.literal("major")),
 		minimumPopulation: s.optional(AMOUNT),
 		capabilities: CAPABILITIES,
 		aliases: s.optional(s.array(s.string())),

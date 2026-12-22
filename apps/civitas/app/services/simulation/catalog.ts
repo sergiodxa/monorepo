@@ -237,7 +237,10 @@ export interface BuildingType {
 	 * `intake` from the water beside it, the estuary when that is sea and the river otherwise.
 	 */
 	waterSource?: "well" | "intake";
-	/** `major` for a large work that build lists show apart from everyday buildings; absent is everyday. */
+	/**
+	 * `major` for a large work that build lists show apart from everyday buildings and that feeds
+	 * every line along its edge; absent is everyday.
+	 */
 	scale?: "major";
 	/**
 	 * The type this building grows into on its own site, built while it keeps working at its
@@ -256,11 +259,6 @@ export interface BuildingType {
 	 * wage of the qualification it uses, so better jobs, not schools alone, raise incomes.
 	 */
 	posts?: Readonly<Record<string, number>>;
-	/**
-	 * `major` marks a large work, such as a power plant or a grid contract, which build lists group
-	 * apart and which feeds every line along its edge; everyday types leave it unset.
-	 */
-	scale?: "major";
 	/** Residents the city needs before a government may start one. */
 	minimumPopulation?: number;
 	capabilities: Capabilities;
