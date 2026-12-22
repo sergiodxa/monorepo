@@ -147,6 +147,9 @@ const CAPABILITY_KEYS = [
 	"exportsPerWorker",
 	"sunlight",
 	"cooling",
+	"laboratories",
+	"computerLabs",
+	"workshops",
 ] as const satisfies ReadonlyArray<keyof Capabilities>;
 
 /** Every power a scenario's government may hold. */

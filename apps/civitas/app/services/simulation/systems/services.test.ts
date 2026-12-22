@@ -28,7 +28,7 @@ import { emptyQualified, seedQualified } from "../qualifications";
 import { rollSize } from "../school-roll";
 import { PRESETS } from "../settings";
 
-import { education, schooling } from "./education";
+import { education, PUPILS_PER_ROOM, schooling, trackPlaces } from "./education";
 import { clinicCare, healthcare } from "./healthcare";
 
 /** An operating, connected, fully served building of `type` at `x`. */
@@ -189,6 +189,21 @@ describe("per-student funding", () => {
 			scholarships: 0,
 		});
 		expect(world.balance(world.data.city.businesses) - before).toBe(300 * 18_000);
+	});
+});
+
+describe("campus rooms", () => {
+	test("a school's laboratory and computer lab give places, and only a technical school workshops", () => {
+		let world = cityWithServices(true);
+
+		expect(trackPlaces(world)).toEqual({
+			laboratory: PUPILS_PER_ROOM,
+			computerLab: PUPILS_PER_ROOM,
+			workshop: 0,
+		});
+
+		serviceBuilding(world, "technicalSchool", 6);
+		expect(trackPlaces(world).workshop).toBe(4 * PUPILS_PER_ROOM);
 	});
 });
 

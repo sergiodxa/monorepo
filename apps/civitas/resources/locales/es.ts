@@ -921,6 +921,7 @@ export default {
 		workshop: "Taller",
 		factory: "Fábrica",
 		school: "Escuela",
+		technicalSchool: "Escuela técnica",
 		clinic: "Centro de salud",
 		generator: "Generador diésel",
 		solar: "Parque solar",

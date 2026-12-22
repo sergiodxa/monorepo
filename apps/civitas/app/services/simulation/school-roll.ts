@@ -100,6 +100,7 @@ export function yearEnd(
 	policy: ProgressionPolicy,
 	random: Random,
 	tiers: ReadonlyArray<ScholarshipTier> = [],
+	places?: Readonly<Record<RoomKind, number>>,
 ): { roll: SchoolGrade[]; results: ExamResults } {
 	let next = new Map<string, SchoolGrade>();
 	let add = (stage: string, grade: number, track: string | null, bands: ReadonlyArray<number>) => {
@@ -109,6 +110,7 @@ export function yearEnd(
 		next.set(key, entry);
 	};
 	let results = noExams();
+	let entering = new Map<string, number[]>();
 	for (let current of roll) {
 		let index = EDUCATION_STAGES.findIndex((stage) => stage.id === current.stage);
 		let stage = EDUCATION_STAGES[index];
@@ -140,10 +142,25 @@ export function yearEnd(
 		}
 		let following = EDUCATION_STAGES[index + 1];
 		if (following === undefined) continue;
-		for (let [band, count] of outcome.promoted.entries()) {
-			for (let [track, part] of tracksOf(following.tracked, count)) {
-				add(following.id, 1, track, bandOnly(band, part));
-			}
+		if (following.tracked) {
+			let entry = entering.get(following.id) ?? SCORE_EDGES.slice(1).map(() => 0);
+			entering.set(
+				following.id,
+				entry.map((count, band) => count + (outcome.promoted[band] ?? 0)),
+			);
+			continue;
+		}
+		add(following.id, 1, null, outcome.promoted);
+	}
+	for (let [stage, bands] of entering) {
+		let occupied = roomsInUse([...next.values()].filter((grade) => grade.stage === stage));
+		let { tracks, withoutRoom } = chooseTracks(sum(bands), occupied, places);
+		results.withoutRoom = (results.withoutRoom ?? 0) + withoutRoom;
+		let left = [...bands];
+		for (let [track, count] of tracks) {
+			let taken = count >= sum(left) ? left : splitByProfile(count, left);
+			add(stage, 1, track, taken);
+			left = left.map((remaining, band) => remaining - (taken[band] ?? 0));
 		}
 	}
 	let first = EDUCATION_STAGES[0];
@@ -166,6 +183,57 @@ function inCurrentBands(bands: ReadonlyArray<number>): number[] {
 	return [...bands.slice(0, -1), ...split];
 }
 
+/** The kinds of specialist room a track needs per class. */
+export type RoomKind = "laboratory" | "computerLab" | "workshop";
+
+/** Room places each upper-secondary track takes up in the grades already on `grades`. */
+function roomsInUse(grades: ReadonlyArray<SchoolGrade>): Record<RoomKind, number> {
+	let used: Record<RoomKind, number> = { laboratory: 0, computerLab: 0, workshop: 0 };
+	for (let grade of grades) {
+		let needs = grade.track === null ? {} : (TRACKS[grade.track]?.needs ?? {});
+		for (let [kind, rooms] of Object.entries(needs) as Array<[RoomKind, number]>) {
+			used[kind] += sum(grade.bands) * rooms;
+		}
+	}
+	return used;
+}
+
+/**
+ * How `count` pupils entering a tracked stage split across tracks: by choice while the rooms a
+ * track needs have places left beyond `occupied`, in choice order, and into the general track
+ * when they do not. Without `places` every track has room.
+ */
+function chooseTracks(
+	count: number,
+	occupied: Readonly<Record<RoomKind, number>>,
+	places: Readonly<Record<RoomKind, number>> | undefined,
+): { tracks: Array<[string, number]>; withoutRoom: number } {
+	let free: Record<RoomKind, number> = {
+		laboratory: Math.max(0, (places?.laboratory ?? Infinity) - occupied.laboratory),
+		computerLab: Math.max(0, (places?.computerLab ?? Infinity) - occupied.computerLab),
+		workshop: Math.max(0, (places?.workshop ?? Infinity) - occupied.workshop),
+	};
+	let chosen = tracksOf(true, count);
+	let tracks: Array<[string, number]> = [];
+	let withoutRoom = 0;
+	for (let [track, wanted] of chosen) {
+		if (track === null || track === GENERAL_TRACK) continue;
+		let needs = Object.entries(TRACKS[track]?.needs ?? {}) as Array<[RoomKind, number]>;
+		let fits = needs.reduce(
+			(most, [kind, rooms]) => Math.min(most, Math.floor(free[kind] / rooms)),
+			wanted,
+		);
+		for (let [kind, rooms] of needs) free[kind] -= fits * rooms;
+		withoutRoom += wanted - fits;
+		tracks.push([track, fits]);
+	}
+	let general = count - tracks.reduce((total, [, taken]) => total + taken, 0);
+	return { tracks: [[GENERAL_TRACK, general], ...tracks], withoutRoom };
+}
+
+/** The track every campus offers, which pupils join when their chosen track has no room. */
+const GENERAL_TRACK = "general";
+
 /** Pupils on a roll. */
 export function rollSize(roll: ReadonlyArray<SchoolGrade>): number {
 	return roll.reduce((total, grade) => total + sum(grade.bands), 0);
@@ -180,11 +248,6 @@ function tracksOf(tracked: boolean, count: number): Array<[string | null, number
 		ids.map((id) => TRACK_CHOICE[id] ?? 0),
 	);
 	return ids.map((id, index) => [id, parts[index] ?? 0]);
-}
-
-/** Score bands holding `count` pupils in `band` alone. */
-function bandOnly(band: number, count: number): number[] {
-	return SCORE_EDGES.slice(1).map((_, index) => (index === band ? count : 0));
 }
 
 /** Grades in curriculum order, then by grade and track, with empty grades dropped. */

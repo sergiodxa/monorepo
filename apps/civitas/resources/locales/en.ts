@@ -909,6 +909,7 @@ export default {
 		workshop: "Workshop",
 		factory: "Factory",
 		school: "School",
+		technicalSchool: "Technical school",
 		clinic: "Clinic",
 		generator: "Diesel generator",
 		solar: "Solar farm",

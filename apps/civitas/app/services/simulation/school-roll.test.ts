@@ -10,6 +10,8 @@
 import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
+import type { SchoolGrade } from "./types";
+
 import {
 	DEFAULT_PROGRESSION,
 	rollSize,
@@ -106,6 +108,26 @@ describe("yearEnd", () => {
 		expect(roll.every((grade) => grade.bands.length === SCORE_EDGES.length - 1)).toBe(true);
 	});
 
+	test("pupils whose track has no room left take the general track", () => {
+		let finishing = seedRoll((age) => (age === 14 ? 200 : 0), 1);
+		let automatic = { ...DEFAULT_PROGRESSION, rule: "automatic" as const };
+		let free = yearEnd(finishing, 0, 1, automatic, createRandom("roll-8"));
+		let none = { laboratory: 10_000, computerLab: 10_000, workshop: 0 };
+		let blocked = yearEnd(finishing, 0, 1, automatic, createRandom("roll-8"), [], none);
+		let few = { ...none, workshop: 5 };
+		let limited = yearEnd(finishing, 0, 1, automatic, createRandom("roll-8"), [], few);
+		let workshopTracks = ["electrical", "mechanical", "construction"];
+
+		expect(entering(free.roll, workshopTracks)).toBeGreaterThan(5);
+		expect(entering(blocked.roll, workshopTracks)).toBe(0);
+		expect(blocked.results.withoutRoom).toBe(entering(free.roll, workshopTracks));
+		expect(entering(blocked.roll, ["general"])).toBe(
+			entering(free.roll, ["general"]) + entering(free.roll, workshopTracks),
+		);
+		expect(entering(limited.roll, workshopTracks)).toBe(5);
+		expect(rollSize(limited.roll)).toBe(rollSize(free.roll));
+	});
+
 	test("better instruction passes more pupils", () => {
 		let roll = fullRoll();
 		let weak = yearEnd(
@@ -132,4 +154,12 @@ function upperGraduates(results: { graduates: Record<string, number> }): number 
 	return Object.entries(results.graduates)
 		.filter(([qualification]) => qualification !== "primary")
 		.reduce((total, [, count]) => total + count, 0);
+}
+
+/** Pupils starting upper secondary in `tracks`. */
+function entering(roll: ReadonlyArray<SchoolGrade>, tracks: ReadonlyArray<string>): number {
+	return roll
+		.filter((grade) => grade.stage === "upper-secondary" && grade.grade === 1)
+		.filter((grade) => tracks.includes(grade.track ?? ""))
+		.reduce((total, grade) => total + grade.bands.reduce((sum, count) => sum + count, 0), 0);
 }

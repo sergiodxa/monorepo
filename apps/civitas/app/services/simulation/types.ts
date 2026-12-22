@@ -769,4 +769,6 @@ export interface ExamResults {
 	honours: number;
 	/** Pupils who reached each scholarship tier at the exams, held for the year that follows. */
 	scholars?: Record<string, number>;
+	/** Pupils entering a tracked stage who took the general track for want of room in their own. */
+	withoutRoom?: number;
 }

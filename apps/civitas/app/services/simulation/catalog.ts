@@ -73,6 +73,12 @@ export interface Capabilities {
 	sunlight?: number;
 	/** Extra kW of load for each °C a month's mean temperature is above the cooling base. */
 	cooling?: number;
+	/** Science laboratories, which the sciences and biology tracks teach in. */
+	laboratories?: number;
+	/** Computer labs, which the computing track teaches in. */
+	computerLabs?: number;
+	/** Workshops, which the electrical, mechanical and construction tracks teach in. */
+	workshops?: number;
 }
 
 /**
@@ -279,7 +285,36 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 4_000,
 		developer: "government",
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 18, education: 300, electricityDemand: 25, waterDemand: 4 },
+		capabilities: {
+			jobs: 18,
+			education: 300,
+			laboratories: 1,
+			computerLabs: 1,
+			electricityDemand: 25,
+			waterDemand: 4,
+		},
+	},
+	technicalSchool: {
+		id: "technicalSchool",
+		name: "Technical school",
+		label: "TEC",
+		category: "education",
+		width: 4,
+		height: 3,
+		constructionCost: 140_000,
+		constructionDays: 0,
+		monthlyUpkeep: 6_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 22,
+			education: 240,
+			laboratories: 1,
+			computerLabs: 1,
+			workshops: 4,
+			electricityDemand: 45,
+			waterDemand: 4,
+		},
 	},
 	clinic: {
 		id: "clinic",

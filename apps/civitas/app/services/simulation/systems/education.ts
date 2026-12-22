@@ -8,6 +8,7 @@
  */
 
 import type { Site } from "../catchment";
+import type { RoomKind } from "../school-roll";
 import type { ProgressionPolicy, ScholarshipTier } from "../schooling";
 import type { System } from "../system";
 import type { Provider } from "../types";
@@ -15,7 +16,7 @@ import type { World } from "../world";
 
 import { DAY, MONTH, YEAR } from "../calendar";
 import { reach } from "../catchment";
-import { AGE_BANDS, splitByProfile, stochasticRound, students } from "../demography";
+import { AGE_BANDS, splitByProfile, students } from "../demography";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
@@ -119,6 +120,30 @@ function payPerStudent(world: World): { enrolled: number; funded: number } {
 	return { enrolled, funded };
 }
 
+/** Upper-secondary pupils one specialist room teaches across its track's three grades. */
+export const PUPILS_PER_ROOM = 50;
+
+/**
+ * Upper-secondary places each kind of specialist room gives the city: every operating school's
+ * rooms, scaled by how well it runs, times the pupils a room teaches.
+ */
+export function trackPlaces(world: World): Record<RoomKind, number> {
+	let places: Record<RoomKind, number> = { laboratory: 0, computerLab: 0, workshop: 0 };
+	for (let building of world.buildings()) {
+		let capabilities = capabilitiesOf(building, world.content);
+		if ((capabilities.education ?? 0) === 0) continue;
+		let running = efficiency(building, world.content);
+		places.laboratory += (capabilities.laboratories ?? 0) * running * PUPILS_PER_ROOM;
+		places.computerLab += (capabilities.computerLabs ?? 0) * running * PUPILS_PER_ROOM;
+		places.workshop += (capabilities.workshops ?? 0) * running * PUPILS_PER_ROOM;
+	}
+	return {
+		laboratory: Math.floor(places.laboratory),
+		computerLab: Math.floor(places.computerLab),
+		workshop: Math.floor(places.workshop),
+	};
+}
+
 /** The scholarship tiers of the policy in force, none with no scholarships enacted. */
 function scholarshipTiers(world: World): ScholarshipTier[] {
 	let policy = policyFor(world.data, world.municipality, "scholarships");
@@ -204,6 +229,7 @@ export const education: System = {
 				progression(world),
 				world.random("education"),
 				scholarshipTiers(world),
+				trackPlaces(world),
 			);
 			world.data.schools = year.roll;
 			world.data.stats.education.exams = year.results;
