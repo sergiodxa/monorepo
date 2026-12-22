@@ -38,7 +38,7 @@ import { land } from "./land";
 import { warmLandValue } from "./land-value";
 import { submitCommand } from "./legislature";
 import { warmNeighbourhoods } from "./neighbourhoods";
-import { pollutionOf } from "./pollution";
+import { pollutionOf, turnAir } from "./pollution";
 import { population } from "./population";
 import { providers } from "./providers";
 import { PHASES } from "./system";
@@ -171,6 +171,7 @@ export class Simulation {
 		warmHazards(world);
 		warmNeighbourhoods(world);
 		pollutionOf(world);
+		turnAir(world);
 		warmLandValue(world);
 		return new Simulation(world, options);
 	}

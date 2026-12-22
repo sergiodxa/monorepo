@@ -70,7 +70,7 @@ describe("time", () => {
 		expect(count("public-finance")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
 		expect(count("extraction")).toBe(lcm / DAY);
-		expect(count("environment")).toBe(lcm / DAY);
+		expect(count("environment")).toBe(lcm / HOUR);
 		expect(count("neighbourhoods")).toBe(lcm / MONTH);
 		expect(count("governance")).toBe(lcm / MONTH);
 		expect(count("leasing")).toBe(lcm / MONTH);

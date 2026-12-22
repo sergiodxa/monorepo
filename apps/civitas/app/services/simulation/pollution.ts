@@ -13,6 +13,7 @@ import type { RoadSegment } from "./road-graph";
 import type { Building } from "./types";
 import type { World } from "./world";
 
+import { DAY, HOUR, MONTH, toCalendar } from "./calendar";
 import { VEGETATION } from "./catalog";
 import {
 	AIR_CELL_TILES,
@@ -155,7 +156,26 @@ interface State {
 	stamps: Map<string, Placed>;
 	/** Counts updates, so a stamp no source renewed in the latest one is known to be gone. */
 	generation: number;
+	/** The air for the wind it is turning to, filled a slice an hour while the old one shows. */
+	pending: PendingAir | null;
 }
+
+/** Air fields spread down one wind, with the trees' deposition for it. */
+interface Air {
+	wind: string;
+	kernel: KernelWeight[];
+	windSpeed: number;
+	fields: Record<SourceKind, { pm25: Field; nox: Field }>;
+	trees: Field;
+}
+
+/** Air being built for a new wind, and the sources already spread onto it. */
+interface PendingAir extends Air {
+	done: Set<string>;
+}
+
+/** How long the air takes to turn to a new month's wind, spread a slice an hour. */
+export const AIR_TURN_MINUTES = DAY;
 
 /**
  * A stamp on the fields with what it was built from, so a source whose emissions and place held
@@ -253,13 +273,19 @@ export function segmentEmission(world: World, segment: RoadSegment): Emission {
 export function pollutionOf(world: World): Pollution {
 	let state = STATES.get(world);
 	let { windSpeed, windFrom } = world.data.weather;
-	let wind = `${windSpeed}:${windFrom}`;
+	let wind = windKey(windSpeed, windFrom);
 	let greenery = `${world.vegetationRevision}:${parksOf(world).join(",")}`;
 	if (state === undefined || state.greenery !== greenery) {
-		state = freshState(world, wind, greenery);
+		state = freshState(world, greenery, windSpeed, windFrom);
 		STATES.set(world, state);
 	} else if (state.wind !== wind) {
-		blowAgain(world, state, wind);
+		let pending = state.pending?.wind === wind ? state.pending : null;
+		if (pending === null) blowAgain(world, state, windSpeed, windFrom);
+		else {
+			spreadPending(state, pending, Infinity);
+			install(state, pending);
+		}
+		state.pending = null;
 	}
 	let generation = ++state.generation;
 	for (let building of world.buildings()) {
@@ -313,9 +339,51 @@ export function pollutionOf(world: World): Pollution {
 	for (let [key, placed] of state.stamps) {
 		if (placed.generation === generation) continue;
 		applyStamp(world, state, placed.stamp, -1);
+		if (state.pending?.done.delete(key)) applyAir(state.pending, placed.stamp, -1);
 		state.stamps.delete(key);
 	}
 	return state.pollution;
+}
+
+/**
+ * Spreads the air for next month's wind a slice an hour through the month's last
+ * `AIR_TURN_MINUTES`, so the month that begins switches to a map already whole and no hour pays
+ * for the whole map. The month's wind is the scenario's normal, known ahead. Run hourly.
+ */
+export function turnAir(world: World) {
+	let into = MONTH - (world.data.time % MONTH);
+	if (into > AIR_TURN_MINUTES) return;
+	let { climate } = world.data.config;
+	let next = climate.months[toCalendar(world.data.time).month % 12] ?? climate.months[0];
+	if (next === undefined) return;
+	let state = STATES.get(world);
+	if (state === undefined) {
+		pollutionOf(world);
+		state = STATES.get(world);
+	}
+	let wind = windKey(next.windSpeed, next.windFrom);
+	if (state === undefined || state.wind === wind) return;
+	if (state.pending?.wind !== wind) {
+		state.pending = { ...emptyAir(world, state, next.windSpeed, next.windFrom), done: new Set() };
+	}
+	let share = Math.min(1, (AIR_TURN_MINUTES - into + HOUR) / AIR_TURN_MINUTES);
+	spreadPending(state, state.pending, Math.ceil(state.stamps.size * share));
+}
+
+/** The key two winds share exactly when they spread air alike. */
+function windKey(windSpeed: number, windFrom: number): string {
+	return `${windSpeed}:${windFrom}`;
+}
+
+/** Spreads sources onto the pending air, in stamp order, until `goal` of them are on it. */
+function spreadPending(state: State, pending: PendingAir, goal: number) {
+	if (pending.done.size >= goal) return;
+	for (let [key, placed] of state.stamps) {
+		if (pending.done.has(key)) continue;
+		applyAir(pending, placed.stamp, 1);
+		pending.done.add(key);
+		if (pending.done.size >= goal) return;
+	}
 }
 
 /** The cell a tile lies in. */
@@ -411,8 +479,8 @@ export function populationExposure(world: World): Exposure | null {
 	return { pm25: sum.pm25 / residents, nox: sum.nox / residents, noise: sum.noise / residents };
 }
 
-/** Empty fields for this month's wind, with the trees' deposition already taken out. */
-function freshState(world: World, wind: string, greenery: string): State {
+/** Empty fields for the air's wind, with the trees' deposition already taken out. */
+function freshState(world: World, greenery: string, windSpeed: number, windFrom: number): State {
 	let { width, height } = world.data.config;
 	let cells = {
 		width: Math.ceil(width / AIR_CELL_TILES),
@@ -427,57 +495,68 @@ function freshState(world: World, wind: string, greenery: string): State {
 			},
 			trees: new Field(cells.width, cells.height),
 		},
-		wind,
+		wind: "",
 		kernel: [],
 		windSpeed: 0,
 		greenery,
 		trees: treesByCell(world),
 		stamps: new Map(),
 		generation: 0,
+		pending: null,
 	};
-	windAir(world, state, wind);
+	install(state, emptyAir(world, state, windSpeed, windFrom));
 	return state;
 }
 
 /**
- * Turns the air fields to a new month's wind: empties them, sets the plume for the wind and the
- * trees' deposition, and spreads every source's stamp again. Noise ignores the wind and stays.
+ * Turns the air fields to a new wind at once: the plume and the trees' deposition for it, and
+ * every source's stamp spread again. Noise ignores the wind and stays.
  */
-function blowAgain(world: World, state: State, wind: string) {
-	windAir(world, state, wind);
-	for (let placed of state.stamps.values()) applyAir(state, placed.stamp, 1);
+function blowAgain(world: World, state: State, windSpeed: number, windFrom: number) {
+	let air = emptyAir(world, state, windSpeed, windFrom);
+	for (let placed of state.stamps.values()) applyAir(air, placed.stamp, 1);
+	install(state, air);
 }
 
-/** Empty air fields with the plume and the trees' deposition for `wind`. */
-function windAir(world: World, state: State, wind: string) {
-	let { tileSizeMeters } = world.data.config;
-	let { windSpeed, windFrom } = world.data.weather;
-	let cells = state.pollution.trees;
+/** Makes `air` the fields readers see, in the same source objects they already hold. */
+function install(state: State, air: Air) {
 	for (let kind of SOURCE_KINDS) {
-		let fields = state.pollution.sources[kind];
-		fields.pm25 = new Field(cells.width, cells.height);
-		fields.nox = new Field(cells.width, cells.height);
+		state.pollution.sources[kind].pm25 = air.fields[kind].pm25;
+		state.pollution.sources[kind].nox = air.fields[kind].nox;
 	}
-	state.pollution.trees = new Field(cells.width, cells.height);
-	state.wind = wind;
-	state.kernel = airKernel(tileSizeMeters * AIR_CELL_TILES, windVector(windSpeed, windFrom));
-	state.windSpeed = windSpeed;
+	state.pollution.trees = air.trees;
+	state.wind = air.wind;
+	state.kernel = air.kernel;
+	state.windSpeed = air.windSpeed;
+}
+
+/** Empty air fields for a wind, with the plume and the trees' deposition for it. */
+function emptyAir(world: World, state: State, windSpeed: number, windFrom: number): Air {
+	let { tileSizeMeters } = world.data.config;
+	let { width, height } = state.pollution.trees;
+	let fields = (): { pm25: Field; nox: Field } => ({
+		pm25: new Field(width, height),
+		nox: new Field(width, height),
+	});
+	let kernel = airKernel(tileSizeMeters * AIR_CELL_TILES, windVector(windSpeed, windFrom));
+	let trees = new Field(width, height);
 	let canopy = tileSizeMeters ** 2;
-	let ownCell = state.kernel.filter((entry) => entry.dx === 0 && entry.dy === 0);
+	let ownCell = kernel.filter((entry) => entry.dx === 0 && entry.dy === 0);
 	let deposition: FieldTap[] = [];
 	for (let [index, count] of state.trees) {
 		let removed =
 			(count * canopy * TREE_DEPOSITION_GRAMS_PER_YEAR) / GRAMS_PER_KILOGRAM / DAYS_PER_YEAR;
-		let [tap] = airTaps(
-			index % cells.width,
-			Math.floor(index / cells.width),
-			removed,
-			ownCell,
-			windSpeed,
-		);
+		let [tap] = airTaps(index % width, Math.floor(index / width), removed, ownCell, windSpeed);
 		if (tap !== undefined) deposition.push(tap);
 	}
-	state.pollution.trees.stamp(deposition);
+	trees.stamp(deposition);
+	return {
+		wind: windKey(windSpeed, windFrom),
+		kernel,
+		windSpeed,
+		fields: { traffic: fields(), industry: fields(), other: fields() },
+		trees,
+	};
 }
 
 /** The ids of every park, in id order, whose canopy cleans the air. */
@@ -593,6 +672,10 @@ function place(world: World, state: State, previous: Placed | undefined, next: P
 	if (previous !== undefined && sameStamp(previous.stamp, next.stamp)) return;
 	if (previous !== undefined) applyStamp(world, state, previous.stamp, -1);
 	applyStamp(world, state, next.stamp, 1);
+	let pending = state.pending;
+	if (pending === null || !pending.done.has(next.stamp.key)) return;
+	if (previous !== undefined) applyAir(pending, previous.stamp, -1);
+	applyAir(pending, next.stamp, 1);
 }
 
 /**
@@ -655,15 +738,31 @@ function sameStamp(a: Stamp, b: Stamp): boolean {
 
 /** Puts a source's taps onto the fields with `sign` 1, or takes them off with −1. */
 function applyStamp(world: World, state: State, stamp: Stamp, sign: 1 | -1) {
-	applyAir(state, stamp, sign);
+	applyAir(airOf(state), stamp, sign);
 	applyNoise(world, state, stamp, sign);
 }
 
-/** Spreads a source's air pollution down this month's wind, or takes it off with −1. */
-function applyAir(state: State, stamp: Stamp, sign: 1 | -1) {
-	let { pm25, nox } = state.pollution.sources[stamp.source];
+/** The air readers see now, as fields to stamp onto. */
+function airOf(state: State): Air {
+	let { sources, trees } = state.pollution;
+	return {
+		wind: state.wind,
+		kernel: state.kernel,
+		windSpeed: state.windSpeed,
+		fields: {
+			traffic: { pm25: sources.traffic.pm25, nox: sources.traffic.nox },
+			industry: { pm25: sources.industry.pm25, nox: sources.industry.nox },
+			other: { pm25: sources.other.pm25, nox: sources.other.nox },
+		},
+		trees,
+	};
+}
+
+/** Spreads a source's air pollution down an air's wind, or takes it off with −1. */
+function applyAir(air: Air, stamp: Stamp, sign: 1 | -1) {
+	let { pm25, nox } = air.fields[stamp.source];
+	let { kernel, windSpeed } = air;
 	for (let { cellX, cellY, share } of stamp.air.cells) {
-		let { kernel, windSpeed } = state;
 		if (stamp.air.pm25 > 0) {
 			pm25.stamp(airTaps(cellX, cellY, stamp.air.pm25 * share, kernel, windSpeed), sign);
 		}

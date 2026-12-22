@@ -11,12 +11,12 @@ import { describe, expect, test, vi } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import type { Simulation } from "./engine";
 import type { Pollution } from "./pollution";
 import type { Building } from "./types";
 
-import { DAY } from "./calendar";
+import { DAY, HOUR, MONTH } from "./calendar";
 import { BUILDING_TYPES } from "./catalog";
+import { Simulation } from "./engine";
 import { decibels, Field } from "./environment";
 import {
 	buildingEmission,
@@ -24,6 +24,7 @@ import {
 	exposureBySource,
 	exposureInCell,
 	exposureAt,
+	AIR_TURN_MINUTES,
 	noiseAt,
 	NOX_BACKGROUND,
 	PM25_BACKGROUND,
@@ -171,6 +172,49 @@ describe("fields", () => {
 
 		expect(restamped).toHaveLength(0);
 		expect(blown).toEqual(valuesOf(pollutionOf(World.fromJSON(sim.world.toJSON()))));
+	});
+
+	test("next month's wind is spread a slice an hour through the month's last day", () => {
+		let { sim } = cityWithGenerator();
+		let months = sim.world.data.config.climate.months;
+		months.forEach((month, index) => {
+			month.windSpeed = index % 2 === 0 ? 4 : 7;
+			month.windFrom = index % 2 === 0 ? 270 : 90;
+		});
+		sim.advanceTo(MONTH - AIR_TURN_MINUTES - HOUR);
+		let whole = vi.spyOn(Field.prototype, "stamp");
+		pollutionOf(World.fromJSON(sim.world.toJSON()));
+		let wholeMap = whole.mock.calls.length;
+		whole.mockRestore();
+
+		let busiest = 0;
+		while (sim.world.data.time < MONTH) {
+			let stamp = vi.spyOn(Field.prototype, "stamp");
+			sim.advance(1);
+			busiest = Math.max(busiest, stamp.mock.calls.length)
+			stamp.mockRestore();
+		}
+
+		expect(sim.world.data.weather).toMatchObject({ windSpeed: 7, windFrom: 90 });
+		expect(busiest).toBeLessThan(wholeMap);
+		expect(valuesOf(pollutionOf(sim.world))).toEqual(
+			valuesOf(pollutionOf(World.fromJSON(sim.world.toJSON()))),
+		);
+	});
+
+	test("a game loaded in a month's last day switches to the same air at the month's start", () => {
+		let { sim } = cityWithGenerator();
+		let months = sim.world.data.config.climate.months;
+		months.forEach((month, index) => {
+			month.windSpeed = index % 2 === 0 ? 4 : 7;
+			month.windFrom = index % 2 === 0 ? 270 : 90;
+		});
+		sim.advanceTo(MONTH - AIR_TURN_MINUTES / 2);
+		let restored = Simulation.restore(sim.world.toJSON());
+		sim.advanceTo(MONTH + HOUR);
+		restored.advanceTo(MONTH + HOUR);
+
+		expect(valuesOf(pollutionOf(restored.world))).toEqual(valuesOf(pollutionOf(sim.world)));
 	});
 
 	test("a stopped generator leaves the air as it was without it", () => {
