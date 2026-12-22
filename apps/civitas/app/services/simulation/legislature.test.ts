@@ -16,7 +16,8 @@ import type { Simulation } from "./engine";
 import type { Chamber } from "./legislature";
 
 import { WEEK } from "./calendar";
-import { carries, EMERGENCY_RESERVE_MONTHS, holdSession, votesOn } from "./legislature";
+import { EMERGENCY_RESERVE_MONTHS } from "./governance";
+import { carries, holdSession, votesOn } from "./legislature";
 import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";

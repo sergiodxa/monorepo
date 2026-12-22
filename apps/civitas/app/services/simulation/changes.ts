@@ -12,7 +12,7 @@ import type { Weather } from "./climate";
 import type { Loan } from "./debt";
 import type { Diagnostics } from "./diagnostics";
 import type { FloodRecord } from "./flood";
-import type { Decision } from "./governance";
+import type { Decision, FiscalState } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { Bill, Chamber } from "./legislature";
@@ -73,6 +73,7 @@ export type WorldChange =
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }
+	| { type: "fiscal"; government: string; fiscal: FiscalState }
 	| { type: "aggregate"; aggregate: AggregateCity }
 	| { type: "agreement"; agreement: Agreement }
 	| { type: "opinion"; government: string; opinion: Opinion }

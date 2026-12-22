@@ -13,9 +13,12 @@ import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
 
+import { MONTH } from "./calendar";
 import {
 	DEFICIT_MONTHS,
+	EMERGENCY_RESERVE_MONTHS,
 	governSimulated,
+	recordFiscalStates,
 	RATE_STEP,
 	SURPLUS_MONTHS,
 	TARIFF_BURDEN_LIMIT,
@@ -95,6 +98,65 @@ describe("balance-budget", () => {
 			governSimulated(sim.world);
 		}
 		expect(nation?.taxRates.income).toBe(before);
+	});
+});
+
+describe("fiscal state", () => {
+	/** Closes a month in which the city took in `income` and spent `spending`, holding `reserve`. */
+	function closeCity(sim: Simulation, income: number, spending: number, reserve: number) {
+		let city = sim.world.data.governments[CITY];
+		let account = city === undefined ? undefined : sim.world.data.accounts[city.account];
+		if (city === undefined || account === undefined) throw new TypeError("missing treasury");
+		account.balance = reserve;
+		sim.world.data.ledger.previous = {
+			[city.account]: { "business-tax": income, payroll: -spending, "loan-disbursement": 5_000 },
+		};
+		recordFiscalStates(sim.world);
+	}
+
+	test("records every bounded treasury as the month closes, financing excluded", () => {
+		let sim = createSmallWorld();
+		sim.takeChanges();
+		closeCity(sim, 1_200, 1_000, 4_000);
+
+		expect(sim.world.data.governance.fiscal[CITY]).toEqual({
+			net: 200,
+			spending: 1_000,
+			reserve: 4_000,
+			reserveMonths: 4,
+			emergency: false,
+		});
+		expect(sim.world.data.governance.fiscal[NATION]).toBeUndefined();
+		expect(sim.takeChanges()).toContainEqual({
+			type: "fiscal",
+			government: CITY,
+			fiscal: expect.objectContaining({ reserveMonths: 4 }),
+		});
+	});
+
+	test("a deficit with under three months in reserve is an emergency; a surplus never is", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+
+		closeCity(sim, 900, 1_000, (EMERGENCY_RESERVE_MONTHS - 1) * 1_000);
+		expect(sim.world.data.governance.fiscal[CITY]?.emergency).toBe(true);
+		closeCity(sim, 1_100, 1_000, 0);
+		expect(sim.world.data.governance.fiscal[CITY]?.emergency).toBe(false);
+	});
+
+	test("a government that spent nothing records a spending of zero that survives a save", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		closeCity(sim, 1_000, 0, 0);
+
+		expect(Object.is(sim.world.data.governance.fiscal[CITY]?.spending, 0)).toBe(true);
+	});
+
+	test("a running game records the city's accounts each month", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		sim.advanceTo(MONTH + 1);
+
+		expect(sim.world.data.governance.fiscal[CITY]?.reserve).toBe(
+			sim.world.balance(sim.world.data.governments[CITY]?.account ?? ""),
+		);
 	});
 });
 

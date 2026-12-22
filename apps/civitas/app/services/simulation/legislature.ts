@@ -20,7 +20,7 @@ import type { World } from "./world";
 
 import { WEEK, YEAR } from "./calendar";
 import { CommandRejected, executeCommand, planCommand } from "./commands";
-import { lastMonthBudget } from "./governance";
+import { fiscalState } from "./governance";
 import { message } from "./messages";
 import { POLICIES } from "./policies";
 
@@ -148,9 +148,6 @@ export const MAJORITY: Readonly<Record<BillKind, number>> = {
 /** The executive's approval before residents first judge it: an outcome that meets expectations. */
 export const UNJUDGED_APPROVAL = 0.5;
 
-/** Months of spending a treasury's reserves must cover for its government to be out of emergency. */
-export const EMERGENCY_RESERVE_MONTHS = 3;
-
 /** How long a decided bill stays on record for the page. */
 export const BILL_RECORD_MINUTES = YEAR;
 
@@ -231,12 +228,9 @@ export function nextSession(time: number): number {
  * read from last month's budget, financing left out, so a loan alone never ends one.
  */
 export function fiscalEmergency(world: World, government: string): FiscalEmergency | null {
-	let account = world.data.governments[government]?.account;
-	if (account === undefined || world.data.accounts[account]?.unbounded !== false) return null;
-	let { net, spending } = lastMonthBudget(world, account);
-	let reserve = world.balance(account);
-	if (net > 0 || reserve >= EMERGENCY_RESERVE_MONTHS * spending) return null;
-	return { reserve, spending, net };
+	let fiscal = fiscalState(world, government);
+	if (fiscal === null || !fiscal.emergency) return null;
+	return { reserve: fiscal.reserve, spending: fiscal.spending, net: fiscal.net };
 }
 
 /** A plan's receipt for the page, with the step that applied it left behind. */

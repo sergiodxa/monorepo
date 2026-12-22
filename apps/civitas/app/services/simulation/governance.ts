@@ -32,7 +32,26 @@ export interface Governance {
 	streaks: Record<string, number>;
 	/** The most recent decisions, oldest first, at most `DECISIONS_KEPT`. */
 	decisions: Decision[];
+	/** Each government with a bounded treasury, as its accounts stood when the last month closed. */
+	fiscal: Record<string, FiscalState>;
 }
+
+/**
+ * A government's accounts when a month closes, in centavos: what it took in less what it paid
+ * out and what it paid out that month (financing excluded), what it holds in reserve, and how
+ * many months of that spending the reserve covers, null when it spent nothing.
+ */
+export interface FiscalState {
+	net: number;
+	spending: number;
+	reserve: number;
+	reserveMonths: number | null;
+	/** No surplus, and reserves under `EMERGENCY_RESERVE_MONTHS` of spending. */
+	emergency: boolean;
+}
+
+/** Months of spending under which a treasury without a surplus is in a fiscal emergency. */
+export const EMERGENCY_RESERVE_MONTHS = 3;
 
 /** Months of deficit in a row before a government raises a tax. */
 export const DEFICIT_MONTHS = 3;
@@ -71,8 +90,29 @@ export function lastMonthBudget(world: World, account: string): { net: number; s
 		([reason]) => !FINANCING.has(reason),
 	);
 	let net = lines.reduce((sum, [, amount]) => sum + amount, 0);
-	let spending = -lines.reduce((sum, [, amount]) => sum + Math.min(0, amount), 0);
+	let spending = lines.reduce((sum, [, amount]) => sum - Math.min(0, amount), 0);
 	return { net, spending };
+}
+
+/** A government's accounts as they stand now, or null for one with an unbounded treasury. */
+export function fiscalState(world: World, government: string): FiscalState | null {
+	let account = world.data.governments[government]?.account;
+	if (account === undefined || world.data.accounts[account]?.unbounded !== false) return null;
+	let { net, spending } = lastMonthBudget(world, account);
+	let reserve = world.balance(account);
+	let reserveMonths = spending === 0 ? null : reserve / spending;
+	let emergency = net <= 0 && reserve < EMERGENCY_RESERVE_MONTHS * spending;
+	return { net, spending, reserve, reserveMonths, emergency };
+}
+
+/** Records every bounded government's accounts as the month closes, for advisors and the player. */
+export function recordFiscalStates(world: World): void {
+	for (let id of Object.keys(world.data.governments).sort()) {
+		let fiscal = fiscalState(world, id);
+		if (fiscal === null) continue;
+		world.data.governance.fiscal[id] = fiscal;
+		world.changes.push({ type: "fiscal", government: id, fiscal: { ...fiscal } });
+	}
 }
 
 /**

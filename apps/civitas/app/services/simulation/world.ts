@@ -71,6 +71,7 @@ import type {
 	WorldStateV31,
 	WorldStateV32,
 	WorldStateV33,
+	WorldStateV34,
 } from "./types";
 import type {
 	Utilities,
@@ -253,7 +254,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 30) return migrateState(migrateV30(state));
 	if (state.version === 31) return migrateState(migrateV31(state));
 	if (state.version === 32) return migrateState(migrateV32(state));
-	if (state.version === 33) return migrateV33(state);
+	if (state.version === 33) return migrateState(migrateV33(state));
+	if (state.version === 34) return migrateV34(state);
 	return state;
 }
 
@@ -303,7 +305,7 @@ const FIELD_REPAIRS: {
 	layers: "required",
 	roads: "required",
 	territories: "required",
-	governance: () => ({ streaks: {}, decisions: [] }),
+	governance: () => ({ streaks: {}, decisions: [], fiscal: {} }),
 	aggregates: () => ({}),
 	agreements: () => ({}),
 	opinion: () => ({ expectations: {}, governments: {} }),
@@ -573,7 +575,7 @@ function migrateV32(state: WorldStateV32): WorldStateV33 {
  * Version 33 opposition blocs proposed nothing: the game keeps that rule, and a chamber founded
  * from Buenos Aires takes each bloc's leaning from the scenario for a game that switches it on.
  */
-function migrateV33(state: WorldStateV33): WorldState {
+function migrateV33(state: WorldStateV33): WorldStateV34 {
 	let seeds = new Map((ARGENTINA.chambers ?? []).map((seed) => [seed.id, seed]));
 	let chambers = Object.fromEntries(
 		Object.entries(state.chambers).map(([id, chamber]) => {
@@ -586,6 +588,11 @@ function migrateV33(state: WorldStateV33): WorldState {
 	);
 	let settings = { ...state.config.settings, opposition: "silent" as const };
 	return { ...state, version: 34, config: { ...state.config, settings }, chambers };
+}
+
+/** Version 34 recorded no government's monthly accounts; the next month closed records them. */
+function migrateV34(state: WorldStateV34): WorldState {
+	return { ...state, version: 35, governance: { ...state.governance, fiscal: {} } };
 }
 
 /**
@@ -1042,7 +1049,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 34,
+				version: 35,
 				config,
 				content,
 				time: 0,
@@ -1061,7 +1068,7 @@ export class World {
 				buildings: {},
 				roads: emptyRoads(),
 				utilities: emptyUtilities(),
-				governance: { streaks: {}, decisions: [] },
+				governance: { streaks: {}, decisions: [], fiscal: {} },
 				aggregates,
 				agreements: {},
 				opinion: { expectations: {}, governments: {} },
