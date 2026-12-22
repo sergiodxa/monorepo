@@ -80,7 +80,7 @@ let result: RenderResult | undefined;
 afterEach(() => result?.cleanup());
 
 /** The HUD's rail and bar over an empty stage, written in `language`. */
-function Hud(handle: Handle<{ language: Language; figures?: Figures }>) {
+function Hud(handle: Handle<{ language: Language; figures?: Figures; flyoutHeight?: string }>) {
 	return () => {
 		let { language } = handle.props;
 		let { t } = localeFor(language);
@@ -103,7 +103,10 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures }>) {
 										label={t(`captions.${art}` as "captions.city")}
 										caption={t(`captions.${art}` as "captions.city")}
 									>
-										<div mix={css({ blockSize: "12rem" })} />
+										<div
+											data-flyout-content
+											style={{ blockSize: handle.props.flyoutHeight ?? "12rem" }}
+										/>
 									</RailFlyout>
 								) : (
 									<RailAction
@@ -161,9 +164,15 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures }>) {
 }
 
 /** Renders the HUD at a window of `width` by `height`. */
-async function show(width: number, height: number, language: Language = "en", figures?: Figures) {
+async function show(
+	width: number,
+	height: number,
+	language: Language = "en",
+	figures?: Figures,
+	flyoutHeight?: string,
+) {
 	await page.viewport(width, height);
-	result = render(<Hud language={language} figures={figures} />);
+	result = render(<Hud language={language} figures={figures} flyoutHeight={flyoutHeight} />);
 	await expect.poll(() => document.querySelector("footer")?.offsetHeight ?? 0).toBeGreaterThan(0);
 }
 
@@ -330,6 +339,33 @@ describe("HUD layout", () => {
 			expect(flyout.getBoundingClientRect().top).toBeCloseTo(tile.getBoundingClientRect().top, 0);
 		},
 	);
+
+	test.each(FLYOUTS)(
+		"keeps a tall %s flyout above the bar in a short window, scrolling its list",
+		async (art) => {
+			await show(1211, 560, "es", undefined, "60rem");
+			await userEvent.click(one(`[commandfor=flyout-${art}]`));
+			let list = one(`#flyout-${art} [data-flyout-content]`).parentElement!;
+			let panel = one(`#flyout-${art} [data-flyout-panel]`);
+
+			await expect.poll(() => panel.getBoundingClientRect().height).toBeGreaterThan(100);
+			expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+				one("footer").getBoundingClientRect().top - INSET + 1,
+			);
+			expect(panel.getBoundingClientRect().top).toBeGreaterThanOrEqual(INSET - 1);
+			expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+		},
+	);
+
+	test("keeps a short flyout as tall as its content", async () => {
+		await show(1440, 900);
+		await userEvent.click(one("[commandfor=flyout-zones]"));
+		let panel = one("#flyout-zones [data-flyout-panel]");
+		let list = one("#flyout-zones [data-flyout-content]").parentElement!;
+		await expect.poll(() => panel.getBoundingClientRect().height).toBeGreaterThan(100);
+		expect(list.scrollHeight).toBe(list.clientHeight);
+		expect(panel.getBoundingClientRect().height).toBeLessThan(400);
+	});
 
 	test.each(["en", "es"] as const)(
 		"keeps the date chip one width all year in %s",

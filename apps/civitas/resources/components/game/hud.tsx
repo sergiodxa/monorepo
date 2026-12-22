@@ -367,37 +367,44 @@ export function RailFlyout(
 					placement="left-start"
 					aria-label={label}
 					style={paint(art)}
-					mix={[
-						hudSurface(),
-						css({
-							"&:not(#\\#)": {
-								positionArea: "none",
-								positionAnchor: "auto",
-								inset: "auto",
-								insetBlockStart: "anchor(top)",
-								right: `calc(anchor(--hud-rail left) + ${HUD_INSET})`,
-								margin: "0",
-								positionTryFallbacks: "flip-block",
-							},
-							borderRadius: "18px",
+					mix={css({
+						"&:not(#\\#)": {
+							positionArea: "none",
+							positionAnchor: "auto",
+							inset: "auto",
+							insetBlockStart: `max(${HUD_INSET}, anchor(top))`,
+							insetBlockEnd: STATUS_HEIGHT,
+							right: `calc(anchor(--hud-rail left) + ${HUD_INSET})`,
+							margin: "0",
 							padding: "0",
-							overflow: "hidden",
-							inlineSize: "min(23rem, calc(100vw - 7rem))",
-							maxBlockSize: "min(36rem, calc(100dvh - 6rem))",
-							transformOrigin: "right top",
-							transition:
-								"transform 160ms ease-out, opacity 120ms, display 160ms allow-discrete, overlay 160ms allow-discrete",
-							"@starting-style": { transform: "scale(0.92) translateX(8px)", opacity: "0" },
-							"@media (prefers-reduced-motion: reduce)": { transition: "none" },
-						}),
-					]}
+							border: "none",
+							background: "transparent",
+							boxShadow: "none",
+							overflow: "visible",
+						},
+						pointerEvents: "none",
+						inlineSize: "min(23rem, calc(100vw - 7rem))",
+						blockSize: "auto",
+						transformOrigin: "right top",
+						transition:
+							"transform 160ms ease-out, opacity 120ms, display 160ms allow-discrete, overlay 160ms allow-discrete",
+						"@starting-style": { transform: "scale(0.92) translateX(8px)", opacity: "0" },
+						"@media (prefers-reduced-motion: reduce)": { transition: "none" },
+					})}
 				>
 					<div
-						mix={css({
-							display: "grid",
-							gridTemplateRows: "auto minmax(0, 1fr)",
-							maxBlockSize: "inherit",
-						})}
+						data-flyout-panel
+						mix={[
+							hudSurface(),
+							css({
+								display: "grid",
+								gridTemplateRows: "auto minmax(0, 1fr)",
+								maxBlockSize: "min(36rem, 100%)",
+								borderRadius: "18px",
+								overflow: "hidden",
+								pointerEvents: "auto",
+							}),
+						]}
 					>
 						<header
 							mix={css({
