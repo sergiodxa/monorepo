@@ -19,7 +19,7 @@ import { deepFreeze } from "~/app/services/content/load";
 import type { DiagnosticsChange } from "./changes";
 import type { Diagnostics } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
-import type { NetworkNode, Roads, RoadSegment } from "./road-graph";
+import type { Roads, RoadSegment } from "./road-graph";
 import type { Scenario } from "./scenario";
 import type { SoilGround } from "./soil";
 import type {
@@ -70,6 +70,7 @@ import type {
 	UtilityGraph,
 	UtilityLines,
 	UtilityNetwork,
+	UtilityNode,
 	UtilitySegment,
 } from "./utility-networks";
 
@@ -96,8 +97,10 @@ import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
 import { generateTerrain } from "./terrain";
 import {
+	designCode,
 	emptyUtilities,
 	NETWORKS,
+	networkKind,
 	paintUtility,
 	traceUtility,
 	utilitiesUnderRoads,
@@ -963,7 +966,8 @@ export class World {
 		for (let tile of highway) world.setTile("transport", tile, ROAD.highway);
 		let lineOwner = roadOwner(world.data, ROAD.highway);
 		for (let kind of NETWORKS) {
-			if (kind.alongStreets) world.setUtilities(kind.id, highway, true, lineOwner);
+			let design = kind.designs[0]?.id ?? null;
+			if (kind.alongStreets) world.setUtilities(kind.id, highway, design, lineOwner);
 		}
 		let grant = toCentavos(config.startingFunds);
 		world.transfer(`a-${funder.id}`, `a-${player.id}`, grant, "founding-grant");
@@ -1070,7 +1074,7 @@ export class World {
 		if (layer === undefined) {
 			let { width, height } = this.data.config;
 			layer = new TileLayer(width, height, 0, this.layers.terrain.chunkSize);
-			paintUtility(this.data.utilities[network], layer);
+			paintUtility(network, this.data.utilities[network], layer);
 			this.#utilityLayers.set(network, layer);
 		}
 		return layer;
@@ -1100,12 +1104,17 @@ export class World {
 	}
 
 	/**
-	 * Lays (`laid`) or removes a network's line on every tile at once, tracing it a single time;
-	 * a newly laid segment belongs to `owner`, and segments it extends keep theirs.
+	 * Lays a network's line of `design` on every tile at once, or removes it with null, tracing it
+	 * a single time; a newly laid segment belongs to `owner`, and segments it extends keep theirs.
 	 */
-	setUtilities(network: UtilityNetwork, points: Iterable<Point>, laid: boolean, owner: string) {
+	setUtilities(
+		network: UtilityNetwork,
+		points: Iterable<Point>,
+		design: string | null,
+		owner: string,
+	) {
 		let layer = this.utilityLayer(network);
-		let code = laid ? 1 : 0;
+		let code = design === null ? 0 : designCode(networkKind(network), design);
 		let changed = false;
 		for (let point of points) {
 			if (!layer.inBounds(point) || layer.get(point) === code) continue;
@@ -1133,7 +1142,7 @@ export class World {
 	#reportUtilities(network: UtilityNetwork, before: UtilityLines, after: UtilityLines) {
 		for (let [id, node] of Object.entries(after.nodes)) {
 			if (sameJSON(before.nodes[id], node)) continue;
-			let copy: NetworkNode = structuredClone(node);
+			let copy: UtilityNode = structuredClone(node);
 			this.changes.push({ type: "utility-node", network, node: copy });
 		}
 		for (let id of Object.keys(before.nodes)) {

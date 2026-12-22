@@ -21,6 +21,8 @@ export interface UtilityDesign {
 	id: string;
 	name: string;
 	costPerMeter: number;
+	/** Overhead lines may cross water and open land on poles or towers; buried ones may not. */
+	placement: "buried" | "overhead";
 }
 
 /**
@@ -33,7 +35,7 @@ export interface NetworkKind {
 	name: string;
 	/** The flow unit capabilities rate it in, and the meter's unit for one hour of that flow. */
 	unit: { rate: string; metered: string; perHour: number };
-	/** The first design is the one a street lays and code 1 on its layer stands for. */
+	/** The first design is the one a street lays; code n on its layer stands for the nth. */
 	designs: ReadonlyArray<UtilityDesign>;
 	/** Whether a new street lays this network under it unless policy says by hand. */
 	alongStreets: boolean;
@@ -52,8 +54,13 @@ export const NETWORKS = [
 		name: "Electricity",
 		unit: { rate: "kW", metered: "kWh", perHour: 1 },
 		designs: [
-			{ id: "feeder", name: "Distribution feeder", costPerMeter: 6 },
-			{ id: "transmission-line", name: "Transmission line", costPerMeter: 40 },
+			{ id: "feeder", name: "Distribution feeder", costPerMeter: 6, placement: "buried" },
+			{
+				id: "transmission-line",
+				name: "Transmission line",
+				costPerMeter: 40,
+				placement: "overhead",
+			},
 		],
 		alongStreets: true,
 		production: "electricityProduction",
@@ -65,8 +72,8 @@ export const NETWORKS = [
 		name: "Water",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
 		designs: [
-			{ id: "water-main", name: "Water main", costPerMeter: 9 },
-			{ id: "trunk-main", name: "Trunk main", costPerMeter: 35 },
+			{ id: "water-main", name: "Water main", costPerMeter: 9, placement: "buried" },
+			{ id: "trunk-main", name: "Trunk main", costPerMeter: 35, placement: "buried" },
 		],
 		alongStreets: true,
 		production: "waterProduction",
@@ -77,7 +84,7 @@ export const NETWORKS = [
 		id: "sewer",
 		name: "Sewer",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
-		designs: [{ id: "sewer-main", name: "Sewer main", costPerMeter: 12 }],
+		designs: [{ id: "sewer-main", name: "Sewer main", costPerMeter: 12, placement: "buried" }],
 		alongStreets: false,
 		prefixes: { node: "sn", segment: "ss" },
 	},
@@ -85,7 +92,7 @@ export const NETWORKS = [
 		id: "drain",
 		name: "Storm drain",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
-		designs: [{ id: "storm-drain", name: "Storm drain", costPerMeter: 10 }],
+		designs: [{ id: "storm-drain", name: "Storm drain", costPerMeter: 10, placement: "buried" }],
 		alongStreets: false,
 		prefixes: { node: "dn", segment: "ds" },
 	},
@@ -132,7 +139,15 @@ export interface UtilitySegment extends NetworkSegment {
 }
 
 /** One utility network as saved. */
-export type UtilityLines = Network<NetworkNode, UtilitySegment>;
+export type UtilityLines = Network<UtilityNode, UtilitySegment>;
+
+/**
+ * A junction, end or change of design on a network. It keeps the design laid on its own tile, so
+ * a save repaints the same layer and a one-step segment between two designs keeps its own.
+ */
+export interface UtilityNode extends NetworkNode {
+	design: string;
+}
 
 /** Every utility network as saved, keyed by id. */
 export type Utilities = Record<UtilityNetwork, UtilityLines>;
@@ -172,29 +187,55 @@ export function traceUtility(input: UtilityTraceInput): UtilityLines {
 		prefixes: networkKind(input.network).prefixes,
 		nextId: (prefix) => input.nextId(prefix),
 	});
-	let nodes: Record<string, NetworkNode> = {};
-	for (let { id, tile } of traced.nodes) nodes[id] = { id, x: tile.x, y: tile.y };
+	let kind = networkKind(input.network);
+	let nodes: Record<string, UtilityNode> = {};
+	for (let { id, tile } of traced.nodes) {
+		let design = designOfCode(kind, input.layer.get(tile)).id;
+		nodes[id] = { id, x: tile.x, y: tile.y, design };
+	}
 	let segments: Record<string, UtilitySegment> = {};
 	for (let { id, from, to, via, sample, old } of traced.segments) {
+		let design = designOfCode(kind, input.layer.get(sample), old?.design);
 		segments[id] = {
 			id,
 			from,
 			to,
 			via,
-			design: old?.design ?? networkKind(input.network).designs[0]?.id ?? "",
-			placement: old?.placement ?? "buried",
+			design: design.id,
+			placement: design.placement,
 			owner: old?.owner ?? input.ownerOf(sample),
 		};
 	}
 	return { nodes: sortById(nodes), segments: sortById(segments) };
 }
 
-/** Paints a network onto an empty layer, code 1 on every tile it covers. */
-export function paintUtility(lines: UtilityLines, layer: TileLayer) {
-	for (let node of Object.values(lines.nodes)) layer.set(node, 1);
+/**
+ * Paints a network onto an empty layer with each node's and segment's design code. Saves from
+ * before nodes kept a design paint them with the network's first.
+ */
+export function paintUtility(network: UtilityNetwork, lines: UtilityLines, layer: TileLayer) {
+	let kind = networkKind(network);
+	for (let node of Object.values(lines.nodes)) layer.set(node, designCode(kind, node.design));
 	for (let segment of Object.values(lines.segments)) {
-		for (let tile of segmentTiles(lines, segment)) layer.set(tile, 1);
+		let code = designCode(kind, segment.design);
+		let tiles = segmentTiles(lines, segment);
+		for (let index = 1; index < tiles.length - 1; index++) {
+			let tile = tiles[index];
+			if (tile !== undefined) layer.set(tile, code);
+		}
 	}
+}
+
+/** A design's code on its network's layer: its position in the catalog from 1, else 1. */
+export function designCode(kind: NetworkKind, design: string | undefined): number {
+	let index = kind.designs.findIndex((entry) => entry.id === design);
+	return index === -1 ? 1 : index + 1;
+}
+
+/** The design a layer code stands for; a code no design has keeps `fallback` or the first. */
+function designOfCode(kind: NetworkKind, code: number, fallback?: string): UtilityDesign {
+	let first = kind.designs[0] ?? { id: "", name: "", costPerMeter: 0, placement: "buried" };
+	return kind.designs[code - 1] ?? kind.designs.find((entry) => entry.id === fallback) ?? first;
 }
 
 /** What laying lines under every road reads. */

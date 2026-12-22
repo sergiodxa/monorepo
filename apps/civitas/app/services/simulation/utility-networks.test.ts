@@ -19,6 +19,7 @@ import { NetworkGraph, emptyRoads, traceRoads } from "./road-graph";
 import {
 	emptyUtilities,
 	networkListings,
+	paintUtility,
 	traceUtility,
 	utilitiesUnderRoads,
 } from "./utility-networks";
@@ -75,12 +76,13 @@ describe("traceUtility", () => {
 
 	test("a kept segment keeps its owner and design through an edit elsewhere", () => {
 		let layer = lines(row(2, 1, 6));
+		for (let tile of row(2, 1, 6)) layer.set(tile, 2);
 		let first = trace(layer);
 		let [id] = Object.keys(first.segments);
 		let segment = first.segments[id ?? ""];
 		if (segment === undefined) throw new Error("No segment traced");
+		expect(segment).toMatchObject({ design: "transmission-line", placement: "overhead" });
 		segment.owner = "region";
-		segment.design = "transmission-line";
 		layer.set({ x: 15, y: 15 }, 1);
 		let after = traceUtility({
 			network: "electricity",
@@ -94,6 +96,17 @@ describe("traceUtility", () => {
 			owner: "region",
 			design: "transmission-line",
 		});
+	});
+
+	test("painting a traced network gives back the layer, a change of design included", () => {
+		let layer = lines(row(2, 1, 9));
+		for (let tile of row(2, 5, 9)) layer.set(tile, 2);
+		let traced = trace(layer);
+		let designs = Object.values(traced.segments).map((segment) => segment.design);
+		expect(new Set(designs)).toEqual(new Set(["feeder", "transmission-line"]));
+		let painted = new TileLayer(layer.width, layer.height, 0, layer.chunkSize);
+		paintUtility("electricity", traced, painted);
+		for (let tile of row(2, 0, 10)) expect(painted.get(tile)).toBe(layer.get(tile));
 	});
 });
 

@@ -27,6 +27,7 @@ import { POLICIES } from "./policies";
 import { segmentTiles } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { capabilitiesOf } from "./technology";
+import { NETWORKS, UTILITY_NETWORKS } from "./utility-networks";
 
 /**
  * A promise the engine keeps at every step. `watch` reads the world as a run starts and returns
@@ -236,14 +237,23 @@ export function randomCommand(world: World, random: Random): Command {
 	}
 	if (kind === 1) {
 		let to = { x: at.x + random.int(-8, 8), y: at.y + random.int(-8, 8) };
-		return { type: "build-road", actor, from: at, to };
+		if (random.next() < 0.7) return { type: "build-road", actor, from: at, to };
+		let kind = pick(random, NETWORKS, undefined);
+		let network = random.next() < 0.1 ? "no-network" : (kind?.id ?? "electricity");
+		let design = pick(random, [...(kind?.designs ?? []), undefined], undefined)?.id;
+		return { type: "build-line", actor, network, from: at, to, ...(design && { design }) };
 	}
 	if (kind === 2) {
 		let zone = ZONES[random.int(0, ZONES.length - 1)] ?? "residential";
 		let area = { ...at, width: random.int(1, 8), height: random.int(1, 8) };
 		return { type: "zone", actor, zone, area };
 	}
-	if (kind === 3) return { type: "demolish", actor, ...demolitionTarget(world, random, at) };
+	if (kind === 3) {
+		let target = demolitionTarget(world, random, at);
+		if (random.next() < 0.8) return { type: "demolish", actor, ...target };
+		let network = pick(random, [...UTILITY_NETWORKS, "no-network"], "electricity");
+		return { type: "demolish", actor, ...target, network };
+	}
 	if (kind === 4) {
 		let taxes = Object.keys(world.data.governments[actor]?.taxRates ?? {});
 		let tax = pick(random, [...taxes, "no-tax"], "income");
@@ -266,6 +276,16 @@ function demolitionTarget(world: World, random: Random, at: Point): Point {
 	return segment === undefined ? at : pick(random, segmentTiles(network, segment), at);
 }
 
+/** Relays a random line segment in a random design, some of them of another network or none. */
+function lineUpgrade(world: World, random: Random, actor: string): Command {
+	let kind = pick(random, NETWORKS, undefined);
+	let network = kind?.id ?? "electricity";
+	let segment = pick(random, Object.keys(world.data.utilities[network].segments), "no-segment");
+	let designs = NETWORKS.flatMap((entry) => entry.designs.map((design) => design.id));
+	let design = pick(random, designs, "feeder");
+	return { type: "upgrade-line", actor, network, segment, design };
+}
+
 /** One of `items`, or `fallback` when it is empty. */
 function pick<Item>(random: Random, items: ReadonlyArray<Item>, fallback: Item): Item {
 	return items.length === 0 ? fallback : (items[random.int(0, items.length - 1)] ?? fallback);
@@ -280,6 +300,7 @@ function governingCommand(world: World, random: Random, actor: string, kind: num
 	let segment = pick(random, Object.keys(data.roads.segments), "no-segment");
 	let design = pick(random, Object.keys(ROAD_DESIGNS), "street-2");
 	let government = pick(random, Object.keys(data.governments), actor);
+	if (kind === 6 && random.next() < 0.3) return lineUpgrade(world, random, actor);
 	if (kind === 6) return { type: "upgrade-road", actor, segment, design };
 	if (kind === 7) {
 		let toll =

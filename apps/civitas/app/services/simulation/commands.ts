@@ -19,7 +19,7 @@ import type { MechanismKey } from "./policies";
 import type { RoadSegment } from "./road-graph";
 import type { RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
-import type { UtilityDesign, UtilityNetwork } from "./utility-networks";
+import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
 
 import { answer, proposeAgreement, terminateAgreement } from "./agreements";
@@ -43,7 +43,7 @@ import { receivesSharing } from "./sharing";
 import { foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures, renovationFigures } from "./technology";
-import { NETWORKS, UTILITY_NETWORKS } from "./utility-networks";
+import { NETWORKS, networkKind, UTILITY_NETWORKS } from "./utility-networks";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -65,7 +65,15 @@ export type Command =
 	| { type: "plat"; actor: string; area: Rect; frontage: number; depth: number }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
 	| { type: "survey"; actor: string; area: Rect }
-	| { type: "demolish"; actor: string; x: number; y: number }
+	/**
+	 * Clears the tile: its building, else its road, else its lines. With `network`, removes only
+	 * that network's line there, road or no road.
+	 */
+	| { type: "demolish"; actor: string; x: number; y: number; network?: string }
+	/** Lays a line of `network` in `design` (its first when omitted) along an L-shaped path. */
+	| { type: "build-line"; actor: string; network: string; from: Point; to: Point; design?: string }
+	/** Relays one segment of a line the actor owns in another design of its network. */
+	| { type: "upgrade-line"; actor: string; network: string; segment: string; design: string }
 	| { type: "renovate"; actor: string; building: string }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
@@ -128,6 +136,7 @@ export type RejectionCode =
 	| "not-levied"
 	| "technology-unavailable"
 	| "unknown-design"
+	| "unknown-network"
 	| "segment-not-found"
 	| "not-owner"
 	| "invalid-toll"
@@ -203,6 +212,8 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "place-building") return planPlacement(world, government, command);
 	if (command.type === "build-road") return planRoad(world, government, command);
 	if (command.type === "upgrade-road") return planUpgrade(world, government, command);
+	if (command.type === "build-line") return planLine(world, government, command);
+	if (command.type === "upgrade-line") return planLineUpgrade(world, government, command);
 	if (command.type === "set-road-toll") return planToll(world, government, command);
 	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
@@ -336,7 +347,9 @@ function planRoad(
 		apply: () => {
 			world.transfer(government.account, world.data.city.external, cost, "construction");
 			world.setRoads(tiles, road);
-			for (let line of lines) world.setUtilities(line.network, tiles, true, government.id);
+			for (let line of lines) {
+				world.setUtilities(line.network, tiles, line.design.id, government.id);
+			}
 			for (let tile of tiles) {
 				world.setTile("zoning", tile, ZONE.none);
 				world.setTile("vegetation", tile, 0);
@@ -649,8 +662,21 @@ function planDemolition(
 		});
 	}
 
+	if (command.network !== undefined) {
+		let network = namedNetwork(command.network);
+		if (network === undefined) return unknownNetwork(command.network);
+		if (world.utilityLayer(network).get(tile) === 0) {
+			return reject(
+				"nothing-to-demolish",
+				message("command.nothing-to-demolish", { x: tile.x, y: tile.y }),
+			);
+		}
+		return planLineRemoval(world, government, tile, [network]);
+	}
 	let road = world.layers.transport.get(tile);
-	if (road === ROAD.none && world.hasLine(tile)) return planLineRemoval(world, government, tile);
+	if (road === ROAD.none && world.hasLine(tile)) {
+		return planLineRemoval(world, government, tile, UTILITY_NETWORKS);
+	}
 	if (road === ROAD.none)
 		return reject(
 			"nothing-to-demolish",
@@ -678,15 +704,16 @@ function planDemolition(
 }
 
 /**
- * Removes every line on a tile no road or building holds, as left behind by a demolished
- * road; a line another government owns stays, and the tile with it.
+ * Removes the lines of `networks` on a tile; a line another government owns stays, and the tile
+ * with it. Lifting a line is free, as demolishing a road is.
  */
 function planLineRemoval(
 	world: World,
 	government: Government,
 	tile: Point,
+	networks: ReadonlyArray<UtilityNetwork>,
 ): Result<CommandPlan, CommandRejected> {
-	for (let network of UTILITY_NETWORKS) {
+	for (let network of networks) {
 		let foreign = world
 			.utilityNetwork(network)
 			.segmentsAt(tile)
@@ -700,9 +727,118 @@ function planLineRemoval(
 		cost: 0,
 		tiles: [tile],
 		apply: () => {
-			for (let network of UTILITY_NETWORKS) {
-				world.setUtilities(network, [tile], false, government.id);
-			}
+			for (let network of networks) world.setUtilities(network, [tile], null, government.id);
+		},
+	});
+}
+
+/** The network a command names, when the catalog has it. */
+function namedNetwork(name: string): UtilityNetwork | undefined {
+	return UTILITY_NETWORKS.find((network) => network === name);
+}
+
+/** The refusal for a command naming a network the catalog lacks. */
+function unknownNetwork(network: string): Result<never, CommandRejected> {
+	return reject("unknown-network", message("command.unknown-network", { network }));
+}
+
+/** The design `id` of a network, or the refusal naming it. */
+function lineDesign(kind: NetworkKind, id: string): Result<UtilityDesign, CommandRejected> {
+	let design = kind.designs.find((entry) => entry.id === id);
+	if (design !== undefined) return success(design);
+	return reject("unknown-design", message("command.unknown-line-design", { design: id }));
+}
+
+/**
+ * Plans laying a line by hand. Tiles that already carry the network are kept as they are, so a
+ * line drawn across a street joins the one under it; buried designs stop at water, and no line
+ * runs under a building, which connects along its edge instead.
+ */
+function planLine(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "build-line" }>,
+): Result<CommandPlan, CommandRejected> {
+	let network = namedNetwork(command.network);
+	if (network === undefined) return unknownNetwork(command.network);
+	let kind = networkKind(network);
+	let design = lineDesign(kind, command.design ?? kind.designs[0]?.id ?? "");
+	if (isFailure(design)) return design;
+	if (!government.powers.includes("infrastructure")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "infrastructure" }),
+		);
+	}
+	let layer = world.utilityLayer(network);
+	let tiles: Point[] = [];
+	for (let tile of orthogonalPath(command.from, command.to)) {
+		let inside = checkJurisdiction(world, government, { ...tile, width: 1, height: 1 });
+		if (isFailure(inside)) return inside;
+		if (layer.get(tile) !== 0) continue;
+		let water = world.layers.terrain.get(tile) === TERRAIN.water;
+		if (water && design.data.placement === "buried") {
+			return reject(
+				"unbuildable-terrain",
+				message("command.line-crosses-water", { x: tile.x, y: tile.y }),
+			);
+		}
+		if (world.buildingAt(tile) !== undefined) {
+			return reject("occupied", message("command.line-blocked", { x: tile.x, y: tile.y }));
+		}
+		tiles.push(tile);
+	}
+	let cost = toCentavos(tiles.length * roadPrice(world, design.data.costPerMeter));
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	let chosen = design.data.id;
+	return success({
+		cost,
+		tiles,
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "construction");
+			world.setUtilities(network, tiles, chosen, government.id);
+		},
+	});
+}
+
+/**
+ * Plans relaying a segment in another design of its network, paying the difference per metre
+ * when the new design costs more; a cheaper design is laid for free.
+ */
+function planLineUpgrade(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "upgrade-line" }>,
+): Result<CommandPlan, CommandRejected> {
+	let network = namedNetwork(command.network);
+	if (network === undefined) return unknownNetwork(command.network);
+	let kind = networkKind(network);
+	let segment = ownEntry(world.data.utilities[network].segments, command.segment);
+	if (segment === undefined) {
+		return reject(
+			"segment-not-found",
+			message("command.segment-not-found", { segment: command.segment }),
+		);
+	}
+	if (segment.owner !== government.id) {
+		return reject("not-owner", message("command.not-road-owner", { owner: segment.owner }));
+	}
+	let target = lineDesign(kind, command.design);
+	if (isFailure(target)) return target;
+	let current = kind.designs.find((entry) => entry.id === segment.design);
+	let tiles = world.utilityNetwork(network).tilesOf(segment.id);
+	let extra = Math.max(0, target.data.costPerMeter - (current?.costPerMeter ?? 0));
+	let cost = toCentavos(tiles.length * roadPrice(world, extra));
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	let chosen = target.data.id;
+	return success({
+		cost,
+		tiles,
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "construction");
+			world.setUtilities(network, tiles, chosen, government.id);
 		},
 	});
 }
@@ -1409,8 +1545,9 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 		return reject("invalid-area", message("command.area-not-whole-tiles", {}));
 	}
 	let points: Point[] = [];
-	if (command.type === "build-road") points = [command.from, command.to];
-	else if ("x" in command) points = [{ x: command.x, y: command.y }];
+	if (command.type === "build-road" || command.type === "build-line") {
+		points = [command.from, command.to];
+	} else if ("x" in command) points = [{ x: command.x, y: command.y }];
 	for (let point of points) {
 		if (!Number.isInteger(point.x) || !Number.isInteger(point.y)) {
 			return reject("out-of-bounds", message("command.not-a-tile", {}));
