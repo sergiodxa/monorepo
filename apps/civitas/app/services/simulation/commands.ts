@@ -29,6 +29,7 @@ import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { housingCapacity, population } from "./indicators";
+import { platZoned } from "./land";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
@@ -467,6 +468,7 @@ function planZoning(
 		tiles,
 		apply: () => {
 			for (let tile of tiles) world.setTile("zoning", tile, zone);
+			platZoned(world, command.area, zone);
 		},
 	});
 }

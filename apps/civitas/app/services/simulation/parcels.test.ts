@@ -15,12 +15,13 @@ import type { Point, Rect } from "./geometry";
 import { rectContains, rectsOverlap, rectTiles, tileKey } from "./geometry";
 import {
 	depthOf,
-	frontageOf,
 	frontSide,
+	frontageOf,
 	lotPatternInTiles,
 	mergeParcels,
 	platBlock,
 	splitParcel,
+	subtractRect,
 } from "./parcels";
 
 /** A road predicate true on every tile of the given rectangles. */
@@ -239,5 +240,26 @@ describe("platBlock", () => {
 			if (previous === undefined || current === undefined) throw new Error("hole in list");
 			expect(rectsOverlap(previous, current)).toBe(false);
 		}
+	});
+});
+
+describe("subtractRect", () => {
+	test("leaves the rows above and below, then the columns beside, tiling the rest", () => {
+		let pieces = subtractRect(
+			{ x: 0, y: 0, width: 4, height: 4 },
+			{ x: 1, y: 1, width: 2, height: 2 },
+		);
+		expect(pieces).toEqual([
+			{ x: 0, y: 0, width: 4, height: 1 },
+			{ x: 0, y: 3, width: 4, height: 1 },
+			{ x: 0, y: 1, width: 1, height: 2 },
+			{ x: 3, y: 1, width: 1, height: 2 },
+		]);
+	});
+
+	test("a hole that misses leaves the parcel whole, and one that covers it leaves nothing", () => {
+		let parcel = { x: 0, y: 0, width: 2, height: 2 };
+		expect(subtractRect(parcel, { x: 5, y: 5, width: 1, height: 1 })).toEqual([parcel]);
+		expect(subtractRect(parcel, { x: -1, y: -1, width: 4, height: 4 })).toEqual([]);
 	});
 });

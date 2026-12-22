@@ -68,6 +68,7 @@ export type WorldChange =
 	| { type: "provider-removed"; id: string }
 	/** A parcel was leased, renewed or returned to the government. */
 	| { type: "parcel"; parcel: Parcel }
+	| { type: "parcel-removed"; id: string }
 	| { type: "breakdown"; alert: BreakdownAlert }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| DiagnosticsChange;

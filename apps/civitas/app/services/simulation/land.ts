@@ -12,17 +12,19 @@ import type { Result } from "@sdxc/result";
 import { failure, success } from "@sdxc/result";
 
 import type { Zone } from "./catalog";
-import type { Rect } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { LeaseUse } from "./leases";
+import type { LotPattern } from "./parcels";
 import type { Owner } from "./system";
 import type { WorldState } from "./types";
 import type { World } from "./world";
 
 import { annuityFactor, monthlyRate } from "./appraisal";
 import { MONTH } from "./calendar";
-import { ZONE } from "./catalog";
-import { rectTiles } from "./geometry";
+import { ROAD, ZONE } from "./catalog";
+import { rectContains, rectTiles } from "./geometry";
 import { groundRent, leasePolicyOf, leaseTerm, renewalDecision, renewalPremium } from "./leases";
+import { lotPatternInTiles, platBlock, subtractRect } from "./parcels";
 
 /** A lease on a parcel: who holds it, from when, until when, and the premium it paid. */
 export interface Lease {
@@ -141,6 +143,7 @@ function leaseSite(
 			return failure(new LandRejected("occupied-parcel", `${parcel.id} is already leased`));
 		}
 	}
+	let lots = Object.values(parcelsOf(state)).filter((lot) => overlaps(lot, request.footprint));
 	let premium = Math.max(0, Math.round(request.premium));
 	let upfront = paysUpfront(state);
 	if (upfront && world.balance(request.holder) < premium) {
@@ -164,6 +167,7 @@ function leaseSite(
 			instalment: upfront ? 0 : instalmentFor(premium, months),
 		},
 	};
+	carve(world, lots, request.footprint);
 	state.parcels = { ...parcelsOf(state), [parcel.id]: parcel };
 	world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
 	return success(parcel);
@@ -233,6 +237,79 @@ function zonedFor(world: World, parcel: Parcel): boolean {
 }
 
 /** Whether two rectangles share a tile. */
+/** Lot sizes zoning plats in metres, frontage along the street by depth back from it. */
+export const LOT_PATTERNS: Readonly<Record<LeaseUse, LotPattern>> = {
+	residential: { frontage: 20, depth: 30 },
+	mixed: { frontage: 20, depth: 30 },
+	commercial: { frontage: 20, depth: 30 },
+	industrial: { frontage: 40, depth: 40 },
+};
+
+/**
+ * Plats `area` as `zone` after it was zoned: unleased lots overlapping it are removed, then the
+ * area is cut into lots by the zone's pattern, running back from the streets beside it. A lot
+ * that would overlap a leased parcel, a road or water is left unplatted, and dezoning plats nothing.
+ */
+export function platZoned(world: World, area: Rect, zone: Zone) {
+	let state = world.data;
+	let parcels = { ...parcelsOf(state) };
+	for (let parcel of Object.values(parcels)) {
+		if (parcel.lease !== null || !overlaps(parcel, area)) continue;
+		delete parcels[parcel.id];
+		world.changes.push({ type: "parcel-removed", id: parcel.id });
+	}
+	let use = USE_FOR_ZONE[zone];
+	if (use !== null) {
+		let pattern = lotPatternInTiles(LOT_PATTERNS[use], state.config.tileSizeMeters);
+		let isRoad = (point: Point) =>
+			rectContains(world.bounds, point) && world.layers.transport.get(point) !== ROAD.none;
+		for (let lot of platBlock(area, pattern, isRoad)) {
+			if (!platable(world, parcels, lot, zone)) continue;
+			let parcel: Parcel = { id: world.nextId("p"), ...lot, use, lease: null };
+			parcels[parcel.id] = parcel;
+			world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
+		}
+	}
+	state.parcels = parcels;
+}
+
+/** Whether every tile of `lot` is zoned `zone`, free of roads and water, and of other parcels. */
+function platable(world: World, parcels: Record<string, Parcel>, lot: Rect, zone: Zone): boolean {
+	if (Object.values(parcels).some((parcel) => overlaps(parcel, lot))) return false;
+	for (let tile of rectTiles(lot)) {
+		if (world.layers.zoning.get(tile) !== zone) return false;
+		if (world.layers.transport.get(tile) !== ROAD.none) return false;
+	}
+	return true;
+}
+
+/**
+ * Takes a new lease's footprint out of the unleased lots it overlaps, keeping what is left of
+ * each as new unleased lots, so parcels never overlap.
+ */
+function carve(world: World, lots: ReadonlyArray<Parcel>, footprint: Rect) {
+	let parcels = { ...parcelsOf(world.data) };
+	for (let lot of lots) {
+		delete parcels[lot.id];
+		world.changes.push({ type: "parcel-removed", id: lot.id });
+		for (let piece of subtractRect(lot, footprint)) {
+			let rest: Parcel = { id: world.nextId("p"), ...piece, use: lot.use, lease: null };
+			parcels[rest.id] = rest;
+			world.changes.push({ type: "parcel", parcel: structuredClone(rest) });
+		}
+	}
+	world.data.parcels = parcels;
+}
+
+/** The lease use each zone permits, none for unzoned land. */
+const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
+	[ZONE.none]: null,
+	[ZONE.residential]: "residential",
+	[ZONE.commercial]: "commercial",
+	[ZONE.industrial]: "industrial",
+	[ZONE.mixed]: "mixed",
+};
+
 function overlaps(a: Rect, b: Rect): boolean {
 	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }

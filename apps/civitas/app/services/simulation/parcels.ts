@@ -240,3 +240,22 @@ export function platBlock(
 	if (interior.width > 0 && interior.height > 0) parcels.push(interior);
 	return parcels.sort((a, b) => a.y - b.y || a.x - b.x);
 }
+
+/**
+ * What remains of `parcel` once `hole` is taken out, as at most four rectangles: the full-width
+ * rows above and below the hole, then the columns beside it. A hole that misses leaves the parcel.
+ */
+export function subtractRect(parcel: Rect, hole: Rect): Rect[] {
+	let left = Math.max(parcel.x, hole.x);
+	let top = Math.max(parcel.y, hole.y);
+	let right = Math.min(parcel.x + parcel.width, hole.x + hole.width);
+	let bottom = Math.min(parcel.y + parcel.height, hole.y + hole.height);
+	if (left >= right || top >= bottom) return [parcel];
+	let pieces: Rect[] = [
+		{ x: parcel.x, y: parcel.y, width: parcel.width, height: top - parcel.y },
+		{ x: parcel.x, y: bottom, width: parcel.width, height: parcel.y + parcel.height - bottom },
+		{ x: parcel.x, y: top, width: left - parcel.x, height: bottom - top },
+		{ x: right, y: top, width: parcel.x + parcel.width - right, height: bottom - top },
+	];
+	return pieces.filter((piece) => piece.width > 0 && piece.height > 0);
+}

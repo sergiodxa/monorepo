@@ -10,14 +10,14 @@
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { createSmallWorld } from "~/app/test/simulation";
+import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Parcel } from "./land";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
 import { ZONE } from "./catalog";
-import { rectTiles } from "./geometry";
+import { rectContains, rectTiles } from "./geometry";
 import { instalmentFor, land, landAccount, parcelsOf } from "./land";
 import { GROUND_RENT_SHARE } from "./leases";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -140,5 +140,53 @@ describe("close-month", () => {
 		expect(before - sim.world.balance(sim.world.data.city.businesses)).toBe(
 			Math.round(100_000 * GROUND_RENT_SHARE),
 		);
+	});
+});
+
+describe("platting", () => {
+	test("zoning cuts a block into lots back from its streets, none on roads or other parcels", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let layout = layoutStarterCity(sim);
+		let lots = Object.values(parcelsOf(sim.world.data));
+		let block = layout.blocks[0]!.area;
+		let inBlock = lots.filter((lot) => rectContains(block, lot));
+		expect(inBlock.length).toBeGreaterThan(1);
+		for (let lot of inBlock) {
+			expect(lot.lease).toBeNull();
+			expect(lot.use).toBe("residential");
+			for (let tile of rectTiles(lot)) {
+				expect(sim.world.layers.zoning.get(tile)).toBe(ZONE.residential);
+			}
+		}
+		let tiles = lots.flatMap((lot) => [...rectTiles(lot)].map((tile) => `${tile.x},${tile.y}`));
+		expect(new Set(tiles).size).toBe(tiles.length);
+	});
+
+	test("dezoning removes the unleased lots it covers", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let block = layoutStarterCity(sim).blocks[0]!.area;
+		sim.execute({ type: "zone", actor: sim.player, zone: "none", area: block });
+		let lots = Object.values(parcelsOf(sim.world.data));
+		expect(lots.some((lot) => rectContains(block, lot))).toBe(false);
+	});
+
+	test("a lease takes its footprint out of the lots it overlaps and keeps the rest platted", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let block = layoutStarterCity(sim).blocks[0]!.area;
+		let before = Object.values(parcelsOf(sim.world.data)).filter((lot) => rectContains(block, lot));
+		let area = before.reduce((sum, lot) => sum + lot.width * lot.height, 0);
+		let footprint = { x: block.x, y: block.y, width: 1, height: 1 };
+		let answer = land.resolve(sim.world, {
+			kind: "lease-site",
+			footprint,
+			use: "residential",
+			holder: sim.world.data.city.businesses,
+			premium: 0,
+		});
+		expect(isSuccess(answer)).toBe(true);
+		let after = Object.values(parcelsOf(sim.world.data)).filter((lot) => rectContains(block, lot));
+		expect(after.reduce((sum, lot) => sum + lot.width * lot.height, 0)).toBe(area);
+		let tiles = after.flatMap((lot) => [...rectTiles(lot)].map((tile) => `${tile.x},${tile.y}`));
+		expect(new Set(tiles).size).toBe(tiles.length);
 	});
 });
