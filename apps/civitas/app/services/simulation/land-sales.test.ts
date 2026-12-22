@@ -14,7 +14,13 @@ import type { Command } from "./commands";
 import type { Rect } from "./geometry";
 import type { GameSettings } from "./settings";
 
-import { agreementsOf, proposeAgreement } from "./agreements";
+import {
+	agreementsOf,
+	LAND_TERM_PREMIUM,
+	landPlan,
+	landPlansOf,
+	proposeAgreement,
+} from "./agreements";
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
 import { Simulation } from "./engine";
@@ -300,21 +306,47 @@ describe("neighbouring cities", () => {
 });
 
 describe("paying in instalments", () => {
-	test("the land changes hands at once and the price is paid over the months agreed", () => {
+	test("the land changes hands at once and the price is paid with interest over the months agreed", () => {
 		let sim = game();
 		let parcel = offers(sim)[0];
 		if (parcel === undefined) throw new Error("No parcel on offer");
+		let plan = landPlan(sim.world.data, CITY, parcel.price, 4);
+		expect(plan.rate).toBeGreaterThan(0);
+		expect(plan.total).toBe(plan.instalment * 4);
+		expect(plan.interest).toBe(plan.total - parcel.price);
+		expect(plan.interest).toBeGreaterThan(0);
+
 		let bought = sim.execute({ type: "buy-land", actor: CITY, parcel: parcel.id, months: 4 });
 
-		expect(isSuccess(bought) && bought.data.cost).toBe(Math.floor(parcel.price / 4));
+		expect(isSuccess(bought) && bought.data.cost).toBe(plan.instalment);
 		expect(insideLimits(sim.world, pointOf(sim, parcel.tiles[0] ?? 0))).toBe(true);
-		let cession = agreementsOf(sim.world.data, CITY)[0];
-		expect(cession).toMatchObject({ kind: "cession", status: "active", monthsPaid: 1 });
-		sim.advanceTo(3 * MONTH + 1);
-		expect(sim.world.data.agreements[cession?.id ?? ""]).toMatchObject({
-			status: "ended",
-			monthsPaid: 4,
-			shortfall: 0,
+		expect(landPlansOf(sim.world.data, CITY)).toMatchObject({
+			monthly: plan.instalment,
+			remaining: plan.instalment * 3,
 		});
+		let account = sim.world.data.governments[CITY]?.account ?? "";
+		let ledger = sim.world.data.ledger.current[account] ?? {};
+		expect(-(ledger.interest ?? 0) - (ledger["land-purchase"] ?? 0)).toBe(plan.instalment);
+
+		sim.advanceTo(3 * MONTH + 1);
+		let cession = agreementsOf(sim.world.data, CITY).find((each) => each.kind === "cession");
+		expect(cession).toMatchObject({ status: "ended", monthsPaid: 4, shortfall: 0 });
+		expect(landPlansOf(sim.world.data, CITY)).toMatchObject({ monthly: 0, remaining: 0 });
+	});
+
+	test("cash costs the price, and a longer plan charges a higher rate", () => {
+		let sim = game();
+		let price = toCentavos(1_000_000);
+		expect(landPlan(sim.world.data, CITY, price, 1)).toEqual({
+			months: 1,
+			rate: 0,
+			instalment: price,
+			total: price,
+			interest: 0,
+		});
+		let year = landPlan(sim.world.data, CITY, price, 12);
+		let decade = landPlan(sim.world.data, CITY, price, 120);
+		expect(decade.rate).toBeCloseTo(year.rate + LAND_TERM_PREMIUM * 9);
+		expect(decade.interest).toBeGreaterThan(year.interest);
 	});
 });

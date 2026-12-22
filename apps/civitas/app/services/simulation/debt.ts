@@ -73,6 +73,20 @@ export function instalmentFor(principal: number, rate: number, months: number): 
 	return Math.ceil((principal * monthly) / (1 - (1 + monthly) ** -months));
 }
 
+/** What `government` pays each month for land bought in instalments with interest. */
+function landInstalments(
+	state: Partial<Pick<WorldState, "agreements">>,
+	government: string,
+): number {
+	let total = 0;
+	for (let agreement of Object.values(state.agreements ?? {})) {
+		if (agreement.kind !== "cession" || agreement.status !== "active") continue;
+		if (agreement.terms.to !== government) continue;
+		total += agreement.terms.instalment ?? 0;
+	}
+	return total;
+}
+
 /** The loans `government` owes, oldest first. */
 export function loansOf(state: Pick<WorldState, "debt">, government: string): Loan[] {
 	return Object.values(state.debt.loans).filter((loan) => loan.borrower === government);
@@ -104,18 +118,20 @@ export interface Quote {
 
 /**
  * Prices a loan of `amount` centavos over `termMonths` for `government`: the market's base rate
- * plus a spread that grows with the share of revenue its debt service would take, this loan
- * included, halved for a loan guaranteed by shared revenue, and a premium while any instalment
+ * plus a spread that grows with the share of revenue its debt service would take, this loan and
+ * land it pays for in instalments included, halved for a loan guaranteed by shared revenue, and a premium while any instalment
  * is past due.
  */
 export function quoteLoan(
-	state: Pick<WorldState, "debt">,
+	state: Pick<WorldState, "debt"> & Partial<Pick<WorldState, "agreements">>,
 	government: string,
 	amount: number,
 	termMonths: number,
 	guarantee?: Loan["guarantee"],
 ): Quote {
-	let existing = loansOf(state, government).reduce((sum, loan) => sum + loan.instalment, 0);
+	let existing =
+		loansOf(state, government).reduce((sum, loan) => sum + loan.instalment, 0) +
+		landInstalments(state, government);
 	let service = 12 * (existing + instalmentFor(amount, MARKET_BASE_RATE, termMonths));
 	let revenue = annualRevenue(state, government);
 	let serviceShare = revenue > 0 ? service / revenue : Number.POSITIVE_INFINITY;

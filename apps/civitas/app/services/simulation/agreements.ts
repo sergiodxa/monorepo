@@ -12,6 +12,7 @@ import type { WorldState } from "./types";
 import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
+import { instalmentFor, quoteLoan } from "./debt";
 import { lastMonthBudget } from "./governance";
 import { inNeighbourCore, landHolder, surroundingTerritory, territoryIndex } from "./limits";
 import { toCentavos } from "./money";
@@ -68,6 +69,68 @@ export interface CessionTerms {
 	asking: number;
 	/** Instalments, 1 for a single payment on acceptance. */
 	months: number;
+	/**
+	 * Yearly interest on what is still owed, and the level payment that clears it over `months`,
+	 * in centavos; a cession agreed before land carried interest has neither and pays the price
+	 * in equal parts.
+	 */
+	rate?: number;
+	instalment?: number;
+}
+
+/** Yearly interest added to the city's borrowing rate for each year of a land payment plan. */
+export const LAND_TERM_PREMIUM = 0.002;
+
+/** What paying `price` centavos over `months` costs: its rate, level instalment and totals. */
+export interface LandPlan {
+	months: number;
+	rate: number;
+	instalment: number;
+	total: number;
+	interest: number;
+}
+
+/**
+ * The plan for paying `price` centavos for land over `months`: at once costs the price, and in
+ * instalments the rate the market would lend `government` that sum at, plus `LAND_TERM_PREMIUM`
+ * a year of term.
+ */
+export function landPlan(
+	state: Pick<WorldState, "debt" | "agreements">,
+	government: string,
+	price: number,
+	months: number,
+): LandPlan {
+	if (months <= 1) return { months: 1, rate: 0, instalment: price, total: price, interest: 0 };
+	let rate = quoteLoan(state, government, price, months).rate + (LAND_TERM_PREMIUM * months) / 12;
+	let instalment = instalmentFor(price, rate, months);
+	let total = instalment * months;
+	return { months, rate, instalment, total, interest: total - price };
+}
+
+/**
+ * The land `government` is still paying for in instalments: each plan's monthly payment and what
+ * remains of it, and their sums, which weigh on its budget like a loan's.
+ */
+export function landPlansOf(
+	state: Pick<WorldState, "agreements">,
+	government: string,
+): { monthly: number; remaining: number; plans: AgreementOf<"cession">[] } {
+	let plans = Object.values(state.agreements).filter(
+		(agreement): agreement is AgreementOf<"cession"> =>
+			agreement.kind === "cession" &&
+			agreement.status === "active" &&
+			agreement.terms.to === government,
+	);
+	let monthly = 0;
+	let remaining = 0;
+	for (let plan of plans) {
+		let left = plan.terms.months - plan.monthsPaid;
+		let each = plan.terms.instalment ?? Math.floor(plan.terms.price / plan.terms.months);
+		monthly += each;
+		remaining += each * left;
+	}
+	return { monthly, remaining, plans };
 }
 
 /** A kind of agreement. */
@@ -272,6 +335,34 @@ function cessionResponse(world: World, agreement: AgreementOf<"cession">): Agree
 const TILE_AREA = 100;
 
 /**
+ * One month of a plan with interest: the interest on the land still owed, booked as interest like
+ * a loan's, then the rest of the level payment toward the land, all of it in the last month. What
+ * the payer cannot cover adds to the shortfall.
+ */
+function payWithInterest(
+	world: World,
+	agreement: AgreementOf<"cession">,
+	rate: number,
+	level: number,
+): void {
+	let { from, to, price, months, territory } = agreement.terms;
+	let owed = price;
+	for (let month = 0; month < agreement.monthsPaid; month++) {
+		owed -= Math.min(owed, level - Math.round((owed * rate) / 12));
+	}
+	let interest = Math.round((owed * rate) / 12);
+	let last = agreement.monthsPaid === months - 1;
+	let principal = last ? owed : Math.min(owed, level - interest);
+	let payer = world.data.governments[to]?.account ?? "";
+	let payee = world.data.governments[from]?.account ?? "";
+	let reason = world.data.aggregates[territory] !== undefined ? "land-cession" : "land-purchase";
+	let paid = world.transfer(payer, payee, interest, "interest");
+	paid += world.transfer(payer, payee, principal, reason);
+	agreement.shortfall += interest + principal - paid;
+	agreement.monthsPaid += 1;
+}
+
+/**
  * Takes land a neighbouring city ceded out of the land it has left to build on, so its growth
  * slows by what the playable city gained; province land changes nothing.
  */
@@ -283,12 +374,18 @@ function shrinkNeighbour(world: World, terms: CessionTerms): void {
 }
 
 /**
- * Pays the next instalment of a cession, the last one carrying what rounding left, and ends it
- * once the whole price is paid.
+ * Pays the next instalment of a cession and ends it once the last is paid: a plan with interest
+ * pays it on what is still owed and the rest toward the land, an older plan the price in equal
+ * parts, the last one carrying what rounding left.
  */
 function payInstalment(world: World, agreement: AgreementOf<"cession">): void {
-	let { from, to, price, months } = agreement.terms;
+	let { from, to, price, months, rate, instalment: level } = agreement.terms;
 	if (agreement.monthsPaid >= months) return complete(world, agreement);
+	if (rate !== undefined && level !== undefined && rate > 0) {
+		payWithInterest(world, agreement, rate, level);
+		if (agreement.monthsPaid >= months) complete(world, agreement);
+		return;
+	}
 	let instalment = Math.floor(price / months);
 	let last = agreement.monthsPaid === months - 1;
 	let amount = last ? price - instalment * (months - 1) : instalment;

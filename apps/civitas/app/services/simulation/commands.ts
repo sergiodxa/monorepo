@@ -27,6 +27,7 @@ import {
 	answer,
 	grantedTechnologies,
 	INTERCONNECTION_TECHNOLOGIES,
+	landPlan,
 	proposeAgreement,
 	terminateAgreement,
 } from "./agreements";
@@ -2330,7 +2331,8 @@ function planLandPurchase(
 			message("command.invalid-agreement", { maxMonths: MAX_AGREEMENT_MONTHS }),
 		);
 	}
-	let first = months === 1 ? parcel.price : Math.floor(parcel.price / months);
+	let plan = landPlan(world.data, government.id, parcel.price, months);
+	let first = plan.instalment;
 	let funds = checkFunds(world, government, first);
 	if (isFailure(funds)) return funds;
 	let { width } = world.data.config;
@@ -2343,6 +2345,7 @@ function planLandPurchase(
 		price: parcel.price,
 		asking: parcel.price,
 		months,
+		...(months > 1 ? { rate: plan.rate, instalment: plan.instalment } : {}),
 	};
 	return success({
 		cost: first,
