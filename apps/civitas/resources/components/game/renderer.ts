@@ -18,12 +18,13 @@ import { rectContains } from "~/app/services/simulation/geometry";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
 import type { Camera, Viewport } from "./camera";
+import type { LandValueRange } from "./land-value-view";
 import type { ElevationRange } from "./relief";
 import type { WorldView } from "./view";
 
 import { visibleTiles, worldToScreen } from "./camera";
 import { depthToWater, waterTable } from "./groundwater";
-import { landValueColor } from "./land-value-view";
+import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 
@@ -65,7 +66,7 @@ export interface Scene {
 	/** The engine's flood depths in metres per tile, once asked for; drawn while `flood` is on. */
 	floodRisk?: FloodRisk | null;
 	/** The engine's land value per 40 m cell and its highest value, drawn while `landValue` is on. */
-	landValue?: { map: LandValueMap; max: number } | null;
+	landValue?: { map: LandValueMap; range: LandValueRange } | null;
 }
 
 /** Translucent zone tints, by zone code. */
@@ -114,6 +115,9 @@ const LABEL_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	park: "#123d12",
 	port: "#ffffff",
 };
+
+/** A building's outline under the land value view: enough to find a street by, light on the tint. */
+const LAND_OUTLINE = "rgba(255, 255, 255, 0.42)";
 
 /** The share of demand below which a building counts as unpowered and gets a red marker. */
 const UNSERVED_THRESHOLD = 0.5;
@@ -408,25 +412,58 @@ function drawFlood(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 	}
 }
 
-/** Every cell of the land value map over `area`, tinted from least to most valuable. */
+/**
+ * The land value map over `area`: the terrain dimmed under a veil, each valued cell tinted from
+ * least to most valuable, and land the engine gives no value hatched, so it reads as unpriced
+ * rather than as cheap. Hatching drops out once a cell is too small on screen to carry it.
+ */
 function drawLandValue(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, landValue } = scene;
 	if (landValue === undefined || landValue === null) return;
-	let { map, max } = landValue;
+	let corner = worldToScreen(camera, { x: area.x, y: area.y });
+	context.fillStyle = LAND_VEIL;
+	context.fillRect(corner.x, corner.y, area.width * camera.zoom, area.height * camera.zoom);
+	let { map, range } = landValue;
 	let side = map.cell * camera.zoom;
+	let hatched = side >= HATCH_MIN_SIDE;
 	let first = { column: Math.floor(area.x / map.cell), row: Math.floor(area.y / map.cell) };
 	let last = {
 		column: Math.min(map.columns - 1, Math.floor((area.x + area.width - 1) / map.cell)),
 		row: Math.min(map.rows - 1, Math.floor((area.y + area.height - 1) / map.cell)),
 	};
+	context.strokeStyle = UNVALUED_INK;
+	context.lineWidth = 1;
+	context.beginPath();
 	for (let row = first.row; row <= last.row; row++) {
 		for (let column = first.column; column <= last.column; column++) {
-			let color = landValueColor(map.values[row * map.columns + column] ?? 0, max);
-			if (color === null) continue;
 			let at = worldToScreen(camera, { x: column * map.cell, y: row * map.cell });
-			context.fillStyle = color;
-			context.fillRect(at.x, at.y, side + 0.5, side + 0.5);
+			let color = landValueColor(map.values[row * map.columns + column] ?? 0, range);
+			if (color !== null) {
+				context.fillStyle = color;
+				context.fillRect(at.x, at.y, side + 0.5, side + 0.5);
+			} else if (hatched) {
+				hatchCell(context, at.x, at.y, side);
+			}
 		}
+	}
+	context.stroke();
+}
+
+/** Screen pixels a land value cell needs before its hatching reads as lines, not as noise. */
+const HATCH_MIN_SIDE = 6;
+
+/** Pixels between hatch lines. */
+const HATCH_GAP = 9;
+
+/** Adds one cell's diagonal hatch lines to the current path, each clipped to the square. */
+function hatchCell(context: CanvasRenderingContext2D, x: number, y: number, side: number) {
+	for (let offset = HATCH_GAP / 2; offset < side * 2; offset += HATCH_GAP) {
+		let fromX = x + Math.max(0, offset - side);
+		let fromY = y + Math.min(offset, side);
+		let toX = x + Math.min(offset, side);
+		let toY = y + Math.max(0, offset - side);
+		context.moveTo(fromX, fromY);
+		context.lineTo(toX, toY);
 	}
 }
 
@@ -445,7 +482,10 @@ function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 	}
 }
 
-/** Every building overlapping `area`, under its overlay tint, with its label and markers. */
+/**
+ * Every building overlapping `area`, under its overlay tint, with its label and markers; under
+ * the land value view each is a bare outline, so the value of the ground it stands on shows.
+ */
 function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, overlays, view } = scene;
 	let service = activeService(overlays);
@@ -461,6 +501,12 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 		let height = box.height - inset * 2;
 		let fill = service === null ? BUILDING_COLORS[category] : serviceColor(building, service);
 
+		if (overlays.landValue === true) {
+			context.strokeStyle = LAND_OUTLINE;
+			context.lineWidth = 1;
+			context.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+			continue;
+		}
 		if (building.status === "construction") hatch(context, x, y, width, height, fill);
 		else {
 			context.fillStyle = fill;

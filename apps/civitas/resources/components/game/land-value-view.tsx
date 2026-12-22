@@ -1,13 +1,13 @@
 /**
- * The land value view: the engine's value for one use tinted over the map, low to high, and a
- * card at the cursor with what the place is worth and each reason the engine gives for it, from
- * access to jobs to parks, transport, noise and industry nearby.
+ * The land value view: the engine's value for one use tinted over dimmed terrain, cheap to
+ * expensive, with a key; and a card at the cursor with the place's price, what raises it and what
+ * lowers it, as the engine gives them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { iife } from "@sdxc/iife";
 import { css } from "remix/component";
@@ -28,25 +28,43 @@ import { buildingName } from "./names";
 /** The uses the view can show, in the order the views menu offers them. */
 export const LAND_USES: ReadonlyArray<LandUse> = ["homes", "commerce", "industry"];
 
-/** The ramp from the least to the most valuable land, as RGB stops. */
-const RAMP: ReadonlyArray<readonly [number, number, number]> = [
-	[253, 231, 37],
-	[94, 201, 98],
-	[33, 145, 140],
-	[59, 82, 139],
+/**
+ * The ramp from the least to the most valuable land, as RGB stops: viridis, dark violet to
+ * yellow, which keeps its order in lightness for every kind of colour blindness and in grey.
+ */
+export const RAMP: ReadonlyArray<readonly [number, number, number]> = [
 	[68, 1, 84],
+	[59, 82, 139],
+	[33, 145, 140],
+	[94, 201, 98],
+	[253, 231, 37],
 ];
 
-/** How opaque the tint is, so terrain and streets still read under it. */
-const TINT_ALPHA = 0.55;
+/** How opaque the tint is over the dimmed terrain: solid enough that the ramp reads true. */
+const TINT_ALPHA = 0.85;
+
+/** The veil over the terrain while the view is on, so the tint is read without the ground's hues. */
+export const LAND_VEIL = "rgba(16, 22, 28, 0.62)";
+
+/** The hatching on land the engine gives no value, drawn over the veil. */
+export const UNVALUED_INK = "rgba(214, 220, 226, 0.2)";
+
+/** The cheapest and dearest valued land on a map, the two ends the ramp is read between. */
+export interface LandValueRange {
+	min: number;
+	max: number;
+}
 
 /**
- * The tint for a cell worth `value` when the most valuable cell is worth `max`: the ramp read at
- * their ratio, so a small city's best land reads as dark as a metropolis's. Worthless land is clear.
+ * The tint for a cell worth `value`: the ramp read where it falls between the map's cheapest and
+ * dearest valued land, so a city whose prices sit close together still shows which streets lead;
+ * null for land worth nothing, which the map hatches instead.
  */
-export function landValueColor(value: number, max: number): string | null {
-	if (!(value > 0) || !(max > 0)) return null;
-	let at = Math.min(1, value / max) * (RAMP.length - 1);
+export function landValueColor(value: number, range: LandValueRange): string | null {
+	if (!(value > 0) || !(range.max > 0)) return null;
+	let spread = range.max - range.min;
+	let share = spread > 0 ? (value - range.min) / spread : 1;
+	let at = Math.max(0, Math.min(1, share)) * (RAMP.length - 1);
 	let low = Math.floor(at);
 	let high = Math.min(RAMP.length - 1, low + 1);
 	let mix = at - low;
@@ -56,11 +74,16 @@ export function landValueColor(value: number, max: number): string | null {
 	return `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${TINT_ALPHA})`;
 }
 
-/** The most valuable cell of a map, which `landValueColor` reads every cell against. */
-export function landValueMax(map: LandValueMap): number {
+/** The cheapest and dearest valued cells of a map; land worth nothing counts toward neither. */
+export function landValueRange(map: LandValueMap): LandValueRange {
+	let min = Number.POSITIVE_INFINITY;
 	let max = 0;
-	for (let value of map.values) if (value > max) max = value;
-	return max;
+	for (let value of map.values) {
+		if (!(value > 0)) continue;
+		if (value > max) max = value;
+		if (value < min) min = value;
+	}
+	return { min: max > 0 ? min : 0, max };
 }
 
 /** One reason in the card, signed as the share it adds to or takes from the rent. */
@@ -69,19 +92,20 @@ export interface LandReason {
 	amount: number;
 }
 
-/** The nearby reasons the card lists; the rest are counted in one line. */
-export const REASONS_SHOWN = 4;
+/** The reasons the card lists on each side; the rest are counted in one line. */
+export const REASONS_SHOWN = 3;
 
-/** The card's reasons, and how many smaller ones it leaves out. */
+/** The card's reasons, split by whether they raise or lower the price, and how many it leaves out. */
 export interface LandReasons {
-	reasons: LandReason[];
+	raises: LandReason[];
+	lowers: LandReason[];
 	more: number;
 }
 
 /**
- * What lies nearby and moves a place's worth: the engine's effects, one line per kind with their
- * shares summed, largest first. A kind with one source names it ("Noise · Factory"); a kind with
- * several counts them ("Parks nearby · 9").
+ * What lies nearby and moves a place's price: the engine's effects, one line per kind with their
+ * shares summed, largest first on each side. A kind with one source names it ("Noise · Factory");
+ * a kind with several counts them ("Parks nearby · 9").
  */
 export function landReasons(locale: Locale, view: WorldView, value: LandValue): LandReasons {
 	let kinds = new Map<LandEffectKind, { amount: number; sources: string[]; count: number }>();
@@ -103,11 +127,13 @@ export function landReasons(locale: Locale, view: WorldView, value: LandValue): 
 			});
 			return { label, amount };
 		})
+		.filter((reason) => reason.amount !== 0)
 		.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
-	return {
-		reasons: nearby.slice(0, REASONS_SHOWN),
-		more: Math.max(0, nearby.length - REASONS_SHOWN),
-	};
+	let raising = nearby.filter((reason) => reason.amount > 0);
+	let lowering = nearby.filter((reason) => reason.amount < 0);
+	let raises = raising.slice(0, REASONS_SHOWN);
+	let lowers = lowering.slice(0, REASONS_SHOWN);
+	return { raises, lowers, more: nearby.length - raises.length - lowers.length };
 }
 
 /** The share as a signed percent, such as "+12%" or "−8%". */
@@ -116,7 +142,10 @@ function signed(locale: Locale, amount: number): string {
 	return `${sign}${locale.percent(Math.abs(amount))}`;
 }
 
-/** The card at the cursor: the place's rent for its land and the reasons behind it. */
+/**
+ * The card at the cursor: the place's price for its land, then what raises it (jobs within reach
+ * first, since without them land has no price) and what lowers it.
+ */
 export function LandValueCard(
 	handle: Handle<{
 		value: LandValue;
@@ -129,7 +158,7 @@ export function LandValueCard(
 	return () => {
 		let { value, use, view, locale, at } = handle.props;
 		let { t } = locale;
-		let { reasons, more } = landReasons(locale, view, value);
+		let { raises, lowers, more } = landReasons(locale, view, value);
 		return (
 			<aside
 				data-land-value-card
@@ -158,12 +187,52 @@ export function LandValueCard(
 						{t("landValue.perSquareMeter", { amount: locale.price(value.perSquareMeter) })}
 					</strong>
 				</header>
-				<span data-land-base>{t("landValue.base", { share: locale.percent(value.base) })}</span>
-				{reasons.length === 0 ? null : (
-					<span mix={css({ fontSize: "0.75rem", color: "var(--hud-muted)" })}>
-						{t("landValue.nearby")}
+				{value.base > 0 ? null : (
+					<p data-land-unvalued mix={css({ margin: "0" })}>
+						{t("landValue.unvalued")}
+					</p>
+				)}
+				{value.base <= 0 ? null : (
+					<ReasonList heading={t("landValue.raises")} reasons={raises} locale={locale}>
+						<li data-reason-jobs>{t("landValue.jobs")}</li>
+					</ReasonList>
+				)}
+				{value.base <= 0 || lowers.length === 0 ? null : (
+					<ReasonList heading={t("landValue.lowers")} reasons={lowers} locale={locale} />
+				)}
+				{value.base <= 0 || more === 0 ? null : (
+					<span data-reasons-more mix={css({ fontSize: "0.75rem", color: "var(--hud-muted)" })}>
+						{t("landValue.more", { count: more })}
 					</span>
 				)}
+			</aside>
+		);
+	};
+}
+
+/** One side of the card's reasons under its heading, gains in green and losses in red. */
+function ReasonList(
+	handle: Handle<{
+		heading: string;
+		reasons: ReadonlyArray<LandReason>;
+		locale: Locale;
+		children?: RemixNode;
+	}>,
+) {
+	return () => {
+		let { heading, reasons, locale, children } = handle.props;
+		return (
+			<section mix={css({ display: "grid", gap: "0.125rem" })}>
+				<h3
+					mix={css({
+						margin: "0",
+						fontSize: "0.75rem",
+						fontWeight: "800",
+						color: "var(--hud-muted)",
+					})}
+				>
+					{heading}
+				</h3>
 				<ul
 					mix={css({
 						margin: "0",
@@ -173,6 +242,7 @@ export function LandValueCard(
 						gap: "0.125rem",
 					})}
 				>
+					{children}
 					{reasons.map((reason, index) => (
 						<li
 							key={`${index}-${reason.label}`}
@@ -192,18 +262,63 @@ export function LandValueCard(
 						</li>
 					))}
 				</ul>
-				<span data-land-total mix={css({ fontSize: "0.75rem", color: "var(--hud-muted)" })}>
-					{t("landValue.total", {
-						raise: locale.percent(value.raise),
-						lower: locale.percent(value.lower),
-					})}
+			</section>
+		);
+	};
+}
+
+/**
+ * The view's key: the ramp from cheap to expensive land, read against the most valuable land
+ * shown, and the hatching that marks land with no price yet.
+ */
+export function LandValueLegend(handle: Handle<{ locale: Locale }>) {
+	return () => {
+		let { t } = handle.props.locale;
+		let stops = RAMP.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`).join(", ");
+		return (
+			<figure
+				data-land-legend
+				mix={[
+					hudSurface(),
+					css({
+						margin: "0",
+						justifySelf: "center",
+						inlineSize: "fit-content",
+						maxInlineSize: "100%",
+						padding: "0.375rem 0.75rem",
+						borderRadius: "12px",
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						gap: "0.5rem 0.875rem",
+						fontSize: "0.75rem",
+						pointerEvents: "auto",
+					}),
+				]}
+			>
+				<figcaption mix={css({ fontWeight: "800" })}>{t("landValue.legend.title")}</figcaption>
+				<span mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
+					<span>{t("landValue.legend.low")}</span>
+					<span
+						data-land-ramp
+						aria-hidden="true"
+						style={{ backgroundImage: `linear-gradient(to right, ${stops})` }}
+						mix={css({ inlineSize: "7rem", blockSize: "0.625rem", borderRadius: "999px" })}
+					/>
+					<span>{t("landValue.legend.high")}</span>
 				</span>
-				{more === 0 ? null : (
-					<span data-reasons-more mix={css({ fontSize: "0.75rem", color: "var(--hud-muted)" })}>
-						{t("landValue.more", { count: more })}
-					</span>
-				)}
-			</aside>
+				<span mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
+					<span
+						aria-hidden="true"
+						style={{
+							backgroundColor: LAND_VEIL,
+							backgroundImage: `repeating-linear-gradient(135deg, ${UNVALUED_INK} 0 2px, transparent 2px 6px)`,
+						}}
+						mix={css({ inlineSize: "1.25rem", blockSize: "0.625rem", borderRadius: "3px" })}
+					/>
+					<span>{t("landValue.legend.unvalued")}</span>
+				</span>
+			</figure>
 		);
 	};
 }

@@ -51,3 +51,43 @@ export function Facts(handle: Handle<{ facts: FactRows }>) {
 		</dl>
 	);
 }
+
+/**
+ * A total above the rows it sums: the label in ink, the figure larger and tinted by whether money
+ * came in or went out, on a solid rule with room above, so the sums read apart from their lines.
+ */
+export function Total(
+	handle: Handle<{ label: string; value: string; tone: "in" | "out" | "flat" }>,
+) {
+	return () => {
+		let { label, value, tone } = handle.props;
+		let color = { in: "#2f7d32", out: "#b3261e", flat: "var(--hud-ink)" }[tone];
+		return (
+			<p
+				data-total={tone}
+				mix={css({
+					display: "flex",
+					justifyContent: "space-between",
+					alignItems: "baseline",
+					gap: "0.75rem",
+					margin: "0.625rem 0 0",
+					paddingBlock: "0.25rem",
+					borderBlockEnd: "2px solid var(--hud-edge)",
+				})}
+			>
+				<span mix={css({ fontWeight: "800", color: "var(--hud-ink)" })}>{label}</span>
+				<span
+					mix={css({
+						fontFamily: DISPLAY_FONT,
+						fontSize: "1.0625rem",
+						fontWeight: "900",
+						fontVariantNumeric: "tabular-nums",
+					})}
+					style={{ color }}
+				>
+					{value}
+				</span>
+			</p>
+		);
+	};
+}

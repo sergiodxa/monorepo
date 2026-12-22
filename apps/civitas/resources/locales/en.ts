@@ -327,9 +327,11 @@ export default {
 		uses: { homes: "Homes", commerce: "Shops", industry: "Industry" },
 		perSquareMeter: "{$amount} per m² a month",
 		more: ".input {$count :number}\n.match $count\none {{And {$count} smaller reason}}\n* {{And {$count} smaller reasons}}",
-		total: "Together, after the caps: +{$raise} and −{$lower}",
-		base: "Access to jobs adds {$share} to the city's rent",
-		nearby: "What is nearby changes that share:",
+		raises: "What raises it",
+		lowers: "What lowers it",
+		jobs: "Jobs within reach",
+		unvalued: "No price yet: no jobs can be reached from here.",
+		legend: { title: "Land value", low: "Cheap", high: "Expensive", unvalued: "No price yet" },
 		from: "{$reason} · {$source}",
 		reasons: {
 			park: "Parks nearby",
@@ -380,6 +382,7 @@ export default {
 		more: ".input {$count :number}\n.match $count\none {{And {$count} smaller network}}\n* {{And {$count} smaller networks}}",
 	},
 	neighbourhoods: {
+		others: "{$count} more",
 		founded:
 			".input {$count :number}\n.match $count\none {{New neighbourhood: {$names}}}\n* {{New neighbourhoods: {$names}}}",
 		rename: "Rename",

@@ -337,9 +337,16 @@ export default {
 		uses: { homes: "Viviendas", commerce: "Comercios", industry: "Industria" },
 		perSquareMeter: "{$amount} por m² al mes",
 		more: ".input {$count :number}\n.match $count\none {{Y {$count} razón menor}}\n* {{Y {$count} razones menores}}",
-		total: "En total, con los topes: +{$raise} y −{$lower}",
-		base: "El acceso a empleos suma {$share} al alquiler de la ciudad",
-		nearby: "Lo que hay cerca cambia esa parte:",
+		raises: "Lo que lo sube",
+		lowers: "Lo que lo baja",
+		jobs: "Trabajo a mano",
+		unvalued: "Todavía sin precio: desde acá no se llega a ningún trabajo.",
+		legend: {
+			title: "Valor del suelo",
+			low: "Barato",
+			high: "Caro",
+			unvalued: "Todavía sin precio",
+		},
 		from: "{$reason} · {$source}",
 		reasons: {
 			park: "Plazas cerca",
@@ -390,6 +397,7 @@ export default {
 		more: ".input {$count :number}\n.match $count\none {{Y {$count} red más chica}}\n* {{Y {$count} redes más chicas}}",
 	},
 	neighbourhoods: {
+		others: "{$count} más",
 		founded:
 			".input {$count :number}\n.match $count\none {{Nuevo barrio: {$names}}}\n* {{Nuevos barrios: {$names}}}",
 		rename: "Renombrar",

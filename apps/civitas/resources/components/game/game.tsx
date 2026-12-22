@@ -48,6 +48,7 @@ import type { Names } from "./engine-messages";
 import type { SaveState } from "./hud";
 import type { Facts as FactRows } from "./inspector";
 import type { KeyAction } from "./keys";
+import type { LandValueRange } from "./land-value-view";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Saved, SaveStore } from "./save-store";
@@ -82,7 +83,7 @@ import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
-import { Facts } from "./facts";
+import { Facts, Total } from "./facts";
 import { economyFacts, moveFacts, treasuryFigures, zoneFacts } from "./figures";
 import { findStall, noticesStall } from "./growth";
 import {
@@ -117,7 +118,7 @@ import {
 } from "./hud";
 import { areaLine, inspect } from "./inspector";
 import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
-import { LAND_USES, LandValueCard, landValueMax } from "./land-value-view";
+import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
@@ -156,7 +157,6 @@ import {
 	buildingAt,
 	cityCenter,
 	createView,
-	lastMonthNet,
 	parcelAt,
 	segmentAt,
 	treasuryBalance,
@@ -262,7 +262,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let floodRisk: FloodRisk | null = null;
 	/** The use the land value view shows, and the engine's map for it once asked for. */
 	let landUse: LandUse = "homes";
-	let landValue: { map: LandValueMap; max: number } | null = null;
+	let landValue: { map: LandValueMap; range: LandValueRange } | null = null;
 	/** What the place under the cursor is worth and why, for the tile it was asked for. */
 	let landAt: { point: Point; value: LandValue } | null = null;
 	/** The request in flight for the place under the cursor; one at a time, the latest wins. */
@@ -618,7 +618,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (message.type === "land-value") {
 			if (message.map.use !== landUse) return;
-			landValue = { map: message.map, max: landValueMax(message.map) };
+			landValue = { map: message.map, range: landValueRange(message.map) };
 			dirty = true;
 			return;
 		}
@@ -1431,6 +1431,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</div>
 				<StatusStack>
+					{overlays.landValue !== true || landValue === null ? null : (
+						<LandValueLegend locale={locale} />
+					)}
 					{hint === null ? null : <StatusLine ok={hint.ok}>{hint.text()}</StatusLine>}
 					{notice === null ? null : <StatusLine ok={notice.ok}>{notice.text()}</StatusLine>}
 					{view === null || founded.length === 0 ? null : (
@@ -2748,7 +2751,7 @@ function shortfalls(locale: Locale, view: WorldView): FactRows {
 type CityTab = "money" | "people" | "zones" | "services" | "networks" | "nature";
 
 /**
- * The City window: last month's net on top, then its figures in sections that open one at a time,
+ * The City window: its figures in sections that open one at a time,
  * money first. Sections with nothing to show yet are left out; the open one stays open while the
  * window does, as the month's figures change under it.
  */
@@ -2780,19 +2783,27 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 						{hasBook ? (
 							<>
 								<Subhead>{t("city.groups.treasury")}</Subhead>
-								<Facts
-									facts={[
-										[t("figures.cameIn"), `+${locale.money(treasury.totals.in)}`],
-										...treasury.incoming,
-									]}
+								<Total
+									label={t("figures.cameIn")}
+									value={`+${locale.money(treasury.totals.in)}`}
+									tone="in"
 								/>
-								<Facts
-									facts={[
-										[t("figures.wentOut"), `−${locale.money(treasury.totals.out)}`],
-										...treasury.outgoing,
-									]}
+								<Facts facts={treasury.incoming} />
+								<Total
+									label={t("figures.wentOut")}
+									value={`−${locale.money(treasury.totals.out)}`}
+									tone="out"
 								/>
-								<Facts facts={[[t("figures.net"), signedMoney(locale, treasury.totals.net)]]} />
+								<Facts facts={treasury.outgoing} />
+								<Total
+									label={t("figures.net")}
+									value={signedMoney(locale, treasury.totals.net)}
+									tone={iife(() => {
+										if (treasury.totals.net > 0) return "in";
+										if (treasury.totals.net < 0) return "out";
+										return "flat";
+									})}
+								/>
 							</>
 						) : null}
 						{economy.length === 0 ? null : (
@@ -2906,7 +2917,6 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		];
 		return (
 			<div mix={css({ display: "grid", gap: "0.375rem" })}>
-				<Facts facts={[[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))]]} />
 				{sections
 					.filter((section) => section.shown)
 					.map(({ tab, body }) => (

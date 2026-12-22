@@ -1,5 +1,5 @@
 /**
- * The neighbourhood notice in a real browser: it names every neighbourhood founded together, its
+ * The neighbourhood notice in a real browser: it names up to three neighbourhoods founded together, its
  * rename disclosure submits the engine's rename command, and it stays up until a month turns,
  * the player renames or dismisses it, or newer neighbourhoods replace it.
  *
@@ -99,6 +99,21 @@ describe("NeighbourhoodNotice", () => {
 		await userEvent.click(one("[data-neighbourhood-notice] button[type=submit]"));
 		expect(sent).toEqual([
 			{ type: "rename-neighbourhood", actor: "a-city", neighbourhood: "nb-2", name: "La Loma" },
+		]);
+	});
+
+	test("a city that names dozens at once names three, counts the rest, and renames any", async () => {
+		let founded = Array.from({ length: 86 }, (_, index) => named(`nb-${index}`, `Barrio ${index}`));
+		let sent = show(founded);
+		let line = one("[data-neighbourhood-notice] > span").textContent;
+		expect(line).toBe("Nuevos barrios: Barrio 0, Barrio 1, Barrio 2 y 83 más");
+		await userEvent.click(one("[data-neighbourhood-notice] summary"));
+		expect(document.querySelectorAll("select[name=neighbourhood] option")).toHaveLength(86);
+		await userEvent.selectOptions(one("select[name=neighbourhood]"), "nb-85");
+		await userEvent.type(one<HTMLInputElement>("input[name=name]"), "La Loma");
+		await userEvent.click(one("[data-neighbourhood-notice] button[type=submit]"));
+		expect(sent).toEqual([
+			{ type: "rename-neighbourhood", actor: "a-city", neighbourhood: "nb-85", name: "La Loma" },
 		]);
 	});
 });

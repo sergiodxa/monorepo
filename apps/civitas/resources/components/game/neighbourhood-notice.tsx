@@ -20,11 +20,20 @@ import type { Locale } from "./language";
 
 import { DISPLAY_FONT, hudSurface } from "./hud";
 
-/** The announcement's sentence, naming every neighbourhood founded together. */
+/** Neighbourhoods the announcement names; the rest it counts. */
+export const NAMES_SHOWN = 3;
+
+/**
+ * The announcement's sentence, naming the first `NAMES_SHOWN` neighbourhoods founded together and
+ * counting the rest, so a city that names dozens at once still reads in one line. Rename lists all.
+ */
 export function foundedLine(locale: Locale, founded: ReadonlyArray<Neighbourhood>): string {
+	let names = founded.slice(0, NAMES_SHOWN).map((entry) => entry.name);
+	let rest = founded.length - names.length;
+	if (rest > 0) names.push(locale.t("neighbourhoods.others", { count: locale.integer(rest) }));
 	return locale.t("neighbourhoods.founded", {
 		count: founded.length,
-		names: new Intl.ListFormat(locale.tag).format(founded.map((entry) => entry.name)),
+		names: new Intl.ListFormat(locale.tag).format(names),
 	});
 }
 
