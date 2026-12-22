@@ -81,7 +81,7 @@ export function assignPeakHour(world: World) {
 	let jobShare = jobs.map((value) => (filled > 0 ? value / filled : 0));
 	let productions = homeShare.map((share) => share * local);
 	let attractions = jobShare.map((share) => share * local);
-	let trips = distribute(productions, attractions, skims.minutes, COMMUTE_DETERRENCE, true);
+	let trips = distributeAmong(productions, attractions, skims.minutes);
 
 	let segments = Object.values(world.data.roads.segments);
 	let ids = Object.keys(world.data.roads.nodes).sort(compareIds);
@@ -113,10 +113,11 @@ export function assignPeakHour(world: World) {
 					return index === undefined ? [] : [[index, pull / weight] as const];
 				});
 	});
+	let none = new Float64Array(count);
 	let rows = homeNodes.map((nodes, district) => {
 		let weight = sumOf(nodes);
+		if (weight <= 0 || trips[district] === undefined) return none;
 		let row = new Float64Array(count);
-		if (weight <= 0) return row;
 		for (let to = 0; to < count; to++) {
 			row[to] = ((trips[district]?.[to] ?? 0) * hour) / weight;
 		}
@@ -162,6 +163,37 @@ export function assignPeakHour(world: World) {
 		world.touchRoadSegment(segment);
 	}
 	world.data.stats.commuteCarKm = (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
+}
+
+/**
+ * Commutes between districts by the doubly constrained gravity model, worked out among the
+ * districts with homes or jobs alone, so a map's empty districts cost nothing; the rows of the
+ * others stay undefined and the columns zero, as the full model leaves them.
+ */
+function distributeAmong(
+	productions: ReadonlyArray<number>,
+	attractions: ReadonlyArray<number>,
+	minutes: ReadonlyArray<ReadonlyArray<number>>,
+): Array<number[] | undefined> {
+	let active = productions.flatMap((production, index) =>
+		production > 0 || (attractions[index] ?? 0) > 0 ? [index] : [],
+	);
+	let compact = distribute(
+		active.map((index) => productions[index] ?? 0),
+		active.map((index) => attractions[index] ?? 0),
+		active.map((from) => active.map((to) => minutes[from]?.[to] ?? Infinity)),
+		COMMUTE_DETERRENCE,
+		true,
+	);
+	let trips: Array<number[] | undefined> = [];
+	active.forEach((from, row) => {
+		let full = Array.from({ length: productions.length }, () => 0);
+		active.forEach((to, column) => {
+			full[to] = compact[row]?.[column] ?? 0;
+		});
+		trips[from] = full;
+	});
+	return trips;
 }
 
 /** The road node on the regional highway's connection tile, where commuters enter and leave. */
