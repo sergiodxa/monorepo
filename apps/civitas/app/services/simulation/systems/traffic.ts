@@ -95,9 +95,12 @@ function clearClosed(world: World) {
 	}
 }
 
-/** The units a run should have routed by `hour` of its week, spread evenly over the week. */
+/**
+ * The units a run should have routed by `hour` of its week, spread evenly over the hours after
+ * its start, so the last one finishes it and the next week's start only publishes.
+ */
 function unitsDue(run: TrafficRun, hour: number): number {
-	return Math.ceil((runUnits(run) * hour) / (WEEK / HOUR));
+	return Math.ceil((runUnits(run) * hour) / (WEEK / HOUR - 1));
 }
 
 /** The district travel minutes the hour's trips are spread by. */

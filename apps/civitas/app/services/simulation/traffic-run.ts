@@ -101,17 +101,26 @@ export function gravityColumns(
 		}
 		scaleRow(trips, row, size, productions[from] ?? 0);
 	}
+	let arriving = new Float64Array(size);
+	let change = new Float64Array(size);
 	for (let round = 0; round < DISTRIBUTION_ITERATIONS; round++) {
-		for (let column = 0; column < size; column++) {
-			let arriving = 0;
-			for (let row = 0; row < size; row++) arriving += trips[row * size + column] ?? 0;
-			let change = arriving > 0 ? (attractions[active[column] ?? 0] ?? 0) / arriving : 0;
-			factor[column] = (factor[column] ?? 0) * change;
-			for (let row = 0; row < size; row++) {
-				trips[row * size + column] = (trips[row * size + column] ?? 0) * change;
+		arriving.fill(0);
+		for (let row = 0; row < size; row++) {
+			let offset = row * size;
+			for (let column = 0; column < size; column++) {
+				arriving[column] = (arriving[column] ?? 0) + (trips[offset + column] ?? 0);
 			}
 		}
+		for (let column = 0; column < size; column++) {
+			let sum = arriving[column] ?? 0;
+			change[column] = sum > 0 ? (attractions[active[column] ?? 0] ?? 0) / sum : 0;
+			factor[column] = (factor[column] ?? 0) * (change[column] ?? 0);
+		}
 		for (let row = 0; row < size; row++) {
+			let offset = row * size;
+			for (let column = 0; column < size; column++) {
+				trips[offset + column] = (trips[offset + column] ?? 0) * (change[column] ?? 0);
+			}
 			scaleRow(trips, row, size, productions[active[row] ?? 0] ?? 0);
 		}
 	}

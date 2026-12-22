@@ -67,8 +67,8 @@ way.
   each district's junction and the gravity model's column weights. Each hour routes an even share
   of the districts, so no hour does more than its share. Each district's trips that hour are its
   column weights times `exp(−β × minutes)` from the travel times then, scaled to its total, which
-  equals the doubly constrained model while travel times hold. Flows publish at the next week's
-  start.
+  equals the doubly constrained model while travel times hold. The last of the week's hours
+  finishes its routing, and flows publish at the next week's start.
 - **Averaging.** One round a week, warm-started from the last flows, with weight
   `max(1 / rounds, 0.2)`. From cold that is all-or-nothing, then plain successive averages, then
   a steady 0.2.
@@ -119,7 +119,7 @@ Against the exact assignment on the same fixtures, after settling:
   a day), worst hour 12 ms, week's start 45 ms, against 17 s. At 100,000: 31 ms a week, worst
   hour 1.5 ms, against 575 ms at once. Cities below 20,000 are unchanged.
 - **Ten million.** On the 10M tall city, against the exact assignment's 240 s at once: about 0.7 s
-  a day, the week's start about 150 ms and no other hour over about 90 ms. After settling, 48–52%
+  a day, the week's start about 100 ms and no other hour over about 90 ms. After settling, 48–52%
   of the busiest streets match, the repair bill is within 4%, and local-street vehicle-km within
   3%. The 500-node limit changes one busy-street flag in 30,000 there and nothing at one or three
   million, and cuts a congested week from about 10 s to 5 s.
@@ -148,7 +148,7 @@ Against the exact assignment on the same fixtures, after settling:
 - After a main road closes, its traffic spreads over avenues and streets instead of filling the
   two parallel avenues.
 - Car-km jumps about 5% the week a city crosses 20,000.
-- The week's start does the frozen inputs at once, about 60 ms at one million and 150 ms at ten
+- The week's start does the frozen inputs at once, about 60 ms at one million and 100 ms at ten
   million.
 
 ### Neutral
