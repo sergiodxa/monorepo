@@ -46,10 +46,19 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 	{ id: "transport", tools: ["road"] },
 	{
 		id: "networks",
-		tools: networkMenu().flatMap((network) => network.producers.map((id): Tool => `build:${id}`)),
+		tools: networkMenu().flatMap(networkTools),
 	},
 	{ id: "services", tools: buildTools(SERVICE_CATEGORIES) },
 ];
+
+/**
+ * The tools a network's group lists: a build tool per placeable producer, and for water the river
+ * reservoir, which is marked out by dragging instead of placed.
+ */
+export function networkTools(network: { id: string; producers: ReadonlyArray<string> }): Tool[] {
+	let tools = network.producers.map((id): Tool => `build:${id}`);
+	return network.id === "water" ? [...tools, "reservoir"] : tools;
+}
 
 /** The build tools for every placeable type in `categories`, in catalog order. */
 function buildTools(categories: ReadonlyArray<BuildingCategory>): Tool[] {
@@ -72,7 +81,7 @@ export function byScale(tools: ReadonlyArray<Tool>): { everyday: Tool[]; major: 
 	let major: Tool[] = [];
 	for (let tool of tools) {
 		let type = tool.startsWith("build:") ? BUILDING_TYPES[tool.slice(6)] : undefined;
-		(type?.scale === "major" ? major : everyday).push(tool);
+		(type?.scale === "major" || tool === "reservoir" ? major : everyday).push(tool);
 	}
 	return { everyday, major };
 }

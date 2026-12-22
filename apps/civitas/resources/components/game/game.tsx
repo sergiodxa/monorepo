@@ -28,6 +28,7 @@ import type {
 	Speed,
 	WorkerMessage,
 } from "~/app/services/simulation/protocol";
+import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
@@ -149,10 +150,18 @@ import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { overlayMaps } from "./overlay-maps";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
-import { RAIL_CATEGORIES, byScale, categoryOf, networkMenu, toolDetail } from "./rail";
+import {
+	RAIL_CATEGORIES,
+	byScale,
+	categoryOf,
+	networkMenu,
+	networkTools,
+	toolDetail,
+} from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
+import { ReservoirPanel } from "./reservoir-panel";
 import { readRoadCommand, roadLoad } from "./road";
 import {
 	localSaveStore,
@@ -231,6 +240,17 @@ interface Notice {
 }
 
 /** An area the grade tool picked, waiting for the player to confirm its target height. */
+/**
+ * A reservoir the player marked out and has yet to confirm: the engine's survey of it once the
+ * preview answers, its price in currency units, and whether building it floods homes.
+ */
+interface Damming {
+	area: Rect;
+	summary: ReservoirSummary | null;
+	cost: number | null;
+	floodsHomes: boolean;
+}
+
 interface Grading {
 	area: Rect;
 	/** Metres above sea level the area is levelled to. */
@@ -291,6 +311,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let landAsking: { id: number; point: Point } | null = null;
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
+	let damming: Damming | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
 	let sentBill: string | null = null;
@@ -671,6 +692,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let { command } = settled;
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") {
+			if (command.type === "build-reservoir" && damming !== null) {
+				let floodsHomes = message.error?.code === "floods-homes";
+				damming = {
+					...damming,
+					summary: message.reservoir ?? null,
+					cost: message.ok || floodsHomes ? cost : null,
+					floodsHomes,
+				};
+			}
 			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
 			hint = previewHint(
 				locale,
@@ -762,6 +792,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (tool === "grade" && grading !== null) {
 			return { type: "grade", actor: world.player, ...grading };
 		}
+		if (tool === "reservoir" && damming !== null) {
+			return { type: "build-reservoir", actor: world.player, area: damming.area };
+		}
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
 		let area = rectFromCorners(anchor, hover);
 		return designed(commandFor(tool, world.player, anchor, hover, averageElevation(world, area)));
@@ -795,10 +828,35 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/**
+	 * Builds or drops the marked-out reservoir as the panel's pressed button chose; building one
+	 * that floods homes carries the player's consent, given by the button that named them.
+	 */
+	function decideReservoir(event: SubmitEvent) {
+		event.preventDefault();
+		let choice = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		let marked = damming;
+		damming = null;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		if (choice === "build" && marked !== null && view !== null) {
+			execute({
+				type: "build-reservoir",
+				actor: view.player,
+				area: marked.area,
+				...(marked.floodsHomes ? { floodHomes: true } : {}),
+			});
+		}
+		void handle.update();
+	}
+
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		tool = next;
 		grading = null;
+		damming = null;
 		ghost = null;
 		hint = null;
 		previewKey = "";
@@ -1086,6 +1144,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (event.type === "keydown" && event.key !== "Escape") return pressKey(event);
 		if (event.type !== "keydown") return;
 		if (grading !== null) return cancelGrade();
+		if (damming !== null) {
+			damming = null;
+			ghost = null;
+			hint = null;
+			previewKey = "";
+			dirty = true;
+			return void handle.update();
+		}
 		if (drag !== null) {
 			drag = null;
 			previewKey = "";
@@ -1275,6 +1341,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		grading = null;
+		damming = null;
 		drag = { kind: "tool", pointer: event.pointerId, anchor: tile, current: tile };
 		hover = tile;
 		preview();
@@ -1313,6 +1380,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			preview();
 			return void handle.update();
 		}
+		if (tool === "reservoir") {
+			let area = rectFromCorners(anchor, finished.current);
+			damming = { area, summary: null, cost: null, floodsHomes: false };
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
 		let command = designed(commandFor(tool, view.player, anchor, finished.current));
 		if (command !== null) execute(command);
 	}
@@ -1331,7 +1405,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Clears the ghost once the pointer leaves the map. */
 	function onPointerLeave() {
-		if (drag !== null || grading !== null) return;
+		if (drag !== null || grading !== null || damming !== null) return;
 		hover = null;
 		ghost = null;
 		hint = null;
@@ -1640,6 +1714,30 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						{t("newCity.founding")}
 					</p>
 				) : null}
+				{damming?.summary == null ? null : (
+					<div
+						mix={[
+							hudSurface(),
+							css({
+								position: "absolute",
+								insetBlockStart: HUD_INSET,
+								insetInlineStart: "50%",
+								transform: "translateX(-50%)",
+								padding: HUD_INSET,
+								borderRadius: "14px",
+								zIndex: "4",
+							}),
+							on("submit", (event) => decideReservoir(event)),
+						]}
+					>
+						<ReservoirPanel
+							summary={damming.summary}
+							cost={damming.cost}
+							floodsHomes={damming.floodsHomes}
+							locale={locale}
+						/>
+					</div>
+				)}
 				{grading === null || view === null ? null : (
 					<div
 						role="group"
@@ -1795,12 +1893,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 												art={networkArt(network.id)}
 												title={messageOr(locale, `networks.${network.id}`, network.name)}
 											>
-												{network.producers.length === 0 ? null : (
-													<ToolCards
-														tools={network.producers.map((id): Tool => `build:${id}`)}
-														current={tool}
-														locale={locale}
-													/>
+												{networkTools(network).length === 0 ? null : (
+													<ToolCards tools={networkTools(network)} current={tool} locale={locale} />
 												)}
 												{network.designs.map((design) => (
 													<FlyoutNote
@@ -2274,7 +2368,7 @@ function toolArt(tool: Tool): ArtName {
 function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
 	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
-	return locale.t(`toolbar.${tool as "inspect" | "road" | "grade" | "demolish"}`);
+	return locale.t(`toolbar.${tool as "inspect" | "road" | "grade" | "demolish" | "reservoir"}`);
 }
 
 /** What a key does, as the shortcuts window names it: a tool by its name, the rest by kind. */
@@ -3184,6 +3278,7 @@ function summarize(locale: Locale, command: Command): string {
 			: t("summary.zoned", { width, height, zone: t(`zoneNames.${command.zone}`) });
 	}
 	if (command.type === "demolish") return t("summary.demolished");
+	if (command.type === "build-reservoir") return t("summary.reservoir");
 	if (command.type === "upgrade-building") {
 		return t("summary.upgrading", { building: buildingName(locale, command.to) });
 	}

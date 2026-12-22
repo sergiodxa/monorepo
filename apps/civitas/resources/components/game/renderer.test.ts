@@ -15,7 +15,7 @@ import type { Building } from "~/app/services/simulation/types";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import { needsAttention } from "./attention";
-import { neighbourhoodLabels } from "./renderer";
+import { fullness, neighbourhoodLabels } from "./renderer";
 import { applyChanges, createView } from "./view";
 
 /** An operating, fully served building of `type` that no street reaches. */
@@ -89,4 +89,10 @@ describe("neighbourhoodLabels", () => {
 		applyChanges(view, [{ type: "neighbourhood-labels", labels: {} }]);
 		expect(neighbourhoodLabels(view, area)).toEqual([]);
 	});
+});
+
+test("reads a reservoir's fill as a share of its capacity, kept between empty and full", () => {
+	expect(fullness({ capacity: 400, stored: 100 })).toBe(0.25);
+	expect(fullness({ capacity: 400, stored: 900 })).toBe(1);
+	expect(fullness({ capacity: 0, stored: 0 })).toBe(1);
 });

@@ -126,6 +126,7 @@ export default {
 		grade: "Nivelar",
 		gradeTitle: "Nivelar un área",
 		demolish: "Demoler",
+		reservoir: "Embalse sobre el río",
 		zone: "Zonificar",
 		build: "Construir",
 		buildTitle: "{$name}, {$cost}",
@@ -178,6 +179,7 @@ export default {
 		zoned: "Zonificaste {$width}×{$height} como zona {$zone}",
 		dezoned: "Quitaste la zonificación de {$width}×{$height}",
 		demolished: "Demoliste",
+		reservoir: "Empezaste el embalse",
 		upgrading: "Empezaste a ampliarla: {$building}",
 		graded: "Nivelaste {$width}×{$height} a {$elevation} m",
 		placed: "Construiste: {$building}",
@@ -305,6 +307,28 @@ export default {
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
 		contract: "{$capacity} · {$price}/kWh",
+	},
+	reservoir: {
+		group: "Embalse",
+		size: "{$hectares} ha junto al río",
+		holds: "Guarda {$volume} m³ y suelta {$release} en una sequía",
+		cost: "Cuesta {$cost}",
+		drowns: "Inunda {$what}",
+		nothing: "No inunda nada construido",
+		homes:
+			".input {$count :number}\n.match $count\none {{{$count} vivienda}}\n* {{{$count} viviendas}}",
+		residents:
+			".input {$count :number}\n.match $count\none {{{$count} vecino}}\n* {{{$count} vecinos}}",
+		buildings:
+			".input {$count :number}\n.match $count\none {{{$count} edificio}}\n* {{{$count} edificios}}",
+		roads:
+			".input {$count :number}\n.match $count\none {{{$count} tramo de calle}}\n* {{{$count} tramos de calle}}",
+		lines:
+			".input {$count :number}\n.match $count\none {{{$count} tramo de red}}\n* {{{$count} tramos de red}}",
+		homesWithResidents: "{$homes} con {$residents}",
+		build: "Construir el embalse",
+		flood: "Inundar las viviendas y construir",
+		cancel: "Cancelar",
 	},
 	expansion: {
 		start: "Ampliar: {$building}",

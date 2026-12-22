@@ -122,6 +122,7 @@ export default {
 		grade: "Grade",
 		gradeTitle: "Level an area",
 		demolish: "Demolish",
+		reservoir: "River reservoir",
 		zone: "Zone",
 		build: "Build",
 		buildTitle: "{$name}, {$cost}",
@@ -173,6 +174,7 @@ export default {
 		zoned: "Zoned {$width}×{$height} {$zone}",
 		dezoned: "Dezoned {$width}×{$height}",
 		demolished: "Demolished",
+		reservoir: "Started the reservoir",
 		upgrading: "Started expanding into {$building}",
 		graded: "Graded {$width}×{$height} to {$elevation} m",
 		placed: "Placed {$building}",
@@ -298,6 +300,27 @@ export default {
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
 		contract: "{$capacity} · {$price}/kWh",
+	},
+	reservoir: {
+		group: "Reservoir",
+		size: "{$hectares} ha beside the river",
+		holds: "Holds {$volume} m³ and releases {$release} through a drought",
+		cost: "Costs {$cost}",
+		drowns: "Floods {$what}",
+		nothing: "Floods nothing built",
+		homes: ".input {$count :number}\n.match $count\none {{{$count} home}}\n* {{{$count} homes}}",
+		residents:
+			".input {$count :number}\n.match $count\none {{{$count} resident}}\n* {{{$count} residents}}",
+		buildings:
+			".input {$count :number}\n.match $count\none {{{$count} building}}\n* {{{$count} buildings}}",
+		roads:
+			".input {$count :number}\n.match $count\none {{{$count} road section}}\n* {{{$count} road sections}}",
+		lines:
+			".input {$count :number}\n.match $count\none {{{$count} network section}}\n* {{{$count} network sections}}",
+		homesWithResidents: "{$homes} with {$residents}",
+		build: "Build the reservoir",
+		flood: "Flood the homes and build",
+		cancel: "Cancel",
 	},
 	expansion: {
 		start: "Expand: {$building}",

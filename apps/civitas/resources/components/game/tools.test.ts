@@ -13,6 +13,17 @@ import { DENSITIES } from "~/app/services/simulation/catalog";
 import { commandFor, densityFor, isDragTool, plannedTiles, withDensity } from "./tools";
 
 describe("commandFor", () => {
+	test("marks out a reservoir over the dragged rectangle, which the ghost covers", () => {
+		let command = commandFor("reservoir", "g", { x: 6, y: 4 }, { x: 3, y: 2 });
+		expect(command).toEqual({
+			type: "build-reservoir",
+			actor: "g",
+			area: { x: 3, y: 2, width: 4, height: 3 },
+		});
+		expect(isDragTool("reservoir")).toBe(true);
+		expect(plannedTiles(command!)).toHaveLength(12);
+	});
+
 	test("inspecting makes no command", () => {
 		expect(commandFor("inspect", "g", { x: 1, y: 1 }, { x: 2, y: 2 })).toBeNull();
 	});

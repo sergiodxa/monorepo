@@ -20,6 +20,7 @@ export type Tool =
 	| "road"
 	| "grade"
 	| "demolish"
+	| "reservoir"
 	| `zone:${ZoneName}`
 	| `build:${string}`;
 
@@ -51,7 +52,7 @@ export const PLACEABLE_TYPES = Object.values(BUILDING_TYPES).filter(
 
 /** Whether the tool acts over a dragged span, rather than on the tile under the pointer. */
 export function isDragTool(tool: Tool): boolean {
-	return tool === "road" || tool === "grade" || tool.startsWith("zone:");
+	return tool === "road" || tool === "grade" || tool === "reservoir" || tool.startsWith("zone:");
 }
 
 /**
@@ -72,6 +73,9 @@ export function commandFor(
 		return { type: "grade", actor, area: rectFromCorners(anchor, current), elevation };
 	}
 	if (tool === "demolish") return { type: "demolish", actor, ...current };
+	if (tool === "reservoir") {
+		return { type: "build-reservoir", actor, area: rectFromCorners(anchor, current) };
+	}
 	if (tool.startsWith("zone:")) {
 		let zone = tool.slice("zone:".length) as ZoneName;
 		return { type: "zone", actor, zone, area: rectFromCorners(anchor, current) };
@@ -94,7 +98,9 @@ export function commandFor(
 /** Every tile `command` aims at, whether or not the engine would accept it. */
 export function plannedTiles(command: Command): Point[] {
 	if (command.type === "build-road") return orthogonalPath(command.from, command.to);
-	if (command.type === "zone" || command.type === "grade") return [...rectTiles(command.area)];
+	if (command.type === "zone" || command.type === "grade" || command.type === "build-reservoir") {
+		return [...rectTiles(command.area)];
+	}
 	if (command.type === "demolish") return [{ x: command.x, y: command.y }];
 	if (command.type === "place-building") {
 		let type = BUILDING_TYPES[command.building];

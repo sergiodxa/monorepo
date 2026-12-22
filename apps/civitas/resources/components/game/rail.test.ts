@@ -9,7 +9,7 @@
 import { expect, test } from "vitest";
 
 import { localeFor } from "./language";
-import { byScale, categoryOf, networkMenu, toolDetail } from "./rail";
+import { byScale, categoryOf, networkMenu, networkTools, toolDetail } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 test("files every placeable building under a flyout", () => {
@@ -54,6 +54,15 @@ test("splits large works from everyday buildings, each in its given order", () =
 	]);
 	expect(everyday).toEqual(["build:well", "inspect"]);
 	expect(major).toEqual(["build:estuaryPlantLarge", "build:estuaryWorksFirstStage"]);
+});
+
+test("lists the river reservoir among the networks' major works", () => {
+	expect(categoryOf("reservoir")).toBe("networks");
+	expect(byScale(["reservoir"]).major).toEqual(["reservoir"]);
+	expect(networkTools({ id: "water", producers: [] })).toEqual(["reservoir"]);
+	expect(networkTools({ id: "electricity", producers: ["generator"] })).toEqual([
+		"build:generator",
+	]);
 });
 
 test("tells power producers apart by capacity, and contracts by their price a kWh", () => {
