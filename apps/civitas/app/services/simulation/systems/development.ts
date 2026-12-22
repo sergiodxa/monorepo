@@ -30,8 +30,8 @@ import { LAND_DISCOUNT_RATE } from "../land";
 import { commutingCosts, commutingPremiums } from "../land-prices";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
-import { networkPotholeCostPerKm } from "../road-wear";
 import { capabilitiesOf, constructionFigures } from "../technology";
+import { carCostPerKm } from "../vehicle-costs";
 import { districtOf, travelSkims } from "../zones";
 
 /** Each zone code's name, as reports and commands write it. */
@@ -64,9 +64,6 @@ const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
 
 /** The profit over cost a developer keeps, which the land premium leaves it. */
 const DEVELOPER_MARGIN = 0.15;
-
-/** A car's running cost per km, in currency units. */
-const COST_PER_KM = 0.25;
 
 /** Commuting trips a household makes a month: two a working day. */
 const TRIPS_PER_MONTH = 44;
@@ -523,7 +520,7 @@ function locationRent(world: World, site: Rect): number {
 		if (building.residents > 0) occupied[district] = true;
 	}
 	let commute: CommuteCost = {
-		costPerKm: COST_PER_KM + networkPotholeCostPerKm(world),
+		costPerKm: carCostPerKm(world),
 		valuePerMinute: (world.data.config.prices.wage / WORK_MINUTES_PER_MONTH) * VALUE_OF_TIME_SHARE,
 		tripsPerMonth: TRIPS_PER_MONTH,
 	};
