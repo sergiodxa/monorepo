@@ -57,13 +57,8 @@ export function reach(
 	sites: ReadonlyArray<Site>,
 	maxMinutes: number,
 ): Reach {
-	let residents = new Map<number, number>();
-	for (let building of world.buildings()) {
-		if (building.residents === 0) continue;
-		let district = districtOf(world, building);
-		residents.set(district, (residents.get(district) ?? 0) + building.residents);
-	}
-	let homes = [...residents.keys()].sort((a, b) => a - b);
+	let residents = homeDistricts(world);
+	let homes = [...residents.keys()];
 	let shares =
 		homes.length === 0
 			? [demand]
@@ -106,6 +101,25 @@ export function reach(
 		return { count: flow.count, minutes: flow.cost, km: Number.isFinite(km) ? km : 0 };
 	});
 	return { served, byBuilding: allocation.served, unmet, trips };
+}
+
+/**
+ * Residents in each district with homes, in district order, empty districts included while anyone
+ * lives in the city: pairs priced from them stay cached as families move into empty homes, and
+ * the empty ones carry no demand. No districts while nobody is housed.
+ */
+export function homeDistricts(world: World): Map<number, number> {
+	let residents = new Map<number, number>();
+	let housed = false;
+	for (let building of world.buildings()) {
+		let dwellings = world.content.buildings[building.type]?.capabilities.housing ?? 0;
+		if (building.residents === 0 && dwellings === 0) continue;
+		let district = districtOf(world, building);
+		residents.set(district, (residents.get(district) ?? 0) + building.residents);
+		housed ||= building.residents > 0;
+	}
+	if (!housed) return new Map();
+	return new Map([...residents.entries()].sort(([a], [b]) => a - b));
 }
 
 /** Each world's travel times for services, with the road network and month they were measured in. */
