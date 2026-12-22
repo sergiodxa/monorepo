@@ -49,8 +49,11 @@ export class Graph<E extends GraphEdge> {
 	version = 0;
 	#edges = new Map<string, E>();
 	#adjacency = new Map<string, GraphStep[]>();
+	/** Each node's component key: an internal handle that stays put while its set only grows. */
 	#label = new Map<string, string>();
 	#members = new Map<string, Set<string>>();
+	/** Each component key's public name, the smallest id among its members. */
+	#name = new Map<string, string>();
 	#stale = new Set<string>();
 
 	/**
@@ -93,8 +96,10 @@ export class Graph<E extends GraphEdge> {
 	addNode(id: string): void {
 		if (this.#adjacency.has(id)) return;
 		this.#adjacency.set(id, []);
-		this.#label.set(id, id);
-		this.#members.set(id, new Set([id]));
+		let key = this.#members.has(id) ? `${id}#${this.version}` : id;
+		this.#label.set(id, key);
+		this.#members.set(key, new Set([id]));
+		this.#name.set(key, id);
 		this.version++;
 	}
 
@@ -157,14 +162,18 @@ export class Graph<E extends GraphEdge> {
 	/** The component of `node`, named by its smallest node id, or null for an unknown node. */
 	componentOf(node: string): string | null {
 		this.#refresh();
-		return this.#label.get(node) ?? null;
+		let label = this.#label.get(node);
+		return label === undefined ? null : (this.#name.get(label) ?? label);
 	}
 
 	/** Every component's name and its nodes in creation order, ordered by name. */
 	components(): Array<{ id: string; nodes: string[] }> {
 		this.#refresh();
 		return [...this.#members.entries()]
-			.map(([id, members]) => ({ id, nodes: [...members].sort(compareIds) }))
+			.map(([key, members]) => ({
+				id: this.#name.get(key) ?? key,
+				nodes: [...members].sort(compareIds),
+			}))
 			.sort((a, b) => compareIds(a.id, b.id));
 	}
 
@@ -266,21 +275,26 @@ export class Graph<E extends GraphEdge> {
 			keepMembers.add(node);
 			this.#label.set(node, keep);
 		}
+		let keepName = this.#name.get(keep) ?? keep;
+		let dropName = this.#name.get(drop) ?? drop;
 		this.#members.delete(drop);
+		this.#name.delete(drop);
+		this.#name.set(keep, compareIds(dropName, keepName) < 0 ? dropName : keepName);
 		if (this.#stale.delete(drop)) this.#stale.add(keep);
-		this.#rename(keep, keepMembers);
 	}
 
-	/** Re-keys a component under its smallest member, the name callers see. */
+	/** Names a component after a member left it: its smallest remaining id, or drops it if empty. */
 	#rename(label: string, members: Set<string>): void {
-		this.#members.delete(label);
-		let wasStale = this.#stale.delete(label);
-		if (members.size === 0) return;
-		let name = [...members].sort(compareIds)[0] ?? label;
-		this.#members.set(name, members);
-		if (wasStale) this.#stale.add(name);
-		if (name === label) return;
-		for (let node of members) this.#label.set(node, name);
+		if (members.size === 0) {
+			this.#members.delete(label);
+			this.#name.delete(label);
+			this.#stale.delete(label);
+			return;
+		}
+		let name: string | undefined;
+		for (let member of members)
+			if (name === undefined || compareIds(member, name) < 0) name = member;
+		this.#name.set(label, name ?? label);
 	}
 
 	/** Splits every stale component by walking it, leaving untouched components as they were. */
@@ -292,6 +306,7 @@ export class Graph<E extends GraphEdge> {
 			let members = this.#members.get(label);
 			if (members === undefined) continue;
 			this.#members.delete(label);
+			this.#name.delete(label);
 			let unvisited = [...members].sort(compareIds);
 			let visited = new Set<string>();
 			for (let start of unvisited) {
@@ -311,6 +326,7 @@ export class Graph<E extends GraphEdge> {
 				}
 				for (let node of part) this.#label.set(node, start);
 				this.#members.set(start, part);
+				this.#name.set(start, start);
 			}
 		}
 	}

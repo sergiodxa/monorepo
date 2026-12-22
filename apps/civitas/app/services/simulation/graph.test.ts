@@ -74,6 +74,31 @@ describe("components", () => {
 		expect(graph.components()).toEqual([{ id: "n-2", nodes: ["n-2"] }]);
 	});
 
+	test("a node removed while naming its component's key comes back as a component of its own", () => {
+		let graph = line(3);
+		graph.removeEdge("e-1");
+		graph.removeNode("n-1");
+		graph.addNode("n-1");
+		expect(graph.components()).toEqual([
+			{ id: "n-1", nodes: ["n-1"] },
+			{ id: "n-2", nodes: ["n-2", "n-3"] },
+		]);
+	});
+
+	test("joining a long line edge by edge stays fast and names it by its smallest node", () => {
+		let count = 50_000;
+		let nodes = Array.from({ length: count }, (_, index) => `n-${count - index}`);
+		let edges = nodes.slice(1).map((node, index) => ({
+			id: `e-${index + 1}`,
+			from: nodes[index] ?? "",
+			to: node,
+		}));
+		let started = performance.now();
+		let graph = Graph.from(nodes, edges);
+		expect(graph.componentOf(`n-${count}`)).toBe("n-1");
+		expect(performance.now() - started).toBeLessThan(2_000);
+	});
+
 	test("every change raises the version", () => {
 		let graph = new Graph<GraphEdge>();
 		let versions = [graph.version];
