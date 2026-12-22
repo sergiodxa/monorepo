@@ -98,6 +98,18 @@ describe("waste made", () => {
 
 		expect(made.get(districtOf(world, home))).toBeCloseTo((1_000 * HOME_KG_PER_RESIDENT) / 1_000);
 	});
+
+	test("follows the day's residents, so a game loaded mid-week collects what the running one does", () => {
+		let world = collectingWorld();
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		wasteByDistrict(world);
+		home.residents = 2_000;
+		world.data.time += DAY;
+
+		let made = wasteByDistrict(world);
+
+		expect(made.get(districtOf(world, home))).toBeCloseTo((2_000 * HOME_KG_PER_RESIDENT) / 1_000);
+	});
 });
 
 describe("a new game", () => {

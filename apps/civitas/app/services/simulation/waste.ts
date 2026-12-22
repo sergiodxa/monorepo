@@ -224,17 +224,17 @@ export function buildingWasteKg(building: Building, capabilities: Capabilities, 
 	return homes + jobs * perJob;
 }
 
-/** Each world's waste made a day by district, measured once a week. */
-const MADE = new WeakMap<World, { week: number; made: Map<number, number> }>();
+/** Each world's waste made by district, measured once a day. */
+const MADE = new WeakMap<World, { day: number; made: Map<number, number> }>();
 
 /**
- * Tonnes each district makes a day, from its buildings' residents and workers; measured once a
- * week, like the census, so a day reads a map of districts.
+ * Tonnes each district makes a day, from its buildings' residents and workers as they stand that
+ * day, so a game loaded mid-week collects exactly what the running one does.
  */
 export function wasteByDistrict(world: World): Map<number, number> {
-	let week = Math.floor(world.data.time / (7 * DAY));
+	let day = Math.floor(world.data.time / DAY);
 	let cached = MADE.get(world);
-	if (cached !== undefined && cached.week === week) return cached.made;
+	if (cached !== undefined && cached.day === day) return cached.made;
 	let made = new Map<number, number>();
 	for (let building of world.buildings()) {
 		if (building.status !== "operating") continue;
@@ -249,7 +249,7 @@ export function wasteByDistrict(world: World): Map<number, number> {
 		let district = districtOf(world, building);
 		made.set(district, (made.get(district) ?? 0) + kg / 1_000);
 	}
-	MADE.set(world, { week, made });
+	MADE.set(world, { day, made });
 	return made;
 }
 
