@@ -546,16 +546,16 @@ export default {
 			},
 			"word-spreading": {
 				first: {
-					a: "En la región empiezan a comentar que nuestras escuelas y salitas no alcanzan.",
+					a: "En la región empiezan a comentar que acá las familias no encuentran lo que necesitan.",
 					b: "Se está corriendo la voz de que acá no hay banco en la escuela ni médico para todos.",
-					c: "Las familias todavía vienen, pero lo que escuchan de nuestras escuelas y la salud está cambiando.",
+					c: "Las familias todavía vienen, pero lo que escuchan de nosotros está cambiando.",
 				},
 				lasting: {
 					a: "La voz se sigue corriendo. Cada mes van a venir menos familias.",
-					b: "Lo que se escucha en la región de nuestras escuelas y salitas empeora cada semana.",
+					b: "Lo que se escucha de nosotros en la región empeora cada semana.",
 				},
 				advice:
-					"Abrí escuelas y salitas ahora, antes de que lo escuchen las familias que nos están eligiendo; las buenas noticias vuelven más rápido.",
+					"Abrí ahora la escuela o la salita que falta, antes de que lo escuchen las familias que nos están eligiendo. Las buenas noticias vuelven más rápido que las malas.",
 			},
 			"first-bed": {
 				first: {
