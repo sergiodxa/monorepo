@@ -795,7 +795,8 @@ pays that qualification's wage factor, and a post nobody qualified fills pays wh
 holds. Degree posts pay most: engineers 2 basic wages, accountants and lawyers
 (`professional`) 1.9, computing graduates 1.8. Office towers and skyscrapers ask a degree of
 nearly a third of their staff, smaller offices of a sixth, and power plants, waterworks and
-factories employ a few engineers. Degree holders are the city's university graduates, those who come
+factories employ a few engineers. Office towers and skyscrapers give 2% of their posts to
+scientists, factories and vertical factories 1%, out of their secondary-school posts. Degree holders are the city's university graduates, those who come
 back after studying away, and the arrivals who bring one, about 7% of working-age newcomers; an engineer can fill a technician's
 post and a computing graduate a programmer's, at that post's pay. Graduates beyond the posts
 that use them earn the basic wage, 0.936 of the scenario's wage; the economy report counts them by qualification (`wages.unused`, above secondary school
