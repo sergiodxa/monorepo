@@ -206,6 +206,22 @@ Water producers draw from a source, `waterSource` on the type
 - **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
   the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
   month's rain.
+- **Estuary water plants** ([ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md))
+  stand on a coastal site and draw from the estuary, so a dry month never cuts them. They are
+  large works (`scale: "major"`), listed apart from everyday buildings:
+
+  | Plant                  | m³ a day | Cost  | Build time | Size  | Payback at 80% use |
+  | ---------------------- | -------- | ----- | ---------- | ----- | ------------------ |
+  | Starter module         | 10,000   | 13 M  | 6 months   | 4×4   | 3.7 years          |
+  | Small plant            | 25,000   | 25 M  | 1 year     | 6×6   | 2.8 years          |
+  | Large plant            | 250,000  | 137 M | 2 years    | 16×16 | 1.5 years          |
+  | Waterworks, first half | 500,000  | 200 M | 2 years    | 30×30 | —                  |
+
+  The first half upgrades to the full waterworks for another 200 M: it keeps supplying while the
+  second half is built, and two years later delivers 1,000,000 m³ a day, paying back the whole
+  works in 1.1 years. The full works cannot be placed new. Plants draw 0.4 kWh a m³ from the
+  grid, their upkeep covers running at 80% use, and one trunk main carries a large plant's
+  output. River pumps and wells stay the cheap start.
 
 Open ground is counted by scanning the map once a month, and wells' draw reaches the aquifer a
 month later. Why? names the river (`utility.river`) once river intakes could take 70% of what it allows in a dry month (or this month, when that is less), so the warning holds in wet months too.
@@ -214,7 +230,7 @@ month later. Why? names the river (`utility.river`) once river intakes could tak
 delivers. River intakes count for their share of the river's firm allowance, what it allows with
 half its driest normal month's rain (about 2,340 m³ a day on the default river), wells for what
 the aquifer yields today, and estuary intakes in full. A city on river water alone stops growing
-near 8,600 residents on the default river until the player adds wells or an estuary intake. The hourly supply
+near 8,600 residents on the default river until the player adds wells, an estuary intake or an estuary water plant. The hourly supply
 still follows the month's river, so a wet month delivers more and rationing covers a month drier
 than planned. Once buildings commit 80% of that firm supply, Why? warns that growth will soon stop
 (`development.water-near`), until developers stop for lack of water.

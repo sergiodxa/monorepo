@@ -488,7 +488,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 47. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 48. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -507,6 +507,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 47 → 48**: older games gain the estuary water plants to build; nothing they hold
+  changes.
 - **Version 46 → 47**: older saves play at `vacancyRents: hold`, so rents never fall below their
   level.
 - **Version 45 → 46**: older saves play at `wages: flat`, every job at the same wage.

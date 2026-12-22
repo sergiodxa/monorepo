@@ -95,6 +95,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Monthly weather drawn around the scenario's climate normals, driving solar output, cooling
   power and household water; aquifers, wells and river and sea intakes —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
+- Estuary water plants from a 10,000 m³-a-day starter module to a 1,000,000 m³-a-day waterworks
+  built in two halves —
+  [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md).
 - A soil layer pricing foundations and weighting aquifer recharge —
   [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md) (steps 1–3); deposits
   found by survey and worked by extractors (step 4).
