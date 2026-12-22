@@ -193,7 +193,6 @@ function activityPubService(env: App.Env): Middleware {
 				import("@sdxc/cache/worker-kv"),
 			]);
 		return createFederation({
-			db: ctx.db,
 			models: ctx.models,
 			cache: new WorkerKVCache(env.CACHE),
 			keys: BLOG_KEYS,

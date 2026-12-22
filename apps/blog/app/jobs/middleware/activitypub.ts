@@ -11,7 +11,6 @@ import type { JobEnqueuer, JobMiddleware } from "@sdxc/jobs";
 
 import { WorkerKVCache } from "@sdxc/cache/worker-kv";
 import { Models } from "@sdxc/data-model";
-import { Database } from "@sdxc/database-middleware";
 import { env } from "cloudflare:workers";
 
 import type { BlogModels } from "~/app/models";
@@ -21,13 +20,13 @@ import { BLOG_KEYS } from "~/app/initializers/activitypub-keys";
 import { createFederation, federationQueue } from "~/app/services/activitypub";
 
 /**
- * Publishes the federation for the job about to run, over the database `database()`
+ * Publishes the federation for the job about to run, over the models `models()`
  * published before it. The enqueuer is read when a job runs, so the dispatcher listing
  * this middleware can hand over itself.
  *
  * @param enqueuer Returns what the federation's queue writes through.
  * @returns The middleware installing it as `ctx.activityPub`.
- * @example createJobDispatcher({ middleware: [database(), activityPub(() => dispatcher)] });
+ * @example createJobDispatcher({ middleware: [models(registry), activityPub(() => dispatcher)] });
  */
 export function activityPub(enqueuer: () => JobEnqueuer): JobMiddleware<{
 	key: typeof ActivityPub;
@@ -36,7 +35,6 @@ export function activityPub(enqueuer: () => JobEnqueuer): JobMiddleware<{
 }> {
 	return async (ctx, next) => {
 		let federation = createFederation({
-			db: ctx.require(Database),
 			models: ctx.require(Models) as BlogModels,
 			cache: new WorkerKVCache(env.CACHE),
 			keys: BLOG_KEYS,

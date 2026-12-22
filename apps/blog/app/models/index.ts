@@ -37,6 +37,7 @@ const registry = createModels({
 	storyComments: () => import("./story-comments"),
 	storyCommenters: () => import("./story-commenters"),
 	storyKudos: () => import("./story-kudos"),
+	followers: () => import("./followers"),
 });
 
 /** The registry bound to one request or job, for code handed `ctx.models`. */

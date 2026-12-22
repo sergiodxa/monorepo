@@ -11,7 +11,6 @@ import type { ActivityPub, ActorKeys, KeyProvider, Summary } from "@sdxc/activit
 import type { Cache } from "@sdxc/cache";
 import type { JobEnqueuer } from "@sdxc/jobs";
 import type { Result } from "@sdxc/result";
-import type { Database } from "remix/data-table";
 
 import { CacheSeenActivities, Federation } from "@sdxc/activitypub";
 import { currentLog } from "@sdxc/logger";
@@ -20,7 +19,7 @@ import { isFailure, success, wrap } from "@sdxc/result";
 import type { BlogModels } from "~/app/models";
 
 import jobs from "~/app/jobs";
-import { FollowerRepository } from "~/app/models/follower";
+import { followerStore } from "~/app/models/followers";
 import { FederatedPosts } from "~/app/services/federated-posts";
 import { findMentionable } from "~/app/services/posts";
 import {
@@ -102,9 +101,7 @@ export function siteActor(): ActivityPub.Actor {
 
 /** What {@link createFederation} builds the blog's federation over. */
 export interface FederationServices {
-	/** The invocation's database, which the follower and object stores use. */
-	db: Database;
-	/** The invocation's models, which the block list and the response handlers use. */
+	/** The invocation's models: followers, posts, the block list and the responses stored. */
 	models: BlogModels;
 	/** Remote documents, delivery schemes and failing origins; the `WorkerKVCache` over `CACHE`. */
 	cache: Cache;
@@ -118,18 +115,18 @@ export interface FederationServices {
  * blocks can neither deliver, follow nor receive, and responses to a post land in the same
  * `webmentions` table its Webmentions do.
  *
- * @param services The invocation's database and models, the document cache, the keys and the queue.
- * @example createFederation({ db: ctx.db, models: ctx.models, cache, keys: BLOG_KEYS, queue });
+ * @param services The invocation's models, the document cache, the keys and the queue.
+ * @example createFederation({ models: ctx.models, cache, keys: BLOG_KEYS, queue });
  */
 export function createFederation(services: FederationServices): Federation {
-	let { db, models } = services;
+	let { models } = services;
 	let posts = new FederatedPosts(models);
 
 	return new Federation({
 		actor: siteActor(),
 		keys: services.keys,
 		stores: {
-			followers: new FollowerRepository(db),
+			followers: followerStore(models.followers),
 			seen: new CacheSeenActivities(services.cache),
 			objects: posts,
 		},
@@ -171,7 +168,7 @@ export function federationQueue(enqueuer: JobEnqueuer): Federation.Queue {
  * or reaction as `source` and the post's permalink as `target`, the way a verified
  * Webmention is stored: a blocked host is dropped, an allowed one approved on arrival, and
  *
- * @param services The invocation's database and models.
+ * @param services The invocation's models.
  * @param summary The response, `null` for an activity that is none.
  */
 async function storeResponse(
@@ -187,7 +184,7 @@ async function storeResponse(
 /**
  * Upserts one response under its pair, once the pair parsed.
  *
- * @param services The invocation's database and models.
+ * @param services The invocation's models.
  * @param summary The response.
  * @param pair The remote source and the local target.
  */

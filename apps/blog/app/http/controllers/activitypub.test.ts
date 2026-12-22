@@ -33,7 +33,6 @@ import activityPub, { ActivityPub } from "~/app/http/middleware/activitypub";
 import jobs from "~/app/jobs";
 import publish from "~/app/jobs/activitypub/publish";
 import registry from "~/app/models";
-import { FollowerRepository } from "~/app/models/follower";
 import { federationQueue } from "~/app/services/activitypub";
 import { findForMentions } from "~/app/services/posts";
 import {
@@ -294,7 +293,7 @@ describe("GET /activitypub/outbox", () => {
 
 describe("the followers and following collections", () => {
 	test("count the accepted followers", async () => {
-		await new FollowerRepository(db).put({
+		await bindModels(db).followers.put({
 			actor: ACTOR_ID,
 			id: ALICE,
 			inbox: ALICE_INBOX,
@@ -370,7 +369,7 @@ describe("POST /activitypub/inbox", () => {
 		await drain(messages);
 
 		let followers = unwrap(
-			await new FollowerRepository(db).list(ACTOR_ID, { cursor: null, limit: 10 }),
+			await bindModels(db).followers.list(ACTOR_ID, { cursor: null, limit: 10 }),
 		);
 		expect(followers.items).toEqual([
 			expect.objectContaining({ id: ALICE, followId: FOLLOW.id, state: "accepted" }),
@@ -482,7 +481,7 @@ describe("the activityPub.publish job", () => {
 
 	test("sends a Create to followers, then an Update, then a Delete", async () => {
 		let [postId = ""] = await articles(1);
-		await new FollowerRepository(db).put({
+		await bindModels(db).followers.put({
 			actor: ACTOR_ID,
 			id: ALICE,
 			inbox: ALICE_INBOX,

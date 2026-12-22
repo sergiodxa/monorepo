@@ -1,5 +1,5 @@
 /**
- * Runs the federation package's follower store suite against `FollowerRepository` on a
+ * Runs the federation package's follower store suite against the followers model on a
  * migrated in-memory D1, plus the cases the suite leaves to each store: an origin that only
  * shares a prefix with a follower's host, and a cursor minted by the other listing.
  *
@@ -12,14 +12,15 @@ import { InvalidCursorError } from "@sdxc/pagination";
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { FollowerRepository } from "~/app/models/follower";
+import { followerStore } from "~/app/models/followers";
 import { testDatabase } from "~/app/test/database";
+import { bindModels } from "~/app/test/models";
 
 const ACTOR = "https://sergiodxa.com/activitypub/actor";
 
 followerStoreConformance({
-	name: "FollowerRepository",
-	create: async () => new FollowerRepository(await testDatabase()),
+	name: "followerStore",
+	create: async () => followerStore(bindModels(await testDatabase()).followers),
 });
 
 /** An accepted follower of `ACTOR` with the given id. */
@@ -34,9 +35,9 @@ function follower(id: string) {
 	};
 }
 
-describe("FollowerRepository.list", () => {
+describe("listing followers", () => {
 	test("keeps an origin to its own host, never a host it is a prefix of", async () => {
-		let store = new FollowerRepository(await testDatabase());
+		let store = followerStore(bindModels(await testDatabase()).followers);
 		let alice = follower("https://a.com/users/alice");
 
 		unwrap(await store.put(alice));
@@ -51,7 +52,7 @@ describe("FollowerRepository.list", () => {
 	});
 
 	test("matches nobody for an origin that does not parse", async () => {
-		let store = new FollowerRepository(await testDatabase());
+		let store = followerStore(bindModels(await testDatabase()).followers);
 
 		unwrap(await store.put(follower("https://a.com/users/alice")));
 
@@ -61,7 +62,7 @@ describe("FollowerRepository.list", () => {
 	});
 
 	test("refuses a cursor minted by inboxes", async () => {
-		let store = new FollowerRepository(await testDatabase());
+		let store = followerStore(bindModels(await testDatabase()).followers);
 
 		unwrap(await store.put(follower("https://a.com/users/alice")));
 		unwrap(await store.put(follower("https://b.com/users/bob")));

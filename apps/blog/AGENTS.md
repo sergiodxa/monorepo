@@ -129,11 +129,12 @@ This document defines app-specific rules for `apps/blog`.
   - `app/models/posts.ts` (the base model every post type extends)
   - `app/models/articles.ts`, `app/models/tutorials.ts`, `app/models/likes.ts`, `app/models/glossary.ts`, `app/models/releases.ts`
   - `app/models/post-values.ts` (publish state, ordering, bookmark URLs, tutorial tags)
+  - `app/models/followers.ts` (the ActivityPub followers, and the store the federation takes)
   - `app/models/kinds.ts` (the post kind registry)
   - `app/models/topics.ts` (saved searches; a kind's topic is built in)
   - `app/services/topics.ts` (a topic's query and the posts behind its matches)
   - `app/services/posts.ts` (reads across post types)
-  - `app/models/feed.ts`, `app/models/search.ts`, `app/models/follower.ts`, `app/models/redirect.ts` (stores outside the data-model registry)
+  - `app/models/feed.ts`, `app/models/search.ts`, `app/models/redirect.ts` (stores outside the data-model registry)
 - Federation
   - `app/services/activitypub.ts`
   - `app/services/federated-posts.ts`

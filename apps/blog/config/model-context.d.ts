@@ -13,6 +13,7 @@ import type { Articles } from "~/app/models/articles";
 import type { Bookmarks } from "~/app/models/bookmarks";
 import type { ChapterBlocks } from "~/app/models/chapter-blocks";
 import type { Chapters } from "~/app/models/chapters";
+import type { Followers } from "~/app/models/followers";
 import type { Glossary } from "~/app/models/glossary";
 import type { Likes } from "~/app/models/likes";
 import type { Notes } from "~/app/models/notes";
@@ -63,6 +64,7 @@ interface BlogModelEntries {
 	storyComments: typeof StoryComments;
 	storyCommenters: typeof StoryCommenters;
 	storyKudos: typeof StoryKudos;
+	followers: typeof Followers;
 }
 
 declare module "@sdxc/data-model" {
