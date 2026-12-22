@@ -11,6 +11,7 @@ import type { World } from "./world";
 
 import { AGE_BANDS } from "./demography";
 import { QUALIFICATION_ORDER, QUALIFICATIONS, satisfies } from "./qualifications";
+import { constructionFigures } from "./technology";
 
 /**
  * The basic wage as a share of `prices.wage`: a growing city with the starting qualifications
@@ -96,6 +97,33 @@ export function typeWage(rates: WageRates, type: string): number {
 export function basicWage(world: World): number {
 	let { wage } = world.data.config.prices;
 	return world.data.config.settings.wages === "qualified" ? wage * WAGE_SCALE : wage;
+}
+
+/** What a building costs to run each month, in currency units, with every post filled. */
+export interface RunningCost {
+	upkeep: number;
+	/** Pay for its staff at this month's wages. */
+	wages: number;
+	staff: number;
+}
+
+/**
+ * What a building of `type` built today costs a month: its upkeep and its staff's pay at the
+ * city's current wages, every post filled; null for a type that cannot be built now. Pass one
+ * `rates` when pricing many types, since computing them walks every post in the city.
+ */
+export function runningCost(
+	world: World,
+	type: string,
+	rates: WageRates = wageRates(world),
+): RunningCost | null {
+	let building = world.content.buildings[type];
+	if (building === undefined) return null;
+	let figures = constructionFigures(building, world.data.config.settings, world.data.time)?.figures;
+	if (figures === undefined) return null;
+	let staff = figures.capabilities.jobs ?? 0;
+	let wages = staff * basicWage(world) * typeWage(rates, type);
+	return { upkeep: figures.monthlyUpkeep, wages, staff };
 }
 
 /** A qualification's wage multiple, 1 for an id the catalog does not know. */

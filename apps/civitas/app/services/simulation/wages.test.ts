@@ -18,7 +18,7 @@ import type { GameSettings } from "./settings";
 import { MONTH } from "./calendar";
 import { toCentavos } from "./money";
 import { QUALIFICATIONS } from "./qualifications";
-import { basicWage, typeWage, WAGE_SCALE, wageRates } from "./wages";
+import { basicWage, runningCost, typeWage, WAGE_SCALE, wageRates } from "./wages";
 
 /** A starter city three months in, its jobs staffed, paying wages by `wages`. */
 function staffedCity(wages: GameSettings["wages"] = "qualified"): Simulation {
@@ -128,5 +128,19 @@ describe("scientist posts", () => {
 		expect(posts("verticalFactory").scientist).toBe(0.01);
 		expect(posts("officeTower").secondary).toBe(0.28);
 		expect(posts("factory").secondary).toBe(0.14);
+	});
+});
+
+describe("runningCost", () => {
+	test("prices a school's staff at the city's wages on top of its upkeep, every post filled", () => {
+		let sim = staffedCity();
+		let rates = wageRates(sim.world);
+		let cost = runningCost(sim.world, "school", rates);
+		let jobs = sim.world.content.buildings.school?.capabilities.jobs ?? 0;
+
+		expect(cost?.staff).toBe(jobs);
+		expect(cost?.wages).toBeCloseTo(jobs * basicWage(sim.world) * typeWage(rates, "school"));
+		expect(cost?.wages).toBeGreaterThan(cost?.upkeep ?? 0);
+		expect(runningCost(sim.world, "no-such-type")).toBeNull();
 	});
 });

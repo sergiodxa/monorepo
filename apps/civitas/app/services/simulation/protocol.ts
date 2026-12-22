@@ -26,6 +26,7 @@ import type { NeighbourhoodLabels } from "./neighbourhoods";
 import type { PowerTerms } from "./power-offers";
 import type { ReservoirSummary } from "./reservoirs";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
+import type { RunningCost } from "./wages";
 
 /**
  * The version of the messages below. It rises whenever a message changes shape, and the page
@@ -74,7 +75,9 @@ export type ClientMessage =
 	/** Asks which parcels the player's city may buy now, answered by `parcels` with the same `id`. */
 	| { type: "parcels"; id: number }
 	/** Asks today's terms of every power type, answered by `power-terms` with the same `id`. */
-	| { type: "power-terms"; id: number };
+	| { type: "power-terms"; id: number }
+	/** Asks what every public building costs to run a month, answered by `running-costs`. */
+	| { type: "running-costs"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -137,6 +140,7 @@ export type WorkerMessage =
 	 * keyed by building type; a type that makes no power is left out.
 	 */
 	| { type: "power-terms"; id: number; terms: Record<string, PowerTerms> }
+	| { type: "running-costs"; id: number; costs: Record<string, RunningCost> }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

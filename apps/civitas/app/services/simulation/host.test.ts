@@ -80,6 +80,21 @@ describe("SimulationHost", () => {
 		expect(answer.terms.house).toBeUndefined();
 	});
 
+	test("answers running-costs with each public building's upkeep and staff pay", () => {
+		let { messages, host } = setup();
+
+		host.handle({ type: "running-costs", id: 8 });
+
+		let answer = messages.at(-1);
+		expect(answer?.type).toBe("running-costs");
+		if (answer?.type !== "running-costs") return;
+		let school = answer.costs.school;
+		expect(school?.staff).toBeGreaterThan(0);
+		expect(school?.wages).toBeGreaterThan(school?.upkeep ?? 0);
+		expect(answer.costs.house).toBeUndefined();
+		expect(answer.costs.privateUniversity).toBeUndefined();
+	});
+
 	test("answers init with a snapshot of a new world", () => {
 		let { messages } = setup();
 

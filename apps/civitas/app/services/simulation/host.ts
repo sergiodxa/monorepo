@@ -27,6 +27,7 @@ import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { restoreState } from "./start";
+import { runningCost, wageRates } from "./wages";
 
 /** Where the host reads the time and schedules its next frame. */
 export interface Clock {
@@ -178,6 +179,18 @@ export class SimulationHost {
 				}),
 			);
 			return this.#post({ type: "power-terms", id: message.id, terms });
+		}
+		if (message.type === "running-costs") {
+			let { world } = simulation;
+			let rates = wageRates(world);
+			let costs = Object.fromEntries(
+				Object.values(world.content.buildings).flatMap((type) => {
+					if (type.developer !== "government") return [];
+					let cost = runningCost(world, type.id, rates);
+					return cost === null ? [] : [[type.id, cost] as const];
+				}),
+			);
+			return this.#post({ type: "running-costs", id: message.id, costs });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
