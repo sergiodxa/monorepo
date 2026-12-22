@@ -118,12 +118,23 @@ Aires):
   new at 40% of the replacement cost of the condition restored. A partial budget patches, at 15%,
   only the funded share of each month's wear, so potholes stay. A broken segment (below 350) is
   rebuilt as new road at the full replacement cost, paid in proportion to the funding.
-- **Result.** Potholes appear at 4.2 years at 75%, 2.5 years at 50% and 1.8 years at 25%, and
-  segments break by about 4.7 years at 25%. Full funding resurfaces at about 12.75 years.
-  At year 5, 25% still costs the city less than full funding (23.6k against 26.3k). Both 25%
-  and 50% pass it by year 10 (66.9k and 52.5k against 51.6k), and by year 15 they cost 117.9k and
-  87.4k against 84.3k, before households' car repairs. 75% stays cheaper (70.4k) at the price of
-  potholes, car repairs and twice the closures, a trade-off left to the player.
+- **Result.** Measured over 15 years on four seeds, with the budget held at each level:
+  potholes appear at 4.2 years at 75%, 2.5 years at 50% and 1.8 years at 25%, and segments
+  break from 8.25 years at 50% and 4.7 years at 25%. Full funding keeps streets clean until it
+  resurfaces them at about 12.75 years. Counting the player's maintenance, repaving works and
+  households' car repairs, in thousands at years 5 / 10 / 15:
+
+  | Funded | Maintenance + works + car repairs | Of which car repairs by year 15 |
+  | -----: | --------------------------------- | ------------------------------: |
+  |   100% | 22.6 / 45.3 / 77.1                |                               0 |
+  |    75% | 17.8 / 39.5 / 65.2                |                         5.8–7.3 |
+  |    50% | 14.8 / 50.6 / 91.3                |                       15.6–20.7 |
+  |    25% | 20.8 / 74.0 / 128.3               |                       26.1–32.2 |
+
+  Below 75% a cut saves money only for the first few years: 50% and 25% cost more than full
+  funding by year 10. 75% stays cheaper at the price of potholes and car repairs, a trade-off
+  left to the player. Seeds differ by about 20% in cost and not at all in timing. An opposition
+  may pass a law restoring full maintenance once potholes spread, which ends a cut early.
 
 ### Failures
 
