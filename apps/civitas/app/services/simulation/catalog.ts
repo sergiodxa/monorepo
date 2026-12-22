@@ -163,6 +163,8 @@ export interface Capabilities {
 	internetDemand?: number;
 	/** m³ a day of gas a field or plant feeds into its network. */
 	gasProduction?: number;
+	/** m³ a day of collected wastewater a treatment work treats on its sewer network. */
+	wastewaterTreatment?: number;
 	/**
 	 * Price a kWh its owner pays the region for what a grid contract delivers; such a source runs
 	 * after cheaper ones and before diesel.
@@ -248,6 +250,13 @@ export interface BuildingType {
 	 * an `aqueduct` from the province, only while a bulk-water agreement is in force.
 	 */
 	waterSource?: "well" | "intake" | "aqueduct";
+	/**
+	 * Whether a sewer network reaching it discharges through it into the water beside it; a
+	 * network with no such work has nowhere to send what it collects.
+	 */
+	outfall?: boolean;
+	/** For a sewage treatment work, the share of each load it removes from what it treats. */
+	treatment?: { bod: number; nitrogen: number };
 	/**
 	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
 	 * the station and paid with it.
@@ -1390,6 +1399,129 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterProduction: 200_000,
 			electricityDemand: 833,
 			internetDemand: 0.8,
+		},
+	},
+	sewageOutfall: {
+		id: "sewageOutfall",
+		name: "Sewage outfall",
+		label: "OUT",
+		category: "water",
+		width: 2,
+		height: 2,
+		constructionCost: 60_000,
+		constructionDays: 60,
+		monthlyUpkeep: 500,
+		developer: "government",
+		site: { maxSlope: 4, waterside: true },
+		outfall: true,
+		posts: WATER_POSTS,
+		capabilities: { jobs: 1 },
+	},
+	sewageLagoons: {
+		id: "sewageLagoons",
+		name: "Sewage lagoons",
+		label: "LAG",
+		category: "water",
+		width: 12,
+		height: 12,
+		constructionCost: 350_000,
+		constructionDays: 120,
+		monthlyUpkeep: 1_500,
+		developer: "government",
+		site: { maxSlope: 2 },
+		treatment: { bod: 0.8, nitrogen: 0.2 },
+		posts: WATER_POSTS,
+		capabilities: { jobs: 2, wastewaterTreatment: 1_250 },
+	},
+	treatmentPlantSmall: {
+		id: "treatmentPlantSmall",
+		name: "Sewage treatment plant, small",
+		label: "STP",
+		category: "water",
+		width: 4,
+		height: 4,
+		constructionCost: 6_000_000,
+		constructionDays: 270,
+		monthlyUpkeep: 15_000,
+		developer: "government",
+		site: { maxSlope: 4 },
+		treatment: { bod: 0.9, nitrogen: 0.3 },
+		posts: WATER_POSTS,
+		capabilities: {
+			jobs: 8,
+			wastewaterTreatment: 5_000,
+			electricityDemand: 83,
+			internetDemand: 0.8,
+		},
+	},
+	treatmentPlant: {
+		id: "treatmentPlant",
+		name: "Sewage treatment plant",
+		label: "STP",
+		category: "water",
+		width: 8,
+		height: 8,
+		constructionCost: 50_000_000,
+		constructionDays: 548,
+		monthlyUpkeep: 110_000,
+		developer: "government",
+		site: { maxSlope: 4 },
+		scale: "major",
+		treatment: { bod: 0.9, nitrogen: 0.3 },
+		posts: WATER_POSTS,
+		capabilities: {
+			jobs: 40,
+			wastewaterTreatment: 50_000,
+			electricityDemand: 833,
+			internetDemand: 4.0,
+			soundPower: 85,
+		},
+	},
+	treatmentPlantLarge: {
+		id: "treatmentPlantLarge",
+		name: "Sewage treatment plant, large",
+		label: "STP",
+		category: "water",
+		width: 16,
+		height: 16,
+		constructionCost: 240_000_000,
+		constructionDays: 730,
+		monthlyUpkeep: 450_000,
+		developer: "government",
+		site: { maxSlope: 4 },
+		scale: "major",
+		treatment: { bod: 0.9, nitrogen: 0.3 },
+		posts: WATER_POSTS,
+		capabilities: {
+			jobs: 150,
+			wastewaterTreatment: 250_000,
+			electricityDemand: 4_200,
+			internetDemand: 15.0,
+			soundPower: 88,
+		},
+	},
+	pretreatmentWorks: {
+		id: "pretreatmentWorks",
+		name: "Pretreatment works and estuary outfall",
+		label: "PTW",
+		category: "water",
+		width: 30,
+		height: 30,
+		constructionCost: 400_000_000,
+		constructionDays: 730,
+		monthlyUpkeep: 600_000,
+		developer: "government",
+		site: { maxSlope: 4, coastal: true },
+		scale: "major",
+		outfall: true,
+		treatment: { bod: 0.3, nitrogen: 0.05 },
+		posts: WATER_POSTS,
+		capabilities: {
+			jobs: 120,
+			wastewaterTreatment: 1_000_000,
+			electricityDemand: 2_500,
+			internetDemand: 12.0,
+			soundPower: 88,
 		},
 	},
 	estuaryPlantStarter: {

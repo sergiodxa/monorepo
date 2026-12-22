@@ -33,7 +33,7 @@ import {
 } from "./agreements";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
-import { apartNetworks, connectionRoute } from "./connections";
+import { apartNetworks, connectionRoute, sewerApart, sewerRoute } from "./connections";
 import { controlledGovernments } from "./control";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
@@ -62,6 +62,7 @@ import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
+import { laysSewers, sanitationModelled, unseweredStreets } from "./sewerage";
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
@@ -223,6 +224,17 @@ export type Command =
 	/** Gives a neighbourhood a name of the player's choosing, which the city never replaces. */
 	| { type: "rename-neighbourhood"; actor: string; neighbourhood: string; name: string }
 	/**
+	 * Lays a sewer under every street of a neighbourhood that has none, or of the whole city when
+	 * `neighbourhood` is left out, at the sewer main's price a metre, so the buildings along them
+	 * drain to the actor's outfall instead of cesspits.
+	 */
+	| {
+			type: "sewer-neighbourhood";
+			actor: string;
+			neighbourhood?: string;
+			funding?: ReadonlyArray<Funding>;
+	  }
+	/**
 	 * Proposes a cession of a parcel beyond the city's limits at its asking price, paid at once or
 	 * over `months` instalments; the seller answers by its rule and the land changes hands on yes.
 	 */
@@ -283,6 +295,9 @@ export type RejectionCode =
 	| "bill-pending"
 	| "not-vetoable"
 	| "unknown-neighbourhood"
+	| "sanitation-off"
+	| "no-outfall"
+	| "nothing-to-sewer"
 	| "invalid-name"
 	| "not-on-offer";
 
@@ -414,6 +429,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "veto-bill") return planVeto(world, government, command);
 	if (command.type === "contract-provider") return planContract(world, government, command);
 	if (command.type === "rename-neighbourhood") return planRename(world, government, command);
+	if (command.type === "sewer-neighbourhood") return planSewering(world, government, command);
 	if (command.type === "buy-land") return planLandPurchase(world, government, command);
 	return planTaxRate(world, government, command);
 }
@@ -567,10 +583,21 @@ function planConnection(
 	| null
 	| undefined {
 	let apart = apartNetworks(world, type, footprint);
-	if (apart.length === 0) return undefined;
-	let route = connectionRoute(world, footprint, apart);
-	if (route === null) return null;
-	let lines = apart.flatMap((network) => {
+	let sewer = sewerApart(world, type, footprint);
+	if (apart.length === 0 && !sewer) return undefined;
+	let routes: Array<{ network: UtilityNetwork; route: Point[] }> = [];
+	if (apart.length > 0) {
+		let route = connectionRoute(world, footprint, apart);
+		if (route === null) return null;
+		for (let network of apart) routes.push({ network, route });
+	}
+	if (sewer) {
+		let route = sewerRoute(world, footprint);
+		if (route === null) return null;
+		routes.push({ network: "sewer", route });
+		apart = [...apart, "sewer"];
+	}
+	let lines = routes.flatMap(({ network, route }) => {
 		let design = networkKind(network).designs[0];
 		if (design === undefined) return [];
 		let layer = world.utilityLayer(network);
@@ -1406,8 +1433,8 @@ function planLineUpgrade(
 
 /**
  * The lines a new street lays under it: the networks `chosen` names, or by default every network
- * streets carry unless the policy over the builder's jurisdiction is to lay them by hand. A
- * network the game has switched off is never laid.
+ * streets carry, and a sewer once the builder has an outfall, unless the policy over the
+ * builder's jurisdiction is to lay them by hand. A network the game has switched off is never laid.
  */
 function streetLines(
 	world: World,
@@ -1426,6 +1453,7 @@ function streetLines(
 		let policy = policyFor(world.data, government.jurisdiction, "street-utilities");
 		if (policy?.policy === "street-utilities/by-hand") return success([]);
 		networks = NETWORKS.filter((kind) => kind.alongStreets).map((kind) => kind.id);
+		if (laysSewers(world, government.account)) networks.push("sewer");
 	}
 	let lines: Array<{ network: UtilityNetwork; design: UtilityDesign }> = [];
 	if (tiles.length === 0) return success(lines);
@@ -1831,6 +1859,96 @@ const MAX_NAME_LENGTH = 40;
  * Plans renaming a neighbourhood, which needs urban planning powers. The name is trimmed, at
  * most `MAX_NAME_LENGTH` characters, and held by no other neighbourhood in any letter case.
  */
+/** What sewering the streets that lack one would lay and cost. */
+export interface SewerOffer {
+	/** In metres of street. */
+	length: number;
+	/** In whole centavos. */
+	cost: number;
+}
+
+/** Each neighbourhood's offer to sewer its streets, and the whole city's. */
+export interface SewerOffers {
+	/** By neighbourhood id, for every neighbourhood with a street that lacks a sewer. */
+	neighbourhoods: Record<string, SewerOffer>;
+	/** Every street in the city's limits that lacks one, named neighbourhood or not. */
+	city: SewerOffer;
+}
+
+/**
+ * The offers to sewer the streets that lack one, priced as `sewer-neighbourhood` charges them;
+ * nothing to offer in a game without sanitation.
+ */
+export function sewerOffers(world: World): SewerOffers {
+	let offers: SewerOffers = { neighbourhoods: {}, city: { length: 0, cost: 0 } };
+	let design = networkKind("sewer").designs[0];
+	if (!sanitationModelled(world) || design === undefined) return offers;
+	let tileSize = world.data.config.tileSizeMeters;
+	let price = roadPrice(world, design.costPerMeter);
+	let total = 0;
+	for (let [neighbourhood, tiles] of unseweredStreets(world)) {
+		total += tiles.length;
+		if (neighbourhood === "") continue;
+		offers.neighbourhoods[neighbourhood] = {
+			length: tiles.length * tileSize,
+			cost: toCentavos(tiles.length * price),
+		};
+	}
+	offers.city = { length: total * tileSize, cost: toCentavos(total * price) };
+	return offers;
+}
+
+/**
+ * Plans sewering a neighbourhood's streets: refused in a game without sanitation, before the
+ * actor has an outfall for the sewers to drain to, and where every street already has one.
+ */
+function planSewering(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "sewer-neighbourhood" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("infrastructure")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "infrastructure" }),
+		);
+	}
+	if (!sanitationModelled(world)) {
+		return reject("sanitation-off", message("command.sanitation-off", {}));
+	}
+	let wanted = command.neighbourhood;
+	if (
+		wanted !== undefined &&
+		!world.data.neighbourhoods.some((neighbourhood) => neighbourhood.id === wanted)
+	) {
+		return reject(
+			"unknown-neighbourhood",
+			message("command.unknown-neighbourhood", { neighbourhood: wanted }),
+		);
+	}
+	if (!laysSewers(world, government.account)) {
+		return reject("no-outfall", message("command.no-outfall", {}));
+	}
+	let streets = unseweredStreets(world);
+	let tiles = wanted === undefined ? [...streets.values()].flat() : (streets.get(wanted) ?? []);
+	if (tiles.length === 0)
+		return reject("nothing-to-sewer", message("command.nothing-to-sewer", {}));
+	let design = networkKind("sewer").designs[0];
+	if (design === undefined) return unknownNetwork("sewer");
+	let cost = toCentavos(tiles.length * roadPrice(world, design.costPerMeter));
+	let funds = checkWorkFunds(world, government, cost, command.funding);
+	if (isFailure(funds)) return funds;
+	let chosen = design.id;
+	return success({
+		cost: funds.data.own,
+		tiles,
+		apply: () => {
+			payWork(world, government, cost, funds.data.contributions);
+			world.setUtilities("sewer", tiles, chosen, government.id);
+		},
+	});
+}
+
 function planRename(
 	world: World,
 	government: Government,

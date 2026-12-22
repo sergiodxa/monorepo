@@ -15,6 +15,7 @@ import type { World } from "./world";
 import { TERRAIN } from "./catalog";
 import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
 import { insideLimits } from "./limits";
+import { isSewerageWork, sanitationModelled } from "./sewerage";
 import { networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
 /** The farthest a connection is laid, in tiles: 5 km on 10 m tiles. */
@@ -127,6 +128,41 @@ export function connectionRoute(
 	footprint: Rect,
 	networks: ReadonlyArray<UtilityNetwork>,
 ): Point[] | null {
+	return routeTo(world, footprint, (tile) => isServed(world, tile, networks));
+}
+
+/**
+ * Whether a sewerage work on `footprint` needs a sewer laid to it: sanitation is simulated and no
+ * sewer runs along its edge.
+ */
+export function sewerApart(world: World, type: BuildingType, footprint: Rect): boolean {
+	if (!sanitationModelled(world) || !isSewerageWork(type)) return false;
+	return world.utilityNetwork("sewer").accessOf(footprint) === null;
+}
+
+/**
+ * The shortest route of land tiles from the nearest sewer, or the nearest street of the city's
+ * road network when it has no sewer yet, to the footprint's edge; null beyond
+ * `MAX_CONNECTION_TILES`.
+ */
+export function sewerRoute(world: World, footprint: Rect): Point[] | null {
+	let sewers = world.utilityLayer("sewer");
+	let roads = world.network();
+	let regional = world.regionalComponent();
+	return routeTo(
+		world,
+		footprint,
+		(tile) =>
+			sewers.get(tile) !== 0 ||
+			(regional !== null && roads.componentOf(tile) === regional && insideLimits(world, tile)),
+	);
+}
+
+/**
+ * The shortest route of open land tiles from the nearest tile `isGoal` accepts to the
+ * footprint's edge, starting on that tile.
+ */
+function routeTo(world: World, footprint: Rect, isGoal: (tile: Point) => boolean): Point[] | null {
 	let { terrain } = world.layers;
 	let inside = new Set([...rectTiles(footprint)].map(tileKey));
 	let previous = new Map<string, Point | null>();
@@ -146,7 +182,7 @@ export function connectionRoute(
 	for (let head = 0; head < queue.length; head++) {
 		let tile = queue[head];
 		if (tile === undefined) break;
-		if (isServed(world, tile, networks)) return routeBack(previous, tile);
+		if (isGoal(tile)) return routeBack(previous, tile);
 		let reached = depth.get(tileKey(tile)) ?? 0;
 		if (reached >= MAX_CONNECTION_TILES) continue;
 		for (let next of neighbors(tile)) {

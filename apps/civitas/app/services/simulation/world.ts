@@ -100,6 +100,7 @@ import type {
 	WorldStateV58,
 	WorldStateV59,
 	WorldStateV60,
+	WorldStateV61,
 } from "./types";
 import type {
 	Utilities,
@@ -367,7 +368,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 57) return migrateState(migrateV57(state));
 	if (state.version === 58) return migrateState(migrateV58(state));
 	if (state.version === 59) return migrateState(migrateV59(state));
-	if (state.version === 60) return migrateV60(state);
+	if (state.version === 60) return migrateState(migrateV60(state));
+	if (state.version === 61) return migrateV61(state);
 	return state;
 }
 
@@ -958,9 +960,19 @@ function migrateV59(state: WorldStateV59): WorldStateV60 {
 /**
  * Moves a version-60 save forward: newcomers keep arriving in the Buenos Aires mix.
  */
-function migrateV60(state: WorldStateV60): WorldState {
+function migrateV60(state: WorldStateV60): WorldStateV61 {
 	let settings = { ...state.config.settings, arrivals: "city-mix" as const };
 	return { ...state, version: 61, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 61 had no sanitation: it plays with sanitation off, so its streets lay no sewers, and
+ * the core outfall and treatment works join its content for a player who turns it on.
+ */
+function migrateV61(state: WorldStateV61): WorldState {
+	let settings = { ...state.config.settings, sanitation: "off" as const };
+	let content = withCoreWaterTypes(state.content);
+	return { ...state, version: 62, config: { ...state.config, settings }, content };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1468,7 +1480,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 61,
+				version: 62,
 				config,
 				content,
 				time: 0,

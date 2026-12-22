@@ -1,0 +1,210 @@
+/**
+ * Specifies how a city gets its sewers: cesspits until an outfall, sewers with every street
+ * after one, the offer to sewer a neighbourhood's streets, and what the day's sewerage reports
+ * of each building and network.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isFailure, isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { layoutStarterCity } from "~/app/test/simulation";
+
+import type { Command } from "./commands";
+import type { GameSettings } from "./settings";
+
+import { MONTH } from "./calendar";
+import { sewerOffers } from "./commands";
+import { Simulation } from "./engine";
+import { buildStarterUtilities } from "./layouts";
+import { toCentavos } from "./money";
+import { DEFAULT_SETTINGS } from "./settings";
+import { sewerageOf, unseweredStreets } from "./sewerage";
+
+/** The shore lot below the bluff, which no street reaches. */
+const SHORE = { x: 427, y: 194 };
+
+/** A town on the bluff three months in, once its first neighbourhood has a name. */
+function bluffTown(settings: Partial<GameSettings> = {}): Simulation {
+	let all = { ...DEFAULT_SETTINGS, cityLimits: "open" as const, ...settings };
+	let sim = Simulation.create({ seed: "growth", width: 512, height: 384, settings: all });
+	buildStarterUtilities(sim, layoutStarterCity(sim));
+	sim.advanceTo(3 * MONTH);
+	return sim;
+}
+
+/** Places `building` at `at`, joined to the city's lines when it offers to be. */
+function place(sim: Simulation, building: string, at: { x: number; y: number }): Command {
+	return { type: "place-building", actor: sim.player, building, ...at, connect: true };
+}
+
+/** Sends `command`, failing the test with its refusal when it is refused. */
+function run(sim: Simulation, command: Command) {
+	let result = sim.execute(command);
+	if (isFailure(result)) throw new Error(`refused: ${JSON.stringify(result.error)}`);
+	return result.data;
+}
+
+/** Finishes every building under way at once. */
+function finishAll(sim: Simulation) {
+	for (let building of sim.world.buildings()) {
+		if (building.status === "construction") building.status = "operating";
+	}
+}
+
+/** A neighbourhood with streets and no sewer, the largest by street length. */
+function largestUnsewered(sim: Simulation): string {
+	let [best] = [...unseweredStreets(sim.world)]
+		.filter(([id]) => id !== "")
+		.sort((a, b) => b[1].length - a[1].length);
+	if (best === undefined) throw new Error("no unsewered neighbourhood");
+	return best[0];
+}
+
+/** A short street off the town's edge, laid by the player, and the tiles it covers. */
+function newStreet(sim: Simulation) {
+	let { transport, terrain } = sim.world.layers;
+	for (let y = 0; y < transport.height; y++) {
+		for (let x = 0; x < transport.width - 8; x++) {
+			if (transport.get({ x, y }) === 0) continue;
+			let to = { x: x + 6, y };
+			let clear = true;
+			for (let step = 1; step <= 6; step++) {
+				let tile = { x: x + step, y };
+				if (transport.get(tile) !== 0 || terrain.get(tile) !== 0) clear = false;
+				if (sim.world.buildingAt(tile) !== undefined) clear = false;
+			}
+			if (!clear) continue;
+			let command: Command = { type: "build-road", actor: sim.player, from: { x, y }, to };
+			if (isSuccess(sim.preview(command))) {
+				run(sim, command);
+				return Array.from({ length: 6 }, (_, index) => ({ x: x + index + 1, y }));
+			}
+		}
+	}
+	throw new Error("no room for a street");
+}
+
+describe("sewerage", () => {
+	test("a town before its outfall drains every building to a cesspit and lays no sewers", () => {
+		let sim = bluffTown();
+		let street = newStreet(sim);
+		let sewers = sim.world.utilityLayer("sewer");
+
+		expect(street.filter((tile) => sewers.get(tile) !== 0)).toEqual([]);
+		let sewerage = sewerageOf(sim.world);
+		expect(sewerage.networks).toEqual([]);
+		expect(sewerage.onSite.buildings).toBeGreaterThan(0);
+		expect(Object.values(sewerage.buildings).every((building) => !building.sewered)).toBe(true);
+	});
+
+	test("an outfall on the shore is offered the sewer to it, and streets lay sewers after", () => {
+		let sim = bluffTown();
+		let preview = sim.preview(place(sim, "sewageOutfall", SHORE));
+		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+		expect(preview.data.connection?.networks).toEqual(["sewer"]);
+		expect(preview.data.connection?.length).toBeGreaterThan(0);
+
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let street = newStreet(sim);
+		let sewers = sim.world.utilityLayer("sewer");
+
+		expect(street.every((tile) => sewers.get(tile) !== 0)).toBe(true);
+		expect(sim.world.utilityNetwork("sewer").accessOf({ ...SHORE, width: 2, height: 2 })).not.toBe(
+			null,
+		);
+	});
+
+	test("sewering a neighbourhood lays a sewer under its streets at the sewer main's price", () => {
+		let sim = bluffTown();
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let neighbourhood = largestUnsewered(sim);
+		let tiles = unseweredStreets(sim.world).get(neighbourhood) ?? [];
+		let offer = sewerOffers(sim.world).neighbourhoods[neighbourhood];
+		let command: Command = { type: "sewer-neighbourhood", actor: sim.player, neighbourhood };
+
+		let preview = sim.preview(command);
+		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+		expect(offer).toEqual({ length: tiles.length * 10, cost: preview.data.cost });
+		run(sim, command);
+
+		let sewers = sim.world.utilityLayer("sewer");
+		expect(tiles.every((tile) => sewers.get(tile) !== 0)).toBe(true);
+		expect(unseweredStreets(sim.world).has(neighbourhood)).toBe(false);
+		let again = sim.preview(command);
+		expect(isFailure(again) && again.error.code).toBe("nothing-to-sewer");
+	});
+
+	test("sewage reaching an outfall with no works goes out untreated, and lagoons treat their share", () => {
+		let sim = bluffTown();
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let city = sewerOffers(sim.world).city;
+		let preview = sim.preview({ type: "sewer-neighbourhood", actor: sim.player });
+		expect(isSuccess(preview) && preview.data.cost).toBe(city.cost);
+		run(sim, { type: "sewer-neighbourhood", actor: sim.player });
+		expect(unseweredStreets(sim.world).size).toBe(0);
+		finishAll(sim);
+		sim.advance(24);
+
+		let [raw] = sewerageOf(sim.world).networks;
+		expect(raw?.outfalls.length).toBe(1);
+		expect(raw?.collected).toBeGreaterThan(0);
+		expect(raw?.treated).toBe(0);
+		expect(raw?.untreated).toBeCloseTo(raw?.collected ?? 0, 6);
+		let sewered = Object.values(sewerageOf(sim.world).buildings).filter((each) => each.sewered);
+		expect(sewered.length).toBeGreaterThan(0);
+		expect(sewered.every((each) => each.service === 0 && each.cause === "treatment-full")).toBe(
+			true,
+		);
+
+		let treasury = sim.world.data.accounts[sim.world.data.governments[sim.player]?.account ?? ""];
+		if (treasury !== undefined) treasury.balance = toCentavos(10_000_000);
+		let spot = lagoonSpot(sim);
+		if (spot === null) throw new Error("no lot for lagoons");
+		run(sim, place(sim, "sewageLagoons", spot));
+		finishAll(sim);
+		sim.advance(24);
+
+		let [treated] = sewerageOf(sim.world).networks;
+		expect(treated?.works.length).toBe(1);
+		expect(treated?.treated).toBeCloseTo(Math.min(1_250, treated?.collected ?? 0), 6);
+		expect((treated?.treated ?? 0) + (treated?.untreated ?? 0)).toBeCloseTo(
+			treated?.collected ?? 0,
+			6,
+		);
+	});
+
+	test("without an outfall, or in a game without sanitation, a neighbourhood is refused its sewers", () => {
+		let sim = bluffTown();
+		let neighbourhood = largestUnsewered(sim);
+		let refused = sim.preview({ type: "sewer-neighbourhood", actor: sim.player, neighbourhood });
+		expect(isFailure(refused) && refused.error.code).toBe("no-outfall");
+
+		let off = bluffTown({ sanitation: "off" });
+		run(off, place(off, "sewageOutfall", SHORE));
+		let street = newStreet(off);
+		let sewers = off.world.utilityLayer("sewer");
+		expect(street.filter((tile) => sewers.get(tile) !== 0)).toEqual([]);
+		let offRefused = off.preview({
+			type: "sewer-neighbourhood",
+			actor: off.player,
+			neighbourhood: largestUnsewered(off),
+		});
+		expect(isFailure(offRefused) && offRefused.error.code).toBe("sanitation-off");
+		expect(sewerageOf(off.world).buildings).toEqual({});
+		expect(sewerOffers(off.world)).toEqual({ neighbourhoods: {}, city: { length: 0, cost: 0 } });
+	});
+});
+
+/** The first lot near the outfall, in row order, where lagoons may stand joined to its sewer. */
+function lagoonSpot(sim: Simulation): { x: number; y: number } | null {
+	for (let y = SHORE.y - 60; y < SHORE.y + 60; y += 2) {
+		for (let x = SHORE.x - 60; x < SHORE.x + 60; x += 2) {
+			let result = sim.preview(place(sim, "sewageLagoons", { x, y }));
+			if (isSuccess(result)) return { x, y };
+		}
+	}
+	return null;
+}

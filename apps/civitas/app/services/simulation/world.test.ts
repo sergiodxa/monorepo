@@ -72,6 +72,7 @@ import type {
 	WorldStateV58,
 	WorldStateV59,
 	WorldStateV60,
+	WorldStateV61,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -216,6 +217,7 @@ const OPEN_MAP = {
 	tenure: "everyone-rents",
 	ownership: "residents",
 	arrivals: "city-mix",
+	sanitation: "off",
 } as const;
 
 /**
@@ -243,6 +245,7 @@ function unpressured(state: WorldState): WorldState {
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
 		arrivals: "city-mix" as const,
+		sanitation: "off" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -272,6 +275,7 @@ function unopposed(state: WorldState): WorldState {
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
 		arrivals: "city-mix" as const,
+		sanitation: "off" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -302,6 +306,7 @@ function byDecree(state: WorldState): WorldState {
 		tenure: "everyone-rents" as const,
 		ownership: "residents" as const,
 		arrivals: "city-mix" as const,
+		sanitation: "off" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -383,7 +388,34 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, arrivals: "city-mix" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, arrivals: "city-mix", sanitation: "off" },
+			},
+		});
+	});
+
+	test("saves from before sanitation play without it and can build outfalls and treatment works", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { sanitation: _sanitation, ...settings } = fresh.config.settings;
+		let buildings = Object.fromEntries(
+			Object.entries(fresh.content.buildings).filter(
+				([, type]) => type.outfall !== true && type.treatment === undefined,
+			),
+		);
+		let save: WorldStateV61 = {
+			...fresh,
+			version: 61,
+			config: { ...fresh.config, settings },
+			content: { ...fresh.content, buildings },
+		};
+
+		let migrated = migrateState(save);
+		expect(migrated.config.settings.sanitation).toBe("off");
+		expect(migrated.content.buildings).toEqual(fresh.content.buildings);
+		expect(migrated).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, sanitation: "off" } },
 		});
 	});
 
@@ -396,7 +428,7 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, ownership: "residents", arrivals: "city-mix" },
+				settings: { ...settings, ownership: "residents", arrivals: "city-mix", sanitation: "off" },
 			},
 		});
 	});
@@ -415,6 +447,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -435,6 +468,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -456,6 +490,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -478,6 +513,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -501,6 +537,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -525,6 +562,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -555,6 +593,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 				},
 			},
 		});
@@ -690,6 +729,7 @@ describe("migrateState", () => {
 				tenure: "everyone-rents",
 				ownership: "residents",
 				arrivals: "city-mix",
+				sanitation: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -763,6 +803,7 @@ describe("migrateState", () => {
 				tenure: "everyone-rents",
 				ownership: "residents",
 				arrivals: "city-mix",
+				sanitation: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -820,6 +861,7 @@ describe("migrateState", () => {
 				tenure: "everyone-rents",
 				ownership: "residents",
 				arrivals: "city-mix",
+				sanitation: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -872,6 +914,7 @@ describe("migrateState", () => {
 				tenure: "everyone-rents",
 				ownership: "residents",
 				arrivals: "city-mix",
+				sanitation: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1065,6 +1108,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1102,6 +1146,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -1136,6 +1181,7 @@ describe("migrateState", () => {
 					tenure: "everyone-rents",
 					ownership: "residents",
 					arrivals: "city-mix",
+					sanitation: "off",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

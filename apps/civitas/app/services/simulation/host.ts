@@ -16,6 +16,7 @@ import type { Command } from "./commands";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
 import type { WorldConfig } from "./types";
 
+import { sewerOffers } from "./commands";
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
@@ -26,6 +27,7 @@ import { landValueAt, landValueMap } from "./land-value";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
+import { sewerageOf } from "./sewerage";
 import { restoreState } from "./start";
 import { collegePayer } from "./systems/higher-education";
 import { runningCost, wageRates } from "./wages";
@@ -194,6 +196,15 @@ export class SimulationHost {
 				}),
 			);
 			return this.#post({ type: "running-costs", id: message.id, costs });
+		}
+		if (message.type === "sewerage") {
+			let { world } = simulation;
+			return this.#post({
+				type: "sewerage",
+				id: message.id,
+				sewerage: sewerageOf(world),
+				offers: sewerOffers(world),
+			});
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });

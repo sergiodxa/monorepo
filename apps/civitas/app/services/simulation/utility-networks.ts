@@ -222,7 +222,8 @@ export interface NetworkListing extends NetworkKind {
 
 /**
  * Every network with its producers among the loaded content, in solving order; water's include
- * the storage tanks, which give back what they hold when the network runs short.
+ * the storage tanks, which give back what they hold when the network runs short, and the
+ * sewer's are the outfalls and treatment works that take in what it collects.
  */
 export function networkListings(content: ContentSet): NetworkListing[] {
 	return NETWORKS.map((kind: NetworkKind) => ({
@@ -231,7 +232,9 @@ export function networkListings(content: ContentSet): NetworkListing[] {
 			.filter(
 				(type) =>
 					(kind.production !== undefined && (type.capabilities[kind.production] ?? 0) > 0) ||
-					(kind.id === "water" && (type.capabilities.waterStorage ?? 0) > 0),
+					(kind.id === "water" && (type.capabilities.waterStorage ?? 0) > 0) ||
+					(kind.id === "sewer" &&
+						(type.outfall === true || (type.capabilities.wastewaterTreatment ?? 0) > 0)),
 			)
 			.map((type) => type.id),
 	}));

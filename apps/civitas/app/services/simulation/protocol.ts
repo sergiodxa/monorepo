@@ -13,6 +13,7 @@ import type {
 	ConnectionOffer,
 	RejectionCode,
 	RejectionDetail,
+	SewerOffers,
 	TrunkMain,
 } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
@@ -25,6 +26,7 @@ import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
 import type { PowerTerms } from "./power-offers";
 import type { ReservoirSummary } from "./reservoirs";
+import type { Sewerage } from "./sewerage";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 import type { RunningCost } from "./wages";
 
@@ -82,7 +84,12 @@ export type ClientMessage =
 	/** Asks today's terms of every power type, answered by `power-terms` with the same `id`. */
 	| { type: "power-terms"; id: number }
 	/** Asks what every public building costs to run a month, answered by `running-costs`. */
-	| { type: "running-costs"; id: number };
+	| { type: "running-costs"; id: number }
+	/**
+	 * Asks today's sewerage and what sewering each neighbourhood would cost, answered by
+	 * `sewerage` with the same `id`.
+	 */
+	| { type: "sewerage"; id: number };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -153,6 +160,11 @@ export type WorkerMessage =
 	 */
 	| { type: "power-terms"; id: number; terms: Record<string, PowerTerms> }
 	| { type: "running-costs"; id: number; costs: Record<string, CityRunningCost> }
+	/**
+	 * Which buildings drain to a sewer or a cesspit and how well, what each sewer network treats,
+	 * and each neighbourhood's offer to sewer its streets, keyed by neighbourhood id.
+	 */
+	| { type: "sewerage"; id: number; sewerage: Sewerage; offers: SewerOffers }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

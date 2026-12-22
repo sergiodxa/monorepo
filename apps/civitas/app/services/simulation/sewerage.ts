@@ -1,0 +1,377 @@
+/**
+ * The city's sewerage as the player sees it: which buildings a sewer collects from and which
+ * rely on a cesspit, what each sewer network's works treat, and the streets of each
+ * neighbourhood still waiting for a sewer, worked out once a day from the saved city.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { BuildingType } from "./catalog";
+import type { Point } from "./geometry";
+import type { SanitationBuilding, SanitationCause, SanitationResult } from "./sanitation";
+import type { Building } from "./types";
+import type { World } from "./world";
+
+import { DAY } from "./calendar";
+import { ROAD } from "./catalog";
+import { elevationAt } from "./elevation";
+import { compareIds } from "./graph";
+import { depthToWater, headOf } from "./hydrology";
+import { insideLimits } from "./limits";
+import { neighbourhoodAt } from "./neighbourhoods";
+import { solveSanitation } from "./sanitation";
+import { soilClass } from "./soil";
+import { capabilitiesOf } from "./technology";
+
+/** Share of the water a building is delivered that it returns as wastewater. */
+export const WASTEWATER_RETURN = 0.8;
+
+/** kg of biochemical oxygen demand in a m³ of wastewater: 60 g a person in 0.25 m³. */
+const BOD_PER_M3 = 0.24;
+
+/** kg of nitrogen in a m³ of wastewater: 12 g a person in 0.25 m³. */
+const NITROGEN_PER_M3 = 0.048;
+
+/** How one building's wastewater leaves it today. */
+export interface BuildingSewerage {
+	/** Whether a sewer runs along its edge; otherwise it drains to a cesspit on its lot. */
+	sewered: boolean;
+	/** m³ a day it returns as wastewater. */
+	wastewater: number;
+	/** Share of that wastewater treated, when sewered, or soaked away, when on a cesspit. */
+	service: number;
+	cause: SanitationCause | null;
+}
+
+/** One sewer network: the works on it and its day's flows, in m³ a day. */
+export interface SewerNetwork {
+	/** Its outfalls and treatment works, in id order. */
+	outfalls: string[];
+	works: string[];
+	/** m³ a day its working treatment works can treat. */
+	capacity: number;
+	/** Buildings it collects from. */
+	buildings: number;
+	collected: number;
+	treated: number;
+	untreated: number;
+	/** Collected sewage with nowhere to go, backing up where it was made. */
+	overflow: number;
+}
+
+/** The city's sewerage on one day. */
+export interface Sewerage {
+	/** The day, counted from the start of the game, it describes. */
+	day: number;
+	/** Every building that makes wastewater, by id. */
+	buildings: Record<string, BuildingSewerage>;
+	/** Every sewer network that collects from or serves anything, largest first. */
+	networks: SewerNetwork[];
+	/** What cesspits take: the buildings on them, and m³ a day made, soaked away and surfacing. */
+	onSite: { buildings: number; wastewater: number; absorbed: number; overflow: number };
+}
+
+/** Whether this game simulates sewers, treatment works and cesspits. */
+export function sanitationModelled(world: World): boolean {
+	return world.data.config.settings.sanitation === "modelled";
+}
+
+/** Whether a type takes in sewage: an outfall, or a work that treats it. */
+export function isSewerageWork(type: BuildingType): boolean {
+	return type.outfall === true || (type.capabilities.wastewaterTreatment ?? 0) > 0;
+}
+
+/** Each world's accounts with an outfall standing, kept while its revision holds. */
+const OUTFALL_OWNERS = new WeakMap<World, { revision: number; owners: Set<string> }>();
+
+/**
+ * Whether streets `account` builds lay a sewer: sanitation is simulated and the account owns an
+ * outfall, built or under way, so every new street joins a network with somewhere to drain.
+ */
+export function laysSewers(world: World, account: string): boolean {
+	if (!sanitationModelled(world)) return false;
+	let cached = OUTFALL_OWNERS.get(world);
+	if (cached === undefined || cached.revision !== world.revision) {
+		let owners = new Set<string>();
+		for (let building of world.buildings()) {
+			if (world.content.buildings[building.type]?.outfall === true) owners.add(building.owner);
+		}
+		cached = { revision: world.revision, owners };
+		OUTFALL_OWNERS.set(world, cached);
+	}
+	return cached.owners.has(account);
+}
+
+/** Each world's sewerage, kept for the day and the sewer lines it was worked out on. */
+const SEWERAGE = new WeakMap<World, { day: number; lines: object; sewerage: Sewerage }>();
+
+/**
+ * The city's sewerage today, worked out on the first read of each day or after its sewers
+ * change, from what the save holds: a game without sanitation has an empty one.
+ */
+export function sewerageOf(world: World): Sewerage {
+	let day = Math.floor(world.data.time / DAY);
+	let lines = world.utilityNetwork("sewer");
+	let cached = SEWERAGE.get(world);
+	if (cached !== undefined && cached.day === day && cached.lines === lines) return cached.sewerage;
+	let sewerage = sanitationModelled(world) ? solveSewerage(world, day) : emptySewerage(day);
+	SEWERAGE.set(world, { day, lines, sewerage });
+	return sewerage;
+}
+
+/** A day with no wastewater anywhere. */
+function emptySewerage(day: number): Sewerage {
+	return {
+		day,
+		buildings: {},
+		networks: [],
+		onSite: { buildings: 0, wastewater: 0, absorbed: 0, overflow: 0 },
+	};
+}
+
+/** What one sewer network is made of before it is solved. */
+interface Gathered {
+	buildings: SanitationBuilding[];
+	outfalls: string[];
+	works: string[];
+	capacity: number;
+	bodRemoved: number;
+	nitrogenRemoved: number;
+}
+
+/**
+ * Solves every sewer network and every cesspit for `day`. A network's treatment removes the
+ * capacity-weighted share of each load its works remove, and a work needing power treats in
+ * proportion to the power it gets.
+ */
+function solveSewerage(world: World, day: number): Sewerage {
+	let graph = world.utilityNetwork("sewer");
+	let networks = new Map<number, Gathered>();
+	let gathered = (component: number) => {
+		let found = networks.get(component);
+		if (found === undefined) {
+			found = {
+				buildings: [],
+				outfalls: [],
+				works: [],
+				capacity: 0,
+				bodRemoved: 0,
+				nitrogenRemoved: 0,
+			};
+			networks.set(component, found);
+		}
+		return found;
+	};
+	let onSite: SanitationBuilding[] = [];
+	let placed = placements(graph);
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let heads = world.data.aquifers.map((aquifer) => headOf(aquifer, tileArea));
+	for (let building of world.buildings()) {
+		if (building.status !== "operating") continue;
+		let type = world.content.buildings[building.type];
+		if (type === undefined) continue;
+		let place = placed.get(building.id);
+		if (place === undefined) {
+			place = placementOf(world, graph, building);
+			placed.set(building.id, place);
+		}
+		let { component } = place;
+		if (component !== null && isSewerageWork(type))
+			addWork(gathered(component), building, type, world);
+		let made = wastewaterOf(world, building);
+		if (made <= 0) continue;
+		let entry: SanitationBuilding = {
+			id: building.id,
+			wastewater: made,
+			loads: { bod: made * BOD_PER_M3, nitrogen: made * NITROGEN_PER_M3 },
+			sewered: component !== null,
+			onSiteAbsorption: place.absorption,
+			waterTableDepth:
+				place.aquifer < 0 ? Infinity : depthToWater(place.elevation, heads[place.aquifer] ?? 0),
+		};
+		if (component === null) onSite.push(entry);
+		else gathered(component).buildings.push(entry);
+	}
+	let sewerage = emptySewerage(day);
+	for (let network of networks.values()) {
+		if (network.buildings.length === 0 && network.outfalls.length === 0) continue;
+		let capacity = network.capacity;
+		let result = solveSanitation({
+			buildings: network.buildings,
+			treatmentCapacity: capacity,
+			removal: {
+				bod: capacity > 0 ? network.bodRemoved / capacity : 0,
+				nitrogen: capacity > 0 ? network.nitrogenRemoved / capacity : 0,
+			},
+			outfall: network.outfalls.length > 0,
+			liftEnergy: 0,
+		});
+		record(sewerage, network.buildings, result, true);
+		sewerage.networks.push({
+			outfalls: network.outfalls.sort(compareIds),
+			works: network.works.sort(compareIds),
+			capacity,
+			buildings: network.buildings.length,
+			collected: result.generated,
+			treated: result.treated,
+			untreated: result.untreated,
+			overflow: result.overflow,
+		});
+	}
+	sewerage.networks.sort((a, b) => b.buildings - a.buildings || b.capacity - a.capacity);
+	let cesspits = solveSanitation({
+		buildings: onSite,
+		treatmentCapacity: 0,
+		removal: { bod: 0, nitrogen: 0 },
+		outfall: false,
+		liftEnergy: 0,
+	});
+	record(sewerage, onSite, cesspits, false);
+	sewerage.onSite = {
+		buildings: onSite.length,
+		wastewater: cesspits.generated,
+		absorbed: cesspits.absorbed,
+		overflow: cesspits.overflow,
+	};
+	return sewerage;
+}
+
+/** Counts a work into its network: an outfall by id, a treatment work by what it can treat. */
+function addWork(network: Gathered, building: Building, type: BuildingType, world: World) {
+	if (type.outfall === true) network.outfalls.push(building.id);
+	let rated = capabilitiesOf(building, world.content).wastewaterTreatment ?? 0;
+	if (rated <= 0) return;
+	if (type.outfall !== true) network.works.push(building.id);
+	let powered = (type.capabilities.electricityDemand ?? 0) > 0 ? building.service.electricity : 1;
+	let capacity = rated * powered;
+	network.capacity += capacity;
+	network.bodRemoved += capacity * (type.treatment?.bod ?? 0);
+	network.nitrogenRemoved += capacity * (type.treatment?.nitrogen ?? 0);
+}
+
+/** Books a solve's buildings, given in the order it was asked, into the day's sewerage. */
+function record(
+	sewerage: Sewerage,
+	asked: ReadonlyArray<SanitationBuilding>,
+	result: SanitationResult,
+	sewered: boolean,
+) {
+	for (let [index, building] of result.buildings.entries()) {
+		sewerage.buildings[building.id] = {
+			sewered,
+			wastewater: asked[index]?.wastewater ?? 0,
+			service: building.service,
+			cause: building.cause,
+		};
+	}
+}
+
+/** m³ a day a building returns as wastewater: its share of the water delivered to it. */
+function wastewaterOf(world: World, building: Building): number {
+	let demand = capabilitiesOf(building, world.content).waterDemand ?? 0;
+	return demand * building.service.water * WASTEWATER_RETURN;
+}
+
+/**
+ * What a building's lot gives its drainage, which holds while it stands: the sewer network along
+ * its edge, what its soil soaks away a day, and the aquifer under it with the ground's height.
+ */
+interface Placement {
+	component: number | null;
+	/** m³ a day the soil under its centre soaks away from a cesspit on its lot. */
+	absorption: number;
+	/** The index of the unconfined aquifer under its centre in the world's list, or −1. */
+	aquifer: number;
+	elevation: number;
+}
+
+/** Each sewer graph's placements by building id; a building never moves while it stands. */
+const PLACEMENTS = new WeakMap<object, Map<string, Placement>>();
+
+/** The placements worked out so far on `graph`. */
+function placements(graph: object): Map<string, Placement> {
+	let found = PLACEMENTS.get(graph);
+	if (found === undefined) {
+		found = new Map();
+		PLACEMENTS.set(graph, found);
+	}
+	return found;
+}
+
+/** Where a building's wastewater can go, read from the sewers, soil and aquifers under it. */
+function placementOf(
+	world: World,
+	graph: { accessOf(building: Building): number | null },
+	building: Building,
+): Placement {
+	let centre = centreOf(building);
+	let area = building.width * building.height * world.data.config.tileSizeMeters ** 2;
+	let aquifer = world.data.aquifers.findIndex(
+		(each) =>
+			each.kind === "unconfined" &&
+			each.extent.some(
+				(rect) =>
+					centre.x >= rect.x &&
+					centre.y >= rect.y &&
+					centre.x < rect.x + rect.width &&
+					centre.y < rect.y + rect.height,
+			),
+	);
+	return {
+		component: graph.accessOf(building),
+		absorption: soilClass(world.layers.soil.get(centre)).onSiteSanitation * area,
+		aquifer,
+		elevation: elevationAt(world, centre),
+	};
+}
+
+/** The tile at a building's centre. */
+function centreOf(building: Building): Point {
+	return {
+		x: building.x + Math.floor(building.width / 2),
+		y: building.y + Math.floor(building.height / 2),
+	};
+}
+
+/**
+ * Every neighbourhood's road tiles inside the city's limits that carry no sewer, in row order,
+ * by neighbourhood id, and under `""` those in land no neighbourhood has been named on yet. A
+ * road dividing two neighbourhoods goes to the first one beside it.
+ */
+export function unseweredStreets(world: World): Map<string, Point[]> {
+	let roads = world.layers.transport;
+	let sewers = world.utilityLayer("sewer");
+	let found = new Map<string, Point[]>();
+	for (let y = 0; y < roads.height; y++) {
+		for (let x = 0; x < roads.width; x++) {
+			let tile = { x, y };
+			let road = roads.get(tile);
+			if (road === ROAD.none || road === ROAD.highway || road === ROAD.freeway) continue;
+			if (sewers.get(tile) !== 0 || !insideLimits(world, tile)) continue;
+			let neighbourhood = neighbourhoodBeside(world, tile) ?? "";
+			let tiles = found.get(neighbourhood) ?? [];
+			tiles.push(tile);
+			found.set(neighbourhood, tiles);
+		}
+	}
+	return found;
+}
+
+/** The neighbourhood a road tile belongs to: its own, or else that of the first tile beside it. */
+function neighbourhoodBeside(world: World, tile: Point): string | null {
+	let own = neighbourhoodAt(world, tile);
+	if (own !== null) return own.id;
+	for (let [dx, dy] of [
+		[0, -1],
+		[1, 0],
+		[0, 1],
+		[-1, 0],
+	] as const) {
+		let next = { x: tile.x + dx, y: tile.y + dy };
+		if (!world.layers.transport.inBounds(next)) continue;
+		let beside = neighbourhoodAt(world, next);
+		if (beside !== null) return beside.id;
+	}
+	return null;
+}

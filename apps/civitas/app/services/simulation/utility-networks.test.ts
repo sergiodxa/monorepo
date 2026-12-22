@@ -157,7 +157,7 @@ describe("utilitiesUnderRoads", () => {
 });
 
 describe("networkListings", () => {
-	test("lists every network with the building types that produce it", () => {
+	test("lists every network with the building types that produce it or take it in", () => {
 		let listings = networkListings(coreContent());
 		expect(listings.map((listing) => listing.id)).toEqual([
 			"electricity",
@@ -169,6 +169,14 @@ describe("networkListings", () => {
 		]);
 		expect(listings[0]?.producers.length).toBeGreaterThan(0);
 		expect(listings[1]?.producers.length).toBeGreaterThan(0);
-		expect(listings[2]?.producers).toEqual([]);
+		expect(listings[2]?.producers).toEqual([
+			"sewageOutfall",
+			"sewageLagoons",
+			"treatmentPlantSmall",
+			"treatmentPlant",
+			"treatmentPlantLarge",
+			"pretreatmentWorks",
+		]);
+		expect(listings[3]?.producers).toEqual([]);
 	});
 });

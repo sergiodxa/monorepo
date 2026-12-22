@@ -72,8 +72,11 @@ export interface CityLimits {
 /** The settings of a save from before residents had children at today's rates. */
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
+/** The settings of a save from before sanitation. */
+type SettingsBeforeSanitation = Omit<GameSettings, "sanitation">;
+
 /** The settings of a save from before arrivals took the class of the posts they come for. */
-type SettingsBeforeArrivals = Omit<GameSettings, "arrivals">;
+type SettingsBeforeArrivals = Omit<SettingsBeforeSanitation, "arrivals">;
 
 /** The settings of a save from before business ownership. */
 type SettingsBeforeOwnership = Omit<SettingsBeforeArrivals, "ownership">;
@@ -556,7 +559,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 61;
+	version: 62;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -802,6 +805,12 @@ export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV60 extends Omit<WorldState, "version" | "config"> {
 	version: 60;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeArrivals };
+}
+
+/** A save from before sanitation: no outfalls or treatment works, and streets laid no sewers. */
+export interface WorldStateV61 extends Omit<WorldState, "version" | "config"> {
+	version: 61;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeSanitation };
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -1966,6 +1975,7 @@ export interface WorldStateV1 extends Omit<
 export type SavedWorldState =
 	| WorldState
 	| WorldStateV56
+	| WorldStateV61
 	| WorldStateV60
 	| WorldStateV59
 	| WorldStateV58

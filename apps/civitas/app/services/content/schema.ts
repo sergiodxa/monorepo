@@ -166,6 +166,7 @@ const CAPABILITY_KEYS = [
 	"internetProduction",
 	"internetDemand",
 	"gasProduction",
+	"wastewaterTreatment",
 	"gasDemand",
 	"electricityPrice",
 	"gasPerKWh",
@@ -250,6 +251,8 @@ const BUILDING = s.object(
 		requires: s.optional(s.array(s.string())),
 		waterSource: s.optional(s.enum_(["well", "intake", "aqueduct"] as const)),
 		trunkCostPerMeter: s.optional(AMOUNT),
+		outfall: s.optional(s.boolean()),
+		treatment: s.optional(s.object({ bod: AMOUNT, nitrogen: AMOUNT }, { unknownKeys: "error" })),
 		expansion: s.optional(s.string()),
 		scale: s.optional(s.enum_(["major"] as const)),
 		extracts: s.optional(

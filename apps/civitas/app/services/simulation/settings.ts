@@ -62,6 +62,11 @@ export interface GameSettings {
 	hazards: "on" | "off";
 	hazardFrequency: "rare" | "frequent";
 	resourceDiscovery: "survey" | "revealed";
+	/**
+	 * Whether sewers, treatment works and cesspits are simulated: `modelled` lets streets lay
+	 * sewers once the city has an outfall; saves from before it play with it off.
+	 */
+	sanitation: "modelled" | "off";
 	sewerRequirement: "dense" | "everywhere" | "nowhere";
 	/** Whether schools and clinics need qualified teachers and clinical staff to serve anyone. */
 	staffing: "qualified" | "any";
@@ -256,6 +261,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("hazards", "environment", "ADR-038", ["on", "off"]),
 	choice("hazardFrequency", "environment", "ADR-038", ["rare", "frequent"]),
 	choice("resourceDiscovery", "environment", "ADR-037", ["survey", "revealed"]),
+	choice("sanitation", "environment", "ADR-040", ["modelled", "off"]),
 	choice("sewerRequirement", "environment", "ADR-040", ["dense", "everywhere", "nowhere"]),
 	choice("staffing", "services", "ADR-033", ["qualified", "any"]),
 	choice("growthPace", "economy", "ADR-054", ["fixed", "slow", "normal", "fast"]),
@@ -314,6 +320,7 @@ const REALISTIC: GameSettings = {
 	hazards: "on",
 	hazardFrequency: "rare",
 	resourceDiscovery: "survey",
+	sanitation: "modelled",
 	sewerRequirement: "dense",
 	staffing: "qualified",
 	internet: "on",
@@ -386,6 +393,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		oilMarket: "steady",
 		hazards: "off",
 		resourceDiscovery: "revealed",
+		sanitation: "off",
 		sewerRequirement: "nowhere",
 		staffing: "any",
 		internet: "off",
