@@ -96,8 +96,6 @@ export default {
 		unmet: { education: "Sin escuela", healthcare: "Sin atención" },
 		unreached: "{$count} fuera de alcance",
 		full: "{$count} sin lugar",
-		unmet: { education: "Sin escuela", healthcare: "Sin atención" },
-		unmetValue: "{$total}: {$unreached} fuera de alcance, {$full} sin lugar",
 		more: "Más sobre la ciudad",
 		heading: "Ciudad",
 		date: "Fecha",

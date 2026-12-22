@@ -92,8 +92,6 @@ export default {
 		unmet: { education: "Without a school", healthcare: "Without care" },
 		unreached: "{$count} out of reach",
 		full: "{$count} turned away full",
-		unmet: { education: "Without a school", healthcare: "Without care" },
-		unmetValue: "{$total}: {$unreached} out of reach, {$full} turned away full",
 		more: "More about the city",
 		heading: "City",
 		date: "Date",
