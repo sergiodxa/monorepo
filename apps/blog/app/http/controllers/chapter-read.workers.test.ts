@@ -93,6 +93,11 @@ describe("the chapter read count", () => {
 		expect((await sendRead("9")).status).toBe(404);
 	});
 
+	test("reads the counts of a story past a hundred chapters", async () => {
+		let ids = [firstId, ...Array.from({ length: 120 }, () => generateUUID())];
+		expect((await models.storyChapterReads.of(ids)).get(firstId)).toBe(2);
+	});
+
 	test("refuses a read sent from another site", async () => {
 		let before = (await models.storyChapterReads.of([firstId])).get(firstId);
 		let refused = await sendRead("1", "cross-site");

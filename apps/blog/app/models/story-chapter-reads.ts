@@ -9,6 +9,7 @@
 import { createModel } from "@sdxc/data-model";
 import { inList, sql } from "remix/data-table";
 
+import { readInBatches } from "~/app/models/batches";
 import { storyChapterReads } from "~/database/schema";
 
 export const StoryChapterReads = createModel(storyChapterReads, {
@@ -26,10 +27,9 @@ export const StoryChapterReads = createModel(storyChapterReads, {
 
 		/** Each chapter's reads, with a chapter nobody has finished yet missing from the map. */
 		async of(chapterIds: ReadonlyArray<string>): Promise<Map<string, number>> {
-			if (chapterIds.length === 0) return new Map();
-			let rows = await this.query()
-				.where(inList("chapter_id", [...chapterIds]))
-				.all();
+			let rows = await readInBatches(chapterIds, (ids) =>
+				this.query().where(inList("chapter_id", ids)).all(),
+			);
 			return new Map(rows.map((row) => [row.chapter_id, row.reads]));
 		},
 	},
