@@ -107,6 +107,18 @@ limits.
 - **On the map** the reservoir is a building whose footprint is the area the player marked, so
   demolishing it drains the land and saves need no terrain change.
 
+### The storage tank
+
+- **What it is.** A 4×4 tank holding 5,000 m³, for 2 M over three months, with upkeep of 2,000
+  a month. It sits on the water mains like any other water building, and the water menu lists
+  it with the sources.
+- **When it gives water.** Each hour the tank is a source on its network, drawn on after every
+  other source and after regional supply. It gives water only when those fall short: a pump
+  breakdown, a power cut that stops the pumps, or a dry month. It can give its whole store in
+  about six hours.
+- **How it refills.** It refills from what its own network's sources had to spare that hour,
+  never from regional supply, filling in about twelve hours. A new tank starts empty.
+
 ### The waterworks in two halves
 
 The waterworks are placed as their first half: 30×30, 500,000 m³ a day, 200 M and two years.
@@ -128,7 +140,7 @@ type when the construction days are up.
 
 ### Saves
 
-Saves move to version 48 for the estuary plants and to version 55 for the reservoir. Each time,
+Saves move to version 48 for the estuary plants and to version 55 for the reservoir, and to version 57 for the tank. Each time,
 an existing game gains the new water types in its content and keeps every pump and well as it
 was.
 
