@@ -470,6 +470,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                                     |
 | `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                                    |
 | `growthPace`                                          | fixed            | fixed    | fixed    | ADR-054            | or slow, normal, fast: the industrial market and the region grow with the city                        |
+| `housingPressure`                                     | full             | soft     | off      | ADR-051            | rent burden moves households and scarcity raises rents; soft uses gentler thresholds, off neither     |
+| `generationFuel`                                      | bought           | —        | —        | ADR-045            | or free: diesel generators burn fuel nobody pays for                                                  |
 | `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                 |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
@@ -479,7 +481,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 38. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 41. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -490,6 +492,12 @@ anything reads it. Each saved version is its own flat type, one level from the c
   configured industrial market.
 - **Version 37 → 38**: the save gains an empty `neighbourhoods` list, named at the next month's
   start.
+- **Version 38 → 39**: older saves play at `housingPressure: off`, so households never move for
+  rent and rents never rise for scarcity until the player switches it on.
+- **Version 39 → 40**: the save takes the core pack's health types, so its clinics stand on as
+  health posts giving the same primary care, and the hospital modules become available to build.
+- **Version 40 → 41**: older saves play at `generationFuel: free`, so their accounts stay as they
+  were until the player switches diesel to bought.
 - **Version 35 → 36**: the save drops its `governance.fiscal` records, and the next month close
   writes them with running figures.
 - **Version 34 → 35**: the save gains an empty `governance.fiscal`, filled as the next month

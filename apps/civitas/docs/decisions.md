@@ -140,8 +140,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Neighbourhoods named by the city where people live or work, divided by water and main roads,
   and renamed by the player —
   [ADR-050](../../../docs/adr/civitas/ADR-050-neighbourhoods-named-by-the-city.md).
-- An outside market and region that grow with the city at a capped yearly rate, off (`fixed`) in
-  every preset for now —
+- An outside market and region that grow with the city at a capped yearly rate, with business
+  profits paid out as dividends, off (`fixed`) in every preset for now —
   [ADR-054](../../../docs/adr/civitas/ADR-054-growth-that-feeds-itself.md) (proposed).
 - Simulated governments that balance their budgets and relieve utility tariffs by rule —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md) (rule-based

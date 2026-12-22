@@ -460,10 +460,10 @@ building adds homes, and its shops open as the census lets them. The regional la
 **Growth pace** ([ADR-054](../../../docs/adr/civitas/ADR-054-growth-that-feeds-itself.md)): under `growthPace: fixed` the industrial market,
 regional jobs and regional labour keep their configured sizes. Under `slow`, `normal` or `fast`,
 the monthly economy moves the industrial market (`exportMarket.jobs`) towards half a job per
-resident, by at most a yearly rate of about 30% for a young city, easing to about 12% near a
-million; `slow` takes two thirds of that rate and `fast` one and a half times. A shrinking city
-loses market at the same pace. Regional jobs and the regional labour pool become 5% and 10% of
-residents.
+resident, by at most a yearly rate that holds near 30% until the city reaches tens of thousands,
+then falls to about 17% at 100,000 and 12% near a million; `slow` takes two thirds of that rate
+and `fast` one and a half times. A shrinking city loses market at the same pace. Regional jobs
+and the regional labour pool become 5% and 10% of residents.
 
 **Headroom** on the regional component = import capacity + production of operating plants −
 the full demand of every building, operating or under construction. Developers never commit
@@ -608,9 +608,22 @@ even, where it is charged. A charge that rounds to 0 moves nothing.
 | 7   | `water`               | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
 | 8   | `electricity-imports` | municipality → external              | imported kWh × import price                                                                                     |
 | 9   | `water-imports`       | municipality → external              | imported m³ × import price                                                                                      |
+| 9b  | `generation-fuel`     | generator owner → external           | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
 | 10  | `consumption`         | households → businesses              | household spending, from disposable income and savings                                                          |
 | 11  | `business-tax`        | businesses → each levying government | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
 | 12  | `upkeep`              | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
+| 13  | `dividends`           | businesses → households, external    | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
+
+**Generation fuel**: each hour, utilities meter 0.27 litres of diesel for every kWh the network
+draws from a diesel generator, by the account that owns it. The month's bill prices it at the
+wholesale price the world oil price implies, about 0.82 a litre at a steady 75 a barrel, so a
+diesel kWh costs about 0.22, above the default 0.18 tariff. Under `generationFuel: free`
+generators burn fuel nobody pays for and the books carry no `generation-fuel` line.
+
+**Dividends** (`dividends.ts`): under `growthPace` slow, normal or fast, businesses keep six
+months of their own spending as a reserve and each month pay out a quarter of their balance above
+it, 80% to the city's households and 20% to owners outside the city. At the `fixed` pace profits
+stay with businesses.
 
 Every government that levies a kind of tax over the city collects it at its own rate, so rates
 stack (`levyingGovernments`, `collectTax` in `taxes.ts`). The ledger then rolls: this month's entries become
