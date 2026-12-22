@@ -151,6 +151,31 @@ types (schools, technical schools, clinics, generators, solar farms, water pumps
 government holding the power their category needs. They open at once, except the port, which
 is built in 90 days.
 
+**Density tiers** cap how many floors a zone building may have, kept per zoned tile. The core
+pack lists `low` (up to 3 floors), `medium` (8), `high` (20) and `skyscraper` (no limit; homes,
+shops and mixed use, not industry). Each type states its `floors`, and a developer raises it
+only where every tile of its footprint allows them. A content pack may list `densities` (id,
+`maxFloors` or null, the zones it applies to, `minLocationRent`); the last pack in load order
+that lists them replaces the list, and one whose limits don't rise or that leaves a zone with no
+tier is refused as `invalid-densities`. Building a road clears a tile's tier with its zone.
+
+| Taller types         | Floors  | Holds                         |
+| -------------------- | ------- | ----------------------------- |
+| mid-rise apartments  | 7       | 140 residents                 |
+| high-rise apartments | 16      | 400 residents                 |
+| residential tower    | 35      | 800 residents                 |
+| office building      | 8       | 140 jobs                      |
+| office tower         | 18      | 520 jobs                      |
+| office skyscraper    | 40      | 1,200 jobs                    |
+| mixed use            | 7/15/30 | homes over shops, three sizes |
+| industrial loft      | 5       | industry                      |
+| vertical factory     | 12      | industry                      |
+
+Cost, construction time, upkeep and water rise with height; electricity is drawn at the
+per-home and per-job rates of lower buildings plus a little for lifts and pumps (about 0.15 to
+0.18 kW a resident, 0.7 to 0.8 kW a job). Today's houses, apartments, shops, offices, mixed use,
+workshops and factories fit within `low`.
+
 A type may name the ground it needs in `site` (`SiteRequirements`, heights in metres):
 `maxSlope` (the most the footprint's lowest and highest tiles may differ), `minElevation`,
 `maxElevation`, `coastal` (a tile beside the footprint is sea) and `waterside` (a tile beside it
@@ -281,7 +306,9 @@ fills land or reclaims water leaves `made-ground`; cutting keeps the soil.
 A type may declare `site.load` in kPa. Where the weakest soil under the footprint bears less,
 construction costs that soil's foundation cost × the footprint's m² more. Apartments, offices,
 mixed use and factories press 100 kPa and houses 40, so they pay for piles on silt, wet clay
-and made ground, and nothing on loess. The shallow aquifer's rain recharge is weighted by the
+and made ground, and nothing on loess. Piled foundations carry four times the weakest soil's
+bearing capacity, so towers stand only on loess and high-rises are refused on waterlogged ground;
+a site the ground cannot carry is refused as `soft-ground` for anyone who builds there. The shallow aquifer's rain recharge is weighted by the
 open ground's infiltration.
 
 **Deposits** (`world.data.deposits`, `resources.ts`; step 4) are finite stocks of a resource
@@ -420,10 +447,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 30. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 31. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 30 → 31**: the save gains density tiers; an older save gets the core tiers and
+  every zoned tile its zone's lowest tier, so it builds exactly what it did.
 - **Version 29 → 30**: the save gains chambers and `bills`; older saves play with
   `legislature: decree`.
 - **Version 28 → 29**: the save gains `floods` and starts with no flood history.

@@ -61,6 +61,9 @@ physical flows, as §18 asks.
 
 - **Potholes**: worn roads stay open but drive slower and damage cars before they fail.
   _Built._
+- **Zone densities**: low, medium, high and skyscraper tiers that cap floors, with taller
+  building types the ground and land value must carry. _Built_; redeveloping standing buildings
+  when a tier rises is planned.
 - **Oil and fuel**: a world oil price moves the cost of everything that burns fuel, weighted by
   the non-electric share of vehicles, with fuel tax and subsidy as policies
   (civitas-experiments); local wells and refining follow on ADR-037's deposits. _Planned._
