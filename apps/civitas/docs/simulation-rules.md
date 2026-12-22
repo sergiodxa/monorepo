@@ -292,6 +292,12 @@ zoned building does; standing buildings keep working whatever the setting. On a 
 pass lots over for want of a sewer and start nothing in that zone that needs one, Why? says how
 many lots wait and where most of them are (`development.sewer-needed`), and the planning
 advisor raises `planning.waiting-for-sewer`. Realistic and Relaxed play `nowhere` for now.
+A game without sanitation takes it up with `start-sanitation` (the infrastructure power;
+`sanitation-already-on` when it plays already): for a year after (`sanitationGrace`) no lot
+waits for a sewer and overflowing cesspits raise no care need, the year the city has to build an
+outfall and its first sewers. Placing a building that needs the water's edge snaps the pointer
+to the nearest valid shore spot within 2 tiles; commands stay exact.
+
 **Overflowing cesspits**: at noon on each month's first day `stats.sanitation` records residents
 sewered and on cesspits, those living beside an overflowing cesspit weighted by the share it
 spills (`overflowing`), the neighbourhood with most of them (`worst`) and the m³ a day reaching
@@ -470,6 +476,29 @@ longer to cross. District travel times use those congested minutes.
   finished table until the next is complete. A network that changes size before half the
   districts are measured restarts from a fresh snapshot, and loading rebuilds the table from the
   snapshot. A smaller city measures every district at once, when an input changes.
+
+## Bus lines ([ADR-062](../../../docs/adr/civitas/ADR-062-city-bus-lines.md))
+
+A government with the transportation power builds a bus depot and draws lines
+(`create-bus-line` with the road junctions to pass through and the buses an hour each way at the
+peak, 1 to 20; `edit-bus-line`, `remove-bus-line`). A line runs along the fastest roads through
+those junctions with a stop about every 400 m, and without a named depot goes to the city's
+depot with the most free berths. Its buses, spares included, are bought when it is drawn and
+sold back for a quarter of their price when it is removed. Lines are numbered in the order they
+are built ("la 7") and the player may name them. A preview reports the route, stops, buses,
+purchase, monthly cost (crew and staff, fuel, maintenance, renewal), expected riders and fares,
+the subsidy left, how full the buses would run (`load`) and the stretches traffic slows.
+
+Each week drivers between two districts weigh the bus, walking, waiting, riding, changing and
+the fare, against the car's time and running cost. Those who switch leave the roads while every
+bus still takes road space, so an empty line adds traffic; fewer cars mean less congestion, fuel
+and road wear, and land prices follow the cheaper commute. Each month the city pays every line's
+costs (`transit-wages`, `transit-fuel`, `transit-maintenance`, `transit-vehicles`) and collects
+its fares (`transit-fares`), one fare for the whole city under `transit-fares/flat` (`perTrip`,
+0.6 by default) or none under `transit-fares/free`. The worker suggests the next line worth
+drawing (`suggest-bus-line`): the corridor between two districts no line joins where the most
+driving would move to the bus, sized to the riders it would draw. A city without lines plays as
+before.
 
 ## Education and healthcare (daily)
 
