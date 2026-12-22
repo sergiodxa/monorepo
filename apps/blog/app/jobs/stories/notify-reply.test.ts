@@ -145,7 +145,7 @@ describe("the reply job", () => {
 
 		expect(recipients()).toEqual(["roger@example.com"]);
 		let sent = transport.last!;
-		expect(sent.from.name).toBe("Stories");
+		expect(sent.from.name).toBe("Stories by sergiodxa");
 		expect(sent.subject).toBe("The sergio replied to your comment on Chapter 1: The Match");
 		expect(sent.text).toContain("Will you still post there? [spoiler]");
 		expect(sent.text).toContain("Yes, [spoiler] said so");

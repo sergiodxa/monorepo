@@ -12,4 +12,7 @@ import type { Address } from "@sdxc/mail";
 export const MAIL_FROM: Address = { email: "bookmarks@support.sergiodxa.com", name: "Bookmarks" };
 
 /** Sender of the comment emails, so an inbox tells a reader's comment from the weekly digest. */
-export const STORIES_FROM: Address = { email: "stories@support.sergiodxa.com", name: "Stories" };
+export const STORIES_FROM: Address = {
+	email: "stories@support.sergiodxa.com",
+	name: "Stories by sergiodxa",
+};

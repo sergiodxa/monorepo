@@ -114,7 +114,7 @@ describe("the new-comment email", () => {
 
 		expect(transport.last?.from).toEqual({
 			email: "stories@support.sergiodxa.com",
-			name: "Stories",
+			name: "Stories by sergiodxa",
 		});
 	});
 
