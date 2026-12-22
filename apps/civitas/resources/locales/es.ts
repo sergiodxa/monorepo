@@ -1308,6 +1308,13 @@ export default {
 			"not-an-upgrade":
 				"Un {$building} no puede convertirse en {$target}: una ampliación necesita un edificio en funcionamiento, de la misma categoría y tamaño, y un tipo más caro.",
 			"grown-not-placed": "Una {$building} se construye ampliando una {$from} en su terreno.",
+			"reservoir-drawn": "Un embalse se construye marcando el terreno junto al río que inunda.",
+			"needs-river": "Un embalse necesita el río junto al terreno que inunda.",
+			"reservoir-too-small":
+				"Este terreno guardaría {$storage} m³, menos de los {$minimum} m³ que justifican un embalse.",
+			"reservoir-too-large": "Un embalse rodea como máximo {$tiles} casillas.",
+			"reservoir-floods-homes":
+				"Este embalse inundaría {$homes} viviendas donde viven {$residents} personas. Confirmá para inundarlas.",
 			"lot-size-out-of-range": "Cada lado de un lote debe medir entre {$min} y {$max}.",
 			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
@@ -1546,6 +1553,7 @@ export default {
 		estuaryPlantLarge: "Planta potabilizadora del estuario, grande",
 		estuaryWorksFirstStage: "Gran planta potabilizadora del estuario, primera mitad",
 		estuaryWorks: "Gran planta potabilizadora del estuario",
+		riverReservoir: "Embalse del río",
 		quarry: "Cantera de tosca",
 		clayPit: "Cava de arcilla",
 		sandDredger: "Muelle de draga de arena",

@@ -1,7 +1,8 @@
 /**
  * The hydrology system: as each month ends it moves water through the aquifers under the map,
  * rain soaking into open ground, mains leaking, wells drawing and the aquifers draining to the
- * river and estuary, and sets the river flow intakes share in the month ahead.
+ * river and estuary, and sets the river flow intakes share in the month ahead, raised by what
+ * the reservoirs release in a dry month and lowered by none, since they fill from what is left.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -23,7 +24,9 @@ import {
 	riverMonth,
 	stepAquifer,
 } from "../hydrology";
+import { stepReservoirs } from "../reservoirs";
 import { soilClass } from "../soil";
+import { waterSources } from "../water-sources";
 
 /**
  * Runs monthly in `declare`, before the climate draws the new month, so recharge and the river
@@ -32,13 +35,15 @@ import { soilClass } from "../soil";
 export const hydrology: System = {
 	name: "hydrology",
 	interval: MONTH,
-	owns: ["aquifers", "river"],
+	owns: ["aquifers", "river", "buildings.*.reservoir"],
 	phases: {
 		declare({ world }) {
 			let { weather } = world.data;
 			let days = MONTH / DAY;
 			world.data.aquifers = stepAquifers(world, days);
-			world.data.river = riverMonth(BUENOS_AIRES_RIVER, weather.rainfall, days);
+			let river = riverMonth(BUENOS_AIRES_RIVER, weather.rainfall, days);
+			let pumped = waterSources(world, river.allowance).river.capacity;
+			world.data.river = stepReservoirs(world, river, pumped, days);
 			world.changes.push({
 				type: "groundwater",
 				aquifers: structuredClone(world.data.aquifers),

@@ -40,6 +40,7 @@ import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
 import { policyFor } from "./policies";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
+import { RESERVOIR_TYPE, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
@@ -110,6 +111,17 @@ export type Command =
 	 * that network's line there, road or no road.
 	 */
 	| { type: "demolish"; actor: string; x: number; y: number; network?: string }
+	/**
+	 * Rings `area` beside the river with an embankment and floods it as a reservoir, drowning what
+	 * stands there; refused when homes are among it unless `floodHomes` says the player saw them.
+	 */
+	| {
+			type: "build-reservoir";
+			actor: string;
+			area: Rect;
+			floodHomes?: boolean;
+			funding?: ReadonlyArray<Funding>;
+	  }
 	/** Lays a line of `network` in `design` (its first when omitted) along an L-shaped path. */
 	| {
 			type: "build-line";
@@ -183,6 +195,10 @@ export type RejectionCode =
 	| "nothing-to-renovate"
 	| "not-an-upgrade"
 	| "grown-not-placed"
+	| "reservoir-too-small"
+	| "drawn-not-placed"
+	| "reservoir-too-large"
+	| "floods-homes"
 	| "no-deposit"
 	| "unknown-building"
 	| "invalid-rate"
@@ -297,6 +313,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "grade") return planGrading(world, government, command);
 	if (command.type === "survey") return planSurvey(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
+	if (command.type === "build-reservoir") return planReservoir(world, government, command);
 	if (command.type === "renovate") return planRenovation(world, government, command);
 	if (command.type === "upgrade-building") return planBuildingUpgrade(world, government, command);
 	if (command.type === "enact-policy") return planEnactment(world, government, command);
@@ -344,6 +361,9 @@ function planPlacement(
 	let grownFrom = Object.values(world.content.buildings).find(
 		(other) => other.expansion === type.id,
 	);
+	if (type.id === RESERVOIR_TYPE) {
+		return reject("drawn-not-placed", message("command.reservoir-drawn", {}));
+	}
 	if (grownFrom !== undefined) {
 		return reject(
 			"grown-not-placed",
@@ -972,6 +992,100 @@ function planDemolition(
 		cost: 0,
 		tiles: [tile],
 		apply: () => world.setRoads([tile], ROAD.none),
+	});
+}
+
+/**
+ * Plans a reservoir on the area the player marked: the survey's cost, paid up front, and every
+ * building, road and line it drowns, cleared when the works start. Drowning another owner's
+ * building takes the urban-planning power, and another government's road or line refuses it.
+ */
+function planReservoir(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "build-reservoir" }>,
+): Result<CommandPlan, CommandRejected> {
+	let type = ownEntry(world.content.buildings, RESERVOIR_TYPE);
+	if (type === undefined) {
+		return reject(
+			"unknown-building-type",
+			message("command.unknown-building-type", { building: RESERVOIR_TYPE }),
+		);
+	}
+	let power = POWER_FOR_CATEGORY[type.category] ?? "public-spending";
+	if (!government.powers.includes(power)) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power }),
+		);
+	}
+	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+	if (construction === null) {
+		return reject(
+			"technology-unavailable",
+			message("command.technology-unavailable", { building: type.id }),
+		);
+	}
+	let surveyed = surveyReservoir(world, command.area);
+	if (isFailure(surveyed)) return reject(surveyed.error.code, surveyed.error.reason);
+	let inside = checkJurisdiction(world, government, command.area);
+	if (isFailure(inside)) return inside;
+	let plan = surveyed.data;
+	let drowned = plan.lost.buildings.flatMap((id) => world.data.buildings[id] ?? []);
+	let foreignBuilding = drowned.some((building) => building.owner !== government.account);
+	if (foreignBuilding && !government.powers.includes("urban-planning")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
+	}
+	let tiles = [...rectTiles(command.area)];
+	let roads = tiles.filter((tile) => world.layers.transport.get(tile) !== ROAD.none);
+	let foreignRoad = roads
+		.flatMap((tile) => world.network().segmentsAt(tile))
+		.map((id) => world.data.roads.segments[id]?.owner)
+		.find((owner) => owner !== undefined && owner !== government.id);
+	if (foreignRoad !== undefined) {
+		return reject("not-owner", message("command.not-road-owner", { owner: foreignRoad }));
+	}
+	let lines = tiles.filter((tile) => world.hasLine(tile));
+	for (let network of UTILITY_NETWORKS) {
+		let foreign = lines
+			.flatMap((tile) => world.utilityNetwork(network).segmentsAt(tile))
+			.map((id) => world.data.utilities[network].segments[id]?.owner)
+			.find((owner) => owner !== undefined && owner !== government.id);
+		if (foreign !== undefined) {
+			return reject("not-owner", message("command.not-road-owner", { owner: foreign }));
+		}
+	}
+	if (plan.lost.homes > 0 && command.floodHomes !== true) {
+		return reject(
+			"floods-homes",
+			message("command.reservoir-floods-homes", {
+				homes: plan.lost.homes,
+				residents: plan.lost.residents,
+			}),
+		);
+	}
+	let cost = toCentavos(plan.cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
+	if (isFailure(funds)) return funds;
+	let technology = construction.technology;
+	return success({
+		cost: funds.data.own,
+		tiles,
+		apply: () => {
+			payWork(world, government, cost, funds.data.contributions);
+			for (let building of drowned) demolishBuilding(world, building);
+			if (roads.length > 0) world.setRoads(roads, ROAD.none);
+			for (let network of UTILITY_NETWORKS) {
+				let carrying = lines.filter((tile) => world.utilityLayer(network).get(tile) !== 0);
+				if (carrying.length > 0) world.setUtilities(network, carrying, null, government.id);
+			}
+			let reservoir = startConstruction(world, type, plan.area, government.account, technology);
+			reservoir.reservoir = { capacity: plan.storage, stored: 0 };
+			world.touchBuilding(reservoir);
+		},
 	});
 }
 
@@ -1953,7 +2067,8 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 		command.type === "grade" ||
 		command.type === "plat" ||
 		command.type === "survey" ||
-		command.type === "set-density"
+		command.type === "set-density" ||
+		command.type === "build-reservoir"
 	) {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);

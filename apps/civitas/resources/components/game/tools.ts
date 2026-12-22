@@ -11,7 +11,7 @@ import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
 
-import { BUILDING_TYPES, ZONE } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, RESERVOIR_TYPE, ZONE } from "~/app/services/simulation/catalog";
 import { orthogonalPath, rectFromCorners, rectTiles } from "~/app/services/simulation/geometry";
 
 /** A tool, as the toolbar names it: zones and buildings carry what they zone or place. */
@@ -41,10 +41,12 @@ const GROWN_TYPES: ReadonlySet<string> = new Set(
 
 /**
  * The building types a government places by hand, in catalog order; a type another grows into
- * is left out, since it is reached by expanding the building that names it.
+ * is left out, since it is reached by expanding the building that names it, and so is the
+ * reservoir, whose area the player marks out.
  */
 export const PLACEABLE_TYPES = Object.values(BUILDING_TYPES).filter(
-	(type) => type.developer === "government" && !GROWN_TYPES.has(type.id),
+	(type) =>
+		type.developer === "government" && !GROWN_TYPES.has(type.id) && type.id !== RESERVOIR_TYPE,
 );
 
 /** Whether the tool acts over a dragged span, rather than on the tile under the pointer. */

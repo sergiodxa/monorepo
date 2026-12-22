@@ -1277,6 +1277,13 @@ export default {
 			"not-an-upgrade":
 				"A {$building} cannot become a {$target}: an upgrade needs a working building, the same category and footprint, and a costlier type.",
 			"grown-not-placed": "A {$building} is built by expanding a {$from} on its site.",
+			"reservoir-drawn": "A reservoir is built by marking out the riverside land it floods.",
+			"needs-river": "A reservoir needs the river beside the land it floods.",
+			"reservoir-too-small":
+				"This land would hold {$storage} m³, under the {$minimum} m³ a reservoir is worth building for.",
+			"reservoir-too-large": "A reservoir rings at most {$tiles} tiles.",
+			"reservoir-floods-homes":
+				"This reservoir would flood {$homes} homes where {$residents} people live. Confirm to flood them.",
 			"lot-size-out-of-range": "Lots must be between {$min} and {$max} on each side.",
 			"plat-one-zone": "Choose an area zoned for one use to plat.",
 			"invalid-toll": "Pick a toll of zero or more.",
@@ -1513,6 +1520,7 @@ export default {
 		estuaryPlantLarge: "Estuary water plant, large",
 		estuaryWorksFirstStage: "Estuary waterworks, first half",
 		estuaryWorks: "Estuary waterworks",
+		riverReservoir: "River reservoir",
 		quarry: "Tosca quarry",
 		clayPit: "Clay pit",
 		sandDredger: "Sand dredger berth",

@@ -92,6 +92,7 @@ import type {
 	WorldStateV51,
 	WorldStateV52,
 	WorldStateV53,
+	WorldStateV54,
 } from "./types";
 import type {
 	Utilities,
@@ -317,7 +318,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 50) return migrateState(migrateV50(state));
 	if (state.version === 51) return migrateState(migrateV51(state));
 	if (state.version === 52) return migrateState(migrateV52(state));
-	if (state.version === 53) return migrateV53(state);
+	if (state.version === 53) return migrateState(migrateV53(state));
+	if (state.version === 54) return migrateV54(state);
 	return state;
 }
 
@@ -845,9 +847,23 @@ function migrateV52(state: WorldStateV52): WorldStateV53 {
  * Version 53 had children at the earlier, higher rates: the migrated game keeps them, so its
  * city does not change course, and its player may switch to today's.
  */
-function migrateV53(state: WorldStateV53): WorldState {
+function migrateV53(state: WorldStateV53): WorldStateV54 {
 	let settings = { ...state.config.settings, fertility: "high" as const };
 	return { ...state, version: 54, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 54 had no river reservoirs: the save's content takes the core pack's water types it
+ * lacks, so a reservoir becomes available to build and every other water type stands as it was.
+ */
+function migrateV54(state: WorldStateV54): WorldState {
+	let core = coreContent().buildings;
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(core)) {
+		if (type.category === "water" && buildings[id] === undefined)
+			buildings[id] = structuredClone(type);
+	}
+	return { ...state, version: 55, content: { ...state.content, buildings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1327,7 +1343,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 54,
+				version: 55,
 				config,
 				content,
 				time: 0,

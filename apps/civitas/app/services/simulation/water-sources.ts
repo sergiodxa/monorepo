@@ -18,6 +18,7 @@ import { DAY, MONTH } from "./calendar";
 import { isSea } from "./elevation";
 import { rectEdgeNeighbors } from "./geometry";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance, wellAquifer, wellYieldShare } from "./hydrology";
+import { firmReservoirRelease } from "./reservoirs";
 import { applyTechnologies, capabilitiesOf, constructionFigures } from "./technology";
 
 /** Where a water producer's water comes from this month, and how much of its capacity it gets. */
@@ -27,14 +28,22 @@ export interface SourceShare {
 }
 
 /**
+ * What the river pumps can count on taking in a dry month, m³ a day: the river's firm allowance
+ * and what the reservoirs release over a dry season.
+ */
+export function firmRiver(world: World): number {
+	let days = MONTH / DAY;
+	let river = firmRiverAllowance(BUENOS_AIRES_RIVER, world.data.config.climate.months, days);
+	return river + firmReservoirRelease(world);
+}
+
+/**
  * The share of its capacity each water source can be counted on for through a dry month: river
  * intakes share the river's firm allowance, wells yield what the aquifer allows today, and the
  * estuary is unlimited. Developers plan new buildings on these shares.
  */
 export function firmWaterShare(world: World): (building: Building) => number {
-	let days = MONTH / DAY;
-	let firm = firmRiverAllowance(BUENOS_AIRES_RIVER, world.data.config.climate.months, days);
-	let sources = waterSources(world, firm);
+	let sources = waterSources(world, firmRiver(world));
 	return (building) => sources.factor(building).share;
 }
 
@@ -109,7 +118,7 @@ export interface WaterOffer {
  */
 export function waterOffers(world: World, actor: string): WaterOffer[] {
 	let { content, data } = world;
-	let firm = firmRiverAllowance(BUENOS_AIRES_RIVER, data.config.climate.months, MONTH / DAY);
+	let firm = firmRiver(world);
 	let river = waterSources(world, firm).river;
 	let aquifer = wellAquifer(data.aquifers);
 	let wellShare =

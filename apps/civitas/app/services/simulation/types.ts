@@ -308,6 +308,8 @@ export interface Building {
 	flooded?: { until: number };
 	/** The share of its jobs closed by water rationing, between 0 and 1; none while unrationed. */
 	rationed?: number;
+	/** A reservoir's storage in m³: what its basin holds full, and what it holds now. */
+	reservoir?: { capacity: number; stored: number };
 }
 
 /** A link at the map's edge to infrastructure outside the city. */
@@ -526,7 +528,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 54;
+	version: 55;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -741,6 +743,11 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before river reservoirs. */
+export interface WorldStateV54 extends Omit<WorldState, "version"> {
+	version: 54;
 }
 
 /** A save from before residents had children at today's rates. */
@@ -1874,6 +1881,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV54
 	| WorldStateV53
 	| WorldStateV52
 	| WorldStateV51

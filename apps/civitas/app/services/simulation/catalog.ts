@@ -10,6 +10,9 @@
 /** Terrain codes stored in the terrain layer. */
 export const TERRAIN = { grass: 0, water: 1, sand: 2 } as const;
 
+/** The type every reservoir is, placed only by marking out its area. */
+export const RESERVOIR_TYPE = "riverReservoir";
+
 /** One terrain code. */
 export type Terrain = (typeof TERRAIN)[keyof typeof TERRAIN];
 
@@ -1394,6 +1397,22 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 35.0,
 			soundPower: 88,
 		},
+	},
+	riverReservoir: {
+		id: "riverReservoir",
+		name: "River reservoir",
+		label: "RES",
+		category: "water",
+		width: 84,
+		height: 84,
+		constructionCost: 12_000_000,
+		constructionDays: 730,
+		monthlyUpkeep: 5_000,
+		developer: "government",
+		requires: ["fixed-speed-pumping"],
+		scale: "major",
+		posts: WATER_POSTS,
+		capabilities: { jobs: 4, internetDemand: 0.4 },
 	},
 	quarry: {
 		id: "quarry",
