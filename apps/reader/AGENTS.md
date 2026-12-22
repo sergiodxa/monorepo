@@ -127,8 +127,8 @@ indicate requirement levels.
   router installs both through `documentRendering()` in `app/test/rendering.ts`.
 - MUST identify every island as `clientEntry(import.meta.url, …)`, a named top-level export:
   the build maps that identity to the island's own chunk, and `bootstrap/browser.test.ts`
-  fails on any other first argument. A package's island goes in `bootstrap/browser.ts`'s
-  `PACKAGE_MODULES` map, since the browser resolves only URLs.
+  fails on any other first argument. A package's island needs no
+  registration: `packageIslands()` in `vite.config.ts` gives it the same identity.
 - MUST put `frameFallback` from `app/http/middleware/frame-fallback.tsx` on every route a
   page draws as a server-rendered `<Frame>`: a frame route that throws ends the whole
   document, and an error page answered there nests a second document in the first.

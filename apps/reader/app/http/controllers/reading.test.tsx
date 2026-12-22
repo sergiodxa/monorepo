@@ -33,8 +33,8 @@ import routes from "~/routes/web";
 const CLIENT_MODULES = import.meta.glob(["../../../resources/**/*.tsx"]);
 
 /**
- * The islands a page names by package specifier, mapped exactly as `bootstrap/browser.ts`
- * maps them, since the browser resolves only URLs.
+ * The package islands a page draws. Tests render them under the specifier their package
+ * declares, which the browser can load only through an import the bundler resolves.
  */
 const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
 	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),

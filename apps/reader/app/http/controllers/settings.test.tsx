@@ -11,9 +11,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { AppRouter } from "~/app/test/controller";
@@ -393,26 +390,3 @@ function checkoutLink(body: string, plan: "paid" | "premium"): string {
 function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
-
-/**
- * A browser resolves only URLs, so an island named by package specifier hydrates only when
- * the client entry maps that specifier to an import. The entry runs as soon as it loads, so
- * its map is read from the source.
- */
-test("names only package islands the client entry can load", async () => {
-	let html = await (await fetchRoute(createRouter(VIEWER), routes.settings.href())).text();
-	let named = new Set(
-		[...html.matchAll(/"moduleUrl":"(@sdxc\/[^"]+)"/g)].map((match) => match[1] ?? ""),
-	);
-
-	let entry = readFileSync(
-		fileURLToPath(new URL("../../../bootstrap/browser.ts", import.meta.url)),
-		"utf8",
-	);
-	let registered = new Set(
-		[...entry.matchAll(/^\t"([^"]+)": \(\) => import\("\1"\),$/gm)].map((match) => match[1]),
-	);
-
-	expect(named).toContain("@sdxc/ui/app/save-bar");
-	expect([...named].filter((specifier) => !registered.has(specifier))).toEqual([]);
-});

@@ -56,29 +56,10 @@ let { intl } = createTranslator({
 
 setIntl(intl);
 
-/**
- * Islands shipped by packages, keyed by the bare specifier their client entry names. The
- * renderer writes that specifier as it is, and the browser resolves only URLs, so each one is
- * imported here where the bundler can resolve it.
- */
-const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/confetti/ui": () => import("@sdxc/confetti/ui"),
-	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
-	"@sdxc/ui/app/command-palette": () => import("@sdxc/ui/app/command-palette"),
-	"@sdxc/ui/app/optimistic-toggle": () => import("@sdxc/ui/app/optimistic-toggle"),
-	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
-	"@sdxc/ui/app/toasts": () => import("@sdxc/ui/app/toasts"),
-	"@sdxc/ui/relative-time": () => import("@sdxc/ui/relative-time"),
-	"@sdxc/ui/dialog-dismiss": () => import("@sdxc/ui/dialog-dismiss"),
-	"@sdxc/ui/docs/docs-nav-tools": () => import("@sdxc/ui/docs/docs-nav-tools"),
-	"@sdxc/ui/table-of-contents": () => import("@sdxc/ui/table-of-contents"),
-};
-
 let runtime = run({
 	/** Resolves a hydrated island's module and named export from the URL the server wrote. */
 	async loadModule(moduleUrl, exportName) {
-		let load = PACKAGE_MODULES[moduleUrl];
-		let mod: unknown = load ? await load() : await import(moduleUrl);
+		let mod: unknown = await import(moduleUrl);
 
 		if (!mod || typeof mod !== "object") {
 			throw new Error(`Invalid client entry module: ${moduleUrl}`);
