@@ -443,6 +443,7 @@ export default {
 			"street-utilities": "Utilities along streets",
 			"school-funding": "School funding",
 			"asset-maintenance": "Maintenance budget",
+			"asset-renewal": "Renovating public buildings",
 			"health-coverage": "Health coverage",
 			"health-coordination": "Which health plan pays first",
 			"health-advances": "Unpaid care bills",
@@ -471,6 +472,18 @@ export default {
 					name: "Laid by hand",
 					description:
 						"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
+				},
+			},
+			"asset-renewal": {
+				"on-approval": {
+					name: "On approval",
+					description:
+						"Public buildings worth renovating to newer technology are listed for you to approve, one by one or together. This is the rule when nothing is in force.",
+				},
+				automatic: {
+					name: "Automatically",
+					description:
+						"Every public building worth renovating is renovated as soon as the treasury can pay for it, without asking.",
 				},
 			},
 			"asset-maintenance": {
@@ -686,6 +699,10 @@ export default {
 				"Buildings at {$buildings} condition, roads at {$roads}. Maintenance paid {$paid} of {$needed} needed. {$failures} failures this month, {$outOfService} still out of service.",
 			"plant-failed": "A {$building} broke down; its repair cost {$cost}.",
 			"road-failed": "Road segment {$segment} failed and closed for repairs costing {$cost}.",
+		},
+		renewal: {
+			"worth-it":
+				"Renovating a {$building} would cost {$cost} and take {$days} days, and save {$saving} a year.",
 		},
 		command: {
 			"unknown-actor": "There is no government called {$actor}.",

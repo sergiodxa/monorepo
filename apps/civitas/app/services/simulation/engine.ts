@@ -54,6 +54,7 @@ import { migration } from "./systems/migration";
 import { publicFinance } from "./systems/public-finance";
 import { region } from "./systems/region";
 import { reliability } from "./systems/reliability";
+import { renewal } from "./systems/renewal";
 import { traffic } from "./systems/traffic";
 import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
@@ -82,6 +83,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	governance,
 	leasing,
 	reliability,
+	renewal,
 	history,
 ];
 

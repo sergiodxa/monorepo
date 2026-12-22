@@ -16,18 +16,27 @@ import type { Rect } from "./geometry";
 import type { Message } from "./messages";
 import type { Owner } from "./system";
 import type { Building } from "./types";
+import type { World } from "./world";
 
-import { CommandRejected, checkSite, foundationCost, startConstruction } from "./commands";
+import {
+	CommandRejected,
+	checkSite,
+	foundationCost,
+	renovateBuilding,
+	startConstruction,
+} from "./commands";
 import { message } from "./messages";
 import { toCentavos } from "./money";
-import { constructionFigures } from "./technology";
+import { constructionFigures, renovationFigures } from "./technology";
 
 /** What construction is asked to do. */
 export type ConstructionRequest =
 	/** Whether `footprint` could hold a building with `site`'s needs; changes nothing. */
 	| { kind: "check-site"; footprint: Rect; site?: SiteRequirements }
 	/** Pays for and starts a building of `type` on `footprint`, owned and paid for by `actor`. */
-	| { kind: "place-building"; type: string; footprint: Rect; actor: string };
+	| { kind: "place-building"; type: string; footprint: Rect; actor: string }
+	/** Renovates a standing building to today's technologies, paid for by its owner. */
+	| { kind: "renovate"; building: string };
 
 /**
  * The building a placement started, null for a site check that passed, or why either was
@@ -48,6 +57,7 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 			let site = checkSite(world, null, request.footprint, request.site);
 			return isFailure(site) ? site : success(null);
 		}
+		if (request.kind === "renovate") return renovate(world, request.building);
 		let type = world.content.buildings[request.type];
 		if (type === undefined) {
 			return refuse(
@@ -82,6 +92,35 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		);
 	},
 };
+
+/**
+ * Renovates an operating building whose owner can pay; refused, changing nothing, when it is gone,
+ * has nothing to renovate or its owner is short of the cost.
+ */
+function renovate(world: World, id: string): ConstructionAnswer {
+	let building = world.data.buildings[id];
+	let type = building === undefined ? undefined : world.content.buildings[building.type];
+	if (building === undefined || type === undefined) {
+		return refuse("unknown-building", message("command.building-not-found", { building: id }));
+	}
+	let recorded = building.technology ?? type.requires ?? [];
+	let renovation = renovationFigures(type, recorded, world.data.config.settings, world.data.time);
+	if (building.status !== "operating" || renovation === null) {
+		return refuse(
+			"nothing-to-renovate",
+			message("command.nothing-to-renovate", { building: type.id }),
+		);
+	}
+	let cost = toCentavos(renovation.cost);
+	if (world.balance(building.owner) < cost) {
+		return refuse(
+			"insufficient-funds",
+			message("command.actor-cannot-pay", { account: building.owner, building: type.id }),
+		);
+	}
+	renovateBuilding(world, building, renovation, cost);
+	return success(building);
+}
 
 /** A refused request with its reason. */
 function refuse(code: CommandRejected["code"], reason: Message): ConstructionAnswer {

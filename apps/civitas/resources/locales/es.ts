@@ -450,6 +450,7 @@ export default {
 			"street-utilities": "Servicios en las calles",
 			"school-funding": "Financiamiento escolar",
 			"asset-maintenance": "Presupuesto de mantenimiento",
+			"asset-renewal": "Renovación de edificios públicos",
 			"health-coverage": "Cobertura de salud",
 			"health-coordination": "Qué plan de salud paga primero",
 			"health-advances": "Cuentas de salud impagas",
@@ -478,6 +479,18 @@ export default {
 					name: "A mano",
 					description:
 						"Las calles se hacen sin servicios y vos tendés las líneas eléctricas y los caños de agua. Rige cuando las calles lleven redes de servicios.",
+				},
+			},
+			"asset-renewal": {
+				"on-approval": {
+					name: "Con aprobación",
+					description:
+						"Los edificios públicos que convenga renovar con tecnología más nueva se listan para que los apruebes, uno por uno o todos juntos. Es la regla cuando no hay nada vigente.",
+				},
+				automatic: {
+					name: "Automáticamente",
+					description:
+						"Cada edificio público que convenga renovar se renueva en cuanto el tesoro puede pagarlo, sin preguntar.",
 				},
 			},
 			"asset-maintenance": {
@@ -697,6 +710,10 @@ export default {
 				"Edificios en condición {$buildings}, calles en {$roads}. Mantenimiento pagado: {$paid} de {$needed} necesarios. {$failures} fallas este mes, {$outOfService} aún fuera de servicio.",
 			"plant-failed": "Se rompió un {$building}; su reparación costó {$cost}.",
 			"road-failed": "El tramo {$segment} falló y se cerró por reparaciones que costaron {$cost}.",
+		},
+		renewal: {
+			"worth-it":
+				"Renovar un {$building} costaría {$cost}, llevaría {$days} días y ahorraría {$saving} por año.",
 		},
 		command: {
 			"unknown-actor": "No hay ningún gobierno llamado {$actor}.",

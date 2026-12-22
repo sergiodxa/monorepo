@@ -71,6 +71,7 @@ describe("time", () => {
 		expect(count("governance")).toBe(lcm / MONTH);
 		expect(count("leasing")).toBe(lcm / MONTH);
 		expect(count("reliability")).toBe(lcm / MONTH);
+		expect(count("renewal")).toBe(lcm / MONTH);
 		expect(count("history")).toBe(lcm / MONTH);
 		for (let call of calls) {
 			let interval = SYSTEMS.find((system) => system.name === call.name)?.interval ?? 1;
@@ -96,6 +97,7 @@ describe("time", () => {
 			"economy",
 			"leasing",
 			"reliability",
+			"renewal",
 			"development",
 			"governance",
 			"history",

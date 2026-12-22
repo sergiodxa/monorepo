@@ -10,6 +10,7 @@
 import type { ZoneName } from "./catalog";
 import type { HouseholdBudget } from "./households";
 import type { Message } from "./messages";
+import type { RenewalCandidate } from "./renewal";
 
 import { message } from "./messages";
 
@@ -149,6 +150,7 @@ export interface Diagnostics {
 	utilities: UtilityReport[];
 	economy: EconomyReport | null;
 	reliability: ReliabilityReport | null;
+	renewal: RenewalCandidate[];
 }
 
 /** The records and what they tell a player, as catalogue messages. */
@@ -158,7 +160,14 @@ export interface DiagnosticsSummary extends Diagnostics {
 
 /** Records before any system has run. */
 export function emptyDiagnostics(): Diagnostics {
-	return { development: [], migration: null, utilities: [], economy: null, reliability: null };
+	return {
+		development: [],
+		migration: null,
+		utilities: [],
+		economy: null,
+		reliability: null,
+		renewal: [],
+	};
 }
 
 /**
@@ -177,6 +186,16 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	if (diagnostics.economy !== null) messages.push(...explainEconomy(diagnostics.economy));
 	if (diagnostics.reliability !== null) {
 		messages.push(...explainReliability(diagnostics.reliability));
+	}
+	for (let candidate of diagnostics.renewal) {
+		messages.push(
+			message("renewal.worth-it", {
+				building: candidate.kind,
+				cost: candidate.cost,
+				saving: candidate.yearlySaving,
+				days: candidate.days,
+			}),
+		);
 	}
 	return messages;
 }

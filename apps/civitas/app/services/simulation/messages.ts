@@ -117,6 +117,7 @@ export const MESSAGES = {
 	},
 	"reliability.plant-failed": { building: "building", cost: "centavos" },
 	"reliability.road-failed": { segment: "name", cost: "centavos" },
+	"renewal.worth-it": { building: "building", cost: "centavos", saving: "centavos", days: "count" },
 	"command.unknown-actor": { actor: "name" },
 	"command.unknown-building-type": { building: "name" },
 	"command.private-building-type": { building: "building" },

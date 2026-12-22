@@ -15,6 +15,7 @@ export type MechanismKey =
 	| "street-utilities"
 	| "school-funding"
 	| "asset-maintenance"
+	| "asset-renewal"
 	| "health-coverage"
 	| "health-coordination"
 	| "health-advances"
@@ -138,6 +139,22 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 		parameters: {
 			funded: { unit: "share-of-need", default: 1, min: 0, max: 1.5, readBy: "reliability" },
 		},
+	},
+	/** Public buildings worth renovating wait for the player's approval: the rule with none in force. */
+	"asset-renewal/on-approval": {
+		id: "asset-renewal/on-approval",
+		key: "asset-renewal",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Every public building worth renovating is renovated at once, while the treasury can pay. */
+	"asset-renewal/automatic": {
+		id: "asset-renewal/automatic",
+		key: "asset-renewal",
+		power: "public-spending",
+		enactment: "decree",
+		parameters: {},
 	},
 	/** Every asset gets all the maintenance it needs: the rule with no budget in force. */
 	"asset-maintenance/full": {
