@@ -115,7 +115,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 		[t("inspector.water"), locale.percent(building.service.water)],
 		[
 			t("inspector.status"),
-			building.completesAt === undefined
+			building.completesAt === undefined || building.expanding !== undefined
 				? status
 				: t("inspector.until", { status, date: locale.date(building.completesAt) }),
 		],

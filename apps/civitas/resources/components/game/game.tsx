@@ -94,6 +94,7 @@ import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
+import { Expansion } from "./expansion";
 import { Facts, Total } from "./facts";
 import {
 	economyFacts,
@@ -148,7 +149,7 @@ import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { overlayMaps } from "./overlay-maps";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
-import { RAIL_CATEGORIES, categoryOf, networkMenu } from "./rail";
+import { RAIL_CATEGORIES, byScale, categoryOf, networkMenu } from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -921,6 +922,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		execute({ type: "contract-provider", actor: view.player, provider, operator });
 	}
 
+	/** Starts growing the inspected building into the type its expansion form names. */
+	function expand(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let data = new FormData(event.target as HTMLFormElement);
+		let building = data.get("building");
+		let to = data.get("to");
+		if (typeof building !== "string" || typeof to !== "string") return;
+		execute({ type: "upgrade-building", actor: view.player, building, to });
+	}
+
 	/** Sends the upgrade, toll or transfer the road inspector's pressed button chose. */
 	function changeRoad(event: SubmitEvent) {
 		event.preventDefault();
@@ -1370,6 +1382,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
 						<Operator view={view} tile={selection} locale={locale} />
 					</div>
+					{iife(() => {
+						let building = buildingAt(view!, selection!);
+						if (building === undefined) return null;
+						return (
+							<div mix={[css({ display: "contents" }), on("submit", (event) => expand(event))]}>
+								<Expansion
+									building={building}
+									owned={building.owner === view!.treasury}
+									locale={locale}
+								/>
+							</div>
+						);
+					})}
 					<div mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}>
 						<RoadSegmentPanel view={view} tile={selection} locale={locale} />
 					</div>
@@ -1763,18 +1788,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 												title={messageOr(locale, `networks.${network.id}`, network.name)}
 											>
 												{network.producers.length === 0 ? null : (
-													<CardGrid>
-														{network.producers.map((id) => (
-															<ToolCard
-																key={id}
-																tool={`build:${id}`}
-																art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
-																name={buildingName(locale, id)}
-																price={toolPrice(locale, `build:${id}`)}
-																active={tool === `build:${id}`}
-															/>
-														))}
-													</CardGrid>
+													<ToolCards
+														tools={network.producers.map((id): Tool => `build:${id}`)}
+														current={tool}
+														locale={locale}
+													/>
 												)}
 												{network.designs.map((design) => (
 													<FlyoutNote
@@ -1808,19 +1826,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									}
 									return (
 										<>
-											<CardGrid>
-												{category.tools.map((entry) => (
-													<ToolCard
-														key={entry}
-														tool={entry}
-														art={toolArt(entry)}
-														name={toolName(locale, entry)}
-														price={toolPrice(locale, entry)}
-														shortcut={keyForTool(entry)}
-														active={tool === entry}
-													/>
-												))}
-											</CardGrid>
+											<ToolCards tools={category.tools} current={tool} locale={locale} shortcuts />
 											{category.id === "zones" ? (
 												<FlyoutGroup title={t("density.title")}>
 													<DensityPicker
@@ -2189,6 +2195,61 @@ function networkArt(network: string): ArtName {
 function networkOverlay(network: string): "electricity" | "water" | null {
 	if (network === "electricity" || network === "water") return network;
 	return null;
+}
+
+/**
+ * A flyout's tool cards, everyday buildings first and the large works the catalog marks apart
+ * under their own label, so a power station never hides among the small plants.
+ */
+function ToolCards(
+	handle: Handle<{
+		tools: ReadonlyArray<Tool>;
+		current: Tool;
+		locale: Locale;
+		/** Whether each card shows its keyboard shortcut. */
+		shortcuts?: boolean;
+	}>,
+) {
+	return () => {
+		let { current, locale, shortcuts = false, tools } = handle.props;
+		let { everyday, major } = byScale(tools);
+		let grid = (entries: Tool[]) => (
+			<CardGrid>
+				{entries.map((entry) => (
+					<ToolCard
+						key={entry}
+						tool={entry}
+						art={toolArt(entry)}
+						name={toolName(locale, entry)}
+						price={toolPrice(locale, entry)}
+						shortcut={shortcuts ? keyForTool(entry) : undefined}
+						active={current === entry}
+					/>
+				))}
+			</CardGrid>
+		);
+		return (
+			<>
+				{everyday.length === 0 ? null : grid(everyday)}
+				{major.length === 0 ? null : (
+					<div data-major-works mix={css({ display: "grid", gap: "0.375rem" })}>
+						<span
+							mix={css({
+								fontSize: "0.6875rem",
+								fontWeight: "800",
+								letterSpacing: "0.06em",
+								textTransform: "uppercase",
+								color: "var(--hud-muted)",
+							})}
+						>
+							{locale.t("rail.majorWorks")}
+						</span>
+						{grid(major)}
+					</div>
+				)}
+			</>
+		);
+	};
 }
 
 /** The drawing on a tool's card. */
@@ -3099,6 +3160,9 @@ function summarize(locale: Locale, command: Command): string {
 			: t("summary.zoned", { width, height, zone: t(`zoneNames.${command.zone}`) });
 	}
 	if (command.type === "demolish") return t("summary.demolished");
+	if (command.type === "upgrade-building") {
+		return t("summary.upgrading", { building: buildingName(locale, command.to) });
+	}
 	if (command.type === "grade") {
 		return t("summary.graded", {
 			width: command.area.width,

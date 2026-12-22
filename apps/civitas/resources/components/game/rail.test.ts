@@ -8,7 +8,7 @@
 
 import { expect, test } from "vitest";
 
-import { categoryOf, networkMenu } from "./rail";
+import { byScale, categoryOf, networkMenu } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 test("files every placeable building under a flyout", () => {
@@ -35,4 +35,22 @@ test("lists every network the engine models, with its producers", () => {
 		"generator",
 	);
 	expect(networks.find((network) => network.id === "water")?.producers).toContain("well");
+});
+
+test("hides a type reached only by growing, and lists its first stage", () => {
+	let water = networkMenu().find((network) => network.id === "water")!;
+	expect(PLACEABLE_TYPES.map((type) => type.id)).not.toContain("estuaryWorks");
+	expect(water.producers).toContain("estuaryWorksFirstStage");
+	expect(water.producers).not.toContain("estuaryWorks");
+});
+
+test("splits large works from everyday buildings, each in its given order", () => {
+	let { everyday, major } = byScale([
+		"build:well",
+		"build:estuaryPlantLarge",
+		"inspect",
+		"build:estuaryWorksFirstStage",
+	]);
+	expect(everyday).toEqual(["build:well", "inspect"]);
+	expect(major).toEqual(["build:estuaryPlantLarge", "build:estuaryWorksFirstStage"]);
 });

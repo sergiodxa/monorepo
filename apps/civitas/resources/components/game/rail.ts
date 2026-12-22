@@ -11,6 +11,7 @@ import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { NetworkListing } from "~/app/services/simulation/utility-networks";
 
 import { coreContent } from "~/app/services/content/core";
+import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 import { networkListings } from "~/app/services/simulation/utility-networks";
 
 import type { Tool } from "./tools";
@@ -57,4 +58,18 @@ function buildTools(categories: ReadonlyArray<BuildingCategory>): Tool[] {
 /** The flyout a tool lives in; the inspector, which has its own rail button, lives in none. */
 export function categoryOf(tool: Tool): RailCategory | null {
 	return RAIL_CATEGORIES.find((category) => category.tools.includes(tool))?.id ?? null;
+}
+
+/**
+ * A flyout's tools split into everyday buildings and the large works the catalog marks `major`,
+ * each in its given order, so a list shows the big plants apart instead of among the small.
+ */
+export function byScale(tools: ReadonlyArray<Tool>): { everyday: Tool[]; major: Tool[] } {
+	let everyday: Tool[] = [];
+	let major: Tool[] = [];
+	for (let tool of tools) {
+		let type = tool.startsWith("build:") ? BUILDING_TYPES[tool.slice(6)] : undefined;
+		(type?.scale === "major" ? major : everyday).push(tool);
+	}
+	return { everyday, major };
 }

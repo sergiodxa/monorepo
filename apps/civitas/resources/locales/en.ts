@@ -37,6 +37,7 @@ export default {
 	},
 	rail: {
 		build: "Build",
+		majorWorks: "Major works",
 		city: "City",
 		label: "Tools",
 		land: "Land",
@@ -171,6 +172,7 @@ export default {
 		zoned: "Zoned {$width}×{$height} {$zone}",
 		dezoned: "Dezoned {$width}×{$height}",
 		demolished: "Demolished",
+		upgrading: "Started expanding into {$building}",
 		graded: "Graded {$width}×{$height} to {$elevation} m",
 		placed: "Placed {$building}",
 		borrowed: "Borrowed {$amount}",
@@ -288,6 +290,13 @@ export default {
 		weatherValue:
 			"{$temperature} °C · {$rainfall} mm rain ({$normal} of normal) · {$sun} kWh/m² sun",
 		engine: "Engine",
+	},
+	expansion: {
+		start: "Expand: {$building}",
+		years:
+			".input {$count :number}\n.match $count\none {{Takes {$count} year; it keeps working meanwhile}}\n* {{Takes {$count} years; it keeps working meanwhile}}",
+		days: ".input {$count :number}\n.match $count\none {{Takes {$count} day; it keeps working meanwhile}}\n* {{Takes {$count} days; it keeps working meanwhile}}",
+		underway: "Expanding into {$building}, ready {$date}",
 	},
 	inspector: {
 		waterTable: "Water table",

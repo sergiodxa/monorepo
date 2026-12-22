@@ -41,6 +41,7 @@ export default {
 	},
 	rail: {
 		build: "Construir",
+		majorWorks: "Grandes obras",
 		city: "Ciudad",
 		label: "Herramientas",
 		land: "Terreno",
@@ -176,6 +177,7 @@ export default {
 		zoned: "Zonificaste {$width}×{$height} como zona {$zone}",
 		dezoned: "Quitaste la zonificación de {$width}×{$height}",
 		demolished: "Demoliste",
+		upgrading: "Empezaste a ampliarla: {$building}",
 		graded: "Nivelaste {$width}×{$height} a {$elevation} m",
 		placed: "Construiste: {$building}",
 		borrowed: "Pediste prestado {$amount}",
@@ -295,6 +297,13 @@ export default {
 		weatherValue:
 			"{$temperature} °C · {$rainfall} mm de lluvia ({$normal} de lo normal) · {$sun} kWh/m² de sol",
 		engine: "Motor",
+	},
+	expansion: {
+		start: "Ampliar: {$building}",
+		years:
+			".input {$count :number}\n.match $count\none {{Tarda {$count} año; sigue funcionando mientras tanto}}\n* {{Tarda {$count} años; sigue funcionando mientras tanto}}",
+		days: ".input {$count :number}\n.match $count\none {{Tarda {$count} día; sigue funcionando mientras tanto}}\n* {{Tarda {$count} días; sigue funcionando mientras tanto}}",
+		underway: "Ampliándose a {$building}, lista el {$date}",
 	},
 	inspector: {
 		waterTable: "Napa freática",

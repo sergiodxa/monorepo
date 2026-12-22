@@ -32,9 +32,19 @@ export const ZONE_TOOLS: ReadonlyArray<{ zone: ZoneName }> = [
 	{ zone: "none" },
 ];
 
-/** The building types a government places by hand, in catalog order. */
+/** Types reached only by a building growing into them, which the engine refuses to place new. */
+const GROWN_TYPES: ReadonlySet<string> = new Set(
+	Object.values(BUILDING_TYPES).flatMap((type) =>
+		type.expansion === undefined ? [] : [type.expansion],
+	),
+);
+
+/**
+ * The building types a government places by hand, in catalog order; a type another grows into
+ * is left out, since it is reached by expanding the building that names it.
+ */
 export const PLACEABLE_TYPES = Object.values(BUILDING_TYPES).filter(
-	(type) => type.developer === "government",
+	(type) => type.developer === "government" && !GROWN_TYPES.has(type.id),
 );
 
 /** Whether the tool acts over a dragged span, rather than on the tile under the pointer. */
