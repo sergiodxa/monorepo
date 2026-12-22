@@ -79,6 +79,22 @@ describe("KudosFormFrame", () => {
 		expect(document.querySelector("input")?.value).toBe("remove");
 	});
 
+	test("lets small hearts out on a tap that gives kudos, and none on one that takes them", async () => {
+		let button = await mount((body) => {
+			let given = body.get("kudos") === "give" ? 1 : 0;
+			return fragment(4 + given, given);
+		});
+		let hearts = () => document.querySelectorAll(".kudos-hearts span").length;
+		await hold(button, 50);
+		expect(hearts()).toBe(3);
+		await vi.waitFor(() => expect(document.querySelector("form")?.dataset.given).toBe("1"));
+		await vi.waitFor(() => expect(hearts()).toBe(0), 4000);
+
+		await hold(document.querySelector("button")!, 50);
+		await vi.waitFor(() => expect(document.querySelector("form")?.dataset.given).toBe("0"));
+		expect(hearts()).toBe(0);
+	});
+
 	test("empties the heart again when the send fails", async () => {
 		let button = await mount(() => Promise.reject(new Error("offline")));
 		button.click();

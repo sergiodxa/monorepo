@@ -19,6 +19,9 @@ const TAP_MS = 300;
 /** How often a held button gives one more kudos and lets its small heart out, in milliseconds. */
 const POP_EVERY_MS = 150;
 
+/** The small hearts a tap lets out, so a single kudos gets its moment too. */
+const TAP_POPS = 3;
+
 /** The small hearts let out at once when the reader has given every kudos they can. */
 const FULL_POPS = 8;
 
@@ -88,6 +91,13 @@ function popHeart(heart: Element) {
 	});
 }
 
+/** Lets `count` small hearts out of the form's own heart. */
+function popHearts(form: HTMLFormElement, count: number) {
+	let heart = form.querySelector(".kudos-heart");
+	if (heart === null) return;
+	for (let popped = 0; popped < count; popped++) popHeart(heart);
+}
+
 /** The reader's own kudos and the chapter's, as the server last rendered them. */
 function kudosIn(form: HTMLFormElement): { given: number; count: number } {
 	return { given: Number(form.dataset.given), count: Number(form.dataset.count) };
@@ -120,10 +130,6 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, host: HoldHost) 
 	let pressedAt = 0;
 	let reached = 0;
 	let swallowClick = false;
-	let pop = () => {
-		let heart = form.querySelector(".kudos-heart");
-		if (heart) popHeart(heart);
-	};
 	let stop = () => {
 		clearInterval(timer);
 		form.removeAttribute("data-holding");
@@ -152,13 +158,13 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, host: HoldHost) 
 			let { given } = kudosIn(form);
 			timer = window.setInterval(() => {
 				if (performance.now() - pressedAt <= TAP_MS) return;
-				pop();
+				popHearts(form, 1);
 				if (given >= READER_KUDOS_MAX) return;
 				given += 1;
 				reached = given;
 				showGiven(form, given);
 				if (given < READER_KUDOS_MAX) return;
-				for (let count = 0; count < FULL_POPS; count++) pop();
+				popHearts(form, FULL_POPS);
 				sendReached();
 			}, POP_EVERY_MS);
 		},
@@ -229,7 +235,10 @@ export const KudosFormFrame = clientEntry(import.meta.url, function KudosFormFra
 					"submit",
 					(event) => {
 						event.preventDefault();
-						void send(form, kudosIn(form).given > 0 ? 0 : 1);
+						if (sending) return;
+						let giving = kudosIn(form).given === 0;
+						if (giving) popHearts(form, TAP_POPS);
+						void send(form, giving ? 1 : 0);
 					},
 					{ signal },
 				);
