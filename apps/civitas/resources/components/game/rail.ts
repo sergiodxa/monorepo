@@ -9,13 +9,19 @@
 
 import { iife } from "@sdxc/iife";
 
-import type { BuildingCategory } from "~/app/services/simulation/catalog";
+import type { BuildingCategory, BuildingType } from "~/app/services/simulation/catalog";
 import type { PowerTerms } from "~/app/services/simulation/power-offers";
+import type { GameSettings } from "~/app/services/simulation/settings";
 import type { NetworkListing } from "~/app/services/simulation/utility-networks";
 
 import { coreContent } from "~/app/services/content/core";
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { programmeOf } from "~/app/services/simulation/higher-education";
 import { toUnits } from "~/app/services/simulation/money";
+import {
+	INSTITUTE_FUNDED_FROM,
+	UNIVERSITY_FUNDED_FROM,
+} from "~/app/services/simulation/systems/higher-education";
 import { networkListings } from "~/app/services/simulation/utility-networks";
 
 import type { Locale } from "./language";
@@ -89,13 +95,42 @@ export function byScale(tools: ReadonlyArray<Tool>): { everyday: Tool[]; major: 
 }
 
 /**
+ * Who pays a public college to run, for its build card: the city until the size at which a
+ * higher government takes it over, institutes by the province and universities by whoever
+ * `funding` names, or the city at any size when the city funds its universities itself.
+ */
+export function fundingLine(
+	locale: Locale,
+	type: BuildingType,
+	funding: GameSettings["universityFunding"],
+): string | undefined {
+	let teaches = type.teaches ?? [];
+	if (type.developer !== "government" || teaches.length === 0) return undefined;
+	let university = teaches.every((id) => programmeOf(id)?.tier === "university");
+	if (university && funding === "city") return locale.t("toolCard.cityPaysAlways");
+	return locale.t("toolCard.cityPaysUntil", {
+		residents: locale.integer(university ? UNIVERSITY_FUNDED_FROM : INSTITUTE_FUNDED_FROM),
+	});
+}
+
+/**
  * What sets a power producer apart in its flyout: its capacity, and with the engine's `terms` what a
  * kWh costs over its life and how long it takes to repay; before they arrive, a contract's price
  * from the catalog. Nothing for any other tool.
  */
-export function toolDetail(locale: Locale, tool: Tool, terms?: PowerTerms): string | undefined {
+export function toolDetail(
+	locale: Locale,
+	tool: Tool,
+	terms?: PowerTerms,
+	funding?: GameSettings["universityFunding"],
+): string | undefined {
 	if (!tool.startsWith("build:")) return undefined;
-	let capabilities = BUILDING_TYPES[tool.slice(6)]?.capabilities;
+	let type = BUILDING_TYPES[tool.slice(6)];
+	if (funding !== undefined && type !== undefined) {
+		let payer = fundingLine(locale, type, funding);
+		if (payer !== undefined) return payer;
+	}
+	let capabilities = type?.capabilities;
 	let kilowatts = capabilities?.electricityProduction;
 	if (kilowatts === undefined) return undefined;
 	let capacity = iife(() => {

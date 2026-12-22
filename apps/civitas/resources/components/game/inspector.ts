@@ -131,6 +131,13 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			t("inspector.reopens", { date: locale.date(building.flooded.until) }),
 		]);
 	}
+	let closing = view.stats.higherEducation?.closing?.find((each) => each.building === building.id);
+	if (closing !== undefined) {
+		facts.push([
+			t("inspector.closing"),
+			t("inspector.closesOn", { date: locale.date(closing.at) }),
+		]);
+	}
 	facts.push(
 		[
 			t("inspector.roadAccess"),

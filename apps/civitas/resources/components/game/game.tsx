@@ -42,6 +42,7 @@ import { BUILDING_TYPES, DENSITIES, ZONE } from "~/app/services/simulation/catal
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
+import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 
 import type { Heard, Matters } from "./advisors";
 import type { Talk } from "./advisors-panel";
@@ -2145,7 +2146,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									}
 									return (
 										<>
-											<ToolCards tools={category.tools} current={tool} locale={locale} shortcuts />
+											<ToolCards
+												tools={category.tools}
+												current={tool}
+												locale={locale}
+												funding={
+													view?.settings.universityFunding ?? DEFAULT_SETTINGS.universityFunding
+												}
+												shortcuts
+											/>
 											{category.id === "zones" ? (
 												<FlyoutGroup title={t("density.title")}>
 													<DensityPicker
@@ -2529,10 +2538,12 @@ function ToolCards(
 		shortcuts?: boolean;
 		/** Today's terms per power type, which a power card quotes. */
 		terms?: Readonly<Record<string, PowerTerms>>;
+		/** Who funds universities once the city outgrows paying for them, which a college card names. */
+		funding?: GameSettings["universityFunding"];
 	}>,
 ) {
 	return () => {
-		let { current, locale, shortcuts = false, terms = {}, tools } = handle.props;
+		let { current, funding, locale, shortcuts = false, terms = {}, tools } = handle.props;
 		let { everyday, major } = byScale(tools);
 		let grid = (entries: Tool[]) => (
 			<CardGrid>
@@ -2543,7 +2554,7 @@ function ToolCards(
 						art={toolArt(entry)}
 						name={toolName(locale, entry)}
 						price={toolPrice(locale, entry)}
-						detail={toolDetail(locale, entry, terms[entry.slice(6)])}
+						detail={toolDetail(locale, entry, terms[entry.slice(6)], funding)}
 						shortcut={shortcuts ? keyForTool(entry) : undefined}
 						active={current === entry}
 					/>

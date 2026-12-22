@@ -305,6 +305,8 @@ export default {
 		payback:
 			".input {$years :number}\n.match $years\none {{repays in {$years} year}}\n* {{repays in {$years} years}}",
 		neverPays: "never repays",
+		cityPaysUntil: "Paid by the city until {$residents} residents",
+		cityPaysAlways: "Always paid by the city",
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{repays in {$months} month}}\n* {{repays in {$months} months}}",
 	},
@@ -380,6 +382,9 @@ export default {
 		close: "Close (Esc)",
 		flooded: "Flooded",
 		reopens: "Closed, reopens {$date}",
+		closing: "Closing",
+		closesOn:
+			"Closes {$date}: too few families can pay. It admits no new students, and its own will move to public seats or leave to study.",
 		heading: "Inspector",
 		terrain: "Terrain",
 		elevation: "Elevation",

@@ -312,6 +312,8 @@ export default {
 		payback:
 			".input {$years :number}\n.match $years\none {{se paga en {$years} año}}\n* {{se paga en {$years} años}}",
 		neverPays: "nunca se paga",
+		cityPaysUntil: "La paga la ciudad hasta los {$residents} habitantes",
+		cityPaysAlways: "La paga siempre la ciudad",
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{se paga en {$months} mes}}\n* {{se paga en {$months} meses}}",
 	},
@@ -388,6 +390,9 @@ export default {
 		close: "Cerrar (Esc)",
 		flooded: "Inundado",
 		reopens: "Cerrado, reabre el {$date}",
+		closing: "Cierre",
+		closesOn:
+			"Cierra el {$date}: muy pocas familias pueden pagarla. No admite alumnos nuevos y los suyos pasarán a vacantes públicas o se irán a estudiar afuera.",
 		heading: "Inspector",
 		terrain: "Terreno",
 		elevation: "Altura",

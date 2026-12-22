@@ -87,3 +87,18 @@ test("quotes the engine's cost a kWh and payback once it has them", () => {
 		"never repays",
 	);
 });
+
+test("names who pays a public college to run, and leaves private and other buildings alone", () => {
+	let locale = localeFor("es");
+	expect(toolDetail(locale, "build:university", undefined, "nation")).toBe(
+		"La paga la ciudad hasta los 30.000 habitantes",
+	);
+	expect(toolDetail(locale, "build:university", undefined, "city")).toBe(
+		"La paga siempre la ciudad",
+	);
+	expect(toolDetail(locale, "build:institute", undefined, "city")).toBe(
+		"La paga la ciudad hasta los 5.000 habitantes",
+	);
+	expect(toolDetail(locale, "build:privateUniversity", undefined, "nation")).toBeUndefined();
+	expect(toolDetail(locale, "build:generator", undefined, "nation")).toBe("400 kW");
+});

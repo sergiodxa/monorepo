@@ -79,4 +79,20 @@ describe("inspect", () => {
 		expect(labels).not.toContain(ENGLISH.t("inspector.building"));
 		expect(ground).toEqual([]);
 	});
+
+	test("says when a private campus will close and why, once it has announced it", () => {
+		let view = viewWithHouse();
+		let house = view.buildings.get("b-347")!;
+		view.buildings.set("b-347", { ...house, type: "privateUniversity" });
+		let row = () =>
+			inspect(ENGLISH, view, { x: 10, y: 4 }).facts.find(
+				([label]) => label === ENGLISH.t("inspector.closing"),
+			);
+		expect(row()).toBeUndefined();
+		view.stats = {
+			...view.stats,
+			higherEducation: { ...view.stats.higherEducation!, closing: [{ building: "b-347", at: 0 }] },
+		};
+		expect(row()?.[1]).toMatch(/^Closes .*: too few families can pay\./);
+	});
 });
