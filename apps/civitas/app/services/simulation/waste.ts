@@ -1,0 +1,485 @@
+/**
+ * Municipal waste by district: what each district's homes and workplaces throw away a day, which
+ * depot collects it and which landfill or dump takes it, and the backlog left where trucks run
+ * short. Everything works on districts and travel times, so a million residents cost a few
+ * thousand districts a day.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Capabilities } from "./catalog";
+import type { Building } from "./types";
+import type { World } from "./world";
+
+import { activeAgreement, proposeAgreement, regionalGrantor } from "./agreements";
+import { DAY, MONTH } from "./calendar";
+import { CLASS_INCOME } from "./social-classes";
+import { figuresOf } from "./technology";
+import { runningCost } from "./wages";
+import { districtOf, travelSkims } from "./zones";
+
+/** Tonnes one collection truck gathers in a day: two loads of a 6 t compactor. */
+export const TRUCK_TONNES_PER_DAY = 12;
+
+/** Tonnes one truck carries per trip, which sets how many trips a district's waste takes. */
+export const TRUCK_PAYLOAD = 6;
+
+/** Depots a district's waste may go to, nearest first, which bounds a day's work at any size. */
+const DEPOTS_PER_DISTRICT = 4;
+
+/** Kilograms a resident's home throws away a day, at a middle-class income. */
+export const HOME_KG_PER_RESIDENT = 0.6;
+
+/** Kilograms a job in a shop, office, school or clinic throws away a day. */
+export const WORKPLACE_KG_PER_JOB = 0.8;
+
+/** Kilograms a factory job throws away a day: its offices and canteen; process waste stays inside. */
+export const INDUSTRY_KG_PER_JOB = 1.5;
+
+/** How steeply a household's waste follows its income, which puts the top class near twice the poorest. */
+const INCOME_ELASTICITY = 0.2;
+
+/** The income, in baskets, at which a resident throws away `HOME_KG_PER_RESIDENT`. */
+const REFERENCE_BASKETS = 2;
+
+/** What the region charges a tonne to collect and bury a city's waste, in currency units. */
+export const REGIONAL_PRICE_PER_TONNE = 80;
+
+/** Days a newly collected city's waste may wait before any backlog is kept. */
+export const GRACE_DAYS = 30;
+
+/** Everything the waste service keeps between days, saved with the game. */
+export interface WasteState {
+	/** Tonnes waiting in each district, by district index; districts with none are absent. */
+	backlog: Record<string, number>;
+	/** Tonnes each landfill or dump has taken, by building id. */
+	filled: Record<string, number>;
+	/** Tonnes the region collected since the month began. */
+	regional: number;
+	/** Tonnes the region collected in the month just closed, which its agreement bills. */
+	regionalLastMonth: number;
+	/** The month `regional` counts, so the first day of the next one closes it. */
+	month: number;
+	/** Until this minute a city that just started collecting keeps no backlog. */
+	graceUntil: number;
+	/** The last day collected, so a restored game collects each day once. */
+	day: number;
+	/** Each district's assignment on the last day collected, for trucks on the roads. */
+	routes: WasteRoute[];
+}
+
+/** One district's collection on a day: which depot's trucks served it and where they unloaded. */
+export interface WasteRoute {
+	district: number;
+	depotDistrict: number;
+	destinationDistrict: number;
+	tonnes: number;
+}
+
+/** Truck passes a day between two districts, which traffic routes as heavy vehicles. */
+export interface HeavyTrip {
+	from: number;
+	to: number;
+	perDay: number;
+}
+
+/** The waste service's day as the page and advisors read it. */
+export interface WasteReport {
+	/** Tonnes made a day across the city. */
+	made: number;
+	/** Tonnes the city's own trucks collected, and the region collected, on the last day. */
+	collected: number;
+	regional: number;
+	/** Tonnes waiting across the city. */
+	backlog: number;
+	/** Districts with waste waiting, worst first: how many days of their own waste wait. */
+	districts: { district: number; days: number }[];
+	/** Each depot's trucks in use on the last day, as a share of what they can collect. */
+	depots: { building: string; use: number }[];
+	/**
+	 * Each landfill or dump's fill, as a share of what it holds, and the years until it is full at
+	 * the last day's intake; null while nothing goes in.
+	 */
+	sites: { building: string; type: string; fill: number; yearsLeft: number | null }[];
+	/** Tonnes a day the city's own trucks can collect, counting depots with somewhere to unload. */
+	capacity: number;
+	/** What the last day's waste costs a month from the region, and from the city's own service. */
+	quote: WasteQuote;
+	/** Whether a regional agreement collects what the city's trucks leave. */
+	regionalService: boolean;
+}
+
+/** A month of the city's waste priced both ways, in currency units, staff included. */
+export interface WasteQuote {
+	regional: number;
+	own: number;
+}
+
+/**
+ * What `tonnes` a day cost a month from the region against the cheapest mix of depots, one
+ * sanitary landfill and its per-tonne burial, at this month's wages and the catalog's upkeep.
+ */
+export function wasteQuote(world: World, tonnes: number): WasteQuote {
+	let monthly = (type: string) => {
+		let cost = runningCost(world, type);
+		return cost === null ? Infinity : cost.upkeep + cost.wages;
+	};
+	let perDepot = (type: string) =>
+		(world.content.buildings[type]?.capabilities.wasteTrucks ?? 0) * TRUCK_TONNES_PER_DAY;
+	let small = { cost: monthly("wasteDepot"), tonnes: perDepot("wasteDepot") };
+	let large = { cost: monthly("wasteDepotLarge"), tonnes: perDepot("wasteDepotLarge") };
+	let depots = 0;
+	if (tonnes > 0 && small.tonnes > 0) {
+		let larges = large.tonnes > 0 ? Math.floor(tonnes / large.tonnes) : 0;
+		let rest = tonnes - larges * large.tonnes;
+		let smalls = Math.ceil(rest / small.tonnes) * small.cost;
+		depots = larges * large.cost + Math.min(smalls, rest > 0 ? large.cost : 0);
+	}
+	let landfill = world.content.buildings.landfill?.capabilities.wastePerTonne ?? 0;
+	let burial = tonnes > 0 ? monthly("landfill") + tonnes * DAYS_PER_MONTH * landfill : 0;
+	return {
+		regional: tonnes * DAYS_PER_MONTH * REGIONAL_PRICE_PER_TONNE,
+		own: depots + burial,
+	};
+}
+
+/** Days in a game month, which a day's tonnes multiply into a month's bill. */
+const DAYS_PER_MONTH = MONTH / DAY;
+
+/** Whether `world` plays with waste collected. */
+export function wasteCollected(world: World): boolean {
+	return world.data.config.settings.waste === "collected";
+}
+
+/** A fresh waste state for a city that starts collecting at `now`, with its grace month ahead. */
+export function startWaste(now: number): WasteState {
+	return {
+		backlog: {},
+		filled: {},
+		regional: 0,
+		regionalLastMonth: 0,
+		month: Math.floor(now / MONTH),
+		graceUntil: now + GRACE_DAYS * DAY,
+		day: Math.floor(now / DAY) - 1,
+		routes: [],
+	};
+}
+
+/**
+ * Starts collecting a city's waste: its grace month begins, and the government running the region
+ * around it is asked to collect and bury it for `REGIONAL_PRICE_PER_TONNE` until the city's own
+ * trucks take over or a party ends the agreement.
+ */
+export function beginWaste(world: World): void {
+	world.data.waste = startWaste(world.data.time);
+	askRegionForWaste(world);
+}
+
+/** Asks the government running the region to collect what the city's own trucks leave. */
+export function askRegionForWaste(world: World): void {
+	let client = world.data.player.government;
+	let provider = regionalGrantor(world);
+	if (provider === null || provider === client) return;
+	let terms = { provider, client, pricePerTonne: REGIONAL_PRICE_PER_TONNE };
+	proposeAgreement(world, client, provider, "waste-collection", terms);
+}
+
+/**
+ * Collects the day's waste once a day while the game collects it, reporting the day to the page
+ * and advisors. The first day of a month closes the last one's regional tonnes, which the
+ * region's agreement bills later in the same tick.
+ */
+export function runWasteDay(world: World): void {
+	let state = world.data.waste;
+	if (!wasteCollected(world) || state === undefined) return;
+	let day = Math.floor(world.data.time / DAY);
+	if (state.day >= day) return;
+	state.day = day;
+	let month = Math.floor(world.data.time / MONTH);
+	if (month !== state.month) {
+		state.regionalLastMonth = state.regional;
+		state.regional = 0;
+		state.month = month;
+	}
+	let regional = activeAgreement(world, world.data.player.government, "waste-collection");
+	world.report("waste", collectDay(world, state, regional !== undefined));
+}
+
+/** Kilograms a resident of each class throws away a day, richer classes more. */
+const HOME_KG_BY_CLASS: ReadonlyArray<number> = CLASS_INCOME.map(
+	(baskets) => HOME_KG_PER_RESIDENT * (baskets / REFERENCE_BASKETS) ** INCOME_ELASTICITY,
+);
+
+/** Kilograms `building` throws away a day from its residents by class and its jobs. */
+export function buildingWasteKg(building: Building, capabilities: Capabilities, category: string) {
+	let homes = 0;
+	if (building.classes !== undefined && building.classes.length > 0) {
+		building.classes.forEach((count, index) => {
+			homes += count * (HOME_KG_BY_CLASS[index] ?? HOME_KG_PER_RESIDENT);
+		});
+	} else homes = building.residents * HOME_KG_PER_RESIDENT;
+	let jobs = Math.min(building.workers, capabilities.jobs ?? 0);
+	let perJob = category === "industrial" ? INDUSTRY_KG_PER_JOB : WORKPLACE_KG_PER_JOB;
+	return homes + jobs * perJob;
+}
+
+/** Each world's waste made a day by district, measured once a week. */
+const MADE = new WeakMap<World, { week: number; made: Map<number, number> }>();
+
+/**
+ * Tonnes each district makes a day, from its buildings' residents and workers; measured once a
+ * week, like the census, so a day reads a map of districts.
+ */
+export function wasteByDistrict(world: World): Map<number, number> {
+	let week = Math.floor(world.data.time / (7 * DAY));
+	let cached = MADE.get(world);
+	if (cached !== undefined && cached.week === week) return cached.made;
+	let made = new Map<number, number>();
+	for (let building of world.buildings()) {
+		if (building.status !== "operating") continue;
+		let type = world.content.buildings[building.type];
+		if (type === undefined) continue;
+		let kg = buildingWasteKg(
+			building,
+			figuresOf(building, world.content).capabilities,
+			type.category,
+		);
+		if (kg <= 0) continue;
+		let district = districtOf(world, building);
+		made.set(district, (made.get(district) ?? 0) + kg / 1_000);
+	}
+	MADE.set(world, { week, made });
+	return made;
+}
+
+/** A depot as one day's collection sees it. */
+interface Depot {
+	building: Building;
+	district: number;
+	/** Tonnes it may still collect today. */
+	room: number;
+	capacity: number;
+	destination: Site | null;
+}
+
+/** A landfill or dump as one day's collection sees it. */
+interface Site {
+	building: Building;
+	district: number;
+	/** Tonnes it may still take. */
+	room: number;
+	perTonne: number;
+}
+
+/** The player government's operating depots and the sites with room, in id order. */
+function facilities(world: World): { depots: Depot[]; sites: Site[] } {
+	let owner = world.data.governments[world.data.player.government]?.account;
+	let state = world.data.waste;
+	let depots: Depot[] = [];
+	let sites: Site[] = [];
+	for (let building of world.buildings()) {
+		if (building.status !== "operating" || building.owner !== owner) continue;
+		let capabilities = figuresOf(building, world.content).capabilities;
+		let district = districtOf(world, building);
+		let trucks = capabilities.wasteTrucks ?? 0;
+		if (trucks > 0) {
+			let capacity = trucks * TRUCK_TONNES_PER_DAY;
+			depots.push({ building, district, room: capacity, capacity, destination: null });
+		}
+		let fill = capabilities.wasteFill ?? 0;
+		let room = fill - (state?.filled[building.id] ?? 0);
+		if (fill > 0 && room > 0) {
+			sites.push({ building, district, room, perTonne: capabilities.wastePerTonne ?? 0 });
+		}
+	}
+	return { depots, sites };
+}
+
+/** The entry of `items` with the least finite `cost`, the first on ties; undefined when none. */
+function nearest<Item>(items: ReadonlyArray<Item>, cost: (item: Item) => number): Item | undefined {
+	let best: Item | undefined;
+	let bestCost = Infinity;
+	for (let item of items) {
+		let each = cost(item);
+		if (each < bestCost) {
+			best = item;
+			bestCost = each;
+		}
+	}
+	return best;
+}
+
+/**
+ * Collects one day's waste: trucks fill from the district–depot pairs nearest in travel time first,
+ * unloading at the site nearest their depot; the region takes what they leave while its
+ * agreement holds, and the rest waits as backlog.
+ */
+export function collectDay(world: World, state: WasteState, regionalService: boolean): WasteReport {
+	let made = wasteByDistrict(world);
+	let { depots, sites } = facilities(world);
+	let skims = depots.length > 0 ? travelSkims(world) : null;
+	let minutes = (from: number, to: number) => skims?.minutes[from]?.[to] ?? Infinity;
+	for (let depot of depots) {
+		depot.destination = nearest(sites, (site) => minutes(depot.district, site.district)) ?? null;
+	}
+	let working = depots.filter((depot) => depot.destination !== null);
+	let waiting = new Map<number, number>();
+	for (let [district, tonnes] of made) waiting.set(district, tonnes);
+	for (let [key, tonnes] of Object.entries(state.backlog)) {
+		let district = Number(key);
+		waiting.set(district, (waiting.get(district) ?? 0) + tonnes);
+	}
+	let pairs: { depot: Depot; district: number; minutes: number }[] = [];
+	for (let district of waiting.keys()) {
+		let reach: typeof pairs = [];
+		for (let depot of working) {
+			let each = minutes(depot.district, district);
+			if (Number.isFinite(each)) reach.push({ depot, district, minutes: each });
+		}
+		reach.sort((a, b) => a.minutes - b.minutes);
+		pairs.push(...reach.slice(0, DEPOTS_PER_DISTRICT));
+	}
+	pairs.sort(
+		(a, b) =>
+			a.minutes - b.minutes ||
+			a.district - b.district ||
+			working.indexOf(a.depot) - working.indexOf(b.depot),
+	);
+	let routes: WasteRoute[] = [];
+	let collected = 0;
+	let disposal = new Map<string, number>();
+	let intake = new Map<string, number>();
+	for (let { depot, district } of pairs) {
+		let site = depot.destination;
+		if (site === null) continue;
+		let tonnes = Math.min(waiting.get(district) ?? 0, depot.room, site.room);
+		if (tonnes <= 0) continue;
+		depot.room -= tonnes;
+		site.room -= tonnes;
+		collected += tonnes;
+		waiting.set(district, (waiting.get(district) ?? 0) - tonnes);
+		state.filled[site.building.id] = (state.filled[site.building.id] ?? 0) + tonnes;
+		intake.set(site.building.id, (intake.get(site.building.id) ?? 0) + tonnes);
+		let owner = site.building.owner;
+		disposal.set(owner, (disposal.get(owner) ?? 0) + tonnes * site.perTonne);
+		routes.push({
+			district,
+			depotDistrict: depot.district,
+			destinationDistrict: site.district,
+			tonnes,
+		});
+	}
+	for (let [account, cost] of disposal) {
+		if (cost > 0)
+			world.transfer(account, world.data.city.external, Math.round(cost * 100), "waste-disposal");
+	}
+	let regional = 0;
+	let backlog: Record<string, number> = {};
+	let grace = world.data.time < state.graceUntil;
+	for (let [district, tonnes] of [...waiting].sort((a, b) => a[0] - b[0])) {
+		if (tonnes <= 1e-9) continue;
+		if (regionalService) regional += tonnes;
+		else if (!grace) backlog[String(district)] = tonnes;
+	}
+	state.backlog = backlog;
+	state.regional += regional;
+	state.routes = routes;
+	return report(world, state, {
+		made,
+		collected,
+		regional,
+		depots: working,
+		intake,
+		regionalService,
+	});
+}
+
+/** Days in a game year, which a site's daily intake multiplies into a year's. */
+const YEAR_DAYS = 12 * DAYS_PER_MONTH;
+
+/** The day's figures as `WasteReport`, worst districts first. */
+function report(
+	world: World,
+	state: WasteState,
+	day: {
+		made: Map<number, number>;
+		collected: number;
+		regional: number;
+		depots: Depot[];
+		intake: Map<string, number>;
+		regionalService: boolean;
+	},
+): WasteReport {
+	let total = 0;
+	for (let tonnes of day.made.values()) total += tonnes;
+	let districts = Object.entries(state.backlog)
+		.map(([key, tonnes]) => {
+			let daily = day.made.get(Number(key)) ?? 0;
+			return { district: Number(key), days: daily > 0 ? tonnes / daily : Infinity };
+		})
+		.sort((a, b) => b.days - a.days || a.district - b.district);
+	let backlog = Object.values(state.backlog).reduce((sum, tonnes) => sum + tonnes, 0);
+	let sites: WasteReport["sites"] = [];
+	for (let building of world.buildings()) {
+		let fill = figuresOf(building, world.content).capabilities.wasteFill ?? 0;
+		if (fill <= 0) continue;
+		let filled = state.filled[building.id] ?? 0;
+		let daily = day.intake.get(building.id) ?? 0;
+		let yearsLeft = daily > 0 ? Math.max(0, fill - filled) / (daily * YEAR_DAYS) : null;
+		sites.push({
+			building: building.id,
+			type: building.type,
+			fill: Math.min(1, filled / fill),
+			yearsLeft,
+		});
+	}
+	return {
+		made: total,
+		collected: day.collected,
+		regional: day.regional,
+		backlog,
+		districts,
+		depots: day.depots.map((depot) => ({
+			building: depot.building.id,
+			use: depot.capacity > 0 ? 1 - depot.room / depot.capacity : 0,
+		})),
+		sites,
+		capacity: day.depots.reduce((sum, depot) => sum + depot.capacity, 0),
+		quote: wasteQuote(world, total),
+		regionalService: day.regionalService,
+	};
+}
+
+/** Each world's last truck list, kept while its passes stay the same. */
+const TRIPS = new WeakMap<World, { key: string; trips: HeavyTrip[] }>();
+
+/**
+ * Truck passes a day between districts on the last day's routes: from each depot to the districts
+ * it served, on to its site and back, in whole passes summed per pair and ordered by district.
+ * The same list object returns while the passes are unchanged, so routing it can be cached on it.
+ */
+export function wasteTruckTrips(world: World): HeavyTrip[] {
+	let loads = new Map<string, HeavyTrip>();
+	let add = (from: number, to: number, perDay: number) => {
+		if (from === to || perDay <= 0) return;
+		let key = `${from}:${to}`;
+		let trip = loads.get(key) ?? { from, to, perDay: 0 };
+		trip.perDay += perDay;
+		loads.set(key, trip);
+	};
+	for (let route of world.data.waste?.routes ?? []) {
+		let trucks = route.tonnes / TRUCK_PAYLOAD;
+		add(route.depotDistrict, route.district, trucks);
+		add(route.district, route.destinationDistrict, trucks);
+		add(route.destinationDistrict, route.depotDistrict, trucks);
+	}
+	let trips = [...loads.values()]
+		.map((trip) => ({ ...trip, perDay: Math.ceil(trip.perDay - 1e-9) }))
+		.sort((a, b) => a.from - b.from || a.to - b.to);
+	let key = trips.map((trip) => `${trip.from}:${trip.to}:${trip.perDay}`).join(",");
+	let cached = TRIPS.get(world);
+	if (cached !== undefined && cached.key === key) return cached.trips;
+	TRIPS.set(world, { key, trips });
+	return trips;
+}

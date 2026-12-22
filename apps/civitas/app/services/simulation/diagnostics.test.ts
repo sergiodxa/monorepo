@@ -323,6 +323,7 @@ describe("diagnostics as observers", () => {
 			"development",
 			"migration",
 			"utilities",
+			"waste",
 			"waterPlan",
 		]);
 		let migration = changes.find((change) => change.key === "migration");

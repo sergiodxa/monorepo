@@ -58,7 +58,13 @@ export function toolPurpose(locale: Locale, tool: Tool): string | undefined {
 const RESIDENTS_PER_CUBIC_METRE = 4;
 
 /** The catalog categories the public services flyout lists. */
-const SERVICE_CATEGORIES: ReadonlyArray<BuildingCategory> = ["education", "health", "park", "port"];
+const SERVICE_CATEGORIES: ReadonlyArray<BuildingCategory> = [
+	"education",
+	"health",
+	"park",
+	"port",
+	"waste",
+];
 
 /**
  * Every network the engine models, in its solving order, with the placeable buildings that

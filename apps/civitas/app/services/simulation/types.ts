@@ -38,6 +38,7 @@ import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
 import type { Utilities } from "./utility-networks";
+import type { WasteState } from "./waste";
 
 /** The tile layers every world carries, each one byte per tile. */
 export type LayerName =
@@ -72,8 +73,11 @@ export interface CityLimits {
 /** The settings of a save from before residents had children at today's rates. */
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
+/** The settings of a save from before waste collection. */
+type SettingsBeforeWaste = Omit<GameSettings, "waste">;
+
 /** The settings of a save from before sanitation. */
-type SettingsBeforeSanitation = Omit<GameSettings, "sanitation">;
+type SettingsBeforeSanitation = Omit<SettingsBeforeWaste, "sanitation">;
 
 /** The settings of a save from before arrivals took the class of the posts they come for. */
 type SettingsBeforeArrivals = Omit<SettingsBeforeSanitation, "arrivals">;
@@ -239,7 +243,8 @@ export type Power =
 	| "regulation"
 	| "policing"
 	| "ports"
-	| "commuter-rail";
+	| "commuter-rail"
+	| "urban-services";
 
 /** The rates a government levies, as fractions of the base they apply to. */
 export interface TaxRates {
@@ -559,7 +564,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 62;
+	version: 63;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -584,6 +589,8 @@ export interface WorldState {
 	aggregates: Record<string, AggregateCity>;
 	/** Agreements between governments, by id, from proposal to end. */
 	agreements: Record<string, Agreement>;
+	/** The city's waste, from the day it starts collecting; absent in a game without waste. */
+	waste?: WasteState;
 	/** The bodies that vote each government's bills, by id. */
 	chambers: Record<string, Chamber>;
 	/** Bills pending a vote, and those decided within the last year. */
@@ -1971,9 +1978,16 @@ export interface WorldStateV1 extends Omit<
 	stats: Omit<Stats, "inboundCommuters">;
 }
 
+/** A save from before waste collection: buildings made no waste and nobody collected it. */
+export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
+	version: 62;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWaste };
+}
+
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV62
 	| WorldStateV56
 	| WorldStateV61
 	| WorldStateV60

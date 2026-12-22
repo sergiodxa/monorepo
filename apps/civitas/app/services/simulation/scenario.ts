@@ -226,6 +226,7 @@ export const ARGENTINA: Scenario = {
 				"healthcare",
 				"public-spending",
 				"regulation",
+				"urban-services",
 			],
 			taxRates: { income: 0.04, business: 0.05 },
 			levies: ["business"],

@@ -103,6 +103,7 @@ describe("time", () => {
 			"education",
 			"higher-education",
 			"healthcare",
+			"waste",
 			"region",
 			"public-finance",
 			"economy",

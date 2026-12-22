@@ -36,6 +36,7 @@ export interface AgreementKinds {
 	interconnection: InterconnectionTerms;
 	"bulk-water": BulkWaterTerms;
 	outfall: OutfallTerms;
+	"waste-collection": WasteCollectionTerms;
 }
 
 /**
@@ -49,6 +50,19 @@ export interface OutfallTerms {
 	grantee: string;
 	/** Where the outfall stands. */
 	site: { x: number; y: number; width: number; height: number };
+}
+
+/**
+ * A region collecting and burying the city's waste wherever the city's own trucks do not, billed
+ * at each month's close for the tonnes it took; it holds until a party ends it.
+ */
+export interface WasteCollectionTerms {
+	/** The government whose crews and landfill take the waste, paid for it. */
+	provider: string;
+	/** The government whose city's waste it is, which pays. */
+	client: string;
+	/** Currency units a tonne. */
+	pricePerTonne: number;
 }
 
 /**
@@ -247,6 +261,19 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 			payInstalment(world, agreement);
 		},
 		settle: payInstalment,
+	},
+	"waste-collection": {
+		respond: (_world, agreement) => ({
+			by: agreement.counterparty,
+			accepted: true,
+			reason: "receives-funds",
+		}),
+		settle(world, agreement) {
+			let { provider, client, pricePerTonne } = agreement.terms;
+			let tonnes = world.data.waste?.regionalLastMonth ?? 0;
+			let amount = Math.round(tonnes * pricePerTonne * 100);
+			pay(world, agreement, client, provider, amount, "waste-collection");
+		},
 	},
 	interconnection: {
 		respond: interconnectionResponse,

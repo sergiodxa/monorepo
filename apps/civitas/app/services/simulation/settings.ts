@@ -161,6 +161,11 @@ export interface GameSettings {
 	 * shape its classes, or, in saves from before it, the City of Buenos Aires' own mix.
 	 */
 	arrivals: "open-posts" | "city-mix";
+	/**
+	 * Whether buildings make waste the city must collect and bury; `off` makes none, as games did
+	 * before waste and as saves from before it play until their player turns it on.
+	 */
+	waste: "collected" | "off";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -292,6 +297,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("tenure", "economy", "ADR-051", ["census", "everyone-rents"]),
 	choice("ownership", "economy", "ADR-051", ["mostly-outside", "residents"]),
 	choice("arrivals", "economy", "ADR-051", ["open-posts", "city-mix"]),
+	choice("waste", "services", "ADR-057", ["collected", "off"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -351,6 +357,7 @@ const REALISTIC: GameSettings = {
 	tenure: "census",
 	ownership: "mostly-outside",
 	arrivals: "open-posts",
+	waste: "collected",
 };
 
 /**
@@ -406,6 +413,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		housingPressure: "off",
 		missingServices: "light",
 		cityLimits: "open",
+		waste: "off",
 	},
 };
 

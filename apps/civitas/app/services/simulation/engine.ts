@@ -78,6 +78,7 @@ import { renewal } from "./systems/renewal";
 import { traffic } from "./systems/traffic";
 import { travel } from "./systems/travel";
 import { utilities, warmUtilities } from "./systems/utilities";
+import { waste } from "./systems/waste";
 import { DEFAULT_CONFIG, World } from "./world";
 import { warmTravel } from "./zones";
 
@@ -102,6 +103,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	higherEducation,
 	healthcare,
 	development,
+	waste,
 	region,
 	publicFinance,
 	economy,

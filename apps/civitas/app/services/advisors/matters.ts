@@ -699,6 +699,8 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"reliability.road-works": ["streets.repaved"],
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
+	"waste.backlog": [],
+	"waste.site-filling": [],
 };
 
 /** A matter an engine report raises, with the figures its lines quote. */

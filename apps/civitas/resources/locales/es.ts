@@ -725,6 +725,7 @@ export default {
 		tenure: "Cómo tienen su vivienda los hogares",
 		ownership: "Quién es dueño de las empresas de la ciudad",
 		arrivals: "Quién se muda a la ciudad",
+		waste: "Recolección de residuos",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -834,6 +835,10 @@ export default {
 		arrivals: {
 			"open-posts": "Los hogares son de la clase que pagan sus empleos",
 			"city-mix": "Los hogares llegan en la mezcla de Buenos Aires",
+		},
+		waste: {
+			collected: "La ciudad la recoge y la dispone",
+			off: "No hay que pensar en eso",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
@@ -1521,6 +1526,12 @@ export default {
 			"running-cost":
 				"Abrió {$building}: cuesta {$cost} por mes con su personal, más que los {$surplus} que sobraron el mes pasado.",
 		},
+		waste: {
+			backlog:
+				"Hay residuos sin recolectar en {$districts} distritos, {$tonnes} t en total; el peor acumula {$days} días de los suyos.",
+			"site-filling":
+				"{$building} está lleno en un {$share}; al ritmo de hoy le quedan {$years} años.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovar un {$building} costaría {$cost}, llevaría {$days} días y ahorraría {$saving} por año.",
@@ -1598,6 +1609,7 @@ export default {
 			"unknown-neighbourhood": "No hay ningún barrio {$neighbourhood}.",
 			"not-on-offer":
 				"Ese terreno no está en venta. La provincia vende solo el terreno que toca los límites de la ciudad.",
+			"waste-already-collected": "La región ya recoge la basura de la ciudad.",
 			"invalid-neighbourhood-name":
 				"Poné un nombre de hasta {$maxLength} caracteres que ningún otro barrio tenga.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
@@ -1689,6 +1701,7 @@ export default {
 			policing: "seguridad",
 			ports: "puertos",
 			"commuter-rail": "trenes metropolitanos",
+			"urban-services": "servicios urbanos",
 		},
 		reasons: {
 			consumption: "compras",
@@ -1743,6 +1756,8 @@ export default {
 			"right-of-way": "servidumbres de paso",
 			"land-purchase": "compra de tierra",
 			"land-cession": "tierra cedida por vecinos",
+			"waste-collection": "basura recogida por la región",
+			"waste-disposal": "basura enterrada",
 			development: "costos de desarrollo",
 			"education-payment": "pagos a escuelas",
 			"education-grant": "aportes a institutos superiores",
@@ -1831,6 +1846,10 @@ export default {
 		estuaryWorks: "Gran planta potabilizadora del estuario",
 		riverReservoir: "Embalse del río",
 		waterTank: "Tanque de reserva de agua",
+		wasteDepot: "Base de recolección",
+		wasteDepotLarge: "Base de recolección grande",
+		openDump: "Basural a cielo abierto",
+		landfill: "Relleno sanitario",
 		aqueductStation: "Estación receptora del acueducto",
 		aqueductStationLarge: "Estación receptora del acueducto, grande",
 		sewageOutfall: "Descarga cloacal",

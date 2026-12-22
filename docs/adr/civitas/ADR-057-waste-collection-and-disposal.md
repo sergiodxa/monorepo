@@ -156,6 +156,18 @@ buildings or trucks.
 - Saves before the version that adds it play `off`, and a player can turn it on in a running
   game; the city then starts with a grace month of no backlog before effects begin.
 
+### Built in steps
+
+1. Waste made, depots, trucks, the open dump and the sanitary landfill, with the backlog and
+   costs only. A new city starts with the province collecting and burying everything for 80 a
+   tonne; the player ends that agreement to run their own service, and can ask the region back
+   later. Trucks do not yet join the traffic assignment or wear roads: the daily truck passes
+   between districts are ready, and join traffic once the bus work in the same code settles.
+2. Consequences: dirt, illness, land value, approval and burning, landed close behind step 1,
+   since until then an open dump costs nothing beyond its price.
+3. Recycling and the incinerator, with its power to the grid and its air pollution.
+4. Contractors per zone and a regional landfill by agreement.
+
 ## Consequences
 
 - The first service a player must site carefully: a landfill near homes costs land value and

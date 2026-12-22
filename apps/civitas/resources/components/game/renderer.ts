@@ -130,6 +130,7 @@ const BUILDING_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	water: "#1c7ed6",
 	park: "#5cb85c",
 	port: "#5f6b78",
+	waste: "#8a6a45",
 };
 
 /** A category's building fill, so the page's other readouts of a category match the map. */
@@ -149,6 +150,7 @@ const LABEL_COLORS: Readonly<Record<ColoredCategory, string>> = {
 	water: "#ffffff",
 	park: "#123d12",
 	port: "#ffffff",
+	waste: "#ffffff",
 };
 
 /** A building's outline under the land value view: enough to find a street by, light on the tint. */

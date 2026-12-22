@@ -73,6 +73,7 @@ import type {
 	WorldStateV59,
 	WorldStateV60,
 	WorldStateV61,
+	WorldStateV62,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -87,6 +88,14 @@ import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { startFromState } from "./start";
 import { capabilitiesOf } from "./technology";
 import { emptyMeter, migrateState } from "./world";
+
+/** The default settings without waste, as every save from before waste restores. */
+const WASTELESS: GameSettings = { ...DEFAULT_SETTINGS, waste: "off" };
+
+/** A fresh small world playing without waste, as every save from before waste restores. */
+function wastelessWorld(): WorldState {
+	return createSmallWorld({ settings: WASTELESS }).snapshot();
+}
 
 /** The version every save migrates to: the one a new world is founded at. */
 const CURRENT_VERSION = Simulation.create({ width: 8, height: 8 }).snapshot().version;
@@ -194,8 +203,8 @@ describe("schedule", () => {
 	});
 });
 
-/** Settings under which the city levies every tax, as it did in every save before levies. */
-const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" };
+/** Settings under which the city levies every tax and makes no waste, as every save before levies. */
+const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local", waste: "off" };
 
 /**
  * Argentina without the province's cities, founding policies or chambers, as every save before them was
@@ -382,7 +391,7 @@ describe("migrateState", () => {
 	}
 
 	test("a version-60 save keeps arrivals in the Buenos Aires mix", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { arrivals: _arrivals, ...settings } = fresh.config.settings;
 		let save: WorldStateV60 = { ...fresh, version: 60, config: { ...fresh.config, settings } };
 
@@ -396,7 +405,7 @@ describe("migrateState", () => {
 	});
 
 	test("saves from before sanitation play without it and can build outfalls and treatment works", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { sanitation: _sanitation, ...settings } = fresh.config.settings;
 		let buildings = Object.fromEntries(
 			Object.entries(fresh.content.buildings).filter(
@@ -419,8 +428,33 @@ describe("migrateState", () => {
 		});
 	});
 
+	test("saves from before waste play without it, and their city may build depots", () => {
+		let fresh = wastelessWorld();
+		let { waste: _waste, ...settings } = fresh.config.settings;
+		let player = fresh.governments[fresh.player.government]!;
+		let governments = {
+			...fresh.governments,
+			[player.id]: {
+				...player,
+				powers: player.powers.filter((power) => power !== "urban-services"),
+			},
+		};
+		let save: WorldStateV62 = {
+			...fresh,
+			version: 62,
+			config: { ...fresh.config, settings },
+			governments,
+		};
+
+		let migrated = migrateState(save);
+
+		expect(migrated.config.settings.waste).toBe("off");
+		expect(migrated.governments[player.id]?.powers).toContain("urban-services");
+		expect(migrated.waste).toBeUndefined();
+	});
+
 	test("saves from before business ownership pay residents four fifths of dividends", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { ownership: _ownership, ...settings } = fresh.config.settings;
 		let save: WorldStateV59 = { ...fresh, version: 59, config: { ...fresh.config, settings } };
 
@@ -434,7 +468,7 @@ describe("migrateState", () => {
 	});
 
 	test("saves from before housing tenure charge every home its full rent", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { tenure: _tenure, ...settings } = fresh.config.settings;
 		let save: WorldStateV58 = { ...fresh, version: 58, config: { ...fresh.config, settings } };
 
@@ -454,7 +488,7 @@ describe("migrateState", () => {
 	});
 
 	test("saves from before regional shopping buy everything from the city's businesses", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { shopping: _shopping, ...settings } = fresh.config.settings;
 		let save: WorldStateV55 = { ...fresh, version: 55, config: { ...fresh.config, settings } };
 
@@ -475,7 +509,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 53 save keeps its residents having children at the higher rates", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { fertility: _fertility, ...settings } = fresh.config.settings;
 		let save: WorldStateV53 = { ...fresh, version: 53, config: { ...fresh.config, settings } };
 
@@ -497,7 +531,7 @@ describe("migrateState", () => {
 	});
 
 	test("saves from before pensions pay none", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { pensions: _pensions, ...settings } = fresh.config.settings;
 		let save: WorldStateV52 = { ...fresh, version: 52, config: { ...fresh.config, settings } };
 
@@ -520,7 +554,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 51 save keeps cars and freight on free fuel", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { vehicleFuel: _vehicleFuel, pensions: _pensions, ...settings } = fresh.config.settings;
 		let save: WorldStateV51 = { ...fresh, version: 51, config: { ...fresh.config, settings } };
 
@@ -544,7 +578,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 50 save keeps the world oil price steady", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { oilMarket: _oilMarket, vehicleFuel: _vehicleFuel, ...settings } = fresh.config.settings;
 		let save: WorldStateV50 = { ...fresh, version: 50, config: { ...fresh.config, settings } };
 
@@ -569,7 +603,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 49 save keeps its students at home, and the nation pays for universities", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			studentMigration: _studentMigration,
 			universityFunding: _universityFunding,
@@ -600,7 +634,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 46 save keeps rents at their level however many homes stand empty", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			cityLimits: _limits,
 			landPurchase: _purchase,
@@ -617,7 +651,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 45 save keeps paying every job the same wage", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			cityLimits: _limits,
 			landPurchase: _purchase,
@@ -1019,7 +1053,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 35 save drops accounts that counted construction, to record them afresh", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld({ settings: WASTELESS }, { trackChanges: false });
 		sim.advanceTo(MONTH + 1);
 		let fresh = sim.snapshot();
 		let fiscal = Object.fromEntries(
@@ -1040,7 +1074,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 34 save records no government's accounts until a month closes", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { fiscal: _fiscal, ...governance } = fresh.governance;
 		let save: WorldStateV34 = { ...fresh, version: 34, governance };
 
@@ -1048,7 +1082,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 44 save keeps care need untouched by dirty air and noise", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			cityLimits: _limits,
 			landPurchase: _purchase,
@@ -1075,7 +1109,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 43 save keeps a town without schools or care barely slowed", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			missingServices: _services,
 			exposureCare: _exposure,
@@ -1117,7 +1151,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 42 save keeps approval judged without the streets", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let {
 			streetsOpinion: _streets,
 			missingServices: _services,
@@ -1155,7 +1189,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 41 save keeps the road wear it was played with, and off stays off", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let save: WorldStateV41 = { ...fresh, version: 41 };
 		let migrated = migrateState(save);
 		expect(migrated.config.settings.wear).toBe("original");
@@ -1198,7 +1232,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 38 save keeps housing pressure off, so rents move nobody", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { housingPressure: _pressure, ...settings } = fresh.config.settings;
 		let save: WorldStateV38 = { ...fresh, version: 38, config: { ...fresh.config, settings } };
 
@@ -1225,7 +1259,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 37 save names no neighbourhoods until the month turns", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { neighbourhoods: _neighbourhoods, ...rest } = fresh;
 		let save: WorldStateV37 = { ...rest, version: 37 };
 
@@ -1236,7 +1270,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 39 save keeps its clinics as health posts and gains the hospital modules", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { healthCentre: _centre, ward: _ward, ...buildings } = fresh.content.buildings;
 		let clinic = { ...buildings.clinic, capabilities: { jobs: 14, healthcare: 600 } };
 		let content = { ...fresh.content, buildings: { ...buildings, clinic } };
@@ -1249,7 +1283,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 36 save plays on at a fixed pace, with its configured market", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let settings = { ...fresh.config.settings, growthPace: "normal" as const };
 		let { exportMarket: _exportMarket, ...rest } = fresh;
 		let save: WorldStateV36 = { ...rest, version: 36, config: { ...fresh.config, settings } };
@@ -1262,7 +1296,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 33 save keeps the opposition silent, its blocs ready to propose", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let chambers = structuredClone(fresh.chambers);
 		for (let chamber of Object.values(chambers)) {
 			for (let bloc of chamber.blocs) delete bloc.proposes;
@@ -1273,7 +1307,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 32 save takes Buenos Aires's election calendar from its own date", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let chambers = Object.fromEntries(
 			Object.entries(fresh.chambers).map(([id, { elections: _elections, ...chamber }]) => [
 				id,
@@ -1286,7 +1320,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 31 save gives its bills their sessions and its chamber emergency support", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld({ settings: WASTELESS }, { trackChanges: false });
 		let submitted = sim.submit({
 			type: "set-tax-rate",
 			actor: "g-ar-caba",
@@ -1308,7 +1342,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 29 save keeps applying every command at once, with no chamber", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { chambers: _chambers, bills: _bills, ...rest } = fresh;
 		let save: WorldStateV29 = { ...rest, version: 29 };
 
@@ -1319,7 +1353,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 28 save starts with no floods on record", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { floods: _floods, ...rest } = fresh;
 		let save: WorldStateV28 = { ...rest, version: 28 };
 
@@ -1392,7 +1426,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 23 save gets the soil a new world of the same seed would", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { soil: _soil, ...layers } = fresh.layers;
 		let { soil: _stream, ...random } = fresh.random;
 		let save: WorldStateV23 = { ...fresh, version: 23, layers, random };
@@ -1404,7 +1438,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 20 save starts its aquifers at their natural heads and its river flowing", () => {
-		let fresh = createSmallWorld({}, { scenario: WITHOUT_REGION }).snapshot();
+		let fresh = createSmallWorld({ settings: WASTELESS }, { scenario: WITHOUT_REGION }).snapshot();
 		let { aquifers: _aquifers, river: _river, aggregates: _aggregates, ...rest } = fresh;
 		let save: WorldStateV20 = { ...rest, version: 20 };
 
@@ -1426,7 +1460,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 26 save gets the scenario's deposits, full and as surveyed as it says", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { deposits: _deposits, ...rest } = fresh;
 		let save: WorldStateV26 = { ...rest, version: 26 };
 
@@ -1437,7 +1471,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 25 save resumes with no approval and no expectations on record", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { opinion: _opinion, ...rest } = fresh;
 		let save: WorldStateV25 = { ...rest, version: 25 };
 
@@ -1445,7 +1479,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 24 save resumes with no agreement proposed or in force", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = wastelessWorld();
 		let { agreements: _agreements, ...rest } = fresh;
 		let save: WorldStateV24 = { ...rest, version: 24 };
 
@@ -1453,7 +1487,7 @@ describe("migrateState", () => {
 	});
 
 	test("a version 22 save resumes with no city simulated around the playable one", () => {
-		let fresh = createSmallWorld({}, { scenario: WITHOUT_REGION }).snapshot();
+		let fresh = createSmallWorld({ settings: WASTELESS }, { scenario: WITHOUT_REGION }).snapshot();
 		let { aggregates: _aggregates, ...rest } = fresh;
 		let save: WorldStateV22 = { ...rest, version: 22 };
 

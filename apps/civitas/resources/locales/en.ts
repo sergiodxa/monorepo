@@ -709,6 +709,7 @@ export default {
 		tenure: "How households hold their homes",
 		ownership: "Who owns the city's businesses",
 		arrivals: "Who moves to the city",
+		waste: "Waste collection",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -806,6 +807,10 @@ export default {
 		arrivals: {
 			"open-posts": "Households take the class their jobs pay",
 			"city-mix": "Households arrive in Buenos Aires' own mix",
+		},
+		waste: {
+			collected: "The city collects and disposes of it",
+			off: "Nobody has to think about it",
 		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
@@ -1488,6 +1493,12 @@ export default {
 			"running-cost":
 				"{$building} opened: it costs {$cost} a month to run, staff included, more than last month's surplus of {$surplus}.",
 		},
+		waste: {
+			backlog:
+				"Waste waits uncollected in {$districts} districts, {$tonnes} t in all; the worst holds {$days} days of its own.",
+			"site-filling":
+				"{$building} is {$share} full, with {$years} years of room left at today's rate.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovating a {$building} would cost {$cost} and take {$days} days, and save {$saving} a year.",
@@ -1562,6 +1573,7 @@ export default {
 			"unknown-neighbourhood": "There is no neighbourhood {$neighbourhood}.",
 			"not-on-offer":
 				"That land is not for sale. The province sells only land that touches the city's limits.",
+			"waste-already-collected": "The region already collects the city's waste.",
 			"invalid-neighbourhood-name":
 				"Give the neighbourhood a name of up to {$maxLength} characters that no other neighbourhood has.",
 			"cannot-grade": "{$government} cannot grade land.",
@@ -1653,6 +1665,7 @@ export default {
 			policing: "policing",
 			ports: "ports",
 			"commuter-rail": "commuter rail",
+			"urban-services": "urban services",
 		},
 		reasons: {
 			consumption: "purchases",
@@ -1707,6 +1720,8 @@ export default {
 			"right-of-way": "rights of way",
 			"land-purchase": "land bought",
 			"land-cession": "land ceded by neighbours",
+			"waste-collection": "waste collected by the region",
+			"waste-disposal": "waste buried",
 			development: "development costs",
 			"education-payment": "school payments",
 			"education-grant": "higher institute grants",
@@ -1795,6 +1810,10 @@ export default {
 		estuaryWorks: "Estuary waterworks",
 		riverReservoir: "River reservoir",
 		waterTank: "Water storage tank",
+		wasteDepot: "Collection depot",
+		wasteDepotLarge: "Large collection depot",
+		openDump: "Open dump",
+		landfill: "Sanitary landfill",
 		aqueductStation: "Aqueduct reception station",
 		aqueductStationLarge: "Aqueduct reception station, large",
 		sewageOutfall: "Sewage outfall",

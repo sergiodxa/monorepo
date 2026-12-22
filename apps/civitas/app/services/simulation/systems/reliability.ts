@@ -45,6 +45,7 @@ const BUILDING_DURABILITY: Readonly<Record<BuildingCategory, Durability>> = {
 	water: { designLifeYears: 30, loadSensitivity: 2, useSensitivity: 0.5 },
 	park: { designLifeYears: 30, loadSensitivity: 0, useSensitivity: 0.5 },
 	port: { designLifeYears: 50, loadSensitivity: 1, useSensitivity: 0.5 },
+	waste: { designLifeYears: 30, loadSensitivity: 1, useSensitivity: 0.5 },
 };
 
 /** How a road's pavement wears: traffic over capacity ruins it fastest. */

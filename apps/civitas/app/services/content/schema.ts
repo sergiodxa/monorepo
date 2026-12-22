@@ -177,6 +177,9 @@ const CAPABILITY_KEYS = [
 	"pm25",
 	"nox",
 	"soundPower",
+	"wasteTrucks",
+	"wasteFill",
+	"wastePerTonne",
 ] as const satisfies ReadonlyArray<keyof Capabilities>;
 
 /** Every power a scenario's government may hold. */
@@ -193,6 +196,7 @@ const POWERS = [
 	"policing",
 	"ports",
 	"commuter-rail",
+	"urban-services",
 ] as const satisfies ReadonlyArray<Power>;
 
 /** A count, size or price: a finite number of at least zero. */
@@ -239,6 +243,7 @@ const BUILDING = s.object(
 			"water",
 			"park",
 			"port",
+			"waste",
 		] as const satisfies ReadonlyArray<BuildingCategory>),
 		width: SIZE,
 		height: SIZE,

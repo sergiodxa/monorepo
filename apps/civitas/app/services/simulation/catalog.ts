@@ -109,7 +109,8 @@ export type BuildingCategory =
 	| "power"
 	| "water"
 	| "park"
-	| "port";
+	| "port"
+	| "waste";
 
 /**
  * What one operating building contributes or consumes at full service. Electricity is in kW of
@@ -128,6 +129,12 @@ export interface Capabilities {
 	/** What a storage tank holds full, in m³, to give back when its network runs short. */
 	waterStorage?: number;
 	electricityDemand?: number;
+	/** Collection trucks a depot runs, each collecting `TRUCK_TONNES_PER_DAY`. */
+	wasteTrucks?: number;
+	/** Tonnes of waste a landfill or dump holds before it is full. */
+	wasteFill?: number;
+	/** What burying a tonne costs its owner to run, in currency units, on top of upkeep. */
+	wastePerTonne?: number;
 	waterDemand?: number;
 	education?: number;
 	/** Students a higher institute teaches across every year of its programmes. */
@@ -1728,6 +1735,83 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			heating: 0.2,
 			nox: 4,
 			soundPower: 100,
+		},
+	},
+	wasteDepot: {
+		id: "wasteDepot",
+		name: "Collection depot",
+		label: "DEP",
+		category: "waste",
+		width: 4,
+		height: 4,
+		constructionCost: 600_000,
+		constructionDays: 60,
+		monthlyUpkeep: 6_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 14,
+			wasteTrucks: 4,
+			electricityDemand: 6,
+			waterDemand: 2,
+			internetDemand: 0.5,
+			soundPower: 95,
+		},
+	},
+	wasteDepotLarge: {
+		id: "wasteDepotLarge",
+		name: "Large collection depot",
+		label: "DEP",
+		category: "waste",
+		width: 8,
+		height: 8,
+		constructionCost: 2_400_000,
+		constructionDays: 120,
+		monthlyUpkeep: 30_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 62,
+			wasteTrucks: 20,
+			electricityDemand: 25,
+			waterDemand: 8,
+			internetDemand: 2,
+			soundPower: 100,
+		},
+	},
+	openDump: {
+		id: "openDump",
+		name: "Open dump",
+		label: "DMP",
+		category: "waste",
+		width: 8,
+		height: 8,
+		constructionCost: 5_000,
+		constructionDays: 0,
+		monthlyUpkeep: 200,
+		developer: "government",
+		site: { maxSlope: 3 },
+		capabilities: { jobs: 1, wasteFill: 25_600 },
+	},
+	landfill: {
+		id: "landfill",
+		name: "Sanitary landfill",
+		label: "LFL",
+		category: "waste",
+		width: 16,
+		height: 16,
+		constructionCost: 1_500_000,
+		constructionDays: 90,
+		monthlyUpkeep: 3_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 6,
+			wasteFill: 213_000,
+			wastePerTonne: 12,
+			electricityDemand: 4,
+			waterDemand: 2,
+			soundPower: 95,
 		},
 	},
 	park: {

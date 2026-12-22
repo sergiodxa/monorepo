@@ -25,6 +25,7 @@ import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-netwo
 import type { World } from "./world";
 
 import {
+	activeAgreement,
 	answer,
 	grantedTechnologies,
 	INTERCONNECTION_TECHNOLOGIES,
@@ -70,6 +71,7 @@ import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
+import { askRegionForWaste, beginWaste } from "./waste";
 
 /**
  * Another government paying `share` of a work's cost, a fraction above zero and below one; the
@@ -223,6 +225,11 @@ export type Command =
 			years: number;
 	  }
 	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
+	/**
+	 * Starts collecting waste in a game that played without it, with the region collecting and a
+	 * grace month before any backlog; in a game that collects, asks the region back alone.
+	 */
+	| { type: "start-waste-collection"; actor: string }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
 	| { type: "veto-bill"; actor: string; bill: string }
@@ -415,6 +422,7 @@ export const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
 	water: "infrastructure",
 	park: "urban-planning",
 	port: "ports",
+	waste: "urban-services",
 };
 
 /**
@@ -451,6 +459,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "borrow") return planBorrowing(world, government, command);
 	if (command.type === "repay") return planRepayment(world, government, command);
 	if (command.type === "propose-agreement") return planProposal(world, government, command);
+	if (command.type === "start-waste-collection") return planWasteStart(world, government);
 	if (command.type === "respond-agreement") return planResponse(world, government, command);
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "veto-bill") return planVeto(world, government, command);
@@ -1725,6 +1734,36 @@ function planBulkWater(
 		cost: 0,
 		tiles: [],
 		apply: () => void proposeAgreement(world, government.id, seller.id, "bulk-water", terms),
+	});
+}
+
+/**
+ * Plans turning waste on in a game that plays without it, or asking the region back to collect
+ * a city whose agreement ended; refused while the region already collects.
+ */
+function planWasteStart(
+	world: World,
+	government: Government,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("urban-services")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-services" }),
+		);
+	}
+	if (world.data.config.settings.waste === "collected") {
+		if (activeAgreement(world, government.id, "waste-collection") !== undefined) {
+			return reject("invalid-parameter", message("command.waste-already-collected", {}));
+		}
+		return success({ cost: 0, tiles: [], apply: () => askRegionForWaste(world) });
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			world.data.config.settings = { ...world.data.config.settings, waste: "collected" };
+			beginWaste(world);
+		},
 	});
 }
 

@@ -16,6 +16,7 @@ import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
 import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
+import type { WasteReport } from "./waste";
 
 import { message } from "./messages";
 import { REPUTE_NOTICED } from "./service-pull";
@@ -300,6 +301,8 @@ export interface Diagnostics {
 	fuel: FuelReport | null;
 	/** The player's buildings opened since the month began that cost more than the surplus left. */
 	openings: OpeningReport[];
+	/** The last day's waste collection; null in a game without waste. */
+	waste: WasteReport | null;
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */
@@ -339,6 +342,7 @@ export function emptyDiagnostics(): Diagnostics {
 		renewal: [],
 		fuel: null,
 		openings: [],
+		waste: null,
 	};
 }
 
@@ -368,6 +372,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	for (let opening of diagnostics.openings ?? []) {
 		messages.push(message("finance.running-cost", { ...opening }));
 	}
+	if (diagnostics.waste != null) messages.push(...explainWaste(diagnostics.waste));
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
 			message("renewal.worth-it", {
@@ -781,5 +786,35 @@ function explainCare(care: CareShortfall): Message[] {
 		messages.push(message("migration.services.care-referred", { kind, units: care.referred }));
 	if (care.blocked > 0)
 		messages.push(message("migration.services.care-blocked", { kind, units: care.blocked }));
+	return messages;
+}
+
+/** Years of room left at which the city hears a landfill or dump is filling. */
+const SITE_WARNING_YEARS = 1;
+
+/**
+ * The waste service's day in sentences: districts whose waste waits, with the worst district's
+ * days of waste, and each landfill or dump full or within a year of it at today's intake.
+ */
+function explainWaste(report: WasteReport): Message[] {
+	let messages: Message[] = [];
+	let worst = report.districts[0];
+	if (report.backlog > 0 && worst !== undefined) {
+		messages.push(
+			message("waste.backlog", {
+				districts: report.districts.length,
+				tonnes: Math.round(report.backlog),
+				days: Math.round(Math.min(worst.days, 999) * 10) / 10,
+			}),
+		);
+	}
+	for (let site of report.sites) {
+		let years = site.fill >= 1 ? 0 : site.yearsLeft;
+		if (years === null || years > SITE_WARNING_YEARS) continue;
+		let rounded = Math.round(years * 10) / 10;
+		messages.push(
+			message("waste.site-filling", { building: site.type, share: site.fill, years: rounded }),
+		);
+	}
 	return messages;
 }

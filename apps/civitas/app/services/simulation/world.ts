@@ -101,6 +101,7 @@ import type {
 	WorldStateV59,
 	WorldStateV60,
 	WorldStateV61,
+	WorldStateV62,
 } from "./types";
 import type {
 	Utilities,
@@ -148,6 +149,7 @@ import {
 	utilitiesUnderRoads,
 	UTILITY_NETWORKS,
 } from "./utility-networks";
+import { beginWaste } from "./waste";
 
 /** Every layer a save holds, in the order they are generated and saved. */
 /** The layers whose writes change the ground itself. */
@@ -369,7 +371,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 58) return migrateState(migrateV58(state));
 	if (state.version === 59) return migrateState(migrateV59(state));
 	if (state.version === 60) return migrateState(migrateV60(state));
-	if (state.version === 61) return migrateV61(state);
+	if (state.version === 61) return migrateState(migrateV61(state));
+	if (state.version === 62) return migrateV62(state);
 	return state;
 }
 
@@ -432,6 +435,7 @@ const FIELD_REPAIRS: {
 	buildings: "required",
 	parcels: "optional",
 	travel: "optional",
+	waste: "optional",
 	traffic: "optional",
 	developerCredit: "optional",
 	connections: "required",
@@ -969,10 +973,24 @@ function migrateV60(state: WorldStateV60): WorldStateV61 {
  * Version 61 had no sanitation: it plays with sanitation off, so its streets lay no sewers, and
  * the core outfall and treatment works join its content for a player who turns it on.
  */
-function migrateV61(state: WorldStateV61): WorldState {
+function migrateV61(state: WorldStateV61): WorldStateV62 {
 	let settings = { ...state.config.settings, sanitation: "off" as const };
 	let content = withCoreWaterTypes(state.content);
 	return { ...state, version: 62, config: { ...state.config, settings }, content };
+}
+
+/**
+ * Keeps a save from before waste playing without it until its player turns it on, and gives the
+ * playable city's government the urban-services power that builds depots and landfills.
+ */
+function migrateV62(state: WorldStateV62): WorldState {
+	let settings = { ...state.config.settings, waste: "off" as const };
+	let governments = { ...state.governments };
+	let player = governments[state.player.government];
+	if (player !== undefined && !player.powers.includes("urban-services")) {
+		governments[player.id] = { ...player, powers: [...player.powers, "urban-services"] };
+	}
+	return { ...state, version: 63, config: { ...state.config, settings }, governments };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1480,7 +1498,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 62,
+				version: 63,
 				config,
 				content,
 				time: 0,
@@ -1574,6 +1592,7 @@ export class World {
 		for (let [account, reserve] of Object.entries(reserves)) {
 			world.transfer(CITY_ACCOUNTS.external, account, reserve, "founding-reserve");
 		}
+		if (config.settings.waste === "collected") beginWaste(world);
 		world.changes.flush();
 		return world;
 	}
