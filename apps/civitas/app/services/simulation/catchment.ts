@@ -27,11 +27,20 @@ export interface Post {
 	needed: number;
 }
 
+/** People served together, and their trip one way by road. */
+export interface Trip {
+	count: number;
+	minutes: number;
+	km: number;
+}
+
 /** What one service's allocation reached. */
 export interface Reach {
 	served: number;
 	/** People served at each building, by building id. */
 	byBuilding: Record<string, number>;
+	/** Each group served and its trip one way, longest trips last. */
+	trips: Trip[];
 	unmet: Record<AccessShortfall, number>;
 }
 
@@ -85,5 +94,11 @@ export function reach(
 		unmet.full += causes.full ?? 0;
 	}
 	let served = Object.values(allocation.served).reduce((sum, count) => sum + count, 0);
-	return { served, byBuilding: allocation.served, unmet };
+	let trips = allocation.flows.map((flow) => {
+		let from = Number(flow.origin);
+		let to = siteDistrict.get(flow.destination) ?? -1;
+		let km = skims === null || from === to ? 0 : (skims.km[from]?.[to] ?? 0);
+		return { count: flow.count, minutes: flow.cost, km: Number.isFinite(km) ? km : 0 };
+	});
+	return { served, byBuilding: allocation.served, unmet, trips };
 }

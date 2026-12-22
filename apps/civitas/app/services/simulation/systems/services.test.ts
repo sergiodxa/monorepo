@@ -28,7 +28,13 @@ import { emptyQualified, seedQualified } from "../qualifications";
 import { rollSize } from "../school-roll";
 import { PRESETS } from "../settings";
 
-import { education, PUPILS_PER_ROOM, schooling, trackPlaces } from "./education";
+import {
+	education,
+	PUPILS_PER_ROOM,
+	SCHOOL_DAYS_PER_MONTH,
+	schooling,
+	trackPlaces,
+} from "./education";
 import { clinicCare, healthcare } from "./healthcare";
 
 /** An operating, connected, fully served building of `type` at `x`. */
@@ -265,6 +271,49 @@ describe("scholarships", () => {
 		let paid = 10 * toCentavos(60) + 2 * toCentavos(120);
 		expect(world.data.stats.education.funding.scholarships).toBe(paid);
 		expect(world.balance(world.data.city.businesses) - before).toBe(paid);
+	});
+});
+
+describe("school transport", () => {
+	test("public buses bill the government for every pupil-km beyond walking reach", () => {
+		let world = cityWithServices(true);
+		let actor = world.data.player.government;
+		executeCommand(world, { type: "enact-policy", actor, policy: "school-transport/public-buses" });
+		let context = contextFor(world);
+		education.phases.allocate?.(context);
+		world.data.stats.education.transport = { carried: 10, km: 100, paid: 0 };
+		let government = world.data.governments[actor]?.account ?? "";
+		let before = world.balance(government);
+
+		education.phases.settle?.(context);
+
+		let cost = toCentavos(100 * 2 * SCHOOL_DAYS_PER_MONTH * 0.25);
+		expect(world.data.stats.education.transport?.paid).toBe(cost);
+		expect(before - world.balance(government)).toBeGreaterThanOrEqual(cost);
+		expect(world.data.ledger.current[government]?.["school-transport"]).toBe(-cost);
+	});
+
+	test("family-paid buses bill households, and no buses bill nobody", () => {
+		let world = cityWithServices(true);
+		let actor = world.data.player.government;
+		let context = contextFor(world);
+		education.phases.allocate?.(context);
+		world.data.stats.education.transport = { carried: 10, km: 100, paid: 0 };
+		education.phases.settle?.(context);
+		expect(world.data.stats.education.transport?.paid).toBe(0);
+
+		executeCommand(world, { type: "enact-policy", actor, policy: "school-transport/family-paid" });
+		let { external, households } = world.data.city;
+		world.transfer(external, households, toCentavos(100_000), "migrant-savings");
+		education.phases.settle?.(context);
+		expect(world.data.ledger.current[households]?.["school-transport"]).toBeLessThan(0);
+	});
+
+	test("without buses no pupil is carried, since every trip is within walking reach", () => {
+		let world = cityWithServices(true);
+		education.phases.allocate?.(contextFor(world));
+
+		expect(world.data.stats.education.transport).toEqual({ carried: 0, km: 0, paid: 0 });
 	});
 });
 

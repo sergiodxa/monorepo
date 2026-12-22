@@ -193,6 +193,38 @@ function payScholarships(world: World): number {
 	return paid;
 }
 
+/** School days in a month, each a ride to school and one back. */
+export const SCHOOL_DAYS_PER_MONTH = 20;
+
+/** The school bus policy in force, with its time limit and rate; null with none in force. */
+function schoolBuses(
+	world: World,
+): { busMinutes: number; perPupilKm: number; payer: string } | null {
+	let policy = policyFor(world.data, world.municipality, "school-transport");
+	if (policy === null || policy.policy === "school-transport/none") return null;
+	let government = world.data.governments[policy.government];
+	let payer =
+		policy.policy === "school-transport/family-paid"
+			? world.data.city.households
+			: (government?.account ?? world.data.city.households);
+	return {
+		busMinutes: policy.parameters.busMinutes ?? SCHOOL_TRAVEL_MINUTES,
+		perPupilKm: policy.parameters.perPupilKm ?? 0,
+		payer,
+	};
+}
+
+/**
+ * Pays the month's school buses: every pupil-km a day beyond walking reach, there and back, each
+ * school day, from the policy's payer to the operators outside the city. Returns the centavos.
+ */
+function payTransport(world: World, kmPerDay: number): number {
+	let buses = schoolBuses(world);
+	if (buses === null || kmPerDay === 0) return 0;
+	let cost = toCentavos(kmPerDay * 2 * SCHOOL_DAYS_PER_MONTH * buses.perPupilKm);
+	return world.transfer(buses.payer, world.data.city.external, cost, "school-transport");
+}
+
 /** Runs daily, after census; the academic year closes with exams as each year ends. */
 export const education: System = {
 	name: "education",
@@ -211,9 +243,11 @@ export const education: System = {
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let pupils = Math.floor(students(cohorts));
 			let { seats, staffed, sites } = schooling(world);
-			let access = reach(world, pupils, sites, SCHOOL_TRAVEL_MINUTES);
+			let buses = schoolBuses(world);
+			let access = reach(world, pupils, sites, buses?.busMinutes ?? SCHOOL_TRAVEL_MINUTES);
 			let enrolled = access.served;
-			let { funding, exams, staff } = world.data.stats.education;
+			let { funding, exams, staff, transport } = world.data.stats.education;
+			let bused = access.trips.filter((trip) => trip.minutes > SCHOOL_TRAVEL_MINUTES);
 			world.data.stats.education = {
 				capacity: seats,
 				students: pupils,
@@ -222,6 +256,11 @@ export const education: System = {
 				funding,
 				exams,
 				staff,
+				transport: {
+					carried: bused.reduce((sum, trip) => sum + trip.count, 0),
+					km: bused.reduce((sum, trip) => sum + trip.count * trip.km, 0),
+					paid: transport?.paid ?? 0,
+				},
 			};
 			let share = pupils === 0 ? 0 : enrolled / pupils;
 			let attending = (age: number) => Math.round(pupilsAged(cohorts, age) * share);
@@ -260,6 +299,8 @@ export const education: System = {
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
 			world.data.stats.education.staff = recruit(world, schooling(world));
+			let carried = world.data.stats.education.transport;
+			if (carried !== undefined) carried.paid = payTransport(world, carried.km);
 			world.data.stats.education.funding = {
 				...payPerStudent(world),
 				scholarships: payScholarships(world),

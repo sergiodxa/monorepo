@@ -339,6 +339,11 @@ export interface Stats {
 		exams: ExamResults;
 		/** Teaching posts, and the residents and regional hires filling them, as of this month. */
 		staff?: StaffPosts;
+		/**
+		 * Pupils a school bus carries beyond walking reach, their km one way a day, and what last
+		 * month's school transport cost, in centavos.
+		 */
+		transport?: { carried: number; km: number; paid: number };
 	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
 	healthcare: {

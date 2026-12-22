@@ -536,6 +536,7 @@ export default {
 			"health-advances": "Unpaid care bills",
 			"grade-progression": "Moving up a grade",
 			scholarships: "Scholarships",
+			"school-transport": "School transport",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -607,6 +608,23 @@ export default {
 					name: "No scholarships",
 					description:
 						"Schools receive nothing for their best pupils. This is the rule when nothing is in force.",
+				},
+			},
+			"school-transport": {
+				"public-buses": {
+					name: "Public school buses",
+					description:
+						"The city runs school buses, so pupils reach schools up to the bus time away. It pays for every km a pupil rides beyond walking distance.",
+				},
+				"family-paid": {
+					name: "School buses families pay",
+					description:
+						"School buses carry pupils to schools up to the bus time away, and the families of the pupils they carry pay for every km.",
+				},
+				none: {
+					name: "No school buses",
+					description:
+						"Pupils reach only the schools within walking time. This is the rule when nothing is in force.",
 				},
 			},
 			"grade-progression": {
@@ -684,6 +702,8 @@ export default {
 			meritScore: "Merit from",
 			excellenceScore: "Excellence from",
 			meritIncrement: "Merit, each month",
+			busMinutes: "Longest bus ride",
+			perPupilKm: "Cost per pupil-km",
 			excellenceIncrement: "Excellence, each month",
 		},
 		units: {
@@ -695,6 +715,8 @@ export default {
 			"share-of-need": "% of what assets need",
 			years: "years later",
 			score: "points out of 100",
+			minutes: "minutes by bus",
+			"currency/km": "$ per pupil-km",
 		},
 	},
 	debt: {
@@ -913,6 +935,7 @@ export default {
 			"commuter-wages": "commuter wages",
 			"regional-staff": "regional staff premium",
 			"scholarship-payment": "scholarships",
+			"school-transport": "school buses",
 			construction: "construction",
 			"debt-guarantee": "debt guarantee",
 			earthworks: "earthworks",

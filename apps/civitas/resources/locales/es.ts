@@ -548,6 +548,7 @@ export default {
 			"health-advances": "Cuentas de salud impagas",
 			"grade-progression": "Pasar de grado",
 			scholarships: "Becas",
+			"school-transport": "Transporte escolar",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -619,6 +620,23 @@ export default {
 					name: "Sin becas",
 					description:
 						"Las escuelas no reciben nada por sus mejores alumnos. Es la regla cuando no hay nada vigente.",
+				},
+			},
+			"school-transport": {
+				"public-buses": {
+					name: "Micros escolares públicos",
+					description:
+						"La ciudad pone micros escolares, así que los alumnos llegan a escuelas hasta el tiempo del micro. Paga cada km que un alumno viaja más allá de lo que se camina.",
+				},
+				"family-paid": {
+					name: "Micros escolares que pagan las familias",
+					description:
+						"Los micros escolares llevan a los alumnos a escuelas hasta el tiempo del micro, y las familias de los que viajan pagan cada km.",
+				},
+				none: {
+					name: "Sin micros escolares",
+					description:
+						"Los alumnos solo llegan a las escuelas que quedan a distancia de caminata. Es la regla cuando no hay nada vigente.",
 				},
 			},
 			"grade-progression": {
@@ -697,6 +715,8 @@ export default {
 			meritScore: "Mérito desde",
 			excellenceScore: "Excelencia desde",
 			meritIncrement: "Mérito, por mes",
+			busMinutes: "Viaje más largo en micro",
+			perPupilKm: "Costo por alumno-km",
 			excellenceIncrement: "Excelencia, por mes",
 		},
 		units: {
@@ -708,6 +728,8 @@ export default {
 			"share-of-need": "% de lo que necesitan los activos",
 			years: "años más tarde",
 			score: "puntos sobre 100",
+			minutes: "minutos en micro",
+			"currency/km": "$ por alumno-km",
 		},
 	},
 	debt: {
@@ -931,6 +953,7 @@ export default {
 			"commuter-wages": "sueldos de quienes viajan",
 			"regional-staff": "plus por personal de la provincia",
 			"scholarship-payment": "becas",
+			"school-transport": "micros escolares",
 			construction: "construcción",
 			"debt-guarantee": "garantía de deuda",
 			earthworks: "movimiento de suelos",

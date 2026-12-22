@@ -20,7 +20,8 @@ export type MechanismKey =
 	| "health-coordination"
 	| "health-advances"
 	| "grade-progression"
-	| "scholarships";
+	| "scholarships"
+	| "school-transport";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -146,6 +147,39 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 				readBy: "education",
 			},
 		},
+	},
+	/**
+	 * School buses paid by the government holding education: pupils reach schools up to the bus
+	 * time away, and every km a pupil rides beyond walking reach costs the rate per school day.
+	 */
+	"school-transport/public-buses": {
+		id: "school-transport/public-buses",
+		key: "school-transport",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			busMinutes: { unit: "minutes", default: 75, min: 40, max: 180, readBy: "education" },
+			perPupilKm: { unit: "currency/km", default: 0.25, min: 0, max: 10, readBy: "education" },
+		},
+	},
+	/** School buses the families of the pupils they carry pay for, at the same reach and rate. */
+	"school-transport/family-paid": {
+		id: "school-transport/family-paid",
+		key: "school-transport",
+		power: "education",
+		enactment: "law",
+		parameters: {
+			busMinutes: { unit: "minutes", default: 75, min: 40, max: 180, readBy: "education" },
+			perPupilKm: { unit: "currency/km", default: 0.25, min: 0, max: 10, readBy: "education" },
+		},
+	},
+	/** No school buses: pupils reach only the schools within walking time; the rule with none in force. */
+	"school-transport/none": {
+		id: "school-transport/none",
+		key: "school-transport",
+		power: "education",
+		enactment: "law",
+		parameters: {},
 	},
 	/** No scholarships: the rule with none in force. */
 	"scholarships/none": {
