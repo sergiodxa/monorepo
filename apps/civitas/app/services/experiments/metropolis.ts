@@ -670,10 +670,9 @@ function rateOf(sim: Simulation, type: string, utility: "electricity" | "water")
 }
 
 /**
- * Builds estuary plants on the coast east of the grid until they cover `demand`, each against
- * the sea on one avenue's line, with a trunk main laid along that avenue across the whole grid
- * so its output reaches every street it crosses, and a feeder beside it to power the plant.
- * Avenues whose line meets other water are passed.
+ * Builds estuary plants against the sea east of the grid until they cover `demand`, on avenues
+ * spread evenly from its north edge to its south, each with a trunk main along its avenue across
+ * the whole grid and a feeder beside it; avenues whose line meets other water are passed.
  *
  * @returns the water the plants produce and the power they draw
  */
@@ -690,12 +689,16 @@ function placeEstuaryPlants(
 	if (type === undefined || output === 0 || demand <= 0 || blocks.length === 0) return placed;
 	let west = blocks.reduce((least, block) => Math.min(least, block.x), Infinity) - 1;
 	let east = blocks.reduce((most, block) => Math.max(most, block.x + block.width), 0);
-	let lines = avenueLines(sim, blocks, west);
-	let wanted = Math.ceil(demand / output);
-	let every = Math.max(1, Math.floor(lines.length / wanted));
+	let lines = avenueLines(sim, blocks, west).sort((a, b) => a - b);
+	let wanted = Math.min(lines.length, Math.ceil(demand / output));
+	let picked = new Set(
+		Array.from({ length: wanted }, (_, index) =>
+			Math.floor(((index + 0.5) * lines.length) / wanted),
+		),
+	);
 	let order = [
-		...lines.filter((_, index) => index % every === Math.floor(every / 2)),
-		...lines.filter((_, index) => index % every !== Math.floor(every / 2)),
+		...lines.filter((_, index) => picked.has(index)),
+		...lines.filter((_, index) => !picked.has(index)),
 	];
 	for (let row of order) {
 		if (placed.water >= demand) break;
