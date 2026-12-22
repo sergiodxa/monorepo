@@ -10,6 +10,7 @@
 import type { System } from "../system";
 import type { World } from "../world";
 
+import { adviseCorridor, transitReport } from "../bus-advice";
 import { bookedMonth, commuteDemand, peakLeg, ridersOf, roomFor } from "../bus-riders";
 import {
 	BUS_VEHICLE,
@@ -18,10 +19,11 @@ import {
 	fleetNeeded,
 	freezeService,
 	loadOf,
+	peakDelay,
 	replaceService,
 	SERVICE_DAYS_PER_MONTH,
 } from "../buses";
-import { HOUR, MONTH, WEEK } from "../calendar";
+import { DAY, HOUR, MONTH, WEEK } from "../calendar";
 import { buyFuel } from "../fuel-purchases";
 import { toCentavos } from "../money";
 import { TRANSIT_VEHICLES } from "../transit";
@@ -37,10 +39,19 @@ export const transit: System = {
 			if (world.data.transit === undefined || world.data.time % WEEK !== 0) return;
 			startWeek(world);
 		},
-		/** At a month's end, pays each line's running costs and collects its fares. */
+		/**
+		 * At a month's end, pays each line's running costs and collects its fares, and the
+		 * transport advisor looks for a corridor worth a new line; each day it reports the lines'
+		 * week, so a game loaded mid-week hears its complaints by the next morning.
+		 */
 		settle({ world }) {
-			if (world.data.transit === undefined || world.data.time % MONTH !== 0) return;
-			settleMonth(world);
+			if (world.data.time % MONTH === 0) {
+				if (world.data.transit !== undefined) settleMonth(world);
+				adviseCorridor(world);
+			}
+			if (world.data.transit !== undefined && world.data.time % DAY === 0) {
+				world.report("transit", transitReport(world));
+			}
 		},
 	},
 };
@@ -75,17 +86,30 @@ export function startWeek(world: World) {
 			running.line,
 			{
 				carried: riders.carried[index] ?? 0,
+				wanted: riders.wanted[index] ?? 0,
 				load: loadOf(peakLeg(riders.wanted[index] ?? 0), running.frequency),
+				cycle: running.cycle,
 			},
 		]),
 	);
 	for (let line of Object.values(transit.lines)) {
 		let week = counted.get(line.id);
 		let ridersPerDay = Math.round(week?.carried ?? 0);
+		let wanted = Math.round(week?.wanted ?? 0);
+		let late = week === undefined ? 0 : Math.round(peakDelay(world, line, week.cycle) * 10) / 10;
 		let load = week?.load ?? "empty";
-		if (ridersPerDay === line.ridersPerDay && load === line.load) continue;
+		if (
+			ridersPerDay === line.ridersPerDay &&
+			load === line.load &&
+			wanted === (line.wanted ?? 0) &&
+			late === (line.late ?? 0)
+		) {
+			continue;
+		}
 		line.ridersPerDay = ridersPerDay;
 		line.load = load;
+		line.wanted = wanted;
+		line.late = late;
 		world.changes.push({ type: "transit-line", line: structuredClone(line) });
 	}
 }

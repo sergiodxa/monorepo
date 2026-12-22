@@ -2197,13 +2197,40 @@ export interface TransitState {
 	service: BusService[];
 	/** A car's running cost per km as the week began, which commuters weigh the bus against. */
 	carPerKm?: number;
+	/** The corridor the transport advisor last proposed a line for, open until a line serves it. */
+	corridor?: CorridorAdvice;
+	/**
+	 * Corridors already proposed, keyed "from-to", with their drivers when proposed: one is
+	 * proposed again only once its drivers grow by half.
+	 */
+	proposed?: Record<string, number>;
+}
+
+/** A corridor worth a line, as the advisor proposes it: its ends, its drivers and the line. */
+export interface CorridorAdvice {
+	/** District indexes, `from` below `to`. */
+	from: number;
+	to: number;
+	/** Drivers a working day the suggested line would take out of their cars. */
+	drivers: number;
+	/** Free-flow minutes by car between them. */
+	minutes: number;
+	/** The suggested line's road nodes and buses an hour, which the page opens as a draft. */
+	waypoints: string[];
+	frequency: number;
 }
 
 /** A bus line as the player drew it, with what it carried and cost last. */
 export interface BusLine {
 	/** "tl-<n>". */
 	id: string;
-	name: string;
+	/**
+	 * What riders call it, numbered in the order lines are built; a line saved before numbering
+	 * reads the number in its id.
+	 */
+	number?: number;
+	/** A name the player gave it, shown after its number; absent while it has none. */
+	name?: string;
 	/** The government that runs and pays for it. */
 	operator: string;
 	/** The bus depot building its buses are kept at. */
@@ -2224,6 +2251,10 @@ export interface BusLine {
 	lastMonth: { crew: number; fuel: number; maintenance: number; renewal: number; fares: number };
 	/** How full its buses ran at last week's peak, the cue to change its frequency. */
 	load: "empty" | "fine" | "full";
+	/** Rides a working day it would carry with room for everyone, from the last week. */
+	wanted?: number;
+	/** Minutes last week's peak traffic added to its round trip over empty streets. */
+	late?: number;
 }
 
 /** One line's service for a week: its stops, the minutes between them and what it runs. */

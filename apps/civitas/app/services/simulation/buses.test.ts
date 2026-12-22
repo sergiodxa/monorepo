@@ -1,7 +1,8 @@
 /**
  * Tests for city bus lines: drawing one through waypoints with stops and a depot, the refusals,
  * the week's frozen service and the buses it puts on the roads, the month's money, selling a
- * removed line's buses, a game saved mid-week playing on alike, and old saves gaining the depot.
+ * removed line's buses, a game saved mid-week playing on alike, old saves gaining the depot, and
+ * what the transport advisor hears: full, empty and late lines and corridors worth a line.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,8 +15,9 @@ import { createSmallWorld, layoutStarterCity, moneySupply } from "~/app/test/sim
 
 import type { Command, RejectionCode } from "./commands";
 import type { Simulation } from "./engine";
-import type { WorldStateV63 } from "./types";
+import type { BusLine, WorldStateV63 } from "./types";
 
+import { adviseCorridor, explainTransit, lineLabel, transitReport } from "./bus-advice";
 import { suggestLine } from "./bus-suggestion";
 import { BUS_PCU, busFlowOn, busShare, busSkims, DEPOT_TYPE } from "./buses";
 import { DAY, MONTH, WEEK } from "./calendar";
@@ -261,6 +263,155 @@ describe("bus lines", () => {
 		let { sim } = cityWithDepot();
 
 		expect(suggestLine(sim.world)).toBeNull();
+	});
+});
+
+/** A line as the week left it, for the advisor's thresholds. */
+function lineOf(fields: Partial<BusLine> & { id: string }): BusLine {
+	return {
+		operator: "",
+		depot: "",
+		waypoints: [],
+		route: [],
+		stops: [],
+		frequency: 6,
+		fleet: 10,
+		ridersPerDay: 1000,
+		lastMonth: { crew: 0, fuel: 0, maintenance: 0, renewal: 0, fares: 0 },
+		load: "fine",
+		...fields,
+	};
+}
+
+/** A world running `lines`, each on a 60-minute round trip. */
+function runningLines(lines: BusLine[]) {
+	let { world } = createSmallWorld({}, { trackChanges: false });
+	world.data.transit = {
+		lines: Object.fromEntries(lines.map((line) => [line.id, line])),
+		service: lines.map((line) => ({
+			line: line.id,
+			stops: [],
+			legs: [],
+			route: [],
+			frequency: line.frequency,
+			km: 10,
+			cycle: 60,
+		})),
+	};
+	return world;
+}
+
+/** A tall map with homes at its north end and jobs at its south, joined by one long road. */
+function corridorCity() {
+	let sim = createSmallWorld({ width: 64, height: 320 }, { trackChanges: false });
+	delete sim.world.data.limits;
+	let account = sim.world.data.governments[sim.player]?.account ?? "";
+	sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
+	for (let [from, to] of [
+		[4, 120],
+		[120, 240],
+		[240, 314],
+	] as const) {
+		let road = { type: "build-road", actor: sim.player, from: { x: 20, y: from } } as const;
+		sim.execute({ ...road, to: { x: 20, y: to } });
+	}
+	let homes = placeDepotNear(sim, 10);
+	let jobs = placeDepotNear(sim, 300);
+	let depot = placeDepotNear(sim, 160).id;
+	sim.advanceTo(WEEK + DAY);
+	homes.residents = 4000;
+	sim.world.setWorkers(jobs, 4000);
+	return { sim, homes, jobs, depot };
+}
+
+describe("the transport advisor", () => {
+	test("numbers lines in the order they are built, and shows a player's name after the number", () => {
+		let { sim, depot } = cityWithDepot();
+		sim.execute(acrossTown(sim, depot));
+		sim.execute({ ...acrossTown(sim, depot), frequency: 2, name: "Centro" });
+
+		let labels = Object.values(sim.world.data.transit?.lines ?? {}).map(lineLabel);
+
+		expect(labels).toEqual(["1", "2 - Centro"]);
+		expect(lineLabel(lineOf({ id: "tl-17", name: "tl-17" }))).toBe("17");
+	});
+
+	test("hears a full line leave riders behind, with the buses it needs, and an empty one's spare buses", () => {
+		let world = runningLines([
+			lineOf({ id: "tl-1", number: 1, load: "full", ridersPerDay: 3000, wanted: 6000, fleet: 8 }),
+			lineOf({ id: "tl-2", number: 2, load: "empty", ridersPerDay: 200, fleet: 10 }),
+			lineOf({ id: "tl-3", number: 3, load: "full", ridersPerDay: 3000, wanted: 3100 }),
+		]);
+
+		let messages = explainTransit(transitReport(world));
+
+		let full = messages.find((sent) => sent.id === "transit.line-full");
+		let empty = messages.find((sent) => sent.id === "transit.line-empty");
+		expect(full?.params).toMatchObject({ line: "1", riders: 3000 });
+		expect(Number(full?.params && "buses" in full.params ? full.params.buses : 0)).toBeGreaterThan(
+			0,
+		);
+		expect(empty?.params).toMatchObject({ line: "2", riders: 200 });
+		expect(
+			Number(empty?.params && "buses" in empty.params ? empty.params.buses : 0),
+		).toBeGreaterThan(0);
+		expect(messages.filter((sent) => sent.id === "transit.line-full")).toHaveLength(1);
+	});
+
+	test("calls a line late only when the peak adds more than a fifth of its round trip, or ten minutes", () => {
+		let world = runningLines([
+			lineOf({ id: "tl-1", number: 1, late: 13 }),
+			lineOf({ id: "tl-2", number: 2, late: 9 }),
+		]);
+
+		let late = explainTransit(transitReport(world)).filter(
+			(sent) => sent.id === "transit.line-late",
+		);
+
+		expect(late.map((sent) => sent.params)).toEqual([{ line: "1", minutes: 13 }]);
+	});
+
+	test("proposes the busy corridor once, keeps quiet once turned down, and again when its drivers grow by half", () => {
+		let { sim, homes, jobs } = corridorCity();
+
+		adviseCorridor(sim.world);
+		let proposed = sim.world.data.transit?.corridor;
+		expect(proposed?.waypoints.length).toBeGreaterThanOrEqual(2);
+		expect(explainTransit(transitReport(sim.world)).map((sent) => sent.id)).toContain(
+			"transit.corridor",
+		);
+
+		sim.execute({ type: "dismiss-bus-suggestion", actor: sim.player });
+		adviseCorridor(sim.world);
+		expect(sim.world.data.transit?.corridor).toBeUndefined();
+
+		sim.advanceTo(nextWeek(sim.world.data.time) + DAY);
+		homes.residents = 4000;
+		sim.world.setWorkers(jobs, 4000);
+		adviseCorridor(sim.world);
+		expect(sim.world.data.transit?.corridor).toBeUndefined();
+		homes.residents = 8000;
+		sim.world.setWorkers(jobs, 8000);
+		adviseCorridor(sim.world);
+		expect(sim.world.data.transit?.corridor?.from).toBe(proposed?.from);
+	});
+
+	test("closes the proposal once a line serves the corridor", () => {
+		let { sim, depot } = corridorCity();
+		adviseCorridor(sim.world);
+		let proposed = sim.world.data.transit?.corridor;
+		if (proposed === undefined) throw new Error("No corridor was proposed");
+
+		sim.execute({
+			type: "create-bus-line",
+			actor: sim.player,
+			waypoints: proposed.waypoints,
+			frequency: proposed.frequency,
+			depot,
+		});
+		adviseCorridor(sim.world);
+
+		expect(sim.world.data.transit?.corridor).toBeUndefined();
 	});
 });
 

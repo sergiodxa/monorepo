@@ -1598,6 +1598,17 @@ export default {
 			"site-filling":
 				"{$building} está lleno en un {$share}; al ritmo de hoy le quedan {$years} años.",
 		},
+		transit: {
+			corridor:
+				"{$drivers} conductores por día van entre {$from} y {$to}, {$minutes} minutos por viaje, y ninguna línea los une.",
+			"no-corridor":
+				".input {$reason :string}\n.match $reason\nno-depot {{Sin una cochera no puede salir ninguna línea.}}\nall-served {{Los recorridos con pasajeros para una línea ya la tienen.}}\n* {{Todavía ningún recorrido llena una línea.}}",
+			"line-full":
+				"La línea {$line} deja {$riders} pasajeros por día en las paradas; le faltan {$buses} colectivos.",
+			"line-empty":
+				"La línea {$line} anda casi vacía, con {$riders} pasajeros por día; podría andar con {$buses} colectivos menos.",
+			"line-late": "En hora pico la línea {$line} tarda {$minutes} minutos más en dar la vuelta.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovar un {$building} costaría {$cost}, llevaría {$days} días y ahorraría {$saving} por año.",

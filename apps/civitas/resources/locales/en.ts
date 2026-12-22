@@ -1562,6 +1562,17 @@ export default {
 			"site-filling":
 				"{$building} is {$share} full, with {$years} years of room left at today's rate.",
 		},
+		transit: {
+			corridor:
+				"{$drivers} drivers a day go between {$from} and {$to}, {$minutes} minutes each way, and no bus line joins them.",
+			"no-corridor":
+				".input {$reason :string}\n.match $reason\nno-depot {{No line can run without a bus depot.}}\nall-served {{Every corridor busy enough for a line already has one.}}\n* {{No corridor is busy enough yet to fill a line.}}",
+			"line-full":
+				"Line {$line} leaves {$riders} riders a day at its stops; it needs {$buses} more buses.",
+			"line-empty":
+				"Line {$line} runs mostly empty with {$riders} riders a day; it could run {$buses} fewer buses.",
+			"line-late": "At the peak, Line {$line} takes {$minutes} minutes longer to go round.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovating a {$building} would cost {$cost} and take {$days} days, and save {$saving} a year.",

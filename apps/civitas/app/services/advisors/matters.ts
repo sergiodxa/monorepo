@@ -719,6 +719,11 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
 	"waste.site-filling": ["planning.site-filling"],
+	"transit.corridor": [],
+	"transit.no-corridor": [],
+	"transit.line-full": [],
+	"transit.line-empty": [],
+	"transit.line-late": [],
 };
 
 /** A matter an engine report raises, with the figures its lines quote. */

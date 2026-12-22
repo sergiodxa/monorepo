@@ -17,6 +17,7 @@ import type { Point } from "./geometry";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
 import type { WorldConfig } from "./types";
 
+import { noCorridorReason } from "./bus-advice";
 import { suggestLine } from "./bus-suggestion";
 import { sewerOffers, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
@@ -26,6 +27,7 @@ import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
 import { offeredParcels, offerSignature } from "./land-sales";
 import { landValueAt, landValueMap } from "./land-value";
+import { message as engineMessage } from "./messages";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
@@ -212,8 +214,13 @@ export class SimulationHost {
 			});
 		}
 		if (message.type === "suggest-bus-line") {
-			let suggestion = suggestLine(simulation.world);
-			return this.#post({ type: "bus-line-suggestion", id: message.id, suggestion });
+			let { world } = simulation;
+			let suggestion = suggestLine(world);
+			let none =
+				suggestion === null
+					? engineMessage("transit.no-corridor", { reason: noCorridorReason(world) })
+					: null;
+			return this.#post({ type: "bus-line-suggestion", id: message.id, suggestion, none });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });

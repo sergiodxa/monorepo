@@ -178,9 +178,15 @@ export type WorkerMessage =
 	| { type: "sewerage"; id: number; sewerage: Sewerage; offers: SewerOffers }
 	/**
 	 * The line the city would gain most from, as waypoints, buses an hour and its preview; null
-	 * when no corridor has drivers a bus would win.
+	 * when no corridor has drivers a bus would win, with the reason the advisor gives.
 	 */
-	| { type: "bus-line-suggestion"; id: number; suggestion: BusLineSuggestion | null }
+	| {
+			type: "bus-line-suggestion";
+			id: number;
+			suggestion: BusLineSuggestion | null;
+			/** When there is none, the advisor's reason as `transit.no-corridor`; null otherwise. */
+			none: Message | null;
+	  }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

@@ -34,6 +34,7 @@ import {
 	proposeAgreement,
 	terminateAgreement,
 } from "./agreements";
+import { closeCorridor, lineNumber, nextLineNumber } from "./bus-advice";
 import { previewLine } from "./bus-riders";
 import { BUS_VEHICLE, emptyTransit } from "./buses";
 import { DAY } from "./calendar";
@@ -292,7 +293,9 @@ export type Command =
 			name?: string;
 	  }
 	/** Stops a line; its buses are sold back at a quarter of their price. */
-	| { type: "remove-bus-line"; actor: string; line: string };
+	| { type: "remove-bus-line"; actor: string; line: string }
+	/** Turns down the line the transport advisor proposed; she proposes it again only if it grows. */
+	| { type: "dismiss-bus-suggestion"; actor: string };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -523,6 +526,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "create-bus-line") return planBusLine(world, government, command);
 	if (command.type === "edit-bus-line") return planBusLine(world, government, command);
 	if (command.type === "remove-bus-line") return planBusLineRemoval(world, government, command);
+	if (command.type === "dismiss-bus-suggestion") return planDismissSuggestion(world);
 	return planTaxRate(world, government, command);
 }
 
@@ -1023,9 +1027,11 @@ function planBusLine(
 				"transit-vehicles",
 			);
 			let id = existing?.id ?? world.nextId("tl");
+			let name = command.name ?? (existing?.name === existing?.id ? undefined : existing?.name);
 			let line: BusLine = {
 				id,
-				name: command.name ?? existing?.name ?? id,
+				number: existing === undefined ? nextLineNumber(transit) : lineNumber(existing),
+				...(name === undefined || name === "" ? {} : { name }),
 				operator: government.id,
 				depot: chosen,
 				waypoints,
@@ -1035,6 +1041,8 @@ function planBusLine(
 				fleet,
 				ridersPerDay: existing?.ridersPerDay ?? 0,
 				load: preview.load,
+				...(existing?.wanted === undefined ? {} : { wanted: existing.wanted }),
+				...(existing?.late === undefined ? {} : { late: existing.late }),
 				lastMonth: existing?.lastMonth ?? {
 					crew: 0,
 					fuel: 0,
@@ -1045,6 +1053,18 @@ function planBusLine(
 			};
 			transit.lines[id] = line;
 			world.changes.push({ type: "transit-line", line: structuredClone(line) });
+		},
+	});
+}
+
+/** Plans turning down the advisor's proposed line; with none open it changes nothing. */
+function planDismissSuggestion(world: World): Result<CommandPlan, CommandRejected> {
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			let transit = world.data.transit;
+			if (transit?.corridor !== undefined) closeCorridor(world, transit);
 		},
 	});
 }

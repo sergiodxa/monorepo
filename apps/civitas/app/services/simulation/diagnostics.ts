@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { TransitReport } from "./bus-advice";
 import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
 import type { ExposureBurden } from "./exposure-care";
@@ -18,6 +19,7 @@ import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
 import type { WasteReport } from "./waste";
 
+import { explainTransit } from "./bus-advice";
 import { message } from "./messages";
 import { REPUTE_NOTICED } from "./service-pull";
 
@@ -303,6 +305,8 @@ export interface Diagnostics {
 	openings: OpeningReport[];
 	/** The last day's waste collection; null in a game without waste. */
 	waste: WasteReport | null;
+	/** The bus lines' last week and the corridor proposed for a line; null in a city without. */
+	transit: TransitReport | null;
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */
@@ -343,6 +347,7 @@ export function emptyDiagnostics(): Diagnostics {
 		fuel: null,
 		openings: [],
 		waste: null,
+		transit: null,
 	};
 }
 
@@ -379,6 +384,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		messages.push(message("finance.running-cost", { ...opening }));
 	}
 	if (diagnostics.waste != null) messages.push(...explainWaste(diagnostics.waste));
+	if (diagnostics.transit != null) messages.push(...explainTransit(diagnostics.transit));
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
 			message("renewal.worth-it", {

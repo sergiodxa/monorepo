@@ -27,6 +27,7 @@ import type {
 	Account,
 	Building,
 	BusLine,
+	CorridorAdvice,
 	Government,
 	LayerName,
 	Ledger,
@@ -59,6 +60,8 @@ export type WorldChange =
 	/** A bus line drawn or changed, or its month's riders and costs updated. */
 	| { type: "transit-line"; line: BusLine }
 	| { type: "transit-line-removed"; id: string }
+	/** The line the transport advisor proposes, opened as a draft; null once served or dismissed. */
+	| { type: "transit-corridor"; corridor: CorridorAdvice | null }
 	| { type: "road-node"; node: RoadNode }
 	| { type: "road-node-removed"; id: string }
 	/** A utility segment created or changed; its network names which lines it belongs to. */

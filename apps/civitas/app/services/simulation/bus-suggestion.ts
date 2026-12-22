@@ -51,17 +51,29 @@ export interface Corridor {
 
 /**
  * The line to suggest next, or null when no corridor has drivers to win. Every corridor and tie
- * is taken in district order, so the same city always gets the same suggestion.
+ * is taken in district order, so the same city always gets the same suggestion. `accept` leaves
+ * corridors out before the busiest `candidates` are previewed.
  */
-export function suggestLine(world: World): BusLineSuggestion | null {
+export function suggestLine(
+	world: World,
+	options: {
+		candidates?: number;
+		accept?: (corridor: Corridor) => boolean;
+		/** Keep the first preview's figures instead of previewing again at the sized frequency. */
+		quick?: boolean;
+	} = {},
+): BusLineSuggestion | null {
 	let skims = freeFlowSkims(world);
-	let corridors = busiestCorridors(world);
+	let accept = options.accept ?? (() => true);
+	let corridors = busiestCorridors(world)
+		.filter(accept)
+		.slice(0, options.candidates ?? CANDIDATES);
 	let best: { suggestion: BusLineSuggestion; worth: number } | null = null;
 	for (let corridor of corridors) {
 		let from = skims.districts[corridor.from]?.node;
 		let to = skims.districts[corridor.to]?.node;
 		if (from == null || to == null) continue;
-		let sizedLine = sized(world, [from, to]);
+		let sizedLine = sized(world, [from, to], options.quick ?? false);
 		if (sizedLine === null) continue;
 		let suggestion = { ...sizedLine, corridor };
 		let worth = suggestion.preview.ridersPerDay / Math.max(1, suggestion.preview.monthly.total);
@@ -99,7 +111,7 @@ function busiestCorridors(world: World): Corridor[] {
 	let used = new Set<number>();
 	let chosen: Corridor[] = [];
 	for (let corridor of corridors) {
-		if (chosen.length >= CANDIDATES) break;
+		if (chosen.length >= CANDIDATES * 4) break;
 		if (used.has(corridor.from) || used.has(corridor.to)) continue;
 		used.add(corridor.from);
 		used.add(corridor.to);
@@ -122,14 +134,19 @@ function tripsFrom(demand: ReturnType<typeof previewDemand>, from: number): numb
 /**
  * The line through `waypoints` at the frequency that seats the riders it would draw at the
  * suggested frequency, at least 2 an hour; null when it cannot run or carries too few to suggest.
+ * A `quick` sizing keeps the figures of the first preview, so it costs one preview.
  */
-function sized(world: World, waypoints: string[]): Omit<BusLineSuggestion, "corridor"> | null {
+function sized(
+	world: World,
+	waypoints: string[],
+	quick: boolean,
+): Omit<BusLineSuggestion, "corridor"> | null {
 	let first = previewLine(world, { waypoints, frequency: SUGGESTED_FREQUENCY });
 	if (typeof first === "string" || first.wanted < MIN_SUGGESTED_RIDERS) return null;
 	let capacity = TRANSIT_VEHICLES[BUS_VEHICLE]?.capacity ?? 1;
 	let peak = peakLeg(first.wanted);
 	let frequency = Math.min(20, Math.max(2, Math.ceil(peak / capacity)));
-	if (frequency === SUGGESTED_FREQUENCY) {
+	if (frequency === SUGGESTED_FREQUENCY || quick) {
 		return { waypoints, frequency, preview: first.preview };
 	}
 	let resized = previewLine(world, { waypoints, frequency });

@@ -103,26 +103,26 @@ land value. A game saved mid-week plays on exactly as the running one.
 
 ### Effects
 
-| What | How |
-|---|---|
-| Car traffic | Traffic multiplies each pair's drivers by the pair's car share, in both the exact and the junction assignment. |
-| Buses on the road | Each bus takes 3 passenger-car units of capacity from every segment of its route, each way, at the peak. |
-| Road wear | A segment wears from its car flow plus its buses. |
-| Fuel | Fewer car-km means less household fuel. Buses buy diesel at the pump through the operator, with the fuel tax or subsidy. |
-| Land value | Access to jobs uses the cheaper of car and bus for each pair, as minutes saved. |
+| What              | How                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Car traffic       | Traffic multiplies each pair's drivers by the pair's car share, in both the exact and the junction assignment.           |
+| Buses on the road | Each bus takes 3 passenger-car units of capacity from every segment of its route, each way, at the peak.                 |
+| Road wear         | A segment wears from its car flow plus its buses.                                                                        |
+| Fuel              | Fewer car-km means less household fuel. Buses buy diesel at the pump through the operator, with the fuel tax or subsidy. |
+| Land value        | Access to jobs uses the cheaper of car and bus for each pair, as minutes saved.                                          |
 
 ### Money
 
 Monthly, for each line, at the week's service:
 
-| Flow | From → to | Reason |
-|---|---|---|
-| Crew | operator → households | `transit-wages`: driver hours, plus 0.5 staff per bus owned at 1.2 basic wages |
-| Fuel | operator → pump | `transit-fuel`: bus-km × 0.4 L |
-| Maintenance | operator → outside | `transit-maintenance`: 0.2 a bus-km |
-| Renewal | operator → outside | `transit-vehicles`: each bus owned, its price over 12 years |
-| Fares | households → operator | `transit-fares`: rides a day × 22 days × the fare |
-| Buses | operator ↔ outside | `transit-vehicles`: on purchase and resale |
+| Flow        | From → to             | Reason                                                                         |
+| ----------- | --------------------- | ------------------------------------------------------------------------------ |
+| Crew        | operator → households | `transit-wages`: driver hours, plus 0.5 staff per bus owned at 1.2 basic wages |
+| Fuel        | operator → pump       | `transit-fuel`: bus-km × 0.4 L                                                 |
+| Maintenance | operator → outside    | `transit-maintenance`: 0.2 a bus-km                                            |
+| Renewal     | operator → outside    | `transit-vehicles`: each bus owned, its price over 12 years                    |
+| Fares       | households → operator | `transit-fares`: rides a day × 22 days × the fare                              |
+| Buses       | operator ↔ outside    | `transit-vehicles`: on purchase and resale                                     |
 
 - **Drivers** are paid for vehicle-hours × 1.35, for shift changes, breaks, depot runs and cover
   for leave and sickness: about 2.5 drivers for a bus on the road all day. Each earns 1.5 times
@@ -140,11 +140,41 @@ Monthly, for each line, at the week's service:
 - **The subsidy** is what the operator pays beyond the fares. Each line keeps its last month's
   figures for the line and depot cards.
 
+### The transport advisor
+
+The transport advisor proposes lines and passes on riders' complaints; there is no plain
+"suggest" button.
+
+- **Line numbers.** Lines are numbered in the order they are built ("Line 7"). A name the player
+  gives is shown after the number ("7 - Centro"). A line saved before numbering reads its number
+  from its id.
+- **Complaints**, read each day from what the week saved, so a game loaded mid-week reports the
+  same:
+  - `transit.line-full`: the line runs full and leaves more than a tenth of its riders at stops.
+    It names the riders left behind a day and the buses that would seat them at 90% load.
+  - `transit.line-empty`: the line runs below 30% load. It names its riders and the buses it
+    could drop and still run at 60% load.
+  - `transit.line-late`: the peak adds more than a fifth of the round trip, or 10 minutes,
+    whichever is larger.
+- **Proposals.**
+  - Once a month the advisor sizes the busiest corridor not yet proposed. When its line would
+    carry at least 200 riders a day, she proposes it (`transit.corridor`, with the neighbourhoods
+    at its ends, the drivers it would take off the road and the minutes by car). The waypoints and
+    frequency go to the page as a draft.
+  - A proposal stays open until a line serves the corridor or the player turns it down.
+  - A corridor once proposed comes back only when its drivers grow by half.
+  - On request she answers with the best line, or with why there is none (`transit.no-corridor`:
+    no depot, nothing busy enough, or every busy corridor served).
+- **Cost.** The monthly check sizes one corridor with one preview, about 0.4 s at 10M, about
+  12 ms a day on average.
+
 ### Saves
 
 Version 64 adds the core pack's transport types to a save's building catalog, so an old city can
-place a depot. `transit` is optional and stays absent until the first line, so a city without
-lines saves and plays as before.
+place a depot. `transit` is optional and stays absent until the first line, or until the advisor
+proposes one, so a city without lines saves and plays as before. Line numbers, wanted riders,
+lateness and the advisor's proposals are optional fields; a save without them reads as unnumbered
+lines with no complaints and no proposal yet.
 
 ## Consequences
 

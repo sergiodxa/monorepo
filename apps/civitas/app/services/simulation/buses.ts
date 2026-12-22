@@ -217,15 +217,22 @@ export function stopsAlong(world: World, route: Route): string[] {
 
 /**
  * Riding minutes between consecutive stops, at the roads' last peak flows with every bus on
- * them, plus a dwell at the stop boarded; the bus shares the cars' congestion.
+ * them (or on empty streets, for `free`), plus a dwell at the stop boarded; the bus shares the
+ * cars' congestion.
  */
-export function legMinutes(world: World, route: Route, stops: ReadonlyArray<string>): number[] {
+export function legMinutes(
+	world: World,
+	route: Route,
+	stops: ReadonlyArray<string>,
+	traffic: "peak" | "free" = "peak",
+): number[] {
 	let legs: number[] = [];
 	let at = 0;
 	let running = 0;
+	let minutes = traffic === "peak" ? congestedMinutes : segmentMinutes;
 	route.segments.forEach((id, index) => {
 		let segment = world.data.roads.segments[id];
-		running += segment === undefined ? Infinity : congestedMinutes(world, segment);
+		running += segment === undefined ? Infinity : minutes(world, segment);
 		let node = route.nodes[index + 1];
 		if (node !== undefined && node === stops[at + 1]) {
 			legs.push(running + DWELL_MINUTES + STOP_LOSS_MINUTES);
@@ -307,6 +314,18 @@ export function serviceOf(world: World, line: BusLine): BusService | null {
 		km: route.meters / 1000,
 		cycle,
 	};
+}
+
+/**
+ * Minutes the peak adds to a line's round trip over empty streets, from its stored route; 0 for
+ * a line whose route can no longer run.
+ */
+export function peakDelay(world: World, line: BusLine, cycle: number): number {
+	let route = storedRoute(world, line);
+	if (route === null) return 0;
+	let free = legMinutes(world, route, line.stops, "free");
+	if (free.some((minutes) => !Number.isFinite(minutes))) return 0;
+	return Math.max(0, cycle - lineCycle(free));
 }
 
 /**
