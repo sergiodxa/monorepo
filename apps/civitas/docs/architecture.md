@@ -153,13 +153,38 @@ Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
 The page holds no rule. A ghost highlight is the `tiles` of a `preview` result; a price shown
 before building is its `cost`.
 
-## Openings
+## Openings and developed starts
 
 `applyOpening(sim, steps)` (`simulation/opening.ts`) prepares a world by running a list of
-steps: any command, the starter or grid layout, the starter utilities, or a waterside pump. It
-reports every refusal, and a refused step stops none of the others. Experiments and the
-benchmark start from openings ([ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md),
-step 1).
+steps: any command, the starter or grid layout, the starter utilities, a waterside pump, or a
+generator, `{ type: "generate", generator: "grid-town", version: 1, columns?, rows? }` (another
+version is refused with `unknown-version`). The step schema and the generator table live in
+`opening-schema.ts`. It reports every refusal, and a refused step stops none of the others.
+
+`foundScenario(config, scenario, options)` (`founding.ts`) founds a developed start
+([ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md), steps 1–7). A
+scenario may carry:
+
+- `opening`: steps that stand built at minute 0, paid as founding capital (ledger `founding`);
+- `population` by age band, booked under the `founding` flow;
+- `balances` in currency units by government id, `households` or `businesses`;
+- `start`, a saved state to begin from, with `warmupMonths`.
+
+`Simulation.settle()` then runs the allocate phase once, and every founding ends with
+`checkWorld` (`start.ts`): every engine invariant plus dangling ids (player government, owners,
+events, territories). `startFromState(state)` applies the same check to a stored start.
+Refusals: `invalid-scenario`, `opening-refused` (naming the step), `unknown-account` and
+`invalid-world`. A scenario with nothing developed founds exactly as before.
+
+A scenario file is a content pack holding exactly one scenario
+([ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md), step 7);
+`Simulation.create` and `foundScenario` take a `content` option. `sdxc run scenario validate`
+checks a file (`--content`, `--seed`, `--json`), and `sdxc run scenario capture --from <save>`
+prints a pack whose scenario `<pack>/city` starts from the save. `simulate`, `bench` and
+`experiment` take `--scenario <id|file>` and repeatable `--content <pack>`; a developed scenario
+replaces the starter layout or the bench's grid city, and `simulate --json` reports `scenario`,
+with `layout` null for a developed start. An experiment's base may set `content` (paths relative
+to the definition) and `scenario`.
 
 ## Engine versions
 

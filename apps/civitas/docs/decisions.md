@@ -94,8 +94,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   by shared revenue — [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md)
   (steps 2–3).
 - Content as JSON packs merged by requirement and embedded in each save —
-  [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); openings that
-  prepare a world from steps — [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (step 1).
+  [ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md) (through step 5); developed
+  starts founded from openings, population, balances or a saved state, checked whole —
+  [ADR-027](../../../docs/adr/civitas/ADR-027-scenarios-that-start-developed.md) (steps 1–7).
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
