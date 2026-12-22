@@ -12,13 +12,15 @@ import { DAY } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 
-import { playMonth, playMonths } from "./player";
+import type { WellRunOptions } from "./player";
+
+import { playMonth, playMonths, zoneMore } from "./player";
 
 /** The grid town every test starts from, played for `months` by the well-run player. */
-function played(months: number) {
+function played(months: number, options: WellRunOptions = {}) {
 	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
 	layoutGridCity(sim);
-	let rejections = playMonths(sim, months);
+	let rejections = playMonths(sim, months, options);
 	let world = sim.world;
 	let account = world.data.governments[world.data.player.government]?.account ?? "";
 	let owned = [...world.buildings()].filter((building) => building.owner === account);
@@ -98,3 +100,41 @@ test("the well-run player keeps the city solvent for ten years with full primary
 		expect(primary?.treated).toBe(primary?.need);
 	}
 }, 300_000);
+
+test("a player told to skip services opens no school or clinic", () => {
+	let { owned } = played(24, { services: false });
+	expect(owned.some((building) => building.type === "school")).toBe(false);
+	expect(owned.some((building) => building.type === "clinic")).toBe(false);
+}, 60_000);
+
+/** How many tiles of the map carry each density tier. */
+function tilesByTier(sim: Simulation): Record<number, number> {
+	let counts: Record<number, number> = {};
+	for (let { value } of sim.world.layers.density.nonFill())
+		counts[value] = (counts[value] ?? 0) + 1;
+	return counts;
+}
+
+test("a city past 3,000 residents gets its new blocks at medium density", () => {
+	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	layoutGridCity(sim);
+	sim.world.data.stats.population = 5_000;
+	let before = tilesByTier(sim)[1] ?? 0;
+
+	expect(zoneMore(sim, "residential", [])).toBe(true);
+
+	expect(tilesByTier(sim)[1] ?? 0).toBeGreaterThan(before);
+});
+
+test("a city out of land raises its nearest block a tier instead", () => {
+	let sim = Simulation.create({ seed: "well-run", width: 64, height: 48 }, { trackChanges: false });
+	layoutGridCity(sim);
+	let raised = false;
+	for (let block = 0; block < 120 && !raised; block++) {
+		let before = tilesByTier(sim)[1] ?? 0;
+		if (!zoneMore(sim, "residential", [])) break;
+		raised = (tilesByTier(sim)[1] ?? 0) > before;
+	}
+
+	expect(raised).toBe(true);
+}, 60_000);

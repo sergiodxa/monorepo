@@ -55,7 +55,22 @@ export type PowerChoice = "diesel" | "solar";
 export interface WellRunOptions {
 	/** The plant it adds when power runs short; solar falls back to diesel when unavailable. */
 	power?: PowerChoice;
+	/** Whether it opens schools and clinics, so a run can measure a city without them. */
+	services?: boolean;
 }
+
+/**
+ * The density tier new blocks get by city size: low streets for a town, medium for a city,
+ * high once it passes the larger mark, as a planner zones for the city it expects.
+ */
+const TIER_BY_RESIDENTS: ReadonlyArray<{ below: number; tier: string }> = [
+	{ below: 3_000, tier: "low" },
+	{ below: 20_000, tier: "medium" },
+	{ below: Infinity, tier: "high" },
+];
+
+/** The tallest tier the player raises a block to; towers wait on land value it cannot set. */
+const HIGHEST_RAISED_TIER = "high";
 
 /** The market each zone's development report answers, and the zone a new block gets. */
 const ZONE_FOR_MARKET: Readonly<Record<string, ZoneName>> = {
@@ -87,11 +102,12 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	}
 	relayFullLines(sim, rejections);
 	let education = stats.education;
-	if (education.unmet.unreached + education.unmet.full > UNSERVED_PUPILS) {
+	let services = options.services ?? true;
+	if (services && education.unmet.unreached + education.unmet.full > UNSERVED_PUPILS) {
 		if (staffed(sim, "school") && affords(sim, "school")) place(sim, "school", rejections);
 	}
 	let primary = stats.healthcare.byKind?.primary;
-	if (primary !== undefined && primary.unreached + primary.full > UNSERVED_CARE) {
+	if (services && primary !== undefined && primary.unreached + primary.full > UNSERVED_CARE) {
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
 	}
 	for (let report of reports) {
@@ -104,7 +120,7 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 		);
 		if (waiting.length > 0) continue;
 		let blocks = Math.min(MAX_BLOCKS_PER_MONTH, Math.ceil(report.demand / DEMAND_PER_BLOCK));
-		for (let block = 0; block < blocks; block++) zoneBlock(sim, zone, rejections);
+		for (let block = 0; block < blocks; block++) zoneMore(sim, zone, rejections);
 	}
 	return rejections;
 }
@@ -248,10 +264,21 @@ function placement(sim: Simulation, type: string, lot: Point): Command {
 }
 
 /**
- * Zones the unzoned block of the street grid nearest the city's origin for `zone`, laying the
- * four streets around it first; a block the zone command refuses is skipped for the next one.
+ * Gives `zone` room for one more block: a new block at the tier the city's size calls for, or,
+ * when no land is left to zone, the nearest block of that zone raised one tier. Whether it did.
  */
-function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[]) {
+export function zoneMore(sim: Simulation, zone: ZoneName, rejections: StepRejection[]): boolean {
+	return zoneBlock(sim, zone, rejections) || raiseBlock(sim, zone, rejections);
+}
+
+/** The density tier a new block gets for the city's residents today. */
+function tierForCity(sim: Simulation): string {
+	let residents = sim.world.data.stats.population;
+	return TIER_BY_RESIDENTS.find((step) => residents < step.below)?.tier ?? "low";
+}
+
+/** The block cells around the starter town, nearest first, as zoning and raising both walk them. */
+function blockCells(sim: Simulation): Array<{ left: number; top: number }> {
 	let origin = starterLayout(sim).origin;
 	let x0 = origin.x + 1;
 	let y0 = origin.y;
@@ -266,12 +293,55 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 		(a, b) =>
 			Math.abs(a.column) + Math.abs(a.row + 0.5) - (Math.abs(b.column) + Math.abs(b.row + 0.5)),
 	);
-	for (let { column, row } of cells) {
-		let left = x0 + column * BLOCK_PITCH;
-		let top = y0 + row * BLOCK_PITCH;
+	return cells.map(({ column, row }) => ({
+		left: x0 + column * BLOCK_PITCH,
+		top: y0 + row * BLOCK_PITCH,
+	}));
+}
+
+/**
+ * Raises the nearest block zoned `zone` below the highest raised tier by one tier, so a city
+ * out of land grows upward; whether a block was raised.
+ */
+function raiseBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[]): boolean {
+	let densities = sim.world.content.densities;
+	let ceiling = densities.findIndex((tier) => tier.id === HIGHEST_RAISED_TIER);
+	let code = ZONE[zone];
+	for (let { left, top } of blockCells(sim)) {
+		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
+		if (!sim.world.layers.zoning.inBounds(area)) continue;
+		let centre = { x: area.x + 2, y: area.y + 2 };
+		if (sim.world.layers.zoning.get(centre) !== code) continue;
+		let tier = sim.world.layers.density.get(centre);
+		let next = densities[tier + 1];
+		if (tier >= ceiling || next === undefined) continue;
+		let command: Command = { type: "set-density", actor: sim.player, area, density: next.id };
+		let raised = sim.execute(command);
+		if (isFailure(raised)) {
+			rejections.push(refusal(`raise ${zone}`, raised.error));
+			continue;
+		}
+		return true;
+	}
+	return false;
+}
+
+/**
+ * Zones the unzoned block of the street grid nearest the city's origin for `zone`, laying the
+ * four streets around it first, at the tier the city's size calls for; a block the zone command
+ * refuses is skipped for the next. Whether it zoned one.
+ */
+function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[]): boolean {
+	for (let { left, top } of blockCells(sim)) {
 		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
 		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
-		let command: Command = { type: "zone", actor: sim.player, zone, area };
+		let command: Command = {
+			type: "zone",
+			actor: sim.player,
+			zone,
+			area,
+			density: tierForCity(sim),
+		};
 		if (isFailure(sim.preview(command))) continue;
 		let right = left + BLOCK_PITCH;
 		let bottom = top + BLOCK_PITCH;
@@ -296,8 +366,9 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 		for (let [from, to] of streets) buildRoad(sim, from, to);
 		let zoned = sim.execute(command);
 		if (isFailure(zoned)) rejections.push(refusal(`zone ${zone}`, zoned.error));
-		return;
+		return true;
 	}
+	return false;
 }
 
 /** Whether any tile of `area` already carries a zone. */
