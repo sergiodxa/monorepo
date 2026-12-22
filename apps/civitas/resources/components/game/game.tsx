@@ -653,6 +653,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		if (message.type === "households") return;
+		if (message.type === "parcels") return;
 		if (message.type === "saved-bytes") {
 			let time = saveTimes.get(message.id) ?? view?.time ?? 0;
 			return keep(message.id, savedFromBytes(message.bytes, time));

@@ -20,8 +20,8 @@ export const START_AREA_TILES = 2 * NEIGHBOURHOOD_BLOCK_TILES;
 /** Square metres in one tile of 10 m. */
 const TILE_AREA = 100;
 
-/** What a square metre of land outside the city costs at least, in pesos: peri-urban farmland. */
-export const RURAL_LAND_PRICE = 3;
+/** What a square metre of plain farmland outside the city costs, in pesos: its price's floor. */
+export const RURAL_LAND_PRICE = 1;
 
 /** The share of a tile's land price a network pays to cross it without buying it. */
 export const RIGHT_OF_WAY_SHARE = 0.2;

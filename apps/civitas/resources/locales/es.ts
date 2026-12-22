@@ -1343,6 +1343,8 @@ export default {
 			"not-vetoable":
 				"{$government} solo puede vetar un proyecto de la oposición que su legislatura aprobó y que todavía no rige; {$bill} no lo es.",
 			"unknown-neighbourhood": "No hay ningún barrio {$neighbourhood}.",
+			"not-on-offer":
+				"Ese terreno no está en venta. La provincia vende solo el terreno que toca los límites de la ciudad.",
 			"invalid-neighbourhood-name":
 				"Poné un nombre de hasta {$maxLength} caracteres que ningún otro barrio tenga.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
@@ -1472,6 +1474,7 @@ export default {
 			"advance-repayment": "devolución de adelantos",
 			"co-funding": "cofinanciamiento de obras",
 			"right-of-way": "servidumbres de paso",
+			"land-purchase": "compra de tierras",
 			development: "costos de desarrollo",
 			"education-payment": "pagos a escuelas",
 			"education-grant": "aportes a institutos superiores",

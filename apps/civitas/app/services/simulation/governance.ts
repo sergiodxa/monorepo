@@ -74,6 +74,7 @@ const CAPITAL: ReadonlySet<string> = new Set([
 	"survey",
 	"co-funding",
 	"right-of-way",
+	"land-purchase",
 ]);
 
 /** Months of deficit in a row before a government raises a tax. */

@@ -1310,6 +1310,8 @@ export default {
 			"not-vetoable":
 				"{$government} can veto only an opposition bill its chamber passed that has not yet taken effect; {$bill} is not one.",
 			"unknown-neighbourhood": "There is no neighbourhood {$neighbourhood}.",
+			"not-on-offer":
+				"That land is not for sale. The province sells only land that touches the city's limits.",
 			"invalid-neighbourhood-name":
 				"Give the neighbourhood a name of up to {$maxLength} characters that no other neighbourhood has.",
 			"cannot-grade": "{$government} cannot grade land.",
@@ -1439,6 +1441,7 @@ export default {
 			"advance-repayment": "advance repayments",
 			"co-funding": "co-funding of works",
 			"right-of-way": "rights of way",
+			"land-purchase": "land bought",
 			development: "development costs",
 			"education-payment": "school payments",
 			"education-grant": "higher institute grants",

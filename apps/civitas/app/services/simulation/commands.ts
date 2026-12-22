@@ -34,7 +34,8 @@ import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geom
 import { fiscalState, RECOVERY_MONTHS } from "./governance";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
-import { governs, hasLimits, rightOfWay, territoryAt } from "./limits";
+import { parcelOnOffer } from "./land-sales";
+import { governs, hasLimits, rightOfWay, territoryAt, territoryIndex } from "./limits";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
@@ -176,7 +177,9 @@ export type Command =
 	 */
 	| { type: "contract-provider"; actor: string; provider: string; operator: "public" | "private" }
 	/** Gives a neighbourhood a name of the player's choosing, which the city never replaces. */
-	| { type: "rename-neighbourhood"; actor: string; neighbourhood: string; name: string };
+	| { type: "rename-neighbourhood"; actor: string; neighbourhood: string; name: string }
+	/** Buys a parcel beyond the city's limits from the province, which sells it at once. */
+	| { type: "buy-land"; actor: string; parcel: string };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -232,7 +235,8 @@ export type RejectionCode =
 	| "bill-pending"
 	| "not-vetoable"
 	| "unknown-neighbourhood"
-	| "invalid-name";
+	| "invalid-name"
+	| "not-on-offer";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -337,6 +341,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "veto-bill") return planVeto(world, government, command);
 	if (command.type === "contract-provider") return planContract(world, government, command);
 	if (command.type === "rename-neighbourhood") return planRename(world, government, command);
+	if (command.type === "buy-land") return planLandPurchase(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -2058,6 +2063,43 @@ function crossingCharges(
 /** A plan's right of way, reported only when it crosses land outside the actor's jurisdiction. */
 function rightOfWayOf(charges: CrossingCharges): { rightOfWay?: number } {
 	return charges.total === 0 ? {} : { rightOfWay: charges.total };
+}
+
+/**
+ * Buys a parcel the province offers: the price goes to the province at once, and the land joins
+ * the city's territory, so the city may zone and build on it from the next command.
+ */
+function planLandPurchase(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "buy-land" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("urban-planning")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
+	}
+	let parcel = parcelOnOffer(world, government, command.parcel);
+	let limits = world.data.limits;
+	let seller = parcel === undefined ? undefined : world.data.governments[parcel.seller];
+	if (parcel === undefined || limits === undefined || seller === undefined) {
+		return reject("not-on-offer", message("command.not-on-offer", { parcel: command.parcel }));
+	}
+	let funds = checkFunds(world, government, parcel.price);
+	if (isFailure(funds)) return funds;
+	let { width } = world.data.config;
+	let tiles = parcel.tiles.map((index) => ({ x: index % width, y: Math.floor(index / width) }));
+	let price = parcel.price;
+	return success({
+		cost: price,
+		tiles,
+		apply: () => {
+			world.transfer(government.account, seller.account, price, "land-purchase");
+			let index = territoryIndex(limits, government.jurisdiction);
+			world.setTiles("territory", tiles, index);
+		},
+	});
 }
 
 /** Pays each land holder its right of way. */

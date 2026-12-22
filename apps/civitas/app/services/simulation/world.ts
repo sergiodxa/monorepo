@@ -1728,6 +1728,24 @@ export class World {
 		this.changes.push({ type: "tiles", layer: "transport", tiles: written });
 	}
 
+	/**
+	 * Sets `value` on every tile of `layer` at once, as one change for a renderer, so handing a
+	 * whole parcel to a territory costs one message.
+	 */
+	setTiles(layer: LayerName, points: Iterable<Point>, value: number) {
+		let target = this.layers[layer];
+		let written: Array<{ x: number; y: number; value: number }> = [];
+		for (let point of points) {
+			if (!target.inBounds(point) || target.get(point) === value) continue;
+			target.set(point, value);
+			written.push({ x: point.x, y: point.y, value });
+		}
+		if (written.length === 0) return;
+		this.#revision += 1;
+		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
+		this.changes.push({ type: "tiles", layer, tiles: written });
+	}
+
 	/** The road graph, rebuilt on first use after any road changed. */
 	network(): RoadGraph {
 		if (this.#network === null) {

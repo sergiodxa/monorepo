@@ -214,6 +214,7 @@ export const MESSAGES = {
 	"command.bill-pending": { government: "government", bill: "name" },
 	"command.not-vetoable": { government: "government", bill: "name" },
 	"command.unknown-neighbourhood": { neighbourhood: "name" },
+	"command.not-on-offer": { parcel: "name" },
 	"command.invalid-neighbourhood-name": { maxLength: "count" },
 	"command.cannot-grade": { government: "government" },
 	"command.height-not-a-number": {},

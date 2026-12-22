@@ -21,6 +21,7 @@ import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
 import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
+import { parcelsOnOffer } from "./land-sales";
 import { landValueAt, landValueMap } from "./land-value";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
@@ -160,6 +161,12 @@ export class SimulationHost {
 				id: message.id,
 				map: householdsMap(simulation.world),
 			});
+		}
+		if (message.type === "parcels") {
+			let world = simulation.world;
+			let government = world.data.governments[world.data.player.government];
+			let parcels = government === undefined ? [] : parcelsOnOffer(world, government);
+			return this.#post({ type: "parcels", id: message.id, parcels });
 		}
 		if (message.type === "save-bytes") return void this.#saveBytes(simulation, message.id);
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
