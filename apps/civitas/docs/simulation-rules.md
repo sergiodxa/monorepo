@@ -43,7 +43,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 | declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                            |
 | allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                                     |
 | settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, extraction, leasing, reliability, renewal |
-| respond  | react to what was allocated      | development, opinion, governance                                                                               |
+| respond  | react to what was allocated      | development, opinion, legislature, governance                                                                  |
 | publish  | record and emit                  | history                                                                                                        |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
@@ -72,11 +72,12 @@ Systems in `SYSTEMS` order:
 | 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                  |
 | 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                       |
 | 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                   |
-| 17  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
-| 18  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
-| 19  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 20  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
-| 21  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
+| 17  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, and what a passed bill's command writes                                |
+| 18  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                   |
+| 19  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                    |
+| 20  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 21  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                              |
+| 22  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -109,6 +110,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `economy`                                         | `ledger`                                                                                                                                                                                                      |
 | `opinion`                                         | `opinion`                                                                                                                                                                                                     |
 | `extraction`                                      | `deposits`                                                                                                                                                                                                    |
+| `legislature`                                     | `bills`                                                                                                                                                                                                       |
 | `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
 | `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
 | `history`                                         | `history`                                                                                                                                                                                                     |
@@ -719,6 +721,26 @@ electricity and water service, school seats and clinic care.
 
 `opinion` keeps the city's expectations and each government's last approval, and each judged
 government reaches the page monthly as an `opinion` change with its breakdown.
+
+## Legislature (weekly)
+
+Under the `legislature` setting's `bills`, the player's tax rates (`set-tax-rate`), borrowing
+(`borrow`) and the enactment or repeal of a policy enacted by law or constitutional reform become
+pending bills when sent through `Simulation.submit`; the result carries the bill's id
+(`{ ok: true, bill }`), and sending the same command while it is pending is refused with
+`bill-pending`. Decree policies and every other command apply at once, as `execute` does for
+tests, experiments and simulated governments
+([ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md)).
+
+Each week every chamber votes its pending bills, after the month's approval is on record: the
+governing bloc votes yes, each opposition bloc votes yes once the government's approval reaches
+its threshold, and the chair breaks a tie. A simple majority is more than half the seats, a
+constitutional one two thirds. A passed bill applies its command; one no longer allowed lapses
+with that refusal. Each bill reaches the page as a `bill` change with every bloc's vote and
+reason, and leaves the record a year after it is decided (`bill-removed`). Buenos Aires's
+legislature has 60 seats: governing 24, a moderate opposition of 20 voting yes from 50%
+approval, and a hard opposition of 16 from 65%, so bills pass in a new game and start failing
+once approval falls below one half.
 
 ## Governance (monthly)
 

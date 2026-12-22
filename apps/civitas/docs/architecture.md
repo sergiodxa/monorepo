@@ -83,6 +83,7 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `parcel-removed`                                                                     | a lot removed by dezoning, re-platting or a lease                                        |
 | `deposits`                                                                           | stocks taken from or revealed in a deposit                                               |
 | `flood`                                                                              | a flood's record: cause, magnitude, tiles, deepest water, buildings, residents displaced |
+| `bill`, `bill-removed`                                                               | a bill with every bloc's vote and reason; its removal a year after it is decided         |
 | `utility-segment`, `utility-segment-removed`, `utility-node`, `utility-node-removed` | a power or water line laid or removed, naming its network                                |
 | `decision`                                                                           | a simulated government's rule-based decision                                             |
 
