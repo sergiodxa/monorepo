@@ -138,12 +138,14 @@ function leaseSite(
 	if (state.accounts[request.holder] === undefined) {
 		return failure(new LandRejected("unknown-account", `No account ${request.holder} exists`));
 	}
+	let lots: Parcel[] = [];
 	for (let parcel of Object.values(parcelsOf(state))) {
-		if (parcel.lease !== null && overlaps(parcel, request.footprint)) {
+		if (!overlaps(parcel, request.footprint)) continue;
+		if (parcel.lease !== null) {
 			return failure(new LandRejected("occupied-parcel", `${parcel.id} is already leased`));
 		}
+		lots.push(parcel);
 	}
-	let lots = Object.values(parcelsOf(state)).filter((lot) => overlaps(lot, request.footprint));
 	let premium = Math.max(0, Math.round(request.premium));
 	let upfront = paysUpfront(state);
 	if (upfront && world.balance(request.holder) < premium) {
@@ -167,8 +169,8 @@ function leaseSite(
 			instalment: upfront ? 0 : instalmentFor(premium, months),
 		},
 	};
-	carve(world, lots, request.footprint);
-	state.parcels = { ...parcelsOf(state), [parcel.id]: parcel };
+	let parcels = carve(world, lots, request.footprint);
+	parcels[parcel.id] = parcel;
 	world.changes.push({ type: "parcel", parcel: structuredClone(parcel) });
 	return success(parcel);
 }
@@ -286,10 +288,12 @@ function platable(world: World, parcels: Record<string, Parcel>, lot: Rect, zone
 
 /**
  * Takes a new lease's footprint out of the unleased lots it overlaps, keeping what is left of
- * each as new unleased lots, so parcels never overlap.
+ * each as new unleased lots, so parcels never overlap. Edits the world's parcels in place and
+ * answers them, so a lease costs the lots it touches rather than a copy of every parcel.
  */
-function carve(world: World, lots: ReadonlyArray<Parcel>, footprint: Rect) {
-	let parcels = { ...parcelsOf(world.data) };
+function carve(world: World, lots: ReadonlyArray<Parcel>, footprint: Rect): Record<string, Parcel> {
+	world.data.parcels ??= {};
+	let parcels = world.data.parcels;
 	for (let lot of lots) {
 		delete parcels[lot.id];
 		world.changes.push({ type: "parcel-removed", id: lot.id });
@@ -299,7 +303,7 @@ function carve(world: World, lots: ReadonlyArray<Parcel>, footprint: Rect) {
 			world.changes.push({ type: "parcel", parcel: structuredClone(rest) });
 		}
 	}
-	world.data.parcels = parcels;
+	return parcels;
 }
 
 /** The lease use each zone permits, none for unzoned land. */
