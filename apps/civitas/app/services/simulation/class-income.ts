@@ -15,6 +15,7 @@ import { effectiveJobs } from "./indicators";
 import { toUnits } from "./money";
 import { pension, retirees } from "./pensions";
 import { noClasses, SOCIAL_CLASSES } from "./social-classes";
+import { regionalLevel, workdaysLost } from "./wage-level";
 import { basicWage, typeWage, wageRates } from "./wages";
 
 /**
@@ -138,7 +139,7 @@ function spreadPay(pay: ReadonlyArray<Earning>): Earning[] {
 export function openPostPay(world: World): Earning[] {
 	let { stats } = world.data;
 	let rates = wageRates(world);
-	let basic = basicWage(world) / world.data.config.prices.wage;
+	let basic = (basicWage(world) * (1 - workdaysLost(world))) / world.data.config.prices.wage;
 	let local = Math.max(0, stats.jobs - stats.employed);
 	let regional = Math.max(0, connectionsOf(world).regionalJobs - stats.commuters);
 	let byType = new Map<string, number>();
@@ -158,7 +159,7 @@ export function openPostPay(world: World): Earning[] {
 			pay.push({ wages: typeWage(rates, type) * basic, share });
 		}
 	}
-	if (regional > 0) pay.push({ wages: 1, share: regional / open });
+	if (regional > 0) pay.push({ wages: regionalLevel(world), share: regional / open });
 	return pay;
 }
 
@@ -211,7 +212,7 @@ function residentPay(world: World): Earning[] {
 	let earners = employed + commuters;
 	if (earners <= 0) return [];
 	let rates = wageRates(world);
-	let basic = basicWage(world) / world.data.config.prices.wage;
+	let basic = (basicWage(world) * (1 - workdaysLost(world))) / world.data.config.prices.wage;
 	let byType = new Map<string, number>();
 	let workers = 0;
 	for (let building of world.buildings()) {
@@ -225,7 +226,7 @@ function residentPay(world: World): Earning[] {
 		pay.push({ wages: typeWage(rates, type) * basic, share: (local * count) / workers / earners });
 	}
 	let regional = earners - local;
-	if (regional > 0) pay.push({ wages: 1, share: regional / earners });
+	if (regional > 0) pay.push({ wages: regionalLevel(world), share: regional / earners });
 	return pay;
 }
 
@@ -243,4 +244,18 @@ export function middleShare(shares: ReadonlyArray<number>): number {
 	let sum = 0;
 	for (let name of middle) sum += shares[SOCIAL_CLASSES.indexOf(name)] ?? 0;
 	return sum / total;
+}
+
+/**
+ * How readily each class leaves a city short of services, against the lower middle class: the
+ * better-off can afford a move and have a job to go to, the poor stay and do without.
+ */
+export const SERVICE_LEAVERS = [0.25, 0.4, 0.7, 1, 1.6, 2.5, 3, 3];
+
+/**
+ * The classes of the families leaving a city short of services: the city's own classes, the
+ * better-off overrepresented by how readily each leaves.
+ */
+export function serviceLeavers(classes: ReadonlyArray<number>): number[] {
+	return classes.map((count, index) => count * (SERVICE_LEAVERS[index] ?? 1));
 }

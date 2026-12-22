@@ -81,8 +81,11 @@ type SettingsBeforeCommute = Omit<SettingsBeforeLandIncome, "commuteOpinion">;
 /** The settings of a save from before a city could keep its land premiums for building. */
 type SettingsBeforeLandIncome = Omit<SettingsBeforeTruckWear, "landIncome">;
 
+/** The settings of a save from before the town wage level. */
+type SettingsBeforeWageLevel = Omit<GameSettings, "wageLevel">;
+
 /** The settings of a save from before waste trucks wore the roads. */
-type SettingsBeforeTruckWear = Omit<GameSettings, "truckWear">;
+type SettingsBeforeTruckWear = Omit<SettingsBeforeWageLevel, "truckWear">;
 
 /** The settings of a save from before waste collection. */
 type SettingsBeforeWaste = Omit<SettingsBeforeCommute, "waste" | "transitRiders">;
@@ -611,7 +614,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 71;
+	version: 72;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -739,6 +742,11 @@ export interface WorldState {
 	neighbourhoods: Neighbourhood[];
 	/** Jobs the outside market buys the output of from the city's industry this month. */
 	exportMarket: { jobs: number };
+	/**
+	 * What the city's jobs pay as a share of the same jobs in the City of Buenos Aires, in a game
+	 * where a new town starts poorer; a world without it pays the town's starting level.
+	 */
+	wageLevel?: number;
 	/**
 	 * What households in the region have heard of the city's schools and care, which trails the
 	 * access residents get; a world without it is heard of as fully served.
@@ -2092,19 +2100,28 @@ export interface WorldStateV68 extends Omit<WorldState, "version" | "config"> {
  * A save from before building lots: buildings stood on their footprints alone, and the zoned
  * strips between them belonged to no lot.
  */
-export interface WorldStateV69 extends Omit<WorldState, "version"> {
+export interface WorldStateV69 extends Omit<WorldState, "version" | "config"> {
 	version: 69;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
+}
+
+/** A save from before the town wage level: its jobs pay the City of Buenos Aires' wages from the start. */
+export interface WorldStateV71 extends Omit<WorldState, "version" | "config"> {
+	version: 71;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
 }
 
 /** A save from before streets had numbers: its segments carry none. */
-export interface WorldStateV70 extends Omit<WorldState, "version" | "roads"> {
+export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "config"> {
 	version: 70;
 	roads: Network<RoadNode, Omit<RoadSegment, "street" | "name">>;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
 }
 
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV71
 	| WorldStateV70
 	| WorldStateV69
 	| WorldStateV68

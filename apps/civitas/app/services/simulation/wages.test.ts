@@ -18,11 +18,15 @@ import type { GameSettings } from "./settings";
 import { MONTH } from "./calendar";
 import { toCentavos } from "./money";
 import { QUALIFICATIONS } from "./qualifications";
+import { DEFAULT_SETTINGS } from "./settings";
 import { basicWage, runningCost, typeWage, WAGE_SCALE, wageRates } from "./wages";
 
 /** A starter city three months in, its jobs staffed, paying wages by `wages`. */
 function staffedCity(wages: GameSettings["wages"] = "qualified"): Simulation {
-	let sim = createSmallWorld({}, { trackChanges: false });
+	let sim = createSmallWorld(
+		{ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } },
+		{ trackChanges: false },
+	);
 	buildStarterUtilities(sim, layoutStarterCity(sim));
 	sim.advanceTo(3 * MONTH);
 	let { config } = sim.world.data;

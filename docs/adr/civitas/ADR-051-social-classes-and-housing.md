@@ -389,8 +389,7 @@ with residents owning four fifths, turnover tax 6.5% below and the treasury 5% b
 - Households have none, one or two earners in the proportion their workers give. Pay spreads
   around each job's average: 27% of employees in the City are unregistered (IDECBA IR 2081) and
   earn about half, and as many earn half again above it, so the wage bill holds.
-- The starting wage level stays `prices.wage`, one figure: a town poorer than the City would
-  lower it, and every class follows.
+- Every class follows the wage level, the next part.
 - The setting `arrivals` (`open-posts`, `city-mix`); a save from before it keeps the Buenos
   Aires mix.
 
@@ -399,6 +398,34 @@ about half of households from year 1 in a well-run city, a workshop town and a b
 alike: the game's wages are the City's, two earners in basic jobs reach the middle class, and the
 three cities get the same jobs. Households in the lower class keep 0.52–0.62 of their basket
 after rent and bills.
+
+### The town wage level (step 2, seventh part)
+
+- A new town pays a share of what the same job pays in the City (`wageLevel`, `wage-level.ts`).
+  It starts at 0.65, where about a quarter of households are lower middle class or above.
+- The level moves toward what the city's labour market calls for, by at most 0.005 a month up
+  and 0.0025 down. Two things earn it, measured each month:
+  - posts that pay more: the average post pay at what fills each post, from 1.07 (a town of basic
+    jobs) up to 1.35 (posts as qualified as the City's);
+  - posts nobody fills: up to the City's level when 10% of the posts stand empty.
+- Posts the region's commuters fill earn nothing, so residents leaving a badly run city leave
+  the pay of those who stay where it was.
+- Years alone earn nothing, and nothing reads how well the city is run.
+- Everything paid as a wage in the city follows the level: posts, care workers, recruitment
+  premiums and municipal pay. The region's pay to commuters stays at the town's starting level.
+- What a household keeps in the region, against which newcomers weigh the town, loses the same
+  share of pay the town's start does while the region's rent stays: a regional household keeps
+  about two thirds of its pay, so at 0.65 it keeps about half of what it would at the City's.
+- Families leaving a town short of schools, care or waste collection come from the better-off
+  first (`serviceLeavers`): against the lower middle class, the middle class leaves 1.6 times as
+  readily, the upper classes 2.5–3 times, the working class 0.7 and the lower 0.25–0.4. They can
+  afford the move and have work to go to. These are the same departures, at the same pace and
+  with the same warnings before them, now taken from different classes. No household changes
+  class.
+- Workdays lost to untreated illness (`stats.healthcare.workdaysLost`) come out of pay.
+- The setting `wageLevel` (`town`, `city`); a save from before it keeps the City's pay.
+- The 0.65 start and the 1.35 ceiling are estimates. 0.65 matches the median of the City's
+  unregistered and self-employed workers against the basket of a family of four.
 
 ### Step 1 as built
 

@@ -12,6 +12,7 @@ import type { World } from "./world";
 import { AGE_BANDS } from "./demography";
 import { QUALIFICATION_ORDER, QUALIFICATIONS, satisfies } from "./qualifications";
 import { constructionFigures } from "./technology";
+import { wageLevel } from "./wage-level";
 
 /**
  * The basic wage as a share of `prices.wage`: a growing city with the starting qualifications
@@ -93,9 +94,9 @@ export function typeWage(rates: WageRates, type: string): number {
 	return rates.byType.get(type) ?? 1;
 }
 
-/** `prices.wage` scaled to the basic wage this game pays. */
+/** `prices.wage` scaled to the basic wage this game pays, at the town's wage level. */
 export function basicWage(world: World): number {
-	let { wage } = world.data.config.prices;
+	let wage = world.data.config.prices.wage * wageLevel(world);
 	return world.data.config.settings.wages === "qualified" ? wage * WAGE_SCALE : wage;
 }
 

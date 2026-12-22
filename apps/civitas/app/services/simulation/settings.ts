@@ -186,6 +186,11 @@ export interface GameSettings {
 	 * out, and new games too until residents without a car can ride the buses.
 	 */
 	commuteOpinion: "judged" | "ignored";
+	/**
+	 * What a new town pays: less than the City of Buenos Aires, rising as its jobs and labour
+	 * market earn it, or, in saves from before it, the City's own pay from the start.
+	 */
+	wageLevel: "town" | "city";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -322,6 +327,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("arrivals", "economy", "ADR-051", ["open-posts", "city-mix"]),
 	choice("waste", "services", "ADR-057", ["collected", "off"]),
 	choice("commuteOpinion", "government", "ADR-063", ["judged", "ignored"]),
+	choice("wageLevel", "economy", "ADR-051", ["town", "city"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -386,6 +392,7 @@ const REALISTIC: GameSettings = {
 	arrivals: "open-posts",
 	waste: "collected",
 	commuteOpinion: "ignored",
+	wageLevel: "town",
 };
 
 /**

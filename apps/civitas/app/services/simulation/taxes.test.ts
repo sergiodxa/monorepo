@@ -72,7 +72,10 @@ describe("levyRate", () => {
 
 describe("collection", () => {
 	test("a national and a city income tax each collect their rate on the same wages", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } },
+			{ trackChanges: false },
+		);
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let nation = sim.world.data.governments[NATION];
 		let city = sim.world.data.governments[CITY];

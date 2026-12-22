@@ -43,6 +43,7 @@ import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { sanitationGraced, sanitationModelled } from "../sewerage";
 import { capabilitiesOf } from "../technology";
+import { wageLevel } from "../wage-level";
 import { dirtyChildCare } from "../waste";
 
 /** Share of a health building's positions that are clinical; the rest run the building. */
@@ -377,7 +378,7 @@ function urgentDeaths(world: World): number {
  * the base wage for the staff at work, and supplies in proportion to the care each gave.
  */
 function paySpending(world: World): { pay: number; supplies: number } {
-	let { wage } = world.data.config.prices;
+	let wage = world.data.config.prices.wage * wageLevel(world);
 	let load = world.data.stats.healthcare.load ?? {};
 	let spent = { pay: 0, supplies: 0 };
 	let { external } = world.data.city;

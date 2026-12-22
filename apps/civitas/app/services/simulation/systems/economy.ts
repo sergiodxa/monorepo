@@ -29,6 +29,7 @@ import { intakeTreatment } from "../river-quality";
 import { localShare } from "../shopping";
 import { collectTax } from "../taxes";
 import { buildingCashShare } from "../tenure";
+import { nextLevel, regionalLevel, START_LEVEL, targetLevel, workdaysLost } from "../wage-level";
 import { basicWage, typeWage, wageRates } from "../wages";
 
 /**
@@ -39,10 +40,11 @@ import { basicWage, typeWage, wageRates } from "../wages";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
-	owns: ["ledger", "exportMarket"],
+	owns: ["ledger", "exportMarket", "wageLevel"],
 	phases: {
 		settle({ world }) {
 			growExportMarket(world);
+			moveWageLevel(world);
 			let { businesses, external, households, municipality } = world.data.city;
 			let { prices } = world.data.config;
 			let revenue = 0;
@@ -52,7 +54,7 @@ export const economy: System = {
 			let inboundShare =
 				inboundCommuters === 0 ? 0 : inboundCommuters / (employed + inboundCommuters);
 			let rates = wageRates(world);
-			let basic = basicWage(world);
+			let basic = basicWage(world) * (1 - workdaysLost(world));
 			for (let building of world.buildings()) {
 				if (building.workers === 0) continue;
 				let pay = toCentavos(building.workers * basic * typeWage(rates, building.type));
@@ -66,7 +68,7 @@ export const economy: System = {
 			wages += world.transfer(
 				external,
 				households,
-				toCentavos(world.data.stats.commuters * prices.wage),
+				toCentavos(world.data.stats.commuters * prices.wage * regionalLevel(world)),
 				"regional-wages",
 			);
 			let pensions = world.transfer(
@@ -240,4 +242,15 @@ function growExportMarket(world: World) {
 		base: config.connections.industrialMarket,
 	});
 	world.data.exportMarket = { jobs };
+}
+
+/**
+ * Moves a town's wage level a month toward what its labour market calls for, before anyone is
+ * paid, so this month's wages follow the posts and workers the census found.
+ */
+function moveWageLevel(world: World) {
+	if (world.data.config.settings.wageLevel !== "town") return;
+	let { jobs, employed, inboundCommuters } = world.data.stats;
+	let target = targetLevel({ postPay: wageRates(world).average, jobs, employed, inboundCommuters });
+	world.data.wageLevel = nextLevel(world.data.wageLevel ?? START_LEVEL, target);
 }

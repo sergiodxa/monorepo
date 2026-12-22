@@ -15,6 +15,7 @@ import {
 	middleShare,
 	PAY_SPREAD,
 	REFERENCE_EQUIVALENTS,
+	serviceLeavers,
 } from "./class-income";
 import { SOCIAL_CLASSES } from "./social-classes";
 
@@ -84,5 +85,16 @@ describe("incomeClasses", () => {
 			if (share <= 0) continue;
 			expect(classOfIncome(baskets[index] ?? 0)).toBe(index);
 		}
+	});
+});
+
+describe("serviceLeavers", () => {
+	test("the better-off are overrepresented among families leaving for want of services", () => {
+		let city = [0, 300, 300, 300, 100, 0, 0, 0];
+		let leaving = serviceLeavers(city);
+		let total = leaving.reduce((sum, count) => sum + count, 0);
+		expect((leaving[4] ?? 0) / total).toBeGreaterThan(100 / 1000);
+		expect((leaving[1] ?? 0) / total).toBeLessThan(300 / 1000);
+		expect(leaving[0]).toBe(0);
 	});
 });

@@ -18,7 +18,7 @@ import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { CARE_KINDS } from "../care-kinds";
-import { arrivalClasses } from "../class-income";
+import { arrivalClasses, serviceLeavers } from "../class-income";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
 import {
@@ -32,6 +32,7 @@ import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { policyFor } from "../policies";
 import { currentAccess, nextRepute, serviceAccess } from "../service-pull";
+import { regionalIncome } from "../wage-level";
 import { dirtShare, wasteCollected } from "../waste";
 
 /** Runs weekly, after utilities and before demographics and the census. */
@@ -48,6 +49,7 @@ export const migration: System = {
 			let { migration: rules, prices } = world.data.config;
 			let { external, households } = world.data.city;
 
+			let regionIncome = regionalIncome(world, rules.referenceIncome);
 			let offer = arrivingHousehold(world);
 			let room = housingCapacity(world) - totalPopulation(cohorts);
 			let openJobs =
@@ -56,8 +58,7 @@ export const migration: System = {
 				offer === null || offer.workers === 0 || room <= 0
 					? 0
 					: Math.min(offer.dwellings, Math.max(0, openJobs) / offer.workers);
-			let choosing =
-				offer === null ? 0 : cityShare(offer.value, rules.referenceIncome, rules.elasticity);
+			let choosing = offer === null ? 0 : cityShare(offer.value, regionIncome, rules.elasticity);
 			let felt = world.data.config.settings.missingServices;
 			let repute: ServiceRepute | undefined;
 			if (felt === "felt") {
@@ -87,7 +88,7 @@ export const migration: System = {
 
 			let home = residentHousehold(world);
 			let homes = home === null || home.size === 0 ? 0 : totalPopulation(cohorts) / home.size;
-			let regionLead = home === null ? 0 : rules.referenceIncome - home.value;
+			let regionLead = home === null ? 0 : regionIncome - home.value;
 			let savings = homes === 0 ? 0 : toUnits(world.balance(households)) / homes;
 			let living = home === null ? 0 : home.rent + home.bills + home.schooling + home.healthcare;
 			let cause: DepartureCause = null;
@@ -120,6 +121,9 @@ export const migration: System = {
 				}
 				leaving += families;
 			}
+			if (cause === "services-missing" && world.data.config.settings.wageLevel === "town") {
+				classes = serviceLeavers(world.data.population[world.municipality]?.classes ?? []);
+			}
 			let residents = totalPopulation(cohorts);
 			let departures = Math.min(
 				departureLimit(world, residents),
@@ -144,7 +148,7 @@ export const migration: System = {
 				arrival: {
 					cause: arrivalCause(offer === null || room <= 0, openJobs, choosing),
 					budget: offer,
-					referenceIncome: rules.referenceIncome,
+					referenceIncome: regionIncome,
 					share: choosing,
 					vacantDwellings: offer?.dwellings ?? 0,
 					openJobs,

@@ -111,6 +111,7 @@ import type {
 	WorldStateV68,
 	WorldStateV69,
 	WorldStateV70,
+	WorldStateV71,
 } from "./types";
 import type {
 	Utilities,
@@ -402,7 +403,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 67) return migrateState(migrateV67(state));
 	if (state.version === 68) return migrateState(migrateV68(state));
 	if (state.version === 69) return migrateState(migrateV69(state));
-	if (state.version === 70) return migrateV70(state);
+	if (state.version === 70) return migrateState(migrateV70(state));
+	if (state.version === 71) return migrateV71(state);
 	return state;
 }
 
@@ -493,6 +495,7 @@ const FIELD_REPAIRS: {
 	neighbourhoods: () => [],
 	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
 	serviceRepute: "optional",
+	wageLevel: "optional",
 	limits: "optional",
 	higherRoll: "optional",
 	studyingAway: "optional",
@@ -1129,7 +1132,7 @@ function migrateV69(state: WorldStateV69): WorldStateV70 {
 const LOTS_VERSION = 70;
 
 /** Version 70's segments carry no street: the migrated game numbers every street it has. */
-function migrateV70(state: WorldStateV70): WorldState {
+function migrateV70(state: WorldStateV70): WorldStateV71 {
 	let segments: Record<string, RoadSegment> = {};
 	for (let [id, segment] of Object.entries(state.roads.segments)) {
 		segments[id] = { street: "", ...segment };
@@ -1137,6 +1140,14 @@ function migrateV70(state: WorldStateV70): WorldState {
 	let roads = { nodes: state.roads.nodes, segments };
 	numberStreets(roads);
 	return { ...state, version: 71, roads };
+}
+
+/**
+ * Moves a version-71 save forward: it keeps paying the City of Buenos Aires' wages, as it did.
+ */
+function migrateV71(state: WorldStateV71): WorldState {
+	let settings = { ...state.config.settings, wageLevel: "city" as const };
+	return { ...state, version: 72, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1658,7 +1669,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 71,
+				version: 72,
 				config,
 				content,
 				time: 0,

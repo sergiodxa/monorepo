@@ -875,6 +875,7 @@ export default {
 		tenure: "Cómo tienen su vivienda los hogares",
 		ownership: "Quién es dueño de las empresas de la ciudad",
 		arrivals: "Quién se muda a la ciudad",
+		wageLevel: "Cuánto paga un pueblo nuevo",
 		waste: "Recolección de residuos",
 		commuteOpinion: "Los vecinos juzgan su viaje al trabajo",
 		growthPace: "Crecimiento de la ciudad",
@@ -995,6 +996,10 @@ export default {
 		arrivals: {
 			"open-posts": "Los hogares son de la clase que pagan sus empleos",
 			"city-mix": "Los hogares llegan en la mezcla de Buenos Aires",
+		},
+		wageLevel: {
+			town: "Menos que Buenos Aires, y sube a medida que sus empleos lo ganan",
+			city: "Lo que paga el mismo empleo en Buenos Aires",
 		},
 		waste: {
 			collected: "La ciudad la recoge y la dispone",

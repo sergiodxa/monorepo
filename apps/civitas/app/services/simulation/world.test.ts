@@ -78,6 +78,7 @@ import type {
 	WorldStateV66,
 	WorldStateV67,
 	WorldStateV68,
+	WorldStateV71,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -102,6 +103,7 @@ const WASTELESS: GameSettings = {
 	waste: "off",
 	transitRiders: "drivers",
 	truckWear: "off",
+	wageLevel: "city",
 	landIncome: "spendable",
 };
 
@@ -243,6 +245,7 @@ const LOCAL_TAXES: GameSettings = {
 	waste: "off",
 	transitRiders: "drivers",
 	truckWear: "off",
+	wageLevel: "city",
 };
 
 /**
@@ -433,6 +436,17 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version-71 save keeps the City of Buenos Aires' pay", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { wageLevel: _wageLevel, ...settings } = fresh.config.settings;
+		let save: WorldStateV71 = { ...fresh, version: 71, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, wageLevel: "city" } },
+		});
+	});
+
 	test("a version-60 save keeps arrivals in the Buenos Aires mix", () => {
 		let fresh = wastelessWorld();
 		let { arrivals: _arrivals, ...settings } = fresh.config.settings;
@@ -533,7 +547,7 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, landIncome: "spendable", truckWear: "off" },
+				settings: { ...settings, landIncome: "spendable", truckWear: "off", wageLevel: "city" },
 			},
 		});
 	});
@@ -545,7 +559,7 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, truckWear: "off" } },
+			config: { ...fresh.config, settings: { ...settings, truckWear: "off", wageLevel: "city" } },
 		});
 	});
 
@@ -877,6 +891,7 @@ describe("migrateState", () => {
 				sanitation: "off",
 				transitRiders: "drivers",
 				truckWear: "off",
+				wageLevel: "city",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -954,6 +969,7 @@ describe("migrateState", () => {
 				sanitation: "off",
 				transitRiders: "drivers",
 				truckWear: "off",
+				wageLevel: "city",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1015,6 +1031,7 @@ describe("migrateState", () => {
 				sanitation: "off",
 				transitRiders: "drivers",
 				truckWear: "off",
+				wageLevel: "city",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1071,6 +1088,7 @@ describe("migrateState", () => {
 				sanitation: "off",
 				transitRiders: "drivers",
 				truckWear: "off",
+				wageLevel: "city",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

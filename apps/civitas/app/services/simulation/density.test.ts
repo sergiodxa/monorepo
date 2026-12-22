@@ -18,6 +18,7 @@ import { BUILDING_TYPES, TERRAIN } from "./catalog";
 import { checkSite } from "./commands";
 import { rectTiles } from "./geometry";
 import { housingCapacity } from "./indicators";
+import { DEFAULT_SETTINGS } from "./settings";
 import { carryingLimit, SOIL } from "./soil";
 
 describe("density", () => {
@@ -127,7 +128,10 @@ describe("density", () => {
 	});
 
 	test("raising density rebuilds full land taller on the same lots, and lowering it demolishes nothing", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } },
+			{ trackChanges: false },
+		);
 		let layout = layoutStarterCity(sim);
 		sim.advanceTo(12 * MONTH);
 		let apartments = sim.world.buildings().find((building) => building.type === "apartments");

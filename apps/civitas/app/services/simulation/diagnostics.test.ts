@@ -172,7 +172,7 @@ describe("migration diagnostics", () => {
 	});
 
 	test("reports arrivals with the newcomer's budget against the region", () => {
-		let sim = laidOut({}, true);
+		let sim = laidOut({ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } }, true);
 		let arrived = false;
 		for (let week = 1; week <= 12 && !arrived; week++) {
 			sim.advanceTo(week * WEEK);

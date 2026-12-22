@@ -182,7 +182,7 @@ describe("housing by social class", () => {
 	});
 
 	test("residents left paying beyond the fallback share count as priced out, and none when off", () => {
-		let sim = city();
+		let sim = city(6, { wageLevel: "city" });
 		let { world } = sim;
 		expect(sum(pricedOut(world))).toBe(0);
 		world.data.config.prices = {
