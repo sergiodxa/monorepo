@@ -783,6 +783,23 @@ export default {
 				advice:
 					"Los médicos dicen que un quirófano necesita internación y diagnóstico en el mismo predio, la internación necesita una guardia y la terapia intensiva necesita internación. Hasta que lo que falta esté al lado, espera.",
 			},
+			"river-drinkers": {
+				first: {
+					a: ".input {$people :number}\n.input {$neighbourhood :string}\n.match $people $neighbourhood\none || {{En la salita atienden a una familia que toma agua del río: a su casa no llega la red.}}\none * {{En {$neighbourhood} una familia toma agua del río: a su casa no llega la red.}}\n* || {{Unas {$people} personas toman agua del río: a sus casas no llega la red, y la salita las ve cada vez más seguido.}}\n* * {{Unas {$people} personas de {$neighbourhood} toman agua del río: a sus casas no llega la red, y la salita las ve cada vez más seguido.}}",
+					b: "En las salitas cerca del río atienden más diarreas y problemas de piel. Las familias de ahí dicen que no tienen canilla.",
+					c: ".input {$people :number}\n.match $people\none {{Una madre les contó a las enfermeras que hierve agua del río para los chicos; no hay otra para tomar.}}\n* {{{$people} personas al lado del río toman lo que trae. Las enfermeras dicen que se nota.}}",
+				},
+				lasting: {
+					a: "Las familias del río siguen tomando de ahí, y siguen viniendo a la salita.",
+					b: ".input {$people :number}\n.match $people\none {{Sigue habiendo una familia que toma agua del río.}}\n* {{Siguen {$people} personas tomando agua del río, y se nota en la fila de la salita.}}",
+				},
+				severe: {
+					a: ".input {$people :number}\n.input {$neighbourhood :string}\n.match $people $neighbourhood\none || {{El río al lado de su casa está podrido, y una familia lo sigue tomando.}}\none * {{El río en {$neighbourhood} está podrido, y una familia lo sigue tomando.}}\n* || {{{$people} personas toman agua de un río que ya está podrido. Las salitas de ahí no dan abasto con las diarreas.}}\n* * {{{$people} personas de {$neighbourhood} toman agua de un río que ya está podrido. Las salitas de ahí no dan abasto con las diarreas.}}",
+					b: "Hay cuadras enteras al lado del río que toman lo que trae, y los chicos se están enfermando.",
+				},
+				advice:
+					"Las familias del río piden agua de red en sus casas; las salitas piden además un río más limpio.",
+			},
 			"schools-full": {
 				first: {
 					a: ".input {$pupils :number}\n.match $pupils\none {{Hay un alumno con escuela cerca, pero todas las que le quedan a mano están llenas.}}\n* {{Hay {$pupils} alumnos con escuela cerca, pero todas las que les quedan a mano están llenas.}}",

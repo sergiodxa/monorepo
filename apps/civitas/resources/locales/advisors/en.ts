@@ -778,6 +778,23 @@ export default {
 				advice:
 					"The doctors say a theatre needs a ward and diagnostics on the same campus, a ward needs an emergency department, and intensive care needs a ward. Until what's missing stands beside it, it waits.",
 			},
+			"river-drinkers": {
+				first: {
+					a: ".input {$people :number}\n.input {$neighbourhood :string}\n.match $people $neighbourhood\none || {{The clinic sees a family that drinks from the river: no pipe reaches their home.}}\none * {{In {$neighbourhood} a family drinks from the river: no pipe reaches their home.}}\n* || {{About {$people} people drink from the river: no pipe reaches their homes, and the clinic sees them more often.}}\n* * {{About {$people} people in {$neighbourhood} drink from the river: no pipe reaches their homes, and the clinic sees them more often.}}",
+					b: "The clinics by the river see more stomach bugs and skin rashes. The families there say they have no tap.",
+					c: ".input {$people :number}\n.match $people\none {{A mother told the nurses she boils river water for her children; there's nothing else to drink.}}\n* {{{$people} people beside the river drink what it carries. The nurses say you can tell.}}",
+				},
+				lasting: {
+					a: "The families by the river are still drinking from it, and still coming to the clinic.",
+					b: ".input {$people :number}\n.match $people\none {{Still one family drinking from the river.}}\n* {{Still {$people} people drinking from the river, and the clinic's queue shows it.}}",
+				},
+				severe: {
+					a: ".input {$people :number}\n.input {$neighbourhood :string}\n.match $people $neighbourhood\none || {{The river beside them is foul, and a family still drinks it.}}\none * {{The river by {$neighbourhood} is foul, and a family still drinks it.}}\n* || {{{$people} people drink from a river that has turned foul. The clinics there can't keep up with the diarrhoea.}}\n* * {{{$people} people in {$neighbourhood} drink from a river that has turned foul. The clinics there can't keep up with the diarrhoea.}}",
+					b: "Whole streets by the river drink what it carries, and children are falling ill with it.",
+				},
+				advice:
+					"The families by the river ask for piped water to their homes; the clinics ask for a cleaner river too.",
+			},
 			"schools-full": {
 				first: {
 					a: ".input {$pupils :number}\n.match $pupils\none {{A pupil has a school within reach, but every one of them is full.}}\n* {{{$pupils} pupils have a school within reach, but every one of them is full.}}",
