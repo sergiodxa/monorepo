@@ -90,12 +90,13 @@ function browserProject(
 		 * The dependency scan compiles JSX with its own settings, blind to the tsconfig's
 		 * `jsxImportSource`; naming the runtime here, and including the scoped runtimes the package
 		 * sources an app test imports compile to, lets a cold run pre-bundle every dependency up
-		 * front, so Vite never reloads the page mid-run and drops a test's `vi.doMock`.
+		 * front, so Vite never reloads the page mid-run and drops a test's `vi.doMock`. The scan also
+		 * misses `remix/data-schema` behind an app's own modules on a cold cache, so it is named too.
 		 */
 		optimizeDeps: {
 			include:
 				jsxImportSource === "remix/component"
-					? SCOPED_JSX_RUNTIMES.map((runtime) => `remix > ${runtime}`)
+					? [...SCOPED_JSX_RUNTIMES.map((runtime) => `remix > ${runtime}`), "remix/data-schema"]
 					: [],
 			rolldownOptions: {
 				transform: { jsx: { runtime: "automatic", importSource: jsxImportSource } },
