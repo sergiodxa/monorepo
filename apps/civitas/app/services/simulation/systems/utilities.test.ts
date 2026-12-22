@@ -19,6 +19,26 @@ import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
 import { emptyMeter } from "../world";
 
 describe("utilities", () => {
+	test("a steady city solves its components again only on the hours their inputs move", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let hours = 0;
+		let solving = 0;
+		for (let hour = 1; hour <= 72; hour++) {
+			sim.advanceTo(2 * MONTH + hour * HOUR);
+			let reports = sim.diagnostics().utilities;
+			expect(reports.length).toBe(2);
+			hours += 1;
+			if (reports.some((report) => report.solved > 0)) solving += 1;
+		}
+		expect(hours).toBe(72);
+		expect(solving).toBeLessThan(hours / 4);
+		let { electricity, water } = sim.world.data.stats;
+		expect(electricity.satisfaction).toBeGreaterThan(0);
+		expect(water.satisfaction).toBeGreaterThan(0);
+	});
+
 	test("a generator on the regional road adds its output to the supply and cuts imports", () => {
 		let plain = createSmallWorld({}, { trackChanges: false });
 		layoutStarterCity(plain);

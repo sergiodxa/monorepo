@@ -106,6 +106,8 @@ export interface ComponentReport {
 export interface UtilityReport {
 	utility: "electricity" | "water";
 	components: ComponentReport[];
+	/** Components solved this hour; the others kept their last solution, their inputs unchanged. */
+	solved: number;
 }
 
 /** One line of the month's books, as a positive amount in whole centavos. */
