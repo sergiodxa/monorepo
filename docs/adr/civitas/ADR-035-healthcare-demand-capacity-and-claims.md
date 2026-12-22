@@ -209,6 +209,9 @@ Saves from version 44 and earlier keep `ignored`, and their care need is unchang
   and technician programmes use the same table with shorter stages.
 - **Trainees treat no one independently**; their supervised contribution is a configurable
   share, zero by default.
+- **Today** physicians train at a faculty of medicine (ADR-034): six years, seats only while a
+  hospital ward operates and three per resident physician. Their supervision leaves care capacity
+  as it is; residencies, specialists and the teaching time share come later.
 
 ### Claims and payers
 

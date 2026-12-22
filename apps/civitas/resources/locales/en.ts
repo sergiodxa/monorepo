@@ -1545,6 +1545,7 @@ export default {
 		technicalSchool: "Technical school",
 		institute: "Higher institute",
 		university: "National university",
+		medicalSchool: "Faculty of medicine",
 		clinic: "Health post",
 		healthCentre: "Health centre",
 		emergencyDepartment: "Emergency department",

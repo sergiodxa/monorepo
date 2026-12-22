@@ -18,7 +18,7 @@ import type { World } from "../world";
 import { MONTH, YEAR } from "../calendar";
 import { AGE_BANDS } from "../demography";
 import { population } from "../population";
-import { seedQualified } from "../qualifications";
+import { qualifiedWorkers, seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
 
 import {
@@ -26,6 +26,7 @@ import {
 	higherEducation,
 	INSTITUTE_FUNDED_FROM,
 	RETURN_SHARE,
+	STUDENTS_PER_PHYSICIAN,
 	UNIVERSITY_FUNDED_FROM,
 } from "./higher-education";
 
@@ -179,7 +180,7 @@ describe("students and universities", () => {
 		allocateAt(world, YEAR);
 		world.data.stats.education.exams.graduates = {};
 		let returned = 0;
-		for (let close = 2; close <= 6; close++) {
+		for (let close = 2; close <= 7; close++) {
 			allocateAt(world, close * YEAR);
 			returned += world.data.stats.higherEducation?.returned ?? 0;
 		}
@@ -200,7 +201,7 @@ describe("students and universities", () => {
 		expect(world.data.studyingAway ?? []).toEqual([]);
 	});
 
-	test("admit the city's graduates and fill free seats from the region as far as beds allow", () => {
+	test("admit the city's graduates, send those wanting medicine away, and fill free seats from the region", () => {
 		let world = town(20_000);
 		place(world, "university", 20, 200);
 		place(world, "midrise", 40, 0);
@@ -208,7 +209,7 @@ describe("students and universities", () => {
 		allocateAt(world, YEAR);
 		let stats = world.data.stats.higherEducation;
 
-		expect(stats?.leftToStudy).toBe(0);
+		expect(stats?.leftToStudy).toBe(Math.round(198 * 0.1));
 		expect(stats?.regional ?? 0).toBeGreaterThan(0);
 		expect(stats?.regional ?? 0).toBeLessThanOrEqual(70);
 		expect(stats?.students).toBe(stats?.entrants);
@@ -239,5 +240,46 @@ describe("students and universities", () => {
 
 		expect(paidBy("nation")).toBeGreaterThan(0);
 		expect(paidBy("city")).toBe(0);
+	});
+});
+
+describe("faculties of medicine", () => {
+	/** Seats for medicine in a town of 20,000 with a faculty, and a hospital ward when `ward`. */
+	function medicineSeats(ward: boolean, staffing: "any" | "qualified"): number {
+		let world = town(20_000, staffing);
+		place(world, "medicalSchool", 20, 120);
+		if (ward) place(world, "ward", 40, 76);
+		allocateAt(world, MONTH);
+		return world.data.stats.higherEducation?.seats ?? 0;
+	}
+
+	test("teach nobody without an operating hospital ward", () => {
+		expect(medicineSeats(false, "any")).toBe(0);
+	});
+
+	test("seat as many students as the town's physicians supervise", () => {
+		let world = town(20_000, "qualified");
+		let physicians = qualifiedWorkers(
+			world.data.population[world.municipality]?.qualified ?? {},
+			AGE_BANDS,
+			"physician",
+		);
+
+		expect(medicineSeats(true, "any")).toBe(1_200);
+		expect(medicineSeats(true, "qualified")).toBe(Math.floor(physicians * STUDENTS_PER_PHYSICIAN));
+	});
+
+	test("qualify the sixth year as physicians, who stay while clinical posts are open", () => {
+		let world = town(20_000);
+		place(world, "medicalSchool", 20, 120);
+		place(world, "ward", 40, 76);
+		world.data.stats.healthcare.staff = { needed: 500, local: 100, regional: 0 };
+		world.data.higherRoll = [{ programme: "medicine", from: "secondary", year: 6, students: 100 }];
+		world.data.stats.education.exams.graduates = {};
+		allocateAt(world, YEAR);
+		let stats = world.data.stats.higherEducation;
+
+		expect(stats?.graduates.physician).toBe(85);
+		expect(stats?.drained).toBe(0);
 	});
 });

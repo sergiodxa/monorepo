@@ -1579,6 +1579,7 @@ export default {
 		technicalSchool: "Escuela técnica",
 		institute: "Instituto superior",
 		university: "Universidad nacional",
+		medicalSchool: "Facultad de medicina",
 		clinic: "Salita",
 		healthCentre: "Centro de salud",
 		emergencyDepartment: "Guardia",

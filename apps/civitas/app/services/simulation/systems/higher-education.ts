@@ -16,7 +16,7 @@ import type { World } from "../world";
 import { DAY, MONTH, YEAR } from "../calendar";
 import { reach } from "../catchment";
 import { holderOf } from "../control";
-import { totalPopulation } from "../demography";
+import { AGE_BANDS, totalPopulation } from "../demography";
 import {
 	admit,
 	advance,
@@ -29,6 +29,7 @@ import {
 } from "../higher-education";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
+import { qualifiedWorkers } from "../qualifications";
 import { capabilitiesOf } from "../technology";
 import { basicWage, postsByQualification, typeWage, wageRates } from "../wages";
 
@@ -61,6 +62,15 @@ const WORKING_BANDS: ReadonlyArray<number> = [2, 3, 4];
 
 /** Share of an institute's positions that teach; the rest run the building. */
 const LECTURING_SHARE = 0.7;
+
+/**
+ * Medical students one resident physician supervises through their clinical years: a faculty
+ * of medicine seats no more students than the city's physicians can teach at the bedside.
+ */
+export const STUDENTS_PER_PHYSICIAN = 3;
+
+/** Share of the clinical posts health buildings leave open that ask for a physician. */
+const PHYSICIAN_POST_SHARE = 0.4;
 
 /** An empty year of higher education, before any institute or university opens. */
 export function noHigherEducation(): HigherEducationStats {
@@ -107,10 +117,15 @@ export function higherSeats(
 		let spare = schools === undefined ? 0 : schools.local - schools.needed;
 		staffed = Math.min(1, Math.max(0, spare) / needed);
 	}
-	let staffedSites = sites.map((site) => ({
-		...site,
-		capacity: Math.floor(site.capacity * (teachesTier(site.teaches, "institute") ? staffed : 1)),
-	}));
+	let clinical = clinicalPlaces(world);
+	let staffedSites = sites.map((site) => {
+		let capacity = site.capacity * (teachesTier(site.teaches, "institute") ? staffed : 1);
+		if (site.teaches.includes("medicine")) {
+			capacity = Math.min(capacity, clinical);
+			clinical -= capacity;
+		}
+		return { ...site, capacity: Math.floor(capacity) };
+	});
 	let capacity = staffedSites.reduce((sum, site) => sum + site.capacity, 0);
 	let served =
 		capacity === 0 ? 0 : reach(world, capacity, staffedSites, HIGHER_TRAVEL_MINUTES).served;
@@ -122,6 +137,23 @@ export function higherSeats(
 		}
 	}
 	return { seats, total: served, staffed };
+}
+
+/**
+ * Medical students the city can teach at the bedside: none without an operating hospital ward,
+ * and otherwise `STUDENTS_PER_PHYSICIAN` for each resident physician, or every seat when any
+ * staff is allowed.
+ */
+function clinicalPlaces(world: World): number {
+	let wards = [...world.buildings()].some(
+		(building) =>
+			(capabilitiesOf(building, world.content).beds ?? 0) > 0 &&
+			efficiency(building, world.content) > 0,
+	);
+	if (!wards) return 0;
+	if (world.data.config.settings.staffing === "any") return Infinity;
+	let qualified = world.data.population[world.municipality]?.qualified ?? {};
+	return qualifiedWorkers(qualified, AGE_BANDS, "physician") * STUDENTS_PER_PHYSICIAN;
 }
 
 /** Residents of the town. */
@@ -189,7 +221,8 @@ function payGrants(world: World): number {
 
 /**
  * Jobs asking for each qualification that residents holding it do not fill: the openings a
- * graduate takes, so a city with no use for engineers sees its engineers leave.
+ * graduate takes, so a city with no use for engineers sees its engineers leave. The clinical
+ * posts health buildings leave open go to physicians and nurses.
  */
 function openPosts(world: World): Map<string, number> {
 	let qualified = world.data.population[world.municipality]?.qualified ?? {};
@@ -197,6 +230,12 @@ function openPosts(world: World): Map<string, number> {
 	for (let [id, asked] of postsByQualification(world)) {
 		let held = WORKING_BANDS.reduce((sum, band) => sum + (qualified[id]?.[band] ?? 0), 0);
 		open.set(id, Math.max(0, Math.floor(asked - held)));
+	}
+	let clinical = world.data.stats.healthcare.staff;
+	if (clinical !== undefined) {
+		let gap = Math.max(0, clinical.needed - clinical.local);
+		open.set("physician", (open.get("physician") ?? 0) + Math.floor(gap * PHYSICIAN_POST_SHARE));
+		open.set("nurse", (open.get("nurse") ?? 0) + Math.floor(gap * (1 - PHYSICIAN_POST_SHARE)));
 	}
 	return open;
 }

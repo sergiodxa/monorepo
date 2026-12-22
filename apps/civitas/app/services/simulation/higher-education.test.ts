@@ -112,8 +112,8 @@ describe("admission", () => {
 
 		expect(seats.get("engineering")).toBeCloseTo(1_125);
 		expect(seats.get("economics-law")).toBeCloseTo(1_875);
-		expect(faculties.get("computing")).toBeCloseTo(420);
-		expect(faculties.get("exact-sciences")).toBeCloseTo(180);
+		expect(faculties.get("computing")).toBeCloseTo(433.33, 1);
+		expect(faculties.get("exact-sciences")).toBeCloseTo(166.67, 1);
 		expect(seatsByProgramme(900, ["nursing"]).get("nursing")).toBe(900);
 	});
 });

@@ -290,15 +290,25 @@ secondary school, each admitting the secondary qualifications that prepare for i
 ### Universities and students who move
 
 A national university (`university`, 3,000 students, 210 posts) teaches four five-year
-programmes: engineering (`engineer`, 30% of its entrants, from the technical and sciences tracks
-and general secondary), economics and law (`professional`, 50%, from any secondary), computing
-(`computing-graduate`, 14%, from the computing, sciences and electrical tracks and general
-secondary) and the exact sciences (`scientist`, 6%, from the sciences and computing tracks and
-general secondary). A scientist holds the posts a building offers for `scientist`, and fills any
+programmes: engineering (`engineer`, 27% of university entrants, from the technical and sciences
+tracks and general secondary), economics and law (`professional`, 45%, from any secondary),
+computing (`computing-graduate`, 13%, from the computing, sciences and electrical tracks and
+general secondary) and the exact sciences (`scientist`, 5%, from the sciences and computing
+tracks and general secondary). The other 10% want medicine, which a faculty of medicine
+(`medicalSchool`, 1,200 students, 120 posts) teaches in six years to the biology and sciences
+tracks and general secondary, awarding `physician`. A scientist holds the posts a building offers for `scientist`, and fills any
 sciences-track post. A building lists the programmes it teaches in its type's `teaches`, and its
 seats split over them by their shares. A third of each year's secondary graduates apply to a university, about two
 thirds of the Argentines who go on studying, and a five-year class graduates 44% of its
 entrants.
+
+Medicine is taught at the bedside: a faculty of medicine seats nobody while the city runs no
+hospital ward, and no more students than three for each resident physician, who supervise them
+through their clinical years; with any staff allowed, every seat is taught. A city whose
+university has no faculty of medicine sends the students who want it away to study. The
+clinical posts health buildings leave open count as jobs asking for physicians (40%) and nurses
+(60%), so a city short of clinical staff keeps the physicians it trains and brings back those
+who trained away.
 
 With `studentMigration: "counted"`, the Realistic default, students move as they do between
 Argentine towns and their university cities:
@@ -405,7 +415,8 @@ playable slice.
 10. **A national university** (done). Engineering and economics and law; students leaving to
     study, coming back for work, arriving from the region and leaving without it; the
     `studentMigration` and `universityFunding` settings; the faculty of exact sciences and
-    computing (done). Then medicine with a teaching hospital, and a private university.
+    computing (done); medicine at a faculty that needs a hospital ward and supervising
+    physicians (done). Then a private university, and residencies that make specialists.
 11. **Documentation**: rules, world model and roadmap for civitas-docs.
 12. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the
