@@ -215,7 +215,7 @@ the river allows.
 delivers. River intakes count for their share of the river's firm allowance, what it allows with
 half its driest normal month's rain (about 2,340 m³ a day on the default river), wells for what
 the aquifer yields today, and estuary intakes in full. A city on river water alone stops growing
-at a few thousand residents until the player adds wells or an estuary intake. The hourly supply
+near 8,600 residents on the default river until the player adds wells or an estuary intake. The hourly supply
 still follows the month's river, so a wet month delivers more and rationing covers a month drier
 than planned.
 
