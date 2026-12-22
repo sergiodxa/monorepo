@@ -416,6 +416,10 @@ export default {
 		closing: "Cierre",
 		closesOn:
 			"Cierra el {$date}: muy pocas familias pueden pagarla. No admite alumnos nuevos y los suyos pasarán a vacantes públicas o se irán a estudiar afuera.",
+		residency: "Residencia médica",
+		residencyLine: "En la ciudad, {$residents} residentes en {$places} plazas",
+		specialistsRow: "Especialistas",
+		specialistsLine: "{$specialists} trabajando de {$needed} que hacen falta",
 		heading: "Inspector",
 		terrain: "Terreno",
 		elevation: "Altura",

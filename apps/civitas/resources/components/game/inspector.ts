@@ -138,6 +138,25 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			t("inspector.closesOn", { date: locale.date(closing.at) }),
 		]);
 	}
+	let residency = view.stats.higherEducation?.residency;
+	if (building.type === "ward" && residency !== undefined) {
+		facts.push(
+			[
+				t("inspector.residency"),
+				t("inspector.residencyLine", {
+					residents: locale.integer(residency.residents),
+					places: locale.integer(residency.places),
+				}),
+			],
+			[
+				t("inspector.specialistsRow"),
+				t("inspector.specialistsLine", {
+					specialists: locale.integer(residency.specialists),
+					needed: locale.integer(residency.needed),
+				}),
+			],
+		);
+	}
 	facts.push(
 		[
 			t("inspector.roadAccess"),

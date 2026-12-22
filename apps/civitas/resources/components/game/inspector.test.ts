@@ -95,4 +95,35 @@ describe("inspect", () => {
 		};
 		expect(row()?.[1]).toMatch(/^Closes .*: too few families can pay\./);
 	});
+
+	test("tells a ward's inspector how the city's residency trains its specialists", () => {
+		let view = viewWithHouse();
+		let house = view.buildings.get("b-347")!;
+		view.buildings.set("b-347", { ...house, type: "ward" });
+		view.stats = {
+			...view.stats,
+			higherEducation: {
+				...view.stats.higherEducation!,
+				residency: {
+					places: 130,
+					residents: 96,
+					entrants: 30,
+					specialists: 40,
+					needed: 75,
+					teaching: 4,
+				},
+			},
+		};
+		let facts = inspect(ENGLISH, view, { x: 10, y: 4 }).facts;
+		let value = (label: string) => facts.find(([each]) => each === label)?.[1];
+
+		expect(value(ENGLISH.t("inspector.residency"))).toBe("In the city, 96 residents in 130 places");
+		expect(value(ENGLISH.t("inspector.specialistsRow"))).toBe("40 working of 75 needed");
+		view.buildings.set("b-347", { ...house, type: "clinic" });
+		expect(
+			inspect(ENGLISH, view, { x: 10, y: 4 }).facts.some(
+				([label]) => label === ENGLISH.t("inspector.residency"),
+			),
+		).toBe(false);
+	});
 });

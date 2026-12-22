@@ -408,6 +408,10 @@ export default {
 		closing: "Closing",
 		closesOn:
 			"Closes {$date}: too few families can pay. It admits no new students, and its own will move to public seats or leave to study.",
+		residency: "Medical residency",
+		residencyLine: "In the city, {$residents} residents in {$places} places",
+		specialistsRow: "Specialists",
+		specialistsLine: "{$specialists} working of {$needed} needed",
 		heading: "Inspector",
 		terrain: "Terrain",
 		elevation: "Elevation",
