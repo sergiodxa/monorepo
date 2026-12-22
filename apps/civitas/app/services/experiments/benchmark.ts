@@ -202,7 +202,7 @@ export function benchWorkloads(quick = false): Workload[] {
 				"for a week",
 			config: { seed: BENCH_SEED, width: 1420, height: 1420, settings: METROPOLIS_SETTINGS },
 			city: false,
-			metropolis: { columns: 80, rows: 65, fill: "balanced", supply: "major" },
+			metropolis: { columns: 105, rows: 72, fill: "balanced", supply: "major" },
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,
