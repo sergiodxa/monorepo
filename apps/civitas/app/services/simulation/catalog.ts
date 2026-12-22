@@ -250,11 +250,26 @@ export interface BuildingType {
 /** Shops and the shops of mixed buildings: tills and stock, a third of it needing secondary school. */
 const SHOP_POSTS: Readonly<Record<string, number>> = { secondary: 0.3 };
 
-/** Offices: clerks with secondary school, programmers from the computing track and technicians. */
+/** Offices: clerks, programmers from the computing track, technicians and a few graduates. */
 const OFFICE_POSTS: Readonly<Record<string, number>> = {
 	secondary: 0.35,
-	"secondary-computing": 0.25,
-	technician: 0.2,
+	"secondary-computing": 0.2,
+	technician: 0.15,
+	professional: 0.1,
+	"computing-graduate": 0.05,
+};
+
+/**
+ * Office towers and skyscrapers, where firms keep their head offices: a quarter of the posts
+ * need a degree, so these jobs are what a city's middle classes live on.
+ */
+const OFFICE_TOWER_POSTS: Readonly<Record<string, number>> = {
+	secondary: 0.3,
+	"secondary-computing": 0.15,
+	technician: 0.15,
+	professional: 0.15,
+	"computing-graduate": 0.1,
+	engineer: 0.05,
 };
 
 /** Workshops and factories: machinists, electricians and technicians beside unqualified hands. */
@@ -265,19 +280,28 @@ const INDUSTRY_POSTS: Readonly<Record<string, number>> = {
 	technician: 0.1,
 };
 
+/** Factories: industry's posts with a few engineers running the plant. */
+const HEAVY_INDUSTRY_POSTS: Readonly<Record<string, number>> = {
+	...INDUSTRY_POSTS,
+	technician: 0.1,
+	engineer: 0.05,
+};
+
 /** Pits and dredgers: machine operators from the mechanical track. */
 const EXTRACTION_POSTS: Readonly<Record<string, number>> = { "secondary-mechanical": 0.3 };
 
-/** Power plants: electricians and technicians only. */
+/** Power plants: electricians, technicians and the engineers who run them. */
 const POWER_POSTS: Readonly<Record<string, number>> = {
-	"secondary-electrical": 0.5,
-	technician: 0.5,
+	"secondary-electrical": 0.45,
+	technician: 0.45,
+	engineer: 0.1,
 };
 
-/** Pumps and wells: mechanics and technicians only. */
+/** Pumps and wells: mechanics, technicians and the engineers who run them. */
 const WATER_POSTS: Readonly<Record<string, number>> = {
-	"secondary-mechanical": 0.5,
-	technician: 0.5,
+	"secondary-mechanical": 0.45,
+	technician: 0.45,
+	engineer: 0.1,
 };
 
 /** The port: clerks, crane and machine operators, and a few technicians. */
@@ -462,7 +486,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 100, maxSlope: 1 },
-		posts: INDUSTRY_POSTS,
+		posts: HEAVY_INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 60,
 			electricityDemand: 150,
@@ -595,7 +619,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 220, maxSlope: 1 },
-		posts: OFFICE_POSTS,
+		posts: OFFICE_TOWER_POSTS,
 		capabilities: {
 			jobs: 520,
 			electricityDemand: 390,
@@ -619,7 +643,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 450, maxSlope: 1 },
-		posts: OFFICE_POSTS,
+		posts: OFFICE_TOWER_POSTS,
 		capabilities: {
 			jobs: 1_200,
 			electricityDemand: 960,
@@ -758,7 +782,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 260, maxSlope: 1 },
-		posts: INDUSTRY_POSTS,
+		posts: HEAVY_INDUSTRY_POSTS,
 		capabilities: {
 			jobs: 300,
 			electricityDemand: 520,

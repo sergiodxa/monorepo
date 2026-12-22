@@ -267,13 +267,16 @@ which no system needs at that grain.
   basic wage, whoever fills it. Schools raise incomes only together with the jobs that use what
   they teach; workers left holding a qualification no post uses are reported as unused, for the
   advisors to name.
-- The basic wage is 0.945 of `prices.wage`: a growing city with the starting qualifications pays
-  jobs 1.06 basic wages on average, so its total wage bill stays what flat wages paid.
+- The basic wage is 0.936 of `prices.wage`: a growing city with the starting qualifications pays
+  jobs 1.07 basic wages on average, so its total wage bill stays what flat wages paid.
 - `wages` is a game setting: `qualified` in every preset, `flat` in games saved before it.
 - Household budgets for migration use the city's average pay per job. Regional wages for
   residents working outside the city stay at `prices.wage`.
-- The content has no university qualification for offices (accountants, engineers): offices use
-  the computing track and technicians until education adds one.
+- Three degrees pay what professional work pays: engineers 2 basic wages, accountants and lawyers
+  (`professional`) 1.9, computing graduates 1.8. Office towers and skyscrapers ask a degree of
+  nearly a third of their staff, smaller offices of a sixth, and power plants, waterworks and factories
+  ask for a few engineers. Until the city has universities, its graduates are the ones who
+  arrive holding a degree: about 7% of working-age arrivals.
 
 ### Step 1 as built
 

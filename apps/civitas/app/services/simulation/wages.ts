@@ -14,9 +14,9 @@ import { QUALIFICATION_ORDER, QUALIFICATIONS, satisfies } from "./qualifications
 
 /**
  * The basic wage as a share of `prices.wage`: a growing city with the starting qualifications
- * pays jobs 1.06 basic wages on average, so its wage bill stays what flat wages paid.
+ * pays jobs 1.07 basic wages on average, so its wage bill stays what flat wages paid.
  */
-export const WAGE_SCALE = 0.945;
+export const WAGE_SCALE = 0.936;
 
 /** A month's pay in the city, as multiples of the basic wage. */
 export interface WageRates {

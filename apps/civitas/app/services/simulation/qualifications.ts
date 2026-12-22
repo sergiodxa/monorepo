@@ -79,6 +79,19 @@ export const QUALIFICATIONS: Readonly<Record<string, Qualification>> = {
 		implies: ["secondary"],
 		wageFactor: 1.5,
 	},
+	"computing-graduate": {
+		id: "computing-graduate",
+		name: "Computing graduate",
+		implies: ["secondary-computing"],
+		wageFactor: 1.8,
+	},
+	professional: {
+		id: "professional",
+		name: "Accountant or lawyer",
+		implies: ["secondary"],
+		wageFactor: 1.9,
+	},
+	engineer: { id: "engineer", name: "Engineer", implies: ["technician"], wageFactor: 2 },
 	teacher: { id: "teacher", name: "Teacher", implies: ["secondary"], wageFactor: 1.4 },
 	nurse: { id: "nurse", name: "Nurse", implies: ["secondary-biology"], wageFactor: 1.4 },
 	"medical-technician": {
@@ -329,11 +342,13 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 		to: 25,
 		shares: {
 			primary: 0.35,
-			secondary: 0.45,
+			secondary: 0.43,
 			"secondary-computing": 0.03,
 			"secondary-electrical": 0.02,
 			"secondary-biology": 0.03,
 			technician: 0.02,
+			"computing-graduate": 0.01,
+			professional: 0.01,
 			teacher: 0.01,
 			nurse: 0.01,
 		},
@@ -342,8 +357,8 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 		from: 25,
 		to: 65,
 		shares: {
-			primary: 0.3,
-			secondary: 0.32,
+			primary: 0.27,
+			secondary: 0.28,
 			"secondary-computing": 0.02,
 			"secondary-electrical": 0.02,
 			"secondary-mechanical": 0.02,
@@ -351,6 +366,9 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 			"secondary-sciences": 0.01,
 			"secondary-biology": 0.01,
 			technician: 0.06,
+			"computing-graduate": 0.02,
+			professional: 0.03,
+			engineer: 0.02,
 			teacher: 0.04,
 			nurse: 0.025,
 			"medical-technician": 0.006,
@@ -363,7 +381,15 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 	{
 		from: 65,
 		to: Infinity,
-		shares: { primary: 0.5, secondary: 0.25, teacher: 0.02, nurse: 0.01, physician: 0.008 },
+		shares: {
+			primary: 0.47,
+			secondary: 0.25,
+			professional: 0.02,
+			engineer: 0.01,
+			teacher: 0.02,
+			nurse: 0.01,
+			physician: 0.008,
+		},
 	},
 ];
 

@@ -90,14 +90,14 @@ describe("wages", () => {
 		let sim = staffedCity();
 		holders(sim, "secondary", 0.9);
 		let enough = wageRates(sim.world);
-		holders(sim, "technician", 0.3);
+		holders(sim, "engineer", 0.3);
 		let some = wageRates(sim.world);
-		holders(sim, "technician", 0.6);
+		holders(sim, "engineer", 0.6);
 		let many = wageRates(sim.world);
 
 		expect(many.average).toBeCloseTo(some.average, 9);
 		expect(some.average).toBeGreaterThanOrEqual(enough.average);
-		expect(many.unused.technician ?? 0).toBeGreaterThan(some.unused.technician ?? 0);
+		expect(many.unused.engineer ?? 0).toBeGreaterThan(some.unused.engineer ?? 0);
 	});
 	test("the month's economy report carries the average pay and the unused graduates", () => {
 		let sim = staffedCity();
