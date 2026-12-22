@@ -206,6 +206,10 @@ export default {
 		housing: "Viviendas",
 		housingValue: "lugar para {$count} personas",
 		groups: {
+			moves: "Mudanzas",
+			zones: "Zonas",
+			moneyIn: "Lo que entró el mes pasado",
+			moneyOut: "Lo que salió el mes pasado",
 			people: "Población",
 			services: "Servicios",
 			networks: "Redes",
@@ -314,6 +318,28 @@ export default {
 	stall: {
 		why: "Preguntar",
 		title: "La ciudad dejó de crecer",
+	},
+	figures: {
+		arrived: "Llegaron esta semana",
+		left: "Se fueron esta semana",
+		choosing: "Mudanzas que eligen la ciudad",
+		vacant: "Viviendas libres",
+		openJobs: "Puestos libres",
+		regionIncome: "Ingreso de un hogar en la región",
+		newcomerKeeps: "Un hogar recién llegado se queda con",
+		zone: "{$zone} · demanda {$demand}",
+		started: "empezó {$buildings}",
+		lots: "{$lots} libres · {$open} disponibles",
+		flow: "{$account}: {$reason}",
+		regional: "{$utility}, red regional",
+		network: "{$utility}, red {$network}",
+		demand: "Pedido",
+		produced: "Producido",
+		imported: "Importado",
+		importedValue: "{$imported} de {$capacity}",
+		served: "Cubierto",
+		title: "Carga",
+		more: ".input {$count :number}\n.match $count\none {{Y {$count} red más chica}}\n* {{Y {$count} redes más chicas}}",
 	},
 	neighbourhoods: {
 		founded:
@@ -1202,6 +1228,8 @@ export default {
 			"commuter-rail": "trenes metropolitanos",
 		},
 		reasons: {
+			consumption: "compras",
+			electricity: "electricidad",
 			"business-tax": "ingresos brutos",
 			"commuter-wages": "sueldos de quienes viajan",
 			"regional-staff": "plus por personal de la provincia",

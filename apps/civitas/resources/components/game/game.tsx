@@ -80,6 +80,7 @@ import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
 import { Facts } from "./facts";
+import { moneyFacts, moveFacts, zoneFacts } from "./figures";
 import { findStall, noticesStall } from "./growth";
 import {
 	BarArea,
@@ -117,6 +118,7 @@ import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
 import { NeighbourhoodNotice, announced, readRename } from "./neighbourhood-notice";
+import { NetworkLoad } from "./network-load";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
@@ -1576,55 +1578,67 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										);
 									}
 									if (category.id === "networks") {
-										return networkMenu().map((network) => (
-											<FlyoutGroup
-												key={network.id}
-												art={networkArt(network.id)}
-												title={messageOr(locale, `networks.${network.id}`, network.name)}
-											>
-												{network.producers.length === 0 ? null : (
-													<CardGrid>
-														{network.producers.map((id) => (
-															<ToolCard
-																key={id}
-																tool={`build:${id}`}
-																art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
-																name={buildingName(locale, id)}
-																price={toolPrice(locale, `build:${id}`)}
-																active={tool === `build:${id}`}
-															/>
-														))}
-													</CardGrid>
-												)}
-												{network.designs.map((design) => (
-													<FlyoutNote
-														key={design.id}
-														name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
-														detail={t(
-															network.alongStreets ? "rail.alongStreets" : "rail.perMeter",
-															{
-																price: locale.price(design.costPerMeter),
-															},
-														)}
-													/>
-												))}
-												{iife(() => {
-													let overlay = networkOverlay(network.id);
-													if (overlay === null) return null;
-													return (
-														<ToggleButton
-															type="button"
-															size="sm"
-															variant="outline"
-															aria-pressed={overlays[overlay] === true}
-															mix={on("click", () => toggle(overlay))}
-														>
-															{t("rail.showOnMap")}
-														</ToggleButton>
-													);
-												})}
-											</FlyoutGroup>
-										));
+										return networkMenu()
+											.map((network) => (
+												<FlyoutGroup
+													key={network.id}
+													art={networkArt(network.id)}
+													title={messageOr(locale, `networks.${network.id}`, network.name)}
+												>
+													{network.producers.length === 0 ? null : (
+														<CardGrid>
+															{network.producers.map((id) => (
+																<ToolCard
+																	key={id}
+																	tool={`build:${id}`}
+																	art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
+																	name={buildingName(locale, id)}
+																	price={toolPrice(locale, `build:${id}`)}
+																	active={tool === `build:${id}`}
+																/>
+															))}
+														</CardGrid>
+													)}
+													{network.designs.map((design) => (
+														<FlyoutNote
+															key={design.id}
+															name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
+															detail={t(
+																network.alongStreets ? "rail.alongStreets" : "rail.perMeter",
+																{
+																	price: locale.price(design.costPerMeter),
+																},
+															)}
+														/>
+													))}
+													{iife(() => {
+														let overlay = networkOverlay(network.id);
+														if (overlay === null) return null;
+														return (
+															<ToggleButton
+																type="button"
+																size="sm"
+																variant="outline"
+																aria-pressed={overlays[overlay] === true}
+																mix={on("click", () => toggle(overlay))}
+															>
+																{t("rail.showOnMap")}
+															</ToggleButton>
+														);
+													})}
+												</FlyoutGroup>
+											))
+											.concat(
+												view === null
+													? []
+													: [
+															<NetworkLoad
+																key="load"
+																diagnostics={view.diagnostics}
+																locale={locale}
+															/>,
+														],
+											);
 									}
 									return (
 										<>
@@ -2582,15 +2596,15 @@ function shortfalls(locale: Locale, view: WorldView): FactRows {
 
 /**
  * The City window's rows in short groups, leaving out what the status bar already shows (date,
- * population, treasury) and the demand its meter draws.
+ * population, treasury) and the demand its meter draws; groups with nothing to show yet are left out.
  */
-function cityGroups(
-	locale: Locale,
-	view: WorldView,
-): Array<["people" | "services" | "networks" | "nature", FactRows]> {
-	let { stats } = view;
+function cityGroups(locale: Locale, view: WorldView): Array<[CityGroup, FactRows]> {
+	let { stats, diagnostics } = view;
 	let { integer: count, percent, t } = locale;
-	return [
+	let money = moneyFacts(locale, namesOf(view), diagnostics);
+	let groups: Array<[CityGroup, FactRows]> = [
+		["moneyIn", money.incoming],
+		["moneyOut", money.outgoing],
 		[
 			"people",
 			[
@@ -2603,6 +2617,8 @@ function cityGroups(
 				[t("city.unemployed"), count(stats.unemployed)],
 			],
 		],
+		["moves", moveFacts(locale, diagnostics)],
+		["zones", zoneFacts(locale, diagnostics)],
 		[
 			"services",
 			[
@@ -2648,7 +2664,19 @@ function cityGroups(
 		],
 		["nature", [[t("city.weather"), weatherLine(locale, view)], ...riverRow(locale, view)]],
 	];
+	return groups.filter(([, facts]) => facts.length > 0);
 }
+
+/** The City window's groups of figures, in the order it lists them. */
+type CityGroup =
+	| "moneyIn"
+	| "moneyOut"
+	| "people"
+	| "moves"
+	| "zones"
+	| "services"
+	| "networks"
+	| "nature";
 
 /**
  * This month's weather against the climate's normal for the month: the mean temperature, the

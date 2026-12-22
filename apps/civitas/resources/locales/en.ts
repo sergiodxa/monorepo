@@ -201,6 +201,10 @@ export default {
 		housing: "Homes",
 		housingValue: "room for {$count} people",
 		groups: {
+			moves: "Moves",
+			zones: "Zones",
+			moneyIn: "Money in last month",
+			moneyOut: "Money out last month",
 			people: "People",
 			services: "Services",
 			networks: "Networks",
@@ -305,6 +309,28 @@ export default {
 	stall: {
 		why: "Ask",
 		title: "The city has stopped growing",
+	},
+	figures: {
+		arrived: "Arrived this week",
+		left: "Left this week",
+		choosing: "Movers choosing the city",
+		vacant: "Vacant dwellings",
+		openJobs: "Open jobs",
+		regionIncome: "Region's household income",
+		newcomerKeeps: "A newcomer keeps",
+		zone: "{$zone} · demand {$demand}",
+		started: "started {$buildings}",
+		lots: "{$lots} free · {$open} open",
+		flow: "{$account}: {$reason}",
+		regional: "{$utility}, regional network",
+		network: "{$utility}, network {$network}",
+		demand: "Demand",
+		produced: "Produced",
+		imported: "Imported",
+		importedValue: "{$imported} of {$capacity}",
+		served: "Served",
+		title: "Load",
+		more: ".input {$count :number}\n.match $count\none {{And {$count} smaller network}}\n* {{And {$count} smaller networks}}",
 	},
 	neighbourhoods: {
 		founded:
@@ -1180,6 +1206,8 @@ export default {
 			"commuter-rail": "commuter rail",
 		},
 		reasons: {
+			consumption: "purchases",
+			electricity: "electricity",
 			"business-tax": "business tax",
 			"commuter-wages": "commuter wages",
 			"regional-staff": "regional staff premium",
