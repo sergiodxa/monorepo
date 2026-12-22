@@ -363,29 +363,35 @@ export function growTree(
 	return count;
 }
 
-/** A binary min-heap of node indices by cost, ties to the lower index. */
+/** A binary min-heap of node indices by cost, ties to the lower index, in arrays it grows by doubling. */
 class IndexHeap {
-	#costs: number[] = [];
-	#nodes: number[] = [];
+	#costs = new Float64Array(1024);
+	#nodes = new Int32Array(1024);
+	#size = 0;
 	/** The cost of the node `popNode` returned last. */
 	lastCost = 0;
 
 	/** Empties the heap, for a search that stopped before draining it. */
 	clear(): void {
-		this.#costs.length = 0;
-		this.#nodes.length = 0;
+		this.#size = 0;
 	}
 
 	get size(): number {
-		return this.#nodes.length;
+		return this.#size;
 	}
 
 	push(cost: number, node: number): void {
+		if (this.#size === this.#nodes.length) {
+			let costs = new Float64Array(this.#size * 2);
+			let nodes = new Int32Array(this.#size * 2);
+			costs.set(this.#costs);
+			nodes.set(this.#nodes);
+			this.#costs = costs;
+			this.#nodes = nodes;
+		}
 		let costs = this.#costs;
 		let nodes = this.#nodes;
-		let index = nodes.length;
-		costs.push(cost);
-		nodes.push(node);
+		let index = this.#size++;
 		while (index > 0) {
 			let parent = (index - 1) >> 1;
 			let parentCost = costs[parent] ?? 0;
@@ -404,10 +410,10 @@ class IndexHeap {
 		let nodes = this.#nodes;
 		let top = nodes[0] ?? 0;
 		this.lastCost = costs[0] ?? 0;
-		let cost = costs.pop() ?? 0;
-		let node = nodes.pop() ?? 0;
-		let size = nodes.length;
+		let size = --this.#size;
 		if (size === 0) return top;
+		let cost = costs[size] ?? 0;
+		let node = nodes[size] ?? 0;
 		let index = 0;
 		for (;;) {
 			let left = index * 2 + 1;
