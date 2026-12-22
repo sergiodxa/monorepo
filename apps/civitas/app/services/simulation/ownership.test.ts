@@ -69,9 +69,28 @@ function covered(path: string, patterns: ReadonlyArray<string>): boolean {
 	return patterns.some((pattern) => path === pattern || path.startsWith(`${pattern}.`));
 }
 
-/** The world's saved state, minus nothing: every field a system could write. */
-function state(world: World): unknown {
-	return structuredClone(world.data);
+/**
+ * The world's saved state, minus nothing: every top-level field a system could write, as the
+ * JSON a save holds, so a field is compared whole and only a changed one is walked.
+ */
+function state(world: World): Map<string, string> {
+	return new Map(Object.entries(world.data).map(([key, value]) => [key, JSON.stringify(value)]));
+}
+
+/** Every path that differs between two states, walking only the top-level fields that changed. */
+function changedState(before: Map<string, string>, after: Map<string, string>): string[] {
+	let paths: string[] = [];
+	for (let key of new Set([...before.keys(), ...after.keys()])) {
+		let left = before.get(key);
+		let right = after.get(key);
+		if (left === right) continue;
+		if (left === undefined || right === undefined) {
+			paths.push(key);
+			continue;
+		}
+		paths.push(...changedPaths(JSON.parse(left), JSON.parse(right), [key]));
+	}
+	return paths;
 }
 
 /**
@@ -102,7 +121,7 @@ function strayWrites(months: number): Record<string, string[]> {
 					...TRANSFER_PATHS,
 					...(CROSS_WRITES[actor.name] ?? []),
 				];
-				for (let path of changedPaths(before, state(sim.world))) {
+				for (let path of changedState(before, state(sim.world))) {
 					if (covered(path, allowed)) continue;
 					stray[actor.name] ??= new Set();
 					stray[actor.name]?.add(path);
