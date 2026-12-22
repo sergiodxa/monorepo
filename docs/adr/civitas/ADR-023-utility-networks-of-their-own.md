@@ -85,12 +85,17 @@ availability or its demand changed. A steady city skips the solve on most hours.
 1. **Stage 1, pooling** (the first step): each utility component pools supply and shares it in
    proportion, exactly ADR-005's rule, but over utility components instead of road components.
    A road cut no longer cuts power, and a line cut does.
-2. **Stage 2, capacity and losses**: a deterministic **minimum-cost flow** from sources
-   (plants, imports at the entry, storage later) to consumers, with segment capacities and
-   cost per unit equal to its losses. It uses successive shortest paths with ties broken by node
-   id. Losses take `lossPerKm` of the flow through each segment. When a segment is full, the
-   consumers beyond it receive less, and the shortfall names that segment. Consumers share a
-   shortage in proportion, as today.
+2. **Stage 2, capacity and losses**: flow along a **shortest-loss tree**, re-routed around
+   full lines in a few rounds. Each round grows one tree from every source at once (plants at
+   cost 0, the regional import at a fixed cost so local supply is used first), with Dijkstra on
+   a segment's loss as its weight and ties broken by node order. Demand, grown by each
+   segment's losses, is summed from the leaves to the sources. A segment carrying more than its
+   design's capacity limits every consumer below it to `capacity / carried`, and that segment
+   is named as the cause. Each full segment's weight then rises by how far it is over, and the
+   next round routes around it where the mesh allows. Up to `FLOW_ROUNDS` (5) rounds run,
+   stopping when nothing is short, and the round that delivers most is kept. Supply stays
+   pooled as in stage 1: when the component's plants and import fall short of what the lines
+   deliver plus their losses, every consumer gets the same share of it.
 3. **Water head**, once civitas-geo's elevation lands: pumping energy per m³ is proportional to
    the lift between source and consumer, read as electricity demand of the pumping station.
    Gravity sewers wait for the wastewater record.
@@ -156,9 +161,21 @@ One save version, after ADR-019's:
 ### Performance
 
 - Union-find components and dirty flags from ADR-019's kernel; solve only dirty components.
-- Stage 2's min-cost flow runs per dirty component. Its cost grows with that component's
-  segments times its consumers' distinct access nodes, so a benchmark workload checks it on the
-  512 × 384 map before stage 2 ships.
+- Stage 2 runs per dirty component. One round costs one Dijkstra and two passes over the tree,
+  O(E log V), so it stays inside an hour's budget at the 10-million-resident target.
+- **Benchmark** (synthetic street grid, an intersection every 4 tiles, a node of demand 20 at
+  each, a substation every 8 blocks, one segment in 7 at a tight capacity; Bun on an M-series
+  Mac):
+
+  | Map         | Nodes   | Segments | Min-cost flow (successive shortest paths) | Tree, 1 round        | Tree, 5 rounds       |
+  | ----------- | ------- | -------- | ----------------------------------------- | -------------------- | -------------------- |
+  | 512 × 384   | 12,288  | 24,352   | 16.5 s, delivers 100%                     | 6 ms, delivers 97.8% | 20 ms, delivers 100% |
+  | 1400 × 1400 | 122,500 | 244,300  | about 40 min (extrapolated)               | 62 ms, 98.1%         | 277 ms, 99.97%       |
+
+  Successive shortest paths needs one augmentation per consumer node, so it cannot run hourly
+  on either map. The tree never loads a segment past its capacity, so it can under-deliver but
+  never over-deliver. Five rounds already match the exact optimum on the smaller map.
+
 - Per-building connection is recomputed only next to changed segments.
 
 ## Consequences
@@ -173,7 +190,8 @@ One save version, after ADR-019's:
 ### Negative
 
 - **Three networks to keep in step** with commands and the renderer.
-- **Stage 2's flow** is heavier than pooling and needs measurement before it ships.
+- **Stage 2's flow** approximates the optimum: in a congested mesh it can serve slightly less
+  than an exact flow would (0.03% on the benchmark's 1400 × 1400 grid).
 
 ### Neutral
 
@@ -191,8 +209,8 @@ Each step is one `feat(civitas)` commit, spec first.
    land before ADR-018 step 8 and coordinate with civitas-land-tech._
 2. **Line and pipe commands** and substations; renderer's utilities view (civitas-ui).
 3. **Dirty-component solving** with a call-count test that a steady city skips solves.
-4. **Stage 2 flow**: capacities, losses, upstream shortfall causes; Tarjan bridges. After a
-   benchmark.
+4. **Stage 2 flow**: capacities, losses, upstream shortfall causes; Tarjan bridges. The
+   benchmark above chose the tree method over min-cost flow.
 5. **Pumping head** with civitas-geo's elevation.
 
 ## Alternatives Considered

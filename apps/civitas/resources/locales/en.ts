@@ -776,6 +776,8 @@ export default {
 				"{$utility}: {$demand} demanded, {$available} available, {$served} served, imports {$imported} of {$importCapacity}.",
 			isolated:
 				"{$utility} on isolated network {$network}: {$demand} demanded, {$available} available, {$served} served.",
+			"at-capacity":
+				"{$utility}: {$segments} lines run at capacity, first {$segment}, leaving the buildings beyond them short; {$served} served.",
 		},
 		economy: {
 			"largest-outflow": "Largest outflow: {$account} paid {$amount} in {$reason}.",

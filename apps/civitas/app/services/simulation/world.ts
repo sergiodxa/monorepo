@@ -1182,11 +1182,17 @@ export class World {
 	 * highway's entry for a network that has none.
 	 */
 	regionalUtilityComponent(network: UtilityNetwork): number | null {
+		let entry = this.regionalUtilityEntry(network);
+		return entry === null ? null : this.utilityNetwork(network).componentOf(entry);
+	}
+
+	/** Where the region's supply of a network enters: its own connection, or the highway's. */
+	regionalUtilityEntry(network: UtilityNetwork): Point | null {
 		let { connections } = this.data;
 		let entry =
 			connections.find((connection) => connection.kind === network) ??
 			connections.find((connection) => connection.kind === "road");
-		return entry === undefined ? null : this.utilityNetwork(network).componentOf(entry.tile);
+		return entry?.tile ?? null;
 	}
 
 	/**

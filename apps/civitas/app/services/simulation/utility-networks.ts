@@ -23,6 +23,10 @@ export interface UtilityDesign {
 	costPerMeter: number;
 	/** Overhead lines may cross water and open land on poles or towers; buried ones may not. */
 	placement: "buried" | "overhead";
+	/** The most it carries, in its network's rate unit. */
+	capacity: number;
+	/** The share of what enters it that a kilometre loses: line heating, or leaks in a main. */
+	lossPerKm: number;
 }
 
 /**
@@ -54,12 +58,21 @@ export const NETWORKS = [
 		name: "Electricity",
 		unit: { rate: "kW", metered: "kWh", perHour: 1 },
 		designs: [
-			{ id: "feeder", name: "Distribution feeder", costPerMeter: 6, placement: "buried" },
+			{
+				id: "feeder",
+				name: "Distribution feeder",
+				costPerMeter: 6,
+				placement: "buried",
+				capacity: 2_000,
+				lossPerKm: 0.01,
+			},
 			{
 				id: "transmission-line",
 				name: "Transmission line",
 				costPerMeter: 40,
 				placement: "overhead",
+				capacity: 40_000,
+				lossPerKm: 0.002,
 			},
 		],
 		alongStreets: true,
@@ -72,8 +85,22 @@ export const NETWORKS = [
 		name: "Water",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
 		designs: [
-			{ id: "water-main", name: "Water main", costPerMeter: 9, placement: "buried" },
-			{ id: "trunk-main", name: "Trunk main", costPerMeter: 35, placement: "buried" },
+			{
+				id: "water-main",
+				name: "Water main",
+				costPerMeter: 9,
+				placement: "buried",
+				capacity: 1_000,
+				lossPerKm: 0.005,
+			},
+			{
+				id: "trunk-main",
+				name: "Trunk main",
+				costPerMeter: 35,
+				placement: "buried",
+				capacity: 20_000,
+				lossPerKm: 0.002,
+			},
 		],
 		alongStreets: true,
 		production: "waterProduction",
@@ -84,7 +111,16 @@ export const NETWORKS = [
 		id: "sewer",
 		name: "Sewer",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
-		designs: [{ id: "sewer-main", name: "Sewer main", costPerMeter: 12, placement: "buried" }],
+		designs: [
+			{
+				id: "sewer-main",
+				name: "Sewer main",
+				costPerMeter: 12,
+				placement: "buried",
+				capacity: 1_000,
+				lossPerKm: 0,
+			},
+		],
 		alongStreets: false,
 		prefixes: { node: "sn", segment: "ss" },
 	},
@@ -92,7 +128,16 @@ export const NETWORKS = [
 		id: "drain",
 		name: "Storm drain",
 		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
-		designs: [{ id: "storm-drain", name: "Storm drain", costPerMeter: 10, placement: "buried" }],
+		designs: [
+			{
+				id: "storm-drain",
+				name: "Storm drain",
+				costPerMeter: 10,
+				placement: "buried",
+				capacity: 2_000,
+				lossPerKm: 0,
+			},
+		],
 		alongStreets: false,
 		prefixes: { node: "dn", segment: "ds" },
 	},
@@ -234,7 +279,14 @@ export function designCode(kind: NetworkKind, design: string | undefined): numbe
 
 /** The design a layer code stands for; a code no design has keeps `fallback` or the first. */
 function designOfCode(kind: NetworkKind, code: number, fallback?: string): UtilityDesign {
-	let first = kind.designs[0] ?? { id: "", name: "", costPerMeter: 0, placement: "buried" };
+	let first = kind.designs[0] ?? {
+		id: "",
+		name: "",
+		costPerMeter: 0,
+		placement: "buried",
+		capacity: 0,
+		lossPerKm: 0,
+	};
 	return kind.designs[code - 1] ?? kind.designs.find((entry) => entry.id === fallback) ?? first;
 }
 

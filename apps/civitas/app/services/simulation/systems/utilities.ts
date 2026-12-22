@@ -12,16 +12,20 @@ import type { ComponentReport, UtilityReport } from "../diagnostics";
 import type { NetworkGraph, NetworkSegment } from "../road-graph";
 import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
+import type { FlowInput, FlowSolution, FlowSource } from "../utility-flow";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
 import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
 import { elevationAt, isSea } from "../elevation";
 import { rectEdgeNeighbors } from "../geometry";
+import { compareIds } from "../graph";
 import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
 import { toCentavos } from "../money";
 import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
+import { attachmentOf, componentParts, nodeNear } from "../utility-components";
+import { bridges, solveFlow } from "../utility-flow";
 import { emptyMeter } from "../world";
 
 /** Which capabilities describe one utility's production and demand. */
@@ -37,9 +41,9 @@ interface Utility {
 
 /** A component's last solution and the inputs it was solved for. */
 interface Solved {
-	supply: number;
-	demand: number;
-	served: number;
+	key: string;
+	solution: FlowSolution;
+	bridges: string[];
 }
 
 /**
@@ -47,6 +51,9 @@ interface Solved {
  * cached solution only ever describes the topology it was solved on.
  */
 const SOLVED = new WeakMap<object, Map<number, Solved>>();
+
+/** What a unit drawn from the region costs the flow against local supply, so plants run first. */
+const IMPORT_COST = 1;
 
 /** The component each building's edge reaches on a graph, worked out once per building. */
 const ACCESS = new WeakMap<object, Map<string, number | null>>();
@@ -66,24 +73,31 @@ function accessOn<S extends NetworkSegment>(
 }
 
 /**
- * The share of demand a component meets, solved again only when its supply or demand moved
- * since the last solve on the same graph; `solve` counts the solves that ran.
+ * A component's flow, solved again only when its sources or demand moved since the last solve
+ * on the same graph; `solve` counts the solves that ran.
  */
-function servedShare(
+function solveComponent(
 	graph: object,
 	component: number,
-	supply: number,
-	demand: number,
+	input: FlowInput,
 	solve: () => void,
-): number {
+): Solved {
 	let solved = SOLVED.get(graph) ?? new Map<number, Solved>();
 	SOLVED.set(graph, solved);
+	let key = flowKey(input);
 	let last = solved.get(component);
-	if (last !== undefined && last.supply === supply && last.demand === demand) return last.served;
+	if (last !== undefined && last.key === key) return last;
 	solve();
-	let served = demand === 0 ? 1 : Math.min(1, supply / demand);
-	solved.set(component, { supply, demand, served });
-	return served;
+	let fresh = { key, solution: solveFlow(input), bridges: bridges(input.nodes, input.segments) };
+	solved.set(component, fresh);
+	return fresh;
+}
+
+/** Everything a component's flow depends on beyond its graph, as one comparable string. */
+function flowKey(input: FlowInput): string {
+	let sources = input.sources.map((source) => `${source.node}@${source.supply}@${source.cost}`);
+	let demand = [...input.demand].map(([node, amount]) => `${node}=${amount}`);
+	return `${sources.join(",")}|${demand.join(",")}`;
 }
 
 /** What a generator's diesel costs per kWh it makes, in currency units. */
@@ -159,27 +173,40 @@ function closeMonth(world: World) {
 	meter.current = emptyMeter();
 }
 
+/** One component's sources, demand by node and production, gathered for its flow. */
+interface Gathered {
+	sources: FlowSource[];
+	demand: Map<string, number>;
+	produced: number;
+}
+
 /**
  * Solves one utility across every component, updating each building's service and the meter,
- * and reports each component's production, imports and demand in component order.
+ * and reports each component's production, imports, demand, losses and weak points in order.
  */
 function distribute(
 	world: World,
 	utility: Utility,
 ): { stats: UtilityStats; components: ComponentReport[]; solved: number } {
-	let lines = world.utilityNetwork(utility.key);
+	let graph = world.utilityNetwork(utility.key);
+	let lines = world.data.utilities[utility.key];
 	let regional = world.regionalUtilityComponent(utility.key);
-	let access = new Map(
-		world.buildings().map((building) => [building.id, accessOn(lines, building)]),
-	);
-	let supply = new Map<number, number>();
-	let demand = new Map<number, number>();
+	let parts = componentParts(utility.key, graph, lines, world.data.config.tileSizeMeters);
+	let gathered = new Map<number, Gathered>();
+	let gather = (component: number) => {
+		let entry = gathered.get(component) ?? { sources: [], demand: new Map(), produced: 0 };
+		gathered.set(component, entry);
+		return entry;
+	};
+	let placed = new Map<string, { component: number | null; node: string | null }>();
 	let produced = 0;
 	let sources = utility.key === "water" ? waterSources(world) : null;
 	let pumped = 0;
 	for (let building of world.buildings()) {
-		let component = access.get(building.id) ?? null;
-		if (component === null || building.status !== "operating") continue;
+		let component = accessOn(graph, building);
+		let node = component === null ? null : attachmentOf(graph, lines, building);
+		placed.set(building.id, { component, node });
+		if (component === null || node === null || building.status !== "operating") continue;
 		let capabilities = capabilitiesOf(building, world.content);
 		let source = sources?.factor(building) ?? { share: 1, well: false };
 		let output =
@@ -189,36 +216,37 @@ function distribute(
 			source.share;
 		if (source.well) pumped += output;
 		produced += output;
-		add(supply, component, output);
-		add(demand, component, demandOf(world, building, capabilities, utility));
+		let entry = gather(component);
+		entry.produced += output;
+		if (output > 0) entry.sources.push({ node, supply: output, cost: 0 });
+		let need = demandOf(world, building, capabilities, utility);
+		if (need > 0) entry.demand.set(node, (entry.demand.get(node) ?? 0) + need);
 	}
-	let production = new Map(supply);
 	let importCapacity = utility.importCapacity(world);
-	let imported = 0;
-	if (regional !== null) {
-		let local = supply.get(regional) ?? 0;
-		imported = Math.min(importCapacity, Math.max(0, (demand.get(regional) ?? 0) - local));
-		add(supply, regional, importCapacity);
+	let entryTile = world.regionalUtilityEntry(utility.key);
+	let entryNode = entryTile === null ? null : nodeNear(graph, lines, entryTile);
+	if (regional !== null && entryNode !== null) {
+		gather(regional).sources.push({ node: entryNode, supply: importCapacity, cost: IMPORT_COST });
 	}
 
 	let solved = 0;
-	let served = new Map<number, number>();
-	for (let component of [...demand.keys()].sort((a, b) => a - b)) {
-		let share = servedShare(
-			lines,
+	let solutions = new Map<number, Solved>();
+	for (let [component, entry] of [...gathered].sort((a, b) => a[0] - b[0])) {
+		let part = parts.get(component) ?? { nodes: [], segments: [] };
+		let demand = new Map([...entry.demand].sort((a, b) => compareIds(a[0], b[0])));
+		let input = { nodes: part.nodes, segments: part.segments, sources: entry.sources, demand };
+		solutions.set(
 			component,
-			supply.get(component) ?? 0,
-			demand.get(component) ?? 0,
-			() => (solved += 1),
+			solveComponent(graph, component, input, () => (solved += 1)),
 		);
-		served.set(component, share);
 	}
 
 	let totalDemand = 0;
 	let met = 0;
 	for (let building of world.buildings()) {
 		let need = demandOf(world, building, capabilitiesOf(building, world.content), utility);
-		let share = serviceShare(building, access.get(building.id) ?? null, served);
+		let where = placed.get(building.id) ?? { component: null, node: null };
+		let share = serviceShare(building, where, need, solutions);
 		if (utility.key === "electricity" && share < 1 && need > 0) {
 			share = runBackup(world, building, need * (1 - share), share);
 		}
@@ -235,6 +263,14 @@ function distribute(
 				: world.data.meter.current.waterByAccount;
 		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
 	}
+	let imported = 0;
+	if (regional !== null) {
+		let entry = gathered.get(regional);
+		let solution = solutions.get(regional)?.solution;
+		entry?.sources.forEach((source, position) => {
+			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
+		});
+	}
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (pumped > 0 && aquifer !== undefined) {
 		let abstraction = (world.data.meter.current.abstraction ??= {});
@@ -244,21 +280,16 @@ function distribute(
 		world.data.meter.current.importedKWh += imported * utility.perHour;
 	else world.data.meter.current.importedWater += imported * utility.perHour;
 
-	let networks = [...new Set([...production.keys(), ...demand.keys()])].sort((a, b) => a - b);
-	let components = networks.map((network): ComponentReport => {
-		let isRegional = network === regional;
-		let wanted = demand.get(network) ?? 0;
-		let available = supply.get(network) ?? 0;
-		return {
-			network,
-			regional: isRegional,
-			produced: production.get(network) ?? 0,
-			imported: isRegional ? imported : 0,
-			importCapacity: isRegional ? importCapacity : 0,
-			demand: wanted,
-			served: wanted === 0 ? 1 : Math.min(1, available / wanted),
-		};
-	});
+	let components = [...gathered.keys()]
+		.sort((a, b) => a - b)
+		.map((network) => {
+			let entry = gathered.get(network);
+			return componentReport(network, regional, entry, solutions.get(network), {
+				imported: network === regional ? imported : 0,
+				importCapacity: network === regional ? importCapacity : 0,
+			});
+		})
+		.filter((report) => report.demand > 0 || report.produced > 0);
 	let stats = {
 		supply: produced + (regional === null ? 0 : importCapacity),
 		demand: totalDemand,
@@ -267,6 +298,33 @@ function distribute(
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
 	return { stats, components, solved };
+}
+
+/** A component's line in the hour's report, with what its flow lost and where it is weak. */
+function componentReport(
+	network: number,
+	regional: number | null,
+	entry: Gathered | undefined,
+	solved: Solved | undefined,
+	imports: { imported: number; importCapacity: number },
+): ComponentReport {
+	let wanted = 0;
+	let delivered = 0;
+	for (let [node, amount] of entry?.demand ?? []) {
+		wanted += amount;
+		delivered += amount * (solved?.solution.served.get(node) ?? 0);
+	}
+	return {
+		network,
+		regional: network === regional,
+		produced: entry?.produced ?? 0,
+		...imports,
+		demand: wanted,
+		served: wanted === 0 ? 1 : delivered / wanted,
+		losses: solved?.solution.losses ?? 0,
+		full: solved?.solution.full ?? [],
+		bridges: solved?.bridges ?? [],
+	};
 }
 
 /**
@@ -412,17 +470,21 @@ function waterSources(world: World): { factor: (building: Building) => SourceSha
 	};
 }
 
-/** The share of demand its component meets, 0 off every line and before it operates. */
+/**
+ * The share of its demand a building receives: 0 off every line and before it operates, what
+ * reaches its node when it draws, and its component's supply share when it draws nothing.
+ */
 function serviceShare(
 	building: Building,
-	component: number | null,
-	served: ReadonlyMap<number, number>,
+	where: { component: number | null; node: string | null },
+	need: number,
+	solutions: ReadonlyMap<number, Solved>,
 ): number {
-	if (component === null || building.status !== "operating") return 0;
-	return served.get(component) ?? 1;
-}
-
-/** Adds `amount` to the entry for `key`. */
-function add(map: Map<number, number>, key: number, amount: number) {
-	map.set(key, (map.get(key) ?? 0) + amount);
+	if (where.component === null || where.node === null || building.status !== "operating") {
+		return 0;
+	}
+	let solution = solutions.get(where.component)?.solution;
+	if (solution === undefined) return 1;
+	if (need > 0) return solution.served.get(where.node) ?? 0;
+	return solution.served.size === 0 ? 1 : solution.supplyShare;
 }

@@ -16,9 +16,48 @@ import { DAY, HOUR, MONTH } from "../calendar";
 import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
 import { buildWatersidePump } from "../layouts";
 import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
+import { networkKind } from "../utility-networks";
 import { emptyMeter } from "../world";
 
 describe("utilities", () => {
+	test("lines lose a share of what they carry, and a radial street's lines are single points of failure", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let report = sim.diagnostics().utilities.find((entry) => entry.utility === "electricity");
+		let regional = report?.components.find((component) => component.regional);
+		expect(regional?.losses).toBeGreaterThan(0);
+		expect(regional?.losses).toBeLessThan((regional?.demand ?? 0) * 0.1);
+		expect(regional?.bridges.length).toBeGreaterThan(0);
+		let segments = sim.world.data.utilities.electricity.segments;
+		for (let id of regional?.bridges ?? []) expect(segments[id]).toBeDefined();
+	});
+
+	test("a feeder past its capacity leaves the buildings beyond it short, and Why? names it", () => {
+		let feeder = networkKind("electricity").designs[0];
+		if (feeder === undefined) throw new Error("Electricity has no feeder design");
+		let capacity = feeder.capacity;
+		feeder.capacity = 25;
+		try {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			sim.advanceTo(2 * MONTH);
+			let report = sim.diagnostics().utilities.find((entry) => entry.utility === "electricity");
+			let regional = report?.components.find((component) => component.regional);
+			let [first] = regional?.full ?? [];
+			expect(first).toBeDefined();
+			let services = sim.world.buildings().map((building) => building.service.electricity);
+			expect(Math.min(...services)).toBeLessThan(1);
+			expect(Math.max(...services)).toBe(1);
+			expect(sim.diagnostics().messages).toContainEqual({
+				id: "utility.at-capacity",
+				params: expect.objectContaining({ utility: "electricity", segment: first }),
+			});
+		} finally {
+			feeder.capacity = capacity;
+		}
+	});
+
 	test("a steady city solves its components again only on the hours their inputs move", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));

@@ -103,6 +103,12 @@ export interface ComponentReport {
 	demand: number;
 	/** Share of the component's demand that is met. */
 	served: number;
+	/** What its lines lost on the way, in the utility's rate unit. */
+	losses: number;
+	/** Segments carrying their full capacity, which leave the consumers beyond them short. */
+	full: string[];
+	/** Segments whose failure would split the component: its single points of failure. */
+	bridges: string[];
 }
 
 /** A utility's components, in kW for electricity and m³ a day for water. */
@@ -303,6 +309,27 @@ function explainMigration(report: MigrationReport): Message[] {
 
 /** Each component with load that is not fully served, and the regional one whenever it has load. */
 function explainUtility(report: UtilityReport): Message[] {
+	return [...explainSupply(report), ...explainCapacity(report)];
+}
+
+/** Each component whose full lines leave consumers short, naming the first full line. */
+function explainCapacity(report: UtilityReport): Message[] {
+	return report.components.flatMap((component) => {
+		let [segment] = component.full;
+		if (segment === undefined) return [];
+		return [
+			message("utility.at-capacity", {
+				utility: report.utility,
+				segments: component.full.length,
+				segment,
+				served: Math.round(component.served * 100) / 100,
+			}),
+		];
+	});
+}
+
+/** Each component short of supply, and the regional one with its imports. */
+function explainSupply(report: UtilityReport): Message[] {
 	return report.components
 		.filter((component) => component.demand > 0 && (component.regional || component.served < 1))
 		.map((component) => {

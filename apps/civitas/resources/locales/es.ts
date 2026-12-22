@@ -788,6 +788,8 @@ export default {
 				"{$utility}: {$demand} pedidos, {$available} disponibles, {$served} cubierto, importa {$imported} de {$importCapacity}.",
 			isolated:
 				"{$utility} en la red aislada {$network}: {$demand} pedidos, {$available} disponibles, {$served} cubierto.",
+			"at-capacity":
+				"{$utility}: {$segments} líneas van al límite, la primera {$segment}, y dejan cortos a los edificios más allá; {$served} cubierto.",
 		},
 		economy: {
 			"largest-outflow": "Mayor egreso: {$amount} en {$reason}, pagados por {$account}.",
