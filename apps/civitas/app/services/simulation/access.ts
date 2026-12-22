@@ -148,6 +148,44 @@ export function travelMinutes(
 }
 
 /**
+ * Every origin–destination pair within `maxCost`, cheapest first (ties by origin order, then
+ * destination order), and which origins have any. Depends only on the cost of each pair, so a
+ * caller may keep it while costs and the lists' order stay the same.
+ */
+export interface CandidatePairs {
+	origins: Int32Array;
+	destinations: Int32Array;
+	costs: Float64Array;
+	reachable: boolean[];
+}
+
+/** The pairs `allocate` walks, priced by `cost` and kept within `maxCost`. */
+export function candidatePairs(
+	origins: ReadonlyArray<Origin>,
+	destinations: ReadonlyArray<Destination>,
+	cost: (origin: Origin, destination: Destination) => number | null,
+	maxCost: number,
+): CandidatePairs {
+	let found: Array<{ origin: number; destination: number; cost: number }> = [];
+	let reachable = origins.map(() => false);
+	for (let [o, origin] of origins.entries()) {
+		for (let [d, destination] of destinations.entries()) {
+			let price = cost(origin, destination);
+			if (price === null || price > maxCost) continue;
+			found.push({ origin: o, destination: d, cost: price });
+			reachable[o] = true;
+		}
+	}
+	found.sort((a, b) => a.cost - b.cost || a.origin - b.origin || a.destination - b.destination);
+	return {
+		origins: Int32Array.from(found, (pair) => pair.origin),
+		destinations: Int32Array.from(found, (pair) => pair.destination),
+		costs: Float64Array.from(found, (pair) => pair.cost),
+		reachable,
+	};
+}
+
+/**
  * Sends each origin's demand to destinations within `maxCost`, cheapest pair first (ties by
  * origin order, then destination order), until demand or capacity runs out. Demand left where
  * no destination was within reach is `no-reachable-provider`; demand left where some was is
@@ -159,36 +197,43 @@ export function allocate(
 	cost: (origin: Origin, destination: Destination) => number | null,
 	maxCost: number,
 ): Allocation {
-	let pairs: Array<{ origin: number; destination: number; cost: number }> = [];
-	let reachable = origins.map(() => false);
-	for (let [o, origin] of origins.entries()) {
-		for (let [d, destination] of destinations.entries()) {
-			let price = cost(origin, destination);
-			if (price === null || price > maxCost) continue;
-			pairs.push({ origin: o, destination: d, cost: price });
-			reachable[o] = true;
-		}
-	}
-	pairs.sort((a, b) => a.cost - b.cost || a.origin - b.origin || a.destination - b.destination);
+	return allocateAlong(origins, destinations, candidatePairs(origins, destinations, cost, maxCost));
+}
 
+/**
+ * `allocate` over pairs already priced and ordered for these same lists, so a caller that keeps
+ * them pays only for the walk, which stops once all demand or all capacity is placed.
+ */
+export function allocateAlong(
+	origins: ReadonlyArray<Origin>,
+	destinations: ReadonlyArray<Destination>,
+	pairs: CandidatePairs,
+): Allocation {
 	let demand = origins.map((origin) => Math.max(0, origin.demand));
 	let capacity = destinations.map((destination) => Math.max(0, destination.capacity));
+	let wanted = demand.reduce((sum, count) => sum + count, 0);
+	let room = capacity.reduce((sum, count) => sum + count, 0);
 	let result: Allocation = { flows: [], served: {}, unmet: {} };
-	for (let pair of pairs) {
-		let count = Math.min(demand[pair.origin] ?? 0, capacity[pair.destination] ?? 0);
+	for (let index = 0; index < pairs.costs.length && wanted > 0 && room > 0; index++) {
+		let o = pairs.origins[index] ?? 0;
+		let d = pairs.destinations[index] ?? 0;
+		let count = Math.min(demand[o] ?? 0, capacity[d] ?? 0);
 		if (count === 0) continue;
-		let origin = origins[pair.origin];
-		let destination = destinations[pair.destination];
+		let origin = origins[o];
+		let destination = destinations[d];
 		if (origin === undefined || destination === undefined) continue;
-		demand[pair.origin] = (demand[pair.origin] ?? 0) - count;
-		capacity[pair.destination] = (capacity[pair.destination] ?? 0) - count;
-		result.flows.push({ origin: origin.id, destination: destination.id, count, cost: pair.cost });
+		demand[o] = (demand[o] ?? 0) - count;
+		capacity[d] = (capacity[d] ?? 0) - count;
+		wanted -= count;
+		room -= count;
+		let cost = pairs.costs[index] ?? 0;
+		result.flows.push({ origin: origin.id, destination: destination.id, count, cost });
 		result.served[destination.id] = (result.served[destination.id] ?? 0) + count;
 	}
 	for (let [o, origin] of origins.entries()) {
 		let left = demand[o] ?? 0;
 		if (left === 0) continue;
-		let cause: AccessShortfall = reachable[o] ? "full" : "no-reachable-provider";
+		let cause: AccessShortfall = pairs.reachable[o] ? "full" : "no-reachable-provider";
 		result.unmet[origin.id] = { [cause]: left };
 	}
 	return result;
