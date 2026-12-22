@@ -49,6 +49,9 @@ export type ResourceDiscovery = GameSettings["resourceDiscovery"];
 /** The setting a new game starts with: deposits stay hidden until surveyed. */
 export const DEFAULT_RESOURCE_DISCOVERY: ResourceDiscovery = "survey";
 
+/** What a survey costs per hectare of ground it covers, in currency units. */
+export const SURVEY_PRICE_PER_HECTARE = 1_500;
+
 /** Depth below which extraction starts to cost more, metres. */
 export const REFERENCE_DEPTH = 10;
 

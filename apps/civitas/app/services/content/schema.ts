@@ -220,6 +220,9 @@ const BUILDING = s.object(
 		site: s.optional(SITE),
 		requires: s.optional(s.array(s.string())),
 		waterSource: s.optional(s.enum_(["well", "intake"] as const)),
+		extracts: s.optional(
+			s.object({ resource: s.string(), perDay: AMOUNT }, { unknownKeys: "error" }),
+		),
 		capabilities: CAPABILITIES,
 		aliases: s.optional(s.array(s.string())),
 	},

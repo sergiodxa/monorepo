@@ -34,6 +34,7 @@ import { message } from "./messages";
 import { toCentavos } from "./money";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
+import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import { receivesSharing } from "./sharing";
@@ -60,6 +61,7 @@ export type Command =
 	| { type: "zone"; actor: string; zone: ZoneName; area: Rect }
 	| { type: "plat"; actor: string; area: Rect; frontage: number; depth: number }
 	| { type: "grade"; actor: string; area: Rect; elevation: number }
+	| { type: "survey"; actor: string; area: Rect }
 	| { type: "demolish"; actor: string; x: number; y: number }
 	| { type: "renovate"; actor: string; building: string }
 	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
@@ -104,6 +106,7 @@ export type RejectionCode =
 	| "insufficient-funds"
 	| "nothing-to-demolish"
 	| "nothing-to-renovate"
+	| "no-deposit"
 	| "unknown-building"
 	| "invalid-rate"
 	| "invalid-area"
@@ -202,6 +205,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "plat") return planPlatting(world, government, command);
 	if (command.type === "grade") return planGrading(world, government, command);
+	if (command.type === "survey") return planSurvey(world, government, command);
 	if (command.type === "demolish") return planDemolition(world, government, command);
 	if (command.type === "renovate") return planRenovation(world, government, command);
 	if (command.type === "enact-policy") return planEnactment(world, government, command);
@@ -261,6 +265,8 @@ function planPlacement(
 	}
 	let site = checkSite(world, government, footprint, type.site);
 	if (isFailure(site)) return site;
+	let deposit = checkDeposit(world, type, footprint);
+	if (isFailure(deposit)) return deposit;
 	let cost = toCentavos(
 		construction.figures.constructionCost + foundationCost(world, footprint, type.site),
 	);
@@ -1070,6 +1076,61 @@ function planGrading(
 }
 
 /**
+ * Surveys `area` for deposits at a price per hectare, revealing every deposit lying under any of
+ * its tiles; ground with nothing under it costs the same, since finding nothing is an answer.
+ */
+function planSurvey(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "survey" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!GRADING_POWERS.some((power) => government.powers.includes(power))) {
+		return reject("unauthorized", message("command.cannot-survey", { government: government.id }));
+	}
+	if (command.area.width < 1 || command.area.height < 1) {
+		return reject("invalid-area", message("command.empty-area", {}));
+	}
+	let inside = checkJurisdiction(world, government, command.area);
+	if (isFailure(inside)) return inside;
+	let hectares =
+		(command.area.width * command.area.height * world.data.config.tileSizeMeters ** 2) / 10_000;
+	let cost = toCentavos(hectares * SURVEY_PRICE_PER_HECTARE);
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+
+	return success({
+		cost,
+		tiles: [...rectTiles(command.area)],
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "survey");
+			world.data.deposits = survey(world.data.deposits, command.area);
+			let discovery = world.data.config.settings.resourceDiscovery;
+			world.changes.push({
+				type: "deposits",
+				deposits: structuredClone(visibleDeposits(world.data.deposits, discovery)),
+			});
+		},
+	});
+}
+
+/**
+ * Whether an extractor's footprint lies over a deposit of its resource that the game has
+ * revealed; any other type passes.
+ */
+export function checkDeposit(
+	world: World,
+	type: BuildingType,
+	footprint: Rect,
+): Result<true, CommandRejected> {
+	if (type.extracts === undefined) return success(true);
+	let { resource } = type.extracts;
+	let visible = visibleDeposits(world.data.deposits, world.data.config.settings.resourceDiscovery);
+	let found = depositsUnder(visible, footprint).some((deposit) => deposit.resource === resource);
+	if (found) return success(true);
+	return reject("no-deposit", message("command.no-deposit", { building: type.id, resource }));
+}
+
+/**
  * Raises a building on `footprint` for `owner`: operating at once for a type built in zero days,
  * otherwise under construction until a scheduled completion event.
  */
@@ -1275,7 +1336,12 @@ function mappedBounds(world: World, territory: string): Rect[] {
  * tiles: a fractional coordinate names no tile, and a road drawn from one would never arrive.
  */
 function checkPositions(command: Command): Result<true, CommandRejected> {
-	if (command.type === "zone" || command.type === "grade" || command.type === "plat") {
+	if (
+		command.type === "zone" ||
+		command.type === "grade" ||
+		command.type === "plat" ||
+		command.type === "survey"
+	) {
 		let { x, y, width, height } = command.area;
 		if ([x, y, width, height].every(Number.isInteger)) return success(true);
 		return reject("invalid-area", message("command.area-not-whole-tiles", {}));

@@ -715,6 +715,8 @@ export default {
 			"road-too-steep": "The road would climb {$rise} where {$allowed} is allowed, at {$x},{$y}.",
 			"unknown-zone": "There is no zone called {$zone}.",
 			"empty-area": "Drag over at least one tile.",
+			"cannot-survey": "{$government} cannot survey ground.",
+			"no-deposit": "A {$building} needs a surveyed deposit of {$resource} under it.",
 			"nothing-to-demolish": "There is nothing to demolish at {$x},{$y}.",
 			"not-road-owner": "{$owner} owns this road.",
 			"unknown-road-design": "There is no road design called {$design}.",

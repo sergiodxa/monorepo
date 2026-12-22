@@ -130,6 +130,11 @@ export interface BuildingType {
 	 * `intake` from the water beside it, the estuary when that is sea and the river otherwise.
 	 */
 	waterSource?: "well" | "intake";
+	/**
+	 * What an extractor takes from a deposit of `resource` under its footprint, per day at full
+	 * service; it must stand over a deposit the game has revealed.
+	 */
+	extracts?: { resource: string; perDay: number };
 	capabilities: Capabilities;
 }
 
@@ -351,6 +356,51 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		site: { maxSlope: 4 },
 		waterSource: "well",
 		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2 },
+	},
+	quarry: {
+		id: "quarry",
+		name: "Tosca quarry",
+		label: "QRY",
+		category: "industrial",
+		width: 2,
+		height: 2,
+		constructionCost: 40_000,
+		constructionDays: 20,
+		monthlyUpkeep: 1_200,
+		developer: "government",
+		site: { maxSlope: 4 },
+		extracts: { resource: "tosca", perDay: 120 },
+		capabilities: { jobs: 6, electricityDemand: 15 },
+	},
+	clayPit: {
+		id: "clayPit",
+		name: "Clay pit",
+		label: "CLAY",
+		category: "industrial",
+		width: 2,
+		height: 2,
+		constructionCost: 30_000,
+		constructionDays: 15,
+		monthlyUpkeep: 900,
+		developer: "government",
+		site: { maxSlope: 4 },
+		extracts: { resource: "clay", perDay: 80 },
+		capabilities: { jobs: 5, electricityDemand: 10 },
+	},
+	sandDredger: {
+		id: "sandDredger",
+		name: "Sand dredger berth",
+		label: "DRG",
+		category: "industrial",
+		width: 2,
+		height: 1,
+		constructionCost: 55_000,
+		constructionDays: 25,
+		monthlyUpkeep: 1_500,
+		developer: "government",
+		site: { maxSlope: 4, coastal: true },
+		extracts: { resource: "sand", perDay: 200 },
+		capabilities: { jobs: 8, electricityDemand: 25 },
 	},
 	park: {
 		id: "park",

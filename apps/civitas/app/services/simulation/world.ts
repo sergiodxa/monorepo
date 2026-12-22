@@ -61,6 +61,7 @@ import type {
 	WorldStateV23,
 	WorldStateV24,
 	WorldStateV25,
+	WorldStateV26,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -78,6 +79,7 @@ import { toCentavos } from "./money";
 import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
 import { foundAggregate, foundingReserves } from "./region";
+import { BUENOS_AIRES_DEPOSITS, depositsFor } from "./resources";
 import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
 import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
@@ -207,7 +209,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 22) return migrateState(migrateV22(state));
 	if (state.version === 23) return migrateState(migrateV23(state));
 	if (state.version === 24) return migrateState(migrateV24(state));
-	if (state.version === 25) return migrateV25(state);
+	if (state.version === 25) return migrateState(migrateV25(state));
+	if (state.version === 26) return migrateV26(state);
 	return state;
 }
 
@@ -289,8 +292,17 @@ function migrateV24(state: WorldStateV24): WorldStateV25 {
 }
 
 /** Version 25 residents judged no government, so expectations start from the next month's outcomes. */
-function migrateV25(state: WorldStateV25): WorldState {
+function migrateV25(state: WorldStateV25): WorldStateV26 {
 	return { ...state, version: 26, opinion: { expectations: {}, governments: {} } };
+}
+
+/**
+ * Version 26 had nothing under its map: it gets the scenario's deposits for its size, full and
+ * surveyed as the scenario says, since nothing has been extracted from them yet.
+ */
+function migrateV26(state: WorldStateV26): WorldState {
+	let { width, height } = state.config;
+	return { ...state, version: 27, deposits: depositsFor(BUENOS_AIRES_DEPOSITS, width, height) };
 }
 
 /**
@@ -731,7 +743,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 26,
+				version: 27,
 				config,
 				content,
 				time: 0,
@@ -774,6 +786,7 @@ export class World {
 				revenueSharing: shared ? structuredClone(scenario.revenueSharing) : [],
 				weather: normalWeather(config.climate, 0),
 				...groundwaterFor(config, 0),
+				deposits: depositsFor(BUENOS_AIRES_DEPOSITS, config.width, config.height),
 			},
 			layers,
 			random,

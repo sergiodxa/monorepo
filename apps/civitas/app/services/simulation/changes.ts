@@ -17,6 +17,7 @@ import type { Parcel } from "./land";
 import type { Opinion } from "./opinion";
 import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
+import type { Deposit } from "./resources";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
 	Account,
@@ -59,6 +60,7 @@ export type WorldChange =
 	| { type: "history"; record: MonthlyRecord }
 	| { type: "weather"; weather: Weather }
 	| { type: "groundwater"; aquifers: Aquifer[]; river: RiverMonth }
+	| { type: "deposits"; deposits: Deposit[] }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }

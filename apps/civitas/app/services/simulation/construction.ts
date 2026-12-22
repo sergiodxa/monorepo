@@ -20,6 +20,7 @@ import type { World } from "./world";
 
 import {
 	CommandRejected,
+	checkDeposit,
 	checkSite,
 	foundationCost,
 	renovateBuilding,
@@ -86,6 +87,8 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		}
 		let site = checkSite(world, null, request.footprint, type.site);
 		if (isFailure(site)) return site;
+		let deposit = checkDeposit(world, type, request.footprint);
+		if (isFailure(deposit)) return deposit;
 		world.transfer(request.actor, world.data.city.external, cost, "construction");
 		return success(
 			startConstruction(world, type, request.footprint, request.actor, construction.technology),

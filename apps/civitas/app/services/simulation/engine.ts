@@ -44,6 +44,7 @@ import { demographics } from "./systems/demographics";
 import { development } from "./systems/development";
 import { economy } from "./systems/economy";
 import { education } from "./systems/education";
+import { extraction } from "./systems/extraction";
 import { governance } from "./systems/governance";
 import { hazards } from "./systems/hazards";
 import { healthcare } from "./systems/healthcare";
@@ -82,6 +83,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	publicFinance,
 	economy,
 	opinion,
+	extraction,
 	governance,
 	leasing,
 	reliability,

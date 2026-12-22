@@ -727,6 +727,8 @@ export default {
 			"road-too-steep": "La calle subiría {$rise} donde se permite {$allowed}, en {$x},{$y}.",
 			"unknown-zone": "No hay ninguna zona llamada {$zone}.",
 			"empty-area": "Arrastrá sobre al menos una parcela.",
+			"cannot-survey": "{$government} no puede hacer relevamientos del suelo.",
+			"no-deposit": "Un {$building} necesita un yacimiento relevado de {$resource} debajo.",
 			"nothing-to-demolish": "No hay nada para demoler en {$x},{$y}.",
 			"not-road-owner": "Esta calle es de {$owner}.",
 			"unknown-road-design": "No hay ningún diseño de calle llamado {$design}.",

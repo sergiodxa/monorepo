@@ -24,6 +24,7 @@ import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
+import type { Deposit } from "./resources";
 import type { Roads } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
@@ -384,7 +385,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 26;
+	version: 27;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -449,6 +450,8 @@ export interface WorldState {
 	aquifers: Aquifer[];
 	/** This month's river flow and what intakes may take of it. */
 	river: RiverMonth;
+	/** Finite stocks under the map, hidden from every actor until surveyed or revealed. */
+	deposits: Deposit[];
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -487,8 +490,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before deposits: nothing lay under its map. */
+export interface WorldStateV26 extends Omit<WorldState, "version" | "deposits"> {
+	version: 26;
+}
+
 /** A save from before residents judged their governments. */
-export interface WorldStateV25 extends Omit<WorldState, "version" | "opinion"> {
+export interface WorldStateV25 extends Omit<WorldStateV26, "version" | "opinion"> {
 	version: 25;
 }
 
@@ -655,6 +663,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV26
 	| WorldStateV25
 	| WorldStateV24
 	| WorldStateV23

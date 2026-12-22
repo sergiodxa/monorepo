@@ -128,6 +128,8 @@ export const MESSAGES = {
 	"command.road-too-steep": { rise: "metres", allowed: "metres", x: "tile", y: "tile" },
 	"command.unknown-zone": { zone: "name" },
 	"command.empty-area": {},
+	"command.cannot-survey": { government: "government" },
+	"command.no-deposit": { building: "name", resource: "name" },
 	"command.nothing-to-demolish": { x: "tile", y: "tile" },
 	"command.not-road-owner": { owner: "government" },
 	"command.unknown-road-design": { design: "name" },

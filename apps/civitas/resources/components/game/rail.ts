@@ -24,7 +24,7 @@ const BUILDING_CATEGORIES: Readonly<Record<"utilities" | "services", BuildingCat
 
 /** The rail's flyouts, top to bottom, each with the tools it lists in order. */
 export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }> = [
-	{ id: "land", tools: ["grade", "demolish"] },
+	{ id: "land", tools: ["grade", "demolish", ...buildTools(["industrial"])] },
 	{ id: "zones", tools: ZONE_TOOLS.map((zone): Tool => `zone:${zone.zone}`) },
 	{ id: "transport", tools: ["road"] },
 	{ id: "utilities", tools: buildTools(BUILDING_CATEGORIES.utilities) },
