@@ -143,8 +143,8 @@ counts. Unified or split stays in the address as `?diff=split`, and split lays o
 a phone. Each file has a Viewed mark that posts and collapses the file while the toolbar counts
 "n / N files viewed". A line's `+`, or a drag across line numbers, opens a comment form under
 those lines; a comment posts on its own or joins a pending review that "Finish your review"
-submits. Large files wait behind a "Load diff" served by
-[@sdxc/lazy-frame](/pkg/lazy-frame).
+submits. Large files wait behind a "Load diff" that a
+[lazy frame](/docs/building-remix-apps/load-content-as-readers-reach-it) fetches on open.
 
 ![Files changed in split view, with a tree of changed files and a viewed counter](/showcase/delta/files-changed.webp "The changed-files tree shows each file's status and counts, and Viewed burns the review down.")
 

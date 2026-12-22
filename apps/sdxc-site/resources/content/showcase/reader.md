@@ -76,7 +76,7 @@ Each feed has its own page in the app: when it was last checked, buttons to chec
 
 ## Reading that renders before the network
 
-A post's page in `app/http/controllers/post.tsx` is complete from the reader's own row: title, author, date, excerpt and the link render before anything external is asked for. On the paid plan, the article behind the link arrives through [@sdxc/lazy-frame](/pkg/lazy-frame). `app/services/article.ts` asks a shared KV cache first and fetches the page only on a miss, and whatever comes back (an article, a refusal, a timeout or nothing) is one of five outcomes the page has copy for. The article is set in the reader's chosen face, serif or sans, with the publisher named and the original a click away.
+A post's page in `app/http/controllers/post.tsx` is complete from the reader's own row: title, author, date, excerpt and the link render before anything external is asked for. On the paid plan, the article behind the link arrives through a [lazy frame](/docs/building-remix-apps/load-content-as-readers-reach-it). `app/services/article.ts` asks a shared KV cache first and fetches the page only on a miss, and whatever comes back (an article, a refusal, a timeout or nothing) is one of five outcomes the page has copy for. The article is set in the reader's chosen face, serif or sans, with the publisher named and the original a click away.
 
 ![A drawn article read in place](/showcase/reader/article.webp "The article reads in place in the reader's chosen face, with the original one click away.")
 

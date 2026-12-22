@@ -10,9 +10,9 @@
 import type { FilePatch, FileStatus, Hunk } from "@sdxc/diff";
 import type { Handle, RemixNode } from "remix/component";
 
-import { LazyFrame } from "@sdxc/lazy-frame/ui";
 import { raw } from "@sdxc/u/general";
 import { Diff } from "@sdxc/ui/app/diff";
+import { Frame } from "remix/component";
 
 import type { DeltaChangedFile, DeltaCommit } from "~/app/services/delta/source";
 
@@ -297,11 +297,15 @@ export function DiffFile<T>(handle: Handle<DiffFile.Props<T>>) {
 				expandHref={expand === undefined ? undefined : () => expand}
 				load={
 					file.lazy && file.loadSrc !== undefined ? (
-						<LazyFrame src={file.loadSrc} loadOn="open">
-							<a href={file.loadHref} data-delta-load="" mix={[loadLink()]}>
-								{COPY.commit.loadDiff}
-							</a>
-						</LazyFrame>
+						<Frame
+							src={file.loadSrc}
+							loading="lazy"
+							fallback={
+								<a href={file.loadHref} data-delta-load="" mix={[loadLink()]}>
+									{COPY.commit.loadDiff}
+								</a>
+							}
+						/>
 					) : undefined
 				}
 				labels={DIFF_FILE_LABELS}

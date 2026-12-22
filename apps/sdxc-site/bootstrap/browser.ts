@@ -34,7 +34,6 @@ globalThis.navigation?.addEventListener("navigate", leaveFilesToTheBrowser);
  * imported here where the bundler can resolve it.
  */
 const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/lazy-frame/ui": () => import("@sdxc/lazy-frame/ui"),
 	"@sdxc/ui/autocomplete": () => import("@sdxc/ui/autocomplete"),
 	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
 	"@sdxc/ui/app/auto-refresh": () => import("@sdxc/ui/app/auto-refresh"),
