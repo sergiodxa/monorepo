@@ -287,7 +287,7 @@ export default {
 					b: "El río sigue sin alcanzar, y la costa más cercana sigue a {$distance} km al {$direction}.",
 				},
 				advice:
-					"Comprale a la provincia la tierra de la costa y construí ahí una planta de agua del estuario; su acueducto troncal puede cruzar tierra provincial hasta la ciudad pagando servidumbre de paso.",
+					"Comprale a la provincia la tierra de la costa y construí ahí una planta de agua del estuario; su acueducto troncal puede cruzar tierra provincial pagando servidumbre de paso. O comprale agua en bloque a la provincia: una estación receptora del acueducto la trae desde el borde del mapa.",
 			},
 			"water-apart": {
 				first: {

@@ -283,7 +283,7 @@ export default {
 					b: "The river still isn't enough, and the nearest shore is still {$distance} km to the {$direction}.",
 				},
 				advice:
-					"Buy the coastal land from the province and build an estuary plant there. Its trunk main can cross the province's land back to the city by right of way.",
+					"Buy the coastal land from the province and build an estuary plant there; its trunk main can cross the province's land by right of way. Or buy bulk water from the province: an aqueduct reception station brings it in from the edge of the map.",
 			},
 			"water-apart": {
 				first: {
