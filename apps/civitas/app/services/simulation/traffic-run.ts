@@ -17,6 +17,7 @@ import {
 	routeLength,
 	shortestTree,
 } from "./road-assignment";
+import { chainsOf } from "./road-chains";
 import { DISTRIBUTION_ITERATIONS } from "./traffic";
 
 /** Residents from which a city's peak hour is assigned by junction over the week. */
@@ -243,6 +244,7 @@ function prepared(run: TrafficRun): Prepared {
 			meters: run.links[edge * 5 + 4] ?? 0,
 		})),
 	);
+	network.chains = chainsOf(network, [...run.junctions, run.sink]);
 	let work: Prepared = {
 		network,
 		groups: groupsOf(run),

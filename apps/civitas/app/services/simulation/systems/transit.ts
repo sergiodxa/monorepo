@@ -28,6 +28,9 @@ import { buyFuel } from "../fuel-purchases";
 import { toCentavos } from "../money";
 import { TRANSIT_VEHICLES } from "../transit";
 
+/** When in each month the transport advisor looks for a corridor: noon on its second day. */
+export const CORRIDOR_HOUR = DAY + 12 * HOUR;
+
 /** Freezes a week's bus service as it begins, and settles each line's month. */
 export const transit: System = {
 	name: "transit",
@@ -40,15 +43,16 @@ export const transit: System = {
 			startWeek(world);
 		},
 		/**
-		 * At a month's end, pays each line's running costs and collects its fares, and the
-		 * transport advisor looks for a corridor worth a new line; each day it reports the lines'
-		 * week, so a game loaded mid-week hears its complaints by the next morning.
+		 * At a month's end, pays each line's running costs and collects its fares; at noon on the
+		 * month's second day, clear of the month's and week's busiest hour, the transport advisor
+		 * looks for a corridor worth a new line. Each day it reports the lines' week, so a game
+		 * loaded mid-week hears its complaints by the next morning.
 		 */
 		settle({ world }) {
-			if (world.data.time % MONTH === 0) {
-				if (world.data.transit !== undefined) settleMonth(world);
-				adviseCorridor(world);
+			if (world.data.time % MONTH === 0 && world.data.transit !== undefined) {
+				settleMonth(world);
 			}
+			if (world.data.time % MONTH === CORRIDOR_HOUR) adviseCorridor(world);
 			if (world.data.transit !== undefined && world.data.time % DAY === 0) {
 				world.report("transit", transitReport(world));
 			}

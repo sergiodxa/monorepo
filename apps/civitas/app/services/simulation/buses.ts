@@ -15,6 +15,7 @@ import { pumpPriceIn } from "./fuel-purchases";
 import { MinHeap } from "./graph";
 import { toCentavos } from "./money";
 import { policyFor } from "./policies";
+import { IndexHeap } from "./road-assignment";
 import { directionCapacity, ROAD_DESIGNS } from "./roads";
 import { bprMinutes } from "./traffic";
 import {
@@ -498,10 +499,12 @@ export function measureBusSkims(
 	let fareMinutes = fare / VALUE_OF_MINUTE - TRANSFER_PENALTY_MINUTES;
 	let best = new Float64Array(graph.size);
 	let last = new Int16Array(graph.size);
+	let done = new Uint8Array(graph.size);
+	let heap = new IndexHeap();
 	for (let from = 0; from < count; from++) {
 		let starts = walks.byDistrict[from] ?? [];
 		if (starts.length === 0) continue;
-		cheapestRides(graph, starts, best, last);
+		cheapestRides(graph, starts, best, last, done, heap);
 		let row = from * count;
 		for (let street = 0; street < graph.streets.length; street++) {
 			let reached = best[street] ?? Infinity;
@@ -524,8 +527,12 @@ interface StopGraph {
 	/** Road node ids, the first `streets.length` graph nodes. */
 	streets: string[];
 	size: number;
-	/** `[to, minutes, line]` per graph node; a line of -1 is a walk or a boarding. */
-	edges: Array<Array<readonly [number, number, number]>>;
+	/** Where each graph node's edges start in `targets`, `minutes` and `lines`, and where the last ends. */
+	firsts: Int32Array;
+	targets: Int32Array;
+	minutes: Float64Array;
+	/** The line each edge rides, or -1 for a boarding. */
+	lines: Int16Array;
 }
 
 /** Builds the stop graph: boarding costs a wait and a change penalty, alighting nothing. */
@@ -547,7 +554,21 @@ function stopGraph(service: ReadonlyArray<BusService>): StopGraph {
 			if (behind !== undefined) platform?.push([base + at - 1, behind, index]);
 		});
 	});
-	return { streets, size: edges.length, edges };
+	let firsts = new Int32Array(edges.length + 1);
+	edges.forEach((out, node) => (firsts[node + 1] = (firsts[node] ?? 0) + out.length));
+	let total = firsts[edges.length] ?? 0;
+	let targets = new Int32Array(total);
+	let minutes = new Float64Array(total);
+	let lines = new Int16Array(total);
+	edges.forEach((out, node) => {
+		out.forEach(([to, cost, line], index) => {
+			let at = (firsts[node] ?? 0) + index;
+			targets[at] = to;
+			minutes[at] = cost;
+			lines[at] = line;
+		});
+	});
+	return { streets, size: edges.length, firsts, targets, minutes, lines };
 }
 
 /** Which districts each stop's street node is within walking distance of, and back. */
@@ -598,84 +619,33 @@ function cheapestRides(
 	starts: ReadonlyArray<readonly [number, number]>,
 	best: Float64Array,
 	last: Int16Array,
+	done: Uint8Array,
+	heap: IndexHeap,
 ) {
 	best.fill(Infinity);
 	last.fill(-1);
-	let done = new Uint8Array(graph.size);
-	let heap = new IndexHeap();
+	done.fill(0);
+	let { firsts, targets, minutes, lines } = graph;
 	for (let [street, walk] of starts) {
 		if (walk >= (best[street] ?? Infinity)) continue;
 		best[street] = walk;
 		heap.push(walk, street);
 	}
-	for (let node = heap.pop(); node >= 0; node = heap.pop()) {
+	while (heap.size > 0) {
+		let node = heap.popNode();
 		if (done[node] === 1) continue;
 		done[node] = 1;
 		let cost = best[node] ?? Infinity;
-		for (let [to, minutes, line] of graph.edges[node] ?? []) {
-			let next = cost + minutes;
+		let end = firsts[node + 1] ?? 0;
+		for (let at = firsts[node] ?? 0; at < end; at++) {
+			let to = targets[at] ?? 0;
+			let next = cost + (minutes[at] ?? 0);
 			if (next >= (best[to] ?? Infinity)) continue;
 			best[to] = next;
+			let line = lines[at] ?? -1;
 			last[to] = line >= 0 ? line : (last[node] ?? -1);
 			heap.push(next, to);
 		}
-	}
-}
-
-/** A binary min-heap of graph node indexes by cost; equal costs pop the lower index first. */
-class IndexHeap {
-	#costs: number[] = [];
-	#nodes: number[] = [];
-
-	push(cost: number, node: number) {
-		let costs = this.#costs;
-		let nodes = this.#nodes;
-		let at = costs.length;
-		costs.push(cost);
-		nodes.push(node);
-		while (at > 0) {
-			let parent = (at - 1) >> 1;
-			if (!this.#before(at, parent)) break;
-			this.#swap(at, parent);
-			at = parent;
-		}
-	}
-
-	/** The cheapest node, or -1 once empty. */
-	pop(): number {
-		let costs = this.#costs;
-		let nodes = this.#nodes;
-		let top = nodes[0];
-		if (top === undefined) return -1;
-		let lastCost = costs.pop() ?? 0;
-		let lastNode = nodes.pop() ?? 0;
-		if (nodes.length === 0) return top;
-		costs[0] = lastCost;
-		nodes[0] = lastNode;
-		let at = 0;
-		for (;;) {
-			let left = at * 2 + 1;
-			let smallest = at;
-			if (left < nodes.length && this.#before(left, smallest)) smallest = left;
-			if (left + 1 < nodes.length && this.#before(left + 1, smallest)) smallest = left + 1;
-			if (smallest === at) return top;
-			this.#swap(at, smallest);
-			at = smallest;
-		}
-	}
-
-	#before(a: number, b: number): boolean {
-		let costA = this.#costs[a] ?? Infinity;
-		let costB = this.#costs[b] ?? Infinity;
-		if (costA !== costB) return costA < costB;
-		return (this.#nodes[a] ?? 0) < (this.#nodes[b] ?? 0);
-	}
-
-	#swap(a: number, b: number) {
-		let costs = this.#costs;
-		let nodes = this.#nodes;
-		[costs[a], costs[b]] = [costs[b] ?? 0, costs[a] ?? 0];
-		[nodes[a], nodes[b]] = [nodes[b] ?? 0, nodes[a] ?? 0];
 	}
 }
 

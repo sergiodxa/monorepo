@@ -1,17 +1,24 @@
 /**
  * Tests for districts and the travel skims between them: one district per chunk entered at the
  * node nearest its centre, road km and free-flow minutes along the fastest route, and districts
- * no road joins left at Infinity.
+ * no road joins left at Infinity, and when a city turns to measuring them a few districts an hour.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { ROAD } from "./catalog";
 import { World } from "./world";
-import { districtOf, districts, freeFlowSkims, travelSkims } from "./zones";
+import {
+	districtOf,
+	districts,
+	freeFlowSkims,
+	rollingTravel,
+	TRAVEL_WORK,
+	travelSkims,
+} from "./zones";
 
 /** The default world with its highway continued east as a street to x = 90. */
 function extendedWorld(): World {
@@ -98,5 +105,45 @@ describe("congested travel", () => {
 		expect(congested.km[west]?.[east]).toBe(free.km[west]?.[east]);
 		expect(congested.minutes[west]?.[east]).toBeGreaterThan(free.minutes[west]?.[east] ?? 0);
 		expect(freeFlowSkims(world)).toBe(free);
+	});
+});
+
+describe("rollingTravel", () => {
+	let whole = TRAVEL_WORK.whole;
+	afterEach(() => {
+		TRAVEL_WORK.whole = whole;
+		vi.restoreAllMocks();
+	});
+
+	test("counts the roads once per network, and again once they change", () => {
+		let world = World.create();
+		let nodes = Object.keys(world.data.roads.nodes).length;
+		let chunks = districts(world).length;
+		TRAVEL_WORK.whole = chunks * nodes;
+		world.network();
+		let keys = vi.spyOn(Object, "keys");
+
+		for (let call = 0; call < 50; call++) expect(rollingTravel(world)).toBe(false);
+		let counted = keys.mock.calls.filter(([value]) => value === world.data.roads.nodes).length;
+		expect(counted).toBe(1);
+		let row = Math.floor(world.data.config.height / 2);
+		world.setRoads(
+			[
+				{ x: 40, y: row - 6 },
+				{ x: 40, y: row - 5 },
+				{ x: 40, y: row - 4 },
+			],
+			ROAD.street,
+		);
+		world.setRoads(
+			[
+				{ x: 60, y: row + 4 },
+				{ x: 60, y: row + 5 },
+			],
+			ROAD.street,
+		);
+
+		expect(Object.keys(world.data.roads.nodes).length).toBeGreaterThan(nodes);
+		expect(rollingTravel(world)).toBe(true);
 	});
 });

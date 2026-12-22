@@ -175,13 +175,26 @@ Counting far trips at the road length between district centres overstated car-km
 
 ### Searching only junctions on far trips
 
-Tried on 2026-12-22 to cut the far trips' cost at ten million. Plain stretches of road between
-junctions were crossed edge by edge outside the heap, which left 14,500 of 38,000 nodes in it.
-Distances, chosen edges and loads matched the full search bit for bit. A tree still took 2.8–3.7
-ms against 2.5–3.4 ms for the full search. The heap was only half the cost; walking each stretch
-from both ends and ordering the tree for exact loads cost the rest. Keeping the heap in typed
-arrays gave 10–20% instead. The cost that grows with the square of the city's area is one full
-tree per district each round, so the remedy is fewer trees, not cheaper ones.
+Tried first on 2026-12-22 to cut the far trips' cost at ten million. Plain stretches of road
+between junctions were crossed edge by edge outside the heap, which left 14,500 of 38,000 nodes
+in it. Distances, chosen edges and loads matched the full search bit for bit, but a tree still
+took 2.8–3.7 ms against 2.5–3.4 ms for the full search: walking each stretch and ordering the
+tree for exact loads cost as much as the heap saved.
+
+The version that shipped keeps each stretch's minutes as running sums, so a stretch is filled
+from both ends in one pass, and writes only the order and the edge into each node. Far trees and
+travel-time rows grow this way from any node where roads branch, a district's own node, a
+junction or the inbound sink. Loads, flows and car-km match the full search exactly, at one
+million and ten. A far tree at ten million costs 20–23% less. A ten-million day with 68 bus lines
+then costs about what one without buses cost before (traffic 1.25 s against 1.28 s a day).
+
+### Junction hopping on far trips
+
+Tried on 2026-12-22: far trips routed over a coarse network of junctions, each joined to its 12
+nearest, with near districts exact and the last leg from the previous junction. Car-km moved
+under 1.2% at one million, but flows on single streets moved 19–28% against a week-to-week noise
+of 15%, the busiest 100 streets carried 27% more, and a week cost more than the full search.
+Rejected for distorting where traffic goes.
 
 ## References
 

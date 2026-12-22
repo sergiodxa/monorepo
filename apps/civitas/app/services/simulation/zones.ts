@@ -15,6 +15,7 @@ import type { World } from "./world";
 
 import { compareIds } from "./graph";
 import { growTree, indexedNetwork, shortestTree } from "./road-assignment";
+import { branchDistance, chainsOf, growChainedTree } from "./road-chains";
 import { pavementCondition, potholesOf } from "./road-wear";
 import { directionCapacity, freeFlowMinutes, ROAD_DESIGNS } from "./roads";
 import { bprMinutes } from "./traffic";
@@ -154,15 +155,24 @@ function measure(world: World, congested: boolean): TravelSkims {
 	return skims;
 }
 
+/** Whether each road graph's city measures travel times on a rolling basis, worked out once. */
+const ROLLING = new WeakMap<RoadGraph, boolean>();
+
 /**
  * Whether the city is large enough that measuring every district at once would stall a tick, so
- * the travel system measures a few districts each hour from a saved snapshot instead.
+ * the travel system measures a few districts each hour from a saved snapshot instead. Readers
+ * ask once per district, so the answer is kept until the roads change.
  */
 export function rollingTravel(world: World): boolean {
+	let network = world.network();
+	let known = ROLLING.get(network);
+	if (known !== undefined) return known;
 	let chunk = world.layers.transport.chunkSize;
 	let count =
 		Math.ceil(world.data.config.width / chunk) * Math.ceil(world.data.config.height / chunk);
-	return count * Object.keys(world.data.roads.nodes).length > TRAVEL_WORK.whole;
+	let rolling = count * Object.keys(world.data.roads.nodes).length > TRAVEL_WORK.whole;
+	ROLLING.set(network, rolling);
+	return rolling;
 }
 
 /**
@@ -239,6 +249,10 @@ function measurementOf(snapshot: TravelSnapshot): Measurement {
 			return { from: indexOf.get(from) ?? 0, to: indexOf.get(to) ?? 0, freeFlow: 0, capacity: 0 };
 		}),
 	);
+	road.chains = chainsOf(
+		road,
+		snapshot.sources.flatMap((node) => (node === null ? [] : [indexOf.get(node) ?? -1])),
+	);
 	let count = snapshot.sources.length;
 	let measurement: Measurement = {
 		road,
@@ -272,7 +286,11 @@ export function measureTravelRows(snapshot: TravelSnapshot, start: number, end: 
 		measurement.measured[from] = 1;
 		let source = sources[from] ?? -1;
 		if (source < 0) continue;
-		let settled = growTree(road, costs, source, tree);
+		let chains = road.chains;
+		let settled =
+			chains === undefined
+				? growTree(road, costs, source, tree)
+				: growChainedTree(road, chains, costs, source, tree);
 		routeMeters[source] = 0;
 		for (let index = 1; index < settled; index++) {
 			let node = tree.order[index] ?? 0;
@@ -286,7 +304,8 @@ export function measureTravelRows(snapshot: TravelSnapshot, start: number, end: 
 		for (let to = 0; to < count; to++) {
 			let target = sources[to] ?? -1;
 			if (to === from || target < 0) continue;
-			let time = tree.distance[target] ?? Infinity;
+			let time =
+				chains === undefined ? (tree.distance[target] ?? Infinity) : branchDistance(chains, target);
 			if (time === Infinity) continue;
 			minutesRow[to] = time;
 			kmRow[to] = (routeMeters[target] ?? 0) / 1_000;

@@ -7,6 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Chains } from "./road-chains";
+
+import { growChainedTree } from "./road-chains";
 import { ASSIGNMENT_ITERATIONS, BPR_ALPHA, BPR_BETA } from "./traffic";
 
 /**
@@ -26,6 +29,8 @@ export interface IndexedNetwork {
 	/** For each node, the offsets of its incident edges in `incident`. */
 	firstIncident: Int32Array;
 	incident: Int32Array;
+	/** The network's chains, which whole-city searches from a branching node grow over. */
+	chains?: Chains;
 }
 
 /**
@@ -233,7 +238,7 @@ export function loadOrigin(
 	targets?: ReadonlyArray<readonly [node: number, share: number]>,
 	limit = Infinity,
 ) {
-	let count = growTree(network, minutes, source, tree, targets, limit);
+	let count = growFrom(network, minutes, source, tree, targets, limit);
 	let { via, order, carried, reach } = tree;
 	let driven = 0;
 	reach[source] = 0;
@@ -283,7 +288,7 @@ export function routeLength(
 	trips: Float64Array,
 	tree: Tree,
 ): number {
-	let count = growTree(network, minutes, source, tree);
+	let count = growFrom(network, minutes, source, tree);
 	let { via, order, reach } = tree;
 	let driven = 0;
 	reach[source] = 0;
@@ -297,6 +302,27 @@ export function routeLength(
 		driven += (trips[node] ?? 0) * meters;
 	}
 	return driven;
+}
+
+/**
+ * Grows the tree from `source` over the network's chains when it searches the whole network from
+ * a branching node, and node by node otherwise; both reach every node at the same distance.
+ */
+function growFrom(
+	network: IndexedNetwork,
+	minutes: EdgeFlows,
+	source: number,
+	tree: Tree,
+	targets?: ReadonlyArray<readonly [node: number, share: number]>,
+	limit = Infinity,
+): number {
+	let chains = network.chains;
+	if (chains !== undefined && targets === undefined && limit === Infinity) {
+		if ((chains.core[source] ?? -1) >= 0) {
+			return growChainedTree(network, chains, minutes, source, tree);
+		}
+	}
+	return growTree(network, minutes, source, tree, targets, limit);
 }
 
 /**
@@ -364,7 +390,7 @@ export function growTree(
 }
 
 /** A binary min-heap of node indices by cost, ties to the lower index, in arrays it grows by doubling. */
-class IndexHeap {
+export class IndexHeap {
 	#costs = new Float64Array(1024);
 	#nodes = new Int32Array(1024);
 	#size = 0;

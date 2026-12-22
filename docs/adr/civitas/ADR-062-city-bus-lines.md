@@ -159,7 +159,8 @@ The transport advisor proposes lines and passes on riders' complaints; there is 
   - `transit.line-late`: the peak adds more than a fifth of the round trip, or 10 minutes,
     whichever is larger.
 - **Proposals.**
-  - Once a month the advisor sizes the busiest corridor not yet proposed. When its line would
+  - Once a month, at noon on the month's second day, the advisor sizes the busiest corridor not
+    yet proposed. When its line would
     carry at least 200 riders a day, she proposes it (`transit.corridor`, with the neighbourhoods
     at its ends, the drivers it would take off the road and the minutes by car). The waypoints and
     frequency go to the page as a draft.
@@ -167,8 +168,8 @@ The transport advisor proposes lines and passes on riders' complaints; there is 
   - A corridor once proposed comes back only when its drivers grow by half.
   - On request she answers with the best line, or with why there is none (`transit.no-corridor`:
     no depot, nothing busy enough, or every busy corridor served).
-- **Cost.** The monthly check sizes one corridor with one preview, about 0.4 s at 10M, about
-  12 ms a day on average.
+- **Cost.** The monthly check sizes one corridor with one preview, about 1.4 s at 10M with 68
+  lines, away from the hour the month and the week start.
 
 ### Saves
 
