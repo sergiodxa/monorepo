@@ -14,13 +14,18 @@ import type { Database as DataTableDatabase } from "remix/data-table";
 import { createEnv, createExecutionContext, createQueue } from "@sdxc/cloudflare-mocks";
 import { unwrap } from "@sdxc/result";
 import { createRecordingCache } from "@sdxc/workers-cache";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
 
 /** The queue the cron produces into. */
 let queue = createQueue({ name: "auth" });
 
 /** The queue a refused body is written to, and the second one this worker consumes. */
 let dlq = createQueue({ name: "auth-dlq" });
+
+/** The ping token; unset, the sweep sends no ping and a test stays off the network. */
+let uptimeToken: string | undefined;
 
 /** Collects the work the worker defers, so a test can await what it started. */
 let context = createExecutionContext();
@@ -34,11 +39,10 @@ vi.doMock("cloudflare:workers", () => ({
 	env: createEnv<Env>({
 		QUEUE: queue,
 		DLQ: dlq,
-		/**
-		 * Undefined here so the job skips its uptime ping, keeping every test
-		 * in this file off the network.
-		 */
-		UPTIME_CRON_API_KEY: undefined,
+		/** Read at call time, so a test about the ping can hand the worker a token. */
+		get UPTIME_CRON_API_KEY() {
+			return uptimeToken;
+		},
 		/** Undefined here as they are deployed while the picture check is off. */
 		ARACHNID_SHIELD_USERNAME: undefined,
 		ARACHNID_SHIELD_PASSWORD: undefined,
@@ -107,6 +111,7 @@ async function schedule(cron: string) {
 beforeEach(async () => {
 	queue.reset();
 	dlq.reset();
+	uptimeToken = undefined;
 	context = createExecutionContext();
 
 	let { createTestModels } = await import("~/app/test/models");
@@ -235,5 +240,63 @@ describe("queue", () => {
 		expect(expired).toBeTruthy();
 		expect(result.acked).toHaveLength(2);
 		expect(result.retried).toHaveLength(0);
+	});
+});
+
+describe("cron monitor ping", () => {
+	/**
+	 * Runs the sweep while Uptime answers its ping with `status`.
+	 *
+	 * @returns The delivery, the pings Uptime received and every degraded record.
+	 */
+	async function sweep(status: number) {
+		let pings: { id: unknown; authorization: string | null }[] = [];
+		let server = setupServer(
+			http.post("https://uptime.sergiodxa.com/api/v1/cron-jobs/:id/ping", ({ params, request }) => {
+				pings.push({ id: params.id, authorization: request.headers.get("Authorization") });
+				return new HttpResponse(null, { status });
+			}),
+		);
+		server.listen({ onUnhandledRequest: "error" });
+		let warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+		onTestFinished(() => {
+			server.close();
+			warn.mockRestore();
+		});
+
+		let result = await deliver({ job: "cleanExpiredSessions" });
+		return { result, pings, degraded: JSON.stringify(warn.mock.calls) };
+	}
+
+	test("reports a completed sweep to its monitor", async () => {
+		uptimeToken = "uptime_test";
+
+		let { pings, degraded } = await sweep(201);
+
+		expect(pings).toEqual([
+			{ id: "74f508a2-e6e9-4f01-8c25-2884330e7870", authorization: "Bearer uptime_test" },
+		]);
+		expect(degraded).not.toContain("uptime.ping_failed");
+	});
+
+	test("records a ping Uptime refuses, and still acks the sweep", async () => {
+		uptimeToken = "uptime_revoked";
+
+		let { result, degraded } = await sweep(401);
+
+		expect(degraded).toContain("uptime.ping_failed");
+		expect(degraded).toContain("refused");
+		expect(degraded).toContain("401");
+		expect(degraded).not.toContain("uptime_revoked");
+		expect(result.acked).toHaveLength(1);
+		expect(result.retried).toHaveLength(0);
+	});
+
+	test("records a ping skipped for want of a token", async () => {
+		let { pings, degraded } = await sweep(201);
+
+		expect(pings).toEqual([]);
+		expect(degraded).toContain("uptime.ping_failed");
+		expect(degraded).toContain("unconfigured");
 	});
 });

@@ -75,6 +75,10 @@ each email, `QUEUE` publishes both, and the `queue` handler in `bootstrap/worker
 them. A message that spends its three deliveries lands in `auth-dlq`, which this worker also consumes so the body is recorded and
 acked; `DLQ` writes an unreadable body there directly.
 
+A completed sweep pings its Uptime cron monitor. A ping that fails leaves the sweep done and
+degrades its log record with `uptime.ping_failed`, whose `code` is `refused`, `unreachable` or
+`unconfigured`.
+
 ### Email
 
 `EMAIL` is declared as a bare `bindings.sendEmail()`, because every message goes to a subject's

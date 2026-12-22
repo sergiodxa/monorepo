@@ -16,6 +16,7 @@ import { createJobDispatcher } from "@sdxc/jobs";
 import * as cloudflare from "@sdxc/jobs/cloudflare";
 import { createUptimeReporter } from "@sdxc/jobs/uptime";
 import mailer from "@sdxc/mail/middleware/jobs";
+import { isFailure } from "@sdxc/result";
 import { env } from "cloudflare:workers";
 
 import { MAIL_FROM, MAIL_REPLY_TO } from "~/app/emails/sender";
@@ -54,7 +55,7 @@ export const dispatcher = createJobDispatcher({
 
 	/**
 	 * Reports the sweep once it completes. Awaited rather than handed to `waitUntil`, so a
-	 * ping the service refuses reaches this run's own record.
+	 * ping the service refuses, or one never sent, degrades this run's own record.
 	 */
 	async onEnd(ctx, status) {
 		if (status.type !== "done") return;
@@ -62,7 +63,11 @@ export const dispatcher = createJobDispatcher({
 		let sweep = ctx.of(jobs.cleanExpiredSessions);
 		if (sweep === null) return;
 
-		await uptime(sweep.meta.monitorId);
+		let ping = await uptime(sweep.meta.monitorId);
+		if (isFailure(ping)) {
+			let { code, status: answered, monitorId } = ping.error;
+			ctx.log.warn("uptime.ping_failed", { code, status: answered, monitor_id: monitorId });
+		}
 	},
 });
 
