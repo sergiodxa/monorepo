@@ -15,6 +15,7 @@ import type { World } from "../world";
 import { MONTH } from "../calendar";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
+import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos } from "../money";
 import { utilityTariff } from "../policies";
 import { collectTax } from "../taxes";
@@ -61,7 +62,7 @@ export const economy: System = {
 					.filter((building) => building.owner === businesses)
 					.reduce(
 						(sum, building) =>
-							sum + monthlyRent(building, prices.rentPerSquareMeter, world.content),
+							sum + monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content),
 						0,
 					),
 			);

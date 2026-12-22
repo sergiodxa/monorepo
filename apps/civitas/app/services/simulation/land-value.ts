@@ -223,6 +223,20 @@ function valueOf(world: World, grid: Grid, point: Point, use: LandUse): number {
 	return base * (1 + raise) * (1 - lower);
 }
 
+/**
+ * The monthly rent a m² of dwelling in `building` asks: the city's rent level raised by the
+ * land value for homes where it stands, so a home near jobs and parks costs more than one by a
+ * factory at the edge.
+ */
+export function dwellingRentPerSquareMeter(world: World, building: Rect): number {
+	let centre = {
+		x: building.x + Math.floor(building.width / 2),
+		y: building.y + Math.floor(building.height / 2),
+	};
+	let value = valueOf(world, current(world), centre, "homes");
+	return world.data.config.prices.rentPerSquareMeter * (1 + value);
+}
+
 /** The use a zone's land is valued for. */
 function useOf(zone: Zone): LandUse {
 	if (zone === ZONE.commercial) return "commerce";

@@ -15,27 +15,37 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import { MONTH, YEAR } from "../calendar";
 import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "../households";
 import { monthlyRent } from "../indicators";
+import { dwellingRentPerSquareMeter } from "../land-value";
 import { toCentavos } from "../money";
 
 /** Room for a run that simulates twenty years, which takes over 20 seconds on a busy CI runner. */
 const TWENTY_YEARS_TIMEOUT_MS = 60_000;
 
 describe("rent", () => {
-	test("households pay for their dwellings' floor area to the businesses that own them", () => {
+	test("households pay for their dwellings' floor area, at the land value where they stand, to the businesses that own them", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 
 		for (let month = 1; month <= 6; month++) {
 			sim.advanceTo(month * MONTH);
 			let { businesses, households } = sim.world.data.city;
-			let price = sim.world.data.config.prices.rentPerSquareMeter;
-			let expected = sim.world
-				.buildings()
-				.filter((building) => building.owner === businesses)
-				.reduce((sum, building) => sum + monthlyRent(building, price, coreContent()), 0);
+			let owned = sim.world.buildings().filter((building) => building.owner === businesses);
+			let expected = owned.reduce(
+				(sum, building) =>
+					sum +
+					monthlyRent(building, dwellingRentPerSquareMeter(sim.world, building), coreContent()),
+				0,
+			);
+			let flat = owned.reduce(
+				(sum, building) =>
+					sum +
+					monthlyRent(building, sim.world.data.config.prices.rentPerSquareMeter, coreContent()),
+				0,
+			);
 			let ledger = sim.world.data.ledger.previous;
 			expect(ledger[households]?.rent ?? 0).toBe(-toCentavos(expected));
 			expect(ledger[businesses]?.rent ?? 0).toBe(toCentavos(expected));
+			if (flat > 0) expect(expected).toBeGreaterThan(flat);
 		}
 		expect(sim.world.data.ledger.previous[sim.world.data.city.businesses]?.rent).toBeGreaterThan(0);
 	});

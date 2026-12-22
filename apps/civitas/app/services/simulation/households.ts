@@ -15,6 +15,7 @@ import type { World } from "./world";
 import { DAY, HOUR, MONTH } from "./calendar";
 import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demography";
 import { efficiency, households } from "./indicators";
+import { dwellingRentPerSquareMeter } from "./land-value";
 import { capabilitiesOf } from "./technology";
 
 /** One household's month in currency units, with the figures it follows from. */
@@ -110,7 +111,7 @@ function budget(
 		let capabilities = capabilitiesOf(building, world.content);
 		dwellings += taken;
 		size += taken * ((capabilities.housing ?? 0) / (capabilities.dwellings ?? 1));
-		rent += taken * (capabilities.dwellingArea ?? 0) * prices.rentPerSquareMeter;
+		rent += taken * (capabilities.dwellingArea ?? 0) * dwellingRentPerSquareMeter(world, building);
 		bills += taken * dwellingBills(world, building);
 	}
 	if (dwellings === 0) return null;
