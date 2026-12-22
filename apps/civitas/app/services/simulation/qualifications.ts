@@ -177,21 +177,24 @@ export function isConsistent(
 /**
  * Takes up to `count` people out of `band`, split between the unqualified and each
  * qualification in proportion to their numbers, and returns how many left. Deaths,
- * departures and evictions all go through it, so the subset survives every removal.
+ * departures and evictions all go through it, so the subset survives every removal. With
+ * `random`, people left after whole shares are drawn by share.
  */
 export function withdrawFromBand(
 	cohorts: number[],
 	qualified: QualifiedPopulation,
 	band: number,
 	count: number,
+	random?: Random,
 ): number {
-	let parts = splitBand(cohorts, qualified, band, Math.min(count, cohorts[band] ?? 0));
+	let parts = splitBand(cohorts, qualified, band, Math.min(count, cohorts[band] ?? 0), random);
 	return applyToBand(cohorts, qualified, band, parts, -1);
 }
 
 /**
  * Moves up to `count` people from band `from` to band `to`, each qualification carried along
- * in proportion, and returns how many moved. Ageing uses it, so graduates stay graduates.
+ * in proportion, and returns how many moved. Ageing uses it, so graduates stay graduates. With
+ * `random`, people left after whole shares are drawn by share.
  */
 export function moveBetweenBands(
 	cohorts: number[],
@@ -199,8 +202,9 @@ export function moveBetweenBands(
 	from: number,
 	to: number,
 	count: number,
+	random?: Random,
 ): number {
-	let parts = splitBand(cohorts, qualified, from, Math.min(count, cohorts[from] ?? 0));
+	let parts = splitBand(cohorts, qualified, from, Math.min(count, cohorts[from] ?? 0), random);
 	let moved = applyToBand(cohorts, qualified, from, parts, -1);
 	applyToBand(cohorts, qualified, to, parts, 1);
 	return moved;
@@ -253,20 +257,24 @@ export function awardQualification(
 
 /**
  * Splits `count` of `band`'s people over the unqualified (first) and each qualification in
- * catalog order, in proportion to their numbers, by the largest remainder; no part exceeds the
- * group it is taken from.
+ * catalog order, in proportion to their numbers, by the largest remainder or, with `random`, by
+ * a draw weighted by remainder; no part exceeds the group it is taken from.
  */
 function splitBand(
 	cohorts: ReadonlyArray<number>,
 	qualified: QualifiedPopulation,
 	band: number,
 	count: number,
+	random?: Random,
 ): number[] {
 	let groups = [
 		unqualifiedIn(cohorts, qualified, band),
 		...QUALIFICATION_ORDER.map((id) => qualified[id]?.[band] ?? 0),
 	];
-	return splitByProfile(Math.max(0, count), groups);
+	let wanted = Math.max(0, count);
+	return random === undefined
+		? splitByProfile(wanted, groups)
+		: drawByProfile(wanted, groups, random);
 }
 
 /**

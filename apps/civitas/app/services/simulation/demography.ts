@@ -150,8 +150,8 @@ export function splitByProfile(count: number, profile: ReadonlyArray<number>): n
 
 /**
  * Splits `count` people by `profile` like `splitByProfile`, but gives the people left after
- * whole shares by a seeded draw weighted by each share's fraction. A rare share then gets its
- * person in proportion over many small groups.
+ * whole shares by one seeded systematic draw: each share gets an extra person with exactly the
+ * probability of its fraction, so a rare share gets its people in proportion over many groups.
  */
 export function drawByProfile(
 	count: number,
@@ -161,15 +161,22 @@ export function drawByProfile(
 	let weight = profile.reduce((sum, share) => sum + share, 0);
 	let exact = profile.map((share) => (weight === 0 ? 0 : (count * share) / weight));
 	let parts = exact.map((value) => Math.floor(value));
-	let remainders = exact.map((value) => value - Math.floor(value));
 	let left = count - totalPopulation(parts);
-	for (let drawn = 0; drawn < left; drawn++) {
-		let total = remainders.reduce((sum, remainder) => sum + remainder, 0);
-		let point = random.next() * total;
-		let index = remainders.findIndex((remainder) => (point -= remainder) < 0);
-		let band = index === -1 ? remainders.indexOf(Math.max(...remainders)) : index;
-		parts[band] = (parts[band] ?? 0) + 1;
-		remainders[band] = 0;
+	if (left <= 0) return parts;
+	let next = random.next();
+	let reached = 0;
+	for (let [index, value] of exact.entries()) {
+		reached += value - Math.floor(value);
+		while (next < reached - 1e-9 && left > 0) {
+			parts[index] = (parts[index] ?? 0) + 1;
+			next += 1;
+			left -= 1;
+		}
+	}
+	if (left > 0) {
+		let fractions = exact.map((value, index) => value - (parts[index] ?? 0));
+		let largest = fractions.indexOf(Math.max(...fractions));
+		parts[largest] = (parts[largest] ?? 0) + left;
 	}
 	return parts;
 }
@@ -177,16 +184,19 @@ export function drawByProfile(
 /**
  * Takes up to `count` people out of `cohorts` following `profile`, falling back to whoever is
  * left when a band runs out. Returns how many actually left, which is less only when the
- * cohorts hold fewer people than asked.
+ * cohorts hold fewer people than asked. With `random`, people left after whole shares are drawn.
  */
 export function removeByProfile(
 	cohorts: number[],
 	count: number,
 	profile: ReadonlyArray<number>,
+	random?: Random,
 ): number {
 	let wanted = Math.min(count, totalPopulation(cohorts));
 	let removed = 0;
-	for (let [index, part] of splitByProfile(wanted, profile).entries()) {
+	let parts =
+		random === undefined ? splitByProfile(wanted, profile) : drawByProfile(wanted, profile, random);
+	for (let [index, part] of parts.entries()) {
 		let taken = Math.min(part, cohorts[index] ?? 0);
 		cohorts[index] = (cohorts[index] ?? 0) - taken;
 		removed += taken;

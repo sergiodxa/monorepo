@@ -10,7 +10,7 @@
 import type { Owner } from "./system";
 import type { PopulationFlow } from "./types";
 
-import { AGE_BANDS, removeByProfile, splitByProfile } from "./demography";
+import { AGE_BANDS, drawByProfile, removeByProfile } from "./demography";
 import {
 	addToBand,
 	awardQualification,
@@ -71,7 +71,8 @@ export const population: Owner<PopulationRequest, number> = {
 			return awardQualification(cohorts, qualified, band, from, to, count);
 		}
 		if (request.kind === "add") {
-			for (let [index, count] of splitByProfile(request.count, request.profile).entries()) {
+			let ages = drawByProfile(request.count, request.profile, world.random("arrival-ages"));
+			for (let [index, count] of ages.entries()) {
 				let band = AGE_BANDS[index];
 				addToBand(
 					cohorts,
@@ -87,22 +88,40 @@ export const population: Owner<PopulationRequest, number> = {
 		}
 		if (request.kind === "remove") {
 			let before = [...cohorts];
-			let removed = removeByProfile(cohorts, request.count, request.profile);
+			let removed = removeByProfile(
+				cohorts,
+				request.count,
+				request.profile,
+				world.random(`${request.flow}-ages`),
+			);
 			for (let [index, count] of before.entries()) {
 				let left = count - (cohorts[index] ?? 0);
 				if (left === 0) continue;
 				cohorts[index] = count;
-				withdrawFromBand(cohorts, qualified, index, left);
+				withdrawFromBand(cohorts, qualified, index, left, world.random("leaver-qualifications"));
 			}
 			world.recordPopulation(request.flow, removed);
 			return removed;
 		}
 		let died = 0;
 		for (let [index, deaths] of request.deaths.entries()) {
-			died += withdrawFromBand(cohorts, qualified, index, deaths);
+			died += withdrawFromBand(
+				cohorts,
+				qualified,
+				index,
+				deaths,
+				world.random("leaver-qualifications"),
+			);
 		}
 		for (let index = cohorts.length - 2; index >= 0; index--) {
-			moveBetweenBands(cohorts, qualified, index, index + 1, request.ageing[index] ?? 0);
+			moveBetweenBands(
+				cohorts,
+				qualified,
+				index,
+				index + 1,
+				request.ageing[index] ?? 0,
+				world.random("ageing-qualifications"),
+			);
 		}
 		addToBand(cohorts, qualified, 0, request.births, {});
 		world.recordPopulation("births", request.births);

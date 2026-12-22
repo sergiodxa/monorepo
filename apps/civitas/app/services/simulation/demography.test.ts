@@ -14,6 +14,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { MONTH } from "./calendar";
 import {
+	drawByProfile,
 	EMIGRANT_PROFILE,
 	MIGRANT_PROFILE,
 	laborForce,
@@ -57,6 +58,32 @@ describe("splitByProfile", () => {
 	});
 });
 
+describe("drawByProfile", () => {
+	test("small groups of arrivals join every age band in proportion over time", () => {
+		let random = createRandom("arrivals");
+		let totals = MIGRANT_PROFILE.map(() => 0);
+		for (let group = 0; group < 500; group++) {
+			for (let [band, count] of drawByProfile(2, MIGRANT_PROFILE, random).entries()) {
+				totals[band] = (totals[band] ?? 0) + count;
+			}
+		}
+		let weight = MIGRANT_PROFILE.reduce((sum, share) => sum + share, 0);
+
+		expect(totals.reduce((sum, count) => sum + count, 0)).toBe(1_000);
+		for (let [band, share] of MIGRANT_PROFILE.entries()) {
+			expect(totals[band] ?? 0).toBeCloseTo((1_000 * share) / weight, -2);
+		}
+	});
+
+	test("large groups split as closely as the largest remainder does", () => {
+		let drawn = drawByProfile(1_000, MIGRANT_PROFILE, createRandom("large"));
+		let exact = splitByProfile(1_000, MIGRANT_PROFILE);
+
+		for (let [band, count] of drawn.entries())
+			expect(Math.abs(count - (exact[band] ?? 0))).toBeLessThanOrEqual(1);
+	});
+});
+
 describe("removeByProfile", () => {
 	test("falls back to whoever is left when a band runs out", () => {
 		let cohorts = [0, 0, 1, 2, 30, 0, 0];
@@ -66,6 +93,24 @@ describe("removeByProfile", () => {
 		expect(removed).toBe(20);
 		expect(totalPopulation(cohorts)).toBe(13);
 		for (let count of cohorts) expect(count).toBeGreaterThanOrEqual(0);
+	});
+
+	test("one person at a time leaves every band in proportion when drawn", () => {
+		let cohorts = [5_000, 5_000, 5_000, 5_000, 5_000, 5_000, 5_000];
+		let random = createRandom("leavers");
+		let byLargest = [...cohorts];
+		for (let person = 0; person < 1_000; person++) {
+			removeByProfile(cohorts, 1, EMIGRANT_PROFILE, random);
+			removeByProfile(byLargest, 1, EMIGRANT_PROFILE);
+		}
+		let left = cohorts.map((count) => 5_000 - count);
+		let leftByLargest = byLargest.map((count) => 5_000 - count);
+		let weight = EMIGRANT_PROFILE.reduce((sum, share) => sum + share, 0);
+
+		expect(leftByLargest.filter((count) => count > 0)).toHaveLength(1);
+		for (let [band, share] of EMIGRANT_PROFILE.entries()) {
+			expect(left[band] ?? 0).toBeCloseTo((1_000 * share) / weight, -2);
+		}
 	});
 
 	test("removes at most everyone", () => {
