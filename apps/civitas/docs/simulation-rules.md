@@ -1374,6 +1374,17 @@ one of two laws, both only under `proposes` with a voting legislature.
   `asset-maintenance/full`, with last month's unpaid maintenance as its effect. Once in force it is
   fixed for a year (`fixedUntil`): until then changing the maintenance policy, even by decree, is
   a bill the chamber votes.
+- **A policy residents dislike.** When residents' satisfaction with the approval component a
+  numeric policy weighs on is under 35%, the opposition proposes moving its parameter one step the
+  way that relieves them (trigger `discontent`), or repealing the policy once the parameter sits
+  at its limit: the fuel tax down 0.05 a litre (repealed at 0) and the flat bus fare down 0.05 for
+  the cost of living, the health copay down 5 points for care, and the per-student school payment
+  up 20 a month for schools. The bill is announced a month ahead, withdrawn once residents are
+  content again or the player moves the policy first, voted like any opposition bill, and a year
+  passes before another on the same policy. The politics advisor raises
+  `politics.opposition-policy` and `politics.opposition-policy-passed`. A parameter with a step
+  takes only values on its grid; `enact-policy` refuses others with
+  `command.policy-parameter-off-step`.
 
 **Elections** (`elections.ts`): the legislature holds due elections before its weekly session
 votes. A scenario chamber's `elections` gives `{ month, everyYears, firstYear, classes,
