@@ -16,7 +16,7 @@ import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
-import { connectionsOf } from "../growth";
+import { connectionsOf, departureLimit } from "../growth";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
@@ -80,7 +80,10 @@ export const migration: System = {
 				leaving = homes * services.leaving;
 			}
 			let residents = totalPopulation(cohorts);
-			let departures = stochasticRound(leaving * rules.departureShare * (home?.size ?? 0), random);
+			let departures = Math.min(
+				departureLimit(world, residents),
+				stochasticRound(leaving * rules.departureShare * (home?.size ?? 0), random),
+			);
 			if (departures > 0) {
 				let left = request("population", {
 					kind: "remove",

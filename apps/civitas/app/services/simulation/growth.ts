@@ -66,6 +66,21 @@ export function nextExportJobs(
 	return Math.max(ceiling, current - step);
 }
 
+/**
+ * The most residents a growing pace lets leave in a week, as a share of them: about 1% a month,
+ * so a city losing its jobs or services shrinks over seasons and its player has months to act.
+ */
+export const WEEKLY_DEPARTURE_LIMIT = 0.0025;
+
+/**
+ * How many of `residents` may leave `world` this week: all of them at a fixed pace, otherwise
+ * `WEEKLY_DEPARTURE_LIMIT` of them, rounded up so a small town still loses its leavers one by one.
+ */
+export function departureLimit(world: World, residents: number): number {
+	if (world.data.config.settings.growthPace === "fixed") return residents;
+	return Math.ceil(residents * WEEKLY_DEPARTURE_LIMIT);
+}
+
 /** The outside demand the city trades with this month, as the systems that hire and build read it. */
 export interface Connections {
 	regionalJobs: number;

@@ -15,12 +15,15 @@ import type { WorldOverrides } from "~/app/test/simulation";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Simulation } from "../engine";
+import type { GameSettings } from "../settings";
 
 import { DAY, MONTH, WEEK } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { rectTiles } from "../geometry";
+import { WEEKLY_DEPARTURE_LIMIT } from "../growth";
 import { arrivingHousehold } from "../households";
 import { toCentavos } from "../money";
+import { DEFAULT_SETTINGS } from "../settings";
 
 /**
  * Places `building` on the first unzoned lot, row by row, that the player may build on and that
@@ -182,6 +185,31 @@ describe("departures", () => {
 		expect(leave(300, 3_000)).toBe(0);
 		expect(leave(20_000, 3_000)).toBeGreaterThan(0);
 		expect(leave(20_000, Number.MAX_SAFE_INTEGER)).toBe(0);
+	});
+});
+
+describe("departures under a growing pace", () => {
+	test("leave at most a quarter of a percent of residents a week, so a crisis empties a city gradually", () => {
+		let weekOfLeaving = (growthPace: GameSettings["growthPace"]) => {
+			let sim = starterCity({
+				migration: { referenceIncome: 300, movingCost: 3_000 },
+				settings: { ...DEFAULT_SETTINGS, growthPace },
+			});
+			sim.advanceTo(12 * MONTH);
+			sim.world.data.config.migration.referenceIncome = 20_000;
+			let residents = sim.world.data.stats.population;
+			let before = sim.world.data.populationFlows.current.departures ?? 0;
+			sim.advanceTo(12 * MONTH + WEEK);
+			let departures = (sim.world.data.populationFlows.current.departures ?? 0) - before;
+			return { departures, limit: Math.ceil(residents * WEEKLY_DEPARTURE_LIMIT) };
+		};
+
+		let fixed = weekOfLeaving("fixed");
+		let normal = weekOfLeaving("normal");
+
+		expect(fixed.departures).toBeGreaterThan(fixed.limit);
+		expect(normal.departures).toBeGreaterThan(0);
+		expect(normal.departures).toBeLessThanOrEqual(normal.limit);
 	});
 });
 

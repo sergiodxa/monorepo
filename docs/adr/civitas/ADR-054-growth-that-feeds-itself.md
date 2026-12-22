@@ -34,6 +34,9 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
 - **The region scales with the city.** Regional jobs become `max(base, 0.05 × residents)` and the
   regional labour pool `max(base, 0.1 × residents)`, so the first homes and jobs no longer wait on
   a pool of 40.
+- **Leaving is gradual.** At a growing pace at most a quarter of a percent of residents leave in a
+  week, about 1% a month, whatever the cause. A city that loses its jobs, its water or its
+  services shrinks over seasons, and its player has months to repair the cause before it empties.
 - `fixed` keeps the configured constants, so games created before this decision play as they did.
   Saves from before it take `fixed` and a market equal to their configured one.
 
@@ -45,5 +48,5 @@ Presets keep `fixed` until the growth curves for `slow`, `normal` and `fast` are
   and a well-run one reaches the cap.
 - The market, labour and regional jobs no longer cap a large city; land, networks, services, housing
   cost and money are what slow it, and Why? names them.
-- Developer funds, monthly swings in arrivals and departures, and the city's money sinks are separate
-  steps of the same work.
+- Developer funds, smoothing arrivals, utilities that fail gradually, and the city's money sinks are
+  separate steps of the same work.
