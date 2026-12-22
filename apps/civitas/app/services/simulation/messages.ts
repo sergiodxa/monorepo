@@ -269,6 +269,7 @@ export const MESSAGES = {
 	"command.no-connection": {},
 	"command.sewer-unjoined": {},
 	"command.sanitation-off": {},
+	"command.sanitation-already-on": {},
 	"command.no-outfall": {},
 	"command.nothing-to-sewer": {},
 	"command.no-water-seller": {},

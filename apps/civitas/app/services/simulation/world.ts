@@ -436,6 +436,7 @@ const FIELD_REPAIRS: {
 	parcels: "optional",
 	travel: "optional",
 	waste: "optional",
+	sanitationGrace: "optional",
 	traffic: "optional",
 	developerCredit: "optional",
 	connections: "required",

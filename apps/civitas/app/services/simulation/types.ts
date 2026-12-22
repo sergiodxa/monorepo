@@ -607,6 +607,11 @@ export interface WorldState {
 	agreements: Record<string, Agreement>;
 	/** The city's waste, from the day it starts collecting; absent in a game without waste. */
 	waste?: WasteState;
+	/**
+	 * The minute a city that took up sanitation mid-game stops being spared its costs: until then
+	 * no lot waits for a sewer and overflow calls for no extra care. Absent in every other game.
+	 */
+	sanitationGrace?: number;
 	/** The bodies that vote each government's bills, by id. */
 	chambers: Record<string, Chamber>;
 	/** Bills pending a vote, and those decided within the last year. */

@@ -1536,6 +1536,7 @@ export default {
 			"sewer-unjoined":
 				"No road joins these streets to the outfall's sewer. Build one, or place the outfall with its connection.",
 			"sanitation-off": "Sanitation is off in this game.",
+			"sanitation-already-on": "This game already simulates sanitation.",
 			"no-outfall": "Sewers need an outfall to drain to first.",
 			"nothing-to-sewer": "Every street there already has a sewer.",
 			"reservoir-too-small":

@@ -65,7 +65,13 @@ import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
-import { laysSewers, sanitationModelled, sewerJoins, unseweredStreets } from "./sewerage";
+import {
+	laysSewers,
+	SANITATION_GRACE,
+	sanitationModelled,
+	sewerJoins,
+	unseweredStreets,
+} from "./sewerage";
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
@@ -230,6 +236,7 @@ export type Command =
 	 * grace month before any backlog; in a game that collects, asks the region back alone.
 	 */
 	| { type: "start-waste-collection"; actor: string }
+	| { type: "start-sanitation"; actor: string }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
 	| { type: "veto-bill"; actor: string; bill: string }
@@ -460,6 +467,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "repay") return planRepayment(world, government, command);
 	if (command.type === "propose-agreement") return planProposal(world, government, command);
 	if (command.type === "start-waste-collection") return planWasteStart(world, government);
+	if (command.type === "start-sanitation") return planSanitationStart(world, government);
 	if (command.type === "respond-agreement") return planResponse(world, government, command);
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "veto-bill") return planVeto(world, government, command);
@@ -1802,6 +1810,34 @@ function planWasteStart(
 		apply: () => {
 			world.data.config.settings = { ...world.data.config.settings, waste: "collected" };
 			beginWaste(world);
+		},
+	});
+}
+
+/**
+ * Plans taking up sanitation in a game that plays without it, as a save from before sewers does:
+ * the city's homes drain to cesspits from then on, and for `SANITATION_GRACE` no lot waits for a
+ * sewer and no overflow calls for extra care, so the city has a year to lay its first sewers.
+ */
+function planSanitationStart(
+	world: World,
+	government: Government,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("infrastructure")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "infrastructure" }),
+		);
+	}
+	if (sanitationModelled(world)) {
+		return reject("invalid-parameter", message("command.sanitation-already-on", {}));
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			world.data.config.settings = { ...world.data.config.settings, sanitation: "modelled" };
+			world.data.sanitationGrace = world.data.time + SANITATION_GRACE;
 		},
 	});
 }

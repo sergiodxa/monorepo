@@ -15,7 +15,7 @@ import { layoutStarterCity } from "~/app/test/simulation";
 import type { Command } from "./commands";
 import type { GameSettings } from "./settings";
 
-import { DAY, HOUR, MONTH } from "./calendar";
+import { DAY, HOUR, MONTH, YEAR } from "./calendar";
 import { sewerOffers, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { rectTiles } from "./geometry";
@@ -236,6 +236,26 @@ describe("an outfall on the province's shore", () => {
 		expect(leaves[0]?.status).toBe("active");
 		expect(leaves[0]?.response?.reason).toBe("nowhere-else-to-drain");
 		expect(sewerOffers(sim.world, sim.player).outfall).toBe(true);
+	});
+});
+
+describe("taking up sanitation mid-game", () => {
+	test("turns it on with a year in which no lot waits for a sewer, and only once", () => {
+		let sim = bluffTown({ sanitation: "off", sewerRequirement: "everywhere" });
+		let house = sim.world.content.buildings["house"];
+		if (house === undefined) throw new Error("no house type");
+		let lot = { x: 10, y: 10, width: house.width, height: house.height };
+		let start: Command = { type: "start-sanitation", actor: sim.player };
+
+		run(sim, start);
+		expect(sim.world.data.config.settings.sanitation).toBe("modelled");
+		expect(sim.world.data.sanitationGrace).toBe(sim.world.data.time + YEAR);
+		expect(needsSewer(sim.world, house, lot)).toBe(false);
+		let again = sim.preview(start);
+		expect(isFailure(again) && again.error.code).toBe("invalid-parameter");
+
+		sim.world.data.sanitationGrace = sim.world.data.time;
+		expect(needsSewer(sim.world, house, lot)).toBe(true);
 	});
 });
 

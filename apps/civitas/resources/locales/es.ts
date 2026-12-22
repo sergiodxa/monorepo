@@ -1570,6 +1570,7 @@ export default {
 			"sewer-unjoined":
 				"Ningún camino une estas calles con la cloaca de la descarga. Construí uno, o poné la descarga con su conexión.",
 			"sanitation-off": "En esta partida no se simula el saneamiento.",
+			"sanitation-already-on": "Esta partida ya simula el saneamiento.",
 			"no-outfall": "Las cloacas necesitan antes una descarga cloacal donde volcar.",
 			"nothing-to-sewer": "Todas las calles de ahí ya tienen cloaca.",
 			"reservoir-too-small":

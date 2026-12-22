@@ -13,7 +13,7 @@ import type { SanitationBuilding, SanitationCause, SanitationResult } from "./sa
 import type { Building, SanitationStats } from "./types";
 import type { World } from "./world";
 
-import { DAY } from "./calendar";
+import { DAY, YEAR } from "./calendar";
 import { ROAD } from "./catalog";
 import { elevationAt } from "./elevation";
 import { compareIds } from "./graph";
@@ -77,6 +77,18 @@ export function sanitationModelled(world: World): boolean {
 	return world.data.config.settings.sanitation === "modelled";
 }
 
+/** How long a city that takes up sanitation mid-game is spared what it costs: a year. */
+export const SANITATION_GRACE = YEAR;
+
+/**
+ * Whether the city took up sanitation mid-game and is still within its year of grace, in which
+ * no lot waits for a sewer and overflow calls for no extra care.
+ */
+export function sanitationGraced(world: World): boolean {
+	let until = world.data.sanitationGrace;
+	return until !== undefined && world.data.time < until;
+}
+
 /**
  * Residents a hectare above which a block's homes outgrow what cesspits in its lots absorb, so
  * new homes that dense need a sewer under the `dense` requirement.
@@ -99,7 +111,9 @@ export function isDense(type: BuildingType, tileSize: number): boolean {
  * simulated, and it is a zoned building under `everywhere` or a dense home under `dense`.
  */
 export function mayNeedSewer(world: World, type: BuildingType): boolean {
-	if (!sanitationModelled(world) || type.developer !== "zone") return false;
+	if (!sanitationModelled(world) || type.developer !== "zone" || sanitationGraced(world)) {
+		return false;
+	}
 	let requirement = world.data.config.settings.sewerRequirement;
 	if (requirement === "everywhere") return true;
 	return requirement === "dense" && isDense(type, world.data.config.tileSizeMeters);

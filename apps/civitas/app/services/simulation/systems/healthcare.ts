@@ -35,7 +35,7 @@ import { policyFor } from "../policies";
 import { providersByBuilding } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
-import { sanitationModelled } from "../sewerage";
+import { sanitationGraced, sanitationModelled } from "../sewerage";
 import { capabilitiesOf } from "../technology";
 
 /** Share of a health building's positions that are clinical; the rest run the building. */
@@ -315,7 +315,8 @@ function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
  */
 function sewageOf(world: World): Record<CareKind, number> | null {
 	let stats = world.data.stats.sanitation;
-	if (!sanitationModelled(world) || stats === undefined || stats.overflowing <= 0) return null;
+	if (!sanitationModelled(world) || sanitationGraced(world)) return null;
+	if (stats === undefined || stats.overflowing <= 0) return null;
 	return sewageFactors(stats.overflowing, stats.sewered + stats.cesspits);
 }
 

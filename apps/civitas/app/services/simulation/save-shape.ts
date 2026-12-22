@@ -78,6 +78,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	parcels: s.optional(RECORD),
 	travel: s.optional(OBJECT),
 	waste: s.optional(OBJECT),
+	sanitationGrace: s.optional(s.number()),
 	traffic: s.optional(OBJECT),
 	developerCredit: s.optional(OBJECT),
 	connections: LIST,
