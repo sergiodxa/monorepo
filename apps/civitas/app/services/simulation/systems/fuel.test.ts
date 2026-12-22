@@ -149,4 +149,18 @@ describe("fuel", () => {
 		expect(record?.spending.businesses).toBeGreaterThan(0);
 		expect(record?.spending.treasury).toBeGreaterThan(0);
 	});
+
+	test("electric cars charge at home from the city's network", () => {
+		let sim = city("steady", { startYear: 2035 });
+		sim.advanceTo(12 * MONTH);
+		let charging = sim.world.data.fuel?.chargingPerResident ?? 0;
+		expect(charging).toBeGreaterThan(0);
+
+		let fuel = sim.world.data.fuel!;
+		let demand = sim.world.data.stats.electricity.demand;
+		sim.world.data.fuel = { ...fuel, chargingPerResident: charging + 1 };
+		sim.advanceTo(12 * MONTH + 60);
+		let added = sim.world.data.stats.electricity.demand - demand;
+		expect(added).toBeCloseTo(sim.world.data.stats.population, -1);
+	});
 });

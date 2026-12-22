@@ -820,8 +820,8 @@ function weatherFactor(world: World, capabilities: Capabilities): number {
 }
 
 /**
- * What a building draws this month: its rated demand, plus cooling power in a warm month and
- * the outdoor and cooling water its residents use when it is warm.
+ * What a building draws this month: its rated demand, plus cooling power in a warm month, its
+ * residents' electric cars charging at home, and the outdoor and cooling water they use when warm.
  */
 function demandOf(
 	world: World,
@@ -832,7 +832,10 @@ function demandOf(
 	let base = capabilities[utility.demand] ?? 0;
 	let { weather } = world.data;
 	if (utility.key === "electricity") {
-		return base + coolingLoad(capabilities.cooling ?? 0, weather) + liftLoad(world, building);
+		let charging = building.residents * (world.data.fuel?.chargingPerResident ?? 0);
+		return (
+			base + coolingLoad(capabilities.cooling ?? 0, weather) + liftLoad(world, building) + charging
+		);
 	}
 	return base + warmWeatherWater(building.residents, weather);
 }

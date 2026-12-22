@@ -11,16 +11,17 @@
 import type { System } from "../system";
 import type { World } from "../world";
 
-import { MONTH } from "../calendar";
+import { HOUR, MONTH } from "../calendar";
 import {
 	ELECTRIC_AVAILABILITY,
+	KWH_PER_KM,
 	electricTarget,
 	initialFuel,
 	nextElectricShare,
 	nextWholesale,
 	pumpPrice,
 } from "../fuel";
-import { fuelPolicy } from "../fuel-purchases";
+import { fuelPolicy, residentCarKm } from "../fuel-purchases";
 import { nextOilMonth } from "../oil";
 import { utilityTariff } from "../policies";
 import { BUENOS_AIRES_ERA_TABLE, yearAt } from "../technology";
@@ -31,6 +32,14 @@ export const fuel: System = {
 	interval: MONTH,
 	owns: ["fuel"],
 	phases: {
+		/** Sets the month's home charging load as the month begins, before the hour's power flows. */
+		allocate({ world }) {
+			let fuel = world.data.fuel;
+			if (fuel === undefined || world.data.config.settings.vehicleFuel !== "bought") return;
+			let charging = homeCharging(world, fuel.electricShare ?? 0);
+			if (charging > 0) fuel.chargingPerResident = charging;
+			else delete fuel.chargingPerResident;
+		},
 		publish({ world }) {
 			let { settings } = world.data.config;
 			let current = world.data.fuel ?? initialFuel();
@@ -47,7 +56,13 @@ export const fuel: System = {
 			let share = current.electricShare ?? 0;
 			let pump = pumpPrice(wholesale, policy.tax, policy.subsidy);
 			let electricShare = buyers ? nextElectricShare(share, newCarTarget(world, pump)) : share;
-			world.data.fuel = { oil: state, wholesale, electricShare };
+			let charging = current.chargingPerResident;
+			world.data.fuel = {
+				oil: state,
+				wholesale,
+				electricShare,
+				...(charging === undefined ? {} : { chargingPerResident: charging }),
+			};
 		},
 	},
 	invariants: [
@@ -81,4 +96,15 @@ function newCarTarget(world: World, pump: number): number {
 	let era = BUENOS_AIRES_ERA_TABLE.filter((entry) => entry.from <= year).at(-1)?.era ?? "";
 	let tariff = utilityTariff(world.data, world.municipality, city.households, "electricity");
 	return electricTarget(pump, tariff, ELECTRIC_AVAILABILITY[era] ?? 0);
+}
+
+/**
+ * kW each resident draws on average charging electric cars at home: the electric share of last
+ * month's resident car-km at the energy an electric car uses per km, spread over every hour.
+ */
+function homeCharging(world: World, electricShare: number): number {
+	let population = world.data.stats.population;
+	if (population <= 0 || electricShare <= 0) return 0;
+	let kWh = residentCarKm(world) * electricShare * KWH_PER_KM;
+	return kWh / (MONTH / HOUR) / population;
 }

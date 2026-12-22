@@ -12,6 +12,7 @@ import type { World } from "./world";
 import { BASE_WHOLESALE, pumpPrice } from "./fuel";
 import { toCentavos } from "./money";
 import { policyFor } from "./policies";
+import { monthlyVehicleKm } from "./road-wear";
 
 /** The fuel tax and subsidy per litre over the city, and the account of the government setting them. */
 export interface FuelPolicy {
@@ -29,6 +30,20 @@ export function fuelPolicy(world: World): FuelPolicy {
 	let account = world.data.governments[policy.government]?.account ?? null;
 	let taxed = policy.policy === "fuel-pricing/tax";
 	return { tax: taxed ? perLitre : 0, subsidy: taxed ? 0 : perLitre, account };
+}
+
+/**
+ * The km residents' cars drove last month on the city's roads: every car-km, less the share
+ * regional commuters drove into the city's jobs.
+ */
+export function residentCarKm(world: World): number {
+	let carKm = 0;
+	for (let segment of Object.values(world.data.roads.segments)) {
+		carKm += monthlyVehicleKm(world, segment);
+	}
+	let { employed, inboundCommuters } = world.data.stats;
+	let workers = employed + inboundCommuters;
+	return workers === 0 ? carKm : (carKm * employed) / workers;
 }
 
 /** What a litre costs at the pump today: the local wholesale price with the fuel policy applied. */

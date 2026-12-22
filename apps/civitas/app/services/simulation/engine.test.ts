@@ -90,6 +90,7 @@ describe("time", () => {
 			"education",
 			"healthcare",
 			"climate",
+			"fuel",
 			"utilities",
 			"census",
 			"traffic",

@@ -16,7 +16,7 @@ import { MONTH } from "../calendar";
 import { serviceCredit } from "../developer-credit";
 import { payDividends } from "../dividends";
 import { commutingLitres, dieselPrice, freightLitres, gasPrice } from "../fuel";
-import { buyFuel } from "../fuel-purchases";
+import { buyFuel, residentCarKm } from "../fuel-purchases";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -24,7 +24,6 @@ import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
-import { monthlyVehicleKm } from "../road-wear";
 import { collectTax } from "../taxes";
 import { basicWage, typeWage, wageRates } from "../wages";
 
@@ -90,7 +89,7 @@ export const economy: System = {
 			let before = world.balance(households);
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
-			let fuelPaid = payCommutingFuel(world, 1 - inboundShare);
+			let fuelPaid = payCommutingFuel(world);
 			let disposable = wages + pensions - rentPaid - taxPaid - billsPaid - fuelPaid;
 			let sales = world.transfer(
 				households,
@@ -173,18 +172,13 @@ function bill(world: World, utility: string) {
 }
 
 /**
- * Households pay for the fuel residents' cars burned on last month's commutes, at the pump
- * price; `residentShare` of the city's car-km is theirs, the rest regional commuters'.
+ * Households pay for the fuel residents' cars burned on last month's commutes, at the pump price.
  * @returns Centavos paid.
  */
-function payCommutingFuel(world: World, residentShare: number): number {
+function payCommutingFuel(world: World): number {
 	if (world.data.config.settings.vehicleFuel !== "bought") return 0;
-	let carKm = 0;
-	for (let segment of Object.values(world.data.roads.segments)) {
-		carKm += monthlyVehicleKm(world, segment);
-	}
 	let { fuel, city } = world.data;
-	let litres = commutingLitres(carKm * residentShare, fuel?.electricShare ?? 0);
+	let litres = commutingLitres(residentCarKm(world), fuel?.electricShare ?? 0);
 	return buyFuel(world, city.households, litres, "commuting-fuel");
 }
 

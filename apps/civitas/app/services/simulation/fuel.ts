@@ -118,6 +118,8 @@ export interface FuelState {
 	wholesale: number;
 	/** The share of residents' cars that are electric, from 0 to 1; absent is none. */
 	electricShare?: number;
+	/** kW each resident's share of electric cars draws charging at home, through the month; absent is none. */
+	chargingPerResident?: number;
 }
 
 /** Litres residents' cars burn driving `carKm`, the electric share of them burning none. */
