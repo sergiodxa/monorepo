@@ -23,7 +23,7 @@ import { startFromState } from "~/app/services/simulation/start";
 import type { ContentSet } from "./load";
 import type { ContentPack } from "./schema";
 
-import { CORE_VERSION, corePack } from "./core";
+import { CORE_VERSION, coreContent, corePack } from "./core";
 import { loadContent } from "./load";
 import { PACK_FORMAT, parsePack } from "./schema";
 
@@ -42,7 +42,7 @@ export class StartRefused extends Error {
 }
 
 /** What a run starts from: the content it plays by and the scenario it founds. */
-export interface Start {
+export interface ScenarioStart {
 	content: ContentSet;
 	/** The scenario's id in `content`. */
 	id: string;
@@ -76,13 +76,21 @@ export async function readPackFile(path: string): Promise<Result<ContentPack, St
 	return success(pack.data);
 }
 
+/** The default scenario in the core content: where a run starts when it names nothing. */
+export function defaultStart(): ScenarioStart {
+	let content = coreContent();
+	let scenario = content.scenarios[DEFAULT_SCENARIO];
+	if (scenario === undefined) throw new Error(`The core pack lacks ${DEFAULT_SCENARIO}`);
+	return { content, id: DEFAULT_SCENARIO, scenario };
+}
+
 /**
  * Loads the requested packs with the core pack and picks the scenario. A scenario given as a
  * file is a pack whose one scenario is the start; an id must name a scenario the content holds.
  */
 export async function resolveStart(
 	request: StartRequest = {},
-): Promise<Result<Start, StartRefused>> {
+): Promise<Result<ScenarioStart, StartRefused>> {
 	let packs: ContentPack[] = [corePack()];
 	for (let path of request.content ?? []) {
 		let pack = await readPackFile(resolve(request.cwd ?? ".", path));

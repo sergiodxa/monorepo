@@ -10,9 +10,12 @@
 import { createCommand, failure, success } from "@sdxc/cli";
 import { isFailure } from "@sdxc/result";
 
+import type { Simulation } from "~/app/services/simulation/engine";
+
 import commandset from "~/app/commands";
+import { resolveStart } from "~/app/services/content/files";
 import { YEAR } from "~/app/services/simulation/calendar";
-import { Simulation } from "~/app/services/simulation/engine";
+import { foundScenario, isDeveloped } from "~/app/services/simulation/founding";
 import { buildStarterUtilities, layoutStarterCity } from "~/app/services/simulation/layouts";
 import { toUnits } from "~/app/services/simulation/money";
 
@@ -51,25 +54,43 @@ const COLUMNS: ReadonlyArray<{ heading: string; cell: (row: YearReport) => strin
 ];
 
 /** Runs the world year by year; with `--json` the rows print as one document a script can read. */
-export default createCommand(commandset.simulate, (ctx) => {
-	let sim = Simulation.create({ seed: ctx.flags.seed }, { trackChanges: false });
-	let layout = layoutStarterCity(sim);
-	if (isFailure(layout)) return failure(layout.error);
-	let plants = buildStarterUtilities(sim, layout.data);
-	if (isFailure(plants)) return failure(plants.error);
+export default createCommand(commandset.simulate, async (ctx) => {
+	let start = await resolveStart({
+		content: ctx.flags.content,
+		scenario: ctx.flags.scenario,
+		cwd: ctx.cwd,
+	});
+	if (isFailure(start)) return failure(start.error);
+	let { content, id, scenario } = start.data;
+	let founded = foundScenario({ seed: ctx.flags.seed }, scenario, {
+		content,
+		trackChanges: false,
+	});
+	if (isFailure(founded)) return failure(founded.error);
+	let sim = founded.data;
+	let developed = isDeveloped(scenario);
+	if (!developed) {
+		let layout = layoutStarterCity(sim);
+		if (isFailure(layout)) return failure(layout.error);
+		let plants = buildStarterUtilities(sim, layout.data);
+		if (isFailure(plants)) return failure(plants.error);
+	}
+	let layout = developed ? null : ctx.flags.layout;
+	let origin = sim.time;
 
 	let rows: YearReport[] = [];
 	for (let year = 1; year <= ctx.flags.years; year++) {
-		sim.advanceTo(year * YEAR);
+		sim.advanceTo(origin + year * YEAR);
 		rows.push(report(sim, year));
 	}
 
 	if (ctx.flags.json) {
-		let document = { seed: ctx.flags.seed, layout: ctx.flags.layout, years: rows };
+		let document = { seed: ctx.flags.seed, scenario: id, layout, years: rows };
 		ctx.stdout(`${JSON.stringify(document, null, 2)}\n`);
 		return success();
 	}
-	ctx.stdout(`Seed ${ctx.flags.seed}, ${ctx.flags.layout} layout\n\n${table(rows)}`);
+	let city = layout === null ? `scenario ${id}` : `${layout} layout`;
+	ctx.stdout(`Seed ${ctx.flags.seed}, ${city}\n\n${table(rows)}`);
 	return success();
 });
 

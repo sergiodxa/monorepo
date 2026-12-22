@@ -15,6 +15,12 @@ import { EXPERIMENT_EXAMPLES } from "~/app/services/experiments/examples";
 import { LAYOUTS } from "~/app/services/simulation/layouts";
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
+/** The scenario a run founds, by id or by a pack file holding it; a developed one skips the layout. */
+const SCENARIO_FLAG = flag.string("scenario", {
+	description:
+		"The scenario to found: an id in the loaded content, or a pack file holding one scenario (default argentina)",
+});
+
 /** Pack files loaded beside the core pack, so a run plays by their content. */
 const CONTENT_FLAG = flag
 	.string("content", {
@@ -59,9 +65,16 @@ export default commands({
 				default: "starter",
 				schema: s.enum_(LAYOUTS),
 			}),
+			scenario: SCENARIO_FLAG,
+			content: CONTENT_FLAG,
 			json: flag.boolean("json", { description: "Print the yearly figures as JSON" }),
 		},
-		examples: ["simulate", "simulate --seed river-town --years 50", "simulate --json"],
+		examples: [
+			"simulate",
+			"simulate --seed river-town --years 50",
+			"simulate --scenario ./town.json --content ./parks.json",
+			"simulate --json",
+		],
 	}),
 	bench: command({
 		description:
@@ -79,9 +92,11 @@ export default commands({
 			quick: flag.boolean("quick", {
 				description: "Run each workload for a few simulated days, to check the harness",
 			}),
+			scenario: SCENARIO_FLAG,
+			content: CONTENT_FLAG,
 			json: flag.boolean("json", { description: "Print the results as JSON" }),
 		},
-		examples: ["bench", "bench --only city-20y", "bench --json"],
+		examples: ["bench", "bench --only city-20y", "bench --scenario ./town.json", "bench --json"],
 	}),
 	experiment: command({
 		description:
@@ -103,6 +118,15 @@ export default commands({
 					),
 			}),
 			seed: flag.string("seed", { description: "Replace the definition's base seed" }),
+			scenario: flag.string("scenario", {
+				description:
+					"Replace the definition's scenario: an id in the loaded content, or a pack file holding one scenario",
+			}),
+			content: flag
+				.string("content", {
+					description: "A content pack file to load after the definition's own packs; repeatable",
+				})
+				.multiple(),
 			json: flag.boolean("json", { description: "Print every sample and comparison as JSON" }),
 			csv: flag.boolean("csv", {
 				description: "Print every sample as CSV rows: seed, variant, minute, metric, value",

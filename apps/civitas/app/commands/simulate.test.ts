@@ -6,12 +6,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { invoke } from "@sdxc/cli/test";
 import { describe, expect, test } from "vitest";
 
 import type { YearReport } from "~/app/commands/simulate";
 
 import { cli } from "~/app/initializers/cli";
+import { ARGENTINA } from "~/app/services/simulation/scenario";
 
 describe("simulate", () => {
 	test("prints a heading and one row per simulated year", async () => {
@@ -42,6 +47,32 @@ describe("simulate", () => {
 		expect(last?.population).toBeLessThanOrEqual(last?.housingCapacity ?? 0);
 		expect(last?.electricity.supply).toBeGreaterThan(last?.electricity.use ?? Infinity);
 		expect(second.stdout).toBe(first.stdout);
+	});
+
+	test("--scenario founds a developed scenario file in place of the layout", async () => {
+		let directory = await mkdtemp(join(tmpdir(), "civitas-simulate-"));
+		let pack = {
+			id: "town",
+			version: "1.0.0",
+			format: 1,
+			name: "Town",
+			requires: [{ id: "core", version: "^1.0.0" }],
+			scenarios: {
+				"town/starter": {
+					...structuredClone(ARGENTINA),
+					opening: [{ type: "layout", layout: "starter" }, { type: "starter-utilities" }],
+				},
+			},
+		};
+		await writeFile(join(directory, "town.json"), JSON.stringify(pack));
+
+		let run = await invoke(cli, ["simulate", "--years", "1", "--scenario", "town.json", "--json"], {
+			cwd: directory,
+		});
+
+		expect(run.code).toBe(0);
+		let document = JSON.parse(run.stdout) as { scenario: string; layout: string | null };
+		expect(document).toMatchObject({ scenario: "town/starter", layout: null });
 	});
 
 	test("refuses a number of years that is not a whole positive number", async () => {

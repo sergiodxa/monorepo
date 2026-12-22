@@ -48,9 +48,9 @@ export class FoundingRefused extends Error {
 }
 
 /**
- * Founds `scenario`: its stored start when it has one, or else the world, its opening finished,
- * its population and balances, one allocate pass and its warmup. The result passes every engine
- * invariant; a refused opening step or a broken world refuses the founding, saying why.
+ * Founds `scenario`: its stored start, or the world with its opening finished, population,
+ * balances, one allocate pass and warmup; a scenario with none of these founds as
+ * `Simulation.create` does. A refused opening step or a broken world refuses, saying why.
  */
 export function foundScenario(
 	config: Partial<WorldConfig>,
@@ -69,6 +69,7 @@ export function foundScenario(
 		return started;
 	}
 	let sim = Simulation.create(config, { ...options, scenario });
+	if (!isDeveloped(scenario)) return success(sim);
 	let { world } = sim;
 	let accounts = governmentAccounts(world);
 	let before = new Map(accounts.map((account) => [account, world.balance(account)]));
@@ -98,6 +99,17 @@ export function foundScenario(
 	let problem = checkWorld(world);
 	if (problem !== null) return failure(new FoundingRefused("invalid-world", problem.message));
 	return success(sim);
+}
+
+/** Whether a scenario starts developed: anything besides its territories and governments. */
+export function isDeveloped(scenario: Scenario): boolean {
+	return (
+		scenario.start !== undefined ||
+		(scenario.opening?.length ?? 0) > 0 ||
+		(scenario.population?.length ?? 0) > 0 ||
+		Object.keys(scenario.balances ?? {}).length > 0 ||
+		(scenario.warmupMonths ?? 0) > 0
+	);
 }
 
 /** Every government's account, in id order, as the founding float is lent to each. */

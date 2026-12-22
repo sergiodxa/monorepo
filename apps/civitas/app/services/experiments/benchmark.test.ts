@@ -7,16 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
 import { DAY } from "~/app/services/simulation/calendar";
 import { SYSTEMS } from "~/app/services/simulation/engine";
+import { ARGENTINA } from "~/app/services/simulation/scenario";
 
 import { BENCH_WORKLOADS, formatBenchReport, percentile, runBench, runWorkload } from "./benchmark";
 
 describe("runWorkload", () => {
 	test("measures every tick, every system and the save of a tiny world", () => {
-		let result = runWorkload({
+		let run = runWorkload({
 			name: "tiny",
 			description: "A small city for two days",
 			config: { seed: "bench-test", width: 64, height: 48 },
@@ -24,6 +27,8 @@ describe("runWorkload", () => {
 			minutes: 2 * DAY,
 			changeDays: 1,
 		});
+		if (isFailure(run)) throw run.error;
+		let result = run.data;
 
 		expect(result).toMatchObject({ name: "tiny", map: { width: 64, height: 48 } });
 		expect(result.simulatedDays).toBe(2);
@@ -56,9 +61,39 @@ describe("runWorkload", () => {
 	});
 });
 
+describe("runWorkload from a scenario", () => {
+	test("founds a developed scenario's opening in place of the grid city", () => {
+		let content = coreContent();
+		let scenario = {
+			...structuredClone(ARGENTINA),
+			opening: [{ type: "layout" as const, layout: "starter" as const }],
+		};
+		let saveBytes = (city: boolean, developed: boolean) => {
+			let workload = {
+				name: "town",
+				description: "A town for a day",
+				config: { seed: "bench-test", width: 64, height: 48 },
+				city,
+				minutes: DAY,
+				changeDays: 1,
+			};
+			let run = developed
+				? runWorkload(workload, { content, id: "town", scenario })
+				: runWorkload(workload);
+			if (isFailure(run)) throw run.error;
+			return run.data.persistence.saveBytes;
+		};
+
+		expect(saveBytes(true, true)).toBe(saveBytes(false, true));
+		expect(saveBytes(false, true)).toBeGreaterThan(saveBytes(false, false));
+	});
+});
+
 describe("runBench", () => {
 	test("runs only the named workloads, and the report lists each with its scaling table", () => {
-		let report = runBench({ quick: true, only: ["empty-year"] });
+		let run = runBench({ quick: true, only: ["empty-year"] });
+		if (isFailure(run)) throw run.error;
+		let report = run.data;
 
 		expect(report.workloads.map((workload) => workload.name)).toEqual(["empty-year"]);
 		expect(report.runtime).toMatch(/^(bun|node) /);

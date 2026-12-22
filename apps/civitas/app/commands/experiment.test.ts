@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -16,6 +16,7 @@ import { beforeAll, describe, expect, test } from "vitest";
 import type { ExperimentResult } from "~/app/services/experiments/experiment";
 
 import { cli } from "~/app/initializers/cli";
+import { ARGENTINA } from "~/app/services/simulation/scenario";
 
 /** A directory holding `short.json`, a two-month experiment on a small map. */
 let directory = "";
@@ -45,7 +46,35 @@ beforeAll(async () => {
 	};
 	await writeFile(join(directory, "short.json"), JSON.stringify(definition));
 	await writeFile(join(directory, "broken.json"), "{ not json");
+	await mkdir(join(directory, "packs"));
+	await writeFile(join(directory, "packs", "town.json"), JSON.stringify(TOWN_PACK));
+	let developed = {
+		...definition,
+		name: "developed",
+		base: {
+			...definition.base,
+			script: [],
+			content: ["packs/town.json"],
+			scenario: "town/starter",
+		},
+	};
+	await writeFile(join(directory, "developed.json"), JSON.stringify(developed));
 });
+
+/** A pack holding one developed scenario, a starter town with its utilities. */
+const TOWN_PACK = {
+	id: "town",
+	version: "1.0.0",
+	format: 1,
+	name: "Town",
+	requires: [{ id: "core", version: "^1.0.0" }],
+	scenarios: {
+		"town/starter": {
+			...structuredClone(ARGENTINA),
+			opening: [{ type: "layout", layout: "starter" }, { type: "starter-utilities" }],
+		},
+	},
+};
 
 describe("experiment", () => {
 	test("prints the comparison at the end, labelled as model output", async () => {
@@ -78,6 +107,23 @@ describe("experiment", () => {
 		expect(run.code).toBe(0);
 		expect(run.stdout).toContain("cli-test, cli-test#2");
 		expect(run.stdout).toContain("±");
+	});
+
+	test("founds the base from the definition's own content and scenario", async () => {
+		let run = await invoke(cli, ["experiment", "developed.json", "--json"], { cwd: directory });
+
+		expect(run.code).toBe(0);
+		let result = JSON.parse(run.stdout) as ExperimentResult;
+		expect(result.samples.at(-1)?.metrics.population).toBeGreaterThan(0);
+	});
+
+	test("refuses a scenario the loaded content lacks", async () => {
+		let run = await invoke(cli, ["experiment", "short.json", "--scenario", "nowhere"], {
+			cwd: directory,
+		});
+
+		expect(run.code).toBe(1);
+		expect(run.stderr).toContain("No scenario nowhere");
 	});
 
 	test("refuses --json with --csv, an unreadable file and an unknown example", async () => {

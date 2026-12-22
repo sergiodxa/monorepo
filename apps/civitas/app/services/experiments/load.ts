@@ -8,12 +8,12 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { extname, resolve } from "node:path";
+import { dirname, extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Result } from "@sdxc/result";
 
-import { failure } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { ExperimentDefinition } from "./definition";
 
@@ -33,7 +33,7 @@ export async function loadDefinition(
 		if (text === null) return failure(new Error(`No experiment file at ${path}`));
 		let json = parseJSON(text);
 		if (json === undefined) return failure(new Error(`${path} is not valid JSON`));
-		return parseDefinition(json);
+		return relativeTo(dirname(path), await parseDefinition(json));
 	}
 	if ([".ts", ".js", ".mts", ".mjs"].includes(extension)) {
 		let module = (await import(pathToFileURL(path).href).catch(() => null)) as {
@@ -42,11 +42,32 @@ export async function loadDefinition(
 		if (module?.default === undefined) {
 			return failure(new Error(`${path} has no experiment as its default export`));
 		}
-		return checkDefinition(module.default);
+		return relativeTo(dirname(path), checkDefinition(module.default));
 	}
 	return failure(
 		new Error(`"${reference}" is neither an example nor a .json, .ts or .js experiment file`),
 	);
+}
+
+/** The definition with its content and scenario files resolved against its own directory. */
+function relativeTo(
+	directory: string,
+	definition: Result<ExperimentDefinition, Error>,
+): Result<ExperimentDefinition, Error> {
+	if (isFailure(definition)) return definition;
+	let { base } = definition.data;
+	let scenario = base.scenario?.endsWith(".json")
+		? resolve(directory, base.scenario)
+		: base.scenario;
+	let content = base.content?.map((path) => resolve(directory, path));
+	return success({
+		...definition.data,
+		base: {
+			...base,
+			...(scenario === undefined ? {} : { scenario }),
+			...(content === undefined ? {} : { content }),
+		},
+	});
 }
 
 /** `text` parsed as JSON, or undefined when it is not JSON. */

@@ -7,11 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Result } from "@sdxc/result";
+
+import { isFailure, success } from "@sdxc/result";
+
+import type { ScenarioStart } from "~/app/services/content/files";
+import type { FoundingRefused } from "~/app/services/simulation/founding";
 import type { StepRejection } from "~/app/services/simulation/opening";
 import type { WorldConfig } from "~/app/services/simulation/types";
 
+import { defaultStart } from "~/app/services/content/files";
 import { DAY, YEAR } from "~/app/services/simulation/calendar";
 import { SYSTEMS, Simulation } from "~/app/services/simulation/engine";
+import { foundScenario, isDeveloped } from "~/app/services/simulation/founding";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 
 /** Every workload `runBench` knows, in the order it runs them. */
@@ -105,6 +113,11 @@ export interface BenchOptions {
 	quick?: boolean;
 	/** The workloads to run; all of them when left out. */
 	only?: ReadonlyArray<string>;
+	/**
+	 * The content and scenario every workload founds; a developed scenario replaces the grid
+	 * city. The core content's default scenario when left out.
+	 */
+	start?: ScenarioStart;
 }
 
 /** The seed every workload founds its world from, so runs compare across machines and commits. */
@@ -152,26 +165,39 @@ export function benchWorkloads(quick = false): Workload[] {
 	];
 }
 
-/** Runs the workloads `options` select, one after another, each from a fresh world. */
-export function runBench(options: BenchOptions = {}): BenchReport {
+/**
+ * Runs the workloads `options` select, one after another, each from a fresh world; a scenario
+ * that cannot be founded refuses the whole bench.
+ */
+export function runBench(options: BenchOptions = {}): Result<BenchReport, FoundingRefused> {
 	let quick = options.quick ?? false;
 	let workloads = benchWorkloads(quick).filter(
 		(workload) => options.only === undefined || options.only.includes(workload.name),
 	);
-	return { runtime: runtime(), quick, workloads: workloads.map(runWorkload) };
+	let results: WorkloadResult[] = [];
+	for (let workload of workloads) {
+		let result = runWorkload(workload, options.start);
+		if (isFailure(result)) return result;
+		results.push(result.data);
+	}
+	return success({ runtime: runtime(), quick, workloads: results });
 }
 
 /**
- * Times `workload`: founds its world, lays out its city, then steps tick by tick timing every
- * system's phase handlers through the engine's `around` hook. After the timed run it saves,
- * restores and streams changes from the world it reached.
+ * Times `workload`: founds its world from `start`, lays out the grid city unless the scenario
+ * starts developed, then steps tick by tick timing every system's phase handlers through the
+ * engine's `around` hook. After the timed run it saves, restores and streams changes.
  */
-export function runWorkload(workload: Workload): WorkloadResult {
+export function runWorkload(
+	workload: Workload,
+	start: ScenarioStart = defaultStart(),
+): Result<WorkloadResult, FoundingRefused> {
 	collectGarbage();
 	let timings = SYSTEMS.map((system) => ({ name: system.name, runs: 0, totalMs: 0 }));
 	let timingOf = new Map(timings.map((timing) => [timing.name, timing]));
 	let timed = false;
-	let sim = Simulation.create(workload.config, {
+	let founded = foundScenario(workload.config, start.scenario, {
+		content: start.content,
 		trackChanges: false,
 		around(actor, phase, run) {
 			if (!timed || phase === "request") return run();
@@ -183,7 +209,9 @@ export function runWorkload(workload: Workload): WorkloadResult {
 			timing.runs++;
 		},
 	});
-	let rejections = workload.city ? layoutGridCity(sim) : [];
+	if (isFailure(founded)) return founded;
+	let sim = founded.data;
+	let rejections = workload.city && !isDeveloped(start.scenario) ? layoutGridCity(sim) : [];
 	let tickMs: number[] = [];
 	let peakHeapBytes = heapUsed();
 	let end = sim.time + workload.minutes;
@@ -200,7 +228,7 @@ export function runWorkload(workload: Workload): WorkloadResult {
 	let tickTotal = tickMs.reduce((sum, ms) => sum + ms, 0);
 	let simulatedDays = workload.minutes / DAY;
 	let { width, height } = sim.world.data.config;
-	return {
+	return success({
 		name: workload.name,
 		description: workload.description,
 		map: { width, height },
@@ -224,7 +252,7 @@ export function runWorkload(workload: Workload): WorkloadResult {
 		scaling: workload.scaling ?? false,
 		persistence: measurePersistence(sim, workload.changeDays),
 		rejections,
-	};
+	});
 }
 
 /**

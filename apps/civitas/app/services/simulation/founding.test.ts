@@ -115,4 +115,12 @@ describe("foundScenario", () => {
 		expect(refusals[0]).toContain("balances-solvent");
 		expect(refusals[1]).toContain("references");
 	});
+
+	test("founds a scenario that starts empty exactly as a plain world", () => {
+		let founded = foundScenario(SMALL_WORLD, ARGENTINA, { trackChanges: false });
+		if (isFailure(founded)) throw founded.error;
+		let plain = Simulation.create(SMALL_WORLD, { scenario: ARGENTINA, trackChanges: false });
+
+		expect(founded.data.snapshot()).toEqual(plain.snapshot());
+	});
 });

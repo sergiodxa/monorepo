@@ -11,16 +11,17 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { ScenarioStart } from "~/app/services/content/files";
 import type { StepRejection } from "~/app/services/simulation/opening";
-import type { Scenario } from "~/app/services/simulation/scenario";
 import type { SavedWorldState, WorldState } from "~/app/services/simulation/types";
 
+import { defaultStart } from "~/app/services/content/files";
 import { Simulation } from "~/app/services/simulation/engine";
+import { foundScenario } from "~/app/services/simulation/founding";
 import { applyOpening, runStep } from "~/app/services/simulation/opening";
-import { ARGENTINA } from "~/app/services/simulation/scenario";
 import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 
-import type { ConfigPatch, ExperimentDefinition, ScenarioName, TimedChange } from "./definition";
+import type { ConfigPatch, ExperimentDefinition, TimedChange } from "./definition";
 import type { Metrics } from "./metrics";
 
 import { elapsed, minutes } from "./definition";
@@ -32,9 +33,6 @@ export const DISCLAIMER =
 
 /** The CSV document's columns, in order. */
 export const CSV_COLUMNS = ["seed", "variant", "minute", "metric", "value"] as const;
-
-/** The scenario each name in a definition stands for. */
-const SCENARIO_BY_NAME: Readonly<Record<ScenarioName, Scenario>> = { argentina: ARGENTINA };
 
 /** One recorded moment of one variant on one seed; `minute` counts from the shared start. */
 export interface Sample {
@@ -100,6 +98,11 @@ export interface RunOptions {
 	replicates?: number;
 	/** Replaces the definition's base seed. */
 	seed?: string;
+	/**
+	 * The content and scenario the base founds, resolved from the definition's `content` and
+	 * `scenario` and the command line; the core content's default scenario when left out.
+	 */
+	start?: ScenarioStart;
 }
 
 /** The start every variant of one seed is cloned from, as a JSON save. */
@@ -126,7 +129,7 @@ export function runExperiment(
 	let schedule = timeline(definition);
 
 	for (let replicate of seeds) {
-		let start = foundStart(definition, replicate);
+		let start = foundStart(definition, replicate, options.start);
 		if (isFailure(start)) return start;
 		for (let variant of definition.variants) {
 			let sim = cloneStart(start.data.state);
@@ -174,13 +177,17 @@ export function runExperiment(
 }
 
 /**
- * Founds the base world for `seed`, runs its script at the founding minute and its warm-up,
- * and saves it as JSON, so each variant resumes an identical copy.
+ * Founds the base world for `seed` from `start`'s scenario, runs its script at the founding
+ * minute and its warm-up, and saves it as JSON, so each variant resumes an identical copy.
  */
-export function foundStart(definition: ExperimentDefinition, seed: string): Result<Start, Error> {
-	let { scenario = "argentina", config = {}, script = [], warmup } = definition.base;
+export function foundStart(
+	definition: ExperimentDefinition,
+	seed: string,
+	start: ScenarioStart = defaultStart(),
+): Result<Start, Error> {
+	let { config = {}, script = [], warmup } = definition.base;
 	let { prices, connections, migration, ...rest } = config;
-	let sim = Simulation.create(
+	let founded = foundScenario(
 		{
 			...rest,
 			seed,
@@ -188,8 +195,11 @@ export function foundStart(definition: ExperimentDefinition, seed: string): Resu
 			connections: { ...DEFAULT_CONFIG.connections, ...connections },
 			migration: { ...DEFAULT_CONFIG.migration, ...migration },
 		},
-		{ scenario: SCENARIO_BY_NAME[scenario], trackChanges: false },
+		start.scenario,
+		{ content: start.content, trackChanges: false },
 	);
+	if (isFailure(founded)) return founded;
+	let sim = founded.data;
 	let rejections = applyOpening(sim, script);
 	let [refused] = rejections;
 	if (refused !== undefined) {

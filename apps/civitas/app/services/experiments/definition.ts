@@ -33,12 +33,6 @@ export interface Span {
 	hours?: number;
 }
 
-/** The scenarios a definition can found its world in, by the name a JSON file uses. */
-export const SCENARIOS = ["argentina"] as const;
-
-/** One scenario's name. */
-export type ScenarioName = (typeof SCENARIOS)[number];
-
 /**
  * Settings a variant may change on a running world: prices, the links to the region, how
  * households weigh a move, and the tick length. The map's size, seed and scale were fixed when the world was generated.
@@ -81,8 +75,13 @@ export interface ExperimentDefinition {
 	name: string;
 	description: string;
 	base: {
-		/** @default "argentina" */
-		scenario?: ScenarioName;
+		/**
+		 * A scenario id in the loaded content, or a pack file holding one scenario.
+		 * @default "argentina"
+		 */
+		scenario?: string;
+		/** Content pack files loaded beside the core pack, relative to the definition's file. */
+		content?: string[];
 		seed: string;
 		config?: BaseConfig;
 		/** Run at the founding minute, before the start every variant is cloned from. */
@@ -202,7 +201,8 @@ const DEFINITION = s.object({
 	name: s.string(),
 	description: s.string(),
 	base: s.object({
-		scenario: s.optional(s.enum_(SCENARIOS)),
+		scenario: s.optional(s.string()),
+		content: s.optional(s.array(s.string())),
 		seed: s.string(),
 		config: s.optional(
 			s.object({
