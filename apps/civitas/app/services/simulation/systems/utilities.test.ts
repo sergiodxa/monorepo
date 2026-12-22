@@ -37,7 +37,7 @@ describe("utilities", () => {
 		let feeder = networkKind("electricity").designs[0];
 		if (feeder === undefined) throw new Error("Electricity has no feeder design");
 		let capacity = feeder.capacity;
-		feeder.capacity = 25;
+		feeder.capacity = 1;
 		try {
 			let sim = createSmallWorld({}, { trackChanges: false });
 			buildStarterUtilities(sim, layoutStarterCity(sim));
