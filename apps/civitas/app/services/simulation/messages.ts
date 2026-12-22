@@ -94,6 +94,7 @@ export const MESSAGES = {
 	"migration.services.care-blocked": { kind: "careKind", units: "count" },
 	"migration.services.first-bed-referral": {},
 	"migration.left.services-missing": { people: "count", school: "share", care: "share" },
+	"migration.left.priced-out": { people: "count", priced: "count", rise: "share" },
 	"migration.left.savings-exhausted": {
 		people: "count",
 		unemployed: "count",

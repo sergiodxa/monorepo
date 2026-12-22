@@ -1,7 +1,8 @@
 /**
  * Tests for housing by social class: every resident lives in a home of their class's count,
  * richer classes take dearer homes, rent beyond a class's means moves a share of it each month
- * under housing pressure and nobody with it off, and scarcity raises rents as homes run out.
+ * under housing pressure and nobody with it off, and scarcity raises rents as homes run out, only
+ * while households can pay; who rent still prices out is counted for migration.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,9 +12,9 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { MONTH } from "./calendar";
+import { DAY, MONTH } from "./calendar";
 import { householdBudget } from "./households";
-import { homeRent, householdsMap } from "./housing";
+import { homeRent, householdsMap, pricedOut } from "./housing";
 import { easedScarcity, scarcityMultiple, SOCIAL_CLASSES } from "./social-classes";
 
 /** A starter city `months` in, with homes, jobs and residents of every class. */
@@ -69,7 +70,10 @@ describe("housing by social class", () => {
 		expect(after.cityBurden).toBeGreaterThan(0.3);
 
 		let calm = city();
-		calm.world.data.config.settings.housingPressure = "off";
+		calm.world.data.config.settings = {
+			...calm.world.data.config.settings,
+			housingPressure: "off",
+		};
 		calm.world.data.config.prices.rentPerSquareMeter *= 2.5;
 		calm.advanceTo(8 * MONTH + 1);
 		let still = calm.world.data.stats.housing!;
@@ -89,7 +93,7 @@ describe("housing by social class", () => {
 
 		let sim = city();
 		let home = sim.world.buildings().find((building) => building.residents > 0)!;
-		let before = homeRent(sim.world, home);
+		let before = homeRent(sim.world, home) / sim.world.data.stats.housing!.scarcity;
 		sim.world.data.stats.housing = { ...sim.world.data.stats.housing!, scarcity: 1.5 };
 		expect(homeRent(sim.world, home)).toBeCloseTo(before * 1.5, 6);
 	});
@@ -100,5 +104,27 @@ describe("housing by social class", () => {
 		let middle = householdBudget(sim.world, SOCIAL_CLASSES.indexOf("middle"), false)!;
 		expect(middle.wages).toBeGreaterThan(working.wages);
 		expect(middle.value).toBeGreaterThan(working.value);
+	});
+
+	test("rents stop rising for scarcity once households spend more than they earn", () => {
+		let sim = city();
+		let { world } = sim;
+		world.data.stats.housing!.scarcity = 1.2;
+		world.data.ledger.previous[world.data.city.households] = { rent: -100 };
+		sim.advanceTo(world.data.time + DAY);
+		expect(world.data.stats.housing!.scarcity).toBeLessThan(1.2);
+	});
+
+	test("residents left paying beyond the fallback share count as priced out, and none when off", () => {
+		let sim = city();
+		let { world } = sim;
+		expect(sum(pricedOut(world))).toBe(0);
+		world.data.config.prices = {
+			...world.data.config.prices,
+			rentPerSquareMeter: world.data.config.prices.rentPerSquareMeter * 20,
+		};
+		expect(sum(pricedOut(world))).toBe(world.data.stats.population);
+		world.data.config.settings = { ...world.data.config.settings, housingPressure: "off" };
+		expect(sum(pricedOut(world))).toBe(0);
 	});
 });

@@ -975,6 +975,8 @@ export default {
 			left: {
 				"region-pays-better":
 					"Se fueron {$people} personas: la región paga {$lead} más por mes, {$gain} en {$months} meses contra {$movingCost} de mudanza.",
+				"priced-out":
+					"{$people} personas se fueron de la ciudad: {$priced} habitantes pagan de alquiler más de lo que pueden y no encontraron una vivienda más barata cerca del trabajo. Los alquileres están un {$rise} por encima de lo normal por falta de viviendas libres; más viviendas los bajan.",
 				"savings-exhausted":
 					"Se fueron {$people} personas: {$unemployed} desocupados, con {$savings} de ahorro por hogar contra {$livingCost} por mes para vivir.",
 				"services-missing":

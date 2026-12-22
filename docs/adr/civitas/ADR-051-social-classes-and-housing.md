@@ -255,6 +255,13 @@ which no system needs at that grain.
   rooms of shared homes; step 3 turns that into overcrowding.
 - Scarcity moves the rent level gradually: up by at most 2 points a month and down by 5, so a
   city that fills up sees rents climb over about two years rather than overnight.
+- Scarcity lifts rents only while the city's households closed the previous month even or
+  ahead. Once they spend more than they earn, the premium falls, so rents settle at what tenants
+  can pay. Until incomes follow classes (step 2), that keeps the premium near zero in a full city.
+- Residents still paying more than the fallback share after the search for a cheaper home are
+  priced out. Each week migration takes a share of them out of the city, by their own classes,
+  from the dearest homes first, and reports it as `migration.left.priced-out`. The planning
+  advisor raises `planning.priced-out`.
 - Burdens are measured at each month's start; moves and unhoused households are counted for
   the month. Placement walks homes dearest first, richest class first, so its cost grows with
   homes only on days when someone looks for one.

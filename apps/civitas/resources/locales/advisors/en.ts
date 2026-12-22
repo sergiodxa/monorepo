@@ -522,6 +522,19 @@ export default {
 				advice:
 					"Lower what living here costs: taxes, rents and bills. Jobs nearby and good services make the city worth more than the move.",
 			},
+			"priced-out": {
+				first: {
+					a: "Families who've lived here for years are telling me they can't keep up with the rent.",
+					b: ".input {$people :number}\n.match $people\none {{Someone moved away this week: the rent had grown beyond what they earn.}}\n* {{{$people} people moved away this week: the rent had grown beyond what they earn.}}",
+					c: "People are looking for something cheaper nearby, and there isn't anything.",
+				},
+				lasting: {
+					a: "Rents keep outpacing what people earn, and neighbours keep leaving.",
+					b: "Another month of families moving out because rent costs too much.",
+				},
+				advice:
+					"Zone more homes, or raise the density on residential land: vacant homes bring rents back down.",
+			},
 			unemployment: {
 				first: {
 					a: "There are people without work who are running out of savings. Some are leaving.",

@@ -78,7 +78,12 @@ export interface TallerSurvey {
 export type ArrivalCause = "chosen" | "no-vacant-dwelling" | "no-open-job" | "region-pays-better";
 
 /** What made households leave this week; null when nobody had a reason. */
-export type DepartureCause = "region-pays-better" | "savings-exhausted" | "services-missing" | null;
+export type DepartureCause =
+	| "region-pays-better"
+	| "savings-exhausted"
+	| "services-missing"
+	| "priced-out"
+	| null;
 
 /** One week's migration and the numbers behind it. */
 export interface MigrationReport {
@@ -116,6 +121,13 @@ export interface MigrationReport {
 		/** A month of rent, bills and service costs, in currency units. */
 		livingCost: number;
 		unemployed: number;
+		/**
+		 * Residents of each class, poorest first, paying more of their income in rent than the game's
+		 * housing pressure lets them bear, with no cheaper home within reach of work.
+		 */
+		pricedOut: number[];
+		/** The rent level's multiple from a shortage of homes. */
+		scarcity: number;
 	};
 }
 
@@ -340,6 +352,15 @@ function explainMigration(report: MigrationReport): Message[] {
 				people: report.departures,
 				school: report.services.school,
 				care: report.services.care,
+			}),
+		);
+	}
+	if (report.departures > 0 && departure.cause === "priced-out") {
+		messages.push(
+			message("migration.left.priced-out", {
+				people: report.departures,
+				priced: departure.pricedOut.reduce((sum, count) => sum + count, 0),
+				rise: Math.max(0, departure.scarcity - 1),
 			}),
 		);
 	}

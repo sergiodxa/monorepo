@@ -71,7 +71,7 @@ export function placeResidents(world: World, total: number): HousingStats {
 		if (building.classes === undefined && building.residents === 0) continue;
 		release(world, building, seekers);
 	}
-	balanceClasses(homes, classes, seekers);
+	balanceClasses(world, homes, classes, seekers);
 	let kept = monthStart ? undefined : previous;
 	let moved = kept === undefined ? noClasses() : [...kept.moved];
 	let unhoused = kept === undefined ? noClasses() : [...kept.unhoused];
@@ -101,7 +101,7 @@ export function placeResidents(world: World, total: number): HousingStats {
 		unhoused,
 		moved,
 		vacancy,
-		scarcity: easedScarcity(previous?.scarcity ?? 1, vacancy, pressure.scarcity, 1),
+		scarcity: easedScarcity(previous?.scarcity ?? 1, vacancy, rentHeadroom(world, pressure), 1),
 	};
 }
 
@@ -228,7 +228,7 @@ function release(world: World, building: Building, seekers: Seeker[]) {
  * Matches housed residents to the city's class counts: a class with more housed than counted
  * leaves its dearest homes first, and one with fewer joins the seekers as newcomers.
  */
-function balanceClasses(homes: Home[], classes: number[], seekers: Seeker[]) {
+function balanceClasses(world: World, homes: Home[], classes: number[], seekers: Seeker[]) {
 	let housed = noClasses();
 	for (let home of homes) {
 		for (let [index, count] of (home.building.classes ?? []).entries()) {
@@ -236,6 +236,8 @@ function balanceClasses(homes: Home[], classes: number[], seekers: Seeker[]) {
 		}
 	}
 	for (let seeker of seekers) housed[seeker.index] = (housed[seeker.index] ?? 0) + seeker.count;
+	let leaving = classes.some((target, index) => (housed[index] ?? 0) > target);
+	let order = leaving ? dearestFirst(world, homes) : homes;
 	for (let [index, target] of classes.entries()) {
 		let extra = (housed[index] ?? 0) - target;
 		if (extra < 0) seekers.push({ index, count: -extra, from: null });
@@ -246,7 +248,7 @@ function balanceClasses(homes: Home[], classes: number[], seekers: Seeker[]) {
 			seeker.count -= gone;
 			extra -= gone;
 		}
-		for (let home of homes) {
+		for (let home of order) {
 			if (extra <= 0) break;
 			let counts = home.building.classes;
 			if (counts === undefined) continue;
@@ -255,6 +257,47 @@ function balanceClasses(homes: Home[], classes: number[], seekers: Seeker[]) {
 			extra -= gone;
 		}
 	}
+}
+
+/**
+ * How far scarcity may lift rents: the game's cap while the city's households closed last month
+ * even or ahead, and none once they spent more than they earned, so rents settle at what tenants
+ * can pay instead of draining their savings.
+ */
+function rentHeadroom(world: World, pressure: (typeof HOUSING_PRESSURE)["full"]): number {
+	let book = world.data.ledger.previous[world.data.city.households];
+	if (book === undefined) return pressure.scarcity;
+	let net = Object.values(book).reduce((sum, amount) => sum + amount, 0);
+	return net < 0 ? 0 : pressure.scarcity;
+}
+
+/** `homes` from the dearest rent down, ties by id, so the people who leave a class are those it costs most. */
+function dearestFirst(world: World, homes: Home[]): Home[] {
+	let priced = homes.map((home) => ({ home, rent: homeRent(world, home.building) }));
+	priced.sort((a, b) => b.rent - a.rent || (a.home.building.id < b.home.building.id ? -1 : 1));
+	return priced.map((each) => each.home);
+}
+
+/**
+ * Residents of each class still paying more than the fallback share of their income after the
+ * census looked for a cheaper home within reach: the last step of the ladder, leaving the city.
+ * None while housing pressure is off.
+ */
+export function pricedOut(world: World): number[] {
+	let pressure = HOUSING_PRESSURE[world.data.config.settings.housingPressure];
+	let out = noClasses();
+	if (!Number.isFinite(pressure.fallback)) return out;
+	for (let building of world.buildings()) {
+		let counts = building.classes;
+		if (counts === undefined || building.residents === 0) continue;
+		let rent = homeRent(world, building);
+		for (let [index, count] of counts.entries()) {
+			if (count > 0 && rentBurden(world, rent, index) > pressure.fallback) {
+				out[index] = (out[index] ?? 0) + count;
+			}
+		}
+	}
+	return out;
 }
 
 /**

@@ -263,6 +263,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: {},
 	},
+	"planning.priced-out": {
+		advisor: "planning",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
 	"planning.unemployment": {
 		advisor: "planning",
 		tone: "problem",
@@ -320,6 +326,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.services.care-blocked": [],
 	"migration.services.first-bed-referral": [],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
+	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
 	"utility.isolated": ["utilities.power-shortage", "utilities.water-shortage"],
 	"utility.at-capacity": ["utilities.power-line-full", "utilities.water-line-full"],
@@ -431,6 +438,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return [raise("services.school-too-far", false, { pupils: report.params.pupils })];
 		case "migration.services.no-school-by-bus":
 			return [raise("services.school-too-far-by-bus", false, { pupils: report.params.pupils })];
+		case "migration.left.priced-out":
+			return [raise("planning.priced-out", false, { people: report.params.people })];
 		case "migration.left.savings-exhausted":
 			return [raise("planning.unemployment", false, { people: report.params.people })];
 		case "utility.regional":

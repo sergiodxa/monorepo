@@ -4,7 +4,8 @@
  * region's income; they leave when out of work, outpaid by the region, or short of services.
  *
  * Owns the city's cohorts' arrivals and departures and the savings migrants bring and take; reads the
- * census's stats, buildings and the households account; runs weekly, before demographics.
+ * census's stats, buildings and the households account; runs weekly, before demographics. Those
+ * the city prices out of every home within reach leave by their own classes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -19,6 +20,7 @@ import { CARE_KINDS } from "../care-kinds";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
+import { pricedOut } from "../housing";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { policyFor } from "../policies";
@@ -70,12 +72,19 @@ export const migration: System = {
 			let living = home === null ? 0 : home.rent + home.bills + home.schooling + home.healthcare;
 			let cause: DepartureCause = null;
 			let leaving = 0;
+			let priced = pricedOut(world);
+			let pricedPeople = priced.reduce((sum, count) => sum + count, 0);
+			let classes: number[] | undefined;
 			if (homes > 0 && regionLead * rules.paybackMonths > rules.movingCost) {
 				cause = "region-pays-better";
 				leaving = homes;
 			} else if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
 				cause = "savings-exhausted";
 				leaving = stats.unemployed / (stats.laborForce / homes);
+			} else if (homes > 0 && pricedPeople > 0 && (home?.size ?? 0) > 0) {
+				cause = "priced-out";
+				leaving = pricedPeople / (home?.size ?? 1);
+				classes = priced;
 			} else if (homes > 0 && services.leaving > 0) {
 				cause = "services-missing";
 				leaving = homes * services.leaving;
@@ -91,6 +100,7 @@ export const migration: System = {
 					count: departures,
 					profile: EMIGRANT_PROFILE,
 					flow: "departures",
+					...(classes === undefined ? {} : { classes }),
 				});
 				departures = left;
 				let share = roundCentavos((world.balance(households) * left) / residents);
@@ -124,6 +134,8 @@ export const migration: System = {
 					savings,
 					livingCost: living,
 					unemployed: stats.unemployed,
+					pricedOut: priced,
+					scarcity: stats.housing?.scarcity ?? 1,
 				},
 			});
 		},

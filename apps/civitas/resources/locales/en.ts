@@ -960,6 +960,8 @@ export default {
 			left: {
 				"region-pays-better":
 					"{$people} people left: the region pays {$lead} more a month, {$gain} over {$months} months against {$movingCost} to move.",
+				"priced-out":
+					"{$people} people left the city: {$priced} residents pay more in rent than they can bear and found no cheaper home within reach of work. Rents are {$rise} above normal for want of vacant homes; more homes bring them down.",
 				"savings-exhausted":
 					"{$people} people left: {$unemployed} unemployed, with {$savings} saved per household against {$livingCost} a month to live.",
 				"services-missing":

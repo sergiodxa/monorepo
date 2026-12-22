@@ -528,6 +528,19 @@ export default {
 				advice:
 					"Bajá lo que cuesta vivir acá: impuestos, alquileres y cuentas. Trabajo cerca y buenos servicios hacen que la ciudad valga más que la mudanza.",
 			},
+			"priced-out": {
+				first: {
+					a: "Familias que viven acá hace años me dicen que ya no llegan con el alquiler.",
+					b: ".input {$people :number}\n.match $people\none {{Esta semana se mudó alguien: el alquiler creció más de lo que gana.}}\n* {{Esta semana se mudaron {$people} personas: el alquiler creció más de lo que ganan.}}",
+					c: "La gente busca algo más barato cerca y no hay nada.",
+				},
+				lasting: {
+					a: "Los alquileres siguen subiendo más que los ingresos, y los vecinos se siguen yendo.",
+					b: "Otro mes de familias que se mudan porque el alquiler cuesta demasiado.",
+				},
+				advice:
+					"Zonificá más viviendas, o subí la densidad en el suelo residencial: las viviendas libres bajan los alquileres.",
+			},
 			unemployment: {
 				first: {
 					a: "Hay gente sin trabajo que se está quedando sin ahorros. Algunos se van.",

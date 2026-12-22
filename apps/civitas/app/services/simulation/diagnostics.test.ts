@@ -15,7 +15,7 @@ import type { WorldOverrides } from "~/app/test/simulation";
 import { nonconformities } from "~/app/test/messages";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import type { DevelopmentReport, LotBlock } from "./diagnostics";
+import type { DevelopmentReport, LotBlock, MigrationReport } from "./diagnostics";
 import type { Simulation } from "./engine";
 import type { WorkerMessage } from "./protocol";
 
@@ -345,9 +345,9 @@ describe("explain", () => {
 });
 
 describe("school reach", () => {
-	/** A week with no moves, `pupils` without a school in reach, and buses running or not. */
-	function week(pupils: number, buses: boolean) {
-		let migration = {
+	/** A week's report with no moves, `pupils` without a school in reach, and buses running or not. */
+	function report(pupils: number, buses: boolean): MigrationReport {
+		return {
 			arrivals: 0,
 			departures: 0,
 			arrival: {
@@ -368,12 +368,34 @@ describe("school reach", () => {
 				savings: 0,
 				livingCost: 0,
 				unemployed: 0,
+				pricedOut: [0, 0, 0, 0, 0, 0, 0, 0],
+				scarcity: 1,
 			},
 			services: { school: 1, care: 1, weight: 0, pull: 1, leaving: 0 },
 			unreached: { pupils, buses },
-		} as const;
+		};
+	}
+
+	/** The messages explaining `report(pupils, buses)`'s week. */
+	function week(pupils: number, buses: boolean) {
+		let migration = report(pupils, buses);
 		return explain({ ...emptyDiagnostics(), migration }).map((each) => each.id);
 	}
+
+	test("explains a week's departures of residents rent prices out of the city", () => {
+		let migration = { ...report(0, false), departures: 6 };
+		migration.departure = {
+			...migration.departure,
+			cause: "priced-out",
+			pricedOut: [4, 8, 0, 0, 0, 0, 0, 0],
+			scarcity: 1.3,
+		};
+		let [left] = explain({ ...emptyDiagnostics(), migration }).filter(
+			(each) => each.id === "migration.left.priced-out",
+		);
+		expect(left?.params).toMatchObject({ people: 6, priced: 12 });
+		expect(left?.params.rise).toBeCloseTo(0.3, 10);
+	});
 
 	test("suggests school buses while pupils have no school in walking reach", () => {
 		expect(week(12, false)).toContain("migration.services.no-school-in-reach");

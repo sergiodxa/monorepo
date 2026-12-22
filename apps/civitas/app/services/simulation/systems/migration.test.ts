@@ -50,9 +50,14 @@ function placeOnSpareLot(sim: Simulation, building: string) {
 	expect.fail(`no spare lot for ${building}`);
 }
 
-/** The starter city with its utilities, founded with `config`. */
+/**
+ * The starter city with its utilities, founded with `config`, with housing pressure off so rent
+ * prices nobody out and each test sees only the cause it sets up.
+ */
 function starterCity(config: WorldOverrides = {}): Simulation {
 	let sim = createSmallWorld(config, { trackChanges: false });
+	let { settings } = sim.world.data.config;
+	sim.world.data.config.settings = { ...settings, housingPressure: "off" };
 	buildStarterUtilities(sim, layoutStarterCity(sim));
 	return sim;
 }
