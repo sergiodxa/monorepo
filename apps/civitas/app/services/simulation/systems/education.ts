@@ -7,7 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Site } from "../catchment";
+import type { Post, Site } from "../catchment";
+import type { StaffPosts } from "../recruitment";
 import type { RoomKind } from "../school-roll";
 import type { ProgressionPolicy, ScholarshipTier } from "../schooling";
 import type { System } from "../system";
@@ -21,6 +22,7 @@ import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
+import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { DEFAULT_PROGRESSION, seedRoll, yearEnd } from "../school-roll";
 import { capabilitiesOf } from "../technology";
 
@@ -45,6 +47,10 @@ export interface Schooling {
 	staffed: number;
 	/** Each operating school and the seats its teachers can teach. */
 	sites: Site[];
+	/** Each operating school and the teaching posts it needs. */
+	posts: Post[];
+	/** Teachers among residents, before regional staff. */
+	local: number;
 }
 
 /** The longest trip to school, in minutes by road, that pupils make. */
@@ -57,25 +63,27 @@ export const SCHOOL_TRAVEL_MINUTES = 40;
  */
 export function schooling(world: World): Schooling {
 	let open: Site[] = [];
-	let teachersNeeded = 0;
+	let posts: Post[] = [];
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let capacity = capabilities.education ?? 0;
 		if (capacity === 0) continue;
 		let running = efficiency(building, world.content);
 		open.push({ building, capacity: capacity * running });
-		teachersNeeded += (capabilities.jobs ?? 0) * TEACHING_SHARE * running;
+		posts.push({ building, needed: (capabilities.jobs ?? 0) * TEACHING_SHARE * running });
 	}
+	let teachersNeeded = posts.reduce((sum, post) => sum + post.needed, 0);
 	let residents = world.data.population[world.municipality];
 	let qualified = residents?.qualified ?? emptyQualified(AGE_BANDS.length);
-	let teachers = qualifiedWorkers(qualified, AGE_BANDS, "teacher");
+	let local = qualifiedWorkers(qualified, AGE_BANDS, "teacher");
+	let teachers = local + (world.data.stats.education.staff?.regional ?? 0);
 	let staffed =
 		world.data.config.settings.staffing === "any" || teachersNeeded === 0
 			? 1
 			: Math.min(1, teachers / teachersNeeded);
 	let sites = open.map((site) => ({ ...site, capacity: Math.floor(site.capacity * staffed) }));
 	let seats = sites.reduce((sum, site) => sum + site.capacity, 0);
-	return { seats, teachersNeeded, teachers, staffed, sites };
+	return { seats, teachersNeeded, teachers, staffed, sites, posts, local };
 }
 
 /** Each school provider and the seats its buildings teach, before staffing. */
@@ -205,7 +213,7 @@ export const education: System = {
 			let { seats, staffed, sites } = schooling(world);
 			let access = reach(world, pupils, sites, SCHOOL_TRAVEL_MINUTES);
 			let enrolled = access.served;
-			let { funding, exams } = world.data.stats.education;
+			let { funding, exams, staff } = world.data.stats.education;
 			world.data.stats.education = {
 				capacity: seats,
 				students: pupils,
@@ -213,6 +221,7 @@ export const education: System = {
 				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
 				funding,
 				exams,
+				staff,
 			};
 			let share = pupils === 0 ? 0 : enrolled / pupils;
 			let attending = (age: number) => Math.round(pupilsAged(cohorts, age) * share);
@@ -244,9 +253,13 @@ export const education: System = {
 				});
 			}
 		},
-		/** On the first day of a month, pays private schools for the pupils they enrol. */
+		/**
+		 * On the first day of a month, pays private schools for the pupils they enrol, and hires
+		 * teachers from the rest of the province for the posts residents leave unfilled.
+		 */
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
+			world.data.stats.education.staff = recruit(world, schooling(world));
 			world.data.stats.education.funding = {
 				...payPerStudent(world),
 				scholarships: payScholarships(world),
@@ -279,6 +292,19 @@ export const education: System = {
 		},
 	],
 };
+
+/**
+ * This month's teachers: residents first, then regional hires closing a third of the gap, paid
+ * their premium. With any staff allowed, schools need no posts filled.
+ */
+function recruit(world: World, schools: Schooling): StaffPosts {
+	let { teachersNeeded: needed, local, posts } = schools;
+	if (world.data.config.settings.staffing === "any") return noStaff();
+	let current = world.data.stats.education.staff?.regional ?? 0;
+	let regional = nextRegional(current, needed, local);
+	payRegionalPremium(world, regional, posts);
+	return { needed, local, regional };
+}
 
 /** Residents of one year of age, from the age band that holds it. */
 function pupilsAged(cohorts: ReadonlyArray<number>, age: number): number {

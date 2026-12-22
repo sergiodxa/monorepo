@@ -21,6 +21,12 @@ export interface Site {
 	capacity: number;
 }
 
+/** A building and the qualified posts it needs filled to run at full capacity. */
+export interface Post {
+	building: Building;
+	needed: number;
+}
+
 /** What one service's allocation reached. */
 export interface Reach {
 	served: number;

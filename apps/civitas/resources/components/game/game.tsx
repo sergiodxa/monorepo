@@ -1886,7 +1886,7 @@ function HeldBack(handle: Handle<{ view: WorldView; tile: Point | null; locale: 
 		let { view, tile, locale } = handle.props;
 		let building = tile === null ? undefined : buildingAt(view, tile);
 		if (building === undefined) return null;
-		let { reasons } = capacityOf(locale, building);
+		let { reasons } = capacityOf(locale, building, view.stats);
 		if (reasons.length === 0) return null;
 		return (
 			<Callout kind="warning">

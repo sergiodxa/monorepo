@@ -82,4 +82,21 @@ describe("capacityOf", () => {
 
 		expect(capacity.reasons).toEqual([]);
 	});
+
+	test("says how many of a school's or clinic's posts have qualified staff, and how the rest come", () => {
+		let staff = { needed: 12, local: 0, regional: 3 };
+		let stats = {
+			education: { staff },
+			healthcare: { staff: { needed: 8, local: 2, regional: 6 } },
+		} as unknown as Parameters<typeof capacityOf>[2];
+		let school = house({ type: "school", residents: 0, workers: 18 });
+
+		expect(capacityOf(ENGLISH, school, stats).reasons).toEqual([
+			expect.stringMatching(/^Qualified teachers fill 25% of the city's teaching posts.*province/),
+		]);
+		expect(capacityOf(localeFor("es"), school, stats).reasons[0]).toMatch(
+			/^Docentes titulados cubren el 25%/,
+		);
+		expect(capacityOf(ENGLISH, house({ type: "clinic" }), stats).reasons).toEqual([]);
+	});
 });

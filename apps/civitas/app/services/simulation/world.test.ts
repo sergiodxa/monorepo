@@ -38,7 +38,6 @@ import type {
 	WorldStateV17,
 	WorldStateV18,
 	WorldStateV20,
-	WorldStateV21,
 	WorldStateV22,
 	WorldStateV23,
 	WorldStateV24,

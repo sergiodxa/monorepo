@@ -81,6 +81,40 @@ describe("staffing", () => {
 		expect(clinicCare(world).capacity).toBe(0);
 	});
 
+	test("posts residents cannot fill are hired from the province within months, at a premium", () => {
+		let world = cityWithServices(false);
+		let context = contextFor(world);
+		let monthly: number[] = [];
+		for (let month = 0; month < 6; month++) {
+			education.phases.settle?.(context);
+			healthcare.phases.settle?.(context);
+			monthly.push(schooling(world).seats);
+		}
+		let premium = Object.values(world.data.ledger.current).reduce(
+			(sum, reasons) => sum + Math.min(0, reasons["regional-staff"] ?? 0),
+			0,
+		);
+
+		expect(monthly[0]).toBeGreaterThan(0);
+		expect(monthly[0]).toBeLessThan(300);
+		expect(monthly.at(-1)).toBe(300);
+		expect(clinicCare(world).capacity).toBe(600);
+		expect(world.data.stats.education.staff).toMatchObject({ local: 0, regional: 13 });
+		expect(premium).toBeLessThan(0);
+	});
+
+	test("regional staff leave as residents qualify for their posts", () => {
+		let world = cityWithServices(false);
+		let context = contextFor(world);
+		for (let month = 0; month < 6; month++) education.phases.settle?.(context);
+		let residents = world.data.population[world.municipality];
+		if (residents !== undefined) residents.qualified = seedQualified(residents.cohorts, AGE_BANDS);
+		education.phases.settle?.(context);
+
+		expect(world.data.stats.education.staff?.regional).toBe(0);
+		expect(schooling(world).seats).toBe(300);
+	});
+
 	test("a game that staffs with anyone serves at full capacity", () => {
 		let world = cityWithServices(false, "any");
 

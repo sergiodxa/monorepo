@@ -417,6 +417,10 @@ export default {
 		electricity:
 			"It gets {$share} of the electricity it needs: add a generator or a solar farm to its grid.",
 		water: "It gets {$share} of the water it needs: add a water pump to its network.",
+		teachers:
+			"Qualified teachers fill {$share} of the city's teaching posts, so its schools teach fewer pupils. The city hires the rest from the rest of the province, a third of the gap each month, at half a wage more per teacher; teachers who graduate in the city cost nothing extra.",
+		clinicians:
+			"Nurses and physicians fill {$share} of the city's clinical posts, so its clinics give less care. The city hires the rest from the rest of the province, a third of the gap each month, at half a wage more each; residents who qualify cost nothing extra.",
 	},
 	engineVersion: {
 		dev: "Development build",
@@ -873,6 +877,8 @@ export default {
 		reasons: {
 			"business-tax": "business tax",
 			"commuter-wages": "commuter wages",
+			"regional-staff": "regional staff premium",
+			"scholarship-payment": "scholarships",
 			construction: "construction",
 			"debt-guarantee": "debt guarantee",
 			earthworks: "earthworks",

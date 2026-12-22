@@ -1,13 +1,16 @@
 /**
  * Why a selected building runs below what it could hold or employ, read from what the engine
- * already recorded on it: its road, its route to the highway, and the share of its electricity
- * and water demand being met. Each reason comes with what the player can do about it.
+ * already recorded on it: its road, its route to the highway, the share of its electricity and
+ * water demand being met, and for a school or clinic its qualified staff. Each reason comes with
+ * what the player can do about it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Building } from "~/app/services/simulation/types";
+import { iife } from "@sdxc/iife";
+
+import type { Building, Stats } from "~/app/services/simulation/types";
 
 import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 
@@ -25,7 +28,11 @@ export interface Capacity {
  * How full `building` is and why it is not fuller. A building with no road gets that one
  * reason, since utilities reach buildings along roads; one under construction gets none yet.
  */
-export function capacityOf(locale: Locale, building: Building): Capacity {
+export function capacityOf(
+	locale: Locale,
+	building: Building,
+	stats?: Pick<Stats, "education" | "healthcare">,
+): Capacity {
 	let type = BUILDING_TYPES[building.type];
 	let capabilities = type?.capabilities ?? {};
 	let use = useOf(building, capabilities.housing, capabilities.jobs);
@@ -47,6 +54,17 @@ export function capacityOf(locale: Locale, building: Building): Capacity {
 	}
 	if ((capabilities.waterDemand ?? 0) > 0 && building.service.water < 1) {
 		reasons.push(locale.t("capacity.water", { share: locale.percent(building.service.water) }));
+	}
+	let staff = iife(() => {
+		if ((capabilities.education ?? 0) > 0)
+			return { key: "capacity.teachers" as const, posts: stats?.education.staff };
+		if ((capabilities.healthcare ?? 0) > 0)
+			return { key: "capacity.clinicians" as const, posts: stats?.healthcare.staff };
+		return null;
+	});
+	if (staff?.posts !== undefined && staff.posts.needed > 0) {
+		let filled = Math.min(1, (staff.posts.local + staff.posts.regional) / staff.posts.needed);
+		if (filled < 1) reasons.push(locale.t(staff.key, { share: locale.percent(filled) }));
 	}
 	return { use, reasons };
 }

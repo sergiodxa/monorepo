@@ -424,6 +424,10 @@ export default {
 		electricity:
 			"Recibe {$share} de la electricidad que necesita: sumá un generador o un parque solar a su red.",
 		water: "Recibe {$share} del agua que necesita: sumá una bomba de agua a su red.",
+		teachers:
+			"Docentes titulados cubren el {$share} de los cargos docentes de la ciudad, así que sus escuelas enseñan a menos alumnos. La ciudad contrata el resto en el resto de la provincia, un tercio de lo que falta cada mes, con medio sueldo más por docente; los que se reciben en la ciudad no cuestan nada extra.",
+		clinicians:
+			"Enfermeros y médicos cubren el {$share} de los cargos clínicos de la ciudad, así que sus centros de salud atienden menos. La ciudad contrata el resto en el resto de la provincia, un tercio de lo que falta cada mes, con medio sueldo más cada uno; los vecinos que se titulan no cuestan nada extra.",
 	},
 	engineVersion: {
 		dev: "Versión de desarrollo",
@@ -885,6 +889,8 @@ export default {
 		reasons: {
 			"business-tax": "ingresos brutos",
 			"commuter-wages": "sueldos de quienes viajan",
+			"regional-staff": "plus por personal de la provincia",
+			"scholarship-payment": "becas",
 			construction: "construcción",
 			"debt-guarantee": "garantía de deuda",
 			earthworks: "movimiento de suelos",

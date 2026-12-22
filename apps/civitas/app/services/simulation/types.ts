@@ -23,6 +23,7 @@ import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
+import type { StaffPosts } from "./recruitment";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
 import type { Deposit } from "./resources";
@@ -324,6 +325,8 @@ export interface Stats {
 		funding: { enrolled: number; funded: number; scholarships: number };
 		/** The last academic year's exams and what they decided. */
 		exams: ExamResults;
+		/** Teaching posts, and the residents and regional hires filling them, as of this month. */
+		staff?: StaffPosts;
 	};
 	/** Care staffed clinics can give, the care residents need, and the care they received. */
 	healthcare: {
@@ -333,6 +336,8 @@ export interface Stats {
 		unmet: ServiceShortfall;
 		/** Last month's care bills and who paid them, in centavos. */
 		claims: CareClaims;
+		/** Clinical posts, and the residents and regional hires filling them, as of this month. */
+		staff?: StaffPosts;
 	};
 }
 

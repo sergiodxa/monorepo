@@ -7,7 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Site } from "../catchment";
+import type { Post, Site } from "../catchment";
+import type { StaffPosts } from "../recruitment";
 import type { System } from "../system";
 import type { World } from "../world";
 
@@ -19,6 +20,7 @@ import { AGE_BANDS, healthcareNeed, stochasticRound } from "../demography";
 import { efficiency } from "../indicators";
 import { providerOf } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
+import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { capabilitiesOf } from "../technology";
 
 /** Share of a clinic's positions that are clinical; the rest run the building. */
@@ -39,38 +41,57 @@ export interface Care {
 	staffed: number;
 	/** Each operating clinic and the care its staff can give. */
 	sites: Site[];
+	/** Each operating clinic and the clinical posts it needs. */
+	posts: Post[];
+	/** Nurses and physicians among residents, before regional staff. */
+	local: number;
 }
 
 /** The longest trip to a clinic, in minutes by road, that patients make. */
 export const CLINIC_TRAVEL_MINUTES = 60;
 
 /**
+ * This month's clinical staff: residents first, then regional hires closing a third of the
+ * gap, paid their premium. With any staff allowed, clinics need no posts filled.
+ */
+function recruit(world: World, clinics: Care): StaffPosts {
+	let { staffNeeded: needed, local, posts } = clinics;
+	if (world.data.config.settings.staffing === "any") return noStaff();
+	let current = world.data.stats.healthcare.staff?.regional ?? 0;
+	let regional = nextRegional(current, needed, local);
+	payRegionalPremium(world, regional, posts);
+	return { needed, local, regional };
+}
+
+/**
  * Care clinics can give: every operating clinic's capacity, scaled by the share of its clinical
- * positions that nurses and physicians fill. A game played with `staffing: "any"` staffs every
+ * positions that nurses and physicians, residents or regional hires, fill. A game played with `staffing: "any"` staffs every
  * clinic.
  */
 export function clinicCare(world: World): Care {
 	let open: Site[] = [];
-	let staffNeeded = 0;
+	let posts: Post[] = [];
 	for (let building of world.buildings()) {
 		let capabilities = capabilitiesOf(building, world.content);
 		let care = capabilities.healthcare ?? 0;
 		if (care === 0) continue;
 		let running = efficiency(building, world.content);
 		open.push({ building, capacity: care * running });
-		staffNeeded += (capabilities.jobs ?? 0) * CLINICAL_SHARE * running;
+		posts.push({ building, needed: (capabilities.jobs ?? 0) * CLINICAL_SHARE * running });
 	}
+	let staffNeeded = posts.reduce((sum, post) => sum + post.needed, 0);
 	let qualified = world.data.population[world.municipality]?.qualified ?? emptyQualified(0);
-	let staff =
+	let local =
 		qualifiedWorkers(qualified, AGE_BANDS, "nurse") +
 		qualifiedWorkers(qualified, AGE_BANDS, "physician");
+	let staff = local + (world.data.stats.healthcare.staff?.regional ?? 0);
 	let staffed =
 		world.data.config.settings.staffing === "any" || staffNeeded === 0
 			? 1
 			: Math.min(1, staff / staffNeeded);
 	let sites = open.map((site) => ({ ...site, capacity: Math.floor(site.capacity * staffed) }));
 	let capacity = sites.reduce((sum, site) => sum + site.capacity, 0);
-	return { capacity, staffNeeded, staff, staffed, sites };
+	return { capacity, staffNeeded, staff, staffed, sites, posts, local };
 }
 
 /** Runs daily, after census; untreated urgent care takes its toll on the first day of a month. */
@@ -108,6 +129,7 @@ export const healthcare: System = {
 				treated: access.served,
 				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
 				claims: world.data.stats.healthcare.claims,
+				staff: world.data.stats.healthcare.staff,
 			};
 		},
 		/**
@@ -116,6 +138,7 @@ export const healthcare: System = {
 		 */
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
+			world.data.stats.healthcare.staff = recruit(world, clinicCare(world));
 			let { demand, treated } = world.data.stats.healthcare;
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 			let share = demand === 0 ? 0 : treated / demand;
