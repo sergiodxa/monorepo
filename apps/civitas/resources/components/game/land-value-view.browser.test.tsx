@@ -141,7 +141,7 @@ describe("LandValueCard", () => {
 			"Lo que lo sube",
 			"Lo que lo baja",
 		]);
-		expect(card.querySelector("[data-reason-jobs]")?.textContent).toBe("Trabajo a mano");
+		expect(card.querySelector("[data-reason-jobs]")?.textContent).toBe("Empleos cerca");
 		expect(card.textContent).not.toMatch(/topes|alquiler de la ciudad/);
 	});
 

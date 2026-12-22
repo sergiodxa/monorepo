@@ -339,7 +339,7 @@ export default {
 		more: ".input {$count :number}\n.match $count\none {{Y {$count} razón menor}}\n* {{Y {$count} razones menores}}",
 		raises: "Lo que lo sube",
 		lowers: "Lo que lo baja",
-		jobs: "Trabajo a mano",
+		jobs: "Empleos cerca",
 		unvalued: "Todavía sin precio: desde acá no se llega a ningún trabajo.",
 		legend: {
 			title: "Valor del suelo",
