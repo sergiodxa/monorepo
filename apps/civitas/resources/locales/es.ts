@@ -936,6 +936,19 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{la reserva alcanza para {$months} mes y piden {$limit}}} * {{la reserva alcanza para {$months} meses y piden {$limit}}}",
 			unpopular: "Tu aprobación ({$approval}) está por debajo de {$threshold}",
+			unserved:
+				"El {$share} de quienes necesitaban {$service} quedó sin atender durante {$months} meses, por encima del {$threshold}",
+			neglect:
+				"Tu presupuesto dejó sin pagar el {$share} del mantenimiento que necesitan los bienes durante {$months} meses",
+			services: {
+				school: "un banco en la escuela",
+				primary: "atención primaria",
+				emergency: "atención de urgencias",
+				diagnostics: "diagnóstico",
+				inpatient: "una cama de hospital",
+				surgery: "cirugía",
+				intensive: "terapia intensiva",
+			},
 		},
 		veto: {
 			button: "Vetar",

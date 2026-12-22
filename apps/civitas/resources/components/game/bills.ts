@@ -209,6 +209,20 @@ function triggerReason(locale: Locale, trigger: Bill["trigger"]): string {
 		});
 		return `${deficit}; ${reserve}`;
 	}
+	if (trigger.kind === "unserved") {
+		return locale.t("bills.opposition.unserved", {
+			share: locale.percent(trigger.total > 0 ? trigger.unserved / trigger.total : 0),
+			service: locale.t(`bills.opposition.services.${trigger.service}`),
+			months: trigger.months,
+			threshold: locale.percent(trigger.threshold),
+		});
+	}
+	if (trigger.kind === "neglect") {
+		return locale.t("bills.opposition.neglect", {
+			share: locale.percent(trigger.needed > 0 ? 1 - trigger.paid / trigger.needed : 0),
+			months: trigger.months,
+		});
+	}
 	return locale.t("bills.opposition.unpopular", {
 		approval: locale.percent(trigger.approval),
 		threshold: locale.percent(trigger.threshold),
@@ -227,6 +241,7 @@ export function vetoCost(
 	if (bill.status !== "passed" || bill.enactedAt !== undefined || bill.sponsor === undefined) {
 		return null;
 	}
+	if (bill.demand?.buildsAt !== undefined) return null;
 	let seats = chamber.blocs.reduce((sum, bloc) => sum + bloc.seats, 0);
 	return {
 		price: locale.t("bills.veto.price", { points: locale.integer(Math.round(VETO_PENALTY * 100)) }),

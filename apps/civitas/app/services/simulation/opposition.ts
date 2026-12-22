@@ -1,7 +1,7 @@
 /**
  * Opposition bills: in a game played with `opposition: "proposes"`, an opposition bloc proposes a
- * one-step tax change when its trigger holds, announced a month ahead with its reason and effect,
- * withdrawn when the cause is fixed, and enacted a week after it passes unless the player vetoes.
+ * one-step tax change, a building for an underserved service or full maintenance when its trigger
+ * holds, announced a month ahead, withdrawn once the cause is fixed, and enacted unless vetoed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,12 +9,27 @@
 
 import { isFailure } from "@sdxc/result";
 
+import type { DemandService } from "./demands";
 import type { Bill, BlocVote, Chamber } from "./legislature";
 import type { TaxKind } from "./types";
 import type { World } from "./world";
 
 import { MONTH, YEAR } from "./calendar";
 import { executeCommand } from "./commands";
+import {
+	DEMAND_UNSERVED_SHARE,
+	demandMet,
+	demandResolved,
+	FIXED_MINUTES,
+	FULL_MAINTENANCE,
+	measureDemand,
+	measureNeglect,
+	NEGLECT_SHARE,
+	neglectResolved,
+	proposeSite,
+	releaseSetAside,
+	setAside,
+} from "./demands";
 import { RATE_STEP } from "./governance";
 import { residentHousehold } from "./households";
 import { fiscalEmergency, nextSession, UNJUDGED_APPROVAL } from "./legislature";
@@ -33,7 +48,17 @@ export type Trigger =
 			reserveMonths: number;
 			deficitMonths: number;
 	  }
-	| { kind: "unpopular"; approval: number; threshold: number; reserve: number; spending: number };
+	| { kind: "unpopular"; approval: number; threshold: number; reserve: number; spending: number }
+	| {
+			kind: "unserved";
+			service: DemandService;
+			unserved: number;
+			total: number;
+			threshold: number;
+			months: number;
+			reserve: number;
+	  }
+	| { kind: "neglect"; paid: number; needed: number; threshold: number; months: number };
 
 /** What an opposition bill would do each month: to revenue and to a household's disposable income, in centavos. */
 export interface Effect {
@@ -56,11 +81,14 @@ export const COOLDOWN_MINUTES = YEAR;
 /** The share of the seats that overrides a veto. */
 export const OVERRIDE_MAJORITY = 2 / 3;
 
-/** Opposition bills still in progress: announced, waiting to take effect, or vetoed. */
+/**
+ * Opposition bills still in progress: announced, waiting to take effect, vetoed, or a demanded
+ * building whose money is set aside and not yet spent.
+ */
 function inProgress(bill: Bill): boolean {
 	if (bill.sponsor === undefined) return false;
 	if (bill.status === "announced" || bill.status === "vetoed") return true;
-	return bill.status === "passed" && bill.enactedAt === undefined;
+	return (bill.status === "passed" || bill.status === "overridden") && bill.enactedAt === undefined;
 }
 
 /** Month-closes in a row with a running deficit before the moderate opposition proposes a rise. */
@@ -110,26 +138,113 @@ function effectOf(
 }
 
 /**
- * Each opposition bloc's proposal for its chamber, one bill at a time: the first bloc whose
- * trigger holds proposes a half-point change to the first tax the government levies, unless a
- * bill on that tax was decided within the cooldown.
+ * The opposition's proposal for its chamber, one bill at a time: a tax change first, then a
+ * building for an underserved service, then full maintenance after long neglect.
  */
 function propose(world: World, chamber: Chamber): void {
 	let bills = Object.values(world.data.bills).filter((bill) => bill.chamber === chamber.id);
 	if (bills.some(inProgress)) return;
+	if (proposeTax(world, chamber, bills)) return;
+	if (proposeDemand(world, chamber, bills)) return;
+	proposeMaintenance(world, chamber, bills);
+}
+
+/** Whether `bill` is an opposition bill decided, or proposed, within the cooldown. */
+function recent(world: World, bill: Bill): boolean {
+	return (
+		bill.sponsor !== undefined &&
+		world.data.time - (bill.decidedAt ?? bill.submittedAt) < COOLDOWN_MINUTES
+	);
+}
+
+/** The first opposition bloc that proposes bills of its own, which sponsors demands. */
+function demandingBloc(chamber: Chamber) {
+	return chamber.blocs.find((bloc) => bloc.id !== chamber.executive && bloc.proposes !== undefined);
+}
+
+/** Records a new opposition bill and reports it. */
+function announce(world: World, bill: Bill): void {
+	world.data.bills[bill.id] = bill;
+	world.changes.push({ type: "bill", bill: structuredClone(bill) });
+}
+
+/**
+ * A building for the first service left underserved for months that the city can pay for,
+ * unless a demand for that service was decided within the cooldown. Whether one was proposed.
+ */
+function proposeDemand(world: World, chamber: Chamber, bills: Bill[]): boolean {
+	let bloc = demandingBloc(chamber);
+	if (bloc === undefined) return false;
+	let measured = measureDemand(world, chamber, (service) =>
+		bills.some((bill) => recent(world, bill) && bill.demand?.service === service),
+	);
+	if (measured === null) return false;
+	announce(world, {
+		id: world.nextId("bill"),
+		chamber: chamber.id,
+		kind: "law",
+		command: measured.command,
+		submittedAt: world.data.time,
+		votesAt: nextSession(world.data.time + NOTICE_MINUTES - 1),
+		status: "announced",
+		sponsor: bloc.id,
+		trigger: {
+			kind: "unserved",
+			service: measured.service,
+			unserved: measured.unserved,
+			total: measured.total,
+			threshold: DEMAND_UNSERVED_SHARE,
+			months: measured.months,
+			reserve: measured.reserve,
+		},
+		effect: { revenue: -measured.upkeep, disposableIncome: 0 },
+		demand: measured.demand,
+	});
+	return true;
+}
+
+/**
+ * A law funding all maintenance once the government's own budget has left assets neglected
+ * for months, unless one was decided within the cooldown. Whether one was proposed.
+ */
+function proposeMaintenance(world: World, chamber: Chamber, bills: Bill[]): boolean {
+	let bloc = demandingBloc(chamber);
+	let government = world.data.governments[chamber.government];
+	if (bloc === undefined || government === undefined) return false;
+	if (!government.powers.includes("public-spending")) return false;
+	if (bills.some((bill) => recent(world, bill) && bill.trigger?.kind === "neglect")) return false;
+	let neglect = measureNeglect(world, government.id);
+	if (neglect === null) return false;
+	announce(world, {
+		id: world.nextId("bill"),
+		chamber: chamber.id,
+		kind: "law",
+		command: { type: "enact-policy", actor: government.id, policy: FULL_MAINTENANCE },
+		submittedAt: world.data.time,
+		votesAt: nextSession(world.data.time + NOTICE_MINUTES - 1),
+		status: "announced",
+		sponsor: bloc.id,
+		trigger: { kind: "neglect", threshold: NEGLECT_SHARE, ...neglect },
+		effect: { revenue: -(neglect.needed - neglect.paid), disposableIncome: 0 },
+	});
+	return true;
+}
+
+/**
+ * A half-point change to the first tax the government levies, from the first bloc whose
+ * trigger holds, unless a bill on that tax was decided within the cooldown. Whether one was.
+ */
+function proposeTax(world: World, chamber: Chamber, bills: Bill[]): boolean {
 	let government = world.data.governments[chamber.government];
 	let tax = government?.levies[0];
 	if (government === undefined || tax === undefined || !government.powers.includes("taxation")) {
-		return;
+		return false;
 	}
-	let recent = bills.some(
+	let taxed = bills.some(
 		(bill) =>
-			bill.sponsor !== undefined &&
-			bill.command.type === "set-tax-rate" &&
-			bill.command.tax === tax &&
-			world.data.time - (bill.decidedAt ?? bill.submittedAt) < COOLDOWN_MINUTES,
+			recent(world, bill) && bill.command.type === "set-tax-rate" && bill.command.tax === tax,
 	);
-	if (recent) return;
+	if (taxed) return false;
 	for (let bloc of chamber.blocs) {
 		if (bloc.id === chamber.executive || bloc.proposes === undefined) continue;
 		let trigger = measureTrigger(world, government.id, bloc.proposes);
@@ -150,10 +265,10 @@ function propose(world: World, chamber: Chamber): void {
 			trigger,
 			effect: effectOf(world, government.id, tax, from, to),
 		};
-		world.data.bills[bill.id] = bill;
-		world.changes.push({ type: "bill", bill: structuredClone(bill) });
-		return;
+		announce(world, bill);
+		return true;
 	}
+	return false;
 }
 
 /** Whether the player has sent their own bill on the tax an opposition bill changes since it was announced. */
@@ -205,8 +320,18 @@ function tally(
 	return { yes, required, passed: yes >= required };
 }
 
-/** Applies a carried opposition bill's command; a command the world no longer allows lapses. */
+/**
+ * Applies a carried opposition bill's command; a command the world no longer allows lapses. A
+ * demanded building has its cost set aside instead, and a maintenance law stays fixed a year.
+ */
 function enact(world: World, bill: Bill, status: "passed" | "overridden"): void {
+	let government = world.data.chambers[bill.chamber]?.government;
+	if (bill.demand !== undefined && government !== undefined) {
+		bill.status = status;
+		delete bill.enactsAt;
+		setAside(world, government, bill.demand);
+		return;
+	}
 	let executed = executeCommand(world, bill.command);
 	if (isFailure(executed)) {
 		bill.status = "lapsed";
@@ -215,6 +340,51 @@ function enact(world: World, bill: Bill, status: "passed" | "overridden"): void 
 	}
 	bill.status = status;
 	bill.enactedAt = world.data.time;
+	if (bill.trigger?.kind === "neglect") bill.fixedUntil = world.data.time + FIXED_MINUTES;
+}
+
+/**
+ * A demanded building in its grace period: met once the player has added the capacity it asked
+ * for, its money returned; otherwise, when the period ends, built at its site, or at the nearest
+ * site the rules accept now, with the money set aside.
+ */
+function settleDemand(world: World, bill: Bill, government: string): void {
+	let demand = bill.demand;
+	if (demand === undefined || demand.buildsAt === undefined) return;
+	let unserved = bill.trigger?.kind === "unserved" ? bill.trigger.unserved : demand.capacity;
+	if (demandMet(world, demand, unserved)) {
+		releaseSetAside(world, government, demand);
+		demand.settled = "met";
+		bill.enactedAt = world.data.time;
+		return;
+	}
+	if (world.data.time < demand.buildsAt) return;
+	releaseSetAside(world, government, demand);
+	let executed = executeCommand(world, bill.command);
+	if (isFailure(executed)) {
+		let site = proposeSite(world, government, demand.building);
+		if (site !== null) {
+			bill.command = site.command;
+			demand.site = { x: site.command.x, y: site.command.y };
+			executed = executeCommand(world, bill.command);
+		}
+	}
+	if (isFailure(executed)) {
+		bill.status = "lapsed";
+		bill.refusal = { code: executed.error.code, reason: executed.error.reason };
+		return;
+	}
+	demand.settled = "built";
+	bill.enactedAt = world.data.time;
+}
+
+/** Whether the cause an announced opposition bill was proposed for no longer holds. */
+function resolved(world: World, bill: Bill, government: string): boolean {
+	let trigger = bill.trigger;
+	if (trigger === undefined) return false;
+	if (trigger.kind === "unserved") return demandResolved(world, trigger.service);
+	if (trigger.kind === "neglect") return neglectResolved(world, government);
+	return measureTrigger(world, government, trigger.kind) === null;
 }
 
 /**
@@ -233,8 +403,10 @@ export function holdOppositionBusiness(world: World): void {
 		let approval =
 			world.data.opinion.governments[chamber.government]?.approval ?? UNJUDGED_APPROVAL;
 		let before = JSON.stringify(bill);
-		if (bill.status === "announced" && bill.trigger !== undefined) {
-			if (measureTrigger(world, chamber.government, bill.trigger.kind) === null) {
+		if (bill.demand?.buildsAt !== undefined) {
+			settleDemand(world, bill, chamber.government);
+		} else if (bill.status === "announced" && bill.trigger !== undefined) {
+			if (resolved(world, bill, chamber.government)) {
 				bill.status = "withdrawn";
 				bill.withdrawal = "resolved";
 				bill.decidedAt = now;

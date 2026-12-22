@@ -52,8 +52,51 @@ reads the same record. A treasury enters it with reserves under 3 months of runn
 and leaves only above 4, so it does not flicker around the line. A running surplus that would
 rebuild the 3 months within a year keeps the treasury out of it.
 
-Failing-service demands, which would fund clinics, schools or maintenance, wait until those
-services have spending lines that a bill can set.
+### Demands
+
+When no tax bill is due, the first opposition bloc that proposes anything may demand one of two
+things. Both are laws voted as above, and both are off wherever the opposition is silent.
+
+**A building for an underserved service.** Each month-close counts, for each chamber's
+government, the months in a row that a service it runs left more than 10% of the people needing
+it unserved. A service is school seats or one of the six kinds of care. The count lives in
+`governance.streaks`, keyed `<service>:<government>`. After 3 months, the opposition proposes
+the cheapest government building that gives the service (a school, a health post, an emergency
+department and so on), but only when all of these hold:
+
+- the unserved fill at least a quarter of that building, so a hamlet is never demanded a school
+  it would leave empty;
+- the building's cost leaves at least 4 months of running spending in reserve, so a small town
+  is demanded a health post where a large city would be demanded a ward;
+- no demand for that service was decided within a year.
+
+Capacity under construction counts as the fix. A school or clinic already going up withdraws
+the bill as `resolved`.
+
+The bill places the building at the lot beside a street nearest where residents live that the
+construction rules accept. It carries `demand: { service, building, site, cost, capacity }`, and
+an effect of the building's monthly upkeep. Once carried, and past the veto window, its cost
+moves to the government's `set-aside-<government>` account (`set-aside` in the ledger), and the
+player has 3 months (`demand.buildsAt`) to build one of their own anywhere. A set-aside demand
+can no longer be vetoed.
+
+- **The player builds first.** When the city's capacity for the service grows by the building's
+  capacity, or by what was unserved, or the shortfall ends, the money returns
+  (`set-aside-returned`) and the demand settles as `met`.
+- **The player does not.** When the 3 months end, the money returns and the building is placed
+  at its site. If that lot is no longer accepted, it goes on the nearest one that is. The demand
+  settles as `built`.
+- **Neither works.** If no lot is accepted, the bill lapses.
+
+Set-asides are financing, so they leave the running budget alone. Demands come only from
+reserves today. Borrowing for one waits for debt limits ([ADR-031](./ADR-031-fiscal-federalism-transfers-and-public-debt.md)).
+Caps on service budgets come once services have budgets of their own.
+
+**Full maintenance after real neglect.** When the government's own maintenance budget funds
+under 60% of what its assets need for 6 month-closes in a row, the opposition proposes enacting
+`asset-maintenance/full`. The effect is last month's unpaid maintenance. Once in force it is
+fixed for a year (`fixedUntil`): until then, changing the maintenance policy, even by decree,
+is a bill the chamber votes, and after the year it is a decree again.
 
 ### Notice and withdrawal
 

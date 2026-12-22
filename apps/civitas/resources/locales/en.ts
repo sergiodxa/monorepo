@@ -920,6 +920,19 @@ export default {
 			reserve:
 				".input {$months :number} .match $months one {{its reserve covers {$months} month, and they ask for {$limit}}} * {{its reserve covers {$months} months, and they ask for {$limit}}}",
 			unpopular: "Your approval ({$approval}) is below {$threshold}",
+			unserved:
+				"{$share} of the people needing {$service} went unserved for {$months} months, above {$threshold}",
+			neglect:
+				"Your budget left {$share} of the maintenance assets need unpaid for {$months} months",
+			services: {
+				school: "a school seat",
+				primary: "primary care",
+				emergency: "emergency care",
+				diagnostics: "diagnostics",
+				inpatient: "a hospital bed",
+				surgery: "surgery",
+				intensive: "intensive care",
+			},
 		},
 		veto: {
 			button: "Veto",

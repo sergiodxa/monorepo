@@ -95,16 +95,21 @@ export const TARIFF_BURDEN_EASED = 0.05;
 /** Decisions kept in the save for the page to list. */
 export const DECISIONS_KEPT = 24;
 
-/** Ledger reasons that are borrowing or its repayment, which the budget rule leaves out. */
+/**
+ * Ledger reasons that are borrowing, its repayment, or money a government moves between its own
+ * accounts, which the budget rule leaves out.
+ */
 const FINANCING: ReadonlySet<string> = new Set([
 	"loan-disbursement",
 	"principal",
 	"founding-reserve",
+	"set-aside",
+	"set-aside-returned",
 ]);
 
 /**
  * An account's budget in the month just closed, in centavos: what it took in less what it paid
- * out, and what it paid out, with borrowing, repayments and founding reserves left out.
+ * out, and what it paid out, with borrowing, repayments, founding reserves and set-asides left out.
  */
 export function lastMonthBudget(world: World, account: string): { net: number; spending: number } {
 	let lines = Object.entries(world.data.ledger.previous[account] ?? {}).filter(

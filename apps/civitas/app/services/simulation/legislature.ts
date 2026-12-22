@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Command, CommandPlan, RejectionCode } from "./commands";
+import type { Demand } from "./demands";
 import type { Elections } from "./elections";
 import type { Point } from "./geometry";
 import type { Message } from "./messages";
@@ -128,6 +129,10 @@ export interface Bill {
 	/** For a failed or lapsed bill: it may be sent again at once, to the session at this minute. */
 	nextVoteAt?: number;
 	refusal?: { code: RejectionCode; reason: Message };
+	/** For a building the opposition demands: its site, cost, set-aside and how it ended. */
+	demand?: Demand;
+	/** For a policy the opposition carried: until when changing it needs a vote. */
+	fixedUntil?: number;
 }
 
 /** What a submitted command did: applied at once, or sent to a chamber as `bill`. */
@@ -148,7 +153,7 @@ export const MAJORITY: Readonly<Record<BillKind, number>> = {
 /** The executive's approval before residents first judge it: an outcome that meets expectations. */
 export const UNJUDGED_APPROVAL = 0.5;
 
-/** How long a decided bill stays on record for the page. */
+/** How long a decided bill stays on record for the page; a law fixing a policy stays while it does. */
 export const BILL_RECORD_MINUTES = YEAR;
 
 /** The chamber that votes `government`'s bills, or undefined when it answers to none. */
@@ -157,8 +162,24 @@ export function chamberOf(world: World, government: string): Chamber | undefined
 }
 
 /**
+ * Whether an opposition law fixes `government`'s policy on `key` today, so changing it, even by
+ * decree, takes a vote of the chamber until the law's year is out.
+ */
+export function fixedByLaw(world: World, government: string, key: string): boolean {
+	return Object.values(world.data.bills).some(
+		(bill) =>
+			bill.fixedUntil !== undefined &&
+			bill.fixedUntil > world.data.time &&
+			bill.command.type === "enact-policy" &&
+			bill.command.actor === government &&
+			POLICIES[bill.command.policy]?.key === key,
+	);
+}
+
+/**
  * The kind of bill a command becomes, or null when the executive applies it alone: tax rates,
- * borrowing, and enacting or repealing a policy whose enactment is a law or a constitutional reform.
+ * borrowing, enacting or repealing a policy whose enactment is a law or a constitutional reform,
+ * and changing a policy an opposition law fixes.
  */
 export function billKind(world: World, command: Command): BillKind | null {
 	if (command.type === "set-tax-rate") return "tax";
@@ -169,7 +190,10 @@ export function billKind(world: World, command: Command): BillKind | null {
 		let enacted = world.data.governments[command.actor]?.policies[command.key];
 		return enacted === undefined ? undefined : POLICIES[enacted.policy];
 	})();
-	if (policy === undefined || policy.enactment === "decree") return null;
+	if (policy === undefined) return null;
+	if (policy.enactment === "decree") {
+		return fixedByLaw(world, command.actor, policy.key) ? "law" : null;
+	}
 	return policy.enactment;
 }
 
@@ -330,7 +354,12 @@ export function holdSession(world: World): void {
 		world.changes.push({ type: "bill", bill: structuredClone(bill) });
 	}
 	for (let [id, bill] of Object.entries(world.data.bills)) {
-		if (bill.decidedAt !== undefined && world.data.time - bill.decidedAt > BILL_RECORD_MINUTES) {
+		let kept = bill.fixedUntil !== undefined && bill.fixedUntil > world.data.time;
+		if (
+			!kept &&
+			bill.decidedAt !== undefined &&
+			world.data.time - bill.decidedAt > BILL_RECORD_MINUTES
+		) {
 			delete world.data.bills[id];
 			world.changes.push({ type: "bill-removed", id });
 		}

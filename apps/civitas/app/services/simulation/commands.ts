@@ -1277,6 +1277,7 @@ function planVeto(
 		bill.sponsor !== undefined &&
 		bill.status === "passed" &&
 		bill.enactedAt === undefined &&
+		bill.demand?.buildsAt === undefined &&
 		chamber?.government === government.id;
 	if (bill === undefined || !vetoable) {
 		return reject(

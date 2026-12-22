@@ -208,6 +208,7 @@ describe("reliability", () => {
 
 	test("an unfunded budget leaves potholes that cost households car repairs paid to businesses", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
+		sim.world.data.config.settings = { ...sim.world.data.config.settings, opposition: "silent" };
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.execute({
 			type: "enact-policy",
