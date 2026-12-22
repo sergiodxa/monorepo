@@ -37,8 +37,16 @@ edge of the plateau, half a block short of the bluff, so on the full map the est
 shore; small maps keep the highway at a quarter of their width. Zoning, streets and buildings stop at the limits
 (`command.outside-limits`). Avenues and larger roads, utility lines and river or coastal pumps
 may cross land the city does not own, paying the province a right of way of a fifth of each
-crossed tile's land price (`RIGHT_OF_WAY_SHARE`), at least the rural price of 3 pesos a m²;
-previews report it beside the cost and the ledger records it as `right-of-way`. Estuary water
+crossed tile's land price (`RIGHT_OF_WAY_SHARE`), at least the rural price of 1 peso a m²;
+previews report it beside the cost and the ledger records it as `right-of-way`. The city
+grows by buying (`buy-land`): the province offers the land touching the limits in parcels of up
+to 41 ha, cut along the 64-tile block grid and the water, and sells each at once, the price paid
+to the province and recorded as `land-purchase`. Farmland costs 1 peso a m², so a first parcel
+costs a town of 500 residents about 7–9 months of its surplus; near a larger city land is priced
+from the rent at the city's edge, falling with distance. `landPurchase: half` halves every
+parcel. Each purchase puts the land beyond it on offer, a parcel no longer on offer is refused
+(`command.not-on-offer`), and the page asks for the offers with a `parcels` request. Open maps
+sell nothing. Estuary water
 plants and other major works need land the city owns. The save keeps the city's territories in
 `limits`.
 
