@@ -27,6 +27,7 @@ import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
 import type {
 	Account,
 	Building,
+	BusLine,
 	Government,
 	LayerName,
 	Ledger,
@@ -67,6 +68,8 @@ export interface WorldView {
 	parcels: Record<string, Parcel>;
 	/** The road graph: junctions and the segments between them, with owner, design and toll. */
 	roads: Roads;
+	/** The city's bus lines by id, as the player drew them, with last week's riders and load. */
+	busLines: Record<string, BusLine>;
 	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
@@ -167,6 +170,7 @@ export function createView(state: WorldState): WorldView {
 		providers: state.providers,
 		parcels: state.parcels ?? {},
 		roads: state.roads,
+		busLines: { ...state.transit?.lines },
 		utilities: state.utilities,
 		decisions: state.governance.decisions,
 		agreements: state.agreements ?? {},
@@ -274,6 +278,12 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "road-node-removed":
 			delete view.roads.nodes[change.id];
+			return;
+		case "transit-line":
+			view.busLines[change.line.id] = change.line;
+			return;
+		case "transit-line-removed":
+			delete view.busLines[change.id];
 			return;
 		case "utility-segment":
 			view.utilities[change.network].segments[change.segment.id] = change.segment;

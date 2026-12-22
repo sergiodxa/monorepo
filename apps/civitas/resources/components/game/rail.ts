@@ -107,7 +107,7 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 		id: "networks",
 		tools: networkMenu().flatMap(networkTools),
 	},
-	{ id: "services", tools: buildTools(SERVICE_CATEGORIES) },
+	{ id: "services", tools: serviceGroups().flatMap((group) => group.tools) },
 ];
 
 /**
@@ -127,9 +127,15 @@ export interface ServiceGroup {
 
 /** The services flyout's groups in rail order, leaving out categories with nothing to place. */
 export function serviceGroups(): ServiceGroup[] {
-	return SERVICE_CATEGORIES.map((category) => ({ category, tools: buildTools([category]) })).filter(
+	return SERVICE_CATEGORIES.map((category) => ({ category, tools: groupTools(category) })).filter(
 		(group) => group.tools.length > 0,
 	);
+}
+
+/** A services group's tools: its build tools, and for transport the bus line drawn after its depot. */
+function groupTools(category: ServiceCategory): Tool[] {
+	let tools = buildTools([category]);
+	return category === "transport" && tools.length > 0 ? [...tools, "bus-line"] : tools;
 }
 
 /** The build tools for every placeable type in `categories`, in catalog order. */

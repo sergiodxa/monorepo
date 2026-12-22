@@ -22,6 +22,7 @@ export type Tool =
 	| "demolish"
 	| "reservoir"
 	| "buy-land"
+	| "bus-line"
 	| `zone:${ZoneName}`
 	| `build:${string}`;
 

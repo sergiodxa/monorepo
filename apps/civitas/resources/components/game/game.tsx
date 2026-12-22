@@ -16,6 +16,7 @@ import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
 import type { EngineSession } from "~/app/services/engines/session";
+import type { BusLinePreview } from "~/app/services/simulation/bus-riders";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type {
 	Command,
@@ -95,6 +96,8 @@ import {
 } from "./autosave";
 import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
+import { BusLinePanel, frequencyOf } from "./bus-line-panel";
+import { nearestNode } from "./bus-route";
 import {
 	centerOn,
 	clampToWorld,
@@ -371,6 +374,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let runningCosts: Record<string, CityRunningCost> = {};
 	let runningCostsRequest: number | null = null;
 	let damming: Damming | null = null;
+	/** The junctions of the bus line being drawn, in order, and the headway it would run at. */
+	let busWaypoints: string[] = [];
+	let busHeadway = 10;
+	/** The engine's preview of the line being drawn, while its last preview was accepted. */
+	let busPreview: BusLinePreview | null = null;
 	/**
 	 * The last previewed placement no line of the city reaches, with the lines that would join it;
 	 * a click on that same placement opens the connection panel instead of building at once.
@@ -473,6 +481,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				ghost,
 				floodRisk,
 				sewerage,
+				busDraft: busPreview,
 				landValue,
 				selection: selected(),
 				feeder:
@@ -681,6 +690,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * which then carries the price itself, so the status line stays quiet beside it.
 	 */
 	function previewed(message: ResultMessage, asked: Command, cost: number) {
+		if (asked.type === "create-bus-line")
+			busPreview = message.ok ? (message.busLine ?? null) : null;
 		let command = asked;
 		snap = null;
 		if (message.snapped !== undefined && asked.type === "place-building") {
@@ -697,7 +708,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodsHomes,
 			};
 		}
-		ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
+		ghost =
+			command.type === "create-bus-line"
+				? null
+				: { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
 		hint = previewHint(
 			locale,
 			command,
@@ -894,6 +908,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			autosaveSoon();
 		}
 		sentBill = message.ok ? (message.bill ?? null) : null;
+		if (command.type === "create-bus-line" && message.ok) resetBusLine();
 		if (command.type === "propose-agreement" && command.kind === "bulk-water") {
 			waterRefusal = message.ok ? null : notice;
 		}
@@ -1021,6 +1036,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (tool === "reservoir" && damming !== null) {
 			return { type: "build-reservoir", actor: world.player, area: damming.area };
 		}
+		if (tool === "bus-line") return busLineCommand(world);
 		if (connecting !== null) return { ...connecting.command, connect: true };
 		let anchor = drag?.kind === "tool" ? drag.anchor : hover;
 		return toolCommand(world, anchor, hover, gradeHeight(world, anchor));
@@ -1130,8 +1146,76 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/**
+	 * The line being drawn as a `create-bus-line` command, once it has the two junctions a route
+	 * needs; the engine routes between them and places the stops.
+	 */
+	function busLineCommand(world: WorldView): Command | null {
+		if (busWaypoints.length < 2) return null;
+		return {
+			type: "create-bus-line",
+			actor: world.player,
+			waypoints: busWaypoints,
+			frequency: frequencyOf(busHeadway),
+		};
+	}
+
+	/** Adds the junction nearest a click to the line being drawn, and asks the engine about it. */
+	function addBusWaypoint(world: WorldView, at: Point) {
+		let node = nearestNode(world.roads, at, BUS_JUNCTION_REACH);
+		if (node === null) {
+			hint = { ok: false, text: () => locale.t("busLine.offStreet") };
+			dirty = true;
+			return void handle.update();
+		}
+		if (busWaypoints.at(-1) !== node) busWaypoints = [...busWaypoints, node];
+		redrawBusLine();
+	}
+
+	/** Re-asks the engine about the line after its junctions or headway changed. */
+	function redrawBusLine() {
+		if (busWaypoints.length < 2) busPreview = null;
+		previewKey = "";
+		hover ??= view === null ? null : { x: 0, y: 0 };
+		preview();
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Forgets the line being drawn. */
+	function resetBusLine() {
+		busWaypoints = [];
+		busPreview = null;
+	}
+
+	/** Undoes, discards or re-times the line being drawn, from its panel's buttons and picker. */
+	function busPanelAction(event: Event) {
+		if (!(event.target instanceof Element)) return;
+		if (event.target.closest("[data-undo-point]") !== null) {
+			busWaypoints = busWaypoints.slice(0, -1);
+			return redrawBusLine();
+		}
+		if (event.target.closest("[data-discard-line]") !== null) {
+			resetBusLine();
+			return redrawBusLine();
+		}
+		if (event.type === "change" && event.target instanceof HTMLSelectElement) {
+			busHeadway = Number(event.target.value);
+			redrawBusLine();
+		}
+	}
+
+	/** Buys the line's buses and starts it running, from the panel's create button. */
+	function createBusLine(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let command = busLineCommand(view);
+		if (command !== null) execute(command);
+	}
+
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
+		if (next !== tool) resetBusLine();
 		tool = next;
 		pickedParcel = null;
 		grading = null;
@@ -1742,6 +1826,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		drag = null;
 		if (finished.kind !== "tool" || view === null) return;
 		let anchor = isDragTool(tool) ? finished.anchor : finished.current;
+		if (tool === "bus-line") return addBusWaypoint(view, finished.current);
 		if (tool === "buy-land") {
 			pickedParcel = offerAt(offerIndex, view.width, finished.current)?.id ?? null;
 			pickedAt = finished.current;
@@ -1829,6 +1914,28 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	return () => {
+		/** The bus line panel while the bus line tool is in hand, beside the map's top edge. */
+		function busLineWindow() {
+			if (tool !== "bus-line" || view === null) return null;
+			return (
+				<div
+					mix={[
+						...topPanel(),
+						on("submit", (event) => createBusLine(event)),
+						on("click", (event) => busPanelAction(event)),
+						on("change", (event) => busPanelAction(event)),
+					]}
+				>
+					<BusLinePanel
+						locale={locale}
+						headway={busHeadway}
+						points={busWaypoints.length}
+						{...(busPreview === null ? {} : { draft: busPreview })}
+					/>
+				</div>
+			);
+		}
+
 		/** The inspector for the selected tile, as a window on the side of the map away from it. */
 		function inspector() {
 			if (view === null || selection === null) return null;
@@ -2180,6 +2287,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					</div>
 				)}
+				{busLineWindow()}
 				{iife(() => {
 					if (view === null || connecting !== null || !RECEPTION_TOOLS.has(tool)) return null;
 					let agreement = waterAgreement(view);
@@ -2988,6 +3096,7 @@ function toolArt(tool: Tool): ArtName {
 		let id = tool.slice(6);
 		return buildingArt(id, BUILDING_TYPES[id]?.category ?? "");
 	}
+	if (tool === "bus-line") return buildingArt("bus-depot", "transport");
 	return isArt(tool) ? tool : "inspect";
 }
 
@@ -2996,7 +3105,7 @@ function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
 	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
 	return locale.t(
-		`toolbar.${tool as "inspect" | "road" | "grade" | "demolish" | "reservoir" | "buy-land"}`,
+		`toolbar.${tool === "bus-line" ? "busLine" : (tool as "inspect" | "road" | "grade" | "demolish" | "reservoir" | "buy-land")}`,
 	);
 }
 
@@ -3550,6 +3659,9 @@ function topPanel() {
 		}),
 	];
 }
+
+/** Tiles from a click within which the bus line tool finds the junction the player meant. */
+const BUS_JUNCTION_REACH = 4;
 
 /** The tools that place a reception station, which deliver only what a bulk-water agreement buys. */
 const RECEPTION_TOOLS: ReadonlySet<Tool> = new Set<Tool>([

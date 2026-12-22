@@ -29,6 +29,7 @@ import { rectContains } from "~/app/services/simulation/geometry";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
 import type { ArtContext } from "./building-art";
+import type { BusLineDraft } from "./bus-route";
 import type { Camera, Viewport } from "./camera";
 import type { LandValueRange } from "./land-value-view";
 import type { ElevationRange } from "./relief";
@@ -45,6 +46,7 @@ import {
 	tileKey,
 	tree,
 } from "./building-art";
+import { drawBusLines } from "./bus-route";
 import { visibleTiles, worldToScreen } from "./camera";
 import { countrysidePixels } from "./countryside";
 import { depthToWater, waterTable } from "./groundwater";
@@ -100,6 +102,8 @@ export interface Scene {
 	landValue?: { map: LandValueMap; range: LandValueRange } | null;
 	/** The engine's sewerage on the last day asked for, drawn while `sewerage` is on. */
 	sewerage?: Sewerage | null;
+	/** The bus line being drawn, as the engine last previewed it, over the city's own lines. */
+	busDraft?: BusLineDraft | null;
 	/** The parcels on offer, outlined while the player buys land, and the one under the pointer. */
 	offers?: { parcels: ReadonlyArray<ParcelOffer>; hovered: string | null } | null;
 }
@@ -180,6 +184,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.offers != null) {
 		drawOffers(context, camera, scene.offers.parcels, scene.offers.hovered, view.width);
 	}
+	drawBusLines(context, camera, view, scene.busDraft ?? null);
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.feeder != null) drawFeeder(context, camera, scene.feeder);

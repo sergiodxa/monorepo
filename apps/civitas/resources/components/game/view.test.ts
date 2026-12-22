@@ -148,6 +148,32 @@ describe("WorldView", () => {
 		expect(view.providers["p-school"]).toBeUndefined();
 	});
 
+	test("follows the city's bus lines as they are drawn and removed", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		let line = {
+			id: "tl-1",
+			operator: view.player,
+			depot: "b-depot",
+			waypoints: ["rn-1", "rn-2"],
+			route: ["rs-1"],
+			stops: ["rn-1", "rn-2"],
+			frequency: 6,
+			fleet: 3,
+			ridersPerDay: 0,
+			lastMonth: { crew: 0, fuel: 0, maintenance: 0, renewal: 0, fares: 0 },
+			load: "empty" as const,
+		};
+		expect(view.busLines).toEqual({});
+
+		applyChanges(view, [{ type: "transit-line", line }]);
+		expect(view.busLines["tl-1"]?.fleet).toBe(3);
+
+		applyChanges(view, [{ type: "transit-line-removed", id: "tl-1" }]);
+		expect(view.busLines["tl-1"]).toBeUndefined();
+	});
+
 	test("starts as a copy of the snapshot", () => {
 		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
 		let state = simulation.snapshot();
