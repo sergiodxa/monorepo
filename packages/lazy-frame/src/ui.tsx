@@ -45,8 +45,8 @@ export type LazyFrameProps = {
 	 */
 	loadOn?: "approach" | "open";
 	/**
-	 * How far around the viewport an approaching frame starts its fetch, in
-	 * `IntersectionObserver` `rootMargin` syntax.
+	 * How far around the viewport, or the scrolling element it sits in, an approaching frame
+	 * starts its fetch, in `IntersectionObserver` `rootMargin` syntax.
 	 *
 	 * @default "320px 0px"
 	 */
@@ -104,8 +104,10 @@ const OBSERVERS = new Map<string, SharedObserver>();
  * dealt out by target, so each frame hears about itself alone.
  *
  * @param rootMargin - The band around the viewport a crossing of which is reported.
+ * @param scrollMargin - The same around any scrolling element the frame sits in, whose edges
+ *   otherwise cut the band short.
  */
-function observerFor(rootMargin: string): SharedObserver {
+function observerFor(rootMargin: string, scrollMargin = "0px"): SharedObserver {
 	let existing = OBSERVERS.get(rootMargin);
 	if (existing) return existing;
 
@@ -116,7 +118,7 @@ function observerFor(rootMargin: string): SharedObserver {
 		(entries) => {
 			for (let entry of entries) watchers.get(entry.target)?.(entry.isIntersecting);
 		},
-		{ rootMargin },
+		{ rootMargin, scrollMargin },
 	);
 
 	let shared: SharedObserver = {
@@ -387,7 +389,8 @@ function watchApproach(
 	props: LazyFrameProps,
 	request: () => void,
 ): void {
-	let loads = observerFor(props.rootMargin ?? DEFAULT_ROOT_MARGIN);
+	let reach = props.rootMargin ?? DEFAULT_ROOT_MARGIN;
+	let loads = observerFor(reach, reach);
 	let places = observerFor(READING_BAND);
 
 	/**

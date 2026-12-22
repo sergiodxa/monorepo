@@ -70,7 +70,7 @@ From `@sdxc/lazy-frame/ui`, also its default export. Renders `children` inside a
 
 - `src`: where the content is fetched from.
 - `loadOn`: `"approach"` (the default) loads once the frame nears the viewport, through an [`IntersectionObserver`](https://developer.mozilla.org/docs/Web/API/IntersectionObserver); `"open"` loads the first time the closest `<dialog>`, `<details>` or `[popover]` around it opens, or at once when it is already open.
-- `rootMargin`: how far around the viewport an approaching frame starts its fetch, in `rootMargin` syntax. Defaults to `"320px 0px"`.
+- `rootMargin`: how far around the viewport, or the scrolling element it sits in, an approaching frame starts its fetch, in `rootMargin` syntax. Defaults to `"320px 0px"`.
 - `fallback`: what stands in while the request is in the air. Defaults to `children`.
 - `url` and `parentUrl`: the address of the page the frame holds, and of the page it sits in. Given both, the address bar's entry is replaced with `url` once the frame's top passes the top tenth of the viewport, and with `parentUrl` when the reader scrolls back above it, so a reload resumes where they had read to. Nested frames settle on the deepest one reached.
 - `sitsAbove`: marks a frame placed above content the reader already sees. It loads once the reader has scrolled past it and come back, and scrolls the page by what it adds so the content under their eyes stays put.

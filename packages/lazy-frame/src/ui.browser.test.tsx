@@ -130,6 +130,24 @@ describe('loadOn="approach"', () => {
 		expect(await loaded(result)).toBe("/article");
 	});
 
+	test("reaches past the edge of the scrolling element the frame sits in", async () => {
+		vi.unstubAllGlobals();
+		try {
+			let result = mount(
+				<div style="height: 200px; overflow-y: auto">
+					<div style="height: 300px" />
+					<LazyFrame src="/older" rootMargin="250px 0px">
+						<a href="/older">Older posts</a>
+					</LazyFrame>
+				</div>,
+			);
+
+			expect(await loaded(result)).toBe("/older");
+		} finally {
+			vi.stubGlobal("IntersectionObserver", ReportedObserver);
+		}
+	});
+
 	test("waits for a frame above the content to be left and come back to", async () => {
 		let result = mount(
 			<LazyFrame src="/posts?page=1" sitsAbove>
