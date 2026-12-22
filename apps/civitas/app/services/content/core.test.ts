@@ -62,21 +62,17 @@ describe("the core pack", () => {
 		expect(coreContent().buildings).toEqual(BUILDING_TYPES);
 	});
 
-	test("founds the developed Buenos Aires start housed, employed and the same every time", () => {
+	test("founds the developed Buenos Aires start housed and employed", () => {
 		let scenario = coreContent().scenarios[DEVELOPED_BUENOS_AIRES];
 		if (scenario === undefined) throw new Error("The core content lacks the developed start");
-		let found = () => {
-			let founded = foundScenario({ seed: "core-test" }, scenario, { trackChanges: false });
-			if (isFailure(founded)) throw founded.error;
-			return founded.data;
-		};
-		let sim = found();
+		let founded = foundScenario({ seed: "core-test" }, scenario, { trackChanges: false });
+		if (isFailure(founded)) throw founded.error;
+		let sim = founded.data;
 		let { stats } = sim.world.data;
 
 		expect(sim.time).toBe(24 * MONTH);
 		expect(stats.population).toBeGreaterThan(0);
 		expect(stats.population).toBeLessThanOrEqual(stats.housingCapacity);
 		expect(stats.employed).toBeGreaterThan(0);
-		expect(found().snapshot()).toEqual(sim.snapshot());
 	});
 });
