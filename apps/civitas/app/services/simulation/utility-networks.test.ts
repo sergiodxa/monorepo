@@ -8,13 +8,20 @@
 
 import { describe, expect, test } from "vitest";
 
+import { coreContent } from "~/app/services/content/core";
+
 import type { Point } from "./geometry";
 import type { UtilityLines } from "./utility-networks";
 
 import { ROAD } from "./catalog";
 import { TileLayer } from "./layer";
 import { NetworkGraph, emptyRoads, traceRoads } from "./road-graph";
-import { emptyUtilities, traceUtility, utilitiesUnderRoads } from "./utility-networks";
+import {
+	emptyUtilities,
+	networkListings,
+	traceUtility,
+	utilitiesUnderRoads,
+} from "./utility-networks";
 
 /** A counter-backed id source, as the world's. */
 function ids(start = 1) {
@@ -119,5 +126,20 @@ describe("utilitiesUnderRoads", () => {
 		expect(Object.values(utilities.water.segments).every((s) => s.owner === "city")).toBe(true);
 		expect(utilities.sewer.segments).toEqual({});
 		expect(utilities.drain.segments).toEqual({});
+	});
+});
+
+describe("networkListings", () => {
+	test("lists every network with the building types that produce it", () => {
+		let listings = networkListings(coreContent());
+		expect(listings.map((listing) => listing.id)).toEqual([
+			"electricity",
+			"water",
+			"sewer",
+			"drain",
+		]);
+		expect(listings[0]?.producers.length).toBeGreaterThan(0);
+		expect(listings[1]?.producers.length).toBeGreaterThan(0);
+		expect(listings[2]?.producers).toEqual([]);
 	});
 });

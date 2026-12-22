@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { Point } from "./geometry";
 import type { Network, NetworkNode, NetworkSegment, Roads } from "./road-graph";
 
@@ -14,17 +16,114 @@ import { tileKey } from "./geometry";
 import { TileLayer } from "./layer";
 import { NetworkGraph, segmentTiles, sortById, traceNetwork } from "./road-graph";
 
-/** Every utility network a world keeps; sewers and drains start empty until sanitation. */
-export const UTILITY_NETWORKS = ["electricity", "water", "sewer", "drain"] as const;
+/** A line or pipe design a network lays, with what a metre of it costs. */
+export interface UtilityDesign {
+	id: string;
+	name: string;
+	costPerMeter: number;
+}
 
-/** One utility network's name. */
-export type UtilityNetwork = (typeof UTILITY_NETWORKS)[number];
+/**
+ * One network kind as catalog data: what it carries, how it is metered and laid, and which
+ * building capabilities produce and draw it. Saves, commands and tracing read only this list,
+ * so a new network is a new entry.
+ */
+export interface NetworkKind {
+	id: string;
+	name: string;
+	/** The flow unit capabilities rate it in, and the meter's unit for one hour of that flow. */
+	unit: { rate: string; metered: string; perHour: number };
+	/** The first design is the one a street lays and code 1 on its layer stands for. */
+	designs: ReadonlyArray<UtilityDesign>;
+	/** Whether a new street lays this network under it unless policy says by hand. */
+	alongStreets: boolean;
+	/** The capability that rates a building's output, if any building produces it. */
+	production?: "electricityProduction" | "waterProduction";
+	/** The capability that rates a building's draw. */
+	demand?: "electricityDemand" | "waterDemand";
+	/** Id prefixes for nodes and segments, unique across networks so save ids never collide. */
+	prefixes: { node: string; segment: string };
+}
+
+/** Every network a world keeps, in the order systems solve them: power before the pumps. */
+export const NETWORKS = [
+	{
+		id: "electricity",
+		name: "Electricity",
+		unit: { rate: "kW", metered: "kWh", perHour: 1 },
+		designs: [
+			{ id: "feeder", name: "Distribution feeder", costPerMeter: 6 },
+			{ id: "transmission-line", name: "Transmission line", costPerMeter: 40 },
+		],
+		alongStreets: true,
+		production: "electricityProduction",
+		demand: "electricityDemand",
+		prefixes: { node: "en", segment: "es" },
+	},
+	{
+		id: "water",
+		name: "Water",
+		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
+		designs: [
+			{ id: "water-main", name: "Water main", costPerMeter: 9 },
+			{ id: "trunk-main", name: "Trunk main", costPerMeter: 35 },
+		],
+		alongStreets: true,
+		production: "waterProduction",
+		demand: "waterDemand",
+		prefixes: { node: "wn", segment: "ws" },
+	},
+	{
+		id: "sewer",
+		name: "Sewer",
+		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
+		designs: [{ id: "sewer-main", name: "Sewer main", costPerMeter: 12 }],
+		alongStreets: false,
+		prefixes: { node: "sn", segment: "ss" },
+	},
+	{
+		id: "drain",
+		name: "Storm drain",
+		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
+		designs: [{ id: "storm-drain", name: "Storm drain", costPerMeter: 10 }],
+		alongStreets: false,
+		prefixes: { node: "dn", segment: "ds" },
+	},
+] as const satisfies ReadonlyArray<NetworkKind>;
+
+/** One network's id. */
+export type UtilityNetwork = (typeof NETWORKS)[number]["id"];
+
+/** Every network's id, in solving order. */
+export const UTILITY_NETWORKS: ReadonlyArray<UtilityNetwork> = NETWORKS.map((kind) => kind.id);
+
+/** A network's catalog entry. */
+export function networkKind(network: UtilityNetwork): NetworkKind {
+	return NETWORKS.find((kind) => kind.id === network) ?? NETWORKS[0];
+}
+
+/** A network's catalog entry with the building types that produce it, as a menu lists them. */
+export interface NetworkListing extends NetworkKind {
+	producers: string[];
+}
+
+/** Every network with its producers among the loaded content, in solving order. */
+export function networkListings(content: ContentSet): NetworkListing[] {
+	return NETWORKS.map((kind: NetworkKind) => ({
+		...kind,
+		producers: Object.values(content.buildings)
+			.filter(
+				(type) => kind.production !== undefined && (type.capabilities[kind.production] ?? 0) > 0,
+			)
+			.map((type) => type.id),
+	}));
+}
 
 /** A line, main, sewer or drain between two nodes. */
 export interface UtilitySegment extends NetworkSegment {
-	/** "<prefix>s-<n>". A split keeps it on the part holding the old first step. */
+	/** Prefixed per network. A split keeps it on the part holding the old first step. */
 	id: string;
-	/** A design from `UTILITY_DESIGNS`. */
+	/** One of its network's designs. */
 	design: string;
 	/** Buried along any tile, or overhead, which may also cross open land and water. */
 	placement: "buried" | "overhead";
@@ -35,37 +134,8 @@ export interface UtilitySegment extends NetworkSegment {
 /** One utility network as saved. */
 export type UtilityLines = Network<NetworkNode, UtilitySegment>;
 
-/** Every utility network as saved, keyed by name. */
+/** Every utility network as saved, keyed by id. */
 export type Utilities = Record<UtilityNetwork, UtilityLines>;
-
-/** A line or pipe design, with what a metre of it costs to lay. */
-export interface UtilityDesign {
-	id: string;
-	network: UtilityNetwork;
-	name: string;
-	costPerMeter: number;
-}
-
-/** The design each network lays by default, which its layer code 1 stands for. */
-export const UTILITY_DESIGNS: Readonly<Record<UtilityNetwork, UtilityDesign>> = {
-	electricity: {
-		id: "feeder",
-		network: "electricity",
-		name: "Distribution feeder",
-		costPerMeter: 6,
-	},
-	water: { id: "water-main", network: "water", name: "Water main", costPerMeter: 9 },
-	sewer: { id: "sewer-main", network: "sewer", name: "Sewer main", costPerMeter: 12 },
-	drain: { id: "storm-drain", network: "drain", name: "Storm drain", costPerMeter: 10 },
-};
-
-/** Id prefixes per network, so ids of different networks never collide in a save. */
-const PREFIXES: Readonly<Record<UtilityNetwork, { node: string; segment: string }>> = {
-	electricity: { node: "en", segment: "es" },
-	water: { node: "wn", segment: "ws" },
-	sewer: { node: "sn", segment: "ss" },
-	drain: { node: "dn", segment: "ds" },
-};
 
 /** What tracing one utility network reads. */
 export interface UtilityTraceInput {
@@ -83,12 +153,9 @@ export type UtilityGraph = NetworkGraph<UtilitySegment>;
 
 /** Every network empty. */
 export function emptyUtilities(): Utilities {
-	return {
-		electricity: emptyLines(),
-		water: emptyLines(),
-		sewer: emptyLines(),
-		drain: emptyLines(),
-	};
+	let utilities = {} as Utilities;
+	for (let network of UTILITY_NETWORKS) utilities[network] = emptyLines();
+	return utilities;
 }
 
 /** One empty network. */
@@ -102,7 +169,7 @@ export function traceUtility(input: UtilityTraceInput): UtilityLines {
 		layer: input.layer,
 		previous: input.previous,
 		anchors: input.anchors,
-		prefixes: PREFIXES[input.network],
+		prefixes: networkKind(input.network).prefixes,
 		nextId: (prefix) => input.nextId(prefix),
 	});
 	let nodes: Record<string, NetworkNode> = {};
@@ -114,7 +181,7 @@ export function traceUtility(input: UtilityTraceInput): UtilityLines {
 			from,
 			to,
 			via,
-			design: old?.design ?? UTILITY_DESIGNS[input.network].id,
+			design: old?.design ?? networkKind(input.network).designs[0]?.id ?? "",
 			placement: old?.placement ?? "buried",
 			owner: old?.owner ?? input.ownerOf(sample),
 		};
@@ -141,8 +208,8 @@ export interface UnderRoadsInput {
 }
 
 /**
- * Lays power and water under every road, each line owned by the road above it, so a world saved
- * before utility networks existed serves exactly the buildings its roads served.
+ * Lays every network streets carry under every road, each line owned by the road above it, so a
+ * world saved before utility networks existed serves exactly the buildings its roads served.
  */
 export function utilitiesUnderRoads(input: UnderRoadsInput): Utilities {
 	let layer = new TileLayer(input.width, input.height, 0, input.chunkSize);
@@ -163,5 +230,7 @@ export function utilitiesUnderRoads(input: UnderRoadsInput): Utilities {
 			ownerOf: (tile) => owners.get(tileKey(tile)) ?? "",
 			nextId: (prefix) => input.nextId(prefix),
 		});
-	return { ...emptyUtilities(), electricity: lay("electricity"), water: lay("water") };
+	let utilities = emptyUtilities();
+	for (let kind of NETWORKS) if (kind.alongStreets) utilities[kind.id] = lay(kind.id);
+	return utilities;
 }
