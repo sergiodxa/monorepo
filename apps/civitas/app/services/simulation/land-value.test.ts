@@ -17,6 +17,7 @@ import { MONTH } from "./calendar";
 import { ZONE } from "./catalog";
 import { startConstruction } from "./commands";
 import { landValueAt, landValueMap, locationRent } from "./land-value";
+import { World } from "./world";
 
 /** A starter city two months in, with jobs to give land a base value. */
 function city() {
@@ -120,5 +121,34 @@ describe("land value", () => {
 
 		expect(after.lower).toBeCloseTo(before.lower, 12);
 		expect(after.raise).toBeCloseTo(before.raise, 12);
+	});
+
+	test("a thousand builds and demolitions leave every cell as a freshly loaded city prices it", () => {
+		let sim = city();
+		let standing: string[] = [];
+		let seed = 7;
+		let next = () => {
+			seed = (seed * 16807) % 2147483647;
+			return seed / 2147483647;
+		};
+		for (let step = 0; step < 1_000; step++) {
+			if (standing.length > 0 && next() < 0.45) {
+				let [id] = standing.splice(Math.floor(next() * standing.length), 1);
+				sim.world.removeBuilding(id!);
+			} else {
+				let type = next() < 0.5 ? "park" : "school";
+				let at = { x: Math.floor(next() * 120), y: Math.floor(next() * 90) };
+				standing.push(stand(sim, type, at).id);
+			}
+			landValueMap(sim.world, "homes");
+		}
+		let fresh = World.fromJSON(sim.snapshot());
+
+		let raises = (world: World) =>
+			Array.from({ length: 30 * 22 }, (_, index) => {
+				let at = { x: (index % 30) * 4, y: Math.floor(index / 30) * 4 };
+				return landValueAt(world, at, "homes").raise;
+			});
+		expect(raises(sim.world)).toEqual(raises(fresh));
 	});
 });

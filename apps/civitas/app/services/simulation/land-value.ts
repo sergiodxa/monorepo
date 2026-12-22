@@ -92,16 +92,36 @@ const FLOOD_MEMORY_YEARS = 10;
 /** The m² of floor a typical home has, to turn a share of rent into a rent per home. */
 export const HOME_AREA = 62;
 
-/** One thing nearby, as it was stamped. */
-interface Source {
+/** One thing nearby, as it was found this minute, before it is stamped. */
+interface Found {
 	kind: LandEffectKind;
 	/** The building, road segment or flood that makes it. */
 	source?: string;
-	tiles: Point[];
 	strength: number;
-	/** Each stamped cell with what it added, per use in `USES` order. */
-	stamp: Map<number, [number, number, number]>;
+	tiles: () => Iterable<Point>;
 }
+
+/**
+ * One thing nearby, as it was stamped: the cells its tiles lie in and their bounds, from which
+ * what it adds to any cell is worked out again whenever it is needed.
+ */
+interface Source {
+	kind: LandEffectKind;
+	source?: string;
+	strength: number;
+	homes: Int32Array;
+	top: number;
+	bottom: number;
+	left: number;
+	right: number;
+}
+
+/**
+ * The step every stamped amount is rounded to. Sums of such amounts are exact in a float64, so a
+ * source taken away subtracts exactly what it added and the grid never drifts from a fresh one;
+ * each amount moves by at most half a step, about 5e-10.
+ */
+const STAMP_STEP = 2 ** -30;
 
 /** What one effect adds to or takes from a place. */
 export interface LandValueEffect {
@@ -167,8 +187,7 @@ export function landValueAt(world: World, point: Point, use: LandUse): LandValue
 	let effects: LandValueEffect[] = [];
 	let column = USES.indexOf(use);
 	for (let source of grid.sources.values()) {
-		let added = source.stamp.get(cell);
-		let amount = added?.[column] ?? 0;
+		let amount = amountAt(grid, source, cell, column);
 		if (amount === 0) continue;
 		effects.push({
 			kind: source.kind,
@@ -361,12 +380,13 @@ function current(world: World): Grid {
 	let next = sourcesOf(world);
 	for (let [key, source] of grid.sources) {
 		if (next.has(key)) continue;
-		unstamp(grid, source);
+		stamp(grid, source, -1);
 		grid.sources.delete(key);
 	}
-	for (let [key, source] of next) {
+	for (let [key, found] of next) {
 		if (grid.sources.has(key)) continue;
-		stamp(grid, source);
+		let source = located(grid, found);
+		stamp(grid, source, 1);
 		grid.sources.set(key, source);
 	}
 	if (grid.water.revision !== world.groundRevision) {
@@ -377,28 +397,33 @@ function current(world: World): Grid {
 	return grid;
 }
 
-/** Every source in the world now, keyed so an unchanged one keeps its key from day to day. */
-function sourcesOf(world: World): Map<string, Source> {
-	let sources = new Map<string, Source>();
-	let add = (kind: LandEffectKind, tiles: Point[], strength: number, source?: string) => {
-		if (strength <= 0 || tiles.length === 0) return;
-		let key = `${kind}|${source ?? ""}|${strength.toFixed(2)}|${tiles[0]?.x},${tiles[0]?.y},${tiles.length}`;
-		sources.set(key, {
-			kind,
-			...(source === undefined ? {} : { source }),
-			tiles,
-			strength,
-			stamp: new Map(),
-		});
+/**
+ * Every source in the world now, keyed so an unchanged one keeps its key from day to day; tiles
+ * are listed only for the sources a grid has not stamped yet.
+ */
+function sourcesOf(world: World): Map<string, Found> {
+	let sources = new Map<string, Found>();
+	let add = (
+		kind: LandEffectKind,
+		first: Point,
+		count: number,
+		strength: number,
+		source: string,
+		tiles: () => Iterable<Point>,
+	) => {
+		if (strength <= 0 || count === 0) return;
+		let key = `${kind}|${source}|${strength.toFixed(2)}|${first.x},${first.y},${count}`;
+		sources.set(key, { kind, source, strength, tiles });
 	};
+	let rect = (kind: LandEffectKind, building: Rect, id: string) =>
+		add(kind, building, building.width * building.height, 1, id, () => rectPoints(building));
 	for (let building of world.buildings()) {
 		if (building.status !== "operating") continue;
 		let type = world.content.buildings[building.type];
 		if (type === undefined) continue;
-		let tiles = rectPoints(building);
-		if (type.category === "park") add("park", tiles, 1, building.id);
+		if (type.category === "park") rect("park", building, building.id);
 		if (type.category === "education" || type.category === "health") {
-			add("school-or-clinic", tiles, 1, building.id);
+			rect("school-or-clinic", building, building.id);
 		}
 	}
 	let since = world.data.time - FLOOD_MEMORY_YEARS * YEAR;
@@ -406,7 +431,7 @@ function sourcesOf(world: World): Map<string, Source> {
 		if (flood.start < since) continue;
 		for (let { id } of flood.buildings) {
 			let building = world.data.buildings[id];
-			if (building !== undefined) add("flooded", rectPoints(building), 1, id);
+			if (building !== undefined) rect("flooded", building, id);
 		}
 	}
 	let network = world.network();
@@ -414,64 +439,73 @@ function sourcesOf(world: World): Map<string, Source> {
 		let tiles = network.tilesOf(segment.id);
 		let first = tiles[0];
 		if (first === undefined) continue;
+		let listed = () => tiles;
 		let road = world.layers.transport.get(first);
 		if (road === ROAD.highway || road === ROAD.freeway) {
-			add("highway-access", tiles, 1, segment.id);
+			add("highway-access", first, tiles.length, 1, segment.id, listed);
 		} else {
 			let busy = Math.min(1, Math.round((segment.flow / BUSY_FLOW) * 4) / 4);
-			add("busy-street", tiles, busy, segment.id);
+			add("busy-street", first, tiles.length, busy, segment.id, listed);
 		}
 		let pavement = pavementState(pavementCondition(world, segment));
-		if (pavement !== "smooth") add("potholes", tiles, pavement === "broken" ? 1 : 0.5, segment.id);
+		if (pavement !== "smooth") {
+			add("potholes", first, tiles.length, pavement === "broken" ? 1 : 0.5, segment.id, listed);
+		}
 	}
 	return sources;
 }
 
-/** Adds a source's effect to every cell within its reach, remembering what it added. */
-function stamp(grid: Grid, source: Source) {
+/** A found source as the grid keeps it: the distinct cells its tiles lie in, and their bounds. */
+function located(grid: Grid, found: Found): Source {
+	let cells = new Set<number>();
+	for (let tile of found.tiles()) {
+		let home = cellOf(grid, tile);
+		if (home !== null) cells.add(home.index);
+	}
+	let homes = Int32Array.from(cells);
+	let rows = homes.map((cell) => Math.floor(cell / grid.columns));
+	let columns = homes.map((cell) => cell % grid.columns);
+	return {
+		kind: found.kind,
+		...(found.source === undefined ? {} : { source: found.source }),
+		strength: found.strength,
+		homes,
+		top: Math.min(...rows),
+		bottom: Math.max(...rows),
+		left: Math.min(...columns),
+		right: Math.max(...columns),
+	};
+}
+
+/**
+ * Adds a source's effect to every cell within its reach, or with `sign` −1 takes back exactly
+ * what it added, since both work it out the same way from the source's cells.
+ */
+function stamp(grid: Grid, source: Source, sign: number) {
 	let effect = LAND_VALUE_EFFECTS[source.kind];
-	let nearest = nearestDistances(grid, source.tiles, effect.reach);
-	for (let [cell, distance] of nearest) {
-		let fade = source.strength * Math.max(0, 1 - distance / effect.reach);
-		if (fade <= 0) continue;
-		let added: [number, number, number] = [
-			effect.homes * fade,
-			effect.commerce * fade,
-			effect.industry * fade,
-		];
-		source.stamp.set(cell, added);
-		add(grid, cell, added, 1);
+	for (let [cell, distance] of nearestDistances(grid, source.homes, effect.reach)) {
+		for (let use = 0; use < USES.length; use++) {
+			let amount = faded(source, distance, use);
+			if (amount === 0) continue;
+			let target = amount > 0 ? grid.raise : grid.lower;
+			target[cell * 3 + use] = (target[cell * 3 + use] ?? 0) + sign * Math.abs(amount);
+		}
 	}
 }
 
-/** Takes back exactly what `stamp` added. */
-function unstamp(grid: Grid, source: Source) {
-	for (let [cell, added] of source.stamp) add(grid, cell, added, -1);
-	source.stamp.clear();
-}
-
-/** Adds (or with `sign` −1 removes) one cell's amounts into the raise and lower arrays. */
-function add(grid: Grid, cell: number, added: [number, number, number], sign: number) {
-	for (let [column, amount] of added.entries()) {
-		let target = amount >= 0 ? grid.raise : grid.lower;
-		target[cell * 3 + column] = (target[cell * 3 + column] ?? 0) + sign * Math.abs(amount);
-	}
-}
-
-/** For every cell within `reach` metres of any of `tiles`, its distance to the nearest one. */
-function nearestDistances(grid: Grid, tiles: Point[], reach: number): Map<number, number> {
+/** For every cell within `reach` metres of any of `homes`, its distance to the nearest one. */
+function nearestDistances(grid: Grid, homes: Int32Array, reach: number): Map<number, number> {
 	let nearest = new Map<number, number>();
 	let span = Math.ceil(reach / (CELL_TILES * 10)) + 1;
-	let seen = new Set<number>();
-	for (let tile of tiles) {
-		let home = cellOf(grid, tile);
-		if (home === null || seen.has(home.index)) continue;
-		seen.add(home.index);
-		for (let row = home.row - span; row <= home.row + span; row++) {
-			if (row < 0 || row >= grid.rows) continue;
-			for (let column = home.column - span; column <= home.column + span; column++) {
-				if (column < 0 || column >= grid.columns) continue;
-				let distance = Math.hypot(column - home.column, row - home.row) * CELL_TILES * 10;
+	for (let home of homes) {
+		let homeRow = Math.floor(home / grid.columns);
+		let homeColumn = home % grid.columns;
+		for (let row = Math.max(0, homeRow - span); row <= homeRow + span; row++) {
+			if (row >= grid.rows) break;
+			let left = Math.max(0, homeColumn - span);
+			let right = Math.min(grid.columns - 1, homeColumn + span);
+			for (let column = left; column <= right; column++) {
+				let distance = Math.hypot(column - homeColumn, row - homeRow) * CELL_TILES * 10;
 				if (distance > reach) continue;
 				let cell = row * grid.columns + column;
 				let best = nearest.get(cell);
@@ -480,6 +514,35 @@ function nearestDistances(grid: Grid, tiles: Point[], reach: number): Map<number
 		}
 	}
 	return nearest;
+}
+
+/**
+ * What a source `distance` metres away adds to (or takes from) the use at `use` in `USES`,
+ * fading to nothing at its reach, rounded to `STAMP_STEP`.
+ */
+function faded(source: Source, distance: number, use: number): number {
+	let effect = LAND_VALUE_EFFECTS[source.kind];
+	let weight = effect[USES[use] ?? "homes"];
+	let fade = source.strength * Math.max(0, 1 - distance / effect.reach);
+	if (weight === 0 || fade <= 0) return 0;
+	return Math.round((weight * fade) / STAMP_STEP) * STAMP_STEP;
+}
+
+/** What a source adds to (or takes from) a cell for the use at `use` in `USES`. */
+function amountAt(grid: Grid, source: Source, cell: number, use: number): number {
+	let effect = LAND_VALUE_EFFECTS[source.kind];
+	let span = Math.ceil(effect.reach / (CELL_TILES * 10)) + 1;
+	let row = Math.floor(cell / grid.columns);
+	let column = cell % grid.columns;
+	if (row < source.top - span || row > source.bottom + span) return 0;
+	if (column < source.left - span || column > source.right + span) return 0;
+	let nearest = Infinity;
+	for (let home of source.homes) {
+		let rows = row - Math.floor(home / grid.columns);
+		let columns = column - (home % grid.columns);
+		nearest = Math.min(nearest, Math.hypot(columns, rows) * CELL_TILES * 10);
+	}
+	return nearest > effect.reach ? 0 : faded(source, nearest, use);
 }
 
 /** The metres from each cell to the nearest cell holding water, by a sweep over cells. */
