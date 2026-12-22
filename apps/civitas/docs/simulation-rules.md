@@ -261,6 +261,32 @@ still follows the month's river, so a wet month delivers more and rationing cove
 than planned. Once buildings commit 80% of that firm supply, Why? warns that growth will soon stop
 (`development.water-near`), until developers stop for lack of water.
 
+## Sanitation
+
+Under `sanitation: modelled` (Realistic and Relaxed; Sandbox and saves before version 62 play
+`off`) a town starts on cesspits and nothing about sanitation costs anything until the player
+builds the first outfall. From then on every new street lays a sewer main too, for 12 a metre
+more, and `sewer-neighbourhood` lays sewers under every unsewered street of a neighbourhood, or
+of the whole city when it names none (`no-outfall` before the first outfall, `nothing-to-sewer`
+when every street has one). A work placed where no sewer reaches can lay one from the nearest
+sewer, or the nearest street, with `connect: true`.
+
+| Work                                   | Treats m³ a day | Residents served | Build   | Removes (BOD, nitrogen) | Site              |
+| -------------------------------------- | --------------- | ---------------- | ------- | ----------------------- | ----------------- |
+| Sewage outfall                         | discharges only | —                | 60,000  | —                       | beside water      |
+| Sewage lagoons                         | 1,250           | 5,000            | 350,000 | 80%, 20%                | slope at most 2 m |
+| Sewage treatment plant, small          | 5,000           | 20,000           | 6 M     | 90%, 30%                |                   |
+| Sewage treatment plant                 | 50,000          | 200,000          | 50 M    | 90%, 30%                | major work        |
+| Sewage treatment plant, large          | 250,000         | 1,000,000        | 240 M   | 90%, 30%                | major work        |
+| Pretreatment works and estuary outfall | 1,000,000       | 4,000,000        | 400 M   | 30%, 5%                 | coast, major work |
+
+A resident makes 0.25 m³ of sewage a day. Once a game day, when the page asks with a `sewerage`
+request, each sewer network sends what it collects to its works up to their capacity and the
+rest out untreated; a building on a cesspit is served for the share the ground soaks away.
+Nobody falls ill and nothing holds building back yet: the effects of untreated sewage,
+overflowing cesspits and nitrate in wells come in later steps, with the environment, utilities
+and streets advisors.
+
 ## Hazards (daily)
 
 The `hazards` system runs daily in the settle phase and draws storms and surges on each month's

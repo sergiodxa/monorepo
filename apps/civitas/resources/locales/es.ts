@@ -1518,7 +1518,7 @@ export default {
 			"needs-river": "Un embalse necesita el río a menos de 5 km del terreno que inunda.",
 			"no-connection": "No hay ninguna línea de la ciudad a menos de 5 km para conectarla.",
 			"sanitation-off": "En esta partida no se simula el saneamiento.",
-			"no-outfall": "Las cloacas necesitan antes un emisario donde descargar.",
+			"no-outfall": "Las cloacas necesitan antes una descarga cloacal donde volcar.",
 			"nothing-to-sewer": "Todas las calles de ahí ya tienen cloaca.",
 			"reservoir-too-small":
 				"Este terreno guardaría {$storage} m³, menos de los {$minimum} m³ que justifican un embalse.",
