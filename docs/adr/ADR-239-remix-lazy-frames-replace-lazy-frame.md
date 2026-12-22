@@ -27,10 +27,14 @@ client entry to register.
 - `@sdxc/lazy-frame` is deprecated and gets no new features. New code uses `<Frame loading="lazy">`.
 - Inside a panel that scrolls by itself, the fallback carries an unseen, absolutely positioned strip
   that reaches up from it. The strip shows first, so the frame loads ahead.
-- An app that uses only what Remix has moves over. The package is removed once no app imports it.
+- What Remix lacks lives in the one app that needs it. Reader keeps the address following the reader
+  and the upward loading as two islands of its own, `OlderPart` and `NewerPart`; a second app that
+  needs either is the reason to reconsider a package.
+- A link that opens a dialog holding a lazy frame is a few lines in the app's browser entry.
+- No app imports the package since 2026-12-21. It stays in the repository, deprecated, so a release
+  carries the warning to its users; removing it is a later decision.
 
 ## Consequences
 
 - One island and one entry in the browser's module map fewer per app.
-- A list that needs the address to follow the reader, or to load upwards, has to build that itself or
-  do without it.
+- A list that needs the address to follow the reader, or to load upwards, builds that itself.
