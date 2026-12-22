@@ -148,6 +148,9 @@ Planned work, staged in the [roadmap](./roadmap.md); none of it is a requirement
 - The stages of national-infrastructure.md §19, from utility networks to aggregate foreign
   countries.
 - The preferred models for healthcare, education and buildings.
+- A world oil price, fuel costs and the electric share of vehicles —
+  [ADR-045](../../../docs/adr/civitas/ADR-045-world-oil-price-fuel-costs-and-the-electric-share.md)
+  (proposed; the price and fuel modules are built, not yet in play).
 - Diagnostics, metric history and pre-developed scenarios —
   [gaps](./roadmap.md#gaps-against-the-principles).
 - **Proposed**: content as JSON packs with stable ids, versioned schemas, deterministic load
