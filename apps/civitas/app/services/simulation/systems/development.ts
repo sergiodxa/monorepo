@@ -643,7 +643,11 @@ function tallerSurvey(
 	return { type: type.id, floors: type.floors ?? 1, block };
 }
 
-/** The sites `type` could stand on, and how many more the ground under them was too soft for. */
+/**
+ * The sites `type` could stand on, and how many more the ground under them was too soft for.
+ * Footprints with water, a road, a line or a building on them are refused for that before the
+ * ground is weighed, so the ground read settles them and only clear ones are checked.
+ */
 function surveySites(
 	world: World,
 	builder: Builder,
@@ -654,9 +658,11 @@ function surveySites(
 	let sites: Rect[] = [];
 	let soft = 0;
 	let network = world.network();
-	for (let rect of zonedLots(world, zone, type)) {
+	let ground = groundOf(world);
+	for (let rect of footprints(world, zone, type)) {
+		if (covered(ground, rect, BLOCKED | WATER) || !wholly(world, rect, zone, type)) continue;
 		if (network.accessOf(rect) !== regional) continue;
-		let answer = builder.check(rect, type);
+		let answer = builder.checkGround(rect, type);
 		if (isFailure(answer)) {
 			if (answer.error.code === "soft-ground") soft += 1;
 			continue;
@@ -685,8 +691,6 @@ type SiteCache = Map<string, Rect[]>;
 
 /** The construction requests development makes during one tick. */
 interface Builder {
-	/** Whether `rect` could hold `type`, or why not. */
-	check(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Checks only the ground rules for `type` on `rect`, which nothing stands on and no water covers. */
 	checkGround(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Pays for and starts `type` on `rect` from `account`. */
@@ -700,9 +704,6 @@ interface Builder {
 /** Routes development's site checks and placements to the construction owner. */
 function builderFor(ctx: SystemContext): Builder {
 	return {
-		check(rect, type) {
-			return ctx.request("construction", { kind: "check-site", footprint: rect, site: type.site });
-		},
 		checkGround(rect, type) {
 			return ctx.request("construction", {
 				kind: "check-ground",
