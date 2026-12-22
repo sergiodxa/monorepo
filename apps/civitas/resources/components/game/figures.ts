@@ -1,13 +1,18 @@
 /**
  * The figures behind the advisors' lines, shaped as small labelled groups from the engine's
- * diagnostics: who moved and what the city offered them, what each zone wants and has, the
- * month's largest money flows, and how each network meets its load.
+ * diagnostics and books: who moved and what the city offered them, what each zone wants and has,
+ * the treasury's month apart from the wider economy's, and how each network meets its load.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { ComponentReport, Diagnostics } from "~/app/services/simulation/diagnostics";
+import type {
+	ComponentReport,
+	Diagnostics,
+	Flow,
+	LotBlock,
+} from "~/app/services/simulation/diagnostics";
 
 import { toUnits } from "~/app/services/simulation/money";
 
@@ -44,54 +49,122 @@ export function moveFacts(locale: Locale, diagnostics: Diagnostics): Facts {
 	return rows;
 }
 
-/** Each zone with today's demand, and what started there or the free and open lots it has. */
+/** The order the zone rows name what holds lots back, as the engine counts them. */
+const LOT_BLOCKS: ReadonlyArray<LotBlock> = [
+	"no-road",
+	"site",
+	"no-demand",
+	"electricity",
+	"water",
+	"funds",
+];
+
+/**
+ * Each zone with today's demand, and what started there or, on a day nothing did, its empty lots,
+ * how many of them are ready to build on, and what holds the others back, largest first.
+ */
 export function zoneFacts(locale: Locale, diagnostics: Diagnostics): Facts {
 	let { t, integer } = locale;
-	return diagnostics.development.map((report) => {
+	let rows: Array<[string, string]> = [];
+	for (let report of diagnostics.development) {
 		let demand = report.demand.toLocaleString(locale.tag, { maximumFractionDigits: 1 });
 		let zone = messageOr(locale, `zoneNames.${report.zone}`, report.zone);
-		let detail =
-			Object.keys(report.started).length > 0
-				? t("figures.started", { buildings: buildingList(locale, report.started) })
-				: t("figures.lots", {
-						lots: integer(report.survey?.lots ?? 0),
-						open: integer(report.survey?.open ?? 0),
-					});
-		return [
-			t("figures.zone", {
-				zone: zone.charAt(0).toLocaleUpperCase(locale.tag) + zone.slice(1),
-				demand,
-			}),
-			detail,
-		];
-	});
+		let label = t("figures.zone", { zone: capitalised(locale, zone), demand });
+		if (Object.keys(report.started).length > 0) {
+			rows.push([label, t("figures.started", { buildings: buildingList(locale, report.started) })]);
+			continue;
+		}
+		let survey = report.survey;
+		rows.push([
+			label,
+			t("figures.lots", { lots: integer(survey?.lots ?? 0), open: integer(survey?.open ?? 0) }),
+		]);
+		let held = LOT_BLOCKS.flatMap((block) => {
+			let count = survey?.blocked[block] ?? 0;
+			return count > 0 ? [{ block, count }] : [];
+		}).sort((first, second) => second.count - first.count);
+		if (held.length === 0) continue;
+		rows.push([
+			t("figures.held"),
+			new Intl.ListFormat(locale.tag, { type: "unit" }).format(
+				held.map(({ block, count }) =>
+					t("figures.heldBy", { count: integer(count), reason: t(`figures.blocks.${block}`) }),
+				),
+			),
+		]);
+	}
+	return rows;
+}
+
+/** The first letter in upper case, for a name that opens a row. */
+function capitalised(locale: Locale, text: string): string {
+	return text.charAt(0).toLocaleUpperCase(locale.tag) + text.slice(1);
+}
+
+/** The treasury's month, from its own books: every reason money came in or went out, and the sums. */
+export interface TreasuryFigures {
+	incoming: Facts;
+	outgoing: Facts;
+	/** In whole currency units; `out` is positive. */
+	totals: { in: number; out: number; net: number };
 }
 
 /**
- * The month's largest inflows and outflows, signed, each led by whose account moved; both empty
- * while the first month's books are open.
+ * Last month's treasury book, one row per reason, largest first, read from the ledger's closed
+ * month. A city whose first month is still open has an empty book.
  */
-export function moneyFacts(
+export function treasuryFigures(
 	locale: Locale,
-	names: Names,
-	diagnostics: Diagnostics,
-): { incoming: Facts; outgoing: Facts } {
-	let { economy } = diagnostics;
-	if (economy === null) return { incoming: [], outgoing: [] };
-	let row = (flow: (typeof economy.inflows)[number], sign: "+" | "−"): [string, string] => {
-		let label = locale.t("figures.flow", {
-			account: accountName(locale, names, flow.account),
-			reason: reasonName(locale, flow.reason),
-		});
-		return [
-			label.charAt(0).toLocaleUpperCase(locale.tag) + label.slice(1),
-			`${sign}${locale.money(toUnits(flow.amount))}`,
-		];
-	};
+	book: Readonly<Record<string, number>>,
+): TreasuryFigures {
+	let entries = Object.entries(book)
+		.filter(([, amount]) => amount !== 0)
+		.sort(([, first], [, second]) => Math.abs(second) - Math.abs(first));
+	let row = ([reason, amount]: [string, number]): [string, string] => [
+		capitalised(locale, reasonName(locale, reason)),
+		`${amount < 0 ? "−" : "+"}${locale.money(toUnits(Math.abs(amount)))}`,
+	];
+	let incoming = entries.filter(([, amount]) => amount > 0);
+	let outgoing = entries.filter(([, amount]) => amount < 0);
+	let total = (list: Array<[string, number]>) =>
+		toUnits(Math.abs(list.reduce((sum, [, amount]) => sum + amount, 0)));
 	return {
-		incoming: economy.inflows.map((flow) => row(flow, "+")),
-		outgoing: economy.outflows.map((flow) => row(flow, "−")),
+		incoming: incoming.map(row),
+		outgoing: outgoing.map(row),
+		totals: {
+			in: total(incoming),
+			out: total(outgoing),
+			net: toUnits(entries.reduce((sum, [, amount]) => sum + amount, 0)),
+		},
 	};
+}
+
+/**
+ * The month's largest flows of households' and firms' money, each read as who received or paid it
+ * and for what ("Wages received by households"); the treasury's own flows are left to its book.
+ */
+export function economyFacts(locale: Locale, names: Names, diagnostics: Diagnostics): Facts {
+	let { economy } = diagnostics;
+	if (economy === null) return [];
+	let row = (flow: Flow, direction: "received" | "paid"): [string, string] => [
+		capitalised(
+			locale,
+			locale.t(`figures.${direction}`, {
+				account: accountName(locale, names, flow.account),
+				reason: reasonName(locale, flow.reason),
+			}),
+		),
+		`${direction === "received" ? "+" : "−"}${locale.money(toUnits(flow.amount))}`,
+	];
+	return [
+		...economy.inflows.filter(notTreasury).map((flow) => row(flow, "received")),
+		...economy.outflows.filter(notTreasury).map((flow) => row(flow, "paid")),
+	];
+}
+
+/** Whether a flow moved households' or firms' money. */
+function notTreasury(flow: Flow): boolean {
+	return flow.account !== "treasury";
 }
 
 /** One network of one utility, named and with its load. */

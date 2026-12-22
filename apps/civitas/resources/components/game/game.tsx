@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { iife } from "@sdxc/iife";
 import { failure } from "@sdxc/result";
@@ -83,7 +83,7 @@ import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
 import { Facts } from "./facts";
-import { moneyFacts, moveFacts, zoneFacts } from "./figures";
+import { economyFacts, moveFacts, treasuryFigures, zoneFacts } from "./figures";
 import { findStall, noticesStall } from "./growth";
 import {
 	BarArea,
@@ -1309,32 +1309,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						let city = view;
 						switch (id) {
 							case "city":
-								return (
-									<>
-										<Facts
-											facts={[[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))]]}
-										/>
-										{cityGroups(locale, view).map(([group, facts]) => (
-											<section key={group} mix={css({ display: "grid", gap: "0.125rem" })}>
-												<h3
-													mix={css({
-														margin: "0.5rem 0 0",
-														fontFamily: DISPLAY_FONT,
-														fontSize: "0.75rem",
-														fontWeight: "900",
-														letterSpacing: "0.06em",
-														textTransform: "uppercase",
-														color: "var(--hud-muted)",
-													})}
-												>
-													{t(`city.groups.${group}`)}
-												</h3>
-												<Facts facts={facts} />
-												{group === "services" ? <CareBills view={city} locale={locale} /> : null}
-											</section>
-										))}
-									</>
-								);
+								return <CityWindow view={view} locale={locale} />;
 							case "why":
 								return (
 									<>
@@ -1681,67 +1656,55 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										);
 									}
 									if (category.id === "networks") {
-										return networkMenu()
-											.map((network) => (
-												<FlyoutGroup
-													key={network.id}
-													art={networkArt(network.id)}
-													title={messageOr(locale, `networks.${network.id}`, network.name)}
-												>
-													{network.producers.length === 0 ? null : (
-														<CardGrid>
-															{network.producers.map((id) => (
-																<ToolCard
-																	key={id}
-																	tool={`build:${id}`}
-																	art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
-																	name={buildingName(locale, id)}
-																	price={toolPrice(locale, `build:${id}`)}
-																	active={tool === `build:${id}`}
-																/>
-															))}
-														</CardGrid>
-													)}
-													{network.designs.map((design) => (
-														<FlyoutNote
-															key={design.id}
-															name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
-															detail={t(
-																network.alongStreets ? "rail.alongStreets" : "rail.perMeter",
-																{
-																	price: locale.price(design.costPerMeter),
-																},
-															)}
-														/>
-													))}
-													{iife(() => {
-														let overlay = networkOverlay(network.id);
-														if (overlay === null) return null;
-														return (
-															<ToggleButton
-																type="button"
-																size="sm"
-																variant="outline"
-																aria-pressed={overlays[overlay] === true}
-																mix={on("click", () => toggle(overlay))}
-															>
-																{t("rail.showOnMap")}
-															</ToggleButton>
-														);
-													})}
-												</FlyoutGroup>
-											))
-											.concat(
-												view === null
-													? []
-													: [
-															<NetworkLoad
-																key="load"
-																diagnostics={view.diagnostics}
-																locale={locale}
-															/>,
-														],
-											);
+										return networkMenu().map((network) => (
+											<FlyoutGroup
+												key={network.id}
+												art={networkArt(network.id)}
+												title={messageOr(locale, `networks.${network.id}`, network.name)}
+											>
+												{network.producers.length === 0 ? null : (
+													<CardGrid>
+														{network.producers.map((id) => (
+															<ToolCard
+																key={id}
+																tool={`build:${id}`}
+																art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
+																name={buildingName(locale, id)}
+																price={toolPrice(locale, `build:${id}`)}
+																active={tool === `build:${id}`}
+															/>
+														))}
+													</CardGrid>
+												)}
+												{network.designs.map((design) => (
+													<FlyoutNote
+														key={design.id}
+														name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
+														detail={t(
+															network.alongStreets ? "rail.alongStreets" : "rail.perMeter",
+															{
+																price: locale.price(design.costPerMeter),
+															},
+														)}
+													/>
+												))}
+												{iife(() => {
+													let overlay = networkOverlay(network.id);
+													if (overlay === null) return null;
+													return (
+														<ToggleButton
+															type="button"
+															size="sm"
+															variant="outline"
+															aria-pressed={overlays[overlay] === true}
+															mix={on("click", () => toggle(overlay))}
+														>
+															{t("rail.showOnMap")}
+														</ToggleButton>
+													);
+												})}
+											</FlyoutGroup>
+										));
 									}
 									return (
 										<>
@@ -2746,89 +2709,217 @@ function shortfalls(locale: Locale, view: WorldView): FactRows {
 	return rows;
 }
 
+/** The City window's sections, in the order it lists them; one is open at a time. */
+type CityTab = "money" | "people" | "zones" | "services" | "networks" | "nature";
+
 /**
- * The City window's rows in short groups, leaving out what the status bar already shows (date,
- * population, treasury) and the demand its meter draws; groups with nothing to show yet are left out.
+ * The City window: last month's net on top, then its figures in sections that open one at a time,
+ * money first. Sections with nothing to show yet are left out; the open one stays open while the
+ * window does, as the month's figures change under it.
  */
-function cityGroups(locale: Locale, view: WorldView): Array<[CityGroup, FactRows]> {
-	let { stats, diagnostics } = view;
-	let { integer: count, percent, t } = locale;
-	let money = moneyFacts(locale, namesOf(view), diagnostics);
-	let groups: Array<[CityGroup, FactRows]> = [
-		["moneyIn", money.incoming],
-		["moneyOut", money.outgoing],
-		[
-			"people",
-			[
-				[t("city.housing"), t("city.housingValue", { count: count(stats.housingCapacity) })],
-				[
-					t("city.jobs"),
-					t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
-				],
-				[t("city.commuters"), count(stats.commuters)],
-				[t("city.unemployed"), count(stats.unemployed)],
-			],
-		],
-		["moves", moveFacts(locale, diagnostics)],
-		["zones", zoneFacts(locale, diagnostics)],
-		[
-			"services",
-			[
-				[
-					t("city.education"),
-					t("city.educationValue", {
-						enrolled: count(stats.education.enrolled),
-						students: count(stats.education.students),
-						seats: count(stats.education.capacity),
-					}),
-				],
-				[
-					t("city.healthcare"),
-					t("city.healthcareValue", {
-						treated: count(stats.healthcare.treated),
-						demand: count(stats.healthcare.demand),
-						capacity: count(stats.healthcare.capacity),
-					}),
-				],
-				...shortfalls(locale, view),
-			],
-		],
-		[
-			"networks",
-			[
-				[
-					t("city.electricity"),
-					t("city.electricityValue", {
-						demand: count(stats.electricity.demand),
-						supply: count(stats.electricity.supply),
-						share: percent(stats.electricity.satisfaction),
-					}),
-				],
-				[
-					t("city.water"),
-					t("city.waterValue", {
-						demand: count(stats.water.demand),
-						supply: count(stats.water.supply),
-						share: percent(stats.water.satisfaction),
-					}),
-				],
-			],
-		],
-		["nature", [[t("city.weather"), weatherLine(locale, view)], ...riverRow(locale, view)]],
-	];
-	return groups.filter(([, facts]) => facts.length > 0);
+function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
+	let open: CityTab | null = "money";
+
+	/** Keeps `open` in step with the player's clicks; opening one section closes the others. */
+	function toggled(tab: CityTab, event: Event) {
+		let details = event.currentTarget as HTMLDetailsElement;
+		if (details.open) open = tab;
+		else if (open === tab) open = null;
+	}
+
+	return () => {
+		let { view, locale } = handle.props;
+		let { stats, diagnostics } = view;
+		let { integer: count, percent, t } = locale;
+		let treasury = treasuryFigures(locale, view.ledger.previous[view.treasury] ?? {});
+		let economy = economyFacts(locale, namesOf(view), diagnostics);
+		let moves = moveFacts(locale, diagnostics);
+		let zones = zoneFacts(locale, diagnostics);
+		let hasBook = treasury.incoming.length + treasury.outgoing.length > 0;
+		let sections: Array<{ tab: CityTab; shown: boolean; body: RemixNode }> = [
+			{
+				tab: "money",
+				shown: hasBook || economy.length > 0,
+				body: (
+					<>
+						{hasBook ? (
+							<>
+								<Subhead>{t("city.groups.treasury")}</Subhead>
+								<Facts
+									facts={[
+										[t("figures.cameIn"), `+${locale.money(treasury.totals.in)}`],
+										...treasury.incoming,
+									]}
+								/>
+								<Facts
+									facts={[
+										[t("figures.wentOut"), `−${locale.money(treasury.totals.out)}`],
+										...treasury.outgoing,
+									]}
+								/>
+								<Facts facts={[[t("figures.net"), signedMoney(locale, treasury.totals.net)]]} />
+							</>
+						) : null}
+						{economy.length === 0 ? null : (
+							<details data-economy>
+								<summary mix={css({ cursor: "pointer", fontWeight: "700" })}>
+									{t("city.groups.economy")}
+								</summary>
+								<Facts facts={economy} />
+							</details>
+						)}
+					</>
+				),
+			},
+			{
+				tab: "people",
+				shown: true,
+				body: (
+					<>
+						<Facts
+							facts={[
+								[
+									t("city.housing"),
+									t("city.housingValue", { count: count(stats.housingCapacity) }),
+								],
+								[
+									t("city.jobs"),
+									t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
+								],
+								[t("city.commuters"), count(stats.commuters)],
+								[t("city.unemployed"), count(stats.unemployed)],
+							]}
+						/>
+						{moves.length === 0 ? null : (
+							<>
+								<Subhead>{t("city.groups.moves")}</Subhead>
+								<Facts facts={moves} />
+							</>
+						)}
+					</>
+				),
+			},
+			{ tab: "zones", shown: zones.length > 0, body: <Facts facts={zones} /> },
+			{
+				tab: "services",
+				shown: true,
+				body: (
+					<>
+						<Facts
+							facts={[
+								[
+									t("city.education"),
+									t("city.educationValue", {
+										enrolled: count(stats.education.enrolled),
+										students: count(stats.education.students),
+										seats: count(stats.education.capacity),
+									}),
+								],
+								[
+									t("city.healthcare"),
+									t("city.healthcareValue", {
+										treated: count(stats.healthcare.treated),
+										demand: count(stats.healthcare.demand),
+										capacity: count(stats.healthcare.capacity),
+									}),
+								],
+								...shortfalls(locale, view),
+							]}
+						/>
+						<CareBills view={view} locale={locale} />
+					</>
+				),
+			},
+			{
+				tab: "networks",
+				shown: true,
+				body: (
+					<>
+						<Facts
+							facts={[
+								[
+									t("city.electricity"),
+									t("city.electricityValue", {
+										demand: count(stats.electricity.demand),
+										supply: count(stats.electricity.supply),
+										share: percent(stats.electricity.satisfaction),
+									}),
+								],
+								[
+									t("city.water"),
+									t("city.waterValue", {
+										demand: count(stats.water.demand),
+										supply: count(stats.water.supply),
+										share: percent(stats.water.satisfaction),
+									}),
+								],
+							]}
+						/>
+						<NetworkLoad diagnostics={diagnostics} locale={locale} />
+					</>
+				),
+			},
+			{
+				tab: "nature",
+				shown: true,
+				body: (
+					<Facts
+						facts={[[t("city.weather"), weatherLine(locale, view)], ...riverRow(locale, view)]}
+					/>
+				),
+			},
+		];
+		return (
+			<div mix={css({ display: "grid", gap: "0.375rem" })}>
+				<Facts facts={[[t("city.lastMonth"), signedMoney(locale, lastMonthNet(view))]]} />
+				{sections
+					.filter((section) => section.shown)
+					.map(({ tab, body }) => (
+						<details
+							key={tab}
+							name="city-sections"
+							data-city-section={tab}
+							open={open === tab}
+							mix={[
+								css({
+									borderBlockStart: "1px solid var(--hud-edge)",
+									paddingBlockStart: "0.375rem",
+								}),
+								on("toggle", (event) => toggled(tab, event)),
+							]}
+						>
+							<summary
+								mix={css({
+									cursor: "pointer",
+									fontFamily: DISPLAY_FONT,
+									fontSize: "0.8125rem",
+									fontWeight: "900",
+									letterSpacing: "0.04em",
+									textTransform: "uppercase",
+									color: "var(--hud-muted)",
+									paddingBlock: "0.25rem",
+								})}
+							>
+								{t(`city.groups.${tab}`)}
+							</summary>
+							<div mix={css({ display: "grid", gap: "0.375rem", paddingBlockStart: "0.25rem" })}>
+								{body}
+							</div>
+						</details>
+					))}
+			</div>
+		);
+	};
 }
 
-/** The City window's groups of figures, in the order it lists them. */
-type CityGroup =
-	| "moneyIn"
-	| "moneyOut"
-	| "people"
-	| "moves"
-	| "zones"
-	| "services"
-	| "networks"
-	| "nature";
+/** A small heading inside a City window section. */
+function Subhead(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<h4 mix={css({ margin: "0.25rem 0 0", fontSize: "0.75rem", fontWeight: "800" })}>
+			{handle.props.children}
+		</h4>
+	);
+}
 
 /**
  * This month's weather against the climate's normal for the month: the mean temperature, the

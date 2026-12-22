@@ -53,11 +53,16 @@ export function measure(locale: Locale, unit: "kW" | "water" | "metres", value: 
 	return write(locale, `engine.units.${unit}`, { value: figure(locale, value) }, `${value}`);
 }
 
-/** Counts of building types as one list in the player's language: "2 House and 1 Shop". */
+/**
+ * Counts of building types as one list in the player's language, "House ×2 and Shop": each name
+ * stays singular as the catalogue gives it, with a count beside it when there is more than one.
+ */
 export function buildingList(locale: Locale, counts: Record<string, number>): string {
 	return new Intl.ListFormat(locale.tag).format(
-		Object.entries(counts).map(
-			([type, count]) => `${locale.integer(count)} ${buildingName(locale, type)}`,
+		Object.entries(counts).map(([type, count]) =>
+			count === 1
+				? buildingName(locale, type)
+				: `${buildingName(locale, type)} ×${locale.integer(count)}`,
 		),
 	);
 }

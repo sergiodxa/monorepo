@@ -17,7 +17,14 @@ import type {
 
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 
-import { NETWORKS_SHOWN, moneyFacts, moveFacts, networkFigures, zoneFacts } from "./figures";
+import {
+	NETWORKS_SHOWN,
+	economyFacts,
+	moveFacts,
+	networkFigures,
+	treasuryFigures,
+	zoneFacts,
+} from "./figures";
 import { localeFor } from "./language";
 
 const LOCALE = localeFor("es");
@@ -48,9 +55,11 @@ describe("figures", () => {
 		let empty = emptyDiagnostics();
 		expect(moveFacts(LOCALE, empty)).toEqual([]);
 		expect(zoneFacts(LOCALE, empty)).toEqual([]);
-		expect(moneyFacts(LOCALE, { governments: {}, accounts: {} } as never, empty)).toEqual({
+		expect(economyFacts(LOCALE, { governments: {}, accounts: {} } as never, empty)).toEqual([]);
+		expect(treasuryFigures(LOCALE, {})).toEqual({
 			incoming: [],
 			outgoing: [],
+			totals: { in: 0, out: 0, net: 0 },
 		});
 		expect(networkFigures(LOCALE, empty)).toEqual({ networks: [], more: 0 });
 	});
@@ -80,7 +89,7 @@ describe("figures", () => {
 		expect(rows).toHaveLength(6);
 	});
 
-	test("a zone with nothing started shows its free and open lots", () => {
+	test("a zone with nothing started says how many lots are empty, ready, and what holds the rest", () => {
 		let rows = zoneFacts(
 			LOCALE,
 			diagnostics({
@@ -90,12 +99,35 @@ describe("figures", () => {
 						market: "housing",
 						demand: 30,
 						started: {},
-						survey: { lots: 6, open: 2 },
+						survey: { lots: 6, open: 2, blocked: { water: 1, electricity: 3 } },
 					} as never,
 				],
 			}),
 		);
-		expect(rows).toEqual([["Residencial · demanda 30", "6 libres · 2 disponibles"]]);
+		expect(rows).toEqual([
+			["Residencial · demanda 30", "6 lotes vacíos · 2 listos para construir"],
+			["Qué frena al resto", "3 sin electricidad suficiente y 1 sin agua suficiente"],
+		]);
+	});
+
+	test("a zone that started buildings counts each type beside its singular name", () => {
+		let rows = zoneFacts(
+			LOCALE,
+			diagnostics({
+				development: [
+					{
+						zone: "residential",
+						market: "housing",
+						demand: 30,
+						started: { house: 3, apartments: 1 },
+						survey: null,
+					} as never,
+				],
+			}),
+		);
+		expect(rows).toEqual([
+			["Residencial · demanda 30", "obras iniciadas: Casa ×3 y Edificio de departamentos"],
+		]);
 	});
 
 	test("networks list the regional one first, then the busiest, and count the rest", () => {
@@ -121,18 +153,42 @@ describe("figures", () => {
 		expect(more).toBe(components.length - NETWORKS_SHOWN);
 	});
 
-	test("money splits into what came in and went out, each label capitalised", () => {
-		let money = moneyFacts(
+	test("the treasury's book lists each reason, largest first, with what came in, went out and the net", () => {
+		let money = treasuryFigures(LOCALE, {
+			"business-tax": 50_000_00,
+			upkeep: -12_000_00,
+			"income-tax": 80_000_00,
+			repair: -3_000_00,
+			interest: 0,
+		});
+		expect(money.incoming).toEqual([
+			["Impuesto a las ganancias", `+${LOCALE.money(80_000)}`],
+			["Ingresos brutos", `+${LOCALE.money(50_000)}`],
+		]);
+		expect(money.outgoing).toEqual([
+			["Mantenimiento", `−${LOCALE.money(12_000)}`],
+			["Reparaciones", `−${LOCALE.money(3_000)}`],
+		]);
+		expect(money.totals).toEqual({ in: 130_000, out: 15_000, net: 115_000 });
+	});
+
+	test("households' and firms' money reads as who received or paid it, and leaves out the treasury", () => {
+		let rows = economyFacts(
 			LOCALE,
 			{ governments: {}, accounts: {} } as never,
 			diagnostics({
 				economy: {
-					inflows: [{ account: "households", reason: "wages", amount: 30_900_000 }],
-					outflows: [{ account: "households", reason: "consumption", amount: 20_467_100 }],
+					inflows: [
+						{ account: "households", reason: "wages", amount: 30_900_000 },
+						{ account: "treasury", reason: "income-tax", amount: 1_000_000 },
+					],
+					outflows: [{ account: "businesses", reason: "wages", amount: 30_900_000 }],
 				},
 			}),
 		);
-		expect(money.incoming).toEqual([["Los hogares: sueldos", `+${LOCALE.money(309_000)}`]]);
-		expect(money.outgoing).toEqual([["Los hogares: compras", `−${LOCALE.money(204_671)}`]]);
+		expect(rows).toEqual([
+			["Sueldos que reciben los hogares", `+${LOCALE.money(309_000)}`],
+			["Sueldos que pagan las empresas", `−${LOCALE.money(309_000)}`],
+		]);
 	});
 });
