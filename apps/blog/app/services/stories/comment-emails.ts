@@ -75,8 +75,8 @@ export interface Answered {
 
 /**
  * Whom a reply answers. Replies share one level under their top comment, so one that opens with
- * the `@username` of someone in the thread, as the form writes it, answers that person's latest
- * comment before it; any other answers the top comment.
+ * the `@username` of someone in the thread, as the form writes it, answers that person. Any other
+ * answers the top comment or, from the top comment's own writer, whoever else replied last.
  *
  * @param models The job's models.
  * @param reply The reply.
@@ -89,30 +89,48 @@ export async function answeredBy(
 	if (reply.parent_id === null) return null;
 	let parent = await models.storyComments.find(reply.parent_id);
 	if (parent === null) return null;
-	let answered = (await mentioned(models, reply)) ?? parent;
+	let earlier = await repliesBefore(models, reply);
+	let answered = await mentioned(models, reply, earlier);
+	if (answered === null && parent.user_id === reply.user_id) {
+		answered = earlier.find((other) => other.user_id !== reply.user_id) ?? null;
+	}
+	answered ??= parent;
 	if (answered.status !== "published" || answered.user_id === null) return null;
 	if (answered.user_id === reply.user_id) return null;
 	let user = await models.users.find(answered.user_id);
 	return user === null ? null : { comment: answered, user };
 }
 
-/** The latest earlier reply in the thread by whoever `reply` opens by naming. */
-async function mentioned(models: BlogModels, reply: StoryComment): Promise<StoryComment | null> {
-	let name = /^@(\S+)/
-		.exec(reply.body)?.[1]
-		?.replace(/[.,:;!?]+$/, "")
-		.toLowerCase();
-	if (!name) return null;
+/** The thread's visible replies before `reply` whose writers still have an account, latest first. */
+async function repliesBefore(
+	models: BlogModels,
+	reply: StoryComment,
+): Promise<Array<StoryComment>> {
 	let replies = await models.storyComments
 		.query()
 		.where({ parent_id: reply.parent_id, status: "published" })
 		.orderBy("created_at", "desc")
 		.all();
-	for (let earlier of replies) {
-		if (earlier.id === reply.id || earlier.created_at > reply.created_at) continue;
-		if (earlier.user_id === null) continue;
-		let writer = await models.users.find(earlier.user_id);
-		if (writer?.username.toLowerCase() === name) return earlier;
+	return replies.filter(
+		(other) =>
+			other.id !== reply.id && other.created_at <= reply.created_at && other.user_id !== null,
+	);
+}
+
+/** The latest of the `earlier` replies by whoever `reply` opens by naming. */
+async function mentioned(
+	models: BlogModels,
+	reply: StoryComment,
+	earlier: Array<StoryComment>,
+): Promise<StoryComment | null> {
+	let name = /^@(\S+)/
+		.exec(reply.body)?.[1]
+		?.replace(/[.,:;!?]+$/, "")
+		.toLowerCase();
+	if (!name) return null;
+	for (let other of earlier) {
+		let writer = await models.users.find(other.user_id ?? "");
+		if (writer?.username.toLowerCase() === name) return other;
 	}
 	return null;
 }

@@ -342,7 +342,7 @@ comments    id, subject_type (post|chapter), subject_id, block_id (nullable),
   comment with replies keeps its place as `[deleted]`, whoever deleted it and whatever the reason.
 - **Replies:** each reply to your comment emails you once, when readers can see it, so a held reply
   waits for its approval. A reply that opens with someone's `@username` goes to them; any other goes to
-  whoever started the thread. The email has a one-click unsubscribe, and its signed link opens a page
+  whoever started the thread or, when they wrote it themselves, to whoever else replied last. The email has a one-click unsubscribe, and its signed link opens a page
   that turns reply emails off or back on without signing in. The author gets the new-comment email instead.
 - **Held comments stay visible to whoever wrote them:** a comment waiting for review shows in its place to
   its own commenter, marked "Waiting for review", on every visit and device they sign in on. The author

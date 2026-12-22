@@ -258,7 +258,7 @@ The heart on a comment works the same way with one like per reader, capped at 30
 day from one network (`app/services/stories/comment-likes.ts`).
 
 A published reply emails whoever it answers, once (`app/jobs/stories/notify-reply.ts`): the person its
-`@username` names, or whoever started the thread. The email's signed link opens
+`@username` names, or whoever started the thread (whoever else replied last, when the starter wrote it). The email's signed link opens
 `/stories/reply-emails/:token`, which turns these emails off or back on without signing in.
 
 ### Manuscript format

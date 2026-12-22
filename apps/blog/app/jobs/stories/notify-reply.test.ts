@@ -169,6 +169,18 @@ describe("the reply job", () => {
 		expect(recipients()).toEqual(["salt@example.com", "roger@example.com"]);
 	});
 
+	test("goes to whoever else replied last when the thread's starter follows up", async () => {
+		let roger = await person("roger");
+		let salt = await person("salt");
+		let luna = await person("luna");
+		let start = await comment(roger, "What a match");
+		await comment(luna, "Loved it", start);
+		await comment(salt, "Me too", start);
+		await comment(roger, "Right?", start);
+		await notify(await comment(roger, "And that ending!", start));
+		expect(recipients()).toEqual(["salt@example.com"]);
+	});
+
 	test("sends nothing for a held reply, their own, or one to the author", async () => {
 		let roger = await person("roger");
 		let salt = await person("salt");
