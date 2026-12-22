@@ -132,6 +132,13 @@ export const TECHNOLOGIES: Readonly<Record<string, Technology>> = {
 		effects: [],
 		renovationShare: 0.4,
 	},
+	"regional-interconnection": {
+		id: "regional-interconnection",
+		name: "Regional interconnection",
+		kind: "enabling",
+		effects: [],
+		renovationShare: 0.1,
+	},
 	"long-duration-storage": {
 		id: "long-duration-storage",
 		name: "Long-duration storage",
@@ -157,7 +164,12 @@ export const ERAS: Readonly<Record<string, Era>> = {
 	near: {
 		id: "near",
 		name: "Near future",
-		introduces: ["tracking-bifacial-pv", "efficient-appliances", "lithium-ion-storage"],
+		introduces: [
+			"tracking-bifacial-pv",
+			"efficient-appliances",
+			"lithium-ion-storage",
+			"regional-interconnection",
+		],
 		retires: [],
 	},
 	late: {

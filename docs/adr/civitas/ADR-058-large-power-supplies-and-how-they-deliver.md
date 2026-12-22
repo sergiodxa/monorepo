@@ -66,7 +66,8 @@ a large city's day. The user approved a table of larger supplies on 2026-12-22.
 
 - Sources run in order of what a kWh costs: solar and other fuel-free plants, then gas, then
   contracts by price, then diesel, then the old regional import. A source's cost is its price
-  or fuel cost per kWh.
+  or fuel cost per kWh less diesel's fuel cost, so diesel stays at zero and the import at one,
+  the costs every network solved with before; water plants all stay at zero.
 - The flow solves with these costs as each source's starting cost, so every node is served from
   the cheapest supply it can reach, and a city burns diesel only for what cheaper supplies cannot
   carry to it.
@@ -75,9 +76,10 @@ a large city's day. The user approved a table of larger supplies on 2026-12-22.
 
 ### Saves
 
-Existing saves gain the new types and keep everything they have. The one change they can see:
-where diesel generators share a network with solar farms that make more than the network needs,
-the solar runs first and the diesel idles, where before the order went by build order.
+Existing saves gain the new types and keep everything they have. A network of diesel
+generators, pumps, wells and the regional import solves exactly as before. A network with solar
+farms changes: solar now runs before diesel and the import, so where it makes more than the
+network needs, diesel idles, where before the order went by build order.
 
 ## Consequences
 
@@ -90,7 +92,8 @@ the solar runs first and the diesel idles, where before the order went by build 
 ### Negative
 
 - A contract or gas plant placed away from any street delivers nothing until lines reach it.
-- Diesel beside surplus solar burns less fuel in old saves than it did.
+- Networks with solar farms in old saves flow slightly differently, and diesel beside surplus
+  solar burns less fuel than it did.
 
 ### Neutral
 

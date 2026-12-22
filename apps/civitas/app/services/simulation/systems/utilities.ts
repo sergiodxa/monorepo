@@ -21,7 +21,7 @@ import type { World } from "../world";
 import { DAY, HOUR, MONTH } from "../calendar";
 import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
 import { elevationAt } from "../elevation";
-import { GENERATOR_LITRES_PER_KWH } from "../fuel";
+import { dieselPrice, GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { compareIds } from "../graph";
 import {
 	BUENOS_AIRES_RIVER,
@@ -33,7 +33,7 @@ import {
 import { toCentavos } from "../money";
 import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
-import { attachmentOf, componentParts, nodeNear } from "../utility-components";
+import { attachmentOf, componentParts, edgeNodesOf, nodeNear } from "../utility-components";
 import { bridges, solveFlow } from "../utility-flow";
 import { networkKind } from "../utility-networks";
 import { waterSources } from "../water-sources";
@@ -63,7 +63,7 @@ interface Solved {
  */
 const SOLVED = new WeakMap<object, Map<number, Solved>>();
 
-/** What a unit drawn from the region costs the flow against local supply, so plants run first. */
+/** What a unit drawn from the region costs the flow against diesel and water plants, so they run first. */
 const IMPORT_COST = 1;
 
 /** The component each building's edge reaches on a graph, worked out once per building. */
@@ -150,13 +150,14 @@ function placementOn(
 
 /**
  * A component's flow, solved again only when its sources or demand moved since the last solve
- * on the same graph, whose lines and so whose bridges stay as they were; `solve` counts the
+ * on the same graph, whose `lines` and so whose bridges stay as they were; `solve` counts the
  * solves that ran.
  */
 function solveComponent(
 	graph: object,
 	component: number,
 	input: FlowInput,
+	lines: ComponentLines,
 	solve: () => void,
 	earlier: Map<string, { input: FlowInput; solved: Solved }>,
 ): Solved {
@@ -176,7 +177,7 @@ function solveComponent(
 	let fresh = {
 		key,
 		solution: solveFlow(input),
-		bridges: last?.bridges ?? bridges(input.nodes, input.segments),
+		bridges: last?.bridges ?? bridges(lines.nodes, lines.segments),
 	};
 	solved.set(component, fresh);
 	earlier.set(first, { input, solved: fresh });
@@ -344,6 +345,71 @@ interface Gathered {
 	produced: number;
 	/** The diesel generators among `sources`, by their position there, with each one's owner. */
 	generators: Array<{ position: number; owner: string }>;
+	/** The grid contracts among `sources`, by position, with each one's owner and price a kWh. */
+	contracts: Array<{ position: number; owner: string; price: number }>;
+	/** Large works joined inside to every line node along their edge, each fed at its hub. */
+	hubs: Hub[];
+}
+
+/** A large work's own node, joined without loss or limit to each line node along its edge. */
+interface Hub {
+	node: string;
+	edges: ReadonlyArray<string>;
+}
+
+/** A component's lines with its large works' hubs joined in, the last set reused while unchanged. */
+const WITH_HUBS = new WeakMap<object, { key: string; part: ComponentLines }>();
+
+/** The nodes and segments the flow solves over. */
+interface ComponentLines {
+	nodes: ReadonlyArray<string>;
+	segments: FlowInput["segments"];
+}
+
+/**
+ * `part` with each hub's node and its joins appended after the lines' own, so a component without
+ * large works solves exactly as before and the lines keep their order.
+ */
+function withHubs(part: ComponentLines, hubs: ReadonlyArray<Hub>): ComponentLines {
+	if (hubs.length === 0) return part;
+	let key = hubs.map((hub) => `${hub.node}>${hub.edges.join(" ")}`).join(",");
+	let cached = WITH_HUBS.get(part);
+	if (cached?.key === key) return cached.part;
+	let nodes = [...part.nodes];
+	let segments = [...part.segments];
+	for (let hub of hubs) {
+		nodes.push(hub.node);
+		for (let edge of hub.edges) {
+			segments.push({
+				id: `${hub.node}>${edge}`,
+				from: hub.node,
+				to: edge,
+				capacity: Infinity,
+				loss: 0,
+			});
+		}
+	}
+	let joined = { nodes, segments };
+	WITH_HUBS.set(part, { key, part: joined });
+	return joined;
+}
+
+/** What a kWh from a diesel generator costs in fuel, which places it after every other plant. */
+const DIESEL_COST_PER_KWH = GENERATOR_LITRES_PER_KWH * dieselPrice();
+
+/**
+ * Where a producer stands in the order supplies run: what a kWh of its electricity costs against
+ * diesel's fuel, so cheaper supplies run first, diesel and the regional import keep the costs
+ * their networks always solved with, and water plants all stand level.
+ */
+function sourceCost(
+	world: World,
+	utility: Utility,
+	building: Building,
+	capabilities: Capabilities,
+): number {
+	if (utility.key !== "electricity" || burnsDiesel(world, building)) return 0;
+	return (capabilities.electricityPrice ?? 0) - DIESEL_COST_PER_KWH;
 }
 
 /**
@@ -405,7 +471,10 @@ function distribute(
 			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
 		});
 	}
-	if (utility.key === "electricity") meterDiesel(world, gathered, solutions, utility.perHour);
+	if (utility.key === "electricity") {
+		meterDiesel(world, gathered, solutions, utility.perHour);
+		meterContracts(world, gathered, solutions, utility.perHour);
+	}
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (pumped > 0 && aquifer !== undefined) {
 		let abstraction = (world.data.meter.current.abstraction ??= {});
@@ -458,6 +527,8 @@ function gatherAndSolve(
 			demand: new Map(),
 			produced: 0,
 			generators: [],
+			contracts: [],
+			hubs: [],
 		};
 		gathered.set(component, entry);
 		return entry;
@@ -486,10 +557,25 @@ function gatherAndSolve(
 		let entry = gather(component);
 		entry.produced += output;
 		if (output > 0) {
+			let position = entry.sources.length;
 			if (burnsDiesel(world, building)) {
-				entry.generators.push({ position: entry.sources.length, owner: building.owner });
+				entry.generators.push({ position, owner: building.owner });
 			}
-			entry.sources.push({ node, supply: output, cost: 0 });
+			let price = utility.key === "electricity" ? capabilities.electricityPrice : undefined;
+			if (price !== undefined) entry.contracts.push({ position, owner: building.owner, price });
+			let at = node;
+			if (world.content.buildings[building.type]?.scale === "major") {
+				let edges = edgeNodesOf(graph, lines, building);
+				if (edges.length > 1) {
+					at = `hub:${building.id}`;
+					entry.hubs.push({ node: at, edges });
+				}
+			}
+			entry.sources.push({
+				node: at,
+				supply: output,
+				cost: sourceCost(world, utility, building, capabilities),
+			});
 		}
 		if (need > 0) entry.demand.set(node, (entry.demand.get(node) ?? 0) + need);
 	}
@@ -504,12 +590,13 @@ function gatherAndSolve(
 	let solutions = new Map<number, Solved>();
 	let earlier = earlierSolves(world, utility.key);
 	for (let [component, entry] of [...gathered].sort((a, b) => a[0] - b[0])) {
-		let part = parts.get(component) ?? { nodes: [], segments: [] };
-		let demand = inNodeOrder(entry.demand, part.nodes);
+		let lines = parts.get(component) ?? { nodes: [], segments: [] };
+		let part = withHubs(lines, entry.hubs);
+		let demand = inNodeOrder(entry.demand, lines.nodes);
 		let input = { nodes: part.nodes, segments: part.segments, sources: entry.sources, demand };
 		solutions.set(
 			component,
-			solveComponent(graph, component, input, () => (solved += 1), earlier),
+			solveComponent(graph, component, input, lines, () => (solved += 1), earlier),
 		);
 	}
 	return {
@@ -664,6 +751,28 @@ function meterDiesel(
 			if (kWh <= 0) continue;
 			let litres = (world.data.meter.current.dieselLitres ??= {});
 			litres[owner] = (litres[owner] ?? 0) + kWh * GENERATOR_LITRES_PER_KWH;
+		}
+	}
+}
+
+/**
+ * Meters what each grid contract delivered this hour at its price, by its owner, so the economy
+ * bills the region for the energy actually drawn.
+ */
+function meterContracts(
+	world: World,
+	gathered: Map<number, Gathered>,
+	solutions: Map<number, Solved>,
+	hours: number,
+) {
+	for (let [component, entry] of gathered) {
+		let drawn = solutions.get(component)?.solution?.drawn;
+		if (drawn === undefined) continue;
+		for (let { position, owner, price } of entry.contracts) {
+			let kWh = (drawn[position] ?? 0) * hours;
+			if (kWh <= 0) continue;
+			let charges = (world.data.meter.current.contractCharges ??= {});
+			charges[owner] = (charges[owner] ?? 0) + kWh * price;
 		}
 	}
 }

@@ -462,6 +462,8 @@ export interface UtilityMeter {
 	abstraction?: Record<string, number>;
 	/** Litres diesel generators burned for the kWh they delivered, by the account that owns them. */
 	dieselLitres?: Record<string, number>;
+	/** What grid contracts delivered at their price, by the account that holds them. */
+	contractCharges?: Record<string, number>;
 }
 
 /**

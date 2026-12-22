@@ -99,6 +99,36 @@ export function attachmentOf(
 	return node;
 }
 
+/** Each graph's line nodes along every edge of a building, by building id. */
+const EDGE_NODES = new WeakMap<UtilityGraph, Map<string, string[]>>();
+
+/**
+ * Every line node along `building`'s edge in its component, in id order: where a large work
+ * feeds its lines, so its output leaves over every line that touches it.
+ */
+export function edgeNodesOf(
+	graph: UtilityGraph,
+	lines: UtilityLines,
+	building: Rect & { id: string },
+): string[] {
+	let cache = EDGE_NODES.get(graph) ?? new Map<string, string[]>();
+	EDGE_NODES.set(graph, cache);
+	let cached = cache.get(building.id);
+	if (cached !== undefined) return cached;
+	let component = graph.accessOf(building);
+	let found = new Set<string>();
+	if (component !== null) {
+		for (let tile of rectEdgeNeighbors(building)) {
+			if (graph.componentOf(tile) !== component) continue;
+			let node = nodeNear(graph, lines, tile);
+			if (node !== null) found.add(node);
+		}
+	}
+	let nodes = [...found].sort(compareIds);
+	cache.set(building.id, nodes);
+	return nodes;
+}
+
 /** The nearer end of the first segment, in id order, covering `tile`; null with no line there. */
 export function nodeNear(graph: UtilityGraph, lines: UtilityLines, tile: Point): string | null {
 	let [id] = [...graph.segmentsAt(tile)].sort(compareIds);

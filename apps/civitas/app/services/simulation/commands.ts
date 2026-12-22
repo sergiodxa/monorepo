@@ -200,6 +200,7 @@ export type RejectionCode =
 	| "unknown-provider"
 	| "not-levied"
 	| "technology-unavailable"
+	| "city-too-small"
 	| "unknown-design"
 	| "unknown-network"
 	| "segment-not-found"
@@ -357,6 +358,13 @@ function planPlacement(
 		return reject(
 			"technology-unavailable",
 			message("command.technology-unavailable", { building: type.id }),
+		);
+	}
+	let needed = type.minimumPopulation ?? 0;
+	if (world.data.stats.population < needed) {
+		return reject(
+			"city-too-small",
+			message("command.city-too-small", { building: type.id, population: needed }),
 		);
 	}
 	let site = checkSite(world, government, footprint, type.site);

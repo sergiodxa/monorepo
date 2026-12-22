@@ -156,6 +156,11 @@ export interface Capabilities {
 	internetDemand?: number;
 	/** m³ a day of gas a field or plant feeds into its network. */
 	gasProduction?: number;
+	/**
+	 * Price a kWh its owner pays the region for what a grid contract delivers; such a source runs
+	 * after cheaper ones and before diesel.
+	 */
+	electricityPrice?: number;
 	/** m³ a day of gas for cooking, hot water and industrial process heat, all year. */
 	gasDemand?: number;
 	/** Extra m³ a day of gas, or its heat as power off the mains, for each °C below the heating base. */
@@ -251,6 +256,13 @@ export interface BuildingType {
 	 * wage of the qualification it uses, so better jobs, not schools alone, raise incomes.
 	 */
 	posts?: Readonly<Record<string, number>>;
+	/**
+	 * `major` marks a large work, such as a power plant or a grid contract, which build lists group
+	 * apart and which feeds every line along its edge; everyday types leave it unset.
+	 */
+	scale?: "major";
+	/** Residents the city needs before a government may start one. */
+	minimumPopulation?: number;
 	capabilities: Capabilities;
 }
 
@@ -1042,6 +1054,74 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		site: { maxSlope: 2 },
 		posts: POWER_POSTS,
 		capabilities: { jobs: 1, electricityProduction: 300, sunlight: 1, internetDemand: 0.1 },
+	},
+	gridContractSmall: {
+		id: "gridContractSmall",
+		name: "Grid contract S",
+		label: "GRD",
+		category: "power",
+		width: 4,
+		height: 4,
+		constructionCost: 150_000,
+		constructionDays: 30,
+		monthlyUpkeep: 20_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
+		scale: "major",
+		capabilities: {
+			jobs: 2,
+			electricityProduction: 10_000,
+			electricityPrice: 0.14,
+			internetDemand: 0.2,
+			soundPower: 85,
+		},
+	},
+	gridContractMedium: {
+		id: "gridContractMedium",
+		name: "Grid contract M",
+		label: "GRD",
+		category: "power",
+		width: 8,
+		height: 8,
+		constructionCost: 1_500_000,
+		constructionDays: 60,
+		monthlyUpkeep: 200_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
+		scale: "major",
+		minimumPopulation: 30_000,
+		capabilities: {
+			jobs: 6,
+			electricityProduction: 100_000,
+			electricityPrice: 0.12,
+			internetDemand: 0.5,
+			soundPower: 90,
+		},
+	},
+	gridContractLarge: {
+		id: "gridContractLarge",
+		name: "Grid contract L",
+		label: "GRD",
+		category: "power",
+		width: 15,
+		height: 15,
+		constructionCost: 12_000_000,
+		constructionDays: 120,
+		monthlyUpkeep: 2_000_000,
+		developer: "government",
+		requires: ["regional-interconnection"],
+		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
+		scale: "major",
+		capabilities: {
+			jobs: 20,
+			electricityProduction: 1_000_000,
+			electricityPrice: 0.1,
+			internetDemand: 1,
+			soundPower: 95,
+		},
 	},
 	waterPump: {
 		id: "waterPump",
