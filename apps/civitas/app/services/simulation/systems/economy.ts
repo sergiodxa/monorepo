@@ -1,7 +1,8 @@
 /**
  * The monthly economy: wages, exports, rent, spending, taxes, utility bills, imports and upkeep,
  * each one a transfer between accounts. Nothing is paid out of thin air, so the money in the
- * world only changes where the external market buys from or sells to the city. Every amount is
+ * world only changes where the external market buys from or sells to the city. A river intake's
+ * upkeep rises with the treatment its water needs. Every amount is
  * priced in currency units and charged in whole centavos, rounded once at its transfer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -24,6 +25,7 @@ import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
+import { intakeTreatment } from "../river-quality";
 import { localShare } from "../shopping";
 import { collectTax } from "../taxes";
 import { buildingCashShare } from "../tenure";
@@ -109,7 +111,9 @@ export const economy: System = {
 			serviceCredit(world);
 
 			for (let building of world.buildings()) {
-				let upkeep = world.content.buildings[building.type]?.monthlyUpkeep ?? 0;
+				let upkeep =
+					(world.content.buildings[building.type]?.monthlyUpkeep ?? 0) *
+					intakeTreatment(world, building);
 				world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
 			}
 			payDividends(world);

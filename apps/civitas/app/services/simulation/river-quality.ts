@@ -8,6 +8,7 @@
  */
 
 import type { Point, Rect } from "./geometry";
+import type { Building } from "./types";
 import type { World } from "./world";
 
 import { TERRAIN } from "./catalog";
@@ -165,6 +166,43 @@ function riverTiles(world: World): Set<number> {
 	tiles = new Set(course.tiles.map((tile) => tile.y * width + tile.x));
 	RIVER_TILES.set(course, tiles);
 	return tiles;
+}
+
+/**
+ * What treating river water to drinking standard costs against good water, by its mg/L, along a
+ * line through these points: 1× while the river reads good, 1.15× at fair's worst, 1.4× at
+ * poor's worst and 2× for foul water from 24 mg/L.
+ */
+const TREATMENT_COST: ReadonlyArray<readonly [bod: number, factor: number]> = [
+	[3, 1],
+	[6, 1.15],
+	[12, 1.4],
+	[24, 2],
+];
+
+/** How much more treating water of `bod` mg/L costs than good water, from 1 to 2. */
+export function treatmentFactor(bod: number): number {
+	let [first] = TREATMENT_COST;
+	if (first === undefined || bod <= first[0]) return 1;
+	for (let at = 1; at < TREATMENT_COST.length; at++) {
+		let [fromBod, from] = TREATMENT_COST[at - 1] ?? [0, 1];
+		let [toBod, to] = TREATMENT_COST[at] ?? [0, 1];
+		if (bod <= toBod) return from + ((to - from) * (bod - fromBod)) / (toBod - fromBod);
+	}
+	return TREATMENT_COST[TREATMENT_COST.length - 1]?.[1] ?? 2;
+}
+
+/**
+ * What a water intake's running cost is multiplied by for treating the river water it draws, read
+ * at the column it draws from; 1 for anything else, an intake off the river, or a game that keeps
+ * no river quality.
+ */
+export function intakeTreatment(world: World, building: Building): number {
+	if (world.content.buildings[building.type]?.waterSource !== "intake") return 1;
+	let column = riverColumnBeside(world, building);
+	if (column === null) return 1;
+	let bod = riverBodAt(world, column);
+	return bod === null ? 1 : treatmentFactor(bod);
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */

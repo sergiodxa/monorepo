@@ -27,7 +27,9 @@ import {
 	riverDay,
 	riverGrade,
 	riverProfile,
+	intakeTreatment,
 	riverReaches,
+	treatmentFactor,
 } from "./river-quality";
 import { DEFAULT_SETTINGS } from "./settings";
 
@@ -199,6 +201,30 @@ describe("river quality", () => {
 		expect(total(9)).toBeGreaterThan(total(30));
 		expect(riverWorth(9)).toBeCloseTo(-0.5, 9);
 		expect(riverEdgeShare(7.5)).toBeCloseTo(0.5, 9);
+	});
+
+	test("a river intake's running cost rises with the treatment its water needs, smoothly", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let spot = bank(sim, "waterPump", 300);
+		if (spot === null) throw new Error("no bank for a pump");
+		run(sim, { type: "place-building", actor: sim.player, building: "waterPump", ...spot });
+		let pump = sim.world.buildings().find((each) => each.type === "waterPump" && each.x === spot.x);
+		if (pump === undefined) throw new Error("no pump");
+		let at = (bod: number) => {
+			let quality = sim.world.data.riverQuality;
+			if (quality === undefined) throw new Error("no river quality");
+			quality.bod = quality.bod.map(() => bod);
+			return intakeTreatment(sim.world, pump);
+		};
+		expect(at(2)).toBe(1);
+		expect(at(6)).toBeCloseTo(1.15, 9);
+		expect(at(12)).toBeCloseTo(1.4, 9);
+		expect(at(40)).toBe(2);
+		expect(treatmentFactor(9)).toBeCloseTo(1.275, 9);
+		expect(treatmentFactor(12.001)).toBeCloseTo(treatmentFactor(11.999), 3);
+		let well = sim.world.buildings().find((each) => each.type !== "waterPump");
+		if (well !== undefined) expect(intakeTreatment(sim.world, well)).toBe(1);
 	});
 
 	test("an overflowing cesspit lowers the land around it as much as it spills", () => {
