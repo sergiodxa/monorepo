@@ -782,6 +782,15 @@ legislature has 60 seats: governing 24, a moderate opposition of 20 voting yes f
 approval, and a hard opposition of 16 from 65%, so bills pass in a new game and start failing
 once approval falls below one half.
 
+**Fiscal emergencies**: a government is in one when last month's net, borrowing excluded, was 0
+or less and its bounded treasury holds less than `EMERGENCY_RESERVE_MONTHS` (3) months of last
+month's spending. A bloc with `emergencySupport` (in Buenos Aires, the moderate opposition) then
+votes for tax and borrowing bills at any approval, with the reason `fiscal-emergency` and
+`emergency: { reserve, spending, net }`; laws still need approval. A city that lost services
+recovers through this rule, cuts by decree, transfer agreements and expectations adapting. A
+bill records `votesAt`, the session that votes or voted it, and `nextVoteAt`: a failed or lapsed
+bill may be sent again at once and is voted then.
+
 ## Governance (monthly)
 
 Governments the player does not control follow explainable rules
