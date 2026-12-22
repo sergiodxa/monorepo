@@ -289,11 +289,14 @@ secondary school, each admitting the secondary qualifications that prepare for i
 
 ### Universities and students who move
 
-A national university (`university`, 3,000 students, 210 posts) teaches two five-year
-programmes: engineering (`engineer`, 40% of its entrants, from the technical and sciences tracks
-and general secondary) and economics and law (`professional`, 60%, from any secondary). A
-building lists the programmes it teaches in its type's `teaches`, and its seats split over them by
-their shares. A third of each year's secondary graduates apply to a university, about two
+A national university (`university`, 3,000 students, 210 posts) teaches four five-year
+programmes: engineering (`engineer`, 30% of its entrants, from the technical and sciences tracks
+and general secondary), economics and law (`professional`, 50%, from any secondary), computing
+(`computing-graduate`, 14%, from the computing, sciences and electrical tracks and general
+secondary) and the exact sciences (`scientist`, 6%, from the sciences and computing tracks and
+general secondary). A scientist holds the posts a building offers for `scientist`, and fills any
+sciences-track post. A building lists the programmes it teaches in its type's `teaches`, and its
+seats split over them by their shares. A third of each year's secondary graduates apply to a university, about two
 thirds of the Argentines who go on studying, and a five-year class graduates 44% of its
 entrants.
 
@@ -401,8 +404,8 @@ playable slice.
    city's secondary graduates, run by the province from 5,000 residents.
 10. **A national university** (done). Engineering and economics and law; students leaving to
     study, coming back for work, arriving from the region and leaving without it; the
-    `studentMigration` and `universityFunding` settings. Then a faculty of exact sciences and
-    computing, medicine with a teaching hospital, and a private university.
+    `studentMigration` and `universityFunding` settings; the faculty of exact sciences and
+    computing (done). Then medicine with a teaching hospital, and a private university.
 11. **Documentation**: rules, world model and roadmap for civitas-docs.
 12. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the

@@ -903,7 +903,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 38_000,
 		developer: "government",
 		site: { maxSlope: 2 },
-		teaches: ["engineering", "economics-law"],
+		teaches: ["engineering", "economics-law", "computing", "exact-sciences"],
 		capabilities: {
 			jobs: 210,
 			higherEducation: 3_000,

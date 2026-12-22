@@ -13,6 +13,7 @@ import type { HigherCohort } from "./higher-education";
 
 import {
 	DROPOUT,
+	PROGRAMMES,
 	TIER_SHARE,
 	admit,
 	advance,
@@ -22,6 +23,7 @@ import {
 	seatsByProgramme,
 	studentsOf,
 } from "./higher-education";
+import { QUALIFICATIONS } from "./qualifications";
 
 /** A year's secondary graduates: mostly general, with each technical and the biology track. */
 const GRADUATES: Readonly<Record<string, number>> = {
@@ -89,11 +91,29 @@ describe("admission", () => {
 		expect(countOf(admit([], applying, new Map()).unplaced)).toBe(wanting);
 	});
 
+	test("every programme awards a qualification, and each tier's shares add up to one", () => {
+		for (let programme of PROGRAMMES) {
+			expect(Object.hasOwn(QUALIFICATIONS, programme.awards)).toBe(true);
+		}
+		for (let tier of ["institute", "university"]) {
+			let shares = PROGRAMMES.filter((programme) => programme.tier === tier);
+			expect(shares.reduce((sum, programme) => sum + programme.share, 0)).toBeCloseTo(1);
+		}
+	});
+
 	test("splits a building's seats over its programmes by their shares", () => {
 		let seats = seatsByProgramme(3_000, ["engineering", "economics-law"]);
+		let faculties = seatsByProgramme(3_000, [
+			"engineering",
+			"economics-law",
+			"computing",
+			"exact-sciences",
+		]);
 
-		expect(seats.get("engineering")).toBeCloseTo(1_200);
-		expect(seats.get("economics-law")).toBeCloseTo(1_800);
+		expect(seats.get("engineering")).toBeCloseTo(1_125);
+		expect(seats.get("economics-law")).toBeCloseTo(1_875);
+		expect(faculties.get("computing")).toBeCloseTo(420);
+		expect(faculties.get("exact-sciences")).toBeCloseTo(180);
 		expect(seatsByProgramme(900, ["nursing"]).get("nursing")).toBe(900);
 	});
 });

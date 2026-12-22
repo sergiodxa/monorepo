@@ -63,7 +63,8 @@ const SECONDARY: ReadonlyArray<string> = [
 
 /**
  * Every programme. Institutes train teachers in four years and nurses and higher technicians in
- * three; universities award engineering and the economics and law professions in five.
+ * three; universities award engineering, the economics and law professions, computing and the
+ * exact sciences in five, their shares those of Argentina's national university entrants.
  */
 export const PROGRAMMES: ReadonlyArray<Programme> = [
 	{
@@ -110,7 +111,7 @@ export const PROGRAMMES: ReadonlyArray<Programme> = [
 			"secondary-computing",
 			"secondary",
 		],
-		share: 0.4,
+		share: 0.3,
 	},
 	{
 		id: "economics-law",
@@ -118,7 +119,23 @@ export const PROGRAMMES: ReadonlyArray<Programme> = [
 		awards: "professional",
 		years: 5,
 		admits: SECONDARY,
-		share: 0.6,
+		share: 0.5,
+	},
+	{
+		id: "computing",
+		tier: "university",
+		awards: "computing-graduate",
+		years: 5,
+		admits: ["secondary-computing", "secondary-sciences", "secondary-electrical", "secondary"],
+		share: 0.14,
+	},
+	{
+		id: "exact-sciences",
+		tier: "university",
+		awards: "scientist",
+		years: 5,
+		admits: ["secondary-sciences", "secondary-computing", "secondary"],
+		share: 0.06,
 	},
 ];
 

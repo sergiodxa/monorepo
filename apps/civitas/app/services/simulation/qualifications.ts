@@ -85,6 +85,12 @@ export const QUALIFICATIONS: Readonly<Record<string, Qualification>> = {
 		implies: ["secondary-computing"],
 		wageFactor: 1.8,
 	},
+	scientist: {
+		id: "scientist",
+		name: "Mathematician, physicist or chemist",
+		implies: ["secondary-sciences"],
+		wageFactor: 1.9,
+	},
 	professional: {
 		id: "professional",
 		name: "Accountant or lawyer",
@@ -377,7 +383,7 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 		to: 65,
 		shares: {
 			primary: 0.27,
-			secondary: 0.28,
+			secondary: 0.278,
 			"secondary-computing": 0.02,
 			"secondary-electrical": 0.02,
 			"secondary-mechanical": 0.02,
@@ -386,6 +392,7 @@ export const QUALIFICATION_MIX: ReadonlyArray<MixRange> = [
 			"secondary-biology": 0.01,
 			technician: 0.06,
 			"computing-graduate": 0.02,
+			scientist: 0.002,
 			professional: 0.03,
 			engineer: 0.02,
 			teacher: 0.04,

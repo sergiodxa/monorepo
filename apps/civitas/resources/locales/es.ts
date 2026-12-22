@@ -232,6 +232,7 @@ export default {
 		"secondary-biology": "Secundaria en biología",
 		technician: "Tecnicatura superior",
 		"computing-graduate": "Licenciatura en sistemas",
+		scientist: "Licenciatura en ciencias exactas",
 		professional: "Contaduría o abogacía",
 		engineer: "Ingeniería",
 		teacher: "Docencia",

@@ -227,6 +227,7 @@ export default {
 		"secondary-biology": "Secondary, biology",
 		technician: "Technician",
 		"computing-graduate": "Computing graduate",
+		scientist: "Mathematician, physicist or chemist",
 		professional: "Accountant or lawyer",
 		engineer: "Engineer",
 		teacher: "Teacher",
