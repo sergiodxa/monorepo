@@ -14,6 +14,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { DAY, HOUR, MONTH } from "../calendar";
 import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
+import { Simulation } from "../engine";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance } from "../hydrology";
 import { buildWatersidePump } from "../layouts";
 import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
@@ -104,6 +105,27 @@ describe("utilities", () => {
 		let { electricity, water } = sim.world.data.stats;
 		expect(electricity.satisfaction).toBeGreaterThan(0);
 		expect(water.satisfaction).toBeGreaterThan(0);
+	});
+
+	test("a line laid apart from the grid solves nothing again and serves what a fresh load does", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let design = networkKind("electricity").designs[0]?.id ?? "";
+		let corner = [1, 2, 3].map((x) => ({ x, y: 1 }));
+		sim.world.setUtilities("electricity", corner, design, sim.player);
+		let loaded = Simulation.restore(sim.snapshot(), { trackChanges: false });
+
+		sim.advanceTo(2 * MONTH + HOUR);
+		loaded.advanceTo(2 * MONTH + HOUR);
+		let electricity = sim
+			.diagnostics()
+			.utilities.find((report) => report.utility === "electricity");
+		expect(electricity?.solved).toBe(0);
+		let services = (world: typeof sim.world) =>
+			[...world.buildings()].map((building) => [building.id, building.service]);
+		expect(services(sim.world)).toEqual(services(loaded.world));
+		expect(sim.world.data.stats.electricity).toEqual(loaded.world.data.stats.electricity);
 	});
 
 	test("a generator on the regional road adds its output to the supply and cuts imports", () => {

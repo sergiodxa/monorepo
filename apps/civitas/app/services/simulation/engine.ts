@@ -63,7 +63,7 @@ import { reliability } from "./systems/reliability";
 import { renewal } from "./systems/renewal";
 import { traffic } from "./systems/traffic";
 import { travel } from "./systems/travel";
-import { utilities } from "./systems/utilities";
+import { utilities, warmUtilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
 import { warmTravel } from "./zones";
 
@@ -156,10 +156,14 @@ export class Simulation {
 		return new Simulation(World.create(merged, options.scenario, options.content), options);
 	}
 
-	/** Resumes a saved world exactly where it was saved. */
+	/**
+	 * Resumes a saved world exactly where it was saved, with its travel times and utility graphs
+	 * already worked out, so the first tick costs what any other does.
+	 */
 	static restore(state: SavedWorldState, options: SimulationOptions = {}): Simulation {
 		let world = World.fromJSON(state);
 		warmTravel(world);
+		warmUtilities(world);
 		return new Simulation(world, options);
 	}
 

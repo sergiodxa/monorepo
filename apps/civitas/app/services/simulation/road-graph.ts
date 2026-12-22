@@ -474,12 +474,22 @@ export class NetworkGraph<S extends NetworkSegment = RoadSegment> {
 	): NetworkGraph<S> {
 		let graph = Graph.from(Object.keys(roads.nodes), Object.values(roads.segments));
 		let labels = new Int32Array(width * height).fill(-1);
-		let names = new Map<number, string>();
+		let named = new Int32Array(width * height).fill(-1);
+		let nameIds = new Map<string, number>();
+		let marked: number[] = [];
 		let segmentsAt = new Map<number, string[]>();
 		let tiles = new Map<string, Point[]>();
 		let inside = (tile: Point) => tile.x >= 0 && tile.y >= 0 && tile.x < width && tile.y < height;
 		let mark = (tile: Point, name: string | null) => {
-			if (name !== null && inside(tile)) names.set(tile.y * width + tile.x, name);
+			if (name === null || !inside(tile)) return;
+			let index = tile.y * width + tile.x;
+			let id = nameIds.get(name);
+			if (id === undefined) {
+				id = nameIds.size;
+				nameIds.set(name, id);
+			}
+			if (named[index] === -1) marked.push(index);
+			named[index] = id;
 		};
 		for (let node of Object.values(roads.nodes)) mark(node, graph.componentOf(node.id));
 		for (let segment of Object.values(roads.segments)) {
@@ -490,21 +500,22 @@ export class NetworkGraph<S extends NetworkSegment = RoadSegment> {
 				mark(tile, name);
 				if (!inside(tile)) continue;
 				let index = tile.y * width + tile.x;
-				segmentsAt.set(index, [...(segmentsAt.get(index) ?? []), segment.id]);
+				let here = segmentsAt.get(index);
+				if (here === undefined) segmentsAt.set(index, [segment.id]);
+				else here.push(segment.id);
 			}
 		}
-		let numbers = new Map<string, number>();
-		for (let index of [...names.keys()].sort((a, b) => a - b)) {
-			let name = names.get(index);
-			if (name === undefined) continue;
-			let number = numbers.get(name);
-			if (number === undefined) {
-				number = numbers.size;
-				numbers.set(name, number);
+		let numbers = new Int32Array(nameIds.size).fill(-1);
+		let count = 0;
+		for (let index of Int32Array.from(marked).sort()) {
+			let id = named[index] ?? -1;
+			if (id < 0) continue;
+			if (numbers[id] === -1) {
+				numbers[id] = count;
+				count += 1;
 			}
-			labels[index] = number;
+			labels[index] = numbers[id] ?? -1;
 		}
-		let count = numbers.size;
 		return new NetworkGraph<S>({ graph, width, height, labels, count, segmentsAt, tiles });
 	}
 

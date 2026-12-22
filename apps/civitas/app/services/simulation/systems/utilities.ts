@@ -15,7 +15,7 @@ import type { NetworkGraph, NetworkSegment } from "../road-graph";
 import type { System } from "../system";
 import type { Building, UtilityStats } from "../types";
 import type { FlowInput, FlowSolution, FlowSource } from "../utility-flow";
-import type { UtilityNetwork } from "../utility-networks";
+import type { UtilityGraph, UtilityLines, UtilityNetwork } from "../utility-networks";
 import type { World } from "../world";
 
 import { HOUR, MONTH } from "../calendar";
@@ -63,18 +63,83 @@ const IMPORT_COST = 1;
 /** The component each building's edge reaches on a graph, worked out once per building. */
 const ACCESS = new WeakMap<object, Map<string, number | null>>();
 
+/** The component each building's edge reaches on `graph`, filled in as buildings are read. */
+function accessCache(graph: object): Map<string, number | null> {
+	let cache = ACCESS.get(graph);
+	if (cache === undefined) {
+		cache = new Map();
+		ACCESS.set(graph, cache);
+	}
+	return cache;
+}
+
 /** The component `building` reaches on `graph`, cached for as long as that graph stands. */
 function accessOn<S extends NetworkSegment>(
 	graph: NetworkGraph<S>,
+	cache: Map<string, number | null>,
 	building: Building,
 ): number | null {
-	let cache = ACCESS.get(graph) ?? new Map<string, number | null>();
-	ACCESS.set(graph, cache);
 	let cached = cache.get(building.id);
 	if (cached !== undefined) return cached;
 	let access = graph.accessOf(building);
 	cache.set(building.id, access);
 	return access;
+}
+
+/** Where a building meets a utility's lines: the component it reaches and the node it uses. */
+interface Placement {
+	component: number | null;
+	node: string | null;
+}
+
+/**
+ * A component's demand in node id order: read off the component's sorted nodes when demand
+ * covers many of them, sorted itself otherwise, and sorted whenever a demand node is not listed.
+ */
+function inNodeOrder(
+	demand: ReadonlyMap<string, number>,
+	nodes: ReadonlyArray<string>,
+): Map<string, number> {
+	if (demand.size * 8 >= nodes.length) {
+		let ordered = new Map<string, number>();
+		for (let node of nodes) {
+			let amount = demand.get(node);
+			if (amount !== undefined) ordered.set(node, amount);
+		}
+		if (ordered.size === demand.size) return ordered;
+	}
+	return new Map([...demand].sort((a, b) => compareIds(a[0], b[0])));
+}
+
+/** Each utility graph's placement per building id, worked out once per building. */
+const PLACED = new WeakMap<object, Map<string, Placement>>();
+
+/** The placements worked out so far on `graph`. */
+function placementCache(graph: object): Map<string, Placement> {
+	let cache = PLACED.get(graph);
+	if (cache === undefined) {
+		cache = new Map();
+		PLACED.set(graph, cache);
+	}
+	return cache;
+}
+
+/** Where `building` meets the lines of `graph`, cached for as long as that graph stands. */
+function placementOn(
+	graph: UtilityGraph,
+	lines: UtilityLines,
+	cache: Map<string, Placement>,
+	building: Building,
+): Placement {
+	let cached = cache.get(building.id);
+	if (cached !== undefined) return cached;
+	let component = graph.accessOf(building);
+	let placement = {
+		component,
+		node: component === null ? null : attachmentOf(graph, lines, building),
+	};
+	cache.set(building.id, placement);
+	return placement;
 }
 
 /**
@@ -86,16 +151,68 @@ function solveComponent(
 	component: number,
 	input: FlowInput,
 	solve: () => void,
+	earlier: Map<string, { input: FlowInput; solved: Solved }>,
 ): Solved {
 	let solved = SOLVED.get(graph) ?? new Map<number, Solved>();
 	SOLVED.set(graph, solved);
 	let key = flowKey(input);
 	let last = solved.get(component);
 	if (last !== undefined && last.key === key) return last;
+	let first = input.nodes[0] ?? "";
+	let before = earlier.get(first);
+	if (before !== undefined && before.solved.key === key && sameLines(before.input, input)) {
+		solved.set(component, before.solved);
+		earlier.set(first, { input, solved: before.solved });
+		return before.solved;
+	}
 	solve();
 	let fresh = { key, solution: solveFlow(input), bridges: bridges(input.nodes, input.segments) };
 	solved.set(component, fresh);
+	earlier.set(first, { input, solved: fresh });
 	return fresh;
+}
+
+/**
+ * Each world's last solve per network, by the component's first node, so a component a line
+ * change elsewhere left as it was keeps its solution when the graph is rebuilt.
+ */
+const EARLIER = new WeakMap<
+	World,
+	Map<string, Map<string, { input: FlowInput; solved: Solved }>>
+>();
+
+/** The last solves of `network` in `world`. */
+function earlierSolves(world: World, network: string) {
+	let byNetwork = EARLIER.get(world);
+	if (byNetwork === undefined) {
+		byNetwork = new Map();
+		EARLIER.set(world, byNetwork);
+	}
+	let solves = byNetwork.get(network);
+	if (solves === undefined) {
+		solves = new Map();
+		byNetwork.set(network, solves);
+	}
+	return solves;
+}
+
+/** Whether two components have the same nodes and the same segments, in the same order. */
+function sameLines(a: FlowInput, b: FlowInput): boolean {
+	if (a.nodes.length !== b.nodes.length || a.segments.length !== b.segments.length) return false;
+	for (let index = 0; index < a.nodes.length; index++) {
+		if (a.nodes[index] !== b.nodes[index]) return false;
+	}
+	return a.segments.every((segment, index) => {
+		let other = b.segments[index];
+		return (
+			other !== undefined &&
+			segment.id === other.id &&
+			segment.from === other.from &&
+			segment.to === other.to &&
+			segment.capacity === other.capacity &&
+			segment.loss === other.loss
+		);
+	});
 }
 
 /** Everything a component's flow depends on beyond its graph, as one comparable string. */
@@ -146,8 +263,11 @@ export const utilities: System = {
 		allocate({ world }) {
 			let network = world.network();
 			let regional = world.regionalComponent();
-			for (let building of world.buildings()) {
-				let access = accessOn(network, building);
+			let reached = accessCache(network);
+			let buildings = [...world.buildings()];
+			let capabilities = buildings.map((building) => capabilitiesOf(building, world.content));
+			for (let building of buildings) {
+				let access = accessOn(network, reached, building);
 				let connected = access !== null && access === regional;
 				if (access !== building.network || connected !== building.connected) {
 					building.network = access;
@@ -157,7 +277,12 @@ export const utilities: System = {
 			}
 			let reports: UtilityReport[] = [];
 			for (let utility of UTILITIES) {
-				let { stats, components, solved, river } = distribute(world, utility);
+				let { stats, components, solved, river } = distribute(
+					world,
+					utility,
+					buildings,
+					capabilities,
+				);
 				world.data.stats[utility.key] = stats;
 				let report: UtilityReport = { utility: utility.key, components, solved };
 				if (river !== null && river.capacity > 0) {
@@ -171,6 +296,24 @@ export const utilities: System = {
 		},
 	},
 };
+
+/**
+ * Builds a restored world's utility graphs, their components and where each building meets
+ * them, so loading pays for that once and the first hour only solves the flows.
+ */
+export function warmUtilities(world: World) {
+	let network = world.network();
+	let reached = accessCache(network);
+	let buildings = [...world.buildings()];
+	for (let building of buildings) accessOn(network, reached, building);
+	for (let utility of UTILITIES) {
+		let graph = world.utilityNetwork(utility.key);
+		let lines = world.data.utilities[utility.key];
+		componentParts(utility.key, graph, lines, world.data.config.tileSizeMeters);
+		let placements = placementCache(graph);
+		for (let building of buildings) placementOn(graph, lines, placements, building);
+	}
+}
 
 /**
  * Closes the billing month that ends now: its readings become the closed period the economy
@@ -198,6 +341,8 @@ interface Gathered {
 function distribute(
 	world: World,
 	utility: Utility,
+	buildings: ReadonlyArray<Building>,
+	capabilitiesByBuilding: ReadonlyArray<Capabilities>,
 ): {
 	stats: UtilityStats;
 	components: ComponentReport[];
@@ -219,16 +364,19 @@ function distribute(
 		gathered.set(component, entry);
 		return entry;
 	};
-	let placed = new Map<string, { component: number | null; node: string | null }>();
+	let placements = placementCache(graph);
+	let placed: Placement[] = [];
+	let needs: number[] = [];
 	let produced = 0;
 	let sources = utility.key === "water" ? waterSources(world) : null;
 	let pumped = 0;
-	for (let building of world.buildings()) {
-		let component = accessOn(graph, building);
-		let node = component === null ? null : attachmentOf(graph, lines, building);
-		placed.set(building.id, { component, node });
+	for (let [index, building] of buildings.entries()) {
+		let capabilities = capabilitiesByBuilding[index] ?? {};
+		let { component, node } = placementOn(graph, lines, placements, building);
+		placed.push({ component, node });
+		let need = demandOf(world, building, capabilities, utility);
+		needs.push(need);
 		if (component === null || node === null || building.status !== "operating") continue;
-		let capabilities = capabilitiesOf(building, world.content);
 		let source = sources?.factor(building) ?? { share: 1, well: false };
 		let output =
 			(capabilities[utility.production] ?? 0) *
@@ -245,7 +393,6 @@ function distribute(
 			}
 			entry.sources.push({ node, supply: output, cost: 0 });
 		}
-		let need = demandOf(world, building, capabilities, utility);
 		if (need > 0) entry.demand.set(node, (entry.demand.get(node) ?? 0) + need);
 	}
 	let importCapacity = utility.importCapacity(world);
@@ -257,21 +404,22 @@ function distribute(
 
 	let solved = 0;
 	let solutions = new Map<number, Solved>();
+	let earlier = earlierSolves(world, utility.key);
 	for (let [component, entry] of [...gathered].sort((a, b) => a[0] - b[0])) {
 		let part = parts.get(component) ?? { nodes: [], segments: [] };
-		let demand = new Map([...entry.demand].sort((a, b) => compareIds(a[0], b[0])));
+		let demand = inNodeOrder(entry.demand, part.nodes);
 		let input = { nodes: part.nodes, segments: part.segments, sources: entry.sources, demand };
 		solutions.set(
 			component,
-			solveComponent(graph, component, input, () => (solved += 1)),
+			solveComponent(graph, component, input, () => (solved += 1), earlier),
 		);
 	}
 
 	let totalDemand = 0;
 	let met = 0;
-	for (let building of world.buildings()) {
-		let need = demandOf(world, building, capabilitiesOf(building, world.content), utility);
-		let where = placed.get(building.id) ?? { component: null, node: null };
+	for (let [index, building] of buildings.entries()) {
+		let need = needs[index] ?? 0;
+		let where = placed[index] ?? { component: null, node: null };
 		let share = serviceShare(building, where, need, solutions);
 		if (utility.key === "electricity" && share < 1 && need > 0) {
 			share = runBackup(world, building, need * (1 - share), share);

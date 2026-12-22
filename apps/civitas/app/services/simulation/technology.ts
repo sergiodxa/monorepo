@@ -325,7 +325,7 @@ export function figuresOf(
 	content: ContentSet = coreContent(),
 ): TechnologyFigures {
 	let list = building.technology;
-	if (list === undefined) return figuresByKey(building.type, [], content);
+	if (list === undefined) return plainFiguresOf(building.type, content);
 	let byList = FIGURES_BY_LIST.get(content);
 	if (byList === undefined) {
 		byList = new WeakMap();
@@ -340,6 +340,24 @@ export function figuresOf(
 	if (figures === undefined) {
 		figures = figuresByKey(building.type, list, content);
 		byType.set(building.type, figures);
+	}
+	return figures;
+}
+
+/** Figures of buildings that hold no technology list, by type, so most reads are one lookup. */
+const PLAIN_FIGURES = new WeakMap<ContentSet, Map<string, TechnologyFigures>>();
+
+/** A type's figures with no technologies applied, shared with `figuresByKey`'s. */
+function plainFiguresOf(typeName: string, content: ContentSet): TechnologyFigures {
+	let byType = PLAIN_FIGURES.get(content);
+	if (byType === undefined) {
+		byType = new Map();
+		PLAIN_FIGURES.set(content, byType);
+	}
+	let figures = byType.get(typeName);
+	if (figures === undefined) {
+		figures = figuresByKey(typeName, [], content);
+		byType.set(typeName, figures);
 	}
 	return figures;
 }
