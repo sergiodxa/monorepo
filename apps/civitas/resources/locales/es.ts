@@ -197,13 +197,47 @@ export default {
 		unhoused: "Sin vivienda accesible cerca del trabajo",
 		moved: "Se mudaron a una vivienda más barata este mes",
 		vacancy: "Viviendas vacías",
-		scarcity: "Alquileres en alza por falta de viviendas",
+		rents: "Alquileres",
+		rent: {
+			above: "Faltan viviendas: {$percent} más caros",
+			below: "Sobran viviendas: {$percent} más baratos",
+			normal: "En su nivel normal",
+			held: "En su nivel: en esta partida las viviendas vacías no los bajan",
+		},
 		reason: {
 			unhoused:
 				"{$count} personas no encontraron vivienda libre por menos del 30% de su ingreso cerca del trabajo",
-			scarcity:
-				"Los alquileres están un {$percent}% más altos porque solo el {$vacancy}% de las viviendas está vacío",
 		},
+	},
+	work: {
+		heading: "Trabajo",
+		posts:
+			".input {$count :number}\n.match $count\none {{{$asked} puesto, {$filled} con el título}}\n* {{{$asked} puestos, {$filled} con el título}}",
+		others:
+			".input {$count :number}\n.match $count\none {{Y {$count} título más}}\n* {{Y {$count} títulos más}}",
+		below: "Egresados en puestos que piden menos de lo que estudiaron",
+		average: "Sueldo promedio",
+	},
+	qualifications: {
+		primary: "Primaria",
+		secondary: "Secundaria",
+		"secondary-computing": "Secundaria en computación",
+		"secondary-electrical": "Secundaria en electricidad",
+		"secondary-mechanical": "Secundaria en mecánica",
+		"secondary-construction": "Secundaria en construcción",
+		"secondary-sciences": "Secundaria en ciencias exactas",
+		"secondary-biology": "Secundaria en biología",
+		technician: "Tecnicatura superior",
+		"computing-graduate": "Licenciatura en sistemas",
+		professional: "Contaduría o abogacía",
+		engineer: "Ingeniería",
+		teacher: "Docencia",
+		nurse: "Enfermería",
+		"medical-technician": "Tecnicatura en salud",
+		pharmacist: "Farmacia",
+		paramedic: "Emergencias médicas",
+		physician: "Medicina",
+		specialist: "Especialidad médica",
 	},
 	socialClasses: {
 		"extreme-lower": "Clase baja extrema",

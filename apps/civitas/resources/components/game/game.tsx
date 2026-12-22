@@ -95,7 +95,14 @@ import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
 import { Facts, Total } from "./facts";
-import { economyFacts, moveFacts, treasuryFigures, zoneFacts } from "./figures";
+import {
+	economyFacts,
+	moveFacts,
+	rentFacts,
+	treasuryFigures,
+	workFacts,
+	zoneFacts,
+} from "./figures";
 import { findStall, noticesStall } from "./growth";
 import {
 	BarArea,
@@ -2853,6 +2860,7 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		let treasury = treasuryFigures(locale, view.ledger.previous[view.treasury] ?? {});
 		let economy = economyFacts(locale, namesOf(view), diagnostics);
 		let moves = moveFacts(locale, diagnostics);
+		let work = workFacts(locale, diagnostics);
 		let zones = zoneFacts(locale, diagnostics);
 		let hasBook = treasury.incoming.length + treasury.outgoing.length > 0;
 		let sections: Array<{ tab: CityTab; shown: boolean; body: RemixNode }> = [
@@ -2909,6 +2917,7 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 									t("city.housing"),
 									t("city.housingValue", { count: count(stats.housingCapacity) }),
 								],
+								...rentFacts(locale, stats.housing, view.settings.vacancyRents),
 								[
 									t("city.jobs"),
 									t("city.jobsValue", { jobs: count(stats.jobs), filled: count(stats.employed) }),
@@ -2917,6 +2926,12 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 								[t("city.unemployed"), count(stats.unemployed)],
 							]}
 						/>
+						{work.length === 0 ? null : (
+							<>
+								<Subhead>{t("work.heading")}</Subhead>
+								<Facts facts={work} />
+							</>
+						)}
 						{moves.length === 0 ? null : (
 							<>
 								<Subhead>{t("city.groups.moves")}</Subhead>

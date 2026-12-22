@@ -7,14 +7,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type {
 	ComponentReport,
 	Diagnostics,
 	Flow,
 	LotBlock,
 } from "~/app/services/simulation/diagnostics";
+import type { GameSettings } from "~/app/services/simulation/settings";
+import type { HousingStats } from "~/app/services/simulation/types";
 
 import { toUnits } from "~/app/services/simulation/money";
+import { QUALIFICATIONS } from "~/app/services/simulation/qualifications";
 
 import type { Names } from "./engine-messages";
 import type { Facts } from "./inspector";
@@ -25,6 +30,88 @@ import { messageOr } from "./names";
 
 /** Networks listed one by one; the rest are counted in one line. */
 export const NETWORKS_SHOWN = 4;
+
+/**
+ * Where rents stand against their usual level and why, from the engine's rent multiple: a
+ * shortage of homes raises them, empty homes lower them. Read beside the share of homes empty,
+ * which is what moves them. A game that holds rents over empty homes says so where they stand;
+ * empty before the engine first counts the city's homes.
+ */
+export function rentFacts(
+	locale: Locale,
+	housing: HousingStats | undefined,
+	vacancyRents: GameSettings["vacancyRents"],
+): Facts {
+	if (housing === undefined) return [];
+	let { percent, t } = locale;
+	let change = housing.scarcity - 1;
+	let rent = iife(() => {
+		if (Math.round(Math.abs(change) * 100) === 0) {
+			return vacancyRents === "hold" ? t("housing.rent.held") : t("housing.rent.normal");
+		}
+		let share = percent(Math.abs(change));
+		return change > 0
+			? t("housing.rent.above", { percent: share })
+			: t("housing.rent.below", { percent: share });
+	});
+	return [
+		[t("housing.rents"), rent],
+		[t("housing.vacancy"), percent(housing.vacancy)],
+	];
+}
+
+/** Qualifications listed one by one in the work group; the rest are counted in one line. */
+export const QUALIFICATIONS_SHOWN = 4;
+
+/**
+ * The city's work by the studies its jobs ask for: the qualifications most asked for with how many
+ * of those posts their holders fill, the graduates working below their studies, and what the
+ * average job pays; empty until the economy closes a month under wages by qualification.
+ */
+export function workFacts(locale: Locale, diagnostics: Diagnostics): Facts {
+	let wages = diagnostics.economy?.wages;
+	if (wages === undefined) return [];
+	let { integer, money, t } = locale;
+	let rows: Array<[string, string]> = [];
+	let asked = Object.entries(wages.posts)
+		.filter(([, posts]) => posts.asked > 0)
+		.sort(([, a], [, b]) => b.asked - a.asked);
+	for (let [id, posts] of asked.slice(0, QUALIFICATIONS_SHOWN)) {
+		rows.push([
+			qualificationName(locale, id),
+			t("work.posts", {
+				count: posts.asked,
+				asked: integer(posts.asked),
+				filled: integer(posts.filled),
+			}),
+		]);
+	}
+	let rest = asked.slice(QUALIFICATIONS_SHOWN);
+	if (rest.length > 0) {
+		let total = (field: "asked" | "filled") =>
+			rest.reduce((sum, [, posts]) => sum + posts[field], 0);
+		rows.push([
+			t("work.others", { count: rest.length }),
+			t("work.posts", {
+				count: total("asked"),
+				asked: integer(total("asked")),
+				filled: integer(total("filled")),
+			}),
+		]);
+	}
+	let below = Object.values(wages.unused).reduce((sum, people) => sum + people, 0);
+	if (below > 0) rows.push([t("work.below"), integer(below)]);
+	rows.push([
+		t("work.average"),
+		t("lot.perMonth", { amount: money(toUnits(Math.round(wages.average * wages.basic))) }),
+	]);
+	return rows;
+}
+
+/** A qualification's name in `locale`'s language, or the catalog's until a bundle names it. */
+function qualificationName(locale: Locale, id: string): string {
+	return messageOr(locale, `qualifications.${id}`, QUALIFICATIONS[id]?.name ?? id);
+}
 
 /** Who moved in and out this week and what the city offered movers; empty before the first week. */
 export function moveFacts(locale: Locale, diagnostics: Diagnostics): Facts {

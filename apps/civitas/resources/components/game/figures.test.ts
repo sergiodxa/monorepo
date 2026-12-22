@@ -14,15 +14,19 @@ import type {
 	Diagnostics,
 	MigrationReport,
 } from "~/app/services/simulation/diagnostics";
+import type { HousingStats } from "~/app/services/simulation/types";
 
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 
 import {
 	NETWORKS_SHOWN,
+	QUALIFICATIONS_SHOWN,
 	economyFacts,
 	moveFacts,
 	networkFigures,
+	rentFacts,
 	treasuryFigures,
+	workFacts,
 	zoneFacts,
 } from "./figures";
 import { localeFor } from "./language";
@@ -190,5 +194,101 @@ describe("figures", () => {
 			["Sueldos que reciben los hogares", `+${LOCALE.money(309_000)}`],
 			["Sueldos que pagan las empresas", `−${LOCALE.money(309_000)}`],
 		]);
+	});
+});
+
+describe("rentFacts", () => {
+	/** A city's housing counts with `vacancy` empty and rents at `scarcity` times their level. */
+	function housing(vacancy: number, scarcity: number): HousingStats {
+		return { people: [], burden: [], cityBurden: 0, unhoused: [], moved: [], vacancy, scarcity };
+	}
+
+	test("a shortage raises rents and says so, beside the share of homes empty", () => {
+		expect(rentFacts(LOCALE, housing(0.01, 1.2), "fall")).toEqual([
+			["Alquileres", `Faltan viviendas: ${LOCALE.percent(0.2)} más caros`],
+			["Viviendas vacías", LOCALE.percent(0.01)],
+		]);
+	});
+
+	test("empty homes lower rents, read as a fall rather than a rise", () => {
+		let [rent] = rentFacts(localeFor("en"), housing(0.18, 0.93), "fall");
+		expect(rent).toEqual(["Rents", "Homes stand empty: 7% lower"]);
+	});
+
+	test("rents within half a percent of their level read as usual", () => {
+		expect(rentFacts(LOCALE, housing(0.06, 1.004), "fall")[0]).toEqual([
+			"Alquileres",
+			"En su nivel normal",
+		]);
+	});
+
+	test("a game that holds rents over empty homes says why they stay at their level", () => {
+		expect(rentFacts(LOCALE, housing(0.64, 1), "hold")[0]).toEqual([
+			"Alquileres",
+			"En su nivel: en esta partida las viviendas vacías no los bajan",
+		]);
+	});
+
+	test("shows nothing before the engine counts the city's homes", () => {
+		expect(rentFacts(LOCALE, undefined, "fall")).toEqual([]);
+	});
+});
+
+describe("workFacts", () => {
+	/** A month's economy under wages by qualification, with `posts` asked and filled. */
+	function wages(
+		posts: Record<string, { asked: number; filled: number }>,
+		unused: Record<string, number> = {},
+	): Diagnostics {
+		return diagnostics({
+			economy: {
+				inflows: [],
+				outflows: [],
+				wages: { average: 1.07, basic: 200_000, unused, posts },
+			},
+		} as never);
+	}
+
+	test("lists the most asked-for studies, the graduates below theirs and the average pay", () => {
+		let rows = workFacts(
+			LOCALE,
+			wages(
+				{ technician: { asked: 1200, filled: 950 }, secondary: { asked: 4000, filled: 4000 } },
+				{
+					engineer: 30,
+					"computing-graduate": 12,
+				},
+			),
+		);
+		expect(rows).toEqual([
+			["Secundaria", `${LOCALE.integer(4000)} puestos, ${LOCALE.integer(4000)} con el título`],
+			["Tecnicatura superior", `${LOCALE.integer(1200)} puestos, 950 con el título`],
+			["Egresados en puestos que piden menos de lo que estudiaron", "42"],
+			["Sueldo promedio", `${LOCALE.money(2140)} por mes`],
+		]);
+	});
+
+	test("keeps a long list short, counting the rest in one line with their posts", () => {
+		let posts = Object.fromEntries(
+			["a", "b", "c", "d", "e", "f"].map((id, index) => [
+				id,
+				{ asked: 60 - index * 10, filled: 5 },
+			]),
+		);
+		let rows = workFacts(localeFor("en"), wages(posts));
+		expect(rows).toHaveLength(QUALIFICATIONS_SHOWN + 2);
+		expect(rows[QUALIFICATIONS_SHOWN]).toEqual([
+			"And 2 more qualifications",
+			"30 posts, 10 filled by holders",
+		]);
+	});
+
+	test("names a single post in the singular", () => {
+		let [row] = workFacts(LOCALE, wages({ nurse: { asked: 1, filled: 1 } }));
+		expect(row).toEqual(["Enfermería", "1 puesto, 1 con el título"]);
+	});
+
+	test("shows nothing before the economy closes a month under wages by qualification", () => {
+		expect(workFacts(LOCALE, emptyDiagnostics())).toEqual([]);
 	});
 });
