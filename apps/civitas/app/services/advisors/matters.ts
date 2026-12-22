@@ -579,6 +579,22 @@ function serviceMatter<School extends MatterId, Care extends MatterId, Both exte
 	return null;
 }
 
+/** The matters a care report raises: care missing, sent away or idle, and the first bed referral. */
+function careRaised(report: Message): ReadonlyArray<Raised> {
+	switch (report.id) {
+		case "migration.services.care-unmet":
+			return [raise("services.care-unmet", false, { kind: report.params.kind })];
+		case "migration.services.care-referred":
+			return [raise("services.care-referred", false, { kind: report.params.kind })];
+		case "migration.services.care-blocked":
+			return [raise("services.care-blocked", false, { kind: report.params.kind })];
+		case "migration.services.first-bed-referral":
+			return [raise("services.first-bed")];
+		default:
+			return [];
+	}
+}
+
 /**
  * The matters one engine report raises. Each has a figure that shows it is really happening:
  * service under one, a month in the red, a zone that started nothing; a report that shows the
@@ -632,14 +648,6 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return [raise("services.school-too-far", false, { pupils: report.params.pupils })];
 		case "migration.services.no-school-by-bus":
 			return [raise("services.school-too-far-by-bus", false, { pupils: report.params.pupils })];
-		case "migration.services.care-unmet":
-			return [raise("services.care-unmet", false, { kind: report.params.kind })];
-		case "migration.services.care-referred":
-			return [raise("services.care-referred", false, { kind: report.params.kind })];
-		case "migration.services.care-blocked":
-			return [raise("services.care-blocked", false, { kind: report.params.kind })];
-		case "migration.services.first-bed-referral":
-			return [raise("services.first-bed")];
 		case "migration.left.priced-out":
 			return [raise("planning.priced-out", false, { people: report.params.people })];
 		case "migration.left.savings-exhausted":
@@ -708,7 +716,7 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 				}),
 			];
 		default:
-			return [];
+			return careRaised(report);
 	}
 }
 
