@@ -27,6 +27,7 @@ import type { PowerTerms } from "~/app/services/simulation/power-offers";
 import type {
 	ClientMessage,
 	EngineFailure,
+	ResultMessage,
 	Speed,
 	WorkerMessage,
 } from "~/app/services/simulation/protocol";
@@ -609,6 +610,35 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		return saves.read("save");
 	}
 
+	/**
+	 * Shows what a previewed command would do: its ghost and price line, or the reservoir panel,
+	 * which then carries the price itself, so the status line stays quiet beside it.
+	 */
+	function previewed(message: ResultMessage, command: Command, cost: number) {
+		if (command.type === "build-reservoir" && damming !== null) {
+			let floodsHomes = message.error?.code === "floods-homes";
+			damming = {
+				...damming,
+				summary: message.reservoir ?? null,
+				cost: message.ok || floodsHomes ? cost : null,
+				rightOfWay: toUnits(message.rightOfWay ?? 0),
+				floodsHomes,
+			};
+		}
+		ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
+		hint = previewHint(
+			locale,
+			command,
+			cost,
+			message.error,
+			namesOf(view),
+			toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
+		);
+		if (damming?.cost != null) hint = null;
+		dirty = true;
+		void handle.update();
+	}
+
 	/** Applies one message from the worker to the mirror and the interface. */
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
@@ -738,30 +768,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (settled.kind === "stale") return;
 		let { command } = settled;
 		let cost = toUnits(message.cost ?? 0);
-		if (settled.kind === "preview") {
-			if (command.type === "build-reservoir" && damming !== null) {
-				let floodsHomes = message.error?.code === "floods-homes";
-				damming = {
-					...damming,
-					summary: message.reservoir ?? null,
-					cost: message.ok || floodsHomes ? cost : null,
-					rightOfWay: toUnits(message.rightOfWay ?? 0),
-					floodsHomes,
-				};
-			}
-			ghost = { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
-			hint = previewHint(
-				locale,
-				command,
-				cost,
-				message.error,
-				namesOf(view),
-				toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
-			);
-			if (damming?.cost != null) hint = null;
-			dirty = true;
-			return void handle.update();
-		}
+		if (settled.kind === "preview") return previewed(message, command, cost);
 		notice = message.ok
 			? {
 					ok: true,
