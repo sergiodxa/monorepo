@@ -63,15 +63,32 @@ electricity bought at 0.14 a kWh. Payback is the build cost over a year's margin
 
 ### The reservoir
 
-The reservoir is an embanked basin on riverside land, which suits the flat pampas better than
-damming the river's narrow valley.
+The reservoir is an embanked basin, which suits the flat pampas better than damming the river's
+narrow valley. It may lie beside the river or anywhere within 5 km of it, inside the city's
+limits.
 
-- **Marking it out.** The player drags a rectangle of land beside the river. The embankment's
+- **Marking it out.** The player drags a rectangle of land. The embankment's
   crest stands 15 m above the rectangle's lowest ground, and the water rises to it. On a valley
   side it floods the low part, and the slope above the crest is a dry bank inside the ring. A
   crest only a few metres high would flood almost nothing on the map's valley sides, which rise
   about 2 m a tile. The rectangle may not hold water or touch only the sea. It must hold at
   least 100,000 m³ and ring at most 20,000 tiles, about 200 ha.
+- **Fed from the river.** A basin away from the river is filled by a trunk main buried in a
+  straight line from the nearest river bank to the basin's edge. It costs what a trunk main
+  does, 35 per metre, and pays right of way where it crosses land the city does not govern.
+  The river runs 2–5 km from the start area on the full map, so without a feeder a town would
+  have to buy that much land before it could build any reservoir. With one, a town of
+  10,000–50,000 can build inside its first limits:
+
+  | Basin, tiles | Holds        | Releases a day in a drought | Basin + feeder |
+  | ------------ | ------------ | --------------------------- | -------------- |
+  | 10×10        | 150,000 m³   | 1,700 m³                    | ≈1.05 M        |
+  | 20×20        | 600,000 m³   | 6,700 m³                    | ≈3.75 M        |
+  | 40×40        | 2,400,000 m³ | 26,700 m³                   | ≈14.5 M        |
+
+  The river alone carries about 2,300 m³ a day through a drought, enough for about 6,000
+  residents.
+
 - **What it costs.** 6 per m³ it holds, so 2 M m³ costs the table's 12 M. On the full map's
   flat land near the river mouth that is about 16 ha; on a valley side, more land for the same
   water. The works take two years, and upkeep is 5,000 a month.
