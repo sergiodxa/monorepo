@@ -547,7 +547,11 @@ export class World {
 	 * edge, builds the scenario's territories and governments, and funds the city's treasury and
 	 * developers by transfers from their funders, so the money supply is accounted from minute 0.
 	 */
-	static create(config: WorldConfig = DEFAULT_CONFIG, scenario: Scenario = ARGENTINA): World {
+	static create(
+		config: WorldConfig = DEFAULT_CONFIG,
+		scenario: Scenario = ARGENTINA,
+		content: ContentSet = coreContent(),
+	): World {
 		let layers = {
 			terrain: new TileLayer(config.width, config.height),
 			elevation: new TileLayer(config.width, config.height),
@@ -641,7 +645,7 @@ export class World {
 			{
 				version: 21,
 				config,
-				content: coreContent(),
+				content,
 				time: 0,
 				nextId: 1,
 				nextEventSeq: 1,

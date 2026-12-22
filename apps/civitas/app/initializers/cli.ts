@@ -72,3 +72,11 @@ cli.map(
 	commandset.engine.status,
 	lazy(() => import("~/app/commands/engine/status")),
 );
+cli.map(
+	commandset.scenario.validate,
+	lazy(() => import("~/app/commands/scenario/validate")),
+);
+cli.map(
+	commandset.scenario.capture,
+	lazy(() => import("~/app/commands/scenario/capture")),
+);

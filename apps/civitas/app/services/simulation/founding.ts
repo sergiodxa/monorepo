@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import { validateScenario } from "~/app/services/content/scenario";
 
 import type { SimulationOptions } from "./engine";
@@ -53,7 +55,7 @@ export class FoundingRefused extends Error {
 export function foundScenario(
 	config: Partial<WorldConfig>,
 	scenario: Scenario,
-	options: Omit<SimulationOptions, "scenario"> = {},
+	options: SimulationOptions & { content?: ContentSet } = {},
 ): Result<Simulation, FoundingRefused> {
 	let checked = validateScenario("scenario", scenario);
 	if (isFailure(checked)) {

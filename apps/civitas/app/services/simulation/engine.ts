@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { isFailure, success } from "@sdxc/result";
 
+import type { ContentSet } from "~/app/services/content/load";
+
 import type { WorldChange } from "./changes";
 import type { Command, CommandRejected } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
@@ -122,13 +124,16 @@ export class Simulation {
 		world.changes.enabled = options.trackChanges ?? true;
 	}
 
-	/** Founds a new world from `config`, filling every setting it leaves out with the defaults. */
+	/**
+	 * Founds a new world from `config`, filling every setting it leaves out with the defaults. The
+	 * world plays by `content`, the core content unless given, for its whole life.
+	 */
 	static create(
 		config: Partial<WorldConfig> = {},
-		options: SimulationOptions & { scenario?: Scenario } = {},
+		options: SimulationOptions & { scenario?: Scenario; content?: ContentSet } = {},
 	): Simulation {
 		let merged = { ...DEFAULT_CONFIG, ...config };
-		return new Simulation(World.create(merged, options.scenario), options);
+		return new Simulation(World.create(merged, options.scenario, options.content), options);
 	}
 
 	/** Resumes a saved world exactly where it was saved. */

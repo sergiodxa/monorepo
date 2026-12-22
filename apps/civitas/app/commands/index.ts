@@ -15,6 +15,13 @@ import { EXPERIMENT_EXAMPLES } from "~/app/services/experiments/examples";
 import { LAYOUTS } from "~/app/services/simulation/layouts";
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
+/** Pack files loaded beside the core pack, so a run plays by their content. */
+const CONTENT_FLAG = flag
+	.string("content", {
+		description: "A content pack file to load beside the core pack; repeatable",
+	})
+	.multiple();
+
 export default commands({
 	about: command({
 		description: "Print the app's name, its @sdxc/cli and remix versions, and the runtime",
@@ -162,6 +169,42 @@ export default commands({
 				}),
 			},
 			examples: ["engine freeze"],
+		}),
+	}),
+	scenario: commands({
+		validate: command({
+			description:
+				"Check a scenario file: the pack schema, a test founding of its opening, population and balances, and every engine invariant on the result",
+			arguments: {
+				file: argument(s.string(), {
+					description: "A pack file holding exactly one scenario",
+				}),
+			},
+			flags: {
+				content: CONTENT_FLAG,
+				seed: flag.string("seed", { description: "The test founding's seed", default: "civitas" }),
+				json: flag.boolean("json", { description: "Print the founded city's summary as JSON" }),
+			},
+			examples: ["scenario validate ./town.json", "scenario validate ./town.json --json"],
+		}),
+		capture: command({
+			description:
+				"Turn a save into a scenario file that starts from it, printed as a pack on stdout; the save must pass every engine invariant",
+			flags: {
+				from: flag.string("from", { description: "The save file to capture", required: true }),
+				pack: flag.string("pack", {
+					description: "The captured pack's id",
+					default: "captured",
+					schema: s
+						.string()
+						.refine(
+							(id) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(id),
+							"Lowercase letters, digits and dashes",
+						),
+				}),
+				name: flag.string("name", { description: "The scenario's name", default: "Captured city" }),
+			},
+			examples: ["scenario capture --from ./save.json > town.json"],
 		}),
 	}),
 });
