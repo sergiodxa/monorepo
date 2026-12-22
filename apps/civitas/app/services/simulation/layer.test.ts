@@ -98,6 +98,35 @@ describe("TileLayer", () => {
 		expect(Object.keys(first.toJSON().chunks)).toEqual(Object.keys(first.toJSON().chunks).sort());
 	});
 
+	test("chunks save and walk in their keys' text order, so ten columns in comes before two", () => {
+		let layer = new TileLayer(48, 4, 0, 4);
+		layer.set({ x: 8, y: 0 }, 1);
+		layer.set({ x: 40, y: 0 }, 2);
+		layer.set({ x: 4, y: 0 }, 3);
+
+		expect(Object.keys(layer.toJSON().chunks)).toEqual(["10:0", "1:0", "2:0"]);
+		expect([...layer.nonFill()].map((tile) => tile.value)).toEqual([2, 3, 1]);
+	});
+
+	test("a saved layer reads, counts and saves again exactly as written, then keeps allocating", () => {
+		let saved: LayerData = {
+			width: 12,
+			height: 12,
+			chunkSize: 4,
+			fill: 0,
+			chunks: { "0:2": btoa(String.fromCharCode(...Array.from({ length: 16 }, (_, i) => i))) },
+		};
+		let layer = TileLayer.fromJSON(saved);
+
+		expect(layer.get({ x: 3, y: 9 })).toBe(7);
+		expect(layer.allocatedChunks).toBe(1);
+		expect(layer.toJSON()).toEqual(saved);
+
+		layer.set({ x: 11, y: 0 }, 4);
+		expect(layer.allocatedChunks).toBe(2);
+		expect(Object.keys(layer.toJSON().chunks)).toEqual(["0:2", "2:0"]);
+	});
+
 	test("lists only tiles that differ from the fill, chunk by chunk", () => {
 		let layer = new TileLayer(70, 40, 0, 32);
 		layer.set({ x: 65, y: 3 }, 2);

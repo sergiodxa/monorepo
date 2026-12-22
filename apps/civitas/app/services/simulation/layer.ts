@@ -27,7 +27,12 @@ export class TileLayer {
 	readonly height: number;
 	readonly chunkSize: number;
 	readonly fill: number;
-	#chunks = new Map<string, Uint8Array>();
+	/** Chunks by index, row-major across the grid's chunk columns; unallocated chunks are empty. */
+	#chunks: Array<Uint8Array | undefined>;
+	#chunksAcross: number;
+	#allocated = 0;
+	/** Allocated chunk indexes in their keys' text order, rebuilt after a chunk is allocated. */
+	#ordered: number[] | null = null;
 
 	/**
 	 * @param width Tiles across.
@@ -40,6 +45,8 @@ export class TileLayer {
 		this.height = height;
 		this.fill = fill;
 		this.chunkSize = chunkSize;
+		this.#chunksAcross = Math.ceil(width / chunkSize);
+		this.#chunks = Array.from({ length: this.#chunksAcross * Math.ceil(height / chunkSize) });
 	}
 
 	/** Whether `point` names a tile of this grid. */
@@ -49,28 +56,35 @@ export class TileLayer {
 
 	/** The tile's value, the fill value for an unallocated chunk or a point off the grid. */
 	get(point: Point): number {
-		if (!this.inBounds(point)) return this.fill;
-		let chunk = this.#chunks.get(this.#chunkKey(point));
+		let { x, y } = point;
+		if (x < 0 || y < 0 || x >= this.width || y >= this.height) return this.fill;
+		let size = this.chunkSize;
+		let cx = Math.floor(x / size);
+		let cy = Math.floor(y / size);
+		let chunk = this.#chunks[cy * this.#chunksAcross + cx];
 		if (chunk === undefined) return this.fill;
-		return chunk[this.#offset(point)] ?? this.fill;
+		return chunk[(y - cy * size) * size + (x - cx * size)] ?? this.fill;
 	}
 
 	/** Sets a tile, allocating its chunk on the first non-fill write; off-grid writes are ignored. */
 	set(point: Point, value: number) {
-		if (!this.inBounds(point)) return;
-		let key = this.#chunkKey(point);
-		let chunk = this.#chunks.get(key);
+		let { x, y } = point;
+		if (x < 0 || y < 0 || x >= this.width || y >= this.height) return;
+		let size = this.chunkSize;
+		let cx = Math.floor(x / size);
+		let cy = Math.floor(y / size);
+		let index = cy * this.#chunksAcross + cx;
+		let chunk = this.#chunks[index];
 		if (chunk === undefined) {
 			if (value === this.fill) return;
-			chunk = new Uint8Array(this.chunkSize * this.chunkSize).fill(this.fill);
-			this.#chunks.set(key, chunk);
+			chunk = this.#allocate(index);
 		}
-		chunk[this.#offset(point)] = value;
+		chunk[(y - cy * size) * size + (x - cx * size)] = value;
 	}
 
 	/** The allocated chunks, for counting memory in tests and diagnostics. */
 	get allocatedChunks(): number {
-		return this.#chunks.size;
+		return this.#allocated;
 	}
 
 	/**
@@ -80,10 +94,11 @@ export class TileLayer {
 	 * @yields Each such tile with its value.
 	 */
 	*nonFill(): Generator<{ point: Point; value: number }> {
-		for (let key of [...this.#chunks.keys()].sort()) {
-			let chunk = this.#chunks.get(key);
+		for (let index of this.#inKeyOrder()) {
+			let chunk = this.#chunks[index];
 			if (chunk === undefined) continue;
-			let [cx = 0, cy = 0] = key.split(":").map(Number);
+			let cx = index % this.#chunksAcross;
+			let cy = Math.floor(index / this.#chunksAcross);
 			for (let offset = 0; offset < chunk.length; offset++) {
 				let value = chunk[offset] ?? this.fill;
 				if (value === this.fill) continue;
@@ -97,9 +112,9 @@ export class TileLayer {
 	/** The layer as plain JSON, chunks in a stable key order. */
 	toJSON(): LayerData {
 		let chunks: Record<string, string> = {};
-		for (let key of [...this.#chunks.keys()].sort()) {
-			let chunk = this.#chunks.get(key);
-			if (chunk !== undefined) chunks[key] = encodeBase64(chunk);
+		for (let index of this.#inKeyOrder()) {
+			let chunk = this.#chunks[index];
+			if (chunk !== undefined) chunks[this.#key(index)] = encodeBase64(chunk);
 		}
 		return {
 			width: this.width,
@@ -114,18 +129,52 @@ export class TileLayer {
 	static fromJSON(data: LayerData): TileLayer {
 		let layer = new TileLayer(data.width, data.height, data.fill, data.chunkSize);
 		for (let [key, encoded] of Object.entries(data.chunks)) {
-			layer.#chunks.set(key, decodeBase64(encoded));
+			let [cx = 0, cy = 0] = key.split(":").map(Number);
+			let index = cy * layer.#chunksAcross + cx;
+			if (cx < 0 || cx >= layer.#chunksAcross || index < 0 || index >= layer.#chunks.length)
+				continue;
+			if (layer.#chunks[index] === undefined) layer.#allocated++;
+			layer.#chunks[index] = decodeBase64(encoded);
 		}
 		return layer;
 	}
 
-	#chunkKey(point: Point): string {
-		return `${Math.floor(point.x / this.chunkSize)}:${Math.floor(point.y / this.chunkSize)}`;
+	/** A fill-valued chunk at `index`, counted and placed in key order. */
+	#allocate(index: number): Uint8Array {
+		let chunk = new Uint8Array(this.chunkSize * this.chunkSize).fill(this.fill);
+		this.#chunks[index] = chunk;
+		this.#allocated++;
+		this.#ordered = null;
+		return chunk;
 	}
 
-	#offset(point: Point): number {
-		return (point.y % this.chunkSize) * this.chunkSize + (point.x % this.chunkSize);
+	/** The chunk at `index` named as its saved key, column then row. */
+	#key(index: number): string {
+		return `${index % this.#chunksAcross}:${Math.floor(index / this.#chunksAcross)}`;
 	}
+
+	/**
+	 * Allocated chunk indexes sorted by their keys as text, the order saves and walks have
+	 * always used, so a layer serializes and iterates exactly as it did keyed by text.
+	 */
+	#inKeyOrder(): number[] {
+		if (this.#ordered !== null) return this.#ordered;
+		let indexes: number[] = [];
+		for (let index = 0; index < this.#chunks.length; index++) {
+			if (this.#chunks[index] !== undefined) indexes.push(index);
+		}
+		let keys = new Map(indexes.map((index) => [index, this.#key(index)]));
+		indexes.sort((a, b) => compareText(keys.get(a) ?? "", keys.get(b) ?? ""));
+		this.#ordered = indexes;
+		return indexes;
+	}
+}
+
+/** Orders two strings by their code units, the order `Array.prototype.sort` gives text. */
+function compareText(left: string, right: string): number {
+	if (left < right) return -1;
+	if (left > right) return 1;
+	return 0;
 }
 
 /** Bytes to base64, through `btoa`, which every runtime the engine targets provides. */
