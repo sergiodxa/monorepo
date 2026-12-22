@@ -227,7 +227,7 @@ describe("build-road", () => {
 		});
 
 		let price = sim.world.data.config.prices.road;
-		let perTile = price + (price * 6) / 22 + (price * 9) / 22;
+		let perTile = price + (price * (6 + 9 + 4 + 8)) / 22;
 		expect(isSuccess(result) && result.data.cost).toBe(toCentavos(6 * perTile));
 		expect(sim.world.balance("a-g-ar-caba")).toBe(treasury - toCentavos(6 * perTile));
 		expect(sim.world.layers.zoning.get({ x: 13, y: 14 })).toBe(ZONE.none);

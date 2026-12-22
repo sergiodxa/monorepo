@@ -43,7 +43,7 @@ import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
 import { constructionFigures, renovationFigures } from "./technology";
-import { NETWORKS, networkKind, UTILITY_NETWORKS } from "./utility-networks";
+import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
@@ -925,7 +925,8 @@ function streetLines(
 	let lines: Array<{ network: UtilityNetwork; design: UtilityDesign }> = [];
 	for (let kind of NETWORKS) {
 		let design = kind.designs[0];
-		if (kind.alongStreets && design !== undefined) lines.push({ network: kind.id, design });
+		if (!kind.alongStreets || design === undefined) continue;
+		if (networkOn(world.data.config.settings, kind.id)) lines.push({ network: kind.id, design });
 	}
 	return lines;
 }

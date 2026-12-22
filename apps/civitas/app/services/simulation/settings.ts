@@ -57,6 +57,10 @@ export interface GameSettings {
 	sewerRequirement: "dense" | "everywhere" | "nowhere";
 	/** Whether schools and clinics need qualified teachers and clinical staff to serve anyone. */
 	staffing: "qualified" | "any";
+	/** Whether streets lay fibre and buildings draw on it; saves from before it play with it on. */
+	internet: "on" | "off";
+	/** Whether streets lay gas mains, or every building heats with power; older saves play with it on. */
+	gas: "on" | "off";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -151,6 +155,8 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("resourceDiscovery", "environment", "ADR-037", ["survey", "revealed"]),
 	choice("sewerRequirement", "environment", "ADR-040", ["dense", "everywhere", "nowhere"]),
 	choice("staffing", "services", "ADR-033", ["qualified", "any"]),
+	choice("internet", "infrastructure", "ADR-044", ["on", "off"]),
+	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -185,6 +191,8 @@ const REALISTIC: GameSettings = {
 	resourceDiscovery: "survey",
 	sewerRequirement: "dense",
 	staffing: "qualified",
+	internet: "on",
+	gas: "on",
 };
 
 /**
@@ -223,6 +231,8 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		resourceDiscovery: "revealed",
 		sewerRequirement: "nowhere",
 		staffing: "any",
+		internet: "off",
+		gas: "off",
 	},
 };
 

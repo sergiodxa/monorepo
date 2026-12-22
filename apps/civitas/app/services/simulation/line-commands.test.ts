@@ -194,8 +194,8 @@ describe("demolish with a network", () => {
 		expect(rejection(sim, { type: "demolish", actor: sim.player, ...tile, network: "water" })).toBe(
 			"nothing-to-demolish",
 		);
-		expect(rejection(sim, { type: "demolish", actor: sim.player, ...tile, network: "gas" })).toBe(
-			"unknown-network",
-		);
+		expect(
+			rejection(sim, { type: "demolish", actor: sim.player, ...tile, network: "telegraph" }),
+		).toBe("unknown-network");
 	});
 });

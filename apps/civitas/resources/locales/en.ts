@@ -354,6 +354,8 @@ export default {
 		resourceDiscovery: "Natural resources",
 		sewerRequirement: "Sewers needed",
 		staffing: "Staff schools and clinics with",
+		internet: "Internet network",
+		gas: "Gas network",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
 	},
@@ -399,6 +401,8 @@ export default {
 			nowhere: "Nowhere",
 		},
 		staffing: { qualified: "Qualified residents", any: "Anyone" },
+		internet: { on: "Streets lay fibre", off: "Off" },
+		gas: { on: "Streets lay gas mains", off: "Off: buildings heat with power" },
 		taxAssignment: {
 			shared: "The nation levies income tax and shares part back",
 			local: "The city levies every tax",

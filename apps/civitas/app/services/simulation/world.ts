@@ -107,6 +107,7 @@ import {
 	emptyUtilities,
 	NETWORKS,
 	networkKind,
+	networkOn,
 	paintUtility,
 	traceUtility,
 	utilitiesUnderRoads,
@@ -152,6 +153,8 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	connections: {
 		electricityImport: 600,
 		waterImport: 200,
+		internetImport: 2_000,
+		gasImport: 400,
 		regionalJobs: 120,
 		regionalLabor: 40,
 		industrialMarket: 400,
@@ -351,7 +354,22 @@ export function repairState(state: WorldState): WorldState {
 		let density = densityFor(fixed.layers.zoning, fixed.content?.densities ?? DENSITIES);
 		fixed = { ...fixed, layers: { ...fixed.layers, density } };
 	}
-	return fixed;
+	return withEveryNetwork(fixed);
+}
+
+/**
+ * Gives a save every network the catalog now lists: one it predates is laid under its roads when
+ * streets carry it and the game has it on, and starts empty otherwise.
+ */
+function withEveryNetwork(state: WorldState): WorldState {
+	if (state.utilities == null || state.roads == null || state.layers?.terrain == null) return state;
+	let missing = NETWORKS.filter((kind) => state.utilities[kind.id] == null);
+	if (missing.length === 0) return state;
+	let laid = linesUnderRoads(state, "n");
+	let empty = emptyUtilities();
+	let utilities = { ...state.utilities };
+	for (let kind of missing) utilities[kind.id] = laid[kind.id] ?? empty[kind.id];
+	return { ...state, utilities };
 }
 
 /** The fields and layers of the current shape a state lacks, by name; none for a whole world. */
@@ -430,6 +448,7 @@ function linesUnderRoads(
 		chunkSize: state.layers.terrain.chunkSize,
 		anchors: state.connections.map((connection) => connection.tile),
 		nextId: (prefix) => `${prefix}-${mark}${next()}`,
+		settings: state.config.settings,
 	});
 }
 
@@ -1054,7 +1073,8 @@ export class World {
 		let lineOwner = roadOwner(world.data, ROAD.highway);
 		for (let kind of NETWORKS) {
 			let design = kind.designs[0]?.id ?? null;
-			if (kind.alongStreets) world.setUtilities(kind.id, highway, design, lineOwner);
+			if (!kind.alongStreets || !networkOn(config.settings, kind.id)) continue;
+			world.setUtilities(kind.id, highway, design, lineOwner);
 		}
 		let grant = toCentavos(config.startingFunds);
 		world.transfer(`a-${funder.id}`, `a-${player.id}`, grant, "founding-grant");

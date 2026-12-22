@@ -47,9 +47,11 @@ export interface NetworkKind {
 	/** Whether a new street lays this network under it unless policy says by hand. */
 	alongStreets: boolean;
 	/** The capability that rates a building's output, if any building produces it. */
-	production?: "electricityProduction" | "waterProduction";
+	production?: "electricityProduction" | "waterProduction" | "internetProduction" | "gasProduction";
 	/** The capability that rates a building's draw. */
-	demand?: "electricityDemand" | "waterDemand";
+	demand?: "electricityDemand" | "waterDemand" | "internetDemand" | "gasDemand";
+	/** The game setting that switches this network off; one without is always on. */
+	setting?: "internet" | "gas";
 	/** Id prefixes for nodes and segments, unique across networks so save ids never collide. */
 	prefixes: { node: string; segment: string };
 }
@@ -143,6 +145,62 @@ export const NETWORKS = [
 		],
 		alongStreets: false,
 		prefixes: { node: "dn", segment: "ds" },
+	},
+	{
+		id: "internet",
+		name: "Internet",
+		unit: { rate: "Mbps", metered: "GB", perHour: 0.45 },
+		designs: [
+			{
+				id: "fibre",
+				name: "Fibre",
+				costPerMeter: 4,
+				placement: "buried",
+				capacity: 100_000,
+				lossPerKm: 0,
+			},
+			{
+				id: "backbone-fibre",
+				name: "Backbone fibre",
+				costPerMeter: 15,
+				placement: "buried",
+				capacity: 10_000_000,
+				lossPerKm: 0,
+			},
+		],
+		alongStreets: true,
+		production: "internetProduction",
+		demand: "internetDemand",
+		setting: "internet",
+		prefixes: { node: "in", segment: "is" },
+	},
+	{
+		id: "gas",
+		name: "Gas",
+		unit: { rate: "m³/day", metered: "m³", perHour: 1 / 24 },
+		designs: [
+			{
+				id: "gas-main",
+				name: "Gas main",
+				costPerMeter: 8,
+				placement: "buried",
+				capacity: 60_000,
+				lossPerKm: 0.001,
+			},
+			{
+				id: "gas-transmission",
+				name: "Gas transmission main",
+				costPerMeter: 45,
+				placement: "buried",
+				capacity: 2_000_000,
+				lossPerKm: 0.0005,
+			},
+		],
+		alongStreets: true,
+		production: "gasProduction",
+		demand: "gasDemand",
+		setting: "gas",
+		prefixes: { node: "gn", segment: "gs" },
 	},
 ] as const satisfies ReadonlyArray<NetworkKind>;
 
@@ -301,6 +359,8 @@ export interface UnderRoadsInput {
 	chunkSize: number;
 	anchors: ReadonlyArray<Point>;
 	nextId(prefix: string): string;
+	/** The game's settings, which switch some networks off; absent keys leave them on. */
+	settings: Partial<Record<"internet" | "gas", "on" | "off">>;
 }
 
 /**
@@ -327,6 +387,17 @@ export function utilitiesUnderRoads(input: UnderRoadsInput): Utilities {
 			nextId: (prefix) => input.nextId(prefix),
 		});
 	let utilities = emptyUtilities();
-	for (let kind of NETWORKS) if (kind.alongStreets) utilities[kind.id] = lay(kind.id);
+	for (let kind of NETWORKS) {
+		if (kind.alongStreets && networkOn(input.settings, kind.id)) utilities[kind.id] = lay(kind.id);
+	}
 	return utilities;
+}
+
+/** Whether a game lays and solves `kind`: always, unless its setting is switched off. */
+export function networkOn(
+	settings: Partial<Record<"internet" | "gas", "on" | "off">>,
+	network: UtilityNetwork,
+): boolean {
+	let setting = networkKind(network).setting;
+	return setting === undefined || settings[setting] !== "off";
 }

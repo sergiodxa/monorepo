@@ -363,6 +363,8 @@ export default {
 		resourceDiscovery: "Recursos naturales",
 		sewerRequirement: "Cloacas obligatorias",
 		staffing: "Personal de escuelas y centros de salud",
+		internet: "Red de internet",
+		gas: "Red de gas",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
 	},
@@ -408,6 +410,11 @@ export default {
 			nowhere: "En ningún lado",
 		},
 		staffing: { qualified: "Habitantes calificados", any: "Cualquiera" },
+		internet: { on: "Las calles tienden fibra", off: "Apagada" },
+		gas: {
+			on: "Las calles tienden caños de gas",
+			off: "Apagada: los edificios se calefaccionan con electricidad",
+		},
 		taxAssignment: {
 			shared: "La Nación cobra el impuesto a las ganancias y coparticipa una parte",
 			local: "El municipio cobra todos los impuestos",

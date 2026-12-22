@@ -79,6 +79,10 @@ export interface WorldConfig {
 		electricityImport: number;
 		/** m³ a day the regional water supplier can deliver. */
 		waterImport: number;
+		/** Mbps the regional backbone carries into the city; older saves take the default. */
+		internetImport?: number;
+		/** m³ a day the regional city gate can deliver; older saves take the default. */
+		gasImport?: number;
 		/** Residents who can commute to jobs outside the city. */
 		regionalJobs: number;
 		/** Workers living in the region who take jobs in the city that its residents leave open. */

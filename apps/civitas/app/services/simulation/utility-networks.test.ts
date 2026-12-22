@@ -140,6 +140,7 @@ describe("utilitiesUnderRoads", () => {
 			chunkSize: 32,
 			anchors: [{ x: 0, y: 4 }],
 			nextId: ids(100),
+			settings: { gas: "off" },
 		});
 		let road = NetworkGraph.build(roads, 20, 20);
 		let power = NetworkGraph.build(utilities.electricity, 20, 20);
@@ -150,6 +151,8 @@ describe("utilitiesUnderRoads", () => {
 		expect(Object.values(utilities.water.segments).every((s) => s.owner === "city")).toBe(true);
 		expect(utilities.sewer.segments).toEqual({});
 		expect(utilities.drain.segments).toEqual({});
+		expect(Object.keys(utilities.internet.segments).length).toBeGreaterThan(0);
+		expect(utilities.gas.segments).toEqual({});
 	});
 });
 
@@ -161,6 +164,8 @@ describe("networkListings", () => {
 			"water",
 			"sewer",
 			"drain",
+			"internet",
+			"gas",
 		]);
 		expect(listings[0]?.producers.length).toBeGreaterThan(0);
 		expect(listings[1]?.producers.length).toBeGreaterThan(0);

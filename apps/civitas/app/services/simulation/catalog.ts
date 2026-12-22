@@ -137,6 +137,16 @@ export interface Capabilities {
 	sunlight?: number;
 	/** Extra kW of load for each °C a month's mean temperature is above the cooling base. */
 	cooling?: number;
+	/** Mbps of peak-hour backbone capacity a point of presence adds to its network. */
+	internetProduction?: number;
+	/** Mbps of peak-hour traffic: per household for homes, per job for workplaces. */
+	internetDemand?: number;
+	/** m³ a day of gas a field or plant feeds into its network. */
+	gasProduction?: number;
+	/** m³ a day of gas for cooking, hot water and industrial process heat, all year. */
+	gasDemand?: number;
+	/** Extra m³ a day of gas, or its heat as power off the mains, for each °C below the heating base. */
+	heating?: number;
 	/** Science laboratories, which the sciences and biology tracks teach in. */
 	laboratories?: number;
 	/** Computer labs, which the computing track teaches in. */
@@ -233,6 +243,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 0.9,
 			waterDemand: 1.2,
 			cooling: 0.4,
+			internetDemand: 2.4,
+			gasDemand: 0.6,
+			heating: 0.3,
 		},
 	},
 	apartments: {
@@ -256,6 +269,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 8.5,
 			waterDemand: 10,
 			cooling: 3,
+			internetDemand: 24,
+			gasDemand: 6,
+			heating: 3,
 		},
 	},
 	shop: {
@@ -272,7 +288,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 8, electricityDemand: 5, waterDemand: 1, cooling: 1 },
+		capabilities: {
+			jobs: 8,
+			electricityDemand: 5,
+			waterDemand: 1,
+			cooling: 1,
+			internetDemand: 2.4,
+			heating: 0.2,
+		},
 	},
 	offices: {
 		id: "offices",
@@ -288,7 +311,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 100, maxSlope: 1 },
-		capabilities: { jobs: 45, electricityDemand: 30, waterDemand: 4, cooling: 5 },
+		capabilities: {
+			jobs: 45,
+			electricityDemand: 30,
+			waterDemand: 4,
+			cooling: 5,
+			internetDemand: 13.5,
+			heating: 0.9,
+		},
 	},
 	mixedUse: {
 		id: "mixedUse",
@@ -312,6 +342,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 11,
 			waterDemand: 7,
 			cooling: 3,
+			internetDemand: 15.6,
+			gasDemand: 3,
+			heating: 1.7,
 		},
 	},
 	workshop: {
@@ -328,7 +361,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 20, electricityDemand: 40, waterDemand: 6, exportsPerWorker: 1_900 },
+		capabilities: {
+			jobs: 20,
+			electricityDemand: 40,
+			waterDemand: 6,
+			exportsPerWorker: 1_900,
+			internetDemand: 2,
+			gasDemand: 4,
+			heating: 0.4,
+		},
 	},
 	factory: {
 		id: "factory",
@@ -344,7 +385,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 100, maxSlope: 1 },
-		capabilities: { jobs: 60, electricityDemand: 150, waterDemand: 20, exportsPerWorker: 2_100 },
+		capabilities: {
+			jobs: 60,
+			electricityDemand: 150,
+			waterDemand: 20,
+			exportsPerWorker: 2_100,
+			internetDemand: 6,
+			gasDemand: 12,
+			heating: 1.2,
+		},
 	},
 	midrise: {
 		id: "midrise",
@@ -367,6 +416,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 21,
 			waterDemand: 23,
 			cooling: 7,
+			internetDemand: 56,
+			gasDemand: 14,
+			heating: 7,
 		},
 	},
 	highrise: {
@@ -390,6 +442,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 64,
 			waterDemand: 65,
 			cooling: 20,
+			internetDemand: 160,
+			gasDemand: 40,
+			heating: 20,
 		},
 	},
 	residentialTower: {
@@ -413,6 +468,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 144,
 			waterDemand: 130,
 			cooling: 40,
+			internetDemand: 320,
+			gasDemand: 80,
+			heating: 40,
 		},
 	},
 	officeBuilding: {
@@ -429,7 +487,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 100, maxSlope: 1 },
-		capabilities: { jobs: 140, electricityDemand: 98, waterDemand: 12, cooling: 15 },
+		capabilities: {
+			jobs: 140,
+			electricityDemand: 98,
+			waterDemand: 12,
+			cooling: 15,
+			internetDemand: 42,
+			heating: 2.8,
+		},
 	},
 	officeTower: {
 		id: "officeTower",
@@ -445,7 +510,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 220, maxSlope: 1 },
-		capabilities: { jobs: 520, electricityDemand: 390, waterDemand: 42, cooling: 55 },
+		capabilities: {
+			jobs: 520,
+			electricityDemand: 390,
+			waterDemand: 42,
+			cooling: 55,
+			internetDemand: 156,
+			heating: 10.4,
+		},
 	},
 	officeSkyscraper: {
 		id: "officeSkyscraper",
@@ -461,7 +533,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.commercial],
 		site: { load: 450, maxSlope: 1 },
-		capabilities: { jobs: 1_200, electricityDemand: 960, waterDemand: 95, cooling: 125 },
+		capabilities: {
+			jobs: 1_200,
+			electricityDemand: 960,
+			waterDemand: 95,
+			cooling: 125,
+			internetDemand: 360,
+			heating: 24,
+		},
 	},
 	mixedMidrise: {
 		id: "mixedMidrise",
@@ -485,6 +564,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 36,
 			waterDemand: 18,
 			cooling: 7,
+			internetDemand: 49,
+			gasDemand: 10,
+			heating: 5.6,
 		},
 	},
 	mixedTower: {
@@ -509,6 +591,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 108,
 			waterDemand: 50,
 			cooling: 18,
+			internetDemand: 144,
+			gasDemand: 30,
+			heating: 16.6,
 		},
 	},
 	mixedSkyscraper: {
@@ -533,6 +618,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityDemand: 228,
 			waterDemand: 100,
 			cooling: 36,
+			internetDemand: 285,
+			gasDemand: 60,
+			heating: 33,
 		},
 	},
 	industrialLoft: {
@@ -549,7 +637,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 120, maxSlope: 1 },
-		capabilities: { jobs: 90, electricityDemand: 160, waterDemand: 20, exportsPerWorker: 2_000 },
+		capabilities: {
+			jobs: 90,
+			electricityDemand: 160,
+			waterDemand: 20,
+			exportsPerWorker: 2_000,
+			internetDemand: 9,
+			gasDemand: 18,
+			heating: 1.8,
+		},
 	},
 	verticalFactory: {
 		id: "verticalFactory",
@@ -565,7 +661,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "zone",
 		zones: [ZONE.industrial],
 		site: { load: 260, maxSlope: 1 },
-		capabilities: { jobs: 300, electricityDemand: 520, waterDemand: 60, exportsPerWorker: 2_200 },
+		capabilities: {
+			jobs: 300,
+			electricityDemand: 520,
+			waterDemand: 60,
+			exportsPerWorker: 2_200,
+			internetDemand: 30,
+			gasDemand: 60,
+			heating: 6,
+		},
 	},
 	school: {
 		id: "school",
@@ -586,6 +690,8 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			computerLabs: 1,
 			electricityDemand: 8,
 			waterDemand: 4,
+			internetDemand: 5.4,
+			heating: 0.4,
 		},
 	},
 	technicalSchool: {
@@ -608,6 +714,8 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			workshops: 4,
 			electricityDemand: 15,
 			waterDemand: 4,
+			internetDemand: 6.6,
+			heating: 0.4,
 		},
 	},
 	clinic: {
@@ -622,7 +730,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 5_000,
 		developer: "government",
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 14, healthcare: 600, electricityDemand: 20, waterDemand: 3, cooling: 2 },
+		capabilities: {
+			jobs: 14,
+			healthcare: 600,
+			electricityDemand: 20,
+			waterDemand: 3,
+			cooling: 2,
+			internetDemand: 4.2,
+			heating: 0.3,
+		},
 	},
 	generator: {
 		id: "generator",
@@ -637,7 +753,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["diesel-generation"],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 2, electricityProduction: 400 },
+		capabilities: { jobs: 2, electricityProduction: 400, internetDemand: 0.2 },
 	},
 	solar: {
 		id: "solar",
@@ -652,7 +768,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["crystalline-pv"],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 1, electricityProduction: 300, sunlight: 1 },
+		capabilities: { jobs: 1, electricityProduction: 300, sunlight: 1, internetDemand: 0.1 },
 	},
 	waterPump: {
 		id: "waterPump",
@@ -668,7 +784,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4, waterside: true },
 		waterSource: "intake",
-		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15 },
+		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15, internetDemand: 0.2 },
 	},
 	well: {
 		id: "well",
@@ -684,7 +800,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4 },
 		waterSource: "well",
-		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2 },
+		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2, internetDemand: 0.1 },
 	},
 	quarry: {
 		id: "quarry",
@@ -699,7 +815,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "tosca", perDay: 120 },
-		capabilities: { jobs: 6, electricityDemand: 15 },
+		capabilities: { jobs: 6, electricityDemand: 15, internetDemand: 0.6, heating: 0.1 },
 	},
 	clayPit: {
 		id: "clayPit",
@@ -714,7 +830,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "clay", perDay: 80 },
-		capabilities: { jobs: 5, electricityDemand: 10 },
+		capabilities: { jobs: 5, electricityDemand: 10, internetDemand: 0.5, heating: 0.1 },
 	},
 	sandDredger: {
 		id: "sandDredger",
@@ -729,7 +845,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4, coastal: true },
 		extracts: { resource: "sand", perDay: 200 },
-		capabilities: { jobs: 8, electricityDemand: 25 },
+		capabilities: { jobs: 8, electricityDemand: 25, internetDemand: 0.8, heating: 0.2 },
 	},
 	park: {
 		id: "park",
@@ -756,7 +872,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 6_000,
 		developer: "government",
 		site: { maxSlope: 2, maxElevation: 6, coastal: true },
-		capabilities: { jobs: 40, electricityDemand: 60, waterDemand: 6 },
+		capabilities: { jobs: 40, electricityDemand: 60, waterDemand: 6, internetDemand: 4 },
 	},
 };
 
