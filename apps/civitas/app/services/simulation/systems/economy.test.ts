@@ -18,6 +18,9 @@ import { toCentavos } from "../money";
 
 import { CONSUMPTION_SHARE, householdSpending, SAVINGS_DRAWDOWN } from "./economy";
 
+/** Room for a run that simulates twenty years, which takes over 20 seconds on a busy CI runner. */
+const TWENTY_YEARS_TIMEOUT_MS = 60_000;
+
 describe("rent", () => {
 	test("households pay for their dwellings' floor area to the businesses that own them", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
@@ -101,18 +104,22 @@ describe("consumption", () => {
 		expect(spending[1]).toBeLessThan(spending[0] ?? 0);
 	});
 
-	test("households stay solvent with savings that level off over twenty years", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
-		buildStarterUtilities(sim, layoutStarterCity(sim));
-		let balances: number[] = [];
+	test(
+		"households stay solvent with savings that level off over twenty years",
+		{ timeout: TWENTY_YEARS_TIMEOUT_MS },
+		() => {
+			let sim = createSmallWorld({}, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			let balances: number[] = [];
 
-		for (let year = 1; year <= 20; year++) {
-			sim.advanceTo(year * YEAR);
-			balances.push(sim.world.balance(sim.world.data.city.households));
-		}
+			for (let year = 1; year <= 20; year++) {
+				sim.advanceTo(year * YEAR);
+				balances.push(sim.world.balance(sim.world.data.city.households));
+			}
 
-		for (let balance of balances) expect(balance).toBeGreaterThan(0);
-		let [tenth, last] = [balances[9] ?? 0, balances[19] ?? 0];
-		expect(Math.abs(last - tenth)).toBeLessThan(tenth * 0.5);
-	});
+			for (let balance of balances) expect(balance).toBeGreaterThan(0);
+			let [tenth, last] = [balances[9] ?? 0, balances[19] ?? 0];
+			expect(Math.abs(last - tenth)).toBeLessThan(tenth * 0.5);
+		},
+	);
 });
