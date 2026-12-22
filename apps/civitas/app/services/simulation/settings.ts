@@ -90,6 +90,11 @@ export interface GameSettings {
 	 * before it keep the same wage for every job.
 	 */
 	wages: "qualified" | "flat";
+	/**
+	 * Whether rents fall below their level while many homes stand empty; saves from before it
+	 * hold rents at the level.
+	 */
+	vacancyRents: "fall" | "hold";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -195,6 +200,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
 	choice("exposureCare", "services", "ADR-035", ["counted", "ignored"]),
 	choice("wages", "economy", "ADR-051", ["qualified", "flat"]),
+	choice("vacancyRents", "land", "ADR-051", ["fall", "hold"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -239,6 +245,7 @@ const REALISTIC: GameSettings = {
 	missingServices: "felt",
 	exposureCare: "counted",
 	wages: "qualified",
+	vacancyRents: "fall",
 };
 
 /**

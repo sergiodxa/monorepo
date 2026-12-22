@@ -101,7 +101,7 @@ export function placeResidents(world: World, total: number): HousingStats {
 		unhoused,
 		moved,
 		vacancy,
-		scarcity: easedScarcity(previous?.scarcity ?? 1, vacancy, rentHeadroom(world, pressure), 1),
+		scarcity: marketLevel(world, previous?.scarcity ?? 1, vacancy, pressure),
 	};
 }
 
@@ -265,6 +265,22 @@ function balanceClasses(
 		}
 	}
 	return leaving;
+}
+
+/**
+ * Today's rent level multiple: eased toward what vacancy calls for, falling below the level only
+ * in games where empty homes lower rents, and held at the level when housing pressure is off.
+ */
+function marketLevel(
+	world: World,
+	previous: number,
+	vacancy: number,
+	pressure: (typeof HOUSING_PRESSURE)["full"],
+): number {
+	let { housingPressure, vacancyRents } = world.data.config.settings;
+	if (housingPressure === "off") return 1;
+	let slack = vacancyRents === "fall" ? pressure.slack : 0;
+	return easedScarcity(previous, vacancy, rentHeadroom(world, pressure), 1, slack);
 }
 
 /**

@@ -494,6 +494,7 @@ export default {
 		missingServices: "A town without schools or care",
 		exposureCare: "Dirty air and noise make people ill",
 		wages: "Wages",
+		vacancyRents: "Rents when homes stand empty",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -553,6 +554,7 @@ export default {
 		missingServices: { felt: "Families notice and stay away", light: "Barely slows it" },
 		exposureCare: { counted: "Over the years", ignored: "Never" },
 		wages: { qualified: "By the qualification each job uses", flat: "The same for every job" },
+		vacancyRents: { fall: "Fall until homes fill", hold: "Stay at their level" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",

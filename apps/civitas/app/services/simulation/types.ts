@@ -301,7 +301,7 @@ export interface HousingStats {
 	moved: number[];
 	/** The share of the city's dwellings standing vacant. */
 	vacancy: number;
-	/** The rent level's multiple from scarcity of homes. */
+	/** The rent level's multiple from the share of homes vacant: above 1 when scarce, below when slack. */
 	scarcity: number;
 }
 
@@ -483,7 +483,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 46;
+	version: 47;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -692,17 +692,25 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before rents fell in a city with many empty homes. */
+export interface WorldStateV46 extends Omit<WorldState, "version" | "config"> {
+	version: 46;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "vacancyRents"> };
+}
+
 /** A save from before jobs paid for the qualification they use. */
 export interface WorldStateV45 extends Omit<WorldState, "version" | "config"> {
 	version: 45;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "wages"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "wages" | "vacancyRents">;
+	};
 }
 
 /** A save from before long exposure to dirty air and noise added to care need. */
 export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
 	version: 44;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "exposureCare" | "wages">;
+		settings: Omit<GameSettings, "exposureCare" | "wages" | "vacancyRents">;
 	};
 }
 
@@ -710,7 +718,7 @@ export interface WorldStateV44 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 	version: 43;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "missingServices" | "exposureCare" | "wages">;
+		settings: Omit<GameSettings, "missingServices" | "exposureCare" | "wages" | "vacancyRents">;
 	};
 }
 
@@ -718,7 +726,10 @@ export interface WorldStateV43 extends Omit<WorldState, "version" | "config"> {
 export interface WorldStateV42 extends Omit<WorldState, "version" | "config"> {
 	version: 42;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "streetsOpinion" | "missingServices" | "exposureCare" | "wages">;
+		settings: Omit<
+			GameSettings,
+			"streetsOpinion" | "missingServices" | "exposureCare" | "wages" | "vacancyRents"
+		>;
 	};
 }
 
@@ -733,7 +744,12 @@ export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & {
 		settings: Omit<
 			GameSettings,
-			"generationFuel" | "streetsOpinion" | "missingServices" | "exposureCare" | "wages"
+			| "generationFuel"
+			| "streetsOpinion"
+			| "missingServices"
+			| "exposureCare"
+			| "wages"
+			| "vacancyRents"
 		>;
 	};
 }
@@ -755,6 +771,7 @@ export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 			| "missingServices"
 			| "exposureCare"
 			| "wages"
+			| "vacancyRents"
 		>;
 	};
 }
@@ -1761,6 +1778,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV46
 	| WorldStateV45
 	| WorldStateV44
 	| WorldStateV43

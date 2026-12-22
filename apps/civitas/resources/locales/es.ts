@@ -510,6 +510,7 @@ export default {
 		missingServices: "Un pueblo sin escuelas ni salud",
 		exposureCare: "El aire sucio y el ruido enferman",
 		wages: "Salarios",
+		vacancyRents: "Alquileres con viviendas vacías",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -578,6 +579,7 @@ export default {
 			qualified: "Según la calificación que usa cada puesto",
 			flat: "Iguales en todos los puestos",
 		},
+		vacancyRents: { fall: "Bajan hasta que se llenan", hold: "Se mantienen en su nivel" },
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",

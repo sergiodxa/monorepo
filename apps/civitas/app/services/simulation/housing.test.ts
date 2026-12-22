@@ -13,15 +13,18 @@ import { describe, expect, test } from "vitest";
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { DAY, MONTH } from "./calendar";
+import { EMIGRANT_PROFILE } from "./demography";
 import { householdBudget } from "./households";
 import { homeRent, householdsMap, pricedOut, rentBurden } from "./housing";
 import { HOME_AREA } from "./land-value";
+import { population as populationOwner } from "./population";
 import {
 	easedScarcity,
 	HOUSING_PRESSURE,
 	scarcityMultiple,
 	SOCIAL_CLASSES,
 } from "./social-classes";
+import { constructionFigures } from "./technology";
 
 /** A starter city `months` in, with homes, jobs and residents of every class. */
 function city(months = 6) {
@@ -99,6 +102,45 @@ describe("housing by social class", () => {
 		expect(sum(still.moved)).toBe(0);
 		expect(sum(still.unhoused)).toBe(0);
 		expect(still.scarcity).toBe(1);
+	});
+
+	test("a city with many empty homes gets cheaper, slowly, down to its floor", () => {
+		expect(scarcityMultiple(0.1, 0.5, 0.3)).toBeCloseTo(0.9, 10);
+		expect(scarcityMultiple(0.2, 0.5, 0.3)).toBeCloseTo(0.7, 10);
+		expect(scarcityMultiple(0.5, 0.5, 0.3)).toBeCloseTo(0.7, 10);
+		expect(easedScarcity(1, 0.3, 0.5, 30, 0.3)).toBeCloseTo(0.98, 10);
+		expect(easedScarcity(1.02, 0.3, 0.5, 30, 0.3)).toBe(1);
+		expect(easedScarcity(0.71, 0.3, 0.5, 30, 0.3)).toBeCloseTo(0.7, 10);
+		expect(easedScarcity(0.7, 0, 0.5, 30, 0.3)).toBeCloseTo(0.72, 10);
+	});
+
+	test("the floor of rents covers every home's upkeep many times over", () => {
+		let { world } = createSmallWorld();
+		let floor = 1 - HOUSING_PRESSURE.full.slack;
+		for (let type of Object.values(world.content.buildings)) {
+			if (type.developer !== "zone") continue;
+			let figures = constructionFigures(type, world.data.config.settings, world.data.time);
+			let { dwellings = 0, dwellingArea = 0 } = figures?.figures.capabilities ?? {};
+			if (dwellings === 0) continue;
+			let rent = dwellings * dwellingArea * world.data.config.prices.rentPerSquareMeter * floor;
+			expect(rent).toBeGreaterThan(10 * (figures?.figures.monthlyUpkeep ?? Infinity));
+		}
+	});
+
+	test("an emptied city's rents fall only in games where empty homes lower them", () => {
+		let falls = city();
+		let held = city();
+		held.world.data.config.settings = { ...held.world.data.config.settings, vacancyRents: "hold" };
+		for (let sim of [falls, held]) {
+			let count = Math.floor(sim.world.data.stats.population / 2);
+			let request = { count, profile: EMIGRANT_PROFILE, flow: "departures" } as const;
+			populationOwner.resolve(sim.world, { kind: "remove", ...request });
+			sim.advanceTo(sim.world.data.time + MONTH);
+		}
+
+		expect(falls.world.data.stats.housing!.vacancy).toBeGreaterThan(0.05);
+		expect(falls.world.data.stats.housing!.scarcity).toBeLessThan(1);
+		expect(held.world.data.stats.housing!.scarcity).toBeGreaterThanOrEqual(1);
 	});
 
 	test("scarcity raises the rent level slowly, up to its cap, as vacant homes run out", () => {

@@ -847,6 +847,15 @@ function landPremium(world: World, type: BuildingType, location: number): number
 }
 
 /**
+ * The share of the rent level a developer expects while homes stand empty: the market's multiple
+ * when it has fallen below the level, so land is worth less in a city with homes to spare.
+ */
+function slackLevel(world: World): number {
+	if (world.data.config.settings.vacancyRents !== "fall") return 1;
+	return Math.min(1, world.data.stats.housing?.scarcity ?? 1);
+}
+
+/**
  * The most a developer could pay for land for `type` and still keep its margin, in units, with
  * each home renting for `location` more a month for where it stands.
  */
@@ -856,7 +865,9 @@ function residualValue(world: World, type: BuildingType, location: number): numb
 	if (construction === null) return 0;
 	let capabilities = construction.figures.capabilities;
 	let area = capabilities.dwellingArea ?? 0;
-	let rent = world.data.config.prices.rentPerSquareMeter + (area > 0 ? location / area : 0);
+	let rent =
+		(world.data.config.prices.rentPerSquareMeter + (area > 0 ? location / area : 0)) *
+		slackLevel(world);
 	let policy = leasePolicyOf(settings);
 	let use: LeaseUse = type.category === "mixed" ? "mixed" : "residential";
 	return appraise({

@@ -69,6 +69,8 @@ export interface HousingPressure {
 	moving: { stretched: number; unable: number };
 	/** The most the rent level rises when no home stands vacant, as a share. */
 	scarcity: number;
+	/** The most the rent level falls when a fifth of the homes stand vacant, as a share. */
+	slack: number;
 }
 
 /** The burden a household aims for when it chooses a home. */
@@ -90,6 +92,7 @@ export const HOUSING_PRESSURE: Readonly<Record<GameSettings["housingPressure"], 
 			fallback: 0.4,
 			moving: { stretched: 0.05, unable: 0.2 },
 			scarcity: 0.5,
+			slack: 0.3,
 		},
 		soft: {
 			stretched: 0.4,
@@ -97,6 +100,7 @@ export const HOUSING_PRESSURE: Readonly<Record<GameSettings["housingPressure"], 
 			fallback: 0.5,
 			moving: { stretched: 0.025, unable: 0.1 },
 			scarcity: 0.25,
+			slack: 0.15,
 		},
 		off: {
 			stretched: Infinity,
@@ -104,6 +108,7 @@ export const HOUSING_PRESSURE: Readonly<Record<GameSettings["housingPressure"], 
 			fallback: Infinity,
 			moving: { stretched: 0, unable: 0 },
 			scarcity: 0,
+			slack: 0,
 		},
 	};
 
@@ -112,17 +117,29 @@ export function classIncome(wage: number, index: number): number {
 	return (CLASS_INCOME[index] ?? 0) * BASKET_WAGES * wage;
 }
 
+/** Vacancy at which the rent level reaches its lowest, a city with a fifth of its homes empty. */
+export const SLACK_VACANCY = 0.2;
+
 /**
- * The rent level's scarcity multiple: up to 1 + `scarcity` with no home vacant, falling to 1 as
- * vacancy reaches 5% of the city's dwellings.
+ * The rent level's market multiple: up to 1 + `scarcity` with no home vacant, 1 at 5% of the
+ * city's dwellings vacant, and down to 1 − `slack` at a fifth vacant, so a city losing people
+ * gets cheaper until its homes fill again.
  */
-export function scarcityMultiple(vacancy: number, scarcity: number): number {
-	return 1 + scarcity * Math.max(0, 1 - vacancy / HEALTHY_VACANCY);
+export function scarcityMultiple(vacancy: number, scarcity: number, slack = 0): number {
+	if (vacancy <= HEALTHY_VACANCY) return 1 + scarcity * (1 - vacancy / HEALTHY_VACANCY);
+	let empty = Math.min(1, (vacancy - HEALTHY_VACANCY) / (SLACK_VACANCY - HEALTHY_VACANCY));
+	return 1 - slack * empty;
 }
 
 /** How far the scarcity multiple may rise and fall in a month, so rents follow the market slowly. */
 export const SCARCITY_RISE_PER_MONTH = 0.02;
 export const SCARCITY_FALL_PER_MONTH = 0.05;
+
+/**
+ * How far the multiple may fall in a month below the level itself: two points, so a city
+ * emptying out takes over a year to reach its floor and never swings between empty and full.
+ */
+export const SLACK_FALL_PER_MONTH = 0.02;
 
 /**
  * Today's scarcity multiple: yesterday's moved toward the one `vacancy` calls for, by at most a
@@ -133,10 +150,12 @@ export function easedScarcity(
 	vacancy: number,
 	scarcity: number,
 	days: number,
+	slack = 0,
 ): number {
-	let target = scarcityMultiple(vacancy, scarcity);
+	let target = scarcityMultiple(vacancy, scarcity, slack);
 	if (target > previous) return Math.min(target, previous + (SCARCITY_RISE_PER_MONTH * days) / 30);
-	return Math.max(target, previous - (SCARCITY_FALL_PER_MONTH * days) / 30);
+	if (previous > 1) return Math.max(target, 1, previous - (SCARCITY_FALL_PER_MONTH * days) / 30);
+	return Math.max(target, previous - (SLACK_FALL_PER_MONTH * days) / 30);
 }
 
 /** `total` people split across the classes by `mix`, summing to it exactly. */

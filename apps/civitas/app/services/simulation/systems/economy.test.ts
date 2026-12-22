@@ -37,10 +37,15 @@ describe("rent", () => {
 					monthlyRent(building, dwellingRentPerSquareMeter(sim.world, building), coreContent()),
 				0,
 			);
+			let level = sim.world.data.stats.housing?.scarcity ?? 1;
 			let flat = owned.reduce(
 				(sum, building) =>
 					sum +
-					monthlyRent(building, sim.world.data.config.prices.rentPerSquareMeter, coreContent()),
+					monthlyRent(
+						building,
+						sim.world.data.config.prices.rentPerSquareMeter * level,
+						coreContent(),
+					),
 				0,
 			);
 			let ledger = sim.world.data.ledger.previous;

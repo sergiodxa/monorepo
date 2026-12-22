@@ -104,6 +104,15 @@ aggregate:
   A city with no empty homes asks up to 50% more, and building homes or raising density visibly
   eases rents. The rent flow to businesses stays as it is; where that money goes belongs to the
   credit and investors work.
+- **Slack:** past 5% vacant the level falls, down to ×0.7 at a fifth of homes empty (×0.85 on
+  soft pressure; off holds it at ×1). Below ×1 it moves at most 2 points a month, so a city
+  takes over a year to reach the floor and never swings between empty and full. At ×0.7 every
+  home's rent still covers its upkeep more than ten times. Land value follows access to jobs, so
+  it saturates in a large dense city; without the fall, households that left made nothing
+  cheaper and the city swung across the line where the region pays better.
+- Developers see it twice: residential demand already counts vacant homes against new building,
+  and the land a developer bids for is worth the rents it expects at the fallen level.
+- `vacancyRents` is a game setting: `fall` in every preset, `hold` in games saved before it.
 
 ### What migration reads
 

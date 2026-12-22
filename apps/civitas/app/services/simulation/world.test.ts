@@ -62,6 +62,7 @@ import type {
 	WorldStateV43,
 	WorldStateV44,
 	WorldStateV45,
+	WorldStateV46,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -206,6 +207,7 @@ function unpressured(state: WorldState): WorldState {
 		missingServices: "light" as const,
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
+		vacancyRents: "hold" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -222,6 +224,7 @@ function unopposed(state: WorldState): WorldState {
 		missingServices: "light" as const,
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
+		vacancyRents: "hold" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -239,6 +242,7 @@ function byDecree(state: WorldState): WorldState {
 		missingServices: "light" as const,
 		exposureCare: "ignored" as const,
 		wages: "flat" as const,
+		vacancyRents: "hold" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -311,14 +315,25 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version 46 save keeps rents at their level however many homes stand empty", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { vacancyRents: _vacancyRents, ...settings } = fresh.config.settings;
+		let save: WorldStateV46 = { ...fresh, version: 46, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, vacancyRents: "hold" } },
+		});
+	});
+
 	test("a version 45 save keeps paying every job the same wage", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { wages: _wages, ...settings } = fresh.config.settings;
+		let { wages: _wages, vacancyRents: _vacancyRents, ...settings } = fresh.config.settings;
 		let save: WorldStateV45 = { ...fresh, version: 45, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, wages: "flat" } },
+			config: { ...fresh.config, settings: { ...settings, wages: "flat", vacancyRents: "hold" } },
 		});
 	});
 
@@ -403,6 +418,7 @@ describe("migrateState", () => {
 				missingServices: "light",
 				exposureCare: "ignored",
 				wages: "flat",
+				vacancyRents: "hold",
 			},
 		});
 		expect(migrated.layers).toEqual(fresh.layers);
@@ -463,6 +479,7 @@ describe("migrateState", () => {
 				missingServices: "light",
 				exposureCare: "ignored",
 				wages: "flat",
+				vacancyRents: "hold",
 			},
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
@@ -507,6 +524,7 @@ describe("migrateState", () => {
 				missingServices: "light",
 				exposureCare: "ignored",
 				wages: "flat",
+				vacancyRents: "hold",
 			},
 		});
 		expect(migrated.history).toEqual([]);
@@ -546,6 +564,7 @@ describe("migrateState", () => {
 				missingServices: "light",
 				exposureCare: "ignored",
 				wages: "flat",
+				vacancyRents: "hold",
 			},
 		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
@@ -685,7 +704,7 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, exposureCare: "ignored", wages: "flat" },
+				settings: { ...settings, exposureCare: "ignored", wages: "flat", vacancyRents: "hold" },
 			},
 		});
 	});
@@ -696,6 +715,7 @@ describe("migrateState", () => {
 			missingServices: _services,
 			exposureCare: _exposure,
 			wages: _wages,
+			vacancyRents: _vacancyRents,
 			...settings
 		} = fresh.config.settings;
 		let save: WorldStateV43 = { ...fresh, version: 43, config: { ...fresh.config, settings } };
@@ -704,7 +724,13 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, missingServices: "light", exposureCare: "ignored", wages: "flat" },
+				settings: {
+					...settings,
+					missingServices: "light",
+					exposureCare: "ignored",
+					wages: "flat",
+					vacancyRents: "hold",
+				},
 			},
 		});
 	});
@@ -728,6 +754,7 @@ describe("migrateState", () => {
 					missingServices: "light",
 					exposureCare: "ignored",
 					wages: "flat",
+					vacancyRents: "hold",
 				},
 			},
 		});
@@ -749,6 +776,7 @@ describe("migrateState", () => {
 					missingServices: "light",
 					exposureCare: "ignored",
 					wages: "flat",
+					vacancyRents: "hold",
 				},
 			},
 		});

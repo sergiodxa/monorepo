@@ -83,6 +83,7 @@ import type {
 	WorldStateV43,
 	WorldStateV44,
 	WorldStateV45,
+	WorldStateV46,
 } from "./types";
 import type {
 	Utilities,
@@ -277,7 +278,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 42) return migrateState(migrateV42(state));
 	if (state.version === 43) return migrateState(migrateV43(state));
 	if (state.version === 44) return migrateState(migrateV44(state));
-	if (state.version === 45) return migrateV45(state);
+	if (state.version === 45) return migrateState(migrateV45(state));
+	if (state.version === 46) return migrateV46(state);
 	return state;
 }
 
@@ -722,9 +724,18 @@ function migrateV44(state: WorldStateV44): WorldStateV45 {
  * Version 45 paid every job the same wage: the migrated game keeps paying it that way, so its
  * households' incomes do not jump, and its player may switch to paying by qualification.
  */
-function migrateV45(state: WorldStateV45): WorldState {
+function migrateV45(state: WorldStateV45): WorldStateV46 {
 	let settings = { ...state.config.settings, wages: "flat" as const };
 	return { ...state, version: 46, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 46 held rents at their level however many homes stood empty: the migrated game keeps
+ * that rule, which its player may switch to letting rents fall.
+ */
+function migrateV46(state: WorldStateV46): WorldState {
+	let settings = { ...state.config.settings, vacancyRents: "hold" as const };
+	return { ...state, version: 47, config: { ...state.config, settings } };
 }
 
 /**
@@ -1182,7 +1193,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 46,
+				version: 47,
 				config,
 				content,
 				time: 0,
