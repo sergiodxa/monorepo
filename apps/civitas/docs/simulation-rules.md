@@ -957,6 +957,13 @@ map are not modelled yet.
 
 ## Public finance (monthly)
 
+**What a public building costs to run**: its owner pays its upkeep and its staff's wages every
+month (`upkeep`, `wages`), and the wages are the larger part. A school with 4,000 a month in
+upkeep employs 18 staff earning about 27,000, so it costs about 31,000 a month; in a bare-land
+town of about 316 residents that is more than the treasury takes in, and opening the first
+school without a surplus to match puts it into a fiscal emergency. Judge what a service costs
+by its upkeep plus its posts at their wage.
+
 Governments borrow from the external market ([ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
 step 1). A `Loan { id, borrower, lender, principal, outstanding, rate, termMonths, instalment,
 arrears, takenAt }` lives in `world.data.debt.loans`, and `debt.revenue[government]` keeps the
