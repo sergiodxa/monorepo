@@ -86,5 +86,6 @@ export const OPENING_STEP = s.variant("type", {
 		version: s.number(),
 		columns: s.optional(s.number().refine((n) => Number.isInteger(n) && n >= 1 && n <= 32)),
 		rows: s.optional(s.number().refine((n) => Number.isInteger(n) && n >= 1 && n <= 32)),
+		services: s.optional(s.boolean()),
 	}),
 });

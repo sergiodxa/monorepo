@@ -306,7 +306,7 @@ export default {
 			"buenos-aires": {
 				name: "Buenos Aires, already built",
 				description:
-					"A small working city of about 370 residents, with homes, jobs and money in the treasury, after two years of growth.",
+					"A small working city of about 400 residents, with homes, jobs and money in the treasury, after two years of growth.",
 			},
 		},
 		title: "Found a new city",

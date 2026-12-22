@@ -12,9 +12,11 @@ import { isFailure } from "@sdxc/result";
 import type { ZoneName } from "./catalog";
 import type { Command } from "./commands";
 import type { Simulation } from "./engine";
-import type { Point } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { GeneratorId } from "./opening-schema";
 
+import { elevationAt } from "./elevation";
+import { rectTiles } from "./geometry";
 import {
 	buildRoad,
 	buildStarterUtilities,
@@ -41,7 +43,14 @@ export type Step =
 	| { type: "layout"; layout: "starter" | "grid" }
 	| { type: "starter-utilities" }
 	| { type: "water-pump" }
-	| { type: "generate"; generator: GeneratorId; version: number; columns?: number; rows?: number }
+	| {
+			type: "generate";
+			generator: GeneratorId;
+			version: number;
+			columns?: number;
+			rows?: number;
+			services?: boolean;
+	  }
 	| { type: "custom"; label: string; command: (sim: Simulation) => Command };
 
 /** A step the engine refused, with the code and message it gave. */
@@ -81,7 +90,7 @@ export function runStep(sim: Simulation, step: Step, reject: (rejection: StepRej
 				});
 				return;
 			}
-			let grid = { columns: step.columns ?? 4, rows: step.rows ?? 2 };
+			let grid = { columns: step.columns ?? 4, rows: step.rows ?? 2, services: step.services };
 			for (let refused of layoutGridCity(sim, grid)) reject(refused);
 			return;
 		}
@@ -129,10 +138,14 @@ const ZONE_CYCLE: ReadonlyArray<ZoneName> = [
 	"industrial",
 ];
 
-/** How large a grid to lay out: blocks east of the highway, and block rows each side of it. */
+/**
+ * How large a grid to lay out: blocks east of the highway, and block rows each side of it, and
+ * whether it is laid out as a town people live in, with its school, clinic and parks.
+ */
 export interface GridCityOptions {
 	columns: number;
 	rows: number;
+	services?: boolean;
 }
 
 /**
@@ -143,7 +156,7 @@ export interface GridCityOptions {
  */
 export function layoutGridCity(
 	sim: Simulation,
-	{ columns, rows }: GridCityOptions = { columns: 4, rows: 2 },
+	{ columns, rows, services = false }: GridCityOptions = { columns: 4, rows: 2 },
 ): StepRejection[] {
 	let rejections: StepRejection[] = [];
 	let layout = starterLayout(sim);
@@ -184,6 +197,7 @@ export function layoutGridCity(
 	}
 
 	let block = 0;
+	let civic = services;
 	for (let column = 0; column < columns; column++) {
 		for (let row = -rows; row < rows; row++) {
 			let zone = ZONE_CYCLE[block++ % ZONE_CYCLE.length] ?? "residential";
@@ -193,8 +207,14 @@ export function layoutGridCity(
 				width: BLOCK_PITCH - 1,
 				height: BLOCK_PITCH - 1,
 			};
+			if (civic && zone === "commercial") {
+				civic = false;
+				placeCivicBlock(sim, area, rejections);
+				continue;
+			}
 			let command: Command = { type: "zone", actor: sim.player, zone, area };
 			execute(sim, command, `zone ${zone} at ${label(area)}`, rejections);
+			if (services) finishBlock(sim, zone, area, rejections);
 		}
 	}
 
@@ -209,6 +229,43 @@ export function layoutGridCity(
 	};
 	execute(sim, generator, `generator at ${label(site)}`, rejections);
 	return rejections;
+}
+
+/**
+ * A town's civic block: a school along its north street, a clinic in its south-east corner and a
+ * park in its south-west, each fronting a street, so pupils and patients reach them from day one.
+ */
+function placeCivicBlock(sim: Simulation, area: Rect, rejections: StepRejection[]) {
+	let sites: Array<[string, Point]> = [
+		["school", { x: area.x, y: area.y }],
+		["clinic", { x: area.x + area.width - 3, y: area.y + area.height - 3 }],
+		["park", { x: area.x, y: area.y + area.height - 2 }],
+	];
+	for (let [building, site] of sites) {
+		let command: Command = { type: "place-building", actor: sim.player, building, ...site };
+		execute(sim, command, `${building} at ${label(site)}`, rejections);
+	}
+}
+
+/**
+ * Makes every lot of a town's block buildable: a park takes the middle of a block of homes or
+ * shops, which no street reaches, and a mixed-use block is graded level, since its three-storey
+ * buildings stand only on ground that falls a metre or less.
+ */
+function finishBlock(sim: Simulation, zone: ZoneName, area: Rect, rejections: StepRejection[]) {
+	if (zone === "residential" || zone === "commercial") {
+		let site = { x: area.x + 2, y: area.y + 2 };
+		let park: Command = { type: "place-building", actor: sim.player, building: "park", ...site };
+		execute(sim, park, `park at ${label(site)}`, rejections);
+		return;
+	}
+	if (zone !== "mixed") return;
+	let heights = [...rectTiles(area)].map((tile) => elevationAt(sim.world, tile));
+	if (Math.max(...heights) - Math.min(...heights) <= 1) return;
+	let sorted = heights.sort((a, b) => a - b);
+	let elevation = sorted[Math.floor(sorted.length / 2)] ?? 0;
+	let grade: Command = { type: "grade", actor: sim.player, area, elevation };
+	execute(sim, grade, `grade ${label(area)} to ${elevation} m`, rejections);
 }
 
 /** Executes `command`, recording a refusal under `step`. */

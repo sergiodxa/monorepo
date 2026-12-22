@@ -62,7 +62,7 @@ describe("the core pack", () => {
 		expect(coreContent().buildings).toEqual(BUILDING_TYPES);
 	});
 
-	test("founds the developed Buenos Aires start housed and employed", () => {
+	test("founds the developed Buenos Aires start housed, employed, schooled and cared for", () => {
 		let scenario = coreContent().scenarios[DEVELOPED_BUENOS_AIRES];
 		if (scenario === undefined) throw new Error("The core content lacks the developed start");
 		let founded = foundScenario({ seed: "core-test" }, scenario, { trackChanges: false });
@@ -74,5 +74,16 @@ describe("the core pack", () => {
 		expect(stats.population).toBeGreaterThan(0);
 		expect(stats.population).toBeLessThanOrEqual(stats.housingCapacity);
 		expect(stats.employed).toBeGreaterThan(0);
+		expect(stats.education.students).toBeGreaterThan(0);
+		expect(stats.education.enrolled).toBe(stats.education.students);
+		expect(stats.healthcare.treated).toBe(stats.healthcare.demand);
+		let types = Object.values(sim.world.data.buildings).map((building) => building.type);
+		expect(types).toEqual(expect.arrayContaining(["school", "clinic", "park"]));
+
+		sim.advance(1);
+		for (let report of sim.diagnostics().development) {
+			expect(report.survey?.blocked["no-road"] ?? 0, report.zone).toBe(0);
+			expect(report.survey?.blocked.site ?? 0, report.zone).toBe(0);
+		}
 	});
 });

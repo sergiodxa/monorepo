@@ -313,7 +313,7 @@ export default {
 			"buenos-aires": {
 				name: "Buenos Aires ya construida",
 				description:
-					"Una ciudad chica que ya funciona: unos 370 vecinos, con viviendas, empleos y plata en la tesorería, tras dos años de crecimiento.",
+					"Una ciudad chica que ya funciona: unos 400 vecinos, con viviendas, empleos y plata en la tesorería, tras dos años de crecimiento.",
 			},
 		},
 		title: "Fundar una ciudad nueva",

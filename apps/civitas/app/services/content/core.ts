@@ -63,7 +63,12 @@ function developedBuenosAires(): ScenarioData {
 		...structuredClone(ARGENTINA),
 		name: "Buenos Aires, developed",
 		opening: [
-			{ type: "generate", generator: "grid-town", version: GENERATORS["grid-town"].version },
+			{
+				type: "generate",
+				generator: "grid-town",
+				version: GENERATORS["grid-town"].version,
+				services: true,
+			},
 		],
 		balances: { "g-ar-caba": 2_000_000 },
 		warmupMonths: 24,
