@@ -210,7 +210,12 @@ For runs that need a city to keep growing, `playMonths(sim, months, { power })` 
 `services/experiments/player.ts` plays a careful scripted player: it zones a street block
 for each 100 of unmet demand (up to 6 a month per market), adds water pumps and diesel or solar
 power whenever demand goes unmet, relays full line segments in the next larger design, and opens
-schools and clinics as residents go unserved, spending only what leaves a year of upkeep. It changes nothing in a game.
+schools and clinics as residents go unserved, spending only what leaves a year of upkeep. A new
+block must touch an existing street with its corners within a road's climb. When the city runs
+out of room inside its limits, it buys the province parcel nearest the town it can pay for,
+skipping parcels that are mostly water, and builds denser only when none is for sale; a city on
+a limited map then grows like one on an open map (8,565 residents at year 12 against 8,396). It
+changes nothing in a game.
 
 ## Engine versions
 
