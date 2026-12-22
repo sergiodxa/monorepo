@@ -167,8 +167,10 @@ before building is its `cost`.
 
 `applyOpening(sim, steps)` (`simulation/opening.ts`) prepares a world by running a list of
 steps: any command, the starter or grid layout, the starter utilities, a waterside pump, or a
-generator, `{ type: "generate", generator: "grid-town", version: 1, columns?, rows? }` (another
-version is refused with `unknown-version`). The step schema and the generator table live in
+generator, `{ type: "generate", generator: "grid-town", version: 1, columns?, rows?, services? }`
+(another version is refused with `unknown-version`). With `services: true` the grid town adds a
+civic block holding a school, a clinic and a park, a park in the middle of each home and shop
+block, and grades its mixed-use blocks level. The step schema and the generator table live in
 `opening-schema.ts`. It reports every refusal, and a refused step stops none of the others.
 
 `foundScenario(config, scenario, options)` (`founding.ts`) founds a developed start
@@ -187,10 +189,10 @@ Refusals: `invalid-scenario`, `opening-refused` (naming the step), `unknown-acco
 `invalid-world`. A scenario with nothing developed founds exactly as before.
 
 Besides Argentina's empty map, which the New city screen offers, the core content holds
-`buenos-aires` ("Buenos Aires, developed"): Argentina with the grid town generated
+`buenos-aires` ("Buenos Aires, developed"): Argentina with the civic grid town generated
 at founding, a city treasury of 2,000,000, and two simulated years of growth before the player
-takes over, so its residents (about 370 on the default map) arrive with homes and ledger
-entries. It founds in about a second and a half and runs headless with
+takes over, so its residents (about 400, from 319 to 499 by seed) arrive with homes and ledger
+entries, every pupil enrolled and all care treated. It founds in about a second and a half and runs headless with
 `sdxc run simulate --scenario buenos-aires`.
 
 A scenario file is a content pack holding exactly one scenario
