@@ -73,7 +73,7 @@ export function toolPurpose(locale: Locale, tool: Tool): string | undefined {
 const RESIDENTS_PER_CUBIC_METRE = 4;
 
 /** The catalog categories the services flyout lists, each under its own heading. */
-export type ServiceCategory = "education" | "health" | "park" | "port" | "waste";
+export type ServiceCategory = "education" | "health" | "park" | "port" | "waste" | "transport";
 
 const SERVICE_CATEGORIES: ReadonlyArray<ServiceCategory> = [
 	"education",
