@@ -279,7 +279,7 @@ export interface CommandPlan {
 }
 
 /** The power a government needs to place each category of public building. */
-const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
+export const POWER_FOR_CATEGORY: Readonly<Record<string, Power>> = {
 	education: "education",
 	health: "healthcare",
 	power: "infrastructure",
