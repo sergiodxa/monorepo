@@ -79,43 +79,44 @@ advisors.
 
 ### Map from engine sources to advisors
 
-| Source                                                                          | Advisor            | Matter                   | Tone                                     | Lines may use                     |
-| ------------------------------------------------------------------------------- | ------------------ | ------------------------ | ---------------------------------------- | --------------------------------- |
-| `economy.largest-outflow`                                                       | treasury           | biggest-expense          | problem when the month's net is negative | reason, amount                    |
-| `economy.largest-inflow`                                                        | treasury           | biggest-income           | good                                     | reason, amount                    |
-| `renewal.worth-it`                                                              | treasury           | renovation-pays          | good                                     | building, saving, days            |
-| bill vote with reason `fiscal-emergency`                                        | treasury           | emergency                | warning                                  | reserve, spending                 |
-| `utility.regional`, `utility.isolated` (served under 1)                         | power and water    | shortage                 | problem                                  | utility, served                   |
-| `utility.at-capacity`                                                           | power and water    | line-full                | problem                                  | utility, served; place once named |
-| `utility.at-largest`                                                            | power and water    | line-full-largest        | problem                                  | utility, served                   |
-| `reliability.plant-failed`, `breakdown`                                         | power and water    | plant-down               | problem                                  | building                          |
-| lot blocks `electricity`, `water`                                               | power and water    | holding-back-growth      | problem                                  | utility                           |
-| `reliability.road-failed`                                                       | streets            | road-closed              | problem                                  | —                                 |
-| `reliability.potholes`                                                          | streets            | potholes                 | problem                                  | broken share, car damage          |
-| `reliability.road-works`                                                        | streets            | repaved                  | good                                     | patched, resurfaced               |
-| `reliability.month` (roads below 70%)                                           | streets            | wear                     | warning                                  | roads, maintenance paid           |
-| lot blocks `noRoad`                                                             | streets            | no-road                  | problem                                  | —                                 |
-| `migration.left.services-missing`                                               | schools and health | families-leaving         | problem                                  | school, care                      |
-| `migration.services.fewer-arrivals`                                             | schools and health | families-not-coming      | warning                                  | school, care                      |
-| education and healthcare `unmet` (`unreached`, `full`)                          | schools and health | no-seat, no-care         | problem                                  | share                             |
-| `stats.education.staff`, `stats.healthcare.staff` (regional > 0)                | schools and health | staff-from-province      | warning                                  | regional                          |
-| `development.started`                                                           | planning           | building                 | good                                     | zone, buildings                   |
-| `development.stalled` with lot blocks `site`, `noDemand`, `funds`               | planning           | developers-waiting       | problem                                  | zone                              |
-| `development.stalled` with no free lot, and report `taller`                     | planning           | no-land, cannot-build-up | problem                                  | zone, missing                     |
-| `migration.arrived`                                                             | planning           | newcomers                | good                                     | people                            |
-| `migration.no-arrivals.no-vacant-dwelling`                                      | planning           | no-homes                 | problem                                  | —                                 |
-| `migration.no-arrivals.no-open-job`                                             | planning           | no-jobs                  | problem                                  | —                                 |
-| `migration.no-arrivals.region-pays-better`, `migration.left.region-pays-better` | planning           | region-better            | problem                                  | people                            |
-| `migration.left.savings-exhausted`                                              | planning           | unemployment             | problem                                  | people, unemployed                |
-| `reliability.month` (buildings below 70%)                                       | planning           | buildings-worn           | warning                                  | buildings                         |
-| `flood` change                                                                  | environment        | flood                    | problem                                  | buildings, displaced              |
-| land value effects lowering homes (noise, air)                                  | environment        | nuisance                 | problem                                  | source building                   |
-| a park opening                                                                  | environment        | park                     | good                                     | —                                 |
-| `bill` change: passed or failed                                                 | politics           | bill-passed, bill-failed | good / problem                           | bill command                      |
-| `chamber` change: election due within 3 months, projection                      | politics           | election-ahead           | warning                                  | month, projected seats            |
-| `chamber` change: last result                                                   | politics           | election-result          | good / problem                           | seats won and lost                |
-| `opinion` change, approval falling                                              | politics           | discontent               | warning                                  | approval trend                    |
-| `agreement` change awaiting the player                                          | politics           | offer-waiting            | warning                                  | other government                  |
+| Source                                                                             | Advisor            | Matter                   | Tone                                     | Lines may use                     |
+| ---------------------------------------------------------------------------------- | ------------------ | ------------------------ | ---------------------------------------- | --------------------------------- |
+| `economy.largest-outflow`                                                          | treasury           | biggest-expense          | problem when the month's net is negative | reason, amount                    |
+| `economy.largest-inflow`                                                           | treasury           | biggest-income           | good                                     | reason, amount                    |
+| `renewal.worth-it`                                                                 | treasury           | renovation-pays          | good                                     | building, saving, days            |
+| bill vote with reason `fiscal-emergency`                                           | treasury           | emergency                | warning                                  | reserve, spending                 |
+| `utility.regional`, `utility.isolated` (served under 1)                            | power and water    | shortage                 | problem                                  | utility, served                   |
+| `utility.at-capacity`                                                              | power and water    | line-full                | problem                                  | utility, served; place once named |
+| `utility.at-largest`                                                               | power and water    | line-full-largest        | problem                                  | utility, served                   |
+| `reliability.plant-failed`, `breakdown`                                            | power and water    | plant-down               | problem                                  | building                          |
+| lot blocks `electricity`, `water`                                                  | power and water    | holding-back-growth      | problem                                  | utility                           |
+| `reliability.road-failed`                                                          | streets            | road-closed              | problem                                  | —                                 |
+| `reliability.potholes`                                                             | streets            | potholes                 | problem                                  | broken share, car damage          |
+| `reliability.road-works`                                                           | streets            | repaved                  | good                                     | patched, resurfaced               |
+| `reliability.month` (roads below 70%)                                              | streets            | wear                     | warning                                  | roads, maintenance paid           |
+| lot blocks `noRoad`                                                                | streets            | no-road                  | problem                                  | —                                 |
+| `migration.left.services-missing`                                                  | schools and health | families-leaving         | problem                                  | school, care                      |
+| `migration.services.fewer-arrivals`                                                | schools and health | families-not-coming      | warning                                  | school, care                      |
+| education and healthcare `unmet` (`unreached`, `full`)                             | schools and health | no-seat, no-care         | problem                                  | share                             |
+| `stats.education.staff`, `stats.healthcare.staff` (regional > 0)                   | schools and health | staff-from-province      | warning                                  | regional                          |
+| `development.started`                                                              | planning           | building                 | good                                     | zone, buildings                   |
+| `development.stalled` with lot blocks `site`, `noDemand`, `funds`                  | planning           | developers-waiting       | problem                                  | zone                              |
+| `development.stalled` with no free lot, and report `taller`                        | planning           | no-land, cannot-build-up | problem                                  | zone, missing                     |
+| `migration.arrived`                                                                | planning           | newcomers                | good                                     | people                            |
+| `migration.no-arrivals.no-vacant-dwelling`                                         | planning           | no-homes                 | problem                                  | —                                 |
+| `migration.no-arrivals.no-open-job`                                                | planning           | no-jobs                  | problem                                  | —                                 |
+| `migration.no-arrivals.region-pays-better`, `migration.left.region-pays-better`    | planning           | region-better            | problem                                  | people                            |
+| `migration.left.savings-exhausted`                                                 | planning           | unemployment             | problem                                  | people, unemployed                |
+| `reliability.month` (buildings below 70%)                                          | planning           | buildings-worn           | warning                                  | buildings                         |
+| `flood` change                                                                     | environment        | flood                    | problem                                  | buildings, displaced              |
+| land value effects lowering homes (noise, air)                                     | environment        | nuisance                 | problem                                  | source building                   |
+| a park opening                                                                     | environment        | park                     | good                                     | —                                 |
+| `bill` change: passed or failed                                                    | politics           | bill-passed, bill-failed | good / problem                           | bill command                      |
+| `chamber` change: election due within 3 months, projection                         | politics           | election-ahead           | warning                                  | month, projected seats            |
+| `chamber` change: last result                                                      | politics           | election-result          | good / problem                           | seats won and lost                |
+| `opinion` change, approval falling                                                 | politics           | discontent               | warning                                  | approval trend                    |
+| `agreement` change awaiting the player                                             | politics           | offer-waiting            | warning                                  | other government                  |
+| `bill` change from an opposition bloc: announced, passed (veto window), overridden | politics           | opposition-bill          | warning                                  | sponsor, tax, vote date, effect   |
 
 ### Left to plain notices
 
@@ -135,8 +136,6 @@ Lines use general variants until these exist; no line names a time of day:
 - **Exam results by year**: a "more passed than last year" line needs last year's results kept.
 - **Congestion**: no message reports slow streets; a report of the busiest segments' delay is
   needed before the streets advisor can speak of traffic.
-- **Opposition bills**: oppositions submit no bills, so "an opposition bill coming" has no
-  source.
 
 ### Tests
 
