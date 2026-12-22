@@ -17,6 +17,7 @@ import { MONTH } from "./calendar";
 import { CARE_SERVICE_ORDER } from "./care";
 import { billCare } from "./care-billing";
 import { executeCommand } from "./commands";
+import { ARGENTINA } from "./scenario";
 
 /** Ten consultations and one operation, and nothing else. */
 function someEpisodes(): Record<CareService, number> {
@@ -24,9 +25,9 @@ function someEpisodes(): Record<CareService, number> {
 	return { ...episodes, consultation: 10, surgery: 1 } as Record<CareService, number>;
 }
 
-/** A small world with the given policies enacted by the player, and its clinic's account. */
+/** A small world with only the given policies enacted by the player, and its clinic's account. */
 function worldWith(policies: string[]) {
-	let simulation = createSmallWorld();
+	let simulation = createSmallWorld({}, { scenario: { ...ARGENTINA, policies: [] } });
 	let world = simulation.world;
 	let actor = world.data.player.government;
 	for (let policy of policies) executeCommand(world, { type: "enact-policy", actor, policy });

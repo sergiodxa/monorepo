@@ -361,3 +361,41 @@ export function utilityTariff(
 		return tariff * (policy.parameters.businessMultiplier ?? 1);
 	return tariff;
 }
+
+/**
+ * Enacts each catalog policy in `ids` at its default parameters for the innermost government
+ * over `territory` that holds the policy's power, as a scenario does at founding. An id with no
+ * holder is left unenacted, so every key without one reads its catalog default.
+ */
+export function enactAtFounding(
+	state: GovernedState,
+	territory: string,
+	ids: ReadonlyArray<string>,
+): void {
+	for (let id of ids) {
+		let definition = POLICIES[id];
+		if (definition === undefined) continue;
+		let holder = powerHolder(state, territory, definition.power);
+		let resolved = resolveParameters(definition);
+		if (holder === undefined || !("parameters" in resolved)) continue;
+		holder.policies[definition.key] = { policy: id, parameters: resolved.parameters, enactedAt: 0 };
+	}
+}
+
+/** The innermost government over `territory`, or over one of its ancestors, holding `power`. */
+function powerHolder(
+	state: GovernedState,
+	territory: string,
+	power: Power,
+): WorldState["governments"][string] | undefined {
+	let current: string | null = territory;
+	while (current !== null) {
+		let jurisdiction = current;
+		let holder = Object.values(state.governments)
+			.filter((government) => government.jurisdiction === jurisdiction)
+			.find((government) => government.powers.includes(power));
+		if (holder !== undefined) return holder;
+		current = state.territories[current]?.parent ?? null;
+	}
+	return undefined;
+}

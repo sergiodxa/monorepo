@@ -14,7 +14,8 @@ import type { PolicyDefinition } from "./policies";
 
 import { Simulation } from "./engine";
 import { POLICIES, policyFor, resolveParameters, utilityTariff } from "./policies";
-import { DEFAULT_CONFIG } from "./world";
+import { ARGENTINA } from "./scenario";
+import { DEFAULT_CONFIG, World } from "./world";
 
 /** A Buenos Aires world with no city built, for policy bookkeeping only. */
 function create() {
@@ -152,7 +153,7 @@ describe("policy commands", () => {
 		expect(
 			isSuccess(sim.execute({ type: "repeal-policy", actor: CITY, key: "utility-tariffs" })),
 		).toBe(true);
-		expect(sim.world.data.governments[CITY]?.policies).toEqual({});
+		expect(sim.world.data.governments[CITY]?.policies["utility-tariffs"]).toBeUndefined();
 	});
 
 	test("an enacted policy reaches the page as a government change", () => {
@@ -176,6 +177,30 @@ describe("street utilities", () => {
 		);
 		sim.execute({ type: "repeal-policy", actor: CITY, key: "street-utilities" });
 		expect(policyFor(sim.world.data, territory, "street-utilities")).toBeNull();
+	});
+});
+
+describe("founding policies", () => {
+	test("a new Buenos Aires game starts with its scenario's policies, held by the city", () => {
+		let world = World.create(DEFAULT_CONFIG, ARGENTINA);
+
+		for (let id of ARGENTINA.policies ?? []) {
+			let definition = POLICIES[id];
+			expect(definition, id).toBeDefined();
+			if (definition === undefined) continue;
+			let enacted = policyFor(world.data, "t-ar-caba", definition.key);
+			expect(enacted?.policy).toBe(id);
+			expect(enacted?.government).toBe("g-ar-caba");
+			expect(enacted?.enactedAt).toBe(0);
+		}
+	});
+
+	test("a scenario naming no policies founds a world with none in force", () => {
+		let world = World.create(DEFAULT_CONFIG, { ...ARGENTINA, policies: [] });
+
+		for (let government of Object.values(world.data.governments)) {
+			expect(government.policies).toEqual({});
+		}
 	});
 });
 

@@ -299,6 +299,7 @@ const SCENARIO = s.object(
 		warmupMonths: s.optional(
 			s.number().refine((n) => Number.isInteger(n) && n >= 0 && n <= 1200, "Whole months"),
 		),
+		policies: s.optional(s.array(s.string())),
 		start: s.optional(s.any()),
 		aggregates: s.array(AGGREGATE),
 		aliases: s.optional(s.array(s.string())),

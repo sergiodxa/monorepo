@@ -150,8 +150,11 @@ describe("schedule", () => {
 /** Settings under which the city levies every tax, as it did in every save before levies. */
 const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local" };
 
-/** Argentina without the province's cities, as every save before them was founded. */
-const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [] };
+/**
+ * Argentina without the province's cities or founding policies, as every save before them was
+ * founded.
+ */
+const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [] };
 
 describe("migrateState", () => {
 	/** A current save in version 17's shape, holding the transport layer its roads paint. */

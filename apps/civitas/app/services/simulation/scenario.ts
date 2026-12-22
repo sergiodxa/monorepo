@@ -57,6 +57,11 @@ export interface Scenario {
 	/** Simulated months run after the opening, before the player takes over, so developers build. */
 	warmupMonths?: number;
 	/**
+	 * Catalog policies in force from the founding, each enacted by the government that holds its
+	 * power over the playable city; saves from before a policy existed keep none.
+	 */
+	policies?: string[];
+	/**
 	 * A stored world the game starts from in place of the founding: the scenario editor's capture
 	 * or a large city shipped whole. It is checked against every invariant before it plays.
 	 */
@@ -231,5 +236,12 @@ export const ARGENTINA: Scenario = {
 		},
 	],
 	revenueSharing: [COPARTICIPACION],
+	policies: [
+		"school-funding/per-student-payment",
+		"grade-progression/strict",
+		"health-coverage/universal-public-insurance",
+		"health-coordination/private-primary",
+		"health-advances/recoverable-advances",
+	],
 	aggregates: BUENOS_AIRES_CITIES,
 };

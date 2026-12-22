@@ -75,6 +75,7 @@ import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
 import { TileLayer } from "./layer";
 import { toCentavos } from "./money";
+import { enactAtFounding } from "./policies";
 import { emptyQualified, seedQualified } from "./qualifications";
 import { foundAggregate, foundingReserves } from "./region";
 import { emptyRoads, paintRoads, RoadGraph, traceRoads } from "./road-graph";
@@ -724,6 +725,8 @@ export class World {
 				};
 			}
 		}
+
+		enactAtFounding({ governments, territories }, playable.id, scenario.policies ?? []);
 
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
