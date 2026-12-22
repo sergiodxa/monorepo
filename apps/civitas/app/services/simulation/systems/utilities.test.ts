@@ -15,6 +15,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import { DAY, HOUR, MONTH } from "../calendar";
 import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
 import { buildWatersidePump } from "../layouts";
+import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
 import { emptyMeter } from "../world";
 
 describe("utilities", () => {
@@ -56,9 +57,31 @@ describe("utilities", () => {
 		expect(clinic.backup?.hours).toBe(24);
 		expect(sim.world.balance(clinic.owner)).toBeLessThan(before);
 
+		expect(backupHoursLeft(clinic, sim.world.data.time)).toBe(BACKUP_HOURS - 24);
+
 		sim.advanceTo(4 * DAY);
 		expect(clinic.backup?.hours).toBe(72);
+		expect(backupHoursLeft(clinic, sim.world.data.time)).toBe(0);
 		expect(clinic.service.electricity).toBe(0);
+
+		sim.advanceTo(10 * DAY);
+		expect(clinic.service.electricity).toBe(0);
+	});
+
+	test("a clinic's backup hours return with the next month and its power with them", () => {
+		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
+		let area = layoutStarterCity(sim).blocks[2]!.area;
+		sim.execute({ type: "place-building", actor: sim.player, building: "clinic", ...area });
+		let clinic = sim.world.buildings().find((building) => building.type === "clinic")!;
+
+		sim.advanceTo(MONTH - HOUR);
+		expect(clinic.service.electricity).toBe(0);
+		expect(backupHoursLeft(clinic, sim.world.data.time)).toBe(0);
+
+		sim.advanceTo(MONTH + HOUR);
+		expect(clinic.service.electricity).toBe(1);
+		expect(backupHoursLeft(clinic, sim.world.data.time)).toBeLessThan(BACKUP_HOURS);
+		expect(backupHoursLeft(clinic, sim.world.data.time)).toBeGreaterThan(BACKUP_HOURS - 3);
 	});
 
 	test("half-hour ticks bill the same volumes as hourly ticks", () => {

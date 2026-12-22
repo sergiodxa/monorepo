@@ -19,7 +19,7 @@ import { elevationAt, isSea } from "../elevation";
 import { rectEdgeNeighbors } from "../geometry";
 import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
 import { toCentavos } from "../money";
-import { availability } from "../reliability";
+import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
 import { emptyMeter } from "../world";
 
@@ -33,9 +33,6 @@ interface Utility {
 	/** Converts the hourly rate into the meter's units for one hour of flow. */
 	perHour: number;
 }
-
-/** Hours a month a clinic's or hospital's generator can run through a power shortfall. */
-const BACKUP_HOURS = 72;
 
 /** What a generator's diesel costs per kWh it makes, in currency units. */
 const BACKUP_FUEL_PER_KWH = 0.4;
@@ -253,10 +250,11 @@ function alertBreakdowns(world: World) {
 function runBackup(world: World, building: Building, missing: number, share: number): number {
 	if (building.status !== "operating" || building.network === null) return share;
 	if (world.content.buildings[building.type]?.category !== "health") return share;
+	if (backupHoursLeft(building, world.data.time) <= 0) return share;
 	let month = Math.floor(world.data.time / MONTH);
 	let used = building.backup?.month === month ? building.backup.hours : 0;
-	if (used >= BACKUP_HOURS) return share;
 	building.backup = { month, hours: used + 1 };
+	world.touchBuilding(building);
 	let fuel = toCentavos(missing * BACKUP_FUEL_PER_KWH);
 	world.transfer(building.owner, world.data.city.external, fuel, "backup-fuel");
 	return 1;

@@ -11,7 +11,7 @@ import type { Seed } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import { DAY, YEAR } from "./calendar";
+import { DAY, MONTH, YEAR } from "./calendar";
 
 /** A new asset's condition, in thousandths; whole numbers keep saved conditions exact. */
 export const FULL_CONDITION = 1_000;
@@ -235,4 +235,20 @@ export function pavementState(condition: number): PavementState {
 export function potholeCostPerKm(condition: number): number {
 	if (condition >= POTHOLE_CONDITION) return 0;
 	return POTHOLE_COST_AT_ZERO * (1 - Math.max(0, condition) / POTHOLE_CONDITION);
+}
+
+/** Hours a month a health building's generator may cover a power shortfall. */
+export const BACKUP_HOURS = 72;
+
+/**
+ * Hours of backup power a building has left this month: the full allowance in a month its
+ * generator has not run, none once it has run them all, when the building goes dark.
+ */
+export function backupHoursLeft(
+	building: { backup?: { month: number; hours: number } },
+	now: number,
+): number {
+	let month = Math.floor(now / MONTH);
+	let used = building.backup?.month === month ? building.backup.hours : 0;
+	return Math.max(0, BACKUP_HOURS - used);
 }
