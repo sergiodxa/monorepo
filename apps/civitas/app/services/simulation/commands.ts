@@ -16,6 +16,7 @@ import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { Message } from "./messages";
 import type { MechanismKey } from "./policies";
+import type { ReservoirSummary } from "./reservoirs";
 import type { RoadSegment } from "./road-graph";
 import type { ConstructionFigures, RenovationFigures } from "./technology";
 import type { Building, Government, Power, TaxRates } from "./types";
@@ -40,7 +41,7 @@ import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
 import { policyFor } from "./policies";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
-import { RESERVOIR_TYPE, surveyReservoir } from "./reservoirs";
+import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
@@ -257,13 +258,21 @@ export class CommandRejected extends Error {
 	readonly code: RejectionCode;
 	readonly reason: Message;
 	readonly detail?: RejectionDetail;
+	/** What the reservoir it refuses would drown, so the player can confirm flooding the homes. */
+	readonly reservoir?: ReservoirSummary;
 
-	constructor(code: RejectionCode, reason: Message, detail?: RejectionDetail) {
+	constructor(
+		code: RejectionCode,
+		reason: Message,
+		detail?: RejectionDetail,
+		reservoir?: ReservoirSummary,
+	) {
 		super(reason.id);
 		this.name = "CommandRejected";
 		this.code = code;
 		this.reason = reason;
 		if (detail !== undefined) this.detail = detail;
+		if (reservoir !== undefined) this.reservoir = reservoir;
 	}
 }
 
@@ -275,6 +284,8 @@ export interface CommandPlan {
 	tiles: Point[];
 	/** The part of `cost` paid for crossing land outside the actor's jurisdiction. */
 	rightOfWay?: number;
+	/** For a reservoir, what it holds and releases and everything it drowns. */
+	reservoir?: ReservoirSummary;
 	apply: () => void;
 }
 
@@ -1059,13 +1070,11 @@ function planReservoir(
 		}
 	}
 	if (plan.lost.homes > 0 && command.floodHomes !== true) {
-		return reject(
-			"floods-homes",
-			message("command.reservoir-floods-homes", {
-				homes: plan.lost.homes,
-				residents: plan.lost.residents,
-			}),
-		);
+		let reason = message("command.reservoir-floods-homes", {
+			homes: plan.lost.homes,
+			residents: plan.lost.residents,
+		});
+		return failure(new CommandRejected("floods-homes", reason, undefined, summaryOf(plan)));
 	}
 	let cost = toCentavos(plan.cost);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
@@ -1074,6 +1083,7 @@ function planReservoir(
 	return success({
 		cost: funds.data.own,
 		tiles,
+		reservoir: summaryOf(plan),
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
 			for (let building of drowned) demolishBuilding(world, building);

@@ -17,6 +17,7 @@ import type { WorldChange } from "./changes";
 import type { Command, CommandPlan, CommandRejected } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { Point } from "./geometry";
+import type { ReservoirSummary } from "./reservoirs";
 import type { Scenario } from "./scenario";
 import type {
 	AnswerFrom,
@@ -122,6 +123,8 @@ export interface CommandReceipt {
 	rightOfWay?: number;
 	/** The bill the command became, when it waits for a chamber's vote. */
 	bill?: string;
+	/** For a reservoir, what it holds and releases and everything it drowns. */
+	reservoir?: ReservoirSummary;
 }
 
 /** Options for a new or restored simulation. */
@@ -329,6 +332,11 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay } = plan;
-	return { cost, tiles, ...(rightOfWay === undefined ? {} : { rightOfWay }) };
+	let { cost, tiles, rightOfWay, reservoir } = plan;
+	return {
+		cost,
+		tiles,
+		...(rightOfWay === undefined ? {} : { rightOfWay }),
+		...(reservoir === undefined ? {} : { reservoir }),
+	};
 }

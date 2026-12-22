@@ -16,6 +16,7 @@ import type { HouseholdsMap } from "./housing";
 import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
+import type { ReservoirSummary } from "./reservoirs";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
 /**
@@ -75,6 +76,11 @@ export interface ResultMessage {
 	tiles?: Point[];
 	/** The bill an accepted command became, when it waits for a chamber's vote. */
 	bill?: string;
+	/**
+	 * For a reservoir, what it holds and releases and everything it drowns: on its preview, and on
+	 * the refusal that waits for the player to confirm flooding homes.
+	 */
+	reservoir?: ReservoirSummary;
 	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
 	error?: {
 		code: RejectionCode;

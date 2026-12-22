@@ -150,6 +150,34 @@ describe("building a reservoir", () => {
 	});
 });
 
+describe("the preview a page shows", () => {
+	test("carries what the reservoir holds, releases and drowns", () => {
+		let sim = riversideWorld();
+		let preview = sim.preview(reservoir(sim, BASIN));
+
+		expect(isSuccess(preview) && preview.data.reservoir).toEqual({
+			hectares: 3,
+			storage: 120_000,
+			release: Math.round(120_000 / DRY_SEASON_DAYS),
+			lost: { buildings: [], homes: 0, residents: 0, roadTiles: 0, lineTiles: 0 },
+		});
+	});
+
+	test("carries the homes it drowns on the refusal that waits for the player to confirm", () => {
+		let sim = riversideWorld();
+		let house = BUILDING_TYPES.house;
+		if (house === undefined) throw new Error("no house type");
+		let home = startConstruction(sim.world, house, { x: 30, y: 14, ...size(house) }, "a-test", []);
+		home.status = "operating";
+		let preview = sim.preview(reservoir(sim, BASIN));
+
+		expect(isFailure(preview) && preview.error.reservoir?.lost).toMatchObject({
+			buildings: [home.id],
+			homes: 1,
+		});
+	});
+});
+
 describe("a working reservoir", () => {
 	test("tops up the river pumps' allowance from what it holds when they want more", () => {
 		let sim = riversideWorld();

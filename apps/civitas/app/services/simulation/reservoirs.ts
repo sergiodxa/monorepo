@@ -73,6 +73,23 @@ export interface ReservoirLosses {
 }
 
 /**
+ * What a player weighs before building a reservoir: the hectares it covers, the m³ it holds,
+ * what it releases a day through a dry season, and everything it would drown.
+ */
+export interface ReservoirSummary {
+	hectares: number;
+	storage: number;
+	release: number;
+	lost: ReservoirLosses;
+}
+
+/** The summary of `survey` a preview or refusal carries to the page. */
+export function summaryOf(survey: ReservoirSurvey): ReservoirSummary {
+	let { hectares, storage, release, lost } = survey;
+	return { hectares, storage, release, lost };
+}
+
+/**
  * What a reservoir on `area` would be: the hectares it covers, the m³ it holds, what it releases
  * a day through a dry season, its cost in currency units, and everything it would drown.
  */
