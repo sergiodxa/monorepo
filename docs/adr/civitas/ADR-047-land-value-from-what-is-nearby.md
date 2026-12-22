@@ -71,40 +71,36 @@ close to a mid-sized city's, because a 15-minute decay reaches only the jobs nea
 Each effect fades linearly to zero at its reach. Sizes are the share added to or taken from
 `raise` or `lower` at the source itself.
 
-| Source                                  | Homes | Commerce | Industry | Reach          |
-| --------------------------------------- | ----: | -------: | -------: | -------------- |
-| Park                                    |  +15% |      +5% |        0 | 300 m          |
-| Bus or tram stop                        |   +8% |     +10% |      +3% | 400 m          |
-| Rail or metro station                   |  +20% |     +25% |      +5% | 800 m          |
-| School or clinic with room              |   +8% |        0 |        0 | 800 m          |
-| River or sea edge                       |  +12% |      +8% |        0 | 150 m          |
-| Busy street (by traffic flow)           |   −5% |     +10% |        0 | 30 m           |
-| Highway: noise                          |  −15% |      −3% |        0 | 200 m          |
-| Highway: access                         |     0 |      +5% |     +15% | 1 km           |
-| Workshop or factory: noise              |  −12% |      −3% |        0 | 150 m          |
-| Workshop or factory: air (by emissions) |  −10% |      −3% |        0 | 400 m          |
-| Power plant: noise                      |  −10% |      −5% |        0 | 200 m          |
-| Power plant: air (by fuel)              |  −20% |      −8% |        0 | 600 m          |
-| Landfill or sewage works                |  −30% |     −15% |      −5% | 500 m          |
-| Flooded in the last ten years           |  −20% |     −15% |     −10% | the tile, 20 m |
-| Potholed or broken road (by condition)  |   −5% |      −5% |      −5% | 30 m           |
-| Abandoned building                      |   −8% |      −5% |        0 | 100 m          |
+| Source                                 | Homes | Commerce | Industry | Reach          |
+| -------------------------------------- | ----: | -------: | -------: | -------------- |
+| Park                                   |  +15% |      +5% |        0 | 300 m          |
+| Bus or tram stop                       |   +8% |     +10% |      +3% | 400 m          |
+| Rail or metro station                  |  +20% |     +25% |      +5% | 800 m          |
+| School or clinic with room             |   +8% |        0 |        0 | 800 m          |
+| River or sea edge                      |  +12% |      +8% |        0 | 150 m          |
+| Busy street (by traffic flow)          |     0 |     +10% |        0 | 30 m           |
+| Noise, 55 to 70 dB(A)                  |  −15% |      −5% |        0 | the cell       |
+| Highway: access                        |     0 |      +5% |     +15% | 1 km           |
+| PM2.5, up to 15 µg/m³ over background  |  −20% |      −7% |        0 | the cell       |
+| Landfill or sewage works               |  −30% |     −15% |      −5% | 500 m          |
+| Flooded in the last ten years          |  −20% |     −15% |     −10% | the tile, 20 m |
+| Potholed or broken road (by condition) |   −5% |      −5% |      −5% | 30 m           |
+| Abandoned building                     |   −8% |      −5% |        0 | 100 m          |
 
-A quiet street needs no row of its own. Homes on a quiet street lose nothing to the busy-street
-row and gain nothing extra, so they are worth more than homes on a busy one.
+A quiet street needs no row of its own: homes there hear less traffic than homes on a busy one,
+so the noise row already makes them worth more.
 
-Air effects scale with how much a source emits. A workshop or factory uses its type's emission
-intensity, and a power plant its fuel, so solar, wind and hydro plants carry noise only. Clean
-industry therefore hurts less in the stand-in already.
+Noise and air come from the city's emission fields, on the same 40 m cells: traffic on every
+road, through-traffic on highways and arterials, industry, ports, generators and home heating.
+Industry that turns clean, or a road that carries less traffic, hurts less. A place's breakdown
+names which kind of source, traffic, industry or other, contributes most. Homes on a busy street
+already lose value through its noise, so the busy-street row only adds the footfall shops gain.
 
 The table is content: a `landValue` list in the pack, with source kind, use sizes and reach. A
 pack can tune or add an effect, such as crime once crime exists, without changing the engine.
 
-One source per effect. Industry, power plants and highways use the stand-in sizes above until
-civitas-geo's emissions land. Then noise and air come from those emission fields, and the
-stand-in rows for noise and air go. The stand-in keeps noise and air apart, as the fields do,
-so that switch moves existing cities' values little. If it moves them noticeably, the release
-note says so.
+One source per effect: land value reads noise and air from the emission fields, and keeps no
+rule of its own for them.
 
 ### Stored coarse, updated where things change
 

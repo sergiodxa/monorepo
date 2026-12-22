@@ -9,10 +9,13 @@
 
 import type { Zone } from "./catalog";
 import type { Point, Rect } from "./geometry";
+import type { Pollution, SourceKind } from "./pollution";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
 import { ROAD, TERRAIN, ZONE } from "./catalog";
+import { AIR_CELL_TILES } from "./environment";
+import { exposureInCell, PM25_BACKGROUND, pollutionOf, SOURCE_KINDS } from "./pollution";
 import { pavementState } from "./reliability";
 import { pavementCondition } from "./road-wear";
 import { districtOf, travelSkims } from "./zones";
@@ -26,12 +29,9 @@ export type LandEffectKind =
 	| "school-or-clinic"
 	| "water-edge"
 	| "busy-street"
-	| "highway-noise"
+	| "noise"
+	| "air"
 	| "highway-access"
-	| "industry-noise"
-	| "industry-air"
-	| "plant-noise"
-	| "plant-air"
 	| "flooded"
 	| "potholes";
 
@@ -51,19 +51,23 @@ export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = 
 	park: { homes: 0.15, commerce: 0.05, industry: 0, reach: 300 },
 	"school-or-clinic": { homes: 0.08, commerce: 0, industry: 0, reach: 800 },
 	"water-edge": { homes: 0.12, commerce: 0.08, industry: 0, reach: 150 },
-	"busy-street": { homes: -0.05, commerce: 0.1, industry: 0, reach: 30 },
-	"highway-noise": { homes: -0.15, commerce: -0.03, industry: 0, reach: 200 },
+	"busy-street": { homes: 0, commerce: 0.1, industry: 0, reach: 30 },
+	noise: { homes: -0.15, commerce: -0.05, industry: 0, reach: 0 },
+	air: { homes: -0.2, commerce: -0.07, industry: 0, reach: 0 },
 	"highway-access": { homes: 0, commerce: 0.05, industry: 0.15, reach: 1_000 },
-	"industry-noise": { homes: -0.12, commerce: -0.03, industry: 0, reach: 150 },
-	"industry-air": { homes: -0.1, commerce: -0.03, industry: 0, reach: 400 },
-	"plant-noise": { homes: -0.1, commerce: -0.05, industry: 0, reach: 200 },
-	"plant-air": { homes: -0.2, commerce: -0.08, industry: 0, reach: 600 },
 	flooded: { homes: -0.2, commerce: -0.15, industry: -0.1, reach: 20 },
 	potholes: { homes: -0.05, commerce: -0.05, industry: -0.05, reach: 30 },
 };
 
-/** Tiles along each side of a grid cell. */
-export const CELL_TILES = 4;
+/** Tiles along each side of a grid cell, the same cells the air and noise fields use. */
+export const CELL_TILES = AIR_CELL_TILES;
+
+/** dB(A) at which noise starts to cost a place value, and the level where it costs it all. */
+const QUIET_DB = 55;
+const LOUD_DB = 70;
+
+/** µg/m³ of PM2.5 over the regional background at which air costs a place its full effect. */
+const DIRTY_PM25 = 15;
 
 /** The most nearby effects can add: value at most doubles. */
 const MAX_RAISE = 1;
@@ -148,6 +152,7 @@ interface Grid {
 	sources: Map<string, Source>;
 	water: { revision: number; distance: Float32Array };
 	shares: number[];
+	pollution: Pollution | null;
 }
 
 const GRIDS = new WeakMap<World, Grid>();
@@ -171,6 +176,13 @@ export function landValueAt(world: World, point: Point, use: LandUse): LandValue
 	}
 	let water = waterAmount(grid, cell, use);
 	if (water !== 0) effects.push({ kind: "water-edge", amount: water });
+	let nuisance = nuisances(grid, cell, use);
+	if (nuisance.noise !== 0) {
+		effects.push({ kind: "noise", source: loudest(grid, cell, "noise"), amount: nuisance.noise });
+	}
+	if (nuisance.air !== 0) {
+		effects.push({ kind: "air", source: loudest(grid, cell, "pm25"), amount: nuisance.air });
+	}
 	effects.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
 	let { raise, lower } = capped(grid, cell, use);
 	let value = base * (1 + raise) * (1 - lower);
@@ -248,11 +260,47 @@ function useOf(zone: Zone): LandUse {
 function capped(grid: Grid, cell: number, use: LandUse): { raise: number; lower: number } {
 	let column = USES.indexOf(use);
 	let raises = (grid.raise[cell * 3 + column] ?? 0) + Math.max(0, waterAmount(grid, cell, use));
-	let lowers = grid.lower[cell * 3 + column] ?? 0;
+	let nuisance = nuisances(grid, cell, use);
+	let lowers = (grid.lower[cell * 3 + column] ?? 0) - nuisance.noise - nuisance.air;
 	return {
 		raise: MAX_RAISE * (1 - Math.exp(-raises / MAX_RAISE)),
 		lower: MAX_LOWER * (1 - Math.exp(-lowers / MAX_LOWER)),
 	};
+}
+
+/**
+ * What noise and air take from a cell for `use`, negative or zero, read from the city's emission
+ * fields: noise from 55 to 70 dB(A), PM2.5 up to 15 µg/m³ over the regional background.
+ */
+function nuisances(grid: Grid, cell: number, use: LandUse): { noise: number; air: number } {
+	if (grid.pollution === null) return { noise: 0, air: 0 };
+	let exposure = exposureInCell(grid.pollution, cellPoint(grid, cell));
+	let loud = Math.min(1, Math.max(0, (exposure.noise - QUIET_DB) / (LOUD_DB - QUIET_DB)));
+	let dirty = Math.min(1, Math.max(0, (exposure.pm25 - PM25_BACKGROUND) / DIRTY_PM25));
+	return {
+		noise: LAND_VALUE_EFFECTS.noise[use] * loud,
+		air: LAND_VALUE_EFFECTS.air[use] * dirty,
+	};
+}
+
+/** Which kind of source, traffic, industry or other, adds the most of `field` in a cell. */
+function loudest(grid: Grid, cell: number, field: "noise" | "pm25"): SourceKind {
+	let point = cellPoint(grid, cell);
+	let best: SourceKind = "traffic";
+	let most = -Infinity;
+	for (let kind of SOURCE_KINDS) {
+		let amount = grid.pollution?.sources[kind][field].get(point.x, point.y) ?? 0;
+		if (amount > most) {
+			most = amount;
+			best = kind;
+		}
+	}
+	return best;
+}
+
+/** A cell index as the column and row the emission fields address it by. */
+function cellPoint(grid: Grid, cell: number): Point {
+	return { x: cell % grid.columns, y: Math.floor(cell / grid.columns) };
 }
 
 /** What being near water adds to a cell for `use`, from the distance field. */
@@ -281,6 +329,7 @@ function current(world: World): Grid {
 			sources: new Map(),
 			water: { revision: -1, distance: new Float32Array(columns * rows) },
 			shares: [],
+			pollution: null,
 		};
 		GRIDS.set(world, grid);
 	}
@@ -302,6 +351,7 @@ function current(world: World): Grid {
 		grid.water = { revision: world.groundRevision, distance: waterDistance(world, grid) };
 	}
 	grid.shares = accessShares(world);
+	grid.pollution = pollutionOf(world);
 	return grid;
 }
 
@@ -328,14 +378,6 @@ function sourcesOf(world: World): Map<string, Source> {
 		if (type.category === "education" || type.category === "health") {
 			add("school-or-clinic", tiles, 1, building.id);
 		}
-		if (type.category === "industrial" || type.category === "port") {
-			add("industry-noise", tiles, 1, building.id);
-			add("industry-air", tiles, 1, building.id);
-		}
-		if (type.category === "power" && (type.capabilities.sunlight ?? 0) === 0) {
-			add("plant-noise", tiles, 1, building.id);
-			add("plant-air", tiles, 1, building.id);
-		}
 	}
 	let since = world.data.time - FLOOD_MEMORY_YEARS * YEAR;
 	for (let flood of world.data.floods) {
@@ -352,7 +394,6 @@ function sourcesOf(world: World): Map<string, Source> {
 		if (first === undefined) continue;
 		let road = world.layers.transport.get(first);
 		if (road === ROAD.highway || road === ROAD.freeway) {
-			add("highway-noise", tiles, 1, segment.id);
 			add("highway-access", tiles, 1, segment.id);
 		} else {
 			let busy = Math.min(1, Math.round((segment.flow / BUSY_FLOW) * 4) / 4);

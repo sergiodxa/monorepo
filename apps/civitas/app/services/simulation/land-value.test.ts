@@ -25,7 +25,7 @@ function city() {
 	return sim;
 }
 
-/** Puts an operating building of `type` at `at`, as if it had stood there for years. */
+/** Puts an operating, fully staffed building of `type` at `at`, as if it had stood there for years. */
 function stand(sim: ReturnType<typeof city>, type: string, at: Point) {
 	let building = sim.world.content.buildings[type]!;
 	let placed = startConstruction(
@@ -36,6 +36,9 @@ function stand(sim: ReturnType<typeof city>, type: string, at: Point) {
 		[],
 	);
 	placed.status = "operating";
+	placed.connected = true;
+	placed.workers = building.capabilities.jobs ?? 0;
+	placed.service = { electricity: 1, water: 1 };
 	sim.world.touchBuilding(placed);
 	return placed;
 }
@@ -67,7 +70,7 @@ describe("land value", () => {
 		expect(distant.effects.some((each) => each.source === park.id)).toBe(false);
 	});
 
-	test("a factory lowers homes far more than industry, and a park beside it does not undo it", () => {
+	test("a factory's noise and air lower homes far more than industry, and a park beside it does not undo it", () => {
 		let sim = city();
 		let at = { x: 4, y: 4 };
 		let clean = landValueAt(sim.world, at, "homes");
@@ -75,12 +78,17 @@ describe("land value", () => {
 
 		let homes = landValueAt(sim.world, at, "homes");
 		let industry = landValueAt(sim.world, at, "industry");
+		expect(homes.lower).toBeGreaterThan(clean.lower);
 		expect(homes.lower).toBeGreaterThan(industry.lower);
-		expect(homes.value).toBeLessThan(clean.value);
+		expect(
+			homes.effects.some(
+				(each) => (each.kind === "noise" || each.kind === "air") && each.source === "industry",
+			),
+		).toBe(true);
 
 		stand(sim, "park", { x: 6, y: 6 });
 		let mixed = landValueAt(sim.world, at, "homes");
-		expect(mixed.value).toBeLessThan(clean.value * (1 + mixed.raise));
+		expect(mixed.lower).toBeGreaterThan(clean.lower);
 		expect(mixed.value).toBeGreaterThan(0);
 		expect(mixed.lower).toBeLessThanOrEqual(0.7);
 		expect(mixed.raise).toBeLessThanOrEqual(1);
