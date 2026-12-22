@@ -40,7 +40,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 
 | Phase    | Work                             | Systems                                                                                                                                     |
 | -------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                                                                         |
+| declare  | post requests to owners          | hydrology, travel, migration, demographics, healthcare (urgent-care deaths)                                                                 |
 | allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                                                                  |
 | settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, extraction, environment, neighbourhoods, leasing, reliability, renewal |
 | respond  | react to what was allocated      | development, opinion, legislature, governance                                                                                               |
@@ -59,27 +59,28 @@ Systems in `SYSTEMS` order:
 | 1   | `climate`        | month                              | the climate normals, the weather setting                           | `weather`                                                                            |
 | 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings                   | `flooded` on buildings; flood damage through `condition`                             |
 | 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                          | `aquifers`, `river`                                                                  |
-| 4   | `utilities`      | hour                               | buildings, roads, capacities                                       | building network and service, meter, stats                                           |
-| 5   | `migration`      | week                               | stats, housing, home quality, income tax                           | people through `population`, migrant savings                                         |
-| 6   | `demographics`   | month                              | cohorts, housing                                                   | people through `population`                                                          |
-| 7   | `census`         | day                                | cohorts, building efficiency                                       | residents and workers per building, stats                                            |
-| 8   | `traffic`        | week                               | commuters, district travel times, road designs                     | `flow` on road segments                                                              |
-| 9   | `education`      | day                                | cohorts, qualifications, school staffing                           | `stats.education`; qualifications through `population`                               |
-| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                           | `stats.healthcare`; urgent-care deaths through `population`                          |
-| 11  | `development`    | day                                | stats, zoning, roads, headroom                                     | demand; buildings through `construction`                                             |
-| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                         | `aggregates`                                                                         |
-| 13  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                             |
-| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                       |
-| 15  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                            |
-| 16  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                        |
-| 17  | `environment`    | day                                | buildings' emissions, fuel burned, traffic flows                   | `stats.exposure`                                                                     |
-| 18  | `neighbourhoods` | month                              | residents and workers per building, avenues, highways and water    | `neighbourhoods`                                                                     |
-| 19  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, `chambers` (seats after elections), and what a passed bill's command writes |
-| 20  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                        |
-| 21  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                         |
-| 22  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition`      |
-| 23  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                                   |
-| 24  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                      |
+| 4   | `travel`         | hour, in a large city              | a snapshot of the road segments' costs                             | `travel`: the districts measured so far and the last finished table                  |
+| 5   | `utilities`      | hour                               | buildings, roads, capacities                                       | building network and service, meter, stats                                           |
+| 6   | `migration`      | week                               | stats, housing, home quality, income tax                           | people through `population`, migrant savings                                         |
+| 7   | `demographics`   | month                              | cohorts, housing                                                   | people through `population`                                                          |
+| 8   | `census`         | day                                | cohorts, building efficiency                                       | residents and workers per building, stats                                            |
+| 9   | `traffic`        | week; hour in a large city         | commuters, district travel times, road designs                     | `flow` on road segments                                                              |
+| 10  | `education`      | day                                | cohorts, qualifications, school staffing                           | `stats.education`; qualifications through `population`                               |
+| 11  | `healthcare`     | day                                | cohorts, clinic staffing                                           | `stats.healthcare`; urgent-care deaths through `population`                          |
+| 12  | `development`    | day                                | stats, zoning, roads, headroom                                     | demand; buildings through `construction`                                             |
+| 13  | `region`         | month                              | the scenario's aggregate cities, tax rates                         | `aggregates`                                                                         |
+| 14  | `public-finance` | month                              | loans, account inflows                                             | interest and principal transfers, `debt`                                             |
+| 15  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies       | every monthly transfer, ledger                                                       |
+| 16  | `opinion`        | month                              | incomes, jobs, rents, service levels, tax collected, power holders | `opinion`                                                                            |
+| 17  | `extraction`     | day                                | extractors, their power service, deposits, prices                  | `deposits`; margins to owners                                                        |
+| 18  | `environment`    | day                                | buildings' emissions, fuel burned, traffic flows                   | `stats.exposure`                                                                     |
+| 19  | `neighbourhoods` | month                              | residents and workers per building, avenues, highways and water    | `neighbourhoods`                                                                     |
+| 20  | `legislature`    | week                               | pending bills, approval, chambers                                  | `bills`, `chambers` (seats after elections), and what a passed bill's command writes |
+| 21  | `governance`     | month                              | treasuries, ledger, utility bills, wages                           | tax rates and policies of simulated governments, `governance`                        |
+| 22  | `leasing`        | month                              | leases, settings                                                   | ground rent, premium instalments and renewals through `land`                         |
+| 23  | `reliability`    | month                              | conditions, settings                                               | `outage` on buildings, repairs; wear and restored condition through `condition`      |
+| 24  | `renewal`        | month                              | government buildings, technologies, tariffs, `asset-renewal`       | renovations through `construction`                                                   |
+| 25  | `history`        | month                              | stats, population flows, ledger, balances                          | one monthly record in `history`                                                      |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -236,8 +237,12 @@ change. Storm rain does not yet count in the month's weather.
 Electricity and water run in lines of their own, saved in `world.data.utilities`
 ([ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md)). A building is served by a line that runs along its edge, so
 demolishing a road leaves its lines and power on. A new street lays a distribution feeder and a
-water main under it and adds their price to the street's (about two thirds more for a two-lane
-street), unless the `street-utilities` policy over the builder is `by-hand`. A building may not
+water main under it and adds their price to the street's (about 1.7 times the bare street),
+unless the `street-utilities` policy over the builder is `by-hand`. `build-road` may name the
+networks it lays in `lines`, and charges for those alone; a network whose setting is off is never
+laid. Internet (`fibre`, `backbone-fibre`, in Mbps) and gas (`gas-main`, `gas-transmission`, in
+m³ a day) are networks of their own, under the `internet` and `gas` settings, laid only by hand
+or by naming them in `lines`; nothing draws on them yet. A building may not
 stand on a line, and demolishing a tile that holds only lines removes them. Players also lay and
 relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its design.
 
@@ -254,7 +259,8 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
      losses are drawn from plants and the import on top of what buildings receive.
    - Each building's service = `min(1, supply[c] / demand[c])`, short further where the line
      feeding it is over capacity, which leaves only the buildings beyond it short and is named
-     by Why? (`utility.at-capacity`); 1 when `c` demands nothing; 0 without a line or before it
+     by Why? (`utility.at-capacity`, which names the cheapest design that carries more, or
+     `utility.at-largest` when the full line is already the largest); 1 when `c` demands nothing; 0 without a line or before it
      operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
 3. The meter's current period adds, per owning account, `need × service × hours` kWh and
@@ -263,19 +269,23 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
    that closed period.
 
 `stats.electricity` and `stats.water` report supply (production plus reachable import
-capacity), demand, production, imports and satisfaction (met over total demand). The utilities
+capacity, less what a component's full lines strand), demand, production, imports and satisfaction (met over total demand). The utilities
 report gives each component its `losses`, its `full` lines and its `bridges`, the lines whose
 failure would cut buildings off; `crossings(world, network)` lists where two governments' lines
 meet and what each junction could carry.
 
-| Line design       | Capacity         | Loss per km |
-| ----------------- | ---------------- | ----------- |
-| feeder            | 100,000 kW       | 1%          |
-| transmission line | 1,000,000 kW     | 0.2%        |
-| water main        | 30,000 m³ a day  | 0.5%        |
-| trunk main        | 300,000 m³ a day | 0.2%        |
-| sewer main        | 30,000 m³ a day  | 0           |
-| storm drain       | 60,000 m³ a day  | 0           |
+| Line design           | Capacity           | Loss per km |
+| --------------------- | ------------------ | ----------- |
+| feeder                | 100,000 kW         | 1%          |
+| transmission line     | 1,000,000 kW       | 0.2%        |
+| water main            | 30,000 m³ a day    | 0.5%        |
+| trunk main            | 300,000 m³ a day   | 0.2%        |
+| sewer main            | 30,000 m³ a day    | 0           |
+| storm drain           | 60,000 m³ a day    | 0           |
+| fibre                 | 100,000 Mbps       | 0           |
+| backbone fibre        | 10,000,000 Mbps    | 0           |
+| gas main              | 60,000 m³ a day    | 0.1%        |
+| gas transmission main | 2,000,000 m³ a day | 0.05%       |
 
 Lines laid under streets carry a city of about 100,000 residents; trunk lines serve larger ones.
 
@@ -298,7 +308,7 @@ Lines laid under streets carry a city of about 100,000 residents; trunk lines se
    by default), regional workers filling the jobs residents leave open; residents are hired
    first, and both are spread over buildings as `workers`. **Unemployed** = the rest.
 
-## Traffic (weekly)
+## Traffic (weekly, hourly in a large city)
 
 Once a week the `traffic` system loads the morning peak onto the roads
 ([ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md)). Commuters are spread over
@@ -315,6 +325,19 @@ longer to cross. District travel times use those congested minutes.
 - **Regional commuters**: residents who work in the region drive to the highway entry, and
   commuters from the region drive from it to the jobs they fill. Local commutes are matched to
   the jobs left once inbound commuters are counted.
+- **Large cities** ([ADR-056](../../../docs/adr/civitas/ADR-056-traffic-and-travel-times-for-large-cities.md)): from 20,000 residents a city assigns the peak hour by junction
+  over the week. Each district's far trips leave from one junction on its main road, each home
+  reaches it by its own shortest streets, and trips within a district route exactly. Every hour
+  routes an even share of the districts, and the week's flows publish when the next week begins,
+  so flows follow a road change over about a month while travel times follow it at once. A city
+  returns to the weekly assignment only below 15,000 residents. Car-km is measured from route
+  lengths, within about 5% of the exact assignment. Saves keep the week under way.
+- **Travel times in a large city**: once the districts times road nodes pass two million, the
+  `travel` system measures district travel times from a saved snapshot of every segment's cost
+  (`travel`), about 100,000 road-node visits' worth of districts an hour. Readers keep the last
+  finished table until the next is complete. A network that changes size before half the
+  districts are measured restarts from a fresh snapshot, and loading rebuilds the table from the
+  snapshot. A smaller city measures every district at once, when an input changes.
 
 ## Education and healthcare (daily)
 

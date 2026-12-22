@@ -117,12 +117,16 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
 - Power and water in lines of their own, laid under new streets by default —
-  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md).
+  [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md); internet and
+  gas as networks of their own, laid by hand until something draws on them —
+  [ADR-044](../../../docs/adr/civitas/ADR-044-internet-and-gas-as-catalog-networks.md).
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
   between governments —
   [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); districts with
   travel times congested by a weekly morning peak from home to workplace and to the regional
-  highway, read by land premiums (ADR-020).
+  highway, read by land premiums (ADR-020); a large city's peak hour assigned by junction a share
+  of districts an hour, and its travel times measured from a saved snapshot a few districts an
+  hour — [ADR-056](../../../docs/adr/civitas/ADR-056-traffic-and-travel-times-for-large-cities.md).
 - Wear on buildings and roads, worn plants delivering less, and seeded plant failures repaired
   at the owner's cost, maintenance budgets, potholes and repaving, road failures, backup power for clinics and a
   monthly reliability report — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
