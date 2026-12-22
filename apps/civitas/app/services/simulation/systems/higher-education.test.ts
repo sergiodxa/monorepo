@@ -229,16 +229,18 @@ describe("students and universities", () => {
 		expect(stats?.drained).toBe(Math.round(85 * DRAIN_SHARE));
 	});
 
-	test("are paid to run by the nation in a city of 50,000, unless the city pays", () => {
-		let paidBy = (funding: "nation" | "city") => {
-			let world = town(UNIVERSITY_FUNDED_FROM + 10_000, "any", { universityFunding: funding });
+	test("are paid to run by the nation in a city of 30,000, unless the city pays", () => {
+		let paidBy = (funding: "nation" | "city", residents = UNIVERSITY_FUNDED_FROM + 10_000) => {
+			let world = town(residents, "any", { universityFunding: funding });
 			place(world, "university", 20, 200);
 			allocateAt(world, MONTH);
 			higherEducation.phases.settle?.({ world, request: (() => 0) as never });
 			return world.data.stats.higherEducation?.grant ?? 0;
 		};
 
+		expect(UNIVERSITY_FUNDED_FROM).toBe(30_000);
 		expect(paidBy("nation")).toBeGreaterThan(0);
+		expect(paidBy("nation", UNIVERSITY_FUNDED_FROM - 1_000)).toBe(0);
 		expect(paidBy("city")).toBe(0);
 	});
 });

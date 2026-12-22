@@ -40,7 +40,7 @@ export const HIGHER_TRAVEL_MINUTES = 60;
 export const INSTITUTE_FUNDED_FROM = 5_000;
 
 /** Residents from which the government `universityFunding` names pays a city's universities. */
-export const UNIVERSITY_FUNDED_FROM = 50_000;
+export const UNIVERSITY_FUNDED_FROM = 30_000;
 
 /** Share of graduates who studied away and come back, when a job asking for their degree is open. */
 export const RETURN_SHARE = 0.4;
@@ -164,7 +164,8 @@ function residentsOf(world: World): number {
 /**
  * The account that pays a tier's buildings to run, or null when the town pays for them itself:
  * the government holding education over a town of 5,000 for institutes, and for universities in
- * a city of 50,000 the nation, the province or nobody as `universityFunding` says.
+ * a city of 30,000 the nation, the province or nobody as `universityFunding` says; a smaller
+ * city runs its university at its own expense.
  */
 function payerOf(world: World, tier: Tier): string | null {
 	let residents = residentsOf(world);

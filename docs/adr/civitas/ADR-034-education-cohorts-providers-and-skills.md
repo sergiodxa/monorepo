@@ -324,8 +324,9 @@ Argentine towns and their university cities:
   degree leave at 60%, so a university city without offices or plants trains for others.
 
 With `ignored` every student stays home, as in saves from version 49 and earlier. Whoever pays
-a city's university of 50,000 residents or more is `universityFunding`: the nation by default,
-the province, or the city itself, whose own universities nobody pays for.
+a city's university of 30,000 residents or more is `universityFunding`: the nation by default,
+the province, or the city itself, whose own universities nobody pays for. A smaller city may
+build a university, and runs it at its own expense.
 
 ### What a town without schools or care loses
 
