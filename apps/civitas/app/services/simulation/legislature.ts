@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Command, CommandPlan, RejectionCode } from "./commands";
+import type { Elections } from "./elections";
 import type { Point } from "./geometry";
 import type { Message } from "./messages";
 import type { World } from "./world";
@@ -44,6 +45,8 @@ export interface Chamber {
 	/** The bloc whose vote breaks a tie. */
 	chair: string;
 	blocs: Bloc[];
+	/** When and how its seats are renewed; a chamber without it keeps its seats for good. */
+	elections?: Elections;
 }
 
 /** Why a bloc voted as it did. */

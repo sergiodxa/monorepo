@@ -15,7 +15,7 @@ import type { FloodRecord } from "./flood";
 import type { Decision } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
-import type { Bill } from "./legislature";
+import type { Bill, Chamber } from "./legislature";
 import type { Opinion } from "./opinion";
 import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
@@ -78,6 +78,7 @@ export type WorldChange =
 	| { type: "opinion"; government: string; opinion: Opinion }
 	| { type: "bill"; bill: Bill }
 	| { type: "bill-removed"; id: string }
+	| { type: "chamber"; chamber: Chamber }
 	/** A school or clinic provider was founded or changed operator. */
 	| { type: "provider"; provider: Provider }
 	| { type: "provider-removed"; id: string }

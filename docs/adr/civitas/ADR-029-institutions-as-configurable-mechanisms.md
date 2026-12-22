@@ -341,3 +341,25 @@ transfer agreement, and wait for expectations to adapt.
 Each bill carries `votesAt`, the session that votes it or voted it. A failed or lapsed bill
 carries `nextVoteAt`: it may be sent again at once and is voted at that session. Version 32
 fills both on saved bills and gives a Buenos Aires chamber its emergency support.
+
+Step 4, elections, was built on 2026-12-22 in `elections.ts`. The weekly `legislature` system now
+owns `chambers` too. It holds any due election before the session votes, so bills meet the new
+seats.
+
+- **Calendar**: a scenario chamber's `elections` gives the month, the years between elections, a
+  year in step with them, the seat classes in renewal order, and the opposition's vote weights.
+  At founding, the first election is the next date after the start. Buenos Aires elects in
+  October of odd years and renews one 30-seat class each time, for 4-year terms. A game
+  starting in 2025 votes in its tenth month.
+- **Shares**: the executive's bloc takes its approval. `CORE_VOTE_SHARE` (10%) is the floor every
+  bloc keeps, and the executive's share is clamped to leave the others theirs. The opposition
+  splits what is left above their core votes by their weights: 60/40 for Buenos Aires's
+  moderate and hard opposition. At 50% approval, the governing bloc wins 15 of 30 seats (27 in
+  all). At 20%, it wins 6 (18 in all).
+- **Seats**: D'Hondt. A tie goes to the larger share, then to the bloc listed first.
+- **The player sees**: `elections.nextAt`; `elections.projection`, the next election at this
+  week's approval, with each bloc's share, seats won and lost, and new total; and
+  `elections.last`, the same for the election held, which explains why seats changed. Each week
+  sends a `chamber` change.
+- The player's office is never up for election.
+- Save version 33 gives a Buenos Aires chamber its calendar from the save's own date.

@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Chamber } from "./legislature";
+import type { ScenarioChamber } from "./elections";
 import type { Step } from "./opening";
 import type { ScenarioAggregate } from "./region";
 import type { RevenueSharingRule } from "./sharing";
@@ -70,7 +70,7 @@ export interface Scenario {
 	/** The cities around the playable one, simulated in aggregate. */
 	aggregates: ScenarioAggregate[];
 	/** The chambers that vote governments' bills when a game plays with them. */
-	chambers?: Chamber[];
+	chambers?: ScenarioChamber[];
 }
 
 /**
@@ -264,6 +264,16 @@ export const ARGENTINA: Scenario = {
 				},
 				{ id: "hard-opposition", seats: 16, supportThreshold: 0.65 },
 			],
+			elections: {
+				month: 10,
+				everyYears: 2,
+				firstYear: 2025,
+				classes: [
+					{ governing: 12, "moderate-opposition": 10, "hard-opposition": 8 },
+					{ governing: 12, "moderate-opposition": 10, "hard-opposition": 8 },
+				],
+				voteWeights: { "moderate-opposition": 0.6, "hard-opposition": 0.4 },
+			},
 		},
 	],
 };

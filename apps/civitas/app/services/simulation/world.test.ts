@@ -48,6 +48,7 @@ import type {
 	WorldStateV29,
 	WorldStateV30,
 	WorldStateV31,
+	WorldStateV32,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -520,6 +521,19 @@ describe("migrateState", () => {
 			let player = id === fresh.player.government;
 			expect(government.levies).toEqual(player ? ["income", "business"] : []);
 		}
+	});
+
+	test("a version 32 save takes Buenos Aires's election calendar from its own date", () => {
+		let fresh = createSmallWorld().snapshot();
+		let chambers = Object.fromEntries(
+			Object.entries(fresh.chambers).map(([id, { elections: _elections, ...chamber }]) => [
+				id,
+				chamber,
+			]),
+		);
+		let save: WorldStateV32 = { ...fresh, version: 32, chambers };
+
+		expect(migrateState(save)).toEqual(fresh);
 	});
 
 	test("a version 31 save gives its bills their sessions and its chamber emergency support", () => {

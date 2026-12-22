@@ -332,6 +332,18 @@ const CHAMBER = s.object(
 				{ unknownKeys: "error" },
 			),
 		),
+		elections: s.optional(
+			s.object(
+				{
+					month: s.number().refine((n) => Number.isInteger(n) && n >= 1 && n <= 12, "A month"),
+					everyYears: s.number().refine((n) => Number.isInteger(n) && n >= 1, "Whole years"),
+					firstYear: s.number().refine(Number.isInteger, "A year"),
+					classes: s.array(s.record(s.string(), s.number())),
+					voteWeights: s.record(s.string(), s.number()),
+				},
+				{ unknownKeys: "error" },
+			),
+		),
 	},
 	{ unknownKeys: "error" },
 );

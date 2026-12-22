@@ -69,6 +69,7 @@ import type {
 	WorldStateV29,
 	WorldStateV30,
 	WorldStateV31,
+	WorldStateV32,
 } from "./types";
 import type {
 	Utilities,
@@ -86,6 +87,7 @@ import { ChangeLog } from "./changes";
 import { BUENOS_AIRES_CLIMATE, drawWeather, normalWeather } from "./climate";
 import { AGE_BANDS, emptyCohorts } from "./demography";
 import { emptyDiagnostics } from "./diagnostics";
+import { foundChamber } from "./elections";
 import { levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
 import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
@@ -248,7 +250,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 28) return migrateState(migrateV28(state));
 	if (state.version === 29) return migrateState(migrateV29(state));
 	if (state.version === 30) return migrateState(migrateV30(state));
-	if (state.version === 31) return migrateV31(state);
+	if (state.version === 31) return migrateState(migrateV31(state));
+	if (state.version === 32) return migrateV32(state);
 	return state;
 }
 
@@ -523,7 +526,7 @@ function migrateV29(state: WorldStateV29): WorldStateV30 {
  * Version 31 bills gain the session that votes them, and a failed one the session it may be sent
  * to again; a chamber founded from Buenos Aires gets the scenario's emergency support.
  */
-function migrateV31(state: WorldStateV31): WorldState {
+function migrateV31(state: WorldStateV31): WorldStateV32 {
 	let bills = Object.fromEntries(
 		Object.entries(state.bills).map(([id, bill]) => {
 			let votesAt = bill.decidedAt ?? nextSession(bill.submittedAt);
@@ -545,6 +548,23 @@ function migrateV31(state: WorldStateV31): WorldState {
 		}),
 	);
 	return { ...state, version: 32, bills, chambers };
+}
+
+/**
+ * Version 32 chambers held no elections: one founded from Buenos Aires takes the scenario's
+ * calendar from the save's own date, its first election the next one due.
+ */
+function migrateV32(state: WorldStateV32): WorldState {
+	let seeds = new Map((ARGENTINA.chambers ?? []).map((seed) => [seed.id, seed]));
+	let chambers = Object.fromEntries(
+		Object.entries(state.chambers).map(([id, chamber]) => {
+			let seed = seeds.get(id);
+			if (seed === undefined) return [id, chamber];
+			let { elections } = foundChamber(seed, state.config.settings.startYear, state.time);
+			return [id, elections === undefined ? chamber : { ...chamber, elections }];
+		}),
+	);
+	return { ...state, version: 33, chambers };
 }
 
 /**
@@ -999,7 +1019,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 32,
+				version: 33,
 				config,
 				content,
 				time: 0,
@@ -1023,7 +1043,10 @@ export class World {
 				agreements: {},
 				opinion: { expectations: {}, governments: {} },
 				chambers: Object.fromEntries(
-					(scenario.chambers ?? []).map((chamber) => [chamber.id, structuredClone(chamber)]),
+					(scenario.chambers ?? []).map((seed) => [
+						seed.id,
+						foundChamber(seed, config.settings.startYear, 0),
+					]),
 				),
 				bills: {},
 				connections: [
