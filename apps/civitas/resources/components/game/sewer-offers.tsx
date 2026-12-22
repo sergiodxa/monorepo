@@ -43,18 +43,18 @@ export function namedOffers(
 
 /**
  * The sewer offers as forms the page submits with `neighbourhood` (empty for the whole city);
- * `outfall` false says why nothing can be sewered yet, since sewers need somewhere to discharge.
+ * before the player has an outfall it says why nothing can be sewered yet, in place of offers
+ * the engine would refuse.
  */
 export function SewerOffersPanel(
 	handle: Handle<{
 		locale: Locale;
 		offers: SewerOffers;
 		names: Readonly<Record<string, { name: string }>>;
-		outfall: boolean;
 	}>,
 ) {
 	return () => {
-		let { locale, names, offers, outfall } = handle.props;
+		let { locale, names, offers } = handle.props;
 		let { t } = locale;
 		let line = (offer: SewerOffer) =>
 			t("sewers.offer", {
@@ -68,7 +68,7 @@ export function SewerOffersPanel(
 				</p>
 			);
 		}
-		if (!outfall) {
+		if (!offers.outfall) {
 			return (
 				<p
 					data-sewer-offers

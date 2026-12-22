@@ -98,7 +98,7 @@ export function SewerageLegend(
 							{t("sewerage.offers", { count: Object.keys(offers.neighbourhoods).length })}
 						</summary>
 						<div mix={css({ paddingBlockStart: "0.375rem", maxInlineSize: "20rem" })}>
-							<SewerOffersPanel locale={locale} offers={offers} names={names} outfall />
+							<SewerOffersPanel locale={locale} offers={offers} names={names} />
 						</div>
 					</details>
 				)}

@@ -39,7 +39,7 @@ const OFFERS: SewerOffers = {
 };
 
 test("lists the neighbourhoods costliest first, then the whole city, each with its quote", () => {
-	result = render(<SewerOffersPanel locale={SPANISH} offers={OFFERS} names={NAMES} outfall />);
+	result = render(<SewerOffersPanel locale={SPANISH} offers={OFFERS} names={NAMES} />);
 	let rows = [...result.container.querySelectorAll("[data-sewer-offer]")];
 	expect(rows.map((row) => row.getAttribute("data-sewer-offer"))).toEqual(["nb-2", "nb-1", ""]);
 	expect(rows[0]?.textContent?.replace(/\s/g, " ")).toBe(
@@ -54,12 +54,11 @@ test("lists the neighbourhoods costliest first, then the whole city, each with i
 test("says an outfall comes first, and says so once every street is sewered", () => {
 	result = render(
 		<div>
-			<SewerOffersPanel locale={SPANISH} offers={OFFERS} names={NAMES} outfall={false} />
+			<SewerOffersPanel locale={SPANISH} offers={{ ...OFFERS, outfall: false }} names={NAMES} />
 			<SewerOffersPanel
 				locale={SPANISH}
 				offers={{ neighbourhoods: {}, city: { length: 0, cost: 0 }, outfall: true }}
 				names={NAMES}
-				outfall
 			/>
 		</div>,
 	);

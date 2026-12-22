@@ -47,6 +47,7 @@ test("counts each fate beside its colour and folds the offers under it", () => {
 			offers={{
 				neighbourhoods: { "nb-1": { length: 800, cost: 960_000 } },
 				city: { length: 800, cost: 960_000 },
+				outfall: true,
 			}}
 			names={{ "nb-1": { name: "Villa Crespo" } }}
 		/>,
