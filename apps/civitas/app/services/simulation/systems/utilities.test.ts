@@ -108,6 +108,32 @@ describe("utilities", () => {
 		expect(water.satisfaction).toBeGreaterThan(0);
 	});
 
+	test("an hour that reads the same as the last books what solving it afresh books", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+		let demands = new Set<number>();
+		for (let hour = 1; hour <= 12; hour++) {
+			let fresh = Simulation.restore(sim.snapshot(), { trackChanges: false });
+			for (let world of [sim.world, fresh.world]) {
+				if (hour === 5) {
+					world.data.weather = { ...world.data.weather, temperature: 35 };
+				}
+				if (hour === 9) {
+					let home = world.buildings().find((building) => building.residents > 0);
+					if (home !== undefined) home.residents += 40;
+				}
+			}
+			sim.advanceTo(2 * MONTH + hour * HOUR);
+			fresh.advanceTo(2 * MONTH + hour * HOUR);
+			expect(sim.world.data.meter).toEqual(fresh.world.data.meter);
+			expect(sim.world.data.stats.electricity).toEqual(fresh.world.data.stats.electricity);
+			expect(sim.world.data.stats.water).toEqual(fresh.world.data.stats.water);
+			demands.add(sim.world.data.stats.electricity.demand);
+		}
+		expect(demands.size).toBe(3);
+	});
+
 	test("a line laid apart from the grid solves nothing again and serves what a fresh load does", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));

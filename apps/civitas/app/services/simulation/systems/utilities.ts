@@ -23,7 +23,7 @@ import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "..
 import { elevationAt } from "../elevation";
 import { dieselPrice, gasPrice, GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { compareIds } from "../graph";
-import { headOf, liftEnergy, wellAquifer } from "../hydrology";
+import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
 import { toCentavos } from "../money";
 import { availability, backupHoursLeft } from "../reliability";
 import { capabilitiesOf } from "../technology";
@@ -283,29 +283,20 @@ export const utilities: System = {
 	],
 	phases: {
 		allocate({ world }) {
-			let network = world.network();
-			let regional = world.regionalComponent();
-			let reached = accessCache(network);
 			let buildings = [...world.buildings()];
-			let capabilities = buildings.map((building) => capabilitiesOf(building, world.content));
-			for (let building of buildings) {
-				let access = accessOn(network, reached, building);
-				let connected = access !== null && access === regional;
-				if (access !== building.network || connected !== building.connected) {
-					building.network = access;
-					building.connected = connected;
-					world.touchBuilding(building);
-				}
-			}
+			let last = LAST_HOURS.get(world);
+			let reads = readHour(world, buildings, last?.reads);
+			let hour =
+				last !== undefined && last.replayable && sameReads(last.reads, reads)
+					? last
+					: solveHour(world, buildings, reads);
+			LAST_HOURS.set(world, hour);
 			let reports: UtilityReport[] = [];
-			for (let utility of UTILITIES) {
-				let { stats, components, solved, unjoined, river } = distribute(
-					world,
-					utility,
-					buildings,
-					capabilities,
-				);
-				world.data.stats[utility.key] = stats;
+			for (let outcome of hour.outcomes) {
+				meterHour(world, outcome);
+				let { utility, stats, components, unjoined, river } = outcome;
+				world.data.stats[utility.key] = { ...stats };
+				let solved = hour === last ? 0 : outcome.solved;
 				let report: UtilityReport = { utility: utility.key, components, solved };
 				if (unjoined > 0) report.unjoined = unjoined;
 				if (river !== null && river.capacity > 0) {
@@ -320,6 +311,175 @@ export const utilities: System = {
 		},
 	},
 };
+
+/** One utility's solved hour: its stats and reports, and what the meter books for it. */
+interface Outcome {
+	utility: Utility;
+	stats: UtilityStats;
+	components: ComponentReport[];
+	solved: number;
+	unjoined: number;
+	river: { allowance: number; capacity: number } | null;
+	/** Each metered consumer's account and its use this hour, in building order. */
+	owners: string[];
+	amounts: number[];
+	imported: number;
+	pumped: number;
+	gathered: Map<number, Gathered>;
+	solutions: Map<number, Solved>;
+	/** No backup generator ran and no tank moved, so an hour that reads the same ends the same. */
+	settled: boolean;
+}
+
+/**
+ * Everything an hour of distribution reads: the world's graphs and conditions as one key, and
+ * each building's own inputs in building order, `READ_STRIDE` numbers to a building.
+ */
+interface HourReads {
+	graphs: ReadonlyArray<object>;
+	world: string;
+	buildings: ReadonlyArray<Building>;
+	types: ReadonlyArray<string>;
+	technology: ReadonlyArray<ReadonlyArray<string> | undefined>;
+	owners: ReadonlyArray<string>;
+	capabilities: ReadonlyArray<Capabilities>;
+	numbers: Float64Array;
+}
+
+/** An hour's reads and the outcome of each utility it solved, electricity first. */
+interface Hour {
+	reads: HourReads;
+	outcomes: Outcome[];
+	/** Whether the next hour may repeat this one's outcome when it reads the same. */
+	replayable: boolean;
+}
+
+/**
+ * The numbers kept per building: residents, status, flooding, a plant's working share, its
+ * water source's share, its tank and its power.
+ */
+const READ_STRIDE = 7;
+
+/** A code per building status, so statuses compare as numbers. */
+const STATUS_CODES = new Map<string, number>();
+
+/** Each world's last hour, which the next repeats while nothing it reads has changed. */
+const LAST_HOURS = new WeakMap<World, Hour>();
+
+/**
+ * What this hour's distribution reads. A building whose type and technology are unchanged
+ * keeps the capabilities read last hour, so reading costs a pass of plain comparisons.
+ */
+function readHour(
+	world: World,
+	buildings: ReadonlyArray<Building>,
+	last: HourReads | undefined,
+): HourReads {
+	let now = world.data.time;
+	let sources = waterSources(world);
+	let numbers = new Float64Array(buildings.length * READ_STRIDE);
+	let capabilities: Capabilities[] = [];
+	let types: string[] = [];
+	let technology: Array<ReadonlyArray<string> | undefined> = [];
+	let owners: string[] = [];
+	for (let [index, building] of buildings.entries()) {
+		let same =
+			last?.buildings[index] === building &&
+			last.types[index] === building.type &&
+			last.technology[index] === building.technology;
+		let read = same ? (last?.capabilities[index] ?? {}) : capabilitiesOf(building, world.content);
+		capabilities.push(read);
+		types.push(building.type);
+		technology.push(building.technology);
+		owners.push(building.owner);
+		let code = STATUS_CODES.get(building.status) ?? STATUS_CODES.size;
+		STATUS_CODES.set(building.status, code);
+		let makes =
+			(read.electricityProduction ?? 0) + (read.waterProduction ?? 0) + (read.waterStorage ?? 0);
+		let at = index * READ_STRIDE;
+		numbers[at] = building.residents;
+		numbers[at + 1] = code;
+		numbers[at + 2] = building.flooded === undefined ? 0 : 1;
+		numbers[at + 3] = makes > 0 ? availability(building, now) : 0;
+		numbers[at + 4] = (read.waterProduction ?? 0) > 0 ? sources.factor(building).share : 0;
+		numbers[at + 5] = building.tank?.stored ?? -1;
+		numbers[at + 6] = makes > 0 ? building.service.electricity : 0;
+	}
+	return {
+		graphs: [world.network(), world.utilityNetwork("electricity"), world.utilityNetwork("water")],
+		world: worldKey(world),
+		buildings,
+		types,
+		technology,
+		owners,
+		capabilities,
+		numbers,
+	};
+}
+
+/**
+ * The world's conditions distribution reads, as one comparable string: its revision, which
+ * moves with every building, tile, road and line, the weather, fuel, the region's connections,
+ * the river's allowance and the wells' aquifer; each water source's own share is read per
+ * building. A month's first hour never matches, so its close always runs on a fresh solve.
+ */
+function worldKey(world: World): string {
+	let { data } = world;
+	let aquifer = wellAquifer(data.aquifers);
+	let tileArea = data.config.tileSizeMeters ** 2;
+	return JSON.stringify([
+		world.revision,
+		data.time % MONTH === 0 ? data.time : 0,
+		data.weather,
+		data.fuel?.wholesale,
+		data.fuel?.chargingPerResident,
+		data.config.connections,
+		data.connections,
+		data.river.allowance,
+		aquifer === undefined ? null : [headOf(aquifer, tileArea), wellYieldShare(aquifer, tileArea)],
+	]);
+}
+
+/** Whether two hours read the same graphs, conditions, buildings and buildings' inputs. */
+function sameReads(a: HourReads, b: HourReads): boolean {
+	if (a.world !== b.world || a.buildings.length !== b.buildings.length) return false;
+	if (a.graphs.some((graph, index) => graph !== b.graphs[index])) return false;
+	for (let index = 0; index < a.buildings.length; index++) {
+		if (a.buildings[index] !== b.buildings[index] || a.owners[index] !== b.owners[index]) {
+			return false;
+		}
+		if (a.capabilities[index] !== b.capabilities[index]) return false;
+	}
+	let { numbers } = a;
+	for (let index = 0; index < numbers.length; index++) {
+		if (!Object.is(numbers[index], b.numbers[index])) return false;
+	}
+	return true;
+}
+
+/**
+ * Solves the hour from the buildings up: where each building meets the roads, then electricity
+ * and water in turn, since a pump's output follows its own power.
+ */
+function solveHour(world: World, buildings: ReadonlyArray<Building>, reads: HourReads): Hour {
+	let network = world.network();
+	let regional = world.regionalComponent();
+	let reached = accessCache(network);
+	for (let building of buildings) {
+		let access = accessOn(network, reached, building);
+		let connected = access !== null && access === regional;
+		if (access !== building.network || connected !== building.connected) {
+			building.network = access;
+			building.connected = connected;
+			world.touchBuilding(building);
+		}
+	}
+	let outcomes = UTILITIES.map((utility) =>
+		distribute(world, utility, buildings, reads.capabilities),
+	);
+	let replayable = outcomes.every((outcome) => outcome.settled);
+	return { reads: replayable ? readHour(world, buildings, reads) : reads, outcomes, replayable };
+}
 
 /**
  * Builds a restored world's utility graphs, their components and where each building meets
@@ -428,21 +588,16 @@ function sourceCost(
 }
 
 /**
- * Solves one utility across every component, updating each building's service and the meter,
- * and reports each component's production, imports, demand, losses and weak points in order.
+ * Solves one utility across every component and updates each building's service; returns what
+ * the meter books for the hour and each component's production, imports, demand, losses and
+ * weak points in order.
  */
 function distribute(
 	world: World,
 	utility: Utility,
 	buildings: ReadonlyArray<Building>,
 	capabilitiesByBuilding: ReadonlyArray<Capabilities>,
-): {
-	stats: UtilityStats;
-	components: ComponentReport[];
-	solved: number;
-	unjoined: number;
-	river: { allowance: number; capacity: number } | null;
-} {
+): Outcome {
 	let {
 		lines,
 		regional,
@@ -460,12 +615,17 @@ function distribute(
 
 	let totalDemand = 0;
 	let met = 0;
+	let backup = false;
+	let owners: string[] = [];
+	let amounts: number[] = [];
 	for (let [index, building] of buildings.entries()) {
 		let need = needs[index] ?? 0;
 		let where = placed[index] ?? { component: null, node: null };
 		let share = serviceShare(building, where, need, solutions);
 		if (utility.key === "electricity" && share < 1 && need > 0) {
+			let before = share;
 			share = runBackup(world, building, need * (1 - share), share);
+			backup ||= share !== before;
 		}
 		if (building.service[utility.key] !== share) {
 			building.service[utility.key] = share;
@@ -474,11 +634,8 @@ function distribute(
 		if (building.status !== "operating" || need === 0) continue;
 		totalDemand += need;
 		met += need * share;
-		let meter =
-			utility.key === "electricity"
-				? world.data.meter.current.electricityByAccount
-				: world.data.meter.current.waterByAccount;
-		meter[building.owner] = (meter[building.owner] ?? 0) + need * share * utility.perHour;
+		owners.push(building.owner);
+		amounts.push(need * share * utility.perHour);
 	}
 	let imported = 0;
 	if (regional !== null) {
@@ -488,21 +645,7 @@ function distribute(
 			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
 		});
 	}
-	if (utility.key === "electricity") {
-		meterDiesel(world, gathered, solutions, utility.perHour);
-		meterContracts(world, gathered, solutions, utility.perHour);
-	} else {
-		cycleTanks(world, gathered, solutions, utility.perHour);
-		meterDeliveries(world, gathered, solutions, utility.perHour);
-	}
-	let aquifer = wellAquifer(world.data.aquifers);
-	if (pumped > 0 && aquifer !== undefined) {
-		let abstraction = (world.data.meter.current.abstraction ??= {});
-		abstraction[aquifer.id] = (abstraction[aquifer.id] ?? 0) + pumped * utility.perHour;
-	}
-	if (utility.key === "electricity")
-		world.data.meter.current.importedKWh += imported * utility.perHour;
-	else world.data.meter.current.importedWater += imported * utility.perHour;
+	let tanks = [...gathered.values()].some((entry) => entry.tanks.length > 0);
 
 	let components = [...gathered.keys()]
 		.sort((a, b) => a - b)
@@ -523,7 +666,53 @@ function distribute(
 		imported,
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
-	return { stats, components, solved, unjoined, river: sources?.river ?? null };
+	return {
+		utility,
+		stats,
+		components,
+		solved,
+		unjoined,
+		river: sources?.river ?? null,
+		owners,
+		amounts,
+		imported,
+		pumped,
+		gathered,
+		solutions,
+		settled: !backup && !tanks,
+	};
+}
+
+/**
+ * Books one utility's hour on the meter: each consumer's use in building order, then diesel,
+ * contracts and gas or the tanks and aqueduct deliveries, well abstraction and the import, so a replayed hour adds the
+ * very same amounts in the same order as the hour it repeats.
+ */
+function meterHour(world: World, outcome: Outcome) {
+	let { utility, owners, amounts, gathered, solutions, pumped, imported } = outcome;
+	let meter =
+		utility.key === "electricity"
+			? world.data.meter.current.electricityByAccount
+			: world.data.meter.current.waterByAccount;
+	for (let index = 0; index < owners.length; index++) {
+		let owner = owners[index] ?? "";
+		meter[owner] = (meter[owner] ?? 0) + (amounts[index] ?? 0);
+	}
+	if (utility.key === "electricity") {
+		meterDiesel(world, gathered, solutions, utility.perHour);
+		meterContracts(world, gathered, solutions, utility.perHour);
+	} else {
+		cycleTanks(world, gathered, solutions, utility.perHour);
+		meterDeliveries(world, gathered, solutions, utility.perHour);
+	}
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (pumped > 0 && aquifer !== undefined) {
+		let abstraction = (world.data.meter.current.abstraction ??= {});
+		abstraction[aquifer.id] = (abstraction[aquifer.id] ?? 0) + pumped * utility.perHour;
+	}
+	if (utility.key === "electricity")
+		world.data.meter.current.importedKWh += imported * utility.perHour;
+	else world.data.meter.current.importedWater += imported * utility.perHour;
 }
 
 /**
