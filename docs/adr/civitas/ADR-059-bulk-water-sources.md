@@ -44,7 +44,7 @@ electricity bought at 0.14 a kWh. Payback is the build cost over a year's margin
 | Estuary waterworks               | 1,000,000      | 400 M, 4 years in two halves | 0.05 + 0.06  | 0.20         | 30×30 on the coast | 1.1 years | unaffected              |
 | Regional supply, 50,000 (10 km)  | 50,000         | 13 M, 1 year                 | buys at 0.60 | 0.69         | right of way + 4×4 | 1.2 years | the province cuts ≤ 20% |
 | Regional supply, 200,000 (10 km) | 200,000        | 33 M, 1.5 years              | buys at 0.60 | 0.66         | right of way + 4×4 | 0.7 years | the province cuts ≤ 20% |
-| River reservoir                  | 2 M m³ stored  | 12 M, 2 years                | 0.03         | 0.40         | ~70 ha flooded     | ~4 years  | built for it            |
+| River reservoir                  | 2 M m³ stored  | 12 M, 2 years                | 0.03         | 0.40         | 16–70 ha flooded   | ~4 years  | built for it            |
 | Storage tank                     | holds 5,000 m³ | 2 M, 3 months                | —            | —            | 4×4                | —         | covers a few days       |
 
 - **Estuary plants** draw from the sea beside them, with power for treatment and pumping at
@@ -66,12 +66,15 @@ electricity bought at 0.14 a kWh. Payback is the build cost over a year's margin
 The reservoir is an embanked basin on riverside land, which suits the flat pampas better than
 damming the river's narrow valley.
 
-- **Marking it out.** The player drags a rectangle of land beside the river. The embankment
-  holds water 4 m above the rectangle's lowest ground, so higher ground inside is a dry bank.
-  The rectangle may not hold water or touch only the sea. It must hold at least 100,000 m³ and
-  ring at most 20,000 tiles, about 200 ha.
-- **What it costs.** 6 per m³ it holds, so 70 ha holding 2 M m³ costs the table's 12 M. The
-  works take two years, and upkeep is 5,000 a month.
+- **Marking it out.** The player drags a rectangle of land beside the river. The embankment's
+  crest stands 15 m above the rectangle's lowest ground, and the water rises to it. On a valley
+  side it floods the low part, and the slope above the crest is a dry bank inside the ring. A
+  crest only a few metres high would flood almost nothing on the map's valley sides, which rise
+  about 2 m a tile. The rectangle may not hold water or touch only the sea. It must hold at
+  least 100,000 m³ and ring at most 20,000 tiles, about 200 ha.
+- **What it costs.** 6 per m³ it holds, so 2 M m³ costs the table's 12 M. On the full map's
+  flat land near the river mouth that is about 16 ha; on a valley side, more land for the same
+  water. The works take two years, and upkeep is 5,000 a month.
 - **What it drowns.** Before anything is built, the survey lists every building, road tile and
   line tile on the land, and the homes and residents among them. The build is refused while
   homes are among them, until the player confirms flooding them. Another owner's building takes
