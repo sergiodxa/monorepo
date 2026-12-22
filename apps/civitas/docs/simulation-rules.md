@@ -260,7 +260,8 @@ healthcare shortfalls, so understaffing shows up in who moves.
 
 - **Students** = everyone aged 5–14 plus 30% of 15–24.
 - **Seats** = each school's seats × the share of its teaching positions (70% of its jobs) filled
-  by working-age residents holding `teacher`. `enrolled` = `min(students, seats)`.
+  by working-age residents holding `teacher`. `enrolled` is the students allocated a seat
+  they can reach (below).
 - **Graduates**, monthly: primary at 12 and secondary at 18 (60% reach the last year), times
   the enrolled share and the pass share at mark 70 given staffing. Graduates gain their
   qualification through the `population` owner.
@@ -269,9 +270,18 @@ healthcare shortfalls, so understaffing shows up in who moves.
 
 - **Demand** = Σ cohort × weight (1.5, 0.7, 0.7, 0.9, 1.2, 2.5, 4 from youngest to oldest band).
 - **Capacity** = each clinic's capacity × the share of its clinical positions (60% of its jobs)
-  filled by residents holding `nurse` or `physician`. `treated` = `min(demand, capacity)`.
+  filled by residents holding `nurse` or `physician`. `treated` is the demand allocated to a clinic
+  it can reach (below).
 - **Urgent care**: on the first day of each month, in the declare phase, untreated urgent care
-  causes deaths: monthly urgent episodes × the unmet share × 2%, booked as `deaths`.
+  causes deaths: monthly urgent episodes × (1 − treated ÷ need) × 2%, booked as `deaths`.
+
+**Access** (`catchment.ts`): demand is split across the districts where residents live, in
+proportion to residents, and allocated to sites (each school or clinic with its staffed
+capacity) cheapest trip first by the congested district travel times (`travelSkims`); a trip
+within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTES` (40) and
+patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
+`stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
+housed yet, everyone reaches every site.
 
 **Providers**: every school and clinic belongs to a provider in `world.data.providers`,
 `{ id, kind, account, operator, regulator, buildings, founded }`, with `kind` `education` or
