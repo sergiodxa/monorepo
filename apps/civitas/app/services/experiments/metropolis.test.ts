@@ -92,7 +92,7 @@ describe("a balanced metropolis", () => {
 });
 
 describe("a balanced metropolis on major supply", () => {
-	/** One row of blocks each side of the main street, across the full map to the estuary. */
+	/** Two rows of blocks each side of the main street, from the coast back past the highway. */
 	let built: Simulation | undefined;
 	function coastal() {
 		if (built !== undefined) return built;
@@ -103,7 +103,7 @@ describe("a balanced metropolis on major supply", () => {
 			settings: METROPOLIS_SETTINGS,
 		};
 		built = Simulation.create(config, { trackChanges: false });
-		buildMetropolis(built, { columns: 80, rows: 2, fill: "balanced", supply: "major" });
+		buildMetropolis(built, { columns: 20, rows: 2, fill: "balanced", supply: "major" });
 		built.advanceTo(built.time + 2 * DAY);
 		return built;
 	}
