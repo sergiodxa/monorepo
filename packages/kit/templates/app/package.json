@@ -12,7 +12,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@pitlane/assets": "0.1.0",
+		"@pitlane/assets": "0.2.2",
 		"@remix-run/fetch-router": "^1.1.1",
 		"@sdxc/assets-middleware": "0.0.1",
 		"@sdxc/authz": "0.0.1",
@@ -54,7 +54,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-		"@pitlane/vite-plugin-remix": "0.8.0",
+		"@pitlane/vite-plugin-remix": "0.9.1",
 		"@sdxc/ci": "0.0.1",
 		"@sdxc/cloudflare-mocks": "0.0.1",
 		"@sdxc/kit": "0.0.1",

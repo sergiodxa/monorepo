@@ -11,7 +11,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
-		"@pitlane/assets": "0.1.0"
+		"@pitlane/assets": "0.2.2"
 	},
 	"devDependencies": {
 		"@remix-run/fetch-router": "1.1.1"

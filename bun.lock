@@ -6,7 +6,7 @@
       "name": "monorepo",
       "devDependencies": {
         "@cloudflare/vitest-plugin": "^1.13.2",
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@sdxc/bench": "workspace:*",
         "@sdxc/ci": "workspace:*",
         "@sdxc/cli": "workspace:*",
@@ -37,7 +37,7 @@
     "apps/blog": {
       "name": "@apps/blog",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/activitypub": "workspace:*",
         "@sdxc/assets-middleware": "workspace:*",
@@ -117,7 +117,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "1.63.1",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/http-signatures": "workspace:*",
         "@sdxc/kit": "workspace:*",
@@ -129,7 +129,7 @@
     "apps/books": {
       "name": "@apps/books",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
@@ -160,7 +160,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "cf": "1.0.0-beta.5",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
       },
@@ -168,7 +168,7 @@
     "apps/civitas": {
       "name": "@apps/civitas",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/cli": "workspace:*",
@@ -186,7 +186,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "cf": "1.0.0-beta.5",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
       },
@@ -194,7 +194,7 @@
     "apps/demo": {
       "name": "@apps/demo",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/cache": "workspace:*",
@@ -225,7 +225,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/spec": "workspace:*",
         "cf": "1.0.0-beta.5",
@@ -264,7 +264,7 @@
     "apps/r3-auth": {
       "name": "@apps/r3-auth",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/authz": "workspace:*",
@@ -321,7 +321,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@sdxc/auth": "workspace:*",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/kit": "workspace:*",
@@ -332,7 +332,7 @@
     "apps/reader": {
       "name": "@apps/reader",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
@@ -399,7 +399,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "1.63.1",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/kit": "workspace:*",
         "@sdxc/messageformat": "workspace:*",
@@ -411,7 +411,7 @@
     "apps/sdxc-api": {
       "name": "@apps/sdxc-api",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/cli": "workspace:*",
@@ -450,7 +450,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "cf": "1.0.0-beta.5",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
       },
@@ -458,7 +458,7 @@
     "apps/sdxc-site": {
       "name": "@apps/sdxc-site",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@remix-run/ui": "0.16.0",
         "@sdxc/api-client": "workspace:*",
@@ -521,7 +521,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@remix-run/component": "^1.5.0",
         "@sdxc/jsdoc": "workspace:*",
         "@sdxc/kit": "workspace:*",
@@ -532,7 +532,7 @@
     "apps/uptime": {
       "name": "@apps/uptime",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
         "@remix-run/fetch-router": "^1.1.1",
         "@sdxc/assets-middleware": "workspace:*",
         "@sdxc/attribution": "workspace:*",
@@ -620,7 +620,7 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "1.63.1",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@sdxc/cloudflare-mocks": "workspace:*",
         "@sdxc/kit": "workspace:*",
         "@sdxc/messageformat": "workspace:*",
@@ -670,7 +670,7 @@
       "name": "@sdxc/assets-middleware",
       "version": "0.0.1",
       "dependencies": {
-        "@pitlane/assets": "0.1.0",
+        "@pitlane/assets": "0.2.2",
       },
       "devDependencies": {
         "@remix-run/fetch-router": "1.1.1",
@@ -2173,8 +2173,8 @@
       },
       "devDependencies": {
         "@cloudflare/vite-plugin": "2.0.0-beta.sha-ad79608dd",
-        "@pitlane/assets": "0.1.0",
-        "@pitlane/vite-plugin-remix": "0.8.0",
+        "@pitlane/assets": "0.2.2",
+        "@pitlane/vite-plugin-remix": "0.9.1",
         "@remix-run/data-schema": "1.0.2",
         "@remix-run/data-table": "1.2.1",
         "@remix-run/fetch-router": "1.1.1",
@@ -3619,7 +3619,6 @@
     },
   },
   "patchedDependencies": {
-    "@pitlane/assets@0.1.0": "patches/@pitlane%2Fassets@0.1.0.patch",
     "@vitest/browser@5.1.0": "patches/@vitest%2Fbrowser@5.1.0.patch",
     "@remix-run/component@1.5.0": "patches/@remix-run%2Fcomponent@1.5.0.patch",
   },
@@ -4306,13 +4305,13 @@
 
     "@pdf-lib/upng": ["@pdf-lib/upng@1.0.1", "", { "dependencies": { "pako": "^1.0.10" } }, "sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ=="],
 
-    "@pitlane/assets": ["@pitlane/assets@0.1.0", "", { "dependencies": { "magic-string": "^0.30.21" }, "peerDependencies": { "vite": ">=8.1.0" }, "optionalPeers": ["vite"] }, "sha512-4eXUkhK6eSLLH+LmcWB+GoAMy1AOeb+I1YhtpDrsDIerEH+FI93Yfkj2gQBdawNxpsLAOK/1BH7OhIOab1hLuA=="],
+    "@pitlane/assets": ["@pitlane/assets@0.2.2", "", { "dependencies": { "magic-string": "^0.30.21" }, "peerDependencies": { "vite": ">=8.1.0" }, "optionalPeers": ["vite"] }, "sha512-Z03cRczoEwEFne8d58LIisby+xhNL8FwcEgqNmnxCpIR8BsxXIeG91KM5vQ8VGEEr8LUfCJ1OkO/9DNAqAherg=="],
 
-    "@pitlane/crawler": ["@pitlane/crawler@0.3.0", "", { "peerDependencies": { "remix": "^3.0.0" } }, "sha512-dDrNjGmbvEEXfdi9H0+Ki4SSpFEr5oG1/uUntoVUeiQXOO2ooNmzeFDQCi6uc/RHWvvCwjIJ96mMAaLHsoVZyQ=="],
+    "@pitlane/crawler": ["@pitlane/crawler@0.3.1", "", { "peerDependencies": { "remix": "^3.0.0" } }, "sha512-7X8k4uxEmCPCdJ1+iFZuyf4Oem1RxSfxVoc474S0lFmQYjjWvXRWFDNjw6PUTWRQ8sQU1E1Wx5cWl+pSKfLH2Q=="],
 
-    "@pitlane/vite-plugin-fetch-server": ["@pitlane/vite-plugin-fetch-server@0.1.0", "", { "dependencies": { "@remix-run/node-fetch-server": "^1.0.0" }, "peerDependencies": { "vite": ">=8.1.0" } }, "sha512-NckJEBc1ECO45ddDSJc12LIPsbuKd1629hA/x3egppG4rKiU7TdfDhnIWw2bDi+36DYMeo8UFGBBEe7THY6o6Q=="],
+    "@pitlane/vite-plugin-fetch-server": ["@pitlane/vite-plugin-fetch-server@0.1.1", "", { "dependencies": { "@remix-run/node-fetch-server": "^1.0.0" }, "peerDependencies": { "vite": ">=8.1.0" } }, "sha512-QHwCbEiXyOZ7Ar3+CXpKvByNnK5JS1v02RTBQbdvwa2bxx7ZYUGkM3RH2DCS8+dmmLIAylXLKL0NZC/9LQ4Xqg=="],
 
-    "@pitlane/vite-plugin-remix": ["@pitlane/vite-plugin-remix@0.8.0", "", { "dependencies": { "@pitlane/assets": "^0.1.0", "@pitlane/crawler": "^0.3.0", "@pitlane/vite-plugin-fetch-server": "^0.1.0", "magic-string": "^0.30.21" }, "peerDependencies": { "remix": "^3.0.0", "vite": ">=8.1.0" } }, "sha512-xblDN9btIaPAb7JdrUfW4YzqIUQ37raE7vQWzcx5NuTqWLJgBTAlpU3wud4XrCWBRMb6m5Cq/sn5BK0Jx1+33w=="],
+    "@pitlane/vite-plugin-remix": ["@pitlane/vite-plugin-remix@0.9.1", "", { "dependencies": { "@pitlane/assets": "^0.2.1", "@pitlane/crawler": "^0.3.1", "@pitlane/vite-plugin-fetch-server": "^0.1.1", "magic-string": "^0.30.21" }, "peerDependencies": { "remix": "^3.0.0", "vite": ">=8.1.0" } }, "sha512-bRGdDRSSAlGSotJGJkFUUXeJma2TPRofbJQQh6USkth168lrZZOhxoHs7m+0J78bsJopZsqxU7PTEm6XGtBHVg=="],
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
@@ -6339,8 +6338,6 @@
     "@jimp/utils/zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 
     "@mswjs/interceptors/@open-draft/deferred-promise": ["@open-draft/deferred-promise@2.2.0", "", {}, "sha512-CecwLWx3rhxVQF6V4bAgPS5t+So2sTbPgAzafKkVizyi7tlwpcFpdFqq+wqF2OwNBmqFuu6tOyouTuxgpMfzmA=="],
-
-    "@pitlane/vite-plugin-fetch-server/@remix-run/node-fetch-server": ["@remix-run/node-fetch-server@1.0.0", "", {}, "sha512-M/zI70dmLQdIae+mG95XecvoI3uw0o/ZwflsMAFtaQA/MceznyKaT8aSPvvGVK6yRufzQrY++Ohwei7EhyY3qw=="],
 
     "@poppinss/dumper/supports-color": ["supports-color@10.2.2", "", {}, "sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g=="],
 
