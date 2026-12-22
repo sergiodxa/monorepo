@@ -11,6 +11,7 @@ import type { ZoneName } from "./catalog";
 import type { HouseholdBudget } from "./households";
 import type { Message } from "./messages";
 import type { RenewalCandidate } from "./renewal";
+import type { ServiceAccess } from "./service-pull";
 
 import { message } from "./messages";
 
@@ -54,7 +55,7 @@ export interface DevelopmentReport {
 export type ArrivalCause = "chosen" | "no-vacant-dwelling" | "no-open-job" | "region-pays-better";
 
 /** What made households leave this week; null when nobody had a reason. */
-export type DepartureCause = "region-pays-better" | "savings-exhausted" | null;
+export type DepartureCause = "region-pays-better" | "savings-exhausted" | "services-missing" | null;
 
 /** One week's migration and the numbers behind it. */
 export interface MigrationReport {
@@ -73,6 +74,8 @@ export interface MigrationReport {
 		/** Households the city has both a dwelling and jobs for. */
 		movers: number;
 	};
+	/** Pupils seated and care given as shares, and how much they cut arrivals and add departures. */
+	services: ServiceAccess;
 	departure: {
 		cause: DepartureCause;
 		/** A working resident household's month, or null when nobody lives in the city. */
@@ -240,6 +243,9 @@ function explainDevelopment(report: DevelopmentReport): Message | null {
 	});
 }
 
+/** The pull below which the Why? panel says that schools and care are holding arrivals back. */
+const SERVICES_NOTICED = 0.95;
+
 /** The week's arrivals and departures, with the numbers behind each. */
 function explainMigration(report: MigrationReport): Message[] {
 	let { arrival, departure } = report;
@@ -261,6 +267,24 @@ function explainMigration(report: MigrationReport): Message[] {
 				gain: Math.round(departure.regionLead * departure.paybackMonths),
 				months: departure.paybackMonths,
 				movingCost: Math.round(departure.movingCost),
+			}),
+		);
+	}
+	if (report.arrivals > 0 && report.services.pull < SERVICES_NOTICED) {
+		messages.push(
+			message("migration.services.fewer-arrivals", {
+				school: report.services.school,
+				care: report.services.care,
+				fewer: 1 - report.services.pull,
+			}),
+		);
+	}
+	if (report.departures > 0 && departure.cause === "services-missing") {
+		messages.push(
+			message("migration.left.services-missing", {
+				people: report.departures,
+				school: report.services.school,
+				care: report.services.care,
 			}),
 		);
 	}

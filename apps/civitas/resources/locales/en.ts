@@ -763,6 +763,12 @@ export default {
 					"{$people} people left: the region pays {$lead} more a month, {$gain} over {$months} months against {$movingCost} to move.",
 				"savings-exhausted":
 					"{$people} people left: {$unemployed} unemployed, with {$savings} saved per household against {$livingCost} a month to live.",
+				"services-missing":
+					"{$people} people left for want of schools and care: {$school} of pupils have a seat and {$care} of the care needed is given. Build and staff schools and clinics within reach of homes.",
+			},
+			services: {
+				"fewer-arrivals":
+					"{$fewer} fewer households move in than would for the jobs and homes: {$school} of pupils have a seat and {$care} of the care needed is given. Schools and clinics weigh more as the city grows.",
 			},
 		},
 		utility: {

@@ -1,7 +1,7 @@
 /**
- * Weekly migration across the city's border, driven by household budgets. Households move in for
- * vacant homes and open jobs when what they would keep beats the region's income; they leave when
- * out of work with savings spent, or when the region's lead repays the cost of moving.
+ * Weekly migration across the city's border, driven by household budgets and access to schools and
+ * care. Households move in for vacant homes and open jobs when what they would keep beats the
+ * region's income; they leave when out of work, outpaid by the region, or short of services.
  *
  * Owns the city's cohorts' arrivals and departures and the savings migrants bring and take; reads the
  * census's stats, buildings and the households account; runs weekly, before demographics.
@@ -18,6 +18,7 @@ import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } f
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
+import { serviceAccess } from "../service-pull";
 
 /** Runs weekly, after utilities and before demographics and the census. */
 export const migration: System = {
@@ -42,7 +43,9 @@ export const migration: System = {
 					: Math.min(offer.dwellings, Math.max(0, openJobs) / offer.workers);
 			let choosing =
 				offer === null ? 0 : cityShare(offer.value, rules.referenceIncome, rules.elasticity);
-			let expected = offer === null ? 0 : movers * rules.arrivalShare * choosing * offer.size;
+			let services = serviceAccess(stats, totalPopulation(cohorts));
+			let expected =
+				offer === null ? 0 : movers * rules.arrivalShare * choosing * services.pull * offer.size;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
 			if (arrivals > 0) {
 				request("population", {
@@ -68,6 +71,9 @@ export const migration: System = {
 			} else if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
 				cause = "savings-exhausted";
 				leaving = stats.unemployed / (stats.laborForce / homes);
+			} else if (homes > 0 && services.leaving > 0) {
+				cause = "services-missing";
+				leaving = homes * services.leaving;
 			}
 			let residents = totalPopulation(cohorts);
 			let departures = stochasticRound(leaving * rules.departureShare * (home?.size ?? 0), random);
@@ -95,6 +101,7 @@ export const migration: System = {
 					openJobs,
 					movers,
 				},
+				services,
 				departure: {
 					cause,
 					budget: home,

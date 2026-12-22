@@ -775,6 +775,12 @@ export default {
 					"Se fueron {$people} personas: la región paga {$lead} más por mes, {$gain} en {$months} meses contra {$movingCost} de mudanza.",
 				"savings-exhausted":
 					"Se fueron {$people} personas: {$unemployed} desocupados, con {$savings} de ahorro por hogar contra {$livingCost} por mes para vivir.",
+				"services-missing":
+					"Se fueron {$people} personas por falta de escuelas y salud: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Construí y dotá de personal escuelas y centros de salud cerca de las casas.",
+			},
+			services: {
+				"fewer-arrivals":
+					"Llegan un {$fewer} menos de hogares de los que vendrían por el trabajo y la vivienda: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Las escuelas y los centros de salud pesan más a medida que la ciudad crece.",
 			},
 		},
 		utility: {
