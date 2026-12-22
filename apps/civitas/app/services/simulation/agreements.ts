@@ -12,7 +12,7 @@ import type { WorldState } from "./types";
 import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
-import { instalmentFor, quoteLoan } from "./debt";
+import { instalmentFor, MARKET_BASE_RATE, quoteLoan } from "./debt";
 import { lastMonthBudget } from "./governance";
 import { inNeighbourCore, landHolder, surroundingTerritory, territoryIndex } from "./limits";
 import { toCentavos } from "./money";
@@ -92,8 +92,8 @@ export interface LandPlan {
 
 /**
  * The plan for paying `price` centavos for land over `months`: at once costs the price, and in
- * instalments the rate the market would lend `government` that sum at, plus `LAND_TERM_PREMIUM`
- * a year of term.
+ * instalments the market's rate for `government` (its base rate before any month of revenue has
+ * closed) plus `LAND_TERM_PREMIUM` a year of term.
  */
 export function landPlan(
 	state: Pick<WorldState, "debt" | "agreements">,
@@ -102,7 +102,11 @@ export function landPlan(
 	months: number,
 ): LandPlan {
 	if (months <= 1) return { months: 1, rate: 0, instalment: price, total: price, interest: 0 };
-	let rate = quoteLoan(state, government, price, months).rate + (LAND_TERM_PREMIUM * months) / 12;
+	let quoted =
+		(state.debt.revenue[government] ?? []).length === 0
+			? MARKET_BASE_RATE
+			: quoteLoan(state, government, price, months).rate;
+	let rate = quoted + (LAND_TERM_PREMIUM * months) / 12;
 	let instalment = instalmentFor(price, rate, months);
 	let total = instalment * months;
 	return { months, rate, instalment, total, interest: total - price };

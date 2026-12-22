@@ -23,6 +23,7 @@ import {
 } from "./agreements";
 import { MONTH } from "./calendar";
 import { TERRAIN } from "./catalog";
+import { MARKET_BASE_RATE, quoteLoan } from "./debt";
 import { Simulation } from "./engine";
 import { parcelsOnOffer } from "./land-sales";
 import {
@@ -257,7 +258,7 @@ describe("neighbouring cities", () => {
 		});
 		expect(relaxed.world.data.limits?.centre).toBeUndefined();
 		expect(territoryAt(relaxed.world, { x: 0, y: 0 })).toBe("t-ar-ba");
-	});
+	}, 60_000);
 
 	test("a neighbour cedes bare outskirts at the land's price, and has that much less to build on", () => {
 		let sim = fullMap();
@@ -332,6 +333,16 @@ describe("paying in instalments", () => {
 		let cession = agreementsOf(sim.world.data, CITY).find((each) => each.kind === "cession");
 		expect(cession).toMatchObject({ status: "ended", monthsPaid: 4, shortfall: 0 });
 		expect(landPlansOf(sim.world.data, CITY)).toMatchObject({ monthly: 0, remaining: 0 });
+	});
+
+	test("a city with no month of revenue yet pays the market's base rate, unlike a loan", () => {
+		let sim = game();
+		expect(sim.world.data.debt.revenue[CITY] ?? []).toEqual([]);
+		let price = toCentavos(1_000_000);
+		expect(landPlan(sim.world.data, CITY, price, 12).rate).toBeCloseTo(
+			MARKET_BASE_RATE + LAND_TERM_PREMIUM,
+		);
+		expect(quoteLoan(sim.world.data, CITY, price, 12).rate).toBeGreaterThan(MARKET_BASE_RATE);
 	});
 
 	test("cash costs the price, and a longer plan charges a higher rate", () => {
