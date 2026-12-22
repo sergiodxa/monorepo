@@ -20,9 +20,10 @@ import type { WorldStateV47 } from "./types";
 import { DAY } from "./calendar";
 import { BUILDING_TYPES, TERRAIN } from "./catalog";
 import { rectTiles } from "./geometry";
+import { buildWaterSource } from "./layouts";
 import { toCentavos } from "./money";
 import { NETWORKS } from "./utility-networks";
-import { waterSources } from "./water-sources";
+import { waterOffers, waterSources } from "./water-sources";
 import { World } from "./world";
 
 /** The waterworks' site, clear of the highway, with the sea along its east side. */
@@ -147,5 +148,82 @@ describe("mains for the plants", () => {
 		expect(trunk).toBeGreaterThanOrEqual(
 			BUILDING_TYPES.estuaryPlantLarge?.capabilities.waterProduction ?? Infinity,
 		);
+	});
+});
+
+describe("water offers", () => {
+	test("price the estuary plants cheaper per m³ the larger they are, and never the full works", () => {
+		let sim = coastalWorld();
+		let offers = waterOffers(sim.world, sim.player);
+		let cost = (kind: string) => offers.find((offer) => offer.kind === kind)?.unitCost ?? NaN;
+
+		expect(cost("estuaryPlantStarter")).toBeGreaterThan(cost("estuaryPlantSmall"));
+		expect(cost("estuaryPlantSmall")).toBeGreaterThan(cost("estuaryPlantLarge"));
+		expect(cost("estuaryPlantLarge")).toBeGreaterThan(cost("estuaryWorksFirstStage"));
+		expect(cost("estuaryPlantStarter")).toBeCloseTo(0.5, 1);
+		expect(offers.find((offer) => offer.kind === "estuaryPlantStarter")).toMatchObject({
+			site: "coastal",
+			capacity: 10_000,
+			upfront: 13_000_000,
+		});
+		expect(offers.some((offer) => offer.building === "estuaryWorks")).toBe(false);
+	});
+
+	test("count a river pump for only what a dry month's river leaves it", () => {
+		let sim = coastalWorld();
+		let firm = (kind: string) =>
+			waterOffers(sim.world, sim.player).find((offer) => offer.kind === kind)?.capacity;
+		expect(firm("waterPump:river")).toBe(150);
+		for (let index = 0; index < 20; index++) {
+			let id = `river-pump-${index}`;
+			sim.world.data.buildings[id] = {
+				id,
+				type: "waterPump",
+				x: 2 + 2 * index,
+				y: 40,
+				width: 2,
+				height: 2,
+				owner: "a-test",
+				status: "operating",
+				network: null,
+				connected: false,
+				service: { electricity: 1, water: 1 },
+				residents: 0,
+				workers: 0,
+			};
+		}
+
+		expect(firm("waterPump:coast")).toBe(150);
+		expect(firm("waterPump:river")).toBe(0);
+	});
+
+	test("offer to grow a working first half, for the second half's cost", () => {
+		let sim = coastalWorld();
+		expect(isSuccess(sim.execute(place(sim, "estuaryWorksFirstStage", 20, 2)))).toBe(true);
+		let works = only(sim, "estuaryWorksFirstStage");
+		expect(waterOffers(sim.world, sim.player).some((offer) => offer.site === null)).toBe(false);
+		sim.advanceTo((works.completesAt ?? 0) + DAY);
+		let grow = waterOffers(sim.world, sim.player).find((offer) => offer.site === null);
+
+		expect(grow).toMatchObject({
+			building: "estuaryWorks",
+			capacity: 500_000,
+			upfront: 200_000_000,
+		});
+		expect(grow !== undefined && isSuccess(buildWaterSource(sim, grow))).toBe(true);
+		expect(works.expanding).toBe("estuaryWorks");
+	});
+
+	test("taking a coastal offer lays a street to the coast and places the plant there", () => {
+		let sim = createSmallWorld({ width: 64, height: 48 });
+		let account = sim.world.data.governments[sim.player]?.account ?? "";
+		sim.world.transfer(sim.world.data.city.external, account, toCentavos(100_000_000), "grant");
+		let starter = waterOffers(sim.world, sim.player).find(
+			(offer) => offer.kind === "estuaryPlantStarter",
+		);
+		if (starter === undefined) throw new Error("no starter module offered");
+
+		expect(isSuccess(buildWaterSource(sim, starter))).toBe(true);
+		expect(only(sim, "estuaryPlantStarter").status).toBe("construction");
 	});
 });

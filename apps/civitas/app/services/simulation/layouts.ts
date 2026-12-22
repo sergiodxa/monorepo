@@ -15,8 +15,9 @@ import type { ZoneName } from "./catalog";
 import type { Command } from "./commands";
 import type { CommandReceipt, Simulation } from "./engine";
 import type { Point, Rect } from "./geometry";
+import type { WaterOffer } from "./water-sources";
 
-import { BUILDING_TYPES, ROAD, TERRAIN } from "./catalog";
+import { ROAD, TERRAIN } from "./catalog";
 import { CommandRejected } from "./commands";
 import { elevationAt, isSea } from "./elevation";
 import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
@@ -128,7 +129,29 @@ export function buildWatersidePump(
 	sim: Simulation,
 	options: { coast?: boolean } = {},
 ): Result<CommandReceipt, CommandRejected> {
-	let found = findWatersideLot(sim, options.coast ?? false);
+	return buildReached(sim, "waterPump", options.coast ?? false);
+}
+
+/**
+ * Takes up a water offer for the player: grows the standing works it names, or lays a street to
+ * the nearest lot the offer's type may stand on, beside the sea for a coastal offer, and places
+ * it there. Searched like the starter pump, so one map always gets the same site.
+ */
+export function buildWaterSource(
+	sim: Simulation,
+	offer: WaterOffer,
+): Result<CommandReceipt, CommandRejected> {
+	if (offer.command !== undefined) return sim.execute(offer.command);
+	return buildReached(sim, offer.building, offer.site === "coastal");
+}
+
+/** Lays a street to the nearest lot `building` fits on, beside the sea with `coast`, and places it. */
+function buildReached(
+	sim: Simulation,
+	building: string,
+	coast: boolean,
+): Result<CommandReceipt, CommandRejected> {
+	let found = findReachedLot(sim, building, coast);
 	if (found === null) {
 		return failure(new CommandRejected("needs-water", message("command.no-waterside-lot", {})));
 	}
@@ -140,21 +163,21 @@ export function buildWatersidePump(
 		let road = sim.execute({ type: "build-road", actor: sim.player, from, to });
 		if (isFailure(road)) return road;
 	}
-	return place(sim, "waterPump", found.lot);
+	return place(sim, building, found.lot);
 }
 
-/** A pump lot and the street, from an existing road tile, that reaches it. */
-interface WatersideLot {
+/** A lot and the street, from an existing road tile, that reaches it. */
+interface ReachedLot {
 	lot: Point;
 	path: Point[];
 }
 
 /**
  * Breadth-first from every road tile over buildable land no steeper than a street climbs; the
- * first tile with a pump lot beside it the player could build on wins.
+ * first tile with a lot for `building` beside it the player could build on wins.
  */
-function findWatersideLot(sim: Simulation, coast: boolean): WatersideLot | null {
-	let type = BUILDING_TYPES.waterPump;
+function findReachedLot(sim: Simulation, building: string, coast: boolean): ReachedLot | null {
+	let type = sim.world.content.buildings[building];
 	if (type === undefined) return null;
 	let { terrain, transport } = sim.world.layers;
 	let maxClimb = sim.world.data.config.roadMaxClimb;
