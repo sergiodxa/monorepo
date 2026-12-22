@@ -77,26 +77,38 @@ export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = 
 	dump: { homes: -0.2, commerce: -0.1, industry: 0, reach: 2_000 },
 	landfill: { homes: -0.1, commerce: -0.05, industry: 0, reach: 3_000 },
 	dirty: { homes: -0.15, commerce: -0.15, industry: 0, reach: 100 },
-	river: { homes: 0.12, commerce: 0.08, industry: 0, reach: 150 },
+	river: { homes: 0.1, commerce: 0.1, industry: 0, reach: 300 },
 	overflow: { homes: -0.1, commerce: -0.1, industry: 0, reach: 40 },
 };
 
 /**
- * How much of the river's edge value a bank keeps for water of `bod` mg/L, along a line through
- * these points: all of it while the river reads good, none past fair, and as much again taken
- * away where it is foul, so a dirty river lowers the land it once raised.
+ * The share of the river effect a bank takes for water of `bod` mg/L, along a line through these
+ * points: half of it raises the bank while the river reads good, none at fair's worst, and all
+ * of it lowers the bank once the river is foul, so the value passes every grade in between.
  */
 const RIVER_WORTH: ReadonlyArray<readonly [bod: number, worth: number]> = [
-	[3, 1],
-	[6, 0.4],
-	[12, -0.5],
-	[24, -1],
+	[3, 0.5],
+	[6, 0],
+	[12, -1],
 ];
 
-/** The share of the river's edge value a bank keeps for water of `bod` mg/L. */
+/** Mg/L at which the river still gives its banks their whole water's-edge value, and none. */
+const RIVER_EDGE_CLEAN = 3;
+const RIVER_EDGE_FOUL = 12;
+
+/**
+ * The share of the water's-edge value a river bank keeps for water of `bod` mg/L: all of it while
+ * the river reads good, falling evenly to none once it is foul.
+ */
+export function riverEdgeShare(bod: number): number {
+	let share = (RIVER_EDGE_FOUL - bod) / (RIVER_EDGE_FOUL - RIVER_EDGE_CLEAN);
+	return Math.max(0, Math.min(1, share));
+}
+
+/** The share of the river effect a bank takes for water of `bod` mg/L: +0.5 good to −1 foul. */
 export function riverWorth(bod: number): number {
 	let [first] = RIVER_WORTH;
-	if (first === undefined || bod <= first[0]) return first?.[1] ?? 1;
+	if (first === undefined || bod <= first[0]) return first?.[1] ?? 0;
 	for (let at = 1; at < RIVER_WORTH.length; at++) {
 		let [fromBod, fromWorth] = RIVER_WORTH[at - 1] ?? [0, 0];
 		let [toBod, toWorth] = RIVER_WORTH[at] ?? [0, 0];
@@ -271,7 +283,9 @@ export function landValueAt(world: World, point: Point, use: LandUse): LandValue
 		});
 	}
 	let water = waterAmount(world, grid, cell, use);
-	if (water.amount !== 0) effects.push(water);
+	if (water !== 0) effects.push({ kind: "water-edge", amount: water });
+	let river = riverAmount(world, grid, cell, use);
+	if (river !== 0) effects.push({ kind: "river", amount: river });
 	let nuisance = nuisances(grid, cell, use);
 	if (nuisance.noise !== 0) {
 		effects.push({ kind: "noise", source: loudest(grid, cell, "noise"), amount: nuisance.noise });
@@ -368,11 +382,12 @@ function capped(
 	use: LandUse,
 ): { raise: number; lower: number } {
 	let column = USES.indexOf(use);
-	let water = waterAmount(world, grid, cell, use).amount;
-	let raises = (grid.raise[cell * 3 + column] ?? 0) + Math.max(0, water);
+	let river = riverAmount(world, grid, cell, use);
+	let raises =
+		(grid.raise[cell * 3 + column] ?? 0) + waterAmount(world, grid, cell, use) + Math.max(0, river);
 	let nuisance = nuisances(grid, cell, use);
 	let lowers =
-		(grid.lower[cell * 3 + column] ?? 0) - nuisance.noise - nuisance.air - Math.min(0, water);
+		(grid.lower[cell * 3 + column] ?? 0) - nuisance.noise - nuisance.air - Math.min(0, river);
 	return {
 		raise: MAX_RAISE * (1 - Math.exp(-raises / MAX_RAISE)),
 		lower: MAX_LOWER * (1 - Math.exp(-lowers / MAX_LOWER)),
@@ -415,24 +430,34 @@ function cellPoint(grid: Grid, cell: number): Point {
 }
 
 /**
- * What being near water adds to a cell for `use`, from the distance fields, and the kind it
- * counts as: by the river, it rises and falls with the river's quality at that column, read
- * smoothly along the river, so it can lower a bank whose water is foul.
+ * What being near water adds to a cell for `use`, from the distance field: where the nearest
+ * water is the river, only the share `riverEdgeShare` keeps for its water at that column.
  */
-function waterAmount(
-	world: World,
-	grid: Grid,
-	cell: number,
-	use: LandUse,
-): { kind: "water-edge" | "river"; amount: number } {
+function waterAmount(world: World, grid: Grid, cell: number, use: LandUse): number {
+	let effect = LAND_VALUE_EFFECTS["water-edge"];
 	let distance = grid.water.distance[cell] ?? Infinity;
-	let river = grid.water.river[cell] ?? Infinity;
-	let column = (cell % grid.columns) * CELL_TILES + Math.floor(CELL_TILES / 2);
-	let bod = Number.isFinite(river) && river <= distance ? riverBodAt(world, column) : null;
-	let kind: "water-edge" | "river" = bod === null ? "water-edge" : "river";
-	let effect = LAND_VALUE_EFFECTS[kind];
 	let near = effect[use] * Math.max(0, 1 - distance / effect.reach);
-	return { kind, amount: bod === null ? near : near * riverWorth(bod) };
+	if (near === 0 || (grid.water.river[cell] ?? Infinity) > distance) return near;
+	let bod = riverBodAt(world, columnOf(grid, cell));
+	return bod === null ? near : near * riverEdgeShare(bod);
+}
+
+/** The tile column at the middle of a cell, where the river's quality is read for it. */
+function columnOf(grid: Grid, cell: number): number {
+	return (cell % grid.columns) * CELL_TILES + Math.floor(CELL_TILES / 2);
+}
+
+/**
+ * What the river's quality adds to or takes from a cell for `use`, on top of being by the water:
+ * read at the cell's column smoothly along the river, and fading to nothing at the effect's reach.
+ */
+function riverAmount(world: World, grid: Grid, cell: number, use: LandUse): number {
+	let effect = LAND_VALUE_EFFECTS.river;
+	let distance = grid.water.river[cell] ?? Infinity;
+	if (distance >= effect.reach) return 0;
+	let bod = riverBodAt(world, columnOf(grid, cell));
+	if (bod === null) return 0;
+	return effect[use] * riverWorth(bod) * (1 - distance / effect.reach);
 }
 
 /** Builds a restored world's land-value grid while it loads, so the first rent read costs no more than any other. */
@@ -505,8 +530,14 @@ function current(world: World): Grid {
 				world,
 				grid,
 				(x, y) => world.layers.terrain.get({ x, y }) === TERRAIN.water,
+				LAND_VALUE_EFFECTS["water-edge"].reach,
 			),
-			river: waterDistance(world, grid, (x, y) => river.has(y * width + x)),
+			river: waterDistance(
+				world,
+				grid,
+				(x, y) => river.has(y * width + x),
+				LAND_VALUE_EFFECTS.river.reach,
+			),
 		};
 	}
 	grid.pollution = pollutionOf(world);
@@ -834,12 +865,13 @@ function amountAt(grid: Grid, source: Source, cell: number, use: number): number
 
 /**
  * The metres from each cell to the nearest cell holding a tile `wet` accepts, by a sweep over
- * cells, up to the water's edge effect's reach.
+ * cells, up to `limit` metres.
  */
 function waterDistance(
 	world: World,
 	grid: Grid,
 	wet: (x: number, y: number) => boolean,
+	limit: number,
 ): Float32Array {
 	let distance = new Float32Array(grid.columns * grid.rows).fill(Infinity);
 	let queue: number[] = [];
@@ -854,7 +886,6 @@ function waterDistance(
 		}
 	}
 	let step = CELL_TILES * 10;
-	let limit = LAND_VALUE_EFFECTS["water-edge"].reach;
 	for (let head = 0; head < queue.length; head++) {
 		let cell = queue[head] ?? 0;
 		let here = distance[cell] ?? 0;

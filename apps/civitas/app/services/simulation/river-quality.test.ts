@@ -17,7 +17,7 @@ import type { RiverGrade } from "./river-quality";
 import { DAY, MONTH } from "./calendar";
 import { shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
-import { landValueAt, riverWorth } from "./land-value";
+import { landValueAt, riverEdgeShare, riverWorth } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import {
 	BACKGROUND_BOD,
@@ -179,35 +179,26 @@ describe("river quality", () => {
 		expect(years - BACKGROUND_BOD).toBeGreaterThan((weeks - BACKGROUND_BOD) / 3);
 	});
 
-	test("the river's bank is worth more while it is clean and less once it is foul, smoothly", () => {
+	test("a river bank is worth +17% for homes by good water, +8% by middling and -10% by foul", () => {
 		let sim = town();
 		riverDay(sim.world);
-		let x = 300;
-		let top = Math.min(
-			...riverCourse(sim.world)
-				.tiles.filter((tile) => tile.x === x)
-				.map((tile) => tile.y),
-		);
-		let bank = { x, y: top - 3 };
-		let byRiver = (bod: number) => {
+		let bank = riverCourse(sim.world).tiles.find((tile) => tile.x === 300);
+		if (bank === undefined) throw new Error("no river at column 300");
+		let total = (bod: number) => {
 			let quality = sim.world.data.riverQuality;
 			if (quality === undefined) throw new Error("no river quality");
 			quality.bod = quality.bod.map(() => bod);
-			return (
-				landValueAt(sim.world, bank, "homes").effects.find((each) => each.kind === "river")
-					?.amount ?? 0
-			);
+			return landValueAt(sim.world, bank, "homes")
+				.effects.filter((each) => each.kind === "water-edge" || each.kind === "river")
+				.reduce((sum, each) => sum + each.amount, 0);
 		};
-		let clean = byRiver(2);
-		let middling = byRiver(4.5);
-		let foul = byRiver(30);
-		expect(clean).toBeGreaterThan(0);
-		expect(middling).toBeGreaterThan(0);
-		expect(middling).toBeLessThan(clean);
-		expect(foul).toBeCloseTo(-clean, 9);
-		expect(riverWorth(3)).toBe(1);
-		expect(riverWorth(9)).toBeCloseTo(-0.05, 9);
-		expect(riverWorth(12.000001)).toBeCloseTo(riverWorth(11.999999), 5);
+		expect(total(2)).toBeCloseTo(0.17, 9);
+		expect(total(6)).toBeCloseTo(0.08, 9);
+		expect(total(30)).toBeCloseTo(-0.1, 9);
+		expect(total(9)).toBeLessThan(total(6));
+		expect(total(9)).toBeGreaterThan(total(30));
+		expect(riverWorth(9)).toBeCloseTo(-0.5, 9);
+		expect(riverEdgeShare(7.5)).toBeCloseTo(0.5, 9);
 	});
 
 	test("an overflowing cesspit lowers the land around it as much as it spills", () => {
