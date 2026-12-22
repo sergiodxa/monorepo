@@ -72,6 +72,14 @@ function signInMaxAge() {
 		.transform((value) => (value ? Number(value) : null));
 }
 
+/** A page people open from a link, so only a web address passes, whatever else is a valid URL. */
+function optionalWebsite() {
+	return optionalUrl().refine(
+		(value) => !value || /^https?:$/.test(URL.parse(value)?.protocol ?? ""),
+		"Expected a web address",
+	);
+}
+
 /** Fields shared by registering a client and editing one. */
 const CLIENT_FIELDS = {
 	name: s.string().pipe(checks.minLength(1)),
@@ -84,6 +92,7 @@ const CLIENT_FIELDS = {
 			}),
 	),
 	logoUrl: optionalUrl(),
+	websiteUrl: optionalWebsite(),
 	redirectUri: addressList(),
 	logoutUri: addressList(),
 	secondFactorRequired: textBooleanCheckbox(),

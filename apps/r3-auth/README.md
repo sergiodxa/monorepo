@@ -206,6 +206,8 @@ written inside the shared card in `app/emails/layout.tsx`.
   while its owner is warned daily, or happens at once for someone who signed in with a passkey
   added at least 3 days ago. Five wrong codes lock the authenticator for 15 minutes, doubling up
   to a day.
+- **App websites**: a client can register its website, which its name links to in people's list of
+  authorized apps
 - **Several addresses per client**: a client registers any number of redirect and logout URIs, and
   a request must name one of them exactly.
 - **PKCE enforced**: a `code_challenge` on the authorization request is carried through the

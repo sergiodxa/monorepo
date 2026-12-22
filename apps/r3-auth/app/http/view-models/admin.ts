@@ -118,6 +118,8 @@ export namespace AdminView {
 		description: string | null;
 		/** The address typed for a logo hosted elsewhere, as the edit form shows it. */
 		logoUrl: string | null;
+		/** Where people open the app, or `null` when it registered no website. */
+		websiteUrl: string | null;
 		/** Where sign-ins and sign-outs may return, the main address first. */
 		redirectUris: string[];
 		logoutUris: string[];
@@ -384,6 +386,7 @@ export function toClientDetail(client: SelectClient, locale: string): AdminView.
 		name: client.name,
 		description: client.description,
 		logoUrl: client.logo_url,
+		websiteUrl: client.website_url,
 		redirectUris: redirectUrisOf(client),
 		logoutUris: logoutUrisOf(client),
 		secondFactorRequired: client.second_factor_required === "true",

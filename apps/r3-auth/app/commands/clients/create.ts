@@ -17,7 +17,8 @@ import { commandModels } from "~/app/initializers/remote-database";
 import { saveAuditEvent } from "~/app/services/save-audit-event";
 
 export default createCommand(commandset.clients.create, async (ctx) => {
-	let { name, description, redirectUri, logoutUri, requireTwoStep, remote, json } = ctx.flags;
+	let { name, description, website, redirectUri, logoutUri, requireTwoStep, remote, json } =
+		ctx.flags;
 	let [mainRedirect, ...otherRedirects] = redirectUri;
 	if (!mainRedirect) return failure(new Error("Give at least one --redirect-uri."));
 
@@ -34,6 +35,7 @@ export default createCommand(commandset.clients.create, async (ctx) => {
 		id: generateUUID(),
 		name,
 		description: description ?? null,
+		website_url: website ?? null,
 		redirect_uri: mainRedirect,
 		additional_redirect_uris: otherRedirects,
 		logout_uri: mainLogout,

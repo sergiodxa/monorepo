@@ -121,6 +121,7 @@ const FIELDS = {
 	description: "description",
 	logo_url: "logo",
 	logo_uploaded_at: "logo",
+	website_url: "website",
 	redirect_uri: "redirectUris",
 	additional_redirect_uris: "redirectUris",
 	logout_uri: "logoutUris",

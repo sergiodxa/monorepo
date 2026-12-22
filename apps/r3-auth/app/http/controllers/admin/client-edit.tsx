@@ -103,6 +103,7 @@ function labels(ctx: AppContext) {
 const TEXT_FIELDS = [
 	"name",
 	"description",
+	"websiteUrl",
 	"logoUrl",
 	"securityEventsUri",
 	"backchannelLogoutUri",
@@ -118,6 +119,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 		{
 			name: ctx.intl.t("admin.clients.form.errors.name"),
 			description: ctx.intl.t("admin.clients.form.errors.description"),
+			websiteUrl: ctx.intl.t("admin.clients.form.errors.websiteUrl"),
 			logoUrl: ctx.intl.t("admin.clients.form.errors.logoUrl"),
 			redirectUri: ctx.intl.t("admin.clients.form.errors.redirectUri"),
 			logoutUri: ctx.intl.t("admin.clients.form.errors.logoutUri"),
@@ -266,6 +268,7 @@ export default createController(routes.admin.clientEdit, {
 			let changes: ClientEdit = {
 				name: input.name,
 				description: input.description,
+				website_url: input.websiteUrl,
 				...columns,
 				redirect_uri: redirectUri,
 				logout_uri: logoutUri,

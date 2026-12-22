@@ -73,6 +73,24 @@ describe("GET /account/grants", () => {
 		expect(html).toContain('command="show-modal"');
 	});
 
+	test("links the app's name to its website, and leaves it as text without one", async () => {
+		await signIn(app, fixtures);
+		let page = async () =>
+			await (await app.fetch(new Request(`${ORIGIN}${routes.account.grants.index.href()}`))).text();
+
+		expect(await page()).not.toMatch(/<a [^>]*>Client App<\/a>/);
+
+		unwrap(
+			await app.models.clients.edit(fixtures.clientId, {
+				website_url: "https://client.example.com/home",
+			}),
+		);
+
+		expect(await page()).toMatch(
+			/<a [^>]*href="https:\/\/client\.example\.com\/home"[^>]*>Client App<\/a>/,
+		);
+	});
+
 	test("leaves this server's own registration out of the list", async () => {
 		await signIn(app, fixtures);
 		unwrap(await app.models.clients.ensureAuthServerClient(new URL(ORIGIN)));

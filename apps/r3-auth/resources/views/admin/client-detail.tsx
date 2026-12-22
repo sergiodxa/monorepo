@@ -25,6 +25,7 @@ namespace ClientDetailView {
 	export interface Labels {
 		sections: { registration: string; addresses: string; notifications: string };
 		id: string;
+		websiteUrl: string;
 		redirectUri: string;
 		logoutUri: string;
 		backchannelLogoutUri: string;
@@ -137,6 +138,12 @@ export default function ClientDetailView(handle: Handle<ClientDetailView.Props>)
 					</SettingsSection.Header>
 					<SettingsSection.Card>
 						<Facts>
+							<Fact
+								label={labels.websiteUrl}
+								value={client.websiteUrl}
+								empty={labels.notSet}
+								mono
+							/>
 							<Fact label={labels.redirectUri} value={client.redirectUris} mono />
 							<Fact label={labels.logoutUri} value={client.logoutUris} mono />
 							<Fact

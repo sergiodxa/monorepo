@@ -56,6 +56,7 @@ export namespace ClientFields {
 		fields: {
 			name: DescribedField;
 			description: DescribedField;
+			websiteUrl: Field;
 			logoUrl: Field;
 			redirectUri: AddressField;
 			logoutUri: AddressField;
@@ -66,6 +67,7 @@ export namespace ClientFields {
 	export interface Values {
 		name: string;
 		description: string | null;
+		websiteUrl: string | null;
 		logoUrl: string | null;
 		redirectUris: string[];
 		logoutUris: string[];
@@ -182,6 +184,7 @@ export function ClientFields(handle: Handle<ClientFields.Props>) {
 								defaultValue={values?.description ?? undefined}
 							/>
 						</SettingsSection.Row>
+						<UrlRow name="websiteUrl" field={fields.websiteUrl} value={values?.websiteUrl} />
 						<SettingsSection.Row layout="stacked">
 							<LogoField {...logo} />
 						</SettingsSection.Row>

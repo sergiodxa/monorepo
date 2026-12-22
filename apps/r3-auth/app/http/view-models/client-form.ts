@@ -61,6 +61,11 @@ export function clientFormLabels(ctx: AppContext) {
 				placeholder: t("admin.clients.form.description.placeholder"),
 				help: t("admin.clients.form.description.help"),
 			},
+			websiteUrl: {
+				label: t("admin.clients.form.websiteUrl.label"),
+				placeholder: t("admin.clients.form.websiteUrl.placeholder"),
+				help: t("admin.clients.form.websiteUrl.help"),
+			},
 			logoUrl: {
 				label: t("admin.clients.form.logoUrl.label"),
 				placeholder: t("admin.clients.form.logoUrl.placeholder"),

@@ -23,6 +23,8 @@ export interface GrantRow {
 	clientDescription: string | null;
 	/** The client's logo, or `null` so the view can render initials instead. */
 	clientLogoUrl: string | null;
+	/** The app's website, which its name links to, or `null` for one that registered none. */
+	clientWebsiteUrl: string | null;
 	/** When consent was given, formatted for the request's language. */
 	authorizedOn: string;
 }
@@ -40,6 +42,7 @@ export function toGrantRow(grant: GrantWithClient, locale: string): GrantRow {
 		clientName: grant.client?.name ?? grant.client_id,
 		clientDescription: grant.client?.description ?? null,
 		clientLogoUrl: grant.client ? logoSrc(grant.client) : null,
+		clientWebsiteUrl: grant.client?.website_url ?? null,
 		authorizedOn: formatParts(new Date(grant.created_at), {
 			locale,
 			timeZone: "UTC",

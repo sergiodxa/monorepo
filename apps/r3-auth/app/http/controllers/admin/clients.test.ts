@@ -193,6 +193,34 @@ describe("/admin/clients/new", () => {
 		expect(client.logo_url).toBeNull();
 	});
 
+	test("POST stores the website, and its page shows it", async () => {
+		await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			websiteUrl: "https://new.example.com/home",
+		});
+
+		let client = (await app.models.clients.page({ limit: 1, offset: 0 }))[0]!;
+		expect(client.website_url).toBe("https://new.example.com/home");
+
+		let detail = await (await get(routes.admin.client.index.href({ clientId: client.id }))).text();
+		expect(detail).toContain("https://new.example.com/home");
+	});
+
+	test("POST refuses a website that is not a web address and keeps it as typed", async () => {
+		let before = await app.models.clients.query().count();
+
+		let response = await post(routes.admin.clientNew.action.href(), {
+			...VALID_CLIENT,
+			websiteUrl: "javascript:alert(1)",
+		});
+		let html = await response.text();
+
+		expect(response.status).toBe(400);
+		expect(html).toMatch(/<input(?=[^>]*name="websiteUrl")(?=[^>]*aria-invalid="true")/);
+		expect(html).toContain('value="javascript:alert(1)"');
+		expect(await app.models.clients.query().count()).toBe(before);
+	});
+
 	test("POST re-renders the form with a 400 when a URI is not a URL", async () => {
 		let before = await app.models.clients.query().count();
 
@@ -581,6 +609,7 @@ describe("/admin/clients/:clientId/edit", () => {
 			{
 				name: "Renamed App",
 				description: "Now with a description",
+				websiteUrl: "https://renamed.example.com",
 				logoUrl: "",
 				redirectUri: "https://renamed.example.com/callback",
 				logoutUri: "https://renamed.example.com/logout",
@@ -596,6 +625,7 @@ describe("/admin/clients/:clientId/edit", () => {
 
 		let client = await app.models.clients.find(fixtures.clientId);
 		expect(client?.name).toBe("Renamed App");
+		expect(client?.website_url).toBe("https://renamed.example.com");
 		expect(client?.redirect_uri).toBe("https://renamed.example.com/callback");
 		expect(client?.backchannel_logout_uri).toBe("https://renamed.example.com/backchannel");
 		expect(client?.logo_url).toBeNull();

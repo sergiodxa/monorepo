@@ -40,13 +40,14 @@ describe("clients create --remote", () => {
 		expect((await models.clientSecrets.newest(clientId!))?.secret).toBe(clientSecret);
 	});
 
-	test("keeps every address given and the two-step requirement", async () => {
+	test("keeps every address given, the website and the two-step requirement", async () => {
 		let { models, create } = production();
 
 		let run = await create(
 			`--redirect-uri=${REDIRECT_URI}`,
 			"--redirect-uri=http://localhost:3006/auth/callback",
 			"--logout-uri=https://reader.example.com/bye",
+			"--website=https://reader.example.com",
 			"--require-two-step",
 		);
 
@@ -55,6 +56,7 @@ describe("clients create --remote", () => {
 			redirect_uri: REDIRECT_URI,
 			additional_redirect_uris: ["http://localhost:3006/auth/callback"],
 			logout_uri: "https://reader.example.com/bye",
+			website_url: "https://reader.example.com",
 			second_factor_required: "true",
 		});
 	});

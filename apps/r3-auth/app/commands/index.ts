@@ -89,6 +89,14 @@ export default commands({
 				description: flag.string("description", {
 					description: "What the app does, shown under its name",
 				}),
+				website: flag.string("website", {
+					schema: s
+						.string()
+						.pipe(checks.url())
+						.refine((value) => /^https?:/i.test(value), "Expected a web address"),
+					valueName: "url",
+					description: "Where people open the app, linked from their list of apps",
+				}),
 				redirectUri: flag
 					.string("redirect-uri", {
 						required: true,

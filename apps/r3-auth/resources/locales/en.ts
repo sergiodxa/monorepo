@@ -776,6 +776,7 @@ export default {
 				emailVerified: "email verification",
 				description: "description",
 				logo: "logo",
+				website: "website",
 				redirectUris: "redirect addresses",
 				logoutUris: "sign-out addresses",
 				twoStep: "two-step requirement",
@@ -1042,6 +1043,11 @@ export default {
 					placeholder: "What the app is for, in 280 characters or fewer",
 					help: "Shown under the app's name in the same places.",
 				},
+				websiteUrl: {
+					label: "Website",
+					placeholder: "https://example.com",
+					help: "The app's name links here in people's list of apps.",
+				},
 				logo: {
 					label: "Logo",
 					hint: "Shown with the app's name. Use a PNG, JPEG or WebP of up to 5 MB.",
@@ -1132,6 +1138,7 @@ export default {
 					resourceUriTaken: "Another client already uses this MCP address.",
 					name: "Enter a name.",
 					description: "Use at most 280 characters.",
+					websiteUrl: "Enter a full web address, or leave this empty.",
 					logoUrl: "Enter a full web address, or leave this empty.",
 					redirectUri: "Enter a full address, like https://example.com/callback.",
 					redirectUriTaken: "Another client already uses this redirect URI.",

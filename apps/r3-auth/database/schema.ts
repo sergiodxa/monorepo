@@ -141,6 +141,8 @@ export const clients = table({
 		/** Where a logo hosted elsewhere is; `logo_uploaded_at` is set while this server hosts it. */
 		logo_url: c.text().nullable(),
 		logo_uploaded_at: c.integer().nullable(),
+		/** Where people open the app, linked from their list of apps, or `null` when it has no page. */
+		website_url: c.text().nullable(),
 		secret: c.text(),
 		redirect_uri: c.text(),
 		logout_uri: c.text(),

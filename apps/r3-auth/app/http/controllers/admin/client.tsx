@@ -118,6 +118,7 @@ async function clientPage(
 					notifications: t("admin.clients.sections.notifications"),
 				},
 				id: t("admin.clients.detail.id"),
+				websiteUrl: t("admin.clients.form.websiteUrl.label"),
 				redirectUri: t("admin.clients.form.redirectUri.label"),
 				logoutUri: t("admin.clients.form.logoutUri.label"),
 				backchannelLogoutUri: t("admin.clients.form.backchannelLogoutUri.label"),

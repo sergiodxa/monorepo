@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { AppWindowIcon } from "@sdxc/icons";
 import { bg } from "@sdxc/u/color";
-import { Button, Confirm, LinkButton, Logo } from "@sdxc/ui";
+import { Button, Confirm, Link, LinkButton, Logo } from "@sdxc/ui";
 import { Empty, SettingsSection } from "@sdxc/ui/app";
 
 import type { GrantRow } from "~/app/http/view-models/account-grant";
@@ -86,7 +86,7 @@ function SupportAccess(handle: Handle<Pick<GrantsView.Props, "support" | "waitin
 	};
 }
 
-/** One app: its logo, what it says it is, and the control that withdraws its access. */
+/** One app: its logo, its name, which opens it, what it says it is, and the control that withdraws its access. */
 function GrantItem(
 	handle: Handle<{
 		grant: GrantsView.Row;
@@ -108,7 +108,15 @@ function GrantItem(
 						</Logo.Fallback>
 					</Logo>
 				</SettingsSection.Media>
-				<SettingsSection.Label>{grant.clientName}</SettingsSection.Label>
+				<SettingsSection.Label>
+					{grant.clientWebsiteUrl ? (
+						<Link href={grant.clientWebsiteUrl} color="neutral">
+							{grant.clientName}
+						</Link>
+					) : (
+						grant.clientName
+					)}
+				</SettingsSection.Label>
 				{grant.clientDescription && (
 					<SettingsSection.Help>{grant.clientDescription}</SettingsSection.Help>
 				)}

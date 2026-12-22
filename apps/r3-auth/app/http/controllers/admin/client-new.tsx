@@ -61,7 +61,7 @@ function labels(ctx: AppContext) {
 }
 
 /** Fields a refused registration gives back as typed. */
-const TEXT_FIELDS = ["name", "description", "logoUrl"] as const;
+const TEXT_FIELDS = ["name", "description", "websiteUrl", "logoUrl"] as const;
 
 /** Words a refused submission for the fields it names. */
 function explain(ctx: AppContext, issues: ValidationError["issues"]) {
@@ -70,6 +70,7 @@ function explain(ctx: AppContext, issues: ValidationError["issues"]) {
 		{
 			name: ctx.intl.t("admin.clients.form.errors.name"),
 			description: ctx.intl.t("admin.clients.form.errors.description"),
+			websiteUrl: ctx.intl.t("admin.clients.form.errors.websiteUrl"),
 			logoUrl: ctx.intl.t("admin.clients.form.errors.logoUrl"),
 			redirectUri: ctx.intl.t("admin.clients.form.errors.redirectUri"),
 			logoutUri: ctx.intl.t("admin.clients.form.errors.logoutUri"),
@@ -175,6 +176,7 @@ export default createController(routes.admin.clientNew, {
 				id: clientId,
 				name: input.name,
 				description: input.description,
+				website_url: input.websiteUrl,
 				...columns,
 				redirect_uri: redirectUri,
 				logout_uri: logoutUri,
