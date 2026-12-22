@@ -360,4 +360,14 @@ describe("paying in instalments", () => {
 		expect(decade.rate).toBeCloseTo(year.rate + LAND_TERM_PREMIUM * 9);
 		expect(decade.interest).toBeGreaterThan(year.interest);
 	});
+
+	test("a city with revenue pays more a year the longer its plan, however large the payment", () => {
+		let sim = game();
+		sim.world.data.debt.revenue[CITY] = [toCentavos(50_000)];
+		let price = toCentavos(409_600);
+		let rates = [12, 60, 120].map((months) => landPlan(sim.world.data, CITY, price, months).rate);
+		expect(rates[0]).toBeGreaterThan(MARKET_BASE_RATE);
+		expect(rates[1]).toBeGreaterThan(rates[0] ?? 0);
+		expect(rates[2]).toBeGreaterThan(rates[1] ?? 0);
+	});
 });

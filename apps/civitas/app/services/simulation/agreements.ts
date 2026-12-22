@@ -81,6 +81,9 @@ export interface CessionTerms {
 /** Yearly interest added to the city's borrowing rate for each year of a land payment plan. */
 export const LAND_TERM_PREMIUM = 0.002;
 
+/** The term a land plan's debt load is priced at, so every term starts from one market rate. */
+export const LAND_REFERENCE_MONTHS = 120;
+
 /** What paying `price` centavos over `months` costs: its rate, level instalment and totals. */
 export interface LandPlan {
 	months: number;
@@ -92,8 +95,8 @@ export interface LandPlan {
 
 /**
  * The plan for paying `price` centavos for land over `months`: at once costs the price, and in
- * instalments the market's rate for `government` (its base rate before any month of revenue has
- * closed) plus `LAND_TERM_PREMIUM` a year of term.
+ * instalments the market's rate for `government` on that sum over `LAND_REFERENCE_MONTHS` (its
+ * base rate before any month of revenue has closed), plus `LAND_TERM_PREMIUM` a year of term.
  */
 export function landPlan(
 	state: Pick<WorldState, "debt" | "agreements">,
@@ -105,7 +108,7 @@ export function landPlan(
 	let quoted =
 		(state.debt.revenue[government] ?? []).length === 0
 			? MARKET_BASE_RATE
-			: quoteLoan(state, government, price, months).rate;
+			: quoteLoan(state, government, price, LAND_REFERENCE_MONTHS).rate;
 	let rate = quoted + (LAND_TERM_PREMIUM * months) / 12;
 	let instalment = instalmentFor(price, rate, months);
 	let total = instalment * months;
