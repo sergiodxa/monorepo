@@ -39,6 +39,25 @@ function joinedPumpLot(sim: Simulation): { x: number; y: number } {
 	throw new Error("no joined pump lot");
 }
 
+/**
+ * The water developers count as available after a day with a finished pump at (427, 194), the
+ * lot below the bluff, joined by buried lines when `connect`, standing alone otherwise.
+ */
+function availableWaterWithPump(connect: boolean): number {
+	let sim = bluffTown();
+	expect(isSuccess(sim.execute(pumpAt(sim, 427, 194, connect)))).toBe(true);
+	let pump = sim.world.buildings().find((building) => building.x === 427 && building.y === 194);
+	if (pump === undefined) throw new Error("no pump");
+	pump.status = "operating";
+	sim.advance(24);
+	let survey = sim
+		.diagnostics()
+		.development.map((report) => report.survey)
+		.find((each) => each !== undefined && each !== null);
+	if (survey === undefined || survey === null) throw new Error("no development survey");
+	return survey.water.available;
+}
+
 function pumpAt(sim: Simulation, x: number, y: number, connect?: boolean): Command {
 	return { type: "place-building", actor: sim.player, building: "waterPump", x, y, connect };
 }
@@ -93,5 +112,12 @@ describe("joining a source to the city's networks", () => {
 		let refused = sim.preview(pumpAt(sim, lot.x, lot.y, true));
 
 		expect(isFailure(refused) && refused.error.code).toBe("no-connection");
+	});
+
+	test("developers count a pump joined only by buried lines, and never a stranded one", () => {
+		let stranded = availableWaterWithPump(false);
+		let joined = availableWaterWithPump(true);
+
+		expect(joined - stranded).toBeGreaterThan(100);
 	});
 });

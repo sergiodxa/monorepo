@@ -26,6 +26,7 @@ import type { Rect } from "../geometry";
 import type { LeaseUse } from "../leases";
 import type { System, SystemContext } from "../system";
 import type { Building, Stats } from "../types";
+import type { UtilityNetwork } from "../utility-networks";
 import type { World } from "../world";
 
 import { appraise, monthlyRate } from "../appraisal";
@@ -41,6 +42,7 @@ import { leasePolicyOf, leaseTerm } from "../leases";
 import { inlandCoast } from "../limits";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
+import { networkOn } from "../utility-networks";
 import { UTILITY_NETWORKS } from "../utility-networks";
 import { firmWaterShare } from "../water-sources";
 
@@ -228,24 +230,49 @@ export function measureDemand(world: World): Stats["demand"] {
 /**
  * The regional network's supply, imports and operating production, water counted at what its
  * sources yield through a dry month, against the full demand of every building on it, operating
- * or under construction, so developers never commit more load than exists.
+ * or under construction, so developers never commit more load than exists. A source counts when
+ * it feeds the region-supplied lines of its utility, however it is reached by road.
  */
 function measureLoad(world: World, regional: number): { electricity: Load; water: Load } {
 	let connections = world.data.config.connections;
 	let electricity = { committed: 0, available: connections.electricityImport };
 	let water = { committed: 0, available: connections.waterImport };
 	let firm = firmWaterShare(world);
+	let feeds = {
+		electricity: feedsRegion(world, "electricity", regional),
+		water: feedsRegion(world, "water", regional),
+	};
 	for (let building of world.buildings()) {
-		if (building.network !== regional) continue;
 		let capabilities = capabilitiesOf(building, world.content);
 		if (building.status === "operating") {
-			electricity.available += capabilities.electricityProduction ?? 0;
-			water.available += (capabilities.waterProduction ?? 0) * firm(building);
+			let power = capabilities.electricityProduction ?? 0;
+			let pumped = capabilities.waterProduction ?? 0;
+			if (power > 0 && feeds.electricity(building)) electricity.available += power;
+			if (pumped > 0 && feeds.water(building)) water.available += pumped * firm(building);
 		}
+		if (building.network !== regional) continue;
 		electricity.committed += capabilities.electricityDemand ?? 0;
 		water.committed += capabilities.waterDemand ?? 0;
 	}
 	return { electricity, water };
+}
+
+/**
+ * Whether a source on `network` feeds the region-supplied lines: its lines join the component
+ * the region's supply enters. Where the game runs no such lines, a source on the regional road
+ * network counts, as every building there is then served.
+ */
+function feedsRegion(
+	world: World,
+	network: UtilityNetwork,
+	regional: number,
+): (building: Building) => boolean {
+	let component = networkOn(world.data.config.settings, network)
+		? world.regionalUtilityComponent(network)
+		: null;
+	if (component === null) return (building) => building.network === regional;
+	let graph = world.utilityNetwork(network);
+	return (building) => graph.accessOf(building) === component;
 }
 
 /**
