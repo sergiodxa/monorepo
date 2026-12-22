@@ -155,6 +155,21 @@ function present(values: (string | null)[]): string[] {
 	return [...new Set(values.filter((value) => value !== null))];
 }
 
+/** How many ids one statement looks up, under the hundred values D1 takes. */
+const ID_BATCH = 90;
+
+/** Looks ids up a batch at a time, since a page can name more than one statement takes. */
+async function inBatches<Row>(
+	ids: string[],
+	read: (batch: string[]) => Promise<Row[]>,
+): Promise<Row[]> {
+	let batches: Promise<Row[]>[] = [];
+	for (let start = 0; start < ids.length; start += ID_BATCH) {
+		batches.push(read(ids.slice(start, start + ID_BATCH)));
+	}
+	return (await Promise.all(batches)).flat();
+}
+
 /** What a line says under an entry: how it was done and what changed. */
 function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails): string[] {
 	let t = ctx.intl.t;
@@ -240,10 +255,11 @@ export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promi
 	let clientIds = present(events.map((event) => event.client_id));
 
 	let [people, apps, deletedNames] = await Promise.all([
-		models.subjects.query().where(inList("id", subjectIds)).all(),
-		models.clients.query().where(inList("id", clientIds)).all(),
-		models.auditEvents.deletedClientNames(clientIds),
+		inBatches(subjectIds, (ids) => models.subjects.query().where(inList("id", ids)).all()),
+		inBatches(clientIds, (ids) => models.clients.query().where(inList("id", ids)).all()),
+		inBatches(clientIds, async (ids) => [...(await models.auditEvents.deletedClientNames(ids))]),
 	]);
+	let namesById = new Map(deletedNames);
 	let peopleById = new Map<string, SelectSubject>(people.map((person) => [person.id, person]));
 	let appsById = new Map<string, SelectClient>(apps.map((app) => [app.id, app]));
 
@@ -269,7 +285,7 @@ export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promi
 		return {
 			kind: "deletedApp",
 			label: t("admin.audit.deleted.mention"),
-			name: deletedNames.get(clientId) ?? null,
+			name: namesById.get(clientId) ?? null,
 			href: routes.admin.clientAudit.href({ clientId }),
 		};
 	};

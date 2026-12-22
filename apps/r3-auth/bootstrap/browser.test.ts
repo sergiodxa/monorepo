@@ -79,3 +79,13 @@ test("every package island the app renders is loaded through the bundler", () =>
 	expect(needed).toContain("@sdxc/ui/app/filter-bar");
 	expect(needed.filter((id) => !entry.includes(`import("${id}")`))).toEqual([]);
 });
+
+test("the island of a list that loads as it is scrolled is loaded through the bundler", () => {
+	let sources = globSync("resources/**/*.tsx", { cwd: APP_DIR }).map((file) =>
+		readFileSync(join(APP_DIR, file), "utf8"),
+	);
+	let entry = readFileSync(join(APP_DIR, "bootstrap/browser.ts"), "utf8");
+
+	expect(sources.some((source) => source.includes('from "@sdxc/lazy-frame/ui"'))).toBe(true);
+	expect(entry).toContain('import("@sdxc/lazy-frame/ui")');
+});

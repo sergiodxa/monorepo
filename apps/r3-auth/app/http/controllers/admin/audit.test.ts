@@ -356,3 +356,25 @@ test("what one browser does is one visit, until somebody signs out", async () =>
 		expect(new Set(entries.map((entry) => entry.visit_id)).size).toBe(2);
 	});
 });
+
+test("the list goes on with only its next part, and says where it ends", async () => {
+	await signInAsAdmin();
+	for (let index = 0; index < 60; index++) await adaOpened();
+	let page = `${routes.admin.audit.href()}?q=lovelace`;
+
+	let html = await (await app.fetch(new Request(`${ORIGIN}${page}`))).text();
+	expect(html.match(/role="listitem"/g)).toHaveLength(50);
+	expect(html).toContain('"moduleUrl":"@sdxc/lazy-frame/ui"');
+	let before = /"src":"[^"]*[?&]before=([\w-]+)[^"]*frame=older"/.exec(html)?.[1];
+
+	let part = await (
+		await app.fetch(new Request(`${ORIGIN}${page}&before=${before}&frame=older`))
+	).text();
+	expect(part).not.toContain("<html");
+	expect(part.match(/role="listitem"/g)).toHaveLength(10);
+	expect(part).toContain("That is everything from the last 90 days.");
+
+	let older = await read(`${page}&before=${before}`);
+	expect(older).toContain("Show the newest entries");
+	expect(older).toContain("60 entries");
+});

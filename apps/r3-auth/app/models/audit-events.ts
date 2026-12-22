@@ -16,7 +16,6 @@ import { unwrap } from "@sdxc/result";
 import { generateUUID } from "@sdxc/uuid/v7";
 import { inList, lte, sql } from "remix/data-table";
 
-import type { PageWindow } from "~/app/models/subjects";
 import type { SelectAuditEvent } from "~/database/schema";
 
 import { accountNumber, readAccountNumber } from "~/app/services/account-number";
@@ -150,6 +149,13 @@ export interface AuditVisit {
 	entries: AuditVisitEntry[];
 }
 
+/** Some visits, and where the ones before them start. */
+export interface AuditVisitPage {
+	visits: AuditVisit[];
+	/** What to ask for the visits after these with, or `null` when these are the oldest. */
+	next: string | null;
+}
+
 /** The visit of an entry, written as the index on it is. */
 const VISIT = sql`coalesce("visit_id", "id")`;
 
@@ -183,20 +189,29 @@ export const AuditEvents = createModel(auditEvents, {
 		},
 
 		/**
-		 * One page of the visits with an entry the filter keeps, the one with the latest entry
-		 * first. Each comes whole, so what the filter kept is read next to what happened around it.
+		 * Some of the visits with an entry the filter keeps, the one with the latest entry first.
+		 * Each comes whole. Reading on `before` a visit's latest entry repeats and skips nothing
+		 * while more is recorded, since whatever is new comes ahead of it.
+		 *
+		 * @param limit - How many visits to read at most.
+		 * @param before - The `next` of the visits read last, or nothing for the latest ones.
 		 */
-		async visits(window: PageWindow, filter: AuditFilter = {}): Promise<AuditVisit[]> {
+		async visits(
+			limit: number,
+			filter: AuditFilter = {},
+			before: string | null = null,
+		): Promise<AuditVisitPage> {
+			let older = before === null ? sql`1 = 1` : sql`max("id") < ${before}`;
 			let matching = await this.matching(filter);
-			let page = sql`
+			let latest = sql`
 				select ${VISIT} as "visit", max("id") as "latest" from "audit_events"
 				where ${VISIT} in (select ${VISIT} from "audit_events" where ${matching})
-				group by "visit" order by "latest" desc
-				limit ${window.limit} offset ${window.offset}
+				group by "visit" having ${older}
+				order by "latest" desc limit ${limit + 1}
 			`;
 			let { rows } = await this.db.exec(sql`
 				select "audit_events".*, (${matching}) as "matched"
-				from "audit_events" join (${page}) as "page" on ${VISIT} = "page"."visit"
+				from "audit_events" join (${latest}) as "page" on ${VISIT} = "page"."visit"
 				order by "page"."latest" desc, "audit_events"."id" asc
 			`);
 
@@ -207,16 +222,10 @@ export const AuditEvents = createModel(auditEvents, {
 				visit.entries.push({ ...row, matched: Boolean(row.matched) });
 				visits.set(id, visit);
 			}
-			return [...visits.values()];
-		},
-
-		/** How many visits have an entry the filter keeps. */
-		async countVisits(filter: AuditFilter = {}): Promise<number> {
-			let { rows } = await this.db.exec(sql`
-				select count(distinct ${VISIT}) as "total" from "audit_events"
-				where ${await this.matching(filter)}
-			`);
-			return Number(rows?.[0]?.["total"] ?? 0);
+			let found = [...visits.values()];
+			let page = found.slice(0, limit);
+			let oldest = page.at(-1)?.entries.at(-1)?.id ?? null;
+			return { visits: page, next: found.length > limit ? oldest : null };
 		},
 
 		/** How many entries a filter keeps. */

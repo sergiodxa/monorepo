@@ -738,6 +738,12 @@ export default {
 				title: "Nothing matches these filters",
 				description: "Try another person or app. Entries are kept for 90 days.",
 			},
+			/** Under the list, which loads more by itself as it is scrolled. */
+			older: "Show older entries",
+			loading: "Loading older entries…",
+			end: "That is everything from the last 90 days.",
+			/** Leads back up from a page that starts further down. */
+			latest: "Show the newest entries",
 			/** Badge on something that was tried and did not work. */
 			refused: "Refused",
 			/** Several things done in one visit, before it is opened. */

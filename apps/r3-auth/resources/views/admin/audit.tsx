@@ -7,20 +7,17 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
-import type { I18n } from "@sdxc/i18n";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { ScrollTextIcon } from "@sdxc/icons";
+import { mbe } from "@sdxc/u/size";
+import { LinkButton } from "@sdxc/ui";
 import { Empty, FilterBar, SettingsSection } from "@sdxc/ui/app";
 
 import type { AdminView } from "~/app/http/view-models/admin";
-import type { AuditItem } from "~/app/http/view-models/audit";
 
 import AdminLayout from "~/resources/layouts/admin";
 import { PAGE_TITLE_ID } from "~/resources/layouts/area";
-import { AuditEntry } from "~/resources/views/admin/audit-entry";
-import { AuditVisit } from "~/resources/views/admin/audit-visit";
-import ListPagination from "~/resources/views/admin/pagination";
 
 namespace AuditView {
 	/** The filters, filled from the page's address. */
@@ -46,19 +43,19 @@ namespace AuditView {
 		chrome: AdminView.Chrome;
 		/** The request's document assets. */
 		assets: DocumentAssets;
-		/** Words each entry around the people and apps it links. */
-		intl: I18n<any>;
-		items: AuditItem[];
-		pagination: AdminView.Pagination;
+		/** The visits, or `null` when there are none to show. */
+		list: RemixNode | null;
+		/** The way back to the newest visits, on a page that starts further down. */
+		latest: { label: string; href: string } | null;
 		filters: Filters;
-		labels: { refused: string; matched: string; empty: { title: string; description: string } };
+		labels: { empty: { title: string; description: string } };
 	}
 }
 
 /** Renders the filters over the entries, or why there are none. */
 export default function AuditView(handle: Handle<AuditView.Props>) {
 	return () => {
-		let { chrome, assets, intl, items, pagination, filters, labels } = handle.props;
+		let { chrome, assets, list, latest, filters, labels } = handle.props;
 		let { search, apps } = filters;
 
 		return (
@@ -88,7 +85,18 @@ export default function AuditView(handle: Handle<AuditView.Props>) {
 						<FilterBar.Clear>{filters.clear}</FilterBar.Clear>
 					</FilterBar.Chips>
 				</FilterBar>
-				{items.length === 0 ? (
+				{latest && (
+					<div mix={[mbe(3)]}>
+						<LinkButton href={latest.href} variant="outline" color="neutral" size="sm">
+							{latest.label}
+						</LinkButton>
+					</div>
+				)}
+				{list ? (
+					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
+						<SettingsSection.Card>{list}</SettingsSection.Card>
+					</SettingsSection>
+				) : (
 					<Empty>
 						<Empty.Icon>
 							<ScrollTextIcon size={20} />
@@ -96,24 +104,6 @@ export default function AuditView(handle: Handle<AuditView.Props>) {
 						<Empty.Title>{labels.empty.title}</Empty.Title>
 						<Empty.Description>{labels.empty.description}</Empty.Description>
 					</Empty>
-				) : (
-					<SettingsSection save="none" aria-labelledby={PAGE_TITLE_ID}>
-						<SettingsSection.Card role="list" aria-labelledby={PAGE_TITLE_ID}>
-							{items.map((item) =>
-								item.kind === "visit" ? (
-									<AuditVisit
-										visit={item}
-										intl={intl}
-										refused={labels.refused}
-										matched={labels.matched}
-									/>
-								) : (
-									<AuditEntry row={item.row} intl={intl} refused={labels.refused} />
-								),
-							)}
-						</SettingsSection.Card>
-						<ListPagination pagination={pagination} />
-					</SettingsSection>
 				)}
 			</AdminLayout>
 		);

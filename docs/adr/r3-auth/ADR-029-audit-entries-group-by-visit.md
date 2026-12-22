@@ -29,7 +29,9 @@ sign-in after it. Requests from servers are on no visit.
 acting in the same browser begins another visit, and signing out ends it.
 
 **The log shows a visit as one line that opens on its steps.** A visit with one entry, and whatever a
-command or this server did, stays a line of its own. Pages count visits and never split one. A filter
+command or this server did, stays a line of its own. The list loads 50 visits at a
+time as it is scrolled, never splits one, and goes on from the last visit shown, so new entries
+repeat nothing. A filter
 keeps every visit with a match, shows it whole and marks the entries that matched.
 
 ## Consequences
