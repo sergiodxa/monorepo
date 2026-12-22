@@ -352,10 +352,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 22. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 23. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 22 → 23**: the province's aggregate cities join the save; an older save resumes with
+  none.
 - **Version 21 → 22**: the save gains an empty school roll; schools seat their pupils the next
   day they run.
 - **Version 20 → 21**: the save gains aquifers at their natural heads and the river at its

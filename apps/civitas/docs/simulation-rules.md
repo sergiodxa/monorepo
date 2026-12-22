@@ -38,13 +38,13 @@ interval divides the clock and that takes part in the phase runs, in `SYSTEMS` o
 gives its work per phase, `phases: { allocate({ world }) { … } }`
 ([ADR-025](../../../docs/adr/civitas/ADR-025-system-ownership-and-tick-phases.md)).
 
-| Phase    | Work                             | Systems                                                                           |
-| -------- | -------------------------------- | --------------------------------------------------------------------------------- |
-| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)               |
-| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                        |
-| settle   | money moves                      | hazards, healthcare (care billing), public-finance, economy, leasing, reliability |
-| respond  | react to what was allocated      | development, governance                                                           |
-| publish  | record and emit                  | history                                                                           |
+| Phase    | Work                             | Systems                                                                                   |
+| -------- | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)                       |
+| allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                                |
+| settle   | money moves                      | hazards, healthcare (care billing), region, public-finance, economy, leasing, reliability |
+| respond  | react to what was allocated      | development, governance                                                                   |
+| publish  | record and emit                  | history                                                                                   |
 
 A system reaches another part of the state through `ctx.request(owner, request)`, which the
 owner resolves at once, in posting order, and answers. Two owners exist (`OWNERS` in
@@ -67,12 +67,13 @@ Systems in `SYSTEMS` order:
 | 9   | `education`      | day                                | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
 | 10  | `healthcare`     | day                                | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
 | 11  | `development`    | day                                | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
-| 12  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
-| 13  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
-| 14  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
-| 15  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
-| 16  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 17  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
+| 12  | `region`         | month                              | the scenario's aggregate cities, tax rates                   | `aggregates`                                                                    |
+| 13  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
+| 14  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
+| 15  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
+| 16  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
+| 17  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 18  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -100,6 +101,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `education`                            | `stats.education`, `schools`                                                                                                                                                                                  |
 | `healthcare`                           | `stats.healthcare`, `advances`                                                                                                                                                                                |
 | `development`                          | `stats.demand`                                                                                                                                                                                                |
+| `region`                               | `aggregates`                                                                                                                                                                                                  |
 | `public-finance`                       | `debt`                                                                                                                                                                                                        |
 | `economy`                              | `ledger`                                                                                                                                                                                                      |
 | `governance`                           | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
@@ -516,6 +518,26 @@ Default prices, in currency units: wage 1,500 a month; rent 9 per m² of an occu
 imported at
 0.14 and sold at 0.18 per kWh; water imported at 1.1 and sold at 1.4 per m³; a road tile costs 220; earthworks cost 12 per m³ cut
 or filled and reclamation 30 per m³ of fill that turns water into land.
+
+## Region (monthly)
+
+The province's other cities are simulated as aggregates around the playable one
+([ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md), first slice; `region.ts`).
+The scenario lists them in `aggregates`: for Buenos Aires, three conurbano corridors, La
+Plata, Mar del Plata and Bahía Blanca, each with cohorts, dwellings, jobs, developable hectares
+and a position. Each month, in the settle phase before public finance and the economy, every
+aggregate city:
+
+- ages its residents with the shared `monthOfLife` (`demography.ts`);
+- settles wages, exports, rent, taxes, consumption (`householdSpending`, `households.ts`) and
+  imports; taxes collected there are booked as `regional-income-tax` and
+  `regional-business-tax`, so revenue sharing pools only the playable city's collections;
+- receives 40 a month per resident from the province for public services, which starts with a
+  year of those costs in reserve;
+- builds dwellings, then jobs, at most 0.5% a month, limited by its land and funds.
+
+Links, commuters, trade and utility flows between cities, regional migration and the province
+map are not modelled yet.
 
 ## Public finance (monthly)
 

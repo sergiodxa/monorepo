@@ -106,6 +106,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Wear on buildings and roads, worn plants delivering less, and seeded plant failures repaired
   at the owner's cost, maintenance budgets, road failures, backup power for clinics and a
   monthly reliability report — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md).
+- The province's other cities simulated as aggregates that age, trade, pay taxes and grow —
+  [ADR-032](../../../docs/adr/civitas/ADR-032-aggregate-regions-and-flows-across-borders.md) (first slice).
 - Simulated governments that balance their budgets and relieve utility tariffs by rule —
   [ADR-017](../../../docs/adr/civitas/ADR-017-simulated-governments-grow-from-passive-to-strategic.md) (rule-based
   step).
