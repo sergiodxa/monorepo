@@ -117,7 +117,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `land` (owner)                                    | `parcels`, `nextId`, `buildings.*.owner`                                                                                                                                                                      |
 | `population` (owner)                              | `population`, `populationFlows`                                                                                                                                                                               |
 | `providers` (owner)                               | `providers`                                                                                                                                                                                                   |
-| `hazards`                                         | `buildings.*.flooded`                                                                                                                                                                                         |
+| `hazards`                                         | `buildings.*.flooded`, `floods`                                                                                                                                                                               |
 | `migration`, `demographics`, `leasing`, `renewal` | nothing: they request changes from owners                                                                                                                                                                     |
 
 Who writes each piece of state, systems and the rest of the engine together. Every other
@@ -204,7 +204,10 @@ first day
 ([ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md)):
 
 - **Storms**: rain collects in low ground with no outlet. Paved and built ground sheds 90% of the
-  rain, open ground 30%, and streets carry away 25 mm an hour.
+  rain, open ground 30%, and streets carry away 25 mm an hour. Flat ground drains as one
+  surface and a flat-floored hollow ponds as one; a hollow filled to its pour point (`spillOf`)
+  overflows into the hollow downhill, and water headed for the river or the sea leaves the map.
+  Drainage is retraced in full once each time the ground changes.
 - **Surges** flood all ground the sea reaches below the surge level; raised ground holds it
   back.
 - **Damage**: anything under water loses 250 thousandths of condition per metre of depth,
@@ -219,8 +222,9 @@ indexed by `y × width + x`. It is derived, never saved, rebuilt only after a ti
 changes, and all zeros with hazards off.
 
 The `hazards` setting at `off` (Sandbox) stops them, and `hazardFrequency: frequent` makes them
-three times as common. Flood history and storm rain in the month's weather are not modelled
-yet.
+three times as common. The world keeps ten years of `floods` records (cause, magnitude, tiles,
+deepest water, buildings with their depth, residents displaced), each also sent as a `flood`
+change. Storm rain does not yet count in the month's weather.
 
 ## Utilities (hourly)
 

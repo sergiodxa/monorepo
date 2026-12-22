@@ -236,7 +236,10 @@ from the road graph:
 A `TileLayer` (`layer.ts`) stores its grid as 32 × 32 chunks of `Uint8Array`, allocated on the
 first write of a value other than the layer's fill. A mostly empty layer such as `transport`
 holds a handful of chunks. Saved, a layer is `{ width, height, chunkSize, fill, chunks }`, each
-chunk base64-encoded under its `cx:cy` key in sorted order.
+chunk base64-encoded under its `cx:cy` key in sorted order. `TileLayer.nonFill()` lists the
+tiles that differ from the fill, and the runtime-only `World.groundRevision` counts writes to
+terrain, elevation and soil, so derived maps such as drainage and flood risk rebuild only when
+the ground changed.
 
 ## Roads
 
@@ -416,10 +419,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 28. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 29. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 28 → 29**: the save gains `floods` and starts with no flood history.
 - **Version 27 → 28**: power and water move into lines of their own; every road gets a line of
   each under it, owned as the road is, so the same buildings stay served.
 - **Version 26 → 27**: the save gains its scenario's deposits, full.
