@@ -64,6 +64,7 @@ import type {
 	WorldStateV45,
 	WorldStateV46,
 	WorldStateV49,
+	WorldStateV50,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -200,6 +201,7 @@ const OPEN_MAP = {
 	landPurchase: "full",
 	mapSize: "classic",
 	studentMigration: "ignored",
+	oilMarket: "steady",
 } as const;
 
 /**
@@ -219,6 +221,7 @@ function unpressured(state: WorldState): WorldState {
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
+		oilMarket: "steady" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -240,6 +243,7 @@ function unopposed(state: WorldState): WorldState {
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
+		oilMarket: "steady" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -262,6 +266,7 @@ function byDecree(state: WorldState): WorldState {
 		vacancyRents: "hold" as const,
 		cityLimits: "open" as const,
 		studentMigration: "ignored" as const,
+		oilMarket: "steady" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -336,6 +341,17 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version 50 save keeps the world oil price steady", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { oilMarket: _oilMarket, ...settings } = fresh.config.settings;
+		let save: WorldStateV50 = { ...fresh, version: 50, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, oilMarket: "steady" } },
+		});
+	});
+
 	test("a version 49 save keeps its students at home, and the nation pays for universities", () => {
 		let fresh = createSmallWorld().snapshot();
 		let {
@@ -349,7 +365,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, studentMigration: "ignored", universityFunding: "nation" },
+				settings: {
+					...settings,
+					studentMigration: "ignored",
+					universityFunding: "nation",
+					oilMarket: "steady",
+				},
 			},
 		});
 	});
@@ -476,6 +497,7 @@ describe("migrateState", () => {
 				vacancyRents: "hold",
 				cityLimits: "open",
 				studentMigration: "ignored",
+				oilMarket: "steady",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -541,6 +563,7 @@ describe("migrateState", () => {
 				vacancyRents: "hold",
 				cityLimits: "open",
 				studentMigration: "ignored",
+				oilMarket: "steady",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -590,6 +613,7 @@ describe("migrateState", () => {
 				vacancyRents: "hold",
 				cityLimits: "open",
 				studentMigration: "ignored",
+				oilMarket: "steady",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -634,6 +658,7 @@ describe("migrateState", () => {
 				vacancyRents: "hold",
 				cityLimits: "open",
 				studentMigration: "ignored",
+				oilMarket: "steady",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -819,6 +844,7 @@ describe("migrateState", () => {
 					vacancyRents: "hold",
 					cityLimits: "open",
 					studentMigration: "ignored",
+					oilMarket: "steady",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -848,6 +874,7 @@ describe("migrateState", () => {
 					vacancyRents: "hold",
 					cityLimits: "open",
 					studentMigration: "ignored",
+					oilMarket: "steady",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -874,6 +901,7 @@ describe("migrateState", () => {
 					vacancyRents: "hold",
 					cityLimits: "open",
 					studentMigration: "ignored",
+					oilMarket: "steady",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

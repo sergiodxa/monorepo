@@ -556,6 +556,7 @@ export default {
 		housingPressure: "Los alquileres obligan a mudarse",
 		internet: "Red de internet",
 		gas: "Red de gas",
+		oilMarket: "Precio mundial del petróleo",
 		generationFuel: "Generadores diésel",
 		streetsOpinion: "Los vecinos juzgan las calles",
 		missingServices: "Un pueblo sin escuelas ni salud",
@@ -624,6 +625,7 @@ export default {
 			on: "Las calles tienden caños de gas",
 			off: "Apagada: los edificios se calefaccionan con electricidad",
 		},
+		oilMarket: { steady: "Estable", normal: "Oscila, con crisis", volatile: "Volátil" },
 		generationFuel: {
 			bought: "Compran el combustible que queman",
 			free: "Funcionan con combustible gratis",

@@ -396,9 +396,6 @@ function withHubs(part: ComponentLines, hubs: ReadonlyArray<Hub>): ComponentLine
 	return joined;
 }
 
-/** What a kWh from a diesel generator costs in fuel, which places it after every other plant. */
-const DIESEL_COST_PER_KWH = GENERATOR_LITRES_PER_KWH * dieselPrice();
-
 /**
  * Where a producer stands in the order supplies run: what a kWh of its electricity costs against
  * diesel's fuel, so cheaper supplies run first, diesel and the regional import keep the costs
@@ -411,8 +408,10 @@ function sourceCost(
 	capabilities: Capabilities,
 ): number {
 	if (utility.key !== "electricity" || burnsDiesel(world, building)) return 0;
-	let fuel = (capabilities.gasPerKWh ?? 0) * gasPrice();
-	return (capabilities.electricityPrice ?? 0) + fuel - DIESEL_COST_PER_KWH;
+	let wholesale = world.data.fuel?.wholesale;
+	let gas = (capabilities.gasPerKWh ?? 0) * gasPrice(wholesale);
+	let diesel = GENERATOR_LITRES_PER_KWH * dieselPrice(wholesale);
+	return (capabilities.electricityPrice ?? 0) + gas - diesel;
 }
 
 /**

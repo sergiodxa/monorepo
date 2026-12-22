@@ -74,6 +74,12 @@ export interface GameSettings {
 	growthPace: "fixed" | "slow" | "normal" | "fast";
 	/** How hard rent burden pushes households to cheaper homes and out of the city. */
 	housingPressure: "full" | "soft" | "off";
+	/**
+	 * How the world oil price moves, which every fuel and gas price follows: `steady` holds it at
+	 * the base, `normal` drifts with occasional shocks, `volatile` doubles the noise and triples
+	 * the shocks; saves from before it play `steady`.
+	 */
+	oilMarket: "steady" | "normal" | "volatile";
 	/** Whether diesel generators buy the fuel they burn; saves from before it play with it free. */
 	generationFuel: "bought" | "free";
 	/** Whether residents judge the state of the streets they drive; saves from before it leave them out. */
@@ -222,6 +228,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("internet", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
+	choice("oilMarket", "economy", "ADR-045", ["steady", "normal", "volatile"]),
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
 	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 	choice("missingServices", "services", "ADR-034", ["felt", "light"]),
@@ -272,6 +279,7 @@ const REALISTIC: GameSettings = {
 	gas: "on",
 	growthPace: "fixed",
 	housingPressure: "full",
+	oilMarket: "normal",
 	generationFuel: "bought",
 	streetsOpinion: "judged",
 	missingServices: "felt",
@@ -307,6 +315,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		housingPressure: "soft",
 		missingServices: "light",
 		weather: "steady",
+		oilMarket: "steady",
 		resourceDiscovery: "revealed",
 		cityLimits: "province",
 		landPurchase: "half",
@@ -326,6 +335,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		wear: "off",
 		repairs: "instant",
 		weather: "steady",
+		oilMarket: "steady",
 		hazards: "off",
 		resourceDiscovery: "revealed",
 		sewerRequirement: "nowhere",

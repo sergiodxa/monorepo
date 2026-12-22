@@ -12,14 +12,18 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Simulation } from "../engine";
+import type { GameSettings } from "../settings";
 
 import { MONTH } from "../calendar";
-import { gasPrice } from "../fuel";
+import { BASE_WHOLESALE, gasPrice } from "../fuel";
 import { toCentavos } from "../money";
 import { DEFAULT_SETTINGS } from "../settings";
 
+/** The default game with the oil price held at its base, so the gas price is known. */
+const STEADY: GameSettings = { ...DEFAULT_SETTINGS, oilMarket: "steady" };
+
 /** A starter city on a map with room for a gas turbine, its government funded to build one. */
-function cityWithRoom(settings = DEFAULT_SETTINGS): Simulation {
+function cityWithRoom(settings: GameSettings = STEADY): Simulation {
 	let sim = createSmallWorld({ width: 64, height: 48, settings }, { trackChanges: false });
 	buildStarterUtilities(sim, layoutStarterCity(sim));
 	let account = sim.world.data.governments[sim.player]?.account ?? "";
@@ -68,13 +72,13 @@ describe("gas plants", () => {
 		);
 	});
 
-	test("gas follows the world oil price in proportion", () => {
+	test("gas follows the local fuel price in proportion", () => {
 		expect(gasPrice()).toBeCloseTo(0.3, 10);
-		expect(gasPrice(150)).toBeCloseTo(0.6, 10);
+		expect(gasPrice(2 * BASE_WHOLESALE)).toBeCloseTo(0.6, 10);
 	});
 
 	test("a game with gas turned off cannot build a gas plant", () => {
-		let sim = cityWithRoom({ ...DEFAULT_SETTINGS, gas: "off" });
+		let sim = cityWithRoom({ ...STEADY, gas: "off" });
 		expect(placeTurbine(sim)).toBe(false);
 		let result = sim.preview({
 			type: "place-building",

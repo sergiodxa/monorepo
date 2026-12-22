@@ -18,6 +18,7 @@ import type { Debt } from "./debt";
 import type { DeveloperCredit } from "./developer-credit";
 import type { ExposureBurden } from "./exposure-care";
 import type { FloodRecord } from "./flood";
+import type { FuelState } from "./fuel";
 import type { Point, Rect } from "./geometry";
 import type { FiscalState, Governance } from "./governance";
 import type { HigherCohort } from "./higher-education";
@@ -63,8 +64,14 @@ export interface CityLimits {
 	territories: string[];
 }
 
+/** The settings of a save from before the world oil price moved. */
+type SettingsBeforeOilMarket = Omit<GameSettings, "oilMarket">;
+
 /** The settings of a save from before students left to study and universities were built. */
-type SettingsBeforeUniversities = Omit<GameSettings, "studentMigration" | "universityFunding">;
+type SettingsBeforeUniversities = Omit<
+	SettingsBeforeOilMarket,
+	"studentMigration" | "universityFunding"
+>;
 
 /** The settings of a save from before the city had limits. */
 type SettingsBeforeLimits = Omit<
@@ -513,7 +520,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 50;
+	version: 51;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -600,6 +607,8 @@ export interface WorldState {
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
 	weather: Weather;
+	/** The world oil price and the local fuel price; absent plays at the base price. */
+	fuel?: FuelState;
 	/** The aquifers under the map, top first, as the hydrology system last left them. */
 	aquifers: Aquifer[];
 	/** This month's river flow and what intakes may take of it. */
@@ -726,6 +735,12 @@ export interface WorldStateV35 extends Omit<
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
+}
+
+/** A save from before the world oil price moved. */
+export interface WorldStateV50 extends Omit<WorldState, "version" | "config"> {
+	version: 50;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeOilMarket };
 }
 
 /** A save from before students left to study and universities were built. */
@@ -1835,6 +1850,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV50
 	| WorldStateV49
 	| WorldStateV48
 	| WorldStateV47

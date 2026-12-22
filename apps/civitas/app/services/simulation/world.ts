@@ -88,6 +88,7 @@ import type {
 	WorldStateV47,
 	WorldStateV48,
 	WorldStateV49,
+	WorldStateV50,
 } from "./types";
 import type {
 	Utilities,
@@ -309,7 +310,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 46) return migrateState(migrateV46(state));
 	if (state.version === 47) return migrateState(migrateV47(state));
 	if (state.version === 48) return migrateState(migrateV48(state));
-	if (state.version === 49) return migrateV49(state);
+	if (state.version === 49) return migrateState(migrateV49(state));
+	if (state.version === 50) return migrateV50(state);
 	return state;
 }
 
@@ -399,6 +401,7 @@ const FIELD_REPAIRS: {
 	limits: "optional",
 	higherRoll: "optional",
 	studyingAway: "optional",
+	fuel: "optional",
 };
 
 /**
@@ -803,13 +806,19 @@ function migrateV48(state: WorldStateV48): WorldStateV49 {
  * Version 49 kept every secondary graduate at home: the migrated game keeps doing so, which its
  * player may switch to students leaving to study, and the nation pays for its universities.
  */
-function migrateV49(state: WorldStateV49): WorldState {
+function migrateV49(state: WorldStateV49): WorldStateV50 {
 	let settings = {
 		...state.config.settings,
 		studentMigration: "ignored" as const,
 		universityFunding: "nation" as const,
 	};
 	return { ...state, version: 50, config: { ...state.config, settings } };
+}
+
+/** Version 50 bought fuel at the base oil price: the migrated game keeps it steady. */
+function migrateV50(state: WorldStateV50): WorldState {
+	let settings = { ...state.config.settings, oilMarket: "steady" as const };
+	return { ...state, version: 51, config: { ...state.config, settings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1289,7 +1298,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 50,
+				version: 51,
 				config,
 				content,
 				time: 0,

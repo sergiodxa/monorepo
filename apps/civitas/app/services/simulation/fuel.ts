@@ -7,7 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { LITRES_PER_BARREL, OIL_BASE_PRICE } from "./oil";
+import type { OilState } from "./oil";
+
+import { initialOil, LITRES_PER_BARREL, OIL_BASE_PRICE } from "./oil";
 
 /** Litres of diesel a generator burns per kWh it makes. */
 export const GENERATOR_LITRES_PER_KWH = 0.27;
@@ -103,18 +105,30 @@ export function energyCostPerKm(pump: number, tariff: number, electricShare: num
 /** What a m³ of gas costs a plant at the world oil price of 75 a barrel, its supply included. */
 export const GAS_PRICE_AT_BASE_OIL = 0.3;
 
-/**
- * What a m³ of gas costs a power plant's owner: in proportion to the world oil price, at the
- * steady world price every game buys at for now.
- */
-export function gasPrice(worldPricePerBarrel = OIL_BASE_PRICE): number {
-	return (GAS_PRICE_AT_BASE_OIL * worldPricePerBarrel) / OIL_BASE_PRICE;
+/** The local wholesale price per litre at the base world price, fully passed through. */
+export const BASE_WHOLESALE = wholesaleTarget(OIL_BASE_PRICE);
+
+/** The world oil market and the local wholesale fuel price that follows it, as the save holds them. */
+export interface FuelState {
+	oil: OilState;
+	/** Currency units per litre before tax and subsidy, moving toward the world level each month. */
+	wholesale: number;
+}
+
+/** The market at the base price, fully passed through, as a new world or an older save starts. */
+export function initialFuel(): FuelState {
+	return { oil: initialOil(), wholesale: BASE_WHOLESALE };
 }
 
 /**
- * What a litre of diesel costs a generator's owner today: the wholesale price the world oil price
- * implies once passed through, at the steady world price every game buys at for now.
+ * What a m³ of gas costs a power plant's owner, in proportion to the local wholesale fuel price,
+ * so gas follows the world oil price with the same lag as diesel.
  */
-export function dieselPrice(): number {
-	return wholesaleTarget(OIL_BASE_PRICE);
+export function gasPrice(wholesale = BASE_WHOLESALE): number {
+	return (GAS_PRICE_AT_BASE_OIL * wholesale) / BASE_WHOLESALE;
+}
+
+/** What a litre of diesel costs a generator's owner: the local wholesale price, untaxed. */
+export function dieselPrice(wholesale = BASE_WHOLESALE): number {
+	return wholesale;
 }

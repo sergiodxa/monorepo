@@ -148,12 +148,13 @@ function bill(world: World, utility: string) {
 	for (let [account, charge] of Object.entries(meter.contractCharges ?? {})) {
 		world.transfer(account, external, toCentavos(charge), "electricity-contracts");
 	}
-	let gas = gasPrice();
+	let wholesale = world.data.fuel?.wholesale;
+	let gas = gasPrice(wholesale);
 	for (let [account, cubicMeters] of Object.entries(meter.gasBurned ?? {})) {
 		world.transfer(account, external, toCentavos(cubicMeters * gas), "generation-gas");
 	}
 	if (world.data.config.settings.generationFuel === "free") return;
-	let diesel = dieselPrice();
+	let diesel = dieselPrice(wholesale);
 	for (let [account, litres] of Object.entries(meter.dieselLitres ?? {})) {
 		world.transfer(account, external, toCentavos(litres * diesel), "generation-fuel");
 	}

@@ -50,6 +50,7 @@ import { economy } from "./systems/economy";
 import { education } from "./systems/education";
 import { environment } from "./systems/environment";
 import { extraction } from "./systems/extraction";
+import { fuel } from "./systems/fuel";
 import { governance } from "./systems/governance";
 import { hazards, warmHazards } from "./systems/hazards";
 import { healthcare } from "./systems/healthcare";
@@ -79,6 +80,7 @@ import { warmTravel } from "./zones";
  */
 export const SYSTEMS: ReadonlyArray<System> = [
 	climate,
+	fuel,
 	hazards,
 	hydrology,
 	travel,
