@@ -30,7 +30,7 @@ import type { World } from "../world";
 
 import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
-import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
+import { requiredTier, ROAD, TERRAIN, tierAllows, typesForZone, ZONE } from "../catalog";
 import { borrowFor, canFund, repayUnspent } from "../developer-credit";
 import { rectsOverlap, rectTiles, tileKey } from "../geometry";
 import { connectionsOf } from "../growth";
@@ -326,6 +326,7 @@ function lotGeometry(
 	let taken = new Set<string>();
 	let network = world.network();
 	for (let rect of zonedLots(world, zone, type)) {
+		if (occupied(world, rect)) continue;
 		let tiles = [...rectTiles(rect)].map(tileKey);
 		if (tiles.some((key) => taken.has(key))) continue;
 		let site = builder.check(rect, type);
@@ -337,6 +338,26 @@ function lotGeometry(
 	}
 	cache.set(zone, geometry);
 	return geometry;
+}
+
+/**
+ * Whether the site check would refuse `rect` as occupied: a road, line or building stands on it
+ * and no tile is water, which the check reports first. Most footprints in a built city are
+ * occupied, so the survey settles them here without building a refusal for each.
+ */
+export function occupied(world: World, rect: Rect): boolean {
+	let { terrain, transport } = world.layers;
+	let blocked = false;
+	for (let tile of rectTiles(rect)) {
+		if (terrain.get(tile) === TERRAIN.water) return false;
+		if (!blocked) {
+			blocked =
+				transport.get(tile) !== ROAD.none ||
+				world.buildingAt(tile) !== undefined ||
+				world.hasLine(tile);
+		}
+	}
+	return blocked;
 }
 
 /** The first reason whose condition holds, in the order given, or null when none does. */

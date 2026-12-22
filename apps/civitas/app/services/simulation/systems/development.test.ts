@@ -7,15 +7,17 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { coreContent } from "~/app/services/content/core";
-import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { GameSettings } from "../settings";
 
 import { DAY, MONTH } from "../calendar";
-import { BUILDING_TYPES } from "../catalog";
+import { BUILDING_TYPES, TERRAIN } from "../catalog";
+import { checkSite } from "../commands";
 import { creditOf } from "../developer-credit";
 import { elevationAt } from "../elevation";
 import { rectsOverlap, rectTiles } from "../geometry";
@@ -23,6 +25,8 @@ import { households } from "../indicators";
 import { landAccount, parcelsOf } from "../land";
 import { toCentavos } from "../money";
 import { DEFAULT_SETTINGS } from "../settings";
+
+import { occupied } from "./development";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -50,6 +54,27 @@ describe("development", () => {
 			expect(parcel?.lease?.instalment).toBeGreaterThan(0);
 		}
 		expect(sim.world.balance(nation)).toBeGreaterThan(start);
+	});
+
+	test("the survey settles a footprint as occupied exactly when the site check refuses it so", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let { world } = sim;
+		let { width, height } = world.data.config;
+		let road = [...world.layers.transport.nonFill()][0]?.point ?? expect.fail("no road");
+		world.layers.terrain.set(road, TERRAIN.water);
+		let settled = 0;
+		for (let y = 0; y + 2 <= height; y++) {
+			for (let x = 0; x + 2 <= width; x++) {
+				let rect = { x, y, width: 2, height: 2 };
+				let site = checkSite(world, null, rect);
+				let refused = isFailure(site) && site.error.code === "occupied";
+				expect(occupied(world, rect), `${x},${y}`).toBe(refused);
+				if (refused) settled += 1;
+			}
+		}
+		expect(settled).toBeGreaterThan(0);
 	});
 
 	test("nothing develops without electricity, however much demand there is", () => {
