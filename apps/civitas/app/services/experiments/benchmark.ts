@@ -9,6 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
+import { iife } from "@sdxc/iife";
 import { isFailure, success } from "@sdxc/result";
 
 import type { ScenarioStart } from "~/app/services/content/files";
@@ -22,6 +23,10 @@ import { SYSTEMS, Simulation } from "~/app/services/simulation/engine";
 import { foundScenario, isDeveloped } from "~/app/services/simulation/founding";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 
+import type { MetropolisOptions } from "./metropolis";
+
+import { buildMetropolis } from "./metropolis";
+
 /** Every workload `runBench` knows, in the order it runs them. */
 export const BENCH_WORKLOADS = [
 	"empty-year",
@@ -29,6 +34,8 @@ export const BENCH_WORKLOADS = [
 	"city-128x96",
 	"city-256x192",
 	"city-512x384",
+	"metropolis-1m",
+	"metropolis-4m",
 ] as const;
 
 /** One workload's name. */
@@ -52,6 +59,10 @@ export interface Workload {
 	changeDays: number;
 	/** Whether the workload is one of a series that differs only in map size. */
 	scaling?: boolean;
+	/** A large city built before the clock starts, in place of the default grid. */
+	metropolis?: MetropolisOptions;
+	/** Runs only when `only` names it, since it takes minutes to build and run. */
+	optIn?: boolean;
 }
 
 /** Wall time one system spent across a workload. */
@@ -162,7 +173,34 @@ export function benchWorkloads(quick = false): Workload[] {
 			changeDays,
 			scaling: true,
 		})),
+		{
+			name: "metropolis-1m",
+			description: "About a million residents in apartments on a 1,000×1,000 grid, run for a week",
+			config: { seed: BENCH_SEED, width: 1000, height: 1000 },
+			city: false,
+			metropolis: { columns: 95, rows: 48, fill: "apartments" },
+			minutes: quick ? DAY : 7 * DAY,
+			changeDays: 1,
+			optIn: true,
+		},
+		{
+			name: "metropolis-4m",
+			description: "About four million residents in towers on a 1,000×1,000 grid, run for a week",
+			config: { seed: BENCH_SEED, width: 1000, height: 1000 },
+			city: false,
+			metropolis: { columns: 95, rows: 48, fill: "towers" },
+			minutes: quick ? DAY : 7 * DAY,
+			changeDays: 1,
+			optIn: true,
+		},
 	];
+}
+
+/** The workloads a run times: those `only` names, or every one but the opt-in ones. */
+export function selectWorkloads(quick: boolean, only?: ReadonlyArray<string>): Workload[] {
+	return benchWorkloads(quick).filter((workload) =>
+		only === undefined ? !workload.optIn : only.includes(workload.name),
+	);
 }
 
 /**
@@ -171,9 +209,7 @@ export function benchWorkloads(quick = false): Workload[] {
  */
 export function runBench(options: BenchOptions = {}): Result<BenchReport, FoundingRefused> {
 	let quick = options.quick ?? false;
-	let workloads = benchWorkloads(quick).filter(
-		(workload) => options.only === undefined || options.only.includes(workload.name),
-	);
+	let workloads = selectWorkloads(quick, options.only);
 	let results: WorkloadResult[] = [];
 	for (let workload of workloads) {
 		let result = runWorkload(workload, options.start);
@@ -211,7 +247,10 @@ export function runWorkload(
 	});
 	if (isFailure(founded)) return founded;
 	let sim = founded.data;
-	let rejections = workload.city && !isDeveloped(start.scenario) ? layoutGridCity(sim) : [];
+	let rejections = iife(() => {
+		if (workload.metropolis !== undefined) return buildMetropolis(sim, workload.metropolis);
+		return workload.city && !isDeveloped(start.scenario) ? layoutGridCity(sim) : [];
+	});
 	let tickMs: number[] = [];
 	let peakHeapBytes = heapUsed();
 	let end = sim.time + workload.minutes;

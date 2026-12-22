@@ -15,7 +15,14 @@ import { DAY } from "~/app/services/simulation/calendar";
 import { SYSTEMS } from "~/app/services/simulation/engine";
 import { ARGENTINA } from "~/app/services/simulation/scenario";
 
-import { BENCH_WORKLOADS, formatBenchReport, percentile, runBench, runWorkload } from "./benchmark";
+import {
+	BENCH_WORKLOADS,
+	formatBenchReport,
+	percentile,
+	runBench,
+	runWorkload,
+	selectWorkloads,
+} from "./benchmark";
 
 describe("runWorkload", () => {
 	test("measures every tick, every system and the save of a tiny world", () => {
@@ -109,7 +116,16 @@ describe("runBench", () => {
 			"city-128x96",
 			"city-256x192",
 			"city-512x384",
+			"metropolis-1m",
+			"metropolis-4m",
 		]);
+	});
+
+	test("runs the metropolis workloads only when named", () => {
+		let names = (only?: string[]) => selectWorkloads(true, only).map((workload) => workload.name);
+		expect(names()).not.toContain("metropolis-1m");
+		expect(names()).not.toContain("metropolis-4m");
+		expect(names(["metropolis-4m"])).toEqual(["metropolis-4m"]);
 	});
 });
 
