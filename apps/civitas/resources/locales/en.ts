@@ -1359,6 +1359,7 @@ export default {
 			"grown-not-placed": "A {$building} is built by expanding a {$from} on its site.",
 			"reservoir-drawn": "A reservoir is built by marking out the land it floods.",
 			"needs-river": "A reservoir needs the river within 5 km of the land it floods.",
+			"no-connection": "No line of the city's lies within 5 km to join it to.",
 			"reservoir-too-small":
 				"This land would hold {$storage} m³, under the {$minimum} m³ a reservoir is worth building for.",
 			"reservoir-too-large": "A reservoir rings at most {$tiles} tiles.",

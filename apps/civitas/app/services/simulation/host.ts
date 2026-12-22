@@ -370,7 +370,7 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 			...(outcome.error.reservoir === undefined ? {} : { reservoir: outcome.error.reservoir }),
 		};
 	}
-	let { cost, tiles, bill, rightOfWay, reservoir } = outcome.data;
+	let { cost, tiles, bill, rightOfWay, reservoir, connection } = outcome.data;
 	return {
 		type: "result",
 		id,
@@ -380,6 +380,7 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 		...(bill === undefined ? {} : { bill }),
 		...(rightOfWay === undefined ? {} : { rightOfWay }),
 		...(reservoir === undefined ? {} : { reservoir }),
+		...(connection === undefined ? {} : { connection }),
 	};
 }
 

@@ -8,7 +8,7 @@
  */
 
 import type { WorldChange } from "./changes";
-import type { Command, RejectionCode, RejectionDetail } from "./commands";
+import type { Command, ConnectionOffer, RejectionCode, RejectionDetail } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
@@ -87,6 +87,11 @@ export interface ResultMessage {
 	 * the refusal that waits for the player to confirm flooding homes.
 	 */
 	reservoir?: ReservoirSummary;
+	/**
+	 * On the preview of a source no line of the city's reaches: the lines that would join it,
+	 * which the placement lays and pays for when sent again with `connect`.
+	 */
+	connection?: ConnectionOffer;
 	/** Why it was refused, as a catalogue message, with the figures a measuring rule compared. */
 	error?: {
 		code: RejectionCode;

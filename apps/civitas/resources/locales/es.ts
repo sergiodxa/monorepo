@@ -1393,6 +1393,7 @@ export default {
 			"grown-not-placed": "Una {$building} se construye ampliando una {$from} en su terreno.",
 			"reservoir-drawn": "Un embalse se construye marcando el terreno que inunda.",
 			"needs-river": "Un embalse necesita el río a menos de 5 km del terreno que inunda.",
+			"no-connection": "No hay ninguna línea de la ciudad a menos de 5 km para conectarla.",
 			"reservoir-too-small":
 				"Este terreno guardaría {$storage} m³, menos de los {$minimum} m³ que justifican un embalse.",
 			"reservoir-too-large": "Un embalse rodea como máximo {$tiles} casillas.",

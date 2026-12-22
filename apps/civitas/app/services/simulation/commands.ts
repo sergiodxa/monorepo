@@ -26,6 +26,7 @@ import type { World } from "./world";
 import { answer, proposeAgreement, terminateAgreement } from "./agreements";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
+import { apartNetworks, connectionRoute } from "./connections";
 import { controlledGovernments } from "./control";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
@@ -70,6 +71,11 @@ export type Command =
 			x: number;
 			y: number;
 			funding?: ReadonlyArray<Funding>;
+			/**
+			 * For a source no line of the city's reaches, also lays the lines the preview's
+			 * `connection` offers, paying for them and their right of way.
+			 */
+			connect?: boolean;
 	  }
 	/**
 	 * Lays a road of `design` (a street when omitted) along an L-shaped path, with the lines of
@@ -211,6 +217,7 @@ export type RejectionCode =
 	| "elevation-out-of-range"
 	| "needs-coast"
 	| "needs-water"
+	| "no-connection"
 	| "soft-ground"
 	| "not-controlled"
 	| "unknown-policy"
@@ -290,7 +297,22 @@ export interface CommandPlan {
 	rightOfWay?: number;
 	/** For a reservoir, what it holds and releases and everything it drowns. */
 	reservoir?: ReservoirSummary;
+	/** For a source no line of the city's reaches, the lines that would join it. */
+	connection?: ConnectionOffer;
 	apply: () => void;
+}
+
+/**
+ * The buried lines that would join a source to the networks the region supplies: which
+ * networks, how far, and what they cost before right of way. Laid when the placement asks to
+ * `connect`, and included in its cost then.
+ */
+export interface ConnectionOffer {
+	networks: UtilityNetwork[];
+	/** In metres, of the longest line laid. */
+	length: number;
+	/** In whole centavos. */
+	cost: number;
 }
 
 /** The power a government needs to place each category of public building. */
@@ -421,20 +443,76 @@ function planPlacement(
 	);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
-	let charges = crossingCharges(world, government, rectTiles(footprint), funds.data.own);
+	let joining = planConnection(world, type, footprint);
+	if (command.connect === true && joining === null) {
+		return reject("no-connection", message("command.no-connection", {}));
+	}
+	let lines = command.connect === true ? (joining?.lines ?? []) : [];
+	let lineCost = command.connect === true ? (joining?.offer.cost ?? 0) : 0;
+	let paid = funds.data.own + lineCost;
+	let crossed = [...rectTiles(footprint), ...lines.flatMap((line) => line.tiles)];
+	let charges = crossingCharges(world, government, crossed, paid);
 	if (isFailure(charges)) return charges;
+	if (lineCost > 0) {
+		let total = checkFunds(world, government, paid + charges.data.total);
+		if (isFailure(total)) return total;
+	}
 	let technology = construction.technology;
 
 	return success({
-		cost: funds.data.own + charges.data.total,
+		cost: paid + charges.data.total,
 		...rightOfWayOf(charges.data),
-		tiles: [...rectTiles(footprint)],
+		tiles: [...rectTiles(footprint), ...lines.flatMap((line) => line.tiles)],
+		...(joining === null || joining === undefined ? {} : { connection: joining.offer }),
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
+			if (lineCost > 0) payWork(world, government, lineCost, []);
 			payRightOfWay(world, government, charges.data);
+			for (let line of lines) {
+				world.setUtilities(line.network, line.tiles, line.design, government.id);
+			}
 			startConstruction(world, type, footprint, government.account, technology);
 		},
 	});
+}
+
+/**
+ * The lines that would join a source on `footprint` to the city's networks it stands apart
+ * from, each network's first design along one shared route. Undefined for a building already
+ * joined or no source at all; null for a source no line of the city's lies within reach of.
+ */
+function planConnection(
+	world: World,
+	type: BuildingType,
+	footprint: Rect,
+):
+	| {
+			offer: ConnectionOffer;
+			lines: Array<{ network: UtilityNetwork; design: string; tiles: Point[] }>;
+	  }
+	| null
+	| undefined {
+	let apart = apartNetworks(world, type, footprint);
+	if (apart.length === 0) return undefined;
+	let route = connectionRoute(world, footprint, apart);
+	if (route === null) return null;
+	let lines = apart.flatMap((network) => {
+		let design = networkKind(network).designs[0];
+		if (design === undefined) return [];
+		let layer = world.utilityLayer(network);
+		let tiles = route.filter((tile) => layer.get(tile) === 0);
+		return [{ network, design: design.id, tiles, costPerMeter: design.costPerMeter }];
+	});
+	let cost = lines.reduce(
+		(sum, line) => sum + toCentavos(line.tiles.length * roadPrice(world, line.costPerMeter)),
+		0,
+	);
+	let tileSize = world.data.config.tileSizeMeters;
+	let length = Math.max(0, ...lines.map((line) => line.tiles.length)) * tileSize;
+	return {
+		offer: { networks: apart, length, cost },
+		lines: lines.map(({ network, design, tiles }) => ({ network, design, tiles })),
+	};
 }
 
 function planRoad(

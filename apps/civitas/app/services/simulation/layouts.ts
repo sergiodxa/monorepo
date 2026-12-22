@@ -15,16 +15,15 @@ import type { ZoneName } from "./catalog";
 import type { Command } from "./commands";
 import type { CommandReceipt, Simulation } from "./engine";
 import type { Point, Rect } from "./geometry";
-import type { UtilityNetwork } from "./utility-networks";
 import type { WaterOffer } from "./water-sources";
 
 import { ROAD, TERRAIN } from "./catalog";
 import { CommandRejected } from "./commands";
+import { servedTiles } from "./connections";
 import { elevationAt, isSea } from "./elevation";
 import { neighbors, rectEdgeNeighbors, rectTiles, tileKey } from "./geometry";
 import { insideLimits } from "./limits";
 import { message } from "./messages";
-import { networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
 /** The layouts a headless run can found its city with. */
 export const LAYOUTS = ["starter"] as const;
@@ -162,7 +161,7 @@ function buildReached(
 	building: string,
 	coast: boolean,
 ): Result<CommandReceipt, CommandRejected> {
-	let served = servedTiles(sim);
+	let served = servedTiles(sim.world);
 	let byStreet = findReachedLot(sim, building, coast, served, "street");
 	if (byStreet !== null) {
 		for (let run of straightRuns(byStreet.path)) {
@@ -181,49 +180,14 @@ function buildReached(
 	if (byLine === null) {
 		return failure(new CommandRejected("needs-water", message("command.no-waterside-lot", {})));
 	}
-	for (let network of streetNetworks(sim)) {
-		for (let run of straightRuns(byLine.path)) {
-			let from = run[0];
-			let to = run[run.length - 1];
-			if (from === undefined || to === undefined) continue;
-			let line = sim.execute({ type: "build-line", actor: sim.player, network, from, to });
-			if (isFailure(line)) return line;
-		}
-	}
-	return place(sim, building, byLine.lot);
-}
-
-/** The networks a street carries that this game runs. */
-function streetNetworks(sim: Simulation): UtilityNetwork[] {
-	let { settings } = sim.world.data.config;
-	return UTILITY_NETWORKS.filter(
-		(network) => networkKind(network).alongStreets && networkOn(settings, network),
-	);
-}
-
-/**
- * The tiles inside the city's limits whose lines join every street network to the region's
- * supply, so a source reached from one of them feeds the city rather than a stranded patch.
- */
-function servedTiles(sim: Simulation): Point[] {
-	let { world } = sim;
-	let networks = streetNetworks(sim).map((network) => ({
-		graph: world.utilityNetwork(network),
-		regional: world.regionalUtilityComponent(network),
-	}));
-	let tiles: Point[] = [];
-	let { width, height } = world.layers.transport;
-	for (let y = 0; y < height; y++) {
-		for (let x = 0; x < width; x++) {
-			let tile = { x, y };
-			if (!insideLimits(world, tile)) continue;
-			let joined = networks.every(
-				({ graph, regional }) => regional !== null && graph.componentOf(tile) === regional,
-			);
-			if (joined) tiles.push(tile);
-		}
-	}
-	return tiles;
+	let command: Command = {
+		type: "place-building",
+		actor: sim.player,
+		building,
+		...byLine.lot,
+		connect: true,
+	};
+	return sim.execute(command);
 }
 
 /** A lot and the street or line, from a tile of the city's networks, that reaches it. */

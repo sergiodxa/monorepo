@@ -259,6 +259,7 @@ export const MESSAGES = {
 	"command.ground-too-soft": { load: "count", limit: "count" },
 	"command.redevelop-footprint": { building: "building" },
 	"command.no-waterside-lot": {},
+	"command.no-connection": {},
 	"command.outside-jurisdiction": { government: "government" },
 	"command.outside-limits": { x: "tile", y: "tile" },
 	"command.area-not-whole-tiles": {},
