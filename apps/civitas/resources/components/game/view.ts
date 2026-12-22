@@ -61,6 +61,8 @@ export interface WorldView {
 	roads: Roads;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
+	/** The playable city's own name, from the territory its government governs. */
+	cityName: string;
 	/** The government the player acts as. */
 	player: string;
 	/** The account of the player's treasury. */
@@ -132,6 +134,8 @@ export function createView(state: WorldState): WorldView {
 		roads: structuredClone(state.roads),
 		decisions: structuredClone(state.governance.decisions),
 		player: state.player.government,
+		cityName:
+			state.territories[state.governments[state.player.government]?.jurisdiction ?? ""]?.name ?? "",
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
 		tileSizeMeters: state.config.tileSizeMeters,

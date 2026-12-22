@@ -7,19 +7,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Handle, RemixNode } from "remix/component";
+import type { Handle } from "remix/component";
 
-import {
-	LandmarkIcon,
-	LayersIcon,
-	LayoutGridIcon,
-	MountainIcon,
-	MousePointer2Icon,
-	PauseIcon,
-	RouteIcon,
-	SettingsIcon,
-	ZapIcon,
-} from "@sdxc/icons";
+import { iife } from "@sdxc/iife";
 import {
 	Button,
 	Callout,
@@ -47,20 +37,21 @@ import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/typ
 
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
-import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 
+import type { ArtName } from "./art";
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
 import type { Language, Locale } from "./language";
-import type { RailCategory } from "./rail";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
+import { buildingArt, isArt } from "./art";
 import {
 	COMMAND_SAVE_DELAY_MS,
 	monthTurned,
@@ -69,7 +60,7 @@ import {
 	writeViewState,
 } from "./autosave";
 import { readBorrow, readRepay } from "./borrowing";
-import { centerOn, pan, screenToTile, zoomAt } from "./camera";
+import { centerOn, pan, screenToTile, worldToScreen, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
@@ -78,7 +69,16 @@ import { engineFailureText, engineLabel, engineNote } from "./engine-version";
 import { depthToWater, waterTable } from "./groundwater";
 import { findStall } from "./growth";
 import {
+	CardGrid,
+	CityBadge,
+	DISPLAY_FONT,
 	DemandMeter,
+	FlyoutGroup,
+	FlyoutNote,
+	HintCard,
+	HudWindow,
+	PaceButton,
+	PaceControl,
 	RAIL_WIDTH,
 	Rail,
 	RailAction,
@@ -87,8 +87,9 @@ import {
 	STATUS_HEIGHT,
 	Stat,
 	StatusBar,
-	ToolRow,
+	ToolCard,
 	hudSurface,
+	hudTheme,
 } from "./hud";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName, messageOr } from "./names";
@@ -96,7 +97,14 @@ import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
-import { PACE_KEYS, RAIL_CATEGORIES, TOOL_KEYS, actionForKey, categoryOf } from "./rail";
+import {
+	PACE_KEYS,
+	RAIL_CATEGORIES,
+	TOOL_KEYS,
+	actionForKey,
+	categoryOf,
+	networkMenu,
+} from "./rail";
 import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
@@ -187,6 +195,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let framed = false;
 	let tool: Tool = "inspect";
 	let speed: Speed = 0;
+	/** The windows the player has open, oldest first; opening a third closes the oldest. */
+	let windows: WindowId[] = [];
+	/** The stall hint the player waved away, kept hidden until the city stalls for another reason. */
+	let dismissedHint: string | null = null;
 	/** The pace pausing returns to, the last one the player ran. */
 	let resumeSpeed: Speed = 1;
 	let overlays: Overlays = { electricity: false, water: false, zoning: true };
@@ -706,7 +718,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			previewKey = "";
 			return preview();
 		}
-		deselect();
+		if (selection !== null) return deselect();
+		if (windows.length === 0) return;
+		windows = windows.slice(0, -1);
+		void handle.update();
 	}
 
 	/** Picks a tool or changes the pace for a bound key, while no dialog is open. */
@@ -722,16 +737,56 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	/**
-	 * Picks the tool a rail row or button names, with the road design a road row carries, and
-	 * closes the flyout it was picked from.
+	 * Acts on a click anywhere in the HUD by the data attribute of what was clicked: a tool card
+	 * or tile, a window tile or close button, a dismissed hint, or a pace segment.
 	 */
-	function pickFromRail(event: MouseEvent) {
+	function onHudClick(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;
-		let row = event.target.closest<HTMLElement>("[data-tool]");
-		if (row === null) return;
-		if (row.dataset.design !== undefined) roadDesign = row.dataset.design;
-		choose(row.dataset.tool as Tool);
-		row.closest<HTMLElement>("[popover]")?.hidePopover();
+		let target = event.target.closest<HTMLElement>(
+			"[data-tool], [data-window], [data-close], [data-dismiss], [data-speed]",
+		);
+		if (target === null) return;
+		let data = target.dataset;
+		if (data.window !== undefined) return toggleWindow(data.window as WindowId);
+		if (data.close === "inspector") return deselect();
+		if (data.close !== undefined) return toggleWindow(data.close as WindowId);
+		if (data.dismiss !== undefined) {
+			dismissedHint = data.dismiss;
+			return void handle.update();
+		}
+		if (data.speed !== undefined) return setSpeed(Number(data.speed) as Speed);
+		if (data.tool === undefined) return;
+		if (data.design !== undefined) roadDesign = data.design;
+		choose(data.tool as Tool);
+		target.closest<HTMLElement>("[popover]")?.hidePopover();
+	}
+
+	/** Opens a window, or closes it when it is open; at most two stay open at once. */
+	function toggleWindow(id: WindowId) {
+		windows = windows.includes(id)
+			? windows.filter((open) => open !== id)
+			: [...windows, id].slice(-MAX_WINDOWS);
+		void handle.update();
+	}
+
+	/**
+	 * The open windows there is room for: all of them on a tall screen, and on a short one (a phone
+	 * held sideways) only the newest, or none while the inspector shares their column.
+	 */
+	function shownWindows(): WindowId[] {
+		if (viewport.height === 0 || viewport.height >= SHORT_SCREEN) return windows;
+		if (selection !== null && inspectorSide() === "start") return [];
+		return windows.slice(-1);
+	}
+
+	/**
+	 * Which side of the map the inspector opens on: the one away from the selected tile, so the
+	 * window never covers what it describes.
+	 */
+	function inspectorSide(): "start" | "end" {
+		if (selection === null) return "start";
+		let at = worldToScreen(camera, selection);
+		return at.x < viewport.width / 2 ? "end" : "start";
 	}
 
 	/** Clears the selection, which brings the city's own panels back to the top. */
@@ -852,21 +907,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	return () => {
-		/** The inspector for the selected tile; the panel shows it first while something is selected. */
+		/** The inspector for the selected tile, as a window on the side of the map away from it. */
 		function inspector() {
-			if (view === null) return null;
+			if (view === null || selection === null) return null;
 			return (
-				<Panel
-					heading={locale.t("inspector.heading")}
-					facts={inspect(locale, view, selection)}
-					action={
-						selection === null ? null : (
-							<Button type="button" size="sm" variant="ghost" mix={on("click", () => deselect())}>
-								{locale.t("inspector.close")}
-							</Button>
-						)
-					}
+				<HudWindow
+					id="inspector"
+					art="inspect"
+					title={locale.t("inspector.heading")}
+					closeLabel={locale.t("inspector.close")}
 				>
+					<Facts facts={inspect(locale, view, selection)} />
 					<HeldBack view={view} tile={selection} locale={locale} />
 					<Lot view={view} tile={selection} locale={locale} />
 					<div mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}>
@@ -875,23 +926,95 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
 						<Operator view={view} tile={selection} locale={locale} />
 					</div>
-				</Panel>
+				</HudWindow>
+			);
+		}
+
+		/** One open window's contents, under its painted title bar. */
+		function hudWindow(id: WindowId) {
+			if (view === null) return null;
+			let { t } = locale;
+			return (
+				<HudWindow
+					key={id}
+					id={id}
+					art={id}
+					title={t(`windows.${id}`)}
+					closeLabel={t("windows.close")}
+				>
+					{iife(() => {
+						if (view === null) return null;
+						switch (id) {
+							case "city":
+								return (
+									<>
+										<Facts
+											facts={[
+												...headline(locale, view),
+												...details(locale, view),
+												[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
+											]}
+										/>
+										<CareBills view={view} locale={locale} />
+										<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
+									</>
+								);
+							case "why":
+								return (
+									<>
+										{session?.features.has("diagnostics") === true ? (
+											<WhyPanel view={view} locale={locale} />
+										) : null}
+										<Decisions view={view} locale={locale} />
+									</>
+								);
+							case "policies":
+								return (
+									<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
+										<PoliciesPanel
+											policies={view.governments[view.player]?.policies ?? {}}
+											locale={locale}
+										/>
+									</div>
+								);
+							case "debt":
+								return (
+									<div
+										mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}
+									>
+										<DebtPanel view={view} locale={locale} />
+									</div>
+								);
+							case "trends":
+								return <Trends view={view} locale={locale} />;
+						}
+					})}
+				</HudWindow>
 			);
 		}
 
 		let { title } = handle.props;
+		let { t } = locale;
+		let side = inspectorSide();
+		let stall = view === null ? null : findStall(view.diagnostics);
+		let stallKey = stall === null ? null : [...stall.unzoned, ...stall.blocks].join(",") || "stall";
+		let balance = view === null ? 0 : treasuryBalance(view);
 		return (
 			<div
-				mix={css({
-					position: "relative",
-					blockSize: "100dvh",
-					overflow: "hidden",
-					fontSize: "0.8125rem",
-				})}
+				mix={[
+					hudTheme(),
+					css({
+						position: "relative",
+						blockSize: "100dvh",
+						overflow: "hidden",
+						fontSize: "0.8125rem",
+					}),
+					on("click", (event) => onHudClick(event)),
+				]}
 			>
 				<div mix={css({ position: "absolute", inset: "0" })}>
 					<canvas
-						aria-label={locale.t("toolbar.map")}
+						aria-label={t("toolbar.map")}
 						mix={[
 							css({
 								display: "block",
@@ -903,335 +1026,371 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							ref(attachCanvas),
 						]}
 					/>
+				</div>
+				<div
+					role="status"
+					mix={css({
+						position: "absolute",
+						insetInlineStart: "0.75rem",
+						insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
+						insetBlockEnd: `calc(${STATUS_HEIGHT} + 0.5rem)`,
+						display: "grid",
+						gap: "0.25rem",
+						justifyItems: "center",
+						pointerEvents: "none",
+						zIndex: "2",
+					})}
+				>
+					{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
+					{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
+				</div>
+				{grading === null || view === null ? null : (
 					<div
-						role="status"
-						mix={css({
-							position: "absolute",
-							insetInlineStart: "0.75rem",
-							insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
-							insetBlockEnd: `calc(${STATUS_HEIGHT} + 0.75rem)`,
-							display: "grid",
-							gap: "0.25rem",
-							justifyItems: "start",
-							pointerEvents: "none",
-						})}
-					>
-						{hint === null ? null : <Line ok={hint.ok}>{hint.text}</Line>}
-						{notice === null ? null : <Line ok={notice.ok}>{notice.text}</Line>}
-					</div>
-					{grading === null || view === null ? null : (
-						<div
-							role="group"
-							aria-label={locale.t("grade.group")}
-							mix={css({
+						role="group"
+						aria-label={t("grade.group")}
+						mix={[
+							hudSurface(),
+							css({
 								position: "absolute",
-								insetBlockStart: "0.75rem",
-								insetInlineStart: "0.75rem",
+								insetBlockStart: "0.5rem",
+								insetInlineStart: "50%",
+								transform: "translateX(-50%)",
 								display: "flex",
 								alignItems: "center",
 								gap: "0.5rem",
 								padding: "0.5rem 0.75rem",
-								borderRadius: "0.5rem",
-								background: "rgba(20, 28, 34, 0.9)",
-								color: "#fff",
-							})}
-						>
-							<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
-								{locale.t("grade.levelTo", {
-									width: grading.area.width,
-									height: grading.area.height,
-								})}
-								<input
-									type="number"
-									step={view.elevationStep}
-									value={String(grading.elevation)}
-									mix={[
-										css({ inlineSize: "4.5rem", padding: "0.125rem 0.25rem" }),
-										on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
-									]}
-								/>
-								{locale.t("grade.metres")}
-							</label>
-							<Button type="button" size="sm" mix={on("click", applyGrade)}>
-								{locale.t("grade.apply")}
-							</Button>
-							<Button type="button" size="sm" variant="ghost" mix={on("click", cancelGrade)}>
-								{locale.t("grade.cancel")}
-							</Button>
-						</div>
-					)}
-					{view === null ? null : <Legend view={view} locale={locale} />}
-				</div>
-				<aside
-					mix={[
-						hudSurface(),
-						css({
-							position: "absolute",
-							insetBlockStart: "0.75rem",
-							insetInlineStart: "0.75rem",
-							maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - 1.5rem)`,
-							inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1.5rem))`,
-							overflowY: "auto",
-							padding: "0.75rem",
-							display: "grid",
-							alignContent: "start",
-							gap: "1rem",
-							borderRadius: "0.75rem",
-							zIndex: "1",
-						}),
-					]}
+								borderRadius: "14px",
+								zIndex: "4",
+							}),
+						]}
+					>
+						<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
+							{t("grade.levelTo", { width: grading.area.width, height: grading.area.height })}
+							<input
+								type="number"
+								step={view.elevationStep}
+								value={String(grading.elevation)}
+								mix={[
+									css({ inlineSize: "4.5rem", padding: "0.125rem 0.25rem" }),
+									on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
+								]}
+							/>
+							{t("grade.metres")}
+						</label>
+						<Button type="button" size="sm" mix={on("click", applyGrade)}>
+							{t("grade.apply")}
+						</Button>
+						<Button type="button" size="sm" variant="ghost" mix={on("click", cancelGrade)}>
+							{t("grade.cancel")}
+						</Button>
+					</div>
+				)}
+				<div
+					mix={css({
+						position: "absolute",
+						insetBlockStart: "0.5rem",
+						insetInlineStart: "0.5rem",
+						insetBlockEnd: STATUS_HEIGHT,
+						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
+						display: "flex",
+						flexDirection: "column",
+						gap: "0.5rem",
+						pointerEvents: "none",
+						zIndex: "2",
+						"& > *": { flex: "0 1 auto", minBlockSize: "0", pointerEvents: "auto" },
+					})}
 				>
 					{view === null ? (
-						<StartingState refusal={refusal} locale={locale} />
-					) : (
-						<>
-							{selection === null ? null : inspector()}
-							<Panel heading={locale.t("city.heading")} facts={headline(locale, view)}>
-								<Disclosure>
-									<Disclosure.Trigger>{locale.t("city.more")}</Disclosure.Trigger>
-									<Disclosure.Panel>
-										<PropertyList>
-											{[
-												...details(locale, view),
-												[
-													locale.t("city.engine"),
-													engineLabel(locale, session?.engine ?? DEV_ENGINE),
-												] as [string, string],
-											].map(([label, value]) => (
-												<PropertyList.Item key={label}>
-													<PropertyList.Label>{label}</PropertyList.Label>
-													<PropertyList.Value>{value}</PropertyList.Value>
-												</PropertyList.Item>
-											))}
-										</PropertyList>
-									</Disclosure.Panel>
-								</Disclosure>
-								<CareBills view={view} locale={locale} />
-								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
-							</Panel>
+						<div mix={[hudSurface(), css({ padding: "0.75rem", borderRadius: "16px" })]}>
+							<StartingState refusal={refusal} locale={locale} />
+						</div>
+					) : null}
+					{side === "start" ? inspector() : null}
+					{shownWindows().map((id) => hudWindow(id))}
+					{view === null || stall === null || stallKey === dismissedHint ? null : (
+						<HintCard
+							title={t("stall.title")}
+							closeLabel={t("windows.dismiss")}
+							dismiss={stallKey ?? ""}
+						>
 							<GrowthHint view={view} locale={locale} />
-							{session?.features.has("diagnostics") === true ? (
-								<WhyPanel view={view} locale={locale} />
-							) : null}
-							<Decisions view={view} locale={locale} />
-							<Trends view={view} locale={locale} />
-							<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
-								<PoliciesPanel
-									policies={view.governments[view.player]?.policies ?? {}}
-									locale={locale}
-								/>
-							</div>
-							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
-								<DebtPanel view={view} locale={locale} />
-							</div>
-							{selection === null ? inspector() : null}
-						</>
+						</HintCard>
 					)}
-				</aside>
-				<div mix={[css({ display: "contents" }), on("click", (event) => pickFromRail(event))]}>
-					<Rail label={locale.t("rail.label")}>
-						<RailAction
-							tool="inspect"
-							label={locale.t("toolbar.inspect")}
-							icon={<MousePointer2Icon size={18} />}
-							pressed={tool === "inspect"}
-							shortcut={TOOL_KEYS.inspect}
-						/>
-						{RAIL_CATEGORIES.map((category) => (
-							<RailFlyout
-								key={category.id}
-								id={`rail-${category.id}`}
-								label={locale.t(`rail.${category.id}`)}
-								icon={railIcon(category.id)}
-								active={categoryOf(tool) === category.id}
-							>
-								{category.id === "transport"
-									? Object.entries(ROAD_DESIGNS).map(([id, design]) => (
-											<ToolRow
-												key={id}
-												tool="road"
-												design={id}
-												name={designName(locale, id)}
-												price={locale.t("rail.perMeter", {
-													price: locale.price(design.costPerMeter),
-												})}
-												shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
-												active={tool === "road" && id === roadDesign}
-											/>
-										))
-									: category.tools.map((entry) => (
-											<ToolRow
+				</div>
+				<div
+					mix={css({
+						position: "absolute",
+						insetBlockStart: "0.5rem",
+						insetInlineEnd: RAIL_WIDTH,
+						insetBlockEnd: STATUS_HEIGHT,
+						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
+						display: "flex",
+						flexDirection: "column",
+						alignItems: "flex-end",
+						gap: "0.5rem",
+						pointerEvents: "none",
+						zIndex: "2",
+						"& > *": { flex: "0 1 auto", minBlockSize: "0", pointerEvents: "auto" },
+					})}
+				>
+					{view === null ? null : <Legend view={view} locale={locale} />}
+					{side === "end" ? inspector() : null}
+				</div>
+				<Rail label={t("rail.label")}>
+					<RailAction
+						tool="inspect"
+						art="inspect"
+						label={t("toolbar.inspect")}
+						caption={t("captions.inspect")}
+						pressed={tool === "inspect"}
+						shortcut={TOOL_KEYS.inspect}
+					/>
+					{RAIL_CATEGORIES.map((category) => (
+						<RailFlyout
+							key={category.id}
+							id={`rail-${category.id}`}
+							art={category.id}
+							label={t(`rail.${category.id}`)}
+							caption={t(`captions.${category.id}`)}
+							active={categoryOf(tool) === category.id}
+						>
+							{iife(() => {
+								if (category.id === "transport") {
+									return (
+										<CardGrid>
+											{Object.entries(ROAD_DESIGNS).map(([id, design]) => (
+												<ToolCard
+													key={id}
+													tool="road"
+													design={id}
+													art="road"
+													name={designName(locale, id)}
+													price={t("rail.perMeter", { price: locale.price(design.costPerMeter) })}
+													shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
+													active={tool === "road" && id === roadDesign}
+												/>
+											))}
+										</CardGrid>
+									);
+								}
+								if (category.id === "networks") {
+									return networkMenu().map((network) => (
+										<FlyoutGroup
+											key={network.id}
+											art={networkArt(network.id)}
+											title={messageOr(locale, `networks.${network.id}`, network.name)}
+										>
+											{network.producers.length === 0 ? null : (
+												<CardGrid>
+													{network.producers.map((id) => (
+														<ToolCard
+															key={id}
+															tool={`build:${id}`}
+															art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
+															name={buildingName(locale, id)}
+															price={toolPrice(locale, `build:${id}`)}
+															active={tool === `build:${id}`}
+														/>
+													))}
+												</CardGrid>
+											)}
+											{network.designs.map((design) => (
+												<FlyoutNote
+													key={design.id}
+													name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
+													detail={t(network.alongStreets ? "rail.alongStreets" : "rail.perMeter", {
+														price: locale.price(design.costPerMeter),
+													})}
+												/>
+											))}
+											{iife(() => {
+												let overlay = networkOverlay(network.id);
+												if (overlay === null) return null;
+												return (
+													<ToggleButton
+														type="button"
+														size="sm"
+														variant="outline"
+														aria-pressed={overlays[overlay] === true}
+														mix={on("click", () => toggle(overlay))}
+													>
+														{t("rail.showOnMap")}
+													</ToggleButton>
+												);
+											})}
+										</FlyoutGroup>
+									));
+								}
+								return (
+									<CardGrid>
+										{category.tools.map((entry) => (
+											<ToolCard
 												key={entry}
 												tool={entry}
+												art={toolArt(entry)}
 												name={toolName(locale, entry)}
 												price={toolPrice(locale, entry)}
 												shortcut={TOOL_KEYS[entry]}
 												active={tool === entry}
 											/>
 										))}
-							</RailFlyout>
-						))}
-						<RailDivider />
-						<RailFlyout
-							id="rail-overlays"
-							label={locale.t("rail.overlays")}
-							icon={<LayersIcon size={18} />}
-						>
-							<div mix={css({ display: "grid", gap: "0.25rem" })}>
-								{OVERLAY_TOGGLES.filter(
-									(overlay) =>
-										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
-										(overlay !== "hundredYear" || overlays.flood === true),
-								).map((overlay) => (
-									<ToggleButton
-										key={overlay}
-										type="button"
-										size="sm"
-										variant="ghost"
-										aria-pressed={overlays[overlay] === true}
-										title={
-											overlay === "hundredYear" ? locale.t("toolbar.hundredYearTitle") : undefined
-										}
-										mix={[
-											css({ justifyContent: "flex-start" }),
-											on("click", () => toggle(overlay)),
-										]}
-									>
-										{locale.t(`toolbar.${overlay}`)}
-									</ToggleButton>
-								))}
-							</div>
+									</CardGrid>
+								);
+							})}
 						</RailFlyout>
-						<RailFlyout
-							id="rail-options"
-							label={locale.t("rail.options")}
-							icon={<SettingsIcon size={18} />}
-						>
-							<div mix={css({ display: "grid", gap: "0.25rem" })}>
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									mix={[
-										css({ justifyContent: "flex-start" }),
-										on("click", () => send({ type: "save", id: requests.reserve() })),
-									]}
-								>
-									{locale.t("toolbar.save")}
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
-								>
-									{locale.t("toolbar.load")}
-								</Button>
-								<Button
-									type="button"
-									size="sm"
-									variant="ghost"
-									commandfor={NEW_CITY_DIALOG}
-									command="show-modal"
-									mix={css({ justifyContent: "flex-start" })}
-								>
-									{locale.t("toolbar.newCity")}
-								</Button>
-								<label
-									mix={[
-										css({
-											display: "flex",
-											alignItems: "center",
-											justifyContent: "space-between",
-											gap: "0.5rem",
-											padding: "0.25rem 0.5rem",
-										}),
-										on("change", (event) =>
-											speak((event.target as HTMLSelectElement).value as Language),
-										),
-									]}
-								>
-									{locale.t("language.label")}
-									<Select name="language">
-										{LANGUAGES.map((language) => (
-											<Select.Option
-												key={language}
-												value={language}
-												selected={language === locale.language}
-											>
-												{locale.t(`language.${language}`)}
-											</Select.Option>
-										))}
-									</Select>
-								</label>
-							</div>
-						</RailFlyout>
-					</Rail>
-				</div>
-				<StatusBar label={locale.t("status.label")}>
-					<strong
-						mix={css({
-							fontSize: "0.875rem",
-							maxInlineSize: "16rem",
-							overflow: "hidden",
-							textOverflow: "ellipsis",
-							flexShrink: "0",
-						})}
+					))}
+					<RailDivider />
+					{WINDOWS.filter((id) => id !== "why" || view !== null).map((id) => (
+						<RailAction
+							key={id}
+							window={id}
+							art={id}
+							label={t(`windows.${id}`)}
+							caption={t(`captions.${id}`)}
+							pressed={windows.includes(id)}
+						/>
+					))}
+					<RailDivider />
+					<RailFlyout
+						id="rail-views"
+						art="views"
+						label={t("rail.overlays")}
+						caption={t("captions.views")}
 					>
-						{view === null ? title : (view.governments[view.player]?.name ?? title)}
-					</strong>
-					{view === null ? null : (
-						<>
-							<Stat label={locale.t("city.population")}>
-								{locale.integer(view.stats.population)}
-							</Stat>
-							<Stat label={locale.t("city.treasury")}>
-								{signedMoney(locale, treasuryBalance(view))}
-							</Stat>
-							<Stat label={locale.t("city.date")}>{locale.date(view.time)}</Stat>
-						</>
-					)}
-					<div
-						role="group"
-						aria-label={locale.t("toolbar.time")}
-						mix={css({ display: "flex", gap: "0.125rem" })}
+						<div mix={css({ display: "grid", gap: "0.375rem" })}>
+							{OVERLAY_TOGGLES.filter(
+								(overlay) =>
+									(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
+									(overlay !== "hundredYear" || overlays.flood === true),
+							).map((overlay) => (
+								<ToggleButton
+									key={overlay}
+									type="button"
+									size="sm"
+									variant="outline"
+									aria-pressed={overlays[overlay] === true}
+									title={overlay === "hundredYear" ? t("toolbar.hundredYearTitle") : undefined}
+									mix={[css({ justifyContent: "flex-start" }), on("click", () => toggle(overlay))]}
+								>
+									{t(`toolbar.${overlay}`)}
+								</ToggleButton>
+							))}
+						</div>
+					</RailFlyout>
+					<RailFlyout
+						id="rail-options"
+						art="game"
+						label={t("rail.options")}
+						caption={t("captions.game")}
 					>
-						<ToggleButton
-							type="button"
-							size="sm"
-							variant="ghost"
-							aria-pressed={speed === 0}
-							aria-label={locale.t("toolbar.pause")}
-							title={`${locale.t("toolbar.pause")} (${PACE_KEYS.pause})`}
-							mix={on("click", () => setSpeed(0))}
-						>
-							<PauseIcon size={16} />
-						</ToggleButton>
-						{SPEEDS.map((value) => (
-							<ToggleButton
-								key={value}
+						<div mix={css({ display: "grid", gap: "0.375rem" })}>
+							<Button
 								type="button"
 								size="sm"
-								variant="ghost"
-								aria-pressed={speed === value}
-								aria-label={locale.t("toolbar.speed", { speed: value })}
-								title={locale.t("status.speedTitle", {
+								variant="outline"
+								mix={[
+									css({ justifyContent: "flex-start" }),
+									on("click", () => send({ type: "save", id: requests.reserve() })),
+								]}
+							>
+								{t("toolbar.save")}
+							</Button>
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
+							>
+								{t("toolbar.load")}
+							</Button>
+							<Button
+								type="button"
+								size="sm"
+								variant="outline"
+								commandfor={NEW_CITY_DIALOG}
+								command="show-modal"
+								mix={css({ justifyContent: "flex-start" })}
+							>
+								{t("toolbar.newCity")}
+							</Button>
+							<label
+								mix={[
+									css({
+										display: "flex",
+										alignItems: "center",
+										justifyContent: "space-between",
+										gap: "0.5rem",
+										padding: "0.25rem 0",
+									}),
+									on("change", (event) =>
+										speak((event.target as HTMLSelectElement).value as Language),
+									),
+								]}
+							>
+								{t("language.label")}
+								<Select name="language">
+									{LANGUAGES.map((language) => (
+										<Select.Option
+											key={language}
+											value={language}
+											selected={language === locale.language}
+										>
+											{t(`language.${language}`)}
+										</Select.Option>
+									))}
+								</Select>
+							</label>
+						</div>
+					</RailFlyout>
+				</Rail>
+				<StatusBar label={t("status.label")}>
+					<CityBadge name={view === null ? title : view.cityName} />
+					{view === null ? null : (
+						<>
+							<Stat
+								art="people"
+								label={t("city.population")}
+								value={locale.integer(view.stats.population)}
+							/>
+							<Stat
+								art="coins"
+								label={t("city.treasury")}
+								value={signedMoney(locale, balance)}
+								tone={balance < 0 ? "down" : undefined}
+							/>
+							<Stat art="clock" label={t("city.date")} value={locale.month(view.time)} wide />
+						</>
+					)}
+					<PaceControl label={t("toolbar.time")}>
+						<PaceButton
+							speed={0}
+							label={t("toolbar.pause")}
+							title={`${t("toolbar.pause")} (${PACE_KEYS.pause})`}
+							pressed={speed === 0}
+						>
+							❚❚
+						</PaceButton>
+						{SPEEDS.map((value) => (
+							<PaceButton
+								key={value}
+								speed={value}
+								label={t("toolbar.speed", { speed: value })}
+								title={t("status.speedTitle", {
 									speed: value,
 									slower: PACE_KEYS.slower,
 									faster: PACE_KEYS.faster,
 								})}
-								mix={[
-									css({ fontVariantNumeric: "tabular-nums" }),
-									on("click", () => setSpeed(value)),
-								]}
+								pressed={speed === value}
 							>
-								{`${value}×`}
-							</ToggleButton>
+								<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
+									{"▶".repeat(value)}
+								</span>
+							</PaceButton>
 						))}
-					</div>
+					</PaceControl>
 					{view === null ? null : (
 						<DemandMeter
-							label={locale.t("status.demand", {
+							label={t("status.demand", {
 								homes: locale.integer(view.stats.demand.residential),
 								commerce: locale.integer(view.stats.demand.commercial),
 								industry: locale.integer(view.stats.demand.industrial),
@@ -1239,19 +1398,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							bars={[
 								{
 									key: "residential",
-									letter: locale.t("status.homesLetter"),
+									letter: t("status.homesLetter"),
 									value: view.stats.demand.residential,
 									color: categoryColor("residential"),
 								},
 								{
 									key: "commercial",
-									letter: locale.t("status.commerceLetter"),
+									letter: t("status.commerceLetter"),
 									value: view.stats.demand.commercial,
 									color: categoryColor("commercial"),
 								},
 								{
 									key: "industrial",
-									letter: locale.t("status.industryLetter"),
+									letter: t("status.industryLetter"),
 									value: view.stats.demand.industrial,
 									color: categoryColor("industrial"),
 								},
@@ -1263,10 +1422,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							mix={css({
 								marginInlineStart: "auto",
 								fontSize: "0.75rem",
-								color: "var(--ui-neutral-fg-muted, #666)",
+								color: "var(--hud-muted)",
+								"@media (max-width: 900px)": { display: "none" },
 							})}
 						>
-							{locale.t("autosave.saved", { date: locale.month(autosavedAt) })}
+							{t("autosave.saved", { date: locale.month(autosavedAt) })}
 						</span>
 					)}
 				</StatusBar>
@@ -1289,20 +1449,75 @@ const OVERLAY_TOGGLES: ReadonlyArray<keyof Overlays> = [
 	"hundredYear",
 ];
 
-/** The icon on each rail category's button. */
-function railIcon(category: RailCategory): RemixNode {
-	switch (category) {
-		case "land":
-			return <MountainIcon size={18} />;
-		case "zones":
-			return <LayoutGridIcon size={18} />;
-		case "transport":
-			return <RouteIcon size={18} />;
-		case "utilities":
-			return <ZapIcon size={18} />;
-		case "services":
-			return <LandmarkIcon size={18} />;
+/** A window the rail opens: the city's figures, the advisor's reasons, policies, debt and trends. */
+type WindowId = "city" | "why" | "policies" | "debt" | "trends";
+
+/** The windows' rail tiles, in rail order. */
+const WINDOWS: ReadonlyArray<WindowId> = ["city", "why", "policies", "debt", "trends"];
+
+/** The map height, in CSS pixels, under which the left column holds one panel at a time. */
+const SHORT_SCREEN = 560;
+
+/** How many windows stay open at once, so the map keeps most of the screen. */
+const MAX_WINDOWS = 2;
+
+/** The drawing on a network's flyout group. */
+function networkArt(network: string): ArtName {
+	let art = `line:${network}`;
+	return isArt(art) ? art : "networks";
+}
+
+/** The map overlay that shows a network's service, for the networks the renderer draws. */
+function networkOverlay(network: string): "electricity" | "water" | null {
+	if (network === "electricity" || network === "water") return network;
+	return null;
+}
+
+/** The drawing on a tool's card. */
+function toolArt(tool: Tool): ArtName {
+	if (tool.startsWith("build:")) {
+		let id = tool.slice(6);
+		return buildingArt(id, BUILDING_TYPES[id]?.category ?? "");
 	}
+	return isArt(tool) ? tool : "inspect";
+}
+
+/**
+ * Label and value rows, the shape every window lists its figures in: the label quiet on the
+ * left, the figure in the display face on the right, so a narrow window reads at a glance.
+ */
+function Facts(handle: Handle<{ facts: Facts }>) {
+	return () => (
+		<dl
+			mix={css({
+				display: "grid",
+				gridTemplateColumns: "minmax(7.5rem, 1fr) minmax(0, auto)",
+				margin: "0",
+				"& > div": {
+					display: "contents",
+				},
+				"& dt, & dd": {
+					margin: "0",
+					paddingBlock: "0.3125rem",
+					borderBlockEnd: "1px dashed var(--hud-edge)",
+				},
+				"& dt": { color: "var(--hud-muted)", paddingInlineEnd: "0.75rem" },
+				"& dd": {
+					fontFamily: DISPLAY_FONT,
+					fontWeight: "800",
+					fontVariantNumeric: "tabular-nums",
+					textAlign: "end",
+				},
+			})}
+		>
+			{handle.props.facts.map(([label, value]) => (
+				<div key={label}>
+					<dt>{label}</dt>
+					<dd>{value}</dd>
+				</div>
+			))}
+		</dl>
+	);
 }
 
 /** A tool's name in its flyout. */
@@ -1332,36 +1547,6 @@ function Line(handle: Handle<{ ok: boolean; children: string }>) {
 		>
 			{handle.props.children}
 		</span>
-	);
-}
-
-/** A heading, with an optional action beside it, over a list of facts. */
-function Panel(
-	handle: Handle<{ heading: string; facts: Facts; action?: RemixNode; children?: RemixNode }>,
-) {
-	return () => (
-		<section mix={css({ display: "grid", gap: "0.375rem" })}>
-			<div
-				mix={css({
-					display: "flex",
-					alignItems: "center",
-					justifyContent: "space-between",
-					gap: "0.5rem",
-				})}
-			>
-				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{handle.props.heading}</h2>
-				{handle.props.action ?? null}
-			</div>
-			<PropertyList>
-				{handle.props.facts.map(([label, value]) => (
-					<PropertyList.Item key={label}>
-						<PropertyList.Label>{label}</PropertyList.Label>
-						<PropertyList.Value>{value}</PropertyList.Value>
-					</PropertyList.Item>
-				))}
-			</PropertyList>
-			{handle.props.children}
-		</section>
 	);
 }
 
@@ -1776,8 +1961,7 @@ function GrowthHint(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		let stall = findStall(handle.props.view.diagnostics);
 		if (stall === null) return null;
 		return (
-			<Callout kind="tip">
-				<Callout.Title>{locale.t("stall.title")}</Callout.Title>
+			<>
 				{stall.messages
 					.map((message) => say(locale, namesOf(handle.props.view), message))
 					.map((sentence) => (
@@ -1794,7 +1978,7 @@ function GrowthHint(handle: Handle<{ view: WorldView; locale: Locale }>) {
 					let advice = STALL_ADVICE[block];
 					return advice === null ? null : <p key={block}>{locale.t(advice)}</p>;
 				})}
-			</Callout>
+			</>
 		);
 	};
 }
@@ -1815,40 +1999,50 @@ function Legend(handle: Handle<{ view: WorldView; locale: Locale }>) {
 			)
 			.join(", ");
 		return (
-			<figure
-				aria-label={locale.t("legend.label")}
-				mix={css({
-					position: "absolute",
-					insetBlockStart: "0.75rem",
-					insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
-					margin: "0",
-					padding: "0.5rem 0.625rem",
-					borderRadius: "0.5rem",
-					background: "rgba(20, 28, 34, 0.85)",
-					color: "#fff",
-					fontSize: "0.75rem",
-					display: "grid",
-					gap: "0.25rem",
-					inlineSize: "14rem",
-					pointerEvents: "none",
-				})}
+			<details
+				mix={[
+					hudSurface(),
+					css({
+						borderRadius: "14px",
+						fontSize: "0.75rem",
+						"& > summary": {
+							padding: "0.375rem 0.75rem",
+							cursor: "pointer",
+							fontWeight: "800",
+							listStyle: "none",
+						},
+						"&[open] > summary": { paddingBlockEnd: "0" },
+					}),
+				]}
 			>
-				<figcaption>{locale.t("legend.title")}</figcaption>
-				<div
-					mix={css({ blockSize: "0.625rem", borderRadius: "0.25rem" })}
-					style={{ background: `linear-gradient(to right, ${gradient})` }}
-				/>
-				<div mix={css({ display: "flex", justifyContent: "space-between" })}>
-					{stops.map((stop) => (
-						<span key={stop.meters}>{stop.meters}</span>
-					))}
-				</div>
-				<span>
-					{ground.interval === null
-						? locale.t("legend.flat")
-						: locale.t("legend.contours", { interval: ground.interval })}
-				</span>
-			</figure>
+				<summary>{locale.t("legend.title")}</summary>
+				<figure
+					aria-label={locale.t("legend.label")}
+					mix={css({
+						margin: "0",
+						padding: "0.5rem 0.625rem",
+						display: "grid",
+						gap: "0.25rem",
+						inlineSize: "14rem",
+					})}
+				>
+					<figcaption>{locale.t("legend.title")}</figcaption>
+					<div
+						mix={css({ blockSize: "0.625rem", borderRadius: "0.25rem" })}
+						style={{ background: `linear-gradient(to right, ${gradient})` }}
+					/>
+					<div mix={css({ display: "flex", justifyContent: "space-between" })}>
+						{stops.map((stop) => (
+							<span key={stop.meters}>{stop.meters}</span>
+						))}
+					</div>
+					<span>
+						{ground.interval === null
+							? locale.t("legend.flat")
+							: locale.t("legend.contours", { interval: ground.interval })}
+					</span>
+				</figure>
+			</details>
 		);
 	};
 }

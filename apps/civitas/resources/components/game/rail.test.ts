@@ -8,7 +8,7 @@
 
 import { expect, test } from "vitest";
 
-import { actionForKey, categoryOf } from "./rail";
+import { actionForKey, categoryOf, networkMenu } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 /** A plain key press on the page, with no modifier held. */
@@ -20,9 +20,19 @@ test("files every placeable building under a flyout", () => {
 	for (let type of PLACEABLE_TYPES) {
 		expect(categoryOf(`build:${type.id}`), type.id).not.toBeNull();
 	}
-	expect(categoryOf("build:well")).toBe("utilities");
+	expect(categoryOf("build:well")).toBe("networks");
+	expect(categoryOf("build:generator")).toBe("networks");
 	expect(categoryOf("build:school")).toBe("services");
 	expect(categoryOf("inspect")).toBeNull();
+});
+
+test("lists every network the engine models, with its producers", () => {
+	let networks = networkMenu();
+	expect(networks.map((network) => network.id)).toEqual(["electricity", "water", "sewer", "drain"]);
+	expect(networks.find((network) => network.id === "electricity")?.producers).toContain(
+		"generator",
+	);
+	expect(networks.find((network) => network.id === "water")?.producers).toContain("well");
 });
 
 test("maps keys to tools and the pace", () => {
