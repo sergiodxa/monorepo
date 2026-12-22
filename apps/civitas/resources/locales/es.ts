@@ -931,6 +931,9 @@ export default {
 				"{$government} ya tiene el proyecto {$bill} esperando la votación de la legislatura.",
 			"not-vetoable":
 				"{$government} solo puede vetar un proyecto de la oposición que su legislatura aprobó y que todavía no rige; {$bill} no lo es.",
+			"unknown-neighbourhood": "No hay ningún barrio {$neighbourhood}.",
+			"invalid-neighbourhood-name":
+				"Poné un nombre de hasta {$maxLength} caracteres que ningún otro barrio tenga.",
 			"cannot-grade": "{$government} no puede nivelar terreno.",
 			"height-not-a-number": "Ingresá una altura en metros.",
 			"height-below-sea": "{$height} está por debajo del mínimo permitido, {$lowest}.",

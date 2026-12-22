@@ -22,6 +22,7 @@ import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { Bill, Chamber } from "./legislature";
+import type { Neighbourhood } from "./neighbourhoods";
 import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
 import type { Exposure } from "./pollution";
@@ -428,7 +429,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 37;
+	version: 38;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -508,6 +509,8 @@ export interface WorldState {
 	deposits: Deposit[];
 	/** Floods of the last ten years, oldest first. */
 	floods: FloodRecord[];
+	/** Every named neighbourhood, live or merged into an older one, in founding order. */
+	neighbourhoods: Neighbourhood[];
 	/** Jobs the outside market buys the output of from the city's industry this month. */
 	exportMarket: { jobs: number };
 }
@@ -605,26 +608,43 @@ export interface SavedConfigV1 extends Omit<SavedConfigV2, "prices"> {
 }
 
 /** A save whose monthly accounts counted construction as running spending. */
-export interface WorldStateV35 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
+export interface WorldStateV35 extends Omit<
+	WorldState,
+	"version" | "neighbourhoods" | "governance" | "exportMarket"
+> {
 	version: 35;
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
 }
 
+/** A save from before neighbourhoods had names. */
+export interface WorldStateV37 extends Omit<WorldState, "version" | "neighbourhoods"> {
+	version: 37;
+}
+
 /** A save from before the outside market followed the city. */
-export interface WorldStateV36 extends Omit<WorldState, "version" | "exportMarket"> {
+export interface WorldStateV36 extends Omit<
+	WorldState,
+	"version" | "neighbourhoods" | "exportMarket"
+> {
 	version: 36;
 }
 
 /** A save from before governments' monthly accounts were recorded. */
-export interface WorldStateV34 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
+export interface WorldStateV34 extends Omit<
+	WorldState,
+	"version" | "neighbourhoods" | "governance" | "exportMarket"
+> {
 	version: 34;
 	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before the opposition proposed bills of its own. */
-export interface WorldStateV33 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
+export interface WorldStateV33 extends Omit<
+	WorldState,
+	"version" | "neighbourhoods" | "governance" | "exportMarket"
+> {
 	version: 33;
 	governance: Omit<Governance, "fiscal">;
 }
@@ -632,7 +652,7 @@ export interface WorldStateV33 extends Omit<WorldState, "version" | "governance"
 /** A save from before chambers held elections. */
 export interface WorldStateV32 extends Omit<
 	WorldState,
-	"version" | "chambers" | "governance" | "exportMarket"
+	"version" | "neighbourhoods" | "chambers" | "governance" | "exportMarket"
 > {
 	version: 32;
 	chambers: Record<string, Omit<Chamber, "elections">>;
@@ -642,7 +662,7 @@ export interface WorldStateV32 extends Omit<
 /** A save from before bills said when they are voted and chambers backed fiscal emergencies. */
 export interface WorldStateV31 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "governance" | "exportMarket"
+	"version" | "neighbourhoods" | "bills" | "chambers" | "governance" | "exportMarket"
 > {
 	version: 31;
 	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
@@ -653,7 +673,14 @@ export interface WorldStateV31 extends Omit<
 /** A save from before zone densities: no density layer, and content with no density tiers. */
 export interface WorldStateV30 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "governance" | "layers" | "exportMarket"
+	| "version"
+	| "neighbourhoods"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "governance"
+	| "layers"
+	| "exportMarket"
 > {
 	version: 30;
 	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
@@ -666,7 +693,14 @@ export interface WorldStateV30 extends Omit<
 /** A save from before chambers voted the player's bills. */
 export interface WorldStateV29 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "governance" | "layers" | "exportMarket"
+	| "version"
+	| "neighbourhoods"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "governance"
+	| "layers"
+	| "exportMarket"
 > {
 	version: 29;
 	content: Omit<ContentSet, "densities">;
@@ -677,7 +711,15 @@ export interface WorldStateV29 extends Omit<
 /** A save from before floods were kept on record. */
 export interface WorldStateV28 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers" | "exportMarket"
+	| "version"
+	| "neighbourhoods"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "exportMarket"
 > {
 	version: 28;
 	content: Omit<ContentSet, "densities">;
@@ -689,6 +731,7 @@ export interface WorldStateV28 extends Omit<
 export interface WorldStateV27 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "bills"
 	| "chambers"
 	| "content"
@@ -708,6 +751,7 @@ export interface WorldStateV27 extends Omit<
 export interface WorldStateV26 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "bills"
 	| "chambers"
 	| "content"
@@ -728,6 +772,7 @@ export interface WorldStateV26 extends Omit<
 export interface WorldStateV25 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "bills"
 	| "chambers"
 	| "content"
@@ -749,6 +794,7 @@ export interface WorldStateV25 extends Omit<
 export interface WorldStateV24 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "agreements"
 	| "bills"
 	| "chambers"
@@ -771,6 +817,7 @@ export interface WorldStateV24 extends Omit<
 export interface WorldStateV23 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "agreements"
 	| "bills"
 	| "chambers"
@@ -793,6 +840,7 @@ export interface WorldStateV23 extends Omit<
 export interface WorldStateV22 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "aggregates"
 	| "agreements"
 	| "bills"
@@ -816,6 +864,7 @@ export interface WorldStateV22 extends Omit<
 export interface WorldStateV21 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "aggregates"
 	| "agreements"
 	| "bills"
@@ -840,6 +889,7 @@ export interface WorldStateV21 extends Omit<
 export interface WorldStateV20 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "aggregates"
 	| "agreements"
 	| "aquifers"
@@ -866,6 +916,7 @@ export interface WorldStateV20 extends Omit<
 export interface WorldStateV19 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -893,6 +944,7 @@ export interface WorldStateV19 extends Omit<
 export interface WorldStateV18 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -919,6 +971,7 @@ export interface WorldStateV18 extends Omit<
 export interface WorldStateV17 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -946,6 +999,7 @@ export interface WorldStateV17 extends Omit<
 export interface WorldStateV16 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -974,6 +1028,7 @@ export interface WorldStateV16 extends Omit<
 export interface WorldStateV15 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1001,6 +1056,7 @@ export interface WorldStateV15 extends Omit<
 export interface WorldStateV14 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1033,6 +1089,7 @@ export interface WorldStateV14 extends Omit<
 export interface WorldStateV13 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1066,6 +1123,7 @@ export interface WorldStateV13 extends Omit<
 export interface WorldStateV12 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1100,6 +1158,7 @@ export interface WorldStateV12 extends Omit<
 export interface WorldStateV11 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1136,6 +1195,7 @@ export interface WorldStateV11 extends Omit<
 export interface WorldStateV10 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1174,6 +1234,7 @@ export interface WorldStateV10 extends Omit<
 export interface WorldStateV9 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1212,6 +1273,7 @@ export interface WorldStateV9 extends Omit<
 export interface WorldStateV8 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1250,6 +1312,7 @@ export interface WorldStateV8 extends Omit<
 export interface WorldStateV7 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1292,6 +1355,7 @@ export interface WorldStateV7 extends Omit<
 export interface WorldStateV6 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1333,6 +1397,7 @@ export interface WorldStateV6 extends Omit<
 export interface WorldStateV5 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1374,6 +1439,7 @@ export interface WorldStateV5 extends Omit<
 export interface WorldStateV4 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1419,6 +1485,7 @@ export interface WorldStateV4 extends Omit<
 export interface WorldStateV3 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1464,6 +1531,7 @@ export interface WorldStateV3 extends Omit<
 export interface WorldStateV2 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1509,6 +1577,7 @@ export interface WorldStateV2 extends Omit<
 export interface WorldStateV1 extends Omit<
 	WorldState,
 	| "version"
+	| "neighbourhoods"
 	| "advances"
 	| "aggregates"
 	| "agreements"
@@ -1550,6 +1619,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV37
 	| WorldStateV36
 	| WorldStateV35
 	| WorldStateV34

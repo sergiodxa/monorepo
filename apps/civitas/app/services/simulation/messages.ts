@@ -187,6 +187,8 @@ export const MESSAGES = {
 	"command.not-in-force": { government: "government", agreement: "name" },
 	"command.bill-pending": { government: "government", bill: "name" },
 	"command.not-vetoable": { government: "government", bill: "name" },
+	"command.unknown-neighbourhood": { neighbourhood: "name" },
+	"command.invalid-neighbourhood-name": { maxLength: "count" },
 	"command.cannot-grade": { government: "government" },
 	"command.height-not-a-number": {},
 	"command.height-below-sea": { height: "metres", lowest: "metres" },

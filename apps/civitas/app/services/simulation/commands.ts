@@ -33,6 +33,7 @@ import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { message } from "./messages";
 import { toCentavos } from "./money";
+import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
 import { policyFor } from "./policies";
 import { POLICIES, resolveParameters } from "./policies";
 import { population as populationOwner } from "./population";
@@ -117,7 +118,9 @@ export type Command =
 	 * Hands a school or clinic provider to private operators, who then pay its costs and are
 	 * paid by contract, or takes it back into the regulator's own budget.
 	 */
-	| { type: "contract-provider"; actor: string; provider: string; operator: "public" | "private" };
+	| { type: "contract-provider"; actor: string; provider: string; operator: "public" | "private" }
+	/** Gives a neighbourhood a name of the player's choosing, which the city never replaces. */
+	| { type: "rename-neighbourhood"; actor: string; neighbourhood: string; name: string };
 
 /** Why a command was refused. */
 export type RejectionCode =
@@ -160,7 +163,9 @@ export type RejectionCode =
 	| "unknown-agreement"
 	| "not-a-party"
 	| "bill-pending"
-	| "not-vetoable";
+	| "not-vetoable"
+	| "unknown-neighbourhood"
+	| "invalid-name";
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];
@@ -250,6 +255,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "veto-bill") return planVeto(world, government, command);
 	if (command.type === "contract-provider") return planContract(world, government, command);
+	if (command.type === "rename-neighbourhood") return planRename(world, government, command);
 	return planTaxRate(world, government, command);
 }
 
@@ -1262,6 +1268,53 @@ function planRepayment(
  * Moves a provider between public and private operation. Only its regulator may; the provider's
  * buildings change owner with it, so wages and upkeep follow whoever runs it.
  */
+/** The longest neighbourhood name a player may give, in characters. */
+const MAX_NAME_LENGTH = 40;
+
+/**
+ * Plans renaming a neighbourhood, which needs urban planning powers. The name is trimmed, at
+ * most `MAX_NAME_LENGTH` characters, and held by no other neighbourhood in any letter case.
+ */
+function planRename(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "rename-neighbourhood" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("urban-planning")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-planning" }),
+		);
+	}
+	let neighbourhood = world.data.neighbourhoods.find(({ id }) => id === command.neighbourhood);
+	if (neighbourhood === undefined) {
+		return reject(
+			"unknown-neighbourhood",
+			message("command.unknown-neighbourhood", { neighbourhood: command.neighbourhood }),
+		);
+	}
+	let name = typeof command.name === "string" ? command.name.trim() : "";
+	if (
+		name.length === 0 ||
+		name.length > MAX_NAME_LENGTH ||
+		!nameIsFree(world, name, neighbourhood.id)
+	) {
+		return reject(
+			"invalid-name",
+			message("command.invalid-neighbourhood-name", { maxLength: MAX_NAME_LENGTH }),
+		);
+	}
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => {
+			neighbourhood.name = name;
+			neighbourhood.namedBy = "player";
+			reportNeighbourhood(world, neighbourhood, "renamed");
+		},
+	});
+}
+
 function planContract(
 	world: World,
 	government: Government,

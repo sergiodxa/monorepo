@@ -914,6 +914,9 @@ export default {
 			"bill-pending": "{$government} already has bill {$bill} waiting for the chamber's vote.",
 			"not-vetoable":
 				"{$government} can veto only an opposition bill its chamber passed that has not yet taken effect; {$bill} is not one.",
+			"unknown-neighbourhood": "There is no neighbourhood {$neighbourhood}.",
+			"invalid-neighbourhood-name":
+				"Give the neighbourhood a name of up to {$maxLength} characters that no other neighbourhood has.",
 			"cannot-grade": "{$government} cannot grade land.",
 			"height-not-a-number": "Enter a height in metres.",
 			"height-below-sea": "{$height} is below the lowest allowed, {$lowest}.",

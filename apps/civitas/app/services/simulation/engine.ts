@@ -55,6 +55,7 @@ import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
 import { legislature } from "./systems/legislature";
 import { migration } from "./systems/migration";
+import { neighbourhoods } from "./systems/neighbourhoods";
 import { opinion } from "./systems/opinion";
 import { publicFinance } from "./systems/public-finance";
 import { region } from "./systems/region";
@@ -91,6 +92,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	opinion,
 	extraction,
 	environment,
+	neighbourhoods,
 	legislature,
 	governance,
 	leasing,

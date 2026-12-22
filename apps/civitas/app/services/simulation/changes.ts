@@ -16,6 +16,7 @@ import type { Decision, FiscalState } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { Bill, Chamber } from "./legislature";
+import type { Neighbourhood, NeighbourhoodEvent } from "./neighbourhoods";
 import type { Opinion } from "./opinion";
 import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
@@ -70,6 +71,7 @@ export type WorldChange =
 	| { type: "groundwater"; aquifers: Aquifer[]; river: RiverMonth }
 	| { type: "deposits"; deposits: Deposit[] }
 	| { type: "flood"; record: FloodRecord }
+	| { type: "neighbourhood"; event: NeighbourhoodEvent; neighbourhood: Neighbourhood }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }

@@ -53,6 +53,7 @@ import type {
 	WorldStateV34,
 	WorldStateV35,
 	WorldStateV36,
+	WorldStateV37,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -564,6 +565,17 @@ describe("migrateState", () => {
 		let save: WorldStateV34 = { ...fresh, version: 34, governance };
 
 		expect(migrateState(save)).toEqual(fresh);
+	});
+
+	test("a version 37 save names no neighbourhoods until the month turns", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { neighbourhoods: _neighbourhoods, ...rest } = fresh;
+		let save: WorldStateV37 = { ...rest, version: 37 };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated).toEqual(fresh);
 	});
 
 	test("a version 36 save plays on at a fixed pace, with its configured market", () => {

@@ -87,6 +87,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	river: OBJECT,
 	deposits: LIST,
 	floods: LIST,
+	neighbourhoods: LIST,
 	exportMarket: OBJECT,
 };
 

@@ -74,6 +74,7 @@ import type {
 	WorldStateV34,
 	WorldStateV35,
 	WorldStateV36,
+	WorldStateV37,
 } from "./types";
 import type {
 	Utilities,
@@ -259,7 +260,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 33) return migrateState(migrateV33(state));
 	if (state.version === 34) return migrateState(migrateV34(state));
 	if (state.version === 35) return migrateState(migrateV35(state));
-	if (state.version === 36) return migrateV36(state);
+	if (state.version === 36) return migrateState(migrateV36(state));
+	if (state.version === 37) return migrateV37(state);
 	return state;
 }
 
@@ -341,6 +343,7 @@ const FIELD_REPAIRS: {
 	deposits: (state) => depositsFor(BUENOS_AIRES_DEPOSITS, state.config.width, state.config.height),
 	utilities: (state) => linesUnderRoads(state, "r"),
 	floods: () => [],
+	neighbourhoods: () => [],
 	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
 };
 
@@ -613,10 +616,17 @@ function migrateV35(state: WorldStateV35): WorldStateV36 {
  * Version 36 kept the outside market and the region constant: the save plays on at a fixed pace,
  * with a market of the size its configuration names.
  */
-function migrateV36(state: WorldStateV36): WorldState {
+function migrateV36(state: WorldStateV36): WorldStateV37 {
 	let settings = { ...state.config.settings, growthPace: "fixed" as const };
 	let exportMarket = { jobs: state.config.connections.industrialMarket };
 	return { ...state, version: 37, config: { ...state.config, settings }, exportMarket };
+}
+
+/**
+ * Version 37 named no neighbourhoods; the city names its own at the next month's start.
+ */
+function migrateV37(state: WorldStateV37): WorldState {
+	return { ...state, version: 38, neighbourhoods: [] };
 }
 
 /**
@@ -1073,7 +1083,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 37,
+				version: 38,
 				config,
 				content,
 				time: 0,
@@ -1126,6 +1136,7 @@ export class World {
 				...groundwaterFor(config, 0),
 				deposits: depositsFor(BUENOS_AIRES_DEPOSITS, config.width, config.height),
 				floods: [],
+				neighbourhoods: [],
 				exportMarket: { jobs: config.connections.industrialMarket },
 			},
 			layers,
