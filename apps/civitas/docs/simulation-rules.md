@@ -359,6 +359,14 @@ nearest landfill or dump; with none it takes nothing. The share sorted adds up t
 waste component's satisfaction. At about 30–40 a tonne against 12–15 to bury it, recycling buys
 approval and landfill life rather than savings.
 
+A **waste-to-energy incinerator** (73,000,000 over two years, 150,000 a month, 60 staff, 10×10)
+burns up to 400 t a day at 85 a tonne (`waste-burning`), taking what the sorting plants leave
+ahead of any landfill. At full intake it supplies 9,200 kW to the grid (550 kWh a tonne) at no
+fuel cost and puts 240 kg NOx and 8 kg PM2.5 a day into the air; its power and smoke follow what
+the trucks bring, in 5% steps. A tenth of the weight goes on as ash to its nearest landfill or
+dump, which it needs. At about twice a landfill's cost a tonne once its power is valued, it pays
+for a city of several hundred thousand short of land; the report adds `burned`.
+
 ## Hazards (daily)
 
 The `hazards` system runs daily in the settle phase and draws storms and surges on each month's
@@ -815,14 +823,18 @@ by residents ÷ (residents + 2,000). Shares judge a city of any size alike, so a
 without services and a large city cannot:
 
 ```text
-shortfall = 0.5 × (1 − school) + 0.3 × (1 − care)
+shortfall = 0.5 × (1 − school) + 0.3 × (1 − care) + 0.2 × (1 − clean)
 pull      = 1 − weight × shortfall
 leaving   = weight × shortfall × 0.002   (weekly share of households)
 ```
 
-Households with no other reason leave at that share, with the cause `services-missing`; the
-Why? panel explains fewer arrivals (`migration.services.fewer-arrivals`) and those departures
-(`migration.left.services-missing`). That is the `light` rule of the `missingServices` setting.
+`clean` is the residents' share living clear of uncollected waste, weighted by how dirty each
+district is (1 in a clean city or one without waste); families judge it as they see it today
+under both rules, so a city that collects again recovers within days. Households with no other
+reason leave at that share, with the cause `services-missing`; the Why? panel explains fewer
+arrivals (`migration.services.fewer-arrivals`) and those departures
+(`migration.left.services-missing`, or `migration.left.waste-uncollected` when waste weighs more
+than schools and care). That is the `light` rule of the `missingServices` setting.
 
 Under `missingServices: felt` (Realistic), families judge what the region has heard
 (`serviceRepute`, saved with the game) rather than this week's shares. Each week it moves towards
@@ -834,7 +846,7 @@ as served and one without a health post does not. Services weigh with the square
 `residents² / (residents² + 3,000²)`: 10% at 1,000 residents, half at 3,000, 92% at 10,000.
 
 ```text
-shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care))
+shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care) + 0.15 × (1 − clean))
 pull      = max(0.25, 1 − weight × shortfall)
 leaving   = weight × shortfall × 0.015   (weekly share of households)
 ```
@@ -1165,7 +1177,9 @@ is created; a loan with nothing owed is removed.
 Taxes are assigned by kind ([ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
 steps 2–3). With the `taxAssignment` setting at `shared` (Realistic), the nation levies income
 tax and the city and the province levy business tax; at `local` (Relaxed and Sandbox) the city
-levies both and nothing is shared. `set-tax-rate` is refused with `not-levied` for a kind the
+levies both and nothing is shared. A new game founds each government at 0% on every tax it does
+not levy, and arriving families budget for the income tax every government levying it over the
+city adds up to (the nation's 5% under `shared`). `set-tax-rate` is refused with `not-levied` for a kind the
 actor does not levy.
 
 Under `shared`, the rules in `WorldState.revenueSharing` (the Argentine `COPARTICIPACION` in
