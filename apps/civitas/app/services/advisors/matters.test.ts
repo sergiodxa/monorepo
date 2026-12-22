@@ -565,6 +565,24 @@ describe("raisedByStats", () => {
 		});
 	});
 
+	test("a shortfall of specialists names the ward or the residents training", () => {
+		let residency = (places: number) =>
+			raisedByStats({
+				...stats(),
+				higherEducation: {
+					residency: { places, residents: 6, entrants: 2, specialists: 4, needed: 10, teaching: 0 },
+				},
+			} as unknown as Stats)[0];
+		expect(residency(0)).toMatchObject({
+			matter: "services.specialists-untrained",
+			params: { people: 6 },
+		});
+		expect(residency(20)).toMatchObject({
+			matter: "services.specialists-training",
+			params: { people: 6, residents: 6 },
+		});
+	});
+
 	test("land running out inside the limits raises no room, severe below 1%", () => {
 		let land = (free: number) =>
 			raisedByStats({ ...stats(), land: { area: 1000, free } } as unknown as Stats);

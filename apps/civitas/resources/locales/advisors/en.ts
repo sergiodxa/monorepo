@@ -766,6 +766,32 @@ export default {
 				advice:
 					"When it closes, its students move to public seats with room, and the rest leave to study elsewhere. Seats at the national university, or a second one, keep them in the city.",
 			},
+			"specialists-untrained": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Surgery and intensive care need one more specialist, and no hospital here trains them.}}\n* {{Surgery and intensive care need {$people} more specialists, and no hospital here trains them.}}",
+					b: "Our physicians can't specialise without a hospital ward to train on.",
+					c: ".input {$people :number}\n.match $people\none {{We're a specialist short in the theatres and intensive care.}}\n* {{We're {$people} specialists short in the theatres and intensive care.}}",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Still a specialist short, and still nowhere to train one.}}\n* {{Still {$people} specialists short, and still nowhere to train them.}}",
+					b: "The theatres keep waiting for specialists we have no way to train.",
+				},
+				advice:
+					"A hospital ward trains specialists: each takes physicians into a four-year residency, a place for every eight beds.",
+			},
+			"specialists-training": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{We're one specialist short. The residents on the wards finish within four years.}}\n* {{We're {$people} specialists short. The residents on the wards finish within four years.}}",
+					b: ".input {$residents :number}\n.match $residents\none {{One physician is training on our wards to fill the gap in surgery and intensive care.}}\n* {{{$residents} physicians are training on our wards to fill the gap in surgery and intensive care.}}",
+					c: "The theatres are short of specialists, but the next ones are already training here.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Still a specialist short while the residents train.}}\n* {{Still {$people} specialists short while the residents train.}}",
+					b: "A specialist takes four years to train, and ours are on the way.",
+				},
+				advice:
+					"Places are capped at two residents per specialist. Each new specialist lets the wards take more, so the shortfall closes faster as it closes. More wards add places sooner.",
+			},
 			"students-leave": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{One of this year's secondary graduates left to study: there's no university seat within an hour.}}\n* {{{$people} of this year's secondary graduates left to study: there's no university seat within an hour.}}",

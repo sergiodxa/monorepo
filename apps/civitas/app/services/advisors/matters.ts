@@ -9,7 +9,7 @@
 
 import type { WorldChange } from "../simulation/changes";
 import type { Message, MessageId, ParamKind } from "../simulation/messages";
-import type { Stats } from "../simulation/types";
+import type { ResidencyStats, Stats } from "../simulation/types";
 
 import { BUILDING_TYPES } from "../simulation/catalog";
 import { GENERATOR_LITRES_PER_KWH, dieselPrice } from "../simulation/fuel";
@@ -462,6 +462,18 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { count: "count" },
 	},
+	"services.specialists-untrained": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count" },
+	},
+	"services.specialists-training": {
+		advisor: "services",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { people: "count", residents: "count" },
+	},
 	"services.students-leave": {
 		advisor: "services",
 		tone: "warning",
@@ -725,6 +737,8 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"services.graduates-drained",
 	"planning.no-room",
 	"services.university-closing",
+	"services.specialists-untrained",
+	"services.specialists-training",
 ];
 
 /** Residents' PM2.5 above this, µg/m³, is air worth a word: well over the metro background. */
@@ -1144,6 +1158,19 @@ function passShare(exams: { sitting: number; promoted: number } | undefined): nu
 }
 
 /**
+ * The specialists surgery and intensive care lack: untrained where no ward has residency places,
+ * in training where residents are on the wards.
+ */
+function raisedByResidency(residency: ResidencyStats | undefined): Raised[] {
+	if (residency === undefined) return [];
+	let people = Math.round(residency.needed - residency.specialists);
+	if (people <= 0) return [];
+	if (residency.places === 0) return [raise("services.specialists-untrained", false, { people })];
+	let residents = Math.round(residency.residents);
+	return [raise("services.specialists-training", false, { people, residents })];
+}
+
+/**
  * The matters the month's statistics raise: full schools, staff hired from the region, the last
  * exams against the year before, residents who found no home they could afford, and the air and
  * noise residents live with.
@@ -1174,6 +1201,7 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 	}
 	let closing = stats.higherEducation?.closing?.length ?? 0;
 	if (closing > 0) raised.push(raise("services.university-closing", false, { count: closing }));
+	raised.push(...raisedByResidency(stats.higherEducation?.residency));
 	let leaving = Math.round(stats.higherEducation?.leftToStudy ?? 0);
 	if (leaving > 0) raised.push(raise("services.students-leave", false, { people: leaving }));
 	let drained = Math.round(stats.higherEducation?.drained ?? 0);

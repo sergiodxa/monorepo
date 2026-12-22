@@ -770,6 +770,32 @@ export default {
 				advice:
 					"Cuando cierre, sus alumnos pasan a vacantes públicas donde haya lugar, y el resto se va a estudiar afuera. Lugar en la universidad nacional, o una segunda, los mantiene en la ciudad.",
 			},
+			"specialists-untrained": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Las cirugías y la terapia intensiva necesitan un especialista más, y ningún hospital de acá los forma.}}\n* {{Las cirugías y la terapia intensiva necesitan {$people} especialistas más, y ningún hospital de acá los forma.}}",
+					b: "Nuestros médicos no se pueden especializar sin una sala de internación donde hacer la residencia.",
+					c: ".input {$people :number}\n.match $people\none {{Nos falta un especialista en los quirófanos y la terapia intensiva.}}\n* {{Nos faltan {$people} especialistas en los quirófanos y la terapia intensiva.}}",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Sigue faltando un especialista, y sigue sin haber dónde formarlo.}}\n* {{Siguen faltando {$people} especialistas, y sigue sin haber dónde formarlos.}}",
+					b: "Los quirófanos siguen esperando especialistas que no tenemos cómo formar.",
+				},
+				advice:
+					"Una sala de internación forma especialistas: recibe médicos en una residencia de cuatro años, un lugar cada ocho camas.",
+			},
+			"specialists-training": {
+				first: {
+					a: ".input {$people :number}\n.match $people\none {{Nos falta un especialista. Los residentes de las salas terminan en menos de cuatro años.}}\n* {{Nos faltan {$people} especialistas. Los residentes de las salas terminan en menos de cuatro años.}}",
+					b: ".input {$residents :number}\n.match $residents\none {{Un médico hace la residencia en nuestras salas para cubrir el hueco en cirugía y terapia intensiva.}}\n* {{{$residents} médicos hacen la residencia en nuestras salas para cubrir el hueco en cirugía y terapia intensiva.}}",
+					c: "A los quirófanos les faltan especialistas, pero los próximos ya se están formando acá.",
+				},
+				lasting: {
+					a: ".input {$people :number}\n.match $people\none {{Sigue faltando un especialista mientras los residentes se forman.}}\n* {{Siguen faltando {$people} especialistas mientras los residentes se forman.}}",
+					b: "Un especialista tarda cuatro años en formarse, y los nuestros ya están en camino.",
+				},
+				advice:
+					"Los lugares llegan a dos residentes por especialista. Cada especialista nuevo deja que las salas tomen más, así que el faltante se cierra cada vez más rápido. Más salas suman lugares antes.",
+			},
 			"students-leave": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{Uno de los egresados de la secundaria de este año se fue a estudiar: no hay lugar en una universidad a menos de una hora.}}\n* {{{$people} egresados de la secundaria de este año se fueron a estudiar: no hay lugar en una universidad a menos de una hora.}}",
