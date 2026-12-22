@@ -187,6 +187,7 @@ export const storyKudos = table({
 		voter_hash: c.text(),
 		ip_hash: c.text(),
 		created_at: c.text(),
+		amount: c.integer(),
 	},
 });
 

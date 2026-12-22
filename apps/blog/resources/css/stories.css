@@ -1405,7 +1405,7 @@
 }
 
 .kudos-form[data-holding] .fill {
-	transition: scale 850ms ease-in;
+	transition: scale 1.6s ease-out;
 }
 
 /* The small hearts a held button lets out, over the page and out of the way of every tap. */
@@ -1427,7 +1427,7 @@
 @media (prefers-reduced-motion: no-preference) {
 	.kudos-form[data-holding] .kudos-heart {
 		scale: 1.3;
-		transition-duration: 850ms;
+		transition-duration: 1.6s;
 	}
 }
 

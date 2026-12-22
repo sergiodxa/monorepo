@@ -1,7 +1,7 @@
 /**
  * Tests the kudos button through its frame: the heart fills on the tap, before the server
- * answers, a second tap on its way is ignored, a failed send empties the heart again, and a
- * full hold gives one kudos among floating hearts and never takes one back.
+ * answers, a second tap on its way is ignored, a failed send puts everything back, and a hold
+ * counts up with every small heart, sends its total once, and never takes kudos back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,6 +13,8 @@ import { Frame, run } from "remix/component";
 import { renderToStream } from "remix/component/server";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { READER_KUDOS_MAX } from "~/config/kudos";
+
 import { KudosForm } from "./kudos-form";
 import { KudosFormFrame } from "./kudos-form-frame";
 
@@ -21,8 +23,8 @@ const ACTION = "/stories/test/1-one/kudos";
 
 let app: AppRuntime | undefined;
 
-/** The fragment as the server renders it for a reader who has given kudos or not. */
-function fragment(count: number, given: boolean): Promise<string> {
+/** The fragment as the server renders it for a reader who gave `given` of them. */
+function fragment(count: number, given: number): Promise<string> {
 	return new Response(
 		renderToStream(
 			<KudosForm action={ACTION} count={count} given={given}>
@@ -33,11 +35,14 @@ function fragment(count: number, given: boolean): Promise<string> {
 }
 
 /** Hydrates a page framing the button, whose reloads `answer` resolves. */
-async function mount(answer: () => Promise<string>): Promise<HTMLButtonElement> {
+async function mount(answer: (body: FormData) => Promise<string>): Promise<HTMLButtonElement> {
 	document.body.innerHTML = await new Response(
-		renderToStream(<Frame src={ACTION} />, { resolveFrame: () => fragment(4, false) }),
+		renderToStream(<Frame src={ACTION} />, { resolveFrame: () => fragment(4, 0) }),
 	).text();
-	app = run({ loadModule: () => KudosFormFrame, resolveFrame: answer });
+	app = run({
+		loadModule: () => KudosFormFrame,
+		resolveFrame: (_, options) => answer(options!.formData!),
+	});
 	await app.ready();
 	return document.querySelector("button")!;
 }
@@ -53,15 +58,16 @@ describe("KudosFormFrame", () => {
 		let release = Promise.withResolvers<void>();
 		let answer = vi.fn(async () => {
 			await release.promise;
-			return fragment(5, true);
+			return fragment(7, 1);
 		});
 		let button = await mount(answer);
 		button.click();
 		button.click();
 		expect(button.getAttribute("aria-pressed")).toBe("true");
+		expect(document.querySelector(".kudos-count")?.textContent).toBe("5");
 		release.resolve();
 
-		await vi.waitFor(() => expect(document.querySelector(".kudos-count")?.textContent).toBe("5"));
+		await vi.waitFor(() => expect(document.querySelector(".kudos-count")?.textContent).toBe("7"));
 		expect(answer).toHaveBeenCalledTimes(1);
 		expect(document.querySelector("button")?.getAttribute("aria-pressed")).toBe("true");
 		expect(document.querySelector("input")?.value).toBe("remove");
@@ -83,20 +89,41 @@ describe("KudosFormFrame", () => {
 		button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
 	}
 
-	test("gives one kudos and lets small hearts out when held until full", async () => {
-		let answer = vi.fn(() => fragment(5, true));
+	test("gives one kudos per small heart while held, sent together on release", async () => {
+		let answer = vi.fn((body: FormData) => {
+			let total = Number(body.get("total"));
+			return fragment(4 + total, total);
+		});
 		let button = await mount(answer);
-		await hold(button, 1100);
-		expect(document.querySelectorAll(".kudos-hearts span").length).toBeGreaterThan(8);
-		await vi.waitFor(() => expect(document.querySelector(".kudos-count")?.textContent).toBe("5"));
+		await hold(button, 800);
 		expect(answer).toHaveBeenCalledTimes(1);
+		let total = Number(answer.mock.calls[0]![0].get("total"));
+		expect(total).toBeGreaterThan(1);
+		expect(total).toBeLessThan(READER_KUDOS_MAX);
+		expect(document.querySelectorAll(".kudos-hearts span")).toHaveLength(total);
+		expect(document.querySelector(".kudos-count")?.textContent).toBe(String(4 + total));
+		await vi.waitFor(() =>
+			expect(document.querySelector("form")?.dataset.given).toBe(String(total)),
+		);
 
-		await hold(document.querySelector("button")!, 1100);
-		await hold(document.querySelector("button")!, 400);
-		expect(answer).toHaveBeenCalledTimes(1);
-		await vi.waitFor(() => expect(document.querySelector(".kudos-hearts")).toBeNull(), 4000);
-
-		await hold(document.querySelector("button")!, 50);
+		await hold(document.querySelector("button")!, 2200);
 		expect(answer).toHaveBeenCalledTimes(2);
+		expect(answer.mock.calls[1]![0].get("total")).toBe(String(READER_KUDOS_MAX));
+		await vi.waitFor(() =>
+			expect(document.querySelector("form")?.dataset.given).toBe(String(READER_KUDOS_MAX)),
+		);
+
+		await hold(document.querySelector("button")!, 600);
+		expect(answer).toHaveBeenCalledTimes(2);
+		await hold(document.querySelector("button")!, 50);
+		expect(answer.mock.calls[2]![0].get("kudos")).toBe("remove");
+		await vi.waitFor(() => expect(document.querySelector(".kudos-hearts")).toBeNull(), 4000);
+	});
+
+	test("puts the count back when the kudos of a hold fail to send", async () => {
+		let button = await mount(() => Promise.reject(new Error("offline")));
+		await hold(button, 600);
+		await vi.waitFor(() => expect(document.querySelector(".kudos-count")?.textContent).toBe("4"));
+		expect(button.getAttribute("aria-pressed")).toBe("false");
 	});
 });

@@ -1,7 +1,7 @@
 /**
  * Sends the kudos form by reloading only its frame, filling or emptying the heart the moment it
  * is tapped. Holding the button grows the heart from its center while small ones pop out and
- * linger around it: a flourish on the same single kudos, so holding never inflates the count.
+ * linger around it, each one more kudos on the count, until the reader has given all they can.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,16 +11,15 @@ import type { Handle } from "remix/component";
 
 import { clientEntry, ref } from "remix/component";
 
-/** How long a press takes to give kudos, in milliseconds, just past the stylesheet's 850ms fill. */
-const HOLD_MS = 900;
+import { READER_KUDOS_MAX } from "~/config/kudos";
 
 /** A press past this, in milliseconds, is a hold, which only ever gives kudos. */
 const TAP_MS = 300;
 
-/** How often a held button lets another small heart out, in milliseconds. */
-const POP_EVERY_MS = 110;
+/** How often a held button gives one more kudos and lets its small heart out, in milliseconds. */
+const POP_EVERY_MS = 150;
 
-/** The small hearts a filled heart lets out at once, on top of the steady ones. */
+/** The small hearts let out at once when the reader has given every kudos they can. */
 const FULL_POPS = 8;
 
 /** Small hearts on screen at a time, however long the button is held. */
@@ -83,23 +82,55 @@ function popHeart(heart: Element) {
 	});
 }
 
+/** The reader's own kudos and the chapter's, as the server last rendered them. */
+function kudosIn(form: HTMLFormElement): { given: number; count: number } {
+	return { given: Number(form.dataset.given), count: Number(form.dataset.count) };
+}
+
+/** Shows the button as it will be once the reader's own kudos are `given`. */
+function showGiven(form: HTMLFormElement, given: number) {
+	let now = kudosIn(form);
+	let count = now.count - now.given + given;
+	form.querySelector("button")?.setAttribute("aria-pressed", given > 0 ? "true" : "false");
+	let label = form.querySelector(".kudos-count");
+	if (label) label.textContent = count > 0 ? count.toLocaleString("en") : "";
+}
+
+/** What a form's holds need from the island that sends it. */
+interface HoldHost {
+	/** Whether a send is on its way, whose answer a new hold waits for. */
+	sending: () => boolean;
+	/** Sends the total the reader's own kudos reached. */
+	give: (total: number) => void;
+}
+
 /**
- * Follows presses on the form's button, telling a tap from a hold: small hearts come out for as
- * long as it is held, and `give` runs once it is held until full on a chapter without the
- * reader's kudos. Scrolling away from a press cancels it.
+ * Follows presses on the form's button, telling a tap from a hold. A hold adds a kudos with
+ * every small heart and sends them together when it ends, whether the reader lets go, slides
+ * off, scrolls away, or runs out of kudos to give.
  */
-function watchHolds(form: HTMLFormElement, signal: AbortSignal, give: () => void) {
+function watchHolds(form: HTMLFormElement, signal: AbortSignal, host: HoldHost) {
 	let timer = 0;
 	let pressedAt = 0;
+	let reached = 0;
 	let swallowClick = false;
-	let given = () => new FormData(form).get("kudos") === "remove";
 	let pop = () => {
 		let heart = form.querySelector(".kudos-heart");
 		if (heart) popHeart(heart);
 	};
-	let letGo = () => {
+	let stop = () => {
 		clearInterval(timer);
 		form.removeAttribute("data-holding");
+	};
+	let sendReached = () => {
+		if (reached === 0) return;
+		swallowClick = true;
+		host.give(reached);
+		reached = 0;
+	};
+	let letGo = () => {
+		stop();
+		sendReached();
 	};
 
 	form.addEventListener(
@@ -110,16 +141,19 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, give: () => void
 			letGo();
 			swallowClick = false;
 			pressedAt = performance.now();
+			if (host.sending()) return;
 			form.setAttribute("data-holding", "");
-			let full = false;
+			let { given } = kudosIn(form);
 			timer = window.setInterval(() => {
-				let held = performance.now() - pressedAt;
-				if (held > TAP_MS) pop();
-				if (full || held < HOLD_MS) return;
-				full = true;
-				swallowClick = true;
+				if (performance.now() - pressedAt <= TAP_MS) return;
+				pop();
+				if (given >= READER_KUDOS_MAX) return;
+				given += 1;
+				reached = given;
+				showGiven(form, given);
+				if (given < READER_KUDOS_MAX) return;
 				for (let count = 0; count < FULL_POPS; count++) pop();
-				if (!given()) give();
+				sendReached();
 			}, POP_EVERY_MS);
 		},
 		{ signal },
@@ -127,7 +161,8 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, give: () => void
 	form.addEventListener(
 		"pointerup",
 		() => {
-			if (performance.now() - pressedAt > TAP_MS && given()) swallowClick = true;
+			let held = performance.now() - pressedAt > TAP_MS;
+			if (held && kudosIn(form).given > 0) swallowClick = true;
 			letGo();
 		},
 		{ signal },
@@ -150,28 +185,29 @@ function watchHolds(form: HTMLFormElement, signal: AbortSignal, give: () => void
 		},
 		{ signal, capture: true },
 	);
-	signal.addEventListener("abort", letGo);
+	signal.addEventListener("abort", stop);
 }
 
 /**
  * Takes over the submit of the form it sits in. A tap while one is on its way is ignored, and a
- * failed send puts the heart back as it was.
+ * failed send puts the heart and the count back as they were.
  */
 export const KudosFormFrame = clientEntry(import.meta.url, function KudosFormFrame(handle: Handle) {
 	let sending = false;
 
-	/** Sends `form` through the frame, its heart already showing the state asked for. */
-	async function send(form: HTMLFormElement) {
+	/** Sends the reader's kudos through the frame, the button already showing them. */
+	async function send(form: HTMLFormElement, total: number) {
 		if (sending) return;
 		sending = true;
-		let body = new FormData(form);
-		let button = form.querySelector("button");
-		let before = button?.getAttribute("aria-pressed") ?? "false";
-		button?.setAttribute("aria-pressed", body.get("kudos") === "give" ? "true" : "false");
+		let body = new FormData();
+		body.set("kudos", total > 0 ? "give" : "remove");
+		if (total > 0) body.set("total", String(total));
+		let before = kudosIn(form).given;
+		showGiven(form, total);
 		try {
 			await handle.frame.reload({ src: form.action, method: "post", body });
 		} catch {
-			button?.setAttribute("aria-pressed", before);
+			showGiven(form, before);
 		} finally {
 			sending = false;
 		}
@@ -187,11 +223,14 @@ export const KudosFormFrame = clientEntry(import.meta.url, function KudosFormFra
 					"submit",
 					(event) => {
 						event.preventDefault();
-						void send(form);
+						void send(form, kudosIn(form).given > 0 ? 0 : 1);
 					},
 					{ signal },
 				);
-				watchHolds(form, signal, () => void send(form));
+				watchHolds(form, signal, {
+					sending: () => sending,
+					give: (total) => void send(form, total),
+				});
 			})}
 		/>
 	);

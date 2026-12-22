@@ -23,7 +23,7 @@ export function KudosSection(handle: Handle<{ href: string }>) {
 				name="kudos"
 				src={handle.props.href}
 				loading="lazy"
-				fallback={<KudosForm action={handle.props.href} count={null} given={false} />}
+				fallback={<KudosForm action={handle.props.href} count={null} given={0} />}
 			/>
 		</section>
 	);

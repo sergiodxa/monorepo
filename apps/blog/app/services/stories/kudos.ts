@@ -13,10 +13,10 @@ import { gte } from "remix/data-table";
 
 import type { BlogModels } from "~/app/models";
 
-/** Kudos one network can give one chapter: room for a school or a phone carrier's shared address. */
+/** Readers one network can bring one chapter: room for a school or a phone carrier's address. */
 export const NETWORK_CHAPTER_CAP = 30;
 
-/** Kudos one network can give across every chapter within a day. */
+/** Chapters one network's readers can give kudos to within a day, each reader counted apart. */
 export const NETWORK_DAY_CAP = 300;
 
 /** The window {@link NETWORK_DAY_CAP} counts over, in milliseconds. */
@@ -59,23 +59,49 @@ export function voterHashes(
 }
 
 /**
- * Gives a chapter the reader's kudos, once however often it is asked.
+ * How many kudos a chapter has from a reader, over every identity they gave them under.
  *
  * @param models The request's models.
- * @param kudos The chapter, the reader's hashes, and the network they come from.
+ * @param chapterId The chapter.
+ * @param hashes The reader's hashes for it.
+ */
+export async function kudosGiven(
+	models: BlogModels,
+	chapterId: string,
+	hashes: ReadonlyArray<string>,
+): Promise<number> {
+	let rows = await models.storyKudos.givenBy(chapterId, hashes);
+	return rows.reduce((sum, row) => sum + row.amount, 0);
+}
+
+/**
+ * Raises a reader's kudos for a chapter to a total, the same however often it is asked. A
+ * reader who already gave some adds to them freely; the caps count readers, so only a first
+ * kudos can meet one.
+ *
+ * @param models The request's models.
+ * @param kudos The chapter, the reader's hashes, their network, and the total they want.
  * @param secret The key the network is hashed with.
  * @param now The moment, stored with the kudos.
- * @returns Whether the chapter has the reader's kudos; `false` when their network met a cap.
+ * @returns The reader's kudos on the chapter now; `0` when their network met a cap.
  */
 export async function giveKudos(
 	models: BlogModels,
-	kudos: { chapterId: string; hashes: ReadonlyArray<string>; network: string },
+	kudos: { chapterId: string; hashes: ReadonlyArray<string>; network: string; total: number },
 	secret: string,
 	now: Date,
-): Promise<boolean> {
+): Promise<number> {
 	let [voter] = kudos.hashes;
-	if (voter === undefined) return false;
-	if (await models.storyKudos.givenBy(kudos.chapterId, kudos.hashes)) return true;
+	if (voter === undefined) return 0;
+	let rows = await models.storyKudos.givenBy(kudos.chapterId, kudos.hashes);
+	let given = rows.reduce((sum, row) => sum + row.amount, 0);
+	if (given >= kudos.total) return given;
+
+	let [row] = rows;
+	if (row !== undefined) {
+		await models.storyKudos.give({ ...row, amount: row.amount + kudos.total - given });
+		return kudos.total;
+	}
 
 	let month = now.toISOString().slice(0, 7);
 	let ip = await keyedHash(`kudos-network:${month}:${secret}`, kudos.network);
@@ -84,13 +110,14 @@ export async function giveKudos(
 		models.storyKudos.query().where({ chapter_id: kudos.chapterId, ip_hash: ip }).count(),
 		models.storyKudos.query().where({ ip_hash: ip }).where(gte("created_at", dayAgo)).count(),
 	]);
-	if (onChapter >= NETWORK_CHAPTER_CAP || today >= NETWORK_DAY_CAP) return false;
+	if (onChapter >= NETWORK_CHAPTER_CAP || today >= NETWORK_DAY_CAP) return 0;
 
 	await models.storyKudos.give({
 		chapter_id: kudos.chapterId,
 		voter_hash: voter,
 		ip_hash: ip,
 		created_at: now.toISOString(),
+		amount: kudos.total,
 	});
-	return true;
+	return kudos.total;
 }

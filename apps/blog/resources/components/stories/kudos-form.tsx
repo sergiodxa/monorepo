@@ -16,8 +16,8 @@ export interface KudosFormProps {
 	action: string;
 	/** The chapter's kudos, or `null` while they load. */
 	count: number | null;
-	/** Whether the reader's kudos are among them, which makes the next tap take them back. */
-	given: boolean;
+	/** How many of them are the reader's own; with any, the next tap takes them back. */
+	given: number;
 	/** The island that sends the form through its frame, where there is one. */
 	children?: RemixNode;
 }
@@ -27,9 +27,15 @@ export function KudosForm(handle: Handle<KudosFormProps>) {
 	return () => {
 		let { action, count, given } = handle.props;
 		return (
-			<form method="post" action={action} class="kudos-form">
-				<input type="hidden" name="kudos" value={given ? "remove" : "give"} />
-				<button type="submit" class="kudos-button" aria-pressed={given ? "true" : "false"}>
+			<form
+				method="post"
+				action={action}
+				class="kudos-form"
+				data-count={count ?? 0}
+				data-given={given}
+			>
+				<input type="hidden" name="kudos" value={given > 0 ? "remove" : "give"} />
+				<button type="submit" class="kudos-button" aria-pressed={given > 0 ? "true" : "false"}>
 					<span class="kudos-heart">
 						<HeartIcon size={22} />
 						<span class="fill">

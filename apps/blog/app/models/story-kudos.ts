@@ -1,6 +1,6 @@
 /**
- * Kudos readers gave chapters: one row per reader and chapter, known only by a hash, so giving
- * twice counts once and taking it back removes it. Counts always come from the rows themselves.
+ * Kudos readers gave chapters: one row per reader and chapter, known only by a hash, with how
+ * many they gave. Counts always add up the rows themselves, so taking kudos back removes them.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,17 +13,19 @@ import { storyKudos } from "~/database/schema";
 
 export const StoryKudos = createModel(storyKudos, {
 	methods: {
-		/** Stores the kudos in one statement; a second one from the same reader changes nothing. */
+		/** Raises the reader's kudos to `amount` in one statement; sent again, it changes nothing. */
 		async give(row: {
 			chapter_id: string;
 			voter_hash: string;
 			ip_hash: string;
 			created_at: string;
+			amount: number;
 		}): Promise<void> {
 			await this.db.exec(sql`
-				insert into "story_kudos" ("chapter_id", "voter_hash", "ip_hash", "created_at")
-				values (${row.chapter_id}, ${row.voter_hash}, ${row.ip_hash}, ${row.created_at})
-				on conflict ("chapter_id", "voter_hash") do nothing
+				insert into "story_kudos" ("chapter_id", "voter_hash", "ip_hash", "created_at", "amount")
+				values (${row.chapter_id}, ${row.voter_hash}, ${row.ip_hash}, ${row.created_at}, ${row.amount})
+				on conflict ("chapter_id", "voter_hash")
+				do update set "amount" = max("amount", excluded."amount")
 			`);
 		},
 
@@ -36,20 +38,29 @@ export const StoryKudos = createModel(storyKudos, {
 				.delete();
 		},
 
-		/** Whether the chapter has kudos under any of the reader's hashes. */
-		async givenBy(chapterId: string, voterHashes: ReadonlyArray<string>): Promise<boolean> {
-			if (voterHashes.length === 0) return false;
-			let count = await this.query()
+		/** The chapter's rows stored under any of the reader's hashes. */
+		async givenBy(chapterId: string, voterHashes: ReadonlyArray<string>) {
+			if (voterHashes.length === 0) return [];
+			return await this.query()
 				.where({ chapter_id: chapterId })
 				.where(inList("voter_hash", [...voterHashes]))
-				.count();
-			return count > 0;
+				.all();
+		},
+
+		/** All the kudos a chapter has, from every reader. */
+		async onChapter(chapterId: string): Promise<number> {
+			let result = await this.db.exec(sql`
+				select coalesce(sum("amount"), 0) as "kudos"
+				from "story_kudos" where "chapter_id" = ${chapterId}
+			`);
+			let [row] = (result.rows ?? []) as Array<{ kudos: number }>;
+			return Number(row?.kudos ?? 0);
 		},
 
 		/** Each chapter's kudos across a story of any length; a chapter with none is missing. */
 		async inStory(storyId: string): Promise<Map<string, number>> {
 			let result = await this.db.exec(sql`
-				select "story_kudos"."chapter_id" as "chapter", count(*) as "kudos"
+				select "story_kudos"."chapter_id" as "chapter", sum("story_kudos"."amount") as "kudos"
 				from "story_kudos" join "story_chapters" on "story_chapters"."id" = "story_kudos"."chapter_id"
 				where "story_chapters"."story_id" = ${storyId}
 				group by "story_kudos"."chapter_id"

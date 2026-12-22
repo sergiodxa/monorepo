@@ -15,7 +15,8 @@ export namespace ChapterKudosView {
 	export interface Model {
 		action: string;
 		count: number;
-		given: boolean;
+		/** How many of them are the reader's own. */
+		given: number;
 		/** Whether the reader's network met its cap, so their kudos were not counted. */
 		limited: boolean;
 	}

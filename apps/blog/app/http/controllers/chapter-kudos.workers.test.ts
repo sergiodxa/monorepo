@@ -1,5 +1,5 @@
 /**
- * Tests kudos through the real router and D1: one per reader and chapter without an account,
+ * Tests kudos through the real router and D1: given without an account up to a reader's most,
  * taken back on request, kept when the reader signs in, capped per network, refused from
  * another site, and shown on the story's page.
  *
@@ -73,10 +73,11 @@ function send(path: string, sender: Sender, init: RequestInit = {}) {
 	);
 }
 
-/** Taps the button of chapter one, or another chapter. */
-function tap(kudos: string, sender: Sender = {}, chapter = "1-chapter-one") {
+/** Taps the button of chapter one, or another chapter; a hold also sends its total. */
+function tap(kudos: string, sender: Sender = {}, chapter = "1-chapter-one", total?: string) {
 	let body = new FormData();
 	body.set("kudos", kudos);
+	if (total !== undefined) body.set("total", total);
 	return send(kudosPath(chapter), sender, { method: "POST", body });
 }
 
@@ -104,7 +105,7 @@ let storyId = "";
 
 /** Chapter one's kudos. */
 function count(): Promise<number> {
-	return models.storyKudos.query().where({ chapter_id: chapterId }).count();
+	return models.storyKudos.onChapter(chapterId);
 }
 
 beforeAll(async () => {
@@ -156,6 +157,30 @@ describe("chapter kudos", () => {
 		expect(await count()).toBe(0);
 	});
 
+	test("add up to the total a held button reached, however often it is sent", async () => {
+		let first = await tap("give", {}, undefined, "4");
+		let cookie = readerCookie(first);
+		expect(await first.text()).toContain('data-given="4"');
+		await tap("give", { cookie }, undefined, "4");
+		expect(await count()).toBe(4);
+		await tap("give", { cookie }, undefined, "2");
+		expect(await count()).toBe(4);
+		await tap("give", { cookie }, undefined, "10");
+		await tap("give");
+		expect(await count()).toBe(11);
+		expect(await models.storyKudos.inStory(storyId)).toEqual(new Map([[chapterId, 11]]));
+
+		await tap("remove", { cookie });
+		expect(await count()).toBe(1);
+	});
+
+	test("refuse a total past a reader's most or that is no whole number", async () => {
+		for (let total of ["11", "0", "-3", "2.5", "lots"]) {
+			expect((await tap("give", {}, undefined, total)).status).toBe(422);
+		}
+		expect(await count()).toBe(0);
+	});
+
 	test("count readers sharing an address apart", async () => {
 		await tap("give");
 		await tap("give");
@@ -167,8 +192,8 @@ describe("chapter kudos", () => {
 		let session = await signedInCookie(await seedUser(db, "guest"), SECRET, { secondStep: false });
 		let cookie = `${reader}; ${session}`;
 		expect(await pressed(await send(kudosPath("1-chapter-one"), { cookie }))).toBe(true);
-		await tap("give", { cookie });
-		expect(await count()).toBe(1);
+		await tap("give", { cookie }, undefined, "3");
+		expect(await count()).toBe(3);
 		await tap("remove", { cookie });
 		expect(await count()).toBe(0);
 	});

@@ -249,9 +249,10 @@ Serialized fiction lives under `/stories`, written in the CMS (`/cms/stories`) o
 or loaded from a manuscript with `sdxc run stories import <file> --story <slug>`. Rerun locally, the
 import syncs: existing chapters are updated in place and new ones come in as drafts.
 
-Readers give a chapter kudos at its end with no account. A signed, random cookie (`story-reader`)
-remembers them, stored only as a hash of its own per chapter, and one network gives at most 30 per
-chapter and 300 a day (`app/services/stories/kudos.ts`). The story page's counts are up to an hour old.
+Readers give a chapter kudos at its end with no account: one with a tap, up to 10 by holding the
+button (`config/kudos.ts`). A signed, random cookie (`story-reader`) remembers them, stored only as a
+hash of its own per chapter, and one network counts at most 30 readers per chapter and 300 a day
+(`app/services/stories/kudos.ts`). The story page's counts are up to an hour old.
 
 ### Manuscript format
 

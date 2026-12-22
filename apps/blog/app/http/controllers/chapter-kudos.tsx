@@ -27,7 +27,7 @@ import { getEnv } from "~/app/http/middleware/env";
 import { ChapterParamsSchema, chapterSegment } from "~/app/http/validators/stories";
 import { KudosSchema } from "~/app/http/validators/story-kudos";
 import { commentTarget } from "~/app/services/stories/comments";
-import { giveKudos, voterHashes } from "~/app/services/stories/kudos";
+import { giveKudos, kudosGiven, voterHashes } from "~/app/services/stories/kudos";
 import { KUDOS_ID } from "~/resources/components/stories/kudos-section";
 import { ChapterKudosView } from "~/resources/views/stories/kudos";
 import { chapterHref } from "~/resources/views/stories/story";
@@ -83,12 +83,12 @@ function toChapter(story: Story, chapter: Chapter, headers?: HeadersInit): Respo
 async function renderKudos(
 	ctx: AppContext,
 	where: { story: Story; chapter: Chapter },
-	given: boolean,
+	given: number,
 	limited: boolean,
 	headers: Headers = new Headers(),
 ): Promise<Response> {
 	let { story, chapter } = where;
-	let count = await ctx.models.storyKudos.query().where({ chapter_id: chapter.id }).count();
+	let count = await ctx.models.storyKudos.onChapter(chapter.id);
 	for (let [name, value] of Object.entries(KUDOS_HEADERS)) headers.set(name, value);
 	let action = routes.chapterKudos.action.href({
 		story: story.slug,
@@ -109,7 +109,7 @@ export default createController(routes.chapterKudos, {
 				token: await readerCookie().parse(ctx.request.headers.get("cookie")),
 			};
 			let hashes = await voterHashes(getEnv("COOKIE_SESSION_SECRET"), where.chapter.id, reader);
-			let given = await ctx.models.storyKudos.givenBy(where.chapter.id, hashes);
+			let given = await kudosGiven(ctx.models, where.chapter.id, hashes);
 			return renderKudos(ctx, where, given, false);
 		},
 
@@ -137,16 +137,17 @@ export default createController(routes.chapterKudos, {
 			}
 
 			let hashes = await voterHashes(secret, where.chapter.id, reader);
-			let given = false;
+			let given = 0;
 			if (give) {
 				let network = ctx.ip?.network({ v4: 32, v6: 64 }).toString() ?? "unknown";
-				let kudos = { chapterId: where.chapter.id, hashes, network };
+				let total = form.data.total ?? 1;
+				let kudos = { chapterId: where.chapter.id, hashes, network, total };
 				given = await giveKudos(ctx.models, kudos, secret, new Date());
 			} else {
 				await ctx.models.storyKudos.takeBack(where.chapter.id, hashes);
 			}
-			let limited = give && !given;
-			ctx.log.set({ kudos: { outcome: limited ? "limited" : form.data.kudos } });
+			let limited = give && given === 0;
+			ctx.log.set({ kudos: { outcome: limited ? "limited" : form.data.kudos, given } });
 			if (!fromFrame(ctx)) return toChapter(where.story, where.chapter, headers);
 			return renderKudos(ctx, where, given, limited, headers);
 		},
