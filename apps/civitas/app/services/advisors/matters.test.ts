@@ -466,6 +466,9 @@ describe("raisedByChange", () => {
 		});
 		expect(raisedByChange(ledger(-500))[0]?.matter).toBe("utilities.diesel-loss");
 		expect(raisedByChange(ledger(0))).toEqual([]);
+		let large = raisedByChange(ledger(-500_000_000));
+		expect(large[0]?.matter).toBe("utilities.diesel-large");
+		expect(large[0]?.params?.saving).toBeGreaterThan(0);
 	});
 
 	test("raises only the matters its change lists", () => {

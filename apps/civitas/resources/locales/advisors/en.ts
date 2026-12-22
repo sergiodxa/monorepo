@@ -355,7 +355,20 @@ export default {
 					b: "We're still selling diesel power for less than it costs us.",
 				},
 				advice:
-					"Diesel is for emergencies. A solar farm or another kind of plant carries the load without the fuel bill.",
+					"Diesel is for emergencies. A small grid contract carries up to 10 MW at 0.14 a kWh and runs before the generators; a solar farm carries the load by day with no fuel bill at all.",
+			},
+			"diesel-large": {
+				first: {
+					a: "The generators are carrying a whole city now. Last month a grid contract would have saved us {$saving}.",
+					b: "Last month's diesel bill was {$saving} more than buying the same power from the grid.",
+					c: "We're running more than ten megawatts on diesel. That's {$saving} a month we don't need to spend.",
+				},
+				lasting: {
+					a: "Another month on diesel, another {$saving} we could have kept.",
+					b: "The generators still carry the city, and the grid would still cost {$saving} less.",
+				},
+				advice:
+					"Once the city has 30,000 residents, sign a medium grid contract, 100 MW at 0.12 a kWh. Before that, a gas turbine does the job wherever the game has gas. Both run before the generators. Lay a transmission line from it if the streets along its edge fill up.",
 			},
 		},
 		streets: {

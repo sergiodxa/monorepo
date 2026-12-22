@@ -359,7 +359,20 @@ export default {
 					b: "Seguimos vendiendo la luz del gasoil por menos de lo que nos cuesta.",
 				},
 				advice:
-					"El gasoil es para emergencias. Un parque solar u otro tipo de planta sostiene la carga sin la factura de combustible.",
+					"El gasoil es para emergencias. Un contrato chico con la red lleva hasta 10 MW a 0,14 el kWh y entra antes que los generadores; un parque solar sostiene la carga de día sin factura de combustible.",
+			},
+			"diesel-large": {
+				first: {
+					a: "Los generadores ya cargan con una ciudad entera. El mes pasado un contrato con la red nos habría ahorrado {$saving}.",
+					b: "La factura de gasoil del mes pasado salió {$saving} más cara que comprarle la misma energía a la red.",
+					c: "Estamos generando más de diez megavatios a gasoil. Son {$saving} por mes que no hace falta gastar.",
+				},
+				lasting: {
+					a: "Otro mes a gasoil, otros {$saving} que podíamos guardar.",
+					b: "Los generadores siguen cargando con la ciudad, y la red seguiría costando {$saving} menos.",
+				},
+				advice:
+					"Cuando la ciudad llegue a 30.000 habitantes, firmá un contrato mediano con la red, 100 MW a 0,12 el kWh. Antes de eso, una turbina de gas hace el trabajo si la partida tiene gas. Los dos entran antes que los generadores. Si se llenan las calles a su alrededor, tendé una línea de transmisión desde ahí.",
 			},
 		},
 		streets: {

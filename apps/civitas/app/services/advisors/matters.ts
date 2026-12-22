@@ -11,6 +11,9 @@ import type { WorldChange } from "../simulation/changes";
 import type { Message, MessageId, ParamKind } from "../simulation/messages";
 import type { Stats } from "../simulation/types";
 
+import { BUILDING_TYPES } from "../simulation/catalog";
+import { GENERATOR_LITRES_PER_KWH, dieselPrice } from "../simulation/fuel";
+
 /** The seven advisors, each owning one area of the city. */
 export const ADVISORS = [
 	"treasury",
@@ -336,6 +339,13 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"utilities.diesel-large": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { saving: "centavos" },
+		rejoinder: "cost",
+	},
 	"services.first-bed": { advisor: "services", tone: "warning", levels: ONCE, params: {} },
 	"services.word-spreading": {
 		advisor: "services",
@@ -593,7 +603,7 @@ export const CHANGE_MATTERS = {
 	fiscal: ["treasury.emergency"],
 	decision: ["treasury.outside-tax"],
 	breakdown: ["utilities.cut-off"],
-	ledger: ["utilities.diesel-loss"],
+	ledger: ["utilities.diesel-loss", "utilities.diesel-large"],
 	flood: ["environment.flood-storm", "environment.flood-surge", "environment.flood-displaced"],
 	bill: [
 		"politics.opposition-raise",
@@ -685,6 +695,20 @@ function careRaised(report: Message): ReadonlyArray<Raised> {
 		default:
 			return [];
 	}
+}
+
+/** A month of diesel generation at an average 10 MW, in kWh: the load a grid contract M carries. */
+const LARGE_DIESEL_KWH = 10_000 * 24 * 30;
+
+/**
+ * What a month's diesel bill of `fuel` centavos would have cost less as contract M's power, in
+ * centavos, once the generators average 10 MW; null below that, where contract S fits instead.
+ */
+function dieselSaving(fuel: number): number | null {
+	let kWh = fuel / 100 / (GENERATOR_LITRES_PER_KWH * dieselPrice());
+	if (kWh < LARGE_DIESEL_KWH) return null;
+	let price = BUILDING_TYPES.gridContractMedium?.capabilities?.electricityPrice ?? 0;
+	return Math.round(fuel - kWh * price * 100);
 }
 
 /** The extra care from dirty air and noise from which the environment advisor warns of it. */
@@ -876,7 +900,10 @@ export function raisedByChange(
 			for (let lines of Object.values(change.ledger.previous)) {
 				fuel += Math.abs(lines["generation-fuel"] ?? 0);
 			}
-			return fuel > 0 ? [raise("utilities.diesel-loss")] : [];
+			if (fuel <= 0) return [];
+			let saving = dieselSaving(fuel);
+			if (saving === null) return [raise("utilities.diesel-loss")];
+			return [raise("utilities.diesel-large", false, { saving })];
 		}
 		case "flood": {
 			let { kind, buildings, displaced } = change.record;
