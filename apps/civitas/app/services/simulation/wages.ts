@@ -26,10 +26,18 @@ export interface WageRates {
 	average: number;
 	/** Workers holding a qualification some post asks for who work in posts that need less. */
 	unused: Record<string, number>;
+	/** Posts asking for each qualification, and how many of them a holder of it fills. */
+	posts: Record<string, PostCount>;
+}
+
+/** A qualification's posts across the city, in whole workers. */
+export interface PostCount {
+	asked: number;
+	filled: number;
 }
 
 /** The pay of a city with flat wages: every job pays the basic wage. */
-const FLAT: WageRates = { byType: new Map(), average: 1, unused: {} };
+const FLAT: WageRates = { byType: new Map(), average: 1, unused: {}, posts: {} };
 
 /**
  * This month's pay: the posts every building's workers fill, matched to the qualifications the
@@ -66,7 +74,17 @@ export function wageRates(world: World): WageRates {
 		rates.set(required, need <= 0 ? factor : (got * factor + (need - got) * below) / need);
 	}
 	let byType = typeFactors(world, rates);
-	return { byType, average: averageFactor(world, byType), unused: unusedHolders(pools, posts) };
+	let counts: Record<string, PostCount> = {};
+	for (let required of ordered) {
+		let asked = Math.round(posts.get(required) ?? 0);
+		counts[required] = { asked, filled: Math.min(asked, Math.round(filled.get(required) ?? 0)) };
+	}
+	return {
+		byType,
+		average: averageFactor(world, byType),
+		unused: unusedHolders(pools, posts),
+		posts: counts,
+	};
 }
 
 /** The multiple a job in a building of `type` pays under `rates`. */

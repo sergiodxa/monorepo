@@ -56,6 +56,7 @@ describe("wages", () => {
 
 		expect(basicWage(sim.world)).toBe(sim.world.data.config.prices.wage);
 		expect(rates.average).toBe(1);
+		expect(rates.posts).toEqual({});
 		for (let building of sim.world.buildings()) expect(typeWage(rates, building.type)).toBe(1);
 	});
 
@@ -107,5 +108,8 @@ describe("wages", () => {
 		let wages = sim.diagnostics().economy?.wages;
 		expect(wages?.average).toBeGreaterThan(1);
 		expect(wages?.unused.technician).toBeGreaterThan(0);
+		let technician = wages?.posts.technician;
+		expect(technician?.asked).toBeGreaterThan(0);
+		expect(technician?.filled).toBe(technician?.asked);
 	});
 });
