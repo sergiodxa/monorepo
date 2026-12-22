@@ -111,7 +111,7 @@ describe("figures", () => {
 		expect(networks).toHaveLength(NETWORKS_SHOWN);
 		expect(networks[0]?.title).toMatch(/red regional$/);
 		expect(networks[0]?.facts.map(([label]) => label)).toEqual([
-			"Pedido",
+			"Demanda",
 			"Producido",
 			"Importado",
 			"Cubierto",
