@@ -24,6 +24,7 @@ export const publicFinance: System = {
 	owns: ["debt", "agreements"],
 	phases: {
 		settle({ world }) {
+			world.report("openings", []);
 			recordRevenue(world);
 			for (let rule of world.data.revenueSharing) settleSharing(world, rule);
 			settleAgreements(world);

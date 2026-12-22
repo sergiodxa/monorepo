@@ -291,6 +291,16 @@ export interface Diagnostics {
 	renewal: RenewalCandidate[];
 	/** Null in a game that never priced fuel. */
 	fuel: FuelReport | null;
+	/** The player's buildings opened since the month began that cost more than the surplus left. */
+	openings: OpeningReport[];
+}
+
+/** A building that opened costing more a month than the last month's running surplus, in currency. */
+export interface OpeningReport {
+	building: string;
+	/** Upkeep and staff wages a month. */
+	cost: number;
+	surplus: number;
 }
 
 /** One kind of care in a month: units left untreated, sent to the province, and idle in the city. */
@@ -321,6 +331,7 @@ export function emptyDiagnostics(): Diagnostics {
 		reliability: null,
 		renewal: [],
 		fuel: null,
+		openings: [],
 	};
 }
 
@@ -344,6 +355,9 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		messages.push(...explainReliability(diagnostics.reliability));
 	}
 	if (diagnostics.fuel != null) messages.push(...explainFuel(diagnostics.fuel));
+	for (let opening of diagnostics.openings ?? []) {
+		messages.push(message("finance.running-cost", { ...opening }));
+	}
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
 			message("renewal.worth-it", {

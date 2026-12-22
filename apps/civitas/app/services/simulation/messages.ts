@@ -78,6 +78,7 @@ export const MESSAGES = {
 		fundsCost: "centavos",
 	},
 	"migration.arrived": { people: "count", kept: "currency", region: "currency" },
+	"finance.running-cost": { building: "building", cost: "currency", surplus: "currency" },
 	"migration.no-arrivals.no-vacant-dwelling": {},
 	"migration.no-arrivals.no-open-job": {},
 	"migration.no-arrivals.region-pays-better": { kept: "currency", region: "currency" },

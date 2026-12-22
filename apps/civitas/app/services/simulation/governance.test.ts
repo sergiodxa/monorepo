@@ -12,12 +12,14 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
+import type { Building } from "./types";
 
 import { MONTH } from "./calendar";
 import {
 	DEFICIT_MONTHS,
 	EMERGENCY_RESERVE_MONTHS,
 	governSimulated,
+	noteOpening,
 	RECOVERED_RESERVE_MONTHS,
 	recordFiscalStates,
 	RATE_STEP,
@@ -26,6 +28,7 @@ import {
 } from "./governance";
 import { toCentavos } from "./money";
 import { PRESETS } from "./settings";
+import { runningCost } from "./wages";
 
 const PROVINCE = "g-ar-ba";
 const NATION = "g-ar";
@@ -258,5 +261,55 @@ describe("control", () => {
 				government: expect.objectContaining({ id: NATION }),
 			}),
 		);
+	});
+});
+
+describe("running costs of what opens", () => {
+	/** A school the city opens after a month that took in `surplus` and spent 50,000 on construction. */
+	function openSchool(surplus: number) {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let account = sim.world.data.governments[CITY]?.account ?? "";
+		sim.world.data.ledger.previous = {
+			[account]: {
+				"business-tax": toCentavos(surplus),
+				construction: -toCentavos(50_000),
+			},
+		};
+		let school: Building = {
+			id: "b-school",
+			type: "school",
+			x: 0,
+			y: 0,
+			width: 2,
+			height: 2,
+			owner: account,
+			status: "operating",
+			network: 0,
+			connected: true,
+			service: { electricity: 1, water: 1 },
+			residents: 0,
+			workers: 0,
+		};
+		noteOpening(sim.world, school);
+		return sim;
+	}
+
+	test("a school costing more than the surplus left, its staff included, is reported the month it opens", () => {
+		let sim = openSchool(1_000);
+		let running = runningCost(sim.world, "school");
+		let cost = Math.round((running?.upkeep ?? 0) + (running?.wages ?? 0));
+		expect(cost).toBeGreaterThan(running?.upkeep ?? 0);
+		expect(sim.world.diagnostics.openings).toEqual([{ building: "school", cost, surplus: 1_000 }]);
+		expect(sim.diagnostics().messages).toContainEqual(
+			expect.objectContaining({ id: "finance.running-cost" }),
+		);
+
+		sim.advanceTo(MONTH);
+		expect(sim.world.diagnostics.openings).toEqual([]);
+	});
+
+	test("a surplus that covers it, construction set aside, says nothing", () => {
+		let sim = openSchool(10_000_000);
+		expect(sim.world.diagnostics.openings).toEqual([]);
 	});
 });

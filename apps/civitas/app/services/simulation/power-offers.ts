@@ -81,10 +81,10 @@ export function powerOffers(world: World, actor: string): PowerOffer[] {
 	let government = world.data.governments[actor];
 	if (government === undefined) return [];
 	let offers: PowerOffer[] = [];
+	let granted = grantedTechnologies(world, actor);
 	for (let type of powerTypes(world)) {
 		let power = POWER_FOR_CATEGORY[type.category];
 		if (power === undefined || !government.powers.includes(power)) continue;
-		let granted = grantedTechnologies(world, actor);
 		if (gateOf(world, type, granted) !== undefined) continue;
 		let figures = constructionFigures(
 			type,

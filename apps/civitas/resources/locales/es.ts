@@ -1384,6 +1384,10 @@ export default {
 			"road-works":
 				"Las cuadrillas bachearon {$patched} tramos y repavimentaron {$resurfaced}, por {$cost}.",
 		},
+		finance: {
+			"running-cost":
+				"El nuevo {$building} cuesta {$cost} por mes en funcionamiento, con su personal, más que el superávit del mes pasado de {$surplus}.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovar un {$building} costaría {$cost}, llevaría {$days} días y ahorraría {$saving} por año.",

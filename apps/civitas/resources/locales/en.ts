@@ -1351,6 +1351,10 @@ export default {
 			"road-works":
 				"Crews patched {$patched} road segments and resurfaced {$resurfaced}, for {$cost}.",
 		},
+		finance: {
+			"running-cost":
+				"The new {$building} costs {$cost} a month to run, staff included, more than last month's surplus of {$surplus}.",
+		},
 		renewal: {
 			"worth-it":
 				"Renovating a {$building} would cost {$cost} and take {$days} days, and save {$saving} a year.",

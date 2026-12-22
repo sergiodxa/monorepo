@@ -7,12 +7,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Government } from "./types";
+import type { Building, Government } from "./types";
 import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
+import { CENTAVOS_PER_UNIT } from "./money";
 import { POLICIES, policyFor, resolveParameters } from "./policies";
+import { collegePayer } from "./systems/higher-education";
 import { MAX_TAX_RATE } from "./taxes";
+import { runningCost } from "./wages";
 
 /** What a simulated government did, and the measurement against the threshold that moved it. */
 export interface Decision {
@@ -122,6 +125,36 @@ export function lastMonthBudget(world: World, account: string): { net: number; s
 	let net = lines.reduce((sum, [, amount]) => sum + amount, 0);
 	let spending = lines.reduce((sum, [, amount]) => sum - Math.min(0, amount), 0);
 	return { net, spending };
+}
+
+/**
+ * What the month just closed left over for running costs, in centavos: its budget with what it
+ * paid for new and renewed assets added back, since that spending ends when the works do.
+ */
+export function lastMonthRunningSurplus(world: World, account: string): number {
+	let { net } = lastMonthBudget(world, account);
+	let capital = Object.entries(world.data.ledger.previous[account] ?? {})
+		.filter(([reason]) => CAPITAL.has(reason))
+		.reduce((sum, [, amount]) => sum - Math.min(0, amount), 0);
+	return net + capital;
+}
+
+/**
+ * Records a player's building that opens costing more a month than last month's running surplus
+ * left, so the treasury advisor warns the month it opens: the card shows its upkeep, while its
+ * staff's wages often make up most of what it costs. A college another government funds costs nothing.
+ */
+export function noteOpening(world: World, building: Building): void {
+	let government = world.data.governments[world.data.player.government];
+	if (government === undefined || building.owner !== government.account) return;
+	let running = runningCost(world, building.type);
+	if (running === null) return;
+	let payer = collegePayer(world, building.type);
+	let cost = typeof payer === "string" ? 0 : running.upkeep + running.wages;
+	let surplus = lastMonthRunningSurplus(world, government.account) / CENTAVOS_PER_UNIT;
+	if (cost <= 0 || cost <= surplus) return;
+	let opening = { building: building.type, cost: Math.round(cost), surplus: Math.round(surplus) };
+	world.report("openings", [...world.diagnostics.openings, opening]);
 }
 
 /**

@@ -35,6 +35,7 @@ import { executeCommand, planCommand } from "./commands";
 import { condition } from "./condition";
 import { construction } from "./construction";
 import { explain } from "./diagnostics";
+import { noteOpening } from "./governance";
 import { land } from "./land";
 import { warmLandValue } from "./land-value";
 import { submitCommand } from "./legislature";
@@ -332,6 +333,7 @@ function handleEvent(world: World, event: ScheduledEvent) {
 	building.status = "operating";
 	delete building.completesAt;
 	world.touchBuilding(building);
+	if (event.type === "construction-complete") noteOpening(world, building);
 }
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
