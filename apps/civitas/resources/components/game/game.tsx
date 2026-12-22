@@ -112,6 +112,7 @@ import {
 	HudWindow,
 	PaceButton,
 	PaceControl,
+	PaceMenu,
 	RAIL_WIDTH,
 	Rail,
 	RailAction,
@@ -2078,6 +2079,33 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									</span>
 								</PaceButton>
 							))}
+							<PaceMenu
+								id="pace-menu"
+								label={t("toolbar.speeds")}
+								current={
+									<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
+										{"▶".repeat(Math.max(1, speed))}
+									</span>
+								}
+							>
+								{SPEEDS.map((value) => (
+									<PaceButton
+										key={value}
+										speed={value}
+										label={t("toolbar.speed", { speed: value })}
+										title={t("status.speedTitle", {
+											speed: value,
+											slower: keyFor("pace", -1),
+											faster: keyFor("pace", 1),
+										})}
+										pressed={speed === value}
+									>
+										<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
+											{"▶".repeat(value)}
+										</span>
+									</PaceButton>
+								))}
+							</PaceMenu>
 						</PaceControl>
 					</BarArea>
 				</StatusBar>

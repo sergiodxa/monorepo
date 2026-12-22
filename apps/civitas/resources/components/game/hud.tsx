@@ -10,7 +10,7 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { Keyboard, Popover } from "@sdxc/ui";
-import { css, ref } from "remix/component";
+import { css, on, ref } from "remix/component";
 
 import type { ArtName } from "./art";
 
@@ -1046,12 +1046,19 @@ export function BarMenu(
 	};
 }
 
-/** The pace control: chunky segments for pause and each speed, the running one sunk in. */
+/** The bar width under which the pace control folds its speeds into one menu. */
+const PACE_FOLD = "(max-width: 900px)";
+
+/**
+ * The pace control: chunky segments for pause and each speed, the running one sunk in. On a
+ * narrow bar the speeds fold into its `PaceMenu`, and pause stays one tap away beside it.
+ */
 export function PaceControl(handle: Handle<{ label: string; children: RemixNode }>) {
 	return () => (
 		<div
 			role="group"
 			aria-label={handle.props.label}
+			data-pace
 			style={paint("inspect")}
 			mix={css({
 				display: "flex",
@@ -1060,11 +1067,81 @@ export function PaceControl(handle: Handle<{ label: string; children: RemixNode 
 				padding: "0.1875rem",
 				borderRadius: "8px",
 				background: "var(--hud-well)",
+				[`@media ${PACE_FOLD}`]: { '& > [data-speed]:not([data-speed="0"])': { display: "none" } },
 			})}
 		>
 			{handle.props.children}
 		</div>
 	);
+}
+
+/**
+ * The pace control's folded speeds: a segment showing the running speed that opens the speeds as
+ * a menu above the bar, shown only on a narrow bar; picking a speed closes the menu.
+ */
+export function PaceMenu(
+	handle: Handle<{ id: string; label: string; current: RemixNode; children: RemixNode }>,
+) {
+	return () => {
+		let { children, current, id, label } = handle.props;
+		return (
+			<>
+				<button
+					type="button"
+					aria-label={label}
+					title={label}
+					commandfor={id}
+					command="toggle-popover"
+					data-pace-menu
+					mix={css({
+						display: "none",
+						alignItems: "center",
+						gap: "0.25rem",
+						minInlineSize: "var(--hud-pace)",
+						blockSize: "1.875rem",
+						padding: "0 var(--hud-pace-pad)",
+						border: "0",
+						borderRadius: "6px",
+						fontFamily: DISPLAY_FONT,
+						fontSize: "0.875rem",
+						fontWeight: "900",
+						color: "var(--hud-ink)",
+						background: "transparent",
+						cursor: "pointer",
+						"&:hover, &:has(+ :popover-open)": { background: "var(--hud-well)" },
+						"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "1px" },
+						[`@media ${PACE_FOLD}`]: { display: "inline-flex" },
+					})}
+				>
+					{current}
+					<span aria-hidden="true" mix={css({ fontSize: "0.625rem" })}>
+						▾
+					</span>
+				</button>
+				<Popover
+					id={id}
+					placement="top-end"
+					aria-label={label}
+					mix={[
+						hudSurface(),
+						on("click", (event) => {
+							if (event.target instanceof Element && event.target.closest("[data-speed]") !== null)
+								event.currentTarget.hidePopover();
+						}),
+						css({
+							"--ui-popover-offset": `calc(2 * ${HUD_INSET} + 1px)`,
+							borderRadius: "14px",
+							padding: "0.375rem",
+							display: "flex",
+							gap: "0.1875rem",
+						}),
+					]}
+				>
+					{children}
+				</Popover>
+			</>
+		);
+	};
 }
 
 /** One segment of the pace control. */

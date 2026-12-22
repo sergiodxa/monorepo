@@ -131,6 +131,7 @@ export default {
 		time: "Tiempo",
 		pause: "Pausa",
 		speed: "Velocidad {$speed}",
+		speeds: "Velocidades",
 		overlays: "Capas",
 		zoning: "Zonas",
 		electricity: "Electricidad",

@@ -25,6 +25,7 @@ import {
 	CityBadge,
 	PaceButton,
 	PaceControl,
+	PaceMenu,
 	Rail,
 	RailAction,
 	RailFlyout,
@@ -178,23 +179,13 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures; flyoutHeigh
 					<BarArea label={t("status.timeArea")} end>
 						<Stat art="clock" label={t("city.date")} value={figures.date} />
 						<PaceControl label={t("toolbar.time")}>
-							{[0, 1, 2, 3, 4].map((speed) => (
-								<PaceButton
-									key={speed}
-									speed={speed}
-									label={String(speed)}
-									title=""
-									pressed={speed === 0}
-								>
-									{speed === 0 ? (
-										"❚❚"
-									) : (
-										<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
-											{"▶".repeat(speed)}
-										</span>
-									)}
-								</PaceButton>
-							))}
+							<PaceButton speed={0} label={t("toolbar.pause")} title="" pressed>
+								❚❚
+							</PaceButton>
+							{SPEED_BUTTONS}
+							<PaceMenu id="pace-menu" label={t("toolbar.speeds")} current="❚❚">
+								{SPEED_BUTTONS}
+							</PaceMenu>
 						</PaceControl>
 					</BarArea>
 				</StatusBar>
@@ -202,6 +193,13 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures; flyoutHeigh
 		);
 	};
 }
+
+/** The four speed segments, which the bar shows inline and its folded menu repeats. */
+const SPEED_BUTTONS = [1, 2, 3, 4].map((speed) => (
+	<PaceButton key={speed} speed={speed} label={`Speed ${speed}`} title="" pressed={false}>
+		<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>{"▶".repeat(speed)}</span>
+	</PaceButton>
+));
 
 /** Renders the HUD at a window of `width` by `height`. */
 async function show(
@@ -351,7 +349,7 @@ describe("HUD layout", () => {
 		let targets = [
 			...document.querySelectorAll<HTMLElement>("nav button"),
 			one("[data-window=city]"),
-			...document.querySelectorAll<HTMLElement>("footer [data-speed]"),
+			...document.querySelectorAll<HTMLElement>("footer [data-pace] > [data-speed]"),
 		];
 
 		for (let target of targets) {
@@ -464,7 +462,10 @@ describe("HUD layout", () => {
 
 	/** The distinct rows the bar's areas sit on. */
 	function rows(): number {
-		let centres = [...one("footer").querySelectorAll("[data-stat], button")].map((piece) => {
+		let shown = [...one("footer").querySelectorAll("[data-stat], button")].filter(
+			(piece) => piece.getBoundingClientRect().width > 0,
+		);
+		let centres = shown.map((piece) => {
 			let box = piece.getBoundingClientRect();
 			return Math.round((box.top + box.height / 2) / 8);
 		});
@@ -481,12 +482,39 @@ describe("HUD layout", () => {
 	});
 
 	test.each(["en", "es"] as const)(
-		"fits a landscape phone's bar in one row in %s",
+		"fits a landscape phone's bar in one row in %s, demand meter and date included",
 		async (language) => {
-			await show(812, 375, language);
+			await show(812, 375, language, { ...FIGURES[language], demand: true });
 			expect(rows()).toBe(1);
+			expect(one("[data-stat] [title], [data-stat]").textContent).not.toBe("");
+			expect(one("[role=img][aria-label]").getBoundingClientRect().width).toBeGreaterThan(0);
 		},
 	);
+
+	test("folds a phone's speeds into one menu, with pause still one tap away", async () => {
+		await show(812, 375);
+		let pause = one('[data-pace] > [data-speed="0"]');
+		let menu = one("[data-pace-menu]");
+		let inline = [
+			...document.querySelectorAll<HTMLElement>('[data-pace] > [data-speed]:not([data-speed="0"])'),
+		];
+
+		expect(pause.getBoundingClientRect().width).toBeGreaterThan(0);
+		expect(inline.every((button) => button.getBoundingClientRect().width === 0)).toBe(true);
+		await userEvent.click(menu);
+		let popover = one("#pace-menu");
+		expect(popover.matches(":popover-open")).toBe(true);
+		expect(popover.querySelectorAll("[data-speed]")).toHaveLength(4);
+		await userEvent.click(popover.querySelector<HTMLElement>('[data-speed="2"]')!);
+		expect(popover.matches(":popover-open")).toBe(false);
+	});
+
+	test("keeps every speed inline on a wide bar, with no menu", async () => {
+		await show(1280, 720);
+		expect(one("[data-pace-menu]").getBoundingClientRect().width).toBe(0);
+		let inline = document.querySelectorAll<HTMLElement>("[data-pace] > [data-speed]");
+		expect([...inline].every((button) => button.getBoundingClientRect().width > 0)).toBe(true);
+	});
 
 	test.each(["en", "es"] as const)(
 		"keeps a city of millions on one row at 1211px in %s, the exact figures on hover",
