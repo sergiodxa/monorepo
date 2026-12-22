@@ -31,6 +31,7 @@ import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Message } from "~/app/services/simulation/messages";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
+import type { ServiceShortfall } from "~/app/services/simulation/types";
 
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
@@ -1816,7 +1817,31 @@ function signedMoney(locale: Locale, value: number): string {
 /** The rows a player checks at a glance: the date, people, jobs and money. */
 function headline(locale: Locale, view: WorldView): Facts {
 	let keys = new Set(headlineLabels(locale));
-	return indicators(locale, view).filter(([label]) => keys.has(label));
+	return [
+		...indicators(locale, view).filter(([label]) => keys.has(label)),
+		...shortfalls(locale, view),
+	];
+}
+
+/**
+ * Pupils without a school and patients without care, split the way the engine counts them: no
+ * school or clinic within reach, or every reachable one full. Nothing while everyone is served.
+ */
+function shortfalls(locale: Locale, view: WorldView): Facts {
+	let { t, integer } = locale;
+	let rows: Array<[string, string]> = [];
+	let services: Array<[string, ServiceShortfall | undefined]> = [
+		["education", view.stats.education.unmet],
+		["healthcare", view.stats.healthcare.unmet],
+	];
+	for (let [service, unmet] of services) {
+		if (unmet === undefined || unmet.unreached + unmet.full <= 0) continue;
+		let reasons: string[] = [];
+		if (unmet.unreached > 0) reasons.push(t("city.unreached", { count: integer(unmet.unreached) }));
+		if (unmet.full > 0) reasons.push(t("city.full", { count: integer(unmet.full) }));
+		rows.push([t(`city.unmet.${service}` as "city.unmet.education"), reasons.join(", ")]);
+	}
+	return rows;
 }
 
 /** Every other city row, one disclosure away. */
