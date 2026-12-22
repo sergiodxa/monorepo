@@ -89,6 +89,7 @@ export default {
 		mixed: "mixed use",
 	},
 	city: {
+		more: "More about the city",
 		heading: "City",
 		date: "Date",
 		rules: "Rules",
@@ -115,6 +116,7 @@ export default {
 		engine: "Engine",
 	},
 	inspector: {
+		close: "Close (Esc)",
 		flooded: "Flooded",
 		reopens: "Closed, reopens {$date}",
 		heading: "Inspector",
@@ -400,6 +402,7 @@ export default {
 			"utility-tariffs": "Utility tariffs",
 			"street-utilities": "Utilities along streets",
 			"school-funding": "School funding",
+			"asset-maintenance": "Maintenance budget",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -425,6 +428,18 @@ export default {
 						"Streets are laid bare, and you lay power lines and water pipes yourself. Takes effect once streets carry utility networks.",
 				},
 			},
+			"asset-maintenance": {
+				full: {
+					name: "Full maintenance",
+					description:
+						"Every building and road gets all the upkeep it needs each month. This is the rule when nothing is in force.",
+				},
+				budget: {
+					name: "Maintenance budget",
+					description:
+						"Fund a share of the upkeep your buildings and roads need each month. Underfunded assets wear faster and break down more; with no budget in force, all of it is funded.",
+				},
+			},
 			"school-funding": {
 				"per-student-payment": {
 					name: "Pay private schools per student",
@@ -444,6 +459,7 @@ export default {
 			householdShare: "Households pay",
 			businessMultiplier: "Businesses pay",
 			perStudent: "Per pupil each month",
+			funded: "Funded",
 		},
 		units: {
 			share: "% of the price",
@@ -451,6 +467,7 @@ export default {
 			"currency/kWh": "$ per kWh",
 			"currency/m³": "$ per m³",
 			"currency/month": "$ a month",
+			"share-of-need": "% of what assets need",
 		},
 	},
 	debt: {

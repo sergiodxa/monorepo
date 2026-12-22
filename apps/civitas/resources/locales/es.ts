@@ -93,6 +93,7 @@ export default {
 		mixed: "uso mixto",
 	},
 	city: {
+		more: "Más sobre la ciudad",
 		heading: "Ciudad",
 		date: "Fecha",
 		rules: "Reglas",
@@ -121,6 +122,7 @@ export default {
 		engine: "Motor",
 	},
 	inspector: {
+		close: "Cerrar (Esc)",
 		flooded: "Inundado",
 		reopens: "Cerrado, reabre el {$date}",
 		heading: "Inspector",
@@ -407,6 +409,7 @@ export default {
 			"utility-tariffs": "Tarifas de servicios",
 			"street-utilities": "Servicios en las calles",
 			"school-funding": "Financiamiento escolar",
+			"asset-maintenance": "Presupuesto de mantenimiento",
 		},
 		catalog: {
 			"utility-tariffs": {
@@ -432,6 +435,18 @@ export default {
 						"Las calles se hacen sin servicios y vos tendés las líneas eléctricas y los caños de agua. Rige cuando las calles lleven redes de servicios.",
 				},
 			},
+			"asset-maintenance": {
+				full: {
+					name: "Mantenimiento completo",
+					description:
+						"Cada edificio y calle recibe todo el mantenimiento que necesita cada mes. Es la regla cuando no hay nada vigente.",
+				},
+				budget: {
+					name: "Presupuesto de mantenimiento",
+					description:
+						"Financia una parte del mantenimiento que tus edificios y calles necesitan cada mes. Lo desfinanciado se desgasta más rápido y se rompe más; sin presupuesto vigente se financia todo.",
+				},
+			},
 			"school-funding": {
 				"per-student-payment": {
 					name: "Pagar a las escuelas privadas por alumno",
@@ -451,6 +466,7 @@ export default {
 			householdShare: "Pagan los hogares",
 			businessMultiplier: "Pagan las empresas",
 			perStudent: "Por alumno cada mes",
+			funded: "Financiado",
 		},
 		units: {
 			share: "% del precio",
@@ -458,6 +474,7 @@ export default {
 			"currency/kWh": "$ por kWh",
 			"currency/m³": "$ por m³",
 			"currency/month": "$ por mes",
+			"share-of-need": "% de lo que necesitan los activos",
 		},
 	},
 	debt: {

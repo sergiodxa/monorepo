@@ -665,12 +665,22 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			event.preventDefault();
 			spaceHeld = event.type === "keydown";
 		}
-		if (event.type === "keydown" && event.key === "Escape" && grading !== null) cancelGrade();
-		if (event.type === "keydown" && event.key === "Escape" && drag !== null) {
+		if (event.type !== "keydown" || event.key !== "Escape") return;
+		if (grading !== null) return cancelGrade();
+		if (drag !== null) {
 			drag = null;
 			previewKey = "";
-			preview();
+			return preview();
 		}
+		deselect();
+	}
+
+	/** Clears the selection, which brings the city's own panels back to the top. */
+	function deselect() {
+		if (selection === null) return;
+		selection = null;
+		dirty = true;
+		void handle.update();
 	}
 
 	/** The point under a pointer event, relative to the canvas. */
@@ -783,6 +793,33 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	return () => {
+		/** The inspector for the selected tile; the panel shows it first while something is selected. */
+		function inspector() {
+			if (view === null) return null;
+			return (
+				<Panel
+					heading={locale.t("inspector.heading")}
+					facts={inspect(locale, view, selection)}
+					action={
+						selection === null ? null : (
+							<Button type="button" size="sm" variant="ghost" mix={on("click", () => deselect())}>
+								{locale.t("inspector.close")}
+							</Button>
+						)
+					}
+				>
+					<HeldBack view={view} tile={selection} locale={locale} />
+					<Lot view={view} tile={selection} locale={locale} />
+					<div mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}>
+						<RoadSegmentPanel view={view} tile={selection} locale={locale} />
+					</div>
+					<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
+						<Operator view={view} tile={selection} locale={locale} />
+					</div>
+				</Panel>
+			);
+		}
+
 		let { title } = handle.props;
 		return (
 			<div
@@ -1096,13 +1133,27 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<StartingState refusal={refusal} locale={locale} />
 					) : (
 						<>
-							<Panel
-								heading={locale.t("city.heading")}
-								facts={[
-									...indicators(locale, view),
-									[locale.t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
-								]}
-							>
+							{selection === null ? null : inspector()}
+							<Panel heading={locale.t("city.heading")} facts={headline(locale, view)}>
+								<Disclosure>
+									<Disclosure.Trigger>{locale.t("city.more")}</Disclosure.Trigger>
+									<Disclosure.Panel>
+										<PropertyList>
+											{[
+												...details(locale, view),
+												[
+													locale.t("city.engine"),
+													engineLabel(locale, session?.engine ?? DEV_ENGINE),
+												] as [string, string],
+											].map(([label, value]) => (
+												<PropertyList.Item key={label}>
+													<PropertyList.Label>{label}</PropertyList.Label>
+													<PropertyList.Value>{value}</PropertyList.Value>
+												</PropertyList.Item>
+											))}
+										</PropertyList>
+									</Disclosure.Panel>
+								</Disclosure>
 								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
 								{autosavedAt === null ? null : (
 									<p mix={css({ margin: "0", fontSize: "0.75rem", opacity: "0.7" })}>
@@ -1125,21 +1176,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<div mix={[css({ display: "contents" }), on("submit", (event) => manageDebt(event))]}>
 								<DebtPanel view={view} locale={locale} />
 							</div>
-							<Panel
-								heading={locale.t("inspector.heading")}
-								facts={inspect(locale, view, selection)}
-							>
-								<HeldBack view={view} tile={selection} locale={locale} />
-								<Lot view={view} tile={selection} locale={locale} />
-								<div
-									mix={[css({ display: "contents" }), on("submit", (event) => changeRoad(event))]}
-								>
-									<RoadSegmentPanel view={view} tile={selection} locale={locale} />
-								</div>
-								<div mix={[css({ display: "contents" }), on("submit", (event) => contract(event))]}>
-									<Operator view={view} tile={selection} locale={locale} />
-								</div>
-							</Panel>
+							{selection === null ? inspector() : null}
 						</>
 					)}
 				</aside>
@@ -1207,11 +1244,23 @@ function Line(handle: Handle<{ ok: boolean; children: string }>) {
 	);
 }
 
-/** A heading over a list of facts. */
-function Panel(handle: Handle<{ heading: string; facts: Facts; children?: RemixNode }>) {
+/** A heading, with an optional action beside it, over a list of facts. */
+function Panel(
+	handle: Handle<{ heading: string; facts: Facts; action?: RemixNode; children?: RemixNode }>,
+) {
 	return () => (
 		<section mix={css({ display: "grid", gap: "0.375rem" })}>
-			<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{handle.props.heading}</h2>
+			<div
+				mix={css({
+					display: "flex",
+					alignItems: "center",
+					justifyContent: "space-between",
+					gap: "0.5rem",
+				})}
+			>
+				<h2 mix={css({ fontSize: "0.875rem", margin: "0" })}>{handle.props.heading}</h2>
+				{handle.props.action ?? null}
+			</div>
 			<PropertyList>
 				{handle.props.facts.map(([label, value]) => (
 					<PropertyList.Item key={label}>
@@ -1764,6 +1813,30 @@ function signedMoney(locale: Locale, value: number): string {
 }
 
 /** The city's indicators, in the order a mayor reads them. */
+/** The rows a player checks at a glance: the date, people, jobs and money. */
+function headline(locale: Locale, view: WorldView): Facts {
+	let keys = new Set(headlineLabels(locale));
+	return indicators(locale, view).filter(([label]) => keys.has(label));
+}
+
+/** Every other city row, one disclosure away. */
+function details(locale: Locale, view: WorldView): Facts {
+	let keys = new Set(headlineLabels(locale));
+	return indicators(locale, view).filter(([label]) => !keys.has(label));
+}
+
+/** The labels of the headline rows, in the player's language. */
+function headlineLabels(locale: Locale): string[] {
+	let { t } = locale;
+	return [
+		t("city.date"),
+		t("city.population"),
+		t("city.jobs"),
+		t("city.treasury"),
+		t("city.lastMonth"),
+	];
+}
+
 function indicators(locale: Locale, view: WorldView): Facts {
 	let { stats } = view;
 	let { integer: count, percent, t } = locale;
