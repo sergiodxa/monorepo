@@ -197,6 +197,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let speed: Speed = 0;
 	/** The windows the player has open, oldest first; opening a third closes the oldest. */
 	let windows: WindowId[] = [];
+	/** Whether the height key shows, for a player reading elevations off the map. */
+	let showHeights = false;
 	/** The stall hint the player waved away, kept hidden until the city stalls for another reason. */
 	let dismissedHint: string | null = null;
 	/** The pace pausing returns to, the last one the player ran. */
@@ -948,15 +950,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							case "city":
 								return (
 									<>
-										<Facts
-											facts={[
-												...headline(locale, view),
-												...details(locale, view),
-												[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
-											]}
-										/>
-										<CareBills view={view} locale={locale} />
-										<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
+										<Facts facts={offTheBar(locale, headline(locale, view))} />
+										<Disclosure>
+											<Disclosure.Trigger>{t("city.more")}</Disclosure.Trigger>
+											<Disclosure.Panel>
+												<Facts
+													facts={[
+														...offTheBar(locale, details(locale, view)),
+														[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
+													]}
+												/>
+												<CareBills view={view} locale={locale} />
+												<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
+											</Disclosure.Panel>
+										</Disclosure>
 									</>
 								);
 							case "why":
@@ -1107,7 +1114,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					) : null}
 					{side === "start" ? inspector() : null}
 					{shownWindows().map((id) => hudWindow(id))}
-					{view === null || stall === null || stallKey === dismissedHint ? null : (
+				</div>
+				{view === null || stall === null || stallKey === dismissedHint ? null : (
+					<div
+						mix={css({
+							position: "absolute",
+							insetInlineStart: "0.5rem",
+							insetBlockEnd: STATUS_HEIGHT,
+							maxInlineSize: `min(24rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
+							zIndex: "3",
+						})}
+					>
 						<HintCard
 							title={t("stall.title")}
 							closeLabel={t("windows.dismiss")}
@@ -1115,8 +1132,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						>
 							<GrowthHint view={view} locale={locale} />
 						</HintCard>
-					)}
-				</div>
+					</div>
+				)}
 				<div
 					mix={css({
 						position: "absolute",
@@ -1133,7 +1150,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						"& > *": { flex: "0 1 auto", minBlockSize: "0", pointerEvents: "auto" },
 					})}
 				>
-					{view === null ? null : <Legend view={view} locale={locale} />}
+					{view === null || !showHeights ? null : <Legend view={view} locale={locale} />}
 					{side === "end" ? inspector() : null}
 				</div>
 				<Rail label={t("rail.label")}>
@@ -1275,6 +1292,21 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									{t(`toolbar.${overlay}`)}
 								</ToggleButton>
 							))}
+							<ToggleButton
+								type="button"
+								size="sm"
+								variant="outline"
+								aria-pressed={showHeights}
+								mix={[
+									css({ justifyContent: "flex-start" }),
+									on("click", () => {
+										showHeights = !showHeights;
+										void handle.update();
+									}),
+								]}
+							>
+								{t("legend.label")}
+							</ToggleButton>
 						</div>
 					</RailFlyout>
 					<RailFlyout
@@ -1344,7 +1376,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					</RailFlyout>
 				</Rail>
 				<StatusBar label={t("status.label")}>
-					<CityBadge name={view === null ? title : view.cityName} />
+					<CityBadge
+						name={view === null ? title : view.cityName}
+						label={t("windows.city")}
+						pressed={windows.includes("city")}
+					/>
 					{view === null ? null : (
 						<>
 							<Stat
@@ -2193,6 +2229,13 @@ function shortfalls(locale: Locale, view: WorldView): Facts {
 		rows.push([t(`city.unmet.${service}` as "city.unmet.education"), reasons.join(", ")]);
 	}
 	return rows;
+}
+
+/** The rows the status bar leaves out: it already shows the date, population and treasury. */
+function offTheBar(locale: Locale, facts: Facts): Facts {
+	let { t } = locale;
+	let shown = new Set([t("city.date"), t("city.population"), t("city.treasury")]);
+	return facts.filter(([label]) => !shown.has(label));
 }
 
 /** Every other city row, one disclosure away. */

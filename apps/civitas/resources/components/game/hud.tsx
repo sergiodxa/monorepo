@@ -664,12 +664,29 @@ export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>
 	);
 }
 
-/** The city's badge at the bar's start: its skyline and its name in the display face. */
-export function CityBadge(handle: Handle<{ name: string }>) {
+/** The city's badge at the bar's start, its name in the display face; it opens the City window. */
+export function CityBadge(handle: Handle<{ name: string; label: string; pressed: boolean }>) {
 	return () => (
-		<div
+		<button
+			type="button"
+			data-window="city"
+			aria-pressed={handle.props.pressed}
+			title={handle.props.label}
 			style={paint("city")}
 			mix={css({
+				border: "0",
+				font: "inherit",
+				textAlign: "start",
+				cursor: "pointer",
+				transition: "transform 120ms cubic-bezier(.3,1.6,.5,1), filter 120ms",
+				"&:hover": { filter: "brightness(1.08)" },
+				"&:active": { transform: "translateY(2px)" },
+				'&[aria-pressed="true"]': { outline: "3px solid #fff", outlineOffset: "2px" },
+				"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "3px" },
+				"@media (prefers-reduced-motion: reduce)": {
+					transition: "none",
+					"&:active": { transform: "none" },
+				},
 				display: "flex",
 				alignItems: "center",
 				gap: "0.5rem",
@@ -711,7 +728,7 @@ export function CityBadge(handle: Handle<{ name: string }>) {
 			>
 				{handle.props.name}
 			</strong>
-		</div>
+		</button>
 	);
 }
 
@@ -946,21 +963,42 @@ export function HintCard(
 				hudSurface(),
 				css({
 					position: "relative",
-					display: "grid",
-					gap: "0.375rem",
-					padding: "0.625rem 2.25rem 0.625rem 0.75rem",
-					borderRadius: "16px",
+					borderRadius: "14px",
 					borderInlineStart: "6px solid var(--tile)",
 					fontSize: "0.8125rem",
-					pointerEvents: "auto",
 					"& p": { margin: "0" },
+					"& > details > summary": {
+						display: "flex",
+						alignItems: "center",
+						gap: "0.5rem",
+						padding: "0.5rem 2.5rem 0.5rem 0.75rem",
+						cursor: "pointer",
+						listStyle: "none",
+						fontFamily: DISPLAY_FONT,
+						fontWeight: "900",
+					},
+					"& > details > summary::-webkit-details-marker": { display: "none" },
+					"& > details > summary::after": { content: '"▸"', color: "var(--hud-muted)" },
+					"& > details[open] > summary::after": { content: '"▾"' },
+					"& > details > summary:focus-visible": {
+						outline: "3px solid var(--hud-accent)",
+						outlineOffset: "-3px",
+						borderRadius: "14px",
+					},
+					"& > details > div": {
+						display: "grid",
+						gap: "0.375rem",
+						padding: "0 0.75rem 0.625rem",
+						maxBlockSize: "40dvh",
+						overflowY: "auto",
+					},
 				}),
 			]}
 		>
-			<strong mix={css({ fontFamily: DISPLAY_FONT, fontSize: "0.9375rem", fontWeight: "900" })}>
-				{handle.props.title}
-			</strong>
-			{handle.props.children}
+			<details>
+				<summary>{handle.props.title}</summary>
+				<div>{handle.props.children}</div>
+			</details>
 			<button
 				type="button"
 				data-dismiss={handle.props.dismiss}
