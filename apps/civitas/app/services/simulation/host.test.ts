@@ -101,7 +101,7 @@ describe("SimulationHost", () => {
 	test("answers init with a snapshot of a new world, then says it is warming and ready", () => {
 		let { messages } = setup();
 
-		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "ready"]);
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "warmed"]);
 	});
 
 	test("founds a developed scenario when init names one", () => {
@@ -132,7 +132,7 @@ describe("SimulationHost", () => {
 		expect(messages.map((message) => message.type)).toEqual([
 			"snapshot",
 			"warming",
-			"ready",
+			"warmed",
 			"parcels",
 		]);
 		let offered = messages[3];
@@ -230,7 +230,7 @@ describe("SimulationHost", () => {
 
 			expect(warmedBefore.snapshot).toBe(0);
 			expect(warmedBefore.warming).toBe(0);
-			expect(warmedBefore.ready).toBe(1);
+			expect(warmedBefore.warmed).toBe(1);
 			expect(warmedBefore.saved).toBe(1);
 			let resaved = resumed.find((message) => message.type === "saved");
 			expect(resaved?.type === "saved" && JSON.stringify(resaved.state)).toBe(
@@ -509,7 +509,7 @@ describe("SimulationHost failures", () => {
 		expect(messages.slice(1).map((message) => message.type)).toEqual([
 			"snapshot",
 			"warming",
-			"ready",
+			"warmed",
 		]);
 	});
 });
@@ -562,7 +562,7 @@ describe("binary saves", () => {
 		expect(messages.map((message) => message.type)).toEqual([
 			"snapshot",
 			"warming",
-			"ready",
+			"warmed",
 			"saved",
 		]);
 		expect(messages[3]).toEqual({ type: "saved", id: 9, state });
@@ -586,7 +586,7 @@ describe("binary saves", () => {
 		expect(messages.slice(1).map((message) => message.type)).toEqual([
 			"snapshot",
 			"warming",
-			"ready",
+			"warmed",
 		]);
 	});
 
@@ -599,7 +599,7 @@ describe("binary saves", () => {
 		host.handle({ type: "init", config: { seed: "newer", width: 128, height: 96 } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
-		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "ready"]);
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "warmed"]);
 		expect(host.simulation?.world.data.config.seed).toBe("newer");
 	});
 });

@@ -122,11 +122,11 @@ export type WorkerMessage =
 	| { type: "snapshot"; state: WorldState; labels?: NeighbourhoodLabels }
 	/**
 	 * Sent right after every snapshot: the worker is building the caches the clock reads, and
-	 * answers requests and runs time only once `ready` follows.
+	 * answers requests and runs time only once `warmed` follows.
 	 */
 	| { type: "warming" }
 	/** The city behind the latest snapshot is warmed, and requests and time now go ahead. */
-	| { type: "ready" }
+	| { type: "warmed" }
 	| { type: "changes"; changes: WorldChange[] }
 	| ResultMessage
 	| { type: "saved"; id: number; state: WorldState }

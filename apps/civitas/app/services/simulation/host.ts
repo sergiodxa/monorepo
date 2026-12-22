@@ -275,7 +275,7 @@ export class SimulationHost {
 		});
 		this.#post({ type: "warming" });
 		this.#simulation.warm();
-		this.#post({ type: "ready" });
+		this.#post({ type: "warmed" });
 		this.#offered = null;
 		this.#offerParcels();
 		if (this.#speed > 0) this.#run();
