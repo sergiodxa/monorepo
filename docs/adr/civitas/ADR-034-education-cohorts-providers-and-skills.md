@@ -91,6 +91,9 @@ interface Enrollment {
 - **Children who move in join their age's grade.** At each academic year's close, before exams,
   every grade gains the pupils of its age the roll does not hold yet, scored as a year of the
   city's instruction leaves them, so a city that grows by migration graduates its arrivals too.
+- **Higher education moves on the next day.** The day after the exams, before census houses the
+  city, students leave to study away, arrive from the region and graduate, so the homes they
+  leave or take match the population that day.
 - **Not enrolled** is the remainder of each school-age band, split by cause: no reachable
   school, no seat, or past compulsory age and not continuing.
 

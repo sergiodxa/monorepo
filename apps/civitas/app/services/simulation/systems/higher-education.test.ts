@@ -15,7 +15,7 @@ import type { GameSettings } from "../settings";
 import type { Building } from "../types";
 import type { World } from "../world";
 
-import { MONTH, YEAR } from "../calendar";
+import { DAY, MONTH, YEAR } from "../calendar";
 import { AGE_BANDS } from "../demography";
 import { PRIVATE_SHARE, studentsOf } from "../higher-education";
 import { population } from "../population";
@@ -89,14 +89,16 @@ function place(world: World, type: string, x: number, workers: number): Building
 	return building;
 }
 
-/** Runs the system's allocate phase at `time`, resolving population requests. */
+/** Runs the system's phases at `time`, the day after when it closes a year, resolving population requests. */
 function allocateAt(world: World, time: number) {
-	world.data.time = time;
-	higherEducation.phases.allocate?.({
+	world.data.time = time > 0 && time % YEAR === 0 ? time + DAY : time;
+	let context = {
 		world,
 		request: ((owner: string, request: never) =>
 			owner === "population" ? population.resolve(world, request) : 0) as never,
-	});
+	};
+	higherEducation.phases.declare?.(context);
+	higherEducation.phases.allocate?.(context);
 }
 
 describe("higher institutes", () => {
@@ -357,7 +359,7 @@ describe("private universities", () => {
 
 		expect(world.data.stats.higherEducation?.shortIntake).toBe(0);
 
-		expect(campus?.closing).toBe(3 * YEAR);
+		expect(campus?.closing).toBe(3 * YEAR + DAY);
 		expect(world.data.stats.higherEducation?.closing).toHaveLength(1);
 
 		allocateAt(world, 3 * YEAR - MONTH);

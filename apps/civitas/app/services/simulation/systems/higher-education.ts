@@ -706,28 +706,54 @@ function payTuition(world: World): number {
 	return paid;
 }
 
-/** Runs daily after education, whose exams close each academic year first. */
+/** Runs daily; the academic year moves on the day after education's exams close it. */
 export const higherEducation: System = {
 	name: "higher-education",
 	interval: DAY,
 	owns: ["stats.higherEducation", "higherRoll", "studyingAway", "privateRoll", "privateCampuses"],
 	phases: {
 		/**
-		 * Counts the seats within reach of students' homes, closes the private universities whose
-		 * day has come, and at the academic year's close moves every student on, graduates the
-		 * final years and admits this year's secondary graduates.
+		 * The day after the exams close an academic year, moves every student on, graduates the
+		 * final years and admits the year's secondary graduates, and closes the private
+		 * universities whose day has come; students arrive and leave before census houses the city.
 		 */
-		allocate(context) {
+		declare(context) {
 			let { world } = context;
-			let funded = payerOf(world, "institute") !== null;
-			let seated = higherSeats(world, funded);
-			let { total, staffed } = seated;
-			let previous = world.data.stats.higherEducation ?? noHigherEducation();
+			let { time } = world.data;
+			let yearClose = time > DAY && time % YEAR === DAY;
 			let due = Object.values(world.data.privateCampuses ?? {}).some(
-				(campus) => !campus.closed && campus.closing !== null && world.data.time >= campus.closing,
+				(campus) => !campus.closed && campus.closing !== null && time >= campus.closing,
 			);
+			if (!yearClose && !due) return;
+			let seated = higherSeats(world, payerOf(world, "institute") !== null);
+			let previous = world.data.stats.higherEducation ?? noHigherEducation();
 			let transferred = due ? closeCampuses(context, seated) : previous.transferred;
-			let current: HigherEducationStats = {
+			let moving = world.data.config.settings.studentMigration === "counted";
+			let idle =
+				(world.data.higherRoll ?? []).length === 0 &&
+				residencyOf(world).places === 0 &&
+				(world.data.privateRoll ?? []).length === 0 &&
+				(world.data.studyingAway ?? []).length === 0 &&
+				seated.total === 0 &&
+				!moving;
+			if (!yearClose || idle) {
+				world.data.stats.higherEducation = { ...previous, transferred };
+				return;
+			}
+			let { residents, ...moves } = closeYear(context, seated);
+			world.data.stats.higherEducation = {
+				...previous,
+				...moves,
+				transferred,
+				residency: residencyStats(world, residents),
+			};
+		},
+		/** Counts the seats within reach of students' homes and the students on every roll. */
+		allocate({ world }) {
+			let funded = payerOf(world, "institute") !== null;
+			let { total, staffed } = higherSeats(world, funded);
+			let previous = world.data.stats.higherEducation ?? noHigherEducation();
+			world.data.stats.higherEducation = {
 				...previous,
 				seats: total,
 				students: studying(world),
@@ -736,31 +762,8 @@ export const higherEducation: System = {
 				privateStudents: studentsOf(world.data.privateRoll ?? []),
 				closing: closingCampuses(world),
 				shortIntake: strugglingCampuses(world),
-				transferred,
 				staffed,
 				funded,
-			};
-			world.data.stats.higherEducation = current;
-			if (world.data.time === 0 || world.data.time % YEAR !== 0) return;
-			let moving = world.data.config.settings.studentMigration === "counted";
-			let idle =
-				(world.data.higherRoll ?? []).length === 0 &&
-				(current.residency?.places ?? 0) === 0 &&
-				(world.data.privateRoll ?? []).length === 0 &&
-				(world.data.studyingAway ?? []).length === 0 &&
-				total === 0 &&
-				!moving;
-			if (idle) return;
-			let { residents, ...moves } = closeYear(context, seated);
-			world.data.stats.higherEducation = {
-				...current,
-				...moves,
-				students: studying(world),
-				residency: residencyStats(world, residents),
-				away: studentsOf(world.data.studyingAway ?? []),
-				privateStudents: studentsOf(world.data.privateRoll ?? []),
-				closing: closingCampuses(world),
-				shortIntake: strugglingCampuses(world),
 			};
 		},
 		/**
