@@ -14,7 +14,7 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 import type { Simulation } from "./engine";
 
 import { MONTH } from "./calendar";
-import { satisfaction, STREETS_SCALE, streetsOutcome, updateOpinion } from "./opinion";
+import { satisfaction, streetsOutcome, updateOpinion } from "./opinion";
 
 const CITY = "g-ar-caba";
 
@@ -122,31 +122,50 @@ describe("streets", () => {
 		expect(streetsOutcome(sim.world)).toBeLessThan(0.5);
 	});
 
-	test("potholes cost a large city far more approval than a town, and repairs win it back", () => {
-		/** The city government's approval after a month of good streets and then one of worn ones. */
-		function drop(residents: number): { before: number; after: number; repaired: number } {
-			let sim = streets(residents, 1_000);
-			closeMonth(sim, 100);
-			let before = sim.world.data.opinion.governments[CITY]?.approval ?? 0;
-			let [segment] = Object.values(sim.world.data.roads.segments);
-			if (segment === undefined) throw new TypeError("no segment");
-			segment.condition = { value: 100, at: sim.world.data.time, rate: 0 };
-			closeMonth(sim, 100);
-			let after = sim.world.data.opinion.governments[CITY]?.approval ?? 0;
-			segment.condition = { value: 1_000, at: sim.world.data.time, rate: 0 };
-			closeMonth(sim, 100);
-			let repaired = sim.world.data.opinion.governments[CITY]?.approval ?? 0;
-			return { before, after, repaired };
-		}
-		let town = drop(2_000);
-		let city = drop(5 * STREETS_SCALE);
-		expect(before(city) - city.after).toBeGreaterThan(5 * (before(town) - town.after));
-		expect(city.repaired).toBeGreaterThan(city.before);
+	/** The city government's approval after `months` month-closes. */
+	function approvalAfter(sim: Simulation, months: number): number {
+		for (let month = 0; month < months; month++) closeMonth(sim, 100);
+		return sim.world.data.opinion.governments[CITY]?.approval ?? 0;
+	}
 
-		/** The approval before streets wore. */
-		function before(result: { before: number }) {
-			return result.before;
+	/** The approval a city of `residents` loses after a year with its busiest street at `condition`. */
+	function yearLost(residents: number, condition: number, busy = 100): number {
+		let kept = approvalAfter(streets(residents, 1_000, busy), 12);
+		return kept - approvalAfter(streets(residents, condition, busy), 12);
+	}
+
+	test("a year of broken streets costs about 5 points in a town, 10 at 20,000 and 15 in a large city", () => {
+		expect(Math.abs(yearLost(500, 0, 10_000) - 0.05)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(2_000, 0, 10_000) - 0.05)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(20_000, 0, 10_000) - 0.1)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(100_000, 0, 10_000) - 0.15)).toBeLessThan(0.01);
+		expect(Math.abs(yearLost(1_000_000, 0, 10_000) - 0.15)).toBeLessThan(0.01);
+	});
+
+	test("a few bad streets cost next to nothing, and a well-kept city exactly nothing", () => {
+		expect(yearLost(100_000, 0, 1)).toBeLessThan(0.01);
+		expect(yearLost(100_000, 1_000)).toBe(0);
+	});
+
+	test("the loss builds up over months and is won back over a few months after repairs", () => {
+		let sim = streets(100_000, 0, 10_000);
+		let kept = approvalAfter(streets(100_000, 1_000, 10_000), 1);
+		let first = kept - approvalAfter(sim, 1);
+		let year = kept - approvalAfter(sim, 11);
+		expect(first).toBeGreaterThan(0.01);
+		expect(first).toBeLessThan(year / 2);
+		for (let segment of Object.values(sim.world.data.roads.segments)) {
+			segment.condition = { value: 1_000, at: sim.world.data.time, rate: 0 };
 		}
+		let month = kept - approvalAfter(sim, 1);
+		expect(month).toBeGreaterThan(year / 2);
+		expect(kept - approvalAfter(sim, 8)).toBeLessThan(0.01);
+	});
+
+	test("a decade of broken streets still costs as much as the first year", () => {
+		let sim = streets(100_000, 0, 10_000);
+		let kept = approvalAfter(streets(100_000, 1_000, 10_000), 120);
+		expect(Math.abs(kept - approvalAfter(sim, 120) - 0.15)).toBeLessThan(0.01);
 	});
 
 	test("a game that ignores the streets judges none", () => {
@@ -160,7 +179,7 @@ describe("streets", () => {
 	});
 
 	test("potholes on streets the nation owns count against the nation, whose budget repaves them", () => {
-		let sim = streets(5 * STREETS_SCALE, 100);
+		let sim = streets(100_000, 100);
 		let [segment] = Object.values(sim.world.data.roads.segments);
 		if (segment === undefined) throw new TypeError("no segment");
 		segment.owner = "g-ar";

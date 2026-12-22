@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RoadSegment } from "./road-graph";
 import type { Power } from "./types";
 import type { World } from "./world";
 
@@ -66,7 +67,8 @@ export const EXPECTATION_HALF_LIFE_MONTHS = 12;
 
 /**
  * The gap between outcome and expectation that moves satisfaction from one half to about 0.73
- * or 0.27: income gaps are relative to what was expected, shares are absolute.
+ * or 0.27: income gaps are relative to what was expected, shares are absolute; the streets
+ * follow `streetsSatisfaction` instead.
  */
 export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
 	income: 0.05,
@@ -150,11 +152,43 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 	},
 ];
 
+/** The town size up to which broken streets take `STREETS_SMALL_SHARE` of approval. */
+export const STREETS_SMALL_TOWN = 2_000;
+
+/** The share of approval a town of `STREETS_SMALL_TOWN` gives its streets: about 5 points when all are broken. */
+export const STREETS_SMALL_SHARE = 0.1;
+
+/** How much the streets' share grows for each tenfold growth in residents. */
+export const STREETS_SHARE_PER_DECADE = 0.125;
+
+/** The streets' share of approval in a large city: about 15 points when all are broken. */
+export const STREETS_MAX_SHARE = 0.32;
+
+/** How bad a street counts the moment it has potholes, before the speed they take. */
+export const POTHOLED_BADNESS = 0.5;
+
+/** Months for what residents have lived with to move halfway to the streets as they are now. */
+export const STREETS_MEMORY_MONTHS = 3;
+
+/** Share of the gap to the streets as they are now that residents' memory closes each month. */
+const STREETS_MEMORY = 1 - 0.5 ** (1 / STREETS_MEMORY_MONTHS);
+
+/** The share of driving on bad streets residents shrug off, so a few bad streets cost nothing. */
+export const STREETS_TOLERANCE = 0.05;
+
+/** The share of driving on bad streets at which residents are as dissatisfied as they get. */
+export const STREETS_INTOLERABLE = 0.5;
+
 /**
- * Residents at which the streets weigh half their full weight: a town's few streets matter
- * little to approval, a city's traffic a great deal.
+ * Satisfaction with streets that fall short of `expectation`: one half within the tolerance,
+ * then down to none along a square, so a few bad streets cost next to nothing and a city of
+ * broken ones costs the most.
  */
-export const STREETS_SCALE = 20_000;
+export function streetsSatisfaction(outcome: number, expectation: number): number {
+	let short = Math.max(0, expectation - outcome - STREETS_TOLERANCE);
+	let severity = Math.min(1, short / (STREETS_INTOLERABLE - STREETS_TOLERANCE)) ** 2;
+	return 0.5 * (1 - severity);
+}
 
 /** Index of the first adult age band, 15–24. */
 const FIRST_ADULT_BAND = 2;
@@ -174,22 +208,30 @@ interface Driving {
 }
 
 /**
- * Last month's driving on each road owner's streets: each segment's vehicle-km, and the part its
- * potholes' lost speed took, all of it while closed, so a busy street weighs most and a repaired
- * one counts as good at once.
+ * Last month's driving on each road owner's streets: each segment's vehicle-km, and the part of
+ * it that was bad, weighted by how bad: a smooth street counts nothing, a potholed one half and
+ * more as its potholes slow traffic, a broken or closed one all of it.
  */
 function drivingByOwner(world: World): Map<string, Driving> {
 	let byOwner = new Map<string, Driving>();
 	for (let segment of Object.values(world.data.roads.segments)) {
 		let km = monthlyVehicleKm(world, segment);
 		if (km <= 0) continue;
-		let closed = segment.outage !== undefined && segment.outage.until > world.data.time;
 		let driving = byOwner.get(segment.owner) ?? { driven: 0, lost: 0 };
 		driving.driven += km;
-		driving.lost += km * (closed ? 1 : potholesOf(world, segment).speedLoss);
+		driving.lost += km * badness(world, segment);
 		byOwner.set(segment.owner, driving);
 	}
 	return byOwner;
+}
+
+/** How bad driving one segment is, 0 smooth to 1 broken or closed. */
+function badness(world: World, segment: RoadSegment): number {
+	if (segment.outage !== undefined && segment.outage.until > world.data.time) return 1;
+	let potholes = potholesOf(world, segment);
+	if (potholes.state === "smooth") return 0;
+	if (potholes.state === "broken") return 1;
+	return Math.min(1, POTHOLED_BADNESS + potholes.speedLoss);
 }
 
 /**
@@ -227,6 +269,7 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 
 /** Satisfaction with an outcome against its expectation: a logistic of the scaled gap. */
 export function satisfaction(id: ComponentId, outcome: number, expectation: number): number {
+	if (id === "streets") return streetsSatisfaction(outcome, expectation);
 	let gap =
 		id === "income"
 			? (outcome - expectation) / Math.max(1, Math.abs(expectation))
@@ -255,10 +298,16 @@ function incomeShares(world: World): Map<string, number> {
 	return taken;
 }
 
-/** The streets' weight at the city's size: from 0 in an empty city towards 1 past `STREETS_SCALE`. */
-function streetsWeight(world: World): number {
-	let residents = world.data.stats.population;
-	return residents <= 0 ? 0 : residents / (residents + STREETS_SCALE);
+/**
+ * The share of an adult's approval the streets take at the city's size, for the government that
+ * owns all of them: a tenth in any town up to 2,000, growing with the log of residents to the cap
+ * at about 100,000, and nothing in an empty town.
+ */
+export function streetsShare(residents: number): number {
+	if (residents <= 0) return 0;
+	if (residents < STREETS_SMALL_TOWN) return STREETS_SMALL_SHARE;
+	let decades = Math.log10(residents / STREETS_SMALL_TOWN);
+	return Math.min(STREETS_MAX_SHARE, STREETS_SMALL_SHARE + STREETS_SHARE_PER_DECADE * decades);
 }
 
 /**
@@ -285,27 +334,24 @@ function attribution(world: World, ids: ComponentId[]): Map<string, Map<Componen
 }
 
 /**
- * Each road owner's streets judged against what residents have come to expect of that owner's
- * streets, weighted by its share of the city's driving and by the city's size; the owner's
- * budget pays the repaving, so it answers for the potholes. Moves those expectations on.
+ * Each road owner's streets as residents have lived with them lately, judged against streets in
+ * good repair, which residents always expect: a lasting fault keeps weighing on the owner, and
+ * repairs win approval back over a few months, each owner taking the share the city's size gives.
  */
-function judgeStreets(world: World): Map<string, { component: Component; weight: number }> {
-	let judged = new Map<string, { component: Component; weight: number }>();
+function judgeStreets(world: World): Map<string, { component: Component; share: number }> {
+	let judged = new Map<string, { component: Component; share: number }>();
 	if (world.data.config.settings.streetsOpinion !== "judged") return judged;
 	let byOwner = drivingByOwner(world);
-	let total = [...byOwner.values()].reduce((sum, driving) => sum + driving.driven, 0);
-	let expectations = (world.data.opinion.streets ??= {});
+	let lived = (world.data.opinion.streets ??= {});
+	let size = streetsShare(world.data.stats.population);
 	for (let [owner, driving] of [...byOwner].sort(([a], [b]) => a.localeCompare(b))) {
 		let outcome = 1 - driving.lost / driving.driven;
-		let expectation = expectations[owner] ?? outcome;
-		expectations[owner] = expectation + ADAPTATION * (outcome - expectation);
+		let before = lived[owner] ?? 1;
+		let now = before + STREETS_MEMORY * (outcome - before);
+		lived[owner] = now;
 		judged.set(owner, {
-			component: {
-				outcome,
-				expectation,
-				satisfaction: satisfaction("streets", outcome, expectation),
-			},
-			weight: streetsWeight(world) * (driving.driven / total),
+			component: { outcome: now, expectation: 1, satisfaction: satisfaction("streets", now, 1) },
+			share: size,
 		});
 	}
 	return judged;
@@ -313,7 +359,8 @@ function judgeStreets(world: World): Map<string, { component: Component; weight:
 
 /**
  * Approval among adults: each adult band's weighted satisfaction with the components the
- * government answers for, averaged over the bands by their adults. Null without adults.
+ * government answers for, averaged over the bands by their adults, with the streets taking
+ * their own share of it scaled by the band's weight for them. Null without adults.
  */
 function approvalOf(
 	cohorts: ReadonlyArray<number>,
@@ -322,20 +369,28 @@ function approvalOf(
 ): number | null {
 	let adults = 0;
 	let total = 0;
+	let streets = judged.streets;
+	let streetsShareHere = streets === undefined ? 0 : (components.get("streets") ?? 0);
 	for (let [offset, weights] of BAND_WEIGHTS.entries()) {
 		let count = cohorts[FIRST_ADULT_BAND + offset] ?? 0;
 		let weighted = 0;
 		let weightSum = 0;
 		for (let [id, share] of components) {
 			let component = judged[id];
-			if (component === undefined) continue;
+			if (component === undefined || id === "streets") continue;
 			let weight = weights[id] * share;
 			weighted += weight * component.satisfaction;
 			weightSum += weight;
 		}
-		if (count === 0 || weightSum === 0) continue;
+		let others = weightSum > 0 ? weighted / weightSum : null;
+		let part = Math.min(1, streetsShareHere * weights.streets);
+		if (count === 0 || (others === null && part === 0)) continue;
+		let band =
+			others === null
+				? (streets?.satisfaction ?? 0.5)
+				: (1 - part) * others + part * (streets?.satisfaction ?? 0.5);
 		adults += count;
-		total += count * (weighted / weightSum);
+		total += count * band;
 	}
 	return adults === 0 ? null : total / adults;
 }
@@ -359,9 +414,9 @@ export function updateOpinion(world: World): void {
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 	let attributed = attribution(world, ids);
 	let streets = judgeStreets(world);
-	for (let [owner, { weight }] of streets) {
+	for (let [owner, { share }] of streets) {
 		let components = attributed.get(owner) ?? new Map<ComponentId, number>();
-		components.set("streets", weight);
+		components.set("streets", share);
 		attributed.set(owner, components);
 	}
 	for (let [government, components] of [...attributed].sort(([a], [b]) => a.localeCompare(b))) {
