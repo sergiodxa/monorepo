@@ -73,6 +73,35 @@ export function areaLine(
 }
 
 /**
+ * A landfill or dump's fill and how long its room lasts at the last day's intake, or a depot's
+ * trucks in use, from the engine's daily waste report; nothing for other buildings.
+ */
+export function wasteRows(
+	locale: Locale,
+	view: WorldView,
+	building: string,
+): Array<readonly [string, string]> {
+	let { t } = locale;
+	let report = view.diagnostics.waste;
+	if (report == null) return [];
+	let site = report.sites.find((each) => each.building === building);
+	if (site !== undefined) {
+		return [
+			[t("waste.siteFill"), locale.percent(site.fill)],
+			[
+				t("waste.siteLabel"),
+				site.yearsLeft === null
+					? t("waste.siteIdle")
+					: t("waste.siteYears", { years: Math.max(1, Math.round(site.yearsLeft)) }),
+			],
+		];
+	}
+	let depot = report.depots.find((each) => each.building === building);
+	if (depot !== undefined) return [[t("waste.depotUse"), locale.percent(depot.use)]];
+	return [];
+}
+
+/**
  * What the inspector says about the selected tile and the building on it: who lives or works
  * there, power and water, and its state lead; the ground under a building is its own section.
  * Places are told by what they are and their size, so no row carries tile coordinates.
@@ -138,6 +167,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			t("inspector.closesOn", { date: locale.date(closing.at) }),
 		]);
 	}
+	facts.push(...wasteRows(locale, view, building.id));
 	let residency = view.stats.higherEducation?.residency;
 	if (building.type === "ward" && residency !== undefined) {
 		facts.push(

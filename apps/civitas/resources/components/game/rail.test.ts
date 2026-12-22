@@ -17,6 +17,7 @@ import {
 	networkMenu,
 	networkTools,
 	runningLine,
+	serviceGroups,
 	toolDetail,
 	toolPurpose,
 } from "./rail";
@@ -171,4 +172,18 @@ test("says what the sanitation works are for while one is picked, and nothing fo
 	expect(toolPurpose(locale, "build:treatmentPlant")).toMatch(/^Trata lo que llevan/);
 	expect(toolPurpose(locale, "build:well")).toBeUndefined();
 	expect(toolPurpose(locale, "road")).toBeUndefined();
+});
+
+test("files waste under its own services heading, with what each site holds or collects", () => {
+	let locale = localeFor("es");
+	let waste = serviceGroups().find((group) => group.category === "waste");
+	expect(waste?.tools).toEqual([
+		"build:wasteDepot",
+		"build:wasteDepotLarge",
+		"build:openDump",
+		"build:landfill",
+	]);
+	expect(toolDetail(locale, "build:wasteDepot")).toBe("Recoge 48 t por día");
+	expect(toolDetail(locale, "build:landfill")).toBe("Entran 213.000 t");
+	expect(toolPurpose(locale, "build:openDump")).toMatch(/llegan en una próxima versión\.$/);
 });

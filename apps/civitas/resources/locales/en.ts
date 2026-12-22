@@ -36,6 +36,14 @@ export default {
 		},
 	},
 	rail: {
+		serviceGroups: {
+			education: "Education",
+			health: "Health",
+			park: "Parks",
+			port: "Ports",
+			waste: "Waste",
+			transport: "Transport",
+		},
 		build: "Build",
 		majorWorks: "Major works",
 		city: "City",
@@ -300,6 +308,8 @@ export default {
 		engine: "Engine",
 	},
 	toolCard: {
+		collects: "Collects {$tonnes} t a day",
+		holds: "Holds {$tonnes} t",
 		treats: "Treats {$volume} m³ a day · {$residents} residents",
 		outfall: "Discharges untreated, until works treat it",
 		kw: "{$amount} kW",
@@ -318,6 +328,11 @@ export default {
 		runningPaidBy: "{$payer} pays its {$total} a month",
 	},
 	purposes: {
+		wasteDepot: "Four trucks that collect up to 48 t a day from the homes and shops around it.",
+		wasteDepotLarge: "Twenty trucks, up to 240 t a day.",
+		openDump:
+			"A fenced field where waste is tipped. Cheap to open, it holds 25,600 t. For now it harms no one; its smell, illness and smoke come in a later version.",
+		landfill: "Waste buried in lined cells. It holds 213,000 t and costs 12 a tonne to run.",
 		outfall:
 			"Gives the city's sewers somewhere to discharge. From then on every new street lays a sewer.",
 		sewageWorks:
@@ -338,6 +353,28 @@ export default {
 		},
 		offers:
 			".input {$count :number}\n.match $count\none {{Lay sewers · {$count} neighbourhood}}\n* {{Lay sewers · {$count} neighbourhoods}}",
+	},
+	waste: {
+		start: "Start collecting the city's waste",
+		startGrace:
+			"The province keeps collecting it for 30 days while the city sets up its own depots and a place to take it. After that, whatever the city's trucks don't collect piles up.",
+		quote: "The region charges {$regional} a month · your own service would cost {$own}",
+		regionalCost: "The region charges {$regional} a month",
+		ownCost: "Your own service costs {$own} a month",
+		agreement: "Regional waste collection",
+		terms:
+			"{$provider} collects whatever the city's trucks don't, at {$price} a tonne, billed each month.",
+		end: "End the agreement",
+		shortfall: "The city's trucks would leave {$tonnes} t a day uncollected.",
+		endAnyway: "End it anyway",
+		ended: "The regional collection has ended. The city's trucks now carry all of it.",
+		askBack: "Ask the region to collect again",
+		siteYears:
+			".input {$years :number}\n.match $years\none {{Full in {$years} year at this rate}}\n* {{Full in {$years} years at this rate}}",
+		siteIdle: "Takes no waste",
+		siteFill: "Filled",
+		depotUse: "Trucks in use",
+		siteLabel: "Room left",
 	},
 	sewers: {
 		title: "Streets without sewers",

@@ -180,6 +180,7 @@ import {
 	networkTools,
 	runningLine,
 	toolDetail,
+	serviceGroups,
 	toolPurpose,
 } from "./rail";
 import { cssColor, gradeHeight, legendStops, snapHeight } from "./relief";
@@ -217,6 +218,7 @@ import {
 	segmentAt,
 	treasuryBalance,
 } from "./view";
+import { WastePanel, wasteAgreement, wasteCollected } from "./waste-panel";
 import { heldWater, waterAgreement, WaterRequest } from "./water-request";
 
 /** Where the last saved city is kept between visits. */
@@ -1170,6 +1172,21 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Asks the engine which streets lack a sewer and what laying them costs. */
 	function askSewerage() {
 		send({ type: "sewerage", id: requests.reserve() });
+	}
+
+	/**
+	 * Starts the city's own waste collection, asks the region back, or ends its agreement, as the
+	 * waste panel's pressed button chose.
+	 */
+	function wasteAction(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let form = new FormData(event.target as HTMLFormElement);
+		let agreement = form.get("agreement");
+		if (form.get("waste") === "end" && typeof agreement === "string") {
+			return execute({ type: "terminate-agreement", actor: view.player, agreement });
+		}
+		execute({ type: "start-waste-collection", actor: view.player });
 	}
 
 	/** Lays sewers under the unsewered streets of the neighbourhood the offer names, or the city's. */
@@ -2412,6 +2429,51 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														</ToggleButton>
 													);
 												})}
+											</FlyoutGroup>
+										));
+									}
+									if (category.id === "services") {
+										return serviceGroups().map((group) => (
+											<FlyoutGroup
+												key={group.category}
+												title={t(`rail.serviceGroups.${group.category}`)}
+											>
+												<ToolCards
+													tools={group.tools}
+													current={tool}
+													locale={locale}
+													funding={
+														view?.settings.universityFunding ?? DEFAULT_SETTINGS.universityFunding
+													}
+													running={runningCosts}
+													governments={view?.governments}
+													last={view?.history.at(-1)}
+													shortcuts
+												/>
+												{group.category !== "waste" || view === null ? null : (
+													<div
+														mix={[
+															css({ display: "contents" }),
+															on("submit", (event) => wasteAction(event)),
+														]}
+													>
+														{iife(() => {
+															if (view === null) return null;
+															let agreement = wasteAgreement(view);
+															return (
+																<WastePanel
+																	locale={locale}
+																	collected={wasteCollected(view)}
+																	report={view.diagnostics.waste ?? null}
+																	agreement={agreement}
+																	provider={
+																		view.governments[agreement?.terms.provider ?? ""]?.name ?? ""
+																	}
+																/>
+															);
+														})}
+													</div>
+												)}
 											</FlyoutGroup>
 										));
 									}

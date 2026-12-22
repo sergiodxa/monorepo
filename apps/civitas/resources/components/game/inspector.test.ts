@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { inspect } from "./inspector";
+import { inspect, wasteRows } from "./inspector";
 import { localeFor } from "./language";
 import { createView } from "./view";
 
@@ -125,5 +125,45 @@ describe("inspect", () => {
 				([label]) => label === ENGLISH.t("inspector.residency"),
 			),
 		).toBe(false);
+	});
+});
+
+describe("wasteRows", () => {
+	/** The waste report the engine sends, with a landfill filling, an idle dump and a depot. */
+	function report() {
+		return {
+			made: 40,
+			collected: 30,
+			regional: 10,
+			backlog: 0,
+			districts: [],
+			depots: [{ building: "b-depot", use: 0.75 }],
+			sites: [
+				{ building: "b-fill", type: "landfill", fill: 0.25, yearsLeft: 6.4 },
+				{ building: "b-dump", type: "openDump", fill: 0, yearsLeft: null },
+			],
+			capacity: 48,
+			quote: { regional: 9_000, own: 12_000 },
+			regionalService: true,
+		};
+	}
+
+	test("tells how full a landfill is and how many years of room it has left", () => {
+		let view = viewWithHouse();
+		view.diagnostics = { ...view.diagnostics, waste: report() };
+		expect(wasteRows(ENGLISH, view, "b-fill")).toEqual([
+			["Filled", "25%"],
+			["Room left", "Full in 6 years at this rate"],
+		]);
+		expect(wasteRows(ENGLISH, view, "b-dump")[1]).toEqual(["Room left", "Takes no waste"]);
+		expect(wasteRows(ENGLISH, view, "b-depot")).toEqual([["Trucks in use", "75%"]]);
+	});
+
+	test("adds nothing for other buildings or a game without waste", () => {
+		let view = viewWithHouse();
+		view.diagnostics = { ...view.diagnostics, waste: report() };
+		expect(wasteRows(ENGLISH, view, "b-347")).toEqual([]);
+		view.diagnostics = { ...view.diagnostics, waste: null };
+		expect(wasteRows(ENGLISH, view, "b-fill")).toEqual([]);
 	});
 });

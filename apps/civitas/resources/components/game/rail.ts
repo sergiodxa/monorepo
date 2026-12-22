@@ -25,6 +25,7 @@ import {
 	UNIVERSITY_FUNDED_FROM,
 } from "~/app/services/simulation/systems/higher-education";
 import { networkListings } from "~/app/services/simulation/utility-networks";
+import { TRUCK_TONNES_PER_DAY } from "~/app/services/simulation/waste";
 
 import type { Locale } from "./language";
 import type { Tool } from "./tools";
@@ -38,13 +39,27 @@ export type RailCategory = "land" | "zones" | "transport" | "networks" | "servic
  * The `purposes.*` line each building tool shows while it is picked, saying what it is for before
  * the player places it; tools without one show only the preview's price line.
  */
-const TOOL_PURPOSES: Readonly<Record<string, "purposes.outfall" | "purposes.sewageWorks">> = {
+const TOOL_PURPOSES: Readonly<
+	Record<
+		string,
+		| "purposes.outfall"
+		| "purposes.sewageWorks"
+		| "purposes.wasteDepot"
+		| "purposes.wasteDepotLarge"
+		| "purposes.openDump"
+		| "purposes.landfill"
+	>
+> = {
 	sewageOutfall: "purposes.outfall",
 	sewageLagoons: "purposes.sewageWorks",
 	treatmentPlantSmall: "purposes.sewageWorks",
 	treatmentPlant: "purposes.sewageWorks",
 	treatmentPlantLarge: "purposes.sewageWorks",
 	pretreatmentWorks: "purposes.sewageWorks",
+	wasteDepot: "purposes.wasteDepot",
+	wasteDepotLarge: "purposes.wasteDepotLarge",
+	openDump: "purposes.openDump",
+	landfill: "purposes.landfill",
 };
 
 /** What the picked building tool is for, in a sentence or two; undefined for any other tool. */
@@ -57,8 +72,10 @@ export function toolPurpose(locale: Locale, tool: Tool): string | undefined {
 /** Residents whose sewage a cubic metre a day of treatment serves, at 0.25 m³ each. */
 const RESIDENTS_PER_CUBIC_METRE = 4;
 
-/** The catalog categories the public services flyout lists. */
-const SERVICE_CATEGORIES: ReadonlyArray<BuildingCategory> = [
+/** The catalog categories the services flyout lists, each under its own heading. */
+export type ServiceCategory = "education" | "health" | "park" | "port" | "waste";
+
+const SERVICE_CATEGORIES: ReadonlyArray<ServiceCategory> = [
 	"education",
 	"health",
 	"park",
@@ -97,6 +114,19 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 export function networkTools(network: { id: string; producers: ReadonlyArray<string> }): Tool[] {
 	let tools = network.producers.map((id): Tool => `build:${id}`);
 	return network.id === "water" ? [...tools, "reservoir"] : tools;
+}
+
+/** A services flyout group: one catalog category under its own heading, with its build tools. */
+export interface ServiceGroup {
+	category: ServiceCategory;
+	tools: Tool[];
+}
+
+/** The services flyout's groups in rail order, leaving out categories with nothing to place. */
+export function serviceGroups(): ServiceGroup[] {
+	return SERVICE_CATEGORIES.map((category) => ({ category, tools: buildTools([category]) })).filter(
+		(group) => group.tools.length > 0,
+	);
 }
 
 /** The build tools for every placeable type in `categories`, in catalog order. */
@@ -220,6 +250,14 @@ export function toolDetail(
 		});
 	}
 	if (type?.outfall === true) return locale.t("toolCard.outfall");
+	if (capabilities?.wasteTrucks !== undefined) {
+		return locale.t("toolCard.collects", {
+			tonnes: locale.integer(capabilities.wasteTrucks * TRUCK_TONNES_PER_DAY),
+		});
+	}
+	if (capabilities?.wasteFill !== undefined) {
+		return locale.t("toolCard.holds", { tonnes: locale.integer(capabilities.wasteFill) });
+	}
 	let kilowatts = capabilities?.electricityProduction;
 	if (kilowatts === undefined) return undefined;
 	let capacity = powerText(locale, kilowatts);

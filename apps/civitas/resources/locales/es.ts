@@ -40,6 +40,14 @@ export default {
 		},
 	},
 	rail: {
+		serviceGroups: {
+			education: "Educación",
+			health: "Salud",
+			park: "Parques",
+			port: "Puertos",
+			waste: "Residuos",
+			transport: "Transporte",
+		},
 		build: "Construir",
 		majorWorks: "Grandes obras",
 		city: "Ciudad",
@@ -308,6 +316,8 @@ export default {
 		engine: "Motor",
 	},
 	toolCard: {
+		collects: "Recoge {$tonnes} t por día",
+		holds: "Entran {$tonnes} t",
 		treats: "Trata {$volume} m³ por día · {$residents} vecinos",
 		outfall: "Vuelca sin tratar, hasta que una planta lo trate",
 		kw: "{$amount} kW",
@@ -326,6 +336,13 @@ export default {
 		runningPaidBy: "{$payer} paga sus {$total} por mes",
 	},
 	purposes: {
+		wasteDepot:
+			"Cuatro camiones que recogen hasta 48 t por día de las casas y comercios de alrededor.",
+		wasteDepotLarge: "Veinte camiones, hasta 240 t por día.",
+		openDump:
+			"Un campo alambrado donde se tira la basura. Barato de abrir, entran 25.600 t. Por ahora no le hace daño a nadie; el olor, las enfermedades y el humo llegan en una próxima versión.",
+		landfill:
+			"La basura se entierra en celdas impermeabilizadas. Entran 213.000 t y operarlo cuesta 12 por tonelada.",
 		outfall:
 			"Da a las cloacas de la ciudad un lugar donde volcar. Desde entonces, cada calle nueva lleva cloaca.",
 		sewageWorks:
@@ -346,6 +363,29 @@ export default {
 		},
 		offers:
 			".input {$count :number}\n.match $count\none {{Tender cloacas · {$count} barrio}}\n* {{Tender cloacas · {$count} barrios}}",
+	},
+	waste: {
+		start: "Empezar a recoger la basura de la ciudad",
+		startGrace:
+			"La provincia la sigue recogiendo 30 días mientras la ciudad arma sus bases y un lugar adonde llevarla. Después, lo que no recojan los camiones de la ciudad se acumula.",
+		quote: "La región cobra {$regional} por mes · un servicio propio costaría {$own}",
+		regionalCost: "La región cobra {$regional} por mes",
+		ownCost: "El servicio propio cuesta {$own} por mes",
+		agreement: "Recolección regional de residuos",
+		terms:
+			"{$provider} recoge lo que no recogen los camiones de la ciudad, a {$price} la tonelada, y lo cobra cada mes.",
+		end: "Terminar el acuerdo",
+		shortfall: "Los camiones de la ciudad dejarían {$tonnes} t por día sin recoger.",
+		endAnyway: "Terminarlo igual",
+		ended:
+			"Terminó la recolección regional. Ahora toda la basura depende de los camiones de la ciudad.",
+		askBack: "Pedirle a la región que vuelva a recoger",
+		siteYears:
+			".input {$years :number}\n.match $years\none {{Se llena en {$years} año a este ritmo}}\n* {{Se llena en {$years} años a este ritmo}}",
+		siteIdle: "No recibe basura",
+		siteFill: "Ocupado",
+		depotUse: "Camiones en uso",
+		siteLabel: "Lugar que queda",
 	},
 	sewers: {
 		title: "Calles sin cloacas",
