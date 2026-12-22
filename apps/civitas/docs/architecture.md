@@ -176,6 +176,13 @@ events, territories). `startFromState(state)` applies the same check to a stored
 Refusals: `invalid-scenario`, `opening-refused` (naming the step), `unknown-account` and
 `invalid-world`. A scenario with nothing developed founds exactly as before.
 
+Besides Argentina's empty map, which the New city screen offers, the core content holds
+`buenos-aires` ("Buenos Aires, developed"): Argentina with the grid town generated
+at founding, a city treasury of 2,000,000, and two simulated years of growth before the player
+takes over, so its residents (about 370 on the default map) arrive with homes and ledger
+entries. It founds in about a second and a half and runs headless with
+`sdxc run simulate --scenario buenos-aires`.
+
 A scenario file is a content pack holding exactly one scenario
 ([ADR-026](../../../docs/adr/civitas/ADR-026-data-content-packs-without-code.md), step 7);
 `Simulation.create` and `foundScenario` take a `content` option. `sdxc run scenario validate`

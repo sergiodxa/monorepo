@@ -52,7 +52,7 @@ bun dev                            # the game on http://localhost:3013
 sdxc run simulate                  # run the engine headless and print the outcome
 sdxc run bench                     # time the engine headless: days/s, ms per tick and per system
 sdxc run experiment income-tax     # compare an experiment's variants from one cloned start
-sdxc run simulate --scenario city.json --content pack.json  # start from a developed scenario
+sdxc run simulate --scenario buenos-aires  # start from the developed Buenos Aires town
 sdxc run scenario validate city.json  # check a scenario file founds a valid world
 sdxc run scenario capture --from save.json --pack my-city   # print a pack that starts from a save
 sdxc run about                     # the app's name and the versions it runs on
