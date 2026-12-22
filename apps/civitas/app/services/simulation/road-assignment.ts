@@ -218,7 +218,7 @@ export function shortestTree(nodes: number): Tree {
  * Grows the origin's shortest-path tree, ties to the lower node, then walks it leaves first so
  * each edge carries every trip bound beyond it. Trips to the origin itself or to unreached
  * nodes stay off the roads. `toward` loads trips from nodes back to the origin along the tree;
- * `targets` stops the search once they all settle.
+ * `targets` stops the search once they all settle, and `limit` once that many nodes have.
  *
  * @returns The vehicle-metres `trips` drive, leaving `toward` out.
  */
@@ -231,8 +231,9 @@ export function loadOrigin(
 	load: EdgeFlows,
 	toward?: Float64Array,
 	targets?: ReadonlyArray<readonly [node: number, share: number]>,
+	limit = Infinity,
 ) {
-	let count = growTree(network, minutes, source, tree, targets);
+	let count = growTree(network, minutes, source, tree, targets, limit);
 	let { via, order, carried, reach } = tree;
 	let driven = 0;
 	reach[source] = 0;
@@ -309,6 +310,7 @@ export function growTree(
 	source: number,
 	tree: Tree,
 	targets?: ReadonlyArray<readonly [node: number, share: number]>,
+	limit = Infinity,
 ): number {
 	let { distance, via, order, settled, heap } = tree;
 	let remaining = targets?.length ?? Infinity;
@@ -339,6 +341,7 @@ export function growTree(
 		settled[node] = 1;
 		order[count++] = node;
 		if (wanted[node] === tree.stamp && targets !== undefined && --remaining <= 0) break;
+		if (count >= limit) break;
 		let end = network.firstIncident[node + 1] ?? 0;
 		for (let slot = network.firstIncident[node] ?? 0; slot < end; slot++) {
 			let edge = network.incident[slot] ?? 0;

@@ -59,7 +59,8 @@ way.
   junction: its node on the widest road below a highway, nearest the district's centre. Each
   home's leg to that junction follows its own shortest streets, loaded back along the junction's
   tree. Trips within the district route exactly from each home, stopping once the district's
-  jobs are reached. A district with no road node of its own routes its homes one by one. A
+  jobs are reached or 500 nodes are settled; trips to jobs that search has not reached leave by
+  the junction with the far trips, so congestion cannot spread one home's search over the city. A district with no road node of its own routes its homes one by one. A
   district whose widest open road is a street takes the nearest main road it can reach in an
   adjoining district, and a closed road never counts as a main road.
 - **Over the week.** At a week's start the run freezes the network, where trips start and end,
@@ -117,6 +118,11 @@ Against the exact assignment on the same fixtures, after settling:
   start about 60 ms, against 35 s at once. The congested 3M tall city: about 0.6 s a week (0.09 s
   a day), worst hour 12 ms, week's start 45 ms, against 17 s. At 100,000: 31 ms a week, worst
   hour 1.5 ms, against 575 ms at once. Cities below 20,000 are unchanged.
+- **Ten million.** On the 10M tall city, against the exact assignment's 240 s at once: about 0.7 s
+  a day, the week's start about 150 ms and no other hour over about 90 ms. After settling, 48–52%
+  of the busiest streets match, the repair bill is within 4%, and local-street vehicle-km within
+  3%. The 500-node limit changes one busy-street flag in 30,000 there and nothing at one or three
+  million, and cuts a congested week from about 10 s to 5 s.
 - **Save size.** The traffic state adds about 3.5 MB of JSON at one million, beside a 28 MB save.
 
 ### Staleness
@@ -142,8 +148,8 @@ Against the exact assignment on the same fixtures, after settling:
 - After a main road closes, its traffic spreads over avenues and streets instead of filling the
   two parallel avenues.
 - Car-km jumps about 5% the week a city crosses 20,000.
-- The week's start does the frozen inputs at once, about 60 ms at one million; at ten million it
-  will need spreading over hours too.
+- The week's start does the frozen inputs at once, about 60 ms at one million and 150 ms at ten
+  million.
 
 ### Neutral
 

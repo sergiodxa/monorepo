@@ -31,6 +31,9 @@ export const JUNCTION_ROUNDS = 1;
 /** The least weight a round's load gets in the flows, so they keep following the city. */
 export const JUNCTION_WEIGHT = 0.2;
 
+/** The most nodes a trip within a district searches before it leaves by the junction instead. */
+export const LOCAL_SEARCH_NODES = 500;
+
 /** One district in this many has a home routed on its own each round, to measure far trips. */
 export const SAMPLE_EVERY = 8;
 
@@ -66,6 +69,8 @@ interface Prepared {
 	round: number;
 	minutes: EdgeFlows;
 	load: EdgeFlows;
+	/** Trips within the district under way that its junction carries, by job node. */
+	spill: Float64Array;
 }
 
 const PREPARED = new WeakMap<TrafficRun, Prepared>();
@@ -84,27 +89,47 @@ export function gravityColumns(
 	let active = productions.flatMap((production, index) =>
 		production > 0 || (attractions[index] ?? 0) > 0 ? [index] : [],
 	);
-	let factor = active.map(() => 1);
-	let trips = active.map((from) =>
-		scaled(
-			active.map((to) => weightOf(attractions[to] ?? 0, minutes[from]?.[to], beta)),
-			productions[from] ?? 0,
-		),
-	);
+	let size = active.length;
+	let factor = new Float64Array(size).fill(1);
+	let trips = new Float64Array(size * size);
+	for (let row = 0; row < size; row++) {
+		let from = active[row] ?? 0;
+		let costs = minutes[from];
+		for (let column = 0; column < size; column++) {
+			let to = active[column] ?? 0;
+			trips[row * size + column] = weightOf(attractions[to] ?? 0, costs?.[to], beta);
+		}
+		scaleRow(trips, row, size, productions[from] ?? 0);
+	}
 	for (let round = 0; round < DISTRIBUTION_ITERATIONS; round++) {
-		active.forEach((to, column) => {
-			let arriving = trips.reduce((sum, row) => sum + (row[column] ?? 0), 0);
-			let change = arriving > 0 ? (attractions[to] ?? 0) / arriving : 0;
+		for (let column = 0; column < size; column++) {
+			let arriving = 0;
+			for (let row = 0; row < size; row++) arriving += trips[row * size + column] ?? 0;
+			let change = arriving > 0 ? (attractions[active[column] ?? 0] ?? 0) / arriving : 0;
 			factor[column] = (factor[column] ?? 0) * change;
-			for (let row of trips) row[column] = (row[column] ?? 0) * change;
-		});
-		trips = trips.map((row, index) => scaled(row, productions[active[index] ?? 0] ?? 0));
+			for (let row = 0; row < size; row++) {
+				trips[row * size + column] = (trips[row * size + column] ?? 0) * change;
+			}
+		}
+		for (let row = 0; row < size; row++) {
+			scaleRow(trips, row, size, productions[active[row] ?? 0] ?? 0);
+		}
 	}
 	let columns = productions.map(() => 0);
 	active.forEach((district, column) => {
 		columns[district] = (attractions[district] ?? 0) * (factor[column] ?? 0);
 	});
 	return columns;
+}
+
+/** Scales one row of a square matrix to sum to `total`, or to zeros when it sums to nothing. */
+function scaleRow(matrix: Float64Array, row: number, size: number, total: number) {
+	let offset = row * size;
+	let sum = 0;
+	for (let column = 0; column < size; column++) sum += matrix[offset + column] ?? 0;
+	for (let column = 0; column < size; column++) {
+		matrix[offset + column] = sum > 0 ? ((matrix[offset + column] ?? 0) * total) / sum : 0;
+	}
 }
 
 /** A destination's gravity weight at `minutes`; an unreachable one draws nothing. */
@@ -145,7 +170,17 @@ export function advanceRun(run: TrafficRun, target: number, context: RunContext)
 		run.done += 1;
 		if (run.done % size === 0) closeRound(run, work);
 	}
-	run.load = [...work.load.forward, ...work.load.back];
+	keepLoad(run, work.load);
+}
+
+/** Copies the round's load under way into the run, in place once it has the right length. */
+function keepLoad(run: TrafficRun, load: EdgeFlows) {
+	let edges = load.forward.length;
+	if (run.load.length !== edges * 2) run.load = Array.from({ length: edges * 2 }, () => 0);
+	for (let edge = 0; edge < edges; edge++) {
+		run.load[edge] = load.forward[edge] ?? 0;
+		run.load[edges + edge] = load.back[edge] ?? 0;
+	}
 }
 
 /** Blends a finished round's load into the flows and starts the next round from nothing. */
@@ -202,6 +237,7 @@ function prepared(run: TrafficRun): Prepared {
 		groups: groupsOf(run),
 		pulls: pullsOf(run),
 		tree: shortestTree(run.nodes),
+		spill: new Float64Array(run.nodes),
 		round: -1,
 		minutes: { forward: new Float64Array(edges), back: new Float64Array(edges) },
 		load: {
@@ -263,8 +299,9 @@ function routeGroup(
 		addTo(run.driven, 0, routeHomes(run, work, group, row));
 		return;
 	}
+	work.tree.access.fill(0);
+	addTo(run.driven, 0, routeLocal(work, group, row, junction));
 	routeFar(run, work, group, row, junction, sampled);
-	addTo(run.driven, 0, routeLocal(work, group, row));
 }
 
 /** Adds `amount` to `totals[index]`. */
@@ -318,7 +355,10 @@ function routeFar(
 	let trips = work.tree.trips;
 	let access = work.tree.access;
 	trips.fill(0);
-	access.fill(0);
+	for (let [node] of work.pulls[group.district] ?? []) {
+		trips[node] = work.spill[node] ?? 0;
+		work.spill[node] = 0;
+	}
 	let far = 0;
 	row.forEach((count, district) => {
 		if (district === group.district || count === 0) return;
@@ -365,12 +405,18 @@ function sampledHome(group: Group, junction: number, round: number): Home | unde
 	return homes.at(-1);
 }
 
-/** Trips within the district, each home's routed exactly until the district's jobs are reached. */
-function routeLocal(work: Prepared, group: Group, row: number[]): number {
+/**
+ * Trips within the district, each home's routed exactly until the district's jobs settle or
+ * `LOCAL_SEARCH_NODES` nodes have; trips to jobs not reached by then leave by the junction, so
+ * congestion far away never makes a short trip search the whole city.
+ */
+function routeLocal(work: Prepared, group: Group, row: number[], junction: number): number {
 	let local = work.pulls[group.district] ?? [];
 	let within = row[group.district] ?? 0;
 	if (within === 0 || local.length === 0) return 0;
 	let trips = work.tree.trips;
+	let access = work.tree.access;
+	let { settled } = work.tree;
 	let driven = 0;
 	for (let home of group.homes) {
 		let sent = within * home.share;
@@ -385,8 +431,16 @@ function routeLocal(work: Prepared, group: Group, row: number[]): number {
 			work.load,
 			undefined,
 			local,
+			LOCAL_SEARCH_NODES,
 		);
-		for (let [node] of local) trips[node] = 0;
+		for (let [node] of local) {
+			let left = settled[node] === 1 || node === home.node ? 0 : (trips[node] ?? 0);
+			if (left > 0) {
+				work.spill[node] = (work.spill[node] ?? 0) + left;
+				if (home.node !== junction) access[home.node] = (access[home.node] ?? 0) + left;
+			}
+			trips[node] = 0;
+		}
 	}
 	return driven;
 }

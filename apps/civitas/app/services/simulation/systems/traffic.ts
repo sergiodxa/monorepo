@@ -175,14 +175,12 @@ function peakInputs(world: World): PeakInputs {
 	let jobs = Array.from({ length: count }, () => 0);
 	let homeNodes = Array.from({ length: count }, () => new Map<string, number>());
 	let jobNodes = Array.from({ length: count }, () => new Map<string, number>());
-	let nodeAt = new Map(
-		Object.values(world.data.roads.nodes).map((node) => [tileKey(node), node.id]),
-	);
+	let frontage = frontageCache(world);
 	for (let building of world.buildings()) {
 		let district = districtOf(world, building);
 		homes[district] = (homes[district] ?? 0) + building.residents;
 		jobs[district] = (jobs[district] ?? 0) + building.workers;
-		let node = frontageNode(world, building, nodeAt) ?? skims.districts[district]?.node ?? null;
+		let node = frontageOf(world, building, frontage) ?? skims.districts[district]?.node ?? null;
 		if (node === null) continue;
 		addTo(homeNodes[district], node, building.residents);
 		addTo(jobNodes[district], node, building.workers);
@@ -529,6 +527,38 @@ function regionalEntry(world: World): string | null {
 	let { x, y } = connection.tile;
 	let node = Object.values(world.data.roads.nodes).find((road) => road.x === x && road.y === y);
 	return node?.id ?? null;
+}
+
+/** Each road graph's road nodes by tile, and each building's frontage node on it. */
+interface Frontage {
+	nodeAt: Map<string, string> | null;
+	byBuilding: Map<string, string | null>;
+}
+
+/** Frontage worked out per road graph; a graph is rebuilt whenever the roads change. */
+const FRONTAGE = new WeakMap<object, Frontage>();
+
+/** The frontage cache for the world's current roads. */
+function frontageCache(world: World): Frontage {
+	let network = world.network();
+	let cache = FRONTAGE.get(network);
+	if (cache === undefined) {
+		cache = { nodeAt: null, byBuilding: new Map() };
+		FRONTAGE.set(network, cache);
+	}
+	return cache;
+}
+
+/** A building's frontage node, worked out once for as long as the roads stand as they are. */
+function frontageOf(world: World, building: Building, cache: Frontage): string | null {
+	let known = cache.byBuilding.get(building.id);
+	if (known !== undefined) return known;
+	cache.nodeAt ??= new Map(
+		Object.values(world.data.roads.nodes).map((node) => [tileKey(node), node.id]),
+	);
+	let node = frontageNode(world, building, cache.nodeAt);
+	cache.byBuilding.set(building.id, node);
+	return node;
 }
 
 /**
