@@ -18,11 +18,11 @@ import { Simulation } from "./engine";
 import { foundScenario } from "./founding";
 import { ARGENTINA } from "./scenario";
 
-/** Argentina with a developed starter town, 300 residents and a set treasury. */
+/** Argentina with a developed starter town and set balances. */
 const DEVELOPED: Scenario = {
 	...ARGENTINA,
 	opening: [{ type: "layout", layout: "starter" }, { type: "starter-utilities" }],
-	population: [40, 30, 50, 80, 60, 30, 10],
+	population: [0, 0, 0, 0, 0, 0, 0],
 	balances: { "g-ar-caba": 250_000, households: 80_000 },
 };
 
@@ -56,12 +56,11 @@ describe("foundScenario", () => {
 		expect(moneySupply(sim)).toBe(moneySupply(plain));
 	});
 
-	test("places the residents under the founding flow and settles the city before minute 0 ends", () => {
+	test("settles the city before minute 0 ends", () => {
 		let sim = found();
 		let city = sim.world.data.population[sim.world.municipality];
 
-		expect(city?.cohorts).toEqual([40, 30, 50, 80, 60, 30, 10]);
-		expect(sim.world.data.populationFlows.current.founding).toBe(300);
+		expect(city?.cohorts).toEqual([0, 0, 0, 0, 0, 0, 0]);
 		expect(sim.world.data.stats.electricity.supply).toBeGreaterThan(0);
 	});
 
@@ -83,5 +82,37 @@ describe("foundScenario", () => {
 		let founded = foundScenario(SMALL_WORLD, { ...DEVELOPED, balances: { "g-nowhere": 1 } });
 
 		expect(isFailure(founded) && founded.error.code).toBe("unknown-account");
+	});
+
+	test("refuses residents the opening has no homes for", () => {
+		let founded = foundScenario(SMALL_WORLD, { ...DEVELOPED, population: [500, 0, 0, 0, 0, 0, 0] });
+
+		expect(isFailure(founded) && founded.error.code).toBe("invalid-world");
+		expect(isFailure(founded) && founded.error.message).toContain("population-housed");
+	});
+
+	test("starts from a stored world exactly where it was saved", () => {
+		let saved = found().snapshot();
+		let started = foundScenario(SMALL_WORLD, { ...ARGENTINA, start: saved });
+		if (isFailure(started)) throw started.error;
+
+		expect(started.data.snapshot()).toEqual(saved);
+	});
+
+	test("refuses a stored world that breaks an invariant or names what it lacks", () => {
+		let overdrawn = found().snapshot();
+		let account = overdrawn.accounts["a-g-ar-caba"];
+		if (account !== undefined) account.balance = -1;
+		let orphan = found().snapshot();
+		let [building] = Object.values(orphan.buildings);
+		if (building !== undefined) building.owner = "a-nobody";
+
+		let refusals = [overdrawn, orphan].map((start) => {
+			let founded = foundScenario(SMALL_WORLD, { ...ARGENTINA, start });
+			return isFailure(founded) ? founded.error.message : null;
+		});
+
+		expect(refusals[0]).toContain("balances-solvent");
+		expect(refusals[1]).toContain("references");
 	});
 });

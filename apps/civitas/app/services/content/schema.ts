@@ -284,6 +284,10 @@ const SCENARIO = s.object(
 			s.array(s.number().refine((n) => Number.isInteger(n) && n >= 0, "A whole count")),
 		),
 		balances: s.optional(s.record(s.string(), s.number())),
+		warmupMonths: s.optional(
+			s.number().refine((n) => Number.isInteger(n) && n >= 0 && n <= 1200, "Whole months"),
+		),
+		start: s.optional(s.any()),
 		aliases: s.optional(s.array(s.string())),
 	},
 	{ unknownKeys: "error" },

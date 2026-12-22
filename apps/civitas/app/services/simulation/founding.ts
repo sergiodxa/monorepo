@@ -18,10 +18,12 @@ import type { Scenario } from "./scenario";
 import type { WorldConfig } from "./types";
 import type { World } from "./world";
 
+import { MONTH } from "./calendar";
 import { Simulation } from "./engine";
 import { toCentavos } from "./money";
 import { applyOpening } from "./opening";
 import { population } from "./population";
+import { checkWorld, startFromState } from "./start";
 
 /** The ledger reason and population flow every founding transfer and arrival is booked under. */
 export const FOUNDING = "founding";
@@ -34,7 +36,7 @@ const FOUNDING_FLOAT = 1_000_000_000_000;
 
 /** Why a scenario could not be founded. */
 export class FoundingRefused extends Error {
-	readonly code: "invalid-scenario" | "opening-refused" | "unknown-account";
+	readonly code: "invalid-scenario" | "opening-refused" | "unknown-account" | "invalid-world";
 
 	constructor(code: FoundingRefused["code"], message: string) {
 		super(message);
@@ -44,9 +46,9 @@ export class FoundingRefused extends Error {
 }
 
 /**
- * Founds `scenario` with `config`: the world, then its opening with every building finished,
- * its population and its balances, and one allocate pass so the first snapshot is consistent.
- * A refused opening step refuses the whole founding, naming the step.
+ * Founds `scenario`: its stored start when it has one, or else the world, its opening finished,
+ * its population and balances, one allocate pass and its warmup. The result passes every engine
+ * invariant; a refused opening step or a broken world refuses the founding, saying why.
  */
 export function foundScenario(
 	config: Partial<WorldConfig>,
@@ -56,6 +58,13 @@ export function foundScenario(
 	let checked = validateScenario("scenario", scenario);
 	if (isFailure(checked)) {
 		return failure(new FoundingRefused("invalid-scenario", checked.error.message));
+	}
+	if (scenario.start !== undefined) {
+		let started = startFromState(scenario.start, options);
+		if (isFailure(started)) {
+			return failure(new FoundingRefused("invalid-world", started.error.message));
+		}
+		return started;
 	}
 	let sim = Simulation.create(config, { ...options, scenario });
 	let { world } = sim;
@@ -82,7 +91,10 @@ export function foundScenario(
 		population.resolve(world, { kind: "add", count, profile: residents, flow: FOUNDING });
 	}
 	sim.settle();
+	sim.advanceTo(sim.time + (scenario.warmupMonths ?? 0) * MONTH);
 	world.changes.flush();
+	let problem = checkWorld(world);
+	if (problem !== null) return failure(new FoundingRefused("invalid-world", problem.message));
 	return success(sim);
 }
 

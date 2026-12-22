@@ -9,7 +9,7 @@
 
 import type { Step } from "./opening";
 import type { RevenueSharingRule } from "./sharing";
-import type { Power, TaxKind, TaxRates } from "./types";
+import type { Power, SavedWorldState, TaxKind, TaxRates } from "./types";
 
 /** A territory in the scenario; `playable` marks the one the map covers in detail. */
 export interface ScenarioTerritory {
@@ -53,6 +53,13 @@ export interface Scenario {
 	 * the city's: each account starts at exactly this balance, funded as founding capital.
 	 */
 	balances?: Record<string, number>;
+	/** Simulated months run after the opening, before the player takes over, so developers build. */
+	warmupMonths?: number;
+	/**
+	 * A stored world the game starts from in place of the founding: the scenario editor's capture
+	 * or a large city shipped whole. It is checked against every invariant before it plays.
+	 */
+	start?: SavedWorldState;
 }
 
 /**
