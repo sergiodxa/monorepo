@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { WorldState } from "~/app/services/simulation/types";
+import type { Building, WorldState } from "~/app/services/simulation/types";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
@@ -17,6 +17,7 @@ import { toUnits } from "~/app/services/simulation/money";
 import {
 	applyChanges,
 	buildingAt,
+	cityCenter,
 	createView,
 	lastMonthNet,
 	parcelAt,
@@ -44,6 +45,58 @@ function expectViewToMatch(view: ReturnType<typeof createView>, state: WorldStat
 }
 
 describe("WorldView", () => {
+	test("centres the opening view on the buildings, or on the highway's end", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		view.buildings.clear();
+		expect(cityCenter(view)).toEqual({ x: 48 * 0.3, y: 16 });
+
+		let lot = {
+			owner: "a-city",
+			status: "operating",
+			network: null,
+			connected: true,
+			service: { electricity: 1, water: 1 },
+			residents: 0,
+			workers: 0,
+		} satisfies Omit<Building, "id" | "type" | "x" | "y" | "width" | "height">;
+		view.buildings.set("b-1", {
+			...lot,
+			id: "b-1",
+			type: "house",
+			x: 10,
+			y: 4,
+			width: 2,
+			height: 2,
+		});
+		view.buildings.set("b-2", {
+			...lot,
+			id: "b-2",
+			type: "house",
+			x: 20,
+			y: 10,
+			width: 2,
+			height: 2,
+		});
+		expect(cityCenter(view)).toEqual({ x: 16, y: 8 });
+	});
+
+	test("names the city the way players call it, from the scenario for older saves", () => {
+		let state = Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot();
+		expect(createView(state).cityName).toBe("Buenos Aires");
+
+		let jurisdiction = state.governments[state.player.government]?.jurisdiction ?? "";
+		let { shortName: _, ...formal } = state.territories[jurisdiction]!;
+		state.territories[jurisdiction] = formal;
+		expect(createView(state).cityName).toBe("Buenos Aires");
+
+		state.territories[jurisdiction] = { ...formal, id: "t-elsewhere" };
+		state.governments[state.player.government]!.jurisdiction = "t-elsewhere";
+		state.territories["t-elsewhere"] = { ...formal, id: "t-elsewhere" };
+		expect(createView(state).cityName).toBe("Ciudad Autónoma de Buenos Aires");
+	});
+
 	test("finds the lot under a tile and follows its lease back to the city", () => {
 		let view = createView(
 			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),

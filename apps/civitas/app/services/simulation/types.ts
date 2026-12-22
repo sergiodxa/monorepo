@@ -160,6 +160,8 @@ export interface Territory {
 	/** A free label (`country`, `province`, `municipality`…); countries define their own levels. */
 	kind: string;
 	name: string;
+	/** What players call it day to day, where `name` is the formal title: "Buenos Aires". */
+	shortName?: string;
 	parent: string | null;
 	/** The tiles it covers on the map, for the territories the map represents in detail. */
 	bounds?: Rect;

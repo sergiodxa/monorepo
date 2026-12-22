@@ -10,17 +10,23 @@
 import type { Handle, RemixNode } from "remix/component";
 
 import { Keyboard, Popover } from "@sdxc/ui";
-import { css } from "remix/component";
+import { css, ref } from "remix/component";
 
 import type { ArtName } from "./art";
 
 import { Art, CATEGORY_COLORS } from "./art";
 
-/** The rail's width with its margin, which the map's own corner pieces keep clear of. */
+/**
+ * The one space between a panel's edge and its content, between panels, and between a panel and
+ * the window's edge, so every piece of the HUD sits on the same 12px rhythm.
+ */
+export const HUD_INSET = "var(--hud-inset)";
+
+/** The rail's width with the space on both its sides, which pieces beside it keep clear of. */
 export const RAIL_WIDTH = "var(--hud-rail)";
 
-/** The status bar's height with its margin, which floating pieces keep clear of. */
-export const STATUS_HEIGHT = "4.25rem";
+/** The status bar's height with the space on both its sides, which floating pieces keep clear of. */
+export const STATUS_HEIGHT = "var(--hud-status)";
 
 /** The rounded face titles, money and counts are set in, so the HUD reads as part of a game. */
 export const DISPLAY_FONT =
@@ -40,14 +46,26 @@ export function hudTheme() {
 		"--hud-well": "rgba(120, 100, 60, 0.1)",
 		"--hud-shadow": "0 10px 30px rgba(60, 40, 10, 0.22), 0 2px 0 rgba(255, 255, 255, 0.8) inset",
 		"--hud-accent": "#ff8a3d",
-		"--hud-rail": "5rem",
-		"--hud-rail-columns": "1",
+		"--hud-inset": "0.75rem",
 		"--hud-key": "3rem",
-		"@media (max-height: 1040px)": { "--hud-rail": "8.5rem", "--hud-rail-columns": "2" },
-		"@media (max-height: 560px)": {
-			"--hud-rail": "9.25rem",
+		"--hud-col": "4.5rem",
+		"--hud-caption": "block",
+		"--hud-rail-columns": "1",
+		"--hud-rail":
+			"calc(var(--hud-rail-columns) * var(--hud-col) + (var(--hud-rail-columns) - 1) * 0.5rem + 4 * var(--hud-inset) + 2px)",
+		"--hud-status": "calc(2.25rem + 4 * var(--hud-inset) + 2px)",
+		"@media (max-height: 1040px)": { "--hud-rail-columns": "2" },
+		"@media (max-height: 640px)": {
 			"--hud-rail-columns": "3",
-			"--hud-key": "2.375rem",
+			"--hud-key": "2.5rem",
+			"--hud-col": "2.5rem",
+			"--hud-caption": "none",
+		},
+		"@media (max-width: 560px)": {
+			"--hud-rail-columns": "2",
+			"--hud-key": "2.5rem",
+			"--hud-col": "2.5rem",
+			"--hud-caption": "none",
 		},
 		"@media (prefers-color-scheme: dark)": {
 			"--hud-panel":
@@ -67,7 +85,7 @@ export function hudSurface() {
 	return css({
 		background: "var(--hud-panel)",
 		color: "var(--hud-ink)",
-		border: "1.5px solid var(--hud-edge)",
+		border: "1px solid var(--hud-edge)",
 		boxShadow: "var(--hud-shadow)",
 		backdropFilter: "blur(12px)",
 		"@media (prefers-reduced-transparency: reduce)": {
@@ -87,8 +105,8 @@ function paint(category: string) {
 }
 
 /**
- * A chunky game key: a coloured tile with a lip below it that it sinks into when pressed. It
- * lifts on hover, glows while its mode is on, and holds still under reduced motion.
+ * A chunky game key: a coloured tile with a lip below it. It brightens under the cursor and dims
+ * when pressed, holding its place so it never slips out from under the pointer.
  */
 function gameKey(size: string) {
 	return css({
@@ -106,10 +124,10 @@ function gameKey(size: string) {
 		boxShadow:
 			"0 4px 0 var(--tile-deep), 0 7px 12px rgba(0, 0, 0, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)",
 		cursor: "pointer",
-		transition: "transform 120ms cubic-bezier(.3,1.6,.5,1), box-shadow 120ms, filter 120ms",
-		"&:hover": { transform: "translateY(-2px)", filter: "brightness(1.07) saturate(1.05)" },
+		transition: "box-shadow 120ms, filter 120ms",
+		"&:hover": { filter: "brightness(1.1) saturate(1.05)" },
 		"&:active": {
-			transform: "translateY(3px)",
+			filter: "brightness(0.92)",
 			boxShadow:
 				"0 1px 0 var(--tile-deep), 0 2px 4px rgba(0, 0, 0, 0.25), inset 0 1.5px 0 rgba(255, 255, 255, 0.3)",
 		},
@@ -122,12 +140,12 @@ function gameKey(size: string) {
 		"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "3px" },
 		"@media (prefers-reduced-motion: reduce)": {
 			transition: "none",
-			"&:hover, &:active": { transform: "none" },
+			"&:hover, &:active": { filter: "none" },
 		},
 	});
 }
 
-/** The vertical column of category tiles floating at the window's right edge. */
+/** The column of category tiles floating at the window's right edge, in its two groups. */
 export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 	return () => (
 		<nav
@@ -136,22 +154,18 @@ export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 				hudSurface(),
 				css({
 					position: "absolute",
-					insetInlineEnd: "0.5rem",
-					insetBlockStart: "0.5rem",
-					maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - 0.5rem)`,
-					inlineSize: "calc(var(--hud-rail) - 1rem)",
-					display: "grid",
-					gridTemplateColumns: "repeat(var(--hud-rail-columns), var(--hud-key))",
-					justifyContent: "center",
-					alignContent: "start",
-					gap: "0.5rem 0.875rem",
-					paddingBlock: "0.625rem 0.75rem",
+					insetInlineEnd: HUD_INSET,
+					insetBlockStart: HUD_INSET,
+					maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - ${HUD_INSET})`,
+					display: "flex",
+					flexDirection: "column",
+					gap: HUD_INSET,
+					padding: HUD_INSET,
 					borderRadius: "20px",
 					overflowY: "auto",
 					overflowX: "hidden",
 					scrollbarWidth: "none",
 					zIndex: "3",
-					"@media (max-height: 560px)": { gap: "0.5rem", paddingBlock: "0.5rem" },
 				}),
 			]}
 		>
@@ -160,59 +174,73 @@ export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 	);
 }
 
-/** A short rule between the rail's building tiles and its city and view tiles. */
-export function RailDivider() {
+/**
+ * One group of rail tiles under a small heading, laid in as many columns as the screen's height
+ * allows; short screens drop the heading with the captions and keep its name for screen readers.
+ */
+export function RailGroup(handle: Handle<{ id: string; label: string; children: RemixNode }>) {
 	return () => (
-		<hr
-			aria-hidden="true"
+		<div
+			role="group"
+			aria-labelledby={handle.props.id}
 			mix={css({
-				gridColumn: "1 / -1",
-				justifySelf: "center",
-				inlineSize: "60%",
-				margin: "0.125rem 0",
-				border: "0",
-				borderBlockStart: "2px dotted var(--hud-edge)",
+				display: "grid",
+				gridTemplateColumns: "repeat(var(--hud-rail-columns), var(--hud-col))",
+				gap: "0.5rem",
+				flexShrink: "0",
 			})}
-		/>
-	);
-}
-
-/** The tile itself and its caption under it, shared by every rail entry. */
-function TileFace(handle: Handle<{ art: ArtName; caption: string }>) {
-	return () => (
-		<>
-			<Art name={handle.props.art} size={30} />
+		>
 			<span
-				aria-hidden="true"
+				id={handle.props.id}
 				mix={css({
-					position: "absolute",
-					insetBlockStart: "calc(100% + 6px)",
-					insetInline: "-0.5rem",
-					fontFamily: DISPLAY_FONT,
+					gridColumn: "1 / -1",
+					display: "var(--hud-caption)",
 					fontSize: "0.625rem",
 					fontWeight: "800",
-					lineHeight: "1",
-					letterSpacing: "0.01em",
-					textAlign: "center",
-					color: "var(--hud-ink)",
-					whiteSpace: "nowrap",
-					overflow: "hidden",
-					textOverflow: "ellipsis",
-					"@media (max-height: 640px)": { display: "none" },
+					letterSpacing: "0.06em",
+					textTransform: "uppercase",
+					color: "var(--hud-muted)",
 				})}
 			>
-				{handle.props.caption}
+				{handle.props.label}
 			</span>
-		</>
+			{handle.props.children}
+		</div>
 	);
 }
 
-/** The room a tile and its caption take in the rail, shrinking on short screens. */
+/** A tile's caption under it, sized by the rail's column so the longest label still fits. */
+function TileCaption(handle: Handle<{ caption: string }>) {
+	return () => (
+		<span
+			aria-hidden="true"
+			data-caption=""
+			mix={css({
+				display: "var(--hud-caption)",
+				maxInlineSize: "100%",
+				fontFamily: DISPLAY_FONT,
+				fontSize: "0.6875rem",
+				fontWeight: "800",
+				lineHeight: "1",
+				textAlign: "center",
+				color: "var(--hud-ink)",
+				whiteSpace: "nowrap",
+				overflow: "hidden",
+			})}
+		>
+			{handle.props.caption}
+		</span>
+	);
+}
+
+/** The room a tile and its caption take in the rail: one column wide. */
 function tileSlot() {
 	return css({
-		flexShrink: "0",
-		paddingBlockEnd: "1rem",
-		"@media (max-height: 640px)": { paddingBlockEnd: "0.25rem" },
+		display: "grid",
+		justifyItems: "center",
+		alignContent: "start",
+		gap: "0.375rem",
+		inlineSize: "var(--hud-col)",
 	});
 }
 
@@ -243,13 +271,11 @@ export function RailAction(
 					data-tool={tool}
 					data-window={window}
 					style={paint(art)}
-					mix={[
-						gameKey("var(--hud-key)"),
-						css({ "@media (max-height: 560px)": { inlineSize: "2.5rem", blockSize: "2.5rem" } }),
-					]}
+					mix={gameKey("var(--hud-key)")}
 				>
-					<TileFace art={art} caption={caption} />
+					<Art name={art} size={30} />
 				</button>
+				<TileCaption caption={caption} />
 			</div>
 		);
 	};
@@ -281,12 +307,9 @@ export function RailFlyout(
 					command="toggle-popover"
 					data-active={active || undefined}
 					style={paint(art)}
-					mix={[
-						gameKey("var(--hud-key)"),
-						css({ "@media (max-height: 560px)": { inlineSize: "2.5rem", blockSize: "2.5rem" } }),
-					]}
+					mix={gameKey("var(--hud-key)")}
 				>
-					<TileFace art={art} caption={caption} />
+					<Art name={art} size={30} />
 				</button>
 				<Popover
 					id={id}
@@ -304,7 +327,7 @@ export function RailFlyout(
 							maxBlockSize: "min(36rem, calc(100dvh - 6rem))",
 							transformOrigin: "right top",
 							transition:
-								"transform 160ms cubic-bezier(.3,1.5,.5,1), opacity 120ms, display 160ms allow-discrete, overlay 160ms allow-discrete",
+								"transform 160ms ease-out, opacity 120ms, display 160ms allow-discrete, overlay 160ms allow-discrete",
 							"@starting-style": { transform: "scale(0.92) translateX(8px)", opacity: "0" },
 							"@media (prefers-reduced-motion: reduce)": { transition: "none" },
 						}),
@@ -322,7 +345,7 @@ export function RailFlyout(
 								display: "flex",
 								alignItems: "center",
 								gap: "0.625rem",
-								padding: "0.625rem 0.875rem",
+								padding: HUD_INSET,
 								color: "#fff",
 								background: "linear-gradient(180deg, var(--tile), var(--tile-deep))",
 								boxShadow: "inset 0 -2px 0 rgba(0,0,0,0.15)",
@@ -342,12 +365,13 @@ export function RailFlyout(
 							</h2>
 						</header>
 						<div
-							mix={css({ overflowY: "auto", padding: "0.75rem", display: "grid", gap: "0.75rem" })}
+							mix={css({ overflowY: "auto", padding: HUD_INSET, display: "grid", gap: HUD_INSET })}
 						>
 							{children}
 						</div>
 					</div>
 				</Popover>
+				<TileCaption caption={caption} />
 			</div>
 		);
 	};
@@ -397,7 +421,7 @@ export function ToolCard(
 					justifyItems: "center",
 					alignContent: "start",
 					gap: "0.25rem",
-					padding: "0.625rem 0.375rem 0.5rem",
+					padding: HUD_INSET,
 					border: "2px solid var(--hud-edge)",
 					borderRadius: "14px",
 					background: "var(--hud-well)",
@@ -405,10 +429,9 @@ export function ToolCard(
 					font: "inherit",
 					cursor: "pointer",
 					boxShadow: "0 3px 0 var(--hud-edge)",
-					transition:
-						"transform 110ms cubic-bezier(.3,1.6,.5,1), box-shadow 110ms, border-color 110ms",
-					"&:hover": { transform: "translateY(-2px)", borderColor: "var(--tile)" },
-					"&:active": { transform: "translateY(2px)", boxShadow: "0 1px 0 var(--hud-edge)" },
+					transition: "box-shadow 110ms, border-color 110ms, background 110ms",
+					"&:hover": { borderColor: "var(--tile)", background: "var(--hud-well)" },
+					"&:active": { boxShadow: "0 1px 0 var(--hud-edge)" },
 					"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "2px" },
 					'&[aria-pressed="true"]': {
 						borderColor: "var(--tile)",
@@ -417,7 +440,7 @@ export function ToolCard(
 					},
 					"@media (prefers-reduced-motion: reduce)": {
 						transition: "none",
-						"&:hover, &:active": { transform: "none" },
+						"&:hover, &:active": { filter: "none" },
 					},
 				})}
 			>
@@ -558,7 +581,7 @@ export function HudWindow(
 						display: "grid",
 						gridTemplateRows: "auto minmax(0, 1fr)",
 						pointerEvents: "auto",
-						animation: "hud-window-in 180ms cubic-bezier(.3,1.4,.5,1)",
+						animation: "hud-window-in 180ms ease-out",
 						"@keyframes hud-window-in": {
 							from: { transform: "translateY(8px) scale(0.97)", opacity: "0" },
 							to: { transform: "none", opacity: "1" },
@@ -572,7 +595,7 @@ export function HudWindow(
 						display: "flex",
 						alignItems: "center",
 						gap: "0.5rem",
-						padding: "0.5rem 0.5rem 0.5rem 0.75rem",
+						padding: HUD_INSET,
 						color: "#fff",
 						background: "linear-gradient(180deg, var(--tile), var(--tile-deep))",
 						boxShadow: "inset 0 -2px 0 rgba(0,0,0,0.15)",
@@ -619,10 +642,10 @@ export function HudWindow(
 				<div
 					mix={css({
 						overflowY: "auto",
-						padding: "0.75rem 0.875rem 0.875rem",
+						padding: HUD_INSET,
 						display: "grid",
 						alignContent: "start",
-						gap: "0.875rem",
+						gap: HUD_INSET,
 						fontSize: "0.8125rem",
 					})}
 				>
@@ -633,7 +656,10 @@ export function HudWindow(
 	};
 }
 
-/** The bar floating along the window's bottom edge with the city's readouts and the clock. */
+/**
+ * The bar floating along the window's bottom edge, in three areas: the city, its figures and
+ * the clock. It writes its own height to `--hud-status`, so pieces above it clear it when it wraps.
+ */
 export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>) {
 	return () => (
 		<footer
@@ -642,20 +668,28 @@ export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>
 				hudSurface(),
 				css({
 					position: "absolute",
-					insetInline: "0.5rem",
-					insetBlockEnd: "0.5rem",
-					blockSize: "3.25rem",
+					insetInline: HUD_INSET,
+					insetBlockEnd: HUD_INSET,
 					display: "flex",
+					flexWrap: "wrap",
 					alignItems: "center",
-					gap: "0.75rem",
-					paddingInline: "0.5rem 0.75rem",
-					borderRadius: "18px",
-					overflowX: "auto",
-					overflowY: "hidden",
-					scrollbarWidth: "none",
+					gap: `0.5rem ${HUD_INSET}`,
+					padding: HUD_INSET,
+					borderRadius: "20px",
 					whiteSpace: "nowrap",
 					zIndex: "3",
-					"@media (max-width: 900px)": { gap: "0.5rem" },
+				}),
+				ref((node, signal) => {
+					let root = node.parentElement;
+					if (root === null) return;
+					let observer = new ResizeObserver(() => {
+						root.style.setProperty(
+							"--hud-status",
+							`calc(${node.offsetHeight}px + 2 * var(--hud-inset))`,
+						);
+					});
+					observer.observe(node);
+					signal.addEventListener("abort", () => observer.disconnect());
 				}),
 			]}
 		>
@@ -664,7 +698,29 @@ export function StatusBar(handle: Handle<{ label: string; children: RemixNode }>
 	);
 }
 
-/** The city's badge at the bar's start, its name in the display face; it opens the City window. */
+/** One of the bar's three areas, named for screen readers; `end` pushes it to the bar's far side. */
+export function BarArea(handle: Handle<{ label: string; end?: boolean; children: RemixNode }>) {
+	return () => (
+		<div
+			role="group"
+			aria-label={handle.props.label}
+			mix={css({
+				display: "flex",
+				flexWrap: "wrap",
+				alignItems: "center",
+				gap: "0.5rem",
+				marginInlineStart: handle.props.end === true ? "auto" : undefined,
+			})}
+		>
+			{handle.props.children}
+		</div>
+	);
+}
+
+/**
+ * The city's name at the bar's start; it opens the City window. Flat, with the bar's inner
+ * radius, and as wide as the name, so the name is never cut.
+ */
 export function CityBadge(handle: Handle<{ name: string; label: string; pressed: boolean }>) {
 	return () => (
 		<button
@@ -672,58 +728,35 @@ export function CityBadge(handle: Handle<{ name: string; label: string; pressed:
 			data-window="city"
 			aria-pressed={handle.props.pressed}
 			title={handle.props.label}
-			style={paint("city")}
 			mix={css({
-				border: "0",
-				font: "inherit",
-				textAlign: "start",
-				cursor: "pointer",
-				transition: "transform 120ms cubic-bezier(.3,1.6,.5,1), filter 120ms",
-				"&:hover": { filter: "brightness(1.08)" },
-				"&:active": { transform: "translateY(2px)" },
-				'&[aria-pressed="true"]': { outline: "3px solid #fff", outlineOffset: "2px" },
-				"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "3px" },
-				"@media (prefers-reduced-motion: reduce)": {
-					transition: "none",
-					"&:active": { transform: "none" },
-				},
 				display: "flex",
 				alignItems: "center",
 				gap: "0.5rem",
-				flexShrink: "1",
-				minInlineSize: "0",
-				maxInlineSize: "22rem",
-				padding: "0.25rem 0.75rem 0.25rem 0.25rem",
-				"@media (max-width: 900px)": { maxInlineSize: "12rem" },
-				borderRadius: "14px",
-				color: "#fff",
-				background: "linear-gradient(180deg, var(--tile), var(--tile-deep))",
-				boxShadow:
-					"0 3px 0 color-mix(in oklch, var(--tile-deep) 80%, black), inset 0 1px 0 rgba(255,255,255,0.35)",
+				flexShrink: "0",
+				blockSize: "2.25rem",
+				padding: "0 0.75rem 0 0.5rem",
+				border: "1px solid var(--hud-edge)",
+				borderRadius: "8px",
+				color: "var(--hud-ink)",
+				background: "var(--hud-well)",
+				font: "inherit",
+				cursor: "pointer",
+				transition: "background 120ms, border-color 120ms",
+				"&:hover": { borderColor: "var(--hud-muted)" },
+				'&[aria-pressed="true"]': {
+					borderColor: "var(--hud-accent)",
+					background: "color-mix(in oklch, var(--hud-accent) 16%, transparent)",
+				},
+				"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "2px" },
+				"@media (prefers-reduced-motion: reduce)": { transition: "none" },
 			})}
 		>
-			<span
-				mix={css({
-					display: "grid",
-					placeItems: "center",
-					inlineSize: "2.25rem",
-					blockSize: "2.25rem",
-					borderRadius: "10px",
-					background: "rgba(0,0,0,0.18)",
-					flexShrink: "0",
-				})}
-			>
-				<Art name="city" size={26} />
-			</span>
+			<TileIcon art="city" />
 			<strong
 				mix={css({
 					fontFamily: DISPLAY_FONT,
-					fontSize: "1.0625rem",
+					fontSize: "0.9375rem",
 					fontWeight: "900",
-					letterSpacing: "0.005em",
-					textShadow: "0 1px 0 rgba(0,0,0,0.25)",
-					overflow: "hidden",
-					textOverflow: "ellipsis",
 				})}
 			>
 				{handle.props.name}
@@ -732,9 +765,41 @@ export function CityBadge(handle: Handle<{ name: string; label: string; pressed:
 	);
 }
 
+/** A white drawing on a small tile of its category's colour, legible on the bar in either theme. */
+function TileIcon(handle: Handle<{ art: ArtName }>) {
+	return () => (
+		<span
+			style={paint(handle.props.art)}
+			mix={css({
+				display: "grid",
+				placeItems: "center",
+				inlineSize: "1.5rem",
+				blockSize: "1.5rem",
+				flexShrink: "0",
+				borderRadius: "6px",
+				background: "linear-gradient(180deg, var(--tile), var(--tile-deep))",
+			})}
+		>
+			<Art name={handle.props.art} size={18} />
+		</span>
+	);
+}
+
+/** Text only screen readers read, such as a figure's label beside its picture. */
+export function visuallyHidden() {
+	return css({
+		position: "absolute",
+		inlineSize: "1px",
+		blockSize: "1px",
+		overflow: "hidden",
+		clipPath: "inset(50%)",
+		whiteSpace: "nowrap",
+	});
+}
+
 /**
- * A readout chip on the status bar: a small picture and a figure in the display face. The
- * figure is keyed by its text, so each change replays a short pop that reduced motion skips.
+ * A figure on the status bar: its picture and value. The label is the tooltip and the figure's
+ * accessible name, so the bar stays short in any language.
  */
 export function Stat(
 	handle: Handle<{
@@ -742,66 +807,118 @@ export function Stat(
 		label: string;
 		value: string;
 		tone?: "up" | "down";
-		wide?: boolean;
 	}>,
 ) {
 	return () => {
-		let { art, label, tone, value, wide = false } = handle.props;
+		let { art, label, tone, value } = handle.props;
 		return (
 			<div
 				title={label}
+				data-stat=""
 				mix={css({
 					display: "flex",
 					alignItems: "center",
 					gap: "0.375rem",
 					flexShrink: "0",
-					padding: "0.25rem 0.625rem 0.25rem 0.375rem",
-					borderRadius: "12px",
+					blockSize: "2.25rem",
+					paddingInline: "0.5rem 0.625rem",
+					borderRadius: "8px",
 					background: "var(--hud-well)",
-					boxShadow: "inset 0 1.5px 0 rgba(0,0,0,0.06)",
-					"@media (max-width: 900px)": wide ? { display: "none" } : {},
 				})}
 			>
-				<Art name={art} size={22} />
-				<span mix={css({ display: "grid", lineHeight: "1.05" })}>
-					<span
-						mix={css({
-							fontSize: "0.625rem",
-							fontWeight: "700",
-							textTransform: "uppercase",
-							letterSpacing: "0.04em",
-							color: "var(--hud-muted)",
-							"@media (max-width: 900px)": {
-								position: "absolute",
-								inlineSize: "1px",
-								blockSize: "1px",
-								overflow: "hidden",
-								clipPath: "inset(50%)",
-							},
-						})}
-					>
-						{label}
-					</span>
-					<span
-						key={value}
-						mix={css({
-							fontFamily: DISPLAY_FONT,
-							fontSize: "1rem",
-							fontWeight: "900",
-							fontVariantNumeric: "tabular-nums",
-							color: tone === "down" ? "#e5484d" : "inherit",
-							animation: "hud-stat-pop 320ms cubic-bezier(.3,1.6,.5,1)",
-							"@keyframes hud-stat-pop": {
-								"0%": { transform: "scale(1.18)", color: tone === "down" ? "#e5484d" : "#27a35a" },
-								"100%": { transform: "scale(1)" },
-							},
-							"@media (prefers-reduced-motion: reduce)": { animation: "none" },
-						})}
-					>
-						{value}
-					</span>
+				<Art name={art} size={20} />
+				<span mix={visuallyHidden()}>{`${label}: `}</span>
+				<span
+					mix={css({
+						fontFamily: DISPLAY_FONT,
+						fontSize: "0.9375rem",
+						fontWeight: "900",
+						fontVariantNumeric: "tabular-nums",
+						color: tone === "down" ? "#e5484d" : "inherit",
+					})}
+				>
+					{value}
 				</span>
 			</div>
+		);
+	};
+}
+
+/** The autosave's mark at the bar's end: a picture whose tooltip and name say when it saved. */
+export function SavedMark(handle: Handle<{ label: string }>) {
+	return () => (
+		<span
+			role="img"
+			aria-label={handle.props.label}
+			title={handle.props.label}
+			mix={css({
+				display: "grid",
+				placeItems: "center",
+				inlineSize: "2.25rem",
+				blockSize: "2.25rem",
+				flexShrink: "0",
+				borderRadius: "8px",
+				background: "var(--hud-well)",
+			})}
+		>
+			<Art name="saved" size={20} />
+		</span>
+	);
+}
+
+/** A button on the bar that opens a menu above it, such as the Game menu. */
+export function BarMenu(
+	handle: Handle<{ id: string; art: ArtName; label: string; children: RemixNode }>,
+) {
+	return () => {
+		let { art, children, id, label } = handle.props;
+		return (
+			<>
+				<button
+					type="button"
+					aria-label={label}
+					title={label}
+					commandfor={id}
+					command="toggle-popover"
+					mix={css({
+						display: "grid",
+						placeItems: "center",
+						inlineSize: "2.25rem",
+						blockSize: "2.25rem",
+						flexShrink: "0",
+						padding: "0",
+						border: "1px solid var(--hud-edge)",
+						borderRadius: "8px",
+						background: "var(--hud-well)",
+						cursor: "pointer",
+						transition: "border-color 120ms",
+						"&:hover, &:has(+ :popover-open)": { borderColor: "var(--hud-muted)" },
+						"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "2px" },
+						"@media (prefers-reduced-motion: reduce)": { transition: "none" },
+					})}
+				>
+					<TileIcon art={art} />
+				</button>
+				<Popover
+					id={id}
+					placement="top-end"
+					aria-label={label}
+					mix={[
+						hudSurface(),
+						css({
+							"--ui-popover-offset": HUD_INSET,
+							borderRadius: "18px",
+							padding: HUD_INSET,
+							inlineSize: "min(20rem, calc(100vw - 2rem))",
+							maxBlockSize: "min(32rem, calc(100dvh - 8rem))",
+							overflowY: "auto",
+							whiteSpace: "normal",
+						}),
+					]}
+				>
+					{children}
+				</Popover>
+			</>
 		);
 	};
 }
@@ -818,7 +935,7 @@ export function PaceControl(handle: Handle<{ label: string; children: RemixNode 
 				flexShrink: "0",
 				gap: "0.1875rem",
 				padding: "0.1875rem",
-				borderRadius: "12px",
+				borderRadius: "8px",
 				background: "var(--hud-well)",
 			})}
 		>
@@ -847,11 +964,11 @@ export function PaceButton(
 				title={title}
 				data-speed={speed}
 				mix={css({
-					minInlineSize: "2.125rem",
-					blockSize: "2.125rem",
+					minInlineSize: "1.875rem",
+					blockSize: "1.875rem",
 					padding: "0 0.375rem",
 					border: "0",
-					borderRadius: "9px",
+					borderRadius: "6px",
 					fontFamily: DISPLAY_FONT,
 					fontSize: "0.875rem",
 					fontWeight: "900",
@@ -859,9 +976,9 @@ export function PaceButton(
 					color: "var(--hud-ink)",
 					background: "transparent",
 					cursor: "pointer",
-					transition: "transform 100ms",
+					transition: "background 100ms",
 					"&:hover": { background: "var(--hud-well)" },
-					"&:active": { transform: "translateY(1px)" },
+					"&:active": { filter: "brightness(0.92)" },
 					"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "1px" },
 					'&[aria-pressed="true"]': {
 						color: "#fff",
@@ -900,8 +1017,10 @@ export function DemandMeter(
 					alignItems: "flex-end",
 					flexShrink: "0",
 					gap: "0.25rem",
+					blockSize: "2.25rem",
+					boxSizing: "border-box",
 					padding: "0.25rem 0.5rem",
-					borderRadius: "12px",
+					borderRadius: "8px",
 					background: "var(--hud-well)",
 				})}
 			>
@@ -913,7 +1032,7 @@ export function DemandMeter(
 						<div
 							mix={css({
 								inlineSize: "0.75rem",
-								blockSize: "1.625rem",
+								blockSize: "1.125rem",
 								display: "flex",
 								alignItems: "flex-end",
 								borderRadius: "4px",
@@ -930,7 +1049,7 @@ export function DemandMeter(
 									inlineSize: "100%",
 									borderRadius: "4px 4px 0 0",
 									boxShadow: "inset 0 1.5px 0 rgba(255,255,255,0.45)",
-									transition: "block-size 400ms cubic-bezier(.3,1.4,.5,1)",
+									transition: "block-size 400ms ease-out",
 									"@media (prefers-reduced-motion: reduce)": { transition: "none" },
 								})}
 							/>
@@ -971,7 +1090,7 @@ export function HintCard(
 					alignSelf: "flex-start",
 					marginBlockStart: "auto",
 					"&&": { flexShrink: "0" },
-					padding: "0.375rem 0.375rem 0.375rem 0.75rem",
+					padding: HUD_INSET,
 					borderRadius: "14px",
 					borderInlineStart: "6px solid var(--tile)",
 					fontSize: "0.8125rem",

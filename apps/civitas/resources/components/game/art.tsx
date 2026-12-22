@@ -49,7 +49,8 @@ export type ArtName =
 	| "line:drain"
 	| "people"
 	| "coins"
-	| "clock";
+	| "clock"
+	| "saved";
 
 /** The colour each rail category's tile is painted in, so a category reads the same everywhere. */
 export const CATEGORY_COLORS: Readonly<Record<string, { base: string; deep: string }>> = {
@@ -525,6 +526,23 @@ function shapes(name: ArtName): RemixNode {
 					<rect x="20" y="2" width="8" height="5" rx="1.5" fill="#5d7396" />
 				</>
 			);
+		case "saved":
+			return (
+				<>
+					<rect x="6" y="6" width="30" height="34" rx="4" fill="#5d7396" />
+					<rect x="12" y="6" width="16" height="11" rx="1.5" fill="#dfe7f2" />
+					<rect x="12" y="25" width="18" height="15" rx="1.5" fill="#fffaf0" />
+					<circle cx="34" cy="34" r="11" fill="#27a35a" stroke="#fffaf0" stroke-width="2.5" />
+					<path
+						d="M29 34 L33 38 L40 30"
+						stroke="#fff"
+						stroke-width="3.5"
+						fill="none"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					/>
+				</>
+			);
 		case "line:electricity":
 			return (
 				<>
@@ -653,4 +671,5 @@ const ART_NAMES: ReadonlySet<string> = new Set<ArtName>([
 	"people",
 	"coins",
 	"clock",
+	"saved",
 ]);

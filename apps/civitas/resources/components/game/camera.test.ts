@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 import type { Camera } from "./camera";
 
 import {
+	clampToWorld,
 	MAX_ZOOM,
 	MIN_ZOOM,
 	centerOn,
@@ -145,5 +146,34 @@ describe("visibleTiles", () => {
 		let offNorth = visibleTiles({ x: 0, y: -20, zoom: 32 }, viewport, 100, 100);
 		expect(offEast.width).toBe(0);
 		expect(offNorth.height).toBe(0);
+	});
+});
+
+describe("clampToWorld", () => {
+	let viewport = { width: 1280, height: 720 };
+
+	test("zooms in until the map covers the whole window", () => {
+		let camera = clampToWorld({ x: 0, y: 0, zoom: 2 }, viewport, 256, 256);
+		expect(camera.zoom).toBe(5);
+		expect(camera.x + viewport.width / camera.zoom).toBeLessThanOrEqual(256);
+		expect(camera.y + viewport.height / camera.zoom).toBeLessThanOrEqual(256);
+	});
+
+	test("slides the view back from every edge of the map", () => {
+		expect(clampToWorld({ x: -30, y: -10, zoom: 10 }, viewport, 256, 256)).toEqual({
+			x: 0,
+			y: 0,
+			zoom: 10,
+		});
+		expect(clampToWorld({ x: 250, y: 250, zoom: 10 }, viewport, 256, 256)).toEqual({
+			x: 256 - 128,
+			y: 256 - 72,
+			zoom: 10,
+		});
+	});
+
+	test("keeps a camera already inside the map as it is", () => {
+		let camera = { x: 40, y: 40, zoom: 12 };
+		expect(clampToWorld(camera, viewport, 256, 256)).toBe(camera);
 	});
 });

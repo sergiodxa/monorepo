@@ -31,14 +31,16 @@ describe("localeFor", () => {
 		expect(locale.t("toolbar.newCity")).toBe("Nueva ciudad");
 		expect(locale.integer(400_000)).toBe("400.000");
 		expect(locale.money(400_000)).toBe("$\u00a0400.000");
-		expect(locale.date(0)).toBe("A1 M01 D01 00:00");
+		expect(locale.date(0)).toBe("1 ene · Año 1, 00:00");
+		expect(locale.day(21 * 360 * 1440 - 1440 * 9)).toBe("22 dic · Año 21");
 	});
 
-	test("writes English with the calendar the indicators always used", () => {
+	test("writes English dates the way people read them", () => {
 		let locale = localeFor("en");
 
 		expect(locale.money(400_000)).toBe("$400,000");
-		expect(locale.date(0)).toBe("Y1 M01 D01 00:00");
+		expect(locale.date(0)).toBe("Jan 1 · Year 1, 00:00");
+		expect(locale.month(7 * 30 * 1440)).toBe("Aug · Year 1");
 	});
 });
 

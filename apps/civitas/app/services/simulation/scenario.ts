@@ -18,6 +18,8 @@ export interface ScenarioTerritory {
 	id: string;
 	kind: string;
 	name: string;
+	/** What players call it day to day, where `name` is the formal title. */
+	shortName?: string;
 	parent: string | null;
 	playable?: boolean;
 }
@@ -154,6 +156,7 @@ export const ARGENTINA: Scenario = {
 			id: "t-ar-caba",
 			kind: "autonomous-city",
 			name: "Ciudad Autónoma de Buenos Aires",
+			shortName: "Buenos Aires",
 			parent: "t-ar",
 			playable: true,
 		},

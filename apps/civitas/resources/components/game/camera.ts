@@ -89,6 +89,25 @@ export function fitToWorld(viewport: Viewport, worldWidth: number, worldHeight: 
 }
 
 /**
+ * The camera moved the least so the map covers the whole viewport: zoomed in until the map fills
+ * it, and slid back from any edge, so the player never sees past the map's end.
+ */
+export function clampToWorld(
+	camera: Camera,
+	viewport: Viewport,
+	worldWidth: number,
+	worldHeight: number,
+): Camera {
+	if (viewport.width === 0 || viewport.height === 0) return camera;
+	let cover = Math.max(viewport.width / worldWidth, viewport.height / worldHeight);
+	let zoom = Math.min(Math.max(camera.zoom, cover, MIN_ZOOM), Math.max(MAX_ZOOM, cover));
+	let x = Math.min(Math.max(camera.x, 0), worldWidth - viewport.width / zoom);
+	let y = Math.min(Math.max(camera.y, 0), worldHeight - viewport.height / zoom);
+	if (x === camera.x && y === camera.y && zoom === camera.zoom) return camera;
+	return { x, y, zoom };
+}
+
+/**
  * The tiles at least partly on screen, clamped to the map, so the renderer draws only those;
  * an empty rect (zero width or height) means the view is entirely off the map.
  */

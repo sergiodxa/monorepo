@@ -65,7 +65,7 @@ import {
 	writeViewState,
 } from "./autosave";
 import { readBorrow, readRepay } from "./borrowing";
-import { centerOn, pan, screenToTile, worldToScreen, zoomAt } from "./camera";
+import { centerOn, clampToWorld, pan, screenToTile, worldToScreen, zoomAt } from "./camera";
 import { capacityOf } from "./capacity";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
@@ -85,9 +85,13 @@ import {
 	PaceButton,
 	PaceControl,
 	RAIL_WIDTH,
+	BarArea,
+	BarMenu,
+	HUD_INSET,
+	SavedMark,
 	Rail,
 	RailAction,
-	RailDivider,
+	RailGroup,
 	RailFlyout,
 	STATUS_HEIGHT,
 	Stat,
@@ -119,6 +123,7 @@ import { trends } from "./trends";
 import {
 	applyChanges,
 	buildingAt,
+	cityCenter,
 	createView,
 	lastMonthNet,
 	parcelAt,
@@ -275,6 +280,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			if (!dirty && drawnRevision === view.revision) return;
 			dirty = false;
 			drawnRevision = view.revision;
+			camera = clampToWorld(camera, viewport, view.width, view.height);
 			let ratio = window.devicePixelRatio || 1;
 			context.setTransform(ratio, 0, 0, ratio, 0, 0);
 			drawScene(context, {
@@ -505,11 +511,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}, PANEL_REFRESH_MS);
 	}
 
-	/** Frames the end of the highway the first time the world and the canvas size are both known. */
+	/**
+	 * Frames the city the first time the world and the canvas size are both known: the middle of
+	 * its buildings, or the end of the highway on an empty map.
+	 */
 	function frame() {
 		if (framed || view === null || viewport.width === 0) return;
 		framed = true;
-		camera = centerOn(viewport, { x: view.width * 0.3, y: view.height / 2 }, 12);
+		camera = centerOn(viewport, cityCenter(view), 12);
 	}
 
 	/** The selected building's footprint, or the selected tile. */
@@ -1111,9 +1120,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					role="status"
 					mix={css({
 						position: "absolute",
-						insetInlineStart: "0.75rem",
-						insetInlineEnd: `calc(${RAIL_WIDTH} + 0.75rem)`,
-						insetBlockEnd: `calc(${STATUS_HEIGHT} + 0.5rem)`,
+						insetInlineStart: HUD_INSET,
+						insetInlineEnd: RAIL_WIDTH,
+						insetBlockEnd: STATUS_HEIGHT,
 						display: "grid",
 						gap: "0.25rem",
 						justifyItems: "center",
@@ -1199,11 +1208,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							hudSurface(),
 							css({
 								position: "absolute",
-								insetBlockStart: "0.5rem",
+								insetBlockStart: HUD_INSET,
 								insetInlineStart: "50%",
 								transform: "translateX(-50%)",
 								margin: "0",
-								padding: "0.5rem 1rem",
+								padding: HUD_INSET,
 								borderRadius: "14px",
 								fontFamily: DISPLAY_FONT,
 								fontWeight: "800",
@@ -1222,13 +1231,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							hudSurface(),
 							css({
 								position: "absolute",
-								insetBlockStart: "0.5rem",
+								insetBlockStart: HUD_INSET,
 								insetInlineStart: "50%",
 								transform: "translateX(-50%)",
 								display: "flex",
 								alignItems: "center",
 								gap: "0.5rem",
-								padding: "0.5rem 0.75rem",
+								padding: HUD_INSET,
 								borderRadius: "14px",
 								zIndex: "4",
 							}),
@@ -1258,13 +1267,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				<div
 					mix={css({
 						position: "absolute",
-						insetBlockStart: "0.5rem",
-						insetInlineStart: "0.5rem",
+						insetBlockStart: HUD_INSET,
+						insetInlineStart: HUD_INSET,
 						insetBlockEnd: STATUS_HEIGHT,
-						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
+						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 2 * ${HUD_INSET}))`,
 						display: "flex",
 						flexDirection: "column",
-						gap: "0.5rem",
+						gap: HUD_INSET,
 						pointerEvents: "none",
 						zIndex: "2",
 						"& > *": { flex: "0 1 auto", minBlockSize: "0", pointerEvents: "auto" },
@@ -1306,14 +1315,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				<div
 					mix={css({
 						position: "absolute",
-						insetBlockStart: "0.5rem",
+						insetBlockStart: HUD_INSET,
 						insetInlineEnd: RAIL_WIDTH,
 						insetBlockEnd: STATUS_HEIGHT,
-						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 1rem))`,
+						inlineSize: `min(22rem, calc(100% - ${RAIL_WIDTH} - 2 * ${HUD_INSET}))`,
 						display: "flex",
 						flexDirection: "column",
 						alignItems: "flex-end",
-						gap: "0.5rem",
+						gap: HUD_INSET,
 						pointerEvents: "none",
 						zIndex: "2",
 						"& > *": { flex: "0 1 auto", minBlockSize: "0", pointerEvents: "auto" },
@@ -1323,242 +1332,180 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{side === "end" ? inspector() : null}
 				</div>
 				<Rail label={t("rail.label")}>
-					<RailAction
-						tool="inspect"
-						art="inspect"
-						label={t("toolbar.inspect")}
-						caption={t("captions.inspect")}
-						pressed={tool === "inspect"}
-						shortcut={TOOL_KEYS.inspect}
-					/>
-					{RAIL_CATEGORIES.map((category) => (
-						<RailFlyout
-							key={category.id}
-							id={`rail-${category.id}`}
-							art={category.id}
-							label={t(`rail.${category.id}`)}
-							caption={t(`captions.${category.id}`)}
-							active={categoryOf(tool) === category.id}
-						>
-							{iife(() => {
-								if (category.id === "transport") {
+					<RailGroup id="rail-build" label={t("rail.build")}>
+						<RailAction
+							tool="inspect"
+							art="inspect"
+							label={t("toolbar.inspect")}
+							caption={t("captions.inspect")}
+							pressed={tool === "inspect"}
+							shortcut={TOOL_KEYS.inspect}
+						/>
+						{RAIL_CATEGORIES.map((category) => (
+							<RailFlyout
+								key={category.id}
+								id={`rail-${category.id}`}
+								art={category.id}
+								label={t(`rail.${category.id}`)}
+								caption={t(`captions.${category.id}`)}
+								active={categoryOf(tool) === category.id}
+							>
+								{iife(() => {
+									if (category.id === "transport") {
+										return (
+											<CardGrid>
+												{Object.entries(ROAD_DESIGNS).map(([id, design]) => (
+													<ToolCard
+														key={id}
+														tool="road"
+														design={id}
+														art="road"
+														name={designName(locale, id)}
+														price={t("rail.perMeter", { price: locale.price(design.costPerMeter) })}
+														shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
+														active={tool === "road" && id === roadDesign}
+													/>
+												))}
+											</CardGrid>
+										);
+									}
+									if (category.id === "networks") {
+										return networkMenu().map((network) => (
+											<FlyoutGroup
+												key={network.id}
+												art={networkArt(network.id)}
+												title={messageOr(locale, `networks.${network.id}`, network.name)}
+											>
+												{network.producers.length === 0 ? null : (
+													<CardGrid>
+														{network.producers.map((id) => (
+															<ToolCard
+																key={id}
+																tool={`build:${id}`}
+																art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
+																name={buildingName(locale, id)}
+																price={toolPrice(locale, `build:${id}`)}
+																active={tool === `build:${id}`}
+															/>
+														))}
+													</CardGrid>
+												)}
+												{network.designs.map((design) => (
+													<FlyoutNote
+														key={design.id}
+														name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
+														detail={t(
+															network.alongStreets ? "rail.alongStreets" : "rail.perMeter",
+															{
+																price: locale.price(design.costPerMeter),
+															},
+														)}
+													/>
+												))}
+												{iife(() => {
+													let overlay = networkOverlay(network.id);
+													if (overlay === null) return null;
+													return (
+														<ToggleButton
+															type="button"
+															size="sm"
+															variant="outline"
+															aria-pressed={overlays[overlay] === true}
+															mix={on("click", () => toggle(overlay))}
+														>
+															{t("rail.showOnMap")}
+														</ToggleButton>
+													);
+												})}
+											</FlyoutGroup>
+										));
+									}
 									return (
 										<CardGrid>
-											{Object.entries(ROAD_DESIGNS).map(([id, design]) => (
+											{category.tools.map((entry) => (
 												<ToolCard
-													key={id}
-													tool="road"
-													design={id}
-													art="road"
-													name={designName(locale, id)}
-													price={t("rail.perMeter", { price: locale.price(design.costPerMeter) })}
-													shortcut={id === roadDesign ? TOOL_KEYS.road : undefined}
-													active={tool === "road" && id === roadDesign}
+													key={entry}
+													tool={entry}
+													art={toolArt(entry)}
+													name={toolName(locale, entry)}
+													price={toolPrice(locale, entry)}
+													shortcut={TOOL_KEYS[entry]}
+													active={tool === entry}
 												/>
 											))}
 										</CardGrid>
 									);
-								}
-								if (category.id === "networks") {
-									return networkMenu().map((network) => (
-										<FlyoutGroup
-											key={network.id}
-											art={networkArt(network.id)}
-											title={messageOr(locale, `networks.${network.id}`, network.name)}
-										>
-											{network.producers.length === 0 ? null : (
-												<CardGrid>
-													{network.producers.map((id) => (
-														<ToolCard
-															key={id}
-															tool={`build:${id}`}
-															art={buildingArt(id, BUILDING_TYPES[id]?.category ?? "")}
-															name={buildingName(locale, id)}
-															price={toolPrice(locale, `build:${id}`)}
-															active={tool === `build:${id}`}
-														/>
-													))}
-												</CardGrid>
-											)}
-											{network.designs.map((design) => (
-												<FlyoutNote
-													key={design.id}
-													name={messageOr(locale, `networkDesigns.${design.id}`, design.name)}
-													detail={t(network.alongStreets ? "rail.alongStreets" : "rail.perMeter", {
-														price: locale.price(design.costPerMeter),
-													})}
-												/>
-											))}
-											{iife(() => {
-												let overlay = networkOverlay(network.id);
-												if (overlay === null) return null;
-												return (
-													<ToggleButton
-														type="button"
-														size="sm"
-														variant="outline"
-														aria-pressed={overlays[overlay] === true}
-														mix={on("click", () => toggle(overlay))}
-													>
-														{t("rail.showOnMap")}
-													</ToggleButton>
-												);
-											})}
-										</FlyoutGroup>
-									));
-								}
-								return (
-									<CardGrid>
-										{category.tools.map((entry) => (
-											<ToolCard
-												key={entry}
-												tool={entry}
-												art={toolArt(entry)}
-												name={toolName(locale, entry)}
-												price={toolPrice(locale, entry)}
-												shortcut={TOOL_KEYS[entry]}
-												active={tool === entry}
-											/>
-										))}
-									</CardGrid>
-								);
-							})}
-						</RailFlyout>
-					))}
-					<RailDivider />
-					{WINDOWS.filter((id) => id !== "why" || view !== null).map((id) => (
-						<RailAction
-							key={id}
-							window={id}
-							art={id}
-							label={t(`windows.${id}`)}
-							caption={t(`captions.${id}`)}
-							pressed={windows.includes(id)}
-						/>
-					))}
-					<RailDivider />
-					<RailFlyout
-						id="rail-views"
-						art="views"
-						label={t("rail.overlays")}
-						caption={t("captions.views")}
-					>
-						<div mix={css({ display: "grid", gap: "0.375rem" })}>
-							{OVERLAY_TOGGLES.filter(
-								(overlay) =>
-									(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
-									(overlay !== "hundredYear" || overlays.flood === true),
-							).map((overlay) => (
+								})}
+							</RailFlyout>
+						))}
+					</RailGroup>
+					<RailGroup id="rail-city" label={t("rail.city")}>
+						{WINDOWS.filter((id) => id !== "why" || view !== null).map((id) => (
+							<RailAction
+								key={id}
+								window={id}
+								art={id}
+								label={t(`windows.${id}`)}
+								caption={t(`captions.${id}`)}
+								pressed={windows.includes(id)}
+							/>
+						))}
+						<RailFlyout
+							id="rail-views"
+							art="views"
+							label={t("rail.overlays")}
+							caption={t("captions.views")}
+						>
+							<div mix={css({ display: "grid", gap: "0.375rem" })}>
+								{OVERLAY_TOGGLES.filter(
+									(overlay) =>
+										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
+										(overlay !== "hundredYear" || overlays.flood === true),
+								).map((overlay) => (
+									<ToggleButton
+										key={overlay}
+										type="button"
+										size="sm"
+										variant="outline"
+										aria-pressed={overlays[overlay] === true}
+										title={overlay === "hundredYear" ? t("toolbar.hundredYearTitle") : undefined}
+										mix={[
+											css({ justifyContent: "flex-start" }),
+											on("click", () => toggle(overlay)),
+										]}
+									>
+										{t(`toolbar.${overlay}`)}
+									</ToggleButton>
+								))}
 								<ToggleButton
-									key={overlay}
 									type="button"
 									size="sm"
 									variant="outline"
-									aria-pressed={overlays[overlay] === true}
-									title={overlay === "hundredYear" ? t("toolbar.hundredYearTitle") : undefined}
-									mix={[css({ justifyContent: "flex-start" }), on("click", () => toggle(overlay))]}
+									aria-pressed={showHeights}
+									mix={[
+										css({ justifyContent: "flex-start" }),
+										on("click", () => {
+											showHeights = !showHeights;
+											void handle.update();
+										}),
+									]}
 								>
-									{t(`toolbar.${overlay}`)}
+									{t("legend.label")}
 								</ToggleButton>
-							))}
-							<ToggleButton
-								type="button"
-								size="sm"
-								variant="outline"
-								aria-pressed={showHeights}
-								mix={[
-									css({ justifyContent: "flex-start" }),
-									on("click", () => {
-										showHeights = !showHeights;
-										void handle.update();
-									}),
-								]}
-							>
-								{t("legend.label")}
-							</ToggleButton>
-						</div>
-					</RailFlyout>
-					<RailFlyout
-						id="rail-options"
-						art="game"
-						label={t("rail.options")}
-						caption={t("captions.game")}
-					>
-						<div mix={css({ display: "grid", gap: "0.375rem" })}>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								mix={[
-									css({ justifyContent: "flex-start" }),
-									on("click", () => send({ type: "save", id: requests.reserve() })),
-								]}
-							>
-								{t("toolbar.save")}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
-							>
-								{t("toolbar.load")}
-							</Button>
-							<Button
-								type="button"
-								size="sm"
-								variant="outline"
-								commandfor={NEW_CITY_DIALOG}
-								command="show-modal"
-								mix={css({ justifyContent: "flex-start" })}
-							>
-								{t("toolbar.newCity")}
-							</Button>
-							<Facts
-								facts={[
-									[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
-									[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
-								]}
-							/>
-							<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
-							<label
-								mix={[
-									css({
-										display: "flex",
-										alignItems: "center",
-										justifyContent: "space-between",
-										gap: "0.5rem",
-										padding: "0.25rem 0",
-									}),
-									on("change", (event) =>
-										speak((event.target as HTMLSelectElement).value as Language),
-									),
-								]}
-							>
-								{t("language.label")}
-								<Select name="language">
-									{LANGUAGES.map((language) => (
-										<Select.Option
-											key={language}
-											value={language}
-											selected={language === locale.language}
-										>
-											{t(`language.${language}`)}
-										</Select.Option>
-									))}
-								</Select>
-							</label>
-						</div>
-					</RailFlyout>
+							</div>
+						</RailFlyout>
+					</RailGroup>
 				</Rail>
 				<StatusBar label={t("status.label")}>
-					<CityBadge
-						name={view === null ? title : view.cityName}
-						label={t("windows.city")}
-						pressed={windows.includes("city")}
-					/>
+					<BarArea label={t("status.cityArea")}>
+						<CityBadge
+							name={view === null ? title : view.cityName}
+							label={t("windows.city")}
+							pressed={windows.includes("city")}
+						/>
+					</BarArea>
 					{view === null ? null : (
-						<>
+						<BarArea label={t("status.figures")}>
 							<Stat
 								art="people"
 								label={t("city.population")}
@@ -1570,77 +1517,137 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								value={signedMoney(locale, balance)}
 								tone={balance < 0 ? "down" : undefined}
 							/>
-							<Stat art="clock" label={t("city.date")} value={locale.day(view.time)} wide />
-						</>
-					)}
-					<PaceControl label={t("toolbar.time")}>
-						<PaceButton
-							speed={0}
-							label={t("toolbar.pause")}
-							title={`${t("toolbar.pause")} (${PACE_KEYS.pause})`}
-							pressed={speed === 0}
-						>
-							❚❚
-						</PaceButton>
-						{SPEEDS.map((value) => (
-							<PaceButton
-								key={value}
-								speed={value}
-								label={t("toolbar.speed", { speed: value })}
-								title={t("status.speedTitle", {
-									speed: value,
-									slower: PACE_KEYS.slower,
-									faster: PACE_KEYS.faster,
+							<DemandMeter
+								label={t("status.demand", {
+									homes: locale.integer(view.stats.demand.residential),
+									commerce: locale.integer(view.stats.demand.commercial),
+									industry: locale.integer(view.stats.demand.industrial),
 								})}
-								pressed={speed === value}
+								bars={[
+									{
+										key: "residential",
+										letter: t("status.homesLetter"),
+										value: view.stats.demand.residential,
+										color: categoryColor("residential"),
+									},
+									{
+										key: "commercial",
+										letter: t("status.commerceLetter"),
+										value: view.stats.demand.commercial,
+										color: categoryColor("commercial"),
+									},
+									{
+										key: "industrial",
+										letter: t("status.industryLetter"),
+										value: view.stats.demand.industrial,
+										color: categoryColor("industrial"),
+									},
+								]}
+							/>
+						</BarArea>
+					)}
+					<BarArea label={t("status.timeArea")} end>
+						{view === null ? null : (
+							<Stat art="clock" label={t("city.date")} value={locale.day(view.time)} />
+						)}
+						<PaceControl label={t("toolbar.time")}>
+							<PaceButton
+								speed={0}
+								label={t("toolbar.pause")}
+								title={`${t("toolbar.pause")} (${PACE_KEYS.pause})`}
+								pressed={speed === 0}
 							>
-								<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
-									{"▶".repeat(value)}
-								</span>
+								❚❚
 							</PaceButton>
-						))}
-					</PaceControl>
-					{view === null ? null : (
-						<DemandMeter
-							label={t("status.demand", {
-								homes: locale.integer(view.stats.demand.residential),
-								commerce: locale.integer(view.stats.demand.commercial),
-								industry: locale.integer(view.stats.demand.industrial),
-							})}
-							bars={[
-								{
-									key: "residential",
-									letter: t("status.homesLetter"),
-									value: view.stats.demand.residential,
-									color: categoryColor("residential"),
-								},
-								{
-									key: "commercial",
-									letter: t("status.commerceLetter"),
-									value: view.stats.demand.commercial,
-									color: categoryColor("commercial"),
-								},
-								{
-									key: "industrial",
-									letter: t("status.industryLetter"),
-									value: view.stats.demand.industrial,
-									color: categoryColor("industrial"),
-								},
-							]}
-						/>
-					)}
-					{autosavedAt === null ? null : (
-						<span
-							mix={css({
-								marginInlineStart: "auto",
-								fontSize: "0.75rem",
-								color: "var(--hud-muted)",
-								"@media (max-width: 900px)": { display: "none" },
-							})}
-						>
-							{t("autosave.saved", { date: locale.month(autosavedAt) })}
-						</span>
-					)}
+							{SPEEDS.map((value) => (
+								<PaceButton
+									key={value}
+									speed={value}
+									label={t("toolbar.speed", { speed: value })}
+									title={t("status.speedTitle", {
+										speed: value,
+										slower: PACE_KEYS.slower,
+										faster: PACE_KEYS.faster,
+									})}
+									pressed={speed === value}
+								>
+									<span mix={css({ letterSpacing: "-0.2em", fontSize: "0.625rem" })}>
+										{"▶".repeat(value)}
+									</span>
+								</PaceButton>
+							))}
+						</PaceControl>
+						{autosavedAt === null ? null : (
+							<SavedMark label={t("autosave.saved", { date: locale.day(autosavedAt) })} />
+						)}
+						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
+							<div mix={css({ display: "grid", gap: "0.375rem" })}>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									mix={[
+										css({ justifyContent: "flex-start" }),
+										on("click", () => send({ type: "save", id: requests.reserve() })),
+									]}
+								>
+									{t("toolbar.save")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									mix={[css({ justifyContent: "flex-start" }), on("click", () => void load())]}
+								>
+									{t("toolbar.load")}
+								</Button>
+								<Button
+									type="button"
+									size="sm"
+									variant="outline"
+									commandfor={NEW_CITY_DIALOG}
+									command="show-modal"
+									mix={css({ justifyContent: "flex-start" })}
+								>
+									{t("toolbar.newCity")}
+								</Button>
+								<Facts
+									facts={[
+										[t("city.rules"), view === null ? "—" : rulesLabel(locale, view.settings)],
+										[t("city.engine"), engineLabel(locale, session?.engine ?? DEV_ENGINE)],
+									]}
+								/>
+								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
+								<label
+									mix={[
+										css({
+											display: "flex",
+											alignItems: "center",
+											justifyContent: "space-between",
+											gap: "0.5rem",
+											padding: "0.25rem 0",
+										}),
+										on("change", (event) =>
+											speak((event.target as HTMLSelectElement).value as Language),
+										),
+									]}
+								>
+									{t("language.label")}
+									<Select name="language">
+										{LANGUAGES.map((language) => (
+											<Select.Option
+												key={language}
+												value={language}
+												selected={language === locale.language}
+											>
+												{t(`language.${language}`)}
+											</Select.Option>
+										))}
+									</Select>
+								</label>
+							</div>
+						</BarMenu>
+					</BarArea>
 				</StatusBar>
 				<div mix={[css({ display: "contents" }), on("submit", (event) => foundCity(event))]}>
 					<NewCityDialog id={NEW_CITY_DIALOG} locale={locale} replacing={playing} />

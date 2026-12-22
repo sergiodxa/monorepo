@@ -942,6 +942,7 @@ export class World {
 					id: territory.id,
 					kind: territory.kind,
 					name: territory.name,
+					...(territory.shortName === undefined ? {} : { shortName: territory.shortName }),
 					parent: territory.parent,
 					...(territory.playable === true ? { bounds } : {}),
 				},

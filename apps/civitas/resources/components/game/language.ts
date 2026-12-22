@@ -37,6 +37,9 @@ const INTL_LOCALES: Readonly<Record<Language, string>> = { en: "en-US", es: "es-
 /** Every bundle, one object for the whole page so compiled messages are cached once. */
 const RESOURCES = { en, es };
 
+/** The game's twelve months, which name their short label in the bundles. */
+type MonthNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+
 /** A translator and the formats of one language, everything the page needs to write in it. */
 export interface Locale {
 	language: Language;
@@ -49,11 +52,11 @@ export interface Locale {
 	money: (units: number) => string;
 	/** A small amount to the cent, such as a toll, where whole units would round it away. */
 	price: (units: number) => string;
-	/** A minute of the game's clock as its calendar date and time. */
+	/** A minute of the game's clock as a date people read, "22 ago · Año 21", with the time. */
 	date: (minutes: number) => string;
 	/** A minute of the game's clock as its year and month only. */
 	month: (minutes: number) => string;
-	/** The game day, year to day, without the hour: the status bar's clock. */
+	/** The game day as people read it, "Aug 22 · Year 21": the status bar's clock. */
 	day: (minutes: number) => string;
 }
 
@@ -94,6 +97,7 @@ export function localeFor(language: Language): Locale {
 		minimumFractionDigits: 2,
 	});
 	let pad = (value: number) => String(value).padStart(2, "0");
+	let monthName = (month: number) => i18n.t(`calendar.months.m${month as MonthNumber}`);
 	return {
 		language,
 		tag,
@@ -104,22 +108,22 @@ export function localeFor(language: Language): Locale {
 		price: (units) => price.format(units),
 		month: (minutes) => {
 			let date = toCalendar(minutes);
-			return i18n.t("calendar.month", { year: date.year, month: pad(date.month) });
+			return i18n.t("calendar.month", { year: date.year, month: monthName(date.month) });
 		},
 		day: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.day", {
 				year: date.year,
-				month: pad(date.month),
-				day: pad(date.day),
+				month: monthName(date.month),
+				day: date.day,
 			});
 		},
 		date: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.date", {
 				year: date.year,
-				month: pad(date.month),
-				day: pad(date.day),
+				month: monthName(date.month),
+				day: date.day,
 				time: `${pad(date.hour)}:${pad(date.minute)}`,
 			});
 		},

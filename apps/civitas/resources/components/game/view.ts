@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
+
 import type { WorldChange } from "~/app/services/simulation/changes";
 import type { MonthlyNormal, Weather } from "~/app/services/simulation/climate";
 import type { Debt } from "~/app/services/simulation/debt";
@@ -37,6 +39,7 @@ import { DECISIONS_KEPT } from "~/app/services/simulation/governance";
 import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
 import { paintRoads, segmentTiles } from "~/app/services/simulation/road-graph";
+import { ARGENTINA } from "~/app/services/simulation/scenario";
 
 /** What the page knows of the world, enough to draw it and fill the indicators. */
 export interface WorldView {
@@ -63,7 +66,10 @@ export interface WorldView {
 	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
-	/** The playable city's own name, from the territory its government governs. */
+	/**
+	 * The playable city's everyday name, from the territory its government governs; a save from
+	 * before territories carried one reads it from the scenario the city was founded in.
+	 */
 	cityName: string;
 	/** The government the player acts as. */
 	player: string;
@@ -137,8 +143,11 @@ export function createView(state: WorldState): WorldView {
 		utilities: structuredClone(state.utilities),
 		decisions: structuredClone(state.governance.decisions),
 		player: state.player.government,
-		cityName:
-			state.territories[state.governments[state.player.government]?.jurisdiction ?? ""]?.name ?? "",
+		cityName: iife(() => {
+			let city = state.territories[state.governments[state.player.government]?.jurisdiction ?? ""];
+			let known = ARGENTINA.territories.find((territory) => territory.id === city?.id);
+			return city?.shortName ?? known?.shortName ?? city?.name ?? "";
+		}),
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
 		tileSizeMeters: state.config.tileSizeMeters,
@@ -284,4 +293,15 @@ export function treasuryBalance(view: WorldView): number {
 export function lastMonthNet(view: WorldView): number {
 	let entries = view.ledger.previous[view.treasury] ?? {};
 	return toUnits(Object.values(entries).reduce((sum, amount) => sum + amount, 0));
+}
+
+/** The middle of the box around every building, or the end of the highway when there are none. */
+export function cityCenter(view: WorldView): Point {
+	let buildings = [...view.buildings.values()];
+	if (buildings.length === 0) return { x: view.width * 0.3, y: view.height / 2 };
+	let left = Math.min(...buildings.map((building) => building.x));
+	let top = Math.min(...buildings.map((building) => building.y));
+	let right = Math.max(...buildings.map((building) => building.x + building.width));
+	let bottom = Math.max(...buildings.map((building) => building.y + building.height));
+	return { x: (left + right) / 2, y: (top + bottom) / 2 };
 }

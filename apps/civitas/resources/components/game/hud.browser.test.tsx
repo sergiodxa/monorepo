@@ -1,0 +1,271 @@
+/**
+ * The HUD laid out in a real browser at the sizes players use: every panel sits on the same
+ * 12px inset, rail captions fit their column in both languages, the city's name is never cut,
+ * and nothing moves under the cursor.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+import type { RenderResult } from "remix/component/test";
+
+import { css } from "remix/component";
+import { render } from "remix/component/test";
+import { afterEach, describe, expect, test } from "vitest";
+import { page, userEvent } from "vitest/browser";
+
+import type { ArtName } from "./art";
+import type { Language } from "./language";
+
+import {
+	BarArea,
+	BarMenu,
+	CityBadge,
+	PaceButton,
+	PaceControl,
+	Rail,
+	RailAction,
+	RailGroup,
+	SavedMark,
+	Stat,
+	StatusBar,
+	hudTheme,
+} from "./hud";
+import { localeFor } from "./language";
+
+import "@sdxc/ui/reset.css";
+import "~/resources/css/colors.css";
+import "@sdxc/ui/theme.css";
+
+/** The rail's tiles in its two groups, as the game lays them out. */
+const GROUPS: ReadonlyArray<{ id: string; tiles: ReadonlyArray<ArtName> }> = [
+	{ id: "build", tiles: ["inspect", "land", "zones", "transport", "networks", "services"] },
+	{ id: "city", tiles: ["city", "why", "policies", "debt", "trends", "views"] },
+];
+
+/** The space every panel keeps from its content and from the window's edge, in pixels. */
+const INSET = 12;
+
+/** The width of a panel's border, which sits between its edge and its padding. */
+const BORDER = 1;
+
+let result: RenderResult | undefined;
+
+afterEach(() => result?.cleanup());
+
+/** The HUD's rail and bar over an empty stage, written in `language`. */
+function Hud(handle: Handle<{ language: Language }>) {
+	return () => {
+		let { t } = localeFor(handle.props.language);
+		return (
+			<div mix={[hudTheme(), css({ position: "fixed", inset: "0", background: "#c9b78f" })]}>
+				<Rail label={t("rail.label")}>
+					{GROUPS.map((group) => (
+						<RailGroup
+							key={group.id}
+							id={`rail-${group.id}`}
+							label={t(`rail.${group.id}` as "rail.build")}
+						>
+							{group.tiles.map((art) => (
+								<RailAction
+									key={art}
+									art={art}
+									label={t(`captions.${art}` as "captions.city")}
+									caption={t(`captions.${art}` as "captions.city")}
+									pressed={false}
+								/>
+							))}
+						</RailGroup>
+					))}
+				</Rail>
+				<StatusBar label={t("status.label")}>
+					<BarArea label={t("status.cityArea")}>
+						<CityBadge name="Buenos Aires" label={t("windows.city")} pressed={false} />
+					</BarArea>
+					<BarArea label={t("status.figures")}>
+						<Stat art="people" label={t("city.population")} value="12,480" />
+						<Stat art="coins" label={t("city.treasury")} value="$400,000" />
+					</BarArea>
+					<BarArea label={t("status.timeArea")} end>
+						<Stat art="clock" label={t("city.date")} value="22 ago · Año 21" />
+						<PaceControl label={t("toolbar.time")}>
+							{[0, 1, 2, 3, 4].map((speed) => (
+								<PaceButton
+									key={speed}
+									speed={speed}
+									label={String(speed)}
+									title=""
+									pressed={speed === 0}
+								>
+									{speed === 0 ? "❚❚" : "▶".repeat(speed)}
+								</PaceButton>
+							))}
+						</PaceControl>
+						<SavedMark label={t("autosave.saved", { date: "ago · Año 21" })} />
+						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
+							{t("toolbar.save")}
+						</BarMenu>
+					</BarArea>
+				</StatusBar>
+			</div>
+		);
+	};
+}
+
+/** Renders the HUD at a window of `width` by `height`. */
+async function show(width: number, height: number, language: Language = "en") {
+	await page.viewport(width, height);
+	result = render(<Hud language={language} />);
+	await expect.poll(() => document.querySelector("footer")?.offsetHeight ?? 0).toBeGreaterThan(0);
+}
+
+/** The element `selector` names, which the HUD always renders. */
+function one(selector: string): HTMLElement {
+	let element = document.querySelector<HTMLElement>(selector);
+	if (element === null) throw new Error(`Nothing matches ${selector}`);
+	return element;
+}
+
+/** The box around every child of `panel`, which is what its padding surrounds. */
+function contentBox(panel: HTMLElement): DOMRect {
+	let boxes = [...panel.children].map((child) => child.getBoundingClientRect());
+	let left = Math.min(...boxes.map((box) => box.left));
+	let top = Math.min(...boxes.map((box) => box.top));
+	let right = Math.max(...boxes.map((box) => box.right));
+	let bottom = Math.max(...boxes.map((box) => box.bottom));
+	return new DOMRect(left, top, right - left, bottom - top);
+}
+
+/** How far `panel`'s content sits from its border on each side. */
+function padding(panel: HTMLElement) {
+	let outer = panel.getBoundingClientRect();
+	let inner = contentBox(panel);
+	return {
+		top: inner.top - outer.top - BORDER,
+		right: outer.right - inner.right - BORDER,
+		bottom: outer.bottom - inner.bottom - BORDER,
+		left: inner.left - outer.left - BORDER,
+	};
+}
+
+describe("HUD layout", () => {
+	test("keeps the rail and the bar 12px from the window's edges", async () => {
+		await show(1280, 720);
+		let rail = one("nav").getBoundingClientRect();
+		let bar = one("footer").getBoundingClientRect();
+
+		expect(rail.top).toBeCloseTo(INSET, 0);
+		expect(window.innerWidth - rail.right).toBeCloseTo(INSET, 0);
+		expect(bar.left).toBeCloseTo(INSET, 0);
+		expect(window.innerWidth - bar.right).toBeCloseTo(INSET, 0);
+		expect(window.innerHeight - bar.bottom).toBeCloseTo(INSET, 0);
+		expect(bar.top - rail.bottom).toBeGreaterThanOrEqual(INSET - 0.5);
+	});
+
+	test("pads the bar's content by the same 12px on every side", async () => {
+		await show(1280, 720);
+		let space = padding(one("footer"));
+
+		expect(space.top).toBeCloseTo(INSET, 0);
+		expect(space.bottom).toBeCloseTo(INSET, 0);
+		expect(space.left).toBeCloseTo(INSET, 0);
+	});
+
+	test("pads the rail's tiles by the same 12px on every side", async () => {
+		await show(1280, 720);
+		let rail = one("nav");
+		let groups = [...rail.querySelectorAll<HTMLElement>("[role=group]")];
+		let tiles = groups.flatMap((group) => [...group.children].slice(1) as HTMLElement[]);
+		let outer = rail.getBoundingClientRect();
+		let left = Math.min(...tiles.map((tile) => tile.getBoundingClientRect().left));
+		let right = Math.max(...tiles.map((tile) => tile.getBoundingClientRect().right));
+		let space = padding(rail);
+
+		expect(space.top).toBeCloseTo(INSET, 0);
+		expect(space.bottom).toBeCloseTo(INSET, 0);
+		expect(left - outer.left - BORDER).toBeCloseTo(INSET, 0);
+		expect(outer.right - right - BORDER).toBeCloseTo(INSET, 0);
+	});
+
+	test.each(["en", "es"] as const)(
+		"fits every rail caption in its column in %s",
+		async (language) => {
+			await show(1280, 720, language);
+			let captions = [...document.querySelectorAll<HTMLElement>("[data-caption]")];
+
+			expect(captions).toHaveLength(12);
+			for (let caption of captions) {
+				expect(caption.scrollWidth, caption.textContent ?? "").toBeLessThanOrEqual(
+					caption.clientWidth,
+				);
+			}
+			for (let [index, caption] of captions.entries()) {
+				let next = captions[index + 1];
+				if (next === undefined) continue;
+				let a = caption.getBoundingClientRect();
+				let b = next.getBoundingClientRect();
+				if (Math.abs(a.top - b.top) > 1) continue;
+				expect(
+					b.left - a.right,
+					`${caption.textContent} | ${next.textContent}`,
+				).toBeGreaterThanOrEqual(4);
+			}
+		},
+	);
+
+	test("shows the whole city name and every figure without its label", async () => {
+		await show(1280, 720);
+		let name = one("[data-window=city] strong");
+
+		expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+		expect(name.textContent).toBe("Buenos Aires");
+		for (let stat of document.querySelectorAll<HTMLElement>("[data-stat]")) {
+			expect(stat.title).not.toBe("");
+			expect(stat.textContent).toContain(stat.title);
+			expect(stat.getBoundingClientRect().height).toBeCloseTo(36, 0);
+		}
+	});
+
+	test.each([
+		[1440, 900],
+		[772, 780],
+		[812, 375],
+		[375, 812],
+	])("keeps the rail above the bar at %ix%i", async (width, height) => {
+		await show(width, height);
+		await expect
+			.poll(
+				() => one("footer").getBoundingClientRect().top - one("nav").getBoundingClientRect().bottom,
+			)
+			.toBeGreaterThanOrEqual(INSET - 0.5);
+		let rail = one("nav");
+		let bar = one("footer").getBoundingClientRect();
+
+		expect(rail.scrollHeight).toBeLessThanOrEqual(rail.clientHeight);
+		expect(bar.top - rail.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(INSET - 0.5);
+		expect(bar.right).toBeLessThanOrEqual(window.innerWidth);
+		for (let piece of one("footer").querySelectorAll("button, [data-stat], [role=img]")) {
+			expect(piece.getBoundingClientRect().right).toBeLessThanOrEqual(bar.right);
+		}
+	});
+
+	test("holds every tile and button still under the cursor", async () => {
+		await show(1280, 720);
+		let targets = [
+			...document.querySelectorAll<HTMLElement>("nav button"),
+			one("[data-window=city]"),
+			...document.querySelectorAll<HTMLElement>("footer [data-speed]"),
+		];
+
+		for (let target of targets) {
+			let before = target.getBoundingClientRect();
+			await userEvent.hover(target);
+			await new Promise((resolve) => setTimeout(resolve, 160));
+			let after = target.getBoundingClientRect();
+			expect(after.top, target.getAttribute("aria-label") ?? "").toBe(before.top);
+			expect(after.left).toBe(before.left);
+			expect(getComputedStyle(target).transform).toBe("none");
+		}
+	});
+});

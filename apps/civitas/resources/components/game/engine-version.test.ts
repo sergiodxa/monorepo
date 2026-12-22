@@ -67,7 +67,7 @@ describe("failureNotice", () => {
 
 		expect(notice.title).toBe("The simulation stopped");
 		expect(notice.text).toBe(
-			"The simulation stopped at Y1 M01 D01 00:00 because of an error. Your last save is safe.",
+			"The simulation stopped at Jan 1 · Year 1, 00:00 because of an error. Your last save is safe.",
 		);
 	});
 

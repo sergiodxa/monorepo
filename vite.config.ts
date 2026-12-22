@@ -371,6 +371,20 @@ const R3_AUTH_BROWSER_PROJECTS = browserProject("r3-auth", {
 	},
 });
 
+const CIVITAS_BROWSER_PROJECTS = browserProject("civitas", {
+	root: "apps/civitas",
+	plugins: [
+		cloudflareWorkersStub() as ReturnType<typeof cloudflareTest>,
+		clientEntryIdentity() as ReturnType<typeof cloudflareTest>,
+	],
+	resolve: {
+		tsconfigPaths: true,
+		alias: {
+			"@pitlane/assets/manifest": `${import.meta.dirname}/apps/civitas/app/test/assets-manifest.ts`,
+		},
+	},
+});
+
 const READER_BROWSER_PROJECTS = browserProject("reader", {
 	root: "apps/reader",
 	plugins: [
@@ -708,10 +722,13 @@ export default defineConfig({
 				test: {
 					name: "civitas",
 					include: ["**/*.test.ts?(x)"],
+					/** `*.browser.test.tsx` belongs to `civitas-browser`. */
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
 					pool: "threads",
 					testTimeout: 20_000,
 				},
 			},
+			...CIVITAS_BROWSER_PROJECTS,
 		],
 	},
 
