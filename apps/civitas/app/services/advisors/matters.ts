@@ -250,6 +250,12 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"planning.rents-falling": {
+		advisor: "planning",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
 	"planning.bad-sites": {
 		advisor: "planning",
 		tone: "problem",
@@ -607,6 +613,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"services.exams-better",
 	"services.exams-worse",
 	"planning.no-affordable-home",
+	"planning.rents-falling",
 	"environment.air",
 	"environment.noise",
 ];
@@ -616,6 +623,9 @@ const POOR_AIR_PM25 = 25;
 
 /** Residents' noise above this, dB(A), is louder than a quiet residential street. */
 const LOUD_NOISE = 55;
+
+/** Share of homes standing empty above which rents start to fall. */
+const EMPTY_HOMES = 0.05;
 
 /** Approval under which the opposition starts proposing tax cuts. */
 const LOW_APPROVAL = 0.4;
@@ -966,6 +976,9 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 	if (latest !== null && before !== null) {
 		if (latest - before >= EXAM_SHIFT) raised.push(raise("services.exams-better"));
 		if (before - latest >= EXAM_SHIFT) raised.push(raise("services.exams-worse"));
+	}
+	if (housing !== undefined && housing.vacancy > EMPTY_HOMES && housing.scarcity < 1) {
+		raised.push(raise("planning.rents-falling"));
 	}
 	let unhoused = Math.round(housing?.unhoused.reduce((sum, people) => sum + people, 0) ?? 0);
 	if (unhoused > 0) {

@@ -815,6 +815,19 @@ export default {
 				},
 				advice: "Fund maintenance fully; worn buildings cost more the longer they wait.",
 			},
+			"rents-falling": {
+				first: {
+					a: "Too many homes stand empty, and rents are coming down with it. Builders are holding off until they fill.",
+					b: "Landlords are lowering rents to fill empty homes. Nobody's starting new ones while these sit vacant.",
+					c: "We have more homes than families to live in them right now, and the rents show it.",
+				},
+				lasting: {
+					a: "The homes are still empty and rents keep sliding. Builders are still waiting.",
+					b: "Another month of empty homes. Cheaper rent hasn't brought the families yet.",
+				},
+				advice:
+					"Look at why families aren't coming: the region may pay better, or jobs, schools or care may be missing. If none of those, the city simply has more homes than it needs for now; they'll fill as it grows.",
+			},
 			"no-affordable-home": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{A resident couldn't find a home they can afford within reach of work this month.}}\n* {{{$people} residents couldn't find a home they can afford within reach of work this month.}}",

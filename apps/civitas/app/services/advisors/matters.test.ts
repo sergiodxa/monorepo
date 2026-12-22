@@ -489,6 +489,17 @@ describe("raisedByStats", () => {
 		expect(raisedByStats(stats())).toEqual([]);
 	});
 
+	test("empty homes raise falling rents only once the rent level has dropped", () => {
+		let housing = (vacancy: number, scarcity: number) =>
+			raisedByStats({
+				...stats(),
+				housing: { vacancy, scarcity, unhoused: [] },
+			} as unknown as Stats).map((raised) => raised.matter);
+		expect(housing(0.12, 0.9)).toEqual(["planning.rents-falling"]);
+		expect(housing(0.12, 1)).toEqual([]);
+		expect(housing(0.04, 0.95)).toEqual([]);
+	});
+
 	test("full schools and exams compare with the year before", () => {
 		let sat = (promoted: number) => ({
 			sitting: 100,

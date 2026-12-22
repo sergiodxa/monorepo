@@ -823,6 +823,19 @@ export default {
 				advice:
 					"Financiá el mantenimiento completo; un edificio gastado cuesta más cuanto más espera.",
 			},
+			"rents-falling": {
+				first: {
+					a: "Hay demasiadas viviendas vacías, y los alquileres están bajando. Los constructores esperan a que se llenen.",
+					b: "Los propietarios bajan los alquileres para llenar las viviendas vacías. Mientras tanto, nadie empieza obras nuevas.",
+					c: "Ahora tenemos más viviendas que familias para ocuparlas, y los alquileres lo muestran.",
+				},
+				lasting: {
+					a: "Siguen las viviendas vacías y los alquileres siguen bajando. Los constructores todavía esperan.",
+					b: "Otro mes de viviendas vacías. El alquiler más barato todavía no trajo a las familias.",
+				},
+				advice:
+					"Fijate por qué no vienen las familias: puede que la región pague mejor, o que falten trabajo, escuelas o salud. Si no es nada de eso, la ciudad tiene por ahora más viviendas de las que necesita; se van a llenar a medida que crezca.",
+			},
 			"no-affordable-home": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{Un vecino no encontró este mes una vivienda que pueda pagar cerca de su trabajo.}}\n* {{{$people} vecinos no encontraron este mes una vivienda que puedan pagar cerca de su trabajo.}}",
