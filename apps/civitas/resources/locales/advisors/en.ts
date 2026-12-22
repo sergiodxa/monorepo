@@ -1457,12 +1457,12 @@ export default {
 			},
 			"opposition-policy": {
 				first: {
-					a: "The opposition has a bill on {$policy}. They say people are fed up with what it costs them. The vote is next month.",
+					a: "The opposition has a bill on {$policy}. They say people are unhappy with what it does to them. The vote is next month.",
 					b: "The other side picked {$policy} as their fight. They have a bill on it for next month.",
 					c: "People are grumbling, and the opposition heard: their bill changes {$policy}.",
 				},
 				advice:
-					"If people feel better about it before the vote, the bill falls on its own; changing {$policy} ourselves does too. If it passes, a veto stops it, at a cost on the street.",
+					"People ask for it to be put right before the vote: if they feel better, or {$policy} changes first, the bill falls on its own. If it passes, a veto stops it, at a cost on the street.",
 			},
 			"opposition-policy-passed": {
 				first: {
