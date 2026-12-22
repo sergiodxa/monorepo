@@ -29,71 +29,6 @@ globalThis.navigation?.addEventListener("navigate", stayOnExampleNavigation);
 globalThis.navigation?.addEventListener("navigate", leaveFilesToTheBrowser);
 
 /**
- * Islands shipped by packages, keyed by the bare specifier their client entry names. The
- * renderer writes that specifier as it is, and the browser resolves only URLs, so each one is
- * imported here where the bundler can resolve it.
- */
-const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/ui/autocomplete": () => import("@sdxc/ui/autocomplete"),
-	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
-	"@sdxc/ui/app/auto-refresh": () => import("@sdxc/ui/app/auto-refresh"),
-	"@sdxc/ui/app/board": () => import("@sdxc/ui/app/board"),
-	"@sdxc/ui/app/code-editor": () => import("@sdxc/ui/app/code-editor"),
-	"@sdxc/ui/app/code-view": () => import("@sdxc/ui/app/code-view"),
-	"@sdxc/ui/app/command-palette": () => import("@sdxc/ui/app/command-palette"),
-	"@sdxc/ui/app/contribution-graph": () => import("@sdxc/ui/app/contribution-graph"),
-	"@sdxc/ui/schedule/day-strip": () => import("@sdxc/ui/schedule/day-strip"),
-	"@sdxc/ui/app/route-dialog": () => import("@sdxc/ui/app/route-dialog"),
-	"@sdxc/ui/schedule/time-grid": () => import("@sdxc/ui/schedule/time-grid"),
-	"@sdxc/ui/app/detail-sheet": () => import("@sdxc/ui/app/detail-sheet"),
-	"@sdxc/ui/app/diff": () => import("@sdxc/ui/app/diff"),
-	"@sdxc/ui/app/filter-bar": () => import("@sdxc/ui/app/filter-bar"),
-	"@sdxc/ui/app/filter-menu": () => import("@sdxc/ui/app/filter-menu"),
-	"@sdxc/ui/app/keyboard-help": () => import("@sdxc/ui/app/keyboard-help"),
-	"@sdxc/ui/app/log-viewer": () => import("@sdxc/ui/app/log-viewer"),
-	"@sdxc/ui/app/optimistic-toggle": () => import("@sdxc/ui/app/optimistic-toggle"),
-	"@sdxc/ui/app/gantt": () => import("@sdxc/ui/app/gantt"),
-	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
-	"@sdxc/ui/app/save-status": () => import("@sdxc/ui/app/save-status"),
-	"@sdxc/ui/section-bar": () => import("@sdxc/ui/section-bar"),
-	"@sdxc/ui/app/selection-bar": () => import("@sdxc/ui/app/selection-bar"),
-	"@sdxc/ui/app/settings-section": () => import("@sdxc/ui/app/settings-section"),
-	"@sdxc/ui/app/split-view": () => import("@sdxc/ui/app/split-view"),
-	"@sdxc/ui/app/status-strip": () => import("@sdxc/ui/app/status-strip"),
-	"@sdxc/ui/app/table": () => import("@sdxc/ui/app/table"),
-	"@sdxc/ui/app/toasts": () => import("@sdxc/ui/app/toasts"),
-	"@sdxc/ui/app/tree": () => import("@sdxc/ui/app/tree"),
-	"@sdxc/ui/carousel": () => import("@sdxc/ui/carousel"),
-	"@sdxc/ui/character-count": () => import("@sdxc/ui/character-count"),
-	"@sdxc/ui/chat/composer-submit": () => import("@sdxc/ui/chat/composer-submit"),
-	"@sdxc/ui/chat/composer-format": () => import("@sdxc/ui/chat/composer-format"),
-	"@sdxc/ui/chat/mention-menu": () => import("@sdxc/ui/chat/mention-menu"),
-	"@sdxc/ui/commerce/cart-drawer": () => import("@sdxc/ui/commerce/cart-drawer"),
-	"@sdxc/ui/commerce/facet-filters": () => import("@sdxc/ui/commerce/facet-filters"),
-	"@sdxc/ui/commerce/option-group": () => import("@sdxc/ui/commerce/option-group"),
-	"@sdxc/ui/commerce/order-tracker": () => import("@sdxc/ui/commerce/order-tracker"),
-	"@sdxc/ui/commerce/product-gallery": () => import("@sdxc/ui/commerce/product-gallery"),
-	"@sdxc/ui/confirm": () => import("@sdxc/ui/confirm"),
-	"@sdxc/ui/dialog-dismiss": () => import("@sdxc/ui/dialog-dismiss"),
-	"@sdxc/ui/lightbox": () => import("@sdxc/ui/lightbox"),
-	"@sdxc/ui/docs/code-tabs-sync": () => import("@sdxc/ui/docs/code-tabs-sync"),
-	"@sdxc/ui/copy-button": () => import("@sdxc/ui/copy-button"),
-	"@sdxc/ui/docs/docs-nav-tools": () => import("@sdxc/ui/docs/docs-nav-tools"),
-	"@sdxc/ui/docs/page-actions": () => import("@sdxc/ui/docs/page-actions"),
-	"@sdxc/ui/table-of-contents": () => import("@sdxc/ui/table-of-contents"),
-	"@sdxc/ui/landing/episode-player": () => import("@sdxc/ui/landing/episode-player"),
-	"@sdxc/ui/landing/countdown": () => import("@sdxc/ui/landing/countdown"),
-	"@sdxc/ui/landing/usage-estimate": () => import("@sdxc/ui/landing/usage-estimate"),
-	"@sdxc/ui/map/map-canvas": () => import("@sdxc/ui/map/map-canvas"),
-	"@sdxc/ui/map/map": () => import("@sdxc/ui/map/map"),
-	"@sdxc/ui/relative-time": () => import("@sdxc/ui/relative-time"),
-	"@sdxc/ui/video/reel-feed": () => import("@sdxc/ui/video/reel-feed"),
-	"@sdxc/ui/video/story-viewer": () => import("@sdxc/ui/video/story-viewer"),
-	"@sdxc/ui/video/video-player": () => import("@sdxc/ui/video/video-player"),
-	"@sdxc/ui/video/video-shelf": () => import("@sdxc/ui/video/video-shelf"),
-};
-
-/**
  * How long a page fetched ahead of a click stays usable. Navigations otherwise revalidate
  * every page, so a short window keeps a prefetched copy from outliving the content it shows.
  */
@@ -166,8 +101,7 @@ async function fetchFrame(
  */
 run({
 	async loadModule(moduleUrl, exportName) {
-		let load = PACKAGE_MODULES[moduleUrl];
-		let mod: unknown = load ? await load() : await import(moduleUrl);
+		let mod: unknown = await import(moduleUrl);
 
 		if (!mod || typeof mod !== "object") {
 			throw new Error(`Invalid client entry module: ${moduleUrl}`);

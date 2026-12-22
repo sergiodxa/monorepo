@@ -12,6 +12,8 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { remix } from "@pitlane/vite-plugin-remix";
 import { defineConfig } from "vite-plus";
 
+import { packageIslands } from "../../scripts/package-islands-plugin.ts";
+
 /**
  * Names this build, so a cache validator can stand for "the bundle a page was rendered
  * from" rather than the bytes it happened to produce. Every page's inputs ship inside
@@ -37,6 +39,7 @@ export default defineConfig(({ command }) => ({
 	resolve: { tsconfigPaths: true },
 
 	plugins: [
+		packageIslands(),
 		remix({
 			clientEntry: "bootstrap/browser.ts",
 			serverEntry: "bootstrap/worker.ts",

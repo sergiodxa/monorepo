@@ -162,7 +162,8 @@ workspace manifests. Nothing here is behind a login and nothing here writes.
   `clientEntry(import.meta.url, …)`, which the build rewrites into an id the renderer maps to
   the island's own chunk, so an island anywhere under `app/` or `resources/` needs no line in
   `bootstrap/browser.ts`; `bootstrap/browser.test.ts` fails on any other first argument. The
-  entry's `PACKAGE_MODULES` maps only the islands packages ship, by their bare specifier. A
+  islands packages ship need no line either: `packageIslands()` in `vite.config.ts` gives them
+  the same identity. A
   layout or view in the client bundle compiles the document's stylesheets a second time, and
   every page would link both copies.
 
