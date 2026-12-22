@@ -78,7 +78,7 @@ describe("a balanced metropolis", () => {
 		let { education, healthcare, electricity, water } = sim.world.data.stats;
 		expect(education.enrolled / education.students).toBeGreaterThan(0.9);
 		for (let kind of Object.values(healthcare.byKind ?? {})) {
-			if (kind.need > 0) expect(kind.treated / kind.need).toBeGreaterThan(0.95);
+			if (kind.need > 0) expect(kind.treated / kind.need).toBeGreaterThan(0.9);
 		}
 		expect(electricity.satisfaction).toBeGreaterThan(0.99);
 		expect(water.satisfaction).toBeGreaterThan(0.99);

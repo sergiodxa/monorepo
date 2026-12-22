@@ -15,9 +15,10 @@ import type { Building } from "~/app/services/simulation/types";
 import { DAY } from "~/app/services/simulation/calendar";
 import { ZONE } from "~/app/services/simulation/catalog";
 import { coolingLoad, warmWeatherWater } from "~/app/services/simulation/climate";
-import { AGE_BANDS } from "~/app/services/simulation/demography";
+import { AGE_BANDS, splitByProfile, students } from "~/app/services/simulation/demography";
 import { toCentavos } from "~/app/services/simulation/money";
 import { layoutGridCity } from "~/app/services/simulation/opening";
+import { ESTABLISHED_PROFILE } from "~/app/services/simulation/region";
 import { TEACHING_SHARE } from "~/app/services/simulation/systems/education";
 import { CLINICAL_SHARE } from "~/app/services/simulation/systems/healthcare";
 
@@ -91,28 +92,41 @@ const RINGS: ReadonlyArray<{ reach: number; types: ZoneTypes }> = [
 ];
 
 /**
- * Neighbourhood buildings a balanced city places per resident, measured from a filled grid's
- * first census with about a sixth to spare, so pupils and patients find room as it settles.
+ * Health centres a balanced city places per resident, enough for an established city's primary
+ * care with room as it settles.
  */
 const CIVIC_PER_RESIDENT: ReadonlyArray<{ type: string; perResident: number }> = [
-	{ type: "school", perResident: 1 / 1_000 },
-	{ type: "healthCentre", perResident: 1 / 11_000 },
+	{ type: "healthCentre", perResident: 1 / 3_500 },
 ];
 
-/** Residents each hospital serves, so its ward's beds hold the city's inpatients with room. */
+/** Seats a balanced city's schools hold per pupil its residents' ages bring. */
+const SCHOOL_MARGIN = 1.15;
+
+/**
+ * How many more residents a balanced city's schools and care are sized for than its blocks are
+ * estimated to house, since its towers pack around them more tightly than the estimate counts.
+ */
+const CIVIC_MARGIN = 1.2;
+
+/**
+ * Residents each hospital campus serves: its emergency department and theatres fill first, at
+ * about 37,000 and 40,000 residents, so this leaves them room for the patients the next campus
+ * along cannot reach.
+ */
 const RESIDENTS_PER_HOSPITAL = 20_000;
 
 /**
- * A hospital's modules: the ward on one side of a street and the rest packed into the block
- * across it, close enough to run as one campus, since beds need an emergency department and
- * operations need beds and diagnostics.
+ * The modules across the street from a campus's two wards, close enough to run as one
+ * hospital: beds need an emergency department, and operations need beds and diagnostics.
  */
 const HOSPITAL_MODULES: ReadonlyArray<string> = [
 	"emergencyDepartment",
 	"diagnosticCentre",
 	"operatingTheatres",
-	"intensiveCareUnit",
 ];
+
+/** Campuses per intensive care unit, whose 210 beds serve about 116,000 residents. */
+const CAMPUSES_PER_INTENSIVE_CARE = 3;
 
 /**
  * Clinical and teaching staff a balanced city's residents include, as a share of the posts its
@@ -213,20 +227,27 @@ function fillBalanced(sim: Simulation) {
 	let world = sim.world;
 	let blocks = zonedBlocks(sim);
 	let ringOf = rings(blocks);
-	let housed = housedBeside(sim, blocks, estimate(sim, blocks, ringOf, "housing"));
+	let housed = CIVIC_MARGIN * housedBeside(sim, blocks, estimate(sim, blocks, ringOf, "housing"));
 	let civic = interleave(
-		CIVIC_PER_RESIDENT.flatMap(({ type, perResident }) =>
+		civicPerResident(sim).flatMap(({ type, perResident }) =>
 			Array.from({ length: Math.ceil(housed * perResident) }, () => type),
 		),
 	);
 	let owner = world.data.governments[sim.player]?.account ?? world.data.city.businesses;
 	placeHospitals(sim, blocks, Math.ceil(housed / RESIDENTS_PER_HOSPITAL), owner);
-	spread(sim, blocks, ["residential", "mixed"], civic, owner);
+	spread(
+		sim,
+		blocks,
+		["residential", "mixed"],
+		civic,
+		owner,
+		world.regionalComponent() ?? undefined,
+	);
 	placeSupply(sim, blocks, ringOf, owner);
 	let added = fillZones(sim, ringOf);
 	world.data.config.connections.electricityImport = BALANCED_IMPORT;
 	world.data.config.connections.waterImport = BALANCED_IMPORT;
-	scaleCensus(sim, added);
+	scaleCensus(sim, added, ESTABLISHED_PROFILE);
 	qualifyStaff(sim);
 	let savings = toCentavos(added * world.data.config.prices.migrantSavings);
 	world.transfer(
@@ -238,8 +259,9 @@ function fillBalanced(sim: Simulation) {
 }
 
 /**
- * Builds `count` hospitals spread evenly over residential blocks with a block east of them: the
- * ward against the street between them and the other modules across it. Returns every module.
+ * Builds `count` hospital campuses spread evenly over residential blocks with a block east of
+ * them: two wards against the street between them and the other modules across it, with
+ * intensive care at every third campus, all on the regional network where the city lives.
  */
 function placeHospitals(
 	sim: Simulation,
@@ -249,31 +271,43 @@ function placeHospitals(
 ) {
 	let world = sim.world;
 	let ward = world.content.buildings.ward;
-	let placed: string[] = [];
-	if (ward === undefined || count === 0) return placed;
+	if (ward === undefined || count === 0) return;
 	let eastOf = new Map(blocks.map((block) => [`${block.x},${block.y}`, block]));
 	let pairs = blocks.flatMap((block) => {
 		let east = eastOf.get(`${block.x + block.width + 1},${block.y}`);
 		return block.zone === "residential" && east !== undefined ? [{ block, east }] : [];
 	});
 	let every = Math.max(1, Math.floor(pairs.length / count));
+	let built = 0;
 	for (let [index, { block, east }] of pairs.entries()) {
-		if (placed.length >= count * (HOSPITAL_MODULES.length + 1)) break;
+		if (built >= count) return;
 		if (index % every !== 0) continue;
-		let site = {
+		let sites = [0, ward.height].map((offset) => ({
 			x: block.x + block.width - ward.width,
-			y: block.y,
+			y: block.y + offset,
 			width: ward.width,
 			height: ward.height,
-		};
-		if (!world.isFree(site) || !world.isFree(east) || east.width < 6 || east.height < 6) continue;
-		world.addBuilding(occupant(sim, ward.id, site, owner, 0, ward.capabilities.jobs ?? 0));
-		placed.push(ward.id);
-		let modules = [...HOSPITAL_MODULES];
-		placeCivic(sim, east, modules, owner);
-		placed.push(...HOSPITAL_MODULES.slice(0, HOSPITAL_MODULES.length - modules.length));
+		}));
+		let open = sites.every(
+			(site) =>
+				site.y + site.height <= block.y + block.height &&
+				world.isFree(site) &&
+				world.network().accessOf(site) === world.regionalComponent(),
+		);
+		if (!open || !world.isFree(east)) continue;
+		for (let site of sites) {
+			world.addBuilding(occupant(sim, ward.id, site, owner, 0, ward.capabilities.jobs ?? 0));
+		}
+		let intensive = built % CAMPUSES_PER_INTENSIVE_CARE === 0 ? ["intensiveCareUnit"] : [];
+		placeCivic(
+			sim,
+			east,
+			[...HOSPITAL_MODULES, ...intensive],
+			owner,
+			world.regionalComponent() ?? undefined,
+		);
+		built++;
 	}
-	return placed;
 }
 
 /**
@@ -298,8 +332,9 @@ function qualifyStaff(sim: Simulation) {
 }
 
 /**
- * Raises residents holding `qualification` until `workers` of them work, taking them from the
- * secondary-schooled in each working age band in proportion to its size.
+ * Raises residents holding `qualification` until `workers` of them work, taking them from each
+ * working age band in proportion to its size: the secondary-schooled first, then the
+ * primary-schooled, so a city of towers staffs every school and ward it builds.
  */
 function qualify(
 	population: { cohorts: number[]; qualified: Record<string, number[]> },
@@ -314,13 +349,18 @@ function qualify(
 	let working = bands.reduce((sum, { band, people }) => sum + people * band.participation, 0);
 	if (working <= 0) return;
 	let held = (population.qualified[qualification] ??= AGE_BANDS.map(() => 0));
-	let secondary = (population.qualified.secondary ??= AGE_BANDS.map(() => 0));
+	let sources = ["secondary", "primary"].map(
+		(id) => (population.qualified[id] ??= AGE_BANDS.map(() => 0)),
+	);
 	for (let { band, index, people } of bands) {
 		if (band.participation === 0) continue;
 		let wanted = Math.ceil((workers * people) / working);
-		let moved = Math.min(wanted, secondary[index] ?? 0);
-		secondary[index] = (secondary[index] ?? 0) - moved;
-		held[index] = (held[index] ?? 0) + moved;
+		for (let source of sources) {
+			let moved = Math.min(wanted, source[index] ?? 0);
+			source[index] = (source[index] ?? 0) - moved;
+			held[index] = (held[index] ?? 0) + moved;
+			wanted -= moved;
+		}
 	}
 }
 
@@ -334,6 +374,7 @@ function spread(
 	zones: ReadonlyArray<string>,
 	queue: string[],
 	owner: string,
+	component?: number,
 ) {
 	let candidates = blocks.filter((block) => zones.includes(block.zone));
 	let perBlock = Math.max(1, packed(sim, candidates[0], queue[0]));
@@ -341,11 +382,11 @@ function spread(
 	let every = Math.max(1, Math.floor(candidates.length / Math.max(1, needed)));
 	for (let [index, block] of candidates.entries()) {
 		if (queue.length === 0) return;
-		if (index % every === 0) placeCivic(sim, block, queue, owner);
+		if (index % every === 0) placeCivic(sim, block, queue, owner, component);
 	}
 	for (let block of candidates) {
 		if (queue.length === 0) return;
-		placeCivic(sim, block, queue, owner);
+		placeCivic(sim, block, queue, owner, component);
 	}
 }
 
@@ -372,13 +413,23 @@ function packed(sim: Simulation, block: Block | undefined, type: string | undefi
 }
 
 /**
+ * The neighbourhood buildings a balanced city places per resident: schools for the pupils an
+ * established city's ages bring, with room, and the health centres it needs.
+ */
+function civicPerResident(sim: Simulation): ReadonlyArray<{ type: string; perResident: number }> {
+	let seats = sim.world.content.buildings.school?.capabilities.education ?? 1;
+	let pupils = students(ESTABLISHED_PROFILE);
+	return [{ type: "school", perResident: (pupils * SCHOOL_MARGIN) / seats }, ...CIVIC_PER_RESIDENT];
+}
+
+/**
  * Residents the homes blocks house once their schools and care take their share of them: those
  * buildings scale with the residents, and the residents with the blocks they leave.
  */
 function housedBeside(sim: Simulation, blocks: ReadonlyArray<Block>, full: number): number {
 	let homes = blocks.filter((block) => block.zone === "residential" || block.zone === "mixed");
 	if (homes.length === 0) return full;
-	let perResident = CIVIC_PER_RESIDENT.reduce(
+	let perResident = civicPerResident(sim).reduce(
 		(sum, { type, perResident }) => sum + perResident / packed(sim, homes[0], type),
 		2 / RESIDENTS_PER_HOSPITAL,
 	);
@@ -411,6 +462,22 @@ function peakDemand(sim: Simulation, type: string | undefined, weather: Weather)
 	};
 }
 
+/** The network components the tiles along `block`'s edges reach, where its buildings connect. */
+function frontComponents(sim: Simulation, block: Rect): Set<number> {
+	let reached = new Set<number>();
+	let network = sim.world.network();
+	let right = block.x + block.width - 1;
+	let bottom = block.y + block.height - 1;
+	for (let y = block.y; y <= bottom; y++) {
+		for (let x = block.x; x <= right; x++) {
+			if (x !== block.x && x !== right && y !== block.y && y !== bottom) continue;
+			let component = network.accessOf({ x, y, width: 1, height: 1 });
+			if (component !== null) reached.add(component);
+		}
+	}
+	return reached;
+}
+
 /** The share of `block`'s tiles no building stands on yet. */
 function freeShare(sim: Simulation, block: Rect): number {
 	let free = 0;
@@ -433,9 +500,11 @@ function warmestMonth(sim: Simulation): Weather {
 }
 
 /**
- * Plants each network component's own generators and wells, sized to what its blocks will draw
- * in the warmest month, in its industrial blocks and then any other, so a district a river
- * cuts off from the regional connection is served as fully as the rest.
+ * Plants each network component's own generators and wells in its industrial blocks, sized to
+ * what its homes and offices draw in the warmest month, so a district a river cuts off from the
+ * regional connection is served too, from its other blocks when those run out. A block a cut-off
+ * district reaches counts in full there, and what the regional component's industrial blocks
+ * cannot hold falls to the regional import.
  */
 function placeSupply(
 	sim: Simulation,
@@ -452,15 +521,19 @@ function placeSupply(
 		return found;
 	};
 	for (let block of blocks) {
-		let component = world.network().accessOf(block);
-		if (component === null) continue;
-		let found = entry(component);
-		found.blocks.push(block);
+		let reached = frontComponents(sim, block);
+		for (let component of reached) entry(component).blocks.push(block);
+		if (block.zone === "industrial") continue;
+		let main = world.network().accessOf(block);
 		let type = ringOf(block)[block.zone];
 		let draw = peakDemand(sim, type, weather);
 		let count = packed(sim, block, type) * freeShare(sim, block);
-		found.electricity += draw.electricity * count;
-		found.water += draw.water * count;
+		for (let component of reached) {
+			if (component !== main && component === world.regionalComponent()) continue;
+			let found = entry(component);
+			found.electricity += draw.electricity * count;
+			found.water += draw.water * count;
+		}
 	}
 	for (let building of world.buildings()) {
 		if (building.network === null) continue;
@@ -469,7 +542,7 @@ function placeSupply(
 		found.electricity += draw.electricity;
 		found.water += draw.water;
 	}
-	for (let found of components.values()) {
+	for (let [component, found] of components) {
 		let queue = interleave(
 			SUPPLY.flatMap(({ type, utility }) => {
 				let output = world.content.buildings[type]?.capabilities;
@@ -482,8 +555,10 @@ function placeSupply(
 				);
 			}),
 		);
-		spread(sim, found.blocks, ["industrial"], queue, owner);
-		spread(sim, found.blocks, ["commercial", "mixed", "residential"], queue, owner);
+		spread(sim, found.blocks, ["industrial"], queue, owner, component);
+		if (component !== world.regionalComponent()) {
+			spread(sim, found.blocks, ["commercial", "mixed", "residential"], queue, owner, component);
+		}
 	}
 }
 
@@ -491,7 +566,13 @@ function placeSupply(
  * Packs the next civic buildings of `queue` into `block`, each on the first free footprint it
  * fits, until the next one finds no room.
  */
-function placeCivic(sim: Simulation, block: Block, queue: string[], owner: string) {
+function placeCivic(
+	sim: Simulation,
+	block: Block,
+	queue: string[],
+	owner: string,
+	component?: number,
+) {
 	let world = sim.world;
 	while (queue.length > 0) {
 		let type = world.content.buildings[queue[0] ?? ""];
@@ -499,19 +580,29 @@ function placeCivic(sim: Simulation, block: Block, queue: string[], owner: strin
 			queue.shift();
 			continue;
 		}
-		let site = firstFit(sim, block, type.width, type.height);
+		let site = firstFit(sim, block, type.width, type.height, component);
 		if (site === null) return;
 		world.addBuilding(occupant(sim, type.id, site, owner, 0, type.capabilities.jobs ?? 0));
 		queue.shift();
 	}
 }
 
-/** The first free footprint of `width` by `height` inside `block`, scanning row by row. */
-function firstFit(sim: Simulation, block: Block, width: number, height: number): Rect | null {
+/**
+ * The first free footprint of `width` by `height` inside `block`, scanning row by row, on the
+ * network `component` when one is given.
+ */
+function firstFit(
+	sim: Simulation,
+	block: Block,
+	width: number,
+	height: number,
+	component?: number,
+): Rect | null {
 	for (let y = block.y; y + height <= block.y + block.height; y++) {
 		for (let x = block.x; x + width <= block.x + block.width; x++) {
 			let rect = { x, y, width, height };
-			if (sim.world.isFree(rect) && fronts(sim, block, rect)) return rect;
+			if (!sim.world.isFree(rect) || !fronts(sim, block, rect)) continue;
+			if (component === undefined || sim.world.network().accessOf(rect) === component) return rect;
 		}
 	}
 	return null;
@@ -634,16 +725,27 @@ function occupant(
 	};
 }
 
-/** Grows the city's census by `added` residents, keeping its ages and qualifications in shape. */
-function scaleCensus(sim: Simulation, added: number) {
+/**
+ * Grows the city's census by `added` residents, aged by `ages` when given and otherwise in the
+ * census's own shape, raising each age band's qualifications with its size.
+ */
+function scaleCensus(sim: Simulation, added: number, ages?: ReadonlyArray<number>) {
 	let { data } = sim.world;
 	let population = Object.values(data.population)[0];
 	if (population === undefined) return;
 	let total = population.cohorts.reduce((sum, count) => sum + count, 0);
 	let factor = (total + added) / Math.max(1, total);
-	population.cohorts = population.cohorts.map((count) => Math.round(count * factor));
+	let arriving = ages === undefined ? undefined : splitByProfile(added, ages);
+	let grown = population.cohorts.map((count, index) =>
+		arriving === undefined ? Math.round(count * factor) : count + (arriving[index] ?? 0),
+	);
 	for (let [key, counts] of Object.entries(population.qualified)) {
-		population.qualified[key] = counts.map((count) => Math.round(count * factor));
+		population.qualified[key] = counts.map((count, index) => {
+			let before = population.cohorts[index] ?? 0;
+			let growth = before > 0 ? (grown[index] ?? 0) / before : factor;
+			return Math.round(count * growth);
+		});
 	}
-	data.stats.population = total + added;
+	population.cohorts = grown;
+	data.stats.population = grown.reduce((sum, count) => sum + count, 0);
 }
