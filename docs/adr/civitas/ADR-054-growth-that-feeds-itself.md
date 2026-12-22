@@ -39,6 +39,10 @@ constant market and connections, as before), `slow`, `normal` or `fast`.
 - **Leaving is gradual.** At a growing pace at most a quarter of a percent of residents leave in a
   week, about 1% a month, whatever the cause. A city that loses its jobs, its water or its
   services shrinks over seasons, and its player has months to repair the cause before it empties.
+- **A better-paid region lures a share, not everyone.** Households' moving costs spread half
+  either side of the configured cost, so the share the region's lead pays to move rises evenly
+  from none to all, half where the lead repays the configured cost. A city near that line loses
+  a steady share each week and settles at a size, at every pace.
 - **Water shortages close jobs over months.** At every pace, a workplace's jobs follow the water
   that rationing leaves it, not the hour's service. When the mains fall short, the workplaces
   drawing the most water per job close first, enough to cover what workplaces lack, by at most

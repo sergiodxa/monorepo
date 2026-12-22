@@ -123,6 +123,26 @@ export function cityShare(city: number, region: number, elasticity: number): num
 	return pull / (1 + pull);
 }
 
+/** How far households' moving costs spread either side of the configured cost, as a share of it. */
+export const MOVING_COST_SPREAD = 0.5;
+
+/**
+ * The share of households the region's lead pays to move: those whose moving cost, spread evenly
+ * `MOVING_COST_SPREAD` either side of `movingCost`, the lead earns back within `paybackMonths`.
+ * Half leave where the lead exactly repays the configured cost, so departures rise smoothly with
+ * the lead and a city settles at a size instead of emptying and refilling.
+ */
+export function regionDepartureShare(
+	regionLead: number,
+	paybackMonths: number,
+	movingCost: number,
+): number {
+	if (regionLead <= 0 || movingCost <= 0) return regionLead > 0 ? 1 : 0;
+	let repaid = (regionLead * paybackMonths) / movingCost;
+	let share = (repaid - (1 - MOVING_COST_SPREAD)) / (2 * MOVING_COST_SPREAD);
+	return Math.min(1, Math.max(0, share));
+}
+
 /** Dwellings a building could let today: its homes not yet taken, once it operates connected. */
 export function vacantDwellings(building: Building, content: ContentSet): number {
 	if (building.status !== "operating" || !building.connected) return 0;

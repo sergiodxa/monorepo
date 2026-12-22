@@ -21,7 +21,7 @@ import { DAY, MONTH, WEEK } from "../calendar";
 import { BUILDING_TYPES } from "../catalog";
 import { rectTiles } from "../geometry";
 import { WEEKLY_DEPARTURE_LIMIT } from "../growth";
-import { arrivingHousehold } from "../households";
+import { arrivingHousehold, MOVING_COST_SPREAD, regionDepartureShare } from "../households";
 import { toCentavos } from "../money";
 import { DEFAULT_SETTINGS } from "../settings";
 
@@ -190,6 +190,32 @@ describe("departures", () => {
 		expect(leave(300, 3_000)).toBe(0);
 		expect(leave(20_000, 3_000)).toBeGreaterThan(0);
 		expect(leave(20_000, Number.MAX_SAFE_INTEGER)).toBe(0);
+	});
+});
+
+describe("the share of households the region lures away", () => {
+	test("rises evenly from none to all across the spread of moving costs, half at the configured cost", () => {
+		let cost = 3_000;
+		let months = 24;
+		let lead = (repaid: number) => (repaid * cost) / months;
+
+		expect(regionDepartureShare(0, months, cost)).toBe(0);
+		expect(regionDepartureShare(lead(1 - MOVING_COST_SPREAD), months, cost)).toBe(0);
+		expect(regionDepartureShare(lead(1), months, cost)).toBeCloseTo(0.5, 9);
+		expect(regionDepartureShare(lead(1 + MOVING_COST_SPREAD), months, cost)).toBe(1);
+		expect(regionDepartureShare(lead(2), months, cost)).toBe(1);
+	});
+
+	test("a household value a few units either side of the line moves departures a little, not all or nothing", () => {
+		let cost = 3_000;
+		let months = 24;
+		let below = regionDepartureShare(900 - 769, months, cost);
+		let above = regionDepartureShare(900 - 791, months, cost);
+
+		expect(below - above).toBeLessThan(0.2);
+		expect(below).toBeGreaterThan(0);
+		expect(above).toBeGreaterThan(0);
+		expect(below).toBeLessThan(1);
 	});
 });
 

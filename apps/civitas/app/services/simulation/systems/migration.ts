@@ -20,7 +20,12 @@ import { WEEK } from "../calendar";
 import { CARE_KINDS } from "../care-kinds";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
-import { arrivingHousehold, cityShare, residentHousehold } from "../households";
+import {
+	arrivingHousehold,
+	cityShare,
+	regionDepartureShare,
+	residentHousehold,
+} from "../households";
 import { pricedOut } from "../housing";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
@@ -82,10 +87,7 @@ export const migration: System = {
 			let priced = pricedOut(world);
 			let pricedPeople = priced.reduce((sum, count) => sum + count, 0);
 			let classes: number[] | undefined;
-			if (homes > 0 && regionLead * rules.paybackMonths > rules.movingCost) {
-				cause = "region-pays-better";
-				leaving = homes;
-			} else if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
+			if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
 				cause = "savings-exhausted";
 				leaving = stats.unemployed / (stats.laborForce / homes);
 			} else if (homes > 0 && pricedPeople > 0 && (home?.size ?? 0) > 0) {
@@ -95,6 +97,12 @@ export const migration: System = {
 			} else if (homes > 0 && services.leaving > 0) {
 				cause = "services-missing";
 				leaving = homes * services.leaving;
+			}
+			let lured = homes * regionDepartureShare(regionLead, rules.paybackMonths, rules.movingCost);
+			if (lured > 0 && lured >= leaving) {
+				cause = "region-pays-better";
+				leaving = lured;
+				classes = undefined;
 			}
 			if (felt === "felt" && cause !== null && cause !== "services-missing" && homes > 0) {
 				let families = homes * services.leaving;
