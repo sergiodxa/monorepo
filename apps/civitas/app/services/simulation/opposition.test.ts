@@ -23,6 +23,13 @@ import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
 
+/** A small world whose opposition proposes bills, a choice every preset leaves off. */
+function opposed(): Simulation {
+	let sim = createSmallWorld({}, { trackChanges: false });
+	sim.world.data.config.settings = { ...sim.world.data.config.settings, opposition: "proposes" };
+	return sim;
+}
+
 /** Sets the city government's approval as residents last judged it. */
 function judge(sim: Simulation, approval: number) {
 	sim.world.data.opinion.governments[CITY] = { approval, components: {} };
@@ -70,7 +77,7 @@ function businessRate(sim: Simulation) {
 
 /** A city in deficit with two months in reserve, whose government residents half approve. */
 function inTheRed(approval = 0.45): Simulation {
-	let sim = createSmallWorld({}, { trackChanges: false });
+	let sim = opposed();
 	judge(sim, approval);
 	accounts(sim, -100_000, 2);
 	return sim;
@@ -78,7 +85,7 @@ function inTheRed(approval = 0.45): Simulation {
 
 describe("proposals", () => {
 	test("a city in surplus with a year in reserve, half approved, sees none", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = opposed();
 		judge(sim, 0.5);
 		accounts(sim, 100_000, 12);
 
@@ -109,7 +116,7 @@ describe("proposals", () => {
 	});
 
 	test("a city in deficit with a year in reserve is not yet heading into the red", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = opposed();
 		judge(sim, 0.45);
 		accounts(sim, -100_000, 12);
 
@@ -119,7 +126,7 @@ describe("proposals", () => {
 	});
 
 	test("an unpopular government with healthy accounts is announced a half-point cut", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = opposed();
 		judge(sim, 0.3);
 		accounts(sim, 100_000, 12);
 		let rate = businessRate(sim);
@@ -154,9 +161,9 @@ describe("proposals", () => {
 		expect(oppositionBills(sim)).toHaveLength(1);
 	});
 
-	test("a game whose opposition stays silent, or played by decree, sees none", () => {
+	test("a game started from any preset sees none, its opposition silent", () => {
 		for (let settings of [
-			{ ...PRESETS.realistic, opposition: "silent" as const },
+			PRESETS.realistic,
 			PRESETS.relaxed,
 			PRESETS.sandbox,
 		]) {
@@ -307,7 +314,7 @@ describe("cooldown", () => {
 
 describe("in a running game", () => {
 	test("a well-run city sees none in two years", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = opposed();
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 
 		sim.advanceTo(2 * YEAR);
@@ -316,7 +323,7 @@ describe("in a running game", () => {
 	});
 
 	test("a city overspending hears of a rise in its second month, has it enacted by its fourth, and recovers once it stops", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = opposed();
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let account = sim.world.data.governments[CITY]?.account ?? "";
 		let rate = businessRate(sim);
