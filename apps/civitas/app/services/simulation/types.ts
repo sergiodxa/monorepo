@@ -480,6 +480,11 @@ export interface WorldState {
 	ledger: Ledger;
 	populationFlows: PopulationLedger;
 	meter: MeterPeriods;
+	/**
+	 * A large city's travel times measured a few districts an hour: the snapshot readers use and
+	 * the one being measured. Small cities, and saves from before it, measure on demand.
+	 */
+	travel?: TravelState;
 	stats: Stats;
 	/** One record per closed month, oldest first, at most `config.historyMonths` of them. */
 	history: MonthlyRecord[];
@@ -1603,4 +1608,22 @@ export interface ExamResults {
 	scholars?: Record<string, number>;
 	/** Pupils entering a tracked stage who took the general track for want of room in their own. */
 	withoutRoom?: number;
+}
+
+/**
+ * The road costs one measurement of travel times reads: every segment's ends, minutes and metres
+ * in id order, each district's entry node, and the network's size when it was taken.
+ */
+export interface TravelSnapshot {
+	links: Array<[from: string, to: string, minutes: number, meters: number]>;
+	sources: Array<string | null>;
+	segments: number;
+	nodes: number;
+}
+
+/** The travel times readers use, and the next ones, measured up to row `cursor`. */
+export interface TravelState {
+	measured: TravelSnapshot | null;
+	next: TravelSnapshot | null;
+	cursor: number;
 }

@@ -61,8 +61,10 @@ import { region } from "./systems/region";
 import { reliability } from "./systems/reliability";
 import { renewal } from "./systems/renewal";
 import { traffic } from "./systems/traffic";
+import { travel } from "./systems/travel";
 import { utilities } from "./systems/utilities";
 import { DEFAULT_CONFIG, World } from "./world";
+import { warmTravel } from "./zones";
 
 /**
  * Every system, in execution order within each phase. Migration and demographics declare
@@ -74,6 +76,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	climate,
 	hazards,
 	hydrology,
+	travel,
 	utilities,
 	migration,
 	demographics,
@@ -153,7 +156,9 @@ export class Simulation {
 
 	/** Resumes a saved world exactly where it was saved. */
 	static restore(state: SavedWorldState, options: SimulationOptions = {}): Simulation {
-		return new Simulation(World.fromJSON(state), options);
+		let world = World.fromJSON(state);
+		warmTravel(world);
+		return new Simulation(world, options);
 	}
 
 	/** Minutes since the founding. */

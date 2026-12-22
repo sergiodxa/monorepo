@@ -58,6 +58,7 @@ describe("time", () => {
 
 		let count = (name: string) => calls.filter((call) => call.name === name).length;
 		expect(count("utilities")).toBe(lcm / HOUR);
+		expect(count("travel")).toBe(lcm / HOUR);
 		expect(count("census")).toBe(lcm / DAY);
 		expect(count("development")).toBe(lcm / DAY);
 		expect(count("education")).toBe((3 * lcm) / DAY);
@@ -81,6 +82,7 @@ describe("time", () => {
 		}
 		expect(calls.filter((call) => call.time === lcm).map((call) => call.name)).toEqual([
 			"hydrology",
+			"travel",
 			"migration",
 			"demographics",
 			"education",
