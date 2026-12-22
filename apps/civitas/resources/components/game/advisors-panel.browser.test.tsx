@@ -81,6 +81,34 @@ describe("AdvisorsPanel", () => {
 		);
 	});
 
+	test("a proposed bus line offers to show it on the map or decline it", () => {
+		let container = show([
+			{
+				advisor: "streets",
+				speeches: [
+					{
+						matter: "streets.bus-suggested",
+						advisor: "streets",
+						tone: "good",
+						level: "first",
+						line: "Los vecinos piden un colectivo.",
+						advice: null,
+					},
+				],
+			},
+		]);
+		let buttons = [...container.querySelectorAll("[data-bus-advice]")].map((button) => [
+			button.getAttribute("data-bus-advice"),
+			button.textContent,
+		]);
+		expect(buttons).toEqual([
+			["show", "Ver la línea"],
+			["decline", "No, gracias"],
+		]);
+		result!.cleanup();
+		expect(show([SERVICES]).querySelector("[data-bus-advice]")).toBeNull();
+	});
+
 	test("every advisor in the team row is named with their area, and the quiet ones are dimmed", () => {
 		let container = show([SERVICES]);
 		let faces = [...container.querySelectorAll<HTMLButtonElement>("[data-team]")];

@@ -96,7 +96,7 @@ import {
 } from "./autosave";
 import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
-import { BusLinePanel, frequencyOf } from "./bus-line-panel";
+import { BusLinePanel, frequencyOf, headwayOf } from "./bus-line-panel";
 import { nearestNode } from "./bus-route";
 import {
 	centerOn,
@@ -390,6 +390,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let busHeadway = 10;
 	/** The engine's preview of the line being drawn, while its last preview was accepted. */
 	let busPreview: BusLinePreview | null = null;
+	/** Whether the streets advisor proposed the line being drawn, and the ask awaiting her answer. */
+	let busProposed = false;
+	let busAsk: number | null = null;
+	/** Why the advisor has no line to propose, from her answer, said in the bus panel. */
+	let busNone: string | null = null;
 	/**
 	 * The last previewed placement no line of the city reaches, with the lines that would join it;
 	 * a click on that same placement opens the connection panel instead of building at once.
@@ -889,7 +894,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "power-terms" || message.type === "running-costs") {
 			return priced(message);
 		}
-		if (message.type === "bus-line-suggestion") return;
+		if (message.type === "bus-line-suggestion") return suggested(message);
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
@@ -1197,6 +1202,47 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function resetBusLine() {
 		busWaypoints = [];
 		busPreview = null;
+		busProposed = false;
+		busNone = null;
+	}
+
+	/** Opens a line the streets advisor proposed as the bus tool's draft, ready to accept or edit. */
+	function openBusProposal(waypoints: ReadonlyArray<string>, frequency: number) {
+		choose("bus-line");
+		busWaypoints = [...waypoints];
+		busHeadway = headwayOf(frequency);
+		busProposed = true;
+		redrawBusLine();
+	}
+
+	/** Opens the advisor's answer as a draft, or says why she has none. */
+	function suggested(message: Extract<WorkerMessage, { type: "bus-line-suggestion" }>) {
+		if (message.id !== busAsk || view === null) return;
+		busAsk = null;
+		if (message.suggestion !== null) {
+			return openBusProposal(message.suggestion.waypoints, message.suggestion.frequency);
+		}
+		busNone = message.none === null ? null : say(locale, namesOf(view), message.none);
+		void handle.update();
+	}
+
+	/** Shows or declines the line the streets advisor proposes, from her line in the advisors' window. */
+	function busAdvice(event: Event) {
+		let button = event.target instanceof Element ? event.target.closest("[data-bus-advice]") : null;
+		let corridor = view?.busCorridor ?? null;
+		if (button === null || view === null || corridor === null) return;
+		if (button.getAttribute("data-bus-advice") === "decline") {
+			return execute({ type: "dismiss-bus-suggestion", actor: view.player });
+		}
+		closeWindowOf(button);
+		openBusProposal(corridor.waypoints, corridor.frequency);
+	}
+
+	/** Closes the dialog or popover holding `element`, so the map behind it shows. */
+	function closeWindowOf(element: Element) {
+		let host = element.closest("dialog, [popover]");
+		if (host instanceof HTMLDialogElement) return host.close();
+		if (host instanceof HTMLElement) host.hidePopover();
 	}
 
 	/** Undoes, discards or re-times the line being drawn, from its panel's buttons and picker. */
@@ -1207,8 +1253,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return redrawBusLine();
 		}
 		if (event.target.closest("[data-discard-line]") !== null) {
+			if (busProposed && view !== null) {
+				execute({ type: "dismiss-bus-suggestion", actor: view.player });
+			}
 			resetBusLine();
 			return redrawBusLine();
+		}
+		if (event.target.closest("[data-ask-advisor]") !== null && busAsk === null) {
+			busAsk = requests.reserve();
+			busNone = null;
+			send({ type: "suggest-bus-line", id: busAsk });
+			return void handle.update();
 		}
 		if (event.type === "change" && event.target instanceof HTMLSelectElement) {
 			busHeadway = Number(event.target.value);
@@ -1980,7 +2035,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						locale={locale}
 						headway={busHeadway}
 						points={busWaypoints.length}
+						proposed={busProposed}
+						asking={busAsk !== null}
 						{...(busPreview === null ? {} : { draft: busPreview })}
+						{...(busNone === null ? {} : { reply: busNone })}
 					/>
 				</div>
 			);
@@ -2052,11 +2110,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							case "why":
 								return (
 									<>
-										<AdvisorsPanel
-											talks={advisorTalks(view)}
-											locale={locale}
-											quiet={(advisor) => quietLine(locale, advisor, city.time)}
-										/>
+										<div
+											mix={[css({ display: "contents" }), on("click", (event) => busAdvice(event))]}
+										>
+											<AdvisorsPanel
+												talks={advisorTalks(view)}
+												locale={locale}
+												quiet={(advisor) => quietLine(locale, advisor, city.time)}
+											/>
+										</div>
 									</>
 								);
 							case "policies":

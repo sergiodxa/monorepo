@@ -428,6 +428,10 @@ export default {
 		trunk: "Includes {$length} km of trunk main from the map's edge, for {$cost}",
 	},
 	busLine: {
+		proposed: "{$advisor} proposes this line",
+		ask: "Ask {$advisor}",
+		accept: "Accept for {$amount}",
+		reject: "Reject",
 		offStreet: "Click a junction or the end of a street.",
 		next: "Click another junction the line passes through.",
 		congested: "Traffic slows the buses on the stretches in red.",

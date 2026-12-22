@@ -9,6 +9,7 @@
 
 import type { Handle } from "remix/component";
 
+import { Button } from "@sdxc/ui";
 import { css, on } from "remix/component";
 
 import type { AdvisorId } from "~/app/services/advisors/matters";
@@ -65,7 +66,10 @@ function Speaker(handle: Handle<{ advisor: AdvisorId; locale: Locale }>) {
 	};
 }
 
-/** One line and, behind "What do you suggest?", its advice. */
+/**
+ * One line and, behind "What do you suggest?", its advice; a proposed bus line adds buttons with
+ * `data-bus-advice` ("show" or "decline") for the page to open it on the map or decline it.
+ */
 function Line(handle: Handle<{ speech: Speech; locale: Locale }>) {
 	return () => {
 		let { speech, locale } = handle.props;
@@ -76,6 +80,16 @@ function Line(handle: Handle<{ speech: Speech; locale: Locale }>) {
 				mix={css({ display: "grid", gap: "0.375rem" })}
 			>
 				<p mix={css({ margin: "0", fontSize: "0.875rem", textWrap: "pretty" })}>{speech.line}</p>
+				{speech.matter === "streets.bus-suggested" ? (
+					<div mix={css({ display: "flex", gap: "0.375rem", flexWrap: "wrap" })}>
+						<Button type="button" size="sm" data-bus-advice="show">
+							{locale.t("advisors.ui.showLine")}
+						</Button>
+						<Button type="button" size="sm" variant="ghost" data-bus-advice="decline">
+							{locale.t("advisors.ui.declineLine")}
+						</Button>
+					</div>
+				) : null}
 				{speech.advice === null ? null : (
 					<details
 						mix={css({

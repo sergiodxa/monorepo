@@ -26,6 +26,14 @@ export function frequencyOf(headway: number): number {
 	return 60 / headway;
 }
 
+/** The headway nearest the engine's buses an hour, so a proposed line opens on the picker. */
+export function headwayOf(frequency: number): number {
+	let minutes = 60 / Math.max(frequency, 1);
+	return BUS_HEADWAYS.reduce((best, headway) =>
+		Math.abs(headway - minutes) < Math.abs(best - minutes) ? headway : best,
+	);
+}
+
 /**
  * The bus line panel, a form the page submits to create the line. Without a `draft` it says how
  * to draw; with one it shows the engine's figures, the headway picker and the line's price.
@@ -37,13 +45,29 @@ export function BusLinePanel(
 		headway: number;
 		/** How many junctions the drawing has, so undo shows once there is one to take back. */
 		points: number;
+		/** Whether the streets advisor proposed the line, so the panel offers to accept or reject it. */
+		proposed?: boolean;
+		/** Whether the advisor is being asked for a line, so the ask button waits. */
+		asking?: boolean;
+		/** The advisor's answer when she has no line to propose, in her own words. */
+		reply?: string;
 		draft?: BusLinePreview;
 		refusal?: string;
 	}>,
 ) {
 	return () => {
-		let { draft, headway, locale, points, refusal } = handle.props;
+		let {
+			asking = false,
+			draft,
+			headway,
+			locale,
+			points,
+			proposed = false,
+			refusal,
+			reply,
+		} = handle.props;
 		let { t } = locale;
+		let advisor = t("advisors.people.streets.name").split(" ")[0] ?? "";
 		let money = (centavos: number) => locale.money(toUnits(centavos));
 		let figure = css({
 			display: "flex",
@@ -62,7 +86,7 @@ export function BusLinePanel(
 				aria-label={t("busLine.title")}
 				mix={css({ display: "grid", gap: "0.5rem", fontSize: "0.8125rem", inlineSize: "18rem" })}
 			>
-				<strong>{t("busLine.title")}</strong>
+				<strong>{proposed ? t("busLine.proposed", { advisor }) : t("busLine.title")}</strong>
 				{draft === undefined ? (
 					<span mix={css({ color: "var(--hud-muted)" })}>
 						{points === 0 ? t("busLine.how") : t("busLine.next")}
@@ -125,15 +149,27 @@ export function BusLinePanel(
 						) : null}
 					</>
 				)}
+				{reply === undefined ? null : (
+					<span data-advisor-reply mix={css({ fontStyle: "italic" })}>
+						{`${advisor}: «${reply}»`}
+					</span>
+				)}
 				{refusal === undefined ? null : (
 					<span data-bus-line-refusal mix={css({ fontWeight: "700", color: "#b3261e" })}>
 						{refusal}
 					</span>
 				)}
 				<div mix={css({ display: "flex", gap: "0.375rem", flexWrap: "wrap" })}>
+					{points === 0 ? (
+						<Button type="button" size="sm" variant="outline" data-ask-advisor disabled={asking}>
+							{t("busLine.ask", { advisor })}
+						</Button>
+					) : null}
 					{draft === undefined ? null : (
 						<Button type="submit" size="sm">
-							{t("busLine.create", { amount: money(draft.purchase) })}
+							{proposed
+								? t("busLine.accept", { amount: money(draft.purchase) })
+								: t("busLine.create", { amount: money(draft.purchase) })}
 						</Button>
 					)}
 					{points === 0 ? null : (
@@ -143,7 +179,7 @@ export function BusLinePanel(
 					)}
 					{points === 0 ? null : (
 						<Button type="button" size="sm" variant="ghost" data-discard-line>
-							{t("busLine.discard")}
+							{proposed ? t("busLine.reject") : t("busLine.discard")}
 						</Button>
 					)}
 				</div>

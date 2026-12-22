@@ -13,6 +13,8 @@ export default {
 		wantsToTalk: "Someone wants a word",
 		nobody: "All quiet. Nobody needs you right now.",
 		suggest: "What do you suggest?",
+		showLine: "Show the line",
+		declineLine: "No, thanks",
 		badge:
 			".input {$count :number}\n.match $count\none {{{$count} wants to talk}}\n* {{{$count} want to talk}}",
 	},

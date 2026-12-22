@@ -439,6 +439,10 @@ export default {
 		trunk: "Incluye {$length} km de acueducto troncal desde el borde del mapa, por {$cost}",
 	},
 	busLine: {
+		proposed: "{$advisor} propone esta línea",
+		ask: "Preguntale a {$advisor}",
+		accept: "Aceptar por {$amount}",
+		reject: "Rechazar",
 		offStreet: "Hacé clic sobre una esquina o el final de una calle.",
 		next: "Hacé clic en otra esquina por donde pase la línea.",
 		congested: "El tránsito frena a los colectivos en los tramos en rojo.",

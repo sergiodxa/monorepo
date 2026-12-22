@@ -174,6 +174,27 @@ describe("WorldView", () => {
 		expect(view.busLines["tl-1"]).toBeUndefined();
 	});
 
+	test("follows the bus line the streets advisor proposes until it closes", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		let corridor = {
+			from: 0,
+			to: 1,
+			drivers: 120,
+			minutes: 9,
+			waypoints: ["rn-1", "rn-5"],
+			frequency: 6,
+		};
+		expect(view.busCorridor).toBeNull();
+
+		applyChanges(view, [{ type: "transit-corridor", corridor }]);
+		expect(view.busCorridor?.waypoints).toEqual(["rn-1", "rn-5"]);
+
+		applyChanges(view, [{ type: "transit-corridor", corridor: null }]);
+		expect(view.busCorridor).toBeNull();
+	});
+
 	test("starts as a copy of the snapshot", () => {
 		let simulation = Simulation.create({ seed: "view-test", width: 48, height: 32 });
 		let state = simulation.snapshot();

@@ -28,6 +28,7 @@ import type {
 	Account,
 	Building,
 	BusLine,
+	CorridorAdvice,
 	Government,
 	LayerName,
 	Ledger,
@@ -70,6 +71,8 @@ export interface WorldView {
 	roads: Roads;
 	/** The city's bus lines by id, as the player drew them, with last week's riders and load. */
 	busLines: Record<string, BusLine>;
+	/** The bus line the streets advisor proposes, until the player builds or declines it. */
+	busCorridor: CorridorAdvice | null;
 	utilities: Utilities;
 	/** What simulated governments decided on their own, oldest first, as many as the engine keeps. */
 	decisions: Decision[];
@@ -171,6 +174,7 @@ export function createView(state: WorldState): WorldView {
 		parcels: state.parcels ?? {},
 		roads: state.roads,
 		busLines: { ...state.transit?.lines },
+		busCorridor: state.transit?.corridor ?? null,
 		utilities: state.utilities,
 		decisions: state.governance.decisions,
 		agreements: state.agreements ?? {},
@@ -284,6 +288,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "transit-line-removed":
 			delete view.busLines[change.id];
+			return;
+		case "transit-corridor":
+			view.busCorridor = change.corridor;
 			return;
 		case "utility-segment":
 			view.utilities[change.network].segments[change.segment.id] = change.segment;

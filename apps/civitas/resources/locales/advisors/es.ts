@@ -17,6 +17,8 @@ export default {
 		wantsToTalk: "Alguien quiere hablar con vos",
 		nobody: "Todo tranquilo. Nadie te necesita ahora.",
 		suggest: "¿Qué sugerís?",
+		showLine: "Ver la línea",
+		declineLine: "No, gracias",
 		badge:
 			".input {$count :number}\n.match $count\none {{{$count} quiere hablar}}\n* {{{$count} quieren hablar}}",
 	},

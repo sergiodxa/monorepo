@@ -14,7 +14,7 @@ import { afterEach, expect, test } from "vitest";
 
 import type { BusLinePreview } from "~/app/services/simulation/bus-riders";
 
-import { BusLinePanel, frequencyOf } from "./bus-line-panel";
+import { BusLinePanel, frequencyOf, headwayOf } from "./bus-line-panel";
 import { localeFor } from "./language";
 
 import "@sdxc/ui/reset.css";
@@ -60,7 +60,9 @@ test("says how to draw before the first junction, and what comes next after it",
 	result = render(<BusLinePanel locale={SPANISH} headway={10} points={0} />);
 	let panel = result.container.querySelector("[data-bus-line-panel]")!;
 	expect(panel.textContent).toContain("Hacé clic en la esquina donde empieza la línea");
-	expect(panel.querySelector("button")).toBeNull();
+	expect([...panel.querySelectorAll("button")].map((button) => button.textContent)).toEqual([
+		"Preguntale a Nora",
+	]);
 	result.cleanup();
 	result = render(<BusLinePanel locale={SPANISH} headway={10} points={1} />);
 	panel = result.container.querySelector("[data-bus-line-panel]")!;
@@ -98,6 +100,37 @@ test("names a surplus as profit and warns where traffic slows the buses", () => 
 	expect(panel.querySelector("[data-bus-line-congested]")!.textContent).toBe(
 		"El tránsito frena a los colectivos en los tramos en rojo.",
 	);
+});
+
+test("offers to ask the streets advisor before any junction, and to accept or reject her line", () => {
+	result = render(<BusLinePanel locale={SPANISH} headway={10} points={0} />);
+	let ask = result.container.querySelector<HTMLButtonElement>("[data-ask-advisor]")!;
+	expect(ask.textContent).toBe("Preguntale a Nora");
+	expect(ask.disabled).toBe(false);
+	result.cleanup();
+	result = render(<BusLinePanel locale={SPANISH} headway={10} points={2} draft={DRAFT} proposed />);
+	let panel = result.container.querySelector("[data-bus-line-panel]")!;
+	expect(panel.querySelector("strong")?.textContent).toBe("Nora propone esta línea");
+	expect(text(panel.querySelector('button[type="submit"]'))).toBe("Aceptar por $ 480.000");
+	expect(panel.querySelector("[data-discard-line]")?.textContent).toBe("Rechazar");
+	expect(panel.querySelector("[data-ask-advisor]")).toBeNull();
+});
+
+test("says why the advisor has no line, and waits on her answer", () => {
+	result = render(
+		<BusLinePanel locale={SPANISH} headway={10} points={0} asking reply="Sin cochera." />,
+	);
+	let panel = result.container.querySelector("[data-bus-line-panel]")!;
+	expect(panel.querySelector<HTMLButtonElement>("[data-ask-advisor]")!.disabled).toBe(true);
+	expect(panel.querySelector("[data-advisor-reply]")?.textContent).toBe("Nora: «Sin cochera.»");
+	expect(panel.querySelector("[data-bus-line-refusal]")).toBeNull();
+});
+
+test("opens a proposed line on the nearest headway the picker offers", () => {
+	expect(headwayOf(6)).toBe(10);
+	expect(headwayOf(4)).toBe(15);
+	expect(headwayOf(2.5)).toBe(20);
+	expect(headwayOf(0)).toBe(60);
 });
 
 test("turns a headway in minutes into the engine's buses an hour", () => {
