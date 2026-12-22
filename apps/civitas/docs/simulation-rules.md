@@ -875,11 +875,11 @@ the turn to electric cars and a subsidy slows it. Fuel for power stays untaxed.
 grid contracts buy power from the national grid at a substation, with the capacity charge paid
 as upkeep and each kWh billed as `electricity-contracts`:
 
-| Contract | Capacity | Build   | Upkeep a month | Price a kWh | Opens                      |
-| -------- | -------- | ------- | -------------- | ----------- | -------------------------- |
-| S        | 10 MW    | 150,000 | 20,000         | 0.14        | from the start             |
-| M        | 100 MW   | 1.5 M   | 200,000        | 0.12        | a city of 30,000 residents |
-| L        | 1 GW     | 12 M    | 2 M            | 0.10        | the near era               |
+| Contract | Capacity | Build   | Upkeep a month | Price a kWh | Opens                                                    |
+| -------- | -------- | ------- | -------------- | ----------- | -------------------------------------------------------- |
+| S        | 10 MW    | 150,000 | 20,000         | 0.14        | from the start                                           |
+| M        | 100 MW   | 1.5 M   | 200,000        | 0.12        | a city of 30,000 residents                               |
+| L        | 1 GW     | 12 M    | 2 M            | 0.10        | the near era, or earlier by an interconnection agreement |
 
 Gas plants burn gas billed as `generation-gas`, at 0.30 a m³ when oil sells at 75 a barrel,
 following the oil price; under `gas: off` placing one is refused (`command.gas-off`):
@@ -892,7 +892,10 @@ following the oil price; under `gas: off` placing one is refused (`command.gas-o
 The large solar farm, 78 × 78 tiles, gives 100 MW on average over a year for 550 M and 220,000
 a month, following each month's sunlight and burning nothing; tracking bifacial panels raise
 its output by a quarter in the near era. Placing contract M in a smaller city is refused
-(`command.city-too-small`).
+(`command.city-too-small`). Before the near era, a city may ask the province for an interconnection
+agreement, granted once the city already draws 100 MW (all of a contract M); under it the city
+may build contract L, which keeps running after the agreement ends, while building another
+needs a new agreement or the era.
 
 **Dividends** (`dividends.ts`): under `growthPace` slow, normal or fast, businesses keep six
 months of their own spending as a reserve and each month pay out a quarter of their balance above

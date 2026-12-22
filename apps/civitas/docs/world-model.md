@@ -52,8 +52,9 @@ seller's answer: the land changes hands on acceptance, and the price is paid at 
 `land-purchase`. Under `cityLimits: neighbours` (Realistic), the land beyond 3 km of the city's
 first land in the direction of Conurbano Norte, Oeste or Sur belongs to that city, and the
 province keeps the ring in between. A neighbour's outskirts come on offer once the limits reach
-them, ceded through the province for at least ten years of the taxes its developed land yields
-a hectare, about 460,000 a hectare on the full map; its core, beyond 6 km, is never offered
+them, ceded through the province at the land's own price, as province land at that distance costs,
+and recorded as `land-cession`; the hectares ceded come out of the land the neighbour has left
+to build on, so that city grows less. Its core, beyond 6 km, is never offered
 (`core-land`), and an offer below the asking price is refused (`below-asking`). Estuary water
 plants and other major works need land the city owns. The save keeps the city's territories in
 `limits`.
