@@ -2,7 +2,7 @@
 
 ## Status
 
-**Proposed** - 2026-12-22
+**Accepted** - 2026-12-22
 
 ## Background
 
@@ -98,6 +98,10 @@ income in baskets, so the top class makes about twice the poorest.
 | Sorting and recycling plant | 50–1,000 t a day  | about US$60 a tonne, less sales of materials                                      | a small industrial lot               | diverts 15–25% of what it takes; the rest goes on to a landfill; light noise and traffic                    |
 | Incinerator with energy     | 300–3,000 t a day | about US$500 per tonne a year of capacity to build, gate about twice a landfill's | a large industrial lot               | 550 kWh a tonne to the grid; NOx and PM2.5 into exposure; ash, a tenth of the weight, to a landfill         |
 
+An open dump is a destination the player may choose at any time, not only one a city starts
+with: it is the cheap answer whose costs arrive later. A sorting and recycling plant earns a
+little approval of its own, as residents see their waste sorted, beside what it diverts.
+
 A landfill fills: its capacity is its area times its depth, and a full one closes, stays a
 landfill on the map, and keeps lowering land value at half its effect. Closing an open dump
 leaves contaminated land that later building must clean up at a cost.
@@ -158,10 +162,6 @@ buildings or trucks.
   approval, one far away costs truck-km and road wear.
 - A regional landfill makes the region's choices matter to the city's budget and growth.
 - Incineration links waste to the power network.
-- The advisors gain an urban services voice, or the planning advisor takes waste; decided when
-  the lines are written.
-
-## Open questions for the player experience
-
-- Whether open dumps are offered at all, or only as what a city starts with.
-- Whether recycling earns approval of its own beyond diverting waste.
+- The planning advisor speaks for waste, since where a landfill or dump goes is a siting
+  choice; its lines voice what residents and neighbours complain of, and leave the remedy to
+  the player.
