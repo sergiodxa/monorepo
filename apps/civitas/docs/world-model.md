@@ -469,6 +469,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `opposition`                                          | silent           | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none, until the page shows bills  |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                                     |
 | `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                                    |
+| `growthPace`                                          | fixed            | fixed    | fixed    | ADR-054            | or slow, normal, fast: the industrial market and the region grow with the city                        |
 | `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                 |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
@@ -485,6 +486,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
 `WorldStateVN` as the current state with its changed fields in their old shapes, adds
 `migrateVN`, and is listed in `SavedWorldState`.
 
+- **Version 36 → 37**: older saves play at `growthPace: fixed`, with an `exportMarket` of their
+  configured industrial market.
 - **Version 37 → 38**: the save gains an empty `neighbourhoods` list, named at the next month's
   start.
 - **Version 35 → 36**: the save drops its `governance.fiscal` records, and the next month close

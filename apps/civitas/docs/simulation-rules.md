@@ -457,6 +457,14 @@ mixed-use zone answers residential demand, shared with the residential zone: a m
 building adds homes, and its shops open as the census lets them. The regional labour pool
 (`connections.regionalLabor`, 40) lets the first workshop open before anyone lives in the city.
 
+**Growth pace** ([ADR-054](../../../docs/adr/civitas/ADR-054-growth-that-feeds-itself.md)): under `growthPace: fixed` the industrial market,
+regional jobs and regional labour keep their configured sizes. Under `slow`, `normal` or `fast`,
+the monthly economy moves the industrial market (`exportMarket.jobs`) towards half a job per
+resident, by at most a yearly rate of about 30% for a young city, easing to about 12% near a
+million; `slow` takes two thirds of that rate and `fast` one and a half times. A shrinking city
+loses market at the same pace. Regional jobs and the regional labour pool become 5% and 10% of
+residents.
+
 **Headroom** on the regional component = import capacity + production of operating plants −
 the full demand of every building, operating or under construction. Developers never commit
 load the network cannot carry.
