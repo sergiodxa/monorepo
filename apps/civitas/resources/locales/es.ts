@@ -1563,7 +1563,7 @@ export default {
 			"advance-repayment": "devolución de adelantos",
 			"co-funding": "cofinanciamiento de obras",
 			"right-of-way": "servidumbres de paso",
-			"land-purchase": "compra de tierras",
+			"land-purchase": "compra de tierra",
 			development: "costos de desarrollo",
 			"education-payment": "pagos a escuelas",
 			"education-grant": "aportes a institutos superiores",

@@ -23,6 +23,17 @@ export interface TransferTerms {
 }
 
 /**
+ * Each kind of agreement and the terms it carries. A new kind adds its terms here and its rules
+ * to `AGREEMENT_RULES`, so proposing, answering and settling it need no other change.
+ */
+export interface AgreementKinds {
+	transfer: TransferTerms;
+}
+
+/** A kind of agreement. */
+export type AgreementKind = keyof AgreementKinds;
+
+/**
  * Why a party accepted or rejected a proposal. A simulated payee takes any funds; a simulated
  * payer pays only out of last month's surplus; a party the player controls answers for itself.
  */
@@ -37,28 +48,61 @@ export interface AgreementResponse {
 	threshold?: number;
 }
 
-/** An agreement from its proposal to its end; `monthsPaid` and `shortfall` count settlements. */
-export interface Agreement {
+/** What every agreement records from its proposal to its end, whatever its kind. */
+interface AgreementRecord {
 	id: string;
-	kind: "transfer";
 	proposer: string;
 	counterparty: string;
-	terms: TransferTerms;
 	proposedAt: number;
 	status: "proposed" | "active" | "rejected" | "ended";
 	response?: AgreementResponse;
+	/** Months settled so far. */
 	monthsPaid: number;
-	/** Centavos the payer owed and could not pay; a short month still counts as settled. */
+	/** Centavos a payer owed and could not pay; a short month still counts as settled. */
 	shortfall: number;
 	endedAt?: number;
 	endReason?: "completed" | "terminated";
 }
 
+/** An agreement of one kind, with that kind's terms. */
+export interface AgreementOf<Kind extends AgreementKind> extends AgreementRecord {
+	kind: Kind;
+	terms: AgreementKinds[Kind];
+}
+
+/** An agreement of any kind, told apart by `kind`. */
+export type Agreement = { [Kind in AgreementKind]: AgreementOf<Kind> }[AgreementKind];
+
+/** How one kind of agreement behaves once proposed. */
+export interface AgreementRules<Kind extends AgreementKind> {
+	/** How a counterparty the player does not control answers, by a rule it can state. */
+	respond: (world: World, agreement: AgreementOf<Kind>) => AgreementResponse;
+	/** What taking effect does at once, such as handing over land; nothing when absent. */
+	start?: (world: World, agreement: AgreementOf<Kind>) => void;
+	/** One month in force; it ends the agreement by calling `complete` after the last. */
+	settle: (world: World, agreement: AgreementOf<Kind>) => void;
+}
+
+/**
+ * The rules of every kind. A transfer's payee accepts any funds, its payer pays only out of last
+ * month's surplus, and each month moves the amount until the term runs out.
+ */
+export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules<Kind> } = {
+	transfer: {
+		respond: transferResponse,
+		settle(world, agreement) {
+			let { payer, payee, amount, months } = agreement.terms;
+			pay(world, agreement, payer, payee, amount, "transfer");
+			if (agreement.monthsPaid >= months) complete(world, agreement);
+		},
+	},
+};
+
 /**
  * How a simulated counterparty answers a transfer: as payee it accepts, and as payer it accepts
  * only when last month's budget left a surplus at least the monthly amount.
  */
-export function simulatedResponse(world: World, agreement: Agreement): AgreementResponse {
+function transferResponse(world: World, agreement: AgreementOf<"transfer">): AgreementResponse {
 	let by = agreement.counterparty;
 	if (agreement.terms.payee === by) return { by, accepted: true, reason: "receives-funds" };
 	let account = world.data.governments[by]?.account ?? "";
@@ -73,19 +117,30 @@ export function simulatedResponse(world: World, agreement: Agreement): Agreement
 	};
 }
 
+/** The rules of `agreement`'s own kind. */
+function rulesOf<Kind extends AgreementKind>(agreement: AgreementOf<Kind>): AgreementRules<Kind> {
+	return AGREEMENT_RULES[agreement.kind] as unknown as AgreementRules<Kind>;
+}
+
+/** How a counterparty the player does not control answers `agreement`, by its kind's rule. */
+export function simulatedResponse(world: World, agreement: Agreement): AgreementResponse {
+	return rulesOf<AgreementKind>(agreement).respond(world, agreement);
+}
+
 /**
  * Records a proposal. A counterparty the player does not control answers it at once by its rule;
  * one the player controls leaves it proposed until a `respond-agreement` command answers it.
  */
-export function proposeAgreement(
+export function proposeAgreement<Kind extends AgreementKind>(
 	world: World,
 	proposer: string,
 	counterparty: string,
-	terms: TransferTerms,
-): Agreement {
-	let agreement: Agreement = {
+	kind: Kind,
+	terms: AgreementKinds[Kind],
+): AgreementOf<Kind> {
+	let record: AgreementOf<Kind> = {
 		id: world.nextId("ag"),
-		kind: "transfer",
+		kind,
 		proposer,
 		counterparty,
 		terms,
@@ -94,21 +149,26 @@ export function proposeAgreement(
 		monthsPaid: 0,
 		shortfall: 0,
 	};
+	let agreement = record as unknown as Agreement;
 	world.data.agreements[agreement.id] = agreement;
 	if (!controlledGovernments(world.data).includes(counterparty)) {
-		answer(agreement, simulatedResponse(world, agreement));
+		answer(world, agreement, simulatedResponse(world, agreement));
 	}
 	world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
-	return agreement;
+	return record;
 }
 
-/** Applies an answer: an accepted proposal starts paying at the next month's settlement. */
-export function answer(agreement: Agreement, response: AgreementResponse): void {
+/**
+ * Applies an answer: an accepted proposal takes effect at once, as its kind says, and settles
+ * from the next month's close.
+ */
+export function answer(world: World, agreement: Agreement, response: AgreementResponse): void {
 	agreement.response = response;
 	agreement.status = response.accepted ? "active" : "rejected";
+	if (response.accepted) rulesOf<AgreementKind>(agreement).start?.(world, agreement);
 }
 
-/** Ends an active agreement on a party's word; months already paid stay paid. */
+/** Ends an active agreement on a party's word; months already settled stay settled. */
 export function terminateAgreement(world: World, agreement: Agreement): void {
 	agreement.status = "ended";
 	agreement.endedAt = world.data.time;
@@ -116,28 +176,61 @@ export function terminateAgreement(world: World, agreement: Agreement): void {
 	world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
 }
 
+/** Ends an agreement whose term has run out. */
+export function complete(world: World, agreement: AgreementRecord): void {
+	agreement.status = "ended";
+	agreement.endedAt = world.data.time;
+	agreement.endReason = "completed";
+}
+
 /**
- * Pays one month of every active agreement in id order. A payer short of money pays what it
- * has and the rest is recorded as shortfall; the agreement completes after its last month.
+ * Moves `amount` centavos for one month of `agreement` and counts the month: a payer short of
+ * money pays what it has, and the rest is recorded as the agreement's shortfall.
  */
+export function pay(
+	world: World,
+	agreement: AgreementRecord,
+	payer: string,
+	payee: string,
+	amount: number,
+	reason: string,
+): void {
+	let from = world.data.governments[payer]?.account ?? "";
+	let to = world.data.governments[payee]?.account ?? "";
+	let paid = world.transfer(from, to, amount, reason);
+	agreement.shortfall += amount - paid;
+	agreement.monthsPaid += 1;
+}
+
+/** Settles one month of every active agreement, in id order, by each one's kind. */
 export function settleAgreements(world: World): void {
 	let ids = Object.keys(world.data.agreements).sort();
 	for (let id of ids) {
 		let agreement = world.data.agreements[id];
 		if (agreement === undefined || agreement.status !== "active") continue;
-		let { payer, payee, amount, months } = agreement.terms;
-		let from = world.data.governments[payer]?.account ?? "";
-		let to = world.data.governments[payee]?.account ?? "";
-		let paid = world.transfer(from, to, amount, "transfer");
-		agreement.shortfall += amount - paid;
-		agreement.monthsPaid += 1;
-		if (agreement.monthsPaid >= months) {
-			agreement.status = "ended";
-			agreement.endedAt = world.data.time;
-			agreement.endReason = "completed";
-		}
+		rulesOf<AgreementKind>(agreement).settle(world, agreement);
 		world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
 	}
+}
+
+/**
+ * The agreement of `kind` in force between `government` and anyone, the oldest first; undefined
+ * when none is. Systems read it to know whether what the agreement provides is flowing.
+ */
+export function activeAgreement<Kind extends AgreementKind>(
+	world: World,
+	government: string,
+	kind: Kind,
+): AgreementOf<Kind> | undefined {
+	let found = Object.values(world.data.agreements)
+		.filter(
+			(agreement) =>
+				agreement.kind === kind &&
+				agreement.status === "active" &&
+				(agreement.proposer === government || agreement.counterparty === government),
+		)
+		.sort((a, b) => a.proposedAt - b.proposedAt || a.id.localeCompare(b.id))[0];
+	return found as AgreementOf<Kind> | undefined;
 }
 
 /** The agreements a government is a party to, newest first. */

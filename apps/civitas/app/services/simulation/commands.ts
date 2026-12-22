@@ -1412,7 +1412,7 @@ function planProposal(
 		cost: 0,
 		tiles: [],
 		apply: () =>
-			void proposeAgreement(world, government.id, counterparty, {
+			void proposeAgreement(world, government.id, counterparty, "transfer", {
 				payer,
 				payee,
 				amount,
@@ -1459,7 +1459,7 @@ function planResponse(
 		cost: 0,
 		tiles: [],
 		apply: () => {
-			answer(agreement, { by: government.id, accepted: command.accept, reason: "player" });
+			answer(world, agreement, { by: government.id, accepted: command.accept, reason: "player" });
 			world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
 		},
 	});

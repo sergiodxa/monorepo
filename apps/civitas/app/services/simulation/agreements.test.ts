@@ -14,7 +14,7 @@ import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
 
-import { agreementsOf } from "./agreements";
+import { activeAgreement, agreementsOf } from "./agreements";
 import { MONTH } from "./calendar";
 import { toCentavos } from "./money";
 import { PRESETS } from "./settings";
@@ -78,6 +78,20 @@ describe("simulated answers", () => {
 
 		sim.advanceTo(MONTH);
 		expect(sim.world.data.agreements[agreement.id]?.shortfall).toBeGreaterThan(0);
+	});
+});
+
+describe("agreements in force", () => {
+	test("a system finds the oldest agreement of a kind in force for either party, until it ends", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		expect(activeAgreement(sim.world, CITY, "transfer")).toBeUndefined();
+		let first = propose(sim, CITY, PROVINCE, 1_000, 1);
+		propose(sim, CITY, PROVINCE, 2_000, 6);
+
+		expect(activeAgreement(sim.world, CITY, "transfer")?.id).toBe(first.id);
+		expect(activeAgreement(sim.world, PROVINCE, "transfer")?.id).toBe(first.id);
+		sim.advanceTo(2 * MONTH);
+		expect(activeAgreement(sim.world, CITY, "transfer")?.terms.amount).toBe(toCentavos(2_000));
 	});
 });
 
