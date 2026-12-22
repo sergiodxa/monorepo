@@ -1305,7 +1305,7 @@ export default {
 			"graduates-idle":
 				".input {$people :number}\n.match $people\none {{Una persona egresada trabaja en un puesto que pide menos de lo que estudió y cobra el sueldo básico.}}\n* {{{$people} egresados trabajan en puestos que piden menos de lo que estudiaron y cobran el sueldo básico.}}",
 			"shopping-away":
-				"Los vecinos se van a comprar a la región: el {$share} de lo que gastan, {$amount} este mes, sale de la ciudad y de su impuesto a los ingresos brutos. Zonificá más suelo comercial.",
+				"Los vecinos compran en la región: el {$share} de lo que gastan, {$amount} este mes, se gasta fuera de la ciudad, y con él los ingresos brutos que dejaría. Zonificá más suelo comercial.",
 		},
 		reliability: {
 			month:

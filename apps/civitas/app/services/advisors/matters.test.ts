@@ -520,6 +520,13 @@ describe("raisedByStats", () => {
 		expect(housing(0.04, 0.95)).toEqual([]);
 	});
 
+	test("shopping in the region raises shopping away, severe above half", () => {
+		let away = (share: number) =>
+			raisedBy(message("economy.shopping-away", { share, amount: 1000 }));
+		expect(away(0.2)[0]).toMatchObject({ matter: "planning.shopping-away", severe: false });
+		expect(away(0.6)[0]).toMatchObject({ matter: "planning.shopping-away", severe: true });
+	});
+
 	test("land running out inside the limits raises no room, severe below 1%", () => {
 		let land = (free: number) =>
 			raisedByStats({ ...stats(), land: { area: 1000, free } } as unknown as Stats);

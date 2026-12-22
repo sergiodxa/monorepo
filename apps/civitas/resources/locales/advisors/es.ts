@@ -784,6 +784,23 @@ export default {
 				advice:
 					"Comprale tierra a la provincia junto a la ciudad, o construí más denso donde ya construimos: los edificios más altos ponen más casas y oficinas en los mismos lotes.",
 			},
+			"shopping-away": {
+				first: {
+					a: "Las familias se van a hacer las compras a la región. El {$share} de lo que gastan, {$amount} este mes, sale de la ciudad.",
+					b: "Los sábados muchas familias salen a comprar a otro lado. Acá faltan comercios.",
+					c: "Este mes {$amount} de lo que gastan los vecinos fue a comercios de la región, y con eso los ingresos brutos.",
+				},
+				lasting: {
+					a: "Sigue yéndose a los comercios de la región el {$share} del gasto de los hogares.",
+					b: "Otro mes de compras fuera del pueblo. Es plata que nuestros comercios nunca ven.",
+				},
+				severe: {
+					a: "La mayor parte de lo que gastan las familias ya va a la región: el {$share}. Nuestros comercios no dan abasto.",
+					b: "Somos un pueblo donde se duerme y se compra afuera: este mes se fueron {$amount}.",
+				},
+				advice:
+					"Zonificá suelo comercial cerca de donde vive la gente. Los comercios dejan en la ciudad el gasto, el empleo y los ingresos brutos.",
+			},
 			"bad-sites": {
 				first: {
 					a: "Los constructores dicen que algunos lotes zonificados no sirven: mucha pendiente o mal ubicados.",

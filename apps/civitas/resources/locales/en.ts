@@ -1274,7 +1274,7 @@ export default {
 			"graduates-idle":
 				".input {$people :number}\n.match $people\none {{A graduate works a post that asks for less than they studied and earns the basic wage.}}\n* {{{$people} graduates work posts that ask for less than they studied and earn the basic wage.}}",
 			"shopping-away":
-				"Residents go shopping in the region: {$share} of their spending, {$amount} this month, leaves the city and its turnover tax. Zone more commercial land.",
+				"Residents go shopping in the region: {$share} of their spending, {$amount} this month, is spent outside the city, and the turnover tax with it. Zone more commercial land.",
 		},
 		reliability: {
 			month:

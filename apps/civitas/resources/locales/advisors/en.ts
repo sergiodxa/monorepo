@@ -780,6 +780,23 @@ export default {
 				advice:
 					"Buy land from the province next to the city, or build denser where we already build: taller buildings put more homes and offices on the same lots.",
 			},
+			"shopping-away": {
+				first: {
+					a: "Families drive to the region to do their shopping. {$share} of what they spend, {$amount} this month, leaves the city.",
+					b: "On Saturdays plenty of families head out to shop elsewhere. We're short of shops.",
+					c: "{$amount} of our residents' spending went to shops in the region this month, and the turnover tax went with it.",
+				},
+				lasting: {
+					a: "Still {$share} of household spending leaving for the region's shops.",
+					b: "Another month of shopping trips out of town. That's money our businesses never see.",
+				},
+				severe: {
+					a: "Most of what families spend goes to the region now: {$share}. Our shops can't serve them.",
+					b: "We're a town people sleep in and shop elsewhere: {$amount} left this month.",
+				},
+				advice:
+					"Zone commercial land near where people live. Shops keep the spending, the jobs and the turnover tax in the city.",
+			},
 			"bad-sites": {
 				first: {
 					a: "Builders say some zoned lots are no good: too steep or awkwardly placed.",

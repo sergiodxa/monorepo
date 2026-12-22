@@ -258,6 +258,12 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: { share: "share" },
 	},
+	"planning.shopping-away": {
+		advisor: "planning",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { share: "share", amount: "centavos" },
+	},
 	"planning.water-near": {
 		advisor: "planning",
 		tone: "warning",
@@ -598,7 +604,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"economy.largest-outflow": ["treasury.in-the-red"],
 	"economy.largest-inflow": ["treasury.surplus"],
 	"economy.graduates-idle": ["services.graduates-idle"],
-	"economy.shopping-away": [],
+	"economy.shopping-away": ["planning.shopping-away"],
 	"reliability.month": ["streets.roads-worn", "planning.buildings-worn"],
 	"reliability.plant-failed": ["utilities.plant-down"],
 	"reliability.road-failed": ["streets.road-closed"],
@@ -672,6 +678,9 @@ const LOUD_NOISE = 55;
 
 /** Share of homes standing empty above which rents start to fall. */
 const EMPTY_HOMES = 0.05;
+
+/** Above this share of household spending going to the region, a town has almost no shops. */
+const SHOPPING_AWAY_SEVERE = 0.5;
 
 /** Below this share of the land inside the limits still free, the city is running out of room. */
 const NO_ROOM_SHARE = 0.05;
@@ -879,6 +888,10 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return context.net !== undefined && context.net < 0
 				? [raise("treasury.in-the-red", false, { reason: report.params.reason })]
 				: [];
+		case "economy.shopping-away": {
+			let { share, amount } = report.params;
+			return [raise("planning.shopping-away", share > SHOPPING_AWAY_SEVERE, { share, amount })];
+		}
 		case "economy.graduates-idle":
 			return [raise("services.graduates-idle", false, { people: report.params.people })];
 		case "economy.largest-inflow":
