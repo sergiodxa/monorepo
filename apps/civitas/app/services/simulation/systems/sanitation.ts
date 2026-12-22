@@ -11,24 +11,27 @@ import type { System } from "../system";
 
 import { DAY, HOUR, MONTH } from "../calendar";
 import { riverDay } from "../river-quality";
-import { sanitationModelled, sanitationStats } from "../sewerage";
+import { noteOverflow, sanitationModelled, sanitationStats } from "../sewerage";
 
 /** The hour of a month's first day the sanitation is read, away from midnight's daily work. */
 export const SANITATION_HOUR = 12;
 
 /**
- * Runs hourly in `publish`: at `SANITATION_HOUR` each day it moves the river on, and on a month's
+ * Runs hourly in `publish`: at `SANITATION_HOUR` each day it moves the river on and notes which
+ * cesspits overflow, and on a month's
  * first day reads how residents drain, so neither shares a tick with midnight's daily systems.
  * A game without sanitation keeps neither.
  */
 export const sanitation: System = {
 	name: "sanitation",
 	interval: HOUR,
-	owns: ["stats.sanitation", "riverQuality"],
+	owns: ["stats.sanitation", "riverQuality", "sanitationOverflow"],
 	phases: {
 		publish({ world }) {
 			if (world.data.time % DAY !== SANITATION_HOUR * HOUR) return;
 			riverDay(world);
+			if (sanitationModelled(world)) noteOverflow(world);
+			else delete world.data.sanitationOverflow;
 			if (world.data.time % MONTH !== SANITATION_HOUR * HOUR) return;
 			if (!sanitationModelled(world)) {
 				delete world.data.stats.sanitation;

@@ -617,6 +617,8 @@ export default {
 			dump: "Open dump nearby",
 			landfill: "Landfill nearby",
 			dirty: "Uncollected waste",
+			river: "By the river",
+			overflow: "Overflowing cesspits",
 		},
 	},
 	figures: {

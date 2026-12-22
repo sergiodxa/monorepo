@@ -635,6 +635,8 @@ export default {
 			dump: "Basural cerca",
 			landfill: "Relleno sanitario cerca",
 			dirty: "Basura sin recoger",
+			river: "Junto al río",
+			overflow: "Pozos ciegos que rebalsan",
 		},
 	},
 	figures: {

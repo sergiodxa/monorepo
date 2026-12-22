@@ -17,6 +17,7 @@ import type { RiverGrade } from "./river-quality";
 import { DAY, MONTH } from "./calendar";
 import { shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
+import { landValueAt, riverWorth } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import {
 	BACKGROUND_BOD,
@@ -176,6 +177,55 @@ describe("river quality", () => {
 		expect(years).toBeGreaterThan(BACKGROUND_BOD);
 		expect(years).toBeLessThan(weeks);
 		expect(years - BACKGROUND_BOD).toBeGreaterThan((weeks - BACKGROUND_BOD) / 3);
+	});
+
+	test("the river's bank is worth more while it is clean and less once it is foul, smoothly", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let x = 300;
+		let top = Math.min(
+			...riverCourse(sim.world)
+				.tiles.filter((tile) => tile.x === x)
+				.map((tile) => tile.y),
+		);
+		let bank = { x, y: top - 3 };
+		let byRiver = (bod: number) => {
+			let quality = sim.world.data.riverQuality;
+			if (quality === undefined) throw new Error("no river quality");
+			quality.bod = quality.bod.map(() => bod);
+			return (
+				landValueAt(sim.world, bank, "homes").effects.find((each) => each.kind === "river")
+					?.amount ?? 0
+			);
+		};
+		let clean = byRiver(2);
+		let middling = byRiver(4.5);
+		let foul = byRiver(30);
+		expect(clean).toBeGreaterThan(0);
+		expect(middling).toBeGreaterThan(0);
+		expect(middling).toBeLessThan(clean);
+		expect(foul).toBeCloseTo(-clean, 9);
+		expect(riverWorth(3)).toBe(1);
+		expect(riverWorth(9)).toBeCloseTo(-0.05, 9);
+		expect(riverWorth(12.000001)).toBeCloseTo(riverWorth(11.999999), 5);
+	});
+
+	test("an overflowing cesspit lowers the land around it as much as it spills", () => {
+		let sim = town();
+		let house = sim.world.buildings().find((building) => building.residents > 0);
+		if (house === undefined) throw new Error("no home");
+		let beside = { x: house.x, y: house.y };
+		let overflow = (share: number, day: number) => {
+			sim.world.data.sanitationOverflow = { day, buildings: { [house.id]: share } };
+			return (
+				landValueAt(sim.world, beside, "homes").effects.find((each) => each.kind === "overflow")
+					?.amount ?? 0
+			);
+		};
+		let half = overflow(0.5, 1);
+		let all = overflow(1, 2);
+		expect(half).toBeLessThan(0);
+		expect(all).toBeCloseTo(half * 2, 9);
 	});
 
 	test("a game without sanitation keeps no river quality", () => {

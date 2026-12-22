@@ -443,6 +443,7 @@ const FIELD_REPAIRS: {
 	waste: "optional",
 	sanitationGrace: "optional",
 	riverQuality: "optional",
+	sanitationOverflow: "optional",
 	traffic: "optional",
 	developerCredit: "optional",
 	connections: "required",

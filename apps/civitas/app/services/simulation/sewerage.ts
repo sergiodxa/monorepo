@@ -604,3 +604,20 @@ export function sanitationStats(world: World): SanitationStats {
 	if (river !== undefined && river.length > 0) stats.river = Math.max(...river);
 	return stats;
 }
+
+/** Steps a building's overflow is rounded to, so a day's drift restamps no land value. */
+const OVERFLOW_STEPS = 10;
+
+/**
+ * Records which buildings' cesspits overflow today and how much of their sewage they spill, in
+ * tenths, for the land beside them; a building spilling under a twentieth is left out.
+ */
+export function noteOverflow(world: World): void {
+	let buildings: Record<string, number> = {};
+	for (let [id, drained] of Object.entries(sewerageOf(world).buildings)) {
+		if (drained.sewered || drained.cause !== "septic-overflow") continue;
+		let share = Math.round((1 - drained.service) * OVERFLOW_STEPS) / OVERFLOW_STEPS;
+		if (share > 0) buildings[id] = share;
+	}
+	world.data.sanitationOverflow = { day: Math.floor(world.data.time / DAY), buildings };
+}

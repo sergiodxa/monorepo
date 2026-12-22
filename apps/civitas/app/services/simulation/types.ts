@@ -620,6 +620,11 @@ export interface WorldState {
 	sanitationGrace?: number;
 	/** The river's water and bed, stretch by stretch; absent in a game without sanitation. */
 	riverQuality?: RiverQuality;
+	/**
+	 * The buildings whose cesspit overflowed at the day's noon reading, each with the share of its
+	 * sewage it spilled in tenths, so land beside them is priced alike in a running and a loaded game.
+	 */
+	sanitationOverflow?: { day: number; buildings: Record<string, number> };
 	/** The bodies that vote each government's bills, by id. */
 	chambers: Record<string, Chamber>;
 	/** Bills pending a vote, and those decided within the last year. */
