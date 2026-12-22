@@ -12,6 +12,7 @@ import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { World } from "./world";
 
 import { compareIds } from "./graph";
+import { growTree, indexedNetwork, shortestTree } from "./road-assignment";
 import { pavementCondition, potholesOf } from "./road-wear";
 import { directionCapacity, freeFlowMinutes, ROAD_DESIGNS } from "./roads";
 import { bprMinutes } from "./traffic";
@@ -121,24 +122,27 @@ function measure(world: World, congested: boolean): TravelSkims {
 	let cached = cache.get(kind);
 	if (cached !== undefined && cached.flows === flows) return cached.skims;
 
-	let lengths = new Map<string, number>();
-	let lengthOf = (segment: RoadSegment) => {
-		let length = lengths.get(segment.id);
-		if (length === undefined) {
-			length = segmentMeters(world, segment);
-			lengths.set(segment.id, length);
-		}
-		return length;
-	};
-	let minutesOf = (segment: RoadSegment) => {
-		let design = ROAD_DESIGNS[segment.design];
-		if (design === undefined || isClosed(world, segment)) return Infinity;
-		let potholes = potholesOf(world, segment);
-		let free = freeFlowMinutes(design, lengthOf(segment), 1 - potholes.speedLoss);
-		if (!congested) return free;
-		return bprMinutes(free, segment.flow, directionCapacity(design, 1 - potholes.capacityLoss));
-	};
-
+	let ordered = [...segments].sort((a, b) => compareIds(a.id, b.id));
+	let ids = Object.keys(world.data.roads.nodes).sort(compareIds);
+	let indexOf = new Map(ids.map((id, index) => [id, index]));
+	let meters = new Float64Array(ordered.length);
+	let cost = new Float64Array(ordered.length);
+	let road = indexedNetwork(
+		ids.length,
+		ordered.map((segment, index) => {
+			meters[index] = segmentMeters(world, segment);
+			cost[index] = segmentCost(world, segment, meters[index] ?? 0, congested);
+			return {
+				from: indexOf.get(segment.from) ?? 0,
+				to: indexOf.get(segment.to) ?? 0,
+				freeFlow: 0,
+				capacity: 0,
+			};
+		}),
+	);
+	let costs = { forward: cost, back: cost };
+	let tree = shortestTree(ids.length);
+	let routeMeters = new Float64Array(ids.length);
 	let all = districts(world);
 	let km: number[][] = [];
 	let minutes: number[][] = [];
@@ -147,14 +151,24 @@ function measure(world: World, congested: boolean): TravelSkims {
 		let minutesRow = [...kmRow];
 		km.push(kmRow);
 		minutes.push(minutesRow);
-		if (from.node === null) continue;
-		let paths = network.graph.shortestPaths(from.node, minutesOf);
+		let source = from.node === null ? undefined : indexOf.get(from.node);
+		if (source === undefined) continue;
+		let settled = growTree(road, costs, source, tree);
+		routeMeters[source] = 0;
+		for (let index = 1; index < settled; index++) {
+			let node = tree.order[index] ?? 0;
+			let edge = tree.via[node] ?? 0;
+			let parent =
+				road.edgeTo[edge] === node ? (road.edgeFrom[edge] ?? 0) : (road.edgeTo[edge] ?? 0);
+			routeMeters[node] = (routeMeters[parent] ?? 0) + (meters[edge] ?? 0);
+		}
 		for (let to of all) {
-			if (to.index === from.index || to.node === null) continue;
-			let time = paths.distance.get(to.node);
-			if (time === undefined) continue;
+			let target = to.node === null ? undefined : indexOf.get(to.node);
+			if (to.index === from.index || target === undefined) continue;
+			let time = tree.distance[target] ?? Infinity;
+			if (time === Infinity) continue;
 			minutesRow[to.index] = time;
-			kmRow[to.index] = routeMeters(network, paths.via, to.node, lengthOf) / 1_000;
+			kmRow[to.index] = (routeMeters[target] ?? 0) / 1_000;
 		}
 	}
 	let skims = { districts: all, km, minutes };
@@ -162,22 +176,12 @@ function measure(world: World, congested: boolean): TravelSkims {
 	return skims;
 }
 
-/** The metres along the tree of `via` from its source to `target`. */
-function routeMeters(
-	network: RoadGraph,
-	via: ReadonlyMap<string, string>,
-	target: string,
-	lengthOf: (segment: RoadSegment) => number,
-): number {
-	let meters = 0;
-	let node = target;
-	let edgeId = via.get(node);
-	while (edgeId !== undefined) {
-		let segment = network.graph.edge(edgeId);
-		if (segment === undefined) break;
-		meters += lengthOf(segment);
-		node = segment.from === node ? segment.to : segment.from;
-		edgeId = via.get(node);
-	}
-	return meters;
+/** Minutes to cross a segment of `meters`, slowed by its last peak-hour flow when `congested`. */
+function segmentCost(world: World, segment: RoadSegment, meters: number, congested: boolean) {
+	let design = ROAD_DESIGNS[segment.design];
+	if (design === undefined || isClosed(world, segment)) return Infinity;
+	let potholes = potholesOf(world, segment);
+	let free = freeFlowMinutes(design, meters, 1 - potholes.speedLoss);
+	if (!congested) return free;
+	return bprMinutes(free, segment.flow, directionCapacity(design, 1 - potholes.capacityLoss));
 }

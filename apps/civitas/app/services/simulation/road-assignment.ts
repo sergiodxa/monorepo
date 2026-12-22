@@ -164,8 +164,8 @@ function delayed(free: number, flow: number, capacity: number): number {
 	return free * (1 + BPR_ALPHA * (flow / capacity) ** BPR_BETA);
 }
 
-/** Scratch arrays for one shortest-path tree, reused across origins. */
-interface Tree {
+/** Scratch arrays for one shortest-path tree, reused across sources. */
+export interface Tree {
 	distance: Float64Array;
 	via: Int32Array;
 	order: Int32Array;
@@ -176,7 +176,7 @@ interface Tree {
 }
 
 /** Allocates the scratch for trees over `nodes` nodes. */
-function shortestTree(nodes: number): Tree {
+export function shortestTree(nodes: number): Tree {
 	return {
 		distance: new Float64Array(nodes),
 		via: new Int32Array(nodes),
@@ -201,7 +201,38 @@ function loadOrigin(
 	tree: Tree,
 	load: EdgeFlows,
 ) {
-	let { distance, via, order, settled, carried, heap } = tree;
+	let count = growTree(network, minutes, source, tree);
+	let { via, order, carried } = tree;
+	for (let index = 0; index < count; index++) {
+		let node = order[index] ?? 0;
+		carried[node] = node === source ? 0 : (trips[node] ?? 0);
+	}
+	for (let index = count - 1; index > 0; index--) {
+		let node = order[index] ?? 0;
+		let amount = carried[node] ?? 0;
+		if (amount === 0) continue;
+		let edge = via[node] ?? -1;
+		let from = network.edgeFrom[edge] ?? 0;
+		let forward = network.edgeTo[edge] === node && from !== node;
+		let side = forward ? load.forward : load.back;
+		side[edge] = (side[edge] ?? 0) + amount;
+		let parent = forward ? from : (network.edgeTo[edge] ?? 0);
+		carried[parent] = (carried[parent] ?? 0) + amount;
+	}
+}
+
+/**
+ * Grows the least-cost tree from `source` over every reachable node, ties to the lower node id,
+ * leaving each node's `distance` and the edge it is reached by in `tree`, and the nodes in the
+ * order they settled in `order`; returns how many settled.
+ */
+export function growTree(
+	network: IndexedNetwork,
+	minutes: EdgeFlows,
+	source: number,
+	tree: Tree,
+): number {
+	let { distance, via, order, settled, heap } = tree;
 	distance.fill(Infinity);
 	via.fill(-1);
 	settled.fill(0);
@@ -228,22 +259,7 @@ function loadOrigin(
 			heap.push(next, other);
 		}
 	}
-	for (let index = 0; index < count; index++) {
-		let node = order[index] ?? 0;
-		carried[node] = node === source ? 0 : (trips[node] ?? 0);
-	}
-	for (let index = count - 1; index > 0; index--) {
-		let node = order[index] ?? 0;
-		let amount = carried[node] ?? 0;
-		if (amount === 0) continue;
-		let edge = via[node] ?? -1;
-		let from = network.edgeFrom[edge] ?? 0;
-		let forward = network.edgeTo[edge] === node && from !== node;
-		let side = forward ? load.forward : load.back;
-		side[edge] = (side[edge] ?? 0) + amount;
-		let parent = forward ? from : (network.edgeTo[edge] ?? 0);
-		carried[parent] = (carried[parent] ?? 0) + amount;
-	}
+	return count;
 }
 
 /** A binary min-heap of node indices by cost, ties to the lower index. */
