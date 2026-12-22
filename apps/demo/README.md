@@ -55,7 +55,7 @@ queue live in the worker, and the captcha is a word the form prints.
 - **Native dialogs** — the submit form opens as a `<dialog>` driven by `commandfor` and
   `command`, so reopening it after a refused submission takes no script
 - **Deferred detail** — the listing carries summaries; a position's body is fetched from
-  `/positions/:id` when its dialog opens, by one island the board links and nothing else
+  `/positions/:id` when its dialog opens, by a lazy frame and with no island to hydrate
 - **Markdown descriptions** — parsed in the position's own controller and rendered as UI
   nodes, so the board parses nothing per posting
 - **Captcha** — Turnstile when a secret is configured, a printed word otherwise

@@ -10,10 +10,10 @@
 import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
-import { LazyFrame } from "@sdxc/lazy-frame/ui";
 import { vstack } from "@sdxc/u/layout";
 import { fontSize } from "@sdxc/u/typography";
-import { Button, Card, Dialog, LinkButton } from "@sdxc/ui";
+import { Button, Card, Dialog, LinkButton, Text } from "@sdxc/ui";
+import { attrs, Frame } from "remix/component";
 
 import type { Posting } from "~/database/schema";
 
@@ -37,7 +37,6 @@ export default function PostingDialog(handle: Handle<PostingDialog.Props>) {
 
 		let dialogId = `posting-${posting.id}`;
 		let titleId = `${dialogId}-title`;
-		let triggerId = `${dialogId}-trigger`;
 		let href = routes.position.href({ id: posting.id });
 
 		return (
@@ -51,7 +50,13 @@ export default function PostingDialog(handle: Handle<PostingDialog.Props>) {
 						<PositionFacts posting={posting} />
 					</Card.Content>
 					<Card.Footer>
-						<LinkButton id={triggerId} href={href} variant="outline" color="brand" size="sm">
+						<LinkButton
+							href={href}
+							variant="outline"
+							color="brand"
+							size="sm"
+							mix={[attrs({ "data-opens": dialogId })]}
+						>
 							{intl.t("posting.open")}
 						</LinkButton>
 					</Card.Footer>
@@ -64,14 +69,11 @@ export default function PostingDialog(handle: Handle<PostingDialog.Props>) {
 					</Dialog.Header>
 
 					<div mix={[vstack({ gap: 4 })]}>
-						<LazyFrame
+						<Frame
 							src={frameHref(href)}
-							loadOn="open"
-							opener={triggerId}
-							fallback={intl.t("posting.loading")}
-						>
-							<a href={href}>{intl.t("posting.read")}</a>
-						</LazyFrame>
+							loading="lazy"
+							fallback={<Text>{intl.t("posting.loading")}</Text>}
+						/>
 					</div>
 
 					<Dialog.Footer>

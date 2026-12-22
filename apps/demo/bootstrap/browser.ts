@@ -1,7 +1,7 @@
 /**
- * Client runtime entry point. The board carries one island — the frame that fills a
- * position's dialog when it opens — so this file exists to resolve that island's module and
- * to fetch what its frame asks for, and to do nothing else.
+ * Client runtime entry point. The board carries no island: a position's link opens the dialog
+ * beside it, and the lazy frame waiting in that dialog fetches the position once it shows.
+ * Without script the link leads to the position's own page.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,34 +10,27 @@
 import { run } from "remix/component";
 
 /**
- * The island modules a hydration record can name, keyed by the module URL the island
- * writes. Listed one by one, so a server-rendered component never becomes a client chunk
- * by sitting next to one that hydrates.
+ * Opens the dialog a link names in `data-opens`. A click meant for a new tab or a download
+ * keeps its own meaning, since the link leads to the same position.
  */
-const CLIENT_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/lazy-frame/ui": () => import("@sdxc/lazy-frame/ui"),
-};
+document.addEventListener("click", (event) => {
+	if (event.defaultPrevented || event.button !== 0) return;
+	if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+	if (!(event.target instanceof Element)) return;
 
-/** Boots the client runtime and resolves the island modules the server hydrated. */
+	let link = event.target.closest<HTMLAnchorElement>("a[data-opens]");
+	let dialog = document.getElementById(link?.dataset["opens"] ?? "");
+	if (!(dialog instanceof HTMLDialogElement)) return;
+
+	event.preventDefault();
+	dialog.showModal();
+});
+
+/** Boots the client runtime, which loads the lazy frames as they show. */
 let runtime = run({
-	/** Resolves a hydrated island's module and named export from the URL the server wrote. */
-	async loadModule(moduleUrl, exportName) {
-		let load = CLIENT_MODULES[moduleUrl];
-		if (!load) throw new Error(`Unknown client entry module: ${moduleUrl}`);
-
-		let mod = await load();
-
-		if (!mod || typeof mod !== "object") {
-			throw new Error(`Invalid client entry module: ${moduleUrl}`);
-		}
-
-		let entry = Reflect.get(mod, exportName);
-
-		if (typeof entry !== "function") {
-			throw new Error(`Missing client entry export ${exportName} in ${moduleUrl}`);
-		}
-
-		return entry;
+	/** The board renders no client entry, so a request for one is a mistake worth reporting. */
+	loadModule(moduleUrl) {
+		throw new Error(`Unknown client entry module: ${moduleUrl}`);
 	},
 
 	/**
@@ -72,11 +65,7 @@ let runtime = run({
 	},
 });
 
-/**
- * An island that throws on its way up leaves the server's own markup standing, which is the
- * same thing a visitor sees when there is no script to run at all. Saying so is what tells a
- * page that kept the plain link apart from one whose enhancement fell over.
- */
+/** A dialog left without its position says why here, since the page itself keeps working. */
 runtime.addEventListener("error", (event) => {
-	console.error("A client entry failed to hydrate", event.error);
+	console.error("The client runtime failed", event.error);
 });

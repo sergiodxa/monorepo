@@ -28,7 +28,6 @@ export default {
 		published: "Publicada el {$date}",
 		back: "Volver a la bolsa",
 		loading: "Cargando la vacante…",
-		read: "Leer la vacante completa",
 	},
 	form: {
 		title: "Publicar una vacante",

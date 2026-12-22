@@ -208,7 +208,6 @@
         "@sdxc/i18n": "workspace:*",
         "@sdxc/jobs": "workspace:*",
         "@sdxc/json-schema": "workspace:*",
-        "@sdxc/lazy-frame": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/mail": "workspace:*",

@@ -13,10 +13,11 @@ shortest correct version of a thing wins over the clever one.
   job queue — because the app runs from a laptop with no network behind it
 - MUST keep every interaction on HTML the browser already implements: `<dialog>` with
   `commandfor` and `command`, plain forms, and links that go somewhere on their own
-- MUST keep the client bundle to the one island that defers a position's detail. An island
-  imports `remix/component` and its own types and nothing else, since whatever it imports ships;
-  `@sdxc/ui`, `@sdxc/markdown` and `@sdxc/i18n` stay on the server, and a page carrying no
-  island links no script
+- MUST keep the client bundle to `bootstrap/browser.ts`: the runtime that loads a position's
+  detail as its dialog opens, and the few lines that open the dialog from its link. It imports
+  `remix/component` and nothing else, since whatever it imports ships; `@sdxc/ui`,
+  `@sdxc/markdown` and `@sdxc/i18n` stay on the server, and a page with nothing to load
+  links no script
 - MUST build every view out of `@sdxc/ui` components, styling through their own
   `variant`/`color`/`size` props and reaching for `@sdxc/u` mixins only for layout no
   component owns

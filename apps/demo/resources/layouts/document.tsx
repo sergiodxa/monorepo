@@ -1,7 +1,7 @@
 /**
  * Root HTML document layout. Renders the html/head/body shell: the fixed head tags, the
  * page title, and the three stylesheets the board ships, imported below in cascade order.
- * The client entry is linked only by pages that carry an island.
+ * The client entry is linked only by pages that load something in the browser.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -37,8 +37,8 @@ namespace DocumentLayout {
 		/** The language the page is written in, as detected for this request. */
 		locale: string;
 		/**
-		 * Whether this page carries an island, which is the only reason to link the client
-		 * runtime. A page that carries none is complete as it stands and links no script.
+		 * Whether this page loads a frame in the browser, which is the only reason to link the
+		 * client runtime. Any other page is complete as it stands and links no script.
 		 */
 		hydrates?: boolean;
 	}
