@@ -8,10 +8,11 @@
  */
 
 import type { System } from "../system";
-import type { AccountMonth, MonthlyRecord } from "../types";
+import type { AccountMonth, FuelMonth, MonthlyRecord } from "../types";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
+import { pumpPriceIn } from "../fuel-purchases";
 import { households } from "../indicators";
 
 /**
@@ -64,6 +65,37 @@ export function monthlyRecord(world: World): MonthlyRecord {
 		electricity: { supply: stats.electricity.supply, demand: stats.electricity.demand },
 		water: { supply: stats.water.supply, demand: stats.water.demand },
 		demand: { ...stats.demand },
+		...(world.data.fuel === undefined ? {} : { fuel: fuelMonth(world) }),
+	};
+}
+
+/** Ledger reasons that pay for fuel or gas, or for a fuel policy. */
+const FUEL_REASONS: ReadonlyArray<string> = [
+	"commuting-fuel",
+	"freight-fuel",
+	"generation-fuel",
+	"generation-gas",
+	"fuel-tax",
+	"fuel-subsidy",
+];
+
+/** The fuel market now and what the city's accounts spent on fuel over the month just closed. */
+function fuelMonth(world: World): FuelMonth {
+	let { fuel, city, ledger } = world.data;
+	let spent = (account: string) =>
+		-FUEL_REASONS.reduce(
+			(sum, reason) => sum + Math.min(0, ledger.previous[account]?.[reason] ?? 0),
+			0,
+		);
+	return {
+		oil: fuel?.oil.price ?? 0,
+		pump: pumpPriceIn(world),
+		electricShare: fuel?.electricShare ?? 0,
+		spending: {
+			households: spent(city.households),
+			businesses: spent(city.businesses),
+			treasury: spent(city.municipality),
+		},
 	};
 }
 

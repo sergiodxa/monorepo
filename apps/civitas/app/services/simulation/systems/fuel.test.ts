@@ -139,4 +139,14 @@ describe("fuel", () => {
 			plain.world.data.fuel?.electricShare ?? 0,
 		);
 	});
+
+	test("each month's history records the fuel prices and what the city spent on fuel", () => {
+		let sim = city("volatile");
+		sim.advanceTo(3 * MONTH);
+		let record = sim.world.data.history.at(-1)?.fuel;
+		expect(record?.oil).toBe(sim.world.data.fuel?.oil.price);
+		expect(record?.spending.households).toBeGreaterThan(0);
+		expect(record?.spending.businesses).toBeGreaterThan(0);
+		expect(record?.spending.treasury).toBeGreaterThan(0);
+	});
 });

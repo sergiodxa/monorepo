@@ -676,6 +676,21 @@ export interface MonthlyRecord {
 	electricity: { supply: number; demand: number };
 	water: { supply: number; demand: number };
 	demand: Stats["demand"];
+	/** Fuel prices at the month's close and what each of the city's accounts spent on fuel; absent before fuel had a price. */
+	fuel?: FuelMonth;
+}
+
+/**
+ * The fuel market at a month's close and the city's exposure to it: what households, shops and
+ * the treasury paid for fuel and gas over the month, in centavos, taxes and subsidies included.
+ */
+export interface FuelMonth {
+	/** Currency units per barrel. */
+	oil: number;
+	/** Currency units per litre, fuel tax and subsidy included. */
+	pump: number;
+	electricShare: number;
+	spending: { households: number; businesses: number; treasury: number };
 }
 
 /** Game settings as saved before taxes were assigned to the governments that levy them. */
