@@ -533,8 +533,9 @@ year's close and reports `stats.higherEducation`:
   who trained away.
 - **Residencies** ([ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md)): physicians become specialists through a four-year
   residency on the city's hospital wards. A ward has a place for each 8 beds (130 for a
-  standard ward), capped at two residents for each specialist living in the city, and each year
-  half the young physicians not yet in one start while places are free. Each pair of residents
+  standard ward), filled up to two residents for each specialist living in the city; the
+  region's specialists supervise at least a quarter of each ward's places, so a ward trains from
+  its first year. Each year half the young physicians not yet in one start while places are free. Each pair of residents
   takes a tenth of a specialist's time from patients. `stats.higherEducation.residency` reports
   places, residents, entrants, working specialists, those needed (a quarter of the posts at
   operating theatres and intensive care) and the clinical time lost to teaching; residents are
@@ -557,8 +558,9 @@ year's close and reports `stats.higherEducation`:
   student, a third of a middle-class income (`tuition`). An intake under 40% of its first-year
   seats is short; after two in a row the university announces it closes a year later
   (`stats.higherEducation.closing`) and admits nobody meanwhile, and on the day its students
-  move to public seats or leave to study elsewhere. The services advisor warns while a closure
-  is announced (`services.university-closing`). Where firms build them is still to be
+  move to public seats or leave to study elsewhere. The services advisor warns after a short
+  intake (`stats.higherEducation.shortIntake`, `services.university-struggling`) and while a
+  closure is announced (`services.university-closing`). Where firms build them is still to be
   decided.
 
 The services advisor raises the students who leave (`services.students-leave`) and the
