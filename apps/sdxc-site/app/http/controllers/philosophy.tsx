@@ -28,7 +28,7 @@ import routes from "~/routes/web";
 
 /** The one-sentence summary search results and link previews show, quoting the counted total. */
 function describe(packageCount: string): string {
-	return `Six habits that recur across ${packageCount} packages, each one argued out in a decision the repository still carries — including the ones that were reversed.`;
+	return `Seven habits that recur across ${packageCount} packages, each one argued out in a decision the repository still carries — including the ones that were reversed.`;
 }
 
 export default createAction(routes.philosophy, async (ctx) => {

@@ -15,7 +15,7 @@ import { listShowcase } from "~/app/services/showcase";
 import { fetchApp } from "~/app/test/router";
 
 describe("GET /philosophy", () => {
-	test("renders the six pillars", async () => {
+	test("renders the seven pillars", async () => {
 		let response = await fetchApp("/philosophy");
 		let body = await response.text();
 
@@ -26,6 +26,7 @@ describe("GET /philosophy", () => {
 		expect(body).toContain("4. One contract, adapters at the edge");
 		expect(body).toContain("5. Own the core, depend at the rim");
 		expect(body).toContain("6. Framework-free core, Remix where it helps");
+		expect(body).toContain("7. Aim to be the fastest");
 	});
 
 	test("counts the collection rather than quoting a written-down number", async () => {
@@ -36,9 +37,9 @@ describe("GET /philosophy", () => {
 		expect(body).toContain(`${facts.standalone} of the`);
 		expect(body).toContain(`${facts.frameworkFree} of\nthe ${facts.published}`);
 		expect(body).toMatch(
-			new RegExp(`<h1[^>]*>Six habits, kept for ${facts.published} packages</h1>`),
+			new RegExp(`<h1[^>]*>Seven habits, kept for ${facts.published} packages</h1>`),
 		);
-		expect(body).toContain(`Six habits that recur across ${facts.published} packages`);
+		expect(body).toContain(`Seven habits that recur across ${facts.published} packages`);
 		expect(body).not.toContain("sixty");
 		expect(body).not.toContain("$packageCount");
 		expect(body).not.toContain("$remixCount");
