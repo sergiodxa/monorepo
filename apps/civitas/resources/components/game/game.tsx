@@ -10,16 +10,7 @@
 import type { Handle } from "remix/component";
 
 import { iife } from "@sdxc/iife";
-import {
-	Button,
-	Callout,
-	Disclosure,
-	Label,
-	NumberField,
-	PropertyList,
-	Select,
-	ToggleButton,
-} from "@sdxc/ui";
+import { Button, Callout, Disclosure, Label, NumberField, Select, ToggleButton } from "@sdxc/ui";
 import { Sparkline } from "@sdxc/ui/app";
 import { clientEntry, css, on, ref } from "remix/component";
 
@@ -42,7 +33,8 @@ import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/typ
 
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
-import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { DAY, MONTH, YEAR } from "~/app/services/simulation/calendar";
+import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
@@ -51,6 +43,8 @@ import type { ArtName } from "./art";
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
 import type { Names } from "./engine-messages";
+import type { SaveState } from "./hud";
+import type { Facts } from "./inspector";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Tool } from "./tools";
@@ -71,8 +65,7 @@ import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureNotice } from "./engine-version";
-import { depthToWater, waterTable } from "./groundwater";
-import { findStall } from "./growth";
+import { findStall, noticesStall } from "./growth";
 import {
 	CardGrid,
 	CityBadge,
@@ -100,6 +93,7 @@ import {
 	hudSurface,
 	hudTheme,
 } from "./hud";
+import { inspect } from "./inspector";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName, messageOr } from "./names";
 import { NewCityDialog } from "./new-city-dialog";
@@ -114,7 +108,7 @@ import {
 	categoryOf,
 	networkMenu,
 } from "./rail";
-import { averageElevation, cssColor, elevationAt, isSea, legendStops } from "./relief";
+import { averageElevation, cssColor, legendStops } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { readRoadCommand, roadLoad } from "./road";
@@ -178,9 +172,6 @@ interface Grading {
 	elevation: number;
 }
 
-/** A tile's or a building's facts, as the inspector lists them. */
-type Facts = ReadonlyArray<readonly [string, string]>;
-
 /** Props of the game island. */
 export interface GameProps {
 	/** The game's name, shown in the toolbar. */
@@ -215,6 +206,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let showHeights = false;
 	/** The stall hint the player waved away, kept hidden until the city stalls for another reason. */
 	let dismissedHint: string | null = null;
+	/** The time play began in this world, when the worker founded or loaded it. */
+	let playedFrom = 0;
 	/** The pace pausing returns to, the last one the player ran. */
 	let resumeSpeed: Speed = 1;
 	let overlays: Overlays = { electricity: false, water: false, zoning: true };
@@ -235,6 +228,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let autosaves = new Set<number>();
 	let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
 	let autosavedAt: number | null = null;
+	/** Where the last autosave stands, and why the browser refused it when it did. */
+	let saveState: SaveState = "saved";
+	let saveError = "";
 	let restoreView: ViewState | null = null;
 	let saveOnSnapshot = false;
 	let playing = false;
@@ -314,8 +310,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (session === null || view === null) return;
 		let id = requests.reserve();
 		autosaves.add(id);
+		saveState = "saving";
 		send({ type: "save", id });
 		writeViewState(localStorage, { camera, speed, overlays, dismissedHint });
+	}
+
+	/** What the saved mark says: when the city last saved, that it is saving, or why it could not. */
+	function saveLabel(): string {
+		if (saveState === "failed") return locale.t("autosave.retry", { error: saveError });
+		if (saveState === "saving") return locale.t("autosave.saving");
+		return autosavedAt === null
+			? ""
+			: locale.t("autosave.saved", { date: locale.day(autosavedAt) });
 	}
 
 	/** Autosaves a little after the player's last command, so a burst of edits saves once. */
@@ -391,6 +397,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "snapshot") {
 			founding = false;
 			view = createView(message.state);
+			playedFrom = message.state.time;
 			if (restoreView !== null) {
 				camera = restoreView.camera;
 				overlays = restoreView.overlays;
@@ -438,8 +445,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "saved" && autosaves.delete(message.id)) {
 			if (session === null) return;
 			let written = writeAutosave(localStorage, session.saveFile(message.state));
-			if (written.status === "success") autosavedAt = message.state.time;
-			else {
+			if (written.status === "success") {
+				autosavedAt = message.state.time;
+				saveState = "saved";
+			} else {
+				saveState = "failed";
+				saveError = written.error.message;
 				notice = {
 					ok: false,
 					text: locale.t("autosave.failed", { error: written.error.message }),
@@ -814,10 +825,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function onHudClick(event: MouseEvent) {
 		if (!(event.target instanceof Element)) return;
 		let target = event.target.closest<HTMLElement>(
-			"[data-tool], [data-window], [data-close], [data-dismiss], [data-speed]",
+			"[data-tool], [data-window], [data-close], [data-dismiss], [data-speed], [data-retry-save]",
 		);
 		if (target === null) return;
 		let data = target.dataset;
+		if (data.retrySave !== undefined) return autosave();
 		if (data.window !== undefined) return toggleWindow(data.window as WindowId);
 		if (data.close === "inspector") return deselect();
 		if (data.close !== undefined) return toggleWindow(data.close as WindowId);
@@ -1085,7 +1097,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let { title } = handle.props;
 		let { t } = locale;
 		let side = inspectorSide();
-		let stall = view === null ? null : findStall(view.diagnostics);
+		let stall =
+			view === null || !noticesStall(view, playedFrom) ? null : findStall(view.diagnostics);
 		let stallKey = stall === null ? null : [...stall.unzoned, ...stall.blocks].join(",") || "stall";
 		let balance = view === null ? 0 : treasuryBalance(view);
 		return (
@@ -1505,8 +1518,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					</BarArea>
 					<BarArea label={t("status.actions")} actions>
-						{autosavedAt === null ? null : (
-							<SavedMark label={t("autosave.saved", { date: locale.day(autosavedAt) })} />
+						{autosavedAt === null && saveState === "saved" ? null : (
+							<SavedMark state={saveState} label={saveLabel()} />
 						)}
 						<BarMenu id="game-menu" art="game" label={t("rail.options")}>
 							<div mix={css({ display: "grid", gap: "0.375rem" })}>
@@ -1620,7 +1633,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 					<BarArea label={t("status.timeArea")} end>
 						{view === null ? null : (
-							<Stat art="clock" label={t("city.date")} value={locale.day(view.time)} />
+							<Stat
+								art="clock"
+								label={t("city.date")}
+								value={locale.day(view.time)}
+								reserve={datesOfYear(locale, view.time)}
+							/>
 						)}
 						<PaceControl label={t("toolbar.time")}>
 							<PaceButton
@@ -1841,14 +1859,7 @@ function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; 
 		return (
 			<section mix={css({ display: "grid", gap: "0.25rem" })}>
 				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>{t("road.title")}</h3>
-				<PropertyList>
-					{rows.map(([label, value]) => (
-						<PropertyList.Item key={label}>
-							<PropertyList.Label>{label}</PropertyList.Label>
-							<PropertyList.Value>{value}</PropertyList.Value>
-						</PropertyList.Item>
-					))}
-				</PropertyList>
+				<Facts facts={rows} />
 				<Disclosure>
 					<Disclosure.Trigger>{t("road.change")}</Disclosure.Trigger>
 					<Disclosure.Panel>
@@ -1958,15 +1969,20 @@ function Lot(handle: Handle<{ view: WorldView; tile: Point | null; locale: Local
 		}
 		return (
 			<section mix={css({ display: "grid", gap: "0.25rem" })}>
-				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>{t("lot.title")}</h3>
-				<PropertyList>
-					{rows.map(([label, value]) => (
-						<PropertyList.Item key={label}>
-							<PropertyList.Label>{label}</PropertyList.Label>
-							<PropertyList.Value>{value}</PropertyList.Value>
-						</PropertyList.Item>
-					))}
-				</PropertyList>
+				<h3
+					mix={css({
+						margin: "0.5rem 0 0",
+						fontFamily: DISPLAY_FONT,
+						fontSize: "0.75rem",
+						fontWeight: "900",
+						letterSpacing: "0.06em",
+						textTransform: "uppercase",
+						color: "var(--hud-muted)",
+					})}
+				>
+					{t("lot.title")}
+				</h3>
+				<Facts facts={rows} />
 			</section>
 		);
 	};
@@ -2081,7 +2097,9 @@ function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
 							<Disclosure.Trigger>
 								<span mix={css({ display: "grid", gap: "0.125rem" })}>
 									<strong>{topic.title}</strong>
-									<span mix={css({ fontSize: "0.8125rem", opacity: "0.8" })}>{topic.summary}</span>
+									<span mix={css({ fontSize: "0.8125rem", opacity: "0.8", textWrap: "pretty" })}>
+										{topic.summary}
+									</span>
 								</span>
 							</Disclosure.Trigger>
 							<Disclosure.Panel>
@@ -2095,14 +2113,7 @@ function WhyPanel(handle: Handle<{ view: WorldView; locale: Locale }>) {
 										{locale.t("why.noFigures")}
 									</p>
 								) : (
-									<PropertyList>
-										{topic.facts.map(([label, value]) => (
-											<PropertyList.Item key={label}>
-												<PropertyList.Label>{label}</PropertyList.Label>
-												<PropertyList.Value>{value}</PropertyList.Value>
-											</PropertyList.Item>
-										))}
-									</PropertyList>
+									<Facts facts={topic.facts} />
 								)}
 							</Disclosure.Panel>
 						</Disclosure>
@@ -2268,17 +2279,6 @@ function Legend(handle: Handle<{ view: WorldView; locale: Locale }>) {
 	};
 }
 
-/** A tile's height as the inspector writes it: metres for land, the surface for water. */
-function describeElevation(locale: Locale, view: WorldView, tile: Point): string {
-	let meters = elevationAt(view, tile.x, tile.y);
-	if (view.layers.terrain.get(tile) !== TERRAIN.water) {
-		return locale.t("inspector.metres", { meters: locale.integer(meters) });
-	}
-	return isSea(view, tile.x, tile.y)
-		? locale.t("inspector.sea")
-		: locale.t("inspector.waterSurface", { meters: locale.integer(meters) });
-}
-
 /** The governments and accounts a message names by id, from the mirrored city when there is one. */
 function namesOf(view: WorldView | null): Names {
 	return { governments: view?.governments ?? {}, accounts: view?.accounts ?? {} };
@@ -2345,31 +2345,16 @@ function CareBills(handle: Handle<{ view: WorldView; locale: Locale }>) {
 			<Disclosure>
 				<Disclosure.Trigger>{locale.t("careBills.title")}</Disclosure.Trigger>
 				<Disclosure.Panel>
-					<PropertyList>
-						{CARE_BILL_LINES.filter((line) => claims[line] > 0).map((line) => (
-							<PropertyList.Item key={line}>
-								<PropertyList.Label>{locale.t(`careBills.${line}`)}</PropertyList.Label>
-								<PropertyList.Value>{locale.money(toUnits(claims[line]))}</PropertyList.Value>
-							</PropertyList.Item>
-						))}
-					</PropertyList>
+					<Facts
+						facts={CARE_BILL_LINES.filter((line) => claims[line] > 0).map(
+							(line) =>
+								[locale.t(`careBills.${line}`), locale.money(toUnits(claims[line]))] as const,
+						)}
+					/>
 				</Disclosure.Panel>
 			</Disclosure>
 		);
 	};
-}
-
-/** The water table under `tile`, when an aquifer lies there and the tile is land. */
-function waterTableRow(locale: Locale, view: WorldView, tile: Point): Facts {
-	let table = waterTable(view);
-	if (table === null || view.layers.terrain.get(tile) === TERRAIN.water) return [];
-	let depth = depthToWater(view, table, tile.x, tile.y);
-	if (depth === null) return [];
-	let value =
-		depth <= 0
-			? locale.t("inspector.waterAtSurface")
-			: locale.t("inspector.waterBelow", { meters: locale.integer(depth) });
-	return [[locale.t("inspector.waterTable"), value]];
 }
 
 /** The river's flow this month and what intakes may take of it, once the map has a river. */
@@ -2494,76 +2479,13 @@ function weatherLine(locale: Locale, view: WorldView): string {
 	});
 }
 
-/** The key a code has in one of the catalog's code tables. */
-function codeKey<T extends string>(
-	table: Readonly<Record<T, number>>,
-	code: number,
-): T | undefined {
-	return (Object.entries(table) as Array<[T, number]>).find(([, value]) => value === code)?.[0];
-}
-
-/** What the inspector says about the selected tile and the building on it. */
-function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
-	let { t } = locale;
-	if (tile === null) return [[t("inspector.selection"), t("inspector.pick")]];
-	let terrain = codeKey(TERRAIN, view.layers.terrain.get(tile));
-	let zone = codeKey(ZONE, view.layers.zoning.get(tile));
-	let road = codeKey(ROAD, view.layers.transport.get(tile));
-	let facts: Array<readonly [string, string]> = [
-		[t("inspector.tile"), `${tile.x}, ${tile.y}`],
-		[t("inspector.terrain"), terrain === undefined ? "?" : t(`terrain.${terrain}`)],
-		[t("inspector.elevation"), describeElevation(locale, view, tile)],
-		...waterTableRow(locale, view, tile),
-		[t("inspector.zone"), zone === undefined ? "?" : t(`zoneNames.${zone}`)],
-		[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
-		[
-			t("inspector.trees"),
-			view.layers.vegetation.get(tile) === VEGETATION.trees
-				? t("inspector.yes")
-				: t("inspector.no"),
-		],
-	];
-	let building = buildingAt(view, tile);
-	if (building === undefined) return facts;
-	let status = t(`statuses.${building.status}`);
-	facts.push(
-		[t("inspector.building"), `${buildingName(locale, building.type)} (${building.id})`],
-		[
-			t("inspector.status"),
-			building.completesAt === undefined
-				? status
-				: t("inspector.until", { status, date: locale.date(building.completesAt) }),
-		],
-		[
-			t("inspector.footprint"),
-			t("inspector.footprintValue", {
-				width: building.width,
-				height: building.height,
-				x: building.x,
-				y: building.y,
-			}),
-		],
-		[
-			t("inspector.roadAccess"),
-			building.connected ? t("inspector.connected") : t("inspector.noRoute"),
-		],
-		[t("inspector.electricity"), locale.percent(building.service.electricity)],
-		[t("inspector.water"), locale.percent(building.service.water)],
-	);
-	if (building.flooded !== undefined) {
-		facts.push([
-			t("inspector.flooded"),
-			t("inspector.reopens", { date: locale.date(building.flooded.until) }),
-		]);
-	}
-	let { use } = capacityOf(locale, building);
-	if (use !== null) {
-		facts.push([
-			t(use.noun === "residents" ? "inspector.residents" : "inspector.workers"),
-			`${locale.integer(use.filled)} / ${locale.integer(use.capacity)}`,
-		]);
-	}
-	return facts;
+/**
+ * The last day of every month in the year `time` falls in, as the bar writes dates: the widest
+ * date the bar shows that year is among them, so the date chip keeps one width all year.
+ */
+function datesOfYear(locale: Locale, time: number): Array<string> {
+	let start = Math.floor(time / YEAR) * YEAR;
+	return Array.from({ length: 12 }, (_, month) => locale.day(start + month * MONTH + 29 * DAY));
 }
 
 /** A short past-tense account of an accepted command. */

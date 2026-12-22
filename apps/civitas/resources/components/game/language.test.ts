@@ -42,6 +42,26 @@ describe("localeFor", () => {
 		expect(locale.date(0)).toBe("Jan 1 · Year 1, 00:00");
 		expect(locale.month(7 * 30 * 1440)).toBe("Aug · Year 1");
 	});
+
+	test("names every zone so Spanish sentences about buildings and demand agree", () => {
+		let { t } = localeFor("es");
+		let mixed = t("zoneNames.mixed");
+		let stalled = (zone: string) =>
+			t("engine.development.stalled", { zone, lots: "4", blocks: "4 sin calle" });
+
+		expect(stalled(mixed)).toBe(
+			"No se empezó ningún edificio de uso mixto: 4 lotes zonificados, 4 sin calle.",
+		);
+		expect(stalled(t("zoneNames.residential"))).toMatch(
+			/^No se empezó ningún edificio residencial:/,
+		);
+		expect(t("stall.unzoned", { zones: t("zoneNames.industrial") })).toMatch(
+			/^Hay demanda industrial:/,
+		);
+		expect(t("summary.zoned", { width: 4, height: 4, zone: mixed })).toBe(
+			"Zonificaste 4×4 como zona de uso mixto",
+		);
+	});
 });
 
 describe("bundles", () => {

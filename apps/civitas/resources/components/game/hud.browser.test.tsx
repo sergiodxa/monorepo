@@ -26,6 +26,7 @@ import {
 	PaceControl,
 	Rail,
 	RailAction,
+	RailFlyout,
 	RailGroup,
 	SavedMark,
 	Stat,
@@ -43,6 +44,9 @@ const GROUPS: ReadonlyArray<{ id: string; tiles: ReadonlyArray<ArtName> }> = [
 	{ id: "build", tiles: ["inspect", "land", "zones", "transport", "networks", "services"] },
 	{ id: "city", tiles: ["city", "why", "policies", "debt", "trends", "views"] },
 ];
+
+/** Tiles that open a flyout: one in each of the rail's columns. */
+const FLYOUTS: ReadonlyArray<ArtName> = ["zones", "transport"];
 
 /** The figures a bar shows, as the game writes them. */
 interface Figures {
@@ -88,15 +92,27 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures }>) {
 							id={`rail-${group.id}`}
 							label={t(`rail.${group.id}` as "rail.build")}
 						>
-							{group.tiles.map((art) => (
-								<RailAction
-									key={art}
-									art={art}
-									label={t(`captions.${art}` as "captions.city")}
-									caption={t(`captions.${art}` as "captions.city")}
-									pressed={false}
-								/>
-							))}
+							{group.tiles.map((art) =>
+								FLYOUTS.includes(art) ? (
+									<RailFlyout
+										key={art}
+										id={`flyout-${art}`}
+										art={art}
+										label={t(`captions.${art}` as "captions.city")}
+										caption={t(`captions.${art}` as "captions.city")}
+									>
+										<div mix={css({ blockSize: "12rem" })} />
+									</RailFlyout>
+								) : (
+									<RailAction
+										key={art}
+										art={art}
+										label={t(`captions.${art}` as "captions.city")}
+										caption={t(`captions.${art}` as "captions.city")}
+										pressed={false}
+									/>
+								),
+							)}
 						</RailGroup>
 					))}
 				</Rail>
@@ -296,6 +312,64 @@ describe("HUD layout", () => {
 			expect(after.left).toBe(before.left);
 			expect(getComputedStyle(target).transform).toBe("none");
 		}
+	});
+
+	test.each(FLYOUTS)(
+		"opens the %s flyout 12px left of the rail, level with its tile",
+		async (art) => {
+			await show(1440, 900);
+			await userEvent.click(one(`[commandfor=flyout-${art}]`));
+			let flyout = one(`#flyout-${art}`);
+			let tile = one(`[commandfor=flyout-${art}]`);
+
+			await expect
+				.poll(() => one("nav").getBoundingClientRect().left - flyout.getBoundingClientRect().right)
+				.toBeCloseTo(INSET, 0);
+			expect(flyout.getBoundingClientRect().top).toBeCloseTo(tile.getBoundingClientRect().top, 0);
+		},
+	);
+
+	test.each(["en", "es"] as const)(
+		"keeps the date chip one width all year in %s",
+		async (language) => {
+			let locale = localeFor(language);
+			let year = Array.from({ length: 12 }, (_, month) => locale.day((month * 30 + 29) * 1440));
+			await page.viewport(1440, 900);
+			result = render(
+				<div mix={[hudTheme(), css({ display: "grid", justifyItems: "start", gap: "0.5rem" })]}>
+					<Stat art="clock" label="Date" value={locale.day(0)} reserve={year} />
+					<Stat art="clock" label="Date" value={locale.day((8 * 30 + 29) * 1440)} reserve={year} />
+					<Stat art="clock" label="Date" value={locale.day(0)} />
+				</div>,
+			);
+			let [first, widest, bare] = [...document.querySelectorAll<HTMLElement>("[data-stat]")].map(
+				(stat) => stat.getBoundingClientRect().width,
+			);
+
+			expect(first).toBe(widest);
+			expect(bare).toBeLessThan(first ?? 0);
+		},
+	);
+
+	test("keeps the saved mark one size while it saves and when a save fails", async () => {
+		let { t } = localeFor("es");
+		await page.viewport(1440, 900);
+		result = render(
+			<div mix={[hudTheme(), css({ display: "flex", gap: "0.5rem" })]}>
+				<SavedMark label={t("autosave.saved", { date: "1 ene · Año 3" })} />
+				<SavedMark state="saving" label={t("autosave.saving")} />
+				<SavedMark state="failed" label={t("autosave.retry", { error: "QuotaExceededError" })} />
+			</div>,
+		);
+		let marks = [...document.querySelectorAll<HTMLElement>("[aria-label]")];
+		let retry = one("[data-retry-save]");
+
+		expect(marks.map((mark) => mark.getBoundingClientRect().width)).toEqual([36, 36, 36]);
+		expect(retry.tagName).toBe("BUTTON");
+		expect(retry.getAttribute("aria-label")).toBe(
+			"No se pudo guardar: QuotaExceededError. Tocá para reintentar.",
+		);
+		expect(marks[1]?.getAttribute("aria-label")).toBe("Guardando…");
 	});
 
 	test("opens the Game menu 12px above the bar, lined up with its edge", async () => {

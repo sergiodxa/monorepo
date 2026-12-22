@@ -15,7 +15,10 @@ import type {
 } from "~/app/services/simulation/diagnostics";
 import type { Message } from "~/app/services/simulation/messages";
 
+import { MONTH } from "~/app/services/simulation/calendar";
 import { emptyDiagnostics, explain } from "~/app/services/simulation/diagnostics";
+
+import type { WorldView } from "./view";
 
 /** A stalled city: what the engine says about it and what is holding each zone back. */
 export interface Stall {
@@ -61,4 +64,19 @@ export function findStall(diagnostics: Diagnostics): Stall | null {
 function blocksOf(report: DevelopmentReport): LotBlock[] {
 	let blocked = report.survey?.blocked ?? {};
 	return STALLING_BLOCKS.filter((block) => (blocked[block] ?? 0) > 0);
+}
+
+/**
+ * Whether the city's stall is worth a notice: a city with anything under construction is still
+ * growing, and a city gets a month from when play began to start its first building.
+ */
+export function noticesStall(
+	view: Pick<WorldView, "time" | "buildings">,
+	playedFrom: number,
+): boolean {
+	if (view.time < playedFrom + MONTH) return false;
+	for (let building of view.buildings.values()) {
+		if (building.status === "construction") return false;
+	}
+	return true;
 }

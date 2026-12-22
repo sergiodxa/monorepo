@@ -9,12 +9,16 @@
 import { describe, expect, test } from "vitest";
 
 import type { DevelopmentReport, LotSurvey } from "~/app/services/simulation/diagnostics";
+import type { Building } from "~/app/services/simulation/types";
 
+import { MONTH } from "~/app/services/simulation/calendar";
 import { emptyDiagnostics } from "~/app/services/simulation/diagnostics";
 import { Simulation } from "~/app/services/simulation/engine";
 
+import type { WorldView } from "./view";
+
 import { say } from "./engine-messages";
-import { findStall } from "./growth";
+import { findStall, noticesStall } from "./growth";
 import { localeFor } from "./language";
 
 /** A survey of `lots` lots with the given blocks and room to spare everywhere else. */
@@ -90,5 +94,38 @@ describe("findStall", () => {
 		let stall = findStall(simulation.diagnostics());
 
 		expect(stall?.blocks ?? []).toContain("no-road");
+	});
+});
+
+describe("noticesStall", () => {
+	/** A city at `time` whose one building is in `status`. */
+	function city(time: number, status: Building["status"]): Pick<WorldView, "time" | "buildings"> {
+		let building: Building = {
+			id: "b-1",
+			type: "house",
+			x: 4,
+			y: 4,
+			width: 2,
+			height: 2,
+			owner: "a-city",
+			status,
+			network: null,
+			connected: true,
+			service: { electricity: 1, water: 1 },
+			residents: 0,
+			workers: 0,
+		};
+		return { time, buildings: new Map([[building.id, building]]) };
+	}
+
+	test("waits a month from when play began, then notices a stall", () => {
+		let founded = 24 * MONTH;
+
+		expect(noticesStall(city(founded + 3 * 1440, "operating"), founded)).toBe(false);
+		expect(noticesStall(city(founded + MONTH, "operating"), founded)).toBe(true);
+	});
+
+	test("stays quiet while anything is under construction", () => {
+		expect(noticesStall(city(3 * MONTH, "construction"), 0)).toBe(false);
 	});
 });

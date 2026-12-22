@@ -130,6 +130,8 @@ export default {
 	autosave: {
 		saved: "Saved · {$date}",
 		failed: "Could not autosave, play goes on: {$error}",
+		saving: "Saving…",
+		retry: "Couldn't save: {$error}. Click to try again.",
 	},
 	notice: {
 		saved: "Saved at {$date}",

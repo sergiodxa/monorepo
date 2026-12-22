@@ -50,7 +50,9 @@ export type ArtName =
 	| "people"
 	| "coins"
 	| "clock"
-	| "saved";
+	| "saved"
+	| "saving"
+	| "save-failed";
 
 /** The colour each rail category's tile is painted in, so a category reads the same everywhere. */
 export const CATEGORY_COLORS: Readonly<Record<string, { base: string; deep: string }>> = {
@@ -543,6 +545,29 @@ function shapes(name: ArtName): RemixNode {
 					/>
 				</>
 			);
+		case "saving":
+			return (
+				<>
+					<rect x="6" y="6" width="30" height="34" rx="4" fill="#5d7396" />
+					<rect x="12" y="6" width="16" height="11" rx="1.5" fill="#dfe7f2" />
+					<rect x="12" y="25" width="18" height="15" rx="1.5" fill="#fffaf0" />
+					<circle cx="34" cy="34" r="11" fill="#8f877a" stroke="#fffaf0" stroke-width="2.5" />
+					<circle cx="29.5" cy="34" r="2" fill="#fff" />
+					<circle cx="34" cy="34" r="2" fill="#fff" />
+					<circle cx="38.5" cy="34" r="2" fill="#fff" />
+				</>
+			);
+		case "save-failed":
+			return (
+				<>
+					<rect x="6" y="6" width="30" height="34" rx="4" fill="#5d7396" />
+					<rect x="12" y="6" width="16" height="11" rx="1.5" fill="#dfe7f2" />
+					<rect x="12" y="25" width="18" height="15" rx="1.5" fill="#fffaf0" />
+					<circle cx="34" cy="34" r="11" fill="#e5484d" stroke="#fffaf0" stroke-width="2.5" />
+					<path d="M34 28 V35" stroke="#fff" stroke-width="3.5" stroke-linecap="round" />
+					<circle cx="34" cy="39.5" r="2" fill="#fff" />
+				</>
+			);
 		case "line:electricity":
 			return (
 				<>
@@ -672,4 +697,6 @@ const ART_NAMES: ReadonlySet<string> = new Set<ArtName>([
 	"coins",
 	"clock",
 	"saved",
+	"saving",
+	"save-failed",
 ]);

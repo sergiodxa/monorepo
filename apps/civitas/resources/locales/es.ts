@@ -134,6 +134,8 @@ export default {
 	autosave: {
 		saved: "Guardado · {$date}",
 		failed: "No se pudo guardar automáticamente, el juego sigue: {$error}",
+		saving: "Guardando…",
+		retry: "No se pudo guardar: {$error}. Tocá para reintentar.",
 	},
 	notice: {
 		saved: "Guardada el {$date}",
@@ -155,7 +157,7 @@ export default {
 	},
 	summary: {
 		road: "Construiste una calle",
-		zoned: "Zonificaste {$width}×{$height} como {$zone}",
+		zoned: "Zonificaste {$width}×{$height} como zona {$zone}",
 		dezoned: "Quitaste la zonificación de {$width}×{$height}",
 		demolished: "Demoliste",
 		graded: "Nivelaste {$width}×{$height} a {$elevation} m",
@@ -171,7 +173,7 @@ export default {
 		residential: "residencial",
 		commercial: "comercial",
 		industrial: "industrial",
-		mixed: "uso mixto",
+		mixed: "de uso mixto",
 	},
 	city: {
 		housing: "Viviendas",
@@ -287,8 +289,7 @@ export default {
 	stall: {
 		why: "¿Por qué?",
 		title: "La ciudad dejó de crecer",
-		unzoned:
-			"Hay demanda de edificios {$zones}: zonificá terreno junto a una calle conectada con la ruta.",
+		unzoned: "Hay demanda {$zones}: zonificá terreno junto a una calle conectada con la ruta.",
 		noRoad:
 			"Los desarrolladores solo construyen en lotes que dan a una calle conectada con la ruta: abrí calles nuevas en tus zonas.",
 		site: "Algunos lotes tienen demasiada pendiente para lo que hay que construir: nivelalos con la herramienta Nivelar.",
@@ -882,7 +883,7 @@ export default {
 			"unknown-zone": "No hay ninguna zona llamada {$zone}.",
 			"empty-area": "Arrastrá sobre al menos una parcela.",
 			"unknown-density": "No hay ninguna densidad llamada {$density}.",
-			"density-not-allowed": "Las zonas {$zone} no admiten densidad {$density}.",
+			"density-not-allowed": "La zona {$zone} no admite densidad {$density}.",
 			"no-zone-for-density": "Elegí terreno zonificado que admita densidad {$density}.",
 			"cannot-survey": "{$government} no puede hacer relevamientos del suelo.",
 			"no-deposit": "Un {$building} necesita un yacimiento relevado de {$resource} debajo.",

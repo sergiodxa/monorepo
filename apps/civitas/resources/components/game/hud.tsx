@@ -173,6 +173,7 @@ export function Rail(handle: Handle<{ label: string; children: RemixNode }>) {
 				hudSurface(),
 				css({
 					position: "absolute",
+					anchorName: "--hud-rail",
 					insetInlineEnd: HUD_INSET,
 					insetBlockStart: HUD_INSET,
 					maxBlockSize: `calc(100% - ${STATUS_HEIGHT} - ${HUD_INSET})`,
@@ -337,7 +338,15 @@ export function RailFlyout(
 					mix={[
 						hudSurface(),
 						css({
-							"--ui-popover-offset": "0.875rem",
+							"&:not(#\\#)": {
+								positionArea: "none",
+								positionAnchor: "auto",
+								inset: "auto",
+								insetBlockStart: "anchor(top)",
+								right: `calc(anchor(--hud-rail left) + ${HUD_INSET})`,
+								margin: "0",
+								positionTryFallbacks: "flip-block",
+							},
 							borderRadius: "18px",
 							padding: "0",
 							overflow: "hidden",
@@ -835,10 +844,12 @@ export function Stat(
 		label: string;
 		value: string;
 		tone?: "up" | "down";
+		/** Values the chip keeps room for, so it holds its width while the value changes. */
+		reserve?: ReadonlyArray<string>;
 	}>,
 ) {
 	return () => {
-		let { art, label, tone, value } = handle.props;
+		let { art, label, reserve = [], tone, value } = handle.props;
 		return (
 			<div
 				title={label}
@@ -863,35 +874,72 @@ export function Stat(
 						fontWeight: "900",
 						fontVariantNumeric: "tabular-nums",
 						color: tone === "down" ? "#e5484d" : "inherit",
+						display: "inline-grid",
+						justifyItems: "start",
+						"& > *": { gridArea: "1 / 1" },
 					})}
 				>
-					{value}
+					<span>{value}</span>
+					{reserve.map((wide) => (
+						<span key={wide} aria-hidden="true" mix={css({ visibility: "hidden" })}>
+							{wide}
+						</span>
+					))}
 				</span>
 			</div>
 		);
 	};
 }
 
-/** The autosave's mark at the bar's end: a picture whose tooltip and name say when it saved. */
-export function SavedMark(handle: Handle<{ label: string }>) {
-	return () => (
-		<span
-			role="img"
-			aria-label={handle.props.label}
-			title={handle.props.label}
-			mix={css({
-				display: "grid",
-				placeItems: "center",
-				inlineSize: "2.25rem",
-				blockSize: "2.25rem",
-				flexShrink: "0",
-				borderRadius: "8px",
-				background: "var(--hud-well)",
-			})}
-		>
-			<Art name="saved" size={20} />
-		</span>
-	);
+/** Where the autosave stands: written, being written, or refused by the browser's storage. */
+export type SaveState = "saved" | "saving" | "failed";
+
+/**
+ * The autosave's mark at the bar's end: a picture whose tooltip and name say when it saved, a
+ * quieter one while it saves, and, when the browser refused the save, a button that tries again.
+ */
+export function SavedMark(handle: Handle<{ label: string; state?: SaveState }>) {
+	return () => {
+		let { label, state = "saved" } = handle.props;
+		let box = css({
+			display: "grid",
+			placeItems: "center",
+			inlineSize: "2.25rem",
+			blockSize: "2.25rem",
+			flexShrink: "0",
+			padding: "0",
+			border: "0",
+			borderRadius: "8px",
+			background: "var(--hud-well)",
+			color: "inherit",
+		});
+		if (state === "failed") {
+			return (
+				<button
+					type="button"
+					data-retry-save=""
+					aria-label={label}
+					title={label}
+					mix={[
+						box,
+						css({
+							cursor: "pointer",
+							background: "color-mix(in oklch, #e5484d 18%, transparent)",
+							"&:hover": { background: "color-mix(in oklch, #e5484d 28%, transparent)" },
+							"&:focus-visible": { outline: "3px solid var(--hud-accent)", outlineOffset: "2px" },
+						}),
+					]}
+				>
+					<Art name="save-failed" size={20} />
+				</button>
+			);
+		}
+		return (
+			<span role="img" aria-label={label} title={label} mix={box}>
+				<Art name={state === "saving" ? "saving" : "saved"} size={20} />
+			</span>
+		);
+	};
 }
 
 /**
