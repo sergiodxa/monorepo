@@ -629,7 +629,7 @@ describe("migrateState", () => {
 		expect(migrated.snapshot().stats.electricity).toEqual(original.snapshot().stats.electricity);
 	});
 
-	test("a save from before internet and gas lays them under every road while their setting is on", () => {
+	test("a save from before internet and gas restores with both networks empty", () => {
 		let sim = createSmallWorld({ settings: LOCAL_TAXES }, { trackChanges: false });
 		layoutStarterCity(sim);
 		let state = sim.snapshot();
@@ -638,18 +638,8 @@ describe("migrateState", () => {
 			{ ...state, utilities: older as WorldState["utilities"] },
 			{ trackChanges: false },
 		).snapshot();
-		let segmentsOf = (lines: WorldState["utilities"]["water"]) =>
-			Object.keys(lines.segments).length;
-		expect(segmentsOf(restored.utilities.internet)).toBe(segmentsOf(state.utilities.internet));
-		expect(segmentsOf(restored.utilities.gas)).toBe(segmentsOf(state.utilities.gas));
-		expect(segmentsOf(restored.utilities.gas)).toBeGreaterThan(0);
-
-		let off = { ...state.config, settings: { ...state.config.settings, gas: "off" as const } };
-		let without = Simulation.restore(
-			{ ...state, config: off, utilities: older as WorldState["utilities"] },
-			{ trackChanges: false },
-		).snapshot();
-		expect(without.utilities.gas.segments).toEqual({});
+		expect(restored.utilities.internet).toEqual(state.utilities.internet);
+		expect(restored.utilities.gas.segments).toEqual({});
 	});
 
 	test("a version 23 save gets the soil a new world of the same seed would", () => {

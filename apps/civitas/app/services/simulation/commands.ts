@@ -48,8 +48,18 @@ import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-ne
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
 	| { type: "place-building"; actor: string; building: string; x: number; y: number }
-	/** Lays a road of `design` (a street when omitted) along an L-shaped path. */
-	| { type: "build-road"; actor: string; from: Point; to: Point; design?: string }
+	/**
+	 * Lays a road of `design` (a street when omitted) along an L-shaped path, with the lines of
+	 * `lines` under it; without `lines`, the networks streets carry by default.
+	 */
+	| {
+			type: "build-road";
+			actor: string;
+			from: Point;
+			to: Point;
+			design?: string;
+			lines?: ReadonlyArray<string>;
+	  }
 	/** Widens or narrows one segment the actor owns to another design. */
 	| { type: "upgrade-road"; actor: string; segment: string; design: string }
 	/** Sets what each car and truck pays on a segment, in whole centavos, or clears it with null. */
@@ -339,9 +349,10 @@ function planRoad(
 		tiles.push(tile);
 	}
 	if (isFailure(steep)) return steep;
-	let lines = streetLines(world, government, tiles);
+	let lines = streetLines(world, government, tiles, command.lines);
+	if (isFailure(lines)) return lines;
 	let perTile = roadPrice(world, design.costPerMeter);
-	for (let line of lines) perTile += roadPrice(world, line.design.costPerMeter);
+	for (let line of lines.data) perTile += roadPrice(world, line.design.costPerMeter);
 	let cost = toCentavos(tiles.length * perTile);
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) return funds;
@@ -353,7 +364,7 @@ function planRoad(
 		apply: () => {
 			world.transfer(government.account, world.data.city.external, cost, "construction");
 			world.setRoads(tiles, road);
-			for (let line of lines) {
+			for (let line of lines.data) {
 				world.setUtilities(line.network, tiles, line.design.id, government.id);
 			}
 			for (let tile of tiles) {
@@ -911,24 +922,36 @@ function planLineUpgrade(
 }
 
 /**
- * The lines a new street lays under it: every network streets carry, unless the policy over the
- * builder's jurisdiction is to lay them by hand.
+ * The lines a new street lays under it: the networks `chosen` names, or by default every network
+ * streets carry unless the policy over the builder's jurisdiction is to lay them by hand. A
+ * network the game has switched off is never laid.
  */
 function streetLines(
 	world: World,
 	government: Government,
 	tiles: ReadonlyArray<Point>,
-): Array<{ network: UtilityNetwork; design: UtilityDesign }> {
-	if (tiles.length === 0) return [];
-	let policy = policyFor(world.data, government.jurisdiction, "street-utilities");
-	if (policy?.policy === "street-utilities/by-hand") return [];
+	chosen: ReadonlyArray<string> | undefined,
+): Result<Array<{ network: UtilityNetwork; design: UtilityDesign }>, CommandRejected> {
+	let networks: UtilityNetwork[] = [];
+	if (chosen !== undefined) {
+		for (let name of chosen) {
+			let network = namedNetwork(name);
+			if (network === undefined) return unknownNetwork(name);
+			networks.push(network);
+		}
+	} else {
+		let policy = policyFor(world.data, government.jurisdiction, "street-utilities");
+		if (policy?.policy === "street-utilities/by-hand") return success([]);
+		networks = NETWORKS.filter((kind) => kind.alongStreets).map((kind) => kind.id);
+	}
 	let lines: Array<{ network: UtilityNetwork; design: UtilityDesign }> = [];
+	if (tiles.length === 0) return success(lines);
 	for (let kind of NETWORKS) {
 		let design = kind.designs[0];
-		if (!kind.alongStreets || design === undefined) continue;
+		if (!networks.includes(kind.id) || design === undefined) continue;
 		if (networkOn(world.data.config.settings, kind.id)) lines.push({ network: kind.id, design });
 	}
-	return lines;
+	return success(lines);
 }
 
 function planTaxRate(

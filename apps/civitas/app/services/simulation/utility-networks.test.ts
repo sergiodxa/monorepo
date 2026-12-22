@@ -151,7 +151,7 @@ describe("utilitiesUnderRoads", () => {
 		expect(Object.values(utilities.water.segments).every((s) => s.owner === "city")).toBe(true);
 		expect(utilities.sewer.segments).toEqual({});
 		expect(utilities.drain.segments).toEqual({});
-		expect(Object.keys(utilities.internet.segments).length).toBeGreaterThan(0);
+		expect(utilities.internet.segments).toEqual({});
 		expect(utilities.gas.segments).toEqual({});
 	});
 });

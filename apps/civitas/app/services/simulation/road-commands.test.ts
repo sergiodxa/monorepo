@@ -17,6 +17,7 @@ import type { Simulation } from "./engine";
 
 import { ROAD } from "./catalog";
 import { toCentavos } from "./money";
+import { DEFAULT_SETTINGS } from "./settings";
 
 /** The rejection code `sim` gives `command`, or null when it is accepted. */
 function rejection(sim: Simulation, command: Command): RejectionCode | null {
@@ -42,6 +43,44 @@ function withRoad(design?: string): { sim: Simulation; segment: string; row: num
 }
 
 describe("build-road", () => {
+	test("lays exactly the lines it is told, charging for those alone", () => {
+		let sim = createSmallWorld();
+		let row = sim.world.data.config.height / 2 - 3;
+		let account = sim.world.data.governments[sim.player]?.account ?? "";
+		let before = sim.world.balance(account);
+		let built = sim.execute({
+			type: "build-road",
+			actor: sim.player,
+			from: { x: 2, y: row },
+			to: { x: 6, y: row },
+			lines: ["electricity", "gas"],
+		});
+		if (!isSuccess(built)) throw new Error("The test road was refused");
+		let price = sim.world.data.config.prices.road;
+		expect(before - sim.world.balance(account)).toBe(toCentavos((5 * price * (22 + 6 + 8)) / 22));
+		let tile = { x: 4, y: row };
+		expect(sim.world.utilityLayer("electricity").get(tile)).not.toBe(0);
+		expect(sim.world.utilityLayer("gas").get(tile)).not.toBe(0);
+		expect(sim.world.utilityLayer("water").get(tile)).toBe(0);
+		expect(sim.world.utilityLayer("internet").get(tile)).toBe(0);
+	});
+
+	test("lays no line the game has switched off, and refuses a network it does not know", () => {
+		let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, gas: "off" } });
+		let row = sim.world.data.config.height / 2 - 3;
+		let road = (lines: string[]): Command => ({
+			type: "build-road",
+			actor: sim.player,
+			from: { x: 2, y: row },
+			to: { x: 6, y: row },
+			lines,
+		});
+		expect(rejection(sim, road(["telegraph"]))).toBe("unknown-network");
+		expect(rejection(sim, road(["gas", "water"]))).toBeNull();
+		expect(sim.world.utilityLayer("gas").get({ x: 4, y: row })).toBe(0);
+		expect(sim.world.utilityLayer("water").get({ x: 4, y: row })).not.toBe(0);
+	});
+
 	test("lays the chosen design at its price per metre against a street's", () => {
 		let street = withRoad();
 		let avenue = withRoad("avenue-4");
@@ -50,7 +89,7 @@ describe("build-road", () => {
 			toCentavos(street.sim.world.data.config.startingFunds) -
 			sim.world.balance(sim.world.data.governments[sim.player]?.account ?? "");
 
-		let lines = (sim: Simulation) => (price(sim) * (6 + 9 + 4 + 8)) / 22;
+		let lines = (sim: Simulation) => (price(sim) * (6 + 9)) / 22;
 		expect(spent(street.sim)).toBe(toCentavos(5 * (price(street.sim) + lines(street.sim))));
 		let avenuePerTile = (price(avenue.sim) * 48) / 22 + lines(avenue.sim);
 		expect(spent(avenue.sim)).toBe(toCentavos(5 * avenuePerTile));

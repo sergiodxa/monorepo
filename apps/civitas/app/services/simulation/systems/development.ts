@@ -470,7 +470,8 @@ function redevelop(
 	for (let building of world.buildings()) {
 		if (building.owner !== businesses || building.status !== "operating") continue;
 		let old = world.content.buildings[building.type];
-		if (old === undefined || old.developer !== "zone" || !(old.zones ?? []).includes(zone)) continue;
+		if (old === undefined || old.developer !== "zone" || !(old.zones ?? []).includes(zone))
+			continue;
 		let tier = lowestTierUnder(world, building);
 		for (let type of typesForZone(zone, world.content.buildings)) {
 			if (type.width !== building.width || type.height !== building.height) continue;
