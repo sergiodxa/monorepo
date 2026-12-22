@@ -143,6 +143,8 @@ export interface ComponentReport {
 	/** Whether the regional highway enters it, so it can import. */
 	regional: boolean;
 	produced: number;
+	/** What its operating sources make at their rating, powered or not. */
+	rated: number;
 	imported: number;
 	importCapacity: number;
 	demand: number;
@@ -179,6 +181,8 @@ export interface UtilityReport {
 	solved: number;
 	/** Water only, while operating intakes draw on the river. */
 	river?: RiverReport;
+	/** Operating sources that touch no line at all, so they feed nothing; absent when none. */
+	unjoined?: number;
 }
 
 /** One line of the month's books, as a positive amount in whole centavos. */
@@ -547,7 +551,12 @@ export const RIVER_TIGHT_SHARE = 0.7;
 
 /** Each component with load that is not fully served, and the regional one whenever it has load. */
 function explainUtility(report: UtilityReport): Message[] {
-	return [...explainSupply(report), ...explainRiver(report), ...explainCapacity(report)];
+	return [
+		...explainSupply(report),
+		...explainStranded(report),
+		...explainRiver(report),
+		...explainCapacity(report),
+	];
 }
 
 /**
@@ -582,6 +591,35 @@ function explainCapacity(report: UtilityReport): Message[] {
 		if (component.relay === null) return [message("utility.at-largest", shared)];
 		return [message("utility.at-capacity", { ...shared, design: component.relay })];
 	});
+}
+
+/** Below this share of its own output used, a network apart from the city's feeds almost nobody. */
+const STRANDED_USE = 0.1;
+
+/**
+ * Each network apart from the city's whose sources could supply far more than it uses, and the
+ * sources no line touches: a plant or pump built where nothing joins it to the city, which
+ * otherwise runs unpowered or unheard of.
+ */
+function explainStranded(report: UtilityReport): Message[] {
+	let stranded = report.components
+		.filter(
+			(component) =>
+				!component.regional &&
+				component.rated > 0 &&
+				component.demand < component.rated * STRANDED_USE,
+		)
+		.map((component) =>
+			message("utility.stranded", {
+				utility: report.utility,
+				network: component.network,
+				capacity: round(component.rated),
+				demand: round(component.demand),
+			}),
+		);
+	let unjoined = report.unjoined ?? 0;
+	if (unjoined === 0) return stranded;
+	return [...stranded, message("utility.unjoined", { utility: report.utility, sources: unjoined })];
 }
 
 /** Each component short of supply, and the regional one with its imports. */

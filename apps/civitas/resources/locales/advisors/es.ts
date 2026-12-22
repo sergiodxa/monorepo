@@ -280,6 +280,32 @@ export default {
 				advice:
 					"Comprale a la provincia la tierra de la costa y construí ahí una planta de agua del estuario; su acueducto troncal puede cruzar tierra provincial hasta la ciudad pagando servidumbre de paso.",
 			},
+			"water-apart": {
+				first: {
+					a: "La bomba nueva no está conectada a la ciudad. Saca agua que nadie puede usar.",
+					b: "Construimos una toma donde no llega ningún caño. A la ciudad no le llega ni una gota.",
+					c: "La cuadrilla dice que la bomba nueva anda bien. Pero nada lleva su agua al pueblo.",
+				},
+				lasting: {
+					a: "Esa bomba sigue sin unirse a la red de la ciudad. Toda esa agua no va a ningún lado.",
+					b: "Seguimos pagando una toma que no abastece a nadie.",
+				},
+				advice:
+					"Tendé un caño maestro desde la red de la ciudad hasta ella, o construí la próxima toma junto a nuestras calles.",
+			},
+			"power-apart": {
+				first: {
+					a: "La planta nueva no está conectada a la ciudad. Su energía no tiene adónde ir.",
+					b: "Construimos un generador al que no llega ninguna línea. La ciudad no ve ni un vatio.",
+					c: "La planta nueva está lista para andar, pero ninguna línea lleva su energía a ningún lado.",
+				},
+				lasting: {
+					a: "Esa planta sigue sin unirse a la red eléctrica de la ciudad.",
+					b: "Seguimos haciendo andar una planta que no le da luz a nadie.",
+				},
+				advice:
+					"Tendé una línea eléctrica desde la red de la ciudad hasta ella, o construí la próxima planta junto a nuestras calles.",
+			},
 			"river-tight": {
 				first: {
 					a: "Las bombas ya sacan casi todo lo que el río puede dar. En un mes seco no va a alcanzar.",

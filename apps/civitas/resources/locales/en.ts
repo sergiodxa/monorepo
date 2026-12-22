@@ -1284,6 +1284,9 @@ export default {
 		utility: {
 			regional:
 				"{$utility}: {$demand} demanded, {$available} available, {$served} served, imports {$imported} of {$importCapacity}.",
+			stranded:
+				"{$utility} network {$network} could supply {$capacity} but feeds only {$demand}: no line joins it to the city's network.",
+			unjoined: "{$utility}: {$sources} sources touch no line, so they feed nobody.",
 			isolated:
 				"{$utility} on isolated network {$network}: {$demand} demanded, {$available} available, {$served} served.",
 			"at-capacity":

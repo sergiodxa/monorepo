@@ -84,6 +84,7 @@ test("the player relays a full water main as a trunk main", () => {
 					network: 0,
 					regional: true,
 					produced: 0,
+					rated: 0,
 					imported: 0,
 					importCapacity: 0,
 					demand: 0,

@@ -16,13 +16,15 @@ import { nonconformities } from "~/app/test/messages";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { DevelopmentReport, LotBlock, MigrationReport } from "./diagnostics";
-import type { Simulation } from "./engine";
 import type { WorkerMessage } from "./protocol";
 
 import { DAY, HOUR, MONTH, WEEK } from "./calendar";
+import { TERRAIN } from "./catalog";
 import { emptyDiagnostics, explain } from "./diagnostics";
-import { rectTiles } from "./geometry";
+import { Simulation } from "./engine";
+import { rectEdgeNeighbors, rectTiles } from "./geometry";
 import { SimulationHost } from "./host";
+import { DEFAULT_SETTINGS } from "./settings";
 
 /** A world laid out as the starter city, without its generator and pump unless `utilities`. */
 function laidOut(config: WorldOverrides = {}, utilities = false): Simulation {
@@ -375,6 +377,49 @@ describe("explain", () => {
 		expect(explain(sim.diagnostics())).toContainEqual({
 			id: "migration.no-arrivals.no-vacant-dwelling",
 			params: {},
+		});
+	});
+
+	test("a pump on a street joined to nothing of the town's says it feeds nobody", () => {
+		let settings = { ...DEFAULT_SETTINGS, cityLimits: "open" as const };
+		let sim = Simulation.create({ seed: "growth", width: 512, height: 384, settings });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let below = { type: "build-road" as const, actor: sim.player };
+		expect(
+			isSuccess(sim.execute({ ...below, from: { x: 415, y: 194 }, to: { x: 426, y: 194 } })),
+		).toBe(true);
+		let pump = { type: "place-building" as const, actor: sim.player, building: "waterPump" };
+		expect(isSuccess(sim.execute({ ...pump, x: 427, y: 194 }))).toBe(true);
+		sim.advanceTo(sim.world.data.time + DAY);
+
+		expect(explain(sim.diagnostics())).toContainEqual(
+			expect.objectContaining({
+				id: "utility.stranded",
+				params: expect.objectContaining({ utility: "water", capacity: 150, demand: 0 }),
+			}),
+		);
+	});
+
+	test("a pump no line touches says it feeds nobody", () => {
+		let sim = laidOut({});
+		let { terrain } = sim.world.layers;
+		let placed = false;
+		for (let y = 0; y < terrain.height && !placed; y++) {
+			for (let x = 0; x < terrain.width && !placed; x++) {
+				let site = { x, y, width: 2, height: 2 };
+				if (!rectEdgeNeighbors(site).some((tile) => terrain.get(tile) === TERRAIN.water)) continue;
+				if (sim.world.utilityNetwork("water").accessOf(site) !== null) continue;
+				if (sim.world.utilityNetwork("electricity").accessOf(site) !== null) continue;
+				let command = { type: "place-building" as const, actor: sim.player, building: "waterPump" };
+				placed = isSuccess(sim.execute({ ...command, x, y }));
+			}
+		}
+		expect(placed).toBe(true);
+		sim.advanceTo(sim.world.data.time + DAY);
+
+		expect(explain(sim.diagnostics())).toContainEqual({
+			id: "utility.unjoined",
+			params: { utility: "water", sources: 1 },
 		});
 	});
 

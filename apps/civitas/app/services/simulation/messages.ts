@@ -118,6 +118,16 @@ export const MESSAGES = {
 		imported: "load",
 		importCapacity: "load",
 	},
+	"utility.stranded": {
+		utility: "utility",
+		network: "count",
+		capacity: "load",
+		demand: "load",
+	},
+	"utility.unjoined": {
+		utility: "utility",
+		sources: "count",
+	},
 	"utility.isolated": {
 		utility: "utility",
 		network: "count",

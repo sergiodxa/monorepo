@@ -231,6 +231,23 @@ describe("raisedBy", () => {
 		expect(raisedBy(report(0.8))[0]?.severe).toBe(false);
 	});
 
+	test("a source joined to nothing of the city's raises its utility's apart matter", () => {
+		let stranded = message("utility.stranded", {
+			utility: "water",
+			network: 3,
+			capacity: 150,
+			demand: 0,
+		});
+		let unjoined = message("utility.unjoined", { utility: "electricity", sources: 1 });
+
+		expect(raisedBy(stranded)).toEqual([
+			{ matter: "utilities.water-apart", severe: false, params: {} },
+		]);
+		expect(raisedBy(unjoined)).toEqual([
+			{ matter: "utilities.power-apart", severe: false, params: {} },
+		]);
+	});
+
 	test("a river short of the intakes' capacity is a problem while water runs short, else a warning", () => {
 		let river = (allowance: number, served: number) =>
 			raisedBy(message("utility.river", { allowance, firm: 30, capacity: 150, served }));

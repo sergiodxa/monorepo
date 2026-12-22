@@ -293,7 +293,7 @@ export const utilities: System = {
 			}
 			let reports: UtilityReport[] = [];
 			for (let utility of UTILITIES) {
-				let { stats, components, solved, river } = distribute(
+				let { stats, components, solved, unjoined, river } = distribute(
 					world,
 					utility,
 					buildings,
@@ -301,6 +301,7 @@ export const utilities: System = {
 				);
 				world.data.stats[utility.key] = stats;
 				let report: UtilityReport = { utility: utility.key, components, solved };
+				if (unjoined > 0) report.unjoined = unjoined;
 				if (river !== null && river.capacity > 0) {
 					let firm = firmRiver(world);
 					report.river = { ...river, firm, served: stats.satisfaction };
@@ -343,6 +344,8 @@ interface Gathered {
 	sources: FlowSource[];
 	demand: Map<string, number>;
 	produced: number;
+	/** What its operating sources make at their rating, powered or not. */
+	rated: number;
 	/** The diesel generators among `sources`, by their position there, with each one's owner. */
 	generators: Array<{ position: number; owner: string }>;
 	/** The grid contracts among `sources`, by position, with each one's owner and price a kWh. */
@@ -429,6 +432,7 @@ function distribute(
 	stats: UtilityStats;
 	components: ComponentReport[];
 	solved: number;
+	unjoined: number;
 	river: { allowance: number; capacity: number } | null;
 } {
 	let {
@@ -443,6 +447,7 @@ function distribute(
 		solutions,
 		solved,
 		sources,
+		unjoined,
 	} = gatherAndSolve(world, utility, buildings, capabilitiesByBuilding);
 
 	let totalDemand = 0;
@@ -498,7 +503,7 @@ function distribute(
 				relay: (segment) => relayDesign(utility.key, lines.segments[segment]?.design),
 			});
 		})
-		.filter((report) => report.demand > 0 || report.produced > 0);
+		.filter((report) => report.demand > 0 || report.produced > 0 || report.rated > 0);
 	let stranded = components.reduce((sum, report) => sum + strandedSupply(report), 0);
 	let stats = {
 		supply: produced + (regional === null ? 0 : importCapacity) - stranded,
@@ -507,7 +512,7 @@ function distribute(
 		imported,
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
-	return { stats, components, solved, river: sources?.river ?? null };
+	return { stats, components, solved, unjoined, river: sources?.river ?? null };
 }
 
 /**
@@ -530,6 +535,7 @@ function gatherAndSolve(
 			sources: [],
 			demand: new Map(),
 			produced: 0,
+			rated: 0,
 			generators: [],
 			contracts: [],
 			burners: [],
@@ -543,6 +549,7 @@ function gatherAndSolve(
 	let placed: Placement[] = [];
 	let needs: number[] = [];
 	let produced = 0;
+	let unjoined = 0;
 	let sources = utility.key === "water" ? waterSources(world) : null;
 	let pumped = 0;
 	for (let [index, building] of buildings.entries()) {
@@ -551,7 +558,13 @@ function gatherAndSolve(
 		placed.push({ component, node });
 		let need = demandOf(world, building, capabilities, utility);
 		needs.push(need);
-		if (component === null || node === null || building.status !== "operating") continue;
+		let rating = building.status === "operating" ? (capabilities[utility.production] ?? 0) : 0;
+		if (component === null || node === null) {
+			if (rating > 0) unjoined += 1;
+			continue;
+		}
+		if (building.status !== "operating") continue;
+		gather(component).rated += rating;
 		let source = sources?.factor(building) ?? { share: 1, well: false };
 		let output =
 			(capabilities[utility.production] ?? 0) *
@@ -628,6 +641,7 @@ function gatherAndSolve(
 		solutions,
 		solved,
 		sources,
+		unjoined,
 	};
 }
 
@@ -691,6 +705,7 @@ function componentReport(
 		network,
 		regional: network === regional,
 		produced: entry?.produced ?? 0,
+		rated: entry?.rated ?? 0,
 		...imports,
 		demand: wanted,
 		served: wanted === 0 ? 1 : delivered / wanted,

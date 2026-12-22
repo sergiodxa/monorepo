@@ -107,6 +107,18 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"utilities.power-apart": {
+		advisor: "utilities",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
+	"utilities.water-apart": {
+		advisor: "utilities",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
 	"utilities.river-low": {
 		advisor: "utilities",
 		tone: "problem",
@@ -628,6 +640,8 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
 	"utility.isolated": ["utilities.power-shortage", "utilities.water-shortage"],
+	"utility.stranded": ["utilities.power-apart", "utilities.water-apart"],
+	"utility.unjoined": ["utilities.power-apart", "utilities.water-apart"],
 	"utility.at-capacity": ["utilities.power-line-full", "utilities.water-line-full"],
 	"utility.at-largest": ["utilities.power-line-largest", "utilities.water-line-largest"],
 	"utility.river": ["utilities.river-low", "utilities.river-tight"],
@@ -855,6 +869,49 @@ function raisedByMarkets(report: Message): ReadonlyArray<Raised> | null {
 	}
 }
 
+/** The matters a utility network's report raises, or null for a report of another kind. */
+function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
+	switch (report.id) {
+		case "utility.regional":
+		case "utility.isolated": {
+			let { utility, served } = report.params;
+			if (served >= 1) return [];
+			let matter: MatterId =
+				utility === "electricity" ? "utilities.power-shortage" : "utilities.water-shortage";
+			return [raise(matter, served <= SEVERE_SERVICE)];
+		}
+		case "utility.stranded":
+		case "utility.unjoined": {
+			let matter: MatterId =
+				report.params.utility === "electricity" ? "utilities.power-apart" : "utilities.water-apart";
+			return [raise(matter, false)];
+		}
+		case "utility.at-capacity": {
+			let { utility, served } = report.params;
+			let matter: MatterId =
+				utility === "electricity" ? "utilities.power-line-full" : "utilities.water-line-full";
+			return [raise(matter, served <= SEVERE_SERVICE)];
+		}
+		case "utility.river": {
+			let { allowance, capacity, served } = report.params;
+			if (capacity > allowance && served < 1) {
+				return [raise("utilities.river-low", served <= SEVERE_SERVICE)];
+			}
+			return [raise("utilities.river-tight")];
+		}
+		case "utility.at-largest":
+			return [
+				raise(
+					report.params.utility === "electricity"
+						? "utilities.power-line-largest"
+						: "utilities.water-line-largest",
+				),
+			];
+		default:
+			return null;
+	}
+}
+
 /**
  * The matters one engine report raises. Each has a figure that shows it is really happening:
  * service under one, a month in the red, a zone that started nothing; a report that shows the
@@ -865,6 +922,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 	if (plain !== undefined) return [raise(plain)];
 	let markets = raisedByMarkets(report);
 	if (markets !== null) return markets;
+	let utilities = raisedByUtilities(report);
+	if (utilities !== null) return utilities;
 	switch (report.id) {
 		case "development.started":
 			return [raise("planning.building", false, { zone: report.params.zone })];
@@ -921,35 +980,6 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			return [raise("planning.priced-out", false, { people: report.params.people })];
 		case "migration.left.savings-exhausted":
 			return [raise("planning.unemployment", false, { people: report.params.people })];
-		case "utility.regional":
-		case "utility.isolated": {
-			let { utility, served } = report.params;
-			if (served >= 1) return [];
-			let matter: MatterId =
-				utility === "electricity" ? "utilities.power-shortage" : "utilities.water-shortage";
-			return [raise(matter, served <= SEVERE_SERVICE)];
-		}
-		case "utility.at-capacity": {
-			let { utility, served } = report.params;
-			let matter: MatterId =
-				utility === "electricity" ? "utilities.power-line-full" : "utilities.water-line-full";
-			return [raise(matter, served <= SEVERE_SERVICE)];
-		}
-		case "utility.river": {
-			let { allowance, capacity, served } = report.params;
-			if (capacity > allowance && served < 1) {
-				return [raise("utilities.river-low", served <= SEVERE_SERVICE)];
-			}
-			return [raise("utilities.river-tight")];
-		}
-		case "utility.at-largest":
-			return [
-				raise(
-					report.params.utility === "electricity"
-						? "utilities.power-line-largest"
-						: "utilities.water-line-largest",
-				),
-			];
 		case "economy.largest-outflow":
 			return context.net !== undefined && context.net < 0
 				? [raise("treasury.in-the-red", false, { reason: report.params.reason })]

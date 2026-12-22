@@ -1315,6 +1315,10 @@ export default {
 		utility: {
 			regional:
 				"{$utility}: {$demand} pedidos, {$available} disponibles, {$served} cubierto, importa {$imported} de {$importCapacity}.",
+			stranded:
+				"{$utility}: la red {$network} podría dar {$capacity} pero abastece apenas {$demand}: ninguna línea la une a la red de la ciudad.",
+			unjoined:
+				"{$utility}: {$sources} fuentes no tocan ninguna línea, así que no abastecen a nadie.",
 			isolated:
 				"{$utility} en la red aislada {$network}: {$demand} pedidos, {$available} disponibles, {$served} cubierto.",
 			"at-capacity":

@@ -276,6 +276,32 @@ export default {
 				advice:
 					"Buy the coastal land from the province and build an estuary plant there. Its trunk main can cross the province's land back to the city by right of way.",
 			},
+			"water-apart": {
+				first: {
+					a: "The new pump isn't connected to the city. It's pumping water nobody can use.",
+					b: "We built a water source out where no main reaches it. The city doesn't get a drop of it.",
+					c: "The crew says the new pump works fine. Nothing carries its water to town, though.",
+				},
+				lasting: {
+					a: "That pump still isn't joined to the city's mains. All that water goes nowhere.",
+					b: "Still paying to run a water source that feeds nobody.",
+				},
+				advice:
+					"Lay a water main from the city's network to it, or build the next source beside our own streets.",
+			},
+			"power-apart": {
+				first: {
+					a: "The new plant isn't connected to the city. Its power has nowhere to go.",
+					b: "We built a generator no line reaches. The city doesn't see a watt of it.",
+					c: "The new plant is ready to run, but no line takes its power anywhere.",
+				},
+				lasting: {
+					a: "That plant still isn't joined to the city's grid.",
+					b: "Still running a plant that powers nobody.",
+				},
+				advice:
+					"Lay a power line from the city's grid to it, or build the next plant beside our own streets.",
+			},
 			"river-tight": {
 				first: {
 					a: "Our pumps are taking most of what the river can spare. In a dry month that won't be enough.",
