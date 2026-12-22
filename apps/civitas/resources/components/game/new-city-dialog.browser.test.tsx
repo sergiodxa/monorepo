@@ -1,7 +1,8 @@
 /**
  * The new-city window in a real browser: its starts and modes are picture cards around native
  * radios, picking a mode resets the advanced fields, and the found button stays on screen while
- * the advanced settings make the body scroll on a short window.
+ * the advanced settings make the body scroll on a short window. Those settings fold by group,
+ * each saying how many of its settings differ from the mode.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -75,5 +76,38 @@ describe("NewCityDialog", () => {
 		expect(box.bottom).toBeLessThanOrEqual(dialog.getBoundingClientRect().bottom);
 		expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
 		expect(found.textContent).toContain("Reemplazar la ciudad");
+	});
+
+	test("folds the advanced settings by group, every recent setting in Spanish", async () => {
+		await open(1280, 900);
+		await userEvent.click(one("[data-new-city-body] summary"));
+		let groups = [...document.querySelectorAll<HTMLDetailsElement>("[data-setting-group]")];
+		expect(groups.length).toBeGreaterThan(5);
+		expect(groups.every((group) => !group.open)).toBe(true);
+		for (let [key, label] of [
+			["missingServices", "Un pueblo sin escuelas ni salud"],
+			["exposureCare", "El aire sucio y el ruido enferman"],
+			["wages", "Salarios"],
+			["vacancyRents", "Alquileres con viviendas vacías"],
+			["streetsOpinion", "Los vecinos juzgan las calles"],
+			["generationFuel", "Generadores diésel"],
+			["wear", "Desgaste de calles y edificios"],
+		]) {
+			let field = one(`[name=${key}]`);
+			expect(field.closest("[data-setting-group]")?.textContent, key).toContain(label);
+		}
+	});
+
+	test("counts on a group how many of its settings differ from the mode", async () => {
+		await open(1280, 900);
+		await userEvent.click(one("[data-new-city-body] summary"));
+		let economy = one<HTMLDetailsElement>("[data-setting-group=economy]");
+		await userEvent.click(economy.querySelector("summary")!);
+		await userEvent.selectOptions(one("select[name=wages]"), "flat");
+		await expect
+			.poll(() => one("[data-setting-group=economy] summary").textContent)
+			.toContain("1 cambio");
+		expect(one("[data-setting-group=land] summary").textContent).not.toContain("cambio");
+		expect(one<HTMLDetailsElement>("[data-setting-group=economy]").open).toBe(true);
 	});
 });

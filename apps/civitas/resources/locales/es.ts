@@ -469,6 +469,8 @@ export default {
 			"Elegí cómo se juega la ciudad. Podés cambiar reglas sueltas en Ajustes avanzados.",
 		rulesGroup: "Reglas",
 		advanced: "Ajustes avanzados",
+		groupChanged:
+			".input {$count :number}\n.match $count\none {{{$count} cambio}}\n* {{{$count} cambios}}",
 		rules: "Reglas: {$rules}",
 		rulesChanged:
 			".input {$count :number}\n.match $count\none {{Reglas: {$rules} ({$count} cambio)}}\n* {{Reglas: {$rules} ({$count} cambios)}}",
@@ -526,7 +528,7 @@ export default {
 		retireTechnology: "Tecnología vieja",
 		privateRenovation: "Renovación privada",
 		failures: "Averías",
-		wear: "Desgaste",
+		wear: "Desgaste de calles y edificios",
 		repairs: "Reparaciones",
 		busOperation: "Colectivos",
 		weather: "Clima diario",

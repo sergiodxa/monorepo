@@ -454,6 +454,8 @@ export default {
 		description: "Pick how the city plays. You can change single rules under Advanced settings.",
 		rulesGroup: "Rules",
 		advanced: "Advanced settings",
+		groupChanged:
+			".input {$count :number}\n.match $count\none {{{$count} change}}\n* {{{$count} changes}}",
 		rules: "Rules: {$rules}",
 		rulesChanged:
 			".input {$count :number}\n.match $count\none {{Rules: {$rules} ({$count} change)}}\n* {{Rules: {$rules} ({$count} changes)}}",
@@ -511,7 +513,7 @@ export default {
 		retireTechnology: "Old technology",
 		privateRenovation: "Private renovation",
 		failures: "Breakdowns",
-		wear: "Wear",
+		wear: "Wear on roads and buildings",
 		repairs: "Repairs",
 		busOperation: "Buses",
 		weather: "Weather",

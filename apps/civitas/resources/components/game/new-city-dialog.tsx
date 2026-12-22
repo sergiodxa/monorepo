@@ -144,31 +144,55 @@ export function NewCityDialog(handle: Handle<{ id: string; locale: Locale; repla
 						<Disclosure>
 							<Disclosure.Trigger>{t("newCity.advanced")}</Disclosure.Trigger>
 							<Disclosure.Panel>
-								<div key={generation} mix={css({ display: "grid", gap: "1rem" })}>
-									{settingGroups().map(({ group, settings }) => (
-										<fieldset
-											key={group}
-											mix={css({
-												display: "grid",
-												gap: "0.5rem",
-												border: "0",
-												padding: "0",
-												margin: "0",
-											})}
-										>
-											<legend mix={css({ fontWeight: "700", marginBlockEnd: "0.25rem" })}>
-												{groupName(locale, group)}
-											</legend>
-											{settings.map((setting) => (
-												<SettingField
-													key={setting.key}
-													setting={setting}
-													settings={draft}
-													locale={locale}
-												/>
-											))}
-										</fieldset>
-									))}
+								<div key={generation} mix={css({ display: "grid", gap: "0.5rem" })}>
+									{settingGroups().map(({ group, settings }) => {
+										let edited = settings.filter((setting) =>
+											modifiedKeys(draft).includes(setting.key),
+										).length;
+										return (
+											<details key={group} data-setting-group={group}>
+												<summary
+													mix={css({
+														cursor: "pointer",
+														fontWeight: "700",
+														paddingBlock: "0.25rem",
+													})}
+												>
+													{groupName(locale, group)}
+													{edited === 0 ? null : (
+														<span
+															mix={css({
+																marginInlineStart: "0.5rem",
+																fontWeight: "400",
+																color: "var(--hud-muted)",
+															})}
+														>
+															{t("newCity.groupChanged", { count: edited })}
+														</span>
+													)}
+												</summary>
+												<fieldset
+													aria-label={groupName(locale, group)}
+													mix={css({
+														display: "grid",
+														gap: "0.5rem",
+														border: "0",
+														padding: "0.5rem 0 0",
+														margin: "0",
+													})}
+												>
+													{settings.map((setting) => (
+														<SettingField
+															key={setting.key}
+															setting={setting}
+															settings={draft}
+															locale={locale}
+														/>
+													))}
+												</fieldset>
+											</details>
+										);
+									})}
 								</div>
 							</Disclosure.Panel>
 						</Disclosure>
