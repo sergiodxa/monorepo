@@ -299,6 +299,8 @@ export default {
 		engine: "Engine",
 	},
 	toolCard: {
+		treats: "Treats {$volume} m³ a day · {$residents} residents",
+		outfall: "Discharges untreated, until works treat it",
 		kw: "{$amount} kW",
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
@@ -313,6 +315,14 @@ export default {
 		running: "{$total} a month",
 		runningWithWages: "{$total} a month · {$wages} in wages",
 		runningPaidBy: "{$payer} pays its {$total} a month",
+	},
+	sewers: {
+		title: "Streets without sewers",
+		offer: ".input {$km :number maximumFractionDigits=1}\n{{{$km} km of street · {$cost}}}",
+		lay: "Lay sewers",
+		city: "The whole city",
+		allSewered: "Every street in the city has a sewer.",
+		needsOutfall: "Sewers need somewhere to discharge: build an outfall first.",
 	},
 	connection: {
 		group: "Connection",

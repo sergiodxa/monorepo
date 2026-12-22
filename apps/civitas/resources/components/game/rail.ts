@@ -34,6 +34,9 @@ import { PLACEABLE_TYPES, ZONE_TOOLS } from "./tools";
 /** A rail button that opens a flyout of tools; its label lives in the bundles under `rail`. */
 export type RailCategory = "land" | "zones" | "transport" | "networks" | "services";
 
+/** Residents whose sewage a cubic metre a day of treatment serves, at 0.25 m³ each. */
+const RESIDENTS_PER_CUBIC_METRE = 4;
+
 /** The catalog categories the public services flyout lists. */
 const SERVICE_CATEGORIES: ReadonlyArray<BuildingCategory> = ["education", "health", "park", "port"];
 
@@ -183,6 +186,14 @@ export function toolDetail(
 		if (payer !== undefined) return payer;
 	}
 	let capabilities = type?.capabilities;
+	let treats = capabilities?.wastewaterTreatment;
+	if (treats !== undefined) {
+		return locale.t("toolCard.treats", {
+			volume: locale.integer(treats),
+			residents: locale.integer(treats * RESIDENTS_PER_CUBIC_METRE),
+		});
+	}
+	if (type?.outfall === true) return locale.t("toolCard.outfall");
 	let kilowatts = capabilities?.electricityProduction;
 	if (kilowatts === undefined) return undefined;
 	let capacity = powerText(locale, kilowatts);

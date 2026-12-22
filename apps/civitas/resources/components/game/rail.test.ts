@@ -67,6 +67,17 @@ test("lists the river reservoir among the networks' major works", () => {
 	]);
 });
 
+test("tells sewage works apart by what they treat, and an outfall by treating nothing", () => {
+	let locale = localeFor("es");
+	expect(toolDetail(locale, "build:sewageLagoons")).toBe("Trata 1.250 m³ por día · 5.000 vecinos");
+	expect(toolDetail(locale, "build:treatmentPlantLarge")).toBe(
+		"Trata 250.000 m³ por día · 1.000.000 vecinos",
+	);
+	expect(toolDetail(locale, "build:sewageOutfall")).toBe(
+		"Vuelca sin tratar, hasta que una planta lo trate",
+	);
+});
+
 test("tells power producers apart by capacity, and contracts by their price a kWh", () => {
 	let locale = localeFor("es");
 	expect(toolDetail(locale, "build:gridContractSmall")).toMatch(/^10 MW · .*0,14\/kWh$/);

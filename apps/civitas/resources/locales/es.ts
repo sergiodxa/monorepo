@@ -307,6 +307,8 @@ export default {
 		engine: "Motor",
 	},
 	toolCard: {
+		treats: "Trata {$volume} m³ por día · {$residents} vecinos",
+		outfall: "Vuelca sin tratar, hasta que una planta lo trate",
 		kw: "{$amount} kW",
 		mw: "{$amount} MW",
 		gw: "{$amount} GW",
@@ -321,6 +323,14 @@ export default {
 		running: "{$total} por mes",
 		runningWithWages: "{$total} por mes · {$wages} en sueldos",
 		runningPaidBy: "{$payer} paga sus {$total} por mes",
+	},
+	sewers: {
+		title: "Calles sin cloacas",
+		offer: ".input {$km :number maximumFractionDigits=1}\n{{{$km} km de calle · {$cost}}}",
+		lay: "Tender cloacas",
+		city: "Toda la ciudad",
+		allSewered: "Todas las calles de la ciudad tienen cloacas.",
+		needsOutfall: "Las cloacas necesitan dónde volcar: primero construí una descarga.",
 	},
 	connection: {
 		group: "Conexión",

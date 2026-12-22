@@ -17,7 +17,12 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { EngineSession } from "~/app/services/engines/session";
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
-import type { Command, ConnectionOffer, TrunkMain } from "~/app/services/simulation/commands";
+import type {
+	Command,
+	ConnectionOffer,
+	SewerOffers,
+	TrunkMain,
+} from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
@@ -187,6 +192,7 @@ import {
 	savedFromBytes,
 	savedFromFile,
 } from "./save-store";
+import { SewerOffersPanel } from "./sewer-offers";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import {
 	PLACEABLE_TYPES,
@@ -325,6 +331,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let hover: Point | null = null;
 	let ghost: Ghost | null = null;
 	let floodRisk: FloodRisk | null = null;
+	/** The engine's last quote to sewer the streets without one, asked for as the networks open. */
+	let sewerOffers: SewerOffers | null = null;
 	/** The use the land value view shows, and the engine's map for it once asked for. */
 	let landUse: LandUse = "homes";
 	let landValue: { map: LandValueMap; range: LandValueRange } | null = null;
@@ -408,6 +416,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				if (document.visibilityState === "hidden") leave();
 			},
 			{ signal: handle.signal },
+		);
+		document.addEventListener(
+			"toggle",
+			(event) => {
+				let target = event.target as HTMLElement;
+				if (target.id === "rail-networks" && (event as ToggleEvent).newState === "open") {
+					askSewerage();
+				}
+			},
+			{ capture: true, signal: handle.signal },
 		);
 		window.addEventListener("keydown", onKey, { signal: handle.signal });
 		window.addEventListener("keyup", onKey, { signal: handle.signal });
@@ -797,7 +815,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			askLandValueAt();
 			return void handle.update();
 		}
-		if (message.type === "households" || message.type === "sewerage") return;
+		if (message.type === "sewerage") {
+			sewerOffers = message.offers;
+			return void handle.update();
+		}
+		if (message.type === "households") return;
 		if (message.type === "saved-bytes") {
 			let time = saveTimes.get(message.id) ?? view?.time ?? 0;
 			return keep(message.id, savedFromBytes(message.bytes, time));
@@ -827,6 +849,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let { command } = settled;
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") return previewed(message, command, cost);
+		if (command.type === "sewer-neighbourhood") askSewerage();
 		notice = message.ok
 			? {
 					ok: true,
@@ -1123,6 +1146,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let maps = overlayMaps(overlays, session?.features ?? new Set());
 		if (maps.includes("flood-risk")) askFloodRisk();
 		if (maps.includes("land-value")) askLandValue();
+	}
+
+	/** Asks the engine which streets lack a sewer and what laying them costs. */
+	function askSewerage() {
+		send({ type: "sewerage", id: requests.reserve() });
+	}
+
+	/** Lays sewers under the unsewered streets of the neighbourhood the offer names, or the city's. */
+	function sewerNeighbourhood(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let neighbourhood = String(new FormData(event.target as HTMLFormElement).get("neighbourhood"));
+		execute({
+			type: "sewer-neighbourhood",
+			actor: view.player,
+			...(neighbourhood === "" ? {} : { neighbourhood }),
+		});
 	}
 
 	/** Asks the engine for flood depths, when its version can answer. */
@@ -2277,6 +2317,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														governments={view?.governments}
 														last={view?.history.at(-1)}
 													/>
+												)}
+												{network.id !== "sewer" ||
+												sewerOffers === null ||
+												view?.settings.sanitation !== "modelled" ? null : (
+													<div
+														mix={[
+															css({ display: "contents" }),
+															on("submit", (event) => sewerNeighbourhood(event)),
+														]}
+													>
+														<SewerOffersPanel
+															locale={locale}
+															offers={sewerOffers}
+															names={view.neighbourhoods}
+															outfall={true}
+														/>
+													</div>
 												)}
 												{network.designs.map((design) => (
 													<FlyoutNote
