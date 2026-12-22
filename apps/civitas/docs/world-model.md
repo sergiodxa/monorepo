@@ -338,7 +338,7 @@ with the `government` change.
 A scenario's `policies` (scenario packs accept them too) are enacted at founding:
 `enactAtFounding` gives each, at its default parameters with `enactedAt: 0`, to the innermost
 government over the playable territory that holds its power. Argentina enacts per-student
-payment, strict grade progression, universal public insurance, private-primary coordination
+payment, strict grade progression, merit scholarships, universal public insurance, private-primary coordination
 and recoverable advances, all held by the city. Saves from before keep no policy.
 
 Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare mechanisms
@@ -355,6 +355,8 @@ Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare 
 | `asset-renewal/automatic`                                                              | —         | public buildings worth renovating are renovated at once while the treasury can pay                                                                        |
 | `asset-maintenance/full`                                                               | —         | funds all the maintenance assets need; the rule when none is in force                                                                                     |
 | `asset-maintenance/budget`                                                             | —         | `funded` (1, from 0 to 1.5): the share of assets' maintenance need a government pays                                                                      |
+| `scholarships/none`                                                                    | —         | no scholarships; the rule when none is in force                                                                                                           |
+| `scholarships/merit-tiers`                                                             | —         | `meritScore` (90), `excellenceScore` (95), `meritIncrement` (60), `excellenceIncrement` (120): a monthly payment per scholar to the school's provider     |
 | `school-funding/public-provision`                                                      | —         | none; public schools funded by their owner, the rule when no policy is in force                                                                           |
 | `school-funding/per-student-payment`                                                   | —         | `perStudent` (180 a month): the education government pays private schools per enrolled pupil                                                              |
 | `grade-progression/strict`, `compensatory`                                             | —         | `pass` (70): the score a pupil needs to move up; `compensatory` is the rule when none is in force                                                         |

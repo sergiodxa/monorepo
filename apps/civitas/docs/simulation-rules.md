@@ -299,7 +299,7 @@ healthcare shortfalls, so understaffing shows up in who moves.
   they can reach (below).
 - **The roll** (`school-roll.ts`) holds pupils grade by grade (primary 1–6, lower secondary
   1–3, upper secondary 1–3 by track), each grade counted by score band (`SCORE_EDGES`, cut at
-  40–90). On the first day it runs, `seedRoll` seats each year of age's attending pupils.
+  40–95). On the first day it runs, `seedRoll` seats each year of age's attending pupils.
 - **Year end** (`yearEnd`): every grade learns by its instruction, the teacher-staffed share,
   then `progressGrade` applies the `grade-progression` policy: `strict`, `compensatory` (the
   rule when none is in force: pass 70, subject spread 8) or `automatic`. Remediation recovers
@@ -329,6 +329,15 @@ within one district costs 0 minutes. Pupils travel at most `SCHOOL_TRAVEL_MINUTE
 patients `CLINIC_TRAVEL_MINUTES` (60). Unserved demand is reported by cause in
 `stats.education.unmet` and `stats.healthcare.unmet`, `{ unreached, full }`. While nobody is
 housed yet, everyone reaches every site.
+
+**Scholarships**: at each year end `yearEnd` counts scholars by tier on each grade's learned
+bands (`scholarsByTier`), into `stats.education.exams.scholars`. Under
+`scholarships/merit-tiers` the tiers are merit from `meritScore` (90) and excellence from
+`excellenceScore` (95), and each month the education settle pays `meritIncrement` (60) or
+`excellenceIncrement` (120) per scholar as `scholarship-payment`, split across school providers
+by seats and skipping the payer's own schools; `stats.education.funding.scholarships` records
+what was paid. `scholarships/none` is the rule when none is in force. Scholars do not yet
+choose their school.
 
 **Care billing**, on the first day of each month in the settle phase (`care-billing.ts`,
 `claims.ts`; [ADR-035](../../../docs/adr/civitas/ADR-035-healthcare-demand-capacity-and-claims.md)):
