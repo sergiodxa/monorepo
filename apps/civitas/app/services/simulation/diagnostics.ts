@@ -204,6 +204,11 @@ export interface EconomyReport {
 		unused: Record<string, number>;
 		posts: Record<string, { asked: number; filled: number }>;
 	};
+	/**
+	 * The share of household spending the city's shops took this month, and what was spent in
+	 * the region instead, in centavos.
+	 */
+	shopping?: { local: number; away: number };
 }
 
 /** One asset that failed this month and what its repair cost its owner. */
@@ -564,7 +569,10 @@ function explainSupply(report: UtilityReport): Message[] {
 		});
 }
 
-/** The month's largest outflow and inflow. */
+/** The share of household spending going to the region past which the month reports it. */
+const SHOPPING_AWAY_NOTICE = 0.1;
+
+/** The month's largest outflow and inflow, idle graduates, and spending that left for the region. */
 function explainEconomy(report: EconomyReport): Message[] {
 	let messages: Message[] = [];
 	let [outflow] = report.outflows;
@@ -574,6 +582,12 @@ function explainEconomy(report: EconomyReport): Message[] {
 	let unused = Object.values(report.wages?.unused ?? {}).reduce((sum, count) => sum + count, 0);
 	let people = Math.round(unused);
 	if (people > 0) messages.push(message("economy.graduates-idle", { people }));
+	let shopping = report.shopping;
+	if (shopping !== undefined && 1 - shopping.local > SHOPPING_AWAY_NOTICE) {
+		messages.push(
+			message("economy.shopping-away", { share: 1 - shopping.local, amount: shopping.away }),
+		);
+	}
 	return messages;
 }
 

@@ -65,7 +65,10 @@ export interface CityLimits {
 }
 
 /** The settings of a save from before residents had children at today's rates. */
-type SettingsBeforeFertility = Omit<GameSettings, "fertility">;
+type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
+
+/** The settings of a save from before households shopped in the region. */
+type SettingsBeforeShopping = Omit<GameSettings, "shopping">;
 
 /** The settings of a save from before households and shops bought fuel. */
 type SettingsBeforeVehicleFuel = Omit<SettingsBeforeFertility, "vehicleFuel" | "pensions">;
@@ -533,7 +536,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 55;
+	version: 56;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -765,9 +768,16 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before households shopped in the region: every purchase went to the city's businesses. */
+export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
+	version: 55;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
+}
+
 /** A save from before river reservoirs. */
-export interface WorldStateV54 extends Omit<WorldState, "version"> {
+export interface WorldStateV54 extends Omit<WorldState, "version" | "config"> {
 	version: 54;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
 }
 
 /** A save from before residents had children at today's rates. */
@@ -1901,6 +1911,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV55
 	| WorldStateV54
 	| WorldStateV53
 	| WorldStateV52

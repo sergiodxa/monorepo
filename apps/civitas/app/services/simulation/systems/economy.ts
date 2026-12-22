@@ -24,6 +24,7 @@ import { dwellingRentPerSquareMeter } from "../land-value";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
+import { localShare } from "../shopping";
 import { collectTax } from "../taxes";
 import { basicWage, typeWage, wageRates } from "../wages";
 
@@ -91,12 +92,15 @@ export const economy: System = {
 			let billsPaid = before - world.balance(households);
 			let fuelPaid = payCommutingFuel(world);
 			let disposable = wages + pensions - rentPaid - taxPaid - billsPaid - fuelPaid;
+			let spending = roundCentavos(householdSpending(disposable, world.balance(households)));
+			let local = localShare(world);
 			let sales = world.transfer(
 				households,
 				businesses,
-				roundCentavos(householdSpending(disposable, world.balance(households))),
+				roundCentavos(spending * local),
 				"consumption",
 			);
+			let away = world.transfer(households, external, spending - sales, "regional-shopping");
 			revenue += sales;
 			payFreightFuel(world, sales);
 			collectTax(world, businesses, revenue, "business");
@@ -118,6 +122,7 @@ export const economy: System = {
 					unused: rates.unused,
 					posts: rates.posts,
 				},
+				shopping: { local, away },
 			});
 			world.changes.push({ type: "ledger", ledger: structuredClone(world.data.ledger) });
 		},

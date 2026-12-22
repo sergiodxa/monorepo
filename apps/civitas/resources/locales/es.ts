@@ -599,6 +599,7 @@ export default {
 		studentMigration: "Estudiantes sin universidad cerca",
 		universityFunding: "Las universidades las paga",
 		fertility: "Hijos por familia",
+		shopping: "Dónde compran los hogares",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -689,6 +690,10 @@ export default {
 		studentMigration: { counted: "Se van a estudiar, algunos vuelven", ignored: "Se quedan" },
 		universityFunding: { nation: "La Nación", province: "La provincia", city: "La ciudad" },
 		fertility: { today: "Como hoy en la Argentina", high: "Muchos, como hace una generación" },
+		shopping: {
+			"local-shops": "En los comercios de la ciudad, el resto en la región",
+			anywhere: "Todo a los comercios de la ciudad",
+		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",
@@ -1299,6 +1304,8 @@ export default {
 			"largest-inflow": "Mayor ingreso: {$amount} en {$reason}, cobrados por {$account}.",
 			"graduates-idle":
 				".input {$people :number}\n.match $people\none {{Una persona egresada trabaja en un puesto que pide menos de lo que estudió y cobra el sueldo básico.}}\n* {{{$people} egresados trabajan en puestos que piden menos de lo que estudiaron y cobran el sueldo básico.}}",
+			"shopping-away":
+				"Los vecinos se van a comprar a la región: el {$share} de lo que gastan, {$amount} este mes, sale de la ciudad y de su impuesto a los ingresos brutos. Zonificá más suelo comercial.",
 		},
 		reliability: {
 			month:
@@ -1535,6 +1542,7 @@ export default {
 			"regional-income-tax": "ganancias en la provincia",
 			"regional-wages": "sueldos en la provincia",
 			pensions: "jubilaciones",
+			"regional-shopping": "compras en la región",
 			"set-aside": "fondos reservados",
 			"set-aside-returned": "devolución de fondos reservados",
 			survey: "relevamientos",

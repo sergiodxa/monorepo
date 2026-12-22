@@ -79,11 +79,15 @@ const FUEL_REASONS: ReadonlyArray<string> = [
 	"fuel-subsidy",
 ];
 
-/** The fuel market now and what the city's accounts spent on fuel over the month just closed. */
+/**
+ * The fuel market now and what the city's accounts spent on fuel over the month just closed. An
+ * account that bought none spent 0, a figure a saved game restores unchanged.
+ */
 function fuelMonth(world: World): FuelMonth {
 	let { fuel, city, ledger } = world.data;
 	let spent = (account: string) =>
-		-FUEL_REASONS.reduce(
+		0 -
+		FUEL_REASONS.reduce(
 			(sum, reason) => sum + Math.min(0, ledger.previous[account]?.[reason] ?? 0),
 			0,
 		);

@@ -583,6 +583,7 @@ export default {
 		studentMigration: "Students without a university nearby",
 		universityFunding: "Universities are paid for by",
 		fertility: "Children per family",
+		shopping: "Where households shop",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -661,6 +662,10 @@ export default {
 		studentMigration: { counted: "Leave to study, some come back", ignored: "Stay at home" },
 		universityFunding: { nation: "The nation", province: "The province", city: "The city" },
 		fertility: { today: "As in Argentina today", high: "Many, as a generation ago" },
+		shopping: {
+			"local-shops": "In the city's shops, the rest in the region",
+			anywhere: "Everything from the city's businesses",
+		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",
@@ -1268,6 +1273,8 @@ export default {
 			"largest-inflow": "Largest inflow: {$account} received {$amount} in {$reason}.",
 			"graduates-idle":
 				".input {$people :number}\n.match $people\none {{A graduate works a post that asks for less than they studied and earns the basic wage.}}\n* {{{$people} graduates work posts that ask for less than they studied and earn the basic wage.}}",
+			"shopping-away":
+				"Residents go shopping in the region: {$share} of their spending, {$amount} this month, leaves the city and its turnover tax. Zone more commercial land.",
 		},
 		reliability: {
 			month:
@@ -1501,6 +1508,7 @@ export default {
 			"regional-income-tax": "regional income tax",
 			"regional-wages": "wages in the region",
 			pensions: "pensions",
+			"regional-shopping": "shopping in the region",
 			"set-aside": "funds set aside",
 			"set-aside-returned": "set-aside funds returned",
 			survey: "surveys",

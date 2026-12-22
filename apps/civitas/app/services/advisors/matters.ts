@@ -598,6 +598,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"economy.largest-outflow": ["treasury.in-the-red"],
 	"economy.largest-inflow": ["treasury.surplus"],
 	"economy.graduates-idle": ["services.graduates-idle"],
+	"economy.shopping-away": [],
 	"reliability.month": ["streets.roads-worn", "planning.buildings-worn"],
 	"reliability.plant-failed": ["utilities.plant-down"],
 	"reliability.road-failed": ["streets.road-closed"],

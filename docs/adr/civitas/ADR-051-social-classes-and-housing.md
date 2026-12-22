@@ -291,6 +291,21 @@ which no system needs at that grain.
   bill; its households spend 10% more and its treasury holds 12% more than without them.
 - The setting `pensions` (`national`, `none`); a save from before it keeps `none`.
 
+### Shopping in the region (step 2, third part)
+
+- Households buy from the city's businesses only as far as its shops serve them; the rest is
+  spent in the region, outside the city's books, with its turnover tax. Coverage is staffed shop
+  and mixed-use jobs against the 0.12 shop jobs a resident's spending supports.
+- Daily needs, 60% of spending, stay once a quarter of those shops are open; the rest stays as
+  coverage nears three quarters. A starter town's shops cover it, so its first years play as
+  before.
+- Measured over 20 years on a 512×384 grid: a well-run city's shops cover 80–100% and nothing
+  leaves; a workshop town (no commercial land) falls to 15% coverage by year 20, spends 64% of
+  its household budget in the region, and collects 27% less turnover tax.
+- The month's economy report carries the local share and the amount spent away, and reports
+  `economy.shopping-away` while more than 10% leaves.
+- The setting `shopping` (`local-shops`, `anywhere`); a save from before it keeps `anywhere`.
+
 ### Step 1 as built
 
 - `housingPressure` is a game setting: `full` in Realistic, `soft` in Relaxed, `off` in Sandbox

@@ -93,6 +93,7 @@ import type {
 	WorldStateV52,
 	WorldStateV53,
 	WorldStateV54,
+	WorldStateV55,
 } from "./types";
 import type {
 	Utilities,
@@ -293,6 +294,41 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 25) return migrateState(migrateV25(state));
 	if (state.version === 26) return migrateState(migrateV26(state));
 	if (state.version === 27) return migrateState(migrateV27(state));
+	return migrateLater(state);
+}
+
+/** The versions `migrateState` moves forward itself; `migrateLater` takes every later one. */
+type EarlyVersion =
+	| 1
+	| 2
+	| 3
+	| 4
+	| 5
+	| 6
+	| 7
+	| 8
+	| 9
+	| 10
+	| 11
+	| 12
+	| 13
+	| 14
+	| 15
+	| 16
+	| 17
+	| 18
+	| 19
+	| 20
+	| 21
+	| 22
+	| 23
+	| 24
+	| 25
+	| 26
+	| 27;
+
+/** A save of version 28 or later in the current shape, migrated forward one version at a time. */
+function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>): WorldState {
 	if (state.version === 28) return migrateState(migrateV28(state));
 	if (state.version === 29) return migrateState(migrateV29(state));
 	if (state.version === 30) return migrateState(migrateV30(state));
@@ -319,7 +355,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 51) return migrateState(migrateV51(state));
 	if (state.version === 52) return migrateState(migrateV52(state));
 	if (state.version === 53) return migrateState(migrateV53(state));
-	if (state.version === 54) return migrateV54(state);
+	if (state.version === 54) return migrateState(migrateV54(state));
+	if (state.version === 55) return migrateV55(state);
 	return state;
 }
 
@@ -836,7 +873,8 @@ function migrateV51(state: WorldStateV51): WorldStateV52 {
 }
 
 /**
- * Keeps a save from before pensions without them: its retirees go on living without income,\n * as they did.
+ * Keeps a save from before pensions without them: its retirees go on living without income,
+ * as they did.
  */
 function migrateV52(state: WorldStateV52): WorldStateV53 {
 	let settings = { ...state.config.settings, pensions: "none" as const };
@@ -856,7 +894,7 @@ function migrateV53(state: WorldStateV53): WorldStateV54 {
  * Version 54 had no river reservoirs: the save's content takes the core pack's water types it
  * lacks, so a reservoir becomes available to build and every other water type stands as it was.
  */
-function migrateV54(state: WorldStateV54): WorldState {
+function migrateV54(state: WorldStateV54): WorldStateV55 {
 	let core = coreContent().buildings;
 	let buildings = { ...state.content.buildings };
 	for (let [id, type] of Object.entries(core)) {
@@ -864,6 +902,15 @@ function migrateV54(state: WorldStateV54): WorldState {
 			buildings[id] = structuredClone(type);
 	}
 	return { ...state, version: 55, content: { ...state.content, buildings } };
+}
+
+/**
+ * Keeps a save from before regional shopping buying everything from the city's businesses,
+ * whatever shops it has, as it did.
+ */
+function migrateV55(state: WorldStateV55): WorldState {
+	let settings = { ...state.config.settings, shopping: "anywhere" as const };
+	return { ...state, version: 56, config: { ...state.config, settings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1344,7 +1391,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 55,
+				version: 56,
 				config,
 				content,
 				time: 0,

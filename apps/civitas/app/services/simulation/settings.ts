@@ -131,6 +131,11 @@ export interface GameSettings {
 	universityFunding: "nation" | "province" | "city";
 	/** How many children residents have: as Argentines do today, or at the higher rates of saves from before it. */
 	fertility: Fertility;
+	/**
+	 * Whether households buy locally only as far as the city's shops serve them, spending the rest
+	 * in the region; saves from before it buy everything from the city's businesses.
+	 */
+	shopping: "local-shops" | "anywhere";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -257,6 +262,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("studentMigration", "services", "ADR-034", ["counted", "ignored"]),
 	choice("universityFunding", "services", "ADR-034", ["nation", "province", "city"]),
 	choice("fertility", "economy", "ADR-034", ["today", "high"]),
+	choice("shopping", "economy", "ADR-051", ["local-shops", "anywhere"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -311,6 +317,7 @@ const REALISTIC: GameSettings = {
 	studentMigration: "counted",
 	universityFunding: "nation",
 	fertility: "today",
+	shopping: "local-shops",
 };
 
 /**
