@@ -22,6 +22,8 @@ What the user has set as binding for the project.
   [ADR-003](../../../docs/adr/civitas/ADR-003-seeded-random-stream-per-system.md).
 - Saves are versioned and migrate forward —
   [ADR-008](../../../docs/adr/civitas/ADR-008-save-versions-and-migrations.md).
+- Each saved version is its own flat type, one level from the current state —
+  [ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md).
 - Argentina, played as the Ciudad Autónoma de Buenos Aires, is the default scenario —
   [ADR-007](../../../docs/adr/civitas/ADR-007-buenos-aires-default-scenario.md).
 

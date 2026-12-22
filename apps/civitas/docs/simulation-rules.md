@@ -811,23 +811,27 @@ legislature has 60 seats: governing 24, a moderate opposition of 20 voting yes f
 approval, and a hard opposition of 16 from 65%, so bills pass in a new game and start failing
 once approval falls below one half.
 
-**Fiscal emergencies**: a government is in one when last month's net, borrowing excluded, was 0
-or less and its bounded treasury holds less than `EMERGENCY_RESERVE_MONTHS` (3) months of last
-month's spending. A bloc with `emergencySupport` (in Buenos Aires, the moderate opposition) then
+**Fiscal emergencies**: finances are judged on running costs, leaving out financing and asset
+spending (construction, renovation, earthworks and surveys). A government enters an emergency
+when its bounded treasury holds less than `EMERGENCY_RESERVE_MONTHS` (3) months of last month's
+running spending, unless a running surplus would rebuild 3 months within a year, and leaves it
+above 4 months. A bloc with `emergencySupport` (in Buenos Aires, the moderate opposition) then
 votes for tax and borrowing bills at any approval, with the reason `fiscal-emergency` and
 `emergency: { reserve, spending, net }`; laws still need approval. A city that lost services
 recovers through this rule, cuts by decree, transfer agreements and expectations adapting. A
 bill records `votesAt`, the session that votes or voted it, and `nextVoteAt`: a failed or lapsed
 bill may be sent again at once and is voted then. As each month closes, `governance.fiscal` records
-every government with a bounded treasury: `{ net, spending, reserve, reserveMonths, emergency }`
-in centavos, `net` and `spending` leaving out loans and founding reserves, `reserveMonths` null
-when it spent nothing. The votes read the same figures, and each record is sent to the page as a
+every government with a bounded treasury: `{ net, spending, capital, reserve, reserveMonths,
+deficitMonths, emergency }` in centavos. `net` and `spending` are running figures, `capital` what
+it paid for assets, `reserveMonths` null when it spent nothing, and `deficitMonths` the month
+closes in a row with a running deficit. The votes read the same figures, and each record is sent to the page as a
 `fiscal` change.
 
 **Opposition bills** ([ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md)): every preset starts `silent` until the page shows bills. Under `proposes`, an
 opposition bloc announces a tax bill (`sponsor`, `status: "announced"`) voted at least 30 days
-later (`votesAt`). It proposes half a point more when last month spent more than it took in with
-reserves under 12 months of spending (`trigger.kind: "deficit"`), and half a point less when
+later (`votesAt`). It proposes half a point more after `DEFICIT_CLOSES` (2) month closes in a row
+with a running deficit and reserves under 12 months of running spending (`trigger.kind:
+"deficit"`, with `deficitMonths`), and half a point less when
 approval is under 40% with healthy accounts, never into the red (`"unpopular"`); `effect` gives
 the bill's monthly change to revenue and disposable income. A chamber has one opposition bill at a
 time, and a tax waits 12 months before another. A bill may be `withdrawn` (`resolved` or

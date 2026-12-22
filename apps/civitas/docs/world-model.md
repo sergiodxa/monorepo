@@ -466,10 +466,15 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 35. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 36. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
-anything reads it.
+anything reads it. Each saved version is its own flat type, one level from the current
+`WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
+`WorldStateVN` as the current state with its changed fields in their old shapes, adds
+`migrateVN`, and is listed in `SavedWorldState`.
 
+- **Version 35 → 36**: the save drops its `governance.fiscal` records, and the next month close
+  writes them with running figures.
 - **Version 34 → 35**: the save gains an empty `governance.fiscal`, filled as the next month
   closes.
 - **Version 33 → 34**: older saves play with `opposition: silent`.

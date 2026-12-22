@@ -64,30 +64,30 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 
 `ChangeLog` (`changes.ts`) collects `WorldChange`s between two flushes:
 
-| Change                                                                               | Pushed by                                                                                 |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `time`                                                                               | every `step()`                                                                            |
-| `stats`                                                                              | a `step()` in which any system ran                                                        |
-| `tiles`                                                                              | `setTile`, grouped per layer                                                              |
-| `building`                                                                           | `addBuilding`, `touchBuilding`                                                            |
-| `building-removed`                                                                   | `removeBuilding`                                                                          |
-| `account`                                                                            | both sides of every `transfer`                                                            |
-| `government`                                                                         | `set-tax-rate`                                                                            |
-| `ledger`                                                                             | the economy's monthly roll-over                                                           |
-| `history`                                                                            | the history system's monthly record                                                       |
-| `diagnostics`                                                                        | `world.report`, one per record key                                                        |
-| `loan`, `loan-repaid`                                                                | borrowing, instalments and repayments                                                     |
-| `breakdown`                                                                          | a failure that left residents without power or water                                      |
-| `agreement`                                                                          | a transfer agreement proposed, answered, paid or ended                                    |
-| `opinion`                                                                            | a government's monthly approval and its breakdown                                         |
-| `fiscal`                                                                             | a government's month-close accounts: net, spending, reserve, reserve months, emergency    |
-| `parcel-removed`                                                                     | a lot removed by dezoning, re-platting or a lease                                         |
-| `deposits`                                                                           | stocks taken from or revealed in a deposit                                                |
-| `flood`                                                                              | a flood's record: cause, magnitude, tiles, deepest water, buildings, residents displaced  |
-| `bill`, `bill-removed`                                                               | a bill with every bloc's vote and reason; its removal a year after it is decided          |
-| `chamber`                                                                            | a chamber's seats and elections: the next date, the weekly projection and the last result |
-| `utility-segment`, `utility-segment-removed`, `utility-node`, `utility-node-removed` | a power or water line laid or removed, naming its network                                 |
-| `decision`                                                                           | a simulated government's rule-based decision                                              |
+| Change                                                                               | Pushed by                                                                                                  |
+| ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `time`                                                                               | every `step()`                                                                                             |
+| `stats`                                                                              | a `step()` in which any system ran                                                                         |
+| `tiles`                                                                              | `setTile`, grouped per layer                                                                               |
+| `building`                                                                           | `addBuilding`, `touchBuilding`                                                                             |
+| `building-removed`                                                                   | `removeBuilding`                                                                                           |
+| `account`                                                                            | both sides of every `transfer`                                                                             |
+| `government`                                                                         | `set-tax-rate`                                                                                             |
+| `ledger`                                                                             | the economy's monthly roll-over                                                                            |
+| `history`                                                                            | the history system's monthly record                                                                        |
+| `diagnostics`                                                                        | `world.report`, one per record key                                                                         |
+| `loan`, `loan-repaid`                                                                | borrowing, instalments and repayments                                                                      |
+| `breakdown`                                                                          | a failure that left residents without power or water                                                       |
+| `agreement`                                                                          | a transfer agreement proposed, answered, paid or ended                                                     |
+| `opinion`                                                                            | a government's monthly approval and its breakdown                                                          |
+| `fiscal`                                                                             | a government's month-close accounts: running net and spending, capital, reserve, deficit months, emergency |
+| `parcel-removed`                                                                     | a lot removed by dezoning, re-platting or a lease                                                          |
+| `deposits`                                                                           | stocks taken from or revealed in a deposit                                                                 |
+| `flood`                                                                              | a flood's record: cause, magnitude, tiles, deepest water, buildings, residents displaced                   |
+| `bill`, `bill-removed`                                                               | a bill with every bloc's vote and reason; its removal a year after it is decided                           |
+| `chamber`                                                                            | a chamber's seats and elections: the next date, the weekly projection and the last result                  |
+| `utility-segment`, `utility-segment-removed`, `utility-node`, `utility-node-removed` | a power or water line laid or removed, naming its network                                                  |
+| `decision`                                                                           | a simulated government's rule-based decision                                                               |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
 emitted first, so a busy frame stays one compact message. A headless run passes
