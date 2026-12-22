@@ -137,7 +137,7 @@ A `Building` is one physical structure:
 
 Building types come in two kinds. `zone` types (houses, apartments, shops, offices, mixed-use,
 workshops, factories) are raised by private developers on matching zoned land. `government`
-types (schools, clinics, generators, solar farms, water pumps, parks, ports) are placed by a
+types (schools, clinics, generators, solar farms, water pumps, wells, parks, ports) are placed by a
 government holding the power their category needs. They open at once, except the port, which
 is built in 90 days.
 
@@ -151,6 +151,7 @@ is any water).
 | house, shop, workshop, school, clinic, generator, solar farm | slope at most 2 m                                   |
 | apartments, offices, mixed use, factory                      | slope at most 1 m: level ground at 2 m steps        |
 | water pump                                                   | slope at most 4 m, beside water                     |
+| well                                                         | slope at most 4 m                                   |
 | port                                                         | slope at most 2 m, at most 6 m high, beside the sea |
 | park                                                         | any ground                                          |
 
@@ -347,10 +348,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 20. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 21. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 20 → 21**: the save gains aquifers at their natural heads and the river at its
+  normal flow.
 - **Version 19 → 20**: the save gains `advances`, with none outstanding.
 - **Version 18 → 19**: the save gains an empty `governance` record (no month streaks, no decisions).
 - **Version 17 → 18**: roads become a graph of nodes and segments traced from the saved

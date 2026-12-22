@@ -81,7 +81,7 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   schools —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).
 - Monthly weather drawn around the scenario's climate normals, driving solar output, cooling
-  power and household water —
+  power and household water; aquifers, wells and river and sea intakes —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
 - Storm flooding of low ground and sea surges that damage and close what stands there, and a
   10-year and 100-year flood-risk map —

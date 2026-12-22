@@ -93,7 +93,6 @@ yet, so play is unchanged. Each is documented in the rules when a system wires i
 | Land and leases (ADR-015)                     | `parcels.ts`, `appraisal.ts`, `leases.ts`, `land-prices.ts`, `bids.ts`   |
 | Education and healthcare (ADR-033 to ADR-035) | `qualifications.ts`, `access.ts`, `care.ts`, `claims.ts`, `schooling.ts` |
 | Transport (ADR-019 to ADR-023)                | `graph.ts`, `roads.ts`, `traffic.ts`, `transit.ts`, `logistics.ts`       |
-| Water sources (ADR-036)                       | `hydrology.ts`                                                           |
 | Soil and deposits (ADR-037)                   | `soil.ts`, `resources.ts`                                                |
 | Floods and hazards (ADR-038)                  | `hazards.ts`, `basins.ts`, `flood.ts`                                    |
 | Emissions (ADR-039)                           | `environment.ts`                                                         |

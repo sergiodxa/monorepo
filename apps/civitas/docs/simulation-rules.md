@@ -40,7 +40,7 @@ gives its work per phase, `phases: { allocate({ world }) { … } }`
 
 | Phase    | Work                             | Systems                                                                           |
 | -------- | -------------------------------- | --------------------------------------------------------------------------------- |
-| declare  | post requests to owners          | migration, demographics, healthcare (urgent-care deaths)                          |
+| declare  | post requests to owners          | hydrology, migration, demographics, healthcare (urgent-care deaths)               |
 | allocate | owners allocate supply to demand | climate, utilities, census, traffic, education, healthcare                        |
 | settle   | money moves                      | hazards, healthcare (care billing), public-finance, economy, leasing, reliability |
 | respond  | react to what was allocated      | development, governance                                                           |
@@ -58,20 +58,21 @@ Systems in `SYSTEMS` order:
 | --- | ---------------- | ---------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | 1   | `climate`        | month                              | the climate normals, the weather setting                     | `weather`                                                                       |
 | 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings             | `flooded` on buildings; flood damage through `condition`                        |
-| 3   | `utilities`      | hour                               | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
-| 4   | `migration`      | week                               | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
-| 5   | `demographics`   | month                              | cohorts, housing                                             | people through `population`                                                     |
-| 6   | `census`         | day                                | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
-| 7   | `traffic`        | week                               | commuters, district travel times, road designs               | `flow` on road segments                                                         |
-| 8   | `education`      | day                                | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
-| 9   | `healthcare`     | day                                | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
-| 10  | `development`    | day                                | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
-| 11  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
-| 12  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
-| 13  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
-| 14  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
-| 15  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 16  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
+| 3   | `hydrology`      | month                              | rain, open ground, water delivered, wells                    | `aquifers`, `river`                                                             |
+| 4   | `utilities`      | hour                               | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
+| 5   | `migration`      | week                               | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
+| 6   | `demographics`   | month                              | cohorts, housing                                             | people through `population`                                                     |
+| 7   | `census`         | day                                | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
+| 8   | `traffic`        | week                               | commuters, district travel times, road designs               | `flow` on road segments                                                         |
+| 9   | `education`      | day                                | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
+| 10  | `healthcare`     | day                                | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
+| 11  | `development`    | day                                | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
+| 12  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
+| 13  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
+| 14  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
+| 15  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
+| 16  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 17  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -93,6 +94,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `utilities`                            | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
 | `climate`                              | `weather`                                                                                                                                                                                                     |
+| `hydrology`                            | `aquifers`, `river`                                                                                                                                                                                           |
 | `census`                               | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
 | `traffic`                              | `roads.segments.*.flow`                                                                                                                                                                                       |
 | `education`                            | `stats.education`                                                                                                                                                                                             |
@@ -168,6 +170,25 @@ The weather acts on play:
   `cooling`) draw extra power for each °C the month's mean temperature is above 24 °C.
 - **Water**: residents use 5 L more a day for each °C above 18 °C.
 
+## Water sources (monthly)
+
+Water producers draw from a source, `waterSource` on the type
+([ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md)):
+
+- **Aquifers**: two lie under the map, the shallow unconfined Pampeano and the deep confined
+  Puelche (`world.data.aquifers`). The `hydrology` system runs monthly in the declare phase,
+  before the climate draws the new month: it recharges them from rain on open ground (12%) and
+  leaking mains (25% of the water delivered), drains them to the river and the estuary, and
+  draws the deep one down by what wells pumped.
+- **Wells** pump from the deep aquifer, need more power as its head falls, and yield nothing
+  once it is drawn down to their screen.
+- **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
+  the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
+  month's rain.
+
+Open ground is counted by scanning the map once a month, and wells' draw reaches the aquifer a
+month later. Diagnostics do not yet name an aquifer or a low river as a shortfall's cause.
+
 ## Hazards (daily)
 
 The `hazards` system runs daily in the settle phase and draws storms and surges on each month's
@@ -201,8 +222,9 @@ touching its footprint's edges.
 
 1. Each building's `network` and `connected` are refreshed from the current road graph.
 2. For each utility, in the order electricity then water:
-   - `supply[c]` = Σ production of operating buildings on component `c`. A water pump's output
-     is scaled by its own electricity service, which is why electricity is solved first.
+   - `supply[c]` = Σ production of operating buildings on component `c`. A water producer's
+     output is scaled by its own electricity service, which is why electricity is solved first,
+     and limited by its source ([Water sources](#water-sources-monthly)).
    - The regional component adds the full import capacity (600 kW, 200 m³ a day).
    - `demand[c]` = Σ demand of operating buildings on `c`.
    - Each building's service = `min(1, supply[c] / demand[c])`; 1 when `c` demands nothing; 0
