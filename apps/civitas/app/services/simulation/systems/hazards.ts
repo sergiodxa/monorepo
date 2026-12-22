@@ -8,7 +8,7 @@
  */
 
 import type { DrainageReader } from "../basins";
-import type { FloodedTile, FloodRecord } from "../flood";
+import type { FloodedTile, FloodRecord, GroundTile } from "../flood";
 import type { Point } from "../geometry";
 import type { DrawnHazard, HazardKind, HazardProfile } from "../hazards";
 import type { System, SystemContext } from "../system";
@@ -17,7 +17,7 @@ import type { World } from "../world";
 import { basinsOf, buildDrainage, pointOf, spillOf } from "../basins";
 import { DAY, MONTH, toCalendar, YEAR } from "../calendar";
 import { elevationAt, isSea, isWater } from "../elevation";
-import { FLOOD_HISTORY_YEARS, pondBasin, spreadSurge } from "../flood";
+import { byHeight, FLOOD_HISTORY_YEARS, pondSorted, spreadSurge } from "../flood";
 import { BUENOS_AIRES_HAZARDS, drawMonthHazards } from "../hazards";
 import { FULL_CONDITION } from "../reliability";
 
@@ -105,10 +105,12 @@ export function stormFlood(world: World, intensity: number, hours: number): Floo
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let rain = (intensity * hours) / MM_PER_METRE;
 	let drained = (STREET_DRAINAGE * hours) / MM_PER_METRE;
+	let sealed = sealedTiles(world);
+	let width = world.data.config.width;
 	let runoffOf = (tiles: ReadonlyArray<Point>) => {
 		let runoff = 0;
 		for (let point of tiles) {
-			let share = isSealed(world, point) ? SEALED_RUNOFF : OPEN_RUNOFF;
+			let share = sealed[point.y * width + point.x] === 1 ? SEALED_RUNOFF : OPEN_RUNOFF;
 			runoff += Math.max(0, rain * share - drained) * tileArea;
 		}
 		return runoff;
@@ -132,9 +134,10 @@ export function pondPits(
 	let flooded: FloodedTile[] = [];
 	let byOutlet = new Map(pits.map((pit) => [pit.outlet, pit]));
 	let inflow = new Map<number, number>();
-	for (let { outlet, tiles, spill, into } of spillOrder(pits)) {
+	for (let pit of spillOrder(pits)) {
+		let { outlet, tiles, spill, into } = pit;
 		let runoff = (inflow.get(outlet) ?? 0) + runoffOf(tiles);
-		let pond = pondBasin(tiles, elevation, runoff, tileArea, spill);
+		let pond = pondSorted(groundOf(pit, elevation), runoff, tileArea, spill);
 		flooded.push(...pond.tiles);
 		if (pond.spilled > 0 && into !== null && byOutlet.has(into)) {
 			inflow.set(into, (inflow.get(into) ?? 0) + pond.spilled);
@@ -225,9 +228,45 @@ function byId(a: [string, number], b: [string, number]): number {
 	return a[0] < b[0] ? -1 : 1;
 }
 
-/** Whether rain on the tile runs off a road or a building rather than soaking in. */
-function isSealed(world: World, point: Point): boolean {
-	return world.layers.transport.get(point) !== 0 || world.buildingAt(point) !== undefined;
+/** Each pit's tiles from the lowest up, read once per pit, which lives as long as its ground. */
+const GROUND = new WeakMap<Pit, GroundTile[]>();
+
+/** The pit's tiles in the order water fills them. */
+function groundOf(pit: Pit, elevation: (point: Point) => number): GroundTile[] {
+	let ground = GROUND.get(pit);
+	if (ground !== undefined) return ground;
+	ground = byHeight(pit.tiles, elevation);
+	GROUND.set(pit, ground);
+	return ground;
+}
+
+/**
+ * The tiles where rain runs off a road or a building rather than soaking in, by tile index,
+ * marked from the roads and the buildings' footprints so a storm costs what is built.
+ */
+function sealedTiles(world: World): Uint8Array {
+	let { width, height } = world.data.config;
+	let sealed = new Uint8Array(width * height);
+	let transport = world.layers.transport;
+	if (transport.fill === 0) {
+		transport.eachNonFill((x, y) => {
+			sealed[y * width + x] = 1;
+		});
+	} else {
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				if (transport.get({ x, y }) !== 0) sealed[y * width + x] = 1;
+			}
+		}
+	}
+	for (let building of world.buildings()) {
+		let right = Math.min(width, building.x + building.width);
+		let bottom = Math.min(height, building.y + building.height);
+		for (let y = Math.max(0, building.y); y < bottom; y++) {
+			for (let x = Math.max(0, building.x); x < right; x++) sealed[y * width + x] = 1;
+		}
+	}
+	return sealed;
 }
 
 /** What drainage and surges read of the live world. */

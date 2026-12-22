@@ -87,6 +87,30 @@ describe("buildDrainage", () => {
 		expect(hollow?.pit).toBe(true);
 	});
 
+	test("a whole map's drainage, basins and spills read each tile's height and water once", () => {
+		let rows = Array.from({ length: 40 }, (_, y) =>
+			Array.from({ length: 40 }, (_, x) => (x === 0 ? null : 2 * Math.floor((x + y) / 7))),
+		);
+		let base = grid(rows);
+		let reads = { elevation: 0, water: 0 };
+		let reader: DrainageReader = {
+			width: base.width,
+			height: base.height,
+			elevation(point) {
+				reads.elevation += 1;
+				return base.elevation(point);
+			},
+			isWater(point) {
+				reads.water += 1;
+				return base.isWater(point);
+			},
+		};
+		let drainage = buildDrainage(reader);
+		for (let basin of basinsOf(drainage, reader)) spillOf(basin, drainage, reader);
+
+		expect(reads).toEqual({ elevation: 40 * 40, water: 40 * 40 });
+	});
+
 	test("a full hollow spills into the basin beyond its pour point", () => {
 		let reader = grid([[8, 2, 5, 1, 8]]);
 		let drainage = buildDrainage(reader);

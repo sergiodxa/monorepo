@@ -19,7 +19,8 @@ export interface DrainageReader {
 
 /**
  * The drainage of a whole map, by tile index (`y × width + x`). `flow` is the tile a tile drains
- * to, or `NO_FLOW` for an outlet; `outlet` is the index of the outlet its flow ends at.
+ * to, or `NO_FLOW` for an outlet; `outlet` is the index of the outlet its flow ends at. Basins and
+ * spills of a drainage read the heights it was traced from.
  */
 export interface Drainage {
 	width: number;
@@ -41,40 +42,83 @@ export interface Basin {
 /** The `flow` of an outlet: a tile that drains nowhere further. */
 export const NO_FLOW = -1;
 
-/** The four orthogonal offsets, north, east, south, west: the order ties are broken in. */
-const STEPS: ReadonlyArray<Point> = [
-	{ x: 0, y: -1 },
-	{ x: 1, y: 0 },
-	{ x: 0, y: 1 },
-	{ x: -1, y: 0 },
-];
-
 /** The point of a tile index. */
 export function pointOf(drainage: { width: number }, index: number): Point {
 	return { x: index % drainage.width, y: Math.floor(index / drainage.width) };
 }
 
-/** The index of a point inside the map, or `NO_FLOW` outside it. */
-function indexOf(reader: { width: number; height: number }, point: Point): number {
-	if (point.x < 0 || point.y < 0 || point.x >= reader.width || point.y >= reader.height) {
-		return NO_FLOW;
-	}
-	return point.y * reader.width + point.x;
+/**
+ * A map's heights and water sampled once into flat arrays by tile index, so tracing drainage
+ * over a whole map reads each tile from the reader a single time.
+ */
+interface Grid {
+	width: number;
+	height: number;
+	elevation: Float64Array;
+	water: Uint8Array;
 }
+
+/** Each drainage's sampled grid, so basins and spills read the heights it was traced from. */
+const GRIDS = new WeakMap<Drainage, Grid>();
+
+/** The heights and water of every tile of the reader's map. */
+function sample(reader: DrainageReader): Grid {
+	let size = reader.width * reader.height;
+	let grid: Grid = {
+		width: reader.width,
+		height: reader.height,
+		elevation: new Float64Array(size),
+		water: new Uint8Array(size),
+	};
+	let point = { x: 0, y: 0 };
+	for (let y = 0, index = 0; y < reader.height; y++) {
+		for (let x = 0; x < reader.width; x++, index++) {
+			point.x = x;
+			point.y = y;
+			grid.water[index] = reader.isWater(point) ? 1 : 0;
+			grid.elevation[index] = reader.elevation(point);
+		}
+	}
+	return grid;
+}
+
+/** The grid `drainage` was traced from, sampling the reader when it is not known. */
+function gridOf(drainage: Drainage, reader: DrainageReader): Grid {
+	let grid = GRIDS.get(drainage);
+	if (grid !== undefined) return grid;
+	grid = sample(reader);
+	GRIDS.set(drainage, grid);
+	return grid;
+}
+
+/**
+ * Fills `into` with the neighbours of `index` north, east, south and west, `NO_FLOW` past the
+ * map's edge, so a walk over millions of tiles allocates nothing per step.
+ */
+function neighboursOf(grid: { width: number; height: number }, index: number, into: Int32Array) {
+	let x = index % grid.width;
+	into[0] = index >= grid.width ? index - grid.width : NO_FLOW;
+	into[1] = x < grid.width - 1 ? index + 1 : NO_FLOW;
+	into[2] = index < grid.width * (grid.height - 1) ? index + grid.width : NO_FLOW;
+	into[3] = x > 0 ? index - 1 : NO_FLOW;
+}
+
+/** Scratch space for `neighboursOf`, one walk at a time. */
+const AROUND = new Int32Array(4);
 
 /**
  * Where a tile drains: water is an outlet; land drains to its lowest strictly lower neighbour,
  * the first in north, east, south, west order among equals, and is a pit when none is lower.
  */
-function flowOf(reader: DrainageReader, index: number): number {
-	let point = pointOf(reader, index);
-	if (reader.isWater(point)) return NO_FLOW;
+function flowOf(grid: Grid, index: number): number {
+	if (grid.water[index] === 1) return NO_FLOW;
 	let best = NO_FLOW;
-	let bestHeight = reader.elevation(point);
-	for (let step of STEPS) {
-		let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
+	let bestHeight = grid.elevation[index]!;
+	neighboursOf(grid, index, AROUND);
+	for (let step = 0; step < 4; step++) {
+		let neighbour = AROUND[step]!;
 		if (neighbour === NO_FLOW) continue;
-		let height = reader.elevation(pointOf(reader, neighbour));
+		let height = grid.elevation[neighbour]!;
 		if (height < bestHeight) {
 			best = neighbour;
 			bestHeight = height;
@@ -83,48 +127,48 @@ function flowOf(reader: DrainageReader, index: number): number {
 	return best;
 }
 
-/** Fills `outlet` for each of `indices` by following flow, memoising along the way. */
-function resolveOutlets(drainage: Drainage, indices: Iterable<number>, stale: Set<number>) {
-	for (let start of indices) {
-		if (!stale.has(start)) continue;
-		let path: number[] = [];
+/** Fills every tile's `outlet` by following flow, memoising along the way. */
+function resolveOutlets(drainage: Drainage) {
+	let size = drainage.flow.length;
+	let stale = new Uint8Array(size).fill(1);
+	let path: number[] = [];
+	for (let start = 0; start < size; start++) {
+		if (stale[start] === 0) continue;
+		path.length = 0;
 		let current = start;
-		while (stale.has(current) && drainage.flow[current] !== NO_FLOW) {
+		while (stale[current] === 1 && drainage.flow[current] !== NO_FLOW) {
 			path.push(current);
 			current = drainage.flow[current]!;
 		}
-		let outlet = stale.has(current) ? current : drainage.outlet[current]!;
-		if (stale.has(current)) {
+		let outlet = stale[current] === 1 ? current : drainage.outlet[current]!;
+		if (stale[current] === 1) {
 			drainage.outlet[current] = outlet;
-			stale.delete(current);
+			stale[current] = 0;
 		}
 		for (let index of path) {
 			drainage.outlet[index] = outlet;
-			stale.delete(index);
+			stale[index] = 0;
 		}
 	}
 }
 
-/** The drainage of every tile of the map. */
+/**
+ * The drainage of every tile of the map, traced over flat arrays so a 1,420 × 1,420 map costs
+ * tens of milliseconds.
+ */
 export function buildDrainage(reader: DrainageReader): Drainage {
-	let size = reader.width * reader.height;
+	let grid = sample(reader);
+	let size = grid.width * grid.height;
 	let drainage: Drainage = {
-		width: reader.width,
-		height: reader.height,
+		width: grid.width,
+		height: grid.height,
 		flow: new Int32Array(size),
 		outlet: new Int32Array(size),
 	};
-	let stale = new Set<number>();
-	for (let index = 0; index < size; index++) {
-		drainage.flow[index] = flowOf(reader, index);
-		stale.add(index);
-	}
-	resolveFlats(drainage, reader);
-	resolveOutlets(
-		drainage,
-		Array.from({ length: size }, (_, index) => index),
-		stale,
-	);
+	GRIDS.set(drainage, grid);
+	for (let index = 0; index < size; index++) drainage.flow[index] = flowOf(grid, index);
+	resolveFlats(drainage, grid);
+	resolveOutlets(drainage);
 	return drainage;
 }
 
@@ -133,25 +177,27 @@ export function buildDrainage(reader: DrainageReader): Drainage {
  * tiles that has a lower neighbour, so a plain drains as one surface. A flat with no way down is
  * one pit, outlet at its first tile, so a flat-floored hollow ponds as a whole.
  */
-function resolveFlats(drainage: Drainage, reader: DrainageReader) {
+function resolveFlats(drainage: Drainage, grid: Grid) {
 	let size = drainage.flow.length;
 	let done = new Uint8Array(size);
+	let member = new Int32Array(size).fill(NO_FLOW);
+	let reached = new Int32Array(size).fill(NO_FLOW);
 	for (let start = 0; start < size; start++) {
-		if (done[start] === 1 || drainage.flow[start] !== NO_FLOW) continue;
-		if (reader.isWater(pointOf(reader, start))) continue;
-		let flat = flatAround(reader, start);
+		if (done[start] === 1 || drainage.flow[start] !== NO_FLOW || grid.water[start] === 1) continue;
+		let flat = flatAround(grid, start, member);
 		for (let index of flat) done[index] = 1;
-		let exits = flat.filter((index) => drainage.flow[index] !== NO_FLOW);
-		let queue = exits.length > 0 ? exits : [Math.min(...flat)];
-		let members = new Set(flat);
-		let reached = new Set(queue);
+		let exits = Array.from(flat.filter((index) => drainage.flow[index] !== NO_FLOW));
+		let queue = exits.length > 0 ? exits : [flat[0]!];
+		for (let index of queue) reached[index] = start;
 		for (let head = 0; head < queue.length; head++) {
 			let index = queue[head]!;
-			let point = pointOf(reader, index);
-			for (let step of STEPS) {
-				let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
-				if (neighbour === NO_FLOW || !members.has(neighbour) || reached.has(neighbour)) continue;
-				reached.add(neighbour);
+			neighboursOf(grid, index, AROUND);
+			for (let step = 0; step < 4; step++) {
+				let neighbour = AROUND[step]!;
+				if (neighbour === NO_FLOW || member[neighbour] !== start || reached[neighbour] === start) {
+					continue;
+				}
+				reached[neighbour] = start;
 				drainage.flow[neighbour] = index;
 				queue.push(neighbour);
 			}
@@ -159,27 +205,31 @@ function resolveFlats(drainage: Drainage, reader: DrainageReader) {
 	}
 }
 
-/** The land tiles at `start`'s height connected to it, in ascending index order. */
-function flatAround(reader: DrainageReader, start: number): number[] {
-	let height = reader.elevation(pointOf(reader, start));
-	let found = new Set([start]);
-	let queue = [start];
-	for (let head = 0; head < queue.length; head++) {
-		let point = pointOf(reader, queue[head]!);
-		for (let step of STEPS) {
-			let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
-			if (neighbour === NO_FLOW || found.has(neighbour)) continue;
-			let next = pointOf(reader, neighbour);
-			if (reader.isWater(next) || reader.elevation(next) !== height) continue;
-			found.add(neighbour);
-			queue.push(neighbour);
+/**
+ * The land tiles at `start`'s height connected to it, in ascending index order, each marked in
+ * `member` with `start`.
+ */
+function flatAround(grid: Grid, start: number, member: Int32Array): Int32Array {
+	let height = grid.elevation[start];
+	member[start] = start;
+	let found = [start];
+	for (let head = 0; head < found.length; head++) {
+		let index = found[head]!;
+		neighboursOf(grid, index, AROUND);
+		for (let step = 0; step < 4; step++) {
+			let neighbour = AROUND[step]!;
+			if (neighbour === NO_FLOW || member[neighbour] === start) continue;
+			if (grid.water[neighbour] === 1 || grid.elevation[neighbour] !== height) continue;
+			member[neighbour] = start;
+			found.push(neighbour);
 		}
 	}
-	return [...found].sort((a, b) => a - b);
+	return Int32Array.from(found).sort();
 }
 
 /** Every basin of the map, ordered by outlet index, with its tiles and lowest land height. */
 export function basinsOf(drainage: Drainage, reader: DrainageReader): Basin[] {
+	let grid = gridOf(drainage, reader);
 	let byOutlet = new Map<number, Basin>();
 	for (let index = 0; index < drainage.outlet.length; index++) {
 		let outlet = drainage.outlet[index]!;
@@ -187,15 +237,14 @@ export function basinsOf(drainage: Drainage, reader: DrainageReader): Basin[] {
 		if (basin === undefined) {
 			basin = {
 				outlet,
-				pit: !reader.isWater(pointOf(drainage, outlet)),
+				pit: grid.water[outlet] === 0,
 				tiles: [],
 				lowest: Infinity,
 			};
 			byOutlet.set(outlet, basin);
 		}
 		basin.tiles.push(index);
-		let point = pointOf(drainage, index);
-		if (!reader.isWater(point)) basin.lowest = Math.min(basin.lowest, reader.elevation(point));
+		if (grid.water[index] === 0) basin.lowest = Math.min(basin.lowest, grid.elevation[index]!);
 	}
 	return [...byOutlet.values()].sort((a, b) => a.outlet - b.outlet);
 }
@@ -221,13 +270,14 @@ export interface Spill {
  * ties keep the first pair in tile order, so the same map always spills the same way.
  */
 export function spillOf(basin: Basin, drainage: Drainage, reader: DrainageReader): Spill {
+	let grid = gridOf(drainage, reader);
 	let spill: Spill = { height: Infinity, into: null };
 	for (let index of basin.tiles) {
-		let point = pointOf(drainage, index);
-		for (let step of STEPS) {
-			let neighbour = indexOf(reader, { x: point.x + step.x, y: point.y + step.y });
+		neighboursOf(grid, index, AROUND);
+		for (let step = 0; step < 4; step++) {
+			let neighbour = AROUND[step]!;
 			if (neighbour === NO_FLOW || drainage.outlet[neighbour] === basin.outlet) continue;
-			let pour = Math.max(reader.elevation(point), reader.elevation(pointOf(drainage, neighbour)));
+			let pour = Math.max(grid.elevation[index]!, grid.elevation[neighbour]!);
 			if (pour < spill.height) spill = { height: pour, into: drainage.outlet[neighbour]! };
 		}
 	}

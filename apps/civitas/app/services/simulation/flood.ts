@@ -85,9 +85,39 @@ export function pondBasin(
 	if (excess <= 0 || tiles.length === 0) {
 		return { level: -Infinity, tiles: [], ponded: 0, spilled: Math.max(0, excess) };
 	}
-	let sorted = tiles
+	return pondSorted(byHeight(tiles, elevation), excess, tileArea, spillHeight);
+}
+
+/** A basin tile with its ground height. */
+export interface GroundTile {
+	point: Point;
+	height: number;
+}
+
+/**
+ * A basin's tiles from the lowest up, ties in their given order: the order `pondBasin` fills
+ * them in, which a caller ponding the same basin again can keep and pass to `pondSorted`.
+ */
+export function byHeight(
+	tiles: ReadonlyArray<Point>,
+	elevation: (point: Point) => number,
+): GroundTile[] {
+	return tiles
 		.map((point, order) => ({ point, height: elevation(point), order }))
-		.sort((a, b) => a.height - b.height || a.order - b.order);
+		.sort((a, b) => a.height - b.height || a.order - b.order)
+		.map(({ point, height }) => ({ point, height }));
+}
+
+/** `pondBasin` over tiles already in `byHeight` order. */
+export function pondSorted(
+	sorted: ReadonlyArray<GroundTile>,
+	excess: number,
+	tileArea: number,
+	spillHeight = Infinity,
+): Pond {
+	if (excess <= 0 || sorted.length === 0) {
+		return { level: -Infinity, tiles: [], ponded: 0, spilled: Math.max(0, excess) };
+	}
 	let level = spillHeight;
 	let volumeBelow = 0;
 	for (let count = 1; count <= sorted.length; count++) {
