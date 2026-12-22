@@ -54,7 +54,7 @@ test("refuses selection across the game and its dialogs, and keeps text fields e
 
 	let field = document.createElement("input");
 	field.name = "city";
-	dialog.append(field);
+	dialog.insertAdjacentElement("beforeend", field);
 	expect(getComputedStyle(field).userSelect).toBe("text");
 	await userEvent.type(field, "Villa Nueva");
 	expect(field.value).toBe("Villa Nueva");
