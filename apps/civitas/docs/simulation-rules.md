@@ -748,26 +748,29 @@ each charge converts its price in units with `toCentavos`, or rounds an amount a
 centavos (a tax rate times wages paid, a share of income) with `roundCentavos`, once, half to
 even, where it is charged. A charge that rounds to 0 moves nothing.
 
-| #   | Flow                    | From → to                            | Amount                                                                                                          |
-| --- | ----------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| 1   | `wages`                 | building owner → households          | workers × wage, per building, less the inbound commuters' share                                                 |
-| 1b  | `commuter-wages`        | building owner → external            | the inbound commuters' share of each payroll                                                                    |
-| 2   | `exports`               | external → businesses                | workers × `exportsPerWorker`, per industrial building                                                           |
-| 3   | `regional-wages`        | external → households                | commuters × wage                                                                                                |
-| 4   | `rent`                  | households → businesses              | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
-| 5   | `income-tax`            | households → each levying government | wages paid (local and regional) × each levying government's income rate, innermost first                        |
-| 5b  | `pensions`              | external → households                | residents aged 65 or over × 0.55 of the scenario wage, under `pensions: national`                               |
-| 6   | `electricity`           | each consumer → municipality         | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
-| 7   | `water`                 | each consumer → municipality         | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
-| 8   | `electricity-imports`   | municipality → external              | imported kWh × import price                                                                                     |
-| 9   | `water-imports`         | municipality → external              | imported m³ × import price                                                                                      |
-| 9b  | `generation-fuel`       | generator owner → external           | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
-| 9c  | `electricity-contracts` | contract owner → external            | kWh drawn from each grid contract × its price a kWh                                                             |
-| 9d  | `generation-gas`        | gas plant owner → external           | m³ of gas the month's generation burned × the gas price                                                         |
-| 10  | `consumption`           | households → businesses              | household spending, from disposable income and savings                                                          |
-| 11  | `business-tax`          | businesses → each levying government | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
-| 12  | `upkeep`                | building owner → external            | `monthlyUpkeep`, per building                                                                                   |
-| 13  | `dividends`             | businesses → households, external    | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
+| #   | Flow                        | From → to                                      | Amount                                                                                                          |
+| --- | --------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| 1   | `wages`                     | building owner → households                    | workers × wage, per building, less the inbound commuters' share                                                 |
+| 1b  | `commuter-wages`            | building owner → external                      | the inbound commuters' share of each payroll                                                                    |
+| 2   | `exports`                   | external → businesses                          | workers × `exportsPerWorker`, per industrial building                                                           |
+| 3   | `regional-wages`            | external → households                          | commuters × wage                                                                                                |
+| 4   | `rent`                      | households → businesses                        | households × dwelling area × rent per m² × (1 + land value for homes there), per developer-owned building       |
+| 5   | `income-tax`                | households → each levying government           | wages paid (local and regional) × each levying government's income rate, innermost first                        |
+| 5b  | `pensions`                  | external → households                          | residents aged 65 or over × 0.55 of the scenario wage, under `pensions: national`                               |
+| 6   | `electricity`               | each consumer → municipality                   | metered kWh × the tariff that applies to the consumer, from `utilityTariff`; the municipality's own use is free |
+| 7   | `water`                     | each consumer → municipality                   | metered m³ × the tariff that applies to the consumer, from `utilityTariff`                                      |
+| 8   | `electricity-imports`       | municipality → external                        | imported kWh × import price                                                                                     |
+| 9   | `water-imports`             | municipality → external                        | imported m³ × import price                                                                                      |
+| 9b  | `generation-fuel`           | generator owner → external                     | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
+| 9e  | `commuting-fuel`            | households → external                          | litres residents' cars burned on the city's roads × the pump price                                              |
+| 9f  | `freight-fuel`              | businesses → external                          | 2% of shop sales at the base fuel price, scaled by the pump price                                               |
+| 9g  | `fuel-tax` / `fuel-subsidy` | buyers and the government whose policy applies | litres bought × the policy's amount per litre                                                                   |
+| 9c  | `electricity-contracts`     | contract owner → external                      | kWh drawn from each grid contract × its price a kWh                                                             |
+| 9d  | `generation-gas`            | gas plant owner → external                     | m³ of gas the month's generation burned × the gas price                                                         |
+| 10  | `consumption`               | households → businesses                        | household spending, from disposable income and savings                                                          |
+| 11  | `business-tax`              | businesses → each levying government           | (exports + rent + consumption) × each levying government's business rate, innermost first                       |
+| 12  | `upkeep`                    | building owner → external                      | `monthlyUpkeep`, per building                                                                                   |
+| 13  | `dividends`                 | businesses → households, external              | under a growing pace, a quarter of the businesses' balance above six months of their spending                   |
 
 **Wages by qualification** (`wages.ts`, under `wages: qualified`): each building type lists the
 shares of its jobs whose post needs a qualification (`posts`): shops ask secondary school of a
@@ -794,9 +797,32 @@ spending rises 10% and the treasury holds 12% more.
 
 **Generation fuel**: each hour, utilities meter 0.27 litres of diesel for every kWh the network
 draws from a diesel generator, by the account that owns it. The month's bill prices it at the
-wholesale price the world oil price implies, about 0.82 a litre at a steady 75 a barrel, so a
-diesel kWh costs about 0.22, above the default 0.18 tariff. Under `generationFuel: free`
+local wholesale price, about 0.82 a litre at 75 a barrel, so a diesel kWh costs about 0.22,
+above the default 0.18 tariff. Under `generationFuel: free`
 generators burn fuel nobody pays for and the books carry no `generation-fuel` line.
+
+**Oil and fuel** ([ADR-045](../../../docs/adr/civitas/ADR-045-world-oil-price-fuel-costs-and-the-electric-share.md), `fuel.ts`, `world.data.fuel`):
+`oilMarket` decides how the world price of a barrel moves. `steady` holds it at 75; `normal`
+lets it drift back toward 75 over a couple of years, with an occasional supply cut (30–80% up)
+or glut (25–45% down); `volatile` doubles the drift and triples the shocks. Each month a third of
+the gap between the world price and the local wholesale fuel price passes through, so a shock
+reaches the city over about a quarter. Diesel generators pay the local wholesale price, gas
+plants a gas price that moves with it, and supplies run in the order of what a kWh costs at
+the month's prices. Each month's record keeps the oil and pump prices, the electric share of
+cars and what households, businesses and the treasury spent on fuel (`history[n].fuel`).
+
+Under `vehicleFuel: bought`, households pay each month for the fuel residents' cars burned on
+the city's roads (`commuting-fuel`), out of what they would spend in shops, and shops pay for
+the fuel their freight burned delivering what households bought, 2% of their sales at the base
+fuel price (`freight-fuel`). Cars turn electric as the fleet renews, about one in 144 a month:
+buyers pick electric more often the more a km at the pump costs against a km at the household
+electricity tariff, and the later the era. Electric cars burn no fuel.
+
+The `fuel-pricing` mechanism, open to any government that taxes over the city (the city's own
+overriding the nation's), adds a tax on each litre households and shops buy (0.30 by default, up
+to 3, `fuel-tax`) or a subsidy of part of each litre (0.20 by default, up to 2 and never more
+than the wholesale price, `fuel-subsidy`). Buyers weigh the pump price with it, so a tax speeds
+the turn to electric cars and a subsidy slows it. Fuel for power stays untaxed.
 
 **Large power supplies** ([ADR-058](../../../docs/adr/civitas/ADR-058-large-power-supplies-and-how-they-deliver.md)):
 grid contracts buy power from the national grid at a substation, with the capacity charge paid
