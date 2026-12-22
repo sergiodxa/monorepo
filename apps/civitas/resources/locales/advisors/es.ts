@@ -158,6 +158,15 @@ export default {
 				advice:
 					"Es el momento de ordenar las cuentas: ahora la legislatura vota impuestos aunque la gente esté enojada. Subí uno o recortá gastos; un préstamo solo compra tiempo.",
 			},
+			"outside-tax": {
+				first: {
+					a: "{$government} cambió {$tax}. No es decisión nuestra, pero los vecinos lo pueden sentir.",
+					b: "Novedad de afuera: {$government} movió la tasa de {$tax}.",
+					c: "{$government} tocó {$tax}. Voy a mirar qué les hace al bolsillo de los hogares.",
+				},
+				advice:
+					"En Leyes está la tasa nueva, entre las decisiones de otros gobiernos. Si aprieta a los hogares, aflojar un impuesto propio puede amortiguarlo.",
+			},
 		},
 		utilities: {
 			"power-shortage": {

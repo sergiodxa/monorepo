@@ -154,6 +154,15 @@ export default {
 				advice:
 					"This is the moment to fix the books: the chamber passes taxes now even with people angry. Raise one, or cut spending; a loan only buys time.",
 			},
+			"outside-tax": {
+				first: {
+					a: "{$government} changed {$tax}. It isn't our decision, but our residents may feel it.",
+					b: "News from outside: {$government} moved its rate on {$tax}.",
+					c: "{$government} touched {$tax}. I'll watch what it does to households' pockets.",
+				},
+				advice:
+					"Laws shows the new rate under the decisions of other governments. If it squeezes households, easing a tax of our own can soften it.",
+			},
 		},
 		utilities: {
 			"power-shortage": {

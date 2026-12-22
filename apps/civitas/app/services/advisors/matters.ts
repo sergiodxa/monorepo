@@ -304,6 +304,12 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: {},
 	},
+	"treasury.outside-tax": {
+		advisor: "treasury",
+		tone: "warning",
+		levels: ONCE,
+		params: { government: "government", tax: "tax" },
+	},
 	"utilities.cut-off": {
 		advisor: "utilities",
 		tone: "problem",
@@ -533,6 +539,7 @@ export interface RaiseContext {
 /** The engine changes that raise matters, each with every matter it can raise. */
 export const CHANGE_MATTERS = {
 	fiscal: ["treasury.emergency"],
+	decision: ["treasury.outside-tax"],
 	breakdown: ["utilities.cut-off"],
 	ledger: ["utilities.diesel-loss"],
 	flood: ["environment.flood-storm", "environment.flood-surge", "environment.flood-displaced"],
@@ -547,6 +554,7 @@ export const CHANGE_MATTERS = {
 		"politics.veto-overridden",
 		"politics.bill-passed",
 		"politics.bill-failed",
+		"treasury.outside-tax",
 	],
 	opinion: ["politics.approval-low"],
 	agreement: ["politics.agreement-offer"],
@@ -750,7 +758,7 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 
 /**
  * The matters one engine change raises. Fiscal state, approval and agreements count only for the
- * player's government when the page names it; a bill speaks of a tax only when it changes one.
+ * player's government when the page names it, and another government's tax change only then.
  */
 export function raisedByChange(
 	change: WorldChange,
@@ -758,6 +766,8 @@ export function raisedByChange(
 ): ReadonlyArray<Raised> {
 	let ours = (government: string) =>
 		context.government === undefined || context.government === government;
+	let outside = (government: string) =>
+		context.government !== undefined && context.government !== government;
 	switch (change.type) {
 		case "fiscal": {
 			let { emergency, reserveMonths } = change.fiscal;
@@ -787,8 +797,21 @@ export function raisedByChange(
 			}
 			return raised;
 		}
-		case "bill":
+		case "decision": {
+			let { government, action } = change.decision;
+			return action.kind === "tax-rate" && outside(government)
+				? [raise("treasury.outside-tax", false, { government, tax: action.tax })]
+				: [];
+		}
+		case "bill": {
+			let { status, command } = change.bill;
+			if (status === "passed" && command.type === "set-tax-rate" && outside(command.actor)) {
+				return [
+					raise("treasury.outside-tax", false, { government: command.actor, tax: command.tax }),
+				];
+			}
 			return billMatters(change.bill);
+		}
 		case "opinion":
 			return ours(change.government) && change.opinion.approval < LOW_APPROVAL
 				? [raise("politics.approval-low")]

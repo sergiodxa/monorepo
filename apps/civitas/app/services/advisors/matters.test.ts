@@ -397,6 +397,34 @@ describe("raisedByChange", () => {
 		expect(raisedByChange(fiscal("province", 0.5), { government: "city" })).toEqual([]);
 	});
 
+	test("another government's tax change reaches the treasury, never the player's own", () => {
+		let decision = (government: string): WorldChange => ({
+			type: "decision",
+			decision: {
+				at: 0,
+				government,
+				rule: "balance-budget",
+				action: { kind: "tax-rate", tax: "income", from: 0.1, to: 0.12 },
+				measured: 0,
+				threshold: 0,
+			},
+		});
+		expect(raisedByChange(decision("province"), { government: "city" })).toEqual([
+			{
+				matter: "treasury.outside-tax",
+				severe: false,
+				params: { government: "province", tax: "income" },
+			},
+		]);
+		expect(raisedByChange(decision("city"), { government: "city" })).toEqual([]);
+		expect(raisedByChange(decision("province"))).toEqual([]);
+		let passed = billChange({
+			status: "passed",
+			command: { type: "set-tax-rate", actor: "province", tax: "business", rate: 0.05 },
+		});
+		expect(raisedByChange(passed, { government: "city" })[0]?.matter).toBe("treasury.outside-tax");
+	});
+
 	test("diesel fuel on last month's ledger raises the loss", () => {
 		let ledger = (fuel: number): WorldChange => ({
 			type: "ledger",
