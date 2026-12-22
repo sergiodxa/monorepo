@@ -11,26 +11,41 @@ import { expect, test } from "vitest";
 import type { GameSettings } from "~/app/services/simulation/settings";
 
 import { DAY, MONTH } from "~/app/services/simulation/calendar";
-import { ROAD } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ROAD } from "~/app/services/simulation/catalog";
 import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
 import { levelFor } from "~/app/services/simulation/elevation";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
+import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 import { firmWaterShare } from "~/app/services/simulation/water-sources";
 import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 
 import type { WellRunOptions } from "./player";
 
-import { addWaterSource, placeWithStreets, playMonth, playMonths, zoneMore } from "./player";
+import {
+	addWaterSource,
+	contractCovering,
+	contractPays,
+	placeWithStreets,
+	playMonth,
+	playMonths,
+	zoneMore,
+} from "./player";
 
-/** The grid town every test starts from, played for `months` by the well-run player. */
+/**
+ * The grid town every test starts from, played for `months` by the well-run player, its land
+ * premiums spendable so a test reads the player's choices rather than a small town's deficit.
+ */
 function played(
 	months: number,
 	options: WellRunOptions = {},
 	settings: Partial<GameSettings> = {},
 ) {
 	let sim = Simulation.create(
-		{ seed: "well-run", settings: { ...DEFAULT_CONFIG.settings, ...settings } },
+		{
+			seed: "well-run",
+			settings: { ...DEFAULT_CONFIG.settings, landIncome: "spendable", ...settings },
+		},
 		{ trackChanges: false },
 	);
 	layoutGridCity(sim);
@@ -104,7 +119,10 @@ test("the player relays a full water main as a trunk main", () => {
 }, 60_000);
 
 test("the well-run player keeps the city solvent for ten years with full primary care", () => {
-	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	let sim = Simulation.create(
+		{ seed: "well-run", settings: { ...DEFAULT_SETTINGS, landIncome: "spendable" } },
+		{ trackChanges: false },
+	);
 	layoutGridCity(sim, { columns: 4, rows: 2, services: true });
 	let account = sim.world.data.governments[sim.world.data.player.government]?.account ?? "";
 	for (let year = 0; year < 10; year++) {
@@ -301,4 +319,71 @@ test("once the river's dry-month allowance is spoken for, new water comes from w
 	expect(river.length).toBeLessThanOrEqual(Math.ceil(900 / 150) + 1);
 	expect(other.length).toBeGreaterThan(0);
 	expect(sources.length).toBeGreaterThanOrEqual(16);
+}, 60_000);
+
+test("a grid contract is signed once diesel's extra cost on its kWh exceeds the contract's upkeep", () => {
+	let small = BUILDING_TYPES.gridContractSmall!;
+	let breakEven = small.monthlyUpkeep / (0.226 - (small.capabilities.electricityPrice ?? 0));
+
+	expect(contractPays(0.226, breakEven * 0.9, small)).toBe(false);
+	expect(contractPays(0.226, breakEven * 1.1, small)).toBe(true);
+	expect(contractPays(0.12, breakEven * 10, small)).toBe(false);
+});
+
+test("a city a few megawatts short signs the smallest contract that covers it, not the largest", () => {
+	let contracts = ["gridContractLarge", "gridContractMedium", "gridContractSmall"].map(
+		(id) => BUILDING_TYPES[id]!,
+	);
+
+	expect(contractCovering(contracts, 4_000)?.id).toBe("gridContractSmall");
+	expect(contractCovering(contracts, 40_000)?.id).toBe("gridContractMedium");
+	expect(contractCovering(contracts, 4_000_000)?.id).toBe("gridContractLarge");
+	expect(contractCovering([], 4_000)).toBeNull();
+});
+
+test("a careful player raises the tax its city levies while its treasury runs a deficit", () => {
+	let { sim } = played(0);
+	let government = sim.world.data.governments[sim.world.data.player.government]!;
+	let before = government.taxRates.business;
+	let { account } = government;
+	sim.world.transfer(
+		account,
+		sim.world.data.city.external,
+		sim.world.balance(account),
+		"test-drain",
+	);
+	sim.world.data.ledger.previous[account] = {
+		"generation-fuel": -1_000_000,
+		electricity: 10_000,
+	};
+
+	playMonth(sim);
+
+	expect(government.taxRates.business).toBeCloseTo(before + 0.01, 9);
+});
+
+test("a spendthrift levies no tax of its own and opens more services than need asks", () => {
+	let services = (owned: Array<{ type: string }>) =>
+		owned.filter((building) => building.type === "school" || building.type === "clinic").length;
+	let careful = played(12);
+	let { sim, owned } = played(12, { finances: "spendthrift" });
+	let government = sim.world.data.governments[sim.world.data.player.government]!;
+
+	expect(government.taxRates.business).toBe(0);
+	expect(services(owned)).toBeGreaterThan(services(careful.owned));
+}, 120_000);
+
+test("a player told to burn diesel adds generators and signs no contract", () => {
+	let { owned } = played(12, { power: "diesel" });
+
+	expect(owned.some((building) => building.type.startsWith("gridContract"))).toBe(false);
+}, 60_000);
+
+test("a contract too wide for one block gets an empty area of several blocks laid for it", () => {
+	let sim = wealthy({ seed: "well-run", width: 128, height: 96 });
+	sim.world.data.stats.population = 30_000;
+	let rejections: Parameters<typeof placeWithStreets>[2] = [];
+
+	expect(placeWithStreets(sim, "gridContractMedium", rejections)).toBe(true);
+	expect(rejections).toEqual([]);
 }, 60_000);
