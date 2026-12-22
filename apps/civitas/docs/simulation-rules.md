@@ -265,12 +265,16 @@ report gives each component its `losses`, its `full` lines and its `bridges`, th
 failure would cut buildings off; `crossings(world, network)` lists where two governments' lines
 meet and what each junction could carry.
 
-| Line design       | Capacity        | Loss per km |
-| ----------------- | --------------- | ----------- |
-| feeder            | 2,000 kW        | 1%          |
-| transmission line | 40,000 kW       | 0.2%        |
-| water main        | 1,000 m³ a day  | 0.5%        |
-| trunk main        | 20,000 m³ a day | 0.2%        |
+| Line design       | Capacity         | Loss per km |
+| ----------------- | ---------------- | ----------- |
+| feeder            | 100,000 kW       | 1%          |
+| transmission line | 1,000,000 kW     | 0.2%        |
+| water main        | 30,000 m³ a day  | 0.5%        |
+| trunk main        | 300,000 m³ a day | 0.2%        |
+| sewer main        | 30,000 m³ a day  | 0           |
+| storm drain       | 60,000 m³ a day  | 0           |
+
+Lines laid under streets carry a city of about 100,000 residents; trunk lines serve larger ones.
 
 ## Census (daily)
 
