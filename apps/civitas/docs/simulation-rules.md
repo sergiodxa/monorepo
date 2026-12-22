@@ -363,8 +363,8 @@ A **waste-to-energy incinerator** (73,000,000 over two years, 150,000 a month, 6
 burns up to 400 t a day at 85 a tonne (`waste-burning`), taking what the sorting plants leave
 ahead of any landfill. At full intake it supplies 9,200 kW to the grid (550 kWh a tonne) at no
 fuel cost and puts 240 kg NOx and 8 kg PM2.5 a day into the air; its power and smoke follow what
-the trucks bring, in 5% steps. A tenth of the weight goes on as ash to its nearest landfill or
-dump, which it needs. At about twice a landfill's cost a tonne once its power is valued, it pays
+the trucks bring, in 5% steps. A quarter of the weight goes on as ash to its nearest landfill or
+dump, which it needs, sparing about 110,000 t of landfill a year at full intake. At about twice a landfill's cost a tonne once its power is valued, it pays
 for a city of several hundred thousand short of land; the report adds `burned`.
 
 ## Hazards (daily)
