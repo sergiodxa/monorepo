@@ -418,22 +418,26 @@ or needs campaign features.
 A reader gives a chapter kudos with one tap at the end of it, with no account and no captcha.
 
 ```text
-kudos     chapter_id, voter_hash, ip_hash, created_at     -- primary key (chapter_id, voter_hash)
-chapters  … kudos_count                                    -- kept in step by the same statement
+story_kudos  chapter_id, voter_hash, ip_hash, created_at   -- primary key (chapter_id, voter_hash)
 ```
 
-- **One per reader per chapter:** `voter_hash` is an HMAC of the chapter id and the reader's
+- **One per reader per chapter:** `voter_hash` is an HMAC, keyed per chapter, of the reader's
   identity: the account when signed in, else a signed, anonymous cookie set on the first kudos,
-  so kudos rows from one reader cannot be linked across chapters. Tapping again takes it back.
+  so kudos rows from one reader cannot be linked across chapters. Tapping again takes it back. Both
+  identities are looked up, so a reader who signs in later keeps the kudos they gave.
 - **IP caps the stuffing:** 30 kudos per IP per chapter and 300 per IP per day. Counting one
   kudos per IP alone would lose readers behind a shared IP (a household, a school, a mobile
   carrier's shared addresses), while a cleared cookie still cannot add more than the cap.
-- **Bots:** the same signed page token as comments, so a kudos needs a page view from the last
-  day and at least 3 seconds on the page. Without JavaScript, the button is a form `POST` that
-  returns to the chapter.
-- **Shown:** the count beside the button, the story's total and each chapter's count on the
-  story page, and the most-loved chapters in the CMS dashboard. Kudos that the CMS marks as an
-  IP's burst are removed in one action.
+- **No page token:** the button loads as the reader reaches the chapter's end, so a minimum time on
+  the page would refuse a reader who taps right away. The caps and the cross-site check stand in.
+- **A frame on a cached page:** the chapter page ships a working button without a count, the same
+  for every reader, and an uncached lazy frame fills in the count and the reader's own heart.
+  Without JavaScript, the button is a form `POST` that returns to the chapter.
+- **A hold is a flourish:** pressing and holding fills the heart until it bursts into small ones. It
+  gives the same single kudos as a tap and never takes one back, so the counts stay honest.
+- **Shown:** the count in the button, the story's total and each chapter's count on the story page,
+  and both beside the reads in the CMS. The edge keeps the story page an hour at most, so its counts
+  catch up without a purge per tap. Removing one IP's burst from the CMS waits until it happens.
 
 ### 8. Wattpad and the fediverse
 

@@ -514,6 +514,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 		lazy(() => import("~/app/http/controllers/chapter-read")),
 	);
 	router.map(
+		routes.chapterKudos,
+		lazy(() => import("~/app/http/controllers/chapter-kudos")),
+	);
+	router.map(
 		routes.storyFeed,
 		lazy(() => import("~/app/http/controllers/story-feed")),
 	);

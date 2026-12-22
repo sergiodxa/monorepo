@@ -9,6 +9,9 @@
  */
 
 import type { DocumentAssets } from "@sdxc/assets-middleware";
+import type { Handle } from "remix/component";
+
+import { HeartIcon } from "@sdxc/icons";
 
 import type { Chapter } from "~/app/models/chapters";
 import type { StoryPage } from "~/app/services/stories/reading";
@@ -27,6 +30,21 @@ export function chapterHref(slug: string, chapter: Pick<Chapter, "number" | "slu
 	return routes.chapter.href({ story: slug, chapter: `${chapter.number}-${chapter.slug}` });
 }
 
+/** A count of kudos as a heart and a number, named for screen readers; none renders nothing. */
+function KudosCount(handle: Handle<{ count: number }>) {
+	return () => {
+		let { count } = handle.props;
+		if (count === 0) return null;
+		let number = count.toLocaleString("en");
+		return (
+			<span class="kudos-total" role="img" aria-label={`${number} kudos`}>
+				<HeartIcon size="0.95em" />
+				{number}
+			</span>
+		);
+	};
+}
+
 /** Type contracts for the story page. */
 export namespace StoryView {
 	/** Everything the page renders. */
@@ -42,6 +60,7 @@ export function StoryView() {
 	return ({ model, assets }: { model: StoryView.Model; assets: DocumentAssets }) => {
 		let { story } = model;
 		let first = model.parts[0]?.chapters[0];
+		let kudos = [...model.kudos.values()].reduce((sum, count) => sum + count, 0);
 		let summary = story.summary.split(/\n\s*\n/).filter((paragraph) => paragraph.trim() !== "");
 		return (
 			<StoryShell
@@ -67,6 +86,12 @@ export function StoryView() {
 						<p class="story-facts">
 							{story.status === "complete" ? "Complete" : "Ongoing"} · {model.chapters} chapters ·{" "}
 							{model.words.toLocaleString("en")} words · {readingTime(model.words)}
+							{kudos > 0 ? (
+								<>
+									{" "}
+									· <KudosCount count={kudos} />
+								</>
+							) : null}
 						</p>
 						{summary.length > 0 ? (
 							<div class="story-summary">
@@ -111,6 +136,7 @@ export function StoryView() {
 														>
 															<span class="number">{chapter.number}</span>
 															<span>{chapter.title}</span>
+															<KudosCount count={model.kudos.get(chapter.id) ?? 0} />
 															<span class="time">{readingTime(chapter.word_count)}</span>
 														</a>
 													</li>

@@ -27,6 +27,7 @@ import {
 	PARAGRAPH_COMMENTS_ID,
 	ParagraphComments,
 } from "~/resources/components/stories/comment-section";
+import { KudosSection } from "~/resources/components/stories/kudos-section";
 import { ReaderSettings } from "~/resources/components/stories/reader-settings";
 import {
 	CharacterCard,
@@ -370,6 +371,12 @@ export function ChapterView() {
 						</div>
 						<AuthorNote note={chapter.note_after} after />
 						<ChapterEnd model={model} />
+						<KudosSection
+							href={routes.chapterKudos.index.href({
+								story: story.slug,
+								chapter: `${chapter.number}-${chapter.slug}`,
+							})}
+						/>
 						<nav
 							class="chapter-nav"
 							aria-label="Chapters"

@@ -24,6 +24,7 @@ import type { StoryCharacters } from "~/app/models/story-characters";
 import type { StoryCommenters } from "~/app/models/story-commenters";
 import type { StoryComments } from "~/app/models/story-comments";
 import type { StoryImages } from "~/app/models/story-images";
+import type { StoryKudos } from "~/app/models/story-kudos";
 import type { StoryParts } from "~/app/models/story-parts";
 import type { Tils } from "~/app/models/tils";
 import type { Topics } from "~/app/models/topics";
@@ -61,6 +62,7 @@ interface BlogModelEntries {
 	storyChapterReads: typeof StoryChapterReads;
 	storyComments: typeof StoryComments;
 	storyCommenters: typeof StoryCommenters;
+	storyKudos: typeof StoryKudos;
 }
 
 declare module "@sdxc/data-model" {

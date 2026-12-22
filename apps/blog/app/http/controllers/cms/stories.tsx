@@ -52,14 +52,15 @@ export async function renderStory(
 	error: string | null = null,
 ): Promise<Response> {
 	let chapters = await ctx.models.chapters.inStory(story.id);
-	let [cover, toReview, reads] = await Promise.all([
+	let [cover, toReview, reads, kudos] = await Promise.all([
 		imageOf(ctx.models, story.cover_id),
 		ctx.models.storyCharacters.query().where({ story_id: story.id, reviewed_at: null }).count(),
 		ctx.models.storyChapterReads.of(chapters.map((chapter) => chapter.id)),
+		ctx.models.storyKudos.inStory(story.id),
 	]);
 	return ctx.render(
 		CMSStoryView,
-		{ story, cover, chapters, reads, toReview, error, now: new Date().toISOString() },
+		{ story, cover, chapters, reads, kudos, toReview, error, now: new Date().toISOString() },
 		{ status: error === null ? 200 : 422 },
 	);
 }
@@ -77,8 +78,10 @@ export default createController(routes.cms.stories, {
 				stories.map(async (story) => {
 					let chapters = await ctx.models.chapters.inStory(story.id);
 					let reads = await ctx.models.storyChapterReads.of(chapters.map((chapter) => chapter.id));
+					let kudos = await ctx.models.storyKudos.inStory(story.id);
 					return {
 						story,
+						kudos: [...kudos.values()].reduce((sum, count) => sum + count, 0),
 						total: chapters.length,
 						reads: [...reads.values()].reduce((sum, count) => sum + count, 0),
 						published: chapters.filter(

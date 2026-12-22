@@ -33,6 +33,7 @@ export {
 	storyParts,
 	storyCharacters,
 	storyChapterReads,
+	storyKudos,
 } from "./stories";
 export type {
 	BlockKind,

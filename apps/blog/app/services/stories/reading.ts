@@ -30,6 +30,8 @@ export interface StoryPage {
 	parts: Array<ReadablePart>;
 	chapters: number;
 	words: number;
+	/** Each chapter's kudos by chapter id; a chapter with none is missing. */
+	kudos: Map<string, number>;
 }
 
 /** A character on the story's characters page, with the first chapter out they speak in. */
@@ -174,15 +176,17 @@ export async function storyPage(
 ): Promise<StoryPage | null> {
 	let story = await readableStory(models, slug, now);
 	if (story === null) return null;
-	let [parts, chapters, cover] = await Promise.all([
+	let [parts, chapters, cover, kudos] = await Promise.all([
 		models.storyParts.inStory(story.id),
 		models.chapters.readable(story.id, now).all(),
 		imageOf(models, story.cover_id),
+		models.storyKudos.inStory(story.id),
 	]);
 
 	return {
 		story,
 		cover,
+		kudos,
 		parts: groupByPart(parts, chapters),
 		chapters: chapters.length,
 		words: chapters.reduce((sum, chapter) => sum + chapter.word_count, 0),
@@ -332,11 +336,13 @@ export async function storySitemap(models: BlogModels, now: string) {
  * @param models The request's models.
  * @param storyIds The stories the page shows.
  * @param now The moment the page is rendered.
+ * @param atMost The longest the edge keeps the page, in seconds, for one showing live numbers.
  */
 export async function storyCacheControl(
 	models: BlogModels,
 	storyIds: ReadonlyArray<string>,
 	now: Date,
+	atMost = Infinity,
 ): Promise<string> {
 	let releases = await Promise.all(
 		storyIds.map((id) => models.chapters.nextRelease(id, now.toISOString())),
@@ -345,7 +351,8 @@ export async function storyCacheControl(
 		.filter((release) => release !== null)
 		.map((release) => Date.parse(release))
 		.sort((a, b) => a - b)[0];
-	if (next === undefined) return PUBLIC_PAGE;
-	let seconds = Math.max(60, Math.ceil((next - now.getTime()) / 1000));
+	if (next === undefined && atMost === Infinity) return PUBLIC_PAGE;
+	let untilNext = next === undefined ? Infinity : Math.ceil((next - now.getTime()) / 1000);
+	let seconds = Math.min(atMost, Math.max(60, untilNext));
 	return `public, max-age=0, s-maxage=${seconds}, must-revalidate`;
 }

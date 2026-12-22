@@ -42,6 +42,8 @@ export namespace CMSStoriesIndexView {
 		published: number;
 		/** Reads of every chapter together, each counted once per browser. */
 		reads: number;
+		/** Kudos of every chapter together. */
+		kudos: number;
 	}
 
 	/** Data the index renders. */
@@ -60,6 +62,8 @@ export namespace CMSStoryView {
 		chapters: Array<Chapter>;
 		/** Each chapter's anonymous reads; a chapter nobody finished yet is missing. */
 		reads: Map<string, number>;
+		/** Each chapter's kudos; a chapter with none is missing. */
+		kudos: Map<string, number>;
 		/** Characters whose profile awaits the author. */
 		toReview: number;
 		error: string | null;
@@ -314,11 +318,12 @@ export function CMSStoriesIndexView() {
 									<Table.Column>Status</Table.Column>
 									<Table.Column>Chapters out</Table.Column>
 									<Table.Column>Reads</Table.Column>
+									<Table.Column>Kudos</Table.Column>
 									<Table.ActionsColumn label="Actions" />
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
-								{model.items.map(({ story, total, published, reads }) => (
+								{model.items.map(({ story, total, published, reads, kudos }) => (
 									<Table.Row key={story.id}>
 										<Table.Cell>
 											<Table.RowLink
@@ -337,6 +342,7 @@ export function CMSStoriesIndexView() {
 											{published} of {total}
 										</Table.Cell>
 										<Table.Cell>{reads.toLocaleString("en")}</Table.Cell>
+										<Table.Cell>{kudos.toLocaleString("en")}</Table.Cell>
 										<Table.Actions>
 											<LinkButton
 												href={routes.cms.stories.edit.href({ id: story.id })}
@@ -593,6 +599,7 @@ export function CMSStoryView() {
 									<Table.Column>Date</Table.Column>
 									<Table.Column>Words</Table.Column>
 									<Table.Column>Reads</Table.Column>
+									<Table.Column>Kudos</Table.Column>
 								</Table.Row>
 							</Table.Header>
 							<Table.Body>
@@ -619,6 +626,9 @@ export function CMSStoryView() {
 											</Table.Cell>
 											<Table.Cell mix={[text("sm")]}>
 												{(model.reads.get(chapter.id) ?? 0).toLocaleString("en")}
+											</Table.Cell>
+											<Table.Cell mix={[text("sm")]}>
+												{(model.kudos.get(chapter.id) ?? 0).toLocaleString("en")}
 											</Table.Cell>
 										</Table.Row>
 									);

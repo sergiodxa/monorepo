@@ -178,6 +178,18 @@ export const storyChapterReads = table({
 	},
 });
 
+/** One reader's kudos for a chapter; the hashes are keyed, so neither names a reader or address. */
+export const storyKudos = table({
+	name: "story_kudos",
+	primaryKey: ["chapter_id", "voter_hash"],
+	columns: {
+		chapter_id: c.text(),
+		voter_hash: c.text(),
+		ip_hash: c.text(),
+		created_at: c.text(),
+	},
+});
+
 /** A stored story. */
 export type SelectStory = TableRow<typeof stories>;
 /** A stored part. */

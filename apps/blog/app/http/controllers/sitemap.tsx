@@ -94,6 +94,7 @@ export default createAction(
 			storyComments: { index: false },
 			chapterComments: { index: false },
 			chapterCommentCounts: false,
+			chapterKudos: { index: false },
 			storyFeed: false,
 			storyEbook: false,
 			partEbook: false,

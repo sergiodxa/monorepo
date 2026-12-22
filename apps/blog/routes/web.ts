@@ -231,6 +231,11 @@ export default route({
 	chapter: get("/stories/:story/:chapter"),
 	/** Counts one anonymous read of a chapter, sent once per browser when a reader reaches its end. */
 	chapterRead: post("/stories/:story/:chapter/read"),
+	/**
+	 * A chapter's kudos: `GET` is the button as one reader sees it, which the reading page frames,
+	 * and `POST` gives the reader's kudos or takes them back, with no account.
+	 */
+	chapterKudos: form("/stories/:story/:chapter/kudos"),
 	/** A story's chapters as RSS, newest first, beside its page as `/articles.rss` is beside `/articles`. */
 	storyFeed: get("/stories/:story.rss"),
 	/** The whole story as an EPUB of every chapter out, in plain book typography. */

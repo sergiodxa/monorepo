@@ -37,6 +37,9 @@ export function storyNotFound(ctx: AppContext): Promise<Response> {
 	);
 }
 
+/** How long the edge keeps a story's page, in seconds, so its kudos are at most an hour behind. */
+const STORY_PAGE_SECONDS = 60 * 60;
+
 /** Serves the story's page, cached under the story's tag. */
 export default createAction(routes.story, async (ctx) => {
 	let params = await validate({ story: ctx.params.story }, StoryParamsSchema);
@@ -45,7 +48,7 @@ export default createAction(routes.story, async (ctx) => {
 	let page = await storyPage(ctx.models, params.data.story, now.toISOString());
 	if (page === null) return storyNotFound(ctx);
 	ctx.cache(
-		await storyCacheControl(ctx.models, [page.story.id], now),
+		await storyCacheControl(ctx.models, [page.story.id], now, STORY_PAGE_SECONDS),
 		TAGS.story(page.story.slug),
 		TAGS.storyIndex(page.story.slug),
 	);
