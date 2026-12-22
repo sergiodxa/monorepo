@@ -200,7 +200,7 @@ age. The `population` owner moves people between qualifications with
 
 ## Layers and chunked storage
 
-Five tile layers cover the map, one byte per tile; four are saved, and `transport` is derived
+Six tile layers cover the map, one byte per tile; five are saved, and `transport` is derived
 from the road graph:
 
 | Layer        | Codes                                                        |
@@ -210,6 +210,7 @@ from the road graph:
 | `vegetation` | none 0, trees 1; anything built clears it                    |
 | `zoning`     | none 0, residential 1, commercial 2, industrial 3, mixed 4   |
 | `transport`  | none 0, street 1, highway 2; derived from `roads`, not saved |
+| `soil`       | a soil class (`soil.ts`)                                     |
 
 A `TileLayer` (`layer.ts`) stores its grid as 32 × 32 chunks of `Uint8Array`, allocated on the
 first write of a value other than the layer's fill. A mostly empty layer such as `transport`
@@ -237,6 +238,27 @@ Each segment has a design, an owning government and an optional toll. `ROAD_DESI
 The map is divided into districts, one per 32-tile chunk, and the road distance and free-flow
 travel time between every pair of districts are measured (`zones.ts`), with travel times
 congested by the weekly morning peak. Land premiums read both.
+
+## Soil
+
+Every tile has a soil class ([ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md),
+steps 1–3): loess on the plateau, river silt (`alluvial`) beside the river and the coast, wet
+clay (`hydromorphic`) on the lowest wet ground beside water, and sand on the shore. Grading that
+fills land or reclaims water leaves `made-ground`; cutting keeps the soil.
+
+| Class          | Bears (kPa) | Foundation cost per m² | Infiltration |
+| -------------- | ----------- | ---------------------- | ------------ |
+| `loess`        | 150         | 0                      | 0.12         |
+| `alluvial`     | 60          | 180                    | 0.08         |
+| `hydromorphic` | 40          | 260                    | 0.03         |
+| `sand`         | 100         | 60                     | 0.30         |
+| `made-ground`  | 50          | 220                    | 0.10         |
+
+A type may declare `site.load` in kPa. Where the weakest soil under the footprint bears less,
+construction costs that soil's foundation cost × the footprint's m² more. Apartments, offices,
+mixed use and factories press 100 kPa and houses 40, so they pay for piles on silt, wet clay
+and made ground, and nothing on loess. The shallow aquifer's rain recharge is weighted by the
+open ground's infiltration. Deposits, extractors, survey and farms are not modelled yet.
 
 ## Elevation
 
@@ -352,10 +374,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 23. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 24. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 23 → 24**: the map gains its soil, the classes a new world of the same seed and
+  ground would have, so graded ground keeps its natural class.
 - **Version 22 → 23**: the province's aggregate cities join the save; an older save resumes with
   none.
 - **Version 21 → 22**: the save gains an empty school roll; schools seat their pupils the next

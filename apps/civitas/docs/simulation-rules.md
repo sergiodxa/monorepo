@@ -179,7 +179,8 @@ Water producers draw from a source, `waterSource` on the type
 
 - **Aquifers**: two lie under the map, the shallow unconfined Pampeano and the deep confined
   Puelche (`world.data.aquifers`). The `hydrology` system runs monthly in the declare phase,
-  before the climate draws the new month: it recharges them from rain on open ground (12%) and
+  before the climate draws the new month: it recharges them from rain on open ground, weighted by
+  its soil's infiltration (sand 0.30, loess 0.12, wet clay 0.03), and
   leaking mains (25% of the water delivered), drains them to the river and the estuary, and
   draws the deep one down by what wells pumped.
 - **Wells** pump from the deep aquifer, need more power as its head falls, and yield nothing
