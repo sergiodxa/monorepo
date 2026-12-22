@@ -13,6 +13,7 @@ import type { Debt } from "~/app/services/simulation/debt";
 import type { Diagnostics } from "~/app/services/simulation/diagnostics";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { Decision } from "~/app/services/simulation/governance";
+import type { Aquifer, RiverMonth } from "~/app/services/simulation/hydrology";
 import type { Parcel } from "~/app/services/simulation/land";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
@@ -66,6 +67,12 @@ export interface WorldView {
 	treasury: string;
 	/** Metres one step of the elevation layer stands for. */
 	elevationStep: number;
+	/** Metres along one tile's side, which turns an aquifer's storage into a water height. */
+	tileSizeMeters: number;
+	/** The aquifers under the map, top first, as the engine last reported them. */
+	aquifers: Aquifer[];
+	/** This month's river flow and what intakes may take of it, in m³ a day. */
+	river: RiverMonth;
 	/** The month now under way's weather, drawn by the engine as the month begins. */
 	weather: Weather;
 	/** The climate's twelve monthly normals, January first, which the weather is read against. */
@@ -127,6 +134,9 @@ export function createView(state: WorldState): WorldView {
 		player: state.player.government,
 		treasury: state.city.municipality,
 		elevationStep: state.config.elevationStep,
+		tileSizeMeters: state.config.tileSizeMeters,
+		aquifers: structuredClone(state.aquifers ?? []),
+		river: structuredClone(state.river ?? { flow: 0, allowance: 0 }),
 		settings: structuredClone(state.config.settings),
 		weather: structuredClone(state.weather),
 		normals: structuredClone(state.config.climate.months),
@@ -201,6 +211,10 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "road-node-removed":
 			delete view.roads.nodes[change.id];
+			return;
+		case "groundwater":
+			view.aquifers = change.aquifers;
+			view.river = change.river;
 			return;
 		case "decision":
 			view.decisions = [...view.decisions, change.decision].slice(-DECISIONS_KEPT);

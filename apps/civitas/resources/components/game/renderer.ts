@@ -12,7 +12,7 @@ import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Building } from "~/app/services/simulation/types";
 
-import { BUILDING_TYPES, ROAD, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { rectContains } from "~/app/services/simulation/geometry";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
@@ -21,6 +21,7 @@ import type { ElevationRange } from "./relief";
 import type { WorldView } from "./view";
 
 import { visibleTiles, worldToScreen } from "./camera";
+import { depthToWater, waterTable } from "./groundwater";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 
@@ -34,6 +35,8 @@ export interface Overlays {
 	zoning: boolean;
 	/** Colors every road segment by how much of its capacity the morning peak uses. */
 	traffic?: boolean;
+	/** Tints land by how far below it the water table stands, shallow water darkest. */
+	groundwater?: boolean;
 	/** Tints land by how deep a storm would flood it. */
 	flood?: boolean;
 	/** Shows the 100-year storm's flooding instead of the 10-year one's. */
@@ -114,6 +117,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 
 	drawTerrain(context, scene, area);
 	if (scene.overlays.zoning) drawZoning(context, scene, area);
+	if (scene.overlays.groundwater === true) drawGroundwater(context, scene, area);
 	if (scene.overlays.flood === true) drawFlood(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
@@ -269,6 +273,34 @@ function drawRoads(context: CanvasRenderingContext2D, scene: Scene, area: Rect) 
 			if (style.lines.length === 0 || size < 12) continue;
 			context.fillStyle = style.marking;
 			for (let offset of style.lines) context.fillRect(at.x, at.y + size * offset - 1, size, 2);
+		}
+	}
+}
+
+/** Water-table depth bands in metres, shallowest first, each fainter than the one before. */
+const GROUNDWATER_BANDS: ReadonlyArray<{ depth: number; color: string }> = [
+	{ depth: 2, color: "rgba(20, 70, 150, 0.6)" },
+	{ depth: 5, color: "rgba(20, 70, 150, 0.45)" },
+	{ depth: 10, color: "rgba(20, 70, 150, 0.3)" },
+	{ depth: 20, color: "rgba(20, 70, 150, 0.15)" },
+];
+
+/** Every land tile over the aquifer, darker where a well would reach water sooner. */
+function drawGroundwater(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	let table = waterTable(view);
+	if (table === null) return;
+	let size = camera.zoom;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			if (view.layers.terrain.get({ x, y }) === TERRAIN.water) continue;
+			let depth = depthToWater(view, table, x, y);
+			if (depth === null) continue;
+			let band = GROUNDWATER_BANDS.find((candidate) => depth <= candidate.depth);
+			if (band === undefined) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillStyle = band.color;
+			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
 		}
 	}
 }

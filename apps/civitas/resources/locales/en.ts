@@ -18,6 +18,7 @@ export default {
 		month: "Y{$year} M{$month}",
 	},
 	toolbar: {
+		groundwater: "Groundwater",
 		flood: "Flood risk",
 		hundredYear: "100-year storm",
 		hundredYearTitle:
@@ -89,6 +90,8 @@ export default {
 		mixed: "mixed use",
 	},
 	city: {
+		river: "River",
+		riverValue: "{$flow} m³ a day · intakes may take {$allowance}",
 		unmet: { education: "Without a school", healthcare: "Without care" },
 		unreached: "{$count} out of reach",
 		full: "{$count} turned away full",
@@ -119,6 +122,9 @@ export default {
 		engine: "Engine",
 	},
 	inspector: {
+		waterTable: "Water table",
+		waterBelow: "{$meters} m below ground",
+		waterAtSurface: "At the surface",
 		close: "Close (Esc)",
 		flooded: "Flooded",
 		reopens: "Closed, reopens {$date}",
@@ -768,6 +774,7 @@ export default {
 		generator: "Diesel generator",
 		solar: "Solar farm",
 		waterPump: "Water pump",
+		well: "Well",
 		park: "Park",
 		port: "Port",
 	},

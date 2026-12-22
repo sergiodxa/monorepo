@@ -62,6 +62,7 @@ import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote } from "./engine-version";
+import { depthToWater, waterTable } from "./groundwater";
 import { findStall } from "./growth";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { buildingName, messageOr } from "./names";
@@ -982,6 +983,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						>
 							{locale.t("toolbar.traffic")}
 						</ToggleButton>
+						<ToggleButton
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={overlays.groundwater === true}
+							mix={on("click", () => toggle("groundwater"))}
+						>
+							{locale.t("toolbar.groundwater")}
+						</ToggleButton>
 						{session?.features.has("flood-risk") === true ? (
 							<ToggleButton
 								type="button"
@@ -1864,6 +1874,33 @@ function headline(locale: Locale, view: WorldView): Facts {
 	];
 }
 
+/** The water table under `tile`, when an aquifer lies there and the tile is land. */
+function waterTableRow(locale: Locale, view: WorldView, tile: Point): Facts {
+	let table = waterTable(view);
+	if (table === null || view.layers.terrain.get(tile) === TERRAIN.water) return [];
+	let depth = depthToWater(view, table, tile.x, tile.y);
+	if (depth === null) return [];
+	let value =
+		depth <= 0
+			? locale.t("inspector.waterAtSurface")
+			: locale.t("inspector.waterBelow", { meters: locale.integer(depth) });
+	return [[locale.t("inspector.waterTable"), value]];
+}
+
+/** The river's flow this month and what intakes may take of it, once the map has a river. */
+function riverRow(locale: Locale, view: WorldView): Facts {
+	if (view.river.flow <= 0) return [];
+	return [
+		[
+			locale.t("city.river"),
+			locale.t("city.riverValue", {
+				flow: locale.integer(view.river.flow),
+				allowance: locale.integer(view.river.allowance),
+			}),
+		],
+	];
+}
+
 /**
  * Pupils without a school and patients without care, split the way the engine counts them: no
  * school or clinic within reach, or every reachable one full. Nothing while everyone is served.
@@ -1888,7 +1925,10 @@ function shortfalls(locale: Locale, view: WorldView): Facts {
 /** Every other city row, one disclosure away. */
 function details(locale: Locale, view: WorldView): Facts {
 	let keys = new Set(headlineLabels(locale));
-	return indicators(locale, view).filter(([label]) => !keys.has(label));
+	return [
+		...indicators(locale, view).filter(([label]) => !keys.has(label)),
+		...riverRow(locale, view),
+	];
 }
 
 /** The labels of the headline rows, in the player's language. */
@@ -2000,6 +2040,7 @@ function inspect(locale: Locale, view: WorldView, tile: Point | null): Facts {
 		[t("inspector.tile"), `${tile.x}, ${tile.y}`],
 		[t("inspector.terrain"), terrain === undefined ? "?" : t(`terrain.${terrain}`)],
 		[t("inspector.elevation"), describeElevation(locale, view, tile)],
+		...waterTableRow(locale, view, tile),
 		[t("inspector.zone"), zone === undefined ? "?" : t(`zoneNames.${zone}`)],
 		[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
 		[

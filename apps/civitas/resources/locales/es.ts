@@ -22,6 +22,7 @@ export default {
 		month: "A{$year} M{$month}",
 	},
 	toolbar: {
+		groundwater: "Agua subterránea",
 		flood: "Inundación",
 		hundredYear: "Tormenta de 100 años",
 		hundredYearTitle:
@@ -93,6 +94,8 @@ export default {
 		mixed: "uso mixto",
 	},
 	city: {
+		river: "Río",
+		riverValue: "{$flow} m³ por día · las tomas pueden sacar {$allowance}",
 		unmet: { education: "Sin escuela", healthcare: "Sin atención" },
 		unreached: "{$count} fuera de alcance",
 		full: "{$count} sin lugar",
@@ -125,6 +128,9 @@ export default {
 		engine: "Motor",
 	},
 	inspector: {
+		waterTable: "Napa freática",
+		waterBelow: "A {$meters} m bajo tierra",
+		waterAtSurface: "En la superficie",
 		close: "Cerrar (Esc)",
 		flooded: "Inundado",
 		reopens: "Cerrado, reabre el {$date}",
@@ -780,6 +786,7 @@ export default {
 		generator: "Generador diésel",
 		solar: "Parque solar",
 		waterPump: "Bomba de agua",
+		well: "Pozo",
 		park: "Plaza",
 		port: "Puerto",
 	},
