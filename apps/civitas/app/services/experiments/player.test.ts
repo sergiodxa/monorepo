@@ -134,13 +134,16 @@ test("a well-run default game keeps growing, every source feeding the city", () 
 	}
 
 	expect(sim.world.data.stats.population).toBeGreaterThan(GROWTH_FLOOR);
-}, 120_000);
+}, 60_000);
 
-/** The year the growth guard reads the city's residents, before a stall's plateau ends. */
-const GROWTH_FLOOR_YEAR = 8;
+/**
+ * The year the growth guard reads the city's residents: a water supply cut off from the city
+ * holds it near 2,550 from the fifth year on, while a healthy one keeps climbing.
+ */
+const GROWTH_FLOOR_YEAR = 6;
 
-/** Residents a well-run default game passes by its eighth year: 70% of the 6,008 it reaches. */
-const GROWTH_FLOOR = 4_200;
+/** Residents a well-run default game passes by its sixth year: 85% of the 3,524 it reaches. */
+const GROWTH_FLOOR = 3_000;
 
 /**
  * Each utility network that produces and serves nobody, named by utility and network: a source
