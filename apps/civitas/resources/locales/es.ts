@@ -1401,6 +1401,12 @@ export default {
 			"water-near":
 				"Los edificios ya usan {$committed} de los {$available} de agua con los que cuentan los desarrolladores, lo que dan las fuentes en un mes seco; cuando se comprometa todo, no se empiezan edificios nuevos.",
 			stalled: "No se empezó ningún edificio {$zone}: {$lots} lotes zonificados, {$blocks}.",
+			"sewer-needed":
+				"{$lots} lotes de zona {$zone} esperan una cloaca para poder levantar edificios más densos, la mayoría {$where}.",
+			sewerWhere: {
+				named: "en {$neighbourhood}",
+				unnamed: "en manzanas todavía sin nombre",
+			},
 		},
 		migration: {
 			arrived:

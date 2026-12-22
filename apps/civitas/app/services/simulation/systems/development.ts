@@ -35,6 +35,7 @@ import { requiredTier, ROAD, TERRAIN, tierAllows, typesForZone, ZONE } from "../
 import { cityComponents } from "../connections";
 import { borrowFor, canFund, repayUnspent } from "../developer-credit";
 import { rectsOverlap, rectTiles } from "../geometry";
+import { compareIds } from "../graph";
 import { connectionsOf } from "../growth";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
@@ -42,6 +43,8 @@ import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { inlandCoast } from "../limits";
 import { toCentavos } from "../money";
+import { neighbourhoodAt } from "../neighbourhoods";
+import { mayNeedSewer, needsSewer } from "../sewerage";
 import { capabilitiesOf, constructionFigures } from "../technology";
 import { networkOn } from "../utility-networks";
 import { UTILITY_NETWORKS } from "../utility-networks";
@@ -122,6 +125,7 @@ export const development: System = {
 				let seen = remaining[plan.market];
 				let started: Record<string, number> = {};
 				let sites: SiteCache = new Map();
+				let unsewered: SewerTally = new Map();
 				let budget = seen * DAILY_DEMAND_SHARE;
 				for (
 					let start = 0, capacity = 0;
@@ -139,6 +143,7 @@ export const development: System = {
 						regional,
 						random,
 						sites,
+						unsewered,
 					);
 					let gain = built === null ? 0 : capacityOf(built);
 					if (built === null) {
@@ -171,6 +176,7 @@ export const development: System = {
 					regional,
 					started,
 				);
+				let sewer = sewerWanted(world, unsewered, started);
 				reports.push({
 					zone: ZONE_NAMES[plan.zone],
 					market: plan.market,
@@ -178,6 +184,7 @@ export const development: System = {
 					started,
 					survey,
 					...(taller === null ? {} : { taller }),
+					...(sewer === null ? {} : { sewer }),
 				});
 			}
 			world.report("development", reports);
@@ -517,6 +524,7 @@ function develop(
 	regional: number,
 	random: Random,
 	cache: SiteCache,
+	unsewered: SewerTally,
 ): BuildingType | null {
 	let tiers = world.content.densities;
 	let highest = highestTiers(world).get(zone) ?? 0;
@@ -531,7 +539,16 @@ function develop(
 		let group = eligible.filter((type) => requiredTier(tiers, type.floors ?? 1) === tier);
 		if (group.length === 0) continue;
 		let type = random.pick(group);
-		let placed = placeType(world, builder, zone, type, regional, random, businesses, cache);
+		let place = (each: BuildingType) =>
+			placeType(world, builder, zone, each, regional, random, businesses, cache, unsewered);
+		let placed = place(type);
+		if (!placed && mayNeedSewer(world, type)) {
+			let unpiped = group.filter((each) => !mayNeedSewer(world, each));
+			if (unpiped.length > 0) {
+				type = random.pick(unpiped);
+				placed = place(type);
+			}
+		}
 		if (placed) {
 			headroom.electricity -= type.capabilities.electricityDemand ?? 0;
 			headroom.water -= type.capabilities.waterDemand ?? 0;
@@ -543,7 +560,8 @@ function develop(
 
 /**
  * Starts `type` on a random site that pays for it, when the developers can fund it; whether it
- * started. A tier's type that cannot start leaves development to try the tier below.
+ * started. A tier's type that cannot start leaves development to try the tier below, and lots it
+ * passed over for want of a sewer are counted in `unsewered` the first time it surveys them.
  */
 function placeType(
 	world: World,
@@ -554,11 +572,14 @@ function placeType(
 	random: Random,
 	businesses: string,
 	cache: SiteCache,
+	unsewered: SewerTally,
 ): boolean {
 	if (!canFund(world, outlay(world, type))) return false;
 	let found = cache.get(type.id);
 	if (found === undefined) {
-		found = paying(world, findSites(world, builder, zone, type, regional), type, zone);
+		let survey = surveySites(world, builder, zone, type, regional);
+		for (let [id, lots] of survey.unsewered) unsewered.set(id, (unsewered.get(id) ?? 0) + lots);
+		found = paying(world, survey.sites, type, zone);
 		cache.set(type.id, found);
 	}
 	if (found.length === 0) return false;
@@ -598,6 +619,7 @@ function redevelop(
 	let tiers = world.content.densities;
 	let { businesses } = world.data.city;
 	let options: Array<{ building: Building; type: BuildingType; gain: number }> = [];
+	let sewers = world.utilityNetwork("sewer");
 	for (let building of world.buildings()) {
 		if (building.owner !== businesses || building.status !== "operating") continue;
 		let old = world.content.buildings[building.type];
@@ -619,6 +641,10 @@ function redevelop(
 				if (locationRent(world, building, zone) < needed) continue;
 			}
 			if (!canFund(world, outlay(world, type))) continue;
+			let replacing = old.capabilities.housing ?? 0;
+			if (needsSewer(world, type, building, replacing) && sewers.accessOf(building) === null) {
+				continue;
+			}
 			options.push({ building, type, gain });
 		}
 	}
@@ -673,17 +699,21 @@ function tallerSurvey(
 		if ((type.capabilities.electricityDemand ?? 0) > headroom.electricity) return "electricity";
 		if ((type.capabilities.waterDemand ?? 0) > headroom.water) return "water";
 		if (!canFund(world, outlay(world, type))) return "funds";
-		let { sites, soft } = surveySites(world, builder, zone, type, regional);
-		if (sites.length === 0) return soft > 0 ? "soil" : "lot";
+		let { sites, soft, unsewered } = surveySites(world, builder, zone, type, regional);
+		if (sites.length === 0) {
+			if (unsewered.size > 0) return "sewer";
+			return soft > 0 ? "soil" : "lot";
+		}
 		return paying(world, sites, type, zone).length === 0 ? "land-value" : "lot";
 	});
 	return { type: type.id, floors: type.floors ?? 1, block };
 }
 
 /**
- * The sites `type` could stand on, and how many more the ground under them was too soft for.
- * Footprints with water, a road, a line or a building on them are refused for that before the
- * ground is weighed, so the ground read settles them and only clear ones are checked.
+ * The sites `type` could stand on, how many more the ground under them was too soft for, and
+ * by neighbourhood those no sewer reached when `type` needs one. Footprints with water, a road,
+ * a line or a building on them are refused before the ground is weighed, so only clear ones
+ * are checked.
  */
 function surveySites(
 	world: World,
@@ -691,9 +721,11 @@ function surveySites(
 	zone: Zone,
 	type: BuildingType,
 	regional: number,
-): { sites: Rect[]; soft: number } {
+): { sites: Rect[]; soft: number; unsewered: SewerTally } {
 	let sites: Rect[] = [];
 	let soft = 0;
+	let unsewered: SewerTally = new Map();
+	let sewers = mayNeedSewer(world, type) ? world.utilityNetwork("sewer") : null;
 	let network = world.network();
 	let ground = groundOf(world);
 	let { width } = ground;
@@ -704,6 +736,11 @@ function surveySites(
 		if (coveredAt(ground, x, y, type.width, type.height, BLOCKED | WATER)) continue;
 		let rect = { x, y, width: type.width, height: type.height };
 		if (!wholly(world, rect, zone, type) || network.accessOf(rect) !== regional) continue;
+		if (sewers !== null && needsSewer(world, type, rect) && sewers.accessOf(rect) === null) {
+			let id = neighbourhoodAt(world, rect)?.id ?? "";
+			unsewered.set(id, (unsewered.get(id) ?? 0) + 1);
+			continue;
+		}
 		let answer = builder.checkGround(rect, type);
 		if (isFailure(answer)) {
 			if (answer.error.code === "soft-ground") soft += 1;
@@ -711,18 +748,7 @@ function surveySites(
 		}
 		sites.push(rect);
 	}
-	return { sites, soft };
-}
-
-/** Every footprint for `type` wholly inside `zone`, buildable, and beside the regional road. */
-function findSites(
-	world: World,
-	builder: Builder,
-	zone: Zone,
-	type: BuildingType,
-	regional: number,
-): Rect[] {
-	return surveySites(world, builder, zone, type, regional).sites;
+	return { sites, soft, unsewered };
 }
 
 /**
@@ -730,6 +756,34 @@ function findSites(
  * Placing a building only takes land, so dropping the sites it overlaps keeps the rest valid.
  */
 type SiteCache = Map<string, Rect[]>;
+
+/** Lots passed over today for want of a sewer, by neighbourhood id; `""` for unnamed land. */
+type SewerTally = Map<string, number>;
+
+/**
+ * What a zone's day tells of developers waiting for sewers: the lots they passed over and the
+ * neighbourhood holding most, on a day nothing needing a sewer started; null otherwise.
+ */
+function sewerWanted(
+	world: World,
+	unsewered: SewerTally,
+	started: Record<string, number>,
+): { lots: number; neighbourhood: string } | null {
+	if (unsewered.size === 0) return null;
+	let types = world.content.buildings;
+	for (let id of Object.keys(started)) {
+		let type = types[id];
+		if (type !== undefined && mayNeedSewer(world, type)) return null;
+	}
+	let lots = 0;
+	let most = { id: "", lots: -1 };
+	for (let [id, count] of [...unsewered].sort(([a], [b]) => compareIds(a, b))) {
+		lots += count;
+		if (count > most.lots) most = { id, lots: count };
+	}
+	let named = world.data.neighbourhoods.find((each) => each.id === most.id);
+	return { lots, neighbourhood: named?.name ?? "" };
+}
 
 /** The construction requests development makes during one tick. */
 interface Builder {

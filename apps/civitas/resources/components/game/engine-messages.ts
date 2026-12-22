@@ -183,5 +183,12 @@ export function say(locale: Locale, names: Names, message: Message): string {
 	if (message.id === "development.stalled") {
 		values.blocks = stalledBlocks(locale, message.params);
 	}
+	if (message.id === "development.sewer-needed") {
+		let { neighbourhood } = message.params;
+		values.where =
+			neighbourhood === ""
+				? write(locale, "engine.development.sewerWhere.unnamed", {}, "unnamed")
+				: write(locale, "engine.development.sewerWhere.named", { neighbourhood }, neighbourhood);
+	}
 	return write(locale, messageKey(message.id), values, message.id);
 }

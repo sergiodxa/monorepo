@@ -1,7 +1,7 @@
 /**
  * Specifies how a city gets its sewers: cesspits until an outfall, sewers with every street
- * after one, the offer to sewer a neighbourhood's streets, and what the day's sewerage reports
- * of each building and network.
+ * after one, the offer to sewer a neighbourhood's streets, what the day's sewerage reports, and
+ * which new buildings wait for a sewer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,13 +15,13 @@ import { layoutStarterCity } from "~/app/test/simulation";
 import type { Command } from "./commands";
 import type { GameSettings } from "./settings";
 
-import { MONTH } from "./calendar";
+import { DAY, MONTH } from "./calendar";
 import { sewerOffers } from "./commands";
 import { Simulation } from "./engine";
 import { buildStarterUtilities } from "./layouts";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
-import { sewerageOf, unseweredStreets } from "./sewerage";
+import { needsSewer, sewerageOf, unseweredStreets } from "./sewerage";
 
 /** The shore lot below the bluff, which no street reaches. */
 const SHORE = { x: 427, y: 194 };
@@ -195,6 +195,64 @@ describe("sewerage", () => {
 		expect(isFailure(offRefused) && offRefused.error.code).toBe("sanitation-off");
 		expect(sewerageOf(off.world).buildings).toEqual({});
 		expect(sewerOffers(off.world)).toEqual({ neighbourhoods: {}, city: { length: 0, cost: 0 } });
+	});
+});
+
+describe("sewer requirement", () => {
+	test("under the dense requirement only homes that take their hectare past 150 a hectare wait", () => {
+		let sim = bluffTown({ sewerRequirement: "dense" });
+		let { world } = sim;
+		let empty = { x: 0, y: 0, width: 4, height: 4 };
+		let types = world.content.buildings;
+		let type = (id: string) => {
+			let found = types[id];
+			if (found === undefined) throw new Error(`no ${id}`);
+			return found;
+		};
+		expect(needsSewer(world, type("house"), empty)).toBe(false);
+		expect(needsSewer(world, type("midrise"), empty)).toBe(false);
+		expect(needsSewer(world, type("highrise"), empty)).toBe(true);
+		expect(needsSewer(world, type("highrise"), empty, 400)).toBe(false);
+		let home = world.buildings().find((building) => building.type === "apartments");
+		if (home === undefined) throw new Error("no apartments in the town");
+		expect(needsSewer(world, type("midrise"), home)).toBe(true);
+
+		let everywhere = bluffTown({ sewerRequirement: "everywhere" });
+		expect(needsSewer(everywhere.world, type("house"), empty)).toBe(true);
+		let off = bluffTown({ sewerRequirement: "everywhere", sanitation: "off" });
+		expect(needsSewer(off.world, type("house"), empty)).toBe(false);
+		let nowhere = bluffTown({ sewerRequirement: "nowhere" });
+		expect(needsSewer(nowhere.world, type("highrise"), empty)).toBe(false);
+	});
+
+	test("developers wait for sewers where every building needs one, and build once they are laid", () => {
+		let settings = { ...DEFAULT_SETTINGS, cityLimits: "open" as const };
+		let sim = Simulation.create({
+			seed: "growth",
+			width: 512,
+			height: 384,
+			settings: { ...settings, sewerRequirement: "everywhere" },
+		});
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let zoned = () =>
+			sim.world
+				.buildings()
+				.filter((building) => sim.world.content.buildings[building.type]?.developer === "zone")
+				.length;
+		let waiting = 0;
+		for (let day = 1; day <= 30; day++) {
+			sim.advanceTo(day * DAY);
+			let said = sim.diagnostics().messages.find((each) => each.id === "development.sewer-needed");
+			if (said !== undefined) waiting = Math.max(waiting, Number(said.params.lots));
+		}
+		expect(zoned()).toBe(0);
+		expect(waiting).toBeGreaterThan(0);
+
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		finishAll(sim);
+		run(sim, { type: "sewer-neighbourhood", actor: sim.player });
+		sim.advanceTo(60 * DAY);
+		expect(zoned()).toBeGreaterThan(0);
 	});
 });
 

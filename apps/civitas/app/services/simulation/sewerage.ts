@@ -8,7 +8,7 @@
  */
 
 import type { BuildingType } from "./catalog";
-import type { Point } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { SanitationBuilding, SanitationCause, SanitationResult } from "./sanitation";
 import type { Building } from "./types";
 import type { World } from "./world";
@@ -75,6 +75,83 @@ export interface Sewerage {
 /** Whether this game simulates sewers, treatment works and cesspits. */
 export function sanitationModelled(world: World): boolean {
 	return world.data.config.settings.sanitation === "modelled";
+}
+
+/**
+ * Residents a hectare above which a block's homes outgrow what cesspits in its lots absorb, so
+ * new homes that dense need a sewer under the `dense` requirement.
+ */
+export const DENSE_RESIDENTS_PER_HECTARE = 150;
+
+/** Square metres in a hectare. */
+const HECTARE = 10_000;
+
+/** Whether a type houses more than `DENSE_RESIDENTS_PER_HECTARE` on its footprint at `tileSize`. */
+export function isDense(type: BuildingType, tileSize: number): boolean {
+	let housing = type.capabilities.housing ?? 0;
+	if (housing <= 0) return false;
+	let hectares = (type.width * type.height * tileSize ** 2) / HECTARE;
+	return housing / hectares > DENSE_RESIDENTS_PER_HECTARE;
+}
+
+/**
+ * Whether the game's requirement can hold `type` back for want of a sewer: sanitation is
+ * simulated, and it is a zoned building under `everywhere` or a dense home under `dense`.
+ */
+export function mayNeedSewer(world: World, type: BuildingType): boolean {
+	if (!sanitationModelled(world) || type.developer !== "zone") return false;
+	let requirement = world.data.config.settings.sewerRequirement;
+	if (requirement === "everywhere") return true;
+	return requirement === "dense" && isDense(type, world.data.config.tileSizeMeters);
+}
+
+/**
+ * Whether developers may start `type` on `rect` only where a sewer reaches it: always when the
+ * requirement holds it back everywhere, and under `dense` once the homes of the hectare around
+ * the lot, with the new ones and less the `replacing` ones, pass `DENSE_RESIDENTS_PER_HECTARE`.
+ * The hectare counts the homes standing or under way at the start of the day.
+ */
+export function needsSewer(world: World, type: BuildingType, rect: Rect, replacing = 0): boolean {
+	if (!mayNeedSewer(world, type)) return false;
+	if (world.data.config.settings.sewerRequirement === "everywhere") return true;
+	let blocks = homeBlocks(world);
+	let x = Math.floor((rect.x + rect.width / 2) / blocks.size);
+	let y = Math.floor((rect.y + rect.height / 2) / blocks.size);
+	let homes = blocks.homes.get(`${x},${y}`) ?? 0;
+	let hectares = (blocks.size * world.data.config.tileSizeMeters) ** 2 / HECTARE;
+	let after = homes + (type.capabilities.housing ?? 0) - replacing;
+	return after / hectares > DENSE_RESIDENTS_PER_HECTARE;
+}
+
+/** Homes by block of about a hectare, as the day began. */
+interface HomeBlocks {
+	day: number;
+	/** Tiles along a block's side. */
+	size: number;
+	/** Homes in each block, by `x,y` of the block holding each building's centre. */
+	homes: Map<string, number>;
+}
+
+/** Each world's homes by block, kept for the day. */
+const HOME_BLOCKS = new WeakMap<World, HomeBlocks>();
+
+/** The homes of every block about a hectare across, counted once a day. */
+function homeBlocks(world: World): HomeBlocks {
+	let day = Math.floor(world.data.time / DAY);
+	let found = HOME_BLOCKS.get(world);
+	if (found !== undefined && found.day === day) return found;
+	let size = Math.max(1, Math.round(Math.sqrt(HECTARE) / world.data.config.tileSizeMeters));
+	let homes = new Map<string, number>();
+	for (let building of world.buildings()) {
+		let housing = world.content.buildings[building.type]?.capabilities.housing ?? 0;
+		if (housing <= 0) continue;
+		let x = Math.floor((building.x + building.width / 2) / size);
+		let y = Math.floor((building.y + building.height / 2) / size);
+		homes.set(`${x},${y}`, (homes.get(`${x},${y}`) ?? 0) + housing);
+	}
+	found = { day, size, homes };
+	HOME_BLOCKS.set(world, found);
+	return found;
 }
 
 /** Whether a type takes in sewage: an outfall, or a work that treats it. */

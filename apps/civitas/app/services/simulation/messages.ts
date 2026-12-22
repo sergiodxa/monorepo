@@ -77,6 +77,7 @@ export const MESSAGES = {
 		fundsBalance: "centavos",
 		fundsCost: "centavos",
 	},
+	"development.sewer-needed": { zone: "zone", lots: "count", neighbourhood: "name" },
 	"migration.arrived": { people: "count", kept: "currency", region: "currency" },
 	"finance.running-cost": { building: "building", cost: "currency", surplus: "currency" },
 	"migration.no-arrivals.no-vacant-dwelling": {},

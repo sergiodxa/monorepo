@@ -861,6 +861,19 @@ export default {
 					e: "I signed off new {$zone} plans this week. It's good to see them built.",
 				},
 			},
+			"waiting-for-sewer": {
+				first: {
+					a: "Builders have plans for taller blocks, and they're waiting for a sewer before they start.",
+					b: "There are developers ready to build denser, but nobody signs without a sewer in the street.",
+					c: "Builders bring me plans and take them back: there's no sewer to carry the waste where they want to build.",
+				},
+				lasting: {
+					a: "Still no sewer where builders want to go denser. They keep putting up houses instead.",
+					b: "Another month of apartment plans waiting on a sewer.",
+				},
+				advice:
+					"Developers say they'd build denser blocks once sewers run under the streets. They ask whether the city could open an outfall and lay sewers where they want to build.",
+			},
 			"water-near": {
 				first: {
 					a: "Developers plan on what a dry month delivers, and we're close to that line. New buildings will stop soon.",

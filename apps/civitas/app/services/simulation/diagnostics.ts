@@ -56,11 +56,17 @@ export interface DevelopmentReport {
 	survey: LotSurvey | null;
 	/** Why nothing taller than the lowest tier started where the plan allows it; absent otherwise. */
 	taller?: TallerSurvey;
+	/**
+	 * Lots developers wanted for buildings that need a sewer and found none reaching, on a day
+	 * no such building started in the zone, with the neighbourhood holding most of them; absent
+	 * otherwise.
+	 */
+	sewer?: { lots: number; neighbourhood: string };
 }
 
 /**
  * What a developer lacks for a taller building: demand to fill it, network room, funds, a lot
- * large enough, ground that carries it, or land worth enough to pay for building up.
+ * large enough, ground that carries it, a sewer, or land worth enough to pay for building up.
  */
 export type TallerBlock =
 	| "demand"
@@ -69,6 +75,7 @@ export type TallerBlock =
 	| "funds"
 	| "lot"
 	| "soil"
+	| "sewer"
 	| "land-value";
 
 /** The tallest type a zone's density allows and the first thing that kept it from starting. */
@@ -345,6 +352,9 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	for (let report of diagnostics.development) {
 		let explained = explainDevelopment(report);
 		if (explained !== null) messages.push(explained);
+		if (report.sewer !== undefined) {
+			messages.push(message("development.sewer-needed", { zone: report.zone, ...report.sewer }));
+		}
 	}
 	if (diagnostics.waterPlan !== null) messages.push(...explainWaterPlan(diagnostics.waterPlan));
 	if (diagnostics.migration !== null) messages.push(...explainMigration(diagnostics.migration));

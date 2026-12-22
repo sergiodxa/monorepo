@@ -300,6 +300,12 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: { share: "share", amount: "centavos" },
 	},
+	"planning.waiting-for-sewer": {
+		advisor: "planning",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: {},
+	},
 	"planning.water-near": {
 		advisor: "planning",
 		tone: "warning",
@@ -630,6 +636,7 @@ export type ReportId = Exclude<MessageId, `command.${string}`>;
 export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>> = {
 	"development.started": ["planning.building"],
 	"development.water-near": ["planning.water-near"],
+	"development.sewer-needed": ["planning.waiting-for-sewer"],
 	"development.water-inland": ["utilities.water-inland"],
 	"development.stalled": [
 		"planning.no-land",
@@ -870,6 +877,7 @@ function exposureRaised(params: {
  */
 const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 	"development.water-near": "planning.water-near",
+	"development.sewer-needed": "planning.waiting-for-sewer",
 	"migration.no-arrivals.no-vacant-dwelling": "planning.no-homes",
 	"migration.no-arrivals.no-open-job": "planning.no-jobs",
 	"migration.services.word-spreading": "services.word-spreading",

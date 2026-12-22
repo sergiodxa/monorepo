@@ -67,6 +67,11 @@ export interface GameSettings {
 	 * sewers once the city has an outfall; saves from before it play with it off.
 	 */
 	sanitation: "modelled" | "off";
+	/**
+	 * Which new buildings developers start only where a sewer reaches the lot, in a game that
+	 * simulates sanitation: homes above 150 residents a hectare, every zoned building, or none.
+	 * Standing buildings keep working whatever it says.
+	 */
 	sewerRequirement: "dense" | "everywhere" | "nowhere";
 	/** Whether schools and clinics need qualified teachers and clinical staff to serve anyone. */
 	staffing: "qualified" | "any";
@@ -321,7 +326,7 @@ const REALISTIC: GameSettings = {
 	hazardFrequency: "rare",
 	resourceDiscovery: "survey",
 	sanitation: "modelled",
-	sewerRequirement: "dense",
+	sewerRequirement: "nowhere",
 	staffing: "qualified",
 	internet: "on",
 	gas: "on",

@@ -1370,6 +1370,12 @@ export default {
 			"water-near":
 				"Buildings use {$committed} of the {$available} of water developers plan on, what the city's sources give in a dry month; new buildings stop once it is all committed.",
 			stalled: "No {$zone} building started: {$lots} zoned lots, {$blocks}.",
+			"sewer-needed":
+				"{$lots} {$zone} lots wait for a sewer before denser buildings can start on them, most of them {$where}.",
+			sewerWhere: {
+				named: "in {$neighbourhood}",
+				unnamed: "in blocks with no name yet",
+			},
 		},
 		migration: {
 			arrived:

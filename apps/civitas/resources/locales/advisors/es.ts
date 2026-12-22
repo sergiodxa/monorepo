@@ -866,6 +866,19 @@ export default {
 					e: "Esta semana aprobé planos nuevos de {$zone}. Da gusto verlos construirse.",
 				},
 			},
+			"waiting-for-sewer": {
+				first: {
+					a: "Hay desarrolladores con planos para edificios más altos, pero esperan una cloaca antes de empezar.",
+					b: "Hay quienes quieren construir más denso, pero nadie firma sin cloaca en la calle.",
+					c: "Los constructores me traen planos y se los vuelven a llevar: no hay cloaca que se lleve los desechos donde quieren construir.",
+				},
+				lasting: {
+					a: "Todavía no hay cloaca donde los constructores quieren construir más denso. Siguen levantando casas.",
+					b: "Otro mes de planos de departamentos esperando una cloaca.",
+				},
+				advice:
+					"Los desarrolladores dicen que construirían manzanas más densas si hubiera cloacas bajo las calles. Preguntan si la ciudad podría abrir una descarga y tender cloacas donde quieren construir.",
+			},
 			"water-near": {
 				first: {
 					a: "Los desarrolladores cuentan con lo que da un mes seco, y estamos cerca de ese límite. Pronto se van a frenar las obras nuevas.",
