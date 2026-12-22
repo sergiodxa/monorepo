@@ -93,6 +93,13 @@ export const RESIDENTS_PER_SPECIALIST = 2;
  */
 export const TEACHING_TIME_SHARE = 0.1;
 
+/**
+ * Share of a ward's residency places the region's specialists supervise when the city's own are
+ * too few, about one year's intake, so a city with a ward and no specialists still trains its
+ * first ones.
+ */
+export const REGIONAL_SUPERVISION = 0.25;
+
 /** Share of the young physicians not yet in a residency who start one when a place is free. */
 export const RESIDENCY_UPTAKE = 0.5;
 
@@ -215,8 +222,9 @@ function clinicalPlaces(world: World): number {
 
 /**
  * Residency places on the city's wards: one per `BEDS_PER_RESIDENT` beds, and no more than
- * `RESIDENTS_PER_SPECIALIST` for each resident specialist, or every place when any staff is
- * allowed. With them, the specialists the city has and those its surgery and intensive care need.
+ * `RESIDENTS_PER_SPECIALIST` for each resident specialist, though never under the
+ * `REGIONAL_SUPERVISION` share the region supervises; every place when any staff is allowed.
+ * With them, the specialists the city has and those its surgery and intensive care need.
  */
 export function residencyOf(world: World): {
 	places: number;
@@ -237,7 +245,11 @@ export function residencyOf(world: World): {
 	let specialists = Math.floor(qualifiedWorkers(qualified, AGE_BANDS, "specialist"));
 	let places = Math.floor(beds / BEDS_PER_RESIDENT);
 	if (world.data.config.settings.staffing !== "any") {
-		places = Math.min(places, specialists * RESIDENTS_PER_SPECIALIST);
+		let supervised = Math.max(
+			specialists * RESIDENTS_PER_SPECIALIST,
+			Math.ceil(places * REGIONAL_SUPERVISION),
+		);
+		places = Math.min(places, supervised);
 	}
 	return { places, specialists, needed: Math.ceil(specialised * SPECIALIST_POST_SHARE) };
 }
@@ -271,15 +283,15 @@ function studying(world: World): number {
 
 /**
  * The residency's figures for the stats: places, physicians in residency and the `entrants` of
- * the last year's close, the specialists the city has and needs, and the clinical staff the
- * supervising specialists' teaching takes from care.
+ * the last year's close, the specialists the city has and needs, and the clinical staff its
+ * own supervising specialists' teaching takes from care; the region's take nothing from it.
  */
 function residencyStats(world: World, entrants: number): ResidencyStats {
 	let { places, specialists, needed } = residencyOf(world);
 	let residents = studentsOf(
 		(world.data.higherRoll ?? []).filter((cohort) => cohort.programme === "residency"),
 	);
-	let teaching = (residents / RESIDENTS_PER_SPECIALIST) * TEACHING_TIME_SHARE;
+	let teaching = Math.min(specialists, residents / RESIDENTS_PER_SPECIALIST) * TEACHING_TIME_SHARE;
 	return { places, residents, entrants, specialists, needed, teaching };
 }
 
@@ -587,6 +599,13 @@ function reviewIntakes(world: World, entrants: number, admitting: ReadonlyMap<st
 	}
 }
 
+/** Private universities still admitting whose last intake was short: one more and they close. */
+function strugglingCampuses(world: World): number {
+	return Object.values(world.data.privateCampuses ?? {}).filter(
+		(campus) => !campus.closed && campus.closing === null && campus.shortIntakes > 0,
+	).length;
+}
+
 /** The private universities that announced they will close, with the time each closes. */
 function closingCampuses(world: World): Array<{ building: string; at: number }> {
 	return Object.entries(world.data.privateCampuses ?? {}).flatMap(([building, campus]) =>
@@ -696,6 +715,7 @@ export const higherEducation: System = {
 				away: studentsOf(world.data.studyingAway ?? []),
 				privateStudents: studentsOf(world.data.privateRoll ?? []),
 				closing: closingCampuses(world),
+				shortIntake: strugglingCampuses(world),
 				transferred,
 				staffed,
 				funded,
@@ -720,6 +740,7 @@ export const higherEducation: System = {
 				away: studentsOf(world.data.studyingAway ?? []),
 				privateStudents: studentsOf(world.data.privateRoll ?? []),
 				closing: closingCampuses(world),
+				shortIntake: strugglingCampuses(world),
 			};
 		},
 		/**

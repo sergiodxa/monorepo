@@ -2201,6 +2201,8 @@ export interface HigherEducationStats {
 	tuition?: number;
 	/** Private universities that announced they will close, with the time each closes. */
 	closing?: Array<{ building: string; at: number }>;
+	/** Private universities still admitting whose last intake was short, one away from closing. */
+	shortIntake?: number;
 	/** Students moved to public seats or sent to study away when a private university closed. */
 	transferred?: number;
 	/** Physicians training as specialists on the city's wards. */

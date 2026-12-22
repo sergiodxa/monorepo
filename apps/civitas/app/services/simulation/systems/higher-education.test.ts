@@ -27,6 +27,7 @@ import {
 	DRAIN_SHARE,
 	higherEducation,
 	INSTITUTE_FUNDED_FROM,
+	REGIONAL_SUPERVISION,
 	RESIDENTS_PER_SPECIALIST,
 	RETURN_SHARE,
 	residencyOf,
@@ -335,8 +336,12 @@ describe("private universities", () => {
 		];
 		world.data.stats.education.exams.graduates = {};
 		allocateAt(world, YEAR);
+
+		expect(world.data.stats.higherEducation?.shortIntake).toBe(1);
 		allocateAt(world, 2 * YEAR);
 		let campus = Object.values(world.data.privateCampuses ?? {})[0];
+
+		expect(world.data.stats.higherEducation?.shortIntake).toBe(0);
 
 		expect(campus?.closing).toBe(3 * YEAR);
 		expect(world.data.stats.higherEducation?.closing).toHaveLength(1);
@@ -362,7 +367,7 @@ describe("residencies", () => {
 		expect(residencyOf(town(20_000)).places).toBe(0);
 		expect(residencyOf(any).places).toBe(130);
 		expect(residencyOf(qualified).places).toBe(
-			Math.min(130, specialists * RESIDENTS_PER_SPECIALIST),
+			Math.min(130, Math.max(specialists * RESIDENTS_PER_SPECIALIST, 33)),
 		);
 	});
 
@@ -381,6 +386,21 @@ describe("residencies", () => {
 			((stats?.residency?.residents ?? 0) / RESIDENTS_PER_SPECIALIST) * TEACHING_TIME_SHARE,
 		);
 		expect(stats?.students).toBe(0);
+	});
+
+	test("start in a city with a ward and no specialists, supervised by the region's", () => {
+		let world = town(20_000, "qualified");
+		place(world, "ward", 40, 76);
+		let qualified = world.data.population[world.municipality]?.qualified;
+		if (qualified !== undefined) qualified.specialist = (qualified.specialist ?? []).map(() => 0);
+		world.data.stats.education.exams.graduates = {};
+		allocateAt(world, YEAR);
+		let residency = world.data.stats.higherEducation?.residency;
+
+		expect(residency?.specialists).toBe(0);
+		expect(residency?.places).toBe(Math.ceil(130 * REGIONAL_SUPERVISION));
+		expect(residency?.entrants ?? 0).toBeGreaterThan(0);
+		expect(residency?.teaching).toBe(0);
 	});
 
 	test("count the specialists surgery and intensive care need", () => {

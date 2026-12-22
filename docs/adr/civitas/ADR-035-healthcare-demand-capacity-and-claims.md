@@ -211,10 +211,12 @@ Saves from version 44 and earlier keep `ignored`, and their care need is unchang
   share, zero by default.
 - **Today** physicians train at a faculty of medicine (ADR-034): six years, seats only while a
   hospital ward operates and three per resident physician. Specialists train in a four-year
-  residency on the wards: one place per eight beds, two residents per resident specialist (every
-  place when any staff is allowed), and half the physicians aged 15–44 not yet in one start each
+  residency on the wards: one place per eight beds, two residents per resident specialist but
+  never under a quarter of the places, which the region's specialists supervise so a city with no
+  specialists trains its first ones (every place when any staff is allowed), and half the physicians aged 15–44 not yet in one start each
   year as places free. Each resident takes a twentieth of a specialist's time
-  (`TEACHING_TIME_SHARE` 0.1 per supervisor of two), which the city's clinical staff loses.
+  (`TEACHING_TIME_SHARE` 0.1 per supervisor of two), which the city's clinical staff loses for
+  its own supervisors.
   `stats.higherEducation.residency` counts places, residents, entrants, the specialists working
   and those surgery and intensive care need, a quarter of their posts.
 
