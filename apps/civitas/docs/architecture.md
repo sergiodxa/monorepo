@@ -141,9 +141,20 @@ Page → worker (`ClientMessage`):
 | `land-value`    | `id`, `use`          | `land-value` with the same `id`: a use's value on every 40 m cell, for the overlay                                                                            |
 | `land-value-at` | `id`, `point`, `use` | `land-value-at` with the same `id`: `base`, `raise`, `lower`, `value`, `perSquareMeter` and every effect reaching the place, largest first, naming its source |
 
-Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
-`result { id, ok, cost?, tiles?, error? }`, `saved { id, state }` and
+Worker → page (`WorkerMessage`): `snapshot { state }`, `warming`, `warmed`,
+`changes { changes }`, `result { id, ok, cost?, tiles?, error? }`, `saved { id, state }` and
 `diagnostics { id, diagnostics }`.
+
+`init` answers with the whole city in one `snapshot`, then `warming`. The worker then builds the
+caches the clock reads (travel times, utility graphs, hazards, neighbourhoods, air and land
+values) and posts `warmed`; requests and time wait until then, and the page shows "Preparing the
+city…" between the two. At ten million residents the warm takes about 9.6 s.
+
+The snapshot's cost on the page is its structured-clone decode, about 300 ms at ten million
+residents, paid in one frame. Nearly all of it is the city's many small objects: utility network
+nodes and segments, about 143,000 parcels, buildings and roads. The map layers travel as base64
+chunks and take under 1% of it, so a lighter snapshot means fewer or flatter objects, and
+transferring the layers as typed arrays gains nothing.
 
 ## Renderer
 
