@@ -478,7 +478,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 40;
+	version: 41;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -669,15 +669,23 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before generators bought their fuel. */
+export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
+	version: 40;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "generationFuel"> };
+}
+
 /** A save from before care came in kinds, whose content holds one clinic type of general care. */
-export interface WorldStateV39 extends Omit<WorldState, "version"> {
+export interface WorldStateV39 extends Omit<WorldStateV40, "version"> {
 	version: 39;
 }
 
 /** A save from before housing pressure was a setting. */
 export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	version: 38;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "housingPressure"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "housingPressure" | "generationFuel">;
+	};
 }
 
 /** A save from before neighbourhoods had names. */
@@ -1683,6 +1691,7 @@ export interface WorldStateV1 extends Omit<
 export type SavedWorldState =
 	| WorldState
 	| WorldStateV39
+	| WorldStateV40
 	| WorldStateV38
 	| WorldStateV37
 	| WorldStateV36

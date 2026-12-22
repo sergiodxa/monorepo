@@ -413,6 +413,7 @@ export default {
 		housingPressure: "Los alquileres obligan a mudarse",
 		internet: "Red de internet",
 		gas: "Red de gas",
+		generationFuel: "Generadores diésel",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -469,6 +470,10 @@ export default {
 		gas: {
 			on: "Las calles tienden caños de gas",
 			off: "Apagada: los edificios se calefaccionan con electricidad",
+		},
+		generationFuel: {
+			bought: "Compran el combustible que queman",
+			free: "Funcionan con combustible gratis",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",

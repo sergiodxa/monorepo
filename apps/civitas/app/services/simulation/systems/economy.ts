@@ -134,6 +134,7 @@ function bill(world: World, utility: string) {
 	);
 	let waterImports = toCentavos(meter.importedWater * prices.waterImport);
 	world.transfer(utility, external, waterImports, "water-imports");
+	if (world.data.config.settings.generationFuel === "free") return;
 	let diesel = dieselPrice();
 	for (let [account, litres] of Object.entries(meter.dieselLitres ?? {})) {
 		world.transfer(account, external, toCentavos(litres * diesel), "generation-fuel");

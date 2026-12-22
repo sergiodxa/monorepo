@@ -70,6 +70,8 @@ export interface GameSettings {
 	growthPace: "fixed" | "slow" | "normal" | "fast";
 	/** How hard rent burden pushes households to cheaper homes and out of the city. */
 	housingPressure: "full" | "soft" | "off";
+	/** Whether diesel generators buy the fuel they burn; saves from before it play with it free. */
+	generationFuel: "bought" | "free";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -170,6 +172,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("internet", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
+	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -209,6 +212,7 @@ const REALISTIC: GameSettings = {
 	gas: "on",
 	growthPace: "fixed",
 	housingPressure: "full",
+	generationFuel: "bought",
 };
 
 /**

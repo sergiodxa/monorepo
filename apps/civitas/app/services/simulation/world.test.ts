@@ -55,6 +55,7 @@ import type {
 	WorldStateV36,
 	WorldStateV37,
 	WorldStateV38,
+	WorldStateV40,
 	WorldStateV39,
 } from "./types";
 
@@ -173,7 +174,11 @@ const WITHOUT_REGION: Scenario = { ...ARGENTINA, aggregates: [], policies: [], c
 
 /** A new world as a save from before housing pressure resumes: rent burden moves nobody. */
 function unpressured(state: WorldState): WorldState {
-	let settings = { ...state.config.settings, housingPressure: "off" as const };
+	let settings = {
+		...state.config.settings,
+		housingPressure: "off" as const,
+		generationFuel: "free" as const,
+	};
 	return { ...state, config: { ...state.config, settings } };
 }
 
@@ -183,6 +188,7 @@ function unopposed(state: WorldState): WorldState {
 		...state.config.settings,
 		opposition: "silent" as const,
 		housingPressure: "off" as const,
+		generationFuel: "free" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -194,6 +200,7 @@ function byDecree(state: WorldState): WorldState {
 		legislature: "decree" as const,
 		opposition: "silent" as const,
 		housingPressure: "off" as const,
+		generationFuel: "free" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -338,7 +345,10 @@ describe("migrateState", () => {
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
-		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
+		expect(migrated.config).toEqual({
+			...fresh.config,
+			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+		});
 		expect(migrated.layers).toEqual(fresh.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
 	});
@@ -388,7 +398,10 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
+		expect(migrated.config).toEqual({
+			...fresh.config,
+			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
 		expect({ ...unroaded(migrated), config: null, weather: null }).toEqual({
 			...unroaded(fresh),
@@ -422,7 +435,10 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
+		expect(migrated.config).toEqual({
+			...fresh.config,
+			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+		});
 		expect(migrated.history).toEqual([]);
 	});
 
@@ -451,7 +467,10 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(migrated.config).toEqual({ ...fresh.config, settings: PRESETS.sandbox });
+		expect(migrated.config).toEqual({
+			...fresh.config,
+			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
 
@@ -589,6 +608,22 @@ describe("migrateState", () => {
 
 		expect(migrated.config.settings.housingPressure).toBe("off");
 		expect(migrated).toEqual(unpressured(fresh));
+	});
+
+	test("a version 40 save keeps generators on free fuel, so its accounts carry no fuel bill", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let fresh = sim.snapshot();
+		let { generationFuel: _fuel, ...settings } = fresh.config.settings;
+		let save: WorldStateV40 = { ...fresh, version: 40, config: { ...fresh.config, settings } };
+
+		let restored = Simulation.restore(save, { trackChanges: false });
+		restored.advanceTo(MONTH);
+
+		expect(restored.world.data.config.settings.generationFuel).toBe("free");
+		let owner = restored.world.data.governments[restored.world.data.player.government]?.account;
+		expect(Object.values(restored.world.data.meter.closed.dieselLitres ?? {})).not.toEqual([]);
+		expect(restored.world.data.ledger.previous[owner ?? ""]?.["generation-fuel"]).toBeUndefined();
 	});
 
 	test("a version 37 save names no neighbourhoods until the month turns", () => {

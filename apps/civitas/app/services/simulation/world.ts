@@ -77,6 +77,7 @@ import type {
 	WorldStateV37,
 	WorldStateV38,
 	WorldStateV39,
+	WorldStateV40,
 } from "./types";
 import type {
 	Utilities,
@@ -265,7 +266,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 36) return migrateState(migrateV36(state));
 	if (state.version === 37) return migrateState(migrateV37(state));
 	if (state.version === 38) return migrateState(migrateV38(state));
-	if (state.version === 39) return migrateV39(state);
+	if (state.version === 39) return migrateState(migrateV39(state));
+	if (state.version === 40) return migrateV40(state);
 	return state;
 }
 
@@ -648,13 +650,22 @@ function migrateV38(state: WorldStateV38): WorldStateV39 {
  * pack's health types, so its clinics stand on as health posts giving the same primary care and
  * the hospital modules become available to build.
  */
-function migrateV39(state: WorldStateV39): WorldState {
+function migrateV39(state: WorldStateV39): WorldStateV40 {
 	let core = coreContent().buildings;
 	let buildings = { ...state.content.buildings };
 	for (let [id, type] of Object.entries(core)) {
 		if (type.category === "health") buildings[id] = structuredClone(type);
 	}
 	return { ...state, version: 40, content: { ...state.content, buildings } };
+}
+
+/**
+ * Version 40 ran diesel generators on fuel nobody paid for, so the migrated game keeps it free and
+ * its accounts unchanged, which its player may switch to bought.
+ */
+function migrateV40(state: WorldStateV40): WorldState {
+	let settings = { ...state.config.settings, generationFuel: "free" as const };
+	return { ...state, version: 41, config: { ...state.config, settings } };
 }
 
 /**
@@ -1111,7 +1122,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 40,
+				version: 41,
 				config,
 				content,
 				time: 0,

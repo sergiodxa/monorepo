@@ -404,6 +404,7 @@ export default {
 		housingPressure: "Rents push households to move",
 		internet: "Internet network",
 		gas: "Gas network",
+		generationFuel: "Diesel generators",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -458,6 +459,7 @@ export default {
 		},
 		internet: { on: "Streets lay fibre", off: "Off" },
 		gas: { on: "Streets lay gas mains", off: "Off: buildings heat with power" },
+		generationFuel: { bought: "Buy the fuel they burn", free: "Run on free fuel" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",
