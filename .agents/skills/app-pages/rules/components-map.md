@@ -20,11 +20,8 @@ missing here belongs in the package, not in one app.
 
 ## Wiring an app
 
-- **Islands.** Map each specifier the screen uses in `bootstrap/browser.ts`'s `PACKAGE_MODULES`, as
-  sdxc.dev does: `@sdxc/ui/app/{app-shell-toggle, auto-refresh, command-palette, detail-sheet,
-  filter-bar, keyboard-help, optimistic-toggle, save-bar, save-status, selection-bar,
-  settings-section, split-view, table, toasts}`, `@sdxc/ui/confirm`, `@sdxc/ui/relative-time`. An
-  unmapped island leaves its server HTML working and its keys, counts and timers off.
+- **Islands.** Rendering a component is enough: `packageIslands()`, listed before `remix()` in the
+  app's `vite.config.ts`, gives every package island its own browser chunk.
 - **Strings.** Every part takes a `labels` object (or label props); pass `t(...)`.
 - **Cookies.** Read `readAppShellCookie(cookieHeader)` and `readSplitViewLayout(cookieHeader)` on the
   server and pass the results in.
