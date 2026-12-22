@@ -120,15 +120,16 @@ Defined in `protocol.ts`.
 
 Page → worker (`ClientMessage`):
 
-| Message       | Fields             | Answer                                                              |
-| ------------- | ------------------ | ------------------------------------------------------------------- |
-| `init`        | `config?`, `save?` | `snapshot`; founds a world, or resumes `save`                       |
-| `command`     | `id`, `command`    | `result` with the same `id`, then `changes`                         |
-| `preview`     | `id`, `command`    | `result` with the same `id`; the world is unchanged                 |
-| `set-speed`   | `speed` (0–4)      | frames start or stop                                                |
-| `step`        | `ticks`            | `changes`; advances while paused                                    |
-| `save`        | `id`               | `saved` with the whole `WorldState`                                 |
-| `diagnostics` | `id`               | `diagnostics` with the same `id`: the current records and sentences |
+| Message       | Fields             | Answer                                                                                                                                  |
+| ------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`        | `config?`, `save?` | `snapshot`; founds a world, or resumes `save`                                                                                           |
+| `command`     | `id`, `command`    | `result` with the same `id`, then `changes`                                                                                             |
+| `preview`     | `id`, `command`    | `result` with the same `id`; the world is unchanged                                                                                     |
+| `set-speed`   | `speed` (0–4)      | frames start or stop                                                                                                                    |
+| `step`        | `ticks`            | `changes`; advances while paused                                                                                                        |
+| `save`        | `id`               | `saved` with the whole `WorldState`                                                                                                     |
+| `diagnostics` | `id`               | `diagnostics` with the same `id`: the current records and sentences                                                                     |
+| `flood-risk`  | `id`               | `flood-risk` with the same `id`: the 10-year and 100-year depth of every tile; offered when the engine reports the `flood-risk` feature |
 
 Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
 `result { id, ok, cost?, tiles?, error? }`, `saved { id, state }` and
@@ -145,6 +146,10 @@ Worker → page (`WorkerMessage`): `snapshot { state }`, `changes { changes }`,
   point and culling to the visible rectangle.
 - **Drawing and input**: a Canvas 2D top-down view of the layers and building footprints, with
   tool input that sends `preview` while dragging and `command` on release.
+- **Overlays**: electricity, water, traffic and flood risk, remembered across reloads. Traffic
+  colors each road by the share of its capacity the morning peak uses (green below 60%, amber
+  from 60%, red from 90%); flood risk tints tiles by depth (bands above 0, 1, 3 and 5 metres),
+  for a 10-year or a 100-year storm, re-requested each month while on.
 
 The page holds no rule. A ghost highlight is the `tiles` of a `preview` result; a price shown
 before building is its `cost`.

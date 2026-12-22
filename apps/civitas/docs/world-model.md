@@ -93,8 +93,10 @@ The `land` owner keeps `parcels`, each with its lease, and the owner of each bui
 - **At expiry** a lease renews unless the zoning no longer permits its use; otherwise the land
   and the holder's buildings return to the government.
 
-Premiums vary with each district's road commute to the jobs, from the measured district travel
-distances. Parcels are made one per leased site, with no block platting. Buildings from before leasing have no lease.
+Premiums vary with each district's commute to the jobs: each trip costs its road kilometres at
+0.25 a kilometre plus its minutes at last week's peak, valued at half the wage per working
+minute, so districts behind congested roads lose location premium. A district no road joins to
+the jobs costs Infinity. Parcels are made one per leased site, with no block platting. Buildings from before leasing have no lease.
 
 ## Content packs
 
@@ -233,7 +235,7 @@ Each segment has a design, an owning government and an optional toll. `ROAD_DESI
 
 The map is divided into districts, one per 32-tile chunk, and the road distance and free-flow
 travel time between every pair of districts are measured (`zones.ts`), with travel times
-congested by the weekly morning peak. Land premiums read the road distances.
+congested by the weekly morning peak. Land premiums read both.
 
 ## Elevation
 

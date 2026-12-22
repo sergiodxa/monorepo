@@ -77,7 +77,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Monthly weather drawn around the scenario's climate normals, driving solar output, cooling
   power and household water —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
-- Storm flooding of low ground and sea surges that damage what stands there —
+- Storm flooding of low ground and sea surges that damage and close what stands there, and a
+  10-year and 100-year flood-risk map —
   [ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md) (first
   slice).
 - Taxes collected by every levying government, and coparticipación sharing with debt guaranteed
@@ -91,7 +92,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed
   between governments —
   [ADR-019](../../../docs/adr/civitas/ADR-019-roads-as-a-segment-graph.md); districts with
-  travel times congested by a weekly morning peak, read by land premiums (ADR-020).
+  travel times congested by a weekly morning peak from home to workplace and to the regional
+  highway, read by land premiums (ADR-020).
 - Wear on buildings and roads, worn plants delivering less, and seeded plant failures repaired
   at the owner's cost — [ADR-018](../../../docs/adr/civitas/ADR-018-condition-maintenance-and-scheduled-failures.md)
   (first slice).

@@ -54,24 +54,24 @@ Commands outside a tick call `owner.resolve(world, …)` directly.
 
 Systems in `SYSTEMS` order:
 
-| #   | System           | Interval | Reads                                                        | Writes                                                                          |
-| --- | ---------------- | -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| 1   | `climate`        | month    | the climate normals, the weather setting                     | `weather`                                                                       |
-| 2   | `hazards`        | month    | weather, elevation, terrain, the hazard settings             | flood damage through `condition`                                                |
-| 3   | `utilities`      | hour     | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
-| 4   | `migration`      | week     | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
-| 5   | `demographics`   | month    | cohorts, housing                                             | people through `population`                                                     |
-| 6   | `census`         | day      | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
-| 7   | `traffic`        | week     | commuters, district travel times, road designs               | `flow` on road segments                                                         |
-| 8   | `education`      | day      | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
-| 9   | `healthcare`     | day      | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
-| 10  | `development`    | day      | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
-| 11  | `public-finance` | month    | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
-| 12  | `economy`        | month    | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
-| 13  | `governance`     | month    | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
-| 14  | `leasing`        | month    | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
-| 15  | `reliability`    | month    | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
-| 16  | `history`        | month    | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
+| #   | System           | Interval                           | Reads                                                        | Writes                                                                          |
+| --- | ---------------- | ---------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 1   | `climate`        | month                              | the climate normals, the weather setting                     | `weather`                                                                       |
+| 2   | `hazards`        | day (draws on a month's first day) | weather, elevation, terrain, the hazard settings             | `flooded` on buildings; flood damage through `condition`                        |
+| 3   | `utilities`      | hour                               | buildings, roads, capacities                                 | building network and service, meter, stats                                      |
+| 4   | `migration`      | week                               | stats, housing, home quality, income tax                     | people through `population`, migrant savings                                    |
+| 5   | `demographics`   | month                              | cohorts, housing                                             | people through `population`                                                     |
+| 6   | `census`         | day                                | cohorts, building efficiency                                 | residents and workers per building, stats                                       |
+| 7   | `traffic`        | week                               | commuters, district travel times, road designs               | `flow` on road segments                                                         |
+| 8   | `education`      | day                                | cohorts, qualifications, school staffing                     | `stats.education`; qualifications through `population`                          |
+| 9   | `healthcare`     | day                                | cohorts, clinic staffing                                     | `stats.healthcare`; urgent-care deaths through `population`                     |
+| 10  | `development`    | day                                | stats, zoning, roads, headroom                               | demand; buildings through `construction`                                        |
+| 11  | `public-finance` | month                              | loans, account inflows                                       | interest and principal transfers, `debt`                                        |
+| 12  | `economy`        | month                              | workers, residents, closed meter, tax rates, tariff policies | every monthly transfer, ledger                                                  |
+| 13  | `governance`     | month                              | treasuries, ledger, utility bills, wages                     | tax rates and policies of simulated governments, `governance`                   |
+| 14  | `leasing`        | month                              | leases, settings                                             | ground rent, premium instalments and renewals through `land`                    |
+| 15  | `reliability`    | month                              | conditions, settings                                         | `outage` on buildings, repairs; wear and restored condition through `condition` |
+| 16  | `history`        | month                              | stats, population flows, ledger, balances                    | one monthly record in `history`                                                 |
 
 Births, deaths and moves run before the census, so the census counts the people of the tick it
 runs in, and the economy bills rent and wages on homes and jobs as they stand that day.
@@ -89,26 +89,27 @@ where `*` matches any record key. `ownership.test.ts` fails when a system writes
 not own; money moves only through `world.transfer`, and a handler may also write the state
 of an owner it requested. Building fields stay on `Building`, owned by path.
 
-| System                                            | `owns`                                                                                                                                                                                                        |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `utilities`                                       | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
-| `climate`                                         | `weather`                                                                                                                                                                                                     |
-| `census`                                          | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
-| `traffic`                                         | `roads.segments.*.flow`                                                                                                                                                                                       |
-| `education`                                       | `stats.education`                                                                                                                                                                                             |
-| `healthcare`                                      | `stats.healthcare`                                                                                                                                                                                            |
-| `development`                                     | `stats.demand`                                                                                                                                                                                                |
-| `public-finance`                                  | `debt`                                                                                                                                                                                                        |
-| `economy`                                         | `ledger`                                                                                                                                                                                                      |
-| `governance`                                      | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
-| `reliability`                                     | `buildings.*.outage`                                                                                                                                                                                          |
-| `history`                                         | `history`                                                                                                                                                                                                     |
-| `construction` (owner)                            | `buildings`, `events`, `nextId`, `nextEventSeq`, `layers`                                                                                                                                                     |
-| `condition` (owner)                               | `buildings.*.condition`, `roads.segments.*.condition`: `wear` sets the rate (a new asset starts full), `restore` sets a repair's value, `damage` records the cause as `condition.damage = { cause, at }`      |
-| `land` (owner)                                    | `parcels`, `nextId`, `buildings.*.owner`                                                                                                                                                                      |
-| `population` (owner)                              | `population`, `populationFlows`                                                                                                                                                                               |
-| `providers` (owner)                               | `providers`                                                                                                                                                                                                   |
-| `migration`, `demographics`, `hazards`, `leasing` | nothing: they request changes from owners                                                                                                                                                                     |
+| System                                 | `owns`                                                                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `utilities`                            | `buildings.*.network`, `buildings.*.connected`, `buildings.*.service`, `stats.electricity`, `stats.water`, `meter`                                                                                            |
+| `climate`                              | `weather`                                                                                                                                                                                                     |
+| `census`                               | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
+| `traffic`                              | `roads.segments.*.flow`                                                                                                                                                                                       |
+| `education`                            | `stats.education`                                                                                                                                                                                             |
+| `healthcare`                           | `stats.healthcare`                                                                                                                                                                                            |
+| `development`                          | `stats.demand`                                                                                                                                                                                                |
+| `public-finance`                       | `debt`                                                                                                                                                                                                        |
+| `economy`                              | `ledger`                                                                                                                                                                                                      |
+| `governance`                           | `governance`, `governments.*.taxRates`, `governments.*.policies`                                                                                                                                              |
+| `reliability`                          | `buildings.*.outage`                                                                                                                                                                                          |
+| `history`                              | `history`                                                                                                                                                                                                     |
+| `construction` (owner)                 | `buildings`, `events`, `nextId`, `nextEventSeq`, `layers`                                                                                                                                                     |
+| `condition` (owner)                    | `buildings.*.condition`, `roads.segments.*.condition`: `wear` sets the rate (a new asset starts full), `restore` sets a repair's value, `damage` records the cause as `condition.damage = { cause, at }`      |
+| `land` (owner)                         | `parcels`, `nextId`, `buildings.*.owner`                                                                                                                                                                      |
+| `population` (owner)                   | `population`, `populationFlows`                                                                                                                                                                               |
+| `providers` (owner)                    | `providers`                                                                                                                                                                                                   |
+| `hazards`                              | `buildings.*.flooded`                                                                                                                                                                                         |
+| `migration`, `demographics`, `leasing` | nothing: they request changes from owners                                                                                                                                                                     |
 
 Who writes each piece of state, systems and the rest of the engine together. Every other
 reader only reads it.
@@ -167,9 +168,10 @@ The weather acts on play:
   `cooling`) draw extra power for each °C the month's mean temperature is above 24 °C.
 - **Water**: residents use 5 L more a day for each °C above 18 °C.
 
-## Hazards (monthly)
+## Hazards (daily)
 
-The `hazards` system draws each month's storms and surges in the settle phase
+The `hazards` system runs daily in the settle phase and draws storms and surges on each month's
+first day
 ([ADR-038](../../../docs/adr/civitas/ADR-038-floods-and-hazards-as-seeded-events.md)):
 
 - **Storms**: rain collects in low ground with no outlet. Paved and built ground sheds 90% of the
@@ -178,10 +180,18 @@ The `hazards` system draws each month's storms and surges in the settle phase
   back.
 - **Damage**: anything under water loses 250 thousandths of condition per metre of depth,
   applied through the `condition` owner with `flood` or `surge` as the cause.
+- **Closure**: a flooded building stops working for 7 days per metre of water, at least one day:
+  it fills no jobs, its school or clinic serves no one, and a plant produces nothing.
+  `Building.flooded` holds `{ until }`, the minute it reopens, and the daily run reopens it.
+
+**Flood risk**: `floodRisk(world)` (`flood-risk.ts`) gives the depth a 10-year and a 100-year
+storm or surge would leave on each tile, as `{ width, height, tenYear, hundredYear }` arrays
+indexed by `y × width + x`. It is derived, never saved, rebuilt only after a tile or building
+changes, and all zeros with hazards off.
 
 The `hazards` setting at `off` (Sandbox) stops them, and `hazardFrequency: frequent` makes them
-three times as common. Flood history, the risk overlay and storm rain in the month's weather are
-not modelled yet.
+three times as common. Flood history and storm rain in the month's weather are not modelled
+yet.
 
 ## Utilities (hourly)
 
@@ -231,8 +241,14 @@ Once a week the `traffic` system loads the morning peak onto the roads
 ([ADR-020](../../../docs/adr/civitas/ADR-020-accessibility-trip-demand-and-congested-assignment.md)). Commuters are spread over
 job districts by a gravity model; 60% of them drive, a quarter of those in the peak hour, and
 their cars are assigned to road segments (`flow`) with a volume-delay curve, so busy roads take
-longer to cross. District travel times use those congested minutes. Trips within one district
-and through traffic to the regional highway are not modelled yet.
+longer to cross. District travel times use those congested minutes.
+
+- **Endpoints**: each commute starts at the junction beside the home it leaves and ends at the
+  one beside the workplace, a district's trips split over its buildings by residents and by
+  workers, so trips within one district load its streets too.
+- **Regional commuters**: residents who work in the region drive to the highway entry, and
+  commuters from the region drive from it to the jobs they fill. Local commutes are matched to
+  the jobs left once inbound commuters are counted.
 
 ## Education and healthcare (daily)
 
