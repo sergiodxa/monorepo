@@ -7,18 +7,30 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
-import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Point } from "./geometry";
 
 import { DAY, MONTH } from "./calendar";
 import { ZONE } from "./catalog";
 import { startConstruction } from "./commands";
-import { firstDifference, runProperty } from "./invariants";
+import { Simulation } from "./engine";
+import { firstDifference, randomCommand, runProperty } from "./invariants";
 import { CELL_TILES, landValueAt, landValueMap, locationRent } from "./land-value";
 import { World } from "./world";
+
+/** A starter city on the property harness's map, with its generator and water pump. */
+function found(): Simulation {
+	let sim = Simulation.create(
+		{ width: 48, height: 32, seed: "land-value-1" },
+		{ trackChanges: false },
+	);
+	buildStarterUtilities(sim, layoutStarterCity(sim));
+	return sim;
+}
 
 /** A starter city two months in, with jobs to give land a base value. */
 function city() {
@@ -164,7 +176,7 @@ describe("land value", () => {
 					Array.from({ length: Math.ceil(each.data.config.height / CELL_TILES) }, (_, row) =>
 						Array.from({ length: Math.ceil(each.data.config.width / CELL_TILES) }, (_, column) =>
 							(["homes", "commerce", "industry"] as const).map((use) => {
-								let { raise, lower, effects } = landValueAt(
+								let { base, raise, lower, effects } = landValueAt(
 									each,
 									{ x: column * CELL_TILES, y: row * CELL_TILES },
 									use,
@@ -172,7 +184,7 @@ describe("land value", () => {
 								let listed = effects.map(
 									(effect) => `${effect.kind}|${effect.source}|${effect.amount}`,
 								);
-								return { raise, lower, effects: listed };
+								return { base, raise, lower, effects: listed };
 							}),
 						),
 					);
@@ -190,6 +202,30 @@ describe("land value", () => {
 
 			expect(report.violations).toEqual([]);
 		}
+	});
+
+	test("a city loaded on any day plays on as the running one: buildings, land values and money", () => {
+		let running = found();
+		let random = createRandom("loaded-plays-on");
+		let playUntil = (end: number, sims: Simulation[]) => {
+			while ((sims[0]?.world.data.time ?? end) < end) {
+				let command = randomCommand(running.world, random);
+				for (let each of sims) each.execute(command);
+				let next = Math.min(end, running.world.data.time + random.int(1, 240) * 60);
+				for (let each of sims) each.advanceTo(next);
+			}
+		};
+		playUntil(21 * DAY, [running]);
+		let loaded = Simulation.restore(running.snapshot(), { trackChanges: false });
+		playUntil(21 * DAY + 3 * MONTH, [running, loaded]);
+
+		let values = (each: World) =>
+			Array.from({ length: 12 * 8 }, (_, index) => {
+				let at = { x: (index % 12) * CELL_TILES, y: Math.floor(index / 12) * CELL_TILES };
+				return landValueAt(each, at, "homes").value;
+			});
+		expect(firstDifference(running.snapshot(), loaded.snapshot())).toBeNull();
+		expect(values(loaded.world)).toEqual(values(running.world));
 	});
 
 	test("streets whose traffic and pavement keep moving price every cell as a freshly loaded city", () => {

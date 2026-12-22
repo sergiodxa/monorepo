@@ -177,6 +177,8 @@ interface Grid {
 	sources: Map<string, Source>;
 	water: { revision: number; distance: Float32Array };
 	shares: number[];
+	/** The minute, world revision and workforce revision `shares` were derived at. */
+	sharesAt: string;
 	pollution: Pollution | null;
 	/** Scratch for stamping: each cell's nearest reach offset to the source, −1 between stamps. */
 	nearest: Int32Array;
@@ -406,12 +408,18 @@ function current(world: World): Grid {
 			sources: new Map(),
 			water: { revision: -1, distance: new Float32Array(columns * rows) },
 			shares: [],
+			sharesAt: "",
 			pollution: null,
 			nearest: new Int32Array(columns * rows).fill(-1),
 			touched: new Int32Array(64),
 			segments: null,
 		};
 		GRIDS.set(world, grid);
+	}
+	let jobsAt = `${world.data.time}:${world.revision}:${world.workforceRevision}`;
+	if (grid.sharesAt !== jobsAt) {
+		grid.sharesAt = jobsAt;
+		grid.shares = accessShares(world);
 	}
 	let now = `${world.data.time}:${world.revision}`;
 	if (grid.readAt === now) return grid;
@@ -422,7 +430,6 @@ function current(world: World): Grid {
 	if (grid.water.revision !== world.groundRevision) {
 		grid.water = { revision: world.groundRevision, distance: waterDistance(world, grid) };
 	}
-	grid.shares = accessShares(world);
 	grid.pollution = pollutionOf(world);
 	return grid;
 }

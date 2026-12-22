@@ -1273,6 +1273,7 @@ export class World {
 	#territoryRevision = 0;
 	#vegetationRevision = 0;
 	#planRevision = 0;
+	#workforceRevision = 0;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -1765,6 +1766,22 @@ export class World {
 	 */
 	get planRevision(): number {
 		return this.#planRevision;
+	}
+
+	/**
+	 * A counter that moves whenever any building's count of workers changes, so a figure derived
+	 * from where the jobs are is derived again within the same minute. Runtime only.
+	 */
+	get workforceRevision(): number {
+		return this.#workforceRevision;
+	}
+
+	/** Sets a building's workers, moving `workforceRevision` when the count changes. */
+	setWorkers(building: Building, workers: number) {
+		if (building.workers === workers) return;
+		building.workers = workers;
+		this.#workforceRevision += 1;
+		this.touchBuilding(building);
 	}
 
 	/** Places a building and clears the vegetation under it. */

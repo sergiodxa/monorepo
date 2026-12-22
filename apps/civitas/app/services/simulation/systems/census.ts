@@ -55,7 +55,7 @@ export const census: System = {
 			let { regionalJobs, regionalLabor } = connectionsOf(world);
 			let commuters = Math.min(labor - employed, regionalJobs);
 			let inbound = Math.min(regionalLabor, jobs - employed);
-			assign(world, employed + inbound, "workers", (building) => positions.get(building.id) ?? 0);
+			assign(world, employed + inbound, (building) => positions.get(building.id) ?? 0);
 
 			let stats = world.data.stats;
 			stats.population = residents;
@@ -124,20 +124,10 @@ function openPositions(world: World, residents: number): Map<string, number> {
  * Spreads `total` people over every building in proportion to `weight`, so the parts sum to the
  * total exactly, a building weighing 0 holds nobody, and none holds more than its weight.
  */
-function assign(
-	world: World,
-	total: number,
-	field: "workers",
-	weight: (building: Building) => number,
-) {
+function assign(world: World, total: number, weight: (building: Building) => number) {
 	let buildings = world.buildings();
 	let weights = buildings.map(weight);
 	let capacity = weights.reduce((sum, value) => sum + value, 0);
 	let parts = splitByProfile(Math.min(total, capacity), weights);
-	for (let [index, building] of buildings.entries()) {
-		let count = parts[index] ?? 0;
-		if (building[field] === count) continue;
-		building[field] = count;
-		world.touchBuilding(building);
-	}
+	for (let [index, building] of buildings.entries()) world.setWorkers(building, parts[index] ?? 0);
 }
