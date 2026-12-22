@@ -81,6 +81,10 @@ test("picks a parcel with the land tool, buys it in instalments and lists it as 
 		() => (document.body.textContent?.includes("Founding the city") ? null : true),
 		60_000,
 	);
+	await until(
+		() => (document.body.textContent?.includes("Preparing the city") ? null : true),
+		60_000,
+	);
 	await userEvent.click(page.getByRole("button", { name: "Land", exact: true }));
 	await userEvent.click(document.querySelector<HTMLElement>('[data-tool="buy-land"]')!);
 

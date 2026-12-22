@@ -565,6 +565,7 @@ export default {
 	},
 	newCity: {
 		founding: "Founding the city… a built city takes a moment.",
+		preparing: "Preparing the city… it responds in a moment.",
 		startGroup: "Start",
 		starts: {
 			empty: {

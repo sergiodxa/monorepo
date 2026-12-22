@@ -310,6 +310,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let failure: EngineFailure | null = null;
 	/** Whether a new city is being founded, which a built start takes a moment to do. */
 	let founding = false;
+	/** Whether a loaded city is still building the caches its first tick reads; clicks wait. */
+	let preparing = false;
 	/** Whether the height key shows, for a player reading elevations off the map. */
 	let showHeights = false;
 	/** The stall hint the player waved away, kept hidden until the city stalls for another reason. */
@@ -695,6 +697,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Applies one message from the worker to the mirror and the interface. */
 	function receive(message: WorkerMessage) {
+		if (message.type === "warming" || message.type === "warmed") {
+			preparing = message.type === "warming";
+			return void handle.update();
+		}
 		if (message.type === "snapshot") {
 			founding = false;
 			offers = null;
@@ -816,7 +822,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "power-terms" || message.type === "running-costs") {
 			return priced(message);
 		}
-		if (message.type === "warming" || message.type === "ready") return;
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
@@ -1359,6 +1364,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function stop(stopped: EngineFailure) {
 		failure = stopped;
 		founding = false;
+		preparing = false;
 		saveOnSnapshot = false;
 		speed = 0;
 		clearTimeout(autosaveTimer);
@@ -1980,7 +1986,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						})}
 					</section>
 				)}
-				{founding ? (
+				{founding || preparing ? (
 					<p
 						role="status"
 						mix={[
@@ -1999,7 +2005,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							}),
 						]}
 					>
-						{t("newCity.founding")}
+						{founding ? t("newCity.founding") : t("newCity.preparing")}
 					</p>
 				) : null}
 				{damming?.summary == null ? null : (
