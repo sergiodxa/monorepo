@@ -37,20 +37,58 @@ function standingLine(locale: Locale, standing: ParcelOffer["standing"]): string
 /** Square metres in a hectare. */
 const HECTARE = 10_000;
 
+/** The ways the card offers to pay, in months: cash, then one, five and ten years of instalments. */
+export const PAYMENT_MONTHS: ReadonlyArray<number> = [1, 12, 60, 120];
+
+/** One way to pay a parcel: how many months, each month's payment and what the treasury can do. */
+export interface PaymentPlan {
+	months: number;
+	/** Centavos due each month; the first is due at once. */
+	instalment: number;
+	/** Whether the treasury holds the first payment. */
+	affordable: boolean;
+	/** Whether a month's payment is more than the treasury had left last month. */
+	overSurplus: boolean;
+}
+
+/**
+ * Each way to pay `price`, split evenly with no interest the way the seller bills it. `surplus`
+ * is last month's treasury income less spending, null before a month has closed.
+ */
+export function paymentPlans(
+	price: number,
+	balance: number,
+	surplus: number | null,
+): PaymentPlan[] {
+	return PAYMENT_MONTHS.map((months) => {
+		let instalment = Math.floor(price / months);
+		return {
+			months,
+			instalment,
+			affordable: instalment <= balance,
+			overSurplus: months > 1 && surplus !== null && instalment > surplus,
+		};
+	});
+}
+
 /** Shows `parcel` at `at`, with what the treasury's `balance` (centavos) leaves to buy it. */
 export function ParcelCard(
 	handle: Handle<{
 		parcel: ParcelOffer;
 		seller: string;
 		balance: number;
+		/** What the treasury had left last month, in centavos; null before a month has closed. */
+		surplus: number | null;
 		locale: Locale;
 		at: { left: number; top: number };
 	}>,
 ) {
 	return () => {
-		let { at, balance, locale, parcel, seller } = handle.props;
+		let { at, balance, locale, parcel, seller, surplus } = handle.props;
 		let { t } = locale;
-		let short = parcel.price - balance;
+		let plans = paymentPlans(parcel.price, balance, surplus);
+		let chosen = plans.find((plan) => plan.affordable)?.months;
+		let short = (plans.at(-1)?.instalment ?? parcel.price) - balance;
 		let features = (["water", "highwayFrontage"] as const).filter(
 			(feature) => parcel.features[feature],
 		);
@@ -132,17 +170,100 @@ export function ParcelCard(
 						fontWeight: "700",
 					})}
 				>
-					{short > 0 ? (
+					{chosen === undefined ? (
 						<span style={{ color: "#c92a2a" }}>
 							{t("land.short", { amount: locale.money(toUnits(short)) })}
 						</span>
 					) : (
-						<Button type="submit" size="sm">
-							{t("land.buy", { price: locale.money(toUnits(parcel.price)) })}
-						</Button>
+						<div mix={css({ display: "grid", gap: "0.375rem" })}>
+							<fieldset
+								data-payment-plans
+								mix={css({
+									margin: "0",
+									padding: "0",
+									border: "0",
+									display: "grid",
+									gap: "0.125rem",
+									fontWeight: "400",
+								})}
+							>
+								<legend mix={css({ fontWeight: "700", paddingBlockEnd: "0.125rem" })}>
+									{t("land.plans")}
+								</legend>
+								{plans.map((plan) => (
+									<PlanChoice
+										key={plan.months}
+										plan={plan}
+										price={parcel.price}
+										checked={plan.months === chosen}
+										locale={locale}
+									/>
+								))}
+							</fieldset>
+							{plans.some((plan) => plan.overSurplus) ? (
+								<span
+									data-over-surplus
+									mix={css({ fontSize: "0.75rem", fontWeight: "400", color: "#b3261e" })}
+								>
+									{t("land.overSurplus")}
+								</span>
+							) : null}
+							<span
+								mix={css({ fontSize: "0.75rem", fontWeight: "400", color: "var(--hud-muted)" })}
+							>
+								{t("land.noInterest", { price: locale.money(toUnits(parcel.price)) })}
+							</span>
+							<Button type="submit" size="sm">
+								{t("land.buyPlan")}
+							</Button>
+						</div>
 					)}
 				</form>
 			</aside>
+		);
+	};
+}
+
+/**
+ * One way to pay as a radio choice: cash names the price, a plan its monthly payment, marked when
+ * that payment is more than the treasury had left; a payment the treasury cannot make is disabled.
+ */
+function PlanChoice(
+	handle: Handle<{ plan: PaymentPlan; price: number; checked: boolean; locale: Locale }>,
+) {
+	return () => {
+		let { checked, locale, plan, price } = handle.props;
+		let { t } = locale;
+		let label =
+			plan.months === 1
+				? t("land.cash", { price: locale.money(toUnits(price)) })
+				: t("land.instalments", {
+						months: plan.months,
+						amount: locale.money(toUnits(plan.instalment)),
+					});
+		return (
+			<label
+				data-plan={plan.months}
+				data-over={plan.overSurplus ? "" : undefined}
+				title={plan.overSurplus ? t("land.overSurplus") : undefined}
+				mix={css({
+					display: "flex",
+					alignItems: "center",
+					gap: "0.375rem",
+					fontVariantNumeric: "tabular-nums",
+					"&[data-over]": { color: "#b3261e" },
+					"&:has(input:disabled)": { color: "var(--hud-muted)" },
+				})}
+			>
+				<input
+					type="radio"
+					name="months"
+					value={String(plan.months)}
+					defaultChecked={checked}
+					disabled={!plan.affordable}
+				/>
+				{label}
+			</label>
 		);
 	};
 }

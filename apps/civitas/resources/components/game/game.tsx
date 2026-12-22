@@ -873,7 +873,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function buyPicked(event: SubmitEvent) {
 		event.preventDefault();
 		if (view === null || pickedParcel === null) return;
-		execute({ type: "buy-land", actor: view.player, parcel: pickedParcel });
+		let months = Number(new FormData(event.target as HTMLFormElement).get("months") ?? 1);
+		execute({
+			type: "buy-land",
+			actor: view.player,
+			parcel: pickedParcel,
+			...(months > 1 ? { months } : {}),
+		});
 		pickedParcel = null;
 		dirty = true;
 		void handle.update();
@@ -1794,6 +1800,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 									parcel={parcel}
 									seller={sellerName(view, parcel)}
 									balance={view.accounts[view.treasury]?.balance ?? 0}
+									surplus={iife(() => {
+										let books = view?.history.at(-1)?.accounts.treasury;
+										return books === undefined ? null : books.income - books.expenses;
+									})}
 									locale={locale}
 									at={cardPlace(worldToScreen(camera, pickedAt), camera.zoom, viewport)}
 								/>
