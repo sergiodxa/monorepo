@@ -13,6 +13,7 @@ import type { Diagnostics } from "./diagnostics";
 import type { Decision } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
+import type { BreakdownAlert } from "./reliability";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type {
 	Account,
@@ -63,6 +64,7 @@ export type WorldChange =
 	| { type: "provider-removed"; id: string }
 	/** A parcel was leased, renewed or returned to the government. */
 	| { type: "parcel"; parcel: Parcel }
+	| { type: "breakdown"; alert: BreakdownAlert }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| DiagnosticsChange;
 

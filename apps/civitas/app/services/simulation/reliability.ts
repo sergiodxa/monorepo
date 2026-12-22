@@ -151,8 +151,23 @@ export function repairCost(
 
 /** An asset out of service until a repair completes. */
 export interface Outage {
+	/** The minute the asset failed; absent on outages saved before it was kept. */
+	since?: number;
 	/** The minute the repair completes and service resumes. */
 	until: number;
+}
+
+/**
+ * A breakdown that left people without power or water: the one notification a failure earns,
+ * naming the failed plant, the buildings it cut off, and the residents left without each utility.
+ */
+export interface BreakdownAlert {
+	building: string;
+	kind: string;
+	at: number;
+	until: number;
+	buildings: number;
+	without: { electricity: number; water: number };
 }
 
 /** How condition limits a plant's output: full down to 600, half of it at 0. */

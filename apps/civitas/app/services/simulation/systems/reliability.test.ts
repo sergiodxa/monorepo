@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
-import { DAY, MONTH } from "../calendar";
+import { DAY, HOUR, MONTH } from "../calendar";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { DEFAULT_SETTINGS } from "../settings";
 import { segmentMinutes } from "../zones";
@@ -107,6 +107,30 @@ describe("reliability", () => {
 			}
 		}
 		expect(failures).toBeGreaterThan(0);
+	});
+
+	test("a breakdown that leaves residents without power sends one alert naming the plant", () => {
+		let sim = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, failures: "frequent" },
+			connections: { electricityImport: 0, waterImport: 0 },
+		});
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let alerts = [];
+		for (let month = 1; month <= 60; month++) {
+			sim.advanceTo(month * MONTH);
+			sim.advanceTo(month * MONTH + 2 * HOUR);
+			let changes = sim.takeChanges();
+			alerts.push(
+				...changes.flatMap((change) => (change.type === "breakdown" ? [change.alert] : [])),
+			);
+		}
+		expect(alerts.length).toBeGreaterThan(0);
+		let ids = alerts.map((alert) => `${alert.building}@${alert.at}`);
+		expect(new Set(ids).size).toBe(ids.length);
+		for (let alert of alerts) {
+			expect(alert.buildings).toBeGreaterThan(0);
+			expect(alert.until).toBeGreaterThan(alert.at);
+		}
 	});
 
 	test("routes go around a closed segment until its repair is done", () => {

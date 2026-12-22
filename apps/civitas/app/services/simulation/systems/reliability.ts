@@ -169,7 +169,7 @@ function checkFailure(ctx: SystemContext, building: Building, report: Reliabilit
 		value: restored,
 	});
 	if (settings.repairs === "instant") return;
-	building.outage = { until: now + REPAIR_DAYS * DAY };
+	building.outage = { since: now, until: now + REPAIR_DAYS * DAY };
 	world.touchBuilding(building);
 }
 
@@ -209,7 +209,7 @@ function checkRoadFailure(
 		value: restored,
 	});
 	if (settings.repairs === "instant") return;
-	segment.outage = { until: now + ROAD_REPAIR_DAYS * DAY };
+	segment.outage = { since: now, until: now + ROAD_REPAIR_DAYS * DAY };
 	world.touchRoadSegment(segment);
 }
 

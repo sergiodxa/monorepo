@@ -93,6 +93,7 @@ export const utilities: System = {
 				world.data.stats[utility.key] = stats;
 				reports.push({ utility: utility.key, components });
 			}
+			alertBreakdowns(world);
 			if (world.data.time % MONTH === 0) closeMonth(world);
 			world.report("utilities", reports);
 		},
@@ -199,6 +200,44 @@ function distribute(
 		satisfaction: totalDemand === 0 ? 1 : met / totalDemand,
 	};
 	return { stats, components };
+}
+
+/**
+ * Sends one alert for each plant that failed within the last hour and left people on its network
+ * short of power or water: the first allocation after a failure is the one that sees what it cut.
+ */
+function alertBreakdowns(world: World) {
+	let now = world.data.time;
+	for (let plant of world.buildings()) {
+		let since = plant.outage?.since;
+		if (since === undefined || now <= since || now - since > HOUR) continue;
+		if (plant.network === null) continue;
+		let without = { electricity: 0, water: 0 };
+		let buildings = 0;
+		for (let building of world.buildings()) {
+			if (building.network !== plant.network || building.residents + building.workers === 0) {
+				continue;
+			}
+			let power = building.service.electricity < 1;
+			let water = building.service.water < 1;
+			if (!power && !water) continue;
+			buildings += 1;
+			if (power) without.electricity += building.residents;
+			if (water) without.water += building.residents;
+		}
+		if (buildings === 0) continue;
+		world.changes.push({
+			type: "breakdown",
+			alert: {
+				building: plant.id,
+				kind: plant.type,
+				at: since,
+				until: plant.outage!.until,
+				buildings,
+				without,
+			},
+		});
+	}
 }
 
 /**
