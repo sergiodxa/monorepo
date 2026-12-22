@@ -102,6 +102,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Renovating a building to today's technologies, and a monthly list of public buildings whose
   renovation repays itself, approved or automatic —
   [ADR-016](../../../docs/adr/civitas/ADR-016-technologies-as-data-kept-by-each-building.md).
+- Zoning that plats lots back from the streets, re-platted with `plat` —
+  [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md).
 - Land leased from the nation per building site, with premiums, ground rent and renewal unless
   the zoning changed — [ADR-015](../../../docs/adr/civitas/ADR-015-parcels-leases-and-a-land-market.md) (first slice).
 - Roads saved as a graph of segments with stable ids, built by design, owned, tolled and handed

@@ -96,7 +96,17 @@ The `land` owner keeps `parcels`, each with its lease, and the owner of each bui
 Premiums vary with each district's commute to the jobs: each trip costs its road kilometres at
 0.25 a kilometre plus its minutes at last week's peak, valued at half the wage per working
 minute, so districts behind congested roads lose location premium. A district no road joins to
-the jobs costs Infinity. Parcels are made one per leased site, with no block platting. Buildings from before leasing have no lease.
+the jobs costs Infinity. Buildings from before leasing have no lease.
+
+**Platting**: zoning plats the area it zones. Lots run back from each street beside the block,
+20 × 30 m for homes, shops and mixed use and 40 × 40 m for industry; what no strip reaches stays
+one interior lot. A lot never covers a road, water or another parcel. Lots start unleased, held
+by the government that owns the land; rezoning re-plats unleased lots for the new zone, and
+dezoning removes them (a `parcel-removed` change). A lease takes its footprint out of the lots
+it overlaps, and what remains of each stays platted as smaller lots, so parcels never overlap.
+The `plat` command re-plats an area's unleased lots at another size. Subdividing,
+consolidating and reserving parcels, tendering lots and roads trimming lots are not modelled
+yet.
 
 ## Content packs
 

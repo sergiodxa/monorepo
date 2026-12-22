@@ -80,6 +80,7 @@ untouched. The road graph is rebuilt lazily on the first read after any transpor
 | `breakdown`           | a failure that left residents without power or water   |
 | `agreement`           | a transfer agreement proposed, answered, paid or ended |
 | `opinion`             | a government's monthly approval and its breakdown      |
+| `parcel-removed`      | a lot removed by dezoning, re-platting or a lease      |
 | `decision`            | a simulated government's rule-based decision           |
 
 Repeated changes to one building or account keep only the latest copy, and tile changes are
