@@ -13,10 +13,11 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Point } from "./geometry";
 
-import { MONTH } from "./calendar";
+import { DAY, MONTH } from "./calendar";
 import { ZONE } from "./catalog";
 import { startConstruction } from "./commands";
-import { landValueAt, landValueMap, locationRent } from "./land-value";
+import { firstDifference, runProperty } from "./invariants";
+import { CELL_TILES, landValueAt, landValueMap, locationRent } from "./land-value";
 import { World } from "./world";
 
 /** A starter city two months in, with jobs to give land a base value. */
@@ -150,5 +151,90 @@ describe("land value", () => {
 				return landValueAt(world, at, "homes").raise;
 			});
 		expect(raises(sim.world)).toEqual(raises(fresh));
+	});
+
+	test("a year of random commands keeps every cell's effects as a freshly loaded city stamps them", () => {
+		let watch = () => {
+			let checked = -1;
+			return (world: World) => {
+				if (world.data.time % DAY !== 0 || world.data.time === checked) return [];
+				checked = world.data.time;
+				let fresh = World.fromJSON(world.toJSON());
+				let prices = (each: World) =>
+					Array.from({ length: Math.ceil(each.data.config.height / CELL_TILES) }, (_, row) =>
+						Array.from({ length: Math.ceil(each.data.config.width / CELL_TILES) }, (_, column) =>
+							(["homes", "commerce", "industry"] as const).map((use) => {
+								let { raise, lower, effects } = landValueAt(
+									each,
+									{ x: column * CELL_TILES, y: row * CELL_TILES },
+									use,
+								);
+								let listed = effects.map(
+									(effect) => `${effect.kind}|${effect.source}|${effect.amount}`,
+								);
+								return { raise, lower, effects: listed.sort() };
+							}),
+						),
+					);
+				let difference = firstDifference(prices(world), prices(fresh));
+				return difference === null ? [] : [difference];
+			};
+		};
+
+		for (let seed of ["land-value-1", "land-value-2"]) {
+			let report = runProperty({
+				seed,
+				months: 12,
+				invariants: [{ name: "land-value-matches-fresh", watch }],
+			});
+
+			expect(report.violations).toEqual([]);
+		}
+	});
+
+	test("streets whose traffic and pavement keep moving price every cell as a freshly loaded city", () => {
+		let sim = city();
+		let standing: string[] = [];
+		let seed = 11;
+		let next = () => {
+			seed = (seed * 16807) % 2147483647;
+			return seed / 2147483647;
+		};
+		let effects = (world: World) =>
+			Array.from({ length: 30 * 22 }, (_, index) => {
+				let {
+					raise,
+					lower,
+					effects: listed,
+				} = landValueAt(world, { x: (index % 30) * 4, y: Math.floor(index / 30) * 4 }, "homes");
+				return {
+					raise,
+					lower,
+					effects: listed.map((each) => `${each.kind}|${each.source}|${each.amount}`).sort(),
+				};
+			});
+		let segments = Object.values(sim.world.data.roads.segments);
+		let differences: string[] = [];
+		for (let step = 0; step < 400; step++) {
+			let segment = segments[Math.floor(next() * segments.length)]!;
+			let roll = next();
+			if (roll < 0.4) segment.flow = Math.floor(next() * 1_200);
+			else if (roll < 0.7) {
+				segment.condition = { value: Math.floor(next() * 1_000), at: sim.world.data.time, rate: 0 };
+			} else if (standing.length > 0 && roll < 0.85) {
+				let [id] = standing.splice(Math.floor(next() * standing.length), 1);
+				sim.world.removeBuilding(id!);
+			} else {
+				let at = { x: Math.floor(next() * 120), y: Math.floor(next() * 90) };
+				standing.push(stand(sim, next() < 0.5 ? "park" : "school", at).id);
+			}
+			sim.world.data.time += 1;
+			landValueMap(sim.world, "homes");
+			if (step % 25 !== 24) continue;
+			let difference = firstDifference(effects(sim.world), effects(World.fromJSON(sim.snapshot())));
+			if (difference !== null) differences.push(`step ${step}: ${difference}`);
+		}
+
+		expect(differences).toEqual([]);
 	});
 });

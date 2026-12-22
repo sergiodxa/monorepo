@@ -10,6 +10,8 @@
 import type { Zone } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { Pollution, SourceKind } from "./pollution";
+import type { PavementState } from "./reliability";
+import type { RoadGraph, RoadSegment } from "./road-graph";
 import type { World } from "./world";
 
 import { YEAR } from "./calendar";
@@ -179,6 +181,28 @@ interface Grid {
 	nearest: Int32Array;
 	/** Scratch for stamping: the cells the source being stamped reaches. */
 	touched: Int32Array;
+	/** What the road segments last listed, for a refresh that skips the ones that held still. */
+	segments: SegmentSources | null;
+}
+
+/**
+ * The sources road segments last listed, valid while the road graph is the one they were
+ * traced from: a segment of the same graph keeps its tiles and road kind, so only its traffic
+ * band and pavement state can change its sources.
+ */
+interface SegmentSources {
+	network: RoadGraph;
+	/** The building and flood source keys of the last refresh. */
+	fixed: Set<string>;
+	segments: Map<string, SegmentState>;
+}
+
+/** One segment's sources as last listed, and the readings they were listed at. */
+interface SegmentState {
+	/** Its traffic band, or −1 for a highway or freeway, whose sources ignore traffic. */
+	busy: number;
+	pavement: PavementState;
+	keys: string[];
 }
 
 const GRIDS = new WeakMap<World, Grid>();
@@ -377,24 +401,16 @@ function current(world: World): Grid {
 			pollution: null,
 			nearest: new Int32Array(columns * rows).fill(-1),
 			touched: new Int32Array(64),
+			segments: null,
 		};
 		GRIDS.set(world, grid);
 	}
 	let now = `${world.data.time}:${world.revision}`;
 	if (grid.readAt === now) return grid;
 	grid.readAt = now;
-	let next = sourcesOf(world);
-	for (let [key, source] of grid.sources) {
-		if (next.has(key)) continue;
-		stamp(grid, source, -1);
-		grid.sources.delete(key);
-	}
-	for (let [key, found] of next) {
-		if (grid.sources.has(key)) continue;
-		let source = located(grid, found);
-		stamp(grid, source, 1);
-		grid.sources.set(key, source);
-	}
+	let network = world.network();
+	if (grid.segments?.network === network) restampChanged(world, grid, grid.segments);
+	else restampAll(world, grid, network);
 	if (grid.water.revision !== world.groundRevision) {
 		grid.water = { revision: world.groundRevision, distance: waterDistance(world, grid) };
 	}
@@ -404,25 +420,88 @@ function current(world: World): Grid {
 }
 
 /**
- * Every source in the world now, keyed so an unchanged one keeps its key from day to day; tiles
- * are listed only for the sources a grid has not stamped yet.
+ * Brings every source up to date from a fresh listing of the world: what is gone is taken
+ * back, what is new is stamped, in listing order, and the segments' readings are kept for the
+ * next refresh.
  */
-function sourcesOf(world: World): Map<string, Found> {
+function restampAll(world: World, grid: Grid, network: RoadGraph) {
+	let next = fixedSources(world);
+	let fixed = new Set(next.keys());
+	let segments = new Map<string, SegmentState>();
+	for (let segment of Object.values(world.data.roads.segments)) {
+		let listed = segmentSources(world, network, segment);
+		segments.set(segment.id, listed.state);
+		for (let [key, found] of listed.found) next.set(key, found);
+	}
+	for (let [key, source] of grid.sources) {
+		if (next.has(key)) continue;
+		stamp(grid, source, -1);
+		grid.sources.delete(key);
+	}
+	for (let [key, found] of next) addSource(grid, key, found);
+	grid.segments = { network, fixed, segments };
+}
+
+/**
+ * The same refresh on the road graph the last one listed: buildings and floods are listed
+ * afresh, and a segment is listed again only when its traffic band or pavement state moved, so
+ * the sources and their order come out as `restampAll` would make them.
+ */
+function restampChanged(world: World, grid: Grid, known: SegmentSources) {
+	let next = fixedSources(world);
+	for (let key of known.fixed) if (!next.has(key)) removeSource(grid, key);
+	for (let [key, found] of next) addSource(grid, key, found);
+	known.fixed = new Set(next.keys());
+	for (let segment of Object.values(world.data.roads.segments)) {
+		let state = known.segments.get(segment.id);
+		if (state === undefined) continue;
+		let busy = state.busy < 0 ? -1 : busyBand(segment);
+		let pavement = pavementState(pavementCondition(world, segment));
+		if (busy === state.busy && pavement === state.pavement) continue;
+		let listed = segmentSources(world, known.network, segment);
+		for (let key of state.keys) if (!listed.found.has(key)) removeSource(grid, key);
+		for (let [key, found] of listed.found) addSource(grid, key, found);
+		known.segments.set(segment.id, listed.state);
+	}
+}
+
+/** Stamps a source the grid lacks under `key`; one it holds already stays as stamped. */
+function addSource(grid: Grid, key: string, found: Found) {
+	if (grid.sources.has(key)) return;
+	let source = located(grid, found);
+	stamp(grid, source, 1);
+	grid.sources.set(key, source);
+}
+
+/** Takes back what the source under `key` added, if the grid holds one. */
+function removeSource(grid: Grid, key: string) {
+	let source = grid.sources.get(key);
+	if (source === undefined) return;
+	stamp(grid, source, -1);
+	grid.sources.delete(key);
+}
+
+/**
+ * A source's key: its kind, maker, strength and tiles, so an unchanged source keeps its key from
+ * day to day and any change makes a new one.
+ */
+function sourceKey(
+	kind: LandEffectKind,
+	source: string,
+	strength: number,
+	first: Point,
+	count: number,
+) {
+	return `${kind}|${source}|${strength.toFixed(2)}|${first.x},${first.y},${count}`;
+}
+
+/** Every building and flood source in the world now, keyed by `sourceKey`, in listing order. */
+function fixedSources(world: World): Map<string, Found> {
 	let sources = new Map<string, Found>();
-	let add = (
-		kind: LandEffectKind,
-		first: Point,
-		count: number,
-		strength: number,
-		source: string,
-		tiles: () => Iterable<Point>,
-	) => {
-		if (strength <= 0 || count === 0) return;
-		let key = `${kind}|${source}|${strength.toFixed(2)}|${first.x},${first.y},${count}`;
-		sources.set(key, { kind, source, strength, tiles });
+	let rect = (kind: LandEffectKind, building: Rect, id: string) => {
+		let key = sourceKey(kind, id, 1, building, building.width * building.height);
+		sources.set(key, { kind, source: id, strength: 1, tiles: () => rectPoints(building) });
 	};
-	let rect = (kind: LandEffectKind, building: Rect, id: string) =>
-		add(kind, building, building.width * building.height, 1, id, () => rectPoints(building));
 	for (let building of world.buildings()) {
 		if (building.status !== "operating") continue;
 		let type = world.content.buildings[building.type];
@@ -440,25 +519,41 @@ function sourcesOf(world: World): Map<string, Found> {
 			if (building !== undefined) rect("flooded", building, id);
 		}
 	}
-	let network = world.network();
-	for (let segment of Object.values(world.data.roads.segments)) {
-		let tiles = network.tilesOf(segment.id);
-		let first = tiles[0];
-		if (first === undefined) continue;
-		let listed = () => tiles;
-		let road = world.layers.transport.get(first);
-		if (road === ROAD.highway || road === ROAD.freeway) {
-			add("highway-access", first, tiles.length, 1, segment.id, listed);
-		} else {
-			let busy = Math.min(1, Math.round((segment.flow / BUSY_FLOW) * 4) / 4);
-			add("busy-street", first, tiles.length, busy, segment.id, listed);
-		}
-		let pavement = pavementState(pavementCondition(world, segment));
-		if (pavement !== "smooth") {
-			add("potholes", first, tiles.length, pavement === "broken" ? 1 : 0.5, segment.id, listed);
-		}
-	}
 	return sources;
+}
+
+/** A street's traffic band, in quarters of a busy street's flow, up to a whole one. */
+function busyBand(segment: RoadSegment): number {
+	return Math.min(1, Math.round((segment.flow / BUSY_FLOW) * 4) / 4);
+}
+
+/**
+ * A segment's sources now, keyed by `sourceKey`, with the readings they were listed at: highway
+ * access or a busy street by its road kind, and potholes by its pavement.
+ */
+function segmentSources(
+	world: World,
+	network: RoadGraph,
+	segment: RoadSegment,
+): { found: Map<string, Found>; state: SegmentState } {
+	let found = new Map<string, Found>();
+	let tiles = network.tilesOf(segment.id);
+	let first = tiles[0];
+	let pavement = pavementState(pavementCondition(world, segment));
+	let road = first === undefined ? ROAD.none : world.layers.transport.get(first);
+	let busy = road === ROAD.highway || road === ROAD.freeway ? -1 : busyBand(segment);
+	let state = { busy, pavement, keys: [] as string[] };
+	if (first === undefined) return { found, state };
+	let add = (kind: LandEffectKind, strength: number) => {
+		if (strength <= 0) return;
+		let key = sourceKey(kind, segment.id, strength, first, tiles.length);
+		found.set(key, { kind, source: segment.id, strength, tiles: () => tiles });
+		state.keys.push(key);
+	};
+	if (busy < 0) add("highway-access", 1);
+	else add("busy-street", busy);
+	if (pavement !== "smooth") add("potholes", pavement === "broken" ? 1 : 0.5);
+	return { found, state };
 }
 
 /** A found source as the grid keeps it: the distinct cells its tiles lie in, and their bounds. */
