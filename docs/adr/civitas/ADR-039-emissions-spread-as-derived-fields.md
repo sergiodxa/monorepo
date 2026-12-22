@@ -49,22 +49,24 @@ technology. Road classes declare emission and sound power per vehicle and a **de
 class** (vehicles a day), a documented assumption that ADR-020's assigned segment volumes
 replace when they land; a segment's volume change then restamps its tiles.
 
-### Air: a box model over a coarse grid
+### Air: a ground-level plume over a coarse grid
 
 Air quality lives on a grid of **cells** of `AIR_CELL_TILES` × `AIR_CELL_TILES` tiles (4 × 4, so
-40 m on the default map; 32 × 24 cells). A source's emission spreads over the cells within
-`AIR_KERNEL_RADIUS` with weights from an exponential kernel of length `AIR_DISPERSION_LENGTH`,
-stretched downwind by this month's prevailing wind
-([ADR-036](./ADR-036-seasonal-climate-and-water-sources.md)); the weights sum to one,
-so all of it is accounted for. A cell's concentration is
+40 m on the default map). A source adds to every cell within `AIR_KERNEL_RADIUS` what a
+ground-level plume averaged over the wind's directions leaves there:
 
 ```text
-concentration = background + spread emission flux × AIR_DISPERSION_LENGTH ÷ (wind speed × MIXING_HEIGHT)
-              − deposition by trees in the cell
+concentration = background + Σ sources Q × PLUME_FACTOR × lean ÷ (wind speed × r²)
+              − deposition by trees and parks in the cell
 ```
 
-in µg/m³, the classic box model, where trees remove a documented mass per m² of canopy a year.
-`background` is the regional concentration from beyond the map, in scenario data.
+in µg/m³, where `Q` is the emission in µg/s, `r` the distance (at least half a cell), and
+`PLUME_FACTOR = √(2/π) ÷ (2π × 0.06)` follows from a plume whose depth grows as 0.06 r in neutral
+air. `lean` is `1 + WIND_SKEW × cos θ` toward this month's prevailing wind
+([ADR-036](./ADR-036-seasonal-climate-and-water-sources.md)), so air downwind of a source is
+dirtier than air upwind. A road releases its emissions along its length. Trees and park
+footprints remove a documented mass per m² of canopy a year from their own cell. `background` is
+the regional concentration from beyond the map, in scenario data.
 
 ### Noise: energy sums with distance attenuation
 
@@ -128,16 +130,16 @@ each channel lands with the model that owns it.
 
 ### Default Buenos Aires values (illustrative, to calibrate)
 
-| Constant                          | Value                          | Reason                                                      |
-| --------------------------------- | ------------------------------ | ----------------------------------------------------------- |
-| `background` PM2.5                | 14 µg/m³                       | an annual urban background of that order for the metro area |
-| `MIXING_HEIGHT`                   | 800 m                          | a typical daytime mixed layer over a coastal plain          |
-| `AIR_DISPERSION_LENGTH`           | 300 m                          | local influence of ground-level sources                     |
-| PM2.5 mortality relative risk     | 1.08 per 10 µg/m³              | long-term all-cause mortality, adults 30+, above 5 µg/m³    |
-| Road-noise heart disease risk     | 1.08 per 10 dB                 | above Lden 53 dB                                            |
-| Noise willingness to pay          | 0.6% of rent per dB            | above Lden 55 dB, a typical hedonic estimate                |
-| Default traffic, street / highway | 2,000 / 40,000 veh/day         | until civitas-transport measures it                         |
-| Tree deposition                   | 1 g PM2.5 per m² canopy a year | a literature order of magnitude                             |
+| Constant                             | Value                          | Reason                                                      |
+| ------------------------------------ | ------------------------------ | ----------------------------------------------------------- |
+| `background` PM2.5                   | 14 µg/m³                       | an annual urban background of that order for the metro area |
+| Plume depth growth                   | 0.06 per metre travelled       | σz in neutral air near the ground                           |
+| Through traffic, arterial / motorway | 8,000 / 30,000–40,000 veh/day  | regional traffic the commuting model leaves out             |
+| PM2.5 mortality relative risk        | 1.08 per 10 µg/m³              | long-term all-cause mortality, adults 30+, above 5 µg/m³    |
+| Road-noise heart disease risk        | 1.08 per 10 dB                 | above Lden 53 dB                                            |
+| Noise willingness to pay             | 0.6% of rent per dB            | above Lden 55 dB, a typical hedonic estimate                |
+| Default traffic, street / highway    | 2,000 / 40,000 veh/day         | until civitas-transport measures it                         |
+| Tree deposition                      | 1 g PM2.5 per m² canopy a year | a literature order of magnitude                             |
 
 ### Saves
 
@@ -177,7 +179,7 @@ The page requests a field once when its overlay opens and then receives the dirt
 
 ### Negative
 
-- **Coarse physics**: a box model and free-field noise ignore street canyons, inversions and
+- **Coarse physics**: a wind-averaged plume and free-field noise ignore street canyons, inversions and
   screening.
 - **Effects wait for their owners**: until health and choice models land, pollution is only
   reported.
@@ -212,6 +214,14 @@ Each step is one `feat(civitas)` commit, spec first.
 7. **Renderer**: overlays, panel and the `field` change, for civitas-ui.
 
 ## Alternatives Considered
+
+### A box model through the mixed layer
+
+Spreading each emission over an exponential kernel and diluting it through an 800 m daytime mixed
+layer is simpler, but near-source air stays shallow: the box model put a factory's neighbours
+within a hundredth of a µg/m³ of the background, so industry would never show on the map or in
+rents. The plume keeps the same cells and stamping, with the concentration ground-level sources
+actually leave near them.
 
 ### Pollution and noise as saved byte layers updated each tick
 

@@ -162,6 +162,9 @@ const CAPABILITY_KEYS = [
 	"laboratories",
 	"computerLabs",
 	"workshops",
+	"pm25",
+	"nox",
+	"soundPower",
 ] as const satisfies ReadonlyArray<keyof Capabilities>;
 
 /** Every power a scenario's government may hold. */

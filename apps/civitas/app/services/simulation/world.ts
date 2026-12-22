@@ -884,6 +884,7 @@ export class World {
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
 	#revision = 0;
 	#groundRevision = 0;
+	#vegetationRevision = 0;
 	#planRevision = 0;
 
 	private constructor(
@@ -1325,6 +1326,11 @@ export class World {
 		return this.#groundRevision;
 	}
 
+	/** Counts writes to the vegetation layer, for figures derived from where trees stand. Runtime only. */
+	get vegetationRevision(): number {
+		return this.#vegetationRevision;
+	}
+
 	/**
 	 * A counter that moves whenever a tile's zone or density tier changes, and only then, so a
 	 * cache of what the plan allows stays valid while buildings come and go.
@@ -1368,6 +1374,7 @@ export class World {
 		if (!target.inBounds(point) || target.get(point) === value) return;
 		this.#revision += 1;
 		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
+		if (layer === "vegetation") this.#vegetationRevision += 1;
 		if (layer === "zoning" || layer === "density") this.#planRevision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#retraceRoads();

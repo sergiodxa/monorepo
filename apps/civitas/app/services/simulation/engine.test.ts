@@ -69,6 +69,7 @@ describe("time", () => {
 		expect(count("public-finance")).toBe(lcm / MONTH);
 		expect(count("economy")).toBe(lcm / MONTH);
 		expect(count("extraction")).toBe(lcm / DAY);
+		expect(count("environment")).toBe(lcm / DAY);
 		expect(count("governance")).toBe(lcm / MONTH);
 		expect(count("leasing")).toBe(lcm / MONTH);
 		expect(count("reliability")).toBe(lcm / MONTH);
@@ -97,6 +98,7 @@ describe("time", () => {
 			"public-finance",
 			"economy",
 			"extraction",
+			"environment",
 			"leasing",
 			"reliability",
 			"renewal",

@@ -1,6 +1,6 @@
 /**
- * Tests for the air and noise fields: kernels account for every emitted kilogram, a stamp and
- * its removal leave the background, contributions fall with distance and lean downwind, and
+ * Tests for the air and noise fields: the plume falls with the square of distance and leans
+ * downwind, a stamp and its removal leave the background exactly, and
  * noise adds on an energy scale, so the incremental fields stay faithful to their sources.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -19,6 +19,7 @@ import {
 	lineSourceLevel,
 	noiseLineTaps,
 	noisePointTaps,
+	PLUME_FACTOR,
 	pointSourceLevel,
 	soundEnergy,
 } from "./environment";
@@ -27,24 +28,22 @@ import {
 const CELL_METRES = AIR_CELL_TILES * 10;
 
 describe("airKernel", () => {
-	test("weights sum to one, calm or windy", () => {
-		for (let wind of [
-			{ x: 0, y: 0 },
-			{ x: 4, y: 0 },
-			{ x: -3, y: 2 },
-		]) {
-			let total = airKernel(CELL_METRES, wind).reduce((sum, entry) => sum + entry.weight, 0);
-			expect(total).toBeCloseTo(1, 12);
-		}
+	test("falls with the square of distance in calm air", () => {
+		let kernel = airKernel(CELL_METRES);
+		let weightAt = (dx: number, dy: number) =>
+			kernel.find((entry) => entry.dx === dx && entry.dy === dy)?.weight ?? 0;
+
+		expect(weightAt(0, 2) / weightAt(0, 4)).toBeCloseTo(4, 12);
+		expect(weightAt(1, 0)).toBeCloseTo(PLUME_FACTOR / CELL_METRES ** 2, 12);
+		expect(Number.isFinite(weightAt(0, 0))).toBe(true);
 	});
 
-	test("falls with distance and leans downwind", () => {
+	test("leans downwind and keeps crosswind cells even", () => {
 		let kernel = airKernel(CELL_METRES, { x: 4, y: 0 });
 		let weightAt = (dx: number, dy: number) =>
 			kernel.find((entry) => entry.dx === dx && entry.dy === dy)?.weight ?? 0;
 		expect(weightAt(0, 0)).toBeGreaterThan(weightAt(0, 2));
-		expect(weightAt(0, 2)).toBeGreaterThan(weightAt(0, 5));
-		expect(weightAt(3, 0)).toBeGreaterThan(weightAt(-3, 0));
+		expect(weightAt(3, 0)).toBeCloseTo(3 * weightAt(-3, 0), 12);
 		expect(weightAt(0, 3)).toBeCloseTo(weightAt(0, -3), 12);
 	});
 });
@@ -53,8 +52,8 @@ describe("Field", () => {
 	test("returns to the background after a stamp is removed", () => {
 		let field = new Field(32, 24, 14);
 		let kernel = airKernel(CELL_METRES, { x: 3, y: 1 });
-		let factory = airTaps(10, 10, 1.2, kernel, 4, CELL_METRES);
-		let generator = airTaps(12, 9, 2, kernel, 4, CELL_METRES);
+		let factory = airTaps(10, 10, 1.2, kernel, 4);
+		let generator = airTaps(12, 9, 2, kernel, 4);
 		field.stamp(factory);
 		field.stamp(generator);
 		expect(field.get(10, 10)).toBeGreaterThan(14);
@@ -62,9 +61,26 @@ describe("Field", () => {
 		field.stamp(generator, -1);
 		for (let cellY = 0; cellY < field.height; cellY++) {
 			for (let cellX = 0; cellX < field.width; cellX++) {
-				expect(Math.abs(field.get(cellX, cellY) - 14)).toBeLessThan(1e-6);
+				expect(field.get(cellX, cellY)).toBe(14);
 			}
 		}
+	});
+
+	test("stamps removed in another order still leave exactly the background", () => {
+		let field = new Field(32, 24, 14);
+		let kernel = airKernel(CELL_METRES, { x: 1, y: -2 });
+		let stamps = [0, 1, 2, 3].map((index) => airTaps(8 + index, 12, 0.37 * (index + 1), kernel, 3));
+		for (let taps of stamps) field.stamp(taps);
+		for (let taps of [...stamps].reverse()) field.stamp(taps, -1);
+
+		expect(field.get(9, 12)).toBe(14);
+	});
+
+	test("never reads below zero", () => {
+		let field = new Field(2, 2, 1);
+		field.stamp([{ cellX: 0, cellY: 0, amount: 3 }], -1);
+
+		expect(field.get(0, 0)).toBe(0);
 	});
 
 	test("drops taps off the grid and answers the background there", () => {
@@ -79,17 +95,21 @@ describe("Field", () => {
 });
 
 describe("airTaps", () => {
-	test("raises concentration by the box model at the source", () => {
-		let kernel = [{ dx: 0, dy: 0, weight: 1 }];
-		let [tap] = airTaps(0, 0, 86.4, kernel, 4, CELL_METRES);
-		let flux = (86.4 * 1e9) / 86_400 / (CELL_METRES * CELL_METRES);
-		expect(tap?.amount).toBeCloseTo((flux * 300) / (4 * 800), 9);
+	test("a factory's 1.2 kg a day adds a few µg/m³ in the next cell in a 3 m/s wind", () => {
+		let [tap] = airTaps(0, 0, 1.2, [{ dx: 1, dy: 0, weight: PLUME_FACTOR / CELL_METRES ** 2 }], 3);
+
+		expect(tap?.amount).toBeCloseTo(
+			(((1.2 * 1e9) / 86_400) * PLUME_FACTOR) / (3 * CELL_METRES ** 2),
+			9,
+		);
+		expect(tap?.amount).toBeGreaterThan(2);
+		expect(tap?.amount).toBeLessThan(10);
 	});
 
 	test("disperses less in calm air than in wind", () => {
 		let kernel = [{ dx: 0, dy: 0, weight: 1 }];
-		let calm = airTaps(0, 0, 1, kernel, 0, CELL_METRES)[0]?.amount ?? 0;
-		let windy = airTaps(0, 0, 1, kernel, 5, CELL_METRES)[0]?.amount ?? 0;
+		let calm = airTaps(0, 0, 1, kernel, 0)[0]?.amount ?? 0;
+		let windy = airTaps(0, 0, 1, kernel, 5)[0]?.amount ?? 0;
 		expect(calm).toBeGreaterThan(windy);
 		expect(Number.isFinite(calm)).toBe(true);
 	});

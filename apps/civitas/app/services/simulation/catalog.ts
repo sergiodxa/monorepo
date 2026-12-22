@@ -153,6 +153,15 @@ export interface Capabilities {
 	computerLabs?: number;
 	/** Workshops, which the electrical, mechanical and construction tracks teach in. */
 	workshops?: number;
+	/**
+	 * Kilograms of fine particles (PM2.5) a day at full operation, from its own processes and
+	 * heating; fuel burned in engines and generators is counted from the litres instead.
+	 */
+	pm25?: number;
+	/** Kilograms of nitrogen oxides a day at full operation, on the same terms as `pm25`. */
+	nox?: number;
+	/** Sound power level in dB(A) at full operation; a quiet building leaves it out. */
+	soundPower?: number;
 }
 
 /**
@@ -246,6 +255,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 2.4,
 			gasDemand: 0.6,
 			heating: 0.3,
+			pm25: 0.002,
 		},
 	},
 	apartments: {
@@ -272,6 +282,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 24,
 			gasDemand: 6,
 			heating: 3,
+			pm25: 0.02,
 		},
 	},
 	shop: {
@@ -345,6 +356,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 15.6,
 			gasDemand: 3,
 			heating: 1.7,
+			pm25: 0.01,
 		},
 	},
 	workshop: {
@@ -369,6 +381,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 2,
 			gasDemand: 4,
 			heating: 0.4,
+			pm25: 0.3,
+			nox: 1.5,
+			soundPower: 92,
 		},
 	},
 	factory: {
@@ -393,6 +408,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 6,
 			gasDemand: 12,
 			heating: 1.2,
+			pm25: 1.2,
+			nox: 6,
+			soundPower: 100,
 		},
 	},
 	midrise: {
@@ -419,6 +437,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 56,
 			gasDemand: 14,
 			heating: 7,
+			pm25: 0.047,
 		},
 	},
 	highrise: {
@@ -445,6 +464,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 160,
 			gasDemand: 40,
 			heating: 20,
+			pm25: 0.13,
 		},
 	},
 	residentialTower: {
@@ -471,6 +491,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 320,
 			gasDemand: 80,
 			heating: 40,
+			pm25: 0.27,
 		},
 	},
 	officeBuilding: {
@@ -567,6 +588,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 49,
 			gasDemand: 10,
 			heating: 5.6,
+			pm25: 0.033,
 		},
 	},
 	mixedTower: {
@@ -594,6 +616,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 144,
 			gasDemand: 30,
 			heating: 16.6,
+			pm25: 0.1,
 		},
 	},
 	mixedSkyscraper: {
@@ -621,6 +644,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 285,
 			gasDemand: 60,
 			heating: 33,
+			pm25: 0.2,
 		},
 	},
 	industrialLoft: {
@@ -645,6 +669,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 9,
 			gasDemand: 18,
 			heating: 1.8,
+			pm25: 1.3,
+			nox: 6.8,
+			soundPower: 96,
 		},
 	},
 	verticalFactory: {
@@ -669,6 +696,9 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			internetDemand: 30,
 			gasDemand: 60,
 			heating: 6,
+			pm25: 6,
+			nox: 30,
+			soundPower: 104,
 		},
 	},
 	school: {
@@ -753,7 +783,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		requires: ["diesel-generation"],
 		site: { maxSlope: 2 },
-		capabilities: { jobs: 2, electricityProduction: 400, internetDemand: 0.2 },
+		capabilities: { jobs: 2, electricityProduction: 400, internetDemand: 0.2, soundPower: 105 },
 	},
 	solar: {
 		id: "solar",
@@ -784,7 +814,13 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		requires: ["fixed-speed-pumping"],
 		site: { maxSlope: 4, waterside: true },
 		waterSource: "intake",
-		capabilities: { jobs: 2, waterProduction: 150, electricityDemand: 15, internetDemand: 0.2 },
+		capabilities: {
+			jobs: 2,
+			waterProduction: 150,
+			electricityDemand: 15,
+			internetDemand: 0.2,
+			soundPower: 90,
+		},
 	},
 	well: {
 		id: "well",
@@ -815,7 +851,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "tosca", perDay: 120 },
-		capabilities: { jobs: 6, electricityDemand: 15, internetDemand: 0.6, heating: 0.1 },
+		capabilities: {
+			jobs: 6,
+			electricityDemand: 15,
+			internetDemand: 0.6,
+			heating: 0.1,
+			pm25: 3,
+			soundPower: 105,
+		},
 	},
 	clayPit: {
 		id: "clayPit",
@@ -830,7 +873,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4 },
 		extracts: { resource: "clay", perDay: 80 },
-		capabilities: { jobs: 5, electricityDemand: 10, internetDemand: 0.5, heating: 0.1 },
+		capabilities: {
+			jobs: 5,
+			electricityDemand: 10,
+			internetDemand: 0.5,
+			heating: 0.1,
+			pm25: 1.5,
+			soundPower: 100,
+		},
 	},
 	sandDredger: {
 		id: "sandDredger",
@@ -845,7 +895,14 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 4, coastal: true },
 		extracts: { resource: "sand", perDay: 200 },
-		capabilities: { jobs: 8, electricityDemand: 25, internetDemand: 0.8, heating: 0.2 },
+		capabilities: {
+			jobs: 8,
+			electricityDemand: 25,
+			internetDemand: 0.8,
+			heating: 0.2,
+			nox: 4,
+			soundPower: 100,
+		},
 	},
 	park: {
 		id: "park",
@@ -872,7 +929,15 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 6_000,
 		developer: "government",
 		site: { maxSlope: 2, maxElevation: 6, coastal: true },
-		capabilities: { jobs: 40, electricityDemand: 60, waterDemand: 6, internetDemand: 4 },
+		capabilities: {
+			jobs: 40,
+			electricityDemand: 60,
+			waterDemand: 6,
+			internetDemand: 4,
+			pm25: 1.5,
+			nox: 20,
+			soundPower: 108,
+		},
 	},
 };
 

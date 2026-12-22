@@ -24,6 +24,7 @@ import type { LayerData } from "./layer";
 import type { Bill, Chamber } from "./legislature";
 import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
+import type { Exposure } from "./pollution";
 import type { StaffPosts } from "./recruitment";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
@@ -319,6 +320,11 @@ export interface Stats {
 	 * last weekly assignment; regional commutes count up to the highway entry. None before it.
 	 */
 	commuteCarKm?: number;
+	/**
+	 * Residents' mean PM2.5 and NOx in µg/m³ and noise in dB(A) at home, reported at each month's
+	 * start; none while nobody lives in the city.
+	 */
+	exposure?: Exposure;
 	unemployed: number;
 	electricity: UtilityStats;
 	water: UtilityStats;

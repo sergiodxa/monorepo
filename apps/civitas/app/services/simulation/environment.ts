@@ -13,16 +13,21 @@ export const AIR_CELL_TILES = 4;
 /** Cells from a source that its air contribution reaches; beyond it the kernel is negligible. */
 export const AIR_KERNEL_RADIUS = 8;
 
-/** Metres over which a ground-level source's influence falls by a factor of e. */
-export const AIR_DISPERSION_LENGTH = 300;
-
-/** Metres of the mixed layer a source's emissions dilute into, a daytime coastal-plain figure. */
-export const MIXING_HEIGHT = 800;
+/**
+ * How deep a ground-level plume has grown per metre it has travelled: σz ≈ 0.06 r in neutral air,
+ * so near-source air stays concentrated in a shallow layer.
+ */
+export const PLUME_VERTICAL_SPREAD = 0.06;
 
 /**
- * How far the wind stretches the kernel downwind, from 0 (round) to below 1: a cell straight
- * downwind is weighted as if it were `1 − WIND_SKEW` times as far away, one upwind as if
- * `1 + WIND_SKEW` times.
+ * A ground-level plume averaged over every wind direction: C = Q × PLUME_FACTOR ÷ (u × r²), from
+ * C = √(2/π) Q ÷ (2π r u σz) with σz = PLUME_VERTICAL_SPREAD × r.
+ */
+export const PLUME_FACTOR = Math.sqrt(2 / Math.PI) / (2 * Math.PI * PLUME_VERTICAL_SPREAD);
+
+/**
+ * How far the month's prevailing wind leans the plume, from 0 (round) to below 1: a cell straight
+ * downwind gets `1 + WIND_SKEW` times the wind-averaged concentration, one upwind `1 − WIND_SKEW`.
  */
 export const WIND_SKEW = 0.5;
 
@@ -82,33 +87,43 @@ export interface MetrePoint {
 	y: number;
 }
 
+/** The step a field counts in unless told otherwise: a millionth of its unit. */
+export const FIELD_QUANTUM = 1e-6;
+
 /**
- * A grid of cells holding a background value plus every stamped contribution. Taps outside the
- * grid are dropped, and subtracting a stamp removes exactly what adding it put in, up to the
- * rounding of single-precision storage.
+ * A grid of cells holding a background value plus every stamped contribution, never below zero.
+ * Taps outside the grid are dropped. Each tap is counted in whole steps of `quantum`, so
+ * subtracting a stamp removes exactly what adding it put in, in any order, and a field kept up
+ * to date stamp by stamp equals one rebuilt from its sources.
  */
 export class Field {
 	readonly width: number;
 	readonly height: number;
 	readonly background: number;
-	#values: Float32Array;
+	readonly quantum: number;
+	#steps: Float64Array;
 
 	/**
 	 * @param width Cells across.
 	 * @param height Cells down.
 	 * @param background What every cell holds before any source stamps it.
+	 * @param quantum The smallest amount a tap adds; a smaller tap rounds to whole steps.
 	 */
-	constructor(width: number, height: number, background = 0) {
+	constructor(width: number, height: number, background = 0, quantum = FIELD_QUANTUM) {
 		this.width = width;
 		this.height = height;
 		this.background = background;
-		this.#values = new Float32Array(width * height);
+		this.quantum = quantum;
+		this.#steps = new Float64Array(width * height);
 	}
 
 	/** The cell's value: background plus contributions; the background for a cell off the grid. */
 	get(cellX: number, cellY: number): number {
 		if (!this.#inBounds(cellX, cellY)) return this.background;
-		return this.background + (this.#values[cellY * this.width + cellX] ?? 0);
+		return Math.max(
+			0,
+			this.background + (this.#steps[cellY * this.width + cellX] ?? 0) * this.quantum,
+		);
 	}
 
 	/** Adds the taps with `sign` 1, or removes a previous stamp of the same taps with `sign` −1. */
@@ -116,7 +131,7 @@ export class Field {
 		for (let tap of taps) {
 			if (!this.#inBounds(tap.cellX, tap.cellY)) continue;
 			let index = tap.cellY * this.width + tap.cellX;
-			this.#values[index] = (this.#values[index] ?? 0) + sign * tap.amount;
+			this.#steps[index] = (this.#steps[index] ?? 0) + sign * Math.round(tap.amount / this.quantum);
 		}
 	}
 
@@ -127,39 +142,34 @@ export class Field {
 }
 
 /**
- * An exponential dispersion kernel over the cells within `radius` of the source, stretched
- * downwind by `wind`, with weights that sum to one so every emitted kilogram is accounted for.
- * Calm air gives a round kernel.
+ * The concentration a ground-level source puts in each cell within `radius`, per µg/s emitted
+ * and per m/s of wind: `PLUME_FACTOR ÷ r²`, leaning downwind by `wind`. A cell nearer than half a
+ * cell counts at half a cell, so the source's own cell stays finite.
  */
 export function airKernel(
 	cellMetres: number,
 	wind: Wind = { x: 0, y: 0 },
 	radius = AIR_KERNEL_RADIUS,
-	length = AIR_DISPERSION_LENGTH,
 ): KernelWeight[] {
 	let speed = Math.hypot(wind.x, wind.y);
 	let weights: KernelWeight[] = [];
-	let total = 0;
 	for (let dy = -radius; dy <= radius; dy++) {
 		for (let dx = -radius; dx <= radius; dx++) {
 			let cells = Math.hypot(dx, dy);
 			if (cells > radius) continue;
 			let alignment =
 				cells === 0 || speed === 0 ? 0 : (dx * wind.x + dy * wind.y) / (cells * speed);
-			let distance = cells * cellMetres * (1 - WIND_SKEW * alignment);
-			let weight = Math.exp(-distance / length);
+			let distance = Math.max(cells * cellMetres, cellMetres * HALF_CELL);
+			let weight = (PLUME_FACTOR * (1 + WIND_SKEW * alignment)) / distance ** 2;
 			weights.push({ dx, dy, weight });
-			total += weight;
 		}
 	}
-	for (let entry of weights) entry.weight /= total;
 	return weights;
 }
 
 /**
- * The concentration a source adds to each cell, in µg/m³, by the box model: the emission spread
- * by the kernel becomes a flux per m² of each cell, and a flux `q` raises the concentration by
- * `q × AIR_DISPERSION_LENGTH ÷ (wind speed × MIXING_HEIGHT)`.
+ * The concentration a source adds to each cell, in µg/m³: its emission in µg/s through the
+ * kernel, diluted by the wind.
  *
  * @param emission kg a day.
  * @param windSpeed m/s, the month's mean; calm air is floored at `CALM_WIND_SPEED`.
@@ -170,11 +180,9 @@ export function airTaps(
 	emission: number,
 	kernel: ReadonlyArray<KernelWeight>,
 	windSpeed: number,
-	cellMetres: number,
 ): FieldTap[] {
-	let flux = (emission * MICROGRAMS_PER_KILOGRAM) / SECONDS_PER_DAY / (cellMetres * cellMetres);
-	let ventilation = Math.max(windSpeed, CALM_WIND_SPEED) * MIXING_HEIGHT;
-	let scale = (flux * AIR_DISPERSION_LENGTH) / ventilation;
+	let rate = (emission * MICROGRAMS_PER_KILOGRAM) / SECONDS_PER_DAY;
+	let scale = rate / Math.max(windSpeed, CALM_WIND_SPEED);
 	return kernel.map((entry) => ({
 		cellX: cellX + entry.dx,
 		cellY: cellY + entry.dy,
