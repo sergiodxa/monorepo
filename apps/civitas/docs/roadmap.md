@@ -59,6 +59,11 @@ physical flows, as §18 asks.
 
 **Next:**
 
+- **Potholes**: worn roads stay open but drive slower and damage cars before they fail
+  (civitas-land-tech, before renovation). _Planned._
+- **Oil and fuel**: a world oil price moves the cost of everything that burns fuel, weighted by
+  the non-electric share of vehicles, with fuel tax and subsidy as policies
+  (civitas-experiments); local wells and refining follow on ADR-037's deposits. _Planned._
 - Utility networks of their own (lines, pipes, substations) with losses, separate from roads.
   _Stage 1, planned._
 - Wastewater, stormwater and waste collection that affect habitability and health (§12).
