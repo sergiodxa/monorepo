@@ -135,7 +135,8 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 2).
 - Chamber elections by class, with vote shares from approval and seats by D'Hondt —
   [ADR-029](../../../docs/adr/civitas/ADR-029-institutions-as-configurable-mechanisms.md) (step 4).
-- Opposition bills on taxes, announced ahead and open to the executive's veto —
+- Opposition bills on taxes, and demands for an underserved service's building or for full
+  maintenance, announced ahead and open to the executive's veto —
   [ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md).
 - Neighbourhoods named by the city where people live or work, divided by water and main roads,
   and renamed by the player —

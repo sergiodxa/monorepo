@@ -860,7 +860,7 @@ it paid for assets, `reserveMonths` null when it spent nothing, and `deficitMont
 closes in a row with a running deficit. The votes read the same figures, and each record is sent to the page as a
 `fiscal` change.
 
-**Opposition bills** ([ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md)): every preset starts `silent` until the page shows bills. Under `proposes`, an
+**Opposition bills** ([ADR-049](../../../docs/adr/civitas/ADR-049-opposition-bills.md)): Realistic plays with `opposition: proposes`, Relaxed and Sandbox with `silent`. Under `proposes`, an
 opposition bloc announces a tax bill (`sponsor`, `status: "announced"`) voted at least 30 days
 later (`votesAt`). It proposes half a point more after `DEFICIT_CLOSES` (2) month closes in a row
 with a running deficit and reserves under 12 months of running spending (`trigger.kind:
@@ -872,6 +872,30 @@ time, and a tax waits 12 months before another. A bill may be `withdrawn` (`reso
 may veto a passed bill (`veto-bill`) at the cost of 3 approval points fading over 12 months
 (`vetoPenalty` in its opinion); the chamber then votes an override at `overrideVotesAt`, and the
 bill is `sustained` or `overridden`.
+
+**Opposition demands** (`demands.ts`): when no tax bill is due, an opposition bloc may demand
+one of two laws, both only under `proposes` with a voting legislature.
+
+- **A building for an underserved service.** Each month close counts, per government, the months
+  in a row that school seats or one of the six kinds of care left more than 10% of the people
+  needing it unserved (`governance.streaks`). After 3 months the opposition proposes the cheapest
+  government building that gives the service, at the lot beside a street nearest where residents
+  live (`demand: { service, building, site, cost, capacity }`, trigger `unserved`), when the
+  unserved fill at least a quarter of it, its cost leaves at least 4 months of running spending in
+  reserve, and no demand for that service was decided within a year. A small town is demanded a
+  health post, a large city a ward. Capacity already under construction withdraws the bill as
+  `resolved`.
+- **Once it passes** and the veto window closes, its cost moves to the government's set-aside
+  account (`set-aside` in the ledger) and can no longer be vetoed. If within 3 months
+  (`demand.buildsAt`) the player adds enough capacity anywhere, or the shortfall ends, the money
+  returns (`set-aside-returned`) and the demand settles as `met`. Otherwise the money returns and
+  the building goes up at its site, or the nearest accepted lot, and settles as `built`; with no
+  lot accepted the bill lapses. Set-asides are financing and leave the running budget alone.
+- **Full maintenance.** When a government's own budget funds under 60% of its assets'
+  maintenance for 6 month closes in a row (trigger `neglect`), the opposition proposes enacting
+  `asset-maintenance/full`, with last month's unpaid maintenance as its effect. Once in force it is
+  fixed for a year (`fixedUntil`): until then changing the maintenance policy, even by decree, is
+  a bill the chamber votes.
 
 **Elections** (`elections.ts`): the legislature holds due elections before its weekly session
 votes. A scenario chamber's `elections` gives `{ month, everyYears, firstYear, classes,
