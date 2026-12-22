@@ -13,7 +13,7 @@ import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
 import { lastMonthBudget } from "./governance";
-import { inNeighbourCore, territoryIndex } from "./limits";
+import { inNeighbourCore, landHolder, surroundingTerritory, territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 
 /** A monthly payment from one government to another, for a fixed number of months. */
@@ -192,6 +192,22 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 		},
 	},
 };
+
+/** The technologies the region grants access to ahead of their era. */
+export const INTERCONNECTION_TECHNOLOGIES: ReadonlyArray<string> = ["regional-interconnection"];
+
+/**
+ * The government that runs the region's grid around the city, which grants interconnection: the
+ * holder of the territory the city's neighbours belong to, or of its own parent territory.
+ */
+export function regionalGrantor(world: World): string | null {
+	let region = surroundingTerritory(
+		world.data.territories,
+		world.municipality,
+		Object.values(world.data.aggregates),
+	);
+	return landHolder(world, region)?.id ?? null;
+}
 
 /** kW a city must already draw before the region connects it at a grid contract L's scale. */
 export const INTERCONNECTION_DEMAND = 100_000;

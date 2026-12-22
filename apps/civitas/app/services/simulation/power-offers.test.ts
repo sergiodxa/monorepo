@@ -63,7 +63,7 @@ describe("powerTerms", () => {
 
 	test("a contract of a later era names the technology it waits for", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
-		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toEqual({
+		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toMatchObject({
 			kind: "technology",
 			technology: "regional-interconnection",
 		});

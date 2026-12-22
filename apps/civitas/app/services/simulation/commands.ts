@@ -23,7 +23,13 @@ import type { Building, Government, Power, TaxRates } from "./types";
 import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
 
-import { answer, grantedTechnologies, proposeAgreement, terminateAgreement } from "./agreements";
+import {
+	answer,
+	grantedTechnologies,
+	INTERCONNECTION_TECHNOLOGIES,
+	proposeAgreement,
+	terminateAgreement,
+} from "./agreements";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { apartNetworks, connectionRoute } from "./connections";
@@ -1567,9 +1573,6 @@ function planProposal(
 			}),
 	});
 }
-
-/** The technologies the region grants access to ahead of their era. */
-const INTERCONNECTION_TECHNOLOGIES: ReadonlyArray<string> = ["regional-interconnection"];
 
 /**
  * Plans a request for interconnection: to another government, for a technology the region can

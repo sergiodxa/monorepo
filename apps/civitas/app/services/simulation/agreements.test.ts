@@ -145,7 +145,12 @@ describe("interconnection", () => {
 
 	test("the province connects a city that already draws contract M's output, and it may build contract L", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
-		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toMatchObject({ kind: "technology" });
+		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toEqual({
+			kind: "technology",
+			technology: "regional-interconnection",
+			grantor: PROVINCE,
+			threshold: INTERCONNECTION_DEMAND,
+		});
 
 		unwrap(ask(sim, 2));
 		expect(agreementsOf(sim.world.data, CITY)[0]?.response).toMatchObject({

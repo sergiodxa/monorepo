@@ -11,7 +11,12 @@ import type { BuildingType, Capabilities } from "./catalog";
 import type { TechnologyFigures } from "./technology";
 import type { World } from "./world";
 
-import { grantedTechnologies } from "./agreements";
+import {
+	grantedTechnologies,
+	INTERCONNECTION_DEMAND,
+	INTERCONNECTION_TECHNOLOGIES,
+	regionalGrantor,
+} from "./agreements";
 import { HOUR, MONTH } from "./calendar";
 import { POWER_FOR_CATEGORY } from "./commands";
 import { BASE_WHOLESALE, dieselPrice, GENERATOR_LITRES_PER_KWH, gasPrice } from "./fuel";
@@ -57,7 +62,11 @@ export interface PowerOffer {
 /** What a type takes before a government may start one, when it cannot yet. */
 export type PowerGate =
 	| { kind: "population"; residents: number }
-	| { kind: "technology"; technology: string }
+	/**
+	 * A technology its era has not brought; `grantor` and `threshold` (kW the city must draw) are
+	 * set when an interconnection agreement with that government opens it early.
+	 */
+	| { kind: "technology"; technology: string; grantor?: string; threshold?: number }
 	| { kind: "gas" };
 
 /** A power type's terms as its build card shows them. */
@@ -145,6 +154,13 @@ export function powerTerms(world: World, typeId: string): PowerTerms | null {
 	};
 }
 
+/** The gate of a missing technology, naming who can grant it early when an agreement can. */
+function technologyGate(world: World, technology: string): PowerGate {
+	let grantor = INTERCONNECTION_TECHNOLOGIES.includes(technology) ? regionalGrantor(world) : null;
+	if (grantor === null) return { kind: "technology", technology };
+	return { kind: "technology", technology, grantor, threshold: INTERCONNECTION_DEMAND };
+}
+
 /** The government-built types that make power, in catalog order. */
 function powerTypes(world: World): BuildingType[] {
 	return Object.values(world.content.buildings).filter(
@@ -169,7 +185,7 @@ function gateOf(
 		...granted,
 	];
 	let missing = (type.requires ?? []).find((id) => !available.includes(id));
-	if (missing !== undefined) return { kind: "technology", technology: missing };
+	if (missing !== undefined) return technologyGate(world, missing);
 	let residents = type.minimumPopulation ?? 0;
 	if (world.data.stats.population < residents) return { kind: "population", residents };
 	if ((type.capabilities.gasPerKWh ?? 0) > 0 && settings.gas === "off") return { kind: "gas" };
