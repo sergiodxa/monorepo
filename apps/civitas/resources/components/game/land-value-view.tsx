@@ -19,9 +19,11 @@ import type {
 	LandValueMap,
 } from "~/app/services/simulation/land-value";
 
+import type { CardPlace } from "./card-place";
 import type { Locale } from "./language";
 import type { WorldView } from "./view";
 
+import { cardStyle } from "./card-place";
 import { DISPLAY_FONT, hudSurface } from "./hud";
 import { buildingName } from "./names";
 
@@ -152,7 +154,7 @@ export function LandValueCard(
 		use: LandUse;
 		view: WorldView;
 		locale: Locale;
-		at: { left: number; top: number };
+		at: CardPlace;
 	}>,
 ) {
 	return () => {
@@ -163,7 +165,7 @@ export function LandValueCard(
 			<aside
 				data-land-value-card
 				aria-live="polite"
-				style={{ left: `${at.left}px`, top: `${at.top}px` }}
+				style={cardStyle(at)}
 				mix={[
 					hudSurface(),
 					css({

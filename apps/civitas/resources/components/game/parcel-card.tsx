@@ -17,8 +17,10 @@ import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 
 import { toUnits } from "~/app/services/simulation/money";
 
+import type { CardPlace } from "./card-place";
 import type { Locale } from "./language";
 
+import { cardStyle } from "./card-place";
 import { DISPLAY_FONT, hudSurface } from "./hud";
 
 /**
@@ -76,7 +78,7 @@ export function ParcelCard(
 		/** What the treasury had left last month, in centavos; null before a month has closed. */
 		surplus: number | null;
 		locale: Locale;
-		at: { left: number; top: number };
+		at: CardPlace;
 	}>,
 ) {
 	return () => {
@@ -92,7 +94,7 @@ export function ParcelCard(
 			<aside
 				data-parcel-card
 				aria-live="polite"
-				style={{ left: `${at.left}px`, top: `${at.top}px` }}
+				style={cardStyle(at)}
 				mix={[
 					hudSurface(),
 					css({

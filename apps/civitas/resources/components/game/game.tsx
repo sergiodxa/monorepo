@@ -98,6 +98,7 @@ import {
 	zoomAt,
 } from "./camera";
 import { capacityOf } from "./capacity";
+import { cardPlace } from "./card-place";
 import { connectionLine, ConnectionPanel } from "./connection-panel";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
@@ -1839,7 +1840,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							use={landUse}
 							view={view}
 							locale={locale}
-							at={cardPlace(worldToScreen(camera, landAt.point), camera.zoom, viewport)}
+							at={cardPlace(
+								worldToScreen(camera, landAt.point),
+								camera.zoom,
+								viewport,
+								LAND_CARD_HEIGHT,
+							)}
 						/>
 					)}
 					{iife(() => {
@@ -1860,7 +1866,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										return books === undefined ? null : books.income - books.expenses;
 									})}
 									locale={locale}
-									at={cardPlace(worldToScreen(camera, pickedAt), camera.zoom, viewport)}
+									at={cardPlace(
+										worldToScreen(camera, pickedAt),
+										camera.zoom,
+										viewport,
+										PARCEL_CARD_HEIGHT,
+									)}
 								/>
 							</div>
 						);
@@ -2628,25 +2639,11 @@ const WINDOWS: ReadonlyArray<WindowId> = ["city", "why", "policies", "debt", "tr
 /** The map height, in CSS pixels, under which the left column holds one panel at a time. */
 const SHORT_SCREEN = 560;
 
-/** The card's width in CSS pixels, matching its 16rem at the HUD's 16px root. */
-const LAND_CARD_WIDTH = 256;
-
-/** Room kept below the cursor for the card with its usual handful of reasons. */
+/** Room kept beside the cursor for the land value card with its usual handful of reasons. */
 const LAND_CARD_HEIGHT = 220;
 
-/**
- * Where the land value card sits for a tile drawn at `at`: just past the tile's lower right
- * corner, flipped to its left or above when that would run past the map's edge.
- */
-function cardPlace(at: Point, tile: number, viewport: Viewport): { left: number; top: number } {
-	let gap = 12;
-	let left = at.x + tile + gap;
-	if (left + LAND_CARD_WIDTH > viewport.width - gap)
-		left = Math.max(gap, at.x - gap - LAND_CARD_WIDTH);
-	let top = at.y + tile + gap;
-	if (top + LAND_CARD_HEIGHT > viewport.height) top = Math.max(gap, at.y - gap - LAND_CARD_HEIGHT);
-	return { left, top };
-}
+/** Room kept for the parcel card: its facts, four ways to pay and the button. */
+const PARCEL_CARD_HEIGHT = 440;
 
 /** The saves before the store opens: nothing to read, and writes wait for the store. */
 const UNOPENED_SAVES: SaveStore = {
