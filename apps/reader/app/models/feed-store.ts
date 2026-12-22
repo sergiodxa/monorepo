@@ -36,7 +36,7 @@ import {
 	reviveFeed,
 	stampActivity,
 } from "~/app/models/registry";
-import { FEED_ROW_ID, pollFeed, pruneItems, storeHistory } from "~/app/services/refresh";
+import { FEED_ROW_ID, pollFeed, storeHistory } from "~/app/services/refresh";
 import { FEED_MIGRATIONS, FEED_JOURNAL } from "~/database/feed-migrations";
 import {
 	FEED_RETENTION,
@@ -232,12 +232,9 @@ export namespace FeedStore {
  * fetches the feed. The runtime instantiates it through the `FEED` binding.
  */
 export class FeedDO extends DurableObject<Cloudflare.Env> {
-	/** The feed's own SQLite, built once because the storage handle outlives every call. */
-	#db: Database;
-
 	/**
-	 * The feed's models, bound once to the object's database. Each write commits on its own:
-	 * the object's SQLite coalesces every write of one turn into one commit, so writes that
+	 * The feed's models over its own SQLite, bound once because the storage handle outlives
+	 * every call. SQLite coalesces every write of one turn into one commit, so writes that
 	 * must land together share a turn with no network I/O between them.
 	 */
 	#models: FeedModels;
@@ -261,8 +258,8 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 		 * Auto-managed timestamps read this clock, which answers epoch milliseconds so a
 		 * written timestamp binds and sorts as the integer every column of this schema holds.
 		 */
-		this.#db = new Database(adapter, { now: () => Date.now() });
-		this.#models = feedModels.bind({ db: this.#db });
+		let db = new Database(adapter, { now: () => Date.now() });
+		this.#models = feedModels.bind({ db });
 
 		/**
 		 * A constructor cannot await, and the runtime holds every request behind this, so
@@ -408,7 +405,7 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 			return { ok: true, status: "not_modified", head: feed.head };
 		}
 
-		let outcome = await pollFeed(this.#db, { now });
+		let outcome = await pollFeed(this.#models, { now });
 		let polled = await this.#feedRow();
 
 		this.#record("job", {
@@ -441,7 +438,7 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 		await this.#countHubMiss(feed, outcome.inserted, now);
 		await this.#reconcileHub(feed, outcome.hub, now);
 
-		await pruneItems(this.#db, FEED_RETENTION, outcome.head);
+		await this.#models.items.prune(FEED_RETENTION, outcome.head);
 
 		/**
 		 * Published only when something actually moved, so a poll that stored nothing writes
@@ -500,7 +497,7 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 		entries: Feed.Item[],
 	): Promise<FeedStore.HistoryStored> {
 		let now = Date.now();
-		let stored = await storeHistory(this.#db, entries, now);
+		let stored = await storeHistory(this.#models, entries, now);
 
 		await this.#models.pages.record({
 			url: page.url,
@@ -511,7 +508,7 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 		});
 
 		if (stored.inserted > 0) {
-			await pruneItems(this.#db, FEED_RETENTION, stored.head);
+			await this.#models.items.prune(FEED_RETENTION, stored.head);
 			await publishHead(this.#feedId(), stored.head);
 		}
 
@@ -642,7 +639,7 @@ export class FeedDO extends DurableObject<Cloudflare.Env> {
 			}),
 		);
 
-		let outcome = await pollFeed(this.#db, { now });
+		let outcome = await pollFeed(this.#models, { now });
 
 		if (outcome.status !== "ok" && outcome.status !== "not_modified") {
 			await this.#models.feed.query().where({ id: FEED_ROW_ID }).delete();

@@ -17,6 +17,7 @@ import { setupServer } from "msw/node";
 import { Database } from "remix/data-table";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import type { FeedModels } from "~/app/models/feed";
 import type { HistoryStore } from "~/app/services/history";
 
 import { feedModels } from "~/app/models/feed";
@@ -91,6 +92,7 @@ const OCTOBER = NOVEMBER.replace(
 
 let server = setupServer();
 let db: Database;
+let models: FeedModels;
 
 /** Every request the origin received, as method and URL with any validator it carried. */
 let requests: { url: string; ifNoneMatch: string | null }[] = [];
@@ -104,8 +106,9 @@ beforeEach(async () => {
 	let adapter = createSQLStorageDatabaseAdapter(createSqlStorage());
 	await runMigrations(adapter, FEED_MIGRATIONS, FEED_JOURNAL);
 	db = new Database(adapter);
+	models = feedModels.bind({ db });
 
-	await feedModels.bind({ db }).feed.create({
+	await models.feed.create({
 		id: FEED_ROW_ID,
 		feed_url: SUBSCRIPTION_URL,
 		title: "Example Feed",
@@ -134,8 +137,6 @@ function archive(url: string, body: string) {
 
 /** The feed's object as a walk sees it, over the test's own database. */
 function store(): HistoryStore {
-	let models = feedModels.bind({ db });
-
 	return {
 		async historyPage(url) {
 			let page = await models.pages.at(url);
@@ -149,7 +150,7 @@ function store(): HistoryStore {
 		},
 
 		async storeHistory(page, entries) {
-			let stored = await storeHistory(db, entries, NOW);
+			let stored = await storeHistory(models, entries, NOW);
 			await models.pages.record({
 				url: page.url,
 				etag: page.etag,
@@ -196,12 +197,12 @@ describe("historyStartOf", () => {
 describe("storeHistory", () => {
 	test("stores only entries the feed does not hold, leaving a held one as it was", async () => {
 		let subscription = unwrap(Feed.parse(SUBSCRIPTION)).items;
-		await storeHistory(db, subscription, NOW);
+		await storeHistory(models, subscription, NOW);
 		let held = await db.findOne(items, { where: { guid: subscription[0]?.guid ?? "" } });
 
 		let edited = subscription.map((item) => ({ ...item, title: "Rewritten in an archive" }));
 		let stored = await storeHistory(
-			db,
+			models,
 			[...edited, ...unwrap(Feed.parse(NOVEMBER)).items],
 			NOW + 1,
 		);

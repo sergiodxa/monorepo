@@ -1,26 +1,25 @@
 /**
  * The refresh path: retrieving one feed and folding what came back into that feed's own
- * items. It takes a `Database` rather than a Durable Object, so the whole thing runs in a
- * plain test against SQLite with no object around it.
+ * items. It reaches both tables through the feed's bound models, so the whole thing runs in
+ * a plain test against SQLite with no object around it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Database } from "remix/data-table";
-
 import { createBackoff } from "@sdxc/backoff";
 import { Feed, FeedFetchError } from "@sdxc/feed";
 import { HTML } from "@sdxc/html";
-import { isFailure } from "@sdxc/result";
+import { isFailure, unwrap } from "@sdxc/result";
 import { TypeID } from "@sdxc/typeid";
 import { generateUUID } from "@sdxc/uuid/v7";
-import { and, getTableColumns, getTableName, gt, isNull, lt, lte } from "remix/data-table";
 
-import type { InsertItem, SelectFeed } from "~/database/feed-schema";
+import type { FeedModels } from "~/app/models/feed";
+import type { StoredDigest } from "~/app/models/feed/items";
+import type { InsertItem, SelectFeed, SelectItem } from "~/database/feed-schema";
 
 import { requestSigner } from "~/app/initializers/web-bot-auth";
-import { feed as feedTable, hubTopicFor, items } from "~/database/feed-schema";
+import { hubTopicFor } from "~/database/feed-schema";
 
 /** The feed row's id, pinned by a `CHECK`, since an object holds exactly one feed. */
 export const FEED_ROW_ID = 1;
@@ -46,9 +45,6 @@ const MAX_BACKOFF_MS = 24 * 60 * 60 * 1000;
 /** How long a feed waits after its Nth consecutive failure: doubling from the base, up to a day. */
 const feedBackoff = createBackoff({ base: BASE_BACKOFF_MS, max: MAX_BACKOFF_MS });
 
-/** Bound parameters one SQL storage statement accepts, which is what chunks an insert. */
-const MAX_BOUND_PARAMETERS = 100;
-
 /**
  * Stored entries the classification prefetches, newest decided first. A cache hit rate
  * rather than a correctness boundary: `UNIQUE (guid)` is what guarantees an entry is
@@ -65,13 +61,6 @@ export const MAX_SUMMARY_LENGTH = 280;
 
 /** Closes a shortened line, so the passage reads as cut rather than as a stopped sentence. */
 const SUMMARY_MARKER = "…";
-
-/**
- * How far back publishing is measured, and the window a rate is taken over. A month is
- * long enough that a weekly blog registers at all and short enough that a site which has
- * gone quiet stops being described by what it used to do.
- */
-const RATE_WINDOW_DAYS = 30;
 
 /**
  * The status behind a failed retrieval. `Feed.fetch` reports an error status and an
@@ -149,7 +138,7 @@ export interface Displayable {
 /** One re-published entry, addressed by the guid that identifies it within the feed. */
 interface ItemEdit {
 	guid: string;
-	changes: InsertItem;
+	changes: Partial<SelectItem>;
 }
 
 /** What a parsed document turned into once compared against what is already stored. */
@@ -161,30 +150,24 @@ interface Classification {
 /** One item a complete feed stopped listing, addressed by its id, and how its row changes. */
 interface ItemRemoval {
 	id: string;
-	changes: InsertItem;
-}
-
-/** A stored entry's digest, and whether it is a tombstone a complete feed left behind. */
-interface StoredDigest {
-	hash: string;
-	removed: boolean;
+	changes: Partial<SelectItem>;
 }
 
 /**
  * Retrieves the feed and writes what changed: new items inserted, edited ones updated,
  * and the feed's own validators and failure state stamped either way.
  *
- * @param db - The feed's database.
+ * @param models - The feed's bound models.
  * @param options - The clock this run reads, and an optional per-fetch deadline.
  * @returns What the poll did, as a value; it resolves however badly the fetch went.
- * @example let outcome = await pollFeed(db, { now: Date.now() });
+ * @example let outcome = await pollFeed(models, { now: Date.now() });
  */
 export async function pollFeed(
-	db: Database,
+	models: FeedModels,
 	options: { now: number; timeoutMs?: number },
 ): Promise<PollOutcome> {
 	let now = options.now;
-	let feed = await db.find(feedTable, { id: FEED_ROW_ID });
+	let feed = await models.feed.current();
 
 	/** Nothing has been subscribed to this object yet, so there is no address to fetch. */
 	if (feed === null) return { status: "network_error", message: "This feed has no document yet" };
@@ -199,42 +182,40 @@ export async function pollFeed(
 
 		if (isFailure(result)) {
 			let outcome = classifyFailure(result.error);
-			await recordFailure(db, feed, outcome, now);
+			await recordFailure(models, feed, outcome, now);
 			return outcome;
 		}
 
 		let retrieved = result.data;
 
 		if (retrieved.notModified) {
-			await db.update(
-				feedTable,
-				{ id: FEED_ROW_ID },
-				{
+			unwrap(
+				await models.feed.change({
 					...carriedValidators(feed, retrieved.etag, retrieved.lastModified),
 					last_fetched_at: now,
 					last_status: "not_modified",
 					last_http_status: 304,
-					posts_per_day: await measurePostsPerDay(db, now),
+					posts_per_day: await models.items.postsPerDay(now),
 					...CLEARED_FAILURE,
 					updated_at: now,
-				},
+				}),
 			);
 
 			return { status: "not_modified" };
 		}
 
 		let hub = hubAdvertOf(retrieved, feed.feed_url);
-		let known = await storedDigests(db);
+		let known = await models.items.digests(DIGEST_PREFETCH);
 
 		/**
 		 * Read again after the fetch, because a history walk may have stored a page while the
 		 * request was in flight, and a tick it took must never be issued twice.
 		 */
-		let base = (await db.find(feedTable, { id: FEED_ROW_ID }))?.head ?? feed.head;
-		let { inserts, edits } = await classify(db, retrieved.feed.items, known, base, now);
+		let base = (await models.feed.current())?.head ?? feed.head;
+		let { inserts, edits } = await classify(models, retrieved.feed.items, known, base, now);
 
 		let removals = retrieved.feed.complete
-			? await removalsFrom(db, retrieved.feed.items, base + inserts.length + edits.length, now)
+			? await removalsFrom(models, retrieved.feed.items, base + inserts.length + edits.length, now)
 			: [];
 
 		/**
@@ -244,20 +225,18 @@ export async function pollFeed(
 		 */
 		let head = base + inserts.length + edits.length + removals.length;
 
-		await insertItems(db, inserts);
+		await models.items.insertNew(inserts);
 
 		for (let edit of edits) {
-			await db.updateMany(items, edit.changes, { where: { guid: edit.guid }, touch: false });
+			await models.items.rewrite({ guid: edit.guid }, edit.changes);
 		}
 
 		for (let removal of removals) {
-			await db.updateMany(items, removal.changes, { where: { id: removal.id }, touch: false });
+			await models.items.rewrite({ id: removal.id }, removal.changes);
 		}
 
-		await db.update(
-			feedTable,
-			{ id: FEED_ROW_ID },
-			{
+		unwrap(
+			await models.feed.change({
 				...documentMetadata(retrieved.feed),
 				...carriedValidators(feed, retrieved.etag, retrieved.lastModified),
 				last_fetched_at: now,
@@ -265,10 +244,10 @@ export async function pollFeed(
 				last_http_status: retrieved.status,
 				hub_url: hub?.url ?? null,
 				head,
-				posts_per_day: await measurePostsPerDay(db, now),
+				posts_per_day: await models.items.postsPerDay(now),
 				...CLEARED_FAILURE,
 				updated_at: now,
-			},
+			}),
 		);
 
 		return {
@@ -286,76 +265,9 @@ export async function pollFeed(
 		 * only decision is whether this feed refreshed, and that is what the union says.
 		 */
 		let outcome = { status: "network_error", message: describe(error) } as const;
-		await recordFailure(db, feed, outcome, now).catch(() => undefined);
+		await recordFailure(models, feed, outcome, now).catch(() => undefined);
 		return outcome;
 	}
-}
-
-/**
- * Drops the oldest items beyond `keep`, and reports how many went. Pruning runs on
- * `revision` rather than on a date.
- *
- * @param db - The feed's database.
- * @param keep - How many items to leave in place.
- * @param head - The feed's head counter, which never shrinks and so bounds the table.
- */
-export async function pruneItems(db: Database, keep: number, head: number): Promise<number> {
-	/**
-	 * The counter takes a tick per insert and per edit, so it is never below the number of
-	 * items ever written: one integer comparison proves the table is under the ceiling and
-	 * skips an offset probe that would otherwise step through the whole index to delete
-	 */
-	if (keep > 0 && head <= keep) return 0;
-
-	if (keep <= 0) {
-		let all = await db.count(items);
-		await db.deleteMany(items, { where: gt("revision", 0) });
-
-		return all;
-	}
-
-	/** The oldest item inside the cap, found by counting down the order it was decided in. */
-	let [cutoff] = await db
-		.query(items)
-		.select("revision")
-		.orderBy("revision", "desc")
-		.limit(1)
-		.offset(keep - 1)
-		.all();
-
-	if (cutoff === undefined) return 0;
-
-	/** Strictly below, so the cutoff row is the oldest one kept rather than the newest gone. */
-	let older = lt("revision", cutoff.revision);
-
-	/**
-	 * Counted before the delete: what a write reports is rows of storage, and an item lives
-	 * in the table and in every index it appears in, so a sweep of a hundred items reports
-	 * several hundred rows written. What a caller wants to know is how many items went.
-	 */
-	let dropped = await db.count(items, { where: older });
-	if (dropped === 0) return 0;
-
-	await db.deleteMany(items, { where: older });
-
-	return dropped;
-}
-
-/**
- * What the feed is publishing, in posts per day over the last month. Measured rather than
- * guessed, and measured here because this object already holds every item with the date
- * it carries: the figure is taken once for a feed and shared by everyone following it, th
- *
- * @param db - The feed's database.
- * @param now - Epoch milliseconds the window is measured back from.
- */
-export async function measurePostsPerDay(db: Database, now: number): Promise<number> {
-	let since = now - RATE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
-	let published = await db.count(items, {
-		where: and(gt("published_at", since), lte("published_at", now), isNull("removed_at")),
-	});
-
-	return published / RATE_WINDOW_DAYS;
 }
 
 /**
@@ -363,18 +275,18 @@ export async function measurePostsPerDay(db: Database, now: number): Promise<num
  * a fresh tick, and nothing else. An entry already held came from a document at least as
  * recent, which RFC 5005 §4 says wins, so an archive never edits or revives an item.
  *
- * @param db - The feed's database.
+ * @param models - The feed's bound models.
  * @param entries - The entries of one archive or page document, in document order.
  * @param now - Epoch milliseconds the entries are first seen at.
  * @returns How many items were stored and the head the feed reached.
- * @example let stored = await storeHistory(db, archive.items, Date.now());
+ * @example let stored = await storeHistory(models, archive.items, Date.now());
  */
 export async function storeHistory(
-	db: Database,
+	models: FeedModels,
 	entries: readonly Feed.Item[],
 	now: number,
 ): Promise<{ inserted: number; head: number }> {
-	let feed = await db.find(feedTable, { id: FEED_ROW_ID });
+	let feed = await models.feed.current();
 	if (feed === null) return { inserted: 0, head: 0 };
 
 	let inserts: InsertItem[] = [];
@@ -385,7 +297,7 @@ export async function storeHistory(
 		if (seen.has(entry.guid)) continue;
 		seen.add(entry.guid);
 
-		if ((await storedDigestOf(db, entry.guid)) !== undefined) continue;
+		if ((await models.items.digestOf(entry.guid)) !== undefined) continue;
 
 		let displayable = displayableOf(entry);
 		tick += 1;
@@ -394,11 +306,13 @@ export async function storeHistory(
 
 	if (inserts.length === 0) return { inserted: 0, head: feed.head };
 
-	await insertItems(db, inserts);
-	await db.update(
-		feedTable,
-		{ id: FEED_ROW_ID },
-		{ head: tick, posts_per_day: await measurePostsPerDay(db, now), updated_at: now },
+	await models.items.insertNew(inserts);
+	unwrap(
+		await models.feed.change({
+			head: tick,
+			posts_per_day: await models.items.postsPerDay(now),
+			updated_at: now,
+		}),
 	);
 
 	return { inserted: inserts.length, head: tick };
@@ -425,13 +339,13 @@ export function historyStartOf(document: Feed): HistoryStart | null {
  * the feed; its row stays as a tombstone that subscribers drop their copy for.
  */
 async function removalsFrom(
-	db: Database,
+	models: FeedModels,
 	entries: readonly Feed.Item[],
 	head: number,
 	now: number,
 ): Promise<ItemRemoval[]> {
 	let listed = new Set(entries.map((entry) => entry.guid));
-	let stored = await db.query(items).select("id", "guid").where(isNull("removed_at")).all();
+	let stored = await models.items.listed().select("id", "guid").all();
 	let removals: ItemRemoval[] = [];
 	let tick = head;
 
@@ -513,88 +427,25 @@ export function classifyFailure(
 
 /** Stamps the feed with why it failed and how long it waits before the next attempt. */
 async function recordFailure(
-	db: Database,
+	models: FeedModels,
 	feed: SelectFeed,
 	outcome: Extract<PollOutcome, { status: "http_error" | "network_error" | "parse_error" }>,
 	now: number,
 ): Promise<void> {
 	let failureCount = feed.failure_count + 1;
 
-	await db.update(
-		feedTable,
-		{ id: FEED_ROW_ID },
-		{
+	unwrap(
+		await models.feed.change({
 			last_fetched_at: now,
 			last_status: outcome.status,
 			last_http_status: outcome.status === "http_error" ? outcome.httpStatus : null,
 			last_error: outcome.message,
-			posts_per_day: await measurePostsPerDay(db, now),
+			posts_per_day: await models.items.postsPerDay(now),
 			failure_count: failureCount,
 			next_attempt_at: feedBackoff.at(failureCount, now),
 			updated_at: now,
-		},
+		}),
 	);
-}
-
-/**
- * Every stored entry as guid to digest — the single prefetch that sorts a whole document
- * into inserts, no-ops and edits in memory, so an unchanged poll compares rows without
- * touching one.
- */
-async function storedDigests(db: Database): Promise<Map<string, StoredDigest>> {
-	let rows = await db
-		.query(items)
-		.select("guid", "content_hash", "removed_at")
-		.orderBy("revision", "desc")
-		.limit(DIGEST_PREFETCH)
-		.all();
-
-	return new Map(
-		rows.map((row) => [row.guid, { hash: row.content_hash, removed: row.removed_at !== null }]),
-	);
-}
-
-/**
- * The digest of one stored entry, for a guid the prefetch window did not answer for. One
- * seek on `UNIQUE (guid)`, and at most as many of them as the document carries entries,
- * which is what keeps an old entry re-served by a publisher recognized as stored rather
- */
-async function storedDigestOf(db: Database, guid: string): Promise<StoredDigest | undefined> {
-	let [stored] = await db
-		.query(items)
-		.select("content_hash", "removed_at")
-		.where({ guid })
-		.limit(1)
-		.all();
-
-	if (stored === undefined) return undefined;
-	return { hash: stored.content_hash, removed: stored.removed_at !== null };
-}
-
-/**
- * Writes new items, skipping any guid the table already holds. `UNIQUE (guid)` is what
- * guarantees an entry is stored once, and deferring to it rather than failing on it is
- * what makes two polls of one object interleaving safe: the loser of the race writes
- */
-async function insertItems(db: Database, rows: readonly InsertItem[]): Promise<void> {
-	if (rows.length === 0) return;
-
-	let columns = Object.keys(getTableColumns(items));
-	let placeholders = `(${columns.map(() => "?").join(", ")})`;
-
-	for (let chunk of chunked(rows, insertChunkSize())) {
-		let values = chunk.flatMap((row) => {
-			let record: Record<string, unknown> = row;
-			return columns.map((column) => record[column] ?? null);
-		});
-
-		await db.exec(
-			`insert into ${getTableName(items)} (${columns.join(", ")}) values ${chunk
-				.map(() => placeholders)
-				.join(", ")} on conflict (guid) do nothing`,
-			values,
-		);
-	}
 }
 
 /**
@@ -602,7 +453,7 @@ async function insertItems(db: Database, rows: readonly InsertItem[]): Promise<v
  * decision the next tick of the head counter.
  */
 async function classify(
-	db: Database,
+	models: FeedModels,
 	entries: Feed.Item[],
 	known: Map<string, StoredDigest>,
 	head: number,
@@ -615,7 +466,7 @@ async function classify(
 	for (let entry of entries) {
 		let displayable = displayableOf(entry);
 		let hash = await digest(displayable);
-		let stored = known.get(entry.guid) ?? (await storedDigestOf(db, entry.guid));
+		let stored = known.get(entry.guid) ?? (await models.items.digestOf(entry.guid));
 
 		if (stored === undefined) {
 			tick += 1;
@@ -778,28 +629,4 @@ export async function digest(displayable: Displayable): Promise<string> {
 	let hashed = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
 
 	return [...new Uint8Array(hashed)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-/**
- * Rows one insert statement fits, derived from the schema so it follows a new column. Call
- * it from any path inserting items: a Durable Object statement binds at most {@link
- * MAX_BOUND_PARAMETERS} parameters, and a batch sized by hand stops being right the day a
- */
-export function insertChunkSize(): number {
-	let columns = Object.keys(getTableColumns(items)).length;
-	return Math.max(1, Math.floor(MAX_BOUND_PARAMETERS / columns));
-}
-
-/**
- * Splits a batch into runs of `size`, the last one holding whatever is left.
- *
- * @param values - The batch to split.
- * @param size - The largest run to produce.
- */
-export function chunked<value>(values: readonly value[], size: number): value[][] {
-	let chunks: value[][] = [];
-	for (let index = 0; index < values.length; index += size) {
-		chunks.push(values.slice(index, index + size));
-	}
-	return chunks;
 }

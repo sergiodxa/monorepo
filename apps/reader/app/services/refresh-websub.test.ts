@@ -17,8 +17,10 @@ import { setupServer } from "msw/node";
 import { Database } from "remix/data-table";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import type { FeedModels } from "~/app/models/feed";
 import type { SelectFeed } from "~/database/feed-schema";
 
+import { feedModels } from "~/app/models/feed";
 import { FEED_ROW_ID, pollFeed } from "~/app/services/refresh";
 import { FEED_JOURNAL, FEED_MIGRATIONS } from "~/database/feed-migrations";
 import {
@@ -42,6 +44,7 @@ const HUB_URL = "https://hub.example.com/";
 let server = setupServer();
 
 let db: Database;
+let models: FeedModels;
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
@@ -51,6 +54,7 @@ beforeEach(async () => {
 	let adapter = createSQLStorageDatabaseAdapter(createSqlStorage());
 	await runMigrations(adapter, FEED_MIGRATIONS, FEED_JOURNAL);
 	db = new Database(adapter);
+	models = feedModels.bind({ db });
 
 	await db.create(feedTable, {
 		id: FEED_ROW_ID,
@@ -113,7 +117,7 @@ describe("what a poll learns about a hub", () => {
 	test("reports the hub the document advertises and stores it on the row", async () => {
 		origin({ self: FEED_URL, hub: HUB_URL });
 
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 
 		expect(outcome).toMatchObject({
 			status: "ok",
@@ -125,7 +129,7 @@ describe("what a poll learns about a hub", () => {
 	test("takes the header's hub over the document's", async () => {
 		origin({ self: FEED_URL, hub: HUB_URL, header: `<https://header.example.com/>; rel="hub"` });
 
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 
 		expect(outcome).toMatchObject({
 			status: "ok",
@@ -140,7 +144,7 @@ describe("what a poll learns about a hub", () => {
 			header: `<https://header.example.com/>; rel="hub", <https://example.com/header-self.xml>; rel="self"`,
 		});
 
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 
 		expect(outcome).toMatchObject({
 			status: "ok",
@@ -154,10 +158,10 @@ describe("what a poll learns about a hub", () => {
 
 	test("reports no hub, and clears the stored one, when the document drops it", async () => {
 		origin({ self: FEED_URL, hub: HUB_URL });
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		origin({ self: FEED_URL });
-		let outcome = await pollFeed(db, { now: NOW + 60_000 });
+		let outcome = await pollFeed(models, { now: NOW + 60_000 });
 
 		expect(outcome).toMatchObject({ status: "ok", hub: null });
 		expect((await row()).hub_url).toBeNull();
@@ -166,7 +170,7 @@ describe("what a poll learns about a hub", () => {
 	test("declines a topic on another origin, and subscribes to nothing", async () => {
 		origin({ self: "https://elsewhere.example.net/feed.xml", hub: HUB_URL });
 
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 
 		expect(outcome).toMatchObject({ status: "ok", hub: { url: HUB_URL, topic: null } });
 	});
@@ -174,7 +178,7 @@ describe("what a poll learns about a hub", () => {
 	test("takes a rel=self on the same origin as the topic, without moving the feed's own URL", async () => {
 		origin({ self: "https://example.com/feeds/main.xml", hub: HUB_URL });
 
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 
 		expect(outcome).toMatchObject({
 			status: "ok",
@@ -191,7 +195,7 @@ describe("what a poll learns about a hub", () => {
 	test("falls back to the canonical URL as the topic when the document declares no self", async () => {
 		origin({ hub: HUB_URL });
 
-		expect(await pollFeed(db, { now: NOW })).toMatchObject({
+		expect(await pollFeed(models, { now: NOW })).toMatchObject({
 			status: "ok",
 			hub: { topic: FEED_URL },
 		});

@@ -19,17 +19,17 @@ import { setupServer } from "msw/node";
 import { Database } from "remix/data-table";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
+import type { FeedModels } from "~/app/models/feed";
 import type { InsertFeed, InsertItem, SelectFeed, SelectItem } from "~/database/feed-schema";
 
+import { feedModels } from "~/app/models/feed";
 import {
 	digest,
 	displayableOf,
 	DIGEST_PREFETCH,
 	FEED_ROW_ID,
 	MAX_SUMMARY_LENGTH,
-	measurePostsPerDay,
 	pollFeed,
-	pruneItems,
 } from "~/app/services/refresh";
 import { FEED_JOURNAL, FEED_MIGRATIONS } from "~/database/feed-migrations";
 import { feed as feedTable, items } from "~/database/feed-schema";
@@ -52,6 +52,7 @@ let server = setupServer();
 
 let sql: ReturnType<typeof createSqlStorage>;
 let db: Database;
+let models: FeedModels;
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
@@ -62,6 +63,7 @@ beforeEach(async () => {
 	let adapter = createSQLStorageDatabaseAdapter(sql);
 	await runMigrations(adapter, FEED_MIGRATIONS, FEED_JOURNAL);
 	db = new Database(adapter);
+	models = feedModels.bind({ db });
 });
 
 /** One entry of a generated document, with a default for everything a test ignores. */
@@ -211,7 +213,7 @@ describe("pollFeed", () => {
 	test("reports an object nothing has subscribed to as a feed it cannot reach", async () => {
 		// No row means no address to fetch, and the caller's only question is whether this
 		// feed refreshed — so it is answered as a value rather than as a throw.
-		expect(await pollFeed(db, { now: NOW })).toEqual({
+		expect(await pollFeed(models, { now: NOW })).toEqual({
 			status: "network_error",
 			message: expect.any(String),
 		});
@@ -221,7 +223,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve([{ guid: "g1" }]);
 
-		expect(await pollFeed(db, { now: NOW })).toEqual({
+		expect(await pollFeed(models, { now: NOW })).toEqual({
 			status: "ok",
 			inserted: 1,
 			edited: 0,
@@ -233,7 +235,7 @@ describe("pollFeed", () => {
 
 		serve([{ guid: "g2" }, { guid: "g1" }]);
 
-		expect(await pollFeed(db, { now: NOW + HOUR })).toEqual({
+		expect(await pollFeed(models, { now: NOW + HOUR })).toEqual({
 			status: "ok",
 			inserted: 1,
 			edited: 0,
@@ -249,10 +251,10 @@ describe("pollFeed", () => {
 	test("stores the same entries twice without duplicating one of them", async () => {
 		await storeFeed();
 		serve([{ guid: "g1" }, { guid: "g2" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let writes = watchWrites();
-		let outcome = await pollFeed(db, { now: NOW + HOUR });
+		let outcome = await pollFeed(models, { now: NOW + HOUR });
 		// Without the unique guid a feed that re-serves an entry duplicates it on every
 		// poll forever, so the assertion is that the second poll touched no row at all.
 		expect(writes.itemWrites()).toEqual([]);
@@ -273,10 +275,10 @@ describe("pollFeed", () => {
 	test("gives each newly discovered entry a sequence above every one before it", async () => {
 		await storeFeed();
 		serve([{ guid: "g1" }, { guid: "g2" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		serve([{ guid: "g3" }, { guid: "g2" }, { guid: "g1" }]);
-		await pollFeed(db, { now: NOW + HOUR });
+		await pollFeed(models, { now: NOW + HOUR });
 
 		let sequences = (await storedItems()).map((item) => item.sequence);
 
@@ -288,7 +290,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve([{ guid: "g1" }, { guid: "g2" }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		for (let item of await storedItems()) expect(item.revision).toBe(item.sequence);
 		expect((await loadFeed()).head).toBe(2);
@@ -298,7 +300,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve([{ guid: "g1" }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		// It is copied verbatim into every subscriber's own row, so it has to say what it
 		// names wherever it turns up.
@@ -308,12 +310,12 @@ describe("pollFeed", () => {
 	test("moves only the revision when a publisher edits an entry it already stored", async () => {
 		await storeFeed();
 		serve([{ guid: "g1", description: "A typo", content: "The full body" }]);
-		await pollFeed(db, { now: NOW });
-		await pollFeed(db, { now: NOW + HOUR });
+		await pollFeed(models, { now: NOW });
+		await pollFeed(models, { now: NOW + HOUR });
 		let before = await loadItem("g1");
 
 		serve([{ guid: "g1", description: "The typo, fixed", content: "The full body" }]);
-		let outcome = await pollFeed(db, { now: NOW + 2 * HOUR });
+		let outcome = await pollFeed(models, { now: NOW + 2 * HOUR });
 
 		expect(outcome).toEqual({
 			status: "ok",
@@ -339,11 +341,11 @@ describe("pollFeed", () => {
 	test("hands an edit and a discovery in one document a tick each", async () => {
 		await storeFeed();
 		serve([{ guid: "g1", description: "First" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		serve([{ guid: "g2" }, { guid: "g1", description: "Second" }]);
 
-		expect(await pollFeed(db, { now: NOW + HOUR })).toEqual({
+		expect(await pollFeed(models, { now: NOW + HOUR })).toEqual({
 			status: "ok",
 			inserted: 1,
 			edited: 1,
@@ -363,7 +365,7 @@ describe("pollFeed", () => {
 	test("reads an entry re-dated with the same words as unchanged", async () => {
 		await storeFeed();
 		serve([{ guid: "g1", pubDate: "Tue, 01 Sep 2026 00:00:00 GMT" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		let before = await loadItem("g1");
 
 		// Feeds that re-date every entry on every poll exist, which is why the digest is
@@ -371,7 +373,7 @@ describe("pollFeed", () => {
 		serve([{ guid: "g1", pubDate: "Wed, 09 Sep 2026 12:00:00 GMT" }]);
 
 		let writes = watchWrites();
-		let outcome = await pollFeed(db, { now: NOW + HOUR });
+		let outcome = await pollFeed(models, { now: NOW + HOUR });
 		expect(writes.itemWrites()).toEqual([]);
 		writes.restore();
 
@@ -390,10 +392,10 @@ describe("pollFeed", () => {
 	test("keeps an item the document has stopped carrying", async () => {
 		await storeFeed();
 		serve([{ guid: "g1" }, { guid: "g2" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		serve([{ guid: "g2" }]);
-		await pollFeed(db, { now: NOW + HOUR });
+		await pollFeed(models, { now: NOW + HOUR });
 
 		expect((await storedItems()).map((item) => item.guid)).toEqual(["g1", "g2"]);
 	});
@@ -418,7 +420,7 @@ describe("pollFeed", () => {
 		);
 
 		let writes = watchWrites();
-		let outcome = await pollFeed(db, { now: NOW });
+		let outcome = await pollFeed(models, { now: NOW });
 		expect(writes.itemWrites()).toEqual([]);
 		writes.restore();
 
@@ -443,7 +445,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serveStatus(404);
 
-		expect(await pollFeed(db, { now: NOW })).toMatchObject({
+		expect(await pollFeed(models, { now: NOW })).toMatchObject({
 			status: "http_error",
 			httpStatus: 404,
 		});
@@ -462,7 +464,7 @@ describe("pollFeed", () => {
 		await storeFeed({ failure_count: 1 });
 		serveStatus(500);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		expect((await loadFeed()).next_attempt_at).toBe(NOW + 10 * 60 * 1000);
 	});
@@ -471,7 +473,7 @@ describe("pollFeed", () => {
 		await storeFeed({ failure_count: 40 });
 		serveStatus(500);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let stored = await loadFeed();
 		// A feed whose origin has been gone for days is still retried daily, so it
@@ -484,7 +486,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		server.use(http.get(FEED_URL, () => HttpResponse.text("not xml at all")));
 
-		expect((await pollFeed(db, { now: NOW })).status).toBe("parse_error");
+		expect((await pollFeed(models, { now: NOW })).status).toBe("parse_error");
 
 		let stored = await loadFeed();
 		expect(stored.last_status).toBe("parse_error");
@@ -497,7 +499,7 @@ describe("pollFeed", () => {
 
 		// The alarm that drives this must never reject: a rejected alarm is retried by the
 		// platform, which would re-fetch an origin that has already answered.
-		await expect(pollFeed(db, { now: NOW })).resolves.toMatchObject({
+		await expect(pollFeed(models, { now: NOW })).resolves.toMatchObject({
 			status: "network_error",
 		});
 		expect((await loadFeed()).failure_count).toBe(1);
@@ -512,7 +514,7 @@ describe("pollFeed", () => {
 		});
 		serve([{ guid: "g1" }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let stored = await loadFeed();
 		expect(stored.last_status).toBe("ok");
@@ -525,7 +527,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve([{ guid: "g1" }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let stored = await loadFeed();
 		expect(stored.title).toBe("Example");
@@ -536,7 +538,7 @@ describe("pollFeed", () => {
 	test("cuts a summary past the cap and stores what it hashed", async () => {
 		await storeFeed();
 		serve([{ guid: "g1", description: "word ".repeat(200), content: "A body of its own" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let summary = (await loadItem("g1")).summary ?? "";
 		// Capping near what the timeline renders is what makes a row's cost predictable, and
@@ -550,7 +552,7 @@ describe("pollFeed", () => {
 		// The next poll re-hashes the cut summary, so the entry reads as unchanged rather
 		// than as edited on every poll for as long as the publisher leaves it alone.
 		let writes = watchWrites();
-		let outcome = await pollFeed(db, { now: NOW + HOUR });
+		let outcome = await pollFeed(models, { now: NOW + HOUR });
 		expect(writes.itemWrites()).toEqual([]);
 		writes.restore();
 
@@ -571,7 +573,7 @@ describe("pollFeed", () => {
 			{ guid: "g1", description: cdata("<p>An opening line. <strong>Then</strong> a second.</p>") },
 		]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		// Most RSS publishes a bare description, which a feed reports as the body with no
 		// summary beside it, so the visible text of that body is the line under the title.
@@ -582,7 +584,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve([{ guid: "g1", description: cdata("<p>Tea &amp; toast, the caf&#8217;s own.</p>") }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		expect((await loadItem("g1")).summary).toBe("Tea & toast, the caf’s own.");
 	});
@@ -597,7 +599,7 @@ describe("pollFeed", () => {
 			},
 		]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		expect((await loadItem("g1")).summary).toBe("The publisher's own words.");
 	});
@@ -614,7 +616,7 @@ describe("pollFeed", () => {
 			},
 		]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		expect((await loadItem("g1")).summary).toBe("Release: notes & fixes");
 	});
@@ -631,7 +633,7 @@ describe("pollFeed", () => {
 			),
 		);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		expect((await loadItem("g1")).summary).toBeNull();
 	});
@@ -648,7 +650,7 @@ describe("pollFeed", () => {
 			),
 		);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		// The column a timeline sorts on has to be total, and a nullable one leaves a hole
 		// in the index every keyset page walks.
@@ -659,7 +661,7 @@ describe("pollFeed", () => {
 		await storeFeed();
 		serve(Array.from({ length: 30 }, (_, index) => ({ guid: `g${index}` })));
 
-		expect(await pollFeed(db, { now: NOW })).toEqual({
+		expect(await pollFeed(models, { now: NOW })).toEqual({
 			status: "ok",
 			inserted: 30,
 			edited: 0,
@@ -680,7 +682,7 @@ describe("pollFeed", () => {
 			{ guid: "g3", pubDate: published },
 		]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		// Measured once here and handed to everyone following the feed, the same way the
 		// fetch and the parse already are.
@@ -705,12 +707,12 @@ describe("what a poll costs whatever the table holds", () => {
 		await storeItem({ id: "item_1", revision: 1, published_at: NOW - 2 * DAY });
 		serveNotModified([{ guid: "item_1" }]);
 
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		expect((await loadFeed()).posts_per_day).toBeCloseTo(1 / 30, 5);
 
 		// A feed that stopped publishing answers 304 forever, so this is the only path on
 		// which its rate can fall — and falling to zero is what the dormant cadence reads.
-		await pollFeed(db, { now: NOW + 31 * DAY });
+		await pollFeed(models, { now: NOW + 31 * DAY });
 		expect((await loadFeed()).posts_per_day).toBe(0);
 	});
 
@@ -720,7 +722,7 @@ describe("what a poll costs whatever the table holds", () => {
 		serve([{ guid: "g1" }]);
 
 		let exec = vi.spyOn(sql, "exec");
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		let reads = exec.mock.calls
 			.map(([statement]) => String(statement))
@@ -764,7 +766,7 @@ describe("what a poll costs whatever the table holds", () => {
 		// A thousand is a cache hit rate rather than a correctness boundary: what the
 		// window did not answer for gets one seek on the unique index instead, so the
 		// entry is read as unchanged rather than decided as new.
-		expect(await pollFeed(db, { now: NOW + HOUR })).toEqual({
+		expect(await pollFeed(models, { now: NOW + HOUR })).toEqual({
 			status: "ok",
 			inserted: 0,
 			edited: 0,
@@ -783,19 +785,19 @@ describe("what a poll costs whatever the table holds", () => {
 		// Two polls of one object, each classifying the entry as new because neither has
 		// written yet. The unique index is what decides, and the loser writes nothing
 		// rather than aborting a chunk of rows that were all new.
-		await Promise.all([pollFeed(db, { now: NOW }), pollFeed(db, { now: NOW })]);
+		await Promise.all([pollFeed(models, { now: NOW }), pollFeed(models, { now: NOW })]);
 
 		expect(await storedItems()).toHaveLength(1);
 	});
 });
 
-describe("measurePostsPerDay", () => {
+describe("the publishing rate", () => {
 	test("reports what the feed published over the window, spread across its days", async () => {
 		for (let index of [1, 2, 3]) {
 			await storeItem({ id: `item_${index}`, revision: index, published_at: NOW - index * DAY });
 		}
 
-		expect(await measurePostsPerDay(db, NOW)).toBeCloseTo(0.1, 5);
+		expect(await models.items.postsPerDay(NOW)).toBeCloseTo(0.1, 5);
 	});
 
 	test("leaves out what a site published before it went quiet", async () => {
@@ -804,15 +806,15 @@ describe("measurePostsPerDay", () => {
 
 		// A rate a site used to run at stops describing it, which is the point of taking
 		// the figure over a window rather than over everything ever stored.
-		expect(await measurePostsPerDay(db, NOW)).toBeCloseTo(1 / 30, 5);
+		expect(await models.items.postsPerDay(NOW)).toBeCloseTo(1 / 30, 5);
 	});
 
 	test("reports nothing published as a rate of nothing", async () => {
-		expect(await measurePostsPerDay(db, NOW)).toBe(0);
+		expect(await models.items.postsPerDay(NOW)).toBe(0);
 	});
 });
 
-describe("pruneItems", () => {
+describe("the retention sweep", () => {
 	/** Five items in the order this object decided them, for the cap to count down through. */
 	async function storeFiveItems(): Promise<void> {
 		for (let revision of [1, 2, 3, 4, 5]) {
@@ -827,7 +829,7 @@ describe("pruneItems", () => {
 	test("keeps the newest items by revision and drops everything below them", async () => {
 		await storeFiveItems();
 
-		expect(await pruneItems(db, 2, 5)).toBe(3);
+		expect(await models.items.prune(2, 5)).toBe(3);
 		// By revision rather than by date: a publisher posting an entry dated four years
 		// ago has published something new, and the newest two here are the oldest by date.
 		expect((await storedItems()).map((item) => item.revision)).toEqual([4, 5]);
@@ -836,7 +838,7 @@ describe("pruneItems", () => {
 	test("deletes nothing from a feed inside the cap", async () => {
 		await storeFiveItems();
 
-		expect(await pruneItems(db, 10, 5)).toBe(0);
+		expect(await models.items.prune(10, 5)).toBe(0);
 		expect(await storedItems()).toHaveLength(5);
 	});
 
@@ -844,7 +846,7 @@ describe("pruneItems", () => {
 		await storeFiveItems();
 
 		let exec = vi.spyOn(sql, "exec");
-		expect(await pruneItems(db, 5, 5)).toBe(0);
+		expect(await models.items.prune(5, 5)).toBe(0);
 		let statements = exec.mock.calls.map(([statement]) => String(statement));
 		exec.mockRestore();
 
@@ -857,7 +859,7 @@ describe("pruneItems", () => {
 	test("empties the table when it is asked to keep nothing", async () => {
 		await storeFiveItems();
 
-		expect(await pruneItems(db, 0, 5)).toBe(5);
+		expect(await models.items.prune(0, 5)).toBe(5);
 		expect(await storedItems()).toEqual([]);
 	});
 
@@ -865,7 +867,7 @@ describe("pruneItems", () => {
 		await storeFeed({ head: 5 });
 		await storeFiveItems();
 
-		await pruneItems(db, 1, 5);
+		await models.items.prune(1, 5);
 
 		expect((await loadFeed()).head).toBe(5);
 	});
@@ -873,12 +875,12 @@ describe("pruneItems", () => {
 	test("hands the next discovery a revision above everything a sweep deleted", async () => {
 		await storeFeed();
 		serve([{ guid: "g1" }, { guid: "g2" }]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
-		await pruneItems(db, 0, 2);
+		await models.items.prune(0, 2);
 
 		serve([{ guid: "g3" }]);
-		await pollFeed(db, { now: NOW + HOUR });
+		await pollFeed(models, { now: NOW + HOUR });
 
 		// The counter lives in the feed's row rather than being a rowid, which SQLite
 		// reuses after a delete: a number handed out twice would strand every cursor

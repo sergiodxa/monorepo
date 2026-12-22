@@ -55,9 +55,9 @@ indicate requirement levels.
   from `app/models/catalog/`. A model owns ids, scopes and the rows a delete takes
   with it; logging, tiers and refusals stay in the object. Statements a model cannot
   express stay hand-written over the raw `Database`: materializing a page of posts, the
-  timeline and label walks, search, the retention sweeps, the poll pipeline in
-  `app/services/refresh.ts`, and the upserts that must stay one statement (`registerFeed`,
-  `linkBillingCustomer`, `writeSubscription`, `deliveries.record`). Every binding uses
+  timeline and label walks, search, a reader's retention sweeps, and the writes that must
+  stay one statement (`registerFeed`, `linkBillingCustomer`, `writeSubscription`,
+  `deliveries.record`, a feed's `items.insertNew`). Every binding uses
   `transactions: "none"`: a write that must land with another awaits no network I/O
   between them, so the object commits both in the same turn.
 - MUST map every route through `lazy(() => import(...))` from `@sdxc/lazy-route`, so the

@@ -14,6 +14,7 @@ import { setupServer } from "msw/node";
 import { Database } from "remix/data-table";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
+import type { FeedModels } from "~/app/models/feed";
 import type { SelectItem } from "~/database/feed-schema";
 
 import { feedModels } from "~/app/models/feed";
@@ -42,6 +43,7 @@ const METROPOLIS = {
 
 let server = setupServer();
 let db: Database;
+let models: FeedModels;
 
 beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => server.resetHandlers());
@@ -51,8 +53,9 @@ beforeEach(async () => {
 	let adapter = createSQLStorageDatabaseAdapter(createSqlStorage());
 	await runMigrations(adapter, FEED_MIGRATIONS, FEED_JOURNAL);
 	db = new Database(adapter);
+	models = feedModels.bind({ db });
 
-	await feedModels.bind({ db }).feed.create({
+	await models.feed.create({
 		id: FEED_ROW_ID,
 		feed_url: FEED_URL,
 		title: FEED_URL,
@@ -114,11 +117,11 @@ async function loadItem(guid: string): Promise<SelectItem> {
 describe("a complete feed", () => {
 	test("turns an entry it stops listing into a tombstone at a fresh revision", async () => {
 		serve([CASABLANCA, METROPOLIS]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		let before = await loadItem(METROPOLIS.id);
 
 		serve([CASABLANCA]);
-		let outcome = await pollFeed(db, { now: NOW + 1000 });
+		let outcome = await pollFeed(models, { now: NOW + 1000 });
 
 		expect(outcome).toMatchObject({ status: "ok", inserted: 0, edited: 0, removed: 1, head: 3 });
 
@@ -131,32 +134,31 @@ describe("a complete feed", () => {
 
 	test("leaves a tombstone out of the newest page a new subscriber is handed", async () => {
 		serve([CASABLANCA, METROPOLIS]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		serve([CASABLANCA]);
-		await pollFeed(db, { now: NOW + 1000 });
+		await pollFeed(models, { now: NOW + 1000 });
 
-		let models = feedModels.bind({ db });
 		expect((await models.items.newest(50)).map((item) => item.guid)).toEqual([CASABLANCA.id]);
 		expect((await models.items.pageAfter(2, 50)).map((item) => item.guid)).toEqual([METROPOLIS.id]);
 	});
 
 	test("removes a tombstone once, leaving it alone on the next poll", async () => {
 		serve([CASABLANCA, METROPOLIS]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		serve([CASABLANCA]);
-		await pollFeed(db, { now: NOW + 1000 });
+		await pollFeed(models, { now: NOW + 1000 });
 
-		expect(await pollFeed(db, { now: NOW + 2000 })).toMatchObject({ removed: 0, head: 3 });
+		expect(await pollFeed(models, { now: NOW + 2000 })).toMatchObject({ removed: 0, head: 3 });
 	});
 
 	test("brings back an entry it lists again, at a fresh revision", async () => {
 		serve([CASABLANCA, METROPOLIS]);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 		serve([CASABLANCA]);
-		await pollFeed(db, { now: NOW + 1000 });
+		await pollFeed(models, { now: NOW + 1000 });
 
 		serve([CASABLANCA, METROPOLIS]);
-		let outcome = await pollFeed(db, { now: NOW + 2000 });
+		let outcome = await pollFeed(models, { now: NOW + 2000 });
 
 		expect(outcome).toMatchObject({ edited: 1, removed: 0, head: 4 });
 		expect(await loadItem(METROPOLIS.id)).toMatchObject({ removed_at: null, revision: 4 });
@@ -164,17 +166,17 @@ describe("a complete feed", () => {
 
 	test("points at no history, since it already holds every entry", async () => {
 		serve([CASABLANCA]);
-		expect(await pollFeed(db, { now: NOW })).toMatchObject({ history: null });
+		expect(await pollFeed(models, { now: NOW })).toMatchObject({ history: null });
 	});
 });
 
 describe("a feed without fh:complete", () => {
 	test("keeps an entry it stops listing", async () => {
 		serve([CASABLANCA, METROPOLIS], false);
-		await pollFeed(db, { now: NOW });
+		await pollFeed(models, { now: NOW });
 
 		serve([CASABLANCA], false);
-		expect(await pollFeed(db, { now: NOW + 1000 })).toMatchObject({ removed: 0, head: 2 });
+		expect(await pollFeed(models, { now: NOW + 1000 })).toMatchObject({ removed: 0, head: 2 });
 		expect((await loadItem(METROPOLIS.id)).removed_at).toBeNull();
 	});
 });

@@ -62,6 +62,7 @@ import { mail } from "~/app/initializers/mail";
 import { requestSigner } from "~/app/initializers/web-bot-auth";
 import { KEYS_PER_BULK_READ, readHeads } from "~/app/models/feed-head";
 import { feedStore } from "~/app/models/feed-store";
+import { chunked, insertChunkSize } from "~/app/models/feed/items";
 import { registerFeed } from "~/app/models/registry";
 import { userModels } from "~/app/models/user";
 import abilities from "~/app/policies/abilities";
@@ -80,7 +81,6 @@ import {
 	withinLimit,
 } from "~/app/services/entitlement";
 import { notify } from "~/app/services/notify";
-import { chunked, insertChunkSize } from "~/app/services/refresh";
 import {
 	foldRuleText,
 	foldRuleValue,
