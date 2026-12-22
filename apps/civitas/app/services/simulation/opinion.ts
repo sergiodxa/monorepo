@@ -394,6 +394,12 @@ const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste"];
 /** Share of the streets' share of approval a city's waste collection takes. */
 export const WASTE_SHARE_OF_STREETS = 0.6;
 
+/**
+ * Satisfaction residents add to clean collection when all of the city's waste is sorted for
+ * recycling, in proportion to the share that is: a city that recycles pleases them a little.
+ */
+export const RECYCLING_PRAISE = 0.15;
+
 /** Months for what residents have lived with to move halfway to the city's dirt as it is now. */
 export const WASTE_MEMORY_MONTHS = 3;
 
@@ -416,7 +422,9 @@ function judgeWaste(
 	let before = world.data.opinion.waste ?? 1;
 	let now = before + WASTE_MEMORY * (outcome - before);
 	world.data.opinion.waste = now;
-	let component = { outcome: now, expectation: 1, satisfaction: satisfaction("waste", now, 1) };
+	let sorted = world.data.waste.sorted ?? 0;
+	let pleased = Math.min(1, satisfaction("waste", now, 1) + RECYCLING_PRAISE * sorted);
+	let component = { outcome: now, expectation: 1, satisfaction: pleased };
 	return { government: holder.id, component, share };
 }
 

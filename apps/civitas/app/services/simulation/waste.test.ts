@@ -18,7 +18,7 @@ import { activeAgreement, settleAgreements } from "./agreements";
 import { DAY, MONTH } from "./calendar";
 import { explain } from "./diagnostics";
 import { landValueAt } from "./land-value";
-import { updateOpinion } from "./opinion";
+import { RECYCLING_PRAISE, updateOpinion } from "./opinion";
 import { exposureAt } from "./pollution";
 import { PRESETS } from "./settings";
 import {
@@ -30,6 +30,7 @@ import {
 	DIRTY_CHILD_CARE,
 	dirtyChildCare,
 	FILTHY_DAYS,
+	RECYCLED_MATERIAL_PRICE,
 	GRACE_DAYS,
 	HOME_KG_PER_RESIDENT,
 	REGIONAL_PRICE_PER_TONNE,
@@ -484,5 +485,96 @@ describe("approval", () => {
 		expect(clean.components.waste?.satisfaction).toBeCloseTo(0.5);
 		expect(dirty.components.waste?.satisfaction).toBeLessThan(0.1);
 		expect(dirty.approval).toBeLessThan(clean.approval - 0.02);
+	});
+});
+
+describe("recycling", () => {
+	test("sorts what reaches a plant, sells a share and buries the rest at its landfill", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		place(world, "house", 2, 2, { residents: 1_000 });
+		place(world, "wasteDepot", 4, 4, { owner });
+		let plant = place(world, "recyclingPlant", 6, 6, { owner });
+		let landfill = place(world, "landfill", 8, 8, { owner });
+		let diverted = world.content.buildings.recyclingPlant!.capabilities.wasteDiverted!;
+		let before = world.balance(owner);
+
+		let day = collectDay(world, world.data.waste!, false);
+
+		expect(day.collected).toBeCloseTo(0.6);
+		expect(day.sorted).toBeCloseTo(1);
+		expect(day.plants).toEqual([{ building: plant.id, use: expect.any(Number) }]);
+		expect(world.data.waste!.filled[landfill.id]).toBeCloseTo(0.6 * (1 - diverted));
+		expect(world.data.waste!.routes[0]?.onward?.tonnes).toBeCloseTo(0.6 * (1 - diverted));
+		let sales = 0.6 * diverted * RECYCLED_MATERIAL_PRICE;
+		let costs = 0.6 * 30 + 0.6 * (1 - diverted) * 12;
+		expect(world.balance(owner) - before).toBeCloseTo((sales - costs) * 100, -1);
+	});
+
+	test("sends straight to the landfill what a full plant cannot sort", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		let sorting = world.content.buildings.recyclingPlant!.capabilities.wasteSorting!;
+		place(world, "house", 2, 2, { residents: Math.round((sorting * 2 * 1_000) / 0.6) });
+		place(world, "wasteDepotLarge", 4, 4, { owner });
+		place(world, "wasteDepotLarge", 12, 4, { owner });
+		place(world, "recyclingPlant", 20, 6, { owner });
+		place(world, "landfill", 8, 8, { owner });
+
+		let day = collectDay(world, world.data.waste!, false);
+
+		expect(day.backlog).toBe(0);
+		expect(day.sorted).toBeCloseTo(0.5, 1);
+		expect(day.plants[0]?.use).toBeCloseTo(1);
+	});
+
+	test("leaves waste with a plant but no landfill for the trucks to take elsewhere", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		place(world, "house", 2, 2, { residents: 1_000 });
+		place(world, "wasteDepot", 4, 4, { owner });
+		place(world, "recyclingPlant", 6, 6, { owner });
+
+		let day = collectDay(world, world.data.waste!, false);
+
+		expect(day.collected).toBe(0);
+		expect(day.sorted).toBe(0);
+	});
+
+	test("pleases residents a little, beyond clean streets, in proportion to what is sorted", () => {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		let world = sim.world;
+		place(world, "house", 2, 2, { residents: 1_000 });
+		world.data.stats.population = 1_000;
+		world.data.population[world.municipality]!.cohorts = [0, 0, 300, 400, 300, 0, 0];
+		let government = world.data.player.government;
+		updateOpinion(world);
+		let unsorted = world.data.opinion.governments[government]!;
+		world.data.waste!.sorted = 1;
+		updateOpinion(world);
+
+		let sorted = world.data.opinion.governments[government]!;
+
+		expect(sorted.components.waste?.satisfaction).toBeCloseTo(0.5 + RECYCLING_PRAISE);
+		expect(sorted.approval).toBeGreaterThan(unsorted.approval);
+		expect(sorted.approval - unsorted.approval).toBeLessThan(0.05);
+	});
+});
+
+describe("full sites", () => {
+	test("keep half their weight on the land around them", () => {
+		let world = collectingWorld();
+		let owner = cityAccount(world);
+		let dump = place(world, "openDump", 10, 10, { owner });
+		let open = landValueAt(world, { x: 12, y: 12 }, "homes");
+		world.data.waste!.filled[dump.id] = world.content.buildings.openDump!.capabilities.wasteFill!;
+		world.data.time += 1;
+		world.data.waste!.day += 1;
+
+		let closed = landValueAt(world, { x: 12, y: 12 }, "homes");
+
+		let amount = (value: typeof open) =>
+			value.effects.find((effect) => effect.kind === "dump")?.amount ?? 0;
+		expect(amount(closed)).toBeCloseTo(amount(open) / 2);
 	});
 });

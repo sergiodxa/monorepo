@@ -54,6 +54,9 @@ export interface LandEffect {
 	reach: number;
 }
 
+/** Share of its effect a full landfill or dump keeps on land value once it takes no more. */
+const CLOSED_SITE_STRENGTH = 0.5;
+
 /** Steps a district's dirt is rounded to before it lowers land value, so a day's drift restamps nothing. */
 const DIRT_STEPS = 10;
 
@@ -524,9 +527,9 @@ function sourceKey(
 /** Every building and flood source in the world now, keyed by `sourceKey`, in listing order. */
 function fixedSources(world: World): Map<string, Found> {
 	let sources = new Map<string, Found>();
-	let rect = (kind: LandEffectKind, building: Rect, id: string) => {
-		let key = sourceKey(kind, id, 1, building, building.width * building.height);
-		sources.set(key, { kind, source: id, strength: 1, tiles: () => rectPoints(building) });
+	let rect = (kind: LandEffectKind, building: Rect, id: string, strength = 1) => {
+		let key = sourceKey(kind, id, strength, building, building.width * building.height);
+		sources.set(key, { kind, source: id, strength, tiles: () => rectPoints(building) });
 	};
 	for (let building of world.buildings()) {
 		if (building.status !== "operating") continue;
@@ -537,8 +540,11 @@ function fixedSources(world: World): Map<string, Found> {
 			rect("school-or-clinic", building, building.id);
 		}
 		let fill = type.capabilities.wasteFill ?? 0;
-		if (fill > 0)
-			rect(type.capabilities.wastePerTonne ? "landfill" : "dump", building, building.id);
+		if (fill > 0) {
+			let full = (world.data.waste?.filled[building.id] ?? 0) >= fill;
+			let kind: LandEffectKind = type.capabilities.wastePerTonne ? "landfill" : "dump";
+			rect(kind, building, building.id, full ? CLOSED_SITE_STRENGTH : 1);
+		}
 	}
 	if (wasteCollected(world)) {
 		for (let [district, dirt] of Object.entries(world.data.waste?.dirt ?? {})) {

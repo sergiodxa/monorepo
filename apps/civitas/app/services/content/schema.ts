@@ -181,6 +181,8 @@ const CAPABILITY_KEYS = [
 	"wasteTrucks",
 	"wasteFill",
 	"wastePerTonne",
+	"wasteSorting",
+	"wasteDiverted",
 ] as const satisfies ReadonlyArray<keyof Capabilities>;
 
 /** Every power a scenario's government may hold. */

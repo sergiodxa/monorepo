@@ -136,8 +136,12 @@ export interface Capabilities {
 	wasteTrucks?: number;
 	/** Tonnes of waste a landfill or dump holds before it is full. */
 	wasteFill?: number;
-	/** What burying a tonne costs its owner to run, in currency units, on top of upkeep. */
+	/** What burying or sorting a tonne costs its owner to run, in currency units, on top of upkeep. */
 	wastePerTonne?: number;
+	/** Tonnes a day a sorting and recycling plant can sort. */
+	wasteSorting?: number;
+	/** Share of what a sorting plant takes that it sells as materials; the rest goes to a landfill. */
+	wasteDiverted?: number;
 	waterDemand?: number;
 	education?: number;
 	/** Students a higher institute teaches across every year of its programmes. */
@@ -1816,6 +1820,29 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		developer: "government",
 		site: { maxSlope: 3 },
 		capabilities: { jobs: 1, wasteFill: 25_600, pm25: 1.5, nox: 0.5 },
+	},
+	recyclingPlant: {
+		id: "recyclingPlant",
+		name: "Sorting and recycling plant",
+		label: "REC",
+		category: "waste",
+		width: 6,
+		height: 6,
+		constructionCost: 2_000_000,
+		constructionDays: 120,
+		monthlyUpkeep: 8_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 30,
+			wasteSorting: 150,
+			wasteDiverted: 0.2,
+			wastePerTonne: 30,
+			electricityDemand: 40,
+			waterDemand: 5,
+			internetDemand: 1,
+			soundPower: 98,
+		},
 	},
 	landfill: {
 		id: "landfill",
