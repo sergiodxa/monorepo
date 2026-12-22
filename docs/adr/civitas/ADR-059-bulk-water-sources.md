@@ -119,6 +119,22 @@ limits.
 - **How it refills.** It refills from what its own network's sources had to spare that hour,
   never from regional supply, filling in about twelve hours. A new tank starts empty.
 
+### Regional supply
+
+- **The agreement.** The city asks the government above it for 50,000 or 200,000 m³ a day, for
+  1 to 30 years. The seller is a municipality's province, or the nation for a capital like
+  Buenos Aires. It accepts and charges 0.60 for each m³ delivered, billed monthly. A city holds
+  or asks for one such agreement at a time.
+- **The station.** A 4×4 reception station receives the water. A trunk main is buried to it in
+  a straight line from the map's nearest edge, and the station's price includes the main at
+  1,200 a metre for the small one and 3,000 for the large. Over 10 km that comes to the table's
+  13 M and 33 M, plus the right of way where the main crosses land the city does not govern.
+- **When it gives water.** The station supplies only while the agreement is in force, and never
+  more than the agreed volume across the city's stations. It is drawn on after the city's own
+  sources and before the regional import, so the bill covers only what those leave short.
+- **In a drought.** A month with half its normal rain or less cuts deliveries by the agreed 20%.
+  A wetter month cuts less, and none at normal rain or more.
+
 ### The waterworks in two halves
 
 The waterworks are placed as their first half: 30×30, 500,000 m³ a day, 200 M and two years.
@@ -140,7 +156,7 @@ type when the construction days are up.
 
 ### Saves
 
-Saves move to version 48 for the estuary plants and to version 55 for the reservoir, and to version 57 for the tank. Each time,
+Saves move to version 48 for the estuary plants and to version 55 for the reservoir, and to version 57 for the tank, and to version 58 for regional supply. Each time,
 an existing game gains the new water types in its content and keeps every pump and well as it
 was.
 
