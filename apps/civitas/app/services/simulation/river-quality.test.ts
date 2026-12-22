@@ -17,6 +17,7 @@ import type { RiverGrade } from "./river-quality";
 import { DAY, MONTH } from "./calendar";
 import { shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
+import { riversideFactors } from "./exposure-care";
 import { landValueAt, riverEdgeShare, riverWorth } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import {
@@ -27,11 +28,13 @@ import {
 	riverDay,
 	riverGrade,
 	riverProfile,
+	riversideCare,
 	intakeTreatment,
 	riverReaches,
 	treatmentFactor,
 } from "./river-quality";
 import { DEFAULT_SETTINGS } from "./settings";
+import { sewerageOf } from "./sewerage";
 
 /** The growth seed's starter town on an open map, three months in, before any outfall. */
 function town(): Simulation {
@@ -225,6 +228,62 @@ describe("river quality", () => {
 		expect(treatmentFactor(12.001)).toBeCloseTo(treatmentFactor(11.999), 3);
 		let well = sim.world.buildings().find((each) => each.type !== "waterPump");
 		if (well !== undefined) expect(intakeTreatment(sim.world, well)).toBe(1);
+	});
+
+	test("neighbours of a foul river need up to 3% more care, and up to 20% if they drink from it", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let home = sim.world.buildings().find((building) => building.residents > 0);
+		if (home === undefined) throw new Error("no home");
+		let top = Math.min(
+			...riverCourse(sim.world)
+				.tiles.filter((tile) => tile.x === 300)
+				.map((tile) => tile.y),
+		);
+		home.x = 300;
+		home.y = top - home.height - 5;
+		let drained = sewerageOf(sim.world).buildings[home.id];
+		if (drained !== undefined) drained.cause = null;
+		let care = (bod: number, water: number) => {
+			let quality = sim.world.data.riverQuality;
+			if (quality === undefined) throw new Error("no river quality");
+			quality.bod = quality.bod.map(() => bod);
+			home.service.water = water;
+			return riversideCare(sim.world);
+		};
+
+		expect(care(2, 0)).toMatchObject({ risk: 0, drinkers: 0 });
+		expect(care(6, 0)).toMatchObject({ risk: 0, drinkers: 0 });
+		let piped = care(30, 1);
+		expect(piped.risk).toBeGreaterThan(0);
+		expect(piped.drinkers).toBe(0);
+		let drinking = care(30, 0);
+		expect(drinking.risk).toBeCloseTo((piped.risk * 0.2) / 0.03, 9);
+		expect(drinking.drinkers).toBe(home.residents);
+		expect(care(9, 1).risk).toBeCloseTo(piped.risk / 2, 9);
+
+		if (drained !== undefined) {
+			drained.cause = "septic-overflow";
+			drained.service = 0;
+			expect(care(30, 1).risk).toBe(0);
+			let share =
+				home.residents /
+				sim.world.buildings().reduce((sum, building) => sum + building.residents, 0);
+			let exposure = piped.risk / (0.03 * share);
+			expect(care(30, 0).risk).toBeCloseTo(share * Math.max(0, exposure * 0.2 - 0.1), 9);
+		}
+		expect(riversideFactors(0.03).primary).toBeCloseTo(1.03, 9);
+		expect(riversideFactors(0.5).primary).toBeCloseTo(1.2, 9);
+		expect(riversideFactors(0.2).surgery).toBe(1);
+	});
+
+	test("a new town by a good river with no piped water yet feels nothing from it", () => {
+		let sim = town();
+		for (let building of sim.world.buildings()) building.service.water = 0;
+		sim.advanceTo(sim.world.data.time + 2 * MONTH);
+		expect(riversideCare(sim.world).risk).toBe(0);
+		expect(sim.world.data.stats.sanitation?.riverside ?? 0).toBe(0);
+		expect(sim.world.data.stats.sanitation?.drinkers ?? 0).toBe(0);
 	});
 
 	test("an overflowing cesspit lowers the land around it as much as it spills", () => {

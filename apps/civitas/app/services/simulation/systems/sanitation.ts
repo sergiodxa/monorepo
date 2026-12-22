@@ -10,7 +10,7 @@
 import type { System } from "../system";
 
 import { DAY, HOUR, MONTH } from "../calendar";
-import { riverDay } from "../river-quality";
+import { riverDay, riversideCare } from "../river-quality";
 import { noteOverflow, sanitationModelled, sanitationStats } from "../sewerage";
 
 /** The hour of a month's first day the sanitation is read, away from midnight's daily work. */
@@ -37,7 +37,13 @@ export const sanitation: System = {
 				delete world.data.stats.sanitation;
 				return;
 			}
-			world.data.stats.sanitation = sanitationStats(world);
+			let river = riversideCare(world);
+			world.data.stats.sanitation = {
+				...sanitationStats(world),
+				riverside: river.risk,
+				drinkers: river.drinkers,
+				drinkersWorst: river.worst,
+			};
 		},
 	},
 };

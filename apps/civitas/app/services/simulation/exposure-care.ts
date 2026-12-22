@@ -175,6 +175,32 @@ export function sewageFactors(overflowing: number, residents: number): Record<Ca
 	return factors;
 }
 
+/**
+ * Extra care a resident living on the bank of a foul river needs: illness from contact with its
+ * water and what breeds in it, about three hundredths more visits, fading with distance and as
+ * the water clears.
+ */
+export const RIVERSIDE_RISK = 0.03;
+
+/**
+ * Extra care a resident beside a foul river with no piped water needs, who drinks from it: twice
+ * the sewage at the door, a fifth more visits, in place of the neighbours' `RIVERSIDE_RISK`.
+ */
+export const DRINKING_RISK = 0.2;
+
+/**
+ * Each kind's multiplier on its need for the river's extra `risk` among all residents, a share of
+ * their visits, with the same sensitivities as sewage at the door: 1 by a clean river or none.
+ */
+export function riversideFactors(risk: number): Record<CareKind, number> {
+	let share = Math.max(0, Math.min(DRINKING_RISK, risk));
+	let factors = noKinds();
+	for (let kind of Object.keys(SEWAGE_SENSITIVITY) as CareKind[]) {
+		factors[kind] = 1 + share * SEWAGE_SENSITIVITY[kind];
+	}
+	return factors;
+}
+
 /** Each kind's multiplier on its need for `burden`: 1 with clean air and quiet streets. */
 export function exposureFactors(burden: ExposureBurden | undefined): Record<CareKind, number> {
 	let factors = noKinds();

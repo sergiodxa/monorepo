@@ -28,7 +28,13 @@ import {
 } from "../care-kinds";
 import { homeDistricts, reach } from "../catchment";
 import { AGE_BANDS, ageBandsFor, stochasticRound, totalPopulation } from "../demography";
-import { exposureFactors, exposureTarget, nextBurden, sewageFactors } from "../exposure-care";
+import {
+	exposureFactors,
+	exposureTarget,
+	nextBurden,
+	riversideFactors,
+	sewageFactors,
+} from "../exposure-care";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
@@ -320,14 +326,19 @@ function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
 const CHILD_BANDS = 2;
 
 /**
- * The extra care last month's overflowing cesspits call for, by kind, in a game that simulates
- * sanitation; null while none overflows, so a city on sewers needs what its ages call for.
+ * The extra care last month's overflowing cesspits and dirty river call for, by kind, in a game
+ * that simulates sanitation; null while none overflows and the river beside homes runs clean.
  */
 function sewageOf(world: World): Record<CareKind, number> | null {
 	let stats = world.data.stats.sanitation;
 	if (!sanitationModelled(world) || sanitationGraced(world)) return null;
-	if (stats === undefined || stats.overflowing <= 0) return null;
-	return sewageFactors(stats.overflowing, stats.sewered + stats.cesspits);
+	let riverside = stats?.riverside ?? 0;
+	if (stats === undefined || (stats.overflowing <= 0 && riverside <= 0)) return null;
+	let sewage = sewageFactors(stats.overflowing, stats.sewered + stats.cesspits);
+	let river = riversideFactors(riverside);
+	let factors = noKinds();
+	for (let kind of CARE_KINDS) factors[kind] = sewage[kind] * river[kind];
+	return factors;
 }
 
 /**

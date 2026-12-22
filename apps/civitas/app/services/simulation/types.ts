@@ -424,6 +424,15 @@ export interface SanitationStats {
 	overloaded: number;
 	/** mg/L of oxygen demand in the river's worst stretch; none on a map without a river. */
 	river?: number;
+	/**
+	 * Extra care need a dirty river causes beside it, as a share of all residents' visits, past
+	 * what overflowing cesspits already cause; none on a map without a river.
+	 */
+	riverside?: number;
+	/** Residents beside a poor or foul stretch without piped water, who drink from the river. */
+	drinkers?: number;
+	/** The neighbourhood with the most of them, by name; "" for unnamed land. */
+	drinkersWorst?: string;
 }
 
 export interface Stats {

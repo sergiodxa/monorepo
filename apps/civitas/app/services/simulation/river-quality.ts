@@ -13,7 +13,9 @@ import type { World } from "./world";
 
 import { TERRAIN } from "./catalog";
 import { isSea } from "./elevation";
+import { DRINKING_RISK, RIVERSIDE_RISK, SEWAGE_RISK } from "./exposure-care";
 import { rectEdgeNeighbors } from "./geometry";
+import { neighbourhoodAt } from "./neighbourhoods";
 import { sanitationModelled, sewerageOf } from "./sewerage";
 
 /** Metres of river in one stretch, the unit its quality is kept in. */
@@ -203,6 +205,91 @@ export function intakeTreatment(world: World, building: Building): number {
 	if (column === null) return 1;
 	let bod = riverBodAt(world, column);
 	return bod === null ? 1 : treatmentFactor(bod);
+}
+
+/** Metres from the river within which its water makes neighbours ill, fading to none there. */
+export const RIVERSIDE_METRES = 300;
+
+/** Mg/L from which a neighbour starts to fall ill from the river. */
+const RIVERSIDE_FROM = 6;
+
+/** Mg/L from which the river makes its neighbours as ill as it can: foul water. */
+const RIVERSIDE_FULL = 12;
+
+/** What a dirty river does to the health of the people living beside it, for the month. */
+export interface RiversideCare {
+	/**
+	 * Extra care need as a share of all residents' visits: each riverside resident's risk past
+	 * what an overflowing cesspit at their door already causes.
+	 */
+	risk: number;
+	/** Residents beside a poor or foul stretch without piped water, who drink from the river. */
+	drinkers: number;
+	/** The neighbourhood with the most of them, by name; "" for unnamed land. */
+	worst: string;
+}
+
+/**
+ * The care a dirty river calls for among the people beside it. Each home's residents are weighted
+ * by how foul the nearest water reads, none up to 6 mg/L and fully once foul, and how close they
+ * live, fully at the bank and none at `RIVERSIDE_METRES`. Piped water caps them at `RIVERSIDE_RISK`;
+ * the unpiped share drinks the water, up to `DRINKING_RISK`. An overflowing cesspit causes the same
+ * illnesses, so a home counts only what the river adds past it.
+ */
+export function riversideCare(world: World): RiversideCare {
+	let none = { risk: 0, drinkers: 0, worst: "" };
+	let course = riverCourse(world);
+	if (world.data.riverQuality === undefined || course.tiles.length === 0) return none;
+	let spans = new Map<number, { top: number; bottom: number }>();
+	let band = { top: Infinity, bottom: -Infinity };
+	for (let tile of course.tiles) {
+		let span = spans.get(tile.x) ?? { top: tile.y, bottom: tile.y };
+		span.top = Math.min(span.top, tile.y);
+		span.bottom = Math.max(span.bottom, tile.y);
+		spans.set(tile.x, span);
+		band = { top: Math.min(band.top, tile.y), bottom: Math.max(band.bottom, tile.y) };
+	}
+	let reach = RIVERSIDE_METRES / world.data.config.tileSizeMeters;
+	let sewerage = sewerageOf(world).buildings;
+	let residents = 0;
+	let risk = 0;
+	let drinkers = 0;
+	let byNeighbourhood = new Map<string, number>();
+	for (let building of world.buildings()) {
+		if (building.residents <= 0) continue;
+		residents += building.residents;
+		let x = building.x + building.width / 2;
+		let y = building.y + building.height / 2;
+		if (y < band.top - reach || y > band.bottom + reach) continue;
+		let nearest = { distance: Infinity, column: 0 };
+		for (let column = Math.ceil(x - reach); column <= x + reach; column++) {
+			let span = spans.get(column);
+			if (span === undefined) continue;
+			let distance = Math.hypot(column - x, Math.max(0, span.top - y, y - span.bottom));
+			if (distance < nearest.distance) nearest = { distance, column };
+		}
+		if (nearest.distance >= reach) continue;
+		let bod = riverBodAt(world, nearest.column) ?? BACKGROUND_BOD;
+		let foul = Math.max(0, Math.min(1, (bod - RIVERSIDE_FROM) / (RIVERSIDE_FULL - RIVERSIDE_FROM)));
+		if (foul <= 0) continue;
+		let unpiped = Math.max(0, Math.min(1, 1 - building.service.water));
+		let exposure = foul * (1 - nearest.distance / reach);
+		let fromRiver = exposure * (RIVERSIDE_RISK * (1 - unpiped) + DRINKING_RISK * unpiped);
+		let drained = sewerage[building.id];
+		let overflow = drained?.cause === "septic-overflow" ? 1 - drained.service : 0;
+		risk += building.residents * Math.max(0, fromRiver - SEWAGE_RISK * overflow);
+		let drinking = building.residents * unpiped;
+		if (drinking <= 0) continue;
+		drinkers += drinking;
+		let id = neighbourhoodAt(world, building)?.id ?? "";
+		byNeighbourhood.set(id, (byNeighbourhood.get(id) ?? 0) + drinking);
+	}
+	let worst = { id: "", people: 0 };
+	for (let [id, people] of byNeighbourhood) {
+		if (people > worst.people) worst = { id, people };
+	}
+	let name = world.data.neighbourhoods.find((each) => each.id === worst.id)?.name ?? "";
+	return { risk: residents > 0 ? risk / residents : 0, drinkers, worst: name };
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */
