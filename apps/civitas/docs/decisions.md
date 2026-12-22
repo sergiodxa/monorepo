@@ -280,6 +280,12 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   power lines and water mains along it automatically; a city policy switches that off so the
   player lays lines and pipes by hand —
   [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md).
+- **Networks** are one generic concept, production plus distribution. Internet and gas follow
+  electricity and water as networks, scheduled after ADR-023 and before transit.
+- **Interface**: the page's HUD takes its layout from classic city builders (a full-window map,
+  a category rail, a status bar, a minimap and a news line) with an original, modern look that
+  feels like a video game.
+- **View**: the map stays top-down; an isometric view is the project's last step.
 
 ## Open design questions
 

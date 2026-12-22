@@ -21,7 +21,7 @@ game can compare it against alternatives rather than assume it wins.
 
 The stages follow the staged implementation in national-infrastructure.md §19. Each stage stays
 usable with the simple top-down renderer: data, graphs, labels and diagnostic overlays come
-before detailed graphics.
+before detailed graphics. The map stays top-down; an isometric view is the project's last step.
 
 | Stage | Scope                                                                                                                                       | Status  |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -31,7 +31,7 @@ before detailed graphics.
 | 3     | Multiple municipalities and different jurisdictional rules                                                                                  | Planned |
 | 4     | Intercity transport, regional markets and regional generation                                                                               | Planned |
 | 5     | National infrastructure, autonomous governments and long-term capital planning                                                              | Planned |
-| 6     | Detailed vehicle, charging, rail, telecommunications and institutional simulation                                                           | Planned |
+| 6     | Detailed vehicle, charging, rail and institutional simulation                                                                               | Planned |
 | 7     | Aggregated foreign nations, cross-border trade, migration and infrastructure agreements                                                     | Planned |
 
 Two capabilities cut across the stages:
@@ -81,8 +81,11 @@ physical flows, as §18 asks.
 - Electric vehicles and charging as load on the grid, and the **progressive vehicle-inspection
   policy**: inspections that grow more frequent with a vehicle's age, so households renew
   fleets voluntarily instead of facing an age ban (§11). _Stage 6, planned._
-- Telecoms (shared backbone, mobile, last mile) and data centres with real compute demand,
-  power, cooling and workforce (§13–§14). _Stage 6, planned._
+- Internet and gas as networks: every network is one concept, production plus distribution,
+  so they follow electricity and water on [ADR-023](../../../docs/adr/civitas/ADR-023-utility-networks-of-their-own.md)'s
+  networks, before transit. Telecoms (shared backbone, mobile, last mile) and data centres with
+  real compute demand, power, cooling and workforce build on them (§13–§14). _Stage 1,
+  planned._
 - Airports and ports as trade, travel and migration gateways; aggregate foreign countries
   replacing the external market (§9, §16). _Stage 7, planned._
 
