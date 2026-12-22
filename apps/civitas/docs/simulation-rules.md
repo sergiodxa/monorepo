@@ -307,8 +307,36 @@ beds. From 50 such residents the environment advisor raises `environment.cesspit
 severe once they are a twentieth of everyone draining.
 
 An outfall may stand on the province's shore, paying right of way like a trunk main, and records
-an `outfall` agreement with the province, answered `nowhere-else-to-drain`. Nitrate in wells, the
-river's quality and storm drains come in later steps, with the utilities and streets advisors.
+an `outfall` agreement with the province, answered `nowhere-else-to-drain`. Nitrate in wells and
+storm drains come in later steps.
+
+**River quality**: the river keeps its oxygen demand (BOD, mg/L) in 100 m stretches from where it
+enters the map to the sea, saved as `riverQuality`. Each day at noon what the city's outfalls on
+the river discharge mixes along it, 30% in the stretch it reaches, a falling share over the next
+five and 10% over the two upstream that the tide carries back; the current breaks down part of
+the city's addition on the way, and a fifth settles on the bed, which gives it back over years
+(half in three). No stretch stands more than 1.6 times a neighbour (`NEIGHBOUR_RATIO`), so the
+river passes through every grade, read smoothly between stretches (`riverBodAt`). Water enters at
+2 mg/L; a stretch is good to 3, fair to 6, poor to 12 and foul beyond. Outfalls on the sea leave
+the river as it is. The monthly reading adds what sewers collect (`collected`), what full works
+send out raw (`overloaded`) and the worst stretch (`river`), and raises
+`environment.river-dirty` (poor, severe once foul) and `utilities.treatment-full` (severe once
+half of what sewers collect goes out raw).
+
+What the river's water does along its banks:
+
+- **Land**: a home on the bank is worth +17% by good water, +8% at 6 mg/L and −10% by foul
+  water. "By the water" keeps its +12% for homes and +8% for commerce within 150 m only while the
+  river reads good, shrinking to nothing once foul (`riverEdgeShare`), and "By the river"
+  (`river`) adds up to +5% by good water and takes up to 10% by foul, fading out by 300 m
+  (`riverWorth`). Within 40 m of an overflowing cesspit land loses up to 10% (`overflow`).
+- **Care**: every neighbour within 300 m of the river needs up to 3% more care visits, starting
+  above 6 mg/L, whole once foul and fading with distance; those whose home has no piped water
+  drink from it and need up to 20% instead. Each counts only the larger of that and an
+  overflowing cesspit's. The services advisor raises `services.river-drinkers` from 50 such
+  residents, severe from 500 or once their water is foul.
+- **River intakes** cost more to run the dirtier the water they draw: ×1 on good water, 1.15 at
+  6 mg/L, 1.4 at 12 and ×2 from 24, smoothly between.
 
 ## Waste ([ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md))
 
