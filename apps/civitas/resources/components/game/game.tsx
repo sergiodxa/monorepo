@@ -1953,12 +1953,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<Stat
 								art="people"
 								label={t("city.population")}
-								value={locale.integer(view.stats.population)}
+								value={locale.shortInteger(view.stats.population)}
+								exact={locale.integer(view.stats.population)}
 							/>
 							<Stat
 								art="coins"
 								label={t("city.treasury")}
-								value={signedMoney(locale, balance)}
+								value={`${balance < 0 ? "−" : ""}${locale.shortMoney(Math.abs(balance))}`}
+								exact={signedMoney(locale, balance)}
 								tone={balance < 0 ? "down" : undefined}
 							/>
 							<DemandMeter

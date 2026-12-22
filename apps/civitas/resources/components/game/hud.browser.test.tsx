@@ -20,6 +20,7 @@ import type { Language } from "./language";
 
 import {
 	BarArea,
+	DemandMeter,
 	BarMenu,
 	CityBadge,
 	PaceButton,
@@ -55,6 +56,10 @@ interface Figures {
 	population: string;
 	treasury: string;
 	date: string;
+	/** The full figures behind shortened ones, for the tooltip and screen readers. */
+	exact?: { population: string; treasury: string };
+	/** Whether the bar carries the demand meter beside the figures, as the game's bar does. */
+	demand?: boolean;
 }
 
 /** A young city's figures in each language. */
@@ -132,8 +137,43 @@ function Hud(handle: Handle<{ language: Language; figures?: Figures; flyoutHeigh
 						</BarMenu>
 					</BarArea>
 					<BarArea label={t("status.figures")}>
-						<Stat art="people" label={t("city.population")} value={figures.population} />
-						<Stat art="coins" label={t("city.treasury")} value={figures.treasury} />
+						<Stat
+							art="people"
+							label={t("city.population")}
+							value={figures.population}
+							exact={figures.exact?.population}
+						/>
+						<Stat
+							art="coins"
+							label={t("city.treasury")}
+							value={figures.treasury}
+							exact={figures.exact?.treasury}
+						/>
+						{figures.demand === true && (
+							<DemandMeter
+								label={t("status.demand", { homes: "3", commerce: "2", industry: "1" })}
+								bars={[
+									{
+										key: "residential",
+										letter: t("status.homesLetter"),
+										value: 3,
+										color: "#2f9e44",
+									},
+									{
+										key: "commercial",
+										letter: t("status.commerceLetter"),
+										value: 2,
+										color: "#1c7ed6",
+									},
+									{
+										key: "industrial",
+										letter: t("status.industryLetter"),
+										value: 1,
+										color: "#f08c00",
+									},
+								]}
+							/>
+						)}
 					</BarArea>
 					<BarArea label={t("status.timeArea")} end>
 						<Stat art="clock" label={t("city.date")} value={figures.date} />
@@ -445,6 +485,28 @@ describe("HUD layout", () => {
 		async (language) => {
 			await show(812, 375, language);
 			expect(rows()).toBe(1);
+		},
+	);
+
+	test.each(["en", "es"] as const)(
+		"keeps a city of millions on one row at 1211px in %s, the exact figures on hover",
+		async (language) => {
+			let locale = localeFor(language);
+			await show(1211, 908, language, {
+				population: locale.shortInteger(3_979_812),
+				treasury: locale.shortMoney(999_964_973_873),
+				date: language === "es" ? "30 sep · Año 120" : "Sep 30 · Year 120",
+				demand: true,
+				exact: {
+					population: locale.integer(3_979_812),
+					treasury: locale.money(999_964_973_873),
+				},
+			});
+			expect(rows()).toBe(1);
+			let [people, coins] = document.querySelectorAll<HTMLElement>("[data-stat]");
+			expect(people!.title).toContain(locale.integer(3_979_812));
+			expect(coins!.title).toContain(locale.money(999_964_973_873));
+			expect(coins!.textContent).toContain(locale.money(999_964_973_873));
 		},
 	);
 

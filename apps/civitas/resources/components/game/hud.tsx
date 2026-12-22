@@ -882,16 +882,18 @@ export function Stat(
 		art: ArtName;
 		label: string;
 		value: string;
+		/** The figure in full, for the tooltip and screen readers, when `value` is shortened. */
+		exact?: string;
 		tone?: "up" | "down";
 		/** Values the chip keeps room for, so it holds its width while the value changes. */
 		reserve?: ReadonlyArray<string>;
 	}>,
 ) {
 	return () => {
-		let { art, label, reserve = [], tone, value } = handle.props;
+		let { art, exact, label, reserve = [], tone, value } = handle.props;
 		return (
 			<div
-				title={label}
+				title={exact === undefined ? label : `${label}: ${exact}`}
 				data-stat=""
 				mix={css({
 					display: "flex",
@@ -905,7 +907,9 @@ export function Stat(
 				})}
 			>
 				<Art name={art} size={20} />
-				<span mix={visuallyHidden()}>{`${label}: `}</span>
+				<span mix={visuallyHidden()}>
+					{exact === undefined ? `${label}: ` : `${label}: ${exact}`}
+				</span>
 				<span
 					mix={css({
 						fontFamily: DISPLAY_FONT,
@@ -918,7 +922,7 @@ export function Stat(
 						"& > *": { gridArea: "1 / 1" },
 					})}
 				>
-					<span>{value}</span>
+					<span aria-hidden={exact === undefined ? undefined : "true"}>{value}</span>
 					{reserve.map((wide) => (
 						<span key={wide} aria-hidden="true" mix={css({ visibility: "hidden" })}>
 							{wide}

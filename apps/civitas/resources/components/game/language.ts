@@ -52,6 +52,10 @@ export interface Locale {
 	rate: (share: number) => string;
 	/** Whole currency units, with the currency sign. */
 	money: (units: number) => string;
+	/** A count of a million or more in millions ("3,98 M"), so a metropolis fits the status bar. */
+	shortInteger: (value: number) => string;
+	/** Money of a million or more in millions ("$ 999.965 M"), for the status bar. */
+	shortMoney: (units: number) => string;
 	/** A small amount to the cent, such as a toll, where whole units would round it away. */
 	price: (units: number) => string;
 	/** A minute of the game's clock as a date people read, "22 ago · Año 21", with the time. */
@@ -60,6 +64,41 @@ export interface Locale {
 	month: (minutes: number) => string;
 	/** The game day as people read it, "Aug 22 · Year 21": the status bar's clock. */
 	day: (minutes: number) => string;
+}
+
+/**
+ * The scales a language shortens large figures to, largest first. Spanish counts in millions all
+ * the way up, since its "billón" is a million millions and reads wrong as a thousand.
+ */
+const SCALES: Readonly<Record<Language, ReadonlyArray<readonly [number, string]>>> = {
+	en: [
+		[1e12, "T"],
+		[1e9, "B"],
+		[1e6, "M"],
+	],
+	es: [[1e6, "\u00a0M"]],
+};
+
+/**
+ * `value` scaled to the largest of `scales` it reaches, with three significant digits under a
+ * hundred and whole numbers above, written by `write`; a figure under every scale is exact.
+ */
+function shorten(
+	value: number,
+	scales: ReadonlyArray<readonly [number, string]>,
+	write: (scaled: number, digits: number) => string,
+): string | null {
+	let size = Math.abs(value);
+	let index = scales.findIndex(([scale]) => size >= scale);
+	if (index === -1) return null;
+	let [scale, suffix] = scales[index]!;
+	let scaled = size / scale;
+	if (index > 0 && Math.round(scaled) >= 1000) [scale, suffix] = scales[index - 1]!;
+	scaled = size / scale;
+	let digits = 0;
+	if (scaled < 10) digits = 2;
+	else if (scaled < 100) digits = 1;
+	return `${write(scaled, digits)}${suffix}`;
 }
 
 /** Whether `value` names one of the game's languages. */
@@ -99,6 +138,12 @@ export function localeFor(language: Language): Locale {
 		currencyDisplay: "narrowSymbol",
 		minimumFractionDigits: 2,
 	});
+	let scaled = (digits: number, money: boolean) =>
+		new Intl.NumberFormat(tag, {
+			minimumFractionDigits: 0,
+			maximumFractionDigits: digits,
+			...(money ? { style: "currency", currency: "USD", currencyDisplay: "narrowSymbol" } : {}),
+		});
 	let pad = (value: number) => String(value).padStart(2, "0");
 	let monthName = (month: number) => i18n.t(`calendar.months.m${month as MonthNumber}`);
 	return {
@@ -110,6 +155,12 @@ export function localeFor(language: Language): Locale {
 		rate: (share) => rate.format(share),
 		money: (units) => money.format(units),
 		price: (units) => price.format(units),
+		shortInteger: (value) =>
+			shorten(value, SCALES[language], (size, digits) => scaled(digits, false).format(size)) ??
+			integer.format(value),
+		shortMoney: (units) =>
+			shorten(units, SCALES[language], (size, digits) => scaled(digits, true).format(size)) ??
+			money.format(units),
 		month: (minutes) => {
 			let date = toCalendar(minutes);
 			return i18n.t("calendar.month", { year: date.year, month: monthName(date.month) });
