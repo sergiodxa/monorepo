@@ -394,6 +394,15 @@ seats, so each pupil is paid for once (ledger `education-payment`, monthly in se
 The setting `staffing` (group "Schools and clinics") is `qualified` in Realistic and Relaxed,
 and `any` in Sandbox, where any working-age resident staffs a school or clinic.
 
+**Regional staff** (`recruitment.ts`): on the first day of each month, education's and
+healthcare's settle hire from the province a third of the gap residents leave in teaching and
+clinical posts (at least one), and staff no longer needed leave at once (`nextRegional`). The
+employer, the provider's account or else the building's owner, pays them
+wage × `REGIONAL_PREMIUM` (0.5) each, split by the posts each building needs, to external as
+`regional-staff`. Schooling and clinic care count local plus regional staff, reported in
+`stats.education.staff` and `stats.healthcare.staff`, `{ needed, local, regional }`. Under
+`staffing: "any"` nobody is hired. The inspector explains an understaffed school or clinic.
+
 ## Development (daily)
 
 Private developers answer demand on zoned land.
