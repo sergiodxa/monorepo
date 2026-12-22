@@ -179,7 +179,7 @@ const REALISTIC: GameSettings = {
 	leaseTransferDuty: 0.02,
 	groundRent: "none",
 	landPricing: "tender",
-	reservePrice: 1,
+	reservePrice: 0.7,
 	premiumPayment: "monthly",
 	startYear: 2025,
 	retireTechnology: "by-era",
@@ -200,9 +200,8 @@ const REALISTIC: GameSettings = {
 };
 
 /**
- * The PRESETS a new game offers. Relaxed keeps every system but softens its surprises (rare
- * failures, steady weather, free renewals, posted land prices, revealed deposits). Sandbox
- * gives the player every government and switches surprises and wear off.
+ * The PRESETS a new game offers. Relaxed softens every system's surprises and asks 40% of land's
+ * value; Sandbox also gives the player every government and switches surprises and wear off.
  */
 export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 	realistic: REALISTIC,
@@ -214,6 +213,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		opposition: "silent",
 		renewalPrice: "free",
 		landPricing: "posted",
+		reservePrice: 0.4,
 		retireTechnology: "never",
 		failures: "rare",
 		weather: "steady",
@@ -228,6 +228,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		opposition: "silent",
 		renewalPrice: "free",
 		landPricing: "posted",
+		reservePrice: 0.4,
 		retireTechnology: "never",
 		failures: "off",
 		wear: "off",
