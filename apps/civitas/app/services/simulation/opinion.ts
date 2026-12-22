@@ -14,6 +14,7 @@ import { YEAR } from "./calendar";
 import { careAccess } from "./care-kinds";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
+import { monthlyVehicleKm, potholesOf } from "./road-wear";
 import { TAX_REASONS } from "./taxes";
 
 /** What residents judge, each measured so that more is better. */
@@ -24,7 +25,8 @@ export type ComponentId =
 	| "electricity"
 	| "water"
 	| "schools"
-	| "clinics";
+	| "clinics"
+	| "streets";
 
 /** One judged outcome: this month's value, what residents expected, and how satisfied they are. */
 export interface Component {
@@ -74,17 +76,22 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
 	water: 0.05,
 	schools: 0.05,
 	clinics: 0.05,
+	streets: 0.05,
 };
 
-/** The power whose holder answers for each component; income goes to whoever taxes it. */
-export const COMPONENT_POWER: Readonly<Record<Exclude<ComponentId, "income">, Power>> = {
-	employment: "urban-planning",
-	affordability: "urban-planning",
-	electricity: "infrastructure",
-	water: "infrastructure",
-	schools: "education",
-	clinics: "healthcare",
-};
+/**
+ * The power whose holder answers for each component; income goes to whoever taxes it, and the
+ * streets to whoever owns them.
+ */
+export const COMPONENT_POWER: Readonly<Record<Exclude<ComponentId, "income" | "streets">, Power>> =
+	{
+		employment: "urban-planning",
+		affordability: "urban-planning",
+		electricity: "infrastructure",
+		water: "infrastructure",
+		schools: "education",
+		clinics: "healthcare",
+	};
 
 /**
  * How much each adult age band weighs each component, youngest adult band first (15–24, 25–44,
@@ -99,6 +106,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		water: 1,
 		schools: 2,
 		clinics: 0.5,
+		streets: 1,
 	},
 	{
 		income: 1,
@@ -108,6 +116,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		water: 1,
 		schools: 1.5,
 		clinics: 1,
+		streets: 1,
 	},
 	{
 		income: 1,
@@ -117,6 +126,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		water: 1,
 		schools: 0.5,
 		clinics: 1,
+		streets: 1,
 	},
 	{
 		income: 1,
@@ -126,9 +136,25 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		water: 1,
 		schools: 0.2,
 		clinics: 2,
+		streets: 0.7,
 	},
-	{ income: 1, employment: 0, affordability: 1, electricity: 1, water: 1, schools: 0, clinics: 3 },
+	{
+		income: 1,
+		employment: 0,
+		affordability: 1,
+		electricity: 1,
+		water: 1,
+		schools: 0,
+		clinics: 3,
+		streets: 0.4,
+	},
 ];
+
+/**
+ * Residents at which the streets weigh half their full weight: a town's few streets matter
+ * little to approval, a city's traffic a great deal.
+ */
+export const STREETS_SCALE = 20_000;
 
 /** Index of the first adult age band, 15–24. */
 const FIRST_ADULT_BAND = 2;
@@ -139,6 +165,46 @@ const ADAPTATION = 1 - 0.5 ** (1 / EXPECTATION_HALF_LIFE_MONTHS);
 /** A share where nothing measured counts as fully met. */
 function share(part: number, whole: number): number {
 	return whole <= 0 ? 1 : Math.min(1, part / whole);
+}
+
+/** Last month's driving on one government's streets, and the part of it potholes and closures took. */
+interface Driving {
+	driven: number;
+	lost: number;
+}
+
+/**
+ * Last month's driving on each road owner's streets: each segment's vehicle-km, and the part its
+ * potholes' lost speed took, all of it while closed, so a busy street weighs most and a repaired
+ * one counts as good at once.
+ */
+function drivingByOwner(world: World): Map<string, Driving> {
+	let byOwner = new Map<string, Driving>();
+	for (let segment of Object.values(world.data.roads.segments)) {
+		let km = monthlyVehicleKm(world, segment);
+		if (km <= 0) continue;
+		let closed = segment.outage !== undefined && segment.outage.until > world.data.time;
+		let driving = byOwner.get(segment.owner) ?? { driven: 0, lost: 0 };
+		driving.driven += km;
+		driving.lost += km * (closed ? 1 : potholesOf(world, segment).speedLoss);
+		byOwner.set(segment.owner, driving);
+	}
+	return byOwner;
+}
+
+/**
+ * The share of last month's driving on `owner`'s streets in good repair, or on every street
+ * without one; null with no traffic there.
+ */
+export function streetsOutcome(world: World, owner?: string): number | null {
+	let driven = 0;
+	let lost = 0;
+	for (let [id, driving] of drivingByOwner(world)) {
+		if (owner !== undefined && id !== owner) continue;
+		driven += driving.driven;
+		lost += driving.lost;
+	}
+	return driven > 0 ? 1 - lost / driven : null;
 }
 
 /** This month's outcome of every component the city can measure; income needs a resident. */
@@ -189,6 +255,12 @@ function incomeShares(world: World): Map<string, number> {
 	return taken;
 }
 
+/** The streets' weight at the city's size: from 0 in an empty city towards 1 past `STREETS_SCALE`. */
+function streetsWeight(world: World): number {
+	let residents = world.data.stats.population;
+	return residents <= 0 ? 0 : residents / (residents + STREETS_SCALE);
+}
+
 /**
  * The components each government answers for, with the weight it carries each: the full weight
  * for a power's holder, and a government's share of the tax it took for income.
@@ -205,10 +277,38 @@ function attribution(world: World, ids: ComponentId[]): Map<string, Map<Componen
 			for (let [government, weight] of incomeShares(world)) add(government, id, weight);
 			continue;
 		}
+		if (id === "streets") continue;
 		let holder = holderOf(world.data, world.municipality, COMPONENT_POWER[id]);
 		if (holder !== null) add(holder.id, id, 1);
 	}
 	return byGovernment;
+}
+
+/**
+ * Each road owner's streets judged against what residents have come to expect of that owner's
+ * streets, weighted by its share of the city's driving and by the city's size; the owner's
+ * budget pays the repaving, so it answers for the potholes. Moves those expectations on.
+ */
+function judgeStreets(world: World): Map<string, { component: Component; weight: number }> {
+	let judged = new Map<string, { component: Component; weight: number }>();
+	if (world.data.config.settings.streetsOpinion !== "judged") return judged;
+	let byOwner = drivingByOwner(world);
+	let total = [...byOwner.values()].reduce((sum, driving) => sum + driving.driven, 0);
+	let expectations = (world.data.opinion.streets ??= {});
+	for (let [owner, driving] of [...byOwner].sort(([a], [b]) => a.localeCompare(b))) {
+		let outcome = 1 - driving.lost / driving.driven;
+		let expectation = expectations[owner] ?? outcome;
+		expectations[owner] = expectation + ADAPTATION * (outcome - expectation);
+		judged.set(owner, {
+			component: {
+				outcome,
+				expectation,
+				satisfaction: satisfaction("streets", outcome, expectation),
+			},
+			weight: streetsWeight(world) * (driving.driven / total),
+		});
+	}
+	return judged;
 }
 
 /**
@@ -257,15 +357,22 @@ export function updateOpinion(world: World): void {
 		expectations[id] = expectation + ADAPTATION * (outcome - expectation);
 	}
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-	for (let [government, components] of [...attribution(world, ids)].sort(([a], [b]) =>
-		a.localeCompare(b),
-	)) {
-		let approval = approvalOf(cohorts, components, judged);
+	let attributed = attribution(world, ids);
+	let streets = judgeStreets(world);
+	for (let [owner, { weight }] of streets) {
+		let components = attributed.get(owner) ?? new Map<ComponentId, number>();
+		components.set("streets", weight);
+		attributed.set(owner, components);
+	}
+	for (let [government, components] of [...attributed].sort(([a], [b]) => a.localeCompare(b))) {
+		let own = streets.get(government);
+		let judgedHere = own === undefined ? judged : { ...judged, streets: own.component };
+		let approval = approvalOf(cohorts, components, judgedHere);
 		if (approval === null) continue;
 		let penalty = vetoPenalty(world, government);
 		let opinion: Opinion = {
 			approval: Math.max(0, approval - penalty),
-			components: Object.fromEntries([...components.keys()].map((id) => [id, judged[id]])),
+			components: Object.fromEntries([...components.keys()].map((id) => [id, judgedHere[id]])),
 		};
 		if (penalty > 0) opinion.vetoPenalty = penalty;
 		world.data.opinion.governments[government] = opinion;

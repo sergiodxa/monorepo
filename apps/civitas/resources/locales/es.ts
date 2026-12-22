@@ -424,6 +424,7 @@ export default {
 		internet: "Red de internet",
 		gas: "Red de gas",
 		generationFuel: "Generadores diésel",
+		streetsOpinion: "Los vecinos juzgan las calles",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -485,6 +486,7 @@ export default {
 			bought: "Compran el combustible que queman",
 			free: "Funcionan con combustible gratis",
 		},
+		streetsOpinion: { judged: "Por los baches que recorren", ignored: "Para nada" },
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",
@@ -976,6 +978,7 @@ export default {
 			water: "Agua",
 			schools: "Escuelas",
 			clinics: "Salud",
+			streets: "Calles",
 			vetoes: "Vetos",
 		},
 		notice: {

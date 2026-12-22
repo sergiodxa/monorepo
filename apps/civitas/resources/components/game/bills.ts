@@ -272,6 +272,7 @@ const COMPONENTS: ReadonlyArray<ComponentId> = [
 	"water",
 	"schools",
 	"clinics",
+	"streets",
 ];
 
 /**

@@ -299,6 +299,15 @@ after the economy closes the month and before `governance`:
 - **State**: `opinion.expectations` holds the city's expectation for each component, and
   `opinion.governments` holds each government's last approval with its components. Each
   approval reaches the page as an `opinion` change.
+- **Streets**, added later behind the `streetsOpinion` setting (`judged` in every new game,
+  `ignored` in saves from version 42 and earlier). The outcome is the share of last month's
+  driving on streets in good repair. Each road segment counts by its vehicle-km, less the share
+  of speed its potholes take; a closed segment counts as fully lost. Busy streets weigh most,
+  and a repaired street counts as good at once. Each government answers for the streets it
+  owns (`segment.owner`), whose repaving its own maintenance budget pays. It is judged against
+  what residents expect of its streets (`opinion.streets[owner]`), weighted by its share of the
+  city's driving and by residents over residents plus 20,000, so a town of 2,000 feels a tenth
+  of what a large city does. Car repairs stay out: households already pay them from their income.
 
 Step 2, chambers and bills, was built on 2026-12-22, behind the `legislature` setting. Realistic
 plays with `bills`; relaxed and sandbox play by `decree`. Saves from before it keep `decree`.

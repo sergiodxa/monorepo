@@ -478,7 +478,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 42;
+	version: 43;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -508,6 +508,8 @@ export interface WorldState {
 	/** What residents expect of each outcome, and each government's approval last month. */
 	opinion: {
 		expectations: Partial<Record<ComponentId, number>>;
+		/** What residents expect of each road owner's streets, by owner; none before they are judged. */
+		streets?: Record<string, number>;
 		governments: Record<string, Opinion>;
 	};
 	governments: Record<string, Government>;
@@ -669,15 +671,23 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before residents judged their streets. */
+export interface WorldStateV42 extends Omit<WorldState, "version" | "config"> {
+	version: 42;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "streetsOpinion"> };
+}
+
 /** A save from before road wear followed the maintenance budget. */
-export interface WorldStateV41 extends Omit<WorldState, "version"> {
+export interface WorldStateV41 extends Omit<WorldStateV42, "version"> {
 	version: 41;
 }
 
 /** A save from before generators bought their fuel. */
 export interface WorldStateV40 extends Omit<WorldState, "version" | "config"> {
 	version: 40;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "generationFuel"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<GameSettings, "generationFuel" | "streetsOpinion">;
+	};
 }
 
 /** A save from before care came in kinds, whose content holds one clinic type of general care. */
@@ -689,7 +699,7 @@ export interface WorldStateV39 extends Omit<WorldStateV40, "version"> {
 export interface WorldStateV38 extends Omit<WorldState, "version" | "config"> {
 	version: 38;
 	config: Omit<WorldConfig, "settings"> & {
-		settings: Omit<GameSettings, "housingPressure" | "generationFuel">;
+		settings: Omit<GameSettings, "housingPressure" | "generationFuel" | "streetsOpinion">;
 	};
 }
 
@@ -1695,6 +1705,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV42
 	| WorldStateV41
 	| WorldStateV40
 	| WorldStateV39

@@ -76,6 +76,8 @@ export interface GameSettings {
 	housingPressure: "full" | "soft" | "off";
 	/** Whether diesel generators buy the fuel they burn; saves from before it play with it free. */
 	generationFuel: "bought" | "free";
+	/** Whether residents judge the state of the streets they drive; saves from before it leave them out. */
+	streetsOpinion: "judged" | "ignored";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -177,6 +179,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("housingPressure", "land", "ADR-051", ["full", "soft", "off"]),
 	choice("generationFuel", "economy", "ADR-045", ["bought", "free"]),
+	choice("streetsOpinion", "government", "ADR-029", ["judged", "ignored"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -217,6 +220,7 @@ const REALISTIC: GameSettings = {
 	growthPace: "fixed",
 	housingPressure: "full",
 	generationFuel: "bought",
+	streetsOpinion: "judged",
 };
 
 /**

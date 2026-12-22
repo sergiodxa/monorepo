@@ -58,6 +58,7 @@ import type {
 	WorldStateV39,
 	WorldStateV40,
 	WorldStateV41,
+	WorldStateV42,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -183,6 +184,7 @@ function unpressured(state: WorldState): WorldState {
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
 		wear: "original" as const,
+		streetsOpinion: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -195,6 +197,7 @@ function unopposed(state: WorldState): WorldState {
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
 		wear: "original" as const,
+		streetsOpinion: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings } };
 }
@@ -208,6 +211,7 @@ function byDecree(state: WorldState): WorldState {
 		housingPressure: "off" as const,
 		generationFuel: "free" as const,
 		wear: "original" as const,
+		streetsOpinion: "ignored" as const,
 	};
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
@@ -354,7 +358,7 @@ describe("migrateState", () => {
 		expect(migrated.populationFlows).toEqual({ current: {}, previous: {} });
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
 		});
 		expect(migrated.layers).toEqual(fresh.layers);
 		expect(migrated.accounts).toEqual(current.accounts);
@@ -407,7 +411,7 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
 		expect({ ...unroaded(migrated), config: null, weather: null }).toEqual({
@@ -444,7 +448,7 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
 		});
 		expect(migrated.history).toEqual([]);
 	});
@@ -476,7 +480,7 @@ describe("migrateState", () => {
 		expect(migrated.version).toBe(CURRENT_VERSION);
 		expect(migrated.config).toEqual({
 			...fresh.config,
-			settings: { ...PRESETS.sandbox, generationFuel: "free" },
+			settings: { ...PRESETS.sandbox, generationFuel: "free", streetsOpinion: "ignored" },
 		});
 		expect(migrated.stats.inboundCommuters).toBe(0);
 	});
@@ -606,6 +610,17 @@ describe("migrateState", () => {
 		expect(migrateState(save)).toEqual(unpressured(fresh));
 	});
 
+	test("a version 42 save keeps approval judged without the streets", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { streetsOpinion: _streets, ...settings } = fresh.config.settings;
+		let save: WorldStateV42 = { ...fresh, version: 42, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, streetsOpinion: "ignored" } },
+		});
+	});
+
 	test("a version 41 save keeps the road wear it was played with, and off stays off", () => {
 		let fresh = createSmallWorld().snapshot();
 		let save: WorldStateV41 = { ...fresh, version: 41 };
@@ -613,7 +628,10 @@ describe("migrateState", () => {
 		expect(migrated.config.settings.wear).toBe("original");
 		expect(migrated).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...fresh.config.settings, wear: "original" } },
+			config: {
+				...fresh.config,
+				settings: { ...fresh.config.settings, wear: "original", streetsOpinion: "ignored" },
+			},
 		});
 
 		let still = { ...fresh.config.settings, wear: "off" as const };

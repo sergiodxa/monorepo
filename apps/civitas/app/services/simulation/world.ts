@@ -79,6 +79,7 @@ import type {
 	WorldStateV39,
 	WorldStateV40,
 	WorldStateV41,
+	WorldStateV42,
 } from "./types";
 import type {
 	Utilities,
@@ -269,7 +270,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 38) return migrateState(migrateV38(state));
 	if (state.version === 39) return migrateState(migrateV39(state));
 	if (state.version === 40) return migrateState(migrateV40(state));
-	if (state.version === 41) return migrateV41(state);
+	if (state.version === 41) return migrateState(migrateV41(state));
+	if (state.version === 42) return migrateV42(state);
 	return state;
 }
 
@@ -674,11 +676,20 @@ function migrateV40(state: WorldStateV40): WorldStateV41 {
  * Version 41 wore roads by rules the maintenance budget barely moved: a save that wore keeps them
  * as `original`, which its player may switch to the current pace.
  */
-function migrateV41(state: WorldStateV41): WorldState {
+function migrateV41(state: WorldStateV41): WorldStateV42 {
 	let { wear } = state.config.settings;
 	if (wear === "on") wear = "original";
 	let settings = { ...state.config.settings, wear };
 	return { ...state, version: 42, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 42 judged approval without the streets: the migrated game keeps judging it that way,
+ * which its player may switch to judging them.
+ */
+function migrateV42(state: WorldStateV42): WorldState {
+	let settings = { ...state.config.settings, streetsOpinion: "ignored" as const };
+	return { ...state, version: 43, config: { ...state.config, settings } };
 }
 
 /**
@@ -1135,7 +1146,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 42,
+				version: 43,
 				config,
 				content,
 				time: 0,

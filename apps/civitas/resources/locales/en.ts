@@ -415,6 +415,7 @@ export default {
 		internet: "Internet network",
 		gas: "Gas network",
 		generationFuel: "Diesel generators",
+		streetsOpinion: "Residents judge the streets",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -470,6 +471,7 @@ export default {
 		internet: { on: "Streets lay fibre", off: "Off" },
 		gas: { on: "Streets lay gas mains", off: "Off: buildings heat with power" },
 		generationFuel: { bought: "Buy the fuel they burn", free: "Run on free fuel" },
+		streetsOpinion: { judged: "By the potholes they drive", ignored: "Not at all" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",
@@ -960,6 +962,7 @@ export default {
 			water: "Water",
 			schools: "Schools",
 			clinics: "Health care",
+			streets: "Streets",
 			vetoes: "Vetoes",
 		},
 		notice: {
