@@ -13,6 +13,7 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { DAY, HOUR, MONTH } from "../calendar";
+import { BUILDING_TYPES } from "../catalog";
 import { BUENOS_AIRES_CLIMATE, normalWeather } from "../climate";
 import { Simulation } from "../engine";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance } from "../hydrology";
@@ -255,8 +256,9 @@ describe("utilities", () => {
 			return sim.world.data.stats.electricity.produced;
 		};
 
-		expect(output(0)).toBeGreaterThan(300);
-		expect(output(6)).toBeLessThan(300);
+		let rated = BUILDING_TYPES.solar?.capabilities.electricityProduction ?? 0;
+		expect(output(0)).toBeGreaterThan(rated);
+		expect(output(6)).toBeLessThan(rated);
 	});
 
 	test("a hot month raises power and water demand, a cold one leaves them at their rating", () => {

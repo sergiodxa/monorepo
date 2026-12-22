@@ -16,7 +16,7 @@ import { DEFAULT_SETTINGS } from "../settings";
 /** A city whose government built a solar farm in 2029, a year before tracking panels arrive. */
 function solarBefore2030() {
 	let sim = createSmallWorld(
-		{ settings: { ...DEFAULT_SETTINGS, startYear: 2029 } },
+		{ settings: { ...DEFAULT_SETTINGS, startYear: 2029 }, startingFunds: 1_000_000 },
 		{ trackChanges: false },
 	);
 	sim.execute({ type: "place-building", actor: sim.player, building: "solar", x: 2, y: 12 });

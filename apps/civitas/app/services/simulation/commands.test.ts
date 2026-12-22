@@ -513,7 +513,10 @@ describe("rejected commands", () => {
 describe("renovate", () => {
 	/** A solar farm built in 2029, a year before tracking panels arrive. */
 	function solarBefore2030() {
-		let sim = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, startYear: 2029 } });
+		let sim = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, startYear: 2029 },
+			startingFunds: 1_000_000,
+		});
 		sim.execute({ type: "place-building", actor: sim.player, building: "solar", x: 2, y: 12 });
 		let solar = sim.world.buildings().find((building) => building.type === "solar")!;
 		return { sim, solar };
@@ -536,7 +539,7 @@ describe("renovate", () => {
 		let renovated = sim.execute({ type: "renovate", actor: sim.player, building: solar.id });
 		expect(isSuccess(renovated)).toBe(true);
 		expect(solar.technology).toContain("tracking-bifacial-pv");
-		expect(before - sim.world.balance(solar.owner)).toBe(toCentavos(60_000 * 1.1 * 0.35));
+		expect(before - sim.world.balance(solar.owner)).toBe(toCentavos(330_000 * 1.1 * 0.35));
 	});
 
 	test("a building with construction days stops working until its renovation completes", () => {
