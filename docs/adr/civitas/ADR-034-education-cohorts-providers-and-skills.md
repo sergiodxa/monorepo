@@ -362,12 +362,17 @@ choose the city. `felt`, the Realistic default, works through what households wo
   given, times the share of hospital care given at home or in another town of the province. A town
   sending its hospital patients to the province is well served; one with no health post is not.
 - **Size decides how much it matters.** Services weigh `r² / (r² + 3,000²)` of their full weight:
-  10% at 1,000 residents, half at 3,000, 92% at 10,000. A town lacking every school seat and every
-  visit then keeps about 8% of the arrivals it would at 10,000 residents, and 0.15 × 1.5% of its
-  homes a week leave on top of any other reason to go, within the growing pace's departure limit.
+  10% at 1,000 residents, half at 3,000, 92% at 10,000. The pull never falls below a quarter
+  (`FELT_RULES.floor`), since work still draws newcomers: a town lacking every school seat and
+  every visit keeps a quarter of the arrivals it would have from about 10,000 residents, and
+  0.15 × 1.5% of its homes a week leave on top of any other reason to go, within the growing
+  pace's departure limit.
 - **The city ends up smaller, not stopped.** Developers still build for the jobs, and the homes
-  families refuse stand empty. A city of this record's growth runs plateaus about a fifth smaller
-  without schools and clinics than with them, and grows as fast below a few thousand residents.
+  families refuse stand empty. On the default 512×384 map at normal pace, a city with no schools
+  or clinics stays within a tenth of one with them until it reaches a few thousand residents,
+  is 14% smaller at year 10 and 43% smaller at year 20, and still grows each year. One serving
+  half its residents is 21% smaller at year 20, and one that opens its services at year 10 goes
+  from 14% to 7% behind within a year and stays about 4% behind.
 - **The advisor speaks first.** "Fewer families settle" opens once arrivals fall 5%, years before
   the city is visibly smaller. Once the repute trails today's access, `word-spreading` warns of
   the drop still to come while arrivals are unchanged.

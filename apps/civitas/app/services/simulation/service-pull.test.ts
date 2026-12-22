@@ -71,10 +71,12 @@ describe("felt rules", () => {
 		expect(village.pull).toBeGreaterThan(0.95);
 	});
 
-	test("a town of ten thousand without them keeps few arrivals once word has spread", () => {
+	test("a town of ten thousand without them keeps a quarter of its arrivals once word has spread", () => {
 		let town = serviceAccess(stats(0, 0), 10_000, "felt", { school: 0, care: 0 });
+		let city = serviceAccess(stats(0, 0), 100_000, "felt", { school: 0, care: 0 });
 
-		expect(town.pull).toBeLessThan(0.2);
+		expect(town.pull).toBe(FELT_RULES.floor);
+		expect(city.pull).toBe(FELT_RULES.floor);
 		expect(town.leaving).toBeGreaterThan(0.004);
 	});
 
@@ -82,7 +84,7 @@ describe("felt rules", () => {
 		let heardWell = serviceAccess(stats(0, 0), 10_000, "felt", { school: 1, care: 1 });
 
 		expect(heardWell.pull).toBe(1);
-		expect(heardWell.settling).toBeLessThan(0.2);
+		expect(heardWell.settling).toBe(FELT_RULES.floor);
 	});
 
 	test("counts care given in another town as given", () => {

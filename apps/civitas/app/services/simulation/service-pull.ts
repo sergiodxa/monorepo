@@ -26,7 +26,7 @@ export const SERVICE_DEPARTURE_SHARE = 0.002;
 
 /**
  * The rules a game with `missingServices: "felt"` weighs services by: a village of a thousand
- * barely notices, a town of ten thousand without them loses about a quarter of its residents,
+ * barely notices, a large city without them keeps a quarter of its arrivals and still grows,
  * and families judge by what they have heard rather than this week's figures.
  */
 export const FELT_RULES = {
@@ -35,6 +35,8 @@ export const FELT_RULES = {
 	school: 0.7,
 	care: 0.45,
 	departure: 0.015,
+	/** Share of the pull a city keeps however short its services: work still draws newcomers. */
+	floor: 0.25,
 	/** Weeks for word of a shortfall to travel 95% of the way to the families choosing. */
 	fallWeeks: 26,
 	/** Weeks for word of new schools and clinics to travel 95% of the way back. */
@@ -127,10 +129,10 @@ export function serviceAccess(
 		school,
 		care,
 		weight,
-		pull: 1 - weight * lacking,
+		pull: Math.max(FELT_RULES.floor, 1 - weight * lacking),
 		leaving: weight * lacking * FELT_RULES.departure,
 		repute: heard,
-		settling: 1 - weight * feltLacking({ school, care }),
+		settling: Math.max(FELT_RULES.floor, 1 - weight * feltLacking({ school, care })),
 	};
 }
 
