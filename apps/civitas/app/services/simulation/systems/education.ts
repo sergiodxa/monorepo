@@ -246,7 +246,7 @@ export const education: System = {
 			let buses = schoolBuses(world);
 			let access = reach(world, pupils, sites, buses?.busMinutes ?? SCHOOL_TRAVEL_MINUTES);
 			let enrolled = access.served;
-			let { funding, exams, staff, transport } = world.data.stats.education;
+			let { funding, exams, previousExams, staff, transport } = world.data.stats.education;
 			let bused = access.trips.filter((trip) => trip.minutes > SCHOOL_TRAVEL_MINUTES);
 			world.data.stats.education = {
 				capacity: seats,
@@ -255,6 +255,7 @@ export const education: System = {
 				unmet: { unreached: access.unmet["no-reachable-provider"], full: access.unmet.full },
 				funding,
 				exams,
+				previousExams,
 				staff,
 				transport: {
 					carried: bused.reduce((sum, trip) => sum + trip.count, 0),
@@ -280,6 +281,7 @@ export const education: System = {
 				trackPlaces(world),
 			);
 			world.data.schools = year.roll;
+			world.data.stats.education.previousExams = world.data.stats.education.exams;
 			world.data.stats.education.exams = year.results;
 			for (let [qualification, count] of Object.entries(year.results.graduates)) {
 				let primary = qualification === "primary";

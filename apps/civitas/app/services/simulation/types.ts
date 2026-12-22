@@ -345,6 +345,11 @@ export interface Stats {
 		funding: { enrolled: number; funded: number; scholarships: number };
 		/** The last academic year's exams and what they decided. */
 		exams: ExamResults;
+		/**
+		 * The academic year's exams before the last, for comparing one year with the next; a city
+		 * that has closed fewer than two years has none, or one where nobody sat.
+		 */
+		previousExams?: ExamResults;
 		/** Teaching posts, and the residents and regional hires filling them, as of this month. */
 		staff?: StaffPosts;
 		/**

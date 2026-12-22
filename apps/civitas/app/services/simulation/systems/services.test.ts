@@ -348,6 +348,22 @@ describe("education", () => {
 		let after = world.data.population[world.municipality]?.qualified.primary?.[1] ?? 0;
 		expect(after).toBeGreaterThan(before);
 	});
+
+	test("keeps the year before's exams when a new academic year closes", () => {
+		let world = cityWithServices(true);
+		let context = contextFor(world);
+		world.data.time = MONTH;
+		education.phases.allocate?.(context);
+		world.data.time = YEAR;
+		education.phases.allocate?.(context);
+		let first = structuredClone(world.data.stats.education.exams);
+		world.data.time = 2 * YEAR;
+
+		education.phases.allocate?.(context);
+
+		expect(world.data.stats.education.previousExams).toEqual(first);
+		expect(world.data.stats.education.exams.sitting).toBeGreaterThan(0);
+	});
 });
 
 describe("healthcare", () => {
