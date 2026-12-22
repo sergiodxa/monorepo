@@ -61,43 +61,9 @@ let { intl } = createTranslator({
 
 setIntl(intl);
 
-/**
- * Islands shipped by packages, keyed by the bare specifier their client entry names. The
- * renderer writes that specifier as it is, and the browser resolves only URLs, so each one is
- * imported here where the bundler can resolve it.
- */
-const PACKAGE_MODULES: Record<string, () => Promise<unknown>> = {
-	"@sdxc/ui/app/app-shell-toggle": () => import("@sdxc/ui/app/app-shell-toggle"),
-	"@sdxc/ui/app/auto-refresh": () => import("@sdxc/ui/app/auto-refresh"),
-	"@sdxc/ui/app/code-editor": () => import("@sdxc/ui/app/code-editor"),
-	"@sdxc/ui/app/command-palette": () => import("@sdxc/ui/app/command-palette"),
-	"@sdxc/ui/app/detail-sheet": () => import("@sdxc/ui/app/detail-sheet"),
-	"@sdxc/ui/app/filter-bar": () => import("@sdxc/ui/app/filter-bar"),
-	"@sdxc/ui/app/keyboard-help": () => import("@sdxc/ui/app/keyboard-help"),
-	"@sdxc/ui/app/optimistic-toggle": () => import("@sdxc/ui/app/optimistic-toggle"),
-	"@sdxc/ui/app/save-bar": () => import("@sdxc/ui/app/save-bar"),
-	"@sdxc/ui/app/save-status": () => import("@sdxc/ui/app/save-status"),
-	"@sdxc/ui/app/selection-bar": () => import("@sdxc/ui/app/selection-bar"),
-	"@sdxc/ui/app/settings-section": () => import("@sdxc/ui/app/settings-section"),
-	"@sdxc/ui/app/split-view": () => import("@sdxc/ui/app/split-view"),
-	"@sdxc/ui/app/status-strip": () => import("@sdxc/ui/app/status-strip"),
-	"@sdxc/ui/app/table": () => import("@sdxc/ui/app/table"),
-	"@sdxc/ui/app/toasts": () => import("@sdxc/ui/app/toasts"),
-	"@sdxc/ui/confirm": () => import("@sdxc/ui/confirm"),
-	"@sdxc/ui/relative-time": () => import("@sdxc/ui/relative-time"),
-	"@sdxc/ui/docs/code-tabs-sync": () => import("@sdxc/ui/docs/code-tabs-sync"),
-	"@sdxc/ui/copy-button": () => import("@sdxc/ui/copy-button"),
-	"@sdxc/ui/dialog-dismiss": () => import("@sdxc/ui/dialog-dismiss"),
-	"@sdxc/ui/landing/usage-estimate": () => import("@sdxc/ui/landing/usage-estimate"),
-	"@sdxc/ui/docs/docs-nav-tools": () => import("@sdxc/ui/docs/docs-nav-tools"),
-	"@sdxc/ui/docs/page-actions": () => import("@sdxc/ui/docs/page-actions"),
-	"@sdxc/ui/table-of-contents": () => import("@sdxc/ui/table-of-contents"),
-};
-
 run({
 	async loadModule(moduleUrl, exportName) {
-		let load = PACKAGE_MODULES[moduleUrl];
-		let mod: unknown = load ? await load() : await import(moduleUrl);
+		let mod: unknown = await import(moduleUrl);
 
 		if (!mod || typeof mod !== "object") {
 			throw new Error(`Invalid client entry module: ${moduleUrl}`);
