@@ -1004,7 +1004,8 @@ export class World {
 	/** The content this world plays by, as its save holds it, frozen for the run. */
 	readonly content: ContentSet;
 	#random = new Map<string, SeededRandom>();
-	#occupancy = new Map<string, string>();
+	/** Building ids by row-major tile index, for map reads at every tile of a large city. */
+	#occupancy = new Map<number, string>();
 	#network: RoadGraph | null = null;
 	#utilityLayers = new Map<UtilityNetwork, TileLayer>();
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
@@ -1308,24 +1309,24 @@ export class World {
 
 	/** The building standing on `point`, if any. */
 	buildingAt(point: Point): Building | undefined {
-		let id = this.#occupancy.get(tileKey(point));
+		let id = this.#occupancy.get(this.#tileIndex(point));
 		return id === undefined ? undefined : this.data.buildings[id];
 	}
 
 	/** Whether no building stands on any tile of `rect`. */
 	isFree(rect: Rect): boolean {
 		for (let tile of rectTiles(rect)) {
-			if (this.#occupancy.has(tileKey(tile)) || this.hasLine(tile)) return false;
+			if (this.#occupancy.has(this.#tileIndex(tile)) || this.hasLine(tile)) return false;
 		}
 		return true;
 	}
 
 	/** Whether any utility network runs on `tile`, which keeps buildings off it. */
 	hasLine(tile: Point): boolean {
-		return UTILITY_NETWORKS.some((network) => {
-			let layer = this.utilityLayer(network);
-			return layer.inBounds(tile) && layer.get(tile) !== 0;
-		});
+		for (let network of UTILITY_NETWORKS) {
+			if (this.utilityLayer(network).get(tile) !== 0) return true;
+		}
+		return false;
 	}
 
 	/** A network's tiles, 1 where a line runs, painted from its saved lines on first use. */
@@ -1486,7 +1487,7 @@ export class World {
 		let building = this.data.buildings[id];
 		if (building === undefined) return;
 		this.#revision += 1;
-		for (let tile of rectTiles(building)) this.#occupancy.delete(tileKey(tile));
+		for (let tile of rectTiles(building)) this.#occupancy.delete(this.#tileIndex(tile));
 		delete this.data.buildings[id];
 		this.changes.push({ type: "building-removed", id });
 	}
@@ -1642,7 +1643,14 @@ export class World {
 	}
 
 	#index(building: Building) {
-		for (let tile of rectTiles(building)) this.#occupancy.set(tileKey(tile), building.id);
+		for (let tile of rectTiles(building)) this.#occupancy.set(this.#tileIndex(tile), building.id);
+	}
+
+	/** A tile's row-major index, or -1 off the map, where no building stands. */
+	#tileIndex(point: Point): number {
+		let { width, height } = this.data.config;
+		if (point.x < 0 || point.y < 0 || point.x >= width || point.y >= height) return -1;
+		return point.y * width + point.x;
 	}
 
 	#book(account: string, reason: string, amount: number) {

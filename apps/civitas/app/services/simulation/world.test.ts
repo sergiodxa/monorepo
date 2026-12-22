@@ -77,6 +77,21 @@ import { emptyMeter, migrateState } from "./world";
 /** The version every save migrates to: the one a new world is founded at. */
 const CURRENT_VERSION = Simulation.create({ width: 8, height: 8 }).snapshot().version;
 
+describe("buildingAt", () => {
+	test("answers no building off the map, even where a tile index would wrap onto the next row", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let { width } = sim.world.data.config;
+		let building = sim.world.buildings().find((each) => each.y > 0 && each.x === 0);
+		let wrapped = building ?? sim.world.buildings().find((each) => each.y > 0);
+		if (wrapped === undefined) return expect.fail("no building below the first row");
+
+		expect(sim.world.buildingAt({ x: wrapped.x, y: wrapped.y })?.id).toBe(wrapped.id);
+		expect(sim.world.buildingAt({ x: wrapped.x + width, y: wrapped.y - 1 })).toBeUndefined();
+		expect(sim.world.buildingAt({ x: wrapped.x - width, y: wrapped.y + 1 })).toBeUndefined();
+	});
+});
+
 describe("transfer", () => {
 	test("moves money between accounts and books it on both sides", () => {
 		let world = createSmallWorld().world;
