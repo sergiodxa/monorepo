@@ -526,6 +526,21 @@ describe("raisedByStats", () => {
 		expect(raisedByStats(stats())).toEqual([]);
 	});
 
+	test("overflowing cesspits are raised once 50 residents live beside one, severe at a twentieth", () => {
+		let sanitation = (overflowing: number, cesspits: number) =>
+			raisedByStats({
+				...stats(),
+				sanitation: { sewered: 0, cesspits, overflowing, worst: "", untreated: 0 },
+			} as unknown as Stats).map(({ matter, severe, params }) => ({ matter, severe, params }));
+		expect(sanitation(49.4, 10_000)).toEqual([]);
+		expect(sanitation(60, 10_000)).toEqual([
+			{ matter: "environment.cesspits-overflow", severe: false, params: { people: 60 } },
+		]);
+		expect(sanitation(500, 10_000)).toEqual([
+			{ matter: "environment.cesspits-overflow", severe: true, params: { people: 500 } },
+		]);
+	});
+
 	test("empty homes raise falling rents only once the rent level has dropped", () => {
 		let housing = (vacancy: number, scarcity: number) =>
 			raisedByStats({

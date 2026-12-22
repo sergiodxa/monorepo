@@ -406,6 +406,20 @@ export interface UtilityStats {
 }
 
 /** The city's indicators, recomputed by the systems that own each figure. */
+/** Where residents' sewage goes, counted in residents, and what reaches the water untreated. */
+export interface SanitationStats {
+	/** Residents in homes on a sewer that carries their sewage away. */
+	sewered: number;
+	/** Residents in homes on a cesspit. */
+	cesspits: number;
+	/** Residents whose cesspit overflows, weighted by the share of their sewage it spills. */
+	overflowing: number;
+	/** The neighbourhood with the most overflowing residents, by name; "" for unnamed land. */
+	worst: string;
+	/** m³ a day of sewage reaching the water untreated. */
+	untreated: number;
+}
+
 export interface Stats {
 	population: number;
 	housingCapacity: number;
@@ -427,6 +441,8 @@ export interface Stats {
 	 * start; none while nobody lives in the city.
 	 */
 	exposure?: Exposure;
+	/** How the city's residents drain, as of the month's first noon; none without sanitation. */
+	sanitation?: SanitationStats;
 	unemployed: number;
 	/** Where each class lives and what its rent costs it; none before the first census. */
 	housing?: HousingStats;

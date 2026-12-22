@@ -75,6 +75,7 @@ import { publicFinance } from "./systems/public-finance";
 import { region } from "./systems/region";
 import { reliability } from "./systems/reliability";
 import { renewal } from "./systems/renewal";
+import { sanitation } from "./systems/sanitation";
 import { traffic } from "./systems/traffic";
 import { travel } from "./systems/travel";
 import { utilities, warmUtilities } from "./systems/utilities";
@@ -110,6 +111,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	opinion,
 	extraction,
 	environment,
+	sanitation,
 	neighbourhoods,
 	legislature,
 	governance,

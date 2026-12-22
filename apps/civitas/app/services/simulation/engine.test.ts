@@ -118,6 +118,7 @@ describe("time", () => {
 			"legislature",
 			"governance",
 			"fuel",
+			"sanitation",
 			"history",
 		]);
 	});

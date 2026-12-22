@@ -23,6 +23,7 @@ import {
 	MAX_EXPOSURE_BURDEN,
 	nextBurden,
 	noBurden,
+	sewageFactors,
 } from "./exposure-care";
 import { seedQualified } from "./qualifications";
 import { PRESETS } from "./settings";
@@ -118,6 +119,17 @@ describe("the burden", () => {
 		expect(target?.burden).toBeLessThanOrEqual(MAX_EXPOSURE_BURDEN);
 		expect(target?.bySource.industry).toBeGreaterThan(target?.bySource.traffic ?? 0);
 		expect(target?.bySource.industry).toBeGreaterThan(target?.bySource.other ?? 0);
+	});
+});
+
+describe("sewage at the door", () => {
+	test("raises visits by up to a tenth and leaves operations as they are", () => {
+		expect(sewageFactors(0, 1000).primary).toBe(1);
+		expect(sewageFactors(1000, 1000).primary).toBeCloseTo(1.1);
+		expect(sewageFactors(500, 1000).primary).toBeCloseTo(1.05);
+		expect(sewageFactors(1000, 1000).emergency).toBeCloseTo(1.05);
+		expect(sewageFactors(1000, 1000).surgery).toBe(1);
+		expect(sewageFactors(10, 0).primary).toBe(1);
 	});
 });
 

@@ -15,7 +15,7 @@ import { layoutStarterCity } from "~/app/test/simulation";
 import type { Command } from "./commands";
 import type { GameSettings } from "./settings";
 
-import { DAY, MONTH } from "./calendar";
+import { DAY, HOUR, MONTH } from "./calendar";
 import { sewerOffers } from "./commands";
 import { Simulation } from "./engine";
 import { rectTiles } from "./geometry";
@@ -24,6 +24,7 @@ import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
 import { needsSewer, sewerageOf, unseweredStreets } from "./sewerage";
+import { SOIL } from "./soil";
 
 /** The shore lot below the bluff, which no street reaches. */
 const SHORE = { x: 427, y: 194 };
@@ -223,6 +224,38 @@ describe("an outfall on the province's shore", () => {
 		expect(leaves[0]?.status).toBe("active");
 		expect(leaves[0]?.response?.reason).toBe("nowhere-else-to-drain");
 		expect(sewerOffers(sim.world, sim.player).outfall).toBe(true);
+	});
+});
+
+describe("monthly sanitation", () => {
+	test("counts at the first noon of a month who drains where, and the overflow on waterlogged ground", () => {
+		let sim = Simulation.create({
+			seed: "growth",
+			width: 512,
+			height: 384,
+			settings: { ...DEFAULT_SETTINGS, cityLimits: "open" },
+		});
+		let { soil } = sim.world.layers;
+		for (let y = 0; y < soil.height; y++) {
+			for (let x = 0; x < soil.width; x++) soil.set({ x, y }, SOIL.hydromorphic);
+		}
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH + 11 * HOUR);
+		let before = sim.world.data.stats.sanitation;
+		sim.advanceTo(3 * MONTH + 13 * HOUR);
+		let stats = sim.world.data.stats.sanitation;
+		if (stats === undefined) throw new Error("no sanitation stats");
+		expect(stats).not.toEqual(before);
+		expect(stats.sewered).toBe(0);
+		expect(stats.cesspits).toBe(sim.world.data.stats.population);
+		expect(stats.overflowing).toBeGreaterThan(0);
+		expect(stats.overflowing).toBeLessThanOrEqual(stats.cesspits);
+	});
+
+	test("a game without sanitation keeps no reading", () => {
+		let sim = bluffTown({ sanitation: "off" });
+		sim.advanceTo(4 * MONTH + 13 * HOUR);
+		expect(sim.world.data.stats.sanitation).toBeUndefined();
 	});
 });
 

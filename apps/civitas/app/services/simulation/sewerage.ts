@@ -10,7 +10,7 @@
 import type { BuildingType } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { SanitationBuilding, SanitationCause, SanitationResult } from "./sanitation";
-import type { Building } from "./types";
+import type { Building, SanitationStats } from "./types";
 import type { World } from "./world";
 
 import { DAY } from "./calendar";
@@ -466,4 +466,37 @@ function neighbourhoodBeside(world: World, tile: Point): string | null {
 		if (beside !== null) return beside.id;
 	}
 	return null;
+}
+
+/**
+ * How residents drain today, read from the day's sewerage: on sewers or cesspits, how many live
+ * with a cesspit that overflows, weighted by the share of sewage it spills, and the neighbourhood
+ * where most of them live.
+ */
+export function sanitationStats(world: World): SanitationStats {
+	let sewerage = sewerageOf(world);
+	let stats: SanitationStats = { sewered: 0, cesspits: 0, overflowing: 0, worst: "", untreated: 0 };
+	let byNeighbourhood = new Map<string, number>();
+	for (let building of world.buildings()) {
+		if (building.residents <= 0) continue;
+		let drained = sewerage.buildings[building.id];
+		if (drained === undefined) continue;
+		if (drained.sewered) {
+			stats.sewered += building.residents;
+			continue;
+		}
+		stats.cesspits += building.residents;
+		if (drained.cause !== "septic-overflow") continue;
+		let people = building.residents * (1 - drained.service);
+		stats.overflowing += people;
+		let id = neighbourhoodAt(world, building)?.id ?? "";
+		byNeighbourhood.set(id, (byNeighbourhood.get(id) ?? 0) + people);
+	}
+	let most = { id: "", people: 0 };
+	for (let [id, people] of [...byNeighbourhood].sort(([a], [b]) => compareIds(a, b))) {
+		if (people > most.people) most = { id, people };
+	}
+	stats.worst = world.data.neighbourhoods.find((each) => each.id === most.id)?.name ?? "";
+	stats.untreated = sewerage.networks.reduce((sum, network) => sum + network.untreated, 0);
+	return stats;
 }

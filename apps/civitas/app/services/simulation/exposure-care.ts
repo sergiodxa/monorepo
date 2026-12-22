@@ -143,6 +143,38 @@ export function nextBurden(
 	return next;
 }
 
+/**
+ * Extra care a resident living with an overflowing cesspit needs: diarrhoeal and skin illness
+ * from sewage at the door, about a tenth more visits in the worst blocks.
+ */
+export const SEWAGE_RISK = 0.1;
+
+/**
+ * How strongly each kind of care follows sewage at the door: visits take it whole, emergencies
+ * and tests half, beds a quarter for the young and old it dehydrates, operations none.
+ */
+export const SEWAGE_SENSITIVITY: Readonly<Record<CareKind, number>> = {
+	primary: 1,
+	emergency: 0.5,
+	diagnostics: 0.5,
+	inpatient: 0.25,
+	surgery: 0,
+	intensive: 0,
+};
+
+/**
+ * Each kind's multiplier on its need for `overflowing` of `residents` living with an overflowing
+ * cesspit: 1 in a city on sewers or with cesspits that soak away.
+ */
+export function sewageFactors(overflowing: number, residents: number): Record<CareKind, number> {
+	let share = residents > 0 ? Math.min(1, overflowing / residents) : 0;
+	let factors = noKinds();
+	for (let kind of Object.keys(SEWAGE_SENSITIVITY) as CareKind[]) {
+		factors[kind] = 1 + SEWAGE_RISK * share * SEWAGE_SENSITIVITY[kind];
+	}
+	return factors;
+}
+
 /** Each kind's multiplier on its need for `burden`: 1 with clean air and quiet streets. */
 export function exposureFactors(burden: ExposureBurden | undefined): Record<CareKind, number> {
 	let factors = noKinds();

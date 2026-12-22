@@ -1163,6 +1163,23 @@ export default {
 				advice:
 					"The families who lost their homes ask that nobody be housed where the water reaches again; the flood-risk map shows how far. Where homes already stand, raising the ground helps.",
 			},
+			"cesspits-overflow": {
+				first: {
+					a: "On the low ground the families say the cesspits overflow every time it rains.",
+					b: "Some neighbours have sewage in the yard. They say the cesspit can't take any more.",
+					c: "The clinics near the wet blocks see more stomach bugs: the cesspits there overflow.",
+				},
+				lasting: {
+					a: "The cesspits are still overflowing, and the children there keep getting sick.",
+					b: "Another month of sewage in the yards on the low ground.",
+				},
+				severe: {
+					a: "Whole blocks live with sewage at the door. The clinics there are full of children with diarrhoea.",
+					b: "The overflowing cesspits are making people ill across the city.",
+				},
+				advice:
+					"Families with overflowing cesspits ask for a sewer in their street; where there's none to join, they ask for an outfall first.",
+			},
 			air: {
 				first: {
 					a: "There's soot on the window sills. The air around the homes is heavy.",

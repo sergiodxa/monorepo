@@ -28,13 +28,14 @@ import {
 } from "../care-kinds";
 import { homeDistricts, reach } from "../catchment";
 import { AGE_BANDS, ageBandsFor, stochasticRound, totalPopulation } from "../demography";
-import { exposureFactors, exposureTarget, nextBurden } from "../exposure-care";
+import { exposureFactors, exposureTarget, nextBurden, sewageFactors } from "../exposure-care";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
 import { policyFor } from "../policies";
 import { providersByBuilding } from "../providers";
 import { emptyQualified, qualifiedWorkers } from "../qualifications";
 import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
+import { sanitationModelled } from "../sewerage";
 import { capabilitiesOf } from "../technology";
 
 /** Share of a health building's positions that are clinical; the rest run the building. */
@@ -289,19 +290,33 @@ function allocateCare(world: World): Stats["healthcare"] {
 
 /**
  * A month's need of each kind, raised by the burden long exposure to dirty air and noise has
- * built up; a game that ignores exposure needs what its cohorts' ages alone call for.
+ * built up and by last month's overflowing cesspits; a game that counts neither needs what its
+ * cohorts' ages alone call for.
  */
 function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
 	let base = monthlyNeedByKind(cohorts, ageBandsFor(world.data.config.settings.fertility));
-	if (world.data.config.settings.exposureCare !== "counted") return base;
-	let factors = exposureFactors(world.data.stats.healthcare.exposure);
+	let counted = world.data.config.settings.exposureCare === "counted";
+	let sewage = sewageOf(world);
+	if (!counted && sewage === null) return base;
+	let air = counted ? exposureFactors(world.data.stats.healthcare.exposure) : null;
 	let need = noKinds();
 	let urgent = noKinds();
 	for (let kind of CARE_KINDS) {
-		need[kind] = base.need[kind] * factors[kind];
-		urgent[kind] = base.urgent[kind] * factors[kind];
+		let factor = (air?.[kind] ?? 1) * (sewage?.[kind] ?? 1);
+		need[kind] = base.need[kind] * factor;
+		urgent[kind] = base.urgent[kind] * factor;
 	}
 	return { need, urgent };
+}
+
+/**
+ * The extra care last month's overflowing cesspits call for, by kind, in a game that simulates
+ * sanitation; null while none overflows, so a city on sewers needs what its ages call for.
+ */
+function sewageOf(world: World): Record<CareKind, number> | null {
+	let stats = world.data.stats.sanitation;
+	if (!sanitationModelled(world) || stats === undefined || stats.overflowing <= 0) return null;
+	return sewageFactors(stats.overflowing, stats.sewered + stats.cesspits);
 }
 
 /**

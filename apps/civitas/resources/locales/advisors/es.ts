@@ -1168,6 +1168,23 @@ export default {
 				advice:
 					"Las familias que perdieron su casa piden que nadie vuelva a vivir donde llega el agua; el mapa de riesgo de inundación muestra hasta dónde. Donde ya hay casas, rellenar el terreno ayuda.",
 			},
+			"cesspits-overflow": {
+				first: {
+					a: "En los bajos las familias dicen que los pozos ciegos rebalsan cada vez que llueve.",
+					b: "Hay vecinos con líquido cloacal en el patio. Dicen que el pozo ya no da más.",
+					c: "Las salitas cerca de las manzanas bajas atienden más diarreas: ahí los pozos rebalsan.",
+				},
+				lasting: {
+					a: "Los pozos siguen rebalsando, y los chicos de ahí se siguen enfermando.",
+					b: "Otro mes con líquido cloacal en los patios de los bajos.",
+				},
+				severe: {
+					a: "Hay manzanas enteras con aguas servidas en la puerta. Las salitas están llenas de chicos con diarrea.",
+					b: "Los pozos que rebalsan están enfermando a gente en toda la ciudad.",
+				},
+				advice:
+					"Las familias con pozos que rebalsan piden cloaca en su calle; donde no hay a qué conectarse, piden primero una descarga.",
+			},
 			air: {
 				first: {
 					a: "Hay hollín en los marcos de las ventanas. El aire cerca de las casas está pesado.",

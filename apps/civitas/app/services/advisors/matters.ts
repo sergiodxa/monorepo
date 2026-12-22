@@ -546,6 +546,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { drag: "share" },
 	},
+	"environment.cesspits-overflow": {
+		advisor: "environment",
+		tone: "problem",
+		levels: ALL_LEVELS,
+		params: { people: "count" },
+	},
 	"environment.air": {
 		advisor: "environment",
 		tone: "warning",
@@ -767,6 +773,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"planning.rents-falling",
 	"environment.air",
 	"environment.noise",
+	"environment.cesspits-overflow",
 	"services.students-leave",
 	"services.graduates-drained",
 	"planning.no-room",
@@ -793,6 +800,12 @@ const NO_ROOM_SHARE = 0.05;
 
 /** Below this share of free land, no room is severe: the city must buy land to grow at all. */
 const NO_ROOM_SEVERE = 0.01;
+
+/** Residents living beside an overflowing cesspit from which the environment advisor says so. */
+const OVERFLOW_NOTICED = 50;
+
+/** Share of residents living beside an overflowing cesspit at which it is severe. */
+const OVERFLOW_SEVERE = 0.05;
 
 /** Approval under which the opposition starts proposing tax cuts. */
 const LOW_APPROVAL = 0.4;
@@ -1224,6 +1237,19 @@ function raisedByResidency(residency: ResidencyStats | undefined): Raised[] {
 }
 
 /**
+ * Overflowing cesspits once enough residents live beside one to be talked of, severe once they
+ * are a twentieth of those draining at all.
+ */
+function raisedBySanitation(sanitation: Stats["sanitation"]): Raised[] {
+	if (sanitation === undefined) return [];
+	let people = Math.round(sanitation.overflowing);
+	if (people < OVERFLOW_NOTICED) return [];
+	let residents = sanitation.sewered + sanitation.cesspits;
+	let severe = residents > 0 && people / residents >= OVERFLOW_SEVERE;
+	return [raise("environment.cesspits-overflow", severe, { people })];
+}
+
+/**
  * The matters the month's statistics raise: full schools, staff hired from the region, the last
  * exams against the year before, residents who found no home they could afford, and the air and
  * noise residents live with.
@@ -1274,6 +1300,7 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 		raised.push(raise("environment.air"));
 	if (exposure !== undefined && exposure.noise > LOUD_NOISE)
 		raised.push(raise("environment.noise"));
+	raised.push(...raisedBySanitation(stats.sanitation));
 	return raised;
 }
 
