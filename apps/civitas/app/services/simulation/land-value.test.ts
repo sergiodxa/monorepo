@@ -14,8 +14,9 @@ import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 import type { Point } from "./geometry";
 
 import { MONTH } from "./calendar";
+import { ZONE } from "./catalog";
 import { startConstruction } from "./commands";
-import { landValueAt, landValueMap } from "./land-value";
+import { landValueAt, landValueMap, locationRent } from "./land-value";
 
 /** A starter city two months in, with jobs to give land a base value. */
 function city() {
@@ -68,6 +69,19 @@ describe("land value", () => {
 			true,
 		);
 		expect(distant.effects.some((each) => each.source === park.id)).toBe(false);
+	});
+
+	test("rents keep this minute's prices, and the map shows a new park at once", () => {
+		let sim = city();
+		let lot = { x: 2, y: 2, width: 2, height: 2 };
+		let before = locationRent(sim.world, lot, ZONE.residential);
+		let shown = landValueAt(sim.world, lot, "homes").raise;
+		stand(sim, "park", { x: 0, y: 0 });
+
+		expect(locationRent(sim.world, lot, ZONE.residential)).toBe(before);
+		expect(landValueAt(sim.world, lot, "homes").raise).toBeGreaterThan(shown);
+		sim.world.data.time += 1;
+		expect(locationRent(sim.world, lot, ZONE.residential)).toBeGreaterThan(before);
 	});
 
 	test("a factory's noise and air lower homes far more than industry, and a park beside it does not undo it", () => {

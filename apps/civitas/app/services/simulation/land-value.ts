@@ -145,6 +145,8 @@ const USES: ReadonlyArray<LandUse> = ["homes", "commerce", "industry"];
 interface Grid {
 	/** The minute and world revision it was brought up to. */
 	readAt: string;
+	/** The minute the simulation's rents last brought it up to date. */
+	tickAt: number;
 	columns: number;
 	rows: number;
 	raise: Float64Array;
@@ -211,7 +213,7 @@ export function landValueMap(world: World, use: LandUse): LandValueMap {
 
 /**
  * The monthly location rent a home on `rect` commands, in currency units: land value for the
- * zone's use at the lot's centre times the rent of a typical home.
+ * zone's use at the lot's centre times the rent of a typical home, at this minute's prices.
  */
 export function locationRent(world: World, rect: Rect, zone: Zone): number {
 	let centre = {
@@ -219,7 +221,7 @@ export function locationRent(world: World, rect: Rect, zone: Zone): number {
 		y: rect.y + Math.floor(rect.height / 2),
 	};
 	let rent = world.data.config.prices.rentPerSquareMeter * HOME_AREA;
-	let grid = current(world);
+	let grid = ofTick(world);
 	if (zone === ZONE.mixed) {
 		let homes = valueOf(world, grid, centre, "homes");
 		let commerce = valueOf(world, grid, centre, "commerce");
@@ -245,7 +247,7 @@ export function dwellingRentPerSquareMeter(world: World, building: Rect): number
 		x: building.x + Math.floor(building.width / 2),
 		y: building.y + Math.floor(building.height / 2),
 	};
-	let value = valueOf(world, current(world), centre, "homes");
+	let value = valueOf(world, ofTick(world), centre, "homes");
 	let scarcity = world.data.stats.housing?.scarcity ?? 1;
 	return world.data.config.prices.rentPerSquareMeter * (1 + value) * scarcity;
 }
@@ -317,6 +319,19 @@ export function warmLandValue(world: World) {
 }
 
 /**
+ * The grid the simulation's rents read: brought up to date at their first read each minute and
+ * kept for the rest of it, so a day's building starts all lease at the day's prices. Saves and
+ * the player's map reads fall between minutes, so a loaded game reads what a running one does.
+ */
+function ofTick(world: World): Grid {
+	let grid = GRIDS.get(world);
+	if (grid?.tickAt === world.data.time) return grid;
+	grid = current(world);
+	grid.tickAt = world.data.time;
+	return grid;
+}
+
+/**
  * The world's grid brought up to the current minute and world revision: only sources that
  * changed are restamped, so a read after a command sees what it built.
  */
@@ -328,6 +343,7 @@ function current(world: World): Grid {
 		let rows = Math.ceil(height / CELL_TILES);
 		grid = {
 			readAt: "",
+			tickAt: -1,
 			columns,
 			rows,
 			raise: new Float64Array(columns * rows * 3),
