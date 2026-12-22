@@ -54,6 +54,15 @@ const FEED_ENTRIES = [
 const EMPTY_DOCUMENT = `<?xml version="1.0" encoding="UTF-8"?>
 <opml version="2.0"><head><title>Subscriptions</title></head><body></body></opml>`;
 
+/** What the store answers for a reader's first import, whole and with every feed followed. */
+const FIRST_IMPORT: UserStore.ImportResult = {
+	added: 2,
+	alreadyFollowing: 0,
+	failed: [],
+	overLimit: 0,
+	followedBefore: 0,
+};
+
 /**
  * An upload carrying `source`, named the way a browser names a chosen file.
  *
@@ -175,15 +184,6 @@ describe("POST /feeds/import", () => {
 });
 
 describe("the confetti a first import throws", () => {
-	/** What the store answers for a reader's first import, whole and with every feed followed. */
-	const FIRST_IMPORT: UserStore.ImportResult = {
-		added: 2,
-		alreadyFollowing: 0,
-		failed: [],
-		overLimit: 0,
-		followedBefore: 0,
-	};
-
 	/**
 	 * Imports a document the store answers `result` for, then opens the settings page it
 	 * redirects to twice, carrying one browser's session through all three requests.
