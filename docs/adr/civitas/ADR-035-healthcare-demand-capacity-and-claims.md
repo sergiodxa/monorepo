@@ -163,7 +163,12 @@ laboratory can be the bottleneck of a whole campus.
   `untreatedByBand`. Treated care lowers nothing below the base rate; untreated care adds to it.
 - **Access is a cost of living**: migration reads served over needed care (ADR-033's service
   access).
-- Nothing else reads healthcare: no happiness, land value or productivity bonus.
+- **Untreated illness costs workdays**: `stats.healthcare.workdaysLost` is the share of
+  workers' days lost to primary and hospital care given neither in the city nor elsewhere, up to
+  1.5% for primary and 2.5% for beds with none given. It is an estimate on Latin American
+  absenteeism of 3–4% of workdays, about half of it illness a clinic or ward would have cut
+  short; household incomes read it, so a city without clinics earns less.
+- Nothing else reads healthcare: no happiness or land value bonus.
 
 ### Dirty air and noise add care need
 

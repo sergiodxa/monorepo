@@ -11,7 +11,7 @@ import type { CareKind, KindNeed } from "../care-kinds";
 import type { Post, Site } from "../catchment";
 import type { StaffPosts } from "../recruitment";
 import type { System } from "../system";
-import type { Building, KindCare, Stats } from "../types";
+import type { Building, CareByKind, KindCare, Stats } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
@@ -204,6 +204,28 @@ function forgoneShare(world: World): number {
 }
 
 /** Today's care by kind: what each building gave, what went elsewhere, and what was left. */
+/**
+ * Share of workers' days lost when nobody gets the primary care or the hospital beds they need:
+ * an estimate on Latin American absenteeism of 3–4% of workdays, about half of it from illness
+ * a clinic would have treated early or a ward would have cut short.
+ */
+export const WORKDAYS_LOST_UNTREATED = { primary: 0.015, inpatient: 0.025 } as const;
+
+/**
+ * Share of workers' days lost this month to illness left untreated: each kind's share of need
+ * given neither in the city nor elsewhere, times what it costs at none given.
+ */
+export function workdaysLost(byKind: Pick<CareByKind, "primary" | "inpatient">): number {
+	let lost = 0;
+	for (let kind of ["primary", "inpatient"] as const) {
+		let { need, treated, referred } = byKind[kind];
+		if (need <= 0) continue;
+		let untreated = Math.max(0, 1 - (treated + referred) / need);
+		lost += untreated * WORKDAYS_LOST_UNTREATED[kind];
+	}
+	return lost;
+}
+
 function allocateCare(world: World): Stats["healthcare"] {
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 	let residents = totalPopulation(cohorts);
@@ -254,6 +276,7 @@ function allocateCare(world: World): Stats["healthcare"] {
 		unmet: { unreached: Math.round(weighted.unreached), full: Math.round(weighted.full) },
 		referred: Math.round(weighted.referred),
 		byKind,
+		workdaysLost: workdaysLost(byKind),
 		load,
 		claims: previous.claims,
 		staff: previous.staff,

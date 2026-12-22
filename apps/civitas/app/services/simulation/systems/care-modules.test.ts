@@ -27,7 +27,7 @@ import { providers } from "../providers";
 import { seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
 
-import { clinicCare, healthcare } from "./healthcare";
+import { clinicCare, healthcare, WORKDAYS_LOST_UNTREATED, workdaysLost } from "./healthcare";
 
 /** An operating, connected, fully served building of `type` with its top-left at `x`. */
 function healthBuilding(world: World, type: string, x: number): Building {
@@ -125,6 +125,39 @@ describe("modules", () => {
 
 		expect(beds?.referred).toBeGreaterThan(0);
 		expect((beds?.unreached ?? 0) + (beds?.full ?? 0)).toBeGreaterThan(beds?.referred ?? 0);
+	});
+});
+
+describe("workdays lost", () => {
+	/** Primary and inpatient care where `given` of each kind's need is treated. */
+	function care(given: number) {
+		let kind = { need: 100, treated: given * 100, referred: 0, unreached: 0, full: 0, blocked: 0 };
+		return { primary: kind, inpatient: kind };
+	}
+
+	test("are none with every need treated and a few percent with none", () => {
+		expect(workdaysLost(care(1))).toBe(0);
+		expect(workdaysLost(care(0))).toBeCloseTo(
+			WORKDAYS_LOST_UNTREATED.primary + WORKDAYS_LOST_UNTREATED.inpatient,
+		);
+		expect(workdaysLost(care(0.5))).toBeCloseTo(workdaysLost(care(0)) / 2);
+	});
+
+	test("count a bed given in another town as care given", () => {
+		let referred = care(0);
+		referred.inpatient = { ...referred.inpatient, referred: 100 };
+
+		expect(workdaysLost(referred)).toBeCloseTo(WORKDAYS_LOST_UNTREATED.primary);
+	});
+
+	test("are published with the city's care, hospital beds in other towns counting", () => {
+		let world = town(50_000);
+		healthcare.phases.allocate?.(contextFor(world));
+
+		let lost = world.data.stats.healthcare.workdaysLost ?? 0;
+
+		expect(lost).toBeGreaterThan(WORKDAYS_LOST_UNTREATED.primary);
+		expect(lost).toBeLessThan(WORKDAYS_LOST_UNTREATED.primary + WORKDAYS_LOST_UNTREATED.inpatient);
 	});
 });
 

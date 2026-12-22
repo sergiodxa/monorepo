@@ -483,6 +483,8 @@ export interface Stats {
 		claims: CareClaims;
 		/** Clinical posts, and the residents and regional hires filling them, as of this month. */
 		staff?: StaffPosts;
+		/** Share of workers' days lost to primary and hospital care left untreated, 0 to 0.04. */
+		workdaysLost?: number;
 	};
 }
 
