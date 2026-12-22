@@ -316,6 +316,8 @@ export default {
 		cityPaysAlways: "La paga siempre la ciudad",
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{se paga en {$months} mes}}\n* {{se paga en {$months} meses}}",
+		running: "{$total} por mes",
+		runningWithWages: "{$total} por mes · {$wages} en sueldos",
 	},
 	connection: {
 		group: "Conexión",

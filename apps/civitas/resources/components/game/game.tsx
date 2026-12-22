@@ -33,7 +33,9 @@ import type {
 } from "~/app/services/simulation/protocol";
 import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 import type { GameSettings } from "~/app/services/simulation/settings";
+import type { MonthlyRecord } from "~/app/services/simulation/types";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
+import type { RunningCost } from "~/app/services/simulation/wages";
 
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
@@ -163,6 +165,7 @@ import {
 	categoryOf,
 	networkMenu,
 	networkTools,
+	runningLine,
 	toolDetail,
 } from "./rail";
 import { averageElevation, cssColor, legendStops } from "./relief";
@@ -336,6 +339,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let powerTermsById: Record<string, PowerTerms> = {};
 	let powerTermsAt = -1;
 	let powerTermsRequest: number | null = null;
+	/** Each public building type's monthly cost, asked alongside the power terms. */
+	let runningCosts: Record<string, RunningCost> = {};
+	let runningCostsRequest: number | null = null;
 	let damming: Damming | null = null;
 	/**
 	 * The last previewed placement no line of the city reaches, with the lines that would join it;
@@ -662,6 +668,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
+	/** Keeps the latest quote of power terms or running costs; an answer to an older ask is dropped. */
+	function priced(message: Extract<WorkerMessage, { type: "power-terms" | "running-costs" }>) {
+		if (message.type === "power-terms") {
+			if (message.id !== powerTermsRequest) return;
+			powerTermsById = message.terms;
+		} else {
+			if (message.id !== runningCostsRequest) return;
+			runningCosts = message.costs;
+		}
+		void handle.update();
+	}
+
 	/** Applies one message from the worker to the mirror and the interface. */
 	function receive(message: WorkerMessage) {
 		if (message.type === "snapshot") {
@@ -782,10 +800,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			stop(message.failure);
 			return;
 		}
-		if (message.type === "power-terms") {
-			if (message.id !== powerTermsRequest) return;
-			powerTermsById = message.terms;
-			return void handle.update();
+		if (message.type === "power-terms" || message.type === "running-costs") {
+			return priced(message);
 		}
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
@@ -886,6 +902,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		powerTermsAt = view.history.length;
 		powerTermsRequest = requests.reserve();
 		send({ type: "power-terms", id: powerTermsRequest });
+		runningCostsRequest = requests.reserve();
+		send({ type: "running-costs", id: runningCostsRequest });
 	}
 
 	/** Sends a command, remembering it so its result can be described. */
@@ -2112,6 +2130,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														current={tool}
 														locale={locale}
 														terms={powerTermsById}
+														running={runningCosts}
+														last={view?.history.at(-1)}
 													/>
 												)}
 												{network.designs.map((design) => (
@@ -2153,6 +2173,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 												funding={
 													view?.settings.universityFunding ?? DEFAULT_SETTINGS.universityFunding
 												}
+												running={runningCosts}
+												last={view?.history.at(-1)}
 												shortcuts
 											/>
 											{category.id === "zones" ? (
@@ -2540,10 +2562,23 @@ function ToolCards(
 		terms?: Readonly<Record<string, PowerTerms>>;
 		/** Who funds universities once the city outgrows paying for them, which a college card names. */
 		funding?: GameSettings["universityFunding"];
+		/** What each public building type costs to run a month, as the worker last priced it. */
+		running?: Readonly<Record<string, RunningCost>>;
+		/** The last closed month, whose treasury balance a monthly cost is weighed against. */
+		last?: MonthlyRecord;
 	}>,
 ) {
 	return () => {
-		let { current, funding, locale, shortcuts = false, terms = {}, tools } = handle.props;
+		let {
+			current,
+			funding,
+			last,
+			locale,
+			running = {},
+			shortcuts = false,
+			terms = {},
+			tools,
+		} = handle.props;
 		let { everyday, major } = byScale(tools);
 		let grid = (entries: Tool[]) => (
 			<CardGrid>
@@ -2555,6 +2590,7 @@ function ToolCards(
 						name={toolName(locale, entry)}
 						price={toolPrice(locale, entry)}
 						detail={toolDetail(locale, entry, terms[entry.slice(6)], funding)}
+						running={runningLine(locale, running[entry.slice(6)], last) ?? undefined}
 						shortcut={shortcuts ? keyForTool(entry) : undefined}
 						active={current === entry}
 					/>

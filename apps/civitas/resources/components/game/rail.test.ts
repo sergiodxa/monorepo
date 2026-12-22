@@ -8,8 +8,10 @@
 
 import { expect, test } from "vitest";
 
+import type { MonthlyRecord } from "~/app/services/simulation/types";
+
 import { localeFor } from "./language";
-import { byScale, categoryOf, networkMenu, networkTools, toolDetail } from "./rail";
+import { byScale, categoryOf, networkMenu, networkTools, runningLine, toolDetail } from "./rail";
 import { PLACEABLE_TYPES } from "./tools";
 
 test("files every placeable building under a flyout", () => {
@@ -101,4 +103,33 @@ test("names who pays a public college to run, and leaves private and other build
 	);
 	expect(toolDetail(locale, "build:privateUniversity", undefined, "nation")).toBeUndefined();
 	expect(toolDetail(locale, "build:generator", undefined, "nation")).toBe("400 kW");
+});
+
+/** A closed month whose treasury took `income` and spent `expenses`, in centavos. */
+function monthWith(income: number, expenses: number): MonthlyRecord {
+	let empty = { income: 0, expenses: 0 };
+	return {
+		accounts: { treasury: { income, expenses }, households: empty, businesses: empty },
+	} as MonthlyRecord;
+}
+
+test("a public building's card gives its monthly cost with staff, then the staff's share", () => {
+	let locale = localeFor("es");
+	let line = runningLine(locale, { upkeep: 4_000, wages: 27_000, staff: 30 }, undefined);
+
+	expect(line?.text).toMatch(/^\$\s31\.000 por mes · \$\s27\.000 en sueldos$/);
+	expect(line?.over).toBe(false);
+	expect(runningLine(locale, { upkeep: 500, wages: 0, staff: 0 }, undefined)?.text).toMatch(
+		/^\$\s500 por mes$/,
+	);
+	expect(runningLine(locale, { upkeep: 0, wages: 0, staff: 0 }, undefined)).toBeNull();
+});
+
+test("a monthly cost above what the treasury had left last month is marked", () => {
+	let locale = localeFor("en");
+	let cost = { upkeep: 4_000, wages: 27_000, staff: 30 };
+
+	expect(runningLine(locale, cost, monthWith(5_000_000, 2_000_000))?.over).toBe(true);
+	expect(runningLine(locale, cost, monthWith(9_000_000, 2_000_000))?.over).toBe(false);
+	expect(runningLine(locale, cost, monthWith(1_000_000, 2_000_000))?.over).toBe(true);
 });

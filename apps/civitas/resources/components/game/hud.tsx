@@ -470,13 +470,15 @@ export function ToolCard(
 		price?: string;
 		/** A short line under the name comparing it with its neighbours, such as its capacity. */
 		detail?: string;
+		/** What it costs to run a month, marked when the city cannot cover it. */
+		running?: { text: string; over: boolean };
 		shortcut?: string;
 		design?: string;
 		active: boolean;
 	}>,
 ) {
 	return () => {
-		let { active, art, design, detail, name, price, shortcut, tool } = handle.props;
+		let { active, art, design, detail, name, price, running, shortcut, tool } = handle.props;
 		return (
 			<button
 				type="button"
@@ -566,6 +568,23 @@ export function ToolCard(
 						})}
 					>
 						{price}
+					</span>
+				)}
+				{running === undefined ? null : (
+					<span
+						data-running
+						data-over={running.over ? "" : undefined}
+						mix={css({
+							fontSize: "0.6875rem",
+							fontWeight: "700",
+							lineHeight: "1.15",
+							textAlign: "center",
+							fontVariantNumeric: "tabular-nums",
+							color: "var(--hud-muted)",
+							"&[data-over]": { color: "#b3261e" },
+						})}
+					>
+						{running.text}
 					</span>
 				)}
 				{shortcut === undefined ? null : (

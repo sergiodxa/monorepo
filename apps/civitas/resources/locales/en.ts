@@ -309,6 +309,8 @@ export default {
 		cityPaysAlways: "Always paid by the city",
 		paybackMonths:
 			".input {$months :number}\n.match $months\none {{repays in {$months} month}}\n* {{repays in {$months} months}}",
+		running: "{$total} a month",
+		runningWithWages: "{$total} a month · {$wages} in wages",
 	},
 	connection: {
 		group: "Connection",
