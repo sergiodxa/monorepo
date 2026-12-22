@@ -98,6 +98,8 @@ export interface MigrationReport {
 	};
 	/** Pupils seated and care given as shares, and how much they cut arrivals and add departures. */
 	services: ServiceAccess;
+	/** Pupils with no school within reach, and whether school buses already extend that reach. */
+	unreached: { pupils: number; buses: boolean };
 	departure: {
 		cause: DepartureCause;
 		/** A working resident household's month, or null when nobody lives in the city. */
@@ -307,6 +309,14 @@ function explainMigration(report: MigrationReport): Message[] {
 				care: report.services.care,
 				fewer: 1 - report.services.pull,
 			}),
+		);
+	}
+	if (report.unreached.pupils > 0) {
+		let pupils = report.unreached.pupils;
+		messages.push(
+			report.unreached.buses
+				? message("migration.services.no-school-by-bus", { pupils })
+				: message("migration.services.no-school-in-reach", { pupils }),
 		);
 	}
 	if (report.departures > 0 && departure.cause === "services-missing") {

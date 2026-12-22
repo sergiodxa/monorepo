@@ -12,12 +12,14 @@
 
 import type { ArrivalCause, DepartureCause } from "../diagnostics";
 import type { System } from "../system";
+import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
+import { policyFor } from "../policies";
 import { serviceAccess } from "../service-pull";
 
 /** Runs weekly, after utilities and before demographics and the census. */
@@ -102,6 +104,10 @@ export const migration: System = {
 					movers,
 				},
 				services,
+				unreached: {
+					pupils: stats.education.unmet.unreached,
+					buses: busesRun(world),
+				},
 				departure: {
 					cause,
 					budget: home,
@@ -116,6 +122,12 @@ export const migration: System = {
 		},
 	},
 };
+
+/** Whether a school bus policy extends how far the city's pupils reach a school. */
+function busesRun(world: World): boolean {
+	let policy = policyFor(world.data, world.municipality, "school-transport");
+	return policy !== null && policy.policy !== "school-transport/none";
+}
 
 /**
  * What decided the week's arrivals: no dwelling to move into, no job to come for, or the

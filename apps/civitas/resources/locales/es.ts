@@ -833,6 +833,10 @@ export default {
 					"Se fueron {$people} personas por falta de escuelas y salud: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Construí y dotá de personal escuelas y centros de salud cerca de las casas.",
 			},
 			services: {
+				"no-school-in-reach":
+					"{$pupils} alumnos no tienen escuela a distancia de caminata: construí una escuela más cerca de sus casas, o aprobá micros escolares en Políticas para llevarlos más lejos.",
+				"no-school-by-bus":
+					"{$pupils} alumnos no tienen escuela ni en micro escolar: construí una escuela más cerca de sus casas, o dejá que los micros viajen más tiempo.",
 				"fewer-arrivals":
 					"Llegan un {$fewer} menos de hogares de los que vendrían por el trabajo y la vivienda: el {$school} de los alumnos tiene banco y se da el {$care} de la atención que hace falta. Las escuelas y los centros de salud pesan más a medida que la ciudad crece.",
 			},

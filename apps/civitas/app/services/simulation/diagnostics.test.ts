@@ -20,7 +20,7 @@ import type { Simulation } from "./engine";
 import type { WorkerMessage } from "./protocol";
 
 import { DAY, HOUR, MONTH, WEEK } from "./calendar";
-import { explain } from "./diagnostics";
+import { emptyDiagnostics, explain } from "./diagnostics";
 import { rectTiles } from "./geometry";
 import { SimulationHost } from "./host";
 
@@ -341,5 +341,43 @@ describe("explain", () => {
 		expect(seen).toContain("migration.arrived");
 		expect(seen).toContain("utility.regional");
 		expect(seen).toContain("economy.largest-outflow");
+	});
+});
+
+describe("school reach", () => {
+	/** A week with no moves, `pupils` without a school in reach, and buses running or not. */
+	function week(pupils: number, buses: boolean) {
+		let migration = {
+			arrivals: 0,
+			departures: 0,
+			arrival: {
+				cause: "chosen",
+				budget: null,
+				referenceIncome: 0,
+				share: 1,
+				vacantDwellings: 0,
+				openJobs: 0,
+				movers: 0,
+			},
+			departure: {
+				cause: null,
+				budget: null,
+				regionLead: 0,
+				paybackMonths: 0,
+				movingCost: 0,
+				savings: 0,
+				livingCost: 0,
+				unemployed: 0,
+			},
+			services: { school: 1, care: 1, weight: 0, pull: 1, leaving: 0 },
+			unreached: { pupils, buses },
+		} as const;
+		return explain({ ...emptyDiagnostics(), migration }).map((each) => each.id);
+	}
+
+	test("suggests school buses while pupils have no school in walking reach", () => {
+		expect(week(12, false)).toContain("migration.services.no-school-in-reach");
+		expect(week(12, true)).toContain("migration.services.no-school-by-bus");
+		expect(week(0, false)).not.toContain("migration.services.no-school-in-reach");
 	});
 });

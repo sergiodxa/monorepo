@@ -818,6 +818,10 @@ export default {
 					"{$people} people left for want of schools and care: {$school} of pupils have a seat and {$care} of the care needed is given. Build and staff schools and clinics within reach of homes.",
 			},
 			services: {
+				"no-school-in-reach":
+					"{$pupils} pupils have no school within walking reach: build a school nearer their homes, or enact school buses in Policies to carry them farther.",
+				"no-school-by-bus":
+					"{$pupils} pupils have no school even by school bus: build a school nearer their homes, or let buses ride longer.",
 				"fewer-arrivals":
 					"{$fewer} fewer households move in than would for the jobs and homes: {$school} of pupils have a seat and {$care} of the care needed is given. Schools and clinics weigh more as the city grows.",
 			},

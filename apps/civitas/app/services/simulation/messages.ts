@@ -85,6 +85,8 @@ export const MESSAGES = {
 		movingCost: "currency",
 	},
 	"migration.services.fewer-arrivals": { school: "share", care: "share", fewer: "share" },
+	"migration.services.no-school-in-reach": { pupils: "count" },
+	"migration.services.no-school-by-bus": { pupils: "count" },
 	"migration.left.services-missing": { people: "count", school: "share", care: "share" },
 	"migration.left.savings-exhausted": {
 		people: "count",
