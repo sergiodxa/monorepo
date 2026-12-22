@@ -740,7 +740,6 @@ export default {
 			},
 			/** Under the list, which loads more by itself as it is scrolled. */
 			older: "Show older entries",
-			loading: "Loading older entries…",
 			end: "That is everything from the last 90 days.",
 			/** Leads back up from a page that starts further down. */
 			latest: "Show the newest entries",
@@ -751,7 +750,13 @@ export default {
 				summary:
 					".input {$start :string}\n.input {$count :number}\n.match $start $count\nsignIn one {{{#actor/} signed in to {#client/} and did {$count} more thing}}\nsignIn * {{{#actor/} signed in to {#client/} and did {$count} more things}}\nrefused * {{{#actor/} was refused {$count} times}}\n* * {{{#actor/} did {$count} things}}",
 				refused: "{$count :number} refused",
-				more: "Show {$count :number} more",
+				/** Above the last entries of a long one, leading to the page with every one. */
+				all: "See all {$count :number}",
+				documentTitle: "Visit | Audit log | Auth",
+				title: "Visit",
+				description:
+					"What was done in one browser, until somebody signed out or 30 minutes went by without a request.",
+				later: "Show later entries",
 				/** Says what the mark on an entry means to somebody who cannot see it. */
 				matched: "Matches",
 			},

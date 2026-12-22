@@ -176,6 +176,7 @@ test("the page is only for admins", async () => {
 
 	for (let path of [
 		routes.admin.audit.href(),
+		routes.admin.auditVisit.href({ visitId: "a visit" }),
 		routes.admin.subjectAudit.href({ subjectId: ada }),
 		routes.admin.clientAudit.href({ clientId: fixtures.clientId }),
 	]) {
@@ -265,11 +266,12 @@ test("a deleted app keeps its name", async () => {
 	expect(await read(routes.admin.clientAudit.href({ clientId }))).toContain(`opened ${mention}`);
 });
 
-test("an account or app nothing names is not found", async () => {
+test("an account, app or visit nothing names is not found", async () => {
 	await signInAsAdmin();
 	for (let path of [
 		routes.admin.subjectAudit.href({ subjectId: "nobody" }),
 		routes.admin.clientAudit.href({ clientId: "nothing" }),
+		routes.admin.auditVisit.href({ visitId: "no visit" }),
 	]) {
 		expect((await app.fetch(new Request(`${ORIGIN}${path}`))).status).toBe(404);
 	}
@@ -329,11 +331,38 @@ test("a page about an app shows the whole visit and marks what is about the app"
 	expect(text.split("Matches")).toHaveLength(3);
 });
 
-test("a long visit shows its first entries and offers the rest", async () => {
+test("a long visit loads only its last entries and leads to all of them", async () => {
 	await signInAsAdmin();
-	await adaVisited(12);
+	await adaVisited(98);
 
-	expect(await read(routes.admin.audit.href())).toContain("Show 4 more");
+	let page = routes.admin.audit.href();
+	let text = await read(page);
+	expect(text).toMatch(/Ada Lovelace signed in to .+ and did 99 more things/);
+	expect(text).toContain("1 refused");
+	expect(text).toContain("See all 100");
+	expect(text.split("edited their profile")).toHaveLength(6);
+
+	let filtered = await read(routes.admin.clientAudit.href({ clientId: fixtures.clientId }));
+	expect(filtered.split("Matches")).toHaveLength(3);
+	expect(filtered.split("edited their profile")).toHaveLength(4);
+
+	let visit = routes.admin.auditVisit.href({ visitId: "ada's visit" });
+	let html = await (await app.fetch(new Request(`${ORIGIN}${visit}`))).text();
+	expect(html.match(/edited their profile/g)).toHaveLength(48);
+	let after = /[?&]after=([\w-]+)/.exec(html)?.[1];
+	let part = await (
+		await app.fetch(new Request(`${ORIGIN}${visit}?after=${after}&frame=1`))
+	).text();
+	expect(part).not.toContain("<html");
+	expect(part.match(/<li/g)).toHaveLength(50);
+	expect(part).not.toContain("Show later entries");
+});
+
+test("a short visit has nothing more to see", async () => {
+	await signInAsAdmin();
+	await adaVisited(8);
+
+	expect(await read(routes.admin.audit.href())).not.toContain("See all");
 });
 
 test("what one browser does is one visit, until somebody signs out", async () => {
@@ -364,11 +393,10 @@ test("the list goes on with only its next part, and says where it ends", async (
 
 	let html = await (await app.fetch(new Request(`${ORIGIN}${page}`))).text();
 	expect(html.match(/role="listitem"/g)).toHaveLength(50);
-	expect(html).toContain('"moduleUrl":"@sdxc/lazy-frame/ui"');
-	let before = /"src":"[^"]*[?&]before=([\w-]+)[^"]*frame=older"/.exec(html)?.[1];
+	let before = /[?&]before=([\w-]+)/.exec(html)?.[1];
 
 	let part = await (
-		await app.fetch(new Request(`${ORIGIN}${page}&before=${before}&frame=older`))
+		await app.fetch(new Request(`${ORIGIN}${page}&before=${before}&frame=1`))
 	).text();
 	expect(part).not.toContain("<html");
 	expect(part.match(/role="listitem"/g)).toHaveLength(10);

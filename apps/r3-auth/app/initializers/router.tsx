@@ -447,6 +447,10 @@ export function createWebRouter(options: WebRouterOptions) {
 		lazy(() => import("~/app/http/controllers/admin/audit")),
 	);
 	router.map(
+		routes.admin.auditVisit,
+		lazy(() => import("~/app/http/controllers/admin/audit-visit")),
+	);
+	router.map(
 		routes.admin.clientAudit,
 		lazy(() => import("~/app/http/controllers/admin/client-audit")),
 	);

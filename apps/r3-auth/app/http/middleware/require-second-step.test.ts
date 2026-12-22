@@ -66,10 +66,18 @@ test("the admin area asks an admin for the second step, then opens the page they
 test("every admin page and form asks for the second step", async () => {
 	unwrap(await app.models.subjects.update(fixtures.subjectId, { role: "admin" }));
 	await signIn(app, fixtures);
-	let params = { clientId: fixtures.clientId, subjectId: fixtures.subjectId };
-	let { dashboard, subjects, supportVisit, audit, clientAudit, subjectAudit, ...forms } =
-		routes.admin;
-	let lists = [dashboard, subjects, audit, clientAudit, subjectAudit];
+	let params = { clientId: fixtures.clientId, subjectId: fixtures.subjectId, visitId: "any" };
+	let {
+		dashboard,
+		subjects,
+		supportVisit,
+		audit,
+		auditVisit,
+		clientAudit,
+		subjectAudit,
+		...forms
+	} = routes.admin;
+	let lists = [dashboard, subjects, audit, auditVisit, clientAudit, subjectAudit];
 
 	for (let page of [...lists, ...Object.values(forms).map((form) => form.index)]) {
 		let path = page.href(params);

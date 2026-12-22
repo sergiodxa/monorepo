@@ -1,6 +1,6 @@
 /**
  * A visit as one line of the audit log: whose it is, what they signed in to and how much more they
- * did. It opens on every entry in order along a rail, each without the name, address and browser the
+ * did. It opens on its entries in order along a rail, each without the name, address and browser the
  * line above already says.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,7 +8,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { Trans } from "@sdxc/i18n/ui";
 import { ChevronDownIcon } from "@sdxc/icons";
@@ -34,8 +34,8 @@ interface Wording {
 	intl: I18n<any>;
 	/** The badge of an entry that was refused. */
 	refused: string;
-	/** What the mark on an entry the page is about means. */
-	matched: string;
+	/** What the mark on an entry the page is about means, where some have one. */
+	matched?: string;
 }
 
 /** One entry on the rail. The first letter is a capital once the name before it is gone. */
@@ -98,7 +98,7 @@ function VisitStep(handle: Handle<Wording & { row: AuditVisitRow }>) {
 }
 
 /** Entries along the rail, oldest first. */
-function VisitSteps(handle: Handle<Wording & { rows: AuditVisitRow[] }>) {
+export function VisitSteps(handle: Handle<Wording & { rows: AuditVisitRow[] }>) {
 	return () => {
 		let { rows, ...wording } = handle.props;
 		return (
@@ -111,11 +111,64 @@ function VisitSteps(handle: Handle<Wording & { rows: AuditVisitRow[] }>) {
 	};
 }
 
-/** Renders a visit, closed until somebody opens it. */
+/** The line the entries hang from, under the middle of the picture above it. */
+export function VisitRail(handle: Handle<{ children: RemixNode }>) {
+	return () => (
+		<div mix={[pie(4), pbe(4), pis(9)]}>
+			<div
+				mix={[
+					pis("1.4375rem"),
+					borderEdge("inline-start", { color: "neutral", width: 1, style: "solid" }),
+				]}
+			>
+				{handle.props.children}
+			</div>
+		</div>
+	);
+}
+
+/** Whose visit it was, what they signed in to, when and from where. */
+export function VisitSummary(handle: Handle<{ visit: AuditVisitItem; intl: I18n<any> }>) {
+	return () => {
+		let { visit, intl } = handle.props;
+		return (
+			<SettingsSection.Row layout="action" mix={[grow(), minIs(0)]}>
+				<SettingsSection.Media>
+					<ActorPicture actor={visit.actor} />
+				</SettingsSection.Media>
+				<SettingsSection.Label mix={[weight("normal"), raw({ overflowWrap: "anywhere" })]}>
+					<Trans
+						intl={intl}
+						i18nKey="admin.audit.visit.summary"
+						values={visit.values}
+						components={{
+							actor: <AuditMention mention={visit.actor} />,
+							client: <AuditMention mention={visit.client} />,
+						}}
+					/>
+				</SettingsSection.Label>
+				<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
+					<time dateTime={visit.at.iso} title={visit.at.full}>
+						{visit.at.range}
+					</time>
+					{visit.origin.map((fact) => ` · ${fact}`)}
+				</SettingsSection.Help>
+				{visit.refused && (
+					<SettingsSection.Control>
+						<Badge color="danger" variant="secondary">
+							{visit.refused}
+						</Badge>
+					</SettingsSection.Control>
+				)}
+			</SettingsSection.Row>
+		);
+	};
+}
+
+/** Renders a visit, closed until somebody opens it. A long one opens on the last of it. */
 export function AuditVisit(handle: Handle<Wording & { visit: AuditVisitItem }>) {
 	return () => {
 		let { visit, ...wording } = handle.props;
-		let { more } = visit;
 		return (
 			<div role="listitem">
 				<details>
@@ -131,35 +184,7 @@ export function AuditVisit(handle: Handle<Wording & { visit: AuditVisitItem }>) 
 							when(":is(details[open]) > & > [data-chevron]", raw({ rotate: "180deg" })),
 						]}
 					>
-						<SettingsSection.Row layout="action" mix={[grow(), minIs(0)]}>
-							<SettingsSection.Media>
-								<ActorPicture actor={visit.actor} />
-							</SettingsSection.Media>
-							<SettingsSection.Label mix={[weight("normal"), raw({ overflowWrap: "anywhere" })]}>
-								<Trans
-									intl={wording.intl}
-									i18nKey="admin.audit.visit.summary"
-									values={visit.values}
-									components={{
-										actor: <AuditMention mention={visit.actor} />,
-										client: <AuditMention mention={visit.client} />,
-									}}
-								/>
-							</SettingsSection.Label>
-							<SettingsSection.Help mix={[raw({ overflowWrap: "anywhere" })]}>
-								<time dateTime={visit.at.iso} title={visit.at.full}>
-									{visit.at.range}
-								</time>
-								{visit.origin.map((fact) => ` · ${fact}`)}
-							</SettingsSection.Help>
-							{visit.refused && (
-								<SettingsSection.Control>
-									<Badge color="danger" variant="secondary">
-										{visit.refused}
-									</Badge>
-								</SettingsSection.Control>
-							)}
-						</SettingsSection.Row>
+						<VisitSummary visit={visit} intl={wording.intl} />
 						<span
 							data-chevron
 							mix={[
@@ -173,39 +198,25 @@ export function AuditVisit(handle: Handle<Wording & { visit: AuditVisitItem }>) 
 							<ChevronDownIcon size={16} aria-hidden="true" />
 						</span>
 					</summary>
-					<div mix={[pie(4), pbe(4), pis(9)]}>
-						<div
-							mix={[
-								pis("1.4375rem"),
-								borderEdge("inline-start", { color: "neutral", width: 1, style: "solid" }),
-							]}
-						>
-							<VisitSteps rows={visit.rows} {...wording} />
-							{more && (
-								<details open={more.rows.some((row) => row.matched)}>
-									<summary
-										mix={[
-											pb(1.5),
-											pi(2),
-											rounded("md"),
-											listStyle(),
-											text("sm"),
-											weight("medium"),
-											fg("neutral.emphasis"),
-											ring(),
-											raw({ cursor: "pointer" }),
-											hover(bg("neutral.tint")),
-											when("&::-webkit-details-marker", raw({ display: "none" })),
-											when(":is(details[open]) > &", raw({ display: "none" })),
-										]}
-									>
-										{more.label}
-									</summary>
-									<VisitSteps rows={more.rows} {...wording} />
-								</details>
-							)}
-						</div>
-					</div>
+					<VisitRail>
+						{visit.all && (
+							<a
+								href={visit.all.href}
+								mix={[
+									raw({ display: "inline-block" }),
+									pb(1.5),
+									pi(2),
+									rounded("md"),
+									text("sm"),
+									weight("medium"),
+									fg("neutral.emphasis"),
+								]}
+							>
+								{visit.all.label}
+							</a>
+						)}
+						<VisitSteps rows={visit.rows} {...wording} />
+					</VisitRail>
 				</details>
 			</div>
 		);

@@ -117,3 +117,32 @@ test("a filter keeps the whole visit and says which entries it is about", async 
 	]);
 	expect(await models.auditEvents.countMatching(filter)).toBe(1);
 });
+
+test("a long visit is read by its last entries, and summed up from all of it", async () => {
+	let visit = { visitId: "long", actorId: "ada", subjectId: "ada" };
+	await record({ visitId: "long", action: "sign_in.refused", outcome: "refused", at: 1000 });
+	await record({ ...visit, action: "sign_in.completed", clientId: "uptime", at: 2000 });
+	for (let index = 0; index < 10; index++) {
+		await record({ ...visit, details: { name: `${index}` }, at: 3000 + index });
+	}
+
+	let page = await models.auditEvents.visits(ALL);
+	expect(visitNames(page)).toEqual([["5", "6", "7", "8", "9"]]);
+	expect(page.visits[0]).toMatchObject({
+		total: 12,
+		refused: 1,
+		startedAt: 1000,
+		endedAt: 3009,
+		ownerId: "ada",
+		clientId: "uptime",
+		mixed: false,
+	});
+
+	let about = await models.auditEvents.visits(ALL, { clientIds: ["uptime"] });
+	expect(about.visits[0]?.entries.map((entry) => entry.matched)).toContain(true);
+	expect(about.visits[0]?.entries).toHaveLength(5);
+
+	let first = await models.auditEvents.visitEntries("long", 7);
+	let rest = await models.auditEvents.visitEntries("long", 7, first.next ?? "");
+	expect([first.entries.length, rest.entries.length, rest.next]).toEqual([7, 5, null]);
+});

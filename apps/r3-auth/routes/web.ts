@@ -248,6 +248,8 @@ export default route({
 		clientEdit: form("/admin/clients/:clientId/edit"),
 		/** What anybody did in the last 90 days, whole or about one person or app. */
 		audit: get("/admin/audit"),
+		/** Everything done in one visit, in order. */
+		auditVisit: get("/admin/audit/visits/:visitId"),
 		clientAudit: get("/admin/clients/:clientId/audit"),
 		subjectAudit: get("/admin/subjects/:subjectId/audit"),
 		subjects: get("/admin/subjects"),

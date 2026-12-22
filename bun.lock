@@ -287,7 +287,6 @@
         "@sdxc/jobs": "workspace:*",
         "@sdxc/jpeg": "workspace:*",
         "@sdxc/jwt": "workspace:*",
-        "@sdxc/lazy-frame": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
         "@sdxc/logger": "workspace:*",
         "@sdxc/mail": "workspace:*",

@@ -30,9 +30,12 @@ acting in the same browser begins another visit, and signing out ends it.
 
 **The log shows a visit as one line that opens on its steps.** A visit with one entry, and whatever a
 command or this server did, stays a line of its own. The list loads 50 visits at a
-time as it is scrolled, never splits one, and goes on from the last visit shown, so new entries
+time as it is scrolled and goes on from the last visit shown, so new entries
 repeat nothing. A filter
-keeps every visit with a match, shows it whole and marks the entries that matched.
+keeps every visit with a match and marks the entries that matched.
+
+**The list reads at most 10 entries of a visit.** A longer one comes with its last 5, those that match
+ahead of the others, and links to a page with all of them in order. Its totals still count everything.
 
 ## Consequences
 

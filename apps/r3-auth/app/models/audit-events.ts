@@ -136,6 +136,8 @@ export interface AuditFilter {
 	person?: string;
 	/** Any of these apps. */
 	clientIds?: readonly string[];
+	/** One visit. */
+	visitId?: string;
 }
 
 /** An entry, and whether the filter it was read with is about it. */
@@ -143,11 +145,45 @@ export interface AuditVisitEntry extends SelectAuditEvent {
 	matched: boolean;
 }
 
-/** What happened in one visit, oldest first. Whatever no browser did is alone in one of its own. */
+/** One visit, summed up from all of it. Whatever no browser did is alone in one of its own. */
 export interface AuditVisit {
 	id: string;
+	/** What happened in it, oldest first: everything when it is short, or only the last of it. */
 	entries: AuditVisitEntry[];
+	total: number;
+	refused: number;
+	startedAt: number;
+	endedAt: number;
+	/** Who acted first in it, or `null` when nobody signed in. */
+	ownerId: string | null;
+	/** The app they signed in to first. */
+	clientId: string | null;
+	/** Where its latest entry came from. */
+	ip_address: string | null;
+	user_agent: string | null;
+	/** Whether the filter is about only some of it. */
+	mixed: boolean;
 }
+
+/** An entry with what its whole visit adds up to beside it. */
+interface VisitRow extends AuditVisitEntry {
+	visit_total: number;
+	visit_refused: number;
+	visit_start: number;
+	visit_end: number;
+	visit_owner: string | null;
+	visit_client: string | null;
+	visit_ip: string | null;
+	visit_agent: string | null;
+	visit_matched: number;
+	visit_latest: string;
+}
+
+/** The longest visit that is read whole. */
+const SHORT_VISIT = 10;
+
+/** How many entries are read of a visit longer than that. */
+const VISIT_EXCERPT = 5;
 
 /** Some visits, and where the ones before them start. */
 export interface AuditVisitPage {
@@ -190,8 +226,9 @@ export const AuditEvents = createModel(auditEvents, {
 
 		/**
 		 * Some of the visits with an entry the filter keeps, the one with the latest entry first.
-		 * Each comes whole. Reading on `before` a visit's latest entry repeats and skips nothing
-		 * while more is recorded, since whatever is new comes ahead of it.
+		 * A long one comes with its last entries, those the filter keeps ahead of the others.
+		 * Reading on `before` a visit's latest entry repeats and skips nothing while more is
+		 * recorded, since whatever is new comes ahead of it.
 		 *
 		 * @param limit - How many visits to read at most.
 		 * @param before - The `next` of the visits read last, or nothing for the latest ones.
@@ -204,28 +241,91 @@ export const AuditEvents = createModel(auditEvents, {
 			let older = before === null ? sql`1 = 1` : sql`max("id") < ${before}`;
 			let matching = await this.matching(filter);
 			let latest = sql`
-				select ${VISIT} as "visit", max("id") as "latest" from "audit_events"
+				select ${VISIT} as "visit", max("id") as "visit_latest" from "audit_events"
 				where ${VISIT} in (select ${VISIT} from "audit_events" where ${matching})
 				group by "visit" having ${older}
-				order by "latest" desc limit ${limit + 1}
+				order by "visit_latest" desc limit ${limit + 1}
+			`;
+			let entries = sql`
+				select "audit_events".*, (${matching}) as "matched", "page"."visit_latest", "page"."visit",
+					case when "action" = 'sign_in.completed' then "client_id" end as "opened"
+				from "audit_events" join (${latest}) as "page" on ${VISIT} = "page"."visit"
 			`;
 			let { rows } = await this.db.exec(sql`
-				select "audit_events".*, (${matching}) as "matched"
-				from "audit_events" join (${latest}) as "page" on ${VISIT} = "page"."visit"
-				order by "page"."latest" desc, "audit_events"."id" asc
+				select * from (
+					select *,
+						count(*) over "whole" as "visit_total",
+						sum("outcome" = 'refused') over "whole" as "visit_refused",
+						sum("matched") over "whole" as "visit_matched",
+						min("created_at") over "whole" as "visit_start",
+						max("created_at") over "whole" as "visit_end",
+						first_value("actor_id") over (
+							partition by "visit" order by "actor_id" is null, "id"
+						) as "visit_owner",
+						first_value("opened") over (
+							partition by "visit" order by "opened" is null, "id"
+						) as "visit_client",
+						first_value("ip_address") over "latest" as "visit_ip",
+						first_value("user_agent") over "latest" as "visit_agent",
+						row_number() over (
+							partition by "visit" order by "matched" desc, "id" desc
+						) as "place"
+					from (${entries})
+					window "whole" as (partition by "visit"),
+						"latest" as (partition by "visit" order by "id" desc)
+				)
+				where "visit_total" <= ${SHORT_VISIT} or "place" <= ${VISIT_EXCERPT}
+				order by "visit_latest" desc, "id" asc
 			`);
 
 			let visits = new Map<string, AuditVisit>();
-			for (let row of (rows ?? []) as unknown as AuditVisitEntry[]) {
+			let latestIds: string[] = [];
+			for (let row of (rows ?? []) as unknown as VisitRow[]) {
 				let id = row.visit_id ?? row.id;
-				let visit = visits.get(id) ?? { id, entries: [] };
+				let visit = visits.get(id);
+				if (!visit) {
+					visit = {
+						id,
+						entries: [],
+						total: row.visit_total,
+						refused: row.visit_refused,
+						startedAt: row.visit_start,
+						endedAt: row.visit_end,
+						ownerId: row.visit_owner,
+						clientId: row.visit_client,
+						ip_address: row.visit_ip,
+						user_agent: row.visit_agent,
+						mixed: row.visit_matched < row.visit_total,
+					};
+					visits.set(id, visit);
+					latestIds.push(row.visit_latest);
+				}
 				visit.entries.push({ ...row, matched: Boolean(row.matched) });
-				visits.set(id, visit);
 			}
-			let found = [...visits.values()];
-			let page = found.slice(0, limit);
-			let oldest = page.at(-1)?.entries.at(-1)?.id ?? null;
-			return { visits: page, next: found.length > limit ? oldest : null };
+			return {
+				visits: [...visits.values()].slice(0, limit),
+				next: visits.size > limit ? (latestIds[limit - 1] ?? null) : null,
+			};
+		},
+
+		/**
+		 * Part of what happened in one visit, oldest first.
+		 *
+		 * @param after - The last entry read before, or nothing to start from the first.
+		 */
+		async visitEntries(
+			visitId: string,
+			limit: number,
+			after = "",
+		): Promise<{ entries: AuditVisitEntry[]; next: string | null }> {
+			let { rows } = await this.db.exec(sql`
+				select *, 1 as "matched" from "audit_events"
+				where ${VISIT} = ${visitId} and "id" > ${after}
+				order by "id" asc limit ${limit + 1}
+			`);
+			let found = (rows ?? []) as unknown as AuditVisitEntry[];
+			let entries = found.slice(0, limit);
+			return { entries, next: found.length > limit ? (entries.at(-1)?.id ?? null) : null };
 		},
 
 		/** How many entries a filter keeps. */
@@ -241,8 +341,9 @@ export const AuditEvents = createModel(auditEvents, {
 		 * hundreds of them still fits in the hundred values D1 takes per statement.
 		 */
 		async matching(filter: AuditFilter): Promise<SqlStatement> {
-			let { subjectId, person, clientIds } = filter;
+			let { subjectId, person, clientIds, visitId } = filter;
 			let condition = sql`1 = 1`;
+			if (visitId) condition = sql`${condition} and ${VISIT} = ${visitId}`;
 			if (subjectId) {
 				condition = sql`${condition} and ("subject_id" = ${subjectId} or "actor_id" = ${subjectId})`;
 			}

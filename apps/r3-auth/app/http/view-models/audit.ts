@@ -11,13 +11,7 @@ import { formatParts } from "@sdxc/dates";
 import { inList } from "remix/data-table";
 
 import type { AppContext } from "~/app/initializers/router";
-import type {
-	AuditAction,
-	AuditDetails,
-	AuditEvent,
-	AuditVisit,
-	AuditVisitEntry,
-} from "~/app/models/audit-events";
+import type { AuditAction, AuditDetails, AuditEvent, AuditVisit } from "~/app/models/audit-events";
 import type { SelectClient, SelectSubject } from "~/database/schema";
 
 import { describeUserAgent } from "~/app/http/view-models/account-session";
@@ -102,15 +96,12 @@ export interface AuditVisitItem {
 	at: { range: string; full: string; iso: string };
 	/** What was done, oldest first. */
 	rows: AuditVisitRow[];
-	/** The entries past the ones shown first, and what the button for them says. */
-	more: { label: string; rows: AuditVisitRow[] } | null;
+	/** Where to read all of a long visit, which `rows` is only the last of. */
+	all: { label: string; href: string } | null;
 }
 
 /** One line of the log: a visit, or something that stands alone. */
 export type AuditItem = { kind: "entry"; row: AuditRow } | AuditVisitItem;
-
-/** How many entries of a visit show before the rest is asked for. */
-const VISIT_ROWS = 10;
 
 /** What {@link describeUserAgent} calls a browser or system it does not know. */
 const UNKNOWN = "Unknown";
@@ -194,7 +185,10 @@ function describeFacts(ctx: AppContext, row: AuditEvent, details: AuditDetails):
 }
 
 /** Where an entry came from: the IP address and the browser, as far as they are known. */
-function describeOrigin(ctx: AppContext, row: AuditEvent): string[] {
+function describeOrigin(
+	ctx: AppContext,
+	row: Pick<AuditEvent, "ip_address" | "user_agent">,
+): string[] {
 	let origin: string[] = [];
 	if (row.ip_address) origin.push(row.ip_address);
 	if (row.user_agent) {
@@ -246,13 +240,35 @@ function deletedPerson(ctx: AppContext, subjectId: string): AuditMention {
 	};
 }
 
-/** Shapes a page of visits, reading everyone and every app they name at once. */
+/** Shapes a page of visits, one with a single entry as that entry. */
 export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promise<AuditItem[]> {
+	let { toRow, toVisit } = await readNames(ctx, visits);
+	return visits.map((visit) => {
+		let [only] = visit.entries;
+		if (only && visit.total === 1) return { kind: "entry", row: toRow(only) };
+		return toVisit(visit);
+	});
+}
+
+/** Shapes one visit, whatever its length. */
+export async function toAuditVisit(ctx: AppContext, visit: AuditVisit): Promise<AuditVisitItem> {
+	let { toVisit } = await readNames(ctx, [visit]);
+	return toVisit(visit);
+}
+
+/** Reads everyone and every app some visits name at once, and gives what shapes them. */
+async function readNames(ctx: AppContext, visits: AuditVisit[]) {
 	let t = ctx.intl.t;
 	let { models } = ctx;
 	let events = visits.flatMap((visit) => visit.entries);
-	let subjectIds = present(events.flatMap((event) => [event.actor_id, event.subject_id]));
-	let clientIds = present(events.map((event) => event.client_id));
+	let subjectIds = present([
+		...visits.map((visit) => visit.ownerId),
+		...events.flatMap((event) => [event.actor_id, event.subject_id]),
+	]);
+	let clientIds = present([
+		...visits.map((visit) => visit.clientId),
+		...events.map((event) => event.client_id),
+	]);
 
 	let [people, apps, deletedNames] = await Promise.all([
 		inBatches(subjectIds, (ids) => models.subjects.query().where(inList("id", ids)).all()),
@@ -334,21 +350,16 @@ export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promi
 		};
 	};
 
-	/** Entries of one visit, under whoever it belongs to. */
-	let toVisit = (id: string, entries: AuditVisitEntry[]): AuditVisitItem => {
-		let first = entries[0]!;
-		let last = entries.at(-1)!;
-		let owner = entries.find((entry) => entry.actor_id !== null)?.actor_id ?? null;
-		let signIn = entries.find((entry) => entry.action === "sign_in.completed" && entry.client_id);
-		let refused = entries.filter((entry) => entry.outcome === "refused").length;
-		let origin = describeOrigin(ctx, last);
-		let mixed = entries.some((entry) => !entry.matched);
+	/** A visit with the entries read of it, under whoever it belongs to. */
+	let toVisit = (visit: AuditVisit): AuditVisitItem => {
+		let { ownerId: owner, clientId, total, refused } = visit;
+		let origin = describeOrigin(ctx, visit);
 
 		let start: AuditVisitItem["values"]["start"] = "other";
-		if (signIn) start = "signIn";
-		else if (refused === entries.length) start = "refused";
+		if (clientId) start = "signIn";
+		else if (refused === total) start = "refused";
 
-		let rows = entries.map((entry): AuditVisitRow => {
+		let rows = visit.entries.map((entry): AuditVisitRow => {
 			let row = toRow(entry);
 			let isOwn = entry.actor_id === owner || entry.actor_id === null;
 			if (entry.actor_id === null && owner !== null && entry.subject_id === owner) {
@@ -357,36 +368,34 @@ export async function toAuditItems(ctx: AppContext, visits: AuditVisit[]): Promi
 			return {
 				...row,
 				named: !isOwn,
-				matched: entry.matched && mixed,
+				matched: entry.matched && visit.mixed,
 				origin: row.origin.filter((fact) => !origin.includes(fact)),
 			};
 		});
-		let rest = rows.slice(VISIT_ROWS);
 
 		return {
 			kind: "visit",
-			id,
-			actor: owner ? mentionPerson(owner) : mentionActor(first),
-			client: signIn?.client_id ? mentionApp(signIn.client_id) : null,
-			values: { start, count: signIn ? entries.length - 1 : entries.length },
+			id: visit.id,
+			actor: owner ? mentionPerson(owner) : mentionActor(visit.entries[0]!),
+			client: clientId ? mentionApp(clientId) : null,
+			values: { start, count: clientId ? total - 1 : total },
 			refused: refused > 0 ? t("admin.audit.visit.refused", { count: refused }) : null,
 			origin,
 			at: {
-				range: shortRange(first.created_at, last.created_at, ctx.locale),
-				full: formatMoment(first.created_at, ctx.locale),
-				iso: new Date(first.created_at).toISOString(),
+				range: shortRange(visit.startedAt, visit.endedAt, ctx.locale),
+				full: formatMoment(visit.startedAt, ctx.locale),
+				iso: new Date(visit.startedAt).toISOString(),
 			},
-			rows: rows.slice(0, VISIT_ROWS),
-			more:
-				rest.length > 0
-					? { label: t("admin.audit.visit.more", { count: rest.length }), rows: rest }
+			rows,
+			all:
+				total > rows.length
+					? {
+							label: t("admin.audit.visit.all", { count: total }),
+							href: routes.admin.auditVisit.href({ visitId: visit.id }),
+						}
 					: null,
 		};
 	};
 
-	return visits.map(({ id, entries }) => {
-		let [only, ...others] = entries;
-		if (only && others.length === 0) return { kind: "entry", row: toRow(only) };
-		return toVisit(id, entries);
-	});
+	return { toRow, toVisit };
 }
