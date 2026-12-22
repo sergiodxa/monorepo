@@ -58,7 +58,7 @@ interface Solved {
  */
 const SOLVED = new WeakMap<object, Map<number, Solved>>();
 
-/** What a unit drawn from the region costs the flow against diesel and water plants, so they run first. */
+/** What a unit of water drawn from the region costs the flow against water plants, so they run first. */
 const IMPORT_COST = 1;
 
 /**
@@ -606,6 +606,8 @@ interface Gathered {
 	produced: number;
 	/** What its operating sources make at their rating, powered or not. */
 	rated: number;
+	/** The regional import's position among `sources`, on the component the region reaches. */
+	imports?: number;
 	/** The diesel generators among `sources`, by their position there, with each one's owner. */
 	generators: Array<{ position: number; owner: string }>;
 	/** The grid contracts among `sources`, by position, with each one's owner and price a kWh. */
@@ -682,6 +684,18 @@ function sourceCost(
 }
 
 /**
+ * What a unit drawn from the region costs the flow. Power is priced against the diesel the city
+ * buys, so the import runs before generators whenever it sells for less than their fuel; on free
+ * fuel the generators always run first.
+ */
+function importCost(world: World, utility: Utility): number {
+	if (utility.key !== "electricity") return IMPORT_COST;
+	if (world.data.config.settings.generationFuel === "free") return IMPORT_COST;
+	let diesel = GENERATOR_LITRES_PER_KWH * dieselPrice(world.data.fuel?.wholesale);
+	return world.data.config.prices.electricityImport - diesel;
+}
+
+/**
  * Solves one utility across every component and updates each building's service; returns what
  * the meter books for the hour and each component's production, imports, demand, losses and
  * weak points in order.
@@ -735,9 +749,7 @@ function distribute(
 	if (regional !== null) {
 		let entry = gathered.get(regional);
 		let solution = solutions.get(regional)?.solution;
-		entry?.sources.forEach((source, position) => {
-			if (source.cost === IMPORT_COST) imported += solution?.drawn[position] ?? 0;
-		});
+		if (entry?.imports !== undefined) imported = solution?.drawn[entry.imports] ?? 0;
 	}
 	let components = [...gathered.keys()]
 		.sort((a, b) => a - b)
@@ -911,7 +923,13 @@ function gatherAndSolve(
 	let entryTile = world.regionalUtilityEntry(utility.key);
 	let entryNode = entryTile === null ? null : nodeNear(graph, lines, entryTile);
 	if (regional !== null && entryNode !== null) {
-		gather(regional).sources.push({ node: entryNode, supply: importCapacity, cost: IMPORT_COST });
+		let entry = gather(regional);
+		entry.imports = entry.sources.length;
+		entry.sources.push({
+			node: entryNode,
+			supply: importCapacity,
+			cost: importCost(world, utility),
+		});
 	}
 
 	let solved = 0;
@@ -959,7 +977,7 @@ function cycleTanks(
 		let tankPositions = new Set(entry.tanks.map((tank) => tank.position));
 		let spare = 0;
 		entry.sources.forEach((source, position) => {
-			if (source.cost >= IMPORT_COST || tankPositions.has(position)) return;
+			if (position === entry.imports || tankPositions.has(position)) return;
 			spare += Math.max(0, source.supply - (drawn[position] ?? 0));
 		});
 		for (let tank of entry.tanks) {

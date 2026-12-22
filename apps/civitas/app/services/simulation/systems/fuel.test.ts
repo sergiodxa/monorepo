@@ -74,6 +74,7 @@ describe("fuel", () => {
 
 	test("generators pay the price of the month they burned the diesel in", () => {
 		let sim = city("volatile");
+		sim.world.data.config.connections.electricityImport = 0;
 		sim.advanceTo(3 * MONTH - 60);
 		let price = sim.world.data.fuel?.wholesale ?? BASE_WHOLESALE;
 		let litres = Object.entries(sim.world.data.meter.current.dieselLitres ?? {});
@@ -143,6 +144,7 @@ describe("fuel", () => {
 
 	test("each month's history records the fuel prices and what the city spent on fuel", () => {
 		let sim = city("volatile");
+		sim.world.data.config.connections.electricityImport = 0;
 		sim.advanceTo(3 * MONTH);
 		let record = sim.world.data.history.at(-1)?.fuel;
 		expect(record?.oil).toBe(sim.world.data.fuel?.oil.price);
@@ -167,6 +169,7 @@ describe("fuel", () => {
 
 	test("each month reports the city's fuel exposure for the advisors", () => {
 		let sim = city("volatile");
+		sim.world.data.config.connections.electricityImport = 0;
 		sim.advanceTo(4 * MONTH);
 		let report = sim.diagnostics().fuel;
 		expect(report?.treasuryAmount).toBeGreaterThan(0);

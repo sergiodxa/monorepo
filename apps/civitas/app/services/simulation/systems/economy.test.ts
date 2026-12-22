@@ -128,7 +128,7 @@ describe("utility bills", () => {
 
 describe("generation fuel", () => {
 	test("a diesel generator's owner buys the litres it burned for the power it delivered", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld({ connections: { electricityImport: 0 } }, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(MONTH);
 
@@ -138,6 +138,25 @@ describe("generation fuel", () => {
 		expect(sim.world.data.ledger.previous[owner]?.["generation-fuel"]).toBe(
 			-toCentavos(litres * dieselPrice()),
 		);
+	});
+
+	test("a town draws the regional import before burning diesel that costs more", () => {
+		let burned = (electricityImport: number) => {
+			let sim = createSmallWorld({ connections: { electricityImport } }, { trackChanges: false });
+			buildStarterUtilities(sim, layoutStarterCity(sim));
+			sim.advanceTo(MONTH);
+			return {
+				litres: sim.world.data.meter.closed.dieselLitres ?? {},
+				meter: sim.world.data.meter,
+			};
+		};
+
+		let alone = burned(0);
+		let connected = burned(DEFAULT_CONFIG.connections.electricityImport);
+
+		expect(connected.meter.closed.importedKWh).toBeGreaterThan(0);
+		let litres = (meter: Record<string, number>) => Object.values(meter).reduce((a, b) => a + b, 0);
+		expect(litres(connected.litres)).toBeLessThan(litres(alone.litres));
 	});
 
 	test("a city on imported power buys no diesel", () => {

@@ -19,6 +19,7 @@ import { Simulation } from "../engine";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance } from "../hydrology";
 import { buildWatersidePump } from "../layouts";
 import { BACKUP_HOURS, backupHoursLeft } from "../reliability";
+import { DEFAULT_SETTINGS } from "../settings";
 import { networkKind } from "../utility-networks";
 import { firmWaterShare } from "../water-sources";
 import { emptyMeter } from "../world";
@@ -111,7 +112,10 @@ describe("utilities", () => {
 	});
 
 	test("an hour that reads the same as the last books what solving it afresh books", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, oilMarket: "steady" } },
+			{ trackChanges: false },
+		);
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		sim.advanceTo(2 * MONTH);
 		let demands = new Set<number>();
@@ -172,7 +176,7 @@ describe("utilities", () => {
 		expect(sim.world.data.stats.electricity).toEqual(loaded.world.data.stats.electricity);
 	});
 
-	test("a generator on the regional road adds its output to the supply and cuts imports", () => {
+	test("a generator on the regional road adds its output to the supply behind the cheaper import", () => {
 		let plain = createSmallWorld({}, { trackChanges: false });
 		layoutStarterCity(plain);
 		let powered = createSmallWorld({}, { trackChanges: false });
@@ -184,7 +188,8 @@ describe("utilities", () => {
 		let imports = plain.world.data.config.connections.electricityImport;
 		expect(plain.world.data.stats.electricity.supply).toBe(imports);
 		expect(powered.world.data.stats.electricity.supply).toBe(imports + 400);
-		expect(powered.world.data.stats.electricity.imported).toBe(0);
+		let { demand, imported } = powered.world.data.stats.electricity;
+		expect(imported).toBeGreaterThanOrEqual(Math.min(imports, demand));
 		expect(powered.world.data.stats.water.produced).toBe(150);
 	});
 

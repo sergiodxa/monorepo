@@ -1479,7 +1479,8 @@ describe("migrateState", () => {
 	});
 
 	test("a version 27 save lays power and water under every road and serves the same day", () => {
-		let sim = createSmallWorld({ settings: LOCAL_TAXES }, { trackChanges: false });
+		let settings = { ...LOCAL_TAXES, generationFuel: "free" as const };
+		let sim = createSmallWorld({ settings }, { trackChanges: false });
 		layoutStarterCity(sim);
 		sim.advanceTo(MONTH);
 		let { utilities: _utilities, ...rest } = sim.snapshot();
