@@ -15,6 +15,7 @@ import type { WorkerMessage } from "~/app/services/simulation/protocol";
 
 import { saveFile } from "~/app/services/engines/catalog";
 import { SimulationHost } from "~/app/services/simulation/host";
+import { MAP_SIZES } from "~/app/services/simulation/settings";
 
 import type { Saved, SaveStore } from "./save-store";
 
@@ -50,12 +51,19 @@ async function freshStore(): Promise<SaveStore> {
 	return opened.data;
 }
 
+/** The small map these saves are founded on, so a save writes in well under the test timeout. */
+const SMALL_MAP = MAP_SIZES.classic;
+
 /** The Buenos Aires start as the engine saves it, `hours` of game time in. */
 function buenosAires(hours = 0): SaveFile {
 	let messages: WorkerMessage[] = [];
 	let clock = { now: () => 0, schedule: () => () => {} };
 	let host = new SimulationHost((message) => messages.push(message), clock);
-	host.handle({ type: "init", config: { seed: "save-store" }, scenario: "buenos-aires" } as never);
+	host.handle({
+		type: "init",
+		config: { seed: "save-store", ...SMALL_MAP },
+		scenario: "buenos-aires",
+	} as never);
 	if (hours > 0) host.handle({ type: "step", ticks: hours * 60 });
 	host.handle({ type: "save", id: 1 });
 	let saved = messages.find((message) => message.type === "saved");
@@ -68,7 +76,11 @@ async function buenosAiresBytes(): Promise<Saved> {
 	let messages: WorkerMessage[] = [];
 	let clock = { now: () => 0, schedule: () => () => {} };
 	let host = new SimulationHost((message) => messages.push(message), clock);
-	host.handle({ type: "init", config: { seed: "save-store" }, scenario: "buenos-aires" } as never);
+	host.handle({
+		type: "init",
+		config: { seed: "save-store", ...SMALL_MAP },
+		scenario: "buenos-aires",
+	} as never);
 	host.handle({ type: "save-bytes", id: 1 });
 	await expect.poll(() => messages.some((message) => message.type === "saved-bytes")).toBe(true);
 	let answer = messages.find((message) => message.type === "saved-bytes");
