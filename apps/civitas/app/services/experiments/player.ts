@@ -1,7 +1,8 @@
 /**
  * A scripted player that keeps up with the city's demand: it zones a new street block when a
  * market has no lot left, adds water and power before development stalls on them, and opens
- * schools and clinics as residents go unserved, spending only what leaves a year of upkeep.
+ * schools and clinics as residents go unserved, relaying any full line in a larger design. It
+ * spends only what leaves a year of upkeep.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,6 +16,7 @@ import type { LotBlock } from "~/app/services/simulation/diagnostics";
 import type { Simulation } from "~/app/services/simulation/engine";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { StepRejection } from "~/app/services/simulation/opening";
+import type { UtilityStats } from "~/app/services/simulation/types";
 
 import { MONTH } from "~/app/services/simulation/calendar";
 import { ROAD, ZONE } from "~/app/services/simulation/catalog";
@@ -25,6 +27,7 @@ import {
 	starterLayout,
 } from "~/app/services/simulation/layouts";
 import { figuresOf } from "~/app/services/simulation/technology";
+import { networkKind } from "~/app/services/simulation/utility-networks";
 
 /** The street grid's spacing: a six-tile block and its street. */
 const BLOCK_PITCH = 7;
@@ -35,6 +38,12 @@ const UTILITY_HEADROOM = 0.85;
 /** Pupils or care units left unserved before the player opens another school or clinic. */
 const UNSERVED_PUPILS = 60;
 const UNSERVED_CARE = 120;
+
+/** Residents or jobs of demand the player zones one more block for in a month. */
+const DEMAND_PER_BLOCK = 100;
+
+/** Most blocks the player zones for one market in a month. */
+const MAX_BLOCKS_PER_MONTH = 6;
 
 /** Months of the city's upkeep the player keeps in the treasury after paying for a building. */
 const RESERVE_MONTHS = 12;
@@ -66,19 +75,17 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	let blocked = (reason: LotBlock) =>
 		reports.some((report) => (report.survey?.blocked[reason] ?? 0) > 0 && report.demand > 0);
 
-	if (blocked("water") || stats.water.demand > stats.water.supply * UTILITY_HEADROOM) {
+	if (short(stats.water) || blocked("water")) {
 		if (affords(sim, "waterPump")) {
 			let pump = buildWatersidePump(sim);
 			if (isFailure(pump)) rejections.push(refusal("water pump", pump.error));
 		}
 	}
-	if (
-		blocked("electricity") ||
-		stats.electricity.demand > stats.electricity.supply * UTILITY_HEADROOM
-	) {
+	if (short(stats.electricity) || blocked("electricity")) {
 		let plant = options.power === "solar" && available(sim, "solar") ? "solar" : "generator";
 		if (affords(sim, plant)) place(sim, plant, rejections);
 	}
+	relayFullLines(sim, rejections);
 	let education = stats.education;
 	if (education.unmet.unreached + education.unmet.full > UNSERVED_PUPILS) {
 		if (staffed(sim, "school") && affords(sim, "school")) place(sim, "school", rejections);
@@ -96,9 +103,45 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 			(reason) => reason !== "no-road" && reason !== "site",
 		);
 		if (waiting.length > 0) continue;
-		zoneBlock(sim, zone, rejections);
+		let blocks = Math.min(MAX_BLOCKS_PER_MONTH, Math.ceil(report.demand / DEMAND_PER_BLOCK));
+		for (let block = 0; block < blocks; block++) zoneBlock(sim, zone, rejections);
 	}
 	return rejections;
+}
+
+/**
+ * Whether a utility needs another plant: some demand already goes unmet, or what is drawn has
+ * reached the share of supply the player keeps in use.
+ */
+function short(utility: UtilityStats): boolean {
+	return utility.satisfaction < 1 || utility.demand > utility.supply * UTILITY_HEADROOM;
+}
+
+/**
+ * Relays every segment the last solve found full in the next larger design of its network, so
+ * plants the player added reach the city instead of queuing behind one main.
+ */
+function relayFullLines(sim: Simulation, rejections: StepRejection[]) {
+	for (let report of sim.world.diagnostics.utilities) {
+		let kind = networkKind(report.utility);
+		for (let component of report.components) {
+			for (let id of component.full) {
+				let segment = sim.world.data.utilities[report.utility].segments[id];
+				let current = kind.designs.find((design) => design.id === segment?.design);
+				let next = kind.designs.find((design) => design.capacity > (current?.capacity ?? 0));
+				if (segment === undefined || next === undefined) continue;
+				let command: Command = {
+					type: "upgrade-line",
+					actor: sim.player,
+					network: report.utility,
+					segment: id,
+					design: next.id,
+				};
+				let relaid = sim.execute(command);
+				if (isFailure(relaid)) rejections.push(refusal(`relay ${id}`, relaid.error));
+			}
+		}
+	}
 }
 
 /** Advances `sim` by `months`, playing each month as a well-run player. */

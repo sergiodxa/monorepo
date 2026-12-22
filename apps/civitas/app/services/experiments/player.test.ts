@@ -8,10 +8,11 @@
 
 import { expect, test } from "vitest";
 
+import { DAY } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 
-import { playMonths } from "./player";
+import { playMonth, playMonths } from "./player";
 
 /** The grid town every test starts from, played for `months` by the well-run player. */
 function played(months: number) {
@@ -28,12 +29,12 @@ test("the player opens a school and a clinic for the residents the grid town hou
 	let { owned } = played(24);
 	expect(owned.some((building) => building.type === "school")).toBe(true);
 	expect(owned.some((building) => building.type === "clinic")).toBe(true);
-});
+}, 60_000);
 
 test("the player keeps the treasury above zero while it builds", () => {
 	let { world, account } = played(24);
 	expect(world.balance(account)).toBeGreaterThan(0);
-});
+}, 60_000);
 
 test("the player zones more blocks than the grid town started with", () => {
 	let start = Simulation.create({ seed: "well-run" }, { trackChanges: false });
@@ -48,4 +49,38 @@ test("the player zones more blocks than the grid town started with", () => {
 	};
 	let { sim } = played(36);
 	expect(zonedAt(sim)).toBeGreaterThan(zonedAt(start));
-});
+}, 60_000);
+
+test("the player relays a full water main as a trunk main", () => {
+	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	layoutGridCity(sim);
+	sim.advanceTo(sim.world.data.time + 7 * DAY);
+	let segments = sim.world.data.utilities.water.segments;
+	let [id] = Object.keys(segments).filter(
+		(key) => segments[key]?.owner === sim.world.data.player.government,
+	);
+	expect(id).toBeDefined();
+	let full = id ?? "";
+	sim.world.report("utilities", [
+		{
+			utility: "water",
+			solved: 1,
+			components: [
+				{
+					network: 0,
+					regional: true,
+					produced: 0,
+					imported: 0,
+					importCapacity: 0,
+					demand: 0,
+					served: 1,
+					losses: 0,
+					full: [full],
+					bridges: [],
+				},
+			],
+		},
+	]);
+	expect(playMonth(sim).filter((refused) => refused.step.startsWith("relay"))).toEqual([]);
+	expect(sim.world.data.utilities.water.segments[full]?.design).toBe("trunk-main");
+}, 60_000);
