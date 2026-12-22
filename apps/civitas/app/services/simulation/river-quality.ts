@@ -1,7 +1,7 @@
 /**
- * River quality along the map's river, stretch by stretch from where it enters to the sea: what
- * outfalls discharge raises its oxygen demand, the current carries and breaks it down, and the
- * bed keeps what settles for years, so a cleaned-up city sees its river recover only slowly.
+ * River quality along the map's river, in 100 m stretches from where it enters to the sea: what
+ * outfalls discharge mixes along it, the current carries and breaks it down, and the bed keeps
+ * what settles for years, so the river changes gradually and recovers slowly.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,8 +15,30 @@ import { isSea } from "./elevation";
 import { rectEdgeNeighbors } from "./geometry";
 import { sanitationModelled, sewerageOf } from "./sewerage";
 
-/** Metres of river in one stretch, the unit its quality is kept and shown in. */
-export const REACH_METRES = 500;
+/** Metres of river in one stretch, the unit its quality is kept in. */
+export const REACH_METRES = 100;
+
+/**
+ * How a discharge spreads along the river, by stretch from the one it reaches: most of it there
+ * and over the next few as it mixes across the channel, and a little upstream, which the
+ * estuary's tide and the slow current carry back. Sums to one.
+ */
+export const MIXING: ReadonlyArray<readonly [offset: number, share: number]> = [
+	[-2, 0.03],
+	[-1, 0.07],
+	[0, 0.3],
+	[1, 0.22],
+	[2, 0.15],
+	[3, 0.1],
+	[4, 0.07],
+	[5, 0.06],
+];
+
+/**
+ * The most one stretch's oxygen demand may stand above a neighbour's, as a ratio, so the river
+ * passes through every grade between two stretches that read differently.
+ */
+export const NEIGHBOUR_RATIO = 1.6;
 
 /** mg/L of oxygen demand in the river where it enters the map, with nothing of the city in it. */
 export const BACKGROUND_BOD = 2;
@@ -167,11 +189,37 @@ function outfallLoads(world: World, course: RiverCourse): number[] {
 			if (building === undefined) continue;
 			let column = riverColumnBeside(world, building);
 			if (column === null) continue;
-			let reach = Math.floor((column - course.start) / course.span);
-			loads[reach] = (loads[reach] ?? 0) + share;
+			spread(loads, Math.floor((column - course.start) / course.span), share);
 		}
 	}
 	return loads;
+}
+
+/**
+ * Adds `amount` to `values` around stretch `at` as `MIXING` spreads it, giving the share that
+ * would fall beyond either end of the river to the stretches that remain.
+ */
+function spread(values: number[], at: number, amount: number) {
+	let inside = MIXING.filter(([offset]) => at + offset >= 0 && at + offset < values.length);
+	let total = inside.reduce((sum, [, share]) => sum + share, 0);
+	for (let [offset, share] of inside) {
+		values[at + offset] = (values[at + offset] ?? 0) + (amount * share) / total;
+	}
+}
+
+/**
+ * `values` with no stretch more than `NEIGHBOUR_RATIO` above either neighbour: a stretch next
+ * to a dirtier one takes on part of its dirt, as mixing at their meeting carries it across.
+ */
+function graded(values: number[]): number[] {
+	let result = [...values];
+	for (let at = result.length - 2; at >= 0; at--) {
+		result[at] = Math.max(result[at] ?? 0, (result[at + 1] ?? 0) / NEIGHBOUR_RATIO);
+	}
+	for (let at = 1; at < result.length; at++) {
+		result[at] = Math.max(result[at] ?? 0, (result[at - 1] ?? 0) / NEIGHBOUR_RATIO);
+	}
+	return result;
 }
 
 /**
@@ -197,6 +245,7 @@ export function riverDay(world: World): void {
 	let leaving = 1 - Math.exp(-Math.LN2 / BED_HALF_LIFE_DAYS);
 	let settling = 1 - Math.exp(-1 / WATER_RESPONSE_DAYS);
 	let water = BACKGROUND_BOD;
+	let steady: number[] = [];
 	for (let reach = 0; reach < course.reaches; reach++) {
 		let load = loads[reach] ?? 0;
 		let bed = quality.bed[reach] ?? 0;
@@ -204,9 +253,11 @@ export function riverDay(world: World): void {
 		quality.bed[reach] = bed - left + load * SETTLING_SHARE;
 		let reaching = load * (1 - SETTLING_SHARE) + left * BED_RELEASE_SHARE;
 		water = BACKGROUND_BOD + (water - BACKGROUND_BOD + (1000 * reaching) / flow) * carried;
-		let today = quality.bod[reach] ?? BACKGROUND_BOD;
-		quality.bod[reach] = today + (water - today) * settling;
+		steady.push(water);
 	}
+	let target = graded(steady);
+	let moved = quality.bod.map((today, at) => today + ((target[at] ?? today) - today) * settling);
+	quality.bod = graded(moved);
 	world.data.riverQuality = quality;
 }
 
@@ -218,8 +269,44 @@ function sized(quality: RiverQuality | undefined, reaches: number): RiverQuality
 }
 
 /**
- * Every stretch of the river with the columns it spans and how its water reads, upstream first,
- * for a map that colours the river by quality; empty without sanitation or a river.
+ * mg/L of oxygen demand in the river at column `x`, read along a line between the middles of the
+ * stretches either side, so it changes smoothly along the river; null where no river runs or
+ * the game keeps no river quality. Every effect of the river's quality on its banks reads this.
+ */
+export function riverBodAt(world: World, x: number): number | null {
+	let quality = world.data.riverQuality;
+	if (quality === undefined || quality.bod.length === 0) return null;
+	let course = riverCourse(world);
+	let position = (x - course.start) / course.span - 0.5;
+	let last = quality.bod.length - 1;
+	let below = Math.max(0, Math.min(last, Math.floor(position)));
+	let above = Math.min(last, below + 1);
+	let along = Math.max(0, Math.min(1, position - below));
+	let from = quality.bod[below] ?? BACKGROUND_BOD;
+	let to = quality.bod[above] ?? BACKGROUND_BOD;
+	return from + (to - from) * along;
+}
+
+/**
+ * mg/L of oxygen demand at every column the river spans, westmost first from `start`, for a
+ * map that draws the river as a gradient; no values without sanitation or a river.
+ */
+export function riverProfile(world: World): { start: number; bod: number[] } {
+	let course = riverCourse(world);
+	if (world.data.riverQuality === undefined || course.reaches === 0) {
+		return { start: course.start, bod: [] };
+	}
+	let columns = course.reaches * course.span;
+	let bod = Array.from(
+		{ length: columns },
+		(_, at) => riverBodAt(world, course.start + at) ?? BACKGROUND_BOD,
+	);
+	return { start: course.start, bod };
+}
+
+/**
+ * Every stretch of the river with the columns it spans and how its water reads, upstream first;
+ * a map draws the gradient from `riverProfile`.
  */
 export function riverReaches(world: World): RiverReach[] {
 	let quality = world.data.riverQuality;

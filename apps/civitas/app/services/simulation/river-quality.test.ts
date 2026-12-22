@@ -1,6 +1,6 @@
 /**
- * Tests for the river's quality: an outfall dirties the stretches below it and not those above,
- * and what settles on the bed keeps the water above clean for years after it stops.
+ * Tests for the river's quality: an outfall dirties the stretches below it, a foul stretch fades
+ * into its neighbours through every grade, and the bed keeps the river dirty for years.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,12 +12,22 @@ import { describe, expect, test } from "vitest";
 import { layoutStarterCity } from "~/app/test/simulation";
 
 import type { Command } from "./commands";
+import type { RiverGrade } from "./river-quality";
 
 import { DAY, MONTH } from "./calendar";
 import { shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { buildStarterUtilities } from "./layouts";
-import { BACKGROUND_BOD, riverCourse, riverDay, riverGrade, riverReaches } from "./river-quality";
+import {
+	BACKGROUND_BOD,
+	NEIGHBOUR_RATIO,
+	riverBodAt,
+	riverCourse,
+	riverDay,
+	riverGrade,
+	riverProfile,
+	riverReaches,
+} from "./river-quality";
 import { DEFAULT_SETTINGS } from "./settings";
 
 /** The growth seed's starter town on an open map, three months in, before any outfall. */
@@ -73,7 +83,9 @@ describe("river quality", () => {
 		let reaches = riverReaches(sim.world);
 		let below = reaches.findIndex((reach) => reach.from <= spot.x && spot.x <= reach.to);
 		expect(below).toBeGreaterThan(0);
-		for (let reach of reaches.slice(0, below)) expect(reach.bod).toBeCloseTo(BACKGROUND_BOD, 6);
+		for (let reach of reaches.slice(0, below - 2)) {
+			expect(reach.bod).toBeCloseTo(BACKGROUND_BOD, 6);
+		}
 		expect(reaches[below]?.bod).toBeGreaterThan(BACKGROUND_BOD + 0.05);
 		expect(sim.world.data.riverQuality?.bed[below]).toBeGreaterThan(0);
 		expect(sim.world.data.stats.sanitation?.river).toBeGreaterThan(BACKGROUND_BOD);
@@ -116,6 +128,36 @@ describe("river quality", () => {
 		expect(discharge.data.warnings?.map((each) => each.id)).toEqual([
 			"command.outfall-above-intake",
 		]);
+	});
+
+	test("a foul stretch fades into its neighbours through every grade, and along each column", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let quality = sim.world.data.riverQuality;
+		if (quality === undefined) throw new Error("no river quality");
+		let middle = Math.floor(quality.bed.length / 2);
+		quality.bed[middle] = 20_000_000;
+		for (let day = 0; day < 60; day++) riverDay(sim.world);
+
+		let bod = sim.world.data.riverQuality?.bod ?? [];
+		let order: RiverGrade[] = ["good", "fair", "poor", "foul"];
+		expect(riverGrade(bod[middle] ?? 0)).toBe("foul");
+		expect(bod[middle - 1]).toBeGreaterThan(BACKGROUND_BOD + 1);
+		for (let at = 1; at < bod.length; at++) {
+			let [before, after] = [bod[at - 1] ?? 0, bod[at] ?? 0];
+			expect(Math.max(before, after) / Math.min(before, after)).toBeLessThanOrEqual(
+				NEIGHBOUR_RATIO + 1e-9,
+			);
+			let step = order.indexOf(riverGrade(after)) - order.indexOf(riverGrade(before));
+			expect(Math.abs(step)).toBeLessThanOrEqual(1);
+		}
+		let profile = riverProfile(sim.world);
+		expect(profile.bod).toHaveLength(bod.length * riverCourse(sim.world).span);
+		for (let at = 1; at < profile.bod.length; at++) {
+			let [before, after] = [profile.bod[at - 1] ?? 0, profile.bod[at] ?? 0];
+			expect(Math.abs(after - before)).toBeLessThanOrEqual(Math.max(before, after) * 0.06);
+		}
+		expect(riverBodAt(sim.world, profile.start + 3)).toBeCloseTo(profile.bod[3] ?? 0, 9);
 	});
 
 	test("what lies on the bed keeps the water above clean for years after the source stops", () => {
