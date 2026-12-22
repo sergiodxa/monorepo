@@ -1195,6 +1195,13 @@ export default {
 			"insufficient-funds": "{$government} tiene {$balance} y esto cuesta {$cost}.",
 			"actor-cannot-pay": "{$account} no puede pagar {$building}.",
 			"not-controlled": "No controlás {$government}.",
+			"invalid-funding":
+				"Cada aportante paga una parte mayor a 0% y menor a 100%, una sola vez, las partes suman menos que el costo total y no aportás a tu propia obra.",
+			"funder-national":
+				"{$government} financia a las ciudades con sus aportes y transferencias, no obra por obra.",
+			"funder-cannot-pay": "{$government} tiene {$balance} y su parte es {$amount}.",
+			"funder-no-surplus":
+				"{$government} financia obras con su superávit corriente: un año de superávit suma {$surplus} y su parte es {$amount}.",
 		},
 		lotBlocks: {
 			noRoad: "{$count} sin calle hacia la región",

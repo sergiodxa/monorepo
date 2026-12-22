@@ -227,6 +227,18 @@ export const MESSAGES = {
 	"command.insufficient-funds": { government: "government", balance: "centavos", cost: "centavos" },
 	"command.actor-cannot-pay": { account: "account", building: "building" },
 	"command.not-controlled": { government: "government" },
+	"command.invalid-funding": {},
+	"command.funder-national": { government: "government" },
+	"command.funder-cannot-pay": {
+		government: "government",
+		balance: "centavos",
+		amount: "centavos",
+	},
+	"command.funder-no-surplus": {
+		government: "government",
+		amount: "centavos",
+		surplus: "centavos",
+	},
 } as const satisfies Record<string, Record<string, ParamKind>>;
 
 /** A message id. */

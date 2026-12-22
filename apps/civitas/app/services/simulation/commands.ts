@@ -25,10 +25,12 @@ import type { World } from "./world";
 import { answer, proposeAgreement, terminateAgreement } from "./agreements";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
+import { controlledGovernments } from "./control";
 import { inArrears, prepay, takeLoan, TERM_LIMITS } from "./debt";
 import { EMIGRANT_PROFILE } from "./demography";
 import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL } from "./elevation";
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
+import { fiscalState, RECOVERY_MONTHS } from "./governance";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { message } from "./messages";
@@ -46,9 +48,25 @@ import { MAX_TAX_RATE } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 
+/**
+ * Another government paying `share` of a work's cost, a fraction above zero and below one; the
+ * actor pays the rest and still needs the power and the jurisdiction.
+ */
+export interface Funding {
+	government: string;
+	share: number;
+}
+
 /** A request to change the world, made by a government: the player's or a simulated one. */
 export type Command =
-	| { type: "place-building"; actor: string; building: string; x: number; y: number }
+	| {
+			type: "place-building";
+			actor: string;
+			building: string;
+			x: number;
+			y: number;
+			funding?: ReadonlyArray<Funding>;
+	  }
 	/**
 	 * Lays a road of `design` (a street when omitted) along an L-shaped path, with the lines of
 	 * `lines` under it; without `lines`, the networks streets carry by default.
@@ -60,9 +78,16 @@ export type Command =
 			to: Point;
 			design?: string;
 			lines?: ReadonlyArray<string>;
+			funding?: ReadonlyArray<Funding>;
 	  }
 	/** Widens or narrows one segment the actor owns to another design. */
-	| { type: "upgrade-road"; actor: string; segment: string; design: string }
+	| {
+			type: "upgrade-road";
+			actor: string;
+			segment: string;
+			design: string;
+			funding?: ReadonlyArray<Funding>;
+	  }
 	/** Sets what each car and truck pays on a segment, in whole centavos, or clears it with null. */
 	| {
 			type: "set-road-toll";
@@ -85,9 +110,24 @@ export type Command =
 	 */
 	| { type: "demolish"; actor: string; x: number; y: number; network?: string }
 	/** Lays a line of `network` in `design` (its first when omitted) along an L-shaped path. */
-	| { type: "build-line"; actor: string; network: string; from: Point; to: Point; design?: string }
+	| {
+			type: "build-line";
+			actor: string;
+			network: string;
+			from: Point;
+			to: Point;
+			design?: string;
+			funding?: ReadonlyArray<Funding>;
+	  }
 	/** Relays one segment of a line the actor owns in another design of its network. */
-	| { type: "upgrade-line"; actor: string; network: string; segment: string; design: string }
+	| {
+			type: "upgrade-line";
+			actor: string;
+			network: string;
+			segment: string;
+			design: string;
+			funding?: ReadonlyArray<Funding>;
+	  }
 	| { type: "renovate"; actor: string; building: string }
 	/** Rebuilds a standing building as a costlier type of the same category and footprint. */
 	| { type: "upgrade-building"; actor: string; building: string; to: string }
@@ -135,6 +175,8 @@ export type RejectionCode =
 	| "occupied"
 	| "unbuildable-terrain"
 	| "insufficient-funds"
+	| "invalid-funding"
+	| "unfunded-share"
 	| "nothing-to-demolish"
 	| "nothing-to-renovate"
 	| "not-an-upgrade"
@@ -314,15 +356,15 @@ function planPlacement(
 	let cost = toCentavos(
 		construction.figures.constructionCost + foundationCost(world, footprint, type.site),
 	);
-	let funds = checkFunds(world, government, cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
 	let technology = construction.technology;
 
 	return success({
-		cost,
+		cost: funds.data.own,
 		tiles: [...rectTiles(footprint)],
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "construction");
+			payWork(world, government, cost, funds.data.contributions);
 			startConstruction(world, type, footprint, government.account, technology);
 		},
 	});
@@ -368,15 +410,15 @@ function planRoad(
 	let perTile = roadPrice(world, design.costPerMeter);
 	for (let line of lines.data) perTile += roadPrice(world, line.design.costPerMeter);
 	let cost = toCentavos(tiles.length * perTile);
-	let funds = checkFunds(world, government, cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
 	let road = roadOfDesign(design.id);
 
 	return success({
-		cost,
+		cost: funds.data.own,
 		tiles,
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "construction");
+			payWork(world, government, cost, funds.data.contributions);
 			world.setRoads(tiles, road);
 			for (let line of lines.data) {
 				world.setUtilities(line.network, tiles, line.design.id, government.id);
@@ -435,14 +477,14 @@ function planUpgrade(
 	let tiles = world.network().tilesOf(owned.data.id);
 	let extra = Math.max(0, target.costPerMeter - (current?.costPerMeter ?? 0));
 	let cost = toCentavos(tiles.length * roadPrice(world, extra));
-	let funds = checkFunds(world, government, cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
 	let road = roadOfDesign(target.id);
 	return success({
-		cost,
+		cost: funds.data.own,
 		tiles,
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "construction");
+			payWork(world, government, cost, funds.data.contributions);
 			world.setRoads(tiles, road);
 		},
 	});
@@ -975,14 +1017,14 @@ function planLine(
 		tiles.push(tile);
 	}
 	let cost = toCentavos(tiles.length * roadPrice(world, design.data.costPerMeter));
-	let funds = checkFunds(world, government, cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
 	let chosen = design.data.id;
 	return success({
-		cost,
+		cost: funds.data.own,
 		tiles,
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "construction");
+			payWork(world, government, cost, funds.data.contributions);
 			world.setUtilities(network, tiles, chosen, government.id);
 		},
 	});
@@ -1016,14 +1058,14 @@ function planLineUpgrade(
 	let tiles = world.utilityNetwork(network).tilesOf(segment.id);
 	let extra = Math.max(0, target.data.costPerMeter - (current?.costPerMeter ?? 0));
 	let cost = toCentavos(tiles.length * roadPrice(world, extra));
-	let funds = checkFunds(world, government, cost);
+	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
 	let chosen = target.data.id;
 	return success({
-		cost,
+		cost: funds.data.own,
 		tiles,
 		apply: () => {
-			world.transfer(government.account, world.data.city.external, cost, "construction");
+			payWork(world, government, cost, funds.data.contributions);
 			world.setUtilities(network, tiles, chosen, government.id);
 		},
 	});
@@ -1849,6 +1891,98 @@ function checkPositions(command: Command): Result<true, CommandRejected> {
 /** The entry `record` holds under `key` itself, never one inherited from `Object.prototype`. */
 function ownEntry<Value>(record: Readonly<Record<string, Value>>, key: string): Value | undefined {
 	return Object.hasOwn(record, key) ? record[key] : undefined;
+}
+
+/** What each funder puts toward a work, in whole centavos, and the part left to the actor. */
+interface WorkFunds {
+	contributions: { account: string; amount: number }[];
+	own: number;
+}
+
+/**
+ * Whether a work of `cost` is paid for: every funder agrees to its share and holds it, and the
+ * actor's account covers the rest. A share is rounded down, so the actor pays any odd centavo.
+ */
+function checkWorkFunds(
+	world: World,
+	government: Government,
+	cost: number,
+	funding: ReadonlyArray<Funding> = [],
+): Result<WorkFunds, CommandRejected> {
+	let total = funding.reduce((sum, funder) => sum + funder.share, 0);
+	let funders = new Set(funding.map((funder) => funder.government));
+	let valid =
+		total < 1 &&
+		funders.size === funding.length &&
+		!funders.has(government.id) &&
+		funding.every((funder) => funder.share > 0 && funder.share < 1);
+	if (!valid) return reject("invalid-funding", message("command.invalid-funding", {}));
+	let contributions: WorkFunds["contributions"] = [];
+	for (let share of funding) {
+		let funder = ownEntry(world.data.governments, share.government);
+		if (funder === undefined) {
+			return reject("unknown-actor", message("command.unknown-actor", { actor: share.government }));
+		}
+		let amount = Math.floor(cost * share.share);
+		let agreed = checkFunderAgrees(world, funder, amount);
+		if (isFailure(agreed)) return agreed;
+		contributions.push({ account: funder.account, amount });
+	}
+	let own = cost - contributions.reduce((sum, contribution) => sum + contribution.amount, 0);
+	let funds = checkFunds(world, government, own);
+	if (isFailure(funds)) return funds;
+	return success({ contributions, own });
+}
+
+/**
+ * Whether `funder` puts `amount` toward a work. A government the player controls pays what its
+ * treasury holds. A simulated one pays out of its running surplus: it agrees when a year of
+ * that surplus covers the amount and it is in no fiscal emergency. A national treasury funds
+ * cities through its grants and transfers, so it agrees to no single work.
+ */
+function checkFunderAgrees(
+	world: World,
+	funder: Government,
+	amount: number,
+): Result<true, CommandRejected> {
+	let unbounded = world.data.accounts[funder.account]?.unbounded !== false;
+	let controlled = controlledGovernments(world.data).includes(funder.id);
+	if (unbounded) {
+		if (controlled) return success(true);
+		return reject("unfunded-share", message("command.funder-national", { government: funder.id }));
+	}
+	let balance = world.balance(funder.account);
+	if (balance < amount) {
+		return reject(
+			"unfunded-share",
+			message("command.funder-cannot-pay", { government: funder.id, balance, amount }),
+			{ measured: balance, allowed: amount, unit: "centavos" },
+		);
+	}
+	if (controlled) return success(true);
+	let fiscal = fiscalState(world, funder.id);
+	let surplus = Math.max(0, fiscal?.net ?? 0) * RECOVERY_MONTHS;
+	if (fiscal?.emergency !== false || surplus < amount) {
+		return reject(
+			"unfunded-share",
+			message("command.funder-no-surplus", { government: funder.id, amount, surplus }),
+			{ measured: surplus, allowed: amount, unit: "centavos" },
+		);
+	}
+	return success(true);
+}
+
+/** Pays for a work: each funder's share reaches the actor, which pays the builders in full. */
+function payWork(
+	world: World,
+	government: Government,
+	cost: number,
+	contributions: WorkFunds["contributions"],
+): void {
+	for (let contribution of contributions) {
+		world.transfer(contribution.account, government.account, contribution.amount, "co-funding");
+	}
+	world.transfer(government.account, world.data.city.external, cost, "construction");
 }
 
 /** Whether the government's account covers `cost`, in whole centavos. */

@@ -108,8 +108,22 @@ accepted or rejected by the others:
 | `co-funding`       | a work command and each funder's share of its cost           |
 | `service-contract` | provider, client territory, service, tariff, capacity        |
 
-A co-funded work is a command with `funding: { account, share }[]`. The actor still needs the
-power and the jurisdiction, and each funder's account must cover its share. A per-student
+A co-funded work is a work command (`place-building`, `build-road`, `upgrade-road`,
+`build-line`, `upgrade-line`) with `funding: { government, share }[]`. The actor still needs
+the power and the jurisdiction. Each share is above zero and below one, the shares add up to
+less than one, and each funder's share is rounded down to whole centavos. As the work starts,
+each funder pays its share to the actor under `co-funding`, and the actor pays the builders in
+full. Both sides keep `co-funding` out of the running budget, with construction. Funders agree
+at once:
+
+- a funder the player controls pays what its treasury holds;
+- a simulated funder pays out of its running surplus: it agrees when twelve months of last
+  month's running surplus cover its share and it is in no fiscal emergency
+  (`command.funder-no-surplus` gives both figures);
+- a national treasury, unbounded, funds cities through grants and transfers and agrees to no
+  single work (`command.funder-national`).
+
+A refusal is `unfunded-share`, and a malformed list is `invalid-funding`. A per-student
 transfer from the nation to a province is a `transfer` with a formula read monthly. A
 simulated party accepts or rejects by its behaviour
 ([ADR-017](./ADR-017-simulated-governments-grow-from-passive-to-strategic.md)): a passive one
@@ -271,5 +285,4 @@ Step 5's transfers were built on 2026-12-22:
   payer it accepts only when last month's budget, financing aside, left a surplus of at least
   the monthly amount (`surplus-covers` or `no-surplus`, with the measured surplus). A
   counterparty the player controls, as in sandbox, waits for `respond-agreement`.
-- **Co-funded works and service contracts come later.** Co-funding needs a `funding` option on
-  work commands. Service contracts need ADR-032's utility links.
+- **Service contracts come later.** They need ADR-032's utility links.

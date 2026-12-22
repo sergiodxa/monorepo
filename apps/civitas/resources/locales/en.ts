@@ -1174,6 +1174,13 @@ export default {
 			"insufficient-funds": "{$government} has {$balance} and this costs {$cost}.",
 			"actor-cannot-pay": "{$account} cannot pay for {$building}.",
 			"not-controlled": "You do not control {$government}.",
+			"invalid-funding":
+				"Each funder pays a share above 0% and below 100%, once, the shares add up to less than the whole cost, and you do not fund your own work.",
+			"funder-national":
+				"{$government} funds cities through its grants and transfers, not single works.",
+			"funder-cannot-pay": "{$government} has {$balance} and its share is {$amount}.",
+			"funder-no-surplus":
+				"{$government} funds works out of its running surplus: a year of it comes to {$surplus}, and its share is {$amount}.",
 		},
 		lotBlocks: {
 			noRoad: "{$count} without a road to the region",
