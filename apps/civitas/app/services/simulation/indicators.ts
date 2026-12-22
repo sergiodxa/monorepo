@@ -13,6 +13,7 @@ import type { Building } from "./types";
 import type { World } from "./world";
 
 import { capabilitiesOf } from "./technology";
+import { rationable } from "./water-rationing";
 
 /**
  * The share of a building's function that works: 0 until it operates with a road to the region
@@ -66,10 +67,16 @@ export function housingCapacity(world: World): number {
 	return total;
 }
 
-/** A building's jobs that can be filled now: its positions times its efficiency, rounded down. */
+/**
+ * A building's jobs that can be filled now: its positions times its efficiency, rounded down,
+ * with a rationed workplace's water counted as the share rationing leaves open, so a water
+ * shortage closes its jobs as gradually as rationing does.
+ */
 export function effectiveJobs(building: Building, content: ContentSet): number {
 	let jobs = capabilitiesOf(building, content).jobs ?? 0;
-	return Math.floor(jobs * efficiency(building, content));
+	if (!rationable(building, content)) return Math.floor(jobs * efficiency(building, content));
+	let water = { ...building.service, water: 1 - (building.rationed ?? 0) };
+	return Math.floor(jobs * efficiency({ ...building, service: water }, content));
 }
 
 /** The city's residents, summed over its cohorts. */

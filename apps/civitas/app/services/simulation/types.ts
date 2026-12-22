@@ -268,6 +268,8 @@ export interface Building {
 	backup?: { month: number; hours: number };
 	/** Set while floodwater keeps it out of service: it works again from minute `until`. */
 	flooded?: { until: number };
+	/** The share of its jobs closed by water rationing, between 0 and 1; none while unrationed. */
+	rationed?: number;
 }
 
 /** A link at the map's edge to infrastructure outside the city. */

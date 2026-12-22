@@ -18,6 +18,7 @@ import { connectionsOf } from "../growth";
 import { placeResidents } from "../housing";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { capabilitiesOf } from "../technology";
+import { rationWater } from "../water-rationing";
 
 /** Runs daily, after utilities, so jobs reflect today's service levels. */
 export const census: System = {
@@ -27,6 +28,7 @@ export const census: System = {
 		"buildings.*.residents",
 		"buildings.*.classes",
 		"buildings.*.workers",
+		"buildings.*.rationed",
 		"stats.population",
 		"stats.housingCapacity",
 		"stats.laborForce",
@@ -44,6 +46,7 @@ export const census: System = {
 			let housing = placeResidents(world, residents);
 
 			let labor = laborForce(cohorts);
+			rationWater(world);
 			let positions = openPositions(world, residents);
 			let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
 			let employed = Math.min(labor, jobs);
