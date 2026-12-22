@@ -509,6 +509,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `oilMarket`                                           | normal           | steady    | steady    | ADR-045            | or volatile: how the world oil price moves; saves before version 51 play steady                                                                                         |
 | `vehicleFuel`                                         | bought           | —         | —         | ADR-045            | or free: whether cars and freight pay for their fuel; saves before version 52 play free                                                                                 |
 | `fertility`                                           | today            | —         | —         | ADR-034            | or high: about 1.5 or 2.9 children per woman; saves before version 54 play high                                                                                         |
+| `shopping`                                            | local-shops      | —         | —         | ADR-051            | or anywhere: whether households spend in the region what the city's shops cannot serve; saves before version 56 play anywhere                                           |
 | `pensions`                                            | national         | —         | —         | ADR-051            | or none: whether residents aged 65 or over draw a national pension; saves before version 53 play none                                                                   |
 | `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                   |
 
@@ -519,7 +520,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 55. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 56. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -538,6 +539,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 55 → 56**: older saves play at `shopping: anywhere`, every purchase from the city's
+  businesses.
 - **Version 54 → 55**: the save's content gains the core pack's water types it lacks, so a river
   reservoir becomes available to build.
 - **Version 53 → 54**: older saves play at `fertility: high`, children at the earlier, higher

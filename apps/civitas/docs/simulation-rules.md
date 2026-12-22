@@ -775,6 +775,7 @@ even, where it is charged. A charge that rounds to 0 moves nothing.
 | 8   | `electricity-imports`       | municipality → external                        | imported kWh × import price                                                                                     |
 | 9   | `water-imports`             | municipality → external                        | imported m³ × import price                                                                                      |
 | 9b  | `generation-fuel`           | generator owner → external                     | diesel litres the month's generation burned × the wholesale diesel price, per owning account                    |
+| 10b | `regional-shopping`         | households → external                          | the share of household spending the city's shops cannot serve, under `shopping: local-shops`                    |
 | 9e  | `commuting-fuel`            | households → external                          | litres residents' cars burned on the city's roads × the pump price                                              |
 | 9f  | `freight-fuel`              | businesses → external                          | 2% of shop sales at the base fuel price, scaled by the pump price                                               |
 | 9g  | `fuel-tax` / `fuel-subsidy` | buyers and the government whose policy applies | litres bought × the policy's amount per litre                                                                   |
@@ -800,6 +801,17 @@ post and a computing graduate a programmer's, at that post's pay. Graduates beyo
 that use them earn the basic wage, 0.936 of the scenario's wage; the economy report counts them by qualification (`wages.unused`, above secondary school
 only), and Why? names them (`economy.graduates-idle`). Under `wages: flat` every job pays the
 scenario's wage.
+
+**Shopping in the region** ([ADR-051](../../../docs/adr/civitas/ADR-051-social-classes-and-housing.md), under `shopping: local-shops`):
+households buy from the city's businesses only as far as its shops can serve them and spend the
+rest in the region (`regional-shopping`). Daily needs stay in town once it has a quarter of the
+shops its residents could support, and everything stays at three quarters; a starter town
+already has them. The economy report gives the share that stayed and what left
+(`economy.shopping`), and `economy.shopping-away` fires while more than a tenth of spending
+leaves; the planning advisor raises it (`planning.shopping-away`), urgently above half. Over 20
+years a town that zones industry and no commerce spent 64% of its household budget in the region
+and collected 27% less turnover tax. Under `anywhere` everything is bought from the city's
+businesses.
 
 **Pensions** (`pensions.ts`, under `pensions: national`): every resident aged 65 or over draws
 a national pension of 0.55 of the scenario wage a month, paid from outside the city and untaxed,
