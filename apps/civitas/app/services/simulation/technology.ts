@@ -453,18 +453,21 @@ export interface ConstructionFigures {
 
 /**
  * The technologies and figures new construction of `type` starts with at minute `minutes`
- * under the game's settings, or null when a technology it requires is no longer available.
+ * under the game's settings, or null when a technology it requires is unavailable; `granted`
+ * adds technologies an agreement lets the builder use ahead of their era.
  */
 export function constructionFigures(
 	type: BuildingType,
 	settings: Pick<GameSettings, "startYear" | "retireTechnology">,
 	minutes: number,
+	granted: ReadonlyArray<string> = [],
 ): ConstructionFigures | null {
-	let available = availableTechnologies(
-		BUENOS_AIRES_ERA_TABLE,
-		yearAt(settings.startYear, minutes),
-		{ retire: settings.retireTechnology === "by-era" },
-	);
+	let available = [
+		...availableTechnologies(BUENOS_AIRES_ERA_TABLE, yearAt(settings.startYear, minutes), {
+			retire: settings.retireTechnology === "by-era",
+		}),
+		...granted,
+	];
 	if (!isBuildable(type, available)) return null;
 	let technology = technologiesFor(type, available);
 	return { technology, figures: applyTechnologies(type, technology) };

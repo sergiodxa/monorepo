@@ -11,6 +11,7 @@ import type { BuildingType, Capabilities } from "./catalog";
 import type { TechnologyFigures } from "./technology";
 import type { World } from "./world";
 
+import { grantedTechnologies } from "./agreements";
 import { HOUR, MONTH } from "./calendar";
 import { POWER_FOR_CATEGORY } from "./commands";
 import { BASE_WHOLESALE, dieselPrice, GENERATOR_LITRES_PER_KWH, gasPrice } from "./fuel";
@@ -83,8 +84,14 @@ export function powerOffers(world: World, actor: string): PowerOffer[] {
 	for (let type of powerTypes(world)) {
 		let power = POWER_FOR_CATEGORY[type.category];
 		if (power === undefined || !government.powers.includes(power)) continue;
-		if (gateOf(world, type) !== undefined) continue;
-		let figures = constructionFigures(type, world.data.config.settings, world.data.time)?.figures;
+		let granted = grantedTechnologies(world, actor);
+		if (gateOf(world, type, granted) !== undefined) continue;
+		let figures = constructionFigures(
+			type,
+			world.data.config.settings,
+			world.data.time,
+			granted,
+		)?.figures;
 		if (figures === undefined) continue;
 		let rated = figures.capabilities.electricityProduction ?? 0;
 		let kind = kindOf(type, figures.capabilities);
@@ -109,8 +116,9 @@ export function powerOffers(world: World, actor: string): PowerOffer[] {
 export function powerTerms(world: World, typeId: string): PowerTerms | null {
 	let type = world.content.buildings[typeId];
 	if (type === undefined || type.category !== "power") return null;
+	let granted = grantedTechnologies(world, world.data.player.government);
 	let figures =
-		constructionFigures(type, world.data.config.settings, world.data.time)?.figures ??
+		constructionFigures(type, world.data.config.settings, world.data.time, granted)?.figures ??
 		applyTechnologies(type, type.requires ?? []);
 	let rated = figures.capabilities.electricityProduction ?? 0;
 	if (rated <= 0) return null;
@@ -121,7 +129,7 @@ export function powerTerms(world: World, typeId: string): PowerTerms | null {
 	let margin = (tariff - runningCost(world, type, figures.capabilities)) * kWhPerMonth;
 	let net = margin - figures.monthlyUpkeep;
 	let price = figures.capabilities.electricityPrice;
-	let gate = gateOf(world, type);
+	let gate = gateOf(world, type, granted);
 	return {
 		costPerKWh: perKWh * CENTAVOS_PER_UNIT,
 		paybackMonths: net > 0 ? figures.constructionCost / net : null,
@@ -148,13 +156,18 @@ function powerTypes(world: World): BuildingType[] {
 }
 
 /** What keeps a government from starting `type` now: too few residents, a technology, or gas off. */
-function gateOf(world: World, type: BuildingType): PowerGate | undefined {
+function gateOf(
+	world: World,
+	type: BuildingType,
+	granted: ReadonlyArray<string> = [],
+): PowerGate | undefined {
 	let { settings } = world.data.config;
-	let available = availableTechnologies(
-		BUENOS_AIRES_ERA_TABLE,
-		yearAt(settings.startYear, world.data.time),
-		{ retire: settings.retireTechnology === "by-era" },
-	);
+	let available = [
+		...availableTechnologies(BUENOS_AIRES_ERA_TABLE, yearAt(settings.startYear, world.data.time), {
+			retire: settings.retireTechnology === "by-era",
+		}),
+		...granted,
+	];
 	let missing = (type.requires ?? []).find((id) => !available.includes(id));
 	if (missing !== undefined) return { kind: "technology", technology: missing };
 	let residents = type.minimumPopulation ?? 0;

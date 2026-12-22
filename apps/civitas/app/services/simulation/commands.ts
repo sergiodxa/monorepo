@@ -23,7 +23,7 @@ import type { Building, Government, Power, TaxRates } from "./types";
 import type { NetworkKind, UtilityDesign, UtilityNetwork } from "./utility-networks";
 import type { World } from "./world";
 
-import { answer, proposeAgreement, terminateAgreement } from "./agreements";
+import { answer, grantedTechnologies, proposeAgreement, terminateAgreement } from "./agreements";
 import { DAY } from "./calendar";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { apartNetworks, connectionRoute } from "./connections";
@@ -171,6 +171,18 @@ export type Command =
 			payer: string;
 			payee: string;
 			amount: number;
+			months: number;
+	  }
+	/**
+	 * Asks the government running the region's grid for leave to build on `technology` ahead of
+	 * its era, for `months`; it grants it once the city's demand justifies the connection.
+	 */
+	| {
+			type: "propose-agreement";
+			actor: string;
+			kind: "interconnection";
+			grantor: string;
+			technology: string;
 			months: number;
 	  }
 	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
@@ -419,7 +431,12 @@ function planPlacement(
 		);
 	}
 	let footprint = { x: command.x, y: command.y, width: type.width, height: type.height };
-	let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+	let construction = constructionFigures(
+		type,
+		world.data.config.settings,
+		world.data.time,
+		grantedTechnologies(world, government.id),
+	);
 	if (construction === null) {
 		return reject(
 			"technology-unavailable",
@@ -1471,6 +1488,7 @@ function planProposal(
 	government: Government,
 	command: Extract<Command, { type: "propose-agreement" }>,
 ): Result<CommandPlan, CommandRejected> {
+	if (command.kind === "interconnection") return planInterconnection(world, government, command);
 	let { payer, payee } = command;
 	let counterparty = payer === government.id ? payee : payer;
 	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
@@ -1499,6 +1517,40 @@ function planProposal(
 				amount,
 				months: command.months,
 			}),
+	});
+}
+
+/** The technologies the region grants access to ahead of their era. */
+const INTERCONNECTION_TECHNOLOGIES: ReadonlyArray<string> = ["regional-interconnection"];
+
+/**
+ * Plans a request for interconnection: to another government, for a technology the region can
+ * grant, for a term within the agreements' limit.
+ */
+function planInterconnection(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "propose-agreement"; kind: "interconnection" }>,
+): Result<CommandPlan, CommandRejected> {
+	let { grantor, technology, months } = command;
+	let valid =
+		grantor !== government.id &&
+		ownEntry(world.data.governments, grantor) !== undefined &&
+		INTERCONNECTION_TECHNOLOGIES.includes(technology) &&
+		Number.isSafeInteger(months) &&
+		months >= 1 &&
+		months <= MAX_AGREEMENT_MONTHS;
+	if (!valid) {
+		return reject(
+			"invalid-agreement",
+			message("command.invalid-agreement", { maxMonths: MAX_AGREEMENT_MONTHS }),
+		);
+	}
+	let terms = { grantor, grantee: government.id, technology, months };
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => void proposeAgreement(world, government.id, grantor, "interconnection", terms),
 	});
 }
 

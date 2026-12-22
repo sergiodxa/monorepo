@@ -30,6 +30,20 @@ export interface TransferTerms {
 export interface AgreementKinds {
 	transfer: TransferTerms;
 	cession: CessionTerms;
+	interconnection: InterconnectionTerms;
+}
+
+/**
+ * A region's leave for a city to build on a technology before its era brings it, such as a
+ * large grid contract; it holds for the months agreed and costs nothing beyond what is built.
+ */
+export interface InterconnectionTerms {
+	/** The government granting access, which runs the region's grid. */
+	grantor: string;
+	/** The government that may build. */
+	grantee: string;
+	technology: string;
+	months: number;
 }
 
 /**
@@ -67,6 +81,8 @@ export type ResponseReason =
 	| "meets-asking"
 	| "below-asking"
 	| "core-land"
+	| "demand-covers"
+	| "demand-short"
 	| "player";
 
 /** A party's answer to a proposal, with the measurement its rule compared, in centavos. */
@@ -142,7 +158,51 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 		},
 		settle: payInstalment,
 	},
+	interconnection: {
+		respond: interconnectionResponse,
+		settle(world, agreement) {
+			agreement.monthsPaid += 1;
+			if (agreement.monthsPaid >= agreement.terms.months) complete(world, agreement);
+		},
+	},
 };
+
+/** kW a city must already draw before the region connects it at a grid contract L's scale. */
+export const INTERCONNECTION_DEMAND = 100_000;
+
+/**
+ * How the region answers a request for interconnection: it accepts once the city draws at least
+ * `INTERCONNECTION_DEMAND`, the whole output of the largest contract it offers without one.
+ */
+function interconnectionResponse(
+	world: World,
+	agreement: AgreementOf<"interconnection">,
+): AgreementResponse {
+	let by = agreement.counterparty;
+	let measured = Math.round(world.data.stats.electricity.demand);
+	let accepted = measured >= INTERCONNECTION_DEMAND;
+	return {
+		by,
+		accepted,
+		reason: accepted ? "demand-covers" : "demand-short",
+		measured,
+		threshold: INTERCONNECTION_DEMAND,
+	};
+}
+
+/**
+ * The technologies agreements in force let `government` build on ahead of their era. A building
+ * started under one keeps its technology after the agreement ends.
+ */
+export function grantedTechnologies(world: World, government: string): string[] {
+	return Object.values(world.data.agreements).flatMap((agreement) =>
+		agreement.kind === "interconnection" &&
+		agreement.status === "active" &&
+		agreement.terms.grantee === government
+			? [agreement.terms.technology]
+			: [],
+	);
+}
 
 /**
  * How a seller answers a cession: never for a neighbouring city's built-up core, and otherwise

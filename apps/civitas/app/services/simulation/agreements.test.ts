@@ -14,9 +14,10 @@ import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
 
-import { activeAgreement, agreementsOf } from "./agreements";
+import { activeAgreement, agreementsOf, INTERCONNECTION_DEMAND } from "./agreements";
 import { MONTH } from "./calendar";
 import { toCentavos } from "./money";
+import { powerTerms } from "./power-offers";
 import { PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
@@ -126,6 +127,56 @@ describe("the player's own answers", () => {
 		});
 		sim.advanceTo(MONTH);
 		expect(sim.world.data.ledger.previous["a-g-ar-ba"]?.transfer).toBeUndefined();
+	});
+});
+
+describe("interconnection", () => {
+	/** Asks the province for grid contract L's technology for `months`. */
+	function ask(sim: Simulation, months: number) {
+		return sim.execute({
+			type: "propose-agreement",
+			actor: CITY,
+			kind: "interconnection",
+			grantor: PROVINCE,
+			technology: "regional-interconnection",
+			months,
+		});
+	}
+
+	test("the province connects a city that already draws contract M's output, and it may build contract L", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toMatchObject({ kind: "technology" });
+
+		unwrap(ask(sim, 2));
+		expect(agreementsOf(sim.world.data, CITY)[0]?.response).toMatchObject({
+			accepted: false,
+			reason: "demand-short",
+			threshold: INTERCONNECTION_DEMAND,
+		});
+
+		sim.world.data.stats.electricity.demand = INTERCONNECTION_DEMAND;
+		unwrap(ask(sim, 2));
+		expect(activeAgreement(sim.world, CITY, "interconnection")?.response?.reason).toBe(
+			"demand-covers",
+		);
+		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toBeUndefined();
+
+		sim.advanceTo(3 * MONTH);
+		expect(activeAgreement(sim.world, CITY, "interconnection")).toBeUndefined();
+		expect(powerTerms(sim.world, "gridContractLarge")?.gate).toMatchObject({ kind: "technology" });
+	});
+
+	test("only the region's grid technologies can be asked for", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let refused = sim.execute({
+			type: "propose-agreement",
+			actor: CITY,
+			kind: "interconnection",
+			grantor: PROVINCE,
+			technology: "diesel-generation",
+			months: 12,
+		});
+		expect(isFailure(refused) && refused.error.code).toBe("invalid-agreement");
 	});
 });
 

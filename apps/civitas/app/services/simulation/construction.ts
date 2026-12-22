@@ -18,6 +18,7 @@ import type { Owner } from "./system";
 import type { Building } from "./types";
 import type { World } from "./world";
 
+import { grantedTechnologies } from "./agreements";
 import {
 	CommandRejected,
 	checkDeposit,
@@ -87,7 +88,15 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 		if (world.data.accounts[request.actor] === undefined) {
 			return refuse("unknown-actor", message("command.unknown-actor", { actor: request.actor }));
 		}
-		let construction = constructionFigures(type, world.data.config.settings, world.data.time);
+		let builder = Object.values(world.data.governments).find(
+			(government) => government.account === request.actor,
+		);
+		let construction = constructionFigures(
+			type,
+			world.data.config.settings,
+			world.data.time,
+			builder === undefined ? [] : grantedTechnologies(world, builder.id),
+		);
 		if (construction === null) {
 			return refuse(
 				"technology-unavailable",
