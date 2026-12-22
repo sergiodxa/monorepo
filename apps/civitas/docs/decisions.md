@@ -71,6 +71,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Residents with qualifications; schools and clinics staffed by qualified residents, graduates
   each month and deaths from untreated urgent care —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md) to ADR-035 (first slice).
+- A school roll by grade and score band, year-end exams under a grade-progression policy, and
+  upper-secondary tracks —
+  [ADR-034](../../../docs/adr/civitas/ADR-034-education-cohorts-providers-and-skills.md).
 - Pupils and patients sent only to schools and clinics within 40 and 60 minutes, unserved
   demand reported as unreached or full —
   [ADR-033](../../../docs/adr/civitas/ADR-033-providers-across-buildings-and-qualified-workforce.md).

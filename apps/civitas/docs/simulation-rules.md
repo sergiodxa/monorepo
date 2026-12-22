@@ -97,7 +97,7 @@ of an owner it requested. Building fields stay on `Building`, owned by path.
 | `hydrology`                            | `aquifers`, `river`                                                                                                                                                                                           |
 | `census`                               | `buildings.*.residents`, `buildings.*.workers`, and the people and jobs figures in `stats` (`population`, `housingCapacity`, `laborForce`, `jobs`, `employed`, `commuters`, `inboundCommuters`, `unemployed`) |
 | `traffic`                              | `roads.segments.*.flow`                                                                                                                                                                                       |
-| `education`                            | `stats.education`                                                                                                                                                                                             |
+| `education`                            | `stats.education`, `schools`                                                                                                                                                                                  |
 | `healthcare`                           | `stats.healthcare`, `advances`                                                                                                                                                                                |
 | `development`                          | `stats.demand`                                                                                                                                                                                                |
 | `public-finance`                       | `debt`                                                                                                                                                                                                        |
@@ -284,9 +284,21 @@ healthcare shortfalls, so understaffing shows up in who moves.
 - **Seats** = each school's seats × the share of its teaching positions (70% of its jobs) filled
   by working-age residents holding `teacher`. `enrolled` is the students allocated a seat
   they can reach (below).
-- **Graduates**, monthly: primary at 12 and secondary at 18 (60% reach the last year), times
-  the enrolled share and the pass share at mark 70 given staffing. Graduates gain their
-  qualification through the `population` owner.
+- **The roll** (`school-roll.ts`) holds pupils grade by grade (primary 1–6, lower secondary
+  1–3, upper secondary 1–3 by track), each grade counted by score band (`SCORE_EDGES`, cut at
+  40–90). On the first day it runs, `seedRoll` seats each year of age's attending pupils.
+- **Year end** (`yearEnd`): every grade learns by its instruction, the teacher-staffed share,
+  then `progressGrade` applies the `grade-progression` policy: `strict`, `compensatory` (the
+  rule when none is in force: pass 70, subject spread 8) or `automatic`. Remediation recovers
+  30% of failing pupils, and 25% drop out once past the compulsory age of 18.
+- **Moving on**: primary 1 takes in the attending 6-year-olds; primary graduates earn `primary`
+  and enter lower secondary; lower-secondary finishers choose a track by `TRACK_CHOICE`
+  (general 40%, humanities 15%, computing 10%, sciences 9%, biology 8%, each of the three
+  technical tracks 6%), not yet limited by campus rooms; upper-secondary graduates earn their
+  track's qualification and leave. A score of 90 or more is honours.
+- **Graduates** gain their qualifications through the `population` owner's `qualify` request
+  once a year. `stats.education.exams` reports the results, and the invariant
+  `exams-account-for-every-pupil` checks them.
 
 **Healthcare** owns `stats.healthcare`:
 

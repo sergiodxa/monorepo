@@ -293,6 +293,8 @@ Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare 
 | `utility-tariffs/cross-subsidy`                                                        | law       | the two tariffs, plus `householdShare` (0–1, default 0.5) and `businessMultiplier` (1–5, default 1.5)                                                     |
 | `school-funding/public-provision`                                                      | —         | none; public schools funded by their owner, the rule when no policy is in force                                                                           |
 | `school-funding/per-student-payment`                                                   | —         | `perStudent` (180 a month): the education government pays private schools per enrolled pupil                                                              |
+| `grade-progression/strict`, `compensatory`                                             | —         | `pass` (70): the score a pupil needs to move up; `compensatory` is the rule when none is in force                                                         |
+| `grade-progression/automatic`                                                          | —         | every pupil moves up                                                                                                                                      |
 | `health-coverage/universal-public-insurance`                                           | —         | `benefitShare` (0.7): the public plan's share of a charge                                                                                                 |
 | `health-coverage/private-plans-only`                                                   | —         | no public plan                                                                                                                                            |
 | `health-coordination/private-primary`, `public-primary`, `public-only`, `private-only` | —         | which plan pays a claim first, or alone; `private-primary` when none is in force                                                                          |
@@ -348,10 +350,12 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 21. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 22. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 21 → 22**: the save gains an empty school roll; schools seat their pupils the next
+  day they run.
 - **Version 20 → 21**: the save gains aquifers at their natural heads and the river at its
   normal flow.
 - **Version 19 → 20**: the save gains `advances`, with none outstanding.
