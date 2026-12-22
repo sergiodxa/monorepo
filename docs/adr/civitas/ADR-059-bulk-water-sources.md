@@ -121,10 +121,11 @@ limits.
 
 ### Regional supply
 
-- **The agreement.** The city asks the government above it for 50,000 or 200,000 m³ a day, for
-  1 to 30 years. The seller is a municipality's province, or the nation for a capital like
-  Buenos Aires. It accepts and charges 0.60 for each m³ delivered, billed monthly. A city holds
-  or asks for one such agreement at a time.
+- **The agreement.** The city asks for 50,000 or 200,000 m³ a day, for 1 to 30 years. The seller
+  is the government holding the land along the map's edge, where every aqueduct enters: the
+  province, the same one that sells the city land. A map the city fills is sold to by the
+  government above it. The seller accepts and charges 0.60 for each m³ delivered, billed
+  monthly. A city holds or asks for one such agreement at a time.
 - **The station.** A 4×4 reception station receives the water. A trunk main is buried to it in
   a straight line from the map's nearest edge, and the station's price includes the main at
   1,200 a metre for the small one and 3,000 for the large. Over 10 km that comes to the table's
