@@ -173,6 +173,16 @@ times the cost. One round passes the yardstick once settled.
 Counting far trips at the road length between district centres overstated car-km by 7% at
 100,000; the junction's own routes by 3%. Sampled homes remove most of the bias.
 
+### Searching only junctions on far trips
+
+Tried on 2026-12-22 to cut the far trips' cost at ten million. Plain stretches of road between
+junctions were crossed edge by edge outside the heap, which left 14,500 of 38,000 nodes in it.
+Distances, chosen edges and loads matched the full search bit for bit. A tree still took 2.8–3.7
+ms against 2.5–3.4 ms for the full search. The heap was only half the cost; walking each stretch
+from both ends and ordering the tree for exact loads cost the rest. Keeping the heap in typed
+arrays gave 10–20% instead. The cost that grows with the square of the city's area is one full
+tree per district each round, so the remedy is fewer trees, not cheaper ones.
+
 ## References
 
 - [ADR-020](./ADR-020-accessibility-trip-demand-and-congested-assignment.md),
