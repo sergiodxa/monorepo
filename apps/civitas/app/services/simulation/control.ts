@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { WorldState } from "./types";
+import type { Government, Power, WorldState } from "./types";
 
 /** The parts of a world that decide who governs. */
 export type GovernedState = Pick<WorldState, "config" | "governments" | "player">;
@@ -16,4 +16,20 @@ export type GovernedState = Pick<WorldState, "config" | "governments" | "player"
 export function controlledGovernments(state: GovernedState): string[] {
 	if (state.config.settings.mode === "sandbox") return Object.keys(state.governments);
 	return [state.player.government];
+}
+
+/** The innermost government holding `power` over `territory`, or null when none does. */
+export function holderOf(
+	state: Pick<WorldState, "governments" | "territories">,
+	territory: string,
+	power: Power,
+): Government | null {
+	for (let current: string | null = territory; current !== null;) {
+		for (let government of Object.values(state.governments)) {
+			if (government.jurisdiction === current && government.powers.includes(power))
+				return government;
+		}
+		current = state.territories[current]?.parent ?? null;
+	}
+	return null;
 }

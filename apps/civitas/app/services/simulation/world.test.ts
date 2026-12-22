@@ -41,6 +41,7 @@ import type {
 	WorldStateV22,
 	WorldStateV23,
 	WorldStateV24,
+	WorldStateV25,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -529,6 +530,14 @@ describe("migrateState", () => {
 		).snapshot();
 		let { governance: _governance, ...rest } = fresh;
 		let save: WorldStateV18 = { ...rest, version: 18 };
+
+		expect(migrateState(save)).toEqual(fresh);
+	});
+
+	test("a version 25 save resumes with no approval and no expectations on record", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { opinion: _opinion, ...rest } = fresh;
+		let save: WorldStateV25 = { ...rest, version: 25 };
 
 		expect(migrateState(save)).toEqual(fresh);
 	});

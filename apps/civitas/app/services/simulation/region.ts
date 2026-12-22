@@ -12,6 +12,7 @@ import type { Random } from "@sdxc/random";
 import type { Government, WorldState } from "./types";
 import type { World } from "./world";
 
+import { holderOf } from "./control";
 import {
 	EMIGRANT_PROFILE,
 	laborForce,
@@ -121,14 +122,7 @@ export function governingGovernment(
 	state: Pick<WorldState, "governments" | "territories">,
 	territory: string,
 ): Government | null {
-	for (let current: string | null = territory; current !== null;) {
-		for (let government of Object.values(state.governments)) {
-			if (government.jurisdiction === current && government.powers.includes("public-spending"))
-				return government;
-		}
-		current = state.territories[current]?.parent ?? null;
-	}
-	return null;
+	return holderOf(state, territory, "public-spending");
 }
 
 /**

@@ -138,7 +138,7 @@ describe("saved roads", () => {
 		let old: WorldStateV17 = { ...rest, version: 17, layers: { ...layers, transport } };
 
 		let migrated = World.fromJSON(old);
-		expect(migrated.data.version).toBe(25);
+		expect(migrated.data.version).toBe(26);
 		expect(migrated.layers.transport.toJSON()).toEqual(transport);
 		for (let y = 0; y < migrated.data.config.height; y++) {
 			for (let x = 0; x < migrated.data.config.width; x++) {

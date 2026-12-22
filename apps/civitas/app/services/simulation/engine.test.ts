@@ -99,6 +99,7 @@ describe("time", () => {
 			"reliability",
 			"renewal",
 			"development",
+			"opinion",
 			"governance",
 			"history",
 		]);

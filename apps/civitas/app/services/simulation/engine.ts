@@ -51,6 +51,7 @@ import { history } from "./systems/history";
 import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
 import { migration } from "./systems/migration";
+import { opinion } from "./systems/opinion";
 import { publicFinance } from "./systems/public-finance";
 import { region } from "./systems/region";
 import { reliability } from "./systems/reliability";
@@ -80,6 +81,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	region,
 	publicFinance,
 	economy,
+	opinion,
 	governance,
 	leasing,
 	reliability,

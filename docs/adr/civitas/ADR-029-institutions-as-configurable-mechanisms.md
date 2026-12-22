@@ -278,3 +278,24 @@ The user answered on 2026-12-20:
 2. **Approval**: per age band against adapting expectations, as decided above.
 3. **Chamber votes**: opposition blocs support by an approval threshold, and the chair breaks
    ties, as decided above.
+
+Step 1, opinion, was built on 2026-12-22 as a monthly `opinion` system in the respond phase,
+after the economy closes the month and before `governance`:
+
+- **Components**, each measured so that more is better: `income` (wages less rent, income tax and
+  bills for a resident household), `employment` (employed and commuting workers over the labour
+  force), `affordability` (one less rent over wages), `electricity` and `water` (served share),
+  `schools` (enrolled over pupils) and `clinics` (treated over demand). A need nothing measures
+  counts as met.
+- **Satisfaction** is a logistic of the gap to the expectation over a sensitivity: 5% of the
+  expected value for income, 3 points of employment, and 5 points of every other share.
+  Expectations move halfway to a changed outcome in 12 months.
+- **Attribution**: income goes to the governments that collected tax in the city last month, in
+  proportion to what each took. Employment and affordability go to the holder of urban planning,
+  utilities to the holder of infrastructure, schools to education, and clinics to healthcare.
+- **Approval** weighs each adult band by its people, with band weights in `BAND_WEIGHTS`:
+  the young weigh schools and the old weigh clinics. The weights are constants for now, and a
+  scenario field later.
+- **State**: `opinion.expectations` holds the city's expectation for each component, and
+  `opinion.governments` holds each government's last approval with its components. Each
+  approval reaches the page as an `opinion` change.

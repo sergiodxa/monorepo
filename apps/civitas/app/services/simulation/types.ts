@@ -20,6 +20,7 @@ import type { Governance } from "./governance";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
+import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
@@ -383,7 +384,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 25;
+	version: 26;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -404,6 +405,11 @@ export interface WorldState {
 	aggregates: Record<string, AggregateCity>;
 	/** Agreements between governments, by id, from proposal to end. */
 	agreements: Record<string, Agreement>;
+	/** What residents expect of each outcome, and each government's approval last month. */
+	opinion: {
+		expectations: Partial<Record<ComponentId, number>>;
+		governments: Record<string, Opinion>;
+	};
 	governments: Record<string, Government>;
 	/** The government the player acts as; others are simulated. */
 	player: { government: string };
@@ -481,8 +487,13 @@ export interface MonthlyRecord {
 	demand: Stats["demand"];
 }
 
+/** A save from before residents judged their governments. */
+export interface WorldStateV25 extends Omit<WorldState, "version" | "opinion"> {
+	version: 25;
+}
+
 /** A save from before governments made agreements. */
-export interface WorldStateV24 extends Omit<WorldState, "version" | "agreements"> {
+export interface WorldStateV24 extends Omit<WorldStateV25, "version" | "agreements"> {
 	version: 24;
 }
 
@@ -644,6 +655,7 @@ export interface WorldStateV1 extends Omit<WorldStateV2, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV25
 	| WorldStateV24
 	| WorldStateV23
 	| WorldStateV22

@@ -60,6 +60,7 @@ import type {
 	WorldStateV22,
 	WorldStateV23,
 	WorldStateV24,
+	WorldStateV25,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -204,7 +205,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 21) return migrateState(migrateV21(state));
 	if (state.version === 22) return migrateState(migrateV22(state));
 	if (state.version === 23) return migrateState(migrateV23(state));
-	if (state.version === 24) return migrateV24(state);
+	if (state.version === 24) return migrateState(migrateV24(state));
+	if (state.version === 25) return migrateV25(state);
 	return state;
 }
 
@@ -281,8 +283,13 @@ function migrateV22(state: WorldStateV22): WorldStateV23 {
 }
 
 /** Version 24 governments had made no agreements, so none is proposed or in force. */
-function migrateV24(state: WorldStateV24): WorldState {
+function migrateV24(state: WorldStateV24): WorldStateV25 {
 	return { ...state, version: 25, agreements: {} };
+}
+
+/** Version 25 residents judged no government, so expectations start from the next month's outcomes. */
+function migrateV25(state: WorldStateV25): WorldState {
+	return { ...state, version: 26, opinion: { expectations: {}, governments: {} } };
 }
 
 /**
@@ -721,7 +728,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 25,
+				version: 26,
 				config,
 				content,
 				time: 0,
@@ -742,6 +749,7 @@ export class World {
 				governance: { streaks: {}, decisions: [] },
 				aggregates,
 				agreements: {},
+				opinion: { expectations: {}, governments: {} },
 				connections: [
 					{ id: "x-road", kind: "road", tile: roadTile },
 					{ id: "x-electricity", kind: "electricity", tile: roadTile },
