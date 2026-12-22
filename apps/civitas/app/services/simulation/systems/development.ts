@@ -23,7 +23,6 @@ import type {
 	TallerSurvey,
 } from "../diagnostics";
 import type { Rect } from "../geometry";
-import type { CommuteCost } from "../land-prices";
 import type { LeaseUse } from "../leases";
 import type { System, SystemContext } from "../system";
 import type { Building, Stats } from "../types";
@@ -35,12 +34,10 @@ import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
 import { rectsOverlap, rectTiles, tileKey } from "../geometry";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
-import { commutingCosts, commutingPremiums } from "../land-prices";
+import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { toCentavos } from "../money";
 import { capabilitiesOf, constructionFigures } from "../technology";
-import { carCostPerKm } from "../vehicle-costs";
-import { districtOf, travelSkims } from "../zones";
 
 /** Each zone code's name, as reports and commands write it. */
 const ZONE_NAMES = Object.fromEntries(
@@ -78,15 +75,6 @@ const USE_FOR_ZONE: Readonly<Record<Zone, LeaseUse | null>> = {
 
 /** The profit over cost a developer keeps, which the land premium leaves it. */
 const DEVELOPER_MARGIN = 0.15;
-
-/** Commuting trips a household makes a month: two a working day. */
-const TRIPS_PER_MONTH = 44;
-
-/** Minutes a full-time job takes a month, which turns the wage into a value of time. */
-const WORK_MINUTES_PER_MONTH = 22 * 8 * 60;
-
-/** The share of the wage a minute's commute costs a household, as travel studies value it. */
-const VALUE_OF_TIME_SHARE = 0.5;
 
 /** The share of homes a developer expects to stand empty at any time. */
 const EXPECTED_VACANCY = 0.05;
@@ -430,7 +418,7 @@ function placeType(
 	if (world.balance(businesses) < outlay(world, type)) return false;
 	let found = cache.get(type.id);
 	if (found === undefined) {
-		found = paying(world, findSites(world, builder, zone, type, regional), type);
+		found = paying(world, findSites(world, builder, zone, type, regional), type, zone);
 		cache.set(type.id, found);
 	}
 	if (found.length === 0) return false;
@@ -444,7 +432,7 @@ function placeType(
 	}
 	let use = USE_FOR_ZONE[zone];
 	if (use !== null)
-		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site)));
+		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site, zone)));
 	return true;
 }
 
@@ -465,7 +453,6 @@ function redevelop(
 	if ((highestTiers(world).get(zone) ?? 0) === 0 || demand <= 0) return null;
 	let tiers = world.content.densities;
 	let { businesses } = world.data.city;
-	let premiums: number[] | null = null;
 	let options: Array<{ building: Building; type: BuildingType; gain: number }> = [];
 	for (let building of world.buildings()) {
 		if (building.owner !== businesses || building.status !== "operating") continue;
@@ -485,8 +472,7 @@ function redevelop(
 			if (power > headroom.electricity || water > headroom.water) continue;
 			let needed = tiers[required]?.minLocationRent ?? 0;
 			if (needed > 0) {
-				premiums ??= districtPremiums(world);
-				if ((premiums[districtOf(world, building)] ?? 0) < needed) continue;
+				if (locationRent(world, building, zone) < needed) continue;
 			}
 			if (world.balance(businesses) < outlay(world, type)) continue;
 			options.push({ building, type, gain });
@@ -541,7 +527,7 @@ function tallerSurvey(
 		if (world.balance(world.data.city.businesses) < outlay(world, type)) return "funds";
 		let { sites, soft } = surveySites(world, builder, zone, type, regional);
 		if (sites.length === 0) return soft > 0 ? "soil" : "lot";
-		return paying(world, sites, type).length === 0 ? "land-value" : "lot";
+		return paying(world, sites, type, zone).length === 0 ? "land-value" : "lot";
 	});
 	return { type: type.id, floors: type.floors ?? 1, block };
 }
@@ -674,12 +660,11 @@ function highestTiers(world: World): Map<Zone, number> {
  * rent premium its density tier asks, the land value tall buildings need. A type the lowest
  * tiers allow pays off anywhere.
  */
-function paying(world: World, sites: Rect[], type: BuildingType): Rect[] {
+function paying(world: World, sites: Rect[], type: BuildingType, zone: Zone): Rect[] {
 	let tiers = world.content.densities;
 	let needed = tiers[requiredTier(tiers, type.floors ?? 1)]?.minLocationRent ?? 0;
 	if (needed <= 0 || sites.length === 0) return sites;
-	let premiums = districtPremiums(world);
-	return sites.filter((site) => (premiums[districtOf(world, site)] ?? 0) >= needed);
+	return sites.filter((site) => locationRent(world, site, zone) >= needed);
 }
 
 /** Whether the networks have room for the type's full load. */
@@ -754,35 +739,4 @@ function residualValue(world: World, type: BuildingType, location: number): numb
 		constructionMonths: type.constructionDays / (MONTH / DAY),
 		margin: DEVELOPER_MARGIN,
 	}).bid;
-}
-
-/**
- * The monthly rent a home at `site` commands over one in the occupied district with the costliest
- * commute to the city's jobs: what its household saves in running costs and in time at last
- * week's peak-hour traffic; none for a district no road joins to the jobs.
- */
-function locationRent(world: World, site: Rect): number {
-	return districtPremiums(world)[districtOf(world, site)] ?? 0;
-}
-
-/**
- * The monthly rent premium a home in each district commands over one in the occupied district
- * with the costliest commute to the city's jobs, at last week's peak-hour traffic.
- */
-function districtPremiums(world: World): number[] {
-	let skims = travelSkims(world);
-	let count = skims.km.length;
-	let jobs = Array.from({ length: count }, () => 0);
-	let occupied = Array.from({ length: count }, () => false);
-	for (let building of world.buildings()) {
-		let district = districtOf(world, building);
-		jobs[district] = (jobs[district] ?? 0) + building.workers;
-		if (building.residents > 0) occupied[district] = true;
-	}
-	let commute: CommuteCost = {
-		costPerKm: carCostPerKm(world),
-		valuePerMinute: (world.data.config.prices.wage / WORK_MINUTES_PER_MONTH) * VALUE_OF_TIME_SHARE,
-		tripsPerMonth: TRIPS_PER_MONTH,
-	};
-	return commutingPremiums(commutingCosts(skims, jobs, commute), occupied);
 }

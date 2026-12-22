@@ -12,6 +12,7 @@ import type { Command, RejectionCode, RejectionDetail } from "./commands";
 import type { DiagnosticsSummary } from "./diagnostics";
 import type { FloodRisk } from "./flood-risk";
 import type { Point } from "./geometry";
+import type { LandUse, LandValue, LandValueMap } from "./land-value";
 import type { Message } from "./messages";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 
@@ -43,7 +44,11 @@ export type ClientMessage =
 	/** Asks why the city is as it is, answered by `diagnostics` with the same `id`. */
 	| { type: "diagnostics"; id: number }
 	/** Asks how deep storms would flood each tile, answered by `flood-risk` with the same `id`. */
-	| { type: "flood-risk"; id: number };
+	| { type: "flood-risk"; id: number }
+	/** Asks a use's land value on every 40 m cell, answered by `land-value` with the same `id`. */
+	| { type: "land-value"; id: number; use: LandUse }
+	/** Asks what one place is worth and why, answered by `land-value-at` with the same `id`. */
+	| { type: "land-value-at"; id: number; point: Point; use: LandUse };
 
 /** The worker's answer to a `command` or `preview`. */
 export interface ResultMessage {
@@ -74,6 +79,10 @@ export type WorkerMessage =
 	| { type: "diagnostics"; id: number; diagnostics: DiagnosticsSummary }
 	/** The flood depths per tile for the 10-year and 100-year storms; zeros with hazards off. */
 	| { type: "flood-risk"; id: number; risk: FloodRisk }
+	/** A use's land value per cell, for the land-value overlay. */
+	| { type: "land-value"; id: number; map: LandValueMap }
+	/** One place's land value with every effect that raises or lowers it, largest first. */
+	| { type: "land-value-at"; id: number; value: LandValue }
 	/** The engine stopped, paused, and answers nothing more until the next `init`. */
 	| { type: "failed"; failure: EngineFailure };
 

@@ -428,6 +428,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			dirty = true;
 			return;
 		}
+		if (message.type === "land-value" || message.type === "land-value-at") return;
 		if (message.type === "saved" && autosaves.delete(message.id)) {
 			if (session === null) return;
 			let written = writeAutosave(localStorage, session.saveFile(message.state));

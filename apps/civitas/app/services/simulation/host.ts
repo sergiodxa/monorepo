@@ -19,6 +19,7 @@ import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
 import { refuseUncontrolled } from "./institutions";
+import { landValueAt, landValueMap } from "./land-value";
 import { restoreState } from "./start";
 
 /** Where the host reads the time and schedules its next frame. */
@@ -128,6 +129,14 @@ export class SimulationHost {
 		}
 		if (message.type === "flood-risk") {
 			return this.#post({ type: "flood-risk", id: message.id, risk: floodRisk(simulation.world) });
+		}
+		if (message.type === "land-value") {
+			let map = landValueMap(simulation.world, message.use);
+			return this.#post({ type: "land-value", id: message.id, map });
+		}
+		if (message.type === "land-value-at") {
+			let value = landValueAt(simulation.world, message.point, message.use);
+			return this.#post({ type: "land-value-at", id: message.id, value });
 		}
 		this.#post({ type: "saved", id: message.id, state: simulation.snapshot() });
 	}

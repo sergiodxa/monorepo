@@ -1,0 +1,102 @@
+/**
+ * Tests for land value: access to jobs sets a base, parks and schools raise it, industry and
+ * nuisances lower it by use and fade with distance, the caps keep any mix within bounds, and a
+ * source taken away leaves the value exactly as it was.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+
+import type { Point } from "./geometry";
+
+import { MONTH } from "./calendar";
+import { startConstruction } from "./commands";
+import { landValueAt, landValueMap } from "./land-value";
+
+/** A starter city two months in, with jobs to give land a base value. */
+function city() {
+	let sim = createSmallWorld({}, { trackChanges: false });
+	layoutStarterCity(sim);
+	sim.advanceTo(2 * MONTH);
+	return sim;
+}
+
+/** Puts an operating building of `type` at `at`, as if it had stood there for years. */
+function stand(sim: ReturnType<typeof city>, type: string, at: Point) {
+	let building = sim.world.content.buildings[type]!;
+	let placed = startConstruction(
+		sim.world,
+		building,
+		{ ...at, width: building.width, height: building.height },
+		sim.player,
+		[],
+	);
+	placed.status = "operating";
+	sim.world.touchBuilding(placed);
+	return placed;
+}
+
+describe("land value", () => {
+	test("access to the city's jobs gives land a base, and an empty map is worth nothing", () => {
+		let empty = createSmallWorld({}, { trackChanges: false });
+		expect(landValueAt(empty.world, { x: 10, y: 10 }, "homes").value).toBe(0);
+
+		let sim = city();
+		let map = landValueMap(sim.world, "homes");
+		expect(Math.max(...map.values)).toBeGreaterThan(0);
+	});
+
+	test("a park raises homes nearby more than far away, and names itself", () => {
+		let sim = city();
+		let near = { x: 2, y: 2 };
+		let far = { x: 44, y: 30 };
+		let before = landValueAt(sim.world, near, "homes");
+		let park = stand(sim, "park", { x: 0, y: 0 });
+
+		let after = landValueAt(sim.world, near, "homes");
+		let distant = landValueAt(sim.world, far, "homes");
+
+		expect(after.raise).toBeGreaterThan(before.raise);
+		expect(after.effects.some((each) => each.kind === "park" && each.source === park.id)).toBe(
+			true,
+		);
+		expect(distant.effects.some((each) => each.source === park.id)).toBe(false);
+	});
+
+	test("a factory lowers homes far more than industry, and a park beside it does not undo it", () => {
+		let sim = city();
+		let at = { x: 4, y: 4 };
+		let clean = landValueAt(sim.world, at, "homes");
+		stand(sim, "factory", { x: 0, y: 0 });
+
+		let homes = landValueAt(sim.world, at, "homes");
+		let industry = landValueAt(sim.world, at, "industry");
+		expect(homes.lower).toBeGreaterThan(industry.lower);
+		expect(homes.value).toBeLessThan(clean.value);
+
+		stand(sim, "park", { x: 6, y: 6 });
+		let mixed = landValueAt(sim.world, at, "homes");
+		expect(mixed.value).toBeLessThan(clean.value * (1 + mixed.raise));
+		expect(mixed.value).toBeGreaterThan(0);
+		expect(mixed.lower).toBeLessThanOrEqual(0.7);
+		expect(mixed.raise).toBeLessThanOrEqual(1);
+	});
+
+	test("taking a source away leaves the value exactly as it was", () => {
+		let sim = city();
+		let at = { x: 3, y: 3 };
+		let before = landValueAt(sim.world, at, "homes");
+		let factory = stand(sim, "factory", { x: 0, y: 0 });
+		expect(landValueAt(sim.world, at, "homes").lower).toBeGreaterThan(before.lower);
+
+		sim.world.removeBuilding(factory.id);
+		let after = landValueAt(sim.world, at, "homes");
+
+		expect(after.lower).toBeCloseTo(before.lower, 12);
+		expect(after.raise).toBeCloseTo(before.raise, 12);
+	});
+});

@@ -66,7 +66,7 @@ export const DENSITIES: ReadonlyArray<DensityTier> = [
 		id: "skyscraper",
 		maxFloors: null,
 		zones: [ZONE.residential, ZONE.commercial, ZONE.mixed],
-		minLocationRent: 30,
+		minLocationRent: 110,
 	},
 ];
 
