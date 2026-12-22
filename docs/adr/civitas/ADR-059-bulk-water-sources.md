@@ -61,6 +61,32 @@ electricity bought at 0.14 a kWh. Payback is the build cost over a year's margin
   months and raises the river pumps' allowance in dry ones.
 - **The storage tank** adds no water. It covers hourly peaks and a few days' outage.
 
+### The reservoir
+
+The reservoir is an embanked basin on riverside land, which suits the flat pampas better than
+damming the river's narrow valley.
+
+- **Marking it out.** The player drags a rectangle of land beside the river. The embankment
+  holds water 4 m above the rectangle's lowest ground, so higher ground inside is a dry bank.
+  The rectangle may not hold water or touch only the sea. It must hold at least 100,000 m³ and
+  ring at most 20,000 tiles, about 200 ha.
+- **What it costs.** 6 per m³ it holds, so 70 ha holding 2 M m³ costs the table's 12 M. The
+  works take two years, and upkeep is 5,000 a month.
+- **What it drowns.** Before anything is built, the survey lists every building, road tile and
+  line tile on the land, and the homes and residents among them. The build is refused while
+  homes are among them, until the player confirms flooding them. Another owner's building takes
+  the urban-planning power; another government's road or line refuses the build.
+- **How it runs**, each month when the river's allowance is set:
+  - When the river pumps want more than the river allows, each reservoir releases what it
+    holds, no faster than its full basin spread over a 90-day dry season. The pumps' allowance
+    rises by what it releases.
+  - Otherwise it fills from what the pumps leave, plus a tenth of the river's flow held back
+    from the flood.
+  - Developers plan on the river's firm allowance plus every working reservoir's dry-season
+    release.
+- **On the map** the reservoir is a building whose footprint is the area the player marked, so
+  demolishing it drains the land and saves need no terrain change.
+
 ### The waterworks in two halves
 
 The waterworks are placed as their first half: 30×30, 500,000 m³ a day, 200 M and two years.
@@ -82,8 +108,9 @@ type when the construction days are up.
 
 ### Saves
 
-Saves move to version 48. An existing game gains the estuary plants in its content and keeps
-every pump and well as it was.
+Saves move to version 48 for the estuary plants and to version 55 for the reservoir. Each time,
+an existing game gains the new water types in its content and keeps every pump and well as it
+was.
 
 ## Consequences
 
