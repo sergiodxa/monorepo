@@ -109,7 +109,7 @@ export default {
 					c: "I've added {$building} to the monthly bills: {$cost}, wages included. That's more than the {$surplus} we had to spare.",
 				},
 				advice:
-					"Staff wages are most of what a public building costs. Before the next one, make sure the surplus covers it: more taxpayers, a tax a little higher, or waiting until the town grows.",
+					"Most of what a public building costs is its staff. Taxpayers keep asking how the next one will be paid for when this one already takes more than we have left each month: more of them, a tax a little higher, or waiting until the town grows.",
 			},
 			"oil-up": {
 				first: {
@@ -118,7 +118,7 @@ export default {
 					c: "Bad news from abroad: oil rose {$change}. Our fuel bills follow within a quarter.",
 				},
 				advice:
-					"Fuel bought abroad is a cost we don't control. Power from the grid at a fixed contract price, solar and electric cars all keep the next jump out of our books.",
+					"Every jump in oil lands on our books. The firms that sell power on a fixed contract price, and the neighbours with solar panels, don't seem to notice it.",
 			},
 			"oil-down": {
 				first: {
@@ -127,7 +127,7 @@ export default {
 					c: "Good news from abroad: oil is down {$change}. Our fuel costs will ease over the coming months.",
 				},
 				advice:
-					"Cheap oil comes and goes. Enjoy the savings, but don't build the city's power on it.",
+					"Cheap oil comes and goes. The old hands at the treasury remember the last time a city built its power on it.",
 			},
 			"families-fuel": {
 				first: {
@@ -136,7 +136,7 @@ export default {
 					c: "Household fuel bills are up {$change}. People notice that at the pump before anywhere else.",
 				},
 				advice:
-					"A family that lives near its work drives less. Jobs and shops near the homes, and electric cars as the fleet renews, soften the next jump.",
+					"Families who live near their work hardly feel it. The ones who cross the city every day ask why there are no jobs or shops closer to home, and some are already looking at electric cars.",
 			},
 			"in-the-red": {
 				first: {
@@ -152,7 +152,7 @@ export default {
 					c: "I keep closing the books in the red. Sooner or later someone will ask me why.",
 				},
 				advice:
-					"There are two ways out: more coming in or less going out. Raise a tax a little, or trim {$reason} if you can. A loan buys you air; it won't get you out of the hole.",
+					"The money is running out: either more comes in or less goes out. A tax a little higher, or less spent on {$reason}, would close it. A loan buys air, but it won't get us out of the hole.",
 			},
 			surplus: {
 				first: {
@@ -170,7 +170,7 @@ export default {
 					c: ".input {$days :number}\n.match $days\none {{A {$building} renovation would take {$days} day and cost less than it saves. Rare to say that.}}\n* {{A {$building} renovation would take {$days} days and cost less than it saves. Rare to say that.}}",
 				},
 				advice:
-					"Renovate the {$building} when there's money in the till; the inspector shows what it costs and what it saves.",
+					"The caretakers at the {$building} say a renovation would pay for itself, and we have money in the till. The inspector shows what it costs and what it saves.",
 			},
 			emergency: {
 				first: {
@@ -188,7 +188,7 @@ export default {
 					b: "If next month goes like this one, we won't be able to pay.",
 				},
 				advice:
-					"This is the moment to fix the books: the chamber passes taxes now even with people angry. Raise one, or cut spending; a loan only buys time.",
+					"The chamber knows the books are broken, and for now it passes taxes even with people angry. A tax raised or spending cut now fixes them; a loan only buys time.",
 			},
 			"outside-tax": {
 				first: {
@@ -197,7 +197,7 @@ export default {
 					c: "{$government} touched {$tax}. I'll watch what it does to households' pockets.",
 				},
 				advice:
-					"Laws shows the new rate under the decisions of other governments. If it squeezes households, easing a tax of our own can soften it.",
+					"Families are counting what the new rate takes from them; Laws shows it under the decisions of other governments. Some ask whether the city could ease a tax of its own to soften it.",
 			},
 		},
 		utilities: {
@@ -212,7 +212,7 @@ export default {
 					b: "The fuel bill keeps its large share of our spending: {$amount} last month.",
 				},
 				advice:
-					"A grid contract sells power at a fixed price a kWh, and solar burns nothing; either takes the oil price out of the city's power bill.",
+					"The cities that buy their power on a fixed grid contract, or from solar, pay the same whatever oil does. Ours rises and falls with every barrel.",
 			},
 			"power-shortage": {
 				first: {
@@ -233,7 +233,7 @@ export default {
 					b: "People stop me in the street to ask about the power, and I've nothing good to tell them.",
 				},
 				advice:
-					"We need more generation: another plant, or solar if there's room. If there's already plenty, check the network view for a line that's full.",
+					"The crews say the plants are running flat out and still don't cover the demand; they ask for another plant, or solar where there's room. If there's plenty of generation, it's a full line, and the network view shows which.",
 			},
 			"water-shortage": {
 				first: {
@@ -253,7 +253,7 @@ export default {
 					b: "There are homes with dry taps. People are carrying water. That can't go on.",
 				},
 				advice:
-					"We need more water: a well where the ground allows it, or an intake on the estuary; more river pumps only share the same river. If supply is fine, check the network view for a main that's full.",
+					"The crews say the sources don't reach: more river pumps only share the same river, while a well or an estuary intake would bring new water. If supply is fine, it's a full main, and the network view shows which.",
 			},
 			"river-low": {
 				first: {
@@ -270,7 +270,7 @@ export default {
 					b: "More pumps on the river won't help: they all share the same thin stream.",
 				},
 				advice:
-					"Don't rely on the river alone: a well field or an estuary intake keeps water flowing in a dry month.",
+					"The pump crews worry about the next dry month. Towns with a well field or an estuary intake beside their river pumps kept their taps running last time.",
 			},
 			"water-inland": {
 				first: {
@@ -283,7 +283,7 @@ export default {
 					b: "The river still isn't enough, and the nearest shore is still {$distance} km to the {$direction}.",
 				},
 				advice:
-					"Buy the coastal land from the province and build an estuary plant there; its trunk main can cross the province's land by right of way. Or buy bulk water from the province: an aqueduct reception station brings it in from the edge of the map.",
+					"People ask why we don't buy coastal land from the province for an estuary plant; its trunk main could cross the province's land by right of way. Others point to bulk water from the province, brought by an aqueduct to a reception station at the edge of the map.",
 			},
 			"water-apart": {
 				first: {
@@ -296,7 +296,7 @@ export default {
 					b: "Still paying to run a water source that feeds nobody.",
 				},
 				advice:
-					"Lay a water main from the city's network to it, or build the next source beside our own streets.",
+					"The crews ask for a main from the city's network to reach it, or for the next source to stand beside our own streets.",
 			},
 			"power-apart": {
 				first: {
@@ -309,7 +309,7 @@ export default {
 					b: "Still running a plant that powers nobody.",
 				},
 				advice:
-					"Lay a power line from the city's grid to it, or build the next plant beside our own streets.",
+					"The crews ask for a line from the city's grid to reach it, or for the next plant to stand beside our own streets.",
 			},
 			"river-tight": {
 				first: {
@@ -322,7 +322,7 @@ export default {
 					b: "The city keeps drinking more from the same river. That margin is thin.",
 				},
 				advice:
-					"Before the dry season, add water that doesn't depend on rain: a well where the ground allows it, or an intake on the estuary.",
+					"The pump crews would sleep better with water that doesn't wait for rain before the dry season: a well where the ground allows it, or an intake on the estuary.",
 			},
 			"power-line-full": {
 				first: {
@@ -339,7 +339,7 @@ export default {
 					b: "Past that line, it's dark. The power just doesn't get there.",
 				},
 				advice:
-					"Relay that stretch in a bigger design; the network view shows which one. If it's already the biggest, run a second line from another side.",
+					"The linesmen ask for that stretch to be relayed in a bigger design; the network view shows which one. If it's already the biggest, they want a second line from another side.",
 			},
 			"water-line-full": {
 				first: {
@@ -356,7 +356,7 @@ export default {
 					b: "Past that main, the taps are dry.",
 				},
 				advice:
-					"Relay that main in a bigger design; the network view shows which one. If it's already the biggest, lay a second main from another side.",
+					"The crews ask for that main to be relayed in a bigger design; the network view shows which one. If it's already the biggest, they want a second main from another side.",
 			},
 			"power-line-largest": {
 				first: {
@@ -369,7 +369,7 @@ export default {
 					b: "The far end keeps losing power, and that line can't grow any more.",
 				},
 				advice:
-					"Run a second line to the buildings beyond it, from another side of the network, so one line doesn't carry them all.",
+					"The linesmen say no bigger line exists. They ask for a second one to the buildings beyond it, from another side of the network.",
 			},
 			"water-line-largest": {
 				first: {
@@ -382,7 +382,7 @@ export default {
 					b: "The far end keeps running short of water, and that main can't grow any more.",
 				},
 				advice:
-					"Lay a second main to the buildings beyond it, from another side of the network, so one main doesn't carry them all.",
+					"The crews say no bigger main exists. They ask for a second one to the buildings beyond it, from another side of the network.",
 			},
 			"power-holding-growth": {
 				first: {
@@ -397,7 +397,7 @@ export default {
 					b: "The city wants to grow and the grid won't let it. Still.",
 				},
 				advice:
-					"Add generation before more is built: another plant or solar. Developers start as soon as the network has room for their load.",
+					"Developers tell us they'll start the moment the network has room for their load: another plant, or solar, and they're ready.",
 			},
 			"water-holding-growth": {
 				first: {
@@ -412,7 +412,7 @@ export default {
 					b: "The city wants to grow and the water won't stretch. Still.",
 				},
 				advice:
-					"Add water before more is built: a well or an estuary intake. Developers plan on what a dry month delivers, so the river alone carries only a small city.",
+					"Developers plan on what a dry month delivers, and they say the river alone won't carry more than a small city. A well or an estuary intake would get them building.",
 			},
 			"plant-down": {
 				first: {
@@ -421,7 +421,7 @@ export default {
 					c: "Bad news: a {$building} stopped. Good news: we already know what's wrong.",
 				},
 				advice:
-					"Repairs come out of the maintenance budget; keep it funded and breakdowns get rarer. One more plant than you need covers the next one.",
+					"The crews say repairs come out of the maintenance budget, and a funded budget means fewer breakdowns. They'd also like a spare plant for the next one.",
 			},
 			"cut-off": {
 				first: {
@@ -430,7 +430,7 @@ export default {
 					c: "The phones haven't stopped since the breakdown. People want to know when service is back.",
 				},
 				advice:
-					"One plant shouldn't carry a whole network: a second one, or a link to the region, keeps service up while the crews repair. And fund maintenance, so plants break down less.",
+					"Families who went dark ask why one plant carries the whole network. The crews would like a second one, or a link to the region, and a maintenance budget that keeps plants from breaking.",
 			},
 			"diesel-loss": {
 				first: {
@@ -443,7 +443,7 @@ export default {
 					b: "We're still selling diesel power for less than it costs us.",
 				},
 				advice:
-					"Diesel is for emergencies. A small grid contract carries up to 10 MW at 0.14 a kWh and runs before the generators; a solar farm carries the load by day with no fuel bill at all.",
+					"Diesel was meant for emergencies, and the bills say so. A small grid contract carries up to 10 MW at 0.14 a kWh and runs before the generators; a solar farm carries the day with no fuel at all.",
 			},
 			"diesel-large": {
 				first: {
@@ -456,7 +456,7 @@ export default {
 					b: "The generators still carry the city, and the grid would still cost {$saving} less.",
 				},
 				advice:
-					"Once the city has 30,000 residents, sign a medium grid contract, 100 MW at 0.12 a kWh. Before that, a gas turbine does the job wherever the game has gas. Both run before the generators. Lay a transmission line from it if the streets along its edge fill up.",
+					"The generators cost far more than buying power. From 30,000 residents a medium grid contract brings 100 MW at 0.12 a kWh; before that, a gas turbine does the job wherever there's gas. Both run before the generators, and a transmission line helps if the streets along their edge fill up.",
 			},
 		},
 		streets: {
@@ -473,7 +473,7 @@ export default {
 					b: "Still no way in to those lots. They'll wait as long as we do.",
 				},
 				advice:
-					"Run a street to the zoned land, joined to the rest so it reaches the highway; lots fill once they have a way out.",
+					"Developers ask how they're meant to reach those lots: they want a street joined to the rest, all the way to the highway.",
 			},
 			"road-closed": {
 				first: {
@@ -484,7 +484,7 @@ export default {
 					e: "One street is closed after it broke. It's back in a couple of days.",
 				},
 				advice:
-					"Worn streets break. Funding maintenance keeps them in shape; the condition view shows which are worst.",
+					"Neighbours say they saw it coming: worn streets break. The crews ask for the maintenance budget, and the condition view shows which streets are worst.",
 			},
 			potholes: {
 				first: {
@@ -504,7 +504,7 @@ export default {
 					b: "There are streets that are more hole than road. People avoid them entirely.",
 				},
 				advice:
-					"Fund maintenance fully: at the full budget the crews resurface potholed streets to new, a partial one only patches, and a street left to break is rebuilt at full cost. At half the budget or less, it ends up costing the city more.",
+					"The crews say that with the full budget they resurface a potholed street to new; with part of it they only patch, and a street left to break is rebuilt at full cost. At half the budget or less it ends up costing us more.",
 			},
 			repaved: {
 				first: {
@@ -524,7 +524,7 @@ export default {
 					b: "Still more wear than repair. It adds up.",
 				},
 				advice:
-					"Fund maintenance fully: at the full budget a worn street is resurfaced to new; a broken one is rebuilt at full cost.",
+					"The crews ask for the full budget: with it a worn street is resurfaced to new, while a broken one has to be rebuilt at full cost.",
 			},
 		},
 		services: {
@@ -541,7 +541,7 @@ export default {
 					b: "It isn't one family: every week someone leaves for the same reason.",
 				},
 				advice:
-					"We need school places near where people live, and staffed. The services view shows where pupils have no seat or no school within reach.",
+					"The families who left say there was no school place near home, or no teacher for it. The services view shows where pupils have no seat or no school within reach.",
 			},
 			"leaving-care": {
 				first: {
@@ -556,7 +556,7 @@ export default {
 					b: "It isn't one family: every week someone leaves for the same reason.",
 				},
 				advice:
-					"We need clinics near where people live, and staffed. The services view shows where care doesn't reach.",
+					"The families who left say the clinic was too far or had nobody to see them. The services view shows where care doesn't reach.",
 			},
 			"leaving-both": {
 				first: {
@@ -571,7 +571,7 @@ export default {
 					b: "It isn't one family: every week someone leaves for the same reasons.",
 				},
 				advice:
-					"We need schools and clinics near where people live, and staffed. The services view shows where they don't reach.",
+					"The families who left talk about the school and the clinic: too far, or without staff. The services view shows where they don't reach.",
 			},
 			"school-too-far": {
 				first: {
@@ -588,7 +588,7 @@ export default {
 					c: "Every week, the same families ask me the same thing: when is a school coming?",
 				},
 				advice:
-					"Build a school nearer the homes, or enact school buses in Policies to carry pupils farther; the services view shows who is out of reach.",
+					"Parents ask for a school nearer home, or for school buses (in Policies) to carry the children farther. The services view shows who is out of reach.",
 			},
 			"school-too-far-by-bus": {
 				first: {
@@ -600,7 +600,8 @@ export default {
 					a: "Still children the bus can't take to school.",
 					b: "The buses keep running, and some families still go without a school.",
 				},
-				advice: "Build a school nearer those homes, or let the buses ride longer in Policies.",
+				advice:
+					"Parents say even the bus doesn't get there: they ask for a school nearer home, or for the buses to ride longer in Policies.",
 			},
 			"fewer-school": {
 				first: {
@@ -613,7 +614,7 @@ export default {
 					b: "Still the same question from newcomers: where's the school?",
 				},
 				advice:
-					"More school places near the homes would bring families that are choosing elsewhere today.",
+					"Families looking at the city ask first about school places near home, and choose elsewhere when there aren't any.",
 			},
 			"fewer-care": {
 				first: {
@@ -626,7 +627,7 @@ export default {
 					b: "Still the same question from newcomers: where's the clinic?",
 				},
 				advice:
-					"More clinic places near the homes would bring people who are choosing elsewhere today.",
+					"People looking at the city ask whether there's a clinic near home, and choose elsewhere when there isn't.",
 			},
 			"fewer-both": {
 				first: {
@@ -639,7 +640,7 @@ export default {
 					b: "Still the same questions from newcomers: the school, the clinic.",
 				},
 				advice:
-					"Schools and clinics near the homes would bring families who are choosing elsewhere today.",
+					"Families looking at the city ask about the school and the clinic near home, and choose elsewhere when they're missing.",
 			},
 			"word-spreading": {
 				first: {
@@ -652,7 +653,7 @@ export default {
 					b: "What the region hears about us gets worse every week.",
 				},
 				advice:
-					"Open the school or the health post that's missing now, before the families choosing us hear it. Good news travels back faster than bad.",
+					"Families in the region are starting to talk about the missing school or health post. Good news travels back faster than bad, if it comes before the word does.",
 			},
 			"first-bed": {
 				first: {
@@ -661,7 +662,7 @@ export default {
 					c: "We've reached the point where the city needs hospital beds of its own.",
 				},
 				advice:
-					"A ward needs an emergency department beside it; with both on one campus, residents get their bed here.",
+					"The doctors say a ward needs an emergency department beside it; with both on one campus, residents would get their bed here.",
 			},
 			"care-unmet": {
 				first: {
@@ -675,7 +676,8 @@ export default {
 					a: "We're still short on {$kind}.",
 					b: "Another month where we couldn't cover {$kind}.",
 				},
-				advice: "Open more of the module that gives {$kind}, or staff the ones you have.",
+				advice:
+					"Patients still wait for {$kind}. The doctors ask for more of the module that gives it, or staff for the ones we have.",
 			},
 			"care-referred": {
 				first: {
@@ -687,8 +689,7 @@ export default {
 					a: "We're still sending people elsewhere for {$kind}.",
 					b: "Another month of {$kind} given in other towns.",
 				},
-				advice:
-					"Care at home counts for more than care in another town. Build the module for {$kind} here when you can.",
+				advice: "Patients sent to another town for {$kind} ask why it can't be done here.",
 			},
 			"care-blocked": {
 				first: {
@@ -701,7 +702,7 @@ export default {
 					b: "Another month with that module idle.",
 				},
 				advice:
-					"Theatres need a ward and diagnostics on the same campus, a ward needs an emergency department, and intensive care needs a ward. Add what's missing beside it.",
+					"The doctors say a theatre needs a ward and diagnostics on the same campus, a ward needs an emergency department, and intensive care needs a ward. Until what's missing stands beside it, it waits.",
 			},
 			"schools-full": {
 				first: {
@@ -714,7 +715,7 @@ export default {
 					b: ".input {$pupils :number}\n.match $pupils\none {{There's still a pupil without a seat.}}\n* {{There are still {$pupils} pupils without a seat.}}",
 				},
 				advice:
-					"Build another school where the full ones are, or enlarge them; what counts is seats with teachers.",
+					"Parents where the schools are full ask for another school or a bigger one. What counts is seats with teachers.",
 			},
 			"teachers-from-region": {
 				first: {
@@ -727,7 +728,7 @@ export default {
 					b: "The schools still lean on teachers from out of town.",
 				},
 				advice:
-					"As residents qualify, they take these posts. A higher institute trains teachers from our own secondary graduates, and from 5,000 residents the province runs it.",
+					"The headteachers would rather hire our own. A higher institute trains teachers from our secondary graduates, and from 5,000 residents the province runs it.",
 			},
 			"clinicians-from-region": {
 				first: {
@@ -740,7 +741,7 @@ export default {
 					b: "The health buildings still lean on staff from out of town.",
 				},
 				advice:
-					"As residents qualify, they take these posts. A higher institute trains nurses from the biology track, and from 5,000 residents the province runs it. A city with a university and a hospital ward can add a faculty of medicine to train its own physicians.",
+					"The clinics would rather hire our own. A higher institute trains nurses from the biology track, and from 5,000 residents the province runs it; with a university and a hospital ward, a faculty of medicine trains physicians.",
 			},
 			"exams-better": {
 				first: {
@@ -760,7 +761,7 @@ export default {
 					b: "Another month of graduates earning what anyone would. That's a good school going to waste.",
 				},
 				advice:
-					"Schools pay off together with the jobs that use what they teach: zone for offices, factories and technical work near the graduates, and their wages follow.",
+					"Graduates ask where the jobs that use what they learned are: offices, factories and technical work near them would let their wages follow.",
 			},
 			"university-struggling": {
 				first: {
@@ -773,7 +774,7 @@ export default {
 					b: "Everyone at the private university is watching next year's enrolment.",
 				},
 				advice:
-					"Its students are the families of the lower middle class up who can pay the fees. A city that grows those families, with jobs that ask for a degree, fills its seats.",
+					"Its students come from families of the lower middle class up who can pay the fees. The owners say a city with more of those families, and jobs that ask for a degree, would fill its seats.",
 			},
 			"university-closing": {
 				first: {
@@ -786,7 +787,7 @@ export default {
 					b: "Still no reprieve for the private university. Its students will need seats somewhere.",
 				},
 				advice:
-					"When it closes, its students move to public seats with room, and the rest leave to study elsewhere. Seats at the national university, or a second one, keep them in the city.",
+					"When it closes, its students move to public seats with room and the rest leave to study elsewhere. Families ask whether the national university has room, or whether a second one could open.",
 			},
 			"specialists-untrained": {
 				first: {
@@ -799,7 +800,7 @@ export default {
 					b: "The theatres keep waiting for specialists we have no way to train.",
 				},
 				advice:
-					"Build a hospital ward and it will train them: physicians spend four years in residency there, with the region's specialists supervising the first.",
+					"The young physicians say they'd train here if there were a hospital ward: four years of residency, with the region's specialists supervising the first.",
 			},
 			"specialists-training": {
 				first: {
@@ -812,7 +813,7 @@ export default {
 					b: "A specialist takes four years to train, and ours are on the way.",
 				},
 				advice:
-					"More wards train more. Each new specialist also lets the wards take more residents, so the shortfall closes faster as it shrinks.",
+					"The residents say more wards would train more of them. Each new specialist also lets the wards take more, so the gap closes faster as it shrinks.",
 			},
 			"students-leave": {
 				first: {
@@ -825,7 +826,7 @@ export default {
 					b: "Our best students keep leaving to study. Some come back; many don't.",
 				},
 				advice:
-					"A national university keeps them studying here and draws students from the region. Those who leave come back only when jobs that ask for their degree stand open.",
+					"Families ask why their children have to leave to study, when a national university would keep them here and draw students from the region. Those who go come back only when jobs that ask for their degree stand open.",
 			},
 			"graduates-drained": {
 				first: {
@@ -838,7 +839,7 @@ export default {
 					b: "The university keeps graduating people we can't employ.",
 				},
 				advice:
-					"Degrees stay where the posts are: office towers ask nearly a third of their staff for a degree, and power plants, waterworks and factories hire engineers. Zone for them near the university.",
+					"The graduates say they went where the posts were: office towers ask nearly a third of their staff for a degree, and power plants, waterworks and factories hire engineers. Near the university, those posts would keep them.",
 			},
 			"exams-worse": {
 				first: {
@@ -847,7 +848,7 @@ export default {
 					c: "In proportion, fewer pupils moved up a grade than last year.",
 				},
 				advice:
-					"Schools teach best with all their teachers: check that every school is fully staffed.",
+					"Parents say the classes without a teacher are the ones falling behind; every school fully staffed teaches best.",
 			},
 		},
 		planning: {
@@ -871,7 +872,7 @@ export default {
 					b: "Another month close to the edge on water. The plans keep coming, but not for long.",
 				},
 				advice:
-					"Add water before growth stops: a well where the ground allows it, or an intake on the estuary. More pumps on the river only share the same river.",
+					"Developers say they'll stop when the water runs out, and more river pumps only share the same river. A well or an estuary intake would keep them building.",
 			},
 			"no-land": {
 				first: {
@@ -888,7 +889,7 @@ export default {
 					c: "The demand hasn't gone away. Neither has the shortage of land.",
 				},
 				advice:
-					"There's demand and no lots. Zone a couple more blocks along the streets, or raise the density where buildings already stand so they grow upwards.",
+					"Developers have buyers and no lots. They ask for a couple more blocks zoned along the streets, or more density where buildings already stand.",
 			},
 			"no-room": {
 				first: {
@@ -905,7 +906,7 @@ export default {
 					b: "Not a free lot left in the city. Every new home now needs land we don't have.",
 				},
 				advice:
-					"Buy land from the province next to the city, or build denser where we already build: taller buildings put more homes and offices on the same lots.",
+					"Developers say there's nowhere left inside the limits. They ask whether the city could buy land from the province next door, or let buildings rise taller on the lots we have.",
 			},
 			"shopping-away": {
 				first: {
@@ -922,7 +923,7 @@ export default {
 					b: "We're a town people sleep in and shop elsewhere: {$amount} left this month.",
 				},
 				advice:
-					"Zone commercial land near where people live. Shops keep the spending, the jobs and the turnover tax in the city.",
+					"Neighbours say they have to leave the city to shop. Shopkeepers would open near the homes if there were commercial land, and the spending, the jobs and the turnover tax would stay.",
 			},
 			"bad-sites": {
 				first: {
@@ -934,7 +935,8 @@ export default {
 					a: "Those awkward lots are still empty.",
 					b: "Still zoned land nobody can build on.",
 				},
-				advice: "Grade the ground level, or zone flatter land; the terrain view shows the slope.",
+				advice:
+					"Builders say the ground is too steep there; they ask for it graded level, or for flatter land zoned. The terrain view shows the slope.",
 			},
 			"developers-short": {
 				first: {
@@ -947,7 +949,7 @@ export default {
 					b: "Plans keep waiting for money.",
 				},
 				advice:
-					"Developers pay from what they earn on leases; cheaper land and a growing city refill them. Patience helps too.",
+					"Developers say they're waiting on their own money, which comes from what leases earn; cheaper land and a growing city refill it, in time.",
 			},
 			newcomers: {
 				first: {
@@ -971,7 +973,7 @@ export default {
 					b: "Another month with every home taken.",
 				},
 				advice:
-					"Zone more homes, or raise the density on residential land; developers build them when there's demand.",
+					"Families looking for a home find none. Builders say they'd build if more land were zoned for homes, or the density raised.",
 			},
 			"no-jobs": {
 				first: {
@@ -985,7 +987,8 @@ export default {
 					a: "Still no jobs for newcomers. The city isn't growing.",
 					b: "Another month with nowhere to work.",
 				},
-				advice: "Zone shops, offices or industry; jobs bring newcomers, and newcomers need homes.",
+				advice:
+					"Newcomers look around and find no work. Shopkeepers and firms ask for land zoned for shops, offices or industry.",
 			},
 			"region-better": {
 				first: {
@@ -998,7 +1001,7 @@ export default {
 					b: "People keep comparing, and we keep losing.",
 				},
 				advice:
-					"Lower what living here costs: taxes, rents and bills. Jobs nearby and good services make the city worth more than the move.",
+					"Families weighing the move say life costs less elsewhere: taxes, rents and bills. Jobs nearby and good services are what make them stay.",
 			},
 			"priced-out": {
 				first: {
@@ -1013,7 +1016,7 @@ export default {
 					b: "Households are still moving away because the rent outgrew their pay.",
 				},
 				advice:
-					"Zone more homes, or raise the density on residential land: with more homes standing empty, rents stop climbing.",
+					"Families priced out say there's nothing they can afford. Builders say that with more homes zoned, or more density, some would stand empty and rents would stop climbing.",
 			},
 			unemployment: {
 				first: {
@@ -1027,7 +1030,8 @@ export default {
 					a: "Still people out of work and out of money. They leave because they have to.",
 					b: "Another month with people who can't find work.",
 				},
-				advice: "Zone where jobs come: shops, offices or industry, near the homes.",
+				advice:
+					"The unemployed ask for work near home: shops, offices or industry zoned close to where they live.",
 			},
 			"buildings-worn": {
 				first: {
@@ -1039,7 +1043,8 @@ export default {
 					a: "Buildings keep wearing down.",
 					b: "Still more wear than upkeep.",
 				},
-				advice: "Fund maintenance fully; worn buildings cost more the longer they wait.",
+				advice:
+					"Owners say their buildings cost more to fix the longer the maintenance budget waits.",
 			},
 			"rents-falling": {
 				first: {
@@ -1052,7 +1057,7 @@ export default {
 					b: "Another month of empty homes. Cheaper rent hasn't brought the families yet.",
 				},
 				advice:
-					"Look at why families aren't coming: the region may pay better, or jobs, schools or care may be missing. If none of those, the city simply has more homes than it needs for now; they'll fill as it grows.",
+					"Landlords ask why families aren't coming: the region may pay better, or jobs, schools or care may be missing. If none of those, the city simply has more homes than it needs for now; they'll fill as it grows.",
 			},
 			"no-affordable-home": {
 				first: {
@@ -1067,7 +1072,7 @@ export default {
 					b: "Another month of people searching for a rent they can pay.",
 				},
 				advice:
-					"More homes, and denser ones, near the jobs: zone residential close to where people work, or raise the density there.",
+					"Workers ask for homes near their jobs that they can afford: more homes zoned close to where they work, and denser ones.",
 			},
 		},
 		environment: {
@@ -1082,7 +1087,7 @@ export default {
 					b: "Every car sold under the subsidy burns fuel for a decade. {$drag} of sales went that way again.",
 				},
 				advice:
-					"A subsidy helps families at the pump but slows the switch to electric cars. Phasing it out, or helping households another way, lets the fleet clean up as it renews.",
+					"Families thank us for the cheaper pump, but the car dealers say nobody switches to electric while fuel is subsidised. Some ask for the subsidy to fade out, or for help to come another way.",
 			},
 			"flood-storm": {
 				first: {
@@ -1091,7 +1096,7 @@ export default {
 					c: "The storm filled the low ground faster than it could drain.",
 				},
 				advice:
-					"Let's keep building off low ground: the flood-risk map shows how far the water reaches. Where homes already stand, raising the ground helps.",
+					"Families on low ground ask why we keep building where the water reaches; the flood-risk map shows how far. Where homes already stand, they ask for the ground to be raised.",
 			},
 			"flood-surge": {
 				first: {
@@ -1100,7 +1105,7 @@ export default {
 					c: "The sea rose over the low coast and into the streets.",
 				},
 				advice:
-					"Keep homes off the low coast: the flood-risk map shows how far the sea reaches. Where homes already stand, raising the ground helps.",
+					"Families on the low shore ask why we keep building where the estuary reaches; the flood-risk map shows how far. Where homes already stand, they ask for the ground to be raised.",
 			},
 			"flood-displaced": {
 				first: {
@@ -1109,7 +1114,7 @@ export default {
 					c: ".input {$people :number}\n.match $people\none {{One resident is out of their home after the flood.}}\n* {{{$people} residents are out of their homes after the flood.}}",
 				},
 				advice:
-					"Let's keep building off low ground: the flood-risk map shows how far the water reaches. Where homes already stand, raising the ground helps.",
+					"The families who lost their homes ask that nobody be housed where the water reaches again; the flood-risk map shows how far. Where homes already stand, raising the ground helps.",
 			},
 			air: {
 				first: {
@@ -1122,7 +1127,7 @@ export default {
 					b: "Still the same heavy air over the homes.",
 				},
 				advice:
-					"Keep industry and big roads away from homes, and plant trees: they take dust out of the air.",
+					"Neighbours complain of the dust from the industry and the big roads near their homes, and ask for trees: they take some of it out of the air.",
 			},
 			"exposure-industry": {
 				first: {
@@ -1139,7 +1144,7 @@ export default {
 					b: "The homes beside the plants fill the emergency rooms.",
 				},
 				advice:
-					"Keep homes away from factories and diesel plants: zone a buffer of shops or parks between them, or replace generators with cleaner power. Trees catch some of the dust, not the fumes or the noise.",
+					"Families beside the factories and diesel plants ask for some distance: shops or parks in between, or cleaner power instead of the generators. Trees catch some of the dust, not the fumes or the noise.",
 			},
 			"exposure-traffic": {
 				first: {
@@ -1156,7 +1161,7 @@ export default {
 					b: "Living on the main roads has become a health problem.",
 				},
 				advice:
-					"Take heavy traffic away from homes: a bypass around the neighbourhoods, or shops and offices facing the main roads instead of homes. Trees along them catch some of the dust, not the fumes or the noise.",
+					"Families on the main roads ask for the heavy traffic to go around them, by a bypass, or for shops and offices to face those roads instead of homes. Trees catch some of the dust, not the fumes or the noise.",
 			},
 			"exposure-other": {
 				first: {
@@ -1173,7 +1178,7 @@ export default {
 					b: "Those neighbourhoods fill the emergency rooms.",
 				},
 				advice:
-					"Look at what stands beside those homes and move one or the other apart. Parks and trees catch some of the dust.",
+					"Families there ask about whatever stands beside their homes, and want one or the other moved apart. Parks and trees catch some of the dust.",
 			},
 			noise: {
 				first: {
@@ -1186,7 +1191,7 @@ export default {
 					b: "The noise hasn't let up.",
 				},
 				advice:
-					"Put distance between homes and the noise: parks or offices between the houses and the big roads or industry.",
+					"Neighbours ask for some distance from the noise: parks or offices between the houses and the big roads or industry.",
 			},
 		},
 		politics: {
@@ -1197,7 +1202,7 @@ export default {
 					c: "The other side is pushing to raise {$tax}, with the deficit as their banner.",
 				},
 				advice:
-					"You've got a month. Close the deficit before the vote and the bill falls on its own; if it passes, you can veto it, but the street will make you pay.",
+					"The blocs give us a month. If the deficit closes before the vote, the bill falls on its own; if it passes, a veto stops it, but the street makes us pay for it.",
 			},
 			"opposition-cut": {
 				first: {
@@ -1206,7 +1211,7 @@ export default {
 					c: "With approval this low, the other side wants to cut {$tax}.",
 				},
 				advice:
-					"Win people back before the vote and the bill falls on its own. If it passes and the city can't afford it, you can veto it, at a cost on the street.",
+					"The blocs are counting on people's anger. Win them back before the vote and the bill falls on its own; if it passes and the city can't afford it, a veto stops it, at a cost on the street.",
 			},
 			"opposition-passed": {
 				first: {
@@ -1215,7 +1220,7 @@ export default {
 					c: "The bill on {$tax} went through. The veto's in your hands, and so is its cost.",
 				},
 				advice:
-					"Veto it only if the city can't live with it: a veto costs approval, and two thirds of the chamber can override it.",
+					"A veto costs approval, and two thirds of the chamber can override it. The old hands say to use it only if the city truly can't live with the law.",
 			},
 			"veto-overridden": {
 				first: {
@@ -1223,7 +1228,8 @@ export default {
 					b: "Two thirds voted against the veto. That one's lost.",
 					c: "They had the numbers: the veto fell.",
 				},
-				advice: "Count the votes before the next veto: two thirds of the chamber can overturn it.",
+				advice:
+					"The chamber showed it has two thirds. The old hands say to count the votes before the next veto.",
 			},
 			"bill-passed": {
 				first: {
@@ -1239,7 +1245,7 @@ export default {
 					c: "Our bill failed. The blocs weren't with us.",
 				},
 				advice:
-					"Win approval before sending it again: blocs vote with a popular government. It can go to the next session as it is.",
+					"The blocs vote with a popular government; with more approval, the bill could go back next session as it is.",
 			},
 			"approval-low": {
 				first: {
@@ -1252,7 +1258,7 @@ export default {
 					b: "Another month with the street against us.",
 				},
 				advice:
-					"Approval follows what people live with: see what weighs on it most and fix that first.",
+					"Approval follows what people live with. They say plainly what weighs on them most, and fixing that first is what they'd notice.",
 			},
 			"agreement-offer": {
 				first: {
@@ -1260,7 +1266,8 @@ export default {
 					b: "There's an agreement on the table. They want an answer.",
 					c: "We've been offered an agreement. Read the terms before you sign.",
 				},
-				advice: "Look at who pays and for how long, then accept or reject it.",
+				advice:
+					"The other government waits for an answer. Who pays and for how long is in the offer.",
 			},
 			"demand-building": {
 				first: {
@@ -1269,7 +1276,7 @@ export default {
 					c: "Three months of people going unserved, and the other side noticed. They want {$building} built.",
 				},
 				advice:
-					"Build it yourself before the vote, wherever you think best, and the bill falls on its own. If it passes, the money is set aside and you still get three months to build one your way.",
+					"If the city builds one before the vote, wherever it serves best, the bill falls on its own. If it passes, the money is set aside and we still have three months to build one our way.",
 			},
 			"demand-set-aside": {
 				first: {
@@ -1278,7 +1285,7 @@ export default {
 					c: "The demand is law: {$building}. The money will sit aside until it's built.",
 				},
 				advice:
-					"Build one where it serves best within three months and the money comes back; otherwise it goes up at their site. You can veto it before the money is set aside, at a cost on the street.",
+					"If we build one where it serves best within three months, the money comes back; otherwise it goes up at their site. A veto before the money is set aside stops it, at a cost on the street.",
 			},
 			"demand-maintenance": {
 				first: {
@@ -1287,7 +1294,7 @@ export default {
 					c: "The other side is campaigning on the city's upkeep. Their bill funds all of it.",
 				},
 				advice:
-					"Raise the maintenance budget before the vote and the bill falls on its own. If it passes, maintenance stays fully funded for a year.",
+					"If the maintenance budget goes up before the vote, the bill falls on its own. If it passes, maintenance stays fully funded for a year.",
 			},
 			"maintenance-fixed": {
 				first: {
@@ -1296,7 +1303,7 @@ export default {
 					c: "They carried the maintenance law. The streets will thank them; the till less so.",
 				},
 				advice:
-					"Plan the year's budget around it. If the city truly can't pay, you can veto it before it takes effect, at a cost on the street.",
+					"The year's budget has to fit it. If the city truly can't pay, a veto before it takes effect stops it, at a cost on the street.",
 			},
 		},
 	},
