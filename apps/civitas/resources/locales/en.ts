@@ -1468,6 +1468,7 @@ export default {
 		gridContractLarge: "Grid contract L",
 		gasTurbine: "Gas turbine",
 		combinedCyclePlant: "Combined-cycle gas plant",
+		solarPark: "Large solar farm",
 		waterPump: "Water pump",
 		well: "Well",
 		estuaryPlantStarter: "Estuary water plant, starter module",

@@ -227,6 +227,14 @@ describe("capabilitiesOf", () => {
 		);
 	});
 
+	test("tracking bifacial panels raise a large solar farm's output by a quarter", () => {
+		let tracked = capabilitiesOf({
+			type: "solarPark",
+			technology: ["crystalline-pv", "tracking-bifacial-pv"],
+		});
+		expect(tracked.electricityProduction).toBeCloseTo(125_000, 6);
+	});
+
 	test("an unknown type has no capabilities", () => {
 		expect(capabilitiesOf({ type: "missing" })).toEqual({});
 	});

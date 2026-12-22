@@ -1498,6 +1498,7 @@ export default {
 		gridContractLarge: "Contrato de red L",
 		gasTurbine: "Turbina de gas",
 		combinedCyclePlant: "Central de ciclo combinado",
+		solarPark: "Parque solar grande",
 		waterPump: "Bomba de agua",
 		well: "Pozo",
 		estuaryPlantStarter: "Planta potabilizadora del estuario, módulo inicial",

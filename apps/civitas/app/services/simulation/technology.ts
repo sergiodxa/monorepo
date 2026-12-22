@@ -112,6 +112,8 @@ export const TECHNOLOGIES: Readonly<Record<string, Technology>> = {
 		effects: [
 			{ target: { type: "solar" }, field: "electricityProduction", factor: 1.2 },
 			{ target: { type: "solar" }, field: "constructionCost", factor: 1.1 },
+			{ target: { type: "solarPark" }, field: "electricityProduction", factor: 1.25 },
+			{ target: { type: "solarPark" }, field: "constructionCost", factor: 1.1 },
 		],
 		renovationShare: 0.35,
 	},
