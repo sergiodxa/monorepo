@@ -449,6 +449,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `resourceDiscovery`                                   | survey           | revealed | revealed | ADR-037            |                                                                                    |
 | `sewerRequirement`                                    | dense            | —        | nowhere  | ADR-040            | or everywhere                                                                      |
 | `legislature`                                         | bills            | decree   | decree   | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once |
+| `opposition`                                          | proposes         | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills; silent: they propose none           |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                  |
 | `taxAssignment`                                       | shared           | local    | local    | ADR-031            | who levies each tax, and whether revenue is shared                                 |
 | `premiumPayment`                                      | monthly          | —        | —        | ADR-015            | land premiums in instalments at 8% a year, or upfront                              |
@@ -460,10 +461,11 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 33. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 34. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it.
 
+- **Version 33 → 34**: older saves play with `opposition: silent`.
 - **Version 32 → 33**: a Buenos Aires chamber gains its election calendar from the save's own
   date.
 - **Version 31 → 32**: bills gain `votesAt` and `nextVoteAt`, and Buenos Aires's moderate
