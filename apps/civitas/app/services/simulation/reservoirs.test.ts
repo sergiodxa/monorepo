@@ -19,6 +19,7 @@ import type { Building, WorldStateV54 } from "./types";
 
 import { BUILDING_TYPES, TERRAIN } from "./catalog";
 import { startConstruction } from "./commands";
+import { isSea } from "./elevation";
 import { rectTiles } from "./geometry";
 import { toCentavos } from "./money";
 import {
@@ -92,7 +93,23 @@ describe("surveying a reservoir", () => {
 			release: Math.round(storage / DRY_SEASON_DAYS),
 			cost: storage * RESERVOIR_COST_PER_CUBIC_METRE,
 			lost: { buildings: [], homes: 0, residents: 0, roadTiles: 0, lineTiles: 0 },
+			feeder: null,
 		});
+	});
+
+	test("away from the river, is fed by a trunk main from the nearest bank priced by its length", () => {
+		let sim = riversideWorld();
+		let area = { ...BASIN, y: 2 };
+		let survey = surveyReservoir(sim.world, area);
+		if (isFailure(survey)) throw survey.error;
+		let route = Array.from({ length: 10 }, (_, step) => ({ x: 20, y: 21 - step }));
+		let feeder = { from: { x: 20, y: 22 }, route, length: 100, cost: 100 * 35 };
+
+		expect(survey.data.feeder).toEqual(feeder);
+		expect(survey.data.cost).toBe(STORAGE * RESERVOIR_COST_PER_CUBIC_METRE + feeder.cost);
+		let preview = sim.preview(reservoir(sim, area));
+		if (isFailure(preview)) throw preview.error;
+		expect(preview.data.reservoir?.feeder).toEqual({ from: feeder.from, length: 100, cost: 3_500 });
 	});
 
 	test("floods the low part of a valley side up to the crest and leaves the slope above dry", () => {
@@ -107,14 +124,29 @@ describe("surveying a reservoir", () => {
 		expect(survey.data.storage).toBe(30 * 100 * depths.reduce((sum, depth) => sum + depth, 0));
 	});
 
-	test("refuses land away from the river, over its water, or too small to be worth it", () => {
+	test("refuses land with no river within reach of a feeder", () => {
+		let sim = riversideWorld();
+		let { width, height } = sim.world.layers.terrain;
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				let tile = { x, y };
+				if (sim.world.layers.terrain.get(tile) !== TERRAIN.water || isSea(sim.world, tile))
+					continue;
+				sim.world.setTile("terrain", tile, TERRAIN.grass);
+			}
+		}
+		let survey = surveyReservoir(sim.world, BASIN);
+
+		expect(isFailure(survey) && survey.error.code).toBe("needs-water");
+	});
+
+	test("refuses land over the river's water, or too small to be worth it", () => {
 		let sim = riversideWorld();
 		let code = (area: Rect) => {
 			let survey = surveyReservoir(sim.world, area);
 			return isFailure(survey) ? survey.error.code : null;
 		};
 
-		expect(code({ ...BASIN, y: 2 })).toBe("needs-water");
 		expect(code({ ...BASIN, height: 11 })).toBe("unbuildable-terrain");
 		expect(code({ ...BASIN, y: 20, height: 2 })).toBe("reservoir-too-small");
 	});

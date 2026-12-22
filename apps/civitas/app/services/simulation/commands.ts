@@ -1084,13 +1084,17 @@ function planReservoir(
 	let cost = toCentavos(plan.cost);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
+	let charges = crossingCharges(world, government, plan.feeder?.route ?? [], funds.data.own);
+	if (isFailure(charges)) return charges;
 	let technology = construction.technology;
 	return success({
-		cost: funds.data.own,
+		cost: funds.data.own + charges.data.total,
+		...rightOfWayOf(charges.data),
 		tiles,
 		reservoir: summaryOf(plan),
 		apply: () => {
 			payWork(world, government, cost, funds.data.contributions);
+			payRightOfWay(world, government, charges.data);
 			for (let building of drowned) demolishBuilding(world, building);
 			if (roads.length > 0) world.setRoads(roads, ROAD.none);
 			for (let network of UTILITY_NETWORKS) {

@@ -1368,8 +1368,8 @@ export default {
 			"not-an-upgrade":
 				"Un {$building} no puede convertirse en {$target}: una ampliación necesita un edificio en funcionamiento, de la misma categoría y tamaño, y un tipo más caro.",
 			"grown-not-placed": "Una {$building} se construye ampliando una {$from} en su terreno.",
-			"reservoir-drawn": "Un embalse se construye marcando el terreno junto al río que inunda.",
-			"needs-river": "Un embalse necesita el río junto al terreno que inunda.",
+			"reservoir-drawn": "Un embalse se construye marcando el terreno que inunda.",
+			"needs-river": "Un embalse necesita el río a menos de 5 km del terreno que inunda.",
 			"reservoir-too-small":
 				"Este terreno guardaría {$storage} m³, menos de los {$minimum} m³ que justifican un embalse.",
 			"reservoir-too-large": "Un embalse rodea como máximo {$tiles} casillas.",

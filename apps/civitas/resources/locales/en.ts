@@ -1336,8 +1336,8 @@ export default {
 			"not-an-upgrade":
 				"A {$building} cannot become a {$target}: an upgrade needs a working building, the same category and footprint, and a costlier type.",
 			"grown-not-placed": "A {$building} is built by expanding a {$from} on its site.",
-			"reservoir-drawn": "A reservoir is built by marking out the riverside land it floods.",
-			"needs-river": "A reservoir needs the river beside the land it floods.",
+			"reservoir-drawn": "A reservoir is built by marking out the land it floods.",
+			"needs-river": "A reservoir needs the river within 5 km of the land it floods.",
 			"reservoir-too-small":
 				"This land would hold {$storage} m³, under the {$minimum} m³ a reservoir is worth building for.",
 			"reservoir-too-large": "A reservoir rings at most {$tiles} tiles.",

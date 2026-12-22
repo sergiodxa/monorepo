@@ -11,7 +11,7 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
-import type { Rect } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { RiverMonth } from "./hydrology";
 import type { Message } from "./messages";
 import type { Building } from "./types";
@@ -23,6 +23,7 @@ export { RESERVOIR_TYPE } from "./catalog";
 import { elevationAt, isSea, isWater } from "./elevation";
 import { rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { message } from "./messages";
+import { networkKind } from "./utility-networks";
 
 /**
  * How high the embankment's crest stands above the lowest ground it rings, in metres: the water
@@ -47,6 +48,28 @@ export const RESERVOIR_MIN_STORAGE = 100_000;
 
 /** The most tiles one reservoir rings, about 200 ha on 10 m tiles. */
 export const RESERVOIR_MAX_TILES = 20_000;
+
+/** The farthest a reservoir off the river may be fed from its bank, 5 km on 10 m tiles. */
+export const RESERVOIR_MAX_FEEDER_TILES = 500;
+
+/** The design a feeder is buried as, whose price per metre it pays. */
+const FEEDER_DESIGN = "trunk-main";
+
+/**
+ * The main that fills a reservoir marked out away from the river: buried from the nearest river
+ * bank to the basin's edge, priced by its length, and paying right of way where it crosses land
+ * its builder does not govern.
+ */
+export interface ReservoirFeeder {
+	/** The river tile it draws from. */
+	from: Point;
+	/** The tiles it is buried along, between the river and the basin. */
+	route: Point[];
+	/** In metres. */
+	length: number;
+	/** In currency units, before any right of way. */
+	cost: number;
+}
 
 /** Why an area cannot hold a reservoir: a command's rejection code and the reason to show. */
 export class ReservoirRefusal extends Error {
@@ -84,12 +107,16 @@ export interface ReservoirSummary {
 	storage: number;
 	release: number;
 	lost: ReservoirLosses;
+	/** The main from the river a basin away from it needs, which the cost includes. */
+	feeder?: { from: Point; length: number; cost: number };
 }
 
 /** The summary of `survey` a preview or refusal carries to the page. */
 export function summaryOf(survey: ReservoirSurvey): ReservoirSummary {
-	let { hectares, storage, release, lost } = survey;
-	return { hectares, storage, release, lost };
+	let { hectares, storage, release, lost, feeder } = survey;
+	if (feeder === null) return { hectares, storage, release, lost };
+	let { from, length, cost } = feeder;
+	return { hectares, storage, release, lost, feeder: { from, length, cost } };
 }
 
 /**
@@ -101,14 +128,17 @@ export interface ReservoirSurvey {
 	hectares: number;
 	storage: number;
 	release: number;
+	/** Basin and feeder together. */
 	cost: number;
 	lost: ReservoirLosses;
+	/** None when the basin lies beside the river. */
+	feeder: ReservoirFeeder | null;
 }
 
 /**
- * Surveys a reservoir on `area`: land beside the river, never the sea, holding water to
- * `RESERVOIR_DEPTH` above its lowest tile, so ground higher than that is a dry bank inside the
- * embankment. Refused off the map, on water, away from the river, or too small or large to build.
+ * Surveys a reservoir on `area`: land, holding water to `RESERVOIR_DEPTH` above its lowest tile,
+ * so higher ground is a dry bank inside the embankment, and fed by a main from the river when
+ * it lies away from it. Refused off the map, on water, too far from the river, too small or large.
  */
 export function surveyReservoir(
 	world: World,
@@ -137,7 +167,8 @@ export function surveyReservoir(
 		}
 	}
 	let beside = rectEdgeNeighbors(area);
-	if (!beside.some((tile) => isWater(world, tile) && !isSea(world, tile))) {
+	let feeder = beside.some((tile) => isRiver(world, tile)) ? null : feederFor(world, area);
+	if (feeder === undefined) {
 		return failure(new ReservoirRefusal("needs-water", message("command.needs-river", {})));
 	}
 	let heights = tiles.map((tile) => elevationAt(world, tile));
@@ -159,9 +190,75 @@ export function surveyReservoir(
 		hectares: (tiles.length * tileArea) / 10_000,
 		storage,
 		release: Math.round(storage / DRY_SEASON_DAYS),
-		cost: storage * RESERVOIR_COST_PER_CUBIC_METRE,
+		cost: storage * RESERVOIR_COST_PER_CUBIC_METRE + (feeder?.cost ?? 0),
 		lost: lossesOn(world, area),
+		feeder,
 	});
+}
+
+function isRiver(world: World, tile: Point): boolean {
+	return isWater(world, tile) && !isSea(world, tile);
+}
+
+/** Each world's river tiles as generated; grading may since have filled some of them in. */
+const RIVER_TILES = new WeakMap<World, Point[]>();
+
+/** The river tiles of `world`, in row order, read again each time from the live terrain. */
+function riverTiles(world: World): Point[] {
+	let cached = RIVER_TILES.get(world);
+	if (cached === undefined) {
+		cached = [];
+		let { width, height } = world.layers.terrain;
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				if (isRiver(world, { x, y })) cached.push({ x, y });
+			}
+		}
+		RIVER_TILES.set(world, cached);
+	}
+	return cached.filter((tile) => isRiver(world, tile));
+}
+
+/**
+ * The feeder from the river tile nearest `area`, the first in row order among equals, buried in
+ * a straight line to the basin's nearest tile; none when no river lies within reach.
+ */
+function feederFor(world: World, area: Rect): ReservoirFeeder | undefined {
+	let nearest: { tile: Point; distance: number } | undefined;
+	for (let tile of riverTiles(world)) {
+		let distance = Math.hypot(gap(tile.x, area.x, area.width), gap(tile.y, area.y, area.height));
+		if (nearest === undefined || distance < nearest.distance) nearest = { tile, distance };
+	}
+	if (nearest === undefined || nearest.distance > RESERVOIR_MAX_FEEDER_TILES) return undefined;
+	let from = nearest.tile;
+	let to = {
+		x: Math.max(area.x, Math.min(from.x, area.x + area.width - 1)),
+		y: Math.max(area.y, Math.min(from.y, area.y + area.height - 1)),
+	};
+	let route = lineBetween(from, to).slice(1, -1);
+	let tileSize = world.data.config.tileSizeMeters;
+	let design = networkKind("water").designs.find((entry) => entry.id === FEEDER_DESIGN);
+	let length = route.length * tileSize;
+	return { from, route, length, cost: length * (design?.costPerMeter ?? 0) };
+}
+
+/** How far `value` lies outside the span from `start` over `size`, or 0 inside it. */
+function gap(value: number, start: number, size: number): number {
+	return Math.max(0, start - value, value - (start + size - 1));
+}
+
+/** Every tile on the straight line from `from` to `to`, both ends included, one step at a time. */
+function lineBetween(from: Point, to: Point): Point[] {
+	let steps = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+	let tiles: Point[] = [];
+	for (let step = 0; step <= steps; step++) {
+		let share = steps === 0 ? 0 : step / steps;
+		tiles.push({
+			x: Math.round(from.x + (to.x - from.x) * share),
+			y: Math.round(from.y + (to.y - from.y) * share),
+		});
+	}
+	return tiles;
 }
 
 /** Every building touching `area`, the homes and residents among them, and its roads and lines. */
