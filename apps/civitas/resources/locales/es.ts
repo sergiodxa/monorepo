@@ -918,6 +918,15 @@ export default {
 		"motorway-6": "Autopista",
 		"motorway-8": "Autopista ancha",
 	},
+	streetKinds: {
+		street: { named: "{$name}", numbered: "Calle {$number}" },
+		avenue: { named: "Av. {$name}", numbered: "Av. {$number}" },
+		arterial: { named: "Av. {$name}", numbered: "Av. {$number}" },
+		freeway: { named: "Autopista {$name}", numbered: "Autopista {$number}" },
+		highway: { named: "Ruta {$name}", numbered: "Ruta {$number}" },
+		passage: { named: "Pasaje {$name}", numbered: "Pasaje {$number}" },
+	},
+
 	provider: {
 		public: "Lo gestiona el municipio",
 		private: "Lo gestiona un contratista privado",

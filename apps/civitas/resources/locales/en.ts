@@ -890,6 +890,15 @@ export default {
 		"motorway-6": "Motorway",
 		"motorway-8": "Wide motorway",
 	},
+	streetKinds: {
+		street: { named: "{$name} Street", numbered: "Street {$number}" },
+		avenue: { named: "{$name} Avenue", numbered: "Avenue {$number}" },
+		arterial: { named: "{$name} Avenue", numbered: "Avenue {$number}" },
+		freeway: { named: "{$name} Freeway", numbered: "Freeway {$number}" },
+		highway: { named: "{$name} Highway", numbered: "Route {$number}" },
+		passage: { named: "{$name} Passage", numbered: "Passage {$number}" },
+	},
+
 	provider: {
 		public: "Run by the city",
 		private: "Run by a private contractor",
