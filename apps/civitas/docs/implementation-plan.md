@@ -52,6 +52,9 @@ isometric view is the project's last step.
 - **A sweep of `main`** follows every five or so landings: civitas-tests runs the full suite and
   `vp lint apps/civitas` on `main` under the lock. A red result is traced to the commit that
   caused it, and that commit's session and the coordinator are told.
+- **Decision record numbers** are taken at landing, from the records on `main`: while
+  rebasing, a new record in `docs/adr/civitas/` takes the next free number and every link to it
+  follows. A test fails when two records share a number.
 - **Save versions** are taken at landing, not reserved: while rebasing, the landing session
   takes `main`'s current version plus one and renumbers its upgrade step to match.
 - **New systems live in their own files**, in the phases ADR-025 defines once it lands.

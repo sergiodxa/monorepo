@@ -1,4 +1,4 @@
-# ADR-050: A City of Ten Million
+# ADR-052: A City of Ten Million
 
 ## Status
 
@@ -27,8 +27,10 @@ what breaks first on the way there, and what each system needs to fit a playable
   tower (4 × 4, 800), with office and mixed-use towers to match. Mostly highrises and some towers
   reach 60,000 to 80,000 per km² of residential land. Ten million on 203 km² needs about 49,000
   per km² overall.
-- Today development starts at most two private buildings a day, about 44,000 residents a year.
-  Growing to ten million that way would take centuries.
+- Developers start at least two buildings a day and keep starting more until they have begun a
+  quarter of the market's unmet demand, stopping sooner only when the market, the networks,
+  their funds or the free land run out. How fast a city reaches millions then depends on demand
+  and on zoned, served land, not on a fixed daily limit.
 
 ### How the measurements were taken
 
@@ -141,9 +143,9 @@ This is the user's choice. Two ways:
 A middle path keeps the full real-scale map from the start and unlocks districts to build in as
 the city grows: no change of bounds, with the cost of an empty large map paid from day one.
 
-The growth rate matters as much as the map. At two development starts a day no city reaches
-millions; developers will need to start projects in proportion to demand, which this record
-leaves to the development system's owners.
+The growth rate matters as much as the map. Development already starts projects in proportion
+to unmet demand, so the pace of growth comes from how much land the player zones and serves;
+a map with land still to unlock sets that pace directly.
 
 ## Consequences
 
