@@ -96,7 +96,7 @@ income in baskets, so the top class makes about twice the poorest.
 | Open dump                   | any               | nearly free: a fenced field                                                       | fills about 0.25 m² per tonne        | smoke and smell: PM2.5 into exposure; land value −20% beside it, fading over 2 km; leaches into the aquifer |
 | Sanitary landfill           | 200–5,000 t a day | about US$20 a tonne to run, plus cells built ahead                                | about 0.12 m² per tonne at 10 m fill | land value −13.7% beside a large one, −2.7% a small one, fading 5.9% or 1.3% a mile; methane                |
 | Sorting and recycling plant | 50–1,000 t a day  | about US$60 a tonne, less sales of materials                                      | a small industrial lot               | diverts 15–25% of what it takes; the rest goes on to a landfill; light noise and traffic                    |
-| Incinerator with energy     | 300–3,000 t a day | about US$500 per tonne a year of capacity to build, gate about twice a landfill's | a large industrial lot               | 550 kWh a tonne to the grid; NOx and PM2.5 into exposure; ash, a tenth of the weight, to a landfill         |
+| Incinerator with energy     | 300–3,000 t a day | about US$500 per tonne a year of capacity to build, gate about twice a landfill's | a large industrial lot               | 550 kWh a tonne to the grid; NOx and PM2.5 into exposure; ash, a quarter of the weight, to a landfill       |
 
 An open dump is a destination the player may choose at any time, not only one a city starts
 with: it is the cheap answer whose costs arrive later. A sorting and recycling plant earns a
@@ -165,7 +165,9 @@ buildings or trucks.
    between districts are ready, and join traffic once the bus work in the same code settles.
 2. Consequences: dirt, illness, land value, approval and burning, landed close behind step 1,
    since until then an open dump costs nothing beyond its price.
-3. Recycling and the incinerator, with its power to the grid and its air pollution.
+3. Recycling and the incinerator, with its power to the grid and its air pollution, both in
+   proportion to what the trucks bring it; a city that leaves its waste uncollected also loses
+   families, as it does without schools or care.
 4. Contractors per zone and a regional landfill by agreement.
 
 ## Consequences

@@ -48,7 +48,7 @@ const INCOME_ELASTICITY = 0.2;
 const REFERENCE_BASKETS = 2;
 
 /** Share of an incinerator's intake left as ash, which goes on to a landfill or dump. */
-export const ASH_SHARE = 0.1;
+export const ASH_SHARE = 0.25;
 
 /** Steps an incinerator's day of burning is rounded to before it sets its power and smoke. */
 const FEED_STEPS = 20;

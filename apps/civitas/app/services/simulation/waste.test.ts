@@ -18,7 +18,7 @@ import { DAY, MONTH } from "./calendar";
 import { explain } from "./diagnostics";
 import { landValueAt } from "./land-value";
 import { RECYCLING_PRAISE, updateOpinion } from "./opinion";
-import { buildingEmission, exposureAt } from "./pollution";
+import { buildingEmission, exposureAt, exposureBySource } from "./pollution";
 import { PRESETS } from "./settings";
 import {
 	ASH_SHARE,
@@ -607,7 +607,7 @@ describe("full sites", () => {
 });
 
 describe("incineration", () => {
-	test("burns what reaches an incinerator and sends a tenth on as ash", () => {
+	test("burns what reaches an incinerator and sends a quarter on as ash", () => {
 		let world = collectingWorld();
 		let owner = cityAccount(world);
 		place(world, "house", 2, 2, { residents: 1_000 });
@@ -674,5 +674,32 @@ describe("incineration", () => {
 		expect(half.feed).toBe(0.5);
 		expect(half.power).toBeCloseTo(capabilities.electricityProduction! / 2);
 		expect(half.nox).toBeCloseTo(capabilities.nox! / 2);
+	});
+
+	test("restamps the air around an incinerator the day its intake changes", () => {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let world = sim.world;
+		let generator = world.buildings().find((building) => building.type === "generator")!;
+		world.removeBuilding(generator.id);
+		let incinerator: Building = { ...generator, id: world.nextId("b"), type: "incinerator" };
+		world.addBuilding(incinerator);
+		let capacity = world.content.buildings.incinerator!.capabilities.wasteBurning!;
+		let centre = { x: incinerator.x + 5, y: incinerator.y + 5 };
+		sim.advanceTo(world.data.time + DAY);
+		let noxAt = (burned: number) => {
+			world.data.waste!.burned = { [incinerator.id]: burned };
+			let sources = exposureBySource(world, centre);
+			return Object.values(sources).reduce((sum, exposure) => sum + exposure.nox, 0);
+		};
+
+		let idle = noxAt(0);
+		let full = noxAt(capacity);
+		let half = noxAt(capacity / 2);
+		let stopped = noxAt(0);
+
+		expect(full).toBeGreaterThan(idle);
+		expect(half - idle).toBeCloseTo((full - idle) / 2, 3);
+		expect(stopped).toBeCloseTo(idle, 6);
 	});
 });
