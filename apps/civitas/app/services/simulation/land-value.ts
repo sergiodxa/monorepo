@@ -17,6 +17,7 @@ import type { World } from "./world";
 import { YEAR } from "./calendar";
 import { ROAD, TERRAIN, ZONE } from "./catalog";
 import { AIR_CELL_TILES } from "./environment";
+import { compareIds } from "./graph";
 import { exposureInCell, PM25_BACKGROUND, pollutionOf, SOURCE_KINDS } from "./pollution";
 import { pavementState } from "./reliability";
 import { pavementCondition } from "./road-wear";
@@ -232,11 +233,18 @@ export function landValueAt(world: World, point: Point, use: LandUse): LandValue
 	if (nuisance.air !== 0) {
 		effects.push({ kind: "air", source: loudest(grid, cell, "pm25"), amount: nuisance.air });
 	}
-	effects.sort((a, b) => Math.abs(b.amount) - Math.abs(a.amount));
+	effects.sort(
+		(a, b) => Math.abs(b.amount) - Math.abs(a.amount) || compareIds(effectId(a), effectId(b)),
+	);
 	let { raise, lower } = capped(grid, cell, use);
 	let value = base * (1 + raise) * (1 - lower);
 	let perSquareMeter = value * world.data.config.prices.rentPerSquareMeter;
 	return { base, raise, lower, value, perSquareMeter, effects };
+}
+
+/** An effect's kind and maker, so equal effects list alike in a loaded game and a running one. */
+function effectId(effect: LandValueEffect): string {
+	return `${effect.kind}|${effect.source ?? ""}`;
 }
 
 /** A use's land value on every cell, for the overlay. */

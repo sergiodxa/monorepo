@@ -153,7 +153,7 @@ describe("land value", () => {
 		expect(raises(sim.world)).toEqual(raises(fresh));
 	});
 
-	test("a year of random commands keeps every cell's effects as a freshly loaded city stamps them", () => {
+	test("a year of random commands keeps every cell's effects, in order, as a freshly loaded city lists them", () => {
 		let watch = () => {
 			let checked = -1;
 			return (world: World) => {
@@ -172,7 +172,7 @@ describe("land value", () => {
 								let listed = effects.map(
 									(effect) => `${effect.kind}|${effect.source}|${effect.amount}`,
 								);
-								return { raise, lower, effects: listed.sort() };
+								return { raise, lower, effects: listed };
 							}),
 						),
 					);
@@ -210,7 +210,7 @@ describe("land value", () => {
 				return {
 					raise,
 					lower,
-					effects: listed.map((each) => `${each.kind}|${each.source}|${each.amount}`).sort(),
+					effects: listed.map((each) => `${each.kind}|${each.source}|${each.amount}`),
 				};
 			});
 		let segments = Object.values(sim.world.data.roads.segments);
