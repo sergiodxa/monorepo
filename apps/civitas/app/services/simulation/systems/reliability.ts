@@ -28,7 +28,7 @@ import {
 	repairCost,
 	wearRate,
 } from "../reliability";
-import { carDamage, potholesOf } from "../road-wear";
+import { carDamage, potholesOf, segmentSteps } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { figuresOf } from "../technology";
 
@@ -234,7 +234,7 @@ function checkRoadFailure(
 	let frequency = FAILURE_FREQUENCY[settings.failures];
 	if (frequency === 0 || segment.outage !== undefined || segment.condition === undefined) return;
 	let condition = conditionAt(segment.condition, now);
-	let km = (Math.max(1, segment.via.length) * world.data.config.tileSizeMeters) / 1000;
+	let km = (segmentSteps(world, segment) * world.data.config.tileSizeMeters) / 1000;
 	let chance = 1 - Math.exp((-hazardPerYear(condition, ROAD_FAILURE, frequency) * km) / 12);
 	if (failureDraw(world.data.config.seed, segment.id, Math.floor(now / MONTH)) >= chance) return;
 	let restored = Math.min(FULL_CONDITION, Math.round(condition) + REPAIR_RESTORES);
@@ -351,7 +351,7 @@ function segmentReplacement(world: World, segment: RoadSegment): number {
 	let street = ROAD_DESIGNS["street-2"];
 	if (design === undefined || street === undefined) return 0;
 	let perTile = (world.data.config.prices.road * design.costPerMeter) / street.costPerMeter;
-	return Math.max(1, segment.via.length) * perTile;
+	return segmentSteps(world, segment) * perTile;
 }
 
 /** Fills the report's average conditions and what stands out of service at the month's close. */

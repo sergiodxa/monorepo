@@ -29,6 +29,14 @@ export function pavementCondition(world: World, segment: RoadSegment): number {
 	return Math.floor(condition / CONDITION_BAND) * CONDITION_BAND;
 }
 
+/**
+ * The tile-to-tile steps a segment runs, at least one: its length in tiles, read from the road
+ * graph, since its `via` holds only the turns.
+ */
+export function segmentSteps(world: World, segment: RoadSegment): number {
+	return Math.max(1, world.network().tilesOf(segment.id).length - 1);
+}
+
 /** The potholes on a segment now. */
 export function potholesOf(world: World, segment: RoadSegment): Potholes {
 	return potholesAt(pavementCondition(world, segment));
@@ -36,7 +44,7 @@ export function potholesOf(world: World, segment: RoadSegment): Potholes {
 
 /** Vehicle-km driven along a segment in a month at its last peak-hour flow. */
 export function monthlyVehicleKm(world: World, segment: RoadSegment): number {
-	let km = (Math.max(1, segment.via.length) * world.data.config.tileSizeMeters) / 1_000;
+	let km = (segmentSteps(world, segment) * world.data.config.tileSizeMeters) / 1_000;
 	return segment.flow * PEAK_FLOW_TO_MONTHLY_TRIPS * km;
 }
 
