@@ -358,6 +358,7 @@ export default {
 		transport: "Transporte",
 		environment: "Ambiente",
 		services: "Escuelas y centros de salud",
+		economy: "Economía",
 	},
 	settings: {
 		mode: "A quién jugás",
@@ -389,6 +390,7 @@ export default {
 		staffing: "Personal de escuelas y centros de salud",
 		internet: "Red de internet",
 		gas: "Red de gas",
+		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
 		opposition: "Proyectos de la oposición",
@@ -439,6 +441,12 @@ export default {
 		gas: {
 			on: "Las calles tienden caños de gas",
 			off: "Apagada: los edificios se calefaccionan con electricidad",
+		},
+		growthPace: {
+			fixed: "Fijo: la demanda de afuera no cambia",
+			slow: "Lento",
+			normal: "Normal",
+			fast: "Rápido",
 		},
 		taxAssignment: {
 			shared: "La Nación cobra el impuesto a las ganancias y coparticipa una parte",

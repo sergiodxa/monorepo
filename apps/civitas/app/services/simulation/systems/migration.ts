@@ -16,6 +16,7 @@ import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
+import { connectionsOf } from "../growth";
 import { arrivingHousehold, cityShare, residentHousehold } from "../households";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
@@ -33,12 +34,13 @@ export const migration: System = {
 			if (cohorts === undefined) return;
 			let random = world.random("migration");
 			let { stats } = world.data;
-			let { connections, migration: rules, prices } = world.data.config;
+			let { migration: rules, prices } = world.data.config;
 			let { external, households } = world.data.city;
 
 			let offer = arrivingHousehold(world);
 			let room = housingCapacity(world) - totalPopulation(cohorts);
-			let openJobs = stats.jobs - stats.employed + (connections.regionalJobs - stats.commuters);
+			let openJobs =
+				stats.jobs - stats.employed + (connectionsOf(world).regionalJobs - stats.commuters);
 			let movers =
 				offer === null || offer.workers === 0 || room <= 0
 					? 0

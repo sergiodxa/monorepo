@@ -63,6 +63,11 @@ export interface GameSettings {
 	internet: "on" | "off";
 	/** Whether streets lay gas mains, or every building heats with power; older saves play with it on. */
 	gas: "on" | "off";
+	/**
+	 * How the outside market and the region follow the city: `fixed` keeps them constant, the others
+	 * let them grow with it at a capped yearly rate; saves from before it play `fixed`.
+	 */
+	growthPace: "fixed" | "slow" | "normal" | "fast";
 }
 
 /** The settings a player chooses, with the preset's name kept apart. */
@@ -76,7 +81,8 @@ export type SettingGroup =
 	| "infrastructure"
 	| "transport"
 	| "environment"
-	| "services";
+	| "services"
+	| "economy";
 
 /** A setting picked from a fixed list of values. */
 export interface ChoiceSetting {
@@ -158,6 +164,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("resourceDiscovery", "environment", "ADR-037", ["survey", "revealed"]),
 	choice("sewerRequirement", "environment", "ADR-040", ["dense", "everywhere", "nowhere"]),
 	choice("staffing", "services", "ADR-033", ["qualified", "any"]),
+	choice("growthPace", "economy", "ADR-054", ["fixed", "slow", "normal", "fast"]),
 	choice("internet", "infrastructure", "ADR-044", ["on", "off"]),
 	choice("gas", "infrastructure", "ADR-044", ["on", "off"]),
 ];
@@ -197,6 +204,7 @@ const REALISTIC: GameSettings = {
 	staffing: "qualified",
 	internet: "on",
 	gas: "on",
+	growthPace: "fixed",
 };
 
 /**

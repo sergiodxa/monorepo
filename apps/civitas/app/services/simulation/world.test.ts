@@ -52,6 +52,7 @@ import type {
 	WorldStateV33,
 	WorldStateV34,
 	WorldStateV35,
+	WorldStateV36,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -563,6 +564,19 @@ describe("migrateState", () => {
 		let save: WorldStateV34 = { ...fresh, version: 34, governance };
 
 		expect(migrateState(save)).toEqual(fresh);
+	});
+
+	test("a version 36 save plays on at a fixed pace, with its configured market", () => {
+		let fresh = createSmallWorld().snapshot();
+		let settings = { ...fresh.config.settings, growthPace: "normal" as const };
+		let { exportMarket: _exportMarket, ...rest } = fresh;
+		let save: WorldStateV36 = { ...rest, version: 36, config: { ...fresh.config, settings } };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.config.settings.growthPace).toBe("fixed");
+		expect(migrated.exportMarket).toEqual({ jobs: fresh.config.connections.industrialMarket });
+		expect(migrated).toEqual(fresh);
 	});
 
 	test("a version 33 save keeps the opposition silent, its blocs ready to propose", () => {

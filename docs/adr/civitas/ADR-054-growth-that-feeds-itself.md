@@ -1,0 +1,49 @@
+# ADR-054: Growth that feeds itself, with a capped rate
+
+## Status
+
+Proposed
+
+## Context
+
+A well-run city stopped at about 1,450 residents, whatever its player did. Probes with a scripted
+player that zoned, added plants and services and relayed full mains showed why:
+
+- The outside market for the city's industry was a constant, 400 jobs, and nothing raised it.
+- Homes are built for open jobs and industry for idle workers, and the only seed between them was a
+  fixed regional labour pool of 40, so growth trickled.
+- Regional jobs and labour (120 and 40) stayed the same at 500 residents and at 50,000.
+
+The user's rule is that a city gains more residents each year as it grows, until something the
+player can act on binds (land, density, power, water, roads, services, housing cost or money), and
+that Why? names it. Targets for a well-run city at normal pace: about 1,000 residents by year 2,
+10,000 to 15,000 by year 10, about 100,000 by year 20 and a million near year 40.
+
+## Decision
+
+A new game setting, `growthPace`, chooses how the city's outside demand behaves: `fixed` (the
+constant market and connections, as before), `slow`, `normal` or `fast`.
+
+- **The outside market follows the city.** `exportMarket.jobs` is saved state. Each month it moves
+  towards a ceiling of `max(base, 0.5 × residents)`, by at most the yearly rate cap over twelve, and
+  falls towards it at the same pace when the city shrinks. A city that grows earns a larger market;
+  one that stalls stops raising it; one that loses residents loses demand gradually.
+- **The rate is capped, never the size.** The yearly cap is `0.12 + 0.18 / (1 + residents / 20,000)`:
+  about 30% for a young city, 21% at 20,000, 15% at 100,000 and 12% at a million. `slow` takes two
+  thirds of it and `fast` one and a half times.
+- **The region scales with the city.** Regional jobs become `max(base, 0.05 × residents)` and the
+  regional labour pool `max(base, 0.1 × residents)`, so the first homes and jobs no longer wait on
+  a pool of 40.
+- `fixed` keeps the configured constants, so games created before this decision play as they did.
+  Saves from before it take `fixed` and a market equal to their configured one.
+
+Presets keep `fixed` until the growth curves for `slow`, `normal` and `fast` are accepted.
+
+## Consequences
+
+- Growth is limited by what the player builds and by the rate cap, so a neglected city grows less
+  and a well-run one reaches the cap.
+- The market, labour and regional jobs no longer cap a large city; land, networks, services, housing
+  cost and money are what slow it, and Why? names them.
+- Developer funds, monthly swings in arrivals and departures, and the city's money sinks are separate
+  steps of the same work.

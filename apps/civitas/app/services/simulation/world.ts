@@ -73,6 +73,7 @@ import type {
 	WorldStateV33,
 	WorldStateV34,
 	WorldStateV35,
+	WorldStateV36,
 } from "./types";
 import type {
 	Utilities,
@@ -257,7 +258,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 32) return migrateState(migrateV32(state));
 	if (state.version === 33) return migrateState(migrateV33(state));
 	if (state.version === 34) return migrateState(migrateV34(state));
-	if (state.version === 35) return migrateV35(state);
+	if (state.version === 35) return migrateState(migrateV35(state));
+	if (state.version === 36) return migrateV36(state);
 	return state;
 }
 
@@ -338,6 +340,7 @@ const FIELD_REPAIRS: {
 	deposits: (state) => depositsFor(BUENOS_AIRES_DEPOSITS, state.config.width, state.config.height),
 	utilities: (state) => linesUnderRoads(state, "r"),
 	floods: () => [],
+	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
 };
 
 /**
@@ -601,8 +604,18 @@ function migrateV34(state: WorldStateV34): WorldStateV35 {
  * Version 35 recorded accounts that counted construction as running spending: they are dropped,
  * and the next month-close records them afresh, its deficit run starting from that month.
  */
-function migrateV35(state: WorldStateV35): WorldState {
+function migrateV35(state: WorldStateV35): WorldStateV36 {
 	return { ...state, version: 36, governance: { ...state.governance, fiscal: {} } };
+}
+
+/**
+ * Version 36 kept the outside market and the region constant: the save plays on at a fixed pace,
+ * with a market of the size its configuration names.
+ */
+function migrateV36(state: WorldStateV36): WorldState {
+	let settings = { ...state.config.settings, growthPace: "fixed" as const };
+	let exportMarket = { jobs: state.config.connections.industrialMarket };
+	return { ...state, version: 37, config: { ...state.config, settings }, exportMarket };
 }
 
 /**
@@ -1059,7 +1072,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 36,
+				version: 37,
 				config,
 				content,
 				time: 0,
@@ -1112,6 +1125,7 @@ export class World {
 				...groundwaterFor(config, 0),
 				deposits: depositsFor(BUENOS_AIRES_DEPOSITS, config.width, config.height),
 				floods: [],
+				exportMarket: { jobs: config.connections.industrialMarket },
 			},
 			layers,
 			random,

@@ -428,7 +428,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 36;
+	version: 37;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -508,6 +508,8 @@ export interface WorldState {
 	deposits: Deposit[];
 	/** Floods of the last ten years, oldest first. */
 	floods: FloodRecord[];
+	/** Jobs the outside market buys the output of from the city's industry this month. */
+	exportMarket: { jobs: number };
 }
 
 /** A month's money in and out of one account, in whole centavos, both as positive amounts. */
@@ -603,27 +605,35 @@ export interface SavedConfigV1 extends Omit<SavedConfigV2, "prices"> {
 }
 
 /** A save whose monthly accounts counted construction as running spending. */
-export interface WorldStateV35 extends Omit<WorldState, "version" | "governance"> {
+export interface WorldStateV35 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
 	version: 35;
 	governance: Omit<Governance, "fiscal"> & {
 		fiscal: Record<string, Omit<FiscalState, "capital" | "deficitMonths">>;
 	};
 }
 
+/** A save from before the outside market followed the city. */
+export interface WorldStateV36 extends Omit<WorldState, "version" | "exportMarket"> {
+	version: 36;
+}
+
 /** A save from before governments' monthly accounts were recorded. */
-export interface WorldStateV34 extends Omit<WorldState, "version" | "governance"> {
+export interface WorldStateV34 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
 	version: 34;
 	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before the opposition proposed bills of its own. */
-export interface WorldStateV33 extends Omit<WorldState, "version" | "governance"> {
+export interface WorldStateV33 extends Omit<WorldState, "version" | "governance" | "exportMarket"> {
 	version: 33;
 	governance: Omit<Governance, "fiscal">;
 }
 
 /** A save from before chambers held elections. */
-export interface WorldStateV32 extends Omit<WorldState, "version" | "chambers" | "governance"> {
+export interface WorldStateV32 extends Omit<
+	WorldState,
+	"version" | "chambers" | "governance" | "exportMarket"
+> {
 	version: 32;
 	chambers: Record<string, Omit<Chamber, "elections">>;
 	governance: Omit<Governance, "fiscal">;
@@ -632,7 +642,7 @@ export interface WorldStateV32 extends Omit<WorldState, "version" | "chambers" |
 /** A save from before bills said when they are voted and chambers backed fiscal emergencies. */
 export interface WorldStateV31 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "governance"
+	"version" | "bills" | "chambers" | "governance" | "exportMarket"
 > {
 	version: 31;
 	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
@@ -643,7 +653,7 @@ export interface WorldStateV31 extends Omit<
 /** A save from before zone densities: no density layer, and content with no density tiers. */
 export interface WorldStateV30 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "governance" | "layers"
+	"version" | "bills" | "chambers" | "content" | "governance" | "layers" | "exportMarket"
 > {
 	version: 30;
 	bills: Record<string, Omit<Bill, "votesAt" | "nextVoteAt">>;
@@ -656,7 +666,7 @@ export interface WorldStateV30 extends Omit<
 /** A save from before chambers voted the player's bills. */
 export interface WorldStateV29 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "governance" | "layers"
+	"version" | "bills" | "chambers" | "content" | "governance" | "layers" | "exportMarket"
 > {
 	version: 29;
 	content: Omit<ContentSet, "densities">;
@@ -667,7 +677,7 @@ export interface WorldStateV29 extends Omit<
 /** A save from before floods were kept on record. */
 export interface WorldStateV28 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers"
+	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers" | "exportMarket"
 > {
 	version: 28;
 	content: Omit<ContentSet, "densities">;
@@ -678,7 +688,15 @@ export interface WorldStateV28 extends Omit<
 /** A save from before utility networks: power and water ran along every road. */
 export interface WorldStateV27 extends Omit<
 	WorldState,
-	"version" | "bills" | "chambers" | "content" | "floods" | "governance" | "layers" | "utilities"
+	| "version"
+	| "bills"
+	| "chambers"
+	| "content"
+	| "floods"
+	| "governance"
+	| "layers"
+	| "utilities"
+	| "exportMarket"
 > {
 	version: 27;
 	content: Omit<ContentSet, "densities">;
@@ -698,6 +716,7 @@ export interface WorldStateV26 extends Omit<
 	| "governance"
 	| "layers"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 26;
 	content: Omit<ContentSet, "densities">;
@@ -718,6 +737,7 @@ export interface WorldStateV25 extends Omit<
 	| "layers"
 	| "opinion"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 25;
 	content: Omit<ContentSet, "densities">;
@@ -739,6 +759,7 @@ export interface WorldStateV24 extends Omit<
 	| "layers"
 	| "opinion"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 24;
 	content: Omit<ContentSet, "densities">;
@@ -760,6 +781,7 @@ export interface WorldStateV23 extends Omit<
 	| "layers"
 	| "opinion"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 23;
 	content: Omit<ContentSet, "densities">;
@@ -782,6 +804,7 @@ export interface WorldStateV22 extends Omit<
 	| "layers"
 	| "opinion"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 22;
 	content: Omit<ContentSet, "densities">;
@@ -805,6 +828,7 @@ export interface WorldStateV21 extends Omit<
 	| "opinion"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 21;
 	content: Omit<ContentSet, "densities">;
@@ -830,6 +854,7 @@ export interface WorldStateV20 extends Omit<
 	| "river"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 20;
 	content: Omit<ContentSet, "densities">;
@@ -856,6 +881,7 @@ export interface WorldStateV19 extends Omit<
 	| "river"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 19;
 	content: Omit<ContentSet, "densities">;
@@ -882,6 +908,7 @@ export interface WorldStateV18 extends Omit<
 	| "river"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 18;
 	content: Omit<ContentSet, "densities">;
@@ -908,6 +935,7 @@ export interface WorldStateV17 extends Omit<
 	| "roads"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 17;
 	content: Omit<ContentSet, "densities">;
@@ -935,6 +963,7 @@ export interface WorldStateV16 extends Omit<
 	| "roads"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 16;
 	content: Omit<ContentSet, "densities">;
@@ -962,6 +991,7 @@ export interface WorldStateV15 extends Omit<
 	| "roads"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 15;
 	layers: Record<Exclude<LayerName, "soil" | "density">, LayerData>;
@@ -991,6 +1021,7 @@ export interface WorldStateV14 extends Omit<
 	| "roads"
 	| "schools"
 	| "utilities"
+	| "exportMarket"
 > {
 	version: 14;
 	config: SavedConfigV14;
@@ -1023,6 +1054,7 @@ export interface WorldStateV13 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 13;
 	config: SavedConfigV13;
@@ -1056,6 +1088,7 @@ export interface WorldStateV12 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 12;
 	config: SavedConfigV13;
@@ -1090,6 +1123,7 @@ export interface WorldStateV11 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 11;
 	config: SavedConfigV13;
@@ -1126,6 +1160,7 @@ export interface WorldStateV10 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 10;
 	config: SavedConfigV13;
@@ -1163,6 +1198,7 @@ export interface WorldStateV9 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 9;
 	config: SavedConfigV13;
@@ -1200,6 +1236,7 @@ export interface WorldStateV8 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 8;
 	config: SavedConfigV8;
@@ -1238,6 +1275,7 @@ export interface WorldStateV7 extends Omit<
 	| "schools"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 7;
 	config: SavedConfigV7;
@@ -1280,6 +1318,7 @@ export interface WorldStateV6 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 6;
 	config: SavedConfigV6;
@@ -1320,6 +1359,7 @@ export interface WorldStateV5 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 5;
 	config: SavedConfigV6;
@@ -1361,6 +1401,7 @@ export interface WorldStateV4 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 4;
 	config: SavedConfigV6;
@@ -1405,6 +1446,7 @@ export interface WorldStateV3 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 3;
 	config: SavedConfigV3;
@@ -1449,6 +1491,7 @@ export interface WorldStateV2 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 2;
 	config: SavedConfigV2;
@@ -1493,6 +1536,7 @@ export interface WorldStateV1 extends Omit<
 	| "stats"
 	| "utilities"
 	| "weather"
+	| "exportMarket"
 > {
 	version: 1;
 	config: SavedConfigV1;
@@ -1506,6 +1550,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV36
 	| WorldStateV35
 	| WorldStateV34
 	| WorldStateV33

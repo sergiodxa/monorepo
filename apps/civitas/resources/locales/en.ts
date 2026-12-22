@@ -350,6 +350,7 @@ export default {
 		transport: "Transport",
 		environment: "Environment",
 		services: "Schools and clinics",
+		economy: "Economy",
 	},
 	settings: {
 		mode: "Who you play",
@@ -381,6 +382,7 @@ export default {
 		staffing: "Staff schools and clinics with",
 		internet: "Internet network",
 		gas: "Gas network",
+		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
 		opposition: "Opposition bills",
@@ -429,6 +431,12 @@ export default {
 		staffing: { qualified: "Qualified residents", any: "Anyone" },
 		internet: { on: "Streets lay fibre", off: "Off" },
 		gas: { on: "Streets lay gas mains", off: "Off: buildings heat with power" },
+		growthPace: {
+			fixed: "Fixed: outside demand stays the same",
+			slow: "Slow",
+			normal: "Normal",
+			fast: "Fast",
+		},
 		taxAssignment: {
 			shared: "The nation levies income tax and shares part back",
 			local: "The city levies every tax",

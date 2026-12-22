@@ -15,6 +15,7 @@ import type { World } from "../world";
 
 import { DAY } from "../calendar";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
+import { connectionsOf } from "../growth";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { capabilitiesOf } from "../technology";
 
@@ -44,7 +45,7 @@ export const census: System = {
 			let positions = openPositions(world, residents);
 			let jobs = [...positions.values()].reduce((sum, count) => sum + count, 0);
 			let employed = Math.min(labor, jobs);
-			let { regionalJobs, regionalLabor } = world.data.config.connections;
+			let { regionalJobs, regionalLabor } = connectionsOf(world);
 			let commuters = Math.min(labor - employed, regionalJobs);
 			let inbound = Math.min(regionalLabor, jobs - employed);
 			assign(world, employed + inbound, "workers", (building) => positions.get(building.id) ?? 0);
@@ -65,7 +66,7 @@ export const census: System = {
 			name: "workers-accounted",
 			watch: () => (world) => {
 				let { employed, inboundCommuters, laborForce } = world.data.stats;
-				let regionalLabor = world.data.config.connections.regionalLabor;
+				let regionalLabor = connectionsOf(world).regionalLabor;
 				let workers = world.buildings().reduce((sum, building) => sum + building.workers, 0);
 				let found: string[] = [];
 				if (employed > laborForce) found.push(`${employed} employed of ${laborForce} in work`);

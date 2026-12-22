@@ -32,6 +32,7 @@ import { appraise, monthlyRate } from "../appraisal";
 import { DAY, MONTH } from "../calendar";
 import { requiredTier, tierAllows, typesForZone, ZONE } from "../catalog";
 import { rectsOverlap, rectTiles, tileKey } from "../geometry";
+import { connectionsOf } from "../growth";
 import { RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { LAND_DISCOUNT_RATE } from "../land";
 import { locationRent } from "../land-value";
@@ -204,7 +205,7 @@ export function measureDemand(world: World): Stats["demand"] {
 			built.industry += industry;
 		}
 	}
-	let config = world.data.config.connections;
+	let config = connectionsOf(world);
 	let vacantHomes = stats.housingCapacity - stats.population;
 	let openJobs = stats.jobs - stats.employed + (config.regionalJobs - stats.commuters);
 	let regionalLabor = config.regionalLabor - stats.inboundCommuters;

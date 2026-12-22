@@ -13,6 +13,7 @@ import type { System } from "../system";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
+import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
 import { dwellingRentPerSquareMeter } from "../land-value";
@@ -28,9 +29,10 @@ import { collectTax } from "../taxes";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
-	owns: ["ledger"],
+	owns: ["ledger", "exportMarket"],
 	phases: {
 		settle({ world }) {
+			growExportMarket(world);
 			let { businesses, external, households, municipality } = world.data.city;
 			let { prices } = world.data.config;
 			let revenue = 0;
@@ -62,7 +64,8 @@ export const economy: System = {
 					.filter((building) => building.owner === businesses)
 					.reduce(
 						(sum, building) =>
-							sum + monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content),
+							sum +
+							monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content),
 						0,
 					),
 			);
@@ -155,4 +158,18 @@ function largestFlows(world: World): EconomyReport {
 			.sort((a, b) => b.amount - a.amount)
 			.slice(0, REPORTED_FLOWS);
 	return { inflows: largest(1), outflows: largest(-1) };
+}
+
+/**
+ * Moves the outside market a month towards the size the city's residents support, at the pace
+ * the game was created with, before the month's exports are paid.
+ */
+function growExportMarket(world: World) {
+	let { config, exportMarket, stats } = world.data;
+	let jobs = nextExportJobs(exportMarket.jobs, {
+		pace: config.settings.growthPace,
+		residents: stats.population,
+		base: config.connections.industrialMarket,
+	});
+	world.data.exportMarket = { jobs };
 }
