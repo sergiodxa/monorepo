@@ -31,7 +31,7 @@ import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { Message } from "~/app/services/simulation/messages";
 import type { ClientMessage, Speed, WorkerMessage } from "~/app/services/simulation/protocol";
 import type { GameSettings } from "~/app/services/simulation/settings";
-import type { ServiceShortfall } from "~/app/services/simulation/types";
+import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
 import { DEV_ENGINE, readSaveFile } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
@@ -1155,6 +1155,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										</PropertyList>
 									</Disclosure.Panel>
 								</Disclosure>
+								<CareBills view={view} locale={locale} />
 								<EngineNote engine={session?.engine ?? DEV_ENGINE} locale={locale} />
 								{autosavedAt === null ? null : (
 									<p mix={css({ margin: "0", fontSize: "0.75rem", opacity: "0.7" })}>
@@ -1814,6 +1815,46 @@ function signedMoney(locale: Locale, value: number): string {
 }
 
 /** The city's indicators, in the order a mayor reads them. */
+/** The care bill lines, in the order money moves: charged, who paid, then what was left over. */
+const CARE_BILL_LINES: ReadonlyArray<keyof CareClaims> = [
+	"charged",
+	"privatePays",
+	"publicPays",
+	"paidNow",
+	"advanced",
+	"unpaid",
+	"repaid",
+	"writtenOff",
+	"owed",
+];
+
+/**
+ * Last month's care bills and how they were paid, one disclosure away, from the engine's claims.
+ * Lines with no money are left out, and the whole breakdown waits until a clinic charges anything.
+ */
+function CareBills(handle: Handle<{ view: WorldView; locale: Locale }>) {
+	return () => {
+		let { view, locale } = handle.props;
+		let claims = view.stats.healthcare.claims;
+		if (claims === undefined || (claims.charged <= 0 && claims.owed <= 0)) return null;
+		return (
+			<Disclosure>
+				<Disclosure.Trigger>{locale.t("careBills.title")}</Disclosure.Trigger>
+				<Disclosure.Panel>
+					<PropertyList>
+						{CARE_BILL_LINES.filter((line) => claims[line] > 0).map((line) => (
+							<PropertyList.Item key={line}>
+								<PropertyList.Label>{locale.t(`careBills.${line}`)}</PropertyList.Label>
+								<PropertyList.Value>{locale.money(toUnits(claims[line]))}</PropertyList.Value>
+							</PropertyList.Item>
+						))}
+					</PropertyList>
+				</Disclosure.Panel>
+			</Disclosure>
+		);
+	};
+}
+
 /** The rows a player checks at a glance: the date, people, jobs and money. */
 function headline(locale: Locale, view: WorldView): Facts {
 	let keys = new Set(headlineLabels(locale));
