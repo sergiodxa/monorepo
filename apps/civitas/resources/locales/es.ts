@@ -390,12 +390,17 @@ export default {
 		siteLabel: "Lugar que queda",
 	},
 	sewers: {
+		outfallFirst: "Primero hace falta una descarga cloacal junto al agua.",
+		placeOutfall: "Ubicar la descarga",
+		unjoined:
+			"Ningún camino une estas calles con la cloaca de la descarga. Construí uno, o poné la descarga con su conexión.",
+		waiting:
+			".input {$count :number}\n.match $count\none {{{$count} lote espera cloaca}}\n* {{{$count} lotes esperan cloaca}}",
 		title: "Calles sin cloacas",
 		offer: ".input {$km :number maximumFractionDigits=1}\n{{{$km} km de calle · {$cost}}}",
 		lay: "Tender cloacas",
 		city: "Toda la ciudad",
 		allSewered: "Todas las calles de la ciudad tienen cloacas.",
-		needsOutfall: "Las cloacas necesitan dónde volcar: primero construí una descarga.",
 	},
 	connection: {
 		group: "Conexión",

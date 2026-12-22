@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
 import { describe, expect, test, vi } from "vitest";
 
 import { decodeSave } from "~/app/services/engines/save-bytes";
@@ -15,6 +16,7 @@ import type { WorkerMessage } from "./protocol";
 import type { WorldState } from "./types";
 
 import { HOUR } from "./calendar";
+import { shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { MAX_TICKS_PER_FRAME, SimulationHost } from "./host";
 import { PRESETS } from "./settings";
@@ -601,5 +603,36 @@ describe("binary saves", () => {
 
 		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "warmed"]);
 		expect(host.simulation?.world.data.config.seed).toBe("newer");
+	});
+});
+
+describe("shore snapping", () => {
+	test("previews an outfall a tile off the shore at the nearest spot on it, and says where", () => {
+		let { host, messages } = setup();
+		let twin = Simulation.create({ seed: "host-test", width: 128, height: 96 });
+		let off = iife(() => {
+			for (let y = 0; y < 96; y++) {
+				for (let x = 0; x < 128; x++) {
+					let spot = shoreSiteNear(twin.world, twin.player, "sewageOutfall", { x, y });
+					if (spot !== null && (spot.x !== x || spot.y !== y)) return { at: { x, y }, spot };
+				}
+			}
+			return null;
+		});
+		if (off === null) throw new Error("no shore in the test map");
+		let command = {
+			type: "place-building",
+			actor: twin.player,
+			building: "sewageOutfall",
+			...off.at,
+		} as const;
+		messages.length = 0;
+
+		host.handle({ type: "preview", id: 7, command, snap: true });
+		host.handle({ type: "preview", id: 8, command: { ...command, building: "house" }, snap: true });
+
+		let [outfall, house] = messages.filter((message) => message.type === "result");
+		expect(outfall).toMatchObject({ id: 7, snapped: off.spot });
+		expect(house).not.toHaveProperty("snapped");
 	});
 });

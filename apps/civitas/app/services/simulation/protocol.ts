@@ -62,8 +62,11 @@ export type ClientMessage =
 	  }
 	/** Applies a command; the worker answers with a `result` carrying the same `id`. */
 	| { type: "command"; id: number; command: Command }
-	/** Validates a command without applying it, answered by a `result` with the same `id`. */
-	| { type: "preview"; id: number; command: Command }
+	/**
+	 * Validates a command without applying it, answered by a `result` with the same `id`. With
+	 * `snap`, a building that needs the water's edge is previewed at the nearest spot that has it.
+	 */
+	| { type: "preview"; id: number; command: Command; snap?: boolean }
 	| { type: "set-speed"; speed: Speed }
 	/** Advances `ticks` ticks at once, whatever the speed, for stepping while paused. */
 	| { type: "step"; ticks: number }
@@ -103,6 +106,8 @@ export interface ResultMessage {
 	cost?: number;
 	/** The part of `cost` paid for crossing land outside the city's jurisdiction. */
 	rightOfWay?: number;
+	/** Where a snapped preview placed the building, which a placement then sends. */
+	snapped?: Point;
 	/** The tiles the command touches, which the page highlights as its ghost. */
 	tiles?: Point[];
 	/** The bill an accepted command became, when it waits for a chamber's vote. */

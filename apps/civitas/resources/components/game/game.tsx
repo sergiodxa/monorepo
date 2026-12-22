@@ -67,6 +67,7 @@ import type { LandValueRange } from "./land-value-view";
 import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Saved, SaveStore } from "./save-store";
+import type { Snap } from "./snap";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
@@ -199,6 +200,7 @@ import { SewerOffersPanel } from "./sewer-offers";
 import { SewerageLegend } from "./sewerage-legend";
 import { dayTurned } from "./sewerage-view";
 import { ShortcutsDialog } from "./shortcuts-dialog";
+import { snapped } from "./snap";
 import {
 	PLACEABLE_TYPES,
 	ZONE_TOOLS,
@@ -374,6 +376,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * a click on that same placement opens the connection panel instead of building at once.
 	 */
 	let apart: { key: string; offer: ConnectionOffer } | null = null;
+	/**
+	 * Where the worker moved the last previewed placement, onto the water's edge it needs; a click
+	 * on that same pointer spot places the building where the ghost showed it.
+	 */
+	let snap: Snap | null = null;
 	/** The placement waiting on the connection panel's answer, previewed with its lines. */
 	/** Why the last request for bulk water was refused, shown in its panel until the next one. */
 	let waterRefusal: Notice | null = null;
@@ -673,7 +680,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * Shows what a previewed command would do: its ghost and price line, or the reservoir panel,
 	 * which then carries the price itself, so the status line stays quiet beside it.
 	 */
-	function previewed(message: ResultMessage, command: Command, cost: number) {
+	function previewed(message: ResultMessage, asked: Command, cost: number) {
+		let command = asked;
+		snap = null;
+		if (message.snapped !== undefined && asked.type === "place-building") {
+			snap = { from: JSON.stringify(asked), at: message.snapped };
+			command = { ...asked, ...message.snapped };
+		}
 		if (command.type === "build-reservoir" && damming !== null) {
 			let floodsHomes = message.error?.code === "floods-homes";
 			damming = {
@@ -994,7 +1007,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let key = JSON.stringify(command);
 		if (key === previewKey) return;
 		previewKey = key;
-		send({ type: "preview", id: requests.preview(command), command });
+		send({ type: "preview", id: requests.preview(command), command, snap: true });
 	}
 
 	/**
@@ -1194,12 +1207,38 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function sewerNeighbourhood(event: SubmitEvent) {
 		event.preventDefault();
 		if (view === null) return;
-		let neighbourhood = String(new FormData(event.target as HTMLFormElement).get("neighbourhood"));
+		let form = event.target as HTMLFormElement;
+		if (form.dataset.action === "place-outfall") {
+			form.closest<HTMLElement>("[popover]")?.hidePopover();
+			return choose("build:sewageOutfall");
+		}
+		let picked = new FormData(form).get("neighbourhood");
+		let neighbourhood = typeof picked === "string" ? picked : "";
 		execute({
 			type: "sewer-neighbourhood",
 			actor: view.player,
 			...(neighbourhood === "" ? {} : { neighbourhood }),
 		});
+	}
+
+	/**
+	 * Previews the sewer run of the offer under the pointer or focus, so its streets, and the run
+	 * joining them to the sewers, light up on the map as the ghost; leaving the list clears it.
+	 */
+	function showSewerRun(event: Event) {
+		if (view === null || !(event.target instanceof Element)) return;
+		let row = event.target.closest<HTMLElement>("[data-sewer-offer]");
+		let neighbourhood = row?.dataset.sewerOffer;
+		if (neighbourhood === undefined) return;
+		let command: Command = {
+			type: "sewer-neighbourhood",
+			actor: view.player,
+			...(neighbourhood === "" ? {} : { neighbourhood }),
+		};
+		let key = JSON.stringify(command);
+		if (key === previewKey) return;
+		previewKey = key;
+		send({ type: "preview", id: requests.preview(command), command });
 	}
 
 	/** Asks the engine for flood depths, when its version can answer. */
@@ -1723,7 +1762,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			preview();
 			return void handle.update();
 		}
-		let command = toolCommand(view, anchor, finished.current);
+		let command = snapped(toolCommand(view, anchor, finished.current), snap);
 		if (command?.type === "place-building" && apart?.key === JSON.stringify(command)) {
 			connecting = { command, offer: apart.offer };
 			previewKey = "";
@@ -1980,6 +2019,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							mix={[
 								css({ display: "contents" }),
 								on("submit", (event) => sewerNeighbourhood(event)),
+								on("pointerover", (event) => showSewerRun(event)),
+								on("focusin", (event) => showSewerRun(event)),
+								on("pointerleave", () => clearPreview()),
+								on("focusout", () => clearPreview()),
 							]}
 						>
 							<SewerageLegend
@@ -2394,6 +2437,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														mix={[
 															css({ display: "contents" }),
 															on("submit", (event) => sewerNeighbourhood(event)),
+															on("pointerover", (event) => showSewerRun(event)),
+															on("focusin", (event) => showSewerRun(event)),
+															on("pointerleave", () => clearPreview()),
+															on("focusout", () => clearPreview()),
 														]}
 													>
 														<SewerOffersPanel

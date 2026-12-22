@@ -961,7 +961,9 @@ function hatch(
 	context.strokeRect(x + 1, y + 1, width - 2, height - 2);
 }
 
-/** Fills the planned command's tiles in translucent green or red, outlining each one. */
+/** Screen pixels a ghost tile keeps when zoomed out, so a long run stays visible on the map. */
+const GHOST_MIN_PX = 2;
+
 /** A planned feeder main as a dashed water-blue line from the river tile's centre to the basin. */
 function drawFeeder(
 	context: CanvasRenderingContext2D,
@@ -981,14 +983,20 @@ function drawFeeder(
 	context.restore();
 }
 
+/**
+ * Fills the planned command's tiles in translucent green or red, outlining each one up close;
+ * zoomed out, each tile keeps `GHOST_MIN_PX` so a long run still shows.
+ */
 function drawGhost(context: CanvasRenderingContext2D, scene: Scene, ghost: Ghost) {
 	let { camera } = scene;
+	let size = Math.max(camera.zoom, GHOST_MIN_PX);
+	let inset = (camera.zoom - size) / 2;
 	context.fillStyle = ghost.ok ? "rgba(64, 192, 87, 0.45)" : "rgba(240, 62, 62, 0.45)";
 	context.strokeStyle = ghost.ok ? "rgba(43, 138, 62, 0.9)" : "rgba(201, 42, 42, 0.9)";
 	context.lineWidth = 1;
 	for (let tile of ghost.tiles) {
 		let at = worldToScreen(camera, tile);
-		context.fillRect(at.x, at.y, camera.zoom, camera.zoom);
+		context.fillRect(at.x + inset, at.y + inset, size, size);
 		if (camera.zoom >= 6)
 			context.strokeRect(at.x + 0.5, at.y + 0.5, camera.zoom - 1, camera.zoom - 1);
 	}

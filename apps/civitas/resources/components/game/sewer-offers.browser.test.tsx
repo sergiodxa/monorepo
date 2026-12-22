@@ -15,7 +15,7 @@ import { afterEach, expect, test } from "vitest";
 import type { SewerOffers } from "~/app/services/simulation/commands";
 
 import { localeFor } from "./language";
-import { SewerOffersPanel } from "./sewer-offers";
+import { SewerOffersPanel, namedOffers } from "./sewer-offers";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
@@ -51,7 +51,7 @@ test("lists the neighbourhoods costliest first, then the whole city, each with i
 	expect(rows[2]?.querySelector<HTMLInputElement>('input[name="neighbourhood"]')?.value).toBe("");
 });
 
-test("says an outfall comes first, and says so once every street is sewered", () => {
+test("puts the outfall first with offers disabled, and says so once every street is sewered", () => {
 	result = render(
 		<div>
 			<SewerOffersPanel locale={SPANISH} offers={{ ...OFFERS, outfall: false }} names={NAMES} />
@@ -67,9 +67,53 @@ test("says an outfall comes first, and says so once every street is sewered", ()
 		</div>,
 	);
 	let [before, done] = result.container.querySelectorAll("[data-sewer-offers]");
-	expect(before?.textContent).toBe(
-		"Las cloacas necesitan dónde volcar: primero construí una descarga.",
+	let first = before?.querySelector<HTMLFormElement>('[data-action="place-outfall"]');
+	expect(first?.textContent).toBe(
+		"Primero hace falta una descarga cloacal junto al agua.Ubicar la descarga",
 	);
-	expect(before?.querySelector("form")).toBeNull();
+	let lays = [...(before?.querySelectorAll<HTMLButtonElement>("[data-sewer-offer] button") ?? [])];
+	expect(lays).toHaveLength(3);
+	expect(lays.every((button) => button.disabled)).toBe(true);
 	expect(done?.textContent).toBe("Todas las calles de la ciudad tienen cloacas.");
+});
+
+test("disables an offer no road joins to the sewers, and counts the lots waiting for one", () => {
+	let offers: SewerOffers = {
+		...OFFERS,
+		neighbourhoods: {
+			"nb-1": { length: 1200, cost: 1_440_000, joined: false, waiting: 0 },
+			"nb-2": { length: 3400, cost: 4_080_000, joined: true, waiting: 7 },
+		},
+	};
+	result = render(<SewerOffersPanel locale={SPANISH} offers={offers} names={NAMES} />);
+	let crespo = result.container.querySelector('[data-sewer-offer="nb-1"]')!;
+	expect(crespo.querySelector("button")!.disabled).toBe(true);
+	expect(crespo.querySelector("[data-sewer-unjoined]")!.textContent).toBe(
+		"Ningún camino une estas calles con la cloaca de la descarga. Construí uno, o poné la descarga con su conexión.",
+	);
+	let palermo = result.container.querySelector('[data-sewer-offer="nb-2"]')!;
+	expect(palermo.querySelector("button")!.disabled).toBe(false);
+	expect(palermo.querySelector("[data-sewer-waiting]")!.textContent).toBe("7 lotes esperan cloaca");
+	expect(crespo.querySelector("[data-sewer-waiting]")).toBeNull();
+});
+
+test("sizes the offers to their content rather than the panel around them", () => {
+	result = render(
+		<div style={{ inlineSize: "40rem" }}>
+			<SewerOffersPanel locale={SPANISH} offers={OFFERS} names={NAMES} />
+		</div>,
+	);
+	let panel = result.container.querySelector<HTMLElement>("[data-sewer-offers]")!;
+	expect(panel.getBoundingClientRect().width).toBeLessThan(400);
+});
+
+test("leaves out a neighbourhood with no street left to sewer", () => {
+	let offers: SewerOffers = {
+		...OFFERS,
+		neighbourhoods: {
+			...OFFERS.neighbourhoods,
+			"nb-3": { length: 0, cost: 0, joined: true, waiting: 0 },
+		},
+	};
+	expect(namedOffers(offers, NAMES).map((offer) => offer.neighbourhood)).not.toContain("nb-3");
 });

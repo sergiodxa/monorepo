@@ -45,7 +45,10 @@ test("counts each fate beside its colour and folds the offers under it", () => {
 			locale={SPANISH}
 			sewerage={SEWERAGE}
 			offers={{
-				neighbourhoods: { "nb-1": { length: 800, cost: 960_000, joined: true, waiting: 0 } },
+				neighbourhoods: {
+					"nb-1": { length: 800, cost: 960_000, joined: true, waiting: 0 },
+					"nb-2": { length: 0, cost: 0, joined: true, waiting: 0 },
+				},
 				city: { length: 800, cost: 960_000, joined: true, waiting: 0 },
 				outfall: true,
 			}}
@@ -75,7 +78,7 @@ test("says the sewerage is on its way, with no offers, before the engine answers
 	expect(legend.querySelector("details")).toBeNull();
 });
 
-test("says an outfall comes first in place of offers the engine would refuse", () => {
+test("puts the outfall first, with a button to place it, in place of offers the engine would refuse", () => {
 	result = render(
 		<SewerageLegend
 			locale={SPANISH}
@@ -91,6 +94,6 @@ test("says an outfall comes first in place of offers the engine would refuse", (
 	let legend = result.container.querySelector("[data-sewerage-legend]")!;
 	expect(legend.querySelector("details")).toBeNull();
 	expect(legend.querySelector("[data-needs-outfall]")!.textContent).toBe(
-		"Las cloacas necesitan dónde volcar: primero construí una descarga.",
+		"Primero hace falta una descarga cloacal junto al agua.Ubicar la descarga",
 	);
 });

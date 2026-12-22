@@ -379,12 +379,17 @@ export default {
 		siteLabel: "Room left",
 	},
 	sewers: {
+		outfallFirst: "Sewers need an outfall beside the water first.",
+		placeOutfall: "Place the outfall",
+		unjoined:
+			"No road joins these streets to the outfall's sewer. Build one, or place the outfall with its connection.",
+		waiting:
+			".input {$count :number}\n.match $count\none {{{$count} lot waits for a sewer}}\n* {{{$count} lots wait for a sewer}}",
 		title: "Streets without sewers",
 		offer: ".input {$km :number maximumFractionDigits=1}\n{{{$km} km of street · {$cost}}}",
 		lay: "Lay sewers",
 		city: "The whole city",
 		allSewered: "Every street in the city has a sewer.",
-		needsOutfall: "Sewers need somewhere to discharge: build an outfall first.",
 	},
 	connection: {
 		group: "Connection",

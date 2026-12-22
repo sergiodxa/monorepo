@@ -13,11 +13,12 @@ import { coreContent } from "~/app/services/content/core";
 import { decodeSave, encodeSave } from "~/app/services/engines/save-bytes";
 
 import type { Command } from "./commands";
+import type { Point } from "./geometry";
 import type { ClientMessage, EngineFailure, ResultMessage, Speed, WorkerMessage } from "./protocol";
 import type { WorldConfig } from "./types";
 
 import { suggestLine } from "./bus-suggestion";
-import { sewerOffers } from "./commands";
+import { sewerOffers, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { floodRisk } from "./flood-risk";
 import { foundScenario } from "./founding";
@@ -138,7 +139,10 @@ export class SimulationHost {
 		}
 		if (message.type === "command") return this.#command(simulation, message.id, message.command);
 		if (message.type === "preview") {
-			return this.#post(toResult(message.id, simulation.preview(message.command)));
+			let snapped = message.snap === true ? shoreSnap(simulation, message.command) : null;
+			let command = snapped === null ? message.command : { ...message.command, ...snapped };
+			let result = toResult(message.id, simulation.preview(command));
+			return this.#post(snapped === null ? result : { ...result, snapped });
 		}
 		if (message.type === "set-speed") return this.#setSpeed(message.speed);
 		if (message.type === "step") {
@@ -395,6 +399,19 @@ export class SimulationHost {
 }
 
 /** A command's outcome as the protocol carries it. */
+/**
+ * The nearest spot within reach where a building needing the coast or the water's edge stands,
+ * when the pointer's own spot lacks it; null for any other command, or with no such spot near.
+ */
+function shoreSnap(simulation: Simulation, command: Command): Point | null {
+	if (command.type !== "place-building") return null;
+	let site = simulation.world.content.buildings[command.building]?.site;
+	if (site?.coastal !== true && site?.waterside !== true) return null;
+	let spot = shoreSiteNear(simulation.world, command.actor, command.building, command);
+	if (spot === null || (spot.x === command.x && spot.y === command.y)) return null;
+	return spot;
+}
+
 function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): ResultMessage {
 	if (isFailure(outcome)) {
 		return {

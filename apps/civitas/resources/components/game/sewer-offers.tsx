@@ -25,14 +25,15 @@ export interface NamedSewerOffer extends SewerOffer {
 }
 
 /**
- * The neighbourhood offers by `names`, costliest first; a neighbourhood without a name in the
- * mirror keeps its id, so a just-founded one still shows.
+ * The neighbourhood offers by `names`, costliest first, leaving out any with no street left to
+ * sewer; a neighbourhood without a name in the mirror keeps its id, so a just-founded one shows.
  */
 export function namedOffers(
 	offers: SewerOffers,
 	names: Readonly<Record<string, { name: string }>>,
 ): NamedSewerOffer[] {
 	return Object.entries(offers.neighbourhoods)
+		.filter(([, offer]) => offer.length > 0)
 		.map(([neighbourhood, offer]) => ({
 			...offer,
 			neighbourhood,
@@ -42,9 +43,31 @@ export function namedOffers(
 }
 
 /**
- * The sewer offers as forms the page submits with `neighbourhood` (empty for the whole city);
- * before the player has an outfall it says why nothing can be sewered yet, in place of offers
- * the engine would refuse.
+ * The line that comes first while the city has no outfall, with a button that picks the outfall
+ * tool; the form carries `data-action="place-outfall"` so the page tells it from an offer.
+ */
+export function OutfallFirst(handle: Handle<{ locale: Locale }>) {
+	return () => {
+		let { t } = handle.props.locale;
+		return (
+			<form
+				data-action="place-outfall"
+				data-needs-outfall
+				mix={css({ display: "grid", gap: "0.375rem", justifyItems: "start", margin: "0" })}
+			>
+				<span>{t("sewers.outfallFirst")}</span>
+				<Button type="submit" size="sm">
+					{t("sewers.placeOutfall")}
+				</Button>
+			</form>
+		);
+	};
+}
+
+/**
+ * The sewer offers as forms the page submits with `neighbourhood` (empty for the whole city).
+ * Before the city has an outfall the offers stay listed but disabled under the outfall line;
+ * an offer no road joins to the sewers says so and is disabled too.
  */
 export function SewerOffersPanel(
 	handle: Handle<{
@@ -56,11 +79,6 @@ export function SewerOffersPanel(
 	return () => {
 		let { locale, names, offers } = handle.props;
 		let { t } = locale;
-		let line = (offer: SewerOffer) =>
-			t("sewers.offer", {
-				km: offer.length / 1000,
-				cost: locale.money(toUnits(offer.cost)),
-			});
 		if (offers.city.length === 0) {
 			return (
 				<p data-sewer-offers mix={css({ margin: "0", fontSize: "0.75rem" })}>
@@ -68,52 +86,103 @@ export function SewerOffersPanel(
 				</p>
 			);
 		}
-		if (!offers.outfall) {
-			return (
-				<p
-					data-sewer-offers
-					mix={css({ margin: "0", fontSize: "0.75rem", color: "var(--hud-muted)" })}
-				>
-					{t("sewers.needsOutfall")}
-				</p>
-			);
-		}
-		let row = css({
-			display: "grid",
-			gridTemplateColumns: "1fr auto",
-			alignItems: "center",
-			gap: "0.125rem 0.5rem",
-			margin: "0",
-			"& small": { color: "var(--hud-muted)", fontVariantNumeric: "tabular-nums" },
-		});
 		return (
-			<div data-sewer-offers mix={css({ display: "grid", gap: "0.375rem", fontSize: "0.75rem" })}>
+			<div
+				data-sewer-offers
+				mix={css({
+					display: "grid",
+					gap: "0.375rem",
+					fontSize: "0.75rem",
+					inlineSize: "max-content",
+					maxInlineSize: "100%",
+				})}
+			>
 				<strong>{t("sewers.title")}</strong>
+				{offers.outfall ? null : <OutfallFirst locale={locale} />}
 				{namedOffers(offers, names).map((offer) => (
-					<form key={offer.neighbourhood} data-sewer-offer={offer.neighbourhood} mix={row}>
-						<input type="hidden" name="neighbourhood" value={offer.neighbourhood} />
-						<span>
-							{offer.name}
-							<br />
-							<small>{line(offer)}</small>
-						</span>
-						<Button type="submit" size="sm" variant="outline">
-							{t("sewers.lay")}
-						</Button>
-					</form>
+					<OfferRow
+						key={offer.neighbourhood}
+						locale={locale}
+						offer={offer}
+						neighbourhood={offer.neighbourhood}
+						name={offer.name}
+						outfall={offers.outfall}
+					/>
 				))}
-				<form data-sewer-offer="" mix={row}>
-					<input type="hidden" name="neighbourhood" value="" />
-					<span>
-						{t("sewers.city")}
-						<br />
-						<small>{line(offers.city)}</small>
-					</span>
-					<Button type="submit" size="sm">
-						{t("sewers.lay")}
-					</Button>
-				</form>
+				<OfferRow
+					locale={locale}
+					offer={offers.city}
+					neighbourhood=""
+					name={t("sewers.city")}
+					outfall={offers.outfall}
+					primary
+				/>
 			</div>
+		);
+	};
+}
+
+/**
+ * One offer: its name, length and price, the lots waiting for it, and its button, disabled
+ * while the city has no outfall or while no road joins these streets to the sewers.
+ */
+function OfferRow(
+	handle: Handle<{
+		locale: Locale;
+		offer: SewerOffer;
+		neighbourhood: string;
+		name: string;
+		outfall: boolean;
+		primary?: boolean;
+	}>,
+) {
+	return () => {
+		let { locale, name, neighbourhood, offer, outfall, primary } = handle.props;
+		let { t } = locale;
+		let usable = outfall && offer.joined;
+		return (
+			<form
+				data-sewer-offer={neighbourhood}
+				mix={css({
+					display: "grid",
+					gridTemplateColumns: "minmax(0, 1fr) auto",
+					alignItems: "center",
+					gap: "0.125rem 0.75rem",
+					margin: "0",
+					"& small": { color: "var(--hud-muted)", fontVariantNumeric: "tabular-nums" },
+				})}
+			>
+				<input type="hidden" name="neighbourhood" value={neighbourhood} />
+				<span>
+					{name}
+					<br />
+					<small>
+						{t("sewers.offer", {
+							km: offer.length / 1000,
+							cost: locale.money(toUnits(offer.cost)),
+						})}
+					</small>
+					{offer.waiting > 0 ? (
+						<>
+							<br />
+							<small data-sewer-waiting>{t("sewers.waiting", { count: offer.waiting })}</small>
+						</>
+					) : null}
+				</span>
+				<Button
+					type="submit"
+					size="sm"
+					variant={primary === true ? "solid" : "outline"}
+					disabled={!usable}
+				>
+					{t("sewers.lay")}
+				</Button>
+				{outfall && !offer.joined ? (
+					<small data-sewer-unjoined mix={css({ gridColumn: "1 / -1", maxInlineSize: "22rem" })}>
+						{t("sewers.unjoined")}
+					</small>
+				) : null}
+			</form>
 		);
 	};
 }
