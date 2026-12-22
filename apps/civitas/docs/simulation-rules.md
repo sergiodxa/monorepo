@@ -618,10 +618,13 @@ hold, the Why? panel warns that word is spreading (`migration.services.word-spre
 pull would fall more than 3 points when it has spread, with how many fewer households would
 come.
 
-**Departures**: every household has a reason to leave when
-`(referenceIncome − value) × paybackMonths > movingCost`, that is, when the income lost over two
-years exceeds the cost of moving. Otherwise unemployed households have one when savings per
-household fall below a month of rent, bills, schooling and healthcare.
+**Departures**: when the region pays better, a growing share of households has a reason to
+leave. Moving costs spread half either side of `movingCost` (`MOVING_COST_SPREAD`), so the share
+whose cost the lead repays over `paybackMonths`, `(referenceIncome − value) × paybackMonths`,
+rises evenly from none at half the cost to all at one and a half times it
+(`regionDepartureShare`). Otherwise unemployed households have one when savings per household
+fall below a month of rent, bills, schooling and healthcare; the cause that sends more households
+away decides the week, and Why? names it.
 
 ```text
 departures = stochasticRound(households with a reason × departureShare × size)
