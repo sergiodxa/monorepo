@@ -93,6 +93,16 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	exportMarket: OBJECT,
 	serviceRepute: s.optional(s.object({ school: s.number(), care: s.number() })),
 	limits: s.optional(s.object({ territories: s.array(s.string()) })),
+	higherRoll: s.optional(
+		s.array(
+			s.object({
+				programme: s.string(),
+				from: s.string(),
+				year: s.number(),
+				students: s.number(),
+			}),
+		),
+	),
 };
 
 /**

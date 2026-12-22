@@ -53,6 +53,7 @@ import { extraction } from "./systems/extraction";
 import { governance } from "./systems/governance";
 import { hazards, warmHazards } from "./systems/hazards";
 import { healthcare } from "./systems/healthcare";
+import { higherEducation } from "./systems/higher-education";
 import { history } from "./systems/history";
 import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
@@ -87,6 +88,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	census,
 	traffic,
 	education,
+	higherEducation,
 	healthcare,
 	development,
 	region,

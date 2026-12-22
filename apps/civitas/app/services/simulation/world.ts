@@ -376,6 +376,7 @@ const FIELD_REPAIRS: {
 	exportMarket: (state) => ({ jobs: state.config.connections.industrialMarket }),
 	serviceRepute: "optional",
 	limits: "optional",
+	higherRoll: "optional",
 };
 
 /**

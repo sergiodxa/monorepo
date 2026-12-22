@@ -150,6 +150,7 @@ const CAPABILITY_KEYS = [
 	"electricityDemand",
 	"waterDemand",
 	"education",
+	"higherEducation",
 	"primaryCare",
 	"emergencyCare",
 	"diagnostics",

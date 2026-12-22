@@ -247,6 +247,33 @@ provider's table once. The cost grows with campuses and zones, not residents.
 - New `WorldChange`s carry providers and a monthly education summary; enrollment tables stay
   in the worker and reach the page only when a provider is inspected.
 
+### Higher institutes
+
+A higher institute (`institute`, 900 students, 45 posts) teaches three programmes after
+secondary school, each admitting the secondary qualifications that prepare for it:
+
+| Programme         | Years | Admits                                  | Awards       | Share of entrants |
+| ----------------- | ----- | --------------------------------------- | ------------ | ----------------- |
+| Teacher training  | 4     | general, sciences, biology, computing   | `teacher`    | 50%               |
+| Nursing           | 3     | biology                                 | `nurse`      | 20%               |
+| Higher technician | 3     | the technical tracks, sciences, general | `technician` | 30%               |
+
+- **Entrants are the city's own graduates.** At each academic year's close, after the schools'
+  exams, 17% of that year's secondary graduates apply: about a third of the half of Argentine
+  graduates who go on studying. Seats within an hour by road limit them; when applicants
+  outnumber the free seats, each programme is admitted in proportion.
+- **Students move on or leave.** 15% of each year's students leave before the next. A cohort
+  graduates about half its entrants, swapping its secondary qualification for the programme's
+  in the 15–24 band, through `population`'s `qualify` request.
+- **The province runs a large town's institutes.** From 5,000 residents, the government holding
+  education over the town pays each institute another government owns its month of upkeep and
+  payroll (`education-grant`), and lecturers come from the region. A smaller town staffs its
+  institute with the teachers its schools leave, and pays for it.
+- **State.** Students by programme, admitted qualification and year live in `higherRoll`; the
+  month's seats, students, staffing and grant, and the last year's entrants and graduates, in
+  `stats.higherEducation`. Both are optional, so earlier saves build institutes without a
+  migration.
+
 ### What a town without schools or care loses
 
 A game setting, `missingServices`, decides how much families weigh schools and care when they
@@ -304,8 +331,8 @@ no policy is enacted, so every education key reads its catalog default.
 
 ### Neutral
 
-- **Tertiary education** reuses stages and providers; universities and institutes come
-  later as a tertiary stage and programme types.
+- **Tertiary education** runs on programmes rather than school grades: a programme admits
+  secondary qualifications and awards one, so universities add programmes and buildings.
 
 ## Implementation Plan
 
@@ -330,7 +357,11 @@ playable slice.
    types, modules that limit tracks.
 7. **Scholarships.** Tiers, payments, preference in allocation, uptake metrics.
 8. **School transport.** Bus reach and cost now; a service on the road graph with mobility.
-9. **Teacher training and tertiary stages.**
+9. **Higher institutes** (done). Teacher training, nursing and higher technicians from the
+   city's secondary graduates, run by the province from 5,000 residents. Universities follow:
+   a national seat with engineering and economics and law, then exact sciences and computing
+   with students leaving, returning and arriving; medicine with a teaching hospital; a private
+   university, each under a `universityFunding` setting.
 10. **Documentation**: rules, world model and roadmap for civitas-docs.
 11. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the

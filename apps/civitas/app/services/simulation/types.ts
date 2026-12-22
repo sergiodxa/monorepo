@@ -20,6 +20,7 @@ import type { ExposureBurden } from "./exposure-care";
 import type { FloodRecord } from "./flood";
 import type { Point, Rect } from "./geometry";
 import type { FiscalState, Governance } from "./governance";
+import type { HigherCohort } from "./higher-education";
 import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
@@ -413,6 +414,8 @@ export interface Stats {
 		 */
 		transport?: { carried: number; km: number; paid: number };
 	};
+	/** Higher institutes' seats and students, and the last academic year's entrants and graduates. */
+	higherEducation?: HigherEducationStats;
 	/**
 	 * Care the city's health buildings can give, the care residents need and the care given there,
 	 * each kind weighted by what a unit of it is worth against a primary visit.
@@ -583,6 +586,8 @@ export interface WorldState {
 	advances: ReceivableVintage[];
 	/** Pupils grade by grade, in curriculum order, as counts by exam-score band. */
 	schools: SchoolGrade[];
+	/** Higher institutes' students by programme and year of study; none before one opens. */
+	higherRoll?: HigherCohort[];
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -2030,4 +2035,21 @@ export interface TravelState {
 	cursor: number;
 	/** Whether the measurement under way already restarted for a road change; it restarts once. */
 	restarted?: boolean;
+}
+
+/** What a town's higher institutes teach and whom they graduated. */
+export interface HigherEducationStats {
+	/** Seats staffed institutes hold within reach of students' homes. */
+	seats: number;
+	students: number;
+	/** Share of lecturing posts filled, 1 when the province staffs them or any staff is allowed. */
+	staffed: number;
+	/** Secondary graduates admitted at the last academic year's close. */
+	entrants: number;
+	/** Graduates of the last academic year's close, by the qualification they now hold. */
+	graduates: Record<string, number>;
+	/** Whether the province runs the institutes, which it does for a town of 5,000 or more. */
+	funded: boolean;
+	/** The province's last monthly grant for running them, in centavos. */
+	grant?: number;
 }

@@ -125,6 +125,8 @@ export interface Capabilities {
 	electricityDemand?: number;
 	waterDemand?: number;
 	education?: number;
+	/** Students a higher institute teaches across every year of its programmes. */
+	higherEducation?: number;
 	/** Primary visits a month: consultations, prenatal checks, rehabilitation, small procedures. */
 	primaryCare?: number;
 	/** Emergency episodes a month. */
@@ -860,6 +862,27 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterDemand: 4,
 			internetDemand: 6.6,
 			heating: 0.4,
+		},
+	},
+	institute: {
+		id: "institute",
+		name: "Higher institute",
+		label: "IS",
+		category: "education",
+		width: 5,
+		height: 4,
+		constructionCost: 280_000,
+		constructionDays: 0,
+		monthlyUpkeep: 9_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		capabilities: {
+			jobs: 45,
+			higherEducation: 900,
+			electricityDemand: 16,
+			waterDemand: 6,
+			internetDemand: 9,
+			heating: 0.6,
 		},
 	},
 	clinic: {
