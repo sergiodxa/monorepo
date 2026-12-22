@@ -31,7 +31,10 @@ who pays; physical flows (roads, electricity, water) cross territory lines freel
 **City limits** ([ADR-055](../../../docs/adr/civitas/ADR-055-city-limits-on-the-full-map.md)):
 with `cityLimits` other than `open`, a new city owns only its start area, two blocks (1.6 km²)
 on the block grid at the end of the regional highway (`limits.ts`), and the rest of the map is
-the province's land, drawn from the start. Zoning, streets and buildings stop at the limits
+the province's land, drawn from the start. On maps wider than 2.5 km the highway runs in from the west to the
+edge of the plateau, half a block short of the bluff, so on the full map the estuary lies
+0.5–1 km east of the city's limits, one or two parcels a growing city can buy to reach the
+shore; small maps keep the highway at a quarter of their width. Zoning, streets and buildings stop at the limits
 (`command.outside-limits`). Avenues and larger roads, utility lines and river or coastal pumps
 may cross land the city does not own, paying the province a right of way of a fifth of each
 crossed tile's land price (`RIGHT_OF_WAY_SHARE`), at least the rural price of 3 pesos a m²;
