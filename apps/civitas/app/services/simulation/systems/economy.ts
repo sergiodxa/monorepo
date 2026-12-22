@@ -15,7 +15,7 @@ import type { World } from "../world";
 import { MONTH } from "../calendar";
 import { serviceCredit } from "../developer-credit";
 import { payDividends } from "../dividends";
-import { dieselPrice } from "../fuel";
+import { dieselPrice, gasPrice } from "../fuel";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -147,6 +147,10 @@ function bill(world: World, utility: string) {
 	world.transfer(utility, external, waterImports, "water-imports");
 	for (let [account, charge] of Object.entries(meter.contractCharges ?? {})) {
 		world.transfer(account, external, toCentavos(charge), "electricity-contracts");
+	}
+	let gas = gasPrice();
+	for (let [account, cubicMeters] of Object.entries(meter.gasBurned ?? {})) {
+		world.transfer(account, external, toCentavos(cubicMeters * gas), "generation-gas");
 	}
 	if (world.data.config.settings.generationFuel === "free") return;
 	let diesel = dieselPrice();

@@ -21,7 +21,7 @@ import type { World } from "../world";
 import { DAY, HOUR, MONTH } from "../calendar";
 import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "../climate";
 import { elevationAt } from "../elevation";
-import { dieselPrice, GENERATOR_LITRES_PER_KWH } from "../fuel";
+import { dieselPrice, gasPrice, GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { compareIds } from "../graph";
 import {
 	BUENOS_AIRES_RIVER,
@@ -347,6 +347,8 @@ interface Gathered {
 	generators: Array<{ position: number; owner: string }>;
 	/** The grid contracts among `sources`, by position, with each one's owner and price a kWh. */
 	contracts: Array<{ position: number; owner: string; price: number }>;
+	/** The gas plants among `sources`, by position, with each one's owner and m³ a kWh. */
+	burners: Array<{ position: number; owner: string; gasPerKWh: number }>;
 	/** Large works joined inside to every line node along their edge, each fed at its hub. */
 	hubs: Hub[];
 }
@@ -409,7 +411,8 @@ function sourceCost(
 	capabilities: Capabilities,
 ): number {
 	if (utility.key !== "electricity" || burnsDiesel(world, building)) return 0;
-	return (capabilities.electricityPrice ?? 0) - DIESEL_COST_PER_KWH;
+	let fuel = (capabilities.gasPerKWh ?? 0) * gasPrice();
+	return (capabilities.electricityPrice ?? 0) + fuel - DIESEL_COST_PER_KWH;
 }
 
 /**
@@ -528,6 +531,7 @@ function gatherAndSolve(
 			produced: 0,
 			generators: [],
 			contracts: [],
+			burners: [],
 			hubs: [],
 		};
 		gathered.set(component, entry);
@@ -563,6 +567,10 @@ function gatherAndSolve(
 			}
 			let price = utility.key === "electricity" ? capabilities.electricityPrice : undefined;
 			if (price !== undefined) entry.contracts.push({ position, owner: building.owner, price });
+			let gasPerKWh = utility.key === "electricity" ? capabilities.gasPerKWh : undefined;
+			if (gasPerKWh !== undefined) {
+				entry.burners.push({ position, owner: building.owner, gasPerKWh });
+			}
 			let at = node;
 			if (world.content.buildings[building.type]?.scale === "major") {
 				let edges = edgeNodesOf(graph, lines, building);
@@ -756,8 +764,8 @@ function meterDiesel(
 }
 
 /**
- * Meters what each grid contract delivered this hour at its price, by its owner, so the economy
- * bills the region for the energy actually drawn.
+ * Meters what each grid contract delivered this hour at its price, and the gas each gas plant
+ * burned for what it delivered, by owner, so the economy bills the region for what was drawn.
  */
 function meterContracts(
 	world: World,
@@ -773,6 +781,12 @@ function meterContracts(
 			if (kWh <= 0) continue;
 			let charges = (world.data.meter.current.contractCharges ??= {});
 			charges[owner] = (charges[owner] ?? 0) + kWh * price;
+		}
+		for (let { position, owner, gasPerKWh } of entry.burners) {
+			let kWh = (drawn[position] ?? 0) * hours;
+			if (kWh <= 0) continue;
+			let burned = (world.data.meter.current.gasBurned ??= {});
+			burned[owner] = (burned[owner] ?? 0) + kWh * gasPerKWh;
 		}
 	}
 }

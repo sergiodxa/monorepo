@@ -201,6 +201,7 @@ export type RejectionCode =
 	| "not-levied"
 	| "technology-unavailable"
 	| "city-too-small"
+	| "gas-off"
 	| "unknown-design"
 	| "unknown-network"
 	| "segment-not-found"
@@ -359,6 +360,9 @@ function planPlacement(
 			"technology-unavailable",
 			message("command.technology-unavailable", { building: type.id }),
 		);
+	}
+	if ((type.capabilities.gasPerKWh ?? 0) > 0 && world.data.config.settings.gas === "off") {
+		return reject("gas-off", message("command.gas-off", { building: type.id }));
 	}
 	let needed = type.minimumPopulation ?? 0;
 	if (world.data.stats.population < needed) {

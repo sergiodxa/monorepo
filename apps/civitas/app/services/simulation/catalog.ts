@@ -161,6 +161,8 @@ export interface Capabilities {
 	 * after cheaper ones and before diesel.
 	 */
 	electricityPrice?: number;
+	/** m³ of gas a plant burns for each kWh it delivers, bought from the region with its supply. */
+	gasPerKWh?: number;
 	/** m³ a day of gas for cooking, hot water and industrial process heat, all year. */
 	gasDemand?: number;
 	/** Extra m³ a day of gas, or its heat as power off the mains, for each °C below the heating base. */
@@ -1096,6 +1098,52 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			electricityPrice: 0.12,
 			internetDemand: 0.5,
 			soundPower: 90,
+		},
+	},
+	gasTurbine: {
+		id: "gasTurbine",
+		name: "Gas turbine",
+		label: "GAS",
+		category: "power",
+		width: 12,
+		height: 12,
+		constructionCost: 55_000_000,
+		constructionDays: 180,
+		monthlyUpkeep: 230_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
+		scale: "major",
+		capabilities: {
+			jobs: 15,
+			electricityProduction: 50_000,
+			gasPerKWh: 0.276,
+			internetDemand: 1,
+			nox: 40,
+			soundPower: 110,
+		},
+	},
+	combinedCyclePlant: {
+		id: "combinedCyclePlant",
+		name: "Combined-cycle gas plant",
+		label: "GAS",
+		category: "power",
+		width: 32,
+		height: 32,
+		constructionCost: 900_000_000,
+		constructionDays: 360,
+		monthlyUpkeep: 1_500_000,
+		developer: "government",
+		site: { maxSlope: 2 },
+		posts: POWER_POSTS,
+		scale: "major",
+		capabilities: {
+			jobs: 50,
+			electricityProduction: 500_000,
+			gasPerKWh: 0.167,
+			internetDemand: 2,
+			nox: 150,
+			soundPower: 110,
 		},
 	},
 	gridContractLarge: {

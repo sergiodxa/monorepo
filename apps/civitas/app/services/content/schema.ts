@@ -166,6 +166,7 @@ const CAPABILITY_KEYS = [
 	"gasProduction",
 	"gasDemand",
 	"electricityPrice",
+	"gasPerKWh",
 	"heating",
 	"laboratories",
 	"computerLabs",

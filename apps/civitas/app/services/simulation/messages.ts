@@ -160,6 +160,7 @@ export const MESSAGES = {
 	"command.lacks-power": { government: "government", power: "power" },
 	"command.technology-unavailable": { building: "building" },
 	"command.city-too-small": { building: "building", population: "count" },
+	"command.gas-off": { building: "building" },
 	"command.road-crosses-water": { x: "tile", y: "tile" },
 	"command.road-blocked": { x: "tile", y: "tile" },
 	"command.road-too-steep": { rise: "metres", allowed: "metres", x: "tile", y: "tile" },

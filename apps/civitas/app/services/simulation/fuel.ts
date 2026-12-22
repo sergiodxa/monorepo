@@ -100,6 +100,17 @@ export function energyCostPerKm(pump: number, tariff: number, electricShare: num
 	return (1 - electricShare) * pump * LITRES_PER_KM + electricShare * tariff * KWH_PER_KM;
 }
 
+/** What a m³ of gas costs a plant at the world oil price of 75 a barrel, its supply included. */
+export const GAS_PRICE_AT_BASE_OIL = 0.3;
+
+/**
+ * What a m³ of gas costs a power plant's owner: in proportion to the world oil price, at the
+ * steady world price every game buys at for now.
+ */
+export function gasPrice(worldPricePerBarrel = OIL_BASE_PRICE): number {
+	return (GAS_PRICE_AT_BASE_OIL * worldPricePerBarrel) / OIL_BASE_PRICE;
+}
+
 /**
  * What a litre of diesel costs a generator's owner today: the wholesale price the world oil price
  * implies once passed through, at the steady world price every game buys at for now.
