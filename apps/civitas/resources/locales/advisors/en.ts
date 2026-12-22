@@ -872,18 +872,56 @@ export default {
 				advice:
 					"Keep industry and big roads away from homes, and plant trees: they take dust out of the air.",
 			},
-			"exposure-care": {
+			"exposure-industry": {
 				first: {
-					a: "The clinics are seeing it now: people who live with dirty air and noise need more care.",
-					b: "What we breathe and hear around the homes is starting to show up in emergencies.",
-					c: "The air and the noise by the homes aren't only a nuisance any more; they're filling hospital beds.",
+					a: "The clinics near the factories see more coughs and chest pain than the rest of the city.",
+					b: "People living beside the factories and power plants are getting ill more often.",
+					c: "The smoke from the factories and generators is showing up in the clinics.",
 				},
 				lasting: {
-					a: "The care that air and noise cost us keeps climbing, slowly, as it does.",
-					b: "Another month of the same air over the homes, and the clinics feel it.",
+					a: "Still more patients from the homes next to the factories.",
+					b: "The air beside the plants keeps sending people to the clinic.",
+				},
+				severe: {
+					a: "Living next to the factories is making people seriously ill. Emergencies there are well above the rest of the city.",
+					b: "The homes beside the plants fill the emergency rooms.",
 				},
 				advice:
-					"Put distance between homes and the factories, plants and busy roads beside them, or zone something else in between. Cleaner air shows in the clinics as slowly as dirty air did.",
+					"Keep homes away from factories and diesel plants: zone a buffer of shops or parks between them, or replace generators with cleaner power. Trees catch some of the dust, not the fumes or the noise.",
+			},
+			"exposure-traffic": {
+				first: {
+					a: "People living on the busiest streets come to the clinic more often.",
+					b: "The fumes and noise of the main roads are showing up in the clinics.",
+					c: "Homes beside heavy traffic are getting ill more than the rest.",
+				},
+				lasting: {
+					a: "The busy streets keep sending people to the clinics.",
+					b: "Still more chest and heart cases along the main roads.",
+				},
+				severe: {
+					a: "The traffic is making people seriously ill. The homes along the busiest roads fill the emergency rooms.",
+					b: "Living on the main roads has become a health problem.",
+				},
+				advice:
+					"Take heavy traffic away from homes: a bypass, transit, or shops facing the main roads instead of homes. Trees along them catch some of the dust.",
+			},
+			"exposure-other": {
+				first: {
+					a: "Something in the air near some homes is making people ill more often.",
+					b: "The clinics see more chest cases from a few neighbourhoods.",
+					c: "The air and noise near some homes are showing up in the clinics.",
+				},
+				lasting: {
+					a: "Still more patients from the same neighbourhoods.",
+					b: "The air in those streets keeps sending people to the clinic.",
+				},
+				severe: {
+					a: "The air near some homes is making people seriously ill.",
+					b: "Those neighbourhoods fill the emergency rooms.",
+				},
+				advice:
+					"Look at what stands beside those homes and move one or the other apart. Parks and trees catch some of the dust.",
 			},
 			noise: {
 				first: {

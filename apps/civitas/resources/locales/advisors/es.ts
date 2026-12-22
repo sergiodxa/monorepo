@@ -880,18 +880,56 @@ export default {
 				advice:
 					"Alejá la industria y las avenidas de las casas, y plantá árboles: sacan polvo del aire.",
 			},
-			"exposure-care": {
+			"exposure-industry": {
 				first: {
-					a: "Las salitas ya lo notan: la gente que vive con aire sucio y ruido necesita más atención.",
-					b: "Lo que respiramos y escuchamos cerca de las casas empieza a aparecer en las guardias.",
-					c: "El aire y el ruido junto a las casas ya no son solo una molestia; están ocupando camas.",
+					a: "Las salitas cerca de las fábricas ven más tos y dolor de pecho que el resto de la ciudad.",
+					b: "Los vecinos que viven al lado de las fábricas y las usinas se enferman más seguido.",
+					c: "El humo de las fábricas y los generadores se nota en las salitas.",
 				},
 				lasting: {
-					a: "La atención que nos cuestan el aire y el ruido sigue subiendo, despacio, como siempre.",
-					b: "Otro mes con el mismo aire sobre las casas, y las salitas lo sienten.",
+					a: "Siguen llegando más pacientes de las casas pegadas a las fábricas.",
+					b: "El aire al lado de las plantas sigue mandando gente a la salita.",
+				},
+				severe: {
+					a: "Vivir al lado de las fábricas está enfermando gravemente a la gente. Las guardias de esa zona están muy por encima del resto.",
+					b: "Las casas pegadas a las plantas llenan las guardias.",
 				},
 				advice:
-					"Poné distancia entre las casas y las fábricas, las usinas y las avenidas que tienen al lado, o zonificá otra cosa en el medio. El aire limpio se nota en las salitas tan despacio como se notó el sucio.",
+					"Separá las viviendas de las fábricas y las usinas diésel: una franja de comercios o plazas entre ellas, o energía más limpia en lugar de generadores. Los árboles atrapan algo del polvo, no los gases ni el ruido.",
+			},
+			"exposure-traffic": {
+				first: {
+					a: "Los vecinos de las calles más transitadas vienen más seguido a la salita.",
+					b: "El humo y el ruido de las avenidas se notan en las salitas.",
+					c: "Las casas sobre el tránsito pesado se enferman más que el resto.",
+				},
+				lasting: {
+					a: "Las avenidas siguen mandando gente a las salitas.",
+					b: "Siguen los casos de pecho y corazón a lo largo de las avenidas.",
+				},
+				severe: {
+					a: "El tránsito está enfermando gravemente a la gente. Las casas sobre las avenidas llenan las guardias.",
+					b: "Vivir sobre las avenidas se volvió un problema de salud.",
+				},
+				advice:
+					"Sacá el tránsito pesado de las casas: una circunvalación, transporte público, o comercios sobre las avenidas en lugar de viviendas. Los árboles atrapan algo del polvo.",
+			},
+			"exposure-other": {
+				first: {
+					a: "Algo en el aire cerca de algunas casas está enfermando a la gente más seguido.",
+					b: "Las salitas ven más casos de pecho de algunos barrios.",
+					c: "El aire y el ruido cerca de algunas casas se notan en las salitas.",
+				},
+				lasting: {
+					a: "Siguen llegando más pacientes de los mismos barrios.",
+					b: "El aire de esas calles sigue mandando gente a la salita.",
+				},
+				severe: {
+					a: "El aire cerca de algunas casas está enfermando gravemente a la gente.",
+					b: "Esos barrios llenan las guardias.",
+				},
+				advice:
+					"Fijate qué hay al lado de esas casas y separá una cosa de la otra. Las plazas y los árboles atrapan algo del polvo.",
 			},
 			noise: {
 				first: {

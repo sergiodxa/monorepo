@@ -181,7 +181,9 @@ long exposure raises what residents need:
   at. A new factory raises care need over years, and cleaner air takes as long to show.
 - **Sources stay in the record.** Each risk is split among traffic, industry (power plants
   included) and other sources by their share of what lies above the background. The burden's
-  parts add up to it, and the Why? panel names them once it reaches 2%.
+  parts add up to it. The environment advisor warns from 5% and calls it severe from 15%, naming the
+  largest source (industry, traffic or other) and what helps: distance from homes first, cleaner
+  power, then trees, which catch some dust but no fumes or noise.
 - **Emergencies, beds and intensive care take the burden whole, visits and tests half, and
   operations none.** The extra need is ordinary need: it is treated, referred or left unmet like
   any other, and untreated urgent care adds deaths as above.

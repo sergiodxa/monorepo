@@ -410,10 +410,22 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: {},
 	},
-	"environment.exposure-care": {
+	"environment.exposure-industry": {
 		advisor: "environment",
 		tone: "warning",
-		levels: OPEN_AND_LASTING,
+		levels: ALL_LEVELS,
+		params: {},
+	},
+	"environment.exposure-traffic": {
+		advisor: "environment",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: {},
+	},
+	"environment.exposure-other": {
+		advisor: "environment",
+		tone: "warning",
+		levels: ALL_LEVELS,
 		params: {},
 	},
 	"environment.noise": {
@@ -524,7 +536,11 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"migration.services.care-blocked": ["services.care-blocked"],
 	"migration.services.first-bed-referral": ["services.first-bed"],
 	"migration.services.word-spreading": ["services.word-spreading"],
-	"migration.services.care-exposure": ["environment.exposure-care"],
+	"migration.services.care-exposure": [
+		"environment.exposure-industry",
+		"environment.exposure-traffic",
+		"environment.exposure-other",
+	],
 	"migration.left.savings-exhausted": ["planning.unemployment"],
 	"migration.left.priced-out": ["planning.priced-out"],
 	"utility.regional": ["utilities.power-shortage", "utilities.water-shortage"],
@@ -654,13 +670,36 @@ function careRaised(report: Message): ReadonlyArray<Raised> {
 	}
 }
 
+/** The extra care from dirty air and noise from which the environment advisor warns of it. */
+const EXPOSURE_WARNING = 0.05;
+
+/** The extra care from dirty air and noise from which the warning is severe. */
+const EXPOSURE_SEVERE = 0.15;
+
+/**
+ * The warning for care that dirty air and noise add, named after its largest source so the
+ * advice fits it; industry, power plants included, wins a tie.
+ */
+function exposureRaised(params: {
+	extra: number;
+	traffic: number;
+	industry: number;
+	other: number;
+}): ReadonlyArray<Raised> {
+	let { extra, traffic, industry, other } = params;
+	if (extra < EXPOSURE_WARNING) return [];
+	let matter: MatterId = "environment.exposure-industry";
+	if (traffic > industry && traffic >= other) matter = "environment.exposure-traffic";
+	else if (other > industry && other > traffic) matter = "environment.exposure-other";
+	return [raise(matter, extra >= EXPOSURE_SEVERE)];
+}
+
 /**
  * Reports that always raise one matter with no figures of its own, looked up before the reports
  * whose figures decide what they raise.
  */
 const PLAIN_RAISES: Readonly<Partial<Record<Message["id"], MatterId>>> = {
 	"development.water-near": "planning.water-near",
-	"migration.services.care-exposure": "environment.exposure-care",
 	"migration.no-arrivals.no-vacant-dwelling": "planning.no-homes",
 	"migration.no-arrivals.no-open-job": "planning.no-jobs",
 	"migration.services.word-spreading": "services.word-spreading",
@@ -691,6 +730,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			if (water > 0) raised.push(raise("utilities.water-holding-growth"));
 			return raised;
 		}
+		case "migration.services.care-exposure":
+			return exposureRaised(report.params);
 		case "migration.arrived":
 			return report.params.people > 0
 				? [raise("planning.newcomers", false, { people: report.params.people })]
