@@ -534,7 +534,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 64. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 65. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -553,6 +553,7 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 64 → 65**: the save's content gains the core pack's waste buildings.
 - **Version 63 → 64**: the save's content gains the core pack's transport types, so an older
   city can build a bus depot and draw lines.
 - **Version 62 → 63**: older saves play at `waste: off`, and the player's government gains the

@@ -334,8 +334,30 @@ raises `planning.waste-uncollected`, severe past a week; a site full or within a
 today's intake raises `waste.site-filling` and `planning.site-filling`, severe when full. Saves
 from before waste turn it on with `start-waste-collection`, which starts the regional service
 with a month's grace; a city that ended the agreement sends it to ask the region back. Trucks
-do not yet add to traffic or road wear, and dirt, illness, land value, approval and burning
-come in step 2.
+do not yet add to traffic or road wear.
+
+What uncollected waste does is measured per district as days of its own waste waiting, and only
+where the city collects its own:
+
+- **Dirt** rises from nothing at 2 days to full at 14, moving a fifth of the way each day.
+- **Burning**: past 7 days residents burn a fifth of the district's daily waste, 8 kg PM2.5 and
+  3 kg NOx a tonne into the air at its centre.
+- **Illness** follows the residents' share of dirt, a sixth of the way each month; children's
+  primary visits and emergencies rise by up to 30%.
+- **Land value** gains three reasons: `dirty` (homes and shops in a dirty district up to −15%),
+  `dump` (−20% homes and −10% shops, fading over 2 km) and `landfill` (−10% and −5%, over 3 km);
+  a full site keeps half its effect, and an open dump also puts 1.5 kg PM2.5 and 0.5 kg NOx a
+  day into the air.
+- **Approval** gains a `waste` component, judged like the streets against regular collection
+  with about three months' memory, at 0.6 of the streets' weight, and held against whoever
+  holds urban-services.
+
+A **sorting and recycling plant** (2,000,000, 8,000 a month, 30 staff, 150 t a day) takes the
+trucks' loads before any landfill or dump. It sells a fifth as materials at 50 a tonne
+(`recycling-sales`), pays 30 a tonne to sort (`waste-sorting`) and sends the rest on to its
+nearest landfill or dump; with none it takes nothing. The share sorted adds up to 0.15 to the
+waste component's satisfaction. At about 30–40 a tonne against 12–15 to bury it, recycling buys
+approval and landfill life rather than savings.
 
 ## Hazards (daily)
 
