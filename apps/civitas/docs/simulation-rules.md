@@ -223,6 +223,19 @@ Water producers draw from a source, `waterSource` on the type
   grid, their upkeep covers running at 80% use, and one trunk main carries a large plant's
   output. River pumps and wells stay the cheap start.
 
+- **Aqueducts** ([ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md)): a city
+  buys bulk water from the province holding most of the land along the map's edge (the
+  government above it when the city fills the map) through a `bulk-water` agreement of 50,000
+  or 200,000 m³ a day for 1 to 30 years, at 0.60 per m³ delivered, billed monthly as
+  `bulk-water` for what its stations drew; it holds or asks for one at a time
+  (`invalid-agreement` otherwise). The water arrives at an aqueduct reception station (4×4,
+  50,000 m³ a day, or a large one of 200,000), whose price includes a trunk main buried from the
+  map's nearest edge at 1,200 or 3,000 a metre plus right of way, shown in the preview as
+  `trunk: { length, cost }`. A station supplies only while the agreement is in force, up to the
+  agreed volume, after the city's own sources and before the regional import, and a dry month
+  cuts deliveries by up to 20%. Choosing a station opens the panel that asks for the agreement
+  and shows the seller's answer.
+
 - **River reservoirs** (`build-reservoir`, [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md)): a government marks out
   land beside the river (not the sea or open water), and an embankment rings it, holding water
   4 m above its lowest ground. It costs 6 per m³ it holds (70 ha holding 2 M m³ costs about
@@ -242,7 +255,8 @@ delivers. River intakes count for their share of the river's firm allowance plus
 reservoir's dry-season release (`firmRiver`), what it allows with
 half its driest normal month's rain (about 2,340 m³ a day on the default river), wells for what
 the aquifer yields today, and estuary intakes in full. A city on river water alone stops growing
-near 8,600 residents on the default river until the player adds wells, an estuary intake or an estuary water plant. The hourly supply
+near 8,600 residents on the default river until the player adds wells, an estuary intake, an
+estuary water plant or an aqueduct. The hourly supply
 still follows the month's river, so a wet month delivers more and rationing covers a month drier
 than planned. Once buildings commit 80% of that firm supply, Why? warns that growth will soon stop
 (`development.water-near`), until developers stop for lack of water.
@@ -956,7 +970,8 @@ or filled and reclamation 30 per m³ of fill that turns water into land.
 Agreements between governments are a registry of kinds (`agreements.ts`): each kind declares its
 terms, how a simulated government answers it, what taking effect does at once and what each
 month in force settles, and `activeAgreement(world, government, kind)` finds the one in force.
-Land cessions are one kind (see the city limits in the world model). Governments may agree
+Besides transfers, the kinds are land cessions (see the city limits in the world model), bulk
+water (see aqueducts) and grid interconnection (see contract L). Governments may agree
 monthly transfers (
 [ADR-031](../../../docs/adr/civitas/ADR-031-fiscal-federalism-transfers-and-public-debt.md),
 step 5). A simulated payee always accepts; a simulated payer accepts only when last month's
