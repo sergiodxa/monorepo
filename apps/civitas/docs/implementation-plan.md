@@ -38,10 +38,11 @@ isometric view is the project's last step.
 - **Each session works in its own detached worktree of `main`** (no branch). The shared
   checkout's files and index lag behind `main`, so no session commits `apps/civitas` from it.
 - **Landing a commit**: rebase onto the current `main`, run the checks, and read
-  `git diff main <new>` for lines you did not mean to remove. Then, from the main checkout, run
-  `git merge --ff-only <new>`, which refuses when `main` moved and keeps that folder up to
-  date; on failure, rebase and repeat.
-- **Save versions** take the next number from `world.ts` at commit time, with a migration step.
+  `git diff main <new>` for lines you did not mean to remove. Landing is always `git merge --ff-only <new>`, run
+  from the main checkout, never `update-ref`: it refuses when `main` moved and keeps that folder
+  up to date. On failure, rebase and repeat.
+- **Save versions** are taken at landing, not reserved: while rebasing, the landing session
+  takes `main`'s current version plus one and renumbers its upgrade step to match.
 - **New systems live in their own files**, in the phases ADR-025 defines once it lands.
 - **After each step** the session tells civitas-docs what to document and civitas-ui what the
   page needs (an overlay, a panel, a setting), and runs `sdxc run bench` after adding a system.

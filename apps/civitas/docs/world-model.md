@@ -335,6 +335,12 @@ with a unit, default, minimum, maximum and the system that reads it (`readBy`). 
 holds at most one policy per mechanism in `Government.policies`, saved and sent to the page
 with the `government` change.
 
+A scenario's `policies` (scenario packs accept them too) are enacted at founding:
+`enactAtFounding` gives each, at its default parameters with `enactedAt: 0`, to the innermost
+government over the playable territory that holds its power. Argentina enacts per-student
+payment, strict grade progression, universal public insurance, private-primary coordination
+and recoverable advances, all held by the city. Saves from before keep no policy.
+
 Mechanisms: `utility-tariffs`, under the `infrastructure` power, the healthcare mechanisms
 `health-coverage`, `health-coordination` and `health-advances`, and `school-funding`
 ([simulation-rules.md](./simulation-rules.md#education-and-healthcare-daily)):
