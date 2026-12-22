@@ -95,6 +95,10 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Monthly weather drawn around the scenario's climate normals, driving solar output, cooling
   power and household water; aquifers, wells and river and sea intakes —
   [ADR-036](../../../docs/adr/civitas/ADR-036-seasonal-climate-and-water-sources.md).
+- New games on the full Buenos Aires map, with a city that owns two blocks and builds within its
+  limits, crossing the province's land by right of way —
+  [ADR-055](../../../docs/adr/civitas/ADR-055-city-limits-on-the-full-map.md) (step 1; buying land
+  and cessions follow).
 - Estuary water plants from a 10,000 m³-a-day starter module to a 1,000,000 m³-a-day waterworks
   built in two halves —
   [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md).

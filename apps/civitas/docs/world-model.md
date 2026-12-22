@@ -28,6 +28,17 @@ jurisdiction, and its account covers the cost. A government's jurisdiction on th
 mapped city while the city cannot act beyond its own tiles. Jurisdiction decides who may act and
 who pays; physical flows (roads, electricity, water) cross territory lines freely.
 
+**City limits** ([ADR-055](../../../docs/adr/civitas/ADR-055-city-limits-on-the-full-map.md)):
+with `cityLimits` other than `open`, a new city owns only its start area, two blocks (1.6 km²)
+on the block grid at the end of the regional highway (`limits.ts`), and the rest of the map is
+the province's land, drawn from the start. Zoning, streets and buildings stop at the limits
+(`command.outside-limits`). Avenues and larger roads, utility lines and river or coastal pumps
+may cross land the city does not own, paying the province a right of way of a fifth of each
+crossed tile's land price (`RIGHT_OF_WAY_SHARE`), at least the rural price of 3 pesos a m²;
+previews report it beside the cost and the ledger records it as `right-of-way`. Estuary water
+plants and other major works need land the city owns. The save keeps the city's territories in
+`limits`.
+
 ## The Argentina scenario
 
 `ARGENTINA` in `scenario.ts` is the default:
@@ -440,46 +451,49 @@ any key: **Realistic** (the default, each record's own defaults), **Relaxed** (e
 softer surprises) and **Sandbox** (every government under the player's control, surprises and
 wear off). A dash means the preset keeps Realistic's value.
 
-| Setting                                               | Realistic        | Relaxed   | Sandbox   | Record             | Notes                                                                                                                    |
-| ----------------------------------------------------- | ---------------- | --------- | --------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `mode`                                                | municipal        | —         | sandbox   | ADR-028            | the player governs only their government; sandbox lets them act as any                                                   |
-| `landTenure`                                          | leasehold        | —         | —         | ADR-015            |                                                                                                                          |
-| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —         | —         | ADR-015            | years                                                                                                                    |
-| `leaseRenewal`                                        | unless-planned   | —         | —         | ADR-015            | or always-revert                                                                                                         |
-| `renewalPrice`                                        | premium          | free      | free      | ADR-015            |                                                                                                                          |
-| `leaseResale`                                         | free             | —         | —         | ADR-015            | or transfer-duty, forbidden                                                                                              |
-| `leaseTransferDuty`                                   | 0.02             | —         | —         | ADR-015            | share of the price                                                                                                       |
-| `groundRent`                                          | none             | —         | —         | ADR-015            | or share-of-premium                                                                                                      |
-| `landPricing`                                         | tender           | posted    | posted    | ADR-015            |                                                                                                                          |
-| `reservePrice`                                        | 0.7              | 0.4       | 0.4       | ADR-015            | share of the land's residual value asked as the lease premium; a game keeps the share it started with                    |
-| `startYear`                                           | 2025             | —         | —         | ADR-016            |                                                                                                                          |
-| `retireTechnology`                                    | by-era           | never     | never     | ADR-016            |                                                                                                                          |
-| `privateRenovation`                                   | when-it-pays     | —         | —         | ADR-016            | or on-order                                                                                                              |
-| `failures`                                            | normal           | rare      | off       | ADR-018            | or frequent                                                                                                              |
-| `wear`                                                | on               | slow      | off       | ADR-018            | or original, for saves from before version 42; slow wears at half the pace                                               |
-| `repairs`                                             | crews-and-depots | —         | instant   | ADR-018            |                                                                                                                          |
-| `busOperation`                                        | public           | —         | —         | ADR-021            | or contracted                                                                                                            |
-| `weather`                                             | normal           | steady    | steady    | ADR-036            |                                                                                                                          |
-| `climateTrend`                                        | none             | —         | —         | ADR-036            | or warming                                                                                                               |
-| `hazards`                                             | on               | —         | off       | ADR-038            | storms and surges                                                                                                        |
-| `hazardFrequency`                                     | rare             | —         | —         | ADR-038            | or frequent: three times as common                                                                                       |
-| `resourceDiscovery`                                   | survey           | revealed  | revealed  | ADR-037            |                                                                                                                          |
-| `sewerRequirement`                                    | dense            | —         | nowhere   | ADR-040            | or everywhere                                                                                                            |
-| `internet`                                            | on               | —         | off       | ADR-044            | or off: no fibre network; older saves play with it on                                                                    |
-| `gas`                                                 | on               | —         | off       | ADR-044            | or off: no gas network; older saves play with it on                                                                      |
-| `legislature`                                         | bills            | decree    | decree    | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once                                       |
-| `opposition`                                          | proposes         | silent    | silent    | ADR-049            | proposes: opposition blocs announce tax bills and demand buildings or full maintenance; silent: they propose none        |
-| `vacancyRents`                                        | fall             | fall      | fall      | ADR-051            | or hold: whether rents fall below their level while more than 5% of homes stand empty; saves before version 47 play hold |
-| `wages`                                               | qualified        | qualified | qualified | ADR-051            | or flat: whether each job pays the qualification its post uses; saves before version 46 play flat                        |
-| `exposureCare`                                        | counted          | counted   | counted   | ADR-035            | or ignored: whether dirty air and noise raise residents' care need; saves before version 45 play ignored                 |
-| `missingServices`                                     | felt             | light     | light     | ADR-034            | or light: how much a town without schools or care loses as word of it spreads; saves before version 44 play light        |
-| `streetsOpinion`                                      | judged           | —         | —         | ADR-029            | or ignored: whether residents' approval judges the potholes on the streets they drive                                    |
-| `staffing`                                            | qualified        | —         | any       | ADR-033 to ADR-035 | who may staff schools and clinics                                                                                        |
-| `taxAssignment`                                       | shared           | local     | local     | ADR-031            | who levies each tax, and whether revenue is shared                                                                       |
-| `growthPace`                                          | fixed            | fixed     | fixed     | ADR-054            | or slow, normal, fast: the industrial market and the region grow with the city                                           |
-| `housingPressure`                                     | full             | soft      | off       | ADR-051            | rent burden moves households and scarcity raises rents; soft uses gentler thresholds, off neither                        |
-| `generationFuel`                                      | bought           | —         | —         | ADR-045            | or free: diesel generators burn fuel nobody pays for                                                                     |
-| `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                    |
+| Setting                                               | Realistic        | Relaxed   | Sandbox   | Record             | Notes                                                                                                                                                                   |
+| ----------------------------------------------------- | ---------------- | --------- | --------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mode`                                                | municipal        | —         | sandbox   | ADR-028            | the player governs only their government; sandbox lets them act as any                                                                                                  |
+| `landTenure`                                          | leasehold        | —         | —         | ADR-015            |                                                                                                                                                                         |
+| `leaseYears…` (residential / commercial / industrial) | 99 / 60 / 30     | —         | —         | ADR-015            | years                                                                                                                                                                   |
+| `leaseRenewal`                                        | unless-planned   | —         | —         | ADR-015            | or always-revert                                                                                                                                                        |
+| `renewalPrice`                                        | premium          | free      | free      | ADR-015            |                                                                                                                                                                         |
+| `leaseResale`                                         | free             | —         | —         | ADR-015            | or transfer-duty, forbidden                                                                                                                                             |
+| `leaseTransferDuty`                                   | 0.02             | —         | —         | ADR-015            | share of the price                                                                                                                                                      |
+| `groundRent`                                          | none             | —         | —         | ADR-015            | or share-of-premium                                                                                                                                                     |
+| `landPricing`                                         | tender           | posted    | posted    | ADR-015            |                                                                                                                                                                         |
+| `reservePrice`                                        | 0.7              | 0.4       | 0.4       | ADR-015            | share of the land's residual value asked as the lease premium; a game keeps the share it started with                                                                   |
+| `startYear`                                           | 2025             | —         | —         | ADR-016            |                                                                                                                                                                         |
+| `retireTechnology`                                    | by-era           | never     | never     | ADR-016            |                                                                                                                                                                         |
+| `privateRenovation`                                   | when-it-pays     | —         | —         | ADR-016            | or on-order                                                                                                                                                             |
+| `failures`                                            | normal           | rare      | off       | ADR-018            | or frequent                                                                                                                                                             |
+| `wear`                                                | on               | slow      | off       | ADR-018            | or original, for saves from before version 42; slow wears at half the pace                                                                                              |
+| `repairs`                                             | crews-and-depots | —         | instant   | ADR-018            |                                                                                                                                                                         |
+| `busOperation`                                        | public           | —         | —         | ADR-021            | or contracted                                                                                                                                                           |
+| `weather`                                             | normal           | steady    | steady    | ADR-036            |                                                                                                                                                                         |
+| `climateTrend`                                        | none             | —         | —         | ADR-036            | or warming                                                                                                                                                              |
+| `hazards`                                             | on               | —         | off       | ADR-038            | storms and surges                                                                                                                                                       |
+| `hazardFrequency`                                     | rare             | —         | —         | ADR-038            | or frequent: three times as common                                                                                                                                      |
+| `resourceDiscovery`                                   | survey           | revealed  | revealed  | ADR-037            |                                                                                                                                                                         |
+| `sewerRequirement`                                    | dense            | —         | nowhere   | ADR-040            | or everywhere                                                                                                                                                           |
+| `internet`                                            | on               | —         | off       | ADR-044            | or off: no fibre network; older saves play with it on                                                                                                                   |
+| `gas`                                                 | on               | —         | off       | ADR-044            | or off: no gas network; older saves play with it on                                                                                                                     |
+| `legislature`                                         | bills            | decree    | decree    | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once                                                                                      |
+| `opposition`                                          | proposes         | silent    | silent    | ADR-049            | proposes: opposition blocs announce tax bills and demand buildings or full maintenance; silent: they propose none                                                       |
+| `vacancyRents`                                        | fall             | fall      | fall      | ADR-051            | or hold: whether rents fall below their level while more than 5% of homes stand empty; saves before version 47 play hold                                                |
+| `wages`                                               | qualified        | qualified | qualified | ADR-051            | or flat: whether each job pays the qualification its post uses; saves before version 46 play flat                                                                       |
+| `exposureCare`                                        | counted          | counted   | counted   | ADR-035            | or ignored: whether dirty air and noise raise residents' care need; saves before version 45 play ignored                                                                |
+| `missingServices`                                     | felt             | light     | light     | ADR-034            | or light: how much a town without schools or care loses as word of it spreads; saves before version 44 play light                                                       |
+| `streetsOpinion`                                      | judged           | —         | —         | ADR-029            | or ignored: whether residents' approval judges the potholes on the streets they drive                                                                                   |
+| `staffing`                                            | qualified        | —         | any       | ADR-033 to ADR-035 | who may staff schools and clinics                                                                                                                                       |
+| `taxAssignment`                                       | shared           | local     | local     | ADR-031            | who levies each tax, and whether revenue is shared                                                                                                                      |
+| `growthPace`                                          | fixed            | fixed     | fixed     | ADR-054            | or slow, normal, fast: the industrial market and the region grow with the city                                                                                          |
+| `housingPressure`                                     | full             | soft      | off       | ADR-051            | rent burden moves households and scarcity raises rents; soft uses gentler thresholds, off neither                                                                       |
+| `generationFuel`                                      | bought           | —         | —         | ADR-045            | or free: diesel generators burn fuel nobody pays for                                                                                                                    |
+| `cityLimits`                                          | neighbours       | province  | open      | ADR-055            | where the city may build: open on the whole map, or within its limits, buying from the province and, with neighbours, its neighbours; saves before version 49 play open |
+| `landPurchase`                                        | full             | half      | —         | ADR-055            | price of land bought beyond the limits                                                                                                                                  |
+| `mapSize`                                             | full             | —         | —         | ADR-055            | the map a new game is founded on: full (Buenos Aires, 14 × 14 km), large (10 km), medium (5 km) or classic (1.3 × 1 km), always open                                    |
+| `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                   |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
@@ -488,7 +502,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 48. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 49. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -507,6 +521,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 48 → 49**: older saves play at `cityLimits: open`, with their whole map open,
+  `landPurchase: full`, and the map size nearest their own.
 - **Version 47 → 48**: older games gain the estuary water plants to build; nothing they hold
   changes.
 - **Version 46 → 47**: older saves play at `vacancyRents: hold`, so rents never fall below their
@@ -592,6 +608,7 @@ anything reads it. Each saved version is its own flat type, one level from the c
 
 ## Default world
 
-`DEFAULT_CONFIG` (`world.ts`): seed `civitas`, a 128 × 96 map of 10 m tiles (1.28 km × 0.96 km),
+`DEFAULT_CONFIG` (`world.ts`): seed `civitas`, a 128 × 96 map (a new game takes its map from
+`mapSize` instead) of 10 m tiles (1.28 km × 0.96 km),
 one-hour ticks, 2 m elevation steps, a 2 m road climb limit, 600 kW and 200 m³ a day of regional imports, 120 regional jobs, 40 regional workers and an export
 market for 400 industrial jobs.
