@@ -94,6 +94,16 @@ export function CoursePage(handle: Handle<{ title: string; finished: boolean }>)
 `finished` is what `ctx.session.get("finished")` answers. A flashed value lasts one request, so
 a refresh shows the page without the burst.
 
+This burst starts while the page is still loading, when other work can make it stutter. Add
+`worker` to draw it in a worker, which keeps it smooth:
+
+```tsx {% title="resources/views/course.tsx" %}
+<Confetti worker shapes="star" colors="gold" />
+```
+
+If you send a content security policy, allow the worker with `worker-src 'self'`; where a browser
+refuses it, the burst is drawn on the page instead.
+
 The component's browser half is a client entry inside the package. Map its name to an import in
 your browser entry:
 
