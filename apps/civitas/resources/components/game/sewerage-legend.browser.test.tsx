@@ -45,8 +45,8 @@ test("counts each fate beside its colour and folds the offers under it", () => {
 			locale={SPANISH}
 			sewerage={SEWERAGE}
 			offers={{
-				neighbourhoods: { "nb-1": { length: 800, cost: 960_000 } },
-				city: { length: 800, cost: 960_000 },
+				neighbourhoods: { "nb-1": { length: 800, cost: 960_000, joined: true, waiting: 0 } },
+				city: { length: 800, cost: 960_000, joined: true, waiting: 0 },
 				outfall: true,
 			}}
 			names={{ "nb-1": { name: "Villa Crespo" } }}
@@ -81,8 +81,8 @@ test("says an outfall comes first in place of offers the engine would refuse", (
 			locale={SPANISH}
 			sewerage={SEWERAGE}
 			offers={{
-				neighbourhoods: { "nb-1": { length: 800, cost: 960_000 } },
-				city: { length: 800, cost: 960_000 },
+				neighbourhoods: { "nb-1": { length: 800, cost: 960_000, joined: true, waiting: 0 } },
+				city: { length: 800, cost: 960_000, joined: true, waiting: 0 },
 				outfall: false,
 			}}
 			names={{ "nb-1": { name: "Villa Crespo" } }}

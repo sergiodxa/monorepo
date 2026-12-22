@@ -267,6 +267,7 @@ export const MESSAGES = {
 	"command.redevelop-footprint": { building: "building" },
 	"command.no-waterside-lot": {},
 	"command.no-connection": {},
+	"command.sewer-unjoined": {},
 	"command.sanitation-off": {},
 	"command.no-outfall": {},
 	"command.nothing-to-sewer": {},

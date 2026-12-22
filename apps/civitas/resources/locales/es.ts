@@ -1567,6 +1567,8 @@ export default {
 			"reservoir-drawn": "Un embalse se construye marcando el terreno que inunda.",
 			"needs-river": "Un embalse necesita el río a menos de 5 km del terreno que inunda.",
 			"no-connection": "No hay ninguna línea de la ciudad a menos de 5 km para conectarla.",
+			"sewer-unjoined":
+				"Ningún camino une estas calles con la cloaca de la descarga. Construí uno, o poné la descarga con su conexión.",
 			"sanitation-off": "En esta partida no se simula el saneamiento.",
 			"no-outfall": "Las cloacas necesitan antes una descarga cloacal donde volcar.",
 			"nothing-to-sewer": "Todas las calles de ahí ya tienen cloaca.",

@@ -23,7 +23,7 @@ import { buildStarterUtilities } from "./layouts";
 import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
-import { needsSewer, sewerageOf, unseweredStreets } from "./sewerage";
+import { needsSewer, sewerageOf, sewerJoins, unseweredStreets } from "./sewerage";
 import { SOIL } from "./soil";
 
 /** The shore lot below the bluff, which no street reaches. */
@@ -122,21 +122,33 @@ describe("sewerage", () => {
 		);
 	});
 
-	test("sewering a neighbourhood lays a sewer under its streets at the sewer main's price", () => {
+	test("sewering a neighbourhood lays its streets and the run joining them to the outfall", () => {
 		let sim = bluffTown();
 		run(sim, place(sim, "sewageOutfall", SHORE));
 		let neighbourhood = largestUnsewered(sim);
-		let tiles = unseweredStreets(sim.world).get(neighbourhood) ?? [];
+		let streets = unseweredStreets(sim.world);
+		let tiles = streets.get(neighbourhood) ?? [];
+		let join = sewerJoins(sim.world, streets).get(neighbourhood) ?? [];
+		expect(join.length).toBeGreaterThan(0);
 		let offer = sewerOffers(sim.world, sim.player).neighbourhoods[neighbourhood];
 		let command: Command = { type: "sewer-neighbourhood", actor: sim.player, neighbourhood };
 
 		let preview = sim.preview(command);
 		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
-		expect(offer).toEqual({ length: tiles.length * 10, cost: preview.data.cost });
+		expect(offer).toEqual({
+			length: (tiles.length + join.length) * 10,
+			cost: preview.data.cost,
+			joined: true,
+			waiting: 0,
+		});
 		run(sim, command);
 
 		let sewers = sim.world.utilityLayer("sewer");
-		expect(tiles.every((tile) => sewers.get(tile) !== 0)).toBe(true);
+		expect([...tiles, ...join].every((tile) => sewers.get(tile) !== 0)).toBe(true);
+		finishAll(sim);
+		let drained = sewerageOf(sim.world).networks.filter((network) => network.buildings > 0);
+		expect(drained.length).toBeGreaterThan(0);
+		expect(drained.every((network) => network.outfalls.length > 0)).toBe(true);
 		expect(unseweredStreets(sim.world).has(neighbourhood)).toBe(false);
 		let again = sim.preview(command);
 		expect(isFailure(again) && again.error.code).toBe("nothing-to-sewer");
@@ -201,7 +213,7 @@ describe("sewerage", () => {
 		expect(sewerageOf(off.world).buildings).toEqual({});
 		expect(sewerOffers(off.world, off.player)).toEqual({
 			neighbourhoods: {},
-			city: { length: 0, cost: 0 },
+			city: { length: 0, cost: 0, joined: true, waiting: 0 },
 			outfall: false,
 		});
 	});
@@ -308,6 +320,10 @@ describe("sewer requirement", () => {
 		}
 		expect(zoned()).toBe(0);
 		expect(waiting).toBeGreaterThan(0);
+		let offers = sewerOffers(sim.world, sim.player);
+		let named = Object.values(offers.neighbourhoods).reduce((sum, each) => sum + each.waiting, 0);
+		expect(offers.city.waiting).toBeGreaterThan(0);
+		expect(named).toBeLessThanOrEqual(offers.city.waiting);
 
 		run(sim, place(sim, "sewageOutfall", SHORE));
 		finishAll(sim);

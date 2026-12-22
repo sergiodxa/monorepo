@@ -65,7 +65,7 @@ import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
-import { laysSewers, sanitationModelled, unseweredStreets } from "./sewerage";
+import { laysSewers, sanitationModelled, sewerJoins, unseweredStreets } from "./sewerage";
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { MAX_TAX_RATE } from "./taxes";
@@ -1945,10 +1945,14 @@ const MAX_NAME_LENGTH = 40;
  */
 /** What sewering the streets that lack one would lay and cost. */
 export interface SewerOffer {
-	/** In metres of street. */
+	/** In metres of sewer: the streets', and the run joining them to the sewers already laid. */
 	length: number;
 	/** In whole centavos. */
 	cost: number;
+	/** Whether a road joins these streets to the sewers already laid; refused while none does. */
+	joined: boolean;
+	/** Lots developers passed over today for want of a sewer here. */
+	waiting: number;
 }
 
 /** Each neighbourhood's offer to sewer its streets, and the whole city's. */
@@ -1971,22 +1975,64 @@ export interface SewerOffers {
 export function sewerOffers(world: World, actor: string): SewerOffers {
 	let account = world.data.governments[actor]?.account;
 	let outfall = account !== undefined && laysSewers(world, account);
-	let offers: SewerOffers = { neighbourhoods: {}, city: { length: 0, cost: 0 }, outfall };
+	let offers: SewerOffers = {
+		neighbourhoods: {},
+		city: { length: 0, cost: 0, joined: true, waiting: 0 },
+		outfall,
+	};
 	let design = networkKind("sewer").designs[0];
 	if (!sanitationModelled(world) || design === undefined) return offers;
 	let tileSize = world.data.config.tileSizeMeters;
 	let price = roadPrice(world, design.costPerMeter);
-	let total = 0;
-	for (let [neighbourhood, tiles] of unseweredStreets(world)) {
-		total += tiles.length;
+	let streets = unseweredStreets(world);
+	let joins = sewerJoins(world, streets);
+	let waiting = waitingForSewers(world);
+	let offer = (tiles: ReadonlyArray<Point> | null, lots: number): SewerOffer => ({
+		length: (tiles?.length ?? 0) * tileSize,
+		cost: toCentavos((tiles?.length ?? 0) * price),
+		joined: tiles !== null,
+		waiting: lots,
+	});
+	for (let neighbourhood of streets.keys()) {
 		if (neighbourhood === "") continue;
-		offers.neighbourhoods[neighbourhood] = {
-			length: tiles.length * tileSize,
-			cost: toCentavos(tiles.length * price),
-		};
+		let tiles = sewerRun(streets, joins, neighbourhood);
+		offers.neighbourhoods[neighbourhood] = offer(tiles, waiting.get(neighbourhood) ?? 0);
 	}
-	offers.city = { length: total * tileSize, cost: toCentavos(total * price) };
+	let all = [...waiting.values()].reduce((sum, lots) => sum + lots, 0);
+	offers.city = offer(sewerRun(streets, joins, undefined), all);
 	return offers;
+}
+
+/**
+ * The sewer `wanted` lays: its streets and the run joining them to the sewers already laid, or
+ * null when no road joins them; with no neighbourhood, every street and every run that joins.
+ */
+function sewerRun(
+	streets: ReadonlyMap<string, ReadonlyArray<Point>>,
+	joins: ReadonlyMap<string, ReadonlyArray<Point> | null>,
+	wanted: string | undefined,
+): Point[] | null {
+	if (wanted !== undefined) {
+		let join = joins.get(wanted);
+		if (join === null || join === undefined) return null;
+		return [...(streets.get(wanted) ?? []), ...join];
+	}
+	let laid = new Map<string, Point>();
+	for (let [group, tiles] of streets) {
+		for (let tile of [...tiles, ...(joins.get(group) ?? [])]) laid.set(`${tile.x},${tile.y}`, tile);
+	}
+	return [...laid.values()];
+}
+
+/** Lots developers passed over today for want of a sewer, by neighbourhood id, over every zone. */
+function waitingForSewers(world: World): Map<string, number> {
+	let waiting = new Map<string, number>();
+	for (let report of world.diagnostics.development) {
+		for (let [id, lots] of Object.entries(report.sewer?.waiting ?? {})) {
+			waiting.set(id, (waiting.get(id) ?? 0) + lots);
+		}
+	}
+	return waiting;
 }
 
 /**
@@ -2021,9 +2067,11 @@ function planSewering(
 		return reject("no-outfall", message("command.no-outfall", {}));
 	}
 	let streets = unseweredStreets(world);
-	let tiles = wanted === undefined ? [...streets.values()].flat() : (streets.get(wanted) ?? []);
-	if (tiles.length === 0)
+	if (wanted === undefined ? streets.size === 0 : !streets.has(wanted)) {
 		return reject("nothing-to-sewer", message("command.nothing-to-sewer", {}));
+	}
+	let tiles = sewerRun(streets, sewerJoins(world, streets), wanted);
+	if (tiles === null) return reject("no-connection", message("command.sewer-unjoined", {}));
 	let design = networkKind("sewer").designs[0];
 	if (design === undefined) return unknownNetwork("sewer");
 	let cost = toCentavos(tiles.length * roadPrice(world, design.costPerMeter));

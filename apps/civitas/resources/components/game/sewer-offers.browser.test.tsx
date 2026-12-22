@@ -31,10 +31,10 @@ const NAMES = { "nb-1": { name: "Villa Crespo" }, "nb-2": { name: "Palermo" } };
 
 const OFFERS: SewerOffers = {
 	neighbourhoods: {
-		"nb-1": { length: 1_200, cost: 1_440_000 },
-		"nb-2": { length: 3_400, cost: 4_080_000 },
+		"nb-1": { length: 1_200, cost: 1_440_000, joined: true, waiting: 0 },
+		"nb-2": { length: 3_400, cost: 4_080_000, joined: true, waiting: 0 },
 	},
-	city: { length: 5_100, cost: 6_120_000 },
+	city: { length: 5_100, cost: 6_120_000, joined: true, waiting: 0 },
 	outfall: true,
 };
 
@@ -57,7 +57,11 @@ test("says an outfall comes first, and says so once every street is sewered", ()
 			<SewerOffersPanel locale={SPANISH} offers={{ ...OFFERS, outfall: false }} names={NAMES} />
 			<SewerOffersPanel
 				locale={SPANISH}
-				offers={{ neighbourhoods: {}, city: { length: 0, cost: 0 }, outfall: true }}
+				offers={{
+					neighbourhoods: {},
+					city: { length: 0, cost: 0, joined: true, waiting: 0 },
+					outfall: true,
+				}}
 				names={NAMES}
 			/>
 		</div>,

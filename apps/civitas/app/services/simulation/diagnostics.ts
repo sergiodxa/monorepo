@@ -62,7 +62,7 @@ export interface DevelopmentReport {
 	 * no such building started in the zone, with the neighbourhood holding most of them; absent
 	 * otherwise.
 	 */
-	sewer?: { lots: number; neighbourhood: string };
+	sewer?: { lots: number; neighbourhood: string; waiting: Record<string, number> };
 }
 
 /**
@@ -357,7 +357,13 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		let explained = explainDevelopment(report);
 		if (explained !== null) messages.push(explained);
 		if (report.sewer !== undefined) {
-			messages.push(message("development.sewer-needed", { zone: report.zone, ...report.sewer }));
+			messages.push(
+				message("development.sewer-needed", {
+					zone: report.zone,
+					lots: report.sewer.lots,
+					neighbourhood: report.sewer.neighbourhood,
+				}),
+			);
 		}
 	}
 	if (diagnostics.waterPlan !== null) messages.push(...explainWaterPlan(diagnostics.waterPlan));

@@ -761,14 +761,15 @@ type SiteCache = Map<string, Rect[]>;
 type SewerTally = Map<string, number>;
 
 /**
- * What a zone's day tells of developers waiting for sewers: the lots they passed over and the
- * neighbourhood holding most, on a day nothing needing a sewer started; null otherwise.
+ * What a zone's day tells of developers waiting for sewers: the lots they passed over, by
+ * neighbourhood id and in all, and the name of the one holding most, on a day nothing needing a
+ * sewer started; null otherwise.
  */
 function sewerWanted(
 	world: World,
 	unsewered: SewerTally,
 	started: Record<string, number>,
-): { lots: number; neighbourhood: string } | null {
+): { lots: number; neighbourhood: string; waiting: Record<string, number> } | null {
 	if (unsewered.size === 0) return null;
 	let types = world.content.buildings;
 	for (let id of Object.keys(started)) {
@@ -782,7 +783,7 @@ function sewerWanted(
 		if (count > most.lots) most = { id, lots: count };
 	}
 	let named = world.data.neighbourhoods.find((each) => each.id === most.id);
-	return { lots, neighbourhood: named?.name ?? "" };
+	return { lots, neighbourhood: named?.name ?? "", waiting: Object.fromEntries(unsewered) };
 }
 
 /** The construction requests development makes during one tick. */

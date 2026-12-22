@@ -450,6 +450,74 @@ export function unseweredStreets(world: World): Map<string, Point[]> {
 	return found;
 }
 
+/** The four sides of a tile. */
+const SIDES = [
+	[0, -1],
+	[1, 0],
+	[0, 1],
+	[-1, 0],
+] as const;
+
+/**
+ * The sewer each group of `streets` must also lay to join the sewers already laid, so their
+ * sewage reaches an outfall: the shortest run along unsewered roads inside the limits, highways
+ * included, from the nearest of its streets; empty when one already touches a sewer, and null
+ * when no road joins them.
+ */
+export function sewerJoins(
+	world: World,
+	streets: ReadonlyMap<string, ReadonlyArray<Point>>,
+): Map<string, Point[] | null> {
+	let roads = world.layers.transport;
+	let sewers = world.utilityLayer("sewer");
+	let { width } = world.data.config;
+	let previous = new Map<number, number>();
+	let queue: number[] = [];
+	for (let y = 0; y < roads.height; y++) {
+		for (let x = 0; x < width; x++) {
+			if (sewers.get({ x, y }) === 0) continue;
+			previous.set(y * width + x, -1);
+			queue.push(y * width + x);
+		}
+	}
+	let open = (tile: Point) =>
+		roads.inBounds(tile) &&
+		roads.get(tile) !== ROAD.none &&
+		sewers.get(tile) === 0 &&
+		insideLimits(world, tile);
+	for (let head = 0; head < queue.length; head++) {
+		let index = queue[head] ?? 0;
+		let x = index % width;
+		let y = Math.floor(index / width);
+		for (let [dx, dy] of SIDES) {
+			let next = { x: x + dx, y: y + dy };
+			let key = next.y * width + next.x;
+			if (previous.has(key) || !open(next)) continue;
+			previous.set(key, index);
+			queue.push(key);
+		}
+	}
+	let order = new Map(queue.map((key, at) => [key, at]));
+	let joins = new Map<string, Point[] | null>();
+	for (let [group, tiles] of streets) {
+		let own = new Set(tiles.map((tile) => tile.y * width + tile.x));
+		let nearest = [...own]
+			.filter((key) => order.has(key))
+			.sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))[0];
+		if (nearest === undefined) {
+			joins.set(group, null);
+			continue;
+		}
+		let run: Point[] = [];
+		for (let key = previous.get(nearest) ?? -1; key >= 0; key = previous.get(key) ?? -1) {
+			if (previous.get(key) === -1) break;
+			if (!own.has(key)) run.push({ x: key % width, y: Math.floor(key / width) });
+		}
+		joins.set(group, run);
+	}
+	return joins;
+}
+
 /** The neighbourhood a road tile belongs to: its own, or else that of the first tile beside it. */
 function neighbourhoodBeside(world: World, tile: Point): string | null {
 	let own = neighbourhoodAt(world, tile);
