@@ -448,6 +448,8 @@ const FIELD_REPAIRS: {
 	limits: "optional",
 	higherRoll: "optional",
 	studyingAway: "optional",
+	privateRoll: "optional",
+	privateCampuses: "optional",
 	fuel: "optional",
 };
 

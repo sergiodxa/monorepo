@@ -301,3 +301,63 @@ export function seatsByProgramme(
 		]),
 	);
 }
+
+/** The most of each programme's applicants a city's private universities take: a fifth. */
+export const PRIVATE_SHARE = 0.2;
+
+/**
+ * Share of each social class's applicants who would pay a private university, poorest first:
+ * nobody below the lower middle class, and every applicant of the two richest classes.
+ */
+export const PRIVATE_ENROLMENT: ReadonlyArray<number> = [0, 0, 0, 0.3, 0.5, 0.9, 1, 1];
+
+/** A month of private tuition per student, in basic baskets: a third of a middle-class income. */
+export const TUITION_BASKETS = 3.5 / 3;
+
+/** First-year seats a private campus must fill at each intake, as a share, to keep going. */
+export const MIN_INTAKE_FILL = 0.4;
+
+/** Consecutive short intakes after which a private campus announces it will close. */
+export const SHORT_INTAKES_TO_CLOSE = 2;
+
+/**
+ * Share of applicants who go to a private university: those whose families would pay, by the
+ * city's residents in each class, up to `PRIVATE_SHARE`. A city with no class counts uses none.
+ */
+export function privateShare(classes: ReadonlyArray<number> | undefined): number {
+	if (classes === undefined) return 0;
+	let total = classes.reduce((sum, count) => sum + count, 0);
+	if (total === 0) return 0;
+	let paying = classes.reduce(
+		(sum, count, index) => sum + count * (PRIVATE_ENROLMENT[index] ?? 0),
+		0,
+	);
+	return Math.min(PRIVATE_SHARE, paying / total);
+}
+
+/**
+ * Splits applicants between private and public universities: `share` of each intake to a
+ * programme a private campus teaches goes private, the rest stays with the public seats.
+ */
+export function splitPrivate(
+	applying: ReadonlyArray<Intake>,
+	privateSeats: ReadonlyMap<string, number>,
+	share: number,
+): { going: Intake[]; staying: Intake[] } {
+	let going: Intake[] = [];
+	let staying: Intake[] = [];
+	for (let each of applying) {
+		let taught = (privateSeats.get(each.programme) ?? 0) > 0;
+		let count = taught ? Math.round(each.count * share) : 0;
+		if (count > 0) going.push({ ...each, count });
+		if (each.count > count) staying.push({ ...each, count: each.count - count });
+	}
+	return { going, staying };
+}
+
+/** First-year seats in a programme seat map: each programme's seats over its years of study. */
+export function firstYearSeats(seats: ReadonlyMap<string, number>): number {
+	let total = 0;
+	for (let [id, count] of seats) total += count / (programmeOf(id)?.years ?? 1);
+	return total;
+}

@@ -230,9 +230,10 @@ export interface BuildingType {
 	monthlyUpkeep: number;
 	/**
 	 * `zone` types are built by private developers on zoned land the zone allows; `government`
-	 * types are placed by a government with the power the category needs.
+	 * types are placed by a government with the power the category needs; `firm` types are built
+	 * and run by a firm, which owns them and charges for what they give.
 	 */
-	developer: "zone" | "government";
+	developer: "zone" | "government" | "firm";
 	/** The zones a private developer may raise this type on. */
 	zones?: ReadonlyArray<Zone>;
 	site?: SiteRequirements;
@@ -916,6 +917,28 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 			waterDemand: 18,
 			internetDemand: 40,
 			heating: 2,
+		},
+	},
+	privateUniversity: {
+		id: "privateUniversity",
+		name: "Private university",
+		label: "UP",
+		category: "education",
+		width: 6,
+		height: 4,
+		constructionCost: 1_800_000,
+		constructionDays: 0,
+		monthlyUpkeep: 26_000,
+		developer: "firm",
+		site: { maxSlope: 2 },
+		teaches: ["economics-law", "computing", "medicine"],
+		capabilities: {
+			jobs: 150,
+			higherEducation: 2_000,
+			electricityDemand: 45,
+			waterDemand: 12,
+			internetDemand: 30,
+			heating: 1.4,
 		},
 	},
 	medicalSchool: {

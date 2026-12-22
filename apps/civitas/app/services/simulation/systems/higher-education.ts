@@ -10,7 +10,7 @@
 import type { Site } from "../catchment";
 import type { Graduation, HigherCohort, Intake, Tier } from "../higher-education";
 import type { SystemContext, System } from "../system";
-import type { HigherEducationStats, Territory } from "../types";
+import type { Building, HigherEducationStats, PrivateCampus, Territory } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH, YEAR } from "../calendar";
@@ -22,10 +22,16 @@ import {
 	advance,
 	applicants,
 	countOf,
+	firstYearSeats,
+	MIN_INTAKE_FILL,
+	privateShare,
 	programmeOf,
 	seatsByProgramme,
 	studentsByProgramme,
+	SHORT_INTAKES_TO_CLOSE,
+	splitPrivate,
 	studentsOf,
+	TUITION_BASKETS,
 } from "../higher-education";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
@@ -77,12 +83,12 @@ export function noHigherEducation(): HigherEducationStats {
 	return { seats: 0, students: 0, staffed: 1, entrants: 0, graduates: {}, funded: false };
 }
 
-/** Every building teaching higher education, with its seats as it runs today. */
+/** Every building teaching higher education, with its seats as it runs today; closed campuses teach nobody. */
 function higherSites(world: World): Array<Site & { teaches: ReadonlyArray<string> }> {
 	let sites: Array<Site & { teaches: ReadonlyArray<string> }> = [];
 	for (let building of world.buildings()) {
 		let capacity = capabilitiesOf(building, world.content).higherEducation ?? 0;
-		if (capacity === 0) continue;
+		if (capacity === 0 || world.data.privateCampuses?.[building.id]?.closed === true) continue;
 		let teaches = world.content.buildings[building.type]?.teaches ?? [];
 		let running = efficiency(building, world.content);
 		sites.push({ building, capacity: capacity * running, teaches });
@@ -90,21 +96,35 @@ function higherSites(world: World): Array<Site & { teaches: ReadonlyArray<string
 	return sites;
 }
 
+/** Whether a firm runs the building, which makes it a private university. */
+function isPrivate(world: World, building: Building): boolean {
+	return world.content.buildings[building.type]?.developer === "firm";
+}
+
 /** Whether every programme a building teaches belongs to `tier`. */
 function teachesTier(teaches: ReadonlyArray<string>, tier: Tier): boolean {
 	return teaches.length > 0 && teaches.every((id) => programmeOf(id)?.tier === tier);
 }
 
+/** Seats by programme at public buildings, at private campuses, and at those still admitting. */
+export interface HigherSeats {
+	seats: Map<string, number>;
+	privateSeats: Map<string, number>;
+	admitting: Map<string, number>;
+	total: number;
+	staffed: number;
+}
+
 /**
  * Seats each programme has within reach of students' homes. Universities and the institutes of
  * a town the province runs bring lecturers from the region; a smaller town's institutes take the
- * resident teachers its schools left over this month, and every post is filled when any staff is allowed.
+ * resident teachers its schools left over this month, and every post is filled when any staff is
+ * allowed. Medicine seats stop at what the city's physicians supervise, public seats first.
  */
-export function higherSeats(
-	world: World,
-	institutesFunded: boolean,
-): { seats: Map<string, number>; total: number; staffed: number } {
-	let sites = higherSites(world);
+export function higherSeats(world: World, institutesFunded: boolean): HigherSeats {
+	let sites = higherSites(world).sort(
+		(a, b) => Number(isPrivate(world, a.building)) - Number(isPrivate(world, b.building)),
+	);
 	let needed = 0;
 	for (let site of sites) {
 		if (!teachesTier(site.teaches, "institute")) continue;
@@ -117,26 +137,39 @@ export function higherSeats(
 		let spare = schools === undefined ? 0 : schools.local - schools.needed;
 		staffed = Math.min(1, Math.max(0, spare) / needed);
 	}
-	let clinical = clinicalPlaces(world);
-	let staffedSites = sites.map((site) => {
-		let capacity = site.capacity * (teachesTier(site.teaches, "institute") ? staffed : 1);
-		if (site.teaches.includes("medicine")) {
-			capacity = Math.min(capacity, clinical);
-			clinical -= capacity;
-		}
-		return { ...site, capacity: Math.floor(capacity) };
-	});
+	let staffedSites = sites.map((site) => ({
+		...site,
+		capacity: Math.floor(site.capacity * (teachesTier(site.teaches, "institute") ? staffed : 1)),
+	}));
 	let capacity = staffedSites.reduce((sum, site) => sum + site.capacity, 0);
 	let served =
 		capacity === 0 ? 0 : reach(world, capacity, staffedSites, HIGHER_TRAVEL_MINUTES).served;
 	let within = capacity === 0 ? 0 : served / capacity;
-	let seats = new Map<string, number>();
+	let clinical = clinicalPlaces(world);
+	let result: HigherSeats = {
+		seats: new Map(),
+		privateSeats: new Map(),
+		admitting: new Map(),
+		total: 0,
+		staffed,
+	};
 	for (let site of staffedSites) {
+		let firm = isPrivate(world, site.building);
+		let closing = world.data.privateCampuses?.[site.building.id]?.closing ?? null;
 		for (let [id, count] of seatsByProgramme(site.capacity * within, site.teaches)) {
-			seats.set(id, (seats.get(id) ?? 0) + count);
+			let seated = count;
+			if (id === "medicine") {
+				seated = Math.min(count, clinical);
+				clinical -= seated;
+			}
+			result.total += seated;
+			let into = firm ? [result.privateSeats] : [result.seats];
+			if (firm && closing === null) into.push(result.admitting);
+			for (let map of into) map.set(id, (map.get(id) ?? 0) + seated);
 		}
 	}
-	return { seats, total: served, staffed };
+	result.total = Math.floor(result.total);
+	return result;
 }
 
 /**
@@ -197,8 +230,9 @@ function enclosing(world: World, kind: string): Territory | null {
 }
 
 /**
- * The month's running costs, upkeep and payroll, of every institute and university a government
- * pays for and does not own, paid to its owner as `education-grant`. Returns the centavos.
+ * The month's running costs, upkeep and payroll, of every public institute and university a
+ * government pays for and does not own, paid to its owner as `education-grant`. Private
+ * universities live on tuition. Returns the centavos.
  */
 function payGrants(world: World): number {
 	let rates = wageRates(world);
@@ -209,6 +243,7 @@ function payGrants(world: World): number {
 	};
 	let paid = 0;
 	for (let site of higherSites(world)) {
+		if (isPrivate(world, site.building)) continue;
 		let tier: Tier = teachesTier(site.teaches, "institute") ? "institute" : "university";
 		let payer = payers[tier];
 		if (payer === null || site.building.owner === payer) continue;
@@ -319,10 +354,14 @@ function bringBack(
 }
 
 /**
- * Sends university applicants who found no seat away to study, as students leaving with their
- * secondary qualification, and returns the cohorts entering the roll of students away.
+ * Sends university students who found no seat away to study, as students leaving with their
+ * secondary qualification, and returns the cohorts entering the roll of students away in `year`.
  */
-function sendAway({ request }: SystemContext, unplaced: ReadonlyArray<Intake>): HigherCohort[] {
+function sendAway(
+	{ request }: SystemContext,
+	unplaced: ReadonlyArray<Intake>,
+	year = 1,
+): HigherCohort[] {
 	let away: HigherCohort[] = [];
 	for (let each of unplaced) {
 		if (programmeOf(each.programme)?.tier !== "university") continue;
@@ -333,24 +372,25 @@ function sendAway({ request }: SystemContext, unplaced: ReadonlyArray<Intake>): 
 			count: each.count,
 			flow: "departures",
 		});
-		if (left > 0)
-			away.push({ programme: each.programme, from: each.from, year: 1, students: left });
+		if (left > 0) away.push({ programme: each.programme, from: each.from, year, students: left });
 	}
 	return away;
 }
 
 /**
  * Fills up to `REGIONAL_FILL` of each university programme's free first-year seats with students
- * from the region, as many as free beds hold, who arrive holding secondary school.
+ * from the region, as many as free beds hold beyond the `housed` students already taken in, who
+ * arrive holding secondary school.
  */
 function admitRegional(
 	context: SystemContext,
 	roll: ReadonlyArray<HigherCohort>,
 	seats: ReadonlyMap<string, number>,
+	housed = 0,
 ): { roll: HigherCohort[]; regional: number } {
 	let next = [...roll];
 	let occupied = studentsByProgramme(roll);
-	let beds = Math.floor(freeBeds(context.world) / 2);
+	let beds = Math.floor(freeBeds(context.world) / 2) - housed;
 	let regional = 0;
 	for (let [id, count] of seats) {
 		if (programmeOf(id)?.tier !== "university") continue;
@@ -371,53 +411,192 @@ function admitRegional(
 	return { roll: next, regional };
 }
 
-/** Closes the academic year: graduations, students away and back, and this year's entrants. */
-function closeYear(context: SystemContext, seats: ReadonlyMap<string, number>): YearMoves {
+/**
+ * Closes the academic year: graduations, students away and back, and this year's entrants. A
+ * private university takes its share of applicants first, and those it cannot seat apply to the
+ * public seats with everyone else.
+ */
+function closeYear(context: SystemContext, seated: HigherSeats): YearMoves {
 	let { world } = context;
 	let moving = world.data.config.settings.studentMigration === "counted";
 	let local = advance(world.data.higherRoll ?? []);
+	let held = advance(world.data.privateRoll ?? []);
 	let away = advance(world.data.studyingAway ?? []);
 	let open = openPosts(world);
-	let { graduates, drained } = graduate(context, local.graduates, open, moving);
+	let { graduates, drained } = graduate(
+		context,
+		[...local.graduates, ...held.graduates],
+		open,
+		moving,
+	);
 	let returned = moving ? bringBack(context, away.graduates, open) : 0;
 	let applying = applicants(world.data.stats.education.exams.graduates);
-	let admitted = admit(local.roll, applying, seats);
+	let classes = world.data.population[world.municipality]?.classes;
+	let split = splitPrivate(applying, seated.admitting, privateShare(classes));
+	let privately = admit(held.roll, split.going, seated.privateSeats);
+	let admitted = admit(local.roll, [...split.staying, ...privately.unplaced], seated.seats);
 	let leaving = moving ? sendAway(context, admitted.unplaced) : [];
 	let regional = moving
-		? admitRegional(context, admitted.roll, seats)
+		? admitRegional(context, admitted.roll, seated.seats)
 		: { roll: admitted.roll, regional: 0 };
+	let privateRegional = moving
+		? admitRegional(context, privately.roll, seated.admitting, regional.regional)
+		: { roll: privately.roll, regional: 0 };
+	reviewIntakes(world, countOf(privately.admitted) + privateRegional.regional, seated.admitting);
 	world.data.higherRoll = regional.roll;
+	world.data.privateRoll = privateRegional.roll;
 	world.data.studyingAway = [...away.roll, ...leaving];
 	return {
 		graduates,
 		drained,
 		returned,
 		leftToStudy: studentsOf(leaving),
-		regional: regional.regional,
-		entrants: countOf(admitted.admitted) + regional.regional,
+		regional: regional.regional + privateRegional.regional,
+		entrants:
+			countOf(admitted.admitted) +
+			countOf(privately.admitted) +
+			regional.regional +
+			privateRegional.regional,
 	};
+}
+
+/** Each private university in the city, with a fresh record for one seen the first time. */
+function privateCampuses(world: World): Array<{ building: Building; campus: PrivateCampus }> {
+	let campuses = (world.data.privateCampuses ??= {});
+	let found: Array<{ building: Building; campus: PrivateCampus }> = [];
+	for (let building of world.buildings()) {
+		if (!isPrivate(world, building)) continue;
+		let campus = (campuses[building.id] ??= { shortIntakes: 0, closing: null, closed: false });
+		found.push({ building, campus });
+	}
+	return found;
+}
+
+/**
+ * Counts the year's intake at the private universities still admitting against their first-year
+ * seats: after `SHORT_INTAKES_TO_CLOSE` intakes under `MIN_INTAKE_FILL` in a row, each announces
+ * it closes a year later, which is the warning the city gets and the year its students have left.
+ */
+function reviewIntakes(world: World, entrants: number, admitting: ReadonlyMap<string, number>) {
+	let seats = firstYearSeats(admitting);
+	if (seats === 0) return;
+	let short = entrants < seats * MIN_INTAKE_FILL;
+	for (let { campus } of privateCampuses(world)) {
+		if (campus.closing !== null) continue;
+		campus.shortIntakes = short ? campus.shortIntakes + 1 : 0;
+		if (campus.shortIntakes >= SHORT_INTAKES_TO_CLOSE) campus.closing = world.data.time + YEAR;
+	}
+}
+
+/** The private universities that announced they will close, with the time each closes. */
+function closingCampuses(world: World): Array<{ building: string; at: number }> {
+	return Object.entries(world.data.privateCampuses ?? {}).flatMap(([building, campus]) =>
+		campus.closing === null || campus.closed ? [] : [{ building, at: campus.closing }],
+	);
+}
+
+/**
+ * Closes each private university whose announced date has come. Its share of the private roll,
+ * by seats, moves to public seats where they have room; the rest leave to study elsewhere when
+ * students move, or join the public roll when they do not. Returns the students moved.
+ */
+function closeCampuses(context: SystemContext, seated: HigherSeats): number {
+	let { world } = context;
+	let campuses = privateCampuses(world).filter(({ campus }) => !campus.closed);
+	let due = campuses.filter(
+		({ campus }) => campus.closing !== null && world.data.time >= campus.closing,
+	);
+	if (due.length === 0) return 0;
+	let seats = (building: Building) => capabilitiesOf(building, world.content).higherEducation ?? 0;
+	let all = campuses.reduce((sum, { building }) => sum + seats(building), 0);
+	let closing = due.reduce((sum, { building }) => sum + seats(building), 0);
+	for (let { campus } of due) campus.closed = true;
+	let share = all === 0 ? 1 : closing / all;
+	let staying: HigherCohort[] = [];
+	let moved: HigherCohort[] = [];
+	for (let cohort of world.data.privateRoll ?? []) {
+		let leaving = Math.round(cohort.students * share);
+		if (cohort.students > leaving) staying.push({ ...cohort, students: cohort.students - leaving });
+		if (leaving > 0) moved.push({ ...cohort, students: leaving });
+	}
+	world.data.privateRoll = staying;
+	let roll = [...(world.data.higherRoll ?? [])];
+	let occupied = studentsByProgramme(roll);
+	let moving = world.data.config.settings.studentMigration === "counted";
+	let transferred = 0;
+	for (let cohort of moved) {
+		let room = Math.max(
+			0,
+			Math.floor(seated.seats.get(cohort.programme) ?? 0) - (occupied.get(cohort.programme) ?? 0),
+		);
+		let placed = moving ? Math.min(room, cohort.students) : cohort.students;
+		if (placed > 0) {
+			roll.push({ ...cohort, students: placed });
+			occupied.set(cohort.programme, (occupied.get(cohort.programme) ?? 0) + placed);
+		}
+		transferred += placed;
+		if (cohort.students === placed) continue;
+		let gone = sendAway(
+			context,
+			[{ programme: cohort.programme, from: cohort.from, count: cohort.students - placed }],
+			cohort.year,
+		);
+		world.data.studyingAway = [...(world.data.studyingAway ?? []), ...gone];
+		transferred += studentsOf(gone);
+	}
+	world.data.higherRoll = roll;
+	return transferred;
+}
+
+/**
+ * Households pay each private university a month's tuition for its students, split over the
+ * campuses still teaching by their seats. Returns the centavos paid.
+ */
+function payTuition(world: World): number {
+	let students = studentsOf(world.data.privateRoll ?? []);
+	if (students === 0) return 0;
+	let campuses = privateCampuses(world).filter(({ campus }) => !campus.closed);
+	let seats = (building: Building) => capabilitiesOf(building, world.content).higherEducation ?? 0;
+	let all = campuses.reduce((sum, { building }) => sum + seats(building), 0);
+	if (all === 0) return 0;
+	let fee = students * TUITION_BASKETS * basicWage(world);
+	let paid = 0;
+	for (let { building } of campuses) {
+		let due = toCentavos((fee * seats(building)) / all);
+		paid += world.transfer(world.data.city.households, building.owner, due, "tuition");
+	}
+	return paid;
 }
 
 /** Runs daily after education, whose exams close each academic year first. */
 export const higherEducation: System = {
 	name: "higher-education",
 	interval: DAY,
-	owns: ["stats.higherEducation", "higherRoll", "studyingAway"],
+	owns: ["stats.higherEducation", "higherRoll", "studyingAway", "privateRoll", "privateCampuses"],
 	phases: {
 		/**
-		 * Counts the seats within reach of students' homes, and at the academic year's close moves
-		 * every student on, graduates the final years and admits this year's secondary graduates.
+		 * Counts the seats within reach of students' homes, closes the private universities whose
+		 * day has come, and at the academic year's close moves every student on, graduates the
+		 * final years and admits this year's secondary graduates.
 		 */
 		allocate(context) {
 			let { world } = context;
 			let funded = payerOf(world, "institute") !== null;
-			let { seats, total, staffed } = higherSeats(world, funded);
+			let seated = higherSeats(world, funded);
+			let { total, staffed } = seated;
 			let previous = world.data.stats.higherEducation ?? noHigherEducation();
+			let due = Object.values(world.data.privateCampuses ?? {}).some(
+				(campus) => !campus.closed && campus.closing !== null && world.data.time >= campus.closing,
+			);
+			let transferred = due ? closeCampuses(context, seated) : previous.transferred;
 			let current: HigherEducationStats = {
 				...previous,
 				seats: total,
 				students: studentsOf(world.data.higherRoll ?? []),
 				away: studentsOf(world.data.studyingAway ?? []),
+				privateStudents: studentsOf(world.data.privateRoll ?? []),
+				closing: closingCampuses(world),
+				transferred,
 				staffed,
 				funded,
 			};
@@ -426,30 +605,42 @@ export const higherEducation: System = {
 			let moving = world.data.config.settings.studentMigration === "counted";
 			let idle =
 				(world.data.higherRoll ?? []).length === 0 &&
+				(world.data.privateRoll ?? []).length === 0 &&
 				(world.data.studyingAway ?? []).length === 0 &&
 				total === 0 &&
 				!moving;
 			if (idle) return;
-			let moves = closeYear(context, seats);
+			let moves = closeYear(context, seated);
 			world.data.stats.higherEducation = {
 				...current,
 				...moves,
 				students: studentsOf(world.data.higherRoll ?? []),
 				away: studentsOf(world.data.studyingAway ?? []),
+				privateStudents: studentsOf(world.data.privateRoll ?? []),
+				closing: closingCampuses(world),
 			};
 		},
-		/** On the first day of a month, the governments that run them pay institutes and universities. */
+		/**
+		 * On the first day of a month, the governments that run them pay public institutes and
+		 * universities, and households pay private universities their students' tuition.
+		 */
 		settle({ world }) {
 			if (world.data.time % MONTH !== 0) return;
 			let stats = world.data.stats.higherEducation;
-			if (stats !== undefined && stats.seats > 0) stats.grant = payGrants(world);
+			if (stats === undefined) return;
+			if (stats.seats > 0) stats.grant = payGrants(world);
+			if ((world.data.privateRoll ?? []).length > 0) stats.tuition = payTuition(world);
 		},
 	},
 	invariants: [
 		{
 			name: "every-student-in-a-year-of-a-programme",
 			watch: () => (world) =>
-				[...(world.data.higherRoll ?? []), ...(world.data.studyingAway ?? [])].flatMap((cohort) => {
+				[
+					...(world.data.higherRoll ?? []),
+					...(world.data.privateRoll ?? []),
+					...(world.data.studyingAway ?? []),
+				].flatMap((cohort) => {
 					let programme = programmeOf(cohort.programme);
 					if (programme === undefined) {
 						return [`students in unknown programme ${cohort.programme}`];

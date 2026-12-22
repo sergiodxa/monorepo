@@ -17,9 +17,11 @@ import type { World } from "../world";
 
 import { MONTH, YEAR } from "../calendar";
 import { AGE_BANDS } from "../demography";
+import { PRIVATE_SHARE, studentsOf } from "../higher-education";
 import { population } from "../population";
 import { qualifiedWorkers, seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
+import { BUENOS_AIRES_MIX, splitByClass } from "../social-classes";
 
 import {
 	DRAIN_SHARE,
@@ -283,5 +285,65 @@ describe("faculties of medicine", () => {
 
 		expect(stats?.graduates.physician).toBe(85);
 		expect(stats?.drained).toBe(0);
+	});
+});
+
+describe("private universities", () => {
+	/** A town of 100,000 in Buenos Aires's class mix, with a private university and room to live. */
+	function withPrivate(): World {
+		let world = town(100_000);
+		let residents = world.data.population[world.municipality];
+		if (residents !== undefined) {
+			residents.classes = splitByClass(
+				residents.cohorts.reduce((sum, count) => sum + count, 0),
+				BUENOS_AIRES_MIX,
+			);
+		}
+		place(world, "privateUniversity", 20, 150);
+		return world;
+	}
+
+	/** The town's households and the firm's balances, with the month's settle run at `time`. */
+	function settleAt(world: World, time: number) {
+		world.data.time = time;
+		higherEducation.phases.settle?.({ world, request: (() => 0) as never });
+	}
+
+	test("take up to a fifth of applicants to what they teach, paid for by tuition", () => {
+		let world = withPrivate();
+		world.data.stats.education.exams.graduates = { secondary: 3_000 };
+		allocateAt(world, YEAR);
+		let enrolled = studentsOf(world.data.privateRoll ?? []);
+		let taught = 990 * (0.45 + 0.13);
+
+		expect(enrolled).toBeGreaterThan(0);
+		expect(enrolled).toBeLessThanOrEqual(Math.ceil(taught * PRIVATE_SHARE) + 10);
+		world.transfer(world.data.city.external, world.data.city.households, 10_000_000_000, "test");
+		settleAt(world, YEAR + MONTH);
+
+		expect(world.data.stats.higherEducation?.tuition ?? 0).toBeGreaterThan(0);
+		expect(world.data.stats.higherEducation?.grant ?? 0).toBe(0);
+	});
+
+	test("announce a year ahead that they close after two short intakes, then move their students", () => {
+		let world = withPrivate();
+		world.data.privateRoll = [
+			{ programme: "economics-law", from: "secondary", year: 2, students: 50 },
+		];
+		world.data.stats.education.exams.graduates = {};
+		allocateAt(world, YEAR);
+		allocateAt(world, 2 * YEAR);
+		let campus = Object.values(world.data.privateCampuses ?? {})[0];
+
+		expect(campus?.closing).toBe(3 * YEAR);
+		expect(world.data.stats.higherEducation?.closing).toHaveLength(1);
+
+		allocateAt(world, 3 * YEAR - MONTH);
+		expect(campus?.closed).toBe(false);
+		allocateAt(world, 3 * YEAR);
+
+		expect(campus?.closed).toBe(true);
+		expect(world.data.privateRoll ?? []).toEqual([]);
+		expect(world.data.stats.higherEducation?.transferred).toBeGreaterThan(0);
 	});
 });

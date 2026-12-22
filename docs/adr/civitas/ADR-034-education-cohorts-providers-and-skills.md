@@ -328,6 +328,26 @@ a city's university of 30,000 residents or more is `universityFunding`: the nati
 the province, or the city itself, whose own universities nobody pays for. A smaller city may
 build a university, and runs it at its own expense.
 
+### Private universities
+
+A private university (`privateUniversity`, 2,000 students, 150 posts) is a `firm` building: a
+firm owns and runs it, no government places it or pays for it, and where it stands is still to
+be decided. It teaches economics and law, computing and medicine, the last under the bedside
+rule of the faculty of medicine, with public seats supervised first.
+
+- **Who enrols.** Of each year's applicants to a programme it teaches, the share whose families
+  would pay goes private: 30% of the lower middle class, 50% of the middle class, 90% of the
+  upper middle class and all of the two richest, nobody poorer, and never more than a fifth of
+  the applicants, about Argentina's private share. Those it cannot seat apply to public seats.
+  It also takes students from the region into free first-year seats, as a public university does.
+- **Tuition.** Households pay each month, per student, a third of a middle-class income, to the
+  firm as `tuition`. Its upkeep and staff are the firm's to pay.
+- **Closing.** An intake that fills under 40% of its first-year seats is short. After two short
+  intakes in a row it announces it closes a year later, admitting nobody meanwhile; the warning
+  is in `stats.higherEducation.closing`. On the day, its students move to public seats with room
+  in the same year of their programme, and the rest leave to study elsewhere, or with students
+  not moving join the public roll.
+
 ### What a town without schools or care loses
 
 A game setting, `missingServices`, decides how much families weigh schools and care when they
@@ -417,7 +437,8 @@ playable slice.
     study, coming back for work, arriving from the region and leaving without it; the
     `studentMigration` and `universityFunding` settings; the faculty of exact sciences and
     computing (done); medicine at a faculty that needs a hospital ward and supervising
-    physicians (done). Then a private university, and residencies that make specialists.
+    physicians (done); a private university's enrolment, tuition and closing (done), where it
+    stands still to be decided. Then residencies that make specialists.
 11. **Documentation**: rules, world model and roadmap for civitas-docs.
 12. **What a town without schools or care loses** (done). The `missingServices` setting, the
     region's repute, the felt size curve and care judged by the health post, and the

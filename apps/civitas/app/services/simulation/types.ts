@@ -621,6 +621,10 @@ export interface WorldState {
 	higherRoll?: HigherCohort[];
 	/** The city's students at universities elsewhere, by programme and year; none before any leave. */
 	studyingAway?: HigherCohort[];
+	/** Students at the city's private universities, by programme and year; none before one opens. */
+	privateRoll?: HigherCohort[];
+	/** Each private university's intakes and closure, by building id; none before one opens. */
+	privateCampuses?: Record<string, PrivateCampus>;
 	/** How collected taxes are shared between governments, settled each month. */
 	revenueSharing: RevenueSharingRule[];
 	/** The month now under way's weather, which the climate system draws as the month begins. */
@@ -2143,6 +2147,17 @@ export interface TravelState {
 }
 
 /** What a town's institutes and universities teach, whom they graduated and who moved for it. */
+/**
+ * A private university's standing: the consecutive intakes too few could pay for, and once it
+ * announces it will close, the time it closes, after which it teaches nobody.
+ */
+export interface PrivateCampus {
+	shortIntakes: number;
+	/** Minutes since the founding at which it closes; null while it is not closing. */
+	closing: number | null;
+	closed: boolean;
+}
+
 export interface HigherEducationStats {
 	/** Seats staffed institutes and universities hold within reach of students' homes. */
 	seats: number;
@@ -2167,4 +2182,12 @@ export interface HigherEducationStats {
 	funded: boolean;
 	/** The governments' last monthly grant for running institutes and universities, in centavos. */
 	grant?: number;
+	/** Students at the city's private universities. */
+	privateStudents?: number;
+	/** Households' last monthly tuition to private universities, in centavos. */
+	tuition?: number;
+	/** Private universities that announced they will close, with the time each closes. */
+	closing?: Array<{ building: string; at: number }>;
+	/** Students moved to public seats or sent to study away when a private university closed. */
+	transferred?: number;
 }

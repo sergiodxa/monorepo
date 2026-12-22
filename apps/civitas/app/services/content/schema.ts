@@ -244,7 +244,7 @@ const BUILDING = s.object(
 		constructionCost: AMOUNT,
 		constructionDays: AMOUNT,
 		monthlyUpkeep: AMOUNT,
-		developer: s.enum_(["zone", "government"] as const),
+		developer: s.enum_(["zone", "government", "firm"] as const),
 		zones: s.optional(s.array(s.enum_([1, 2, 3, 4] as const))),
 		site: s.optional(SITE),
 		requires: s.optional(s.array(s.string())),

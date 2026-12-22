@@ -103,6 +103,17 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	limits: s.optional(s.object({ territories: s.array(s.string()) })),
 	higherRoll: s.optional(s.array(HIGHER_COHORT)),
 	studyingAway: s.optional(s.array(HIGHER_COHORT)),
+	privateRoll: s.optional(s.array(HIGHER_COHORT)),
+	privateCampuses: s.optional(
+		s.record(
+			s.string(),
+			s.object({
+				shortIntakes: s.number(),
+				closing: s.nullable(s.number()),
+				closed: s.boolean(),
+			}),
+		),
+	),
 	fuel: s.optional(OBJECT),
 };
 

@@ -13,7 +13,10 @@ import type { HigherCohort } from "./higher-education";
 
 import {
 	DROPOUT,
+	PRIVATE_SHARE,
 	PROGRAMMES,
+	privateShare,
+	splitPrivate,
 	TIER_SHARE,
 	admit,
 	advance,
@@ -157,5 +160,32 @@ describe("the academic year", () => {
 		expect(graduatesOf("higher-technician", 3)).toBeLessThan(650);
 		expect(graduatesOf("engineering", 5)).toBeGreaterThan(400);
 		expect(graduatesOf("engineering", 5)).toBeLessThan(470);
+	});
+});
+
+describe("private universities", () => {
+	test("draw from the lower middle class up, never more than a fifth of applicants", () => {
+		expect(privateShare(undefined)).toBe(0);
+		expect(privateShare([10, 10, 10, 0, 0, 0, 0, 0])).toBe(0);
+		expect(privateShare([0, 0, 0, 100, 0, 0, 0, 0])).toBeCloseTo(0.2);
+		expect(privateShare([90, 0, 0, 10, 0, 0, 0, 0])).toBeCloseTo(0.03);
+		expect(privateShare([0, 0, 0, 0, 0, 0, 0, 1])).toBe(PRIVATE_SHARE);
+	});
+
+	test("take their share only of the programmes they teach", () => {
+		let split = splitPrivate(
+			[
+				{ programme: "economics-law", from: "secondary", count: 100 },
+				{ programme: "engineering", from: "secondary", count: 100 },
+			],
+			new Map([["economics-law", 500]]),
+			0.2,
+		);
+
+		expect(split.going).toEqual([{ programme: "economics-law", from: "secondary", count: 20 }]);
+		expect(split.staying).toEqual([
+			{ programme: "economics-law", from: "secondary", count: 80 },
+			{ programme: "engineering", from: "secondary", count: 100 },
+		]);
 	});
 });
