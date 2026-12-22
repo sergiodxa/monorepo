@@ -11,6 +11,8 @@ import type { Result } from "@sdxc/result";
 
 import { failure, success } from "@sdxc/result";
 
+import type { Fertility } from "./demography";
+
 /** The named starting points a new game offers. */
 export type PresetId = "realistic" | "relaxed" | "sandbox";
 
@@ -127,6 +129,8 @@ export interface GameSettings {
 	studentMigration: "counted" | "ignored";
 	/** Which government pays a large city's university to run: the nation, the province or the city. */
 	universityFunding: "nation" | "province" | "city";
+	/** How many children residents have: as Argentines do today, or at the higher rates of saves from before it. */
+	fertility: Fertility;
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -252,6 +256,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("mapSize", "land", "ADR-055", ["full", "large", "medium", "classic"]),
 	choice("studentMigration", "services", "ADR-034", ["counted", "ignored"]),
 	choice("universityFunding", "services", "ADR-034", ["nation", "province", "city"]),
+	choice("fertility", "economy", "ADR-034", ["today", "high"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -305,6 +310,7 @@ const REALISTIC: GameSettings = {
 	mapSize: "full",
 	studentMigration: "counted",
 	universityFunding: "nation",
+	fertility: "today",
 };
 
 /**

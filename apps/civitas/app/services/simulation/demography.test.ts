@@ -13,11 +13,15 @@ import { describe, expect, test } from "vitest";
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import { MONTH } from "./calendar";
+import { monthlyNeedByKind } from "./care-kinds";
 import {
+	AGE_BANDS,
+	ageBandsFor,
 	drawByProfile,
 	EMIGRANT_PROFILE,
 	MIGRANT_PROFILE,
 	laborForce,
+	monthOfLife,
 	removeByProfile,
 	splitByProfile,
 	stochasticRound,
@@ -142,5 +146,86 @@ describe("cohorts over a run", () => {
 			}
 		}
 		expect(sim.world.data.population[sim.world.municipality]?.cohorts[0]).toBeGreaterThan(0);
+	});
+});
+
+/** A grown city's age mix: the young one twenty years of arrivals leave, as 100,000 people. */
+const GROWN_CITY: ReadonlyArray<number> = [0.102, 0.156, 0.159, 0.375, 0.152, 0.047, 0.009].map(
+	(share) => Math.round(share * 100_000),
+);
+
+/** Share of a stopped city's residents who leave each year, each replaced by an arrival. */
+const TURNOVER = 0.04;
+
+/**
+ * Fifty years of a city that stopped growing, at today's fertility: deaths and births as each
+ * month draws them, and arrivals refilling the homes deaths and departures leave. Returns the
+ * cohorts at the start of every tenth year.
+ */
+function stoppedCity(): number[][] {
+	let bands = ageBandsFor("today");
+	let random = createRandom("stopped-city");
+	let cohorts = [...GROWN_CITY];
+	let size = totalPopulation(cohorts);
+	let decades: number[][] = [];
+	for (let year = 0; year <= 50; year++) {
+		if (year % 10 === 0) decades.push([...cohorts]);
+		for (let month = 0; month < 12; month++) {
+			let { deaths, ageing, births } = monthOfLife(cohorts, random, bands);
+			let change = (band: number, by: number) => {
+				cohorts[band] = (cohorts[band] ?? 0) + by;
+			};
+			for (let band = 0; band < cohorts.length; band++) change(band, -(deaths[band] ?? 0));
+			for (let band = cohorts.length - 2; band >= 0; band--) {
+				change(band, -(ageing[band] ?? 0));
+				change(band + 1, ageing[band] ?? 0);
+			}
+			change(0, births);
+			removeByProfile(cohorts, Math.round((size * TURNOVER) / 12), EMIGRANT_PROFILE, random);
+			let gap = size - totalPopulation(cohorts);
+			for (let [band, count] of splitByProfile(Math.max(0, gap), MIGRANT_PROFILE).entries()) {
+				change(band, count);
+			}
+		}
+	}
+	return decades;
+}
+
+/** Care units a month per resident, all kinds together. */
+function carePerResident(cohorts: ReadonlyArray<number>): number {
+	let need = monthlyNeedByKind(cohorts, ageBandsFor("today")).need;
+	let total = Object.values(need).reduce((sum, units) => sum + units, 0);
+	return total / totalPopulation(cohorts);
+}
+
+describe("fertility", () => {
+	test("today's rates give about 1.5 children per woman, the high ones about 2.9", () => {
+		let childrenPerWoman = (fertility: "today" | "high") =>
+			ageBandsFor(fertility).reduce(
+				(sum, band) =>
+					sum + 2 * band.fertility * (Number.isFinite(band.to) ? band.to - band.from : 0),
+				0,
+			);
+
+		expect(childrenPerWoman("today")).toBeCloseTo(1.48, 2);
+		expect(childrenPerWoman("high")).toBeCloseTo(2.9, 2);
+		expect(ageBandsFor("high")).toBe(AGE_BANDS);
+	});
+
+	test("a city that stops growing ages gradually over fifty years and keeps its workers", () => {
+		let decades = stoppedCity();
+		let workers = decades.map((cohorts) => laborForce(cohorts) / totalPopulation(cohorts));
+		let care = decades.map((cohorts) => carePerResident(cohorts));
+		let elderly = decades.map(
+			(cohorts) => ((cohorts[5] ?? 0) + (cohorts[6] ?? 0)) / totalPopulation(cohorts),
+		);
+
+		expect(Math.min(...workers)).toBeGreaterThan(0.44);
+		expect((care.at(-1) ?? 0) / (care[0] ?? 1)).toBeLessThan(1.5);
+		for (let decade = 1; decade < care.length; decade++) {
+			expect((care[decade] ?? 0) / (care[decade - 1] ?? 1)).toBeLessThan(1.15);
+		}
+		expect(elderly.at(-1) ?? 0).toBeGreaterThan(0.15);
+		expect(elderly.at(-1) ?? 0).toBeLessThan(0.25);
 	});
 });

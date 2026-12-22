@@ -34,6 +34,29 @@ export const AGE_BANDS: ReadonlyArray<AgeBand> = [
 	{ label: "80+", from: 80, to: Infinity, mortality: 0.11, fertility: 0, participation: 0 },
 ];
 
+/** How many children residents have: as Argentines do today, or at the earlier, higher rates. */
+export type Fertility = "today" | "high";
+
+/**
+ * Births per member per year of the 15–24 and 25–44 bands. `today` follows Argentina's
+ * age-specific rates of the early 2020s, about 1.5 children per woman; `high` gives about 2.9.
+ */
+export const FERTILITY_RATES: Readonly<Record<Fertility, readonly [number, number]>> = {
+	today: [0.022, 0.026],
+	high: [0.035, 0.055],
+};
+
+/** The age bands with the births per member `fertility` gives each. */
+export function ageBandsFor(fertility: Fertility): ReadonlyArray<AgeBand> {
+	if (fertility === "high") return AGE_BANDS;
+	let [young, adult] = FERTILITY_RATES[fertility];
+	return AGE_BANDS.map((band, index) => {
+		if (index === 2) return { ...band, fertility: young };
+		if (index === 3) return { ...band, fertility: adult };
+		return band;
+	});
+}
+
 /** The age mix of arriving migrants: mostly working-age adults, some with children. */
 export const MIGRANT_PROFILE: ReadonlyArray<number> = [0.08, 0.14, 0.2, 0.42, 0.12, 0.04, 0];
 
@@ -111,11 +134,15 @@ export interface MonthOfLife {
  * deaths and then its ageing, and births are drawn last, so a seed gives the same month to any
  * territory with the same cohorts.
  */
-export function monthOfLife(cohorts: ReadonlyArray<number>, random: Random): MonthOfLife {
+export function monthOfLife(
+	cohorts: ReadonlyArray<number>,
+	random: Random,
+	bands: ReadonlyArray<AgeBand> = AGE_BANDS,
+): MonthOfLife {
 	let deaths = cohorts.map(() => 0);
 	let ageing = cohorts.map(() => 0);
 	let births = 0;
-	for (let [index, band] of AGE_BANDS.entries()) {
+	for (let [index, band] of bands.entries()) {
 		let count = cohorts[index] ?? 0;
 		births += count * (band.fertility / 12);
 		let died = Math.min(count, stochasticRound(count * (band.mortality / 12), random));

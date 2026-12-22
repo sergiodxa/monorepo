@@ -558,6 +558,7 @@ export default {
 		mapSize: "Map",
 		studentMigration: "Students without a university nearby",
 		universityFunding: "Universities are paid for by",
+		fertility: "Children per family",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -635,6 +636,7 @@ export default {
 		},
 		studentMigration: { counted: "Leave to study, some come back", ignored: "Stay at home" },
 		universityFunding: { nation: "The nation", province: "The province", city: "The city" },
+		fertility: { today: "As in Argentina today", high: "Many, as a generation ago" },
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
 			slow: "Slow",

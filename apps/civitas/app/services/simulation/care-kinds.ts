@@ -9,10 +9,12 @@
 
 import type { CareService } from "./care";
 import type { Capabilities } from "./catalog";
+import type { AgeBand } from "./demography";
 import type { Stats } from "./types";
 import type { World } from "./world";
 
 import { CARE_SERVICE_ORDER, CARE_SERVICES, careNeedByBand } from "./care";
+import { AGE_BANDS } from "./demography";
 
 /** A kind of care one module type provides, and the unit its capacity counts. */
 export type CareKind =
@@ -84,8 +86,11 @@ export function noKinds(): Record<CareKind, number> {
  * A month's units of each kind the cohorts need, from their yearly episodes; a kind's urgent
  * units are the time-sensitive share of the services it serves.
  */
-export function monthlyNeedByKind(cohorts: ReadonlyArray<number>): KindNeed {
-	let yearly = careNeedByBand(cohorts);
+export function monthlyNeedByKind(
+	cohorts: ReadonlyArray<number>,
+	bands: ReadonlyArray<AgeBand> = AGE_BANDS,
+): KindNeed {
+	let yearly = careNeedByBand(cohorts, bands);
 	let need = noKinds();
 	let urgent = noKinds();
 	for (let service of CARE_SERVICE_ORDER) {

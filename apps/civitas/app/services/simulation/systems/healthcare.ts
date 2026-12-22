@@ -27,7 +27,7 @@ import {
 	staffingShare,
 } from "../care-kinds";
 import { homeDistricts, reach } from "../catchment";
-import { AGE_BANDS, stochasticRound, totalPopulation } from "../demography";
+import { AGE_BANDS, ageBandsFor, stochasticRound, totalPopulation } from "../demography";
 import { exposureFactors, exposureTarget, nextBurden } from "../exposure-care";
 import { efficiency } from "../indicators";
 import { toCentavos } from "../money";
@@ -264,7 +264,7 @@ function allocateCare(world: World): Stats["healthcare"] {
  * built up; a game that ignores exposure needs what its cohorts' ages alone call for.
  */
 function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
-	let base = monthlyNeedByKind(cohorts);
+	let base = monthlyNeedByKind(cohorts, ageBandsFor(world.data.config.settings.fertility));
 	if (world.data.config.settings.exposureCare !== "counted") return base;
 	let factors = exposureFactors(world.data.stats.healthcare.exposure);
 	let need = noKinds();
@@ -366,6 +366,7 @@ function billMonth(world: World) {
 		cohorts,
 		(service) => charged[kindOfService(service)],
 		world.random("healthcare"),
+		ageBandsFor(world.data.config.settings.fertility),
 	);
 	let billed = billCare(world, episodes, weights, world.data.advances ?? []);
 	world.data.stats.healthcare.claims = billed.claims;
@@ -388,7 +389,9 @@ export const healthcare: System = {
 			let deaths = urgentDeaths(world);
 			if (deaths === 0) return;
 			let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
-			let profile = urgentNeed(careNeedByBand(cohorts));
+			let profile = urgentNeed(
+				careNeedByBand(cohorts, ageBandsFor(world.data.config.settings.fertility)),
+			);
 			request("population", { kind: "remove", count: deaths, profile, flow: "deaths" });
 		},
 		allocate({ world }) {

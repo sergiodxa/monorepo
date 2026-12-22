@@ -573,6 +573,7 @@ export default {
 		mapSize: "Mapa",
 		studentMigration: "Estudiantes sin universidad cerca",
 		universityFunding: "Las universidades las paga",
+		fertility: "Hijos por familia",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -662,6 +663,7 @@ export default {
 		},
 		studentMigration: { counted: "Se van a estudiar, algunos vuelven", ignored: "Se quedan" },
 		universityFunding: { nation: "La Nación", province: "La provincia", city: "La ciudad" },
+		fertility: { today: "Como hoy en la Argentina", high: "Muchos, como hace una generación" },
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
 			slow: "Lento",

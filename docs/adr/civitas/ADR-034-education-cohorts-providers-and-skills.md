@@ -247,7 +247,20 @@ provider's table once. The cost grows with campuses and zones, not residents.
 - New `WorldChange`s carry providers and a monthly education summary; enrollment tables stay
   in the worker and reach the page only when a provider is inspected.
 
-### Higher institutes
+### Fertility
+
+Residents of 15 to 24 have 0.022 children each a year and those of 25 to 44 have 0.026, counting
+every resident, men included: about 1.5 children per woman, as Argentina's age-specific rates of
+the early 2020s give. The game setting `fertility` keeps the earlier rates as `high` (0.035 and
+0.055, about 2.9 children per woman), which saves from version 53 and earlier play by; care that
+follows births follows the same rates.
+
+A grown city is young, since its residents mostly arrived as young adults; the 0–4 band starts
+near 10% and settles near 5%. Once it stops growing it ages gradually. With arrivals refilling
+the 4% who leave each year, its residents over 65 go from 6% to 21% in fifty years, its workers
+from 49% to 46% of residents, and its care need per resident rises 37%, never more than 13% in a
+decade. A city nobody moves to peaks about a tenth larger after twenty years and is back to its
+size after fifty.
 
 A higher institute (`institute`, 900 students, 45 posts) teaches three programmes after
 secondary school, each admitting the secondary qualifications that prepare for it:

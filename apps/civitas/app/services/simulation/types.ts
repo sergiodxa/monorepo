@@ -64,8 +64,11 @@ export interface CityLimits {
 	territories: string[];
 }
 
+/** The settings of a save from before residents had children at today's rates. */
+type SettingsBeforeFertility = Omit<GameSettings, "fertility">;
+
 /** The settings of a save from before households and shops bought fuel. */
-type SettingsBeforeVehicleFuel = Omit<GameSettings, "vehicleFuel" | "pensions">;
+type SettingsBeforeVehicleFuel = Omit<SettingsBeforeFertility, "vehicleFuel" | "pensions">;
 
 /** The settings of a save from before the world oil price moved. */
 type SettingsBeforeOilMarket = Omit<SettingsBeforeVehicleFuel, "oilMarket">;
@@ -523,7 +526,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 53;
+	version: 54;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -740,10 +743,16 @@ export interface WorldStateV35 extends Omit<
 	};
 }
 
+/** A save from before residents had children at today's rates. */
+export interface WorldStateV53 extends Omit<WorldState, "version" | "config"> {
+	version: 53;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeFertility };
+}
+
 /** A save from before pensions: residents of pension age had no income. */
 export interface WorldStateV52 extends Omit<WorldState, "version" | "config"> {
 	version: 52;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "pensions"> };
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<SettingsBeforeFertility, "pensions"> };
 }
 
 /** A save from before households and shops bought fuel. */
@@ -1865,6 +1874,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV53
 	| WorldStateV52
 	| WorldStateV51
 	| WorldStateV50

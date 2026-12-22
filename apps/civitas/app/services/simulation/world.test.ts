@@ -67,6 +67,7 @@ import type {
 	WorldStateV50,
 	WorldStateV51,
 	WorldStateV52,
+	WorldStateV53,
 } from "./types";
 
 import { DAY, MONTH } from "./calendar";
@@ -206,6 +207,7 @@ const OPEN_MAP = {
 	oilMarket: "steady",
 	vehicleFuel: "free",
 	pensions: "none",
+	fertility: "high",
 } as const;
 
 /**
@@ -228,6 +230,7 @@ function unpressured(state: WorldState): WorldState {
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
 		pensions: "none" as const,
+		fertility: "high" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -252,6 +255,7 @@ function unopposed(state: WorldState): WorldState {
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
 		pensions: "none" as const,
+		fertility: "high" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -277,6 +281,7 @@ function byDecree(state: WorldState): WorldState {
 		oilMarket: "steady" as const,
 		vehicleFuel: "free" as const,
 		pensions: "none" as const,
+		fertility: "high" as const,
 		landPurchase: "full" as const,
 		mapSize: "classic" as const,
 	};
@@ -351,6 +356,17 @@ describe("migrateState", () => {
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
 
+	test("a version 53 save keeps its residents having children at the higher rates", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { fertility: _fertility, ...settings } = fresh.config.settings;
+		let save: WorldStateV53 = { ...fresh, version: 53, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, fertility: "high" } },
+		});
+	});
+
 	test("saves from before pensions pay none", () => {
 		let fresh = createSmallWorld().snapshot();
 		let { pensions: _pensions, ...settings } = fresh.config.settings;
@@ -358,7 +374,7 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, pensions: "none" } },
+			config: { ...fresh.config, settings: { ...settings, pensions: "none", fertility: "high" } },
 		});
 	});
 
@@ -369,7 +385,10 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, vehicleFuel: "free", pensions: "none" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, vehicleFuel: "free", pensions: "none", fertility: "high" },
+			},
 		});
 	});
 
@@ -382,7 +401,13 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, oilMarket: "steady", vehicleFuel: "free", pensions: "none" },
+				settings: {
+					...settings,
+					oilMarket: "steady",
+					vehicleFuel: "free",
+					pensions: "none",
+					fertility: "high",
+				},
 			},
 		});
 	});
@@ -407,6 +432,7 @@ describe("migrateState", () => {
 					oilMarket: "steady",
 					vehicleFuel: "free",
 					pensions: "none",
+					fertility: "high",
 				},
 			},
 		});
@@ -537,6 +563,7 @@ describe("migrateState", () => {
 				oilMarket: "steady",
 				vehicleFuel: "free",
 				pensions: "none",
+				fertility: "high",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -605,6 +632,7 @@ describe("migrateState", () => {
 				oilMarket: "steady",
 				vehicleFuel: "free",
 				pensions: "none",
+				fertility: "high",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -657,6 +685,7 @@ describe("migrateState", () => {
 				oilMarket: "steady",
 				vehicleFuel: "free",
 				pensions: "none",
+				fertility: "high",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -704,6 +733,7 @@ describe("migrateState", () => {
 				oilMarket: "steady",
 				vehicleFuel: "free",
 				pensions: "none",
+				fertility: "high",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -892,6 +922,7 @@ describe("migrateState", () => {
 					oilMarket: "steady",
 					vehicleFuel: "free",
 					pensions: "none",
+					fertility: "high",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -924,6 +955,7 @@ describe("migrateState", () => {
 					oilMarket: "steady",
 					vehicleFuel: "free",
 					pensions: "none",
+					fertility: "high",
 					landPurchase: "full",
 					mapSize: "classic",
 				},
@@ -953,6 +985,7 @@ describe("migrateState", () => {
 					oilMarket: "steady",
 					vehicleFuel: "free",
 					pensions: "none",
+					fertility: "high",
 					landPurchase: "full",
 					mapSize: "classic",
 				},

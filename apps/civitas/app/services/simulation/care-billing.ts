@@ -11,13 +11,14 @@ import type { Random } from "@sdxc/random";
 
 import type { CareNeed, CareService } from "./care";
 import type { Coordination, ReceivableVintage } from "./claims";
+import type { AgeBand } from "./demography";
 import type { CareClaims } from "./types";
 import type { World } from "./world";
 
 import { MONTH } from "./calendar";
 import { CARE_SERVICE_ORDER, careNeedByBand, monthlyEpisodes } from "./care";
 import { collectInstalments, settleGroup, splitBalance } from "./claims";
-import { splitByProfile, stochasticRound } from "./demography";
+import { AGE_BANDS, splitByProfile, stochasticRound } from "./demography";
 import { roundCentavos, toCentavos } from "./money";
 import { policyFor } from "./policies";
 
@@ -71,8 +72,9 @@ export function treatedEpisodes(
 	cohorts: ReadonlyArray<number>,
 	treatedShare: (service: CareService) => number,
 	random: Random,
+	bands: ReadonlyArray<AgeBand> = AGE_BANDS,
 ): Record<CareService, number> {
-	let episodes: CareNeed = monthlyEpisodes(careNeedByBand(cohorts), random);
+	let episodes: CareNeed = monthlyEpisodes(careNeedByBand(cohorts, bands), random);
 	let treated = {} as Record<CareService, number>;
 	for (let service of CARE_SERVICE_ORDER) {
 		let total = episodes[service].reduce((sum, count) => sum + count, 0);

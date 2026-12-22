@@ -9,11 +9,13 @@
 
 import type { Random } from "@sdxc/random";
 
+import type { AgeBand } from "./demography";
 import type { Government, WorldState } from "./types";
 import type { World } from "./world";
 
 import { holderOf } from "./control";
 import {
+	ageBandsFor,
 	EMIGRANT_PROFILE,
 	laborForce,
 	monthOfLife,
@@ -146,8 +148,8 @@ export function foundingReserves(
 }
 
 /** Applies a month of births, deaths and ageing, then sends away whoever no dwelling houses. */
-function liveMonth(city: AggregateCity, random: Random): void {
-	let { deaths, ageing, births } = monthOfLife(city.cohorts, random);
+function liveMonth(city: AggregateCity, random: Random, bands: ReadonlyArray<AgeBand>): void {
+	let { deaths, ageing, births } = monthOfLife(city.cohorts, random, bands);
 	for (let [index, died] of deaths.entries())
 		city.cohorts[index] = (city.cohorts[index] ?? 0) - died;
 	for (let index = city.cohorts.length - 2; index >= 0; index--) {
@@ -233,10 +235,11 @@ function develop(world: World, city: AggregateCity): void {
 export function runAggregates(world: World): void {
 	let random = world.random("region");
 	let territories = Object.keys(world.data.aggregates).sort();
+	let bands = ageBandsFor(world.data.config.settings.fertility);
 	for (let territory of territories) {
 		let city = world.data.aggregates[territory];
 		if (city === undefined) continue;
-		liveMonth(city, random);
+		liveMonth(city, random, bands);
 		settleMonth(world, city);
 		develop(world, city);
 		world.changes.push({ type: "aggregate", aggregate: structuredClone(city) });

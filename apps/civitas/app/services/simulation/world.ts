@@ -91,6 +91,7 @@ import type {
 	WorldStateV50,
 	WorldStateV51,
 	WorldStateV52,
+	WorldStateV53,
 } from "./types";
 import type {
 	Utilities,
@@ -315,7 +316,8 @@ export function migrateState(state: SavedWorldState): WorldState {
 	if (state.version === 49) return migrateState(migrateV49(state));
 	if (state.version === 50) return migrateState(migrateV50(state));
 	if (state.version === 51) return migrateState(migrateV51(state));
-	if (state.version === 52) return migrateV52(state);
+	if (state.version === 52) return migrateState(migrateV52(state));
+	if (state.version === 53) return migrateV53(state);
 	return state;
 }
 
@@ -834,9 +836,18 @@ function migrateV51(state: WorldStateV51): WorldStateV52 {
 /**
  * Keeps a save from before pensions without them: its retirees go on living without income,\n * as they did.
  */
-function migrateV52(state: WorldStateV52): WorldState {
+function migrateV52(state: WorldStateV52): WorldStateV53 {
 	let settings = { ...state.config.settings, pensions: "none" as const };
 	return { ...state, version: 53, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 53 had children at the earlier, higher rates: the migrated game keeps them, so its
+ * city does not change course, and its player may switch to today's.
+ */
+function migrateV53(state: WorldStateV53): WorldState {
+	let settings = { ...state.config.settings, fertility: "high" as const };
+	return { ...state, version: 54, config: { ...state.config, settings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1316,7 +1327,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 53,
+				version: 54,
 				config,
 				content,
 				time: 0,

@@ -10,7 +10,7 @@
 import type { System } from "../system";
 
 import { MONTH } from "../calendar";
-import { EMIGRANT_PROFILE, monthOfLife, totalPopulation } from "../demography";
+import { ageBandsFor, EMIGRANT_PROFILE, monthOfLife, totalPopulation } from "../demography";
 import { housingCapacity } from "../indicators";
 import { isConsistent } from "../qualifications";
 
@@ -23,7 +23,11 @@ export const demographics: System = {
 		declare({ world, request }) {
 			let cohorts = world.data.population[world.municipality]?.cohorts;
 			if (cohorts === undefined) return;
-			let { deaths, ageing, births } = monthOfLife(cohorts, world.random("demographics"));
+			let { deaths, ageing, births } = monthOfLife(
+				cohorts,
+				world.random("demographics"),
+				ageBandsFor(world.data.config.settings.fertility),
+			);
 			request("population", { kind: "age", deaths, ageing, births });
 
 			let excess = totalPopulation(cohorts) - housingCapacity(world);
