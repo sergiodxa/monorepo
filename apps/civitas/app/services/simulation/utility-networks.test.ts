@@ -18,6 +18,7 @@ import { TileLayer } from "./layer";
 import { NetworkGraph, emptyRoads, traceRoads } from "./road-graph";
 import {
 	emptyUtilities,
+	networkKind,
 	networkListings,
 	paintUtility,
 	traceUtility,
@@ -107,6 +108,16 @@ describe("traceUtility", () => {
 		let painted = new TileLayer(layer.width, layer.height, 0, layer.chunkSize);
 		paintUtility("electricity", traced, painted);
 		for (let tile of row(2, 0, 10)) expect(painted.get(tile)).toBe(layer.get(tile));
+	});
+});
+
+describe("NETWORKS", () => {
+	test("a street's power and water lines carry a city of 100,000 residents through one segment", () => {
+		let perResident = { electricity: 0.8, water: 0.25 };
+		for (let network of ["electricity", "water"] as const) {
+			let street = networkKind(network).designs[0];
+			expect(street?.capacity).toBeGreaterThanOrEqual(100_000 * perResident[network]);
+		}
 	});
 });
 

@@ -36,7 +36,7 @@ describe("componentParts", () => {
 		let component = graph.componentOf({ x: 5, y: row });
 		let [segment] = parts.get(component ?? -1)?.segments ?? [];
 		let km = (10 * sim.world.data.config.tileSizeMeters) / 1_000;
-		expect(segment).toMatchObject({ capacity: 2_000 });
+		expect(segment).toMatchObject({ capacity: 100_000 });
 		expect(segment?.loss).toBeCloseTo(0.01 * km);
 		expect(parts.get(component ?? -1)?.nodes).toHaveLength(2);
 	});
@@ -57,7 +57,7 @@ describe("crossings", () => {
 		let found = crossings(sim.world, "electricity");
 		let ours = found.filter((crossing) => [crossing.from, crossing.to].includes(sim.player));
 		expect(ours).toHaveLength(1);
-		expect(ours[0]?.capacity).toBe(2_000);
+		expect(ours[0]?.capacity).toBe(100_000);
 		expect(ours[0]?.component).toBe(
 			sim.world.utilityNetwork("electricity").componentOf({ x: 6, y: highway }),
 		);

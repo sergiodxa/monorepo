@@ -23,7 +23,10 @@ export interface UtilityDesign {
 	costPerMeter: number;
 	/** Overhead lines may cross water and open land on poles or towers; buried ones may not. */
 	placement: "buried" | "overhead";
-	/** The most it carries, in its network's rate unit. */
+	/**
+	 * The most it carries, in its network's rate unit. A street's feeder and main carry a city of
+	 * about 100,000 residents through one segment, so only larger cities need trunk lines.
+	 */
 	capacity: number;
 	/** The share of what enters it that a kilometre loses: line heating, or leaks in a main. */
 	lossPerKm: number;
@@ -63,7 +66,7 @@ export const NETWORKS = [
 				name: "Distribution feeder",
 				costPerMeter: 6,
 				placement: "buried",
-				capacity: 2_000,
+				capacity: 100_000,
 				lossPerKm: 0.01,
 			},
 			{
@@ -71,7 +74,7 @@ export const NETWORKS = [
 				name: "Transmission line",
 				costPerMeter: 40,
 				placement: "overhead",
-				capacity: 40_000,
+				capacity: 1_000_000,
 				lossPerKm: 0.002,
 			},
 		],
@@ -90,7 +93,7 @@ export const NETWORKS = [
 				name: "Water main",
 				costPerMeter: 9,
 				placement: "buried",
-				capacity: 1_000,
+				capacity: 30_000,
 				lossPerKm: 0.005,
 			},
 			{
@@ -98,7 +101,7 @@ export const NETWORKS = [
 				name: "Trunk main",
 				costPerMeter: 35,
 				placement: "buried",
-				capacity: 20_000,
+				capacity: 300_000,
 				lossPerKm: 0.002,
 			},
 		],
@@ -117,7 +120,7 @@ export const NETWORKS = [
 				name: "Sewer main",
 				costPerMeter: 12,
 				placement: "buried",
-				capacity: 1_000,
+				capacity: 30_000,
 				lossPerKm: 0,
 			},
 		],
@@ -134,7 +137,7 @@ export const NETWORKS = [
 				name: "Storm drain",
 				costPerMeter: 10,
 				placement: "buried",
-				capacity: 2_000,
+				capacity: 60_000,
 				lossPerKm: 0,
 			},
 		],
