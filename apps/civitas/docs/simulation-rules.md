@@ -518,8 +518,11 @@ year's close and reports `stats.higherEducation`:
   qualification for teacher, nurse or technician. From 5,000 residents the province pays an
   institute's upkeep and payroll (`education-grant`) and lecturers come from the region;
   a smaller town pays for its own, and its lecturers are the teachers its schools leave.
-- **National universities** (3,000 students, 210 posts) teach engineering (`engineer`, 40% of
-  entrants) and economics and law (`professional`, 60%), five years each. A third of each year's
+- **National universities** (3,000 students, 210 posts) teach four five-year programmes:
+  engineering (`engineer`, 30% of entrants), economics and law (`professional`, 50%), computing
+  (`computing-graduate`, 14%) and the exact sciences (`scientist`, 6%). A scientist can fill any
+  post asking for the secondary sciences track, and about one working-age arrival in five
+  hundred already holds the qualification. A third of each year's
   secondary graduates apply, and a class graduates 44% of its entrants.
 - **Students who move**, under `studentMigration: counted`: applicants with no university seat
   within an hour leave to study (`leftToStudy`) and up to 40% come back on graduating while jobs
@@ -703,8 +706,11 @@ at the start of the month:
   0.03% (5–14) to 11% (80+).
 - **Ageing** per band = `stochasticRound(count / (bandYears × 12))`, moved to the next band;
   80+ is the last.
-- **Births** = `stochasticRound(Σ count × fertility / 12)` into 0–4; yearly fertility is 0.035
-  per person aged 15–24 and 0.055 aged 25–44.
+- **Births** = `stochasticRound(Σ count × fertility / 12)` into 0–4. Under `fertility: today`,
+  Argentina's rates now, about 1.5 children per woman, yearly fertility is 0.022 per person aged
+  15–24 and 0.026 aged 25–44; under `high`, about 2.9, it is 0.035 and 0.055. At today's rates a
+  grown city's youngest band settles near 5%, and a city that stops growing ages gradually, to
+  about 21% over 65 after 50 years.
 - Residents over housing capacity leave by the emigrant profile. Demolishing a home applies
   the same rule at once.
 
