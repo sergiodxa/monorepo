@@ -37,8 +37,10 @@ give them their own voice.
 An advisor reports what neighbours, shop owners, teachers, builders and their own staff tell
 them, and what they notice, rather than the engine's cause; the player joins the dots. A
 problem line stays indirect ("developers keep coming to my office and leave with their plans
-under their arm"), while advice is concrete ("zone a couple more blocks, or let the centre grow
-upwards").
+under their arm"), and so does advice: it says what people ask for ("developers ask for a couple
+more blocks zoned along the streets, or more density where buildings already stand"), still
+naming what is wrong and where. Where a wrong guess is costly, such as money running out, the
+advice says plainly what closes the gap.
 
 A **matter** is one thing an advisor can raise. Each has:
 
