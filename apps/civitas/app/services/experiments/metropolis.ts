@@ -17,6 +17,7 @@ import { DAY } from "~/app/services/simulation/calendar";
 import { ZONE } from "~/app/services/simulation/catalog";
 import { coolingLoad, warmWeatherWater } from "~/app/services/simulation/climate";
 import { AGE_BANDS, splitByProfile, students } from "~/app/services/simulation/demography";
+import { RESERVE_MONTHS } from "~/app/services/simulation/dividends";
 import { isSea, isWater } from "~/app/services/simulation/elevation";
 import { rectEdgeNeighbors } from "~/app/services/simulation/geometry";
 import { starterLayout } from "~/app/services/simulation/layouts";
@@ -26,6 +27,7 @@ import { ESTABLISHED_PROFILE } from "~/app/services/simulation/region";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 import { TEACHING_SHARE } from "~/app/services/simulation/systems/education";
 import { CLINICAL_SHARE } from "~/app/services/simulation/systems/healthcare";
+import { basicWage, typeWage, wageRates } from "~/app/services/simulation/wages";
 
 /**
  * What fills the zones: today's mid-rise catalog, the tallest tiers, or a balanced city whose
@@ -309,6 +311,35 @@ function fillBalanced(sim: Simulation, supply: MetropolisSupply) {
 		savings,
 		"metropolis-savings",
 	);
+	fund(sim);
+}
+
+/** Months of the businesses' wage bill they hold, so wages are paid before rent comes in. */
+const BUSINESS_CAPITAL_MONTHS = RESERVE_MONTHS;
+
+/** Months of that wage bill households hold in savings, as a grown city's do. */
+const HOUSEHOLD_SAVINGS_MONTHS = 4;
+
+/**
+ * Tops the businesses and households up to a grown city's reserves, measured in months of what
+ * the businesses pay their staff, so a placed city pays wages and rent from its first month.
+ */
+function fund(sim: Simulation) {
+	let world = sim.world;
+	let { businesses, households, external } = world.data.city;
+	let rates = wageRates(world);
+	let wage = basicWage(world);
+	let bill = 0;
+	for (let building of world.buildings()) {
+		if (building.owner !== businesses) continue;
+		bill += building.workers * wage * typeWage(rates, building.type);
+	}
+	let topUp = (account: string, months: number, reason: string) => {
+		let missing = toCentavos(bill * months) - world.balance(account);
+		if (missing > 0) world.transfer(external, account, missing, reason);
+	};
+	topUp(businesses, BUSINESS_CAPITAL_MONTHS, "metropolis-capital");
+	topUp(households, HOUSEHOLD_SAVINGS_MONTHS, "metropolis-savings");
 }
 
 /**

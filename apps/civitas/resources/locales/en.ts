@@ -1472,6 +1472,7 @@ export default {
 			investment: "investment",
 			"metropolis-roads": "metropolitan road funds",
 			"metropolis-savings": "new residents' savings",
+			"metropolis-capital": "businesses' working capital",
 			"public-services": "public services",
 			"regional-business-tax": "regional business tax",
 			"regional-income-tax": "regional income tax",

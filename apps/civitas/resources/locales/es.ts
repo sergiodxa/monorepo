@@ -1505,6 +1505,7 @@ export default {
 			investment: "inversión",
 			"metropolis-roads": "fondos viales metropolitanos",
 			"metropolis-savings": "ahorros de los nuevos residentes",
+			"metropolis-capital": "capital de trabajo de las empresas",
 			"public-services": "servicios públicos",
 			"regional-business-tax": "ingresos brutos provinciales",
 			"regional-income-tax": "ganancias en la provincia",
