@@ -816,6 +816,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (message.type === "power-terms" || message.type === "running-costs") {
 			return priced(message);
 		}
+		if (message.type === "warming" || message.type === "ready") return;
 		let settled = requests.settle(message.id);
 		if (settled.kind === "stale") return;
 		let { command } = settled;
