@@ -78,8 +78,7 @@ type when the construction days are up.
 - The waterworks are a major supply under
   [ADR-058](./ADR-058-large-power-supplies-and-how-they-deliver.md): they meet the lines at
   every node along their edge, so their output leaves over every trunk main that touches them.
-  Four trunk mains carry the full works. Until major supplies deliver along their edge, the
-  works deliver what the mains at their one node carry.
+  Four trunk mains carry the full works.
 
 ### Saves
 
