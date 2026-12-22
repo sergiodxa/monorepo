@@ -200,6 +200,12 @@ replaces the starter layout or the bench's grid city, and `simulate --json` repo
 with `layout` null for a developed start. An experiment's base may set `content` (paths relative
 to the definition) and `scenario`.
 
+For runs that need a city to keep growing, `playMonths(sim, months, { power })` in
+`services/experiments/player.ts` plays a careful scripted player: it zones a new street block
+when a market runs out of lots, adds water pumps and diesel or solar power before development
+stalls on them, and opens schools and clinics as residents go unserved, spending only what leaves
+a year of upkeep. It changes nothing in a game.
+
 ## Engine versions
 
 A save keeps playing on the engine it started with
