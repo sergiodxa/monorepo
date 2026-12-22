@@ -757,6 +757,19 @@ export default {
 				advice:
 					"Las escuelas rinden junto con los trabajos que usan lo que enseñan: zonificá para oficinas, fábricas y trabajo técnico cerca de los egresados, y los sueldos acompañan.",
 			},
+			"university-struggling": {
+				first: {
+					a: ".input {$count :number}\n.match $count\none {{La universidad privada llenó menos del 40% de sus vacantes de primer año. Un año más así y anuncia que cierra.}}\n* {{{$count} universidades privadas llenaron menos del 40% de sus vacantes de primer año. Un año más así y anuncian que cierran.}}",
+					b: "Este año se anotaron pocas familias en la universidad privada. Los dueños están haciendo cuentas.",
+					c: "El primer año de la universidad privada tiene más bancos vacíos que alumnos.",
+				},
+				lasting: {
+					a: "La universidad privada sigue esperando su próxima inscripción. Otra floja y cierra.",
+					b: "En la universidad privada todos miran la inscripción del año que viene.",
+				},
+				advice:
+					"Sus alumnos son las familias de clase media baja para arriba que pueden pagar la cuota. Una ciudad que hace crecer esas familias, con puestos que piden título, llena sus vacantes.",
+			},
 			"university-closing": {
 				first: {
 					a: ".input {$count :number}\n.match $count\none {{La universidad privada anunció que cierra en un año. Dos años seguidos se anotaron muy pocos.}}\n* {{{$count} universidades privadas anunciaron que cierran en un año. Dos años seguidos se anotaron muy pocos.}}",
@@ -781,7 +794,7 @@ export default {
 					b: "Los quirófanos siguen esperando especialistas que no tenemos cómo formar.",
 				},
 				advice:
-					"Una sala de internación forma especialistas: recibe médicos en una residencia de cuatro años, un lugar cada ocho camas.",
+					"Construí una sala de internación y los va a formar: los médicos hacen ahí una residencia de cuatro años, y los especialistas de la región supervisan a los primeros.",
 			},
 			"specialists-training": {
 				first: {
@@ -794,7 +807,7 @@ export default {
 					b: "Un especialista tarda cuatro años en formarse, y los nuestros ya están en camino.",
 				},
 				advice:
-					"Los lugares llegan a dos residentes por especialista. Cada especialista nuevo deja que las salas tomen más, así que el faltante se cierra cada vez más rápido. Más salas suman lugares antes.",
+					"Más salas forman más. Cada especialista nuevo además deja que las salas tomen más residentes, así que el faltante se cierra cada vez más rápido.",
 			},
 			"students-leave": {
 				first: {

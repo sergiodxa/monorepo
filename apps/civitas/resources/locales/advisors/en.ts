@@ -753,6 +753,19 @@ export default {
 				advice:
 					"Schools pay off together with the jobs that use what they teach: zone for offices, factories and technical work near the graduates, and their wages follow.",
 			},
+			"university-struggling": {
+				first: {
+					a: ".input {$count :number}\n.match $count\none {{The private university filled under 40% of its first-year seats. One more year like this and it announces it closes.}}\n* {{{$count} private universities filled under 40% of their first-year seats. One more year like this and they announce they close.}}",
+					b: "Few families enrolled at the private university this year. Its owners are counting.",
+					c: "The private university's first year has more empty desks than students.",
+				},
+				lasting: {
+					a: "The private university is still waiting on its next intake. Another short one and it closes.",
+					b: "Everyone at the private university is watching next year's enrolment.",
+				},
+				advice:
+					"Its students are the families of the lower middle class up who can pay the fees. A city that grows those families, with jobs that ask for a degree, fills its seats.",
+			},
 			"university-closing": {
 				first: {
 					a: ".input {$count :number}\n.match $count\none {{The private university has announced it closes in a year. Too few students enrolled two years running.}}\n* {{{$count} private universities have announced they close in a year. Too few students enrolled two years running.}}",
@@ -777,7 +790,7 @@ export default {
 					b: "The theatres keep waiting for specialists we have no way to train.",
 				},
 				advice:
-					"A hospital ward trains specialists: each takes physicians into a four-year residency, a place for every eight beds.",
+					"Build a hospital ward and it will train them: physicians spend four years in residency there, with the region's specialists supervising the first.",
 			},
 			"specialists-training": {
 				first: {
@@ -790,7 +803,7 @@ export default {
 					b: "A specialist takes four years to train, and ours are on the way.",
 				},
 				advice:
-					"Places are capped at two residents per specialist. Each new specialist lets the wards take more, so the shortfall closes faster as it closes. More wards add places sooner.",
+					"More wards train more. Each new specialist also lets the wards take more residents, so the shortfall closes faster as it shrinks.",
 			},
 			"students-leave": {
 				first: {

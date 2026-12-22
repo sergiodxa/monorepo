@@ -554,6 +554,14 @@ describe("raisedByStats", () => {
 		expect(away(0.6)[0]).toMatchObject({ matter: "planning.shopping-away", severe: true });
 	});
 
+	test("a short intake at a private university raises university struggling", () => {
+		let raised = raisedByStats({
+			...stats(),
+			higherEducation: { shortIntake: 1 },
+		} as unknown as Stats);
+		expect(raised[0]).toMatchObject({ matter: "services.university-struggling" });
+	});
+
 	test("a private university announcing its closure raises university closing", () => {
 		let raised = raisedByStats({
 			...stats(),
