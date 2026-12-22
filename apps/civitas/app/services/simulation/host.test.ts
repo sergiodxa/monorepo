@@ -15,8 +15,10 @@ import type { WorkerMessage } from "./protocol";
 import type { WorldState } from "./types";
 
 import { HOUR } from "./calendar";
+import { Simulation } from "./engine";
 import { MAX_TICKS_PER_FRAME, SimulationHost } from "./host";
 import { PRESETS } from "./settings";
+import { TRAVEL_WORK } from "./zones";
 
 /** A clock whose time and frames the test moves by hand. */
 class FakeClock implements Clock {
@@ -196,6 +198,42 @@ describe("SimulationHost", () => {
 		expect(saved.id).toBe(7);
 		expect(resumed[0]).toEqual({ type: "snapshot", state: saved.state, labels: {} });
 		expect(saved.state.time).toBe(5 * HOUR);
+	});
+
+	test("posts a restored city before warming it, then plays as a game warmed at once", () => {
+		let whole = TRAVEL_WORK.whole;
+		TRAVEL_WORK.whole = 0;
+		let warm = vi.spyOn(Simulation.prototype, "warm");
+		let warmedBefore: Partial<Record<string, number>> = {};
+		try {
+			let { host, messages } = setup();
+			host.handle({ type: "step", ticks: 30 });
+			host.handle({ type: "save", id: 1 });
+			let saved = messages.find((message) => message.type === "saved");
+			if (saved?.type !== "saved") throw new Error("no save");
+			let resumed: WorkerMessage[] = [];
+			warm.mockClear();
+			let other = new SimulationHost((message) => {
+				warmedBefore[message.type] ??= warm.mock.calls.length;
+				resumed.push(message);
+			}, new FakeClock());
+
+			other.handle({ type: "init", save: saved.state });
+			other.handle({ type: "step", ticks: 30 });
+			other.handle({ type: "save", id: 2 });
+			let reference = Simulation.restore(saved.state);
+			reference.advance(30);
+
+			expect(warmedBefore.snapshot).toBe(0);
+			expect(warmedBefore.saved).toBe(1);
+			let resaved = resumed.find((message) => message.type === "saved");
+			expect(resaved?.type === "saved" && JSON.stringify(resaved.state)).toBe(
+				JSON.stringify(reference.snapshot()),
+			);
+		} finally {
+			warm.mockRestore();
+			TRAVEL_WORK.whole = whole;
+		}
 	});
 
 	test("applies an accepted command and posts its result, then its changes", () => {

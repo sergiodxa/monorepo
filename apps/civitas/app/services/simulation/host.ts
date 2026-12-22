@@ -258,7 +258,11 @@ export class SimulationHost {
 		for (let next of queued) this.handle(next);
 	}
 
-	/** Starts the world `message` describes, with any binary save already decoded. */
+	/**
+	 * Starts the world `message` describes, with any binary save already decoded. A restored
+	 * world's snapshot is posted before its caches are built, so the city shows while they warm,
+	 * and every request after it is answered from a warmed world.
+	 */
 	#begin(message: Extract<ClientMessage, { type: "init" }>) {
 		let started = this.#start(message);
 		if (started === null) return;
@@ -269,6 +273,7 @@ export class SimulationHost {
 			state: this.#simulation.snapshot(),
 			labels: neighbourhoodLabels(this.#simulation.world),
 		});
+		this.#simulation.warm();
 		this.#offered = null;
 		this.#offerParcels();
 		if (this.#speed > 0) this.#run();
@@ -297,7 +302,7 @@ export class SimulationHost {
 				return this.#found(message.scenario, message.config ?? {});
 			}
 			if (message.save === undefined) return Simulation.create(sized(message.config ?? {}));
-			let started = restoreState(message.save);
+			let started = restoreState(message.save, { warm: false });
 			if (!isFailure(started)) return started.data;
 			let { invariant, message: detail } = started.error;
 			this.#fail({ code: "invalid-save", time, check: invariant, detail });
