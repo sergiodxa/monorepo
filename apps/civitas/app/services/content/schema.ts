@@ -187,6 +187,7 @@ const SITE = s.object(
 		maxElevation: s.optional(s.number()),
 		coastal: s.optional(s.boolean()),
 		waterside: s.optional(s.boolean()),
+		load: s.optional(AMOUNT),
 	},
 	{ unknownKeys: "error" },
 );
