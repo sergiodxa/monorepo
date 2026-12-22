@@ -10,16 +10,16 @@
 
 import type { Point } from "../geometry";
 import type { System } from "../system";
-import type { AssignmentEdge, Demand } from "../traffic";
 import type { Building } from "../types";
 import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { rectEdgeNeighbors, tileKey } from "../geometry";
-import { compareIds, Graph } from "../graph";
+import { compareIds } from "../graph";
+import { assignOrigins, indexedNetwork } from "../road-assignment";
 import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
-import { assign, distribute } from "../traffic";
+import { distribute } from "../traffic";
 import { districtOf, freeFlowSkims, segmentMeters, segmentMinutes } from "../zones";
 
 /** The share of commuters who drive. */
@@ -83,63 +83,78 @@ export function assignPeakHour(world: World) {
 	let attractions = jobShare.map((share) => share * local);
 	let trips = distribute(productions, attractions, skims.minutes, COMMUTE_DETERRENCE, true);
 
-	let cars = new Map<string, Map<string, number>>();
-	let drive = (
-		origins: ReadonlyMap<string, number>,
-		destinations: ReadonlyMap<string, number>,
-		commutes: number,
-	) => {
-		let total = commutes * CAR_SHARE * PEAK_HOUR_SHARE;
-		let fromWeight = sumOf(origins);
-		let toWeight = sumOf(destinations);
-		if (total <= 0 || fromWeight <= 0 || toWeight <= 0) return;
-		for (let [origin, from] of origins) {
-			for (let [destination, to] of destinations) {
-				if (origin === destination) continue;
-				let row = cars.get(origin) ?? new Map<string, number>();
-				cars.set(origin, row);
-				let share = total * (from / fromWeight) * (to / toWeight);
-				row.set(destination, (row.get(destination) ?? 0) + share);
-			}
-		}
-	};
-	for (let from of skims.districts) {
-		for (let to of skims.districts) {
-			let commutes = trips[from.index]?.[to.index] ?? 0;
-			drive(homeNodes[from.index] ?? new Map(), jobNodes[to.index] ?? new Map(), commutes);
-		}
-	}
-	let entry = regionalEntry(world);
-	let gateway = new Map(entry === null ? [] : [[entry, 1]]);
-	for (let district of skims.districts) {
-		let index = district.index;
-		drive(homeNodes[index] ?? new Map(), gateway, (homeShare[index] ?? 0) * outbound);
-		drive(gateway, jobNodes[index] ?? new Map(), (jobShare[index] ?? 0) * inbound);
-	}
-	let demand: Demand[] = [];
-	for (let [origin, row] of cars) {
-		for (let [destination, trips] of row) demand.push({ origin, destination, trips });
-	}
-
 	let segments = Object.values(world.data.roads.segments);
-	let edges: AssignmentEdge[] = segments.map((segment) => {
-		let design = ROAD_DESIGNS[segment.design];
-		return {
-			id: segment.id,
-			from: segment.from,
-			to: segment.to,
-			freeFlowMinutes: segmentMinutes(world, segment),
-			capacity:
-				design === undefined
-					? 0
-					: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
-		};
+	let ids = Object.keys(world.data.roads.nodes).sort(compareIds);
+	let indexOf = new Map(ids.map((id, index) => [id, index]));
+	let network = indexedNetwork(
+		ids.length,
+		segments.map((segment) => {
+			let design = ROAD_DESIGNS[segment.design];
+			return {
+				from: indexOf.get(segment.from) ?? 0,
+				to: indexOf.get(segment.to) ?? 0,
+				freeFlow: segmentMinutes(world, segment),
+				capacity:
+					design === undefined
+						? 0
+						: directionCapacity(design, 1 - potholesOf(world, segment).capacityLoss),
+			};
+		}),
+	);
+	let entry = regionalEntry(world);
+	let sink = entry === null ? -1 : (indexOf.get(entry) ?? -1);
+	let hour = CAR_SHARE * PEAK_HOUR_SHARE;
+	let pulls = jobNodes.map((nodes) => {
+		let weight = sumOf(nodes);
+		return weight <= 0
+			? []
+			: [...nodes].flatMap(([node, pull]) => {
+					let index = indexOf.get(node);
+					return index === undefined ? [] : [[index, pull / weight] as const];
+				});
 	});
-	let graph = Graph.from(Object.keys(world.data.roads.nodes), edges);
-	let { flows } = assign(graph, demand);
+	let rows = homeNodes.map((nodes, district) => {
+		let weight = sumOf(nodes);
+		let row = new Float64Array(count);
+		if (weight <= 0) return row;
+		for (let to = 0; to < count; to++) {
+			row[to] = ((trips[district]?.[to] ?? 0) * hour) / weight;
+		}
+		return row;
+	});
+	let origins = new Map<number, { rows: Array<readonly [number, number]>; toSink: number }>();
+	let originAt = (index: number) => {
+		let origin = origins.get(index) ?? { rows: [], toSink: 0 };
+		origins.set(index, origin);
+		return origin;
+	};
+	for (let [district, nodes] of homeNodes.entries()) {
+		let weight = sumOf(nodes);
+		if (weight <= 0) continue;
+		let outboundShare = (homeShare[district] ?? 0) * outbound * hour;
+		for (let [node, residents] of nodes) {
+			let index = indexOf.get(node);
+			if (index === undefined) continue;
+			let origin = originAt(index);
+			origin.rows.push([district, residents]);
+			if (sink >= 0) origin.toSink += (outboundShare * residents) / weight;
+		}
+	}
+	let demandRows = [...rows];
+	if (sink >= 0) {
+		demandRows.push(Float64Array.from(jobShare, (share) => share * inbound * hour));
+		originAt(sink).rows.push([count, 1]);
+	}
+	let flows = assignOrigins(network, {
+		rows: demandRows,
+		pulls,
+		sink,
+		origins: [...origins].sort(([a], [b]) => a - b).map(([node, origin]) => ({ node, ...origin })),
+	});
 	let peakKm = 0;
-	for (let segment of segments) {
-		let [forward, back] = flows.get(segment.id) ?? [0, 0];
+	for (let [index, segment] of segments.entries()) {
+		let forward = flows.forward[index] ?? 0;
+		let back = flows.back[index] ?? 0;
 		peakKm += (forward + back) * (segmentMeters(world, segment) / 1000);
 		let flow = Math.round(Math.max(forward, back));
 		if (flow === segment.flow) continue;
