@@ -95,6 +95,20 @@ describe("KudosFormFrame", () => {
 		expect(hearts()).toBe(0);
 	});
 
+	test("moves a small heart through one list of transform functions, as Safari needs", async () => {
+		let button = await mount(() => fragment(5, 1));
+		await hold(button, 50);
+		let [flight] = document.querySelector(".kudos-hearts span")!.getAnimations();
+		let steps = (flight!.effect as KeyframeEffect).getKeyframes();
+		let functions = steps.map((step) =>
+			String(step.transform)
+				.match(/[a-z]+(?=\()/g)
+				?.join(" "),
+		);
+		expect(steps.length).toBeGreaterThan(2);
+		expect(new Set(functions)).toEqual(new Set(["translate translate rotate scale"]));
+	});
+
 	test("empties the heart again when the send fails", async () => {
 		let button = await mount(() => Promise.reject(new Error("offline")));
 		button.click();

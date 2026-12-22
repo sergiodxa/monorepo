@@ -50,7 +50,8 @@ function heartLayer(section: Element): Element {
 
 /**
  * Pops a small copy of `heart` out to a spot near it, where it sways for a second or two and
- * fades; a reader who asked for less motion sees the heart fill alone.
+ * fades; a reader who asked for less motion sees the heart fill alone. Every keyframe lists the
+ * same transform functions, which Safari needs to move a heart that also fades.
  */
 function popHeart(heart: Element) {
 	if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -72,16 +73,21 @@ function popHeart(heart: Element) {
 	let size = between(0.5, 1.1);
 	let tilt = between(-20, 20);
 	let sway = between(6, 12) * (Math.random() < 0.5 ? -1 : 1);
-	let at = (dx: number, dy: number, scale: number, turn: number) =>
-		`translate(-50%, -50%) translate(${x + dx}px, ${y + dy}px) rotate(${turn}deg) scale(${scale})`;
+	let at = (left: number, top: number, scale: number, turn: number) =>
+		`translate(-50%, -50%) translate(${left}px, ${top}px) rotate(${turn}deg) scale(${scale})`;
 	let flight = piece.animate(
 		[
-			{ transform: "translate(-50%, -50%) scale(0)", opacity: 1, easing: "ease-out" },
-			{ transform: at(0, 0, size * 1.25, tilt), opacity: 1, offset: 0.14, easing: "ease-in-out" },
-			{ transform: at(0, 0, size, tilt), opacity: 1, offset: 0.22, easing: "ease-in-out" },
-			{ transform: at(sway, -6, size, -tilt), opacity: 1, offset: 0.5, easing: "ease-in-out" },
-			{ transform: at(-sway, -12, size, tilt), opacity: 1, offset: 0.78, easing: "ease-in" },
-			{ transform: at(0, -26, size * 0.6, 0), opacity: 0 },
+			{ transform: at(0, 0, 0, 0), opacity: 1, easing: "ease-out" },
+			{ transform: at(x, y, size * 1.25, tilt), opacity: 1, offset: 0.14, easing: "ease-in-out" },
+			{ transform: at(x, y, size, tilt), opacity: 1, offset: 0.22, easing: "ease-in-out" },
+			{
+				transform: at(x + sway, y - 6, size, -tilt),
+				opacity: 1,
+				offset: 0.5,
+				easing: "ease-in-out",
+			},
+			{ transform: at(x - sway, y - 12, size, tilt), opacity: 1, offset: 0.78, easing: "ease-in" },
+			{ transform: at(x, y - 26, size * 0.6, 0), opacity: 0 },
 		],
 		{ duration: between(1400, 2400), fill: "both" },
 	);
