@@ -224,7 +224,8 @@ export function randomCommand(world: World, random: Random): Command {
 	let actor = random.next() < 0.85 ? world.data.player.government : "g-ar";
 	let { width, height } = world.data.config;
 	let at = { x: random.int(0, width - 1), y: random.int(Math.floor(height / 4), height - 1) };
-	let kind = random.int(0, 13);
+	let kind = random.int(0, 19);
+	if (kind >= 14) return landCommand(world, random, actor, kind, at);
 	if (kind >= 6) return governingCommand(world, random, actor, kind);
 	if (kind === 0) {
 		let building = PLACEABLE[random.int(0, PLACEABLE.length - 1)] ?? "park";
@@ -303,6 +304,50 @@ function governingCommand(world: World, random: Random, actor: string, kind: num
 	let provider = pick(random, Object.keys(data.providers), "no-provider");
 	let operator = random.next() < 0.5 ? ("public" as const) : ("private" as const);
 	return { type: "contract-provider", actor, provider, operator };
+}
+
+/**
+ * A command on land, buildings and other governments: platting, surveys, renovations and
+ * transfer agreements, with some ids that do not exist and terms out of range.
+ */
+function landCommand(
+	world: World,
+	random: Random,
+	actor: string,
+	kind: number,
+	at: { x: number; y: number },
+): Command {
+	let { data } = world;
+	let area = { ...at, width: random.int(1, 10), height: random.int(1, 10) };
+	if (kind === 14) {
+		let side = () => random.int(3, 60);
+		return { type: "plat", actor, area, frontage: side(), depth: side() };
+	}
+	if (kind === 15) return { type: "survey", actor, area };
+	if (kind === 16) {
+		let ownedByGovernments = Object.values(data.buildings)
+			.filter((each) => BUILDING_TYPES[each.type]?.developer === "government")
+			.map((each) => each.id);
+		let building = pick(random, [...ownedByGovernments, "no-building"], "no-building");
+		return { type: "renovate", actor, building };
+	}
+	let agreements = Object.values(data.agreements);
+	let open = agreements.filter((each) => each.status === "proposed");
+	let chosen = pick(random, open.length > 0 && random.next() < 0.7 ? open : agreements, undefined);
+	let agreement = chosen?.id ?? "no-agreement";
+	if (kind === 17) {
+		let governments = Object.keys(data.governments);
+		let payer = pick(random, governments, actor);
+		let payee = pick(random, governments, actor);
+		let amount = random.int(-1_000, 5_000_000);
+		let months = random.int(0, 60);
+		return { type: "propose-agreement", actor, kind: "transfer", payer, payee, amount, months };
+	}
+	if (kind === 18) {
+		let responder = chosen !== undefined && random.next() < 0.7 ? chosen.counterparty : actor;
+		return { type: "respond-agreement", actor: responder, agreement, accept: random.next() < 0.6 };
+	}
+	return { type: "terminate-agreement", actor, agreement };
 }
 
 /** A command and the minute it was issued, so a run can be replayed exactly. */
