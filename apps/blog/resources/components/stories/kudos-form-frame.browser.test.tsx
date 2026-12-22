@@ -1,7 +1,7 @@
 /**
  * Tests the kudos button through its frame: the heart fills on the tap, before the server
  * answers, a second tap on its way is ignored, a failed send empties the heart again, and a
- * full hold gives one kudos with a burst and never takes one back.
+ * full hold gives one kudos among floating hearts and never takes one back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -83,24 +83,18 @@ describe("KudosFormFrame", () => {
 		button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
 	}
 
-	test("gives one kudos and bursts into hearts when held until full", async () => {
+	test("gives one kudos and lets small hearts out when held until full", async () => {
 		let answer = vi.fn(() => fragment(5, true));
 		let button = await mount(answer);
-		let bursts = 0;
-		let watcher = new MutationObserver(() => {
-			bursts += document.querySelectorAll(".kudos-burst").length;
-		});
-		watcher.observe(document.body, { childList: true });
-		await hold(button, 1000);
+		await hold(button, 1100);
+		expect(document.querySelectorAll(".kudos-hearts span").length).toBeGreaterThan(8);
 		await vi.waitFor(() => expect(document.querySelector(".kudos-count")?.textContent).toBe("5"));
-		watcher.disconnect();
-		expect(bursts).toBeGreaterThan(0);
 		expect(answer).toHaveBeenCalledTimes(1);
 
-		await hold(document.querySelector("button")!, 1000);
+		await hold(document.querySelector("button")!, 1100);
 		await hold(document.querySelector("button")!, 400);
 		expect(answer).toHaveBeenCalledTimes(1);
-		await vi.waitFor(() => expect(document.querySelector(".kudos-burst")).toBeNull(), 3000);
+		await vi.waitFor(() => expect(document.querySelector(".kudos-hearts")).toBeNull(), 4000);
 
 		await hold(document.querySelector("button")!, 50);
 		expect(answer).toHaveBeenCalledTimes(2);

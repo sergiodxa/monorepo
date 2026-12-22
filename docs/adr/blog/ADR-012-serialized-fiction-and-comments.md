@@ -433,8 +433,9 @@ story_kudos  chapter_id, voter_hash, ip_hash, created_at   -- primary key (chapt
 - **A frame on a cached page:** the chapter page ships a working button without a count, the same
   for every reader, and an uncached lazy frame fills in the count and the reader's own heart.
   Without JavaScript, the button is a form `POST` that returns to the chapter.
-- **A hold is a flourish:** pressing and holding fills the heart until it bursts into small ones. It
-  gives the same single kudos as a tap and never takes one back, so the counts stay honest.
+- **A hold is a flourish:** pressing and holding grows the heart from its center while small ones pop
+  out and linger. It gives the same single kudos as a tap and never takes one back, so the counts
+  stay honest.
 - **Shown:** the count in the button, the story's total and each chapter's count on the story page,
   and both beside the reads in the CMS. The edge keeps the story page an hour at most, so its counts
   catch up without a purge per tap. Removing one IP's burst from the CMS waits until it happens.

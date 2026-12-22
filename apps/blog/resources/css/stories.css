@@ -1376,7 +1376,7 @@
 	outline-offset: 3px;
 }
 
-/* Two hearts stacked: the outline, and a solid one a hold uncovers from the bottom up. */
+/* Two hearts stacked: the outline, and a solid one that grows from the middle to fill it. */
 .kudos-heart {
 	position: relative;
 	display: grid;
@@ -1387,22 +1387,12 @@
 	position: absolute;
 	inset: 0;
 	display: grid;
-	clip-path: inset(100% 0 0);
-	transition: clip-path 220ms ease-out;
+	scale: 0;
+	transition: scale 220ms ease-out;
 }
 
-:is(.kudos-heart .fill, .kudos-burst, .kudos-total) svg {
+:is(.kudos-heart .fill, .kudos-hearts, .kudos-total) svg {
 	fill: currentColor;
-}
-
-.kudos-form[data-holding] .kudos-heart {
-	scale: 1.3;
-	transition-duration: 850ms;
-}
-
-.kudos-form[data-holding] .kudos-heart .fill {
-	clip-path: inset(0);
-	transition: clip-path 850ms linear;
 }
 
 .kudos-button[aria-pressed="true"] {
@@ -1410,27 +1400,39 @@
 	color: var(--st-accent);
 }
 
-.kudos-button[aria-pressed="true"] .fill {
-	clip-path: inset(0);
+:is(.kudos-form[data-holding], .kudos-button[aria-pressed="true"]) .fill {
+	scale: 1;
 }
 
-/* The small hearts of a full hold, over the page and out of the way of every tap. */
-.kudos-burst {
+.kudos-form[data-holding] .fill {
+	transition: scale 850ms ease-in;
+}
+
+/* The small hearts a held button lets out, over the page and out of the way of every tap. */
+.kudos-hearts {
 	position: fixed;
+	inset: 0;
 	z-index: 20;
+	overflow: clip;
+	color: var(--st-accent);
 	pointer-events: none;
 }
 
-.kudos-burst span {
+.kudos-hearts span {
 	position: absolute;
 	width: 22px;
 	height: 22px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.kudos-form .kudos-heart,
+@media (prefers-reduced-motion: no-preference) {
 	.kudos-form[data-holding] .kudos-heart {
-		scale: none;
+		scale: 1.3;
+		transition-duration: 850ms;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.kudos-form .fill {
 		transition: none;
 	}
 }
