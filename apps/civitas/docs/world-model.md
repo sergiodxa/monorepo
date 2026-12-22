@@ -469,6 +469,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `gas`                                                 | on               | —        | off      | ADR-044            | or off: no gas network; older saves play with it on                                                               |
 | `legislature`                                         | bills            | decree   | decree   | ADR-029            | bills: the player's taxes, loans and laws go to a vote; decree: they apply at once                                |
 | `opposition`                                          | proposes         | silent   | silent   | ADR-049            | proposes: opposition blocs announce tax bills and demand buildings or full maintenance; silent: they propose none |
+| `exposureCare`                                        | counted          | counted  | counted  | ADR-035            | or ignored: whether dirty air and noise raise residents' care need; saves before version 45 play ignored          |
 | `missingServices`                                     | felt             | light    | light    | ADR-034            | or light: how much a town without schools or care loses as word of it spreads; saves before version 44 play light |
 | `streetsOpinion`                                      | judged           | —        | —        | ADR-029            | or ignored: whether residents' approval judges the potholes on the streets they drive                             |
 | `staffing`                                            | qualified        | —        | any      | ADR-033 to ADR-035 | who may staff schools and clinics                                                                                 |
@@ -485,7 +486,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 44. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 45. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -504,6 +505,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 44 → 45**: older saves play at `exposureCare: ignored`, so their care need is
+  unchanged.
 - **Version 43 → 44**: older saves play at `missingServices: light` and keep the service rule they
   had.
 - **Version 42 → 43**: older saves play at `streetsOpinion: ignored`, so their approval keeps its

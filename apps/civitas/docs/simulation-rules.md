@@ -1014,6 +1014,17 @@ field kept up to date equals one rebuilt after a restore.
 the settle phase after extraction and writes `stats.exposure` each month: residents' average
 PM2.5, NOx and dB(A).
 
+**Exposure and care** (`exposure-care.ts`, under `exposureCare: counted`): what each home's
+residents breathe and hear above the region's background raises their care need by WHO's
+figures: 8% per 10 µg/m³ of PM2.5, 2% per 10 µg/m³ of NO₂ (half of NOx near its sources) and 8%
+per 10 dB above 53 dB. The city's extra need is capped at 50% and closes 1/24 of its gap to what
+today's air and noise would settle at each month, by source, so a factory beside homes shows
+over seasons and cleaner air as slowly. Emergencies, hospital beds and intensive care rise by
+the full amount, visits and tests by half, operations not at all; the extra care is treated,
+referred or left unmet like any other. Why? names it from 2%
+(`migration.services.care-exposure`), with the shares from traffic, from industry and power
+plants, and from other sources.
+
 ## History (monthly)
 
 The `history` system runs after the economy and appends a record of the month just closed to
