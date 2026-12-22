@@ -147,6 +147,7 @@ const CAPABILITY_KEYS = [
 	"jobs",
 	"electricityProduction",
 	"waterProduction",
+	"waterStorage",
 	"electricityDemand",
 	"waterDemand",
 	"education",

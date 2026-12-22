@@ -1608,6 +1608,7 @@ export default {
 		estuaryWorksFirstStage: "Estuary waterworks, first half",
 		estuaryWorks: "Estuary waterworks",
 		riverReservoir: "River reservoir",
+		waterTank: "Water storage tank",
 		quarry: "Tosca quarry",
 		clayPit: "Clay pit",
 		sandDredger: "Sand dredger berth",

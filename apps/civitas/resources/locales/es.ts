@@ -1643,6 +1643,7 @@ export default {
 		estuaryWorksFirstStage: "Gran planta potabilizadora del estuario, primera mitad",
 		estuaryWorks: "Gran planta potabilizadora del estuario",
 		riverReservoir: "Embalse del río",
+		waterTank: "Tanque de reserva de agua",
 		quarry: "Cantera de tosca",
 		clayPit: "Cava de arcilla",
 		sandDredger: "Muelle de draga de arena",

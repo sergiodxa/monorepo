@@ -311,6 +311,8 @@ export interface Building {
 	flooded?: { until: number };
 	/** The share of its jobs closed by water rationing, between 0 and 1; none while unrationed. */
 	rationed?: number;
+	/** What a storage tank holds now, in m³; none until it first fills. */
+	tank?: { stored: number };
 	/** A reservoir's storage in m³: what its basin holds full, and what it holds now. */
 	reservoir?: { capacity: number; stored: number };
 }
@@ -536,7 +538,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 56;
+	version: 57;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -772,6 +774,11 @@ export interface WorldStateV35 extends Omit<
 export interface WorldStateV55 extends Omit<WorldState, "version" | "config"> {
 	version: 55;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeShopping };
+}
+
+/** A save from before water storage tanks. */
+export interface WorldStateV56 extends Omit<WorldState, "version"> {
+	version: 56;
 }
 
 /** A save from before river reservoirs. */
@@ -1911,6 +1918,7 @@ export interface WorldStateV1 extends Omit<
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV56
 	| WorldStateV55
 	| WorldStateV54
 	| WorldStateV53

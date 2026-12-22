@@ -94,6 +94,7 @@ import type {
 	WorldStateV53,
 	WorldStateV54,
 	WorldStateV55,
+	WorldStateV56,
 } from "./types";
 import type {
 	Utilities,
@@ -356,7 +357,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 52) return migrateState(migrateV52(state));
 	if (state.version === 53) return migrateState(migrateV53(state));
 	if (state.version === 54) return migrateState(migrateV54(state));
-	if (state.version === 55) return migrateV55(state);
+	if (state.version === 55) return migrateState(migrateV55(state));
+	if (state.version === 56) return migrateV56(state);
 	return state;
 }
 
@@ -908,9 +910,23 @@ function migrateV54(state: WorldStateV54): WorldStateV55 {
  * Keeps a save from before regional shopping buying everything from the city's businesses,
  * whatever shops it has, as it did.
  */
-function migrateV55(state: WorldStateV55): WorldState {
+function migrateV55(state: WorldStateV55): WorldStateV56 {
 	let settings = { ...state.config.settings, shopping: "anywhere" as const };
 	return { ...state, version: 56, config: { ...state.config, settings } };
+}
+
+/**
+ * Version 56 had no water storage tanks: the save's content takes the core pack's water types it
+ * lacks, so a tank becomes available to build and every other water type stands as it was.
+ */
+function migrateV56(state: WorldStateV56): WorldState {
+	let core = coreContent().buildings;
+	let buildings = { ...state.content.buildings };
+	for (let [id, type] of Object.entries(core)) {
+		if (type.category === "water" && buildings[id] === undefined)
+			buildings[id] = structuredClone(type);
+	}
+	return { ...state, version: 57, content: { ...state.content, buildings } };
 }
 
 /** The map size whose area is nearest a map of `width` by `height` tiles. */
@@ -1391,7 +1407,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 56,
+				version: 57,
 				config,
 				content,
 				time: 0,

@@ -125,6 +125,8 @@ export interface Capabilities {
 	jobs?: number;
 	electricityProduction?: number;
 	waterProduction?: number;
+	/** What a storage tank holds full, in m³, to give back when its network runs short. */
+	waterStorage?: number;
 	electricityDemand?: number;
 	waterDemand?: number;
 	education?: number;
@@ -1298,6 +1300,22 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		waterSource: "well",
 		posts: WATER_POSTS,
 		capabilities: { jobs: 1, waterProduction: 80, electricityDemand: 2, internetDemand: 0.1 },
+	},
+	waterTank: {
+		id: "waterTank",
+		name: "Water storage tank",
+		label: "TNK",
+		category: "water",
+		width: 4,
+		height: 4,
+		constructionCost: 2_000_000,
+		constructionDays: 90,
+		monthlyUpkeep: 2_000,
+		developer: "government",
+		requires: ["fixed-speed-pumping"],
+		site: { maxSlope: 4 },
+		posts: WATER_POSTS,
+		capabilities: { jobs: 1, waterStorage: 5_000, internetDemand: 0.1 },
 	},
 	estuaryPlantStarter: {
 		id: "estuaryPlantStarter",

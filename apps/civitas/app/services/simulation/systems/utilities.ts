@@ -60,6 +60,15 @@ const SOLVED = new WeakMap<object, Map<number, Solved>>();
 /** What a unit drawn from the region costs the flow against diesel and water plants, so they run first. */
 const IMPORT_COST = 1;
 
+/** A storage tank's draw ranks after every source and the import, so it covers only shortfalls. */
+const TANK_COST = 2;
+
+/** The share of a full tank it can give in a day, so it empties over about six hours. */
+const TANK_DRAIN_PER_DAY = 4;
+
+/** The share of a full tank it can take back in a day from spare output, so it fills in twelve. */
+const TANK_FILL_PER_DAY = 2;
+
 /** The component each building's edge reaches on a graph, worked out once per building. */
 const ACCESS = new WeakMap<object, Map<string, number | null>>();
 
@@ -261,6 +270,7 @@ export const utilities: System = {
 		"buildings.*.connected",
 		"buildings.*.service",
 		"buildings.*.backup",
+		"buildings.*.tank",
 		"stats.electricity",
 		"stats.water",
 		"meter",
@@ -341,6 +351,8 @@ interface Gathered {
 	burners: Array<{ position: number; owner: string; gasPerKWh: number }>;
 	/** Large works joined inside to every line node along their edge, each fed at its hub. */
 	hubs: Hub[];
+	/** The storage tanks on the component, with their position in `sources` when they give. */
+	tanks: Array<{ building: Building; capacity: number; position: number | null }>;
 }
 
 /** A large work's own node, joined without loss or limit to each line node along its edge. */
@@ -466,7 +478,7 @@ function distribute(
 	if (utility.key === "electricity") {
 		meterDiesel(world, gathered, solutions, utility.perHour);
 		meterContracts(world, gathered, solutions, utility.perHour);
-	}
+	} else cycleTanks(world, gathered, solutions, utility.perHour);
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (pumped > 0 && aquifer !== undefined) {
 		let abstraction = (world.data.meter.current.abstraction ??= {});
@@ -522,6 +534,7 @@ function gatherAndSolve(
 			contracts: [],
 			burners: [],
 			hubs: [],
+			tanks: [],
 		};
 		gathered.set(component, entry);
 		return entry;
@@ -548,6 +561,13 @@ function gatherAndSolve(
 		if (source.well) pumped += output;
 		produced += output;
 		let entry = gather(component);
+		let storage = utility.key === "water" ? (capabilities.waterStorage ?? 0) : 0;
+		if (storage > 0) {
+			let supply = Math.min(storage * TANK_DRAIN_PER_DAY, (building.tank?.stored ?? 0) * 24);
+			let position = supply > 0 ? entry.sources.length : null;
+			if (position !== null) entry.sources.push({ node, supply, cost: TANK_COST });
+			entry.tanks.push({ building, capacity: storage, position });
+		}
 		entry.produced += output;
 		if (output > 0) {
 			let position = entry.sources.length;
@@ -609,6 +629,43 @@ function gatherAndSolve(
 		solved,
 		sources,
 	};
+}
+
+/**
+ * Drains each tank by what its network drew from it this hour, then fills the tanks of each
+ * network in a fixed order from what its own sources had to spare, never from the import.
+ */
+function cycleTanks(
+	world: World,
+	gathered: ReadonlyMap<number, Gathered>,
+	solutions: ReadonlyMap<number, Solved>,
+	perHour: number,
+): void {
+	for (let [component, entry] of gathered) {
+		if (entry.tanks.length === 0) continue;
+		let drawn = solutions.get(component)?.solution.drawn ?? [];
+		let tankPositions = new Set(entry.tanks.map((tank) => tank.position));
+		let spare = 0;
+		entry.sources.forEach((source, position) => {
+			if (source.cost >= IMPORT_COST || tankPositions.has(position)) return;
+			spare += Math.max(0, source.supply - (drawn[position] ?? 0));
+		});
+		for (let tank of entry.tanks) {
+			let stored = tank.building.tank?.stored ?? 0;
+			if (tank.position !== null) stored -= (drawn[tank.position] ?? 0) * perHour;
+			let fill = Math.min(
+				spare,
+				tank.capacity * TANK_FILL_PER_DAY,
+				(tank.capacity - stored) / perHour,
+			);
+			spare -= Math.max(0, fill);
+			stored = Math.max(0, Math.min(tank.capacity, stored + Math.max(0, fill) * perHour));
+			if (stored !== tank.building.tank?.stored) {
+				tank.building.tank = { stored };
+				world.touchBuilding(tank.building);
+			}
+		}
+	}
 }
 
 /** A component's line in the hour's report, with what its flow lost and where it is weak. */
