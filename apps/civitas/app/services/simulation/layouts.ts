@@ -194,7 +194,7 @@ function findWatersideLot(sim: Simulation): WatersideLot | null {
 }
 
 /** The corners of a `width` by `height` lot that would touch `tile` on one of its sides. */
-function lotsBeside(tile: Point, width: number, height: number): Point[] {
+export function lotsBeside(tile: Point, width: number, height: number): Point[] {
 	return [
 		{ x: tile.x + 1, y: tile.y },
 		{ x: tile.x + 1, y: tile.y - height + 1 },
