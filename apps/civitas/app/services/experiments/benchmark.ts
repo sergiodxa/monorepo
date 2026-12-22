@@ -64,6 +64,11 @@ export interface Workload {
 	metropolis?: MetropolisOptions;
 	/** Runs only when `only` names it, since it takes minutes to build and run. */
 	optIn?: boolean;
+	/**
+	 * The most heap the run may reach, in MiB: about a third over what it measured when set, so
+	 * growth in memory fails the bench as it happens rather than when a browser tab runs out.
+	 */
+	heapCeilingMB: number;
 }
 
 /** Wall time one system spent across a workload. */
@@ -103,6 +108,7 @@ export interface WorkloadResult {
 	systems: SystemTiming[];
 	/** The largest heap in use, sampled at the start and after every simulated day. */
 	peakHeapBytes: number;
+	heapCeilingMB: number;
 	/** Residents when the run ends, so a reader sees how developed the city was. */
 	population: number;
 	scaling: boolean;
@@ -145,6 +151,13 @@ const SCALING_MAPS: ReadonlyArray<{ width: number; height: number }> = [
 	{ width: 512, height: 384 },
 ];
 
+/** Each scaling map's heap ceiling, in MiB. */
+const SCALING_CEILINGS: Readonly<Record<string, number>> = {
+	"128x96": 40,
+	"256x192": 60,
+	"512x384": 120,
+};
+
 /** The workloads, full length or shrunk to a few days with `quick`. */
 export function benchWorkloads(quick = false): Workload[] {
 	let changeDays = quick ? 1 : CHANGE_DAYS;
@@ -156,6 +169,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			city: false,
 			minutes: quick ? 2 * DAY : YEAR,
 			changeDays,
+			heapCeilingMB: 40,
 		},
 		{
 			name: "city-20y",
@@ -164,6 +178,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			city: true,
 			minutes: quick ? 2 * DAY : 20 * YEAR,
 			changeDays,
+			heapCeilingMB: 60,
 		},
 		...SCALING_MAPS.map(({ width, height }) => ({
 			name: `city-${width}x${height}`,
@@ -173,6 +188,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			minutes: quick ? 2 * DAY : 2 * YEAR,
 			changeDays,
 			scaling: true,
+			heapCeilingMB: SCALING_CEILINGS[`${width}x${height}`] ?? 120,
 		})),
 		{
 			name: "metropolis-1m",
@@ -183,6 +199,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,
+			heapCeilingMB: 600,
 		},
 		{
 			name: "metropolis-4m",
@@ -193,6 +210,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,
+			heapCeilingMB: 650,
 		},
 		{
 			name: "metropolis-10m",
@@ -206,6 +224,7 @@ export function benchWorkloads(quick = false): Workload[] {
 			minutes: quick ? DAY : 7 * DAY,
 			changeDays: 1,
 			optIn: true,
+			heapCeilingMB: 2_300,
 		},
 	];
 }
@@ -301,6 +320,7 @@ export function runWorkload(
 			share: tickTotal === 0 ? 0 : timing.totalMs / tickTotal,
 		})),
 		peakHeapBytes,
+		heapCeilingMB: workload.heapCeilingMB,
 		population: sim.world.data.stats.population,
 		scaling: workload.scaling ?? false,
 		persistence: measurePersistence(sim, workload.changeDays),
@@ -361,6 +381,11 @@ export function percentile(values: ReadonlyArray<number>, fraction: number): num
 	return sorted[Math.min(sorted.length - 1, Math.max(0, rank))] ?? 0;
 }
 
+/** Whether a workload's heap rose past its ceiling. */
+export function overCeiling(workload: WorkloadResult): boolean {
+	return workload.peakHeapBytes / 1024 / 1024 > workload.heapCeilingMB;
+}
+
 /** The report as tables: throughput and memory, time per system, persistence and scaling. */
 export function formatBenchReport(report: BenchReport): string {
 	let sections: string[] = [
@@ -376,6 +401,7 @@ export function formatBenchReport(report: BenchReport): string {
 				"Tick p99 ms",
 				"Tick max ms",
 				"Peak heap MB",
+				"Heap ceiling MB",
 				"Population",
 			],
 			report.workloads.map((workload) => [
@@ -388,6 +414,7 @@ export function formatBenchReport(report: BenchReport): string {
 				fixed(workload.tickMs.p99, 3),
 				fixed(workload.tickMs.max, 3),
 				fixed(workload.peakHeapBytes / 1024 / 1024, 1),
+				`${workload.heapCeilingMB}${overCeiling(workload) ? " (over)" : ""}`,
 				String(workload.population),
 			]),
 		),

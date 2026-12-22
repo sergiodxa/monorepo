@@ -18,6 +18,7 @@ import { ARGENTINA } from "~/app/services/simulation/scenario";
 import {
 	BENCH_WORKLOADS,
 	formatBenchReport,
+	overCeiling,
 	percentile,
 	runBench,
 	runWorkload,
@@ -33,6 +34,7 @@ describe("runWorkload", () => {
 			city: true,
 			minutes: 2 * DAY,
 			changeDays: 1,
+			heapCeilingMB: 1_000,
 		});
 		if (isFailure(run)) throw run.error;
 		let result = run.data;
@@ -62,9 +64,31 @@ describe("runWorkload", () => {
 			city: false,
 			minutes: DAY,
 			changeDays: 1,
+			heapCeilingMB: 1_000,
 		});
 
 		expect(SYSTEMS.map((system) => ({ ...system.phases }))).toEqual(handlers);
+	});
+});
+
+describe("overCeiling", () => {
+	test("flags a run whose heap rose past its workload's ceiling, and the report marks it", () => {
+		let run = runWorkload({
+			name: "tight",
+			description: "A small city allowed almost no heap",
+			config: { seed: "bench-test", width: 64, height: 48 },
+			city: true,
+			minutes: DAY,
+			changeDays: 1,
+			heapCeilingMB: 0.001,
+		});
+		if (isFailure(run)) throw run.error;
+
+		expect(overCeiling(run.data)).toBe(true);
+		expect(overCeiling({ ...run.data, heapCeilingMB: 1_000_000 })).toBe(false);
+		expect(formatBenchReport({ runtime: "test", quick: false, workloads: [run.data] })).toContain(
+			"0.001 (over)",
+		);
 	});
 });
 
@@ -83,6 +107,7 @@ describe("runWorkload from a scenario", () => {
 				city,
 				minutes: DAY,
 				changeDays: 1,
+				heapCeilingMB: 1_000,
 			};
 			let run = developed
 				? runWorkload(workload, { content, id: "town", scenario })
