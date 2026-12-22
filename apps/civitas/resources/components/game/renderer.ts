@@ -127,8 +127,62 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
 	drawBuildings(context, scene, area);
+	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
+}
+
+/** A neighbourhood's name and the tile it is drawn over. */
+export interface MapLabel {
+	id: string;
+	name: string;
+	at: Point;
+}
+
+/** Zoom, in pixels per tile, from which the map is close enough that street names take over. */
+const NEIGHBOURHOOD_MAX_ZOOM = 24;
+
+/**
+ * The neighbourhood names the map draws inside `area`, each over the tile the engine pinned it
+ * to. A neighbourhood merged into an older one draws nothing, since the older name covers it.
+ */
+export function neighbourhoodLabels(view: WorldView, area: Rect): MapLabel[] {
+	return Object.values(view.neighbourhoods)
+		.filter((entry) => entry.mergedInto === undefined && rectContains(area, entry.anchor))
+		.map((entry) => ({ id: entry.id, name: entry.name, at: entry.anchor }));
+}
+
+/**
+ * Writes each neighbourhood's name over its anchor in white on a dark halo, so it reads over
+ * ground, water and buildings alike. Up close the names give way to the buildings' own labels.
+ */
+function drawNeighbourhoods(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera } = scene;
+	if (camera.zoom >= NEIGHBOURHOOD_MAX_ZOOM) return;
+	let margin = Math.ceil(160 / camera.zoom);
+	let around = {
+		x: area.x - margin,
+		y: area.y - margin,
+		width: area.width + margin * 2,
+		height: area.height + margin * 2,
+	};
+	let fontSize = camera.zoom < 6 ? 12 : 14;
+	context.save();
+	context.font = `800 ${fontSize}px system-ui, sans-serif`;
+	context.letterSpacing = "0.08em";
+	context.textAlign = "center";
+	context.textBaseline = "middle";
+	context.lineJoin = "round";
+	context.lineWidth = 4;
+	context.strokeStyle = "rgba(20, 26, 38, 0.8)";
+	context.fillStyle = "#ffffff";
+	for (let label of neighbourhoodLabels(scene.view, around)) {
+		let at = worldToScreen(camera, { x: label.at.x + 0.5, y: label.at.y + 0.5 });
+		let text = label.name.toLocaleUpperCase();
+		context.strokeText(text, at.x, at.y);
+		context.fillText(text, at.x, at.y);
+	}
+	context.restore();
 }
 
 /** The screen rectangle a tile rectangle covers. */

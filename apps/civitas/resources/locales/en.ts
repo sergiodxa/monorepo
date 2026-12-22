@@ -316,6 +316,15 @@ export default {
 		funds:
 			"Developers are saving for their next building; growth resumes once they can pay for it.",
 	},
+	neighbourhoods: {
+		founded:
+			".input {$count :number}\n.match $count\none {{New neighbourhood: {$names}}}\n* {{New neighbourhoods: {$names}}}",
+		rename: "Rename",
+		which: "Neighbourhood to rename",
+		nameLabel: "Neighbourhood name",
+		save: "Save",
+		dismiss: "Dismiss",
+	},
 	newCity: {
 		founding: "Founding the city… a built city takes a moment.",
 		startGroup: "Start",

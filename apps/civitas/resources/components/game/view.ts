@@ -18,6 +18,7 @@ import type { Decision } from "~/app/services/simulation/governance";
 import type { Aquifer, RiverMonth } from "~/app/services/simulation/hydrology";
 import type { Parcel } from "~/app/services/simulation/land";
 import type { Bill, Chamber } from "~/app/services/simulation/legislature";
+import type { Neighbourhood } from "~/app/services/simulation/neighbourhoods";
 import type { Opinion } from "~/app/services/simulation/opinion";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
@@ -74,6 +75,8 @@ export interface WorldView {
 	bills: Record<string, Bill>;
 	/** Each government's approval and what residents judged it on, as last measured. */
 	opinion: Record<string, Opinion>;
+	/** Every named neighbourhood, merged ones included, by id, as the engine last reported it. */
+	neighbourhoods: Record<string, Neighbourhood>;
 	/**
 	 * The playable city's everyday name, from the territory its government governs; a save from
 	 * before territories carried one reads it from the scenario the city was founded in.
@@ -153,6 +156,9 @@ export function createView(state: WorldState): WorldView {
 		chambers: structuredClone(state.chambers ?? {}),
 		bills: structuredClone(state.bills ?? {}),
 		opinion: structuredClone(state.opinion?.governments ?? {}),
+		neighbourhoods: Object.fromEntries(
+			(state.neighbourhoods ?? []).map((entry) => [entry.id, structuredClone(entry)]),
+		),
 		player: state.player.government,
 		cityName: iife(() => {
 			let city = state.territories[state.governments[state.player.government]?.jurisdiction ?? ""];
@@ -281,6 +287,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "opinion":
 			view.opinion[change.government] = change.opinion;
+			return;
+		case "neighbourhood":
+			view.neighbourhoods[change.neighbourhood.id] = change.neighbourhood;
 	}
 }
 

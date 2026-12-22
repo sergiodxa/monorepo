@@ -102,6 +102,7 @@ import { ZOOM_LEVELS, actionForKey, keyFor, keyForTool } from "./keys";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
 import { buildingName, messageOr } from "./names";
+import { NeighbourhoodNotice, announced, readRename } from "./neighbourhood-notice";
 import { NewCityDialog } from "./new-city-dialog";
 import { readSettings, readStart, rulesLabel, settingLabel } from "./new-game";
 import { PoliciesPanel } from "./policies-panel";
@@ -238,6 +239,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
 	let sentBill: string | null = null;
+	/** The neighbourhoods the city named last, announced until dismissed, renamed or a month on. */
+	let founded: string[] = [];
 	let drag: Drag | null = null;
 	let spaceHeld = false;
 	let previewKey = "";
@@ -373,6 +376,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	async function begin(save: SaveFile | null, init: ClientMessage): Promise<boolean> {
 		let attempt = ++opening;
+		founded = [];
 		let opened = await openEngine({
 			save,
 			dev: import.meta.env.DEV,
@@ -466,6 +470,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					sentBill = null;
 					notice = { ok: true, text: () => sentLine(locale, current, sent) };
 				}
+				founded = announced(
+					founded,
+					message.changes,
+					monthTurned(before, view.time),
+					document.querySelector("[data-neighbourhood-notice] details[open]") !== null,
+				);
 				if (monthTurned(before, view.time)) {
 					autosave();
 					if (overlays.flood === true) askFloodRisk();
@@ -696,6 +706,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let intent = submitter?.value ?? null;
 		let command =
 			readBillCommand(data, intent, view) ?? readPolicyCommand(data, intent, view.player);
+		if (command !== null) execute(command);
+	}
+
+	/** Sends the rename the neighbourhood notice's form asks for. */
+	function rename(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let command = readRename(new FormData(event.target as HTMLFormElement), view.player);
 		if (command !== null) execute(command);
 	}
 
@@ -1276,6 +1294,27 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				>
 					{hint === null ? null : <Line ok={hint.ok}>{hint.text()}</Line>}
 					{notice === null ? null : <Line ok={notice.ok}>{notice.text()}</Line>}
+					{view === null || founded.length === 0 ? null : (
+						<div
+							mix={[
+								css({ display: "contents" }),
+								on("submit", (event) => rename(event)),
+								on("click", (event) => {
+									if (!(event.target as Element).closest("[data-neighbourhood-dismiss]")) return;
+									founded = [];
+									void handle.update();
+								}),
+							]}
+						>
+							<NeighbourhoodNotice
+								founded={founded.flatMap((id) => {
+									let entry = view?.neighbourhoods[id];
+									return entry === undefined || entry.mergedInto !== undefined ? [] : [entry];
+								})}
+								locale={locale}
+							/>
+						</div>
+					)}
 				</div>
 				{failure === null ? null : (
 					<section
