@@ -273,7 +273,9 @@ export class SimulationHost {
 			state: this.#simulation.snapshot(),
 			labels: neighbourhoodLabels(this.#simulation.world),
 		});
+		this.#post({ type: "warming" });
 		this.#simulation.warm();
+		this.#post({ type: "ready" });
 		this.#offered = null;
 		this.#offerParcels();
 		if (this.#speed > 0) this.#run();

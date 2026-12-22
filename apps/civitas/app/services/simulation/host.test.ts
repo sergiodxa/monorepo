@@ -98,11 +98,10 @@ describe("SimulationHost", () => {
 		expect(answer.costs.privateUniversity).toBeUndefined();
 	});
 
-	test("answers init with a snapshot of a new world", () => {
+	test("answers init with a snapshot of a new world, then says it is warming and ready", () => {
 		let { messages } = setup();
 
-		expect(messages).toHaveLength(1);
-		expect(messages[0]?.type).toBe("snapshot");
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "ready"]);
 	});
 
 	test("founds a developed scenario when init names one", () => {
@@ -130,8 +129,13 @@ describe("SimulationHost", () => {
 			scenario: "buenos-aires",
 		});
 
-		expect(messages.map((message) => message.type)).toEqual(["snapshot", "parcels"]);
-		let offered = messages[1];
+		expect(messages.map((message) => message.type)).toEqual([
+			"snapshot",
+			"warming",
+			"ready",
+			"parcels",
+		]);
+		let offered = messages[3];
 		if (offered?.type !== "parcels") throw new Error("No parcels sent");
 		let first = offered.offers[0];
 		expect(first).toBeDefined();
@@ -225,6 +229,8 @@ describe("SimulationHost", () => {
 			reference.advance(30);
 
 			expect(warmedBefore.snapshot).toBe(0);
+			expect(warmedBefore.warming).toBe(0);
+			expect(warmedBefore.ready).toBe(1);
 			expect(warmedBefore.saved).toBe(1);
 			let resaved = resumed.find((message) => message.type === "saved");
 			expect(resaved?.type === "saved" && JSON.stringify(resaved.state)).toBe(
@@ -344,7 +350,7 @@ describe("SimulationHost", () => {
 
 		clock.tick(10_000);
 
-		expect(messages).toHaveLength(1);
+		expect(messages).toHaveLength(3);
 		expect(clock.scheduled).toBe(0);
 	});
 
@@ -500,7 +506,11 @@ describe("SimulationHost failures", () => {
 			failure: { code: "invalid-save", time: 3 * HOUR, check: "shape" },
 		});
 		expect(messages[1]).toMatchObject({ type: "snapshot" });
-		expect(messages).toHaveLength(2);
+		expect(messages.slice(1).map((message) => message.type)).toEqual([
+			"snapshot",
+			"warming",
+			"ready",
+		]);
 	});
 });
 
@@ -549,8 +559,13 @@ describe("binary saves", () => {
 			if (!messages.some((message) => message.type === "saved")) throw new Error("waiting");
 		});
 
-		expect(messages.map((message) => message.type)).toEqual(["snapshot", "saved"]);
-		expect(messages[1]).toEqual({ type: "saved", id: 9, state });
+		expect(messages.map((message) => message.type)).toEqual([
+			"snapshot",
+			"warming",
+			"ready",
+			"saved",
+		]);
+		expect(messages[3]).toEqual({ type: "saved", id: 9, state });
 	});
 
 	test("refuses bytes that are not a save, and starts again on the next init", async () => {
@@ -568,7 +583,11 @@ describe("binary saves", () => {
 			type: "failed",
 			failure: { code: "invalid-save", check: "unreadable" },
 		});
-		expect(messages.slice(1).map((message) => message.type)).toEqual(["snapshot"]);
+		expect(messages.slice(1).map((message) => message.type)).toEqual([
+			"snapshot",
+			"warming",
+			"ready",
+		]);
 	});
 
 	test("a newer init wins over a binary save still decoding", async () => {
@@ -580,7 +599,7 @@ describe("binary saves", () => {
 		host.handle({ type: "init", config: { seed: "newer", width: 128, height: 96 } });
 		await new Promise((resolve) => setTimeout(resolve, 50));
 
-		expect(messages.map((message) => message.type)).toEqual(["snapshot"]);
+		expect(messages.map((message) => message.type)).toEqual(["snapshot", "warming", "ready"]);
 		expect(host.simulation?.world.data.config.seed).toBe("newer");
 	});
 });
