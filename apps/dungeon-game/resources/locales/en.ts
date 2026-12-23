@@ -1,0 +1,362 @@
+/**
+ * The game's texts in English, the language the others are typed from. Keys inside a choice match the
+ * ids the game saves, so a new dye or hairstyle fails to compile until it has a name.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+export default {
+	loading: "Lighting the torches…",
+	failed: "The game could not start in this browser.",
+	title: {
+		label: "Title screen",
+		continue: "Continue",
+		new: "New game",
+		options: "Options",
+		silent: "Press a key or click to turn the sound on",
+		erase: "Start a new game?",
+		eraseNote:
+			"The game you have now is replaced when your new character begins. Until then, you can come back to it.",
+		eraseConfirm: "Create a character",
+		cancel: "Go back",
+	},
+	options: {
+		title: "Options",
+		volume: "Volume",
+		language: "Language",
+		muted: "Sound off",
+		back: "Back",
+	},
+	prompts: {
+		bed: "Sleep until tomorrow",
+		statue: "Pray to Týr",
+		"stairs-down": "Go down to the dungeon",
+		"stairs-up": "Leave the dungeon",
+		deeper: "Go down to floor {$floor}",
+		shallower: "Go up to floor {$floor}",
+		bag: "Take back your bag",
+		passage: "Take the passage to the other stairs",
+		campfire: "Rest by the fire",
+		embers: "The fire is out",
+		enter: "Go in",
+		knock: "Knock on the door",
+		exit: "Go out",
+		dungeon: "Enter the dungeon",
+		talk: "Talk",
+		counter: "Talk to {$name}",
+	},
+	notices: {
+		slept: "You slept. Day {$day}.",
+		grew: "Týr writes what you learned: {$list}.",
+		unmoved: "Týr has nothing new to write. Fight, then come back.",
+		rescued: "Somebody carried you home. What you had learned is lost.",
+		rescuedBag:
+			"Somebody carried you home. What you had learned is lost, and your bag is still down there.",
+		bag: "You found your bag, with what others left in it.",
+		floor: "Floor {$floor}",
+		camp: "Floor {$floor}. Somebody left a fire burning here.",
+		opened: "The passage is open for good. It now joins both stairs of this floor.",
+		rested:
+			"You treated a wound and mended part of your gear. The fire is out until your next trip.",
+		wornSword: "Your sword is about to break.",
+		wornArmor: "Your armor is about to break.",
+		wornShield: "Your shield is about to break.",
+		lostSword: "Your sword broke. You still have your fists.",
+		lostArmor: "Your armor broke. Every hit counts now.",
+		lostShield: "Your shield broke. You'll have to dodge.",
+		recalling: "The stone is taking you back. Don't move.",
+		interrupted: "You were cut short. The stone is still on your belt.",
+		recalled: "The stone brought you to the entrance, with everything you gathered.",
+		town: "The town. The dungeon's entrance is in the main square.",
+	},
+	closed: {
+		guild: "The Guild is not open yet.",
+		smith: "The smithy is not open yet.",
+		shop: "The shop is not open yet.",
+		church: "The church is not open yet.",
+		house: "Nobody answers. This house is not open yet.",
+	},
+	people: {
+		"neighbor-1": {
+			name: "Tomé",
+			first: "In my day the dungeon had the same stairs. They were better, though.",
+			second:
+				"Forty years, and not one wall has moved. What changes every day is who's waiting inside.",
+			third:
+				"Running, down there? They'll hear you a long way off. Walk. Nobody's chasing you. Yet.",
+		},
+		"neighbor-2": {
+			name: "Ramona",
+			first:
+				"Leather's like dough. It holds until it doesn't, and every hit it stops wears it down.",
+			second: "Shields break too, you know. Dodge what you can dodge and yours will last longer.",
+			third:
+				"Is that cut on your sleeve new? Don't look at me. I knead bread, I don't patch armor.",
+		},
+		"neighbor-3": {
+			name: "Pipa",
+			first: "I've got a shield too! It's the lid of the big pot. Don't tell my mom.",
+			second:
+				"If you put your shield up right, right when they hit you, bam! They get it back. The lid won't do it.",
+			third:
+				"If you roll, nothing can hit you. I practice against that bench, and so far I'm winning.",
+		},
+		"neighbor-4": {
+			name: "Ulises",
+			first: "You go in there on purpose? I take two lamps just to go down to my cellar.",
+			second: "They say there are bats from the second floor on. And that you never get just one.",
+			third:
+				"On every floor the worst one waits at the far end, by the stairs. I wait here, to be safe.",
+		},
+		"neighbor-5": {
+			name: "Berta",
+			first: "Look at the state of you! Sleep the whole night and you'll get up without a scratch.",
+			second:
+				"Sleep before you go down. Going in with yesterday's wound does half their work for them.",
+			third:
+				"The ones who fall down there get carried home to bed. With their boots on. Disgusting.",
+		},
+		"neighbor-6": {
+			name: "Flora",
+			first:
+				"What you learn down there isn't yours until Týr writes it. Pray to him as soon as you get home.",
+			second:
+				"Fall before you pray and what you learned is lost. So is patience, but that one comes back.",
+			third: "I leave flowers for Týr at home. He's made of stone, but I'd swear he smiled once.",
+		},
+		"adventurer-1": {
+			name: "Ragnar",
+			first: "I made it to floor nine. Well, three. But I've told it three times.",
+			second:
+				"Seen a skeleton in another color? It drops a bigger crystal. Some hit harder, too. They told me that part late.",
+			third:
+				"I didn't fall. I left my bag down there on purpose. Trouble is, every day somebody helps themselves to it.",
+		},
+		"adventurer-2": {
+			name: "Ingrid",
+			first:
+				"At the end of each floor there's a passage to its entrance. Cross it once and it stays open for good.",
+			second: "I draw maps. First I mark the stairs. Then I mark the way I'd run.",
+			third:
+				"If they haven't seen you, come up from behind, and don't run. No armor stops that first hit.",
+		},
+		"adventurer-3": {
+			name: "Fermín",
+			first:
+				"There's a fire every three floors. It treats one wound and mends some of your gear, once a trip.",
+			second:
+				"A guard with a shield? Get around it, it's slow to turn. Or hit the shield until it breaks.",
+			third: "Half a bag brought home beats a full one left below. Pride doesn't pick up crystals.",
+		},
+	},
+	gear: {
+		title: "Gear",
+		sword: {
+			iron: "Iron sword",
+			steel: "Steel sword",
+			orichalcum: "Orichalcum sword",
+		},
+		armor: {
+			leather: "Leather armor",
+			iron: "Iron armor",
+			steel: "Steel armor",
+		},
+		shield: {
+			wood: "Wooden shield",
+			iron: "Iron shield",
+			steel: "Steel shield",
+		},
+		lost: {
+			sword: "No sword",
+			armor: "No armor",
+			shield: "No shield",
+		},
+		condition: {
+			whole: "No damage",
+			worn: "Worn",
+			failing: "About to break",
+		},
+		light: "Light",
+		heavy: "Heavy",
+	},
+	trade: {
+		coins: "Coins",
+		crystals: "Crystals",
+		leave: "Leave",
+		free: "Free",
+		inUse: "In use",
+		sections: "What you want to do",
+		keepers: {
+			guild: {
+				name: "Evaristo",
+				greeting: "Crystals go on the scale. Muddy boots do not.",
+				sold: "I counted twice and got the same both times. Here you are.",
+				nothing: "The scale says zero. Bring me a crystal and we'll talk.",
+			},
+			smith: {
+				name: "Bruno",
+				greeting: "Let's see what you've brought me. No, don't tell me how it happened. I can see.",
+				repaired: "Done. Try not to get hit right there.",
+				bought: "It suits you. Let's see it come back in one piece this time.",
+				painted: "That came out nice. The skeletons won't care, but I do.",
+				used: "Take it. It's seen some years, but it still does the job.",
+				refused: "The forge doesn't pay for itself, you know.",
+			},
+			shop: {
+				name: "Nina",
+				greeting:
+					"Come in, come in! If you break it, it's yours. If you don't, I'll sell it to you anyway.",
+				potion: "Drink it in one go. Thinking about it only makes it worse.",
+				stone:
+					"Once you use it, don't move until you're back. If something hits you, you start over.",
+				refused: "I'll save you one. Well, no, but there's always tomorrow.",
+			},
+		},
+		tabs: {
+			repair: "Repair",
+			sword: "Sword",
+			armor: "Armor",
+			shield: "Shield",
+			paint: "Paint",
+		},
+		offers: {
+			sell: "Sell all your crystals",
+			sellNote: "The price is always the same.",
+			all: "Repair everything",
+			allNote: "Everything you wear is free of damage again.",
+			repairNote: "Free of damage again.",
+			usedSword: "A used sword",
+			usedArmor: "Used armor",
+			usedShield: "A used shield",
+			usedNote: "Nobody goes down without gear. This one's on the house.",
+			paint: "Paint your armor",
+			paintNote: "Only the color changes.",
+			potion: "Potion",
+			potionNote: "Treats one wound.",
+			stone: "Return stone",
+			stoneNote: "Takes you and what you gathered to the dungeon's entrance, in a few seconds.",
+		},
+		carried: "You carry {$count} of {$most}.",
+		compare: {
+			swordMore: "Hits harder than yours.",
+			swordLess: "Hits softer than yours.",
+			armorMore: "Protects more than yours.",
+			armorLess: "Protects less than yours.",
+			shieldMore: "Takes more hits than yours.",
+			shieldLess: "Takes fewer hits than yours.",
+			swordNone: "You have no sword right now.",
+			armorNone: "You have no armor right now.",
+			shieldNone: "You have no shield right now.",
+			light: "Light: you move and roll as always.",
+			heavy: "Heavy: you move slower, tire sooner and roll shorter.",
+		},
+		reasons: {
+			"no-coins": "You don't have enough coins.",
+			full: "You can't carry any more.",
+			whole: "No need: it has no damage.",
+			owned: "It's what you're wearing.",
+			nothing: "You have nothing for this.",
+		},
+		ask: "Trade yours in?",
+		askNote: "{$name}, for {$price} coins. The price already counts the one you hand over.",
+		askNew: "Buy it?",
+		askNewNote: "{$name}, for {$price} coins.",
+		confirm: "Buy it",
+		cancel: "Better not",
+	},
+	controls: {
+		title: "Controls",
+		move: "Move",
+		attack: "Attack (hold to charge)",
+		block: "Shield",
+		dodge: "Dodge, or use",
+		run: "Run",
+		item: "Use what's on your belt",
+		swap: "Change what's on your belt",
+		pause: "Pause",
+		stick: "Left stick",
+		touch: "This prototype needs a keyboard or a gamepad.",
+	},
+	menu: {
+		title: "Paused",
+		resume: "Keep playing",
+		leave: "Back to the title",
+		leaveTitle: "Leave this trip?",
+		leaveNote:
+			"Your game is saved when you leave the dungeon. What you found and learned on this trip will be lost.",
+		day: "Day",
+		deepest: "Best floor",
+		crystals: "Crystals",
+	},
+	attributes: {
+		title: "Attributes",
+		strength: "Strength",
+		endurance: "Endurance",
+		dexterity: "Dexterity",
+		agility: "Agility",
+		magic: "Magic",
+		pending: "something new to write at the statue",
+	},
+	create: {
+		title: "Create your character",
+		note: "You choose this once. From then on, it is who you are.",
+		begin: "Begin",
+	},
+	look: {
+		hair: "Hair",
+		hairColor: "Hair color",
+		skin: "Skin",
+		eyes: "Eyes",
+		cloth: "Clothes",
+		paint: "Color",
+		hairstyles: {
+			tousled: "Tousled",
+			cropped: "Cropped",
+			curly: "Curly",
+			long: "Long",
+			ponytail: "Ponytail",
+		},
+		hairColors: {
+			black: "Black",
+			brown: "Brown",
+			blond: "Blond",
+			red: "Red",
+			gray: "Gray",
+		},
+		skins: {
+			pale: "Pale",
+			light: "Light",
+			tan: "Tan",
+			brown: "Brown",
+			dark: "Dark",
+		},
+		eyeColors: {
+			brown: "Brown",
+			hazel: "Hazel",
+			green: "Green",
+			blue: "Blue",
+			gray: "Gray",
+			black: "Black",
+		},
+		dyes: {
+			"scarlet-gold": "Scarlet and gold",
+			"green-silver": "Green and silver",
+			"blue-bronze": "Blue and bronze",
+			"yellow-black": "Yellow and black",
+			blue: "Blue",
+			green: "Green",
+			red: "Red",
+			purple: "Purple",
+			cream: "Cream",
+			black: "Black",
+			gray: "Gray",
+			white: "White",
+			brown: "Brown",
+			orange: "Orange",
+			yellow: "Yellow",
+			sky: "Sky blue",
+			pink: "Pink",
+		},
+	},
+} as const;

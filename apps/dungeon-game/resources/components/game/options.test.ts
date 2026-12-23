@@ -1,0 +1,76 @@
+/**
+ * The options survive the trip through the browser's storage, and anything damaged there gives the
+ * options of a first visit.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { expect, test } from "vitest";
+
+import { DEFAULT_OPTIONS, pickOption, readOptions } from "./options";
+
+test("reads back what was written", async () => {
+	let options = { volume: 3 };
+
+	expect(await readOptions(JSON.stringify(options))).toEqual(options);
+});
+
+test.each([
+	null,
+	"",
+	"{",
+	"null",
+	"[]",
+	"7",
+	"{}",
+	'{"volume":"3"}',
+	'{"volume":11}',
+	'{"volume":-1}',
+	'{"volume":null}',
+])("gives a first visit's options for %j", async (stored) => {
+	expect(await readOptions(stored)).toEqual(DEFAULT_OPTIONS);
+});
+
+test("a game an earlier version left switched off sounds again", async () => {
+	expect(await readOptions('{"sound":false,"volume":8}')).toEqual({ volume: 8 });
+});
+
+test("a language the player picked is read back with the volume", async () => {
+	expect(await readOptions('{"volume":3,"language":"es"}')).toEqual({ volume: 3, language: "es" });
+});
+
+test.each(['{"volume":3}', '{"volume":3,"language":"fr"}', '{"volume":3,"language":null}'])(
+	"%s keeps its volume and leaves the language to the browser",
+	async (stored) => {
+		expect(await readOptions(stored)).toStrictEqual({ volume: 3 });
+	},
+);
+
+test("a damaged volume leaves the language picked", async () => {
+	expect(await readOptions('{"volume":99,"language":"es"}')).toEqual({
+		...DEFAULT_OPTIONS,
+		language: "es",
+	});
+});
+
+test("changing the volume leaves the language to the browser until one is picked", () => {
+	let louder = pickOption(DEFAULT_OPTIONS, { name: "volume", value: "9" });
+
+	expect(louder).toStrictEqual({ volume: 9 });
+	expect(pickOption(louder, { name: "language", value: "es" })).toEqual({
+		volume: 9,
+		language: "es",
+	});
+	expect(pickOption(louder, { name: "language", value: "fr" })).toBe(louder);
+});
+
+test("each control changes its own option", () => {
+	let field = { name: "volume", value: "4" };
+
+	expect(pickOption(DEFAULT_OPTIONS, field).volume).toBe(4);
+	expect(pickOption(DEFAULT_OPTIONS, { ...field, value: "99" }).volume).toBe(10);
+	expect(pickOption(DEFAULT_OPTIONS, { ...field, name: "hair", value: "long" })).toBe(
+		DEFAULT_OPTIONS,
+	);
+});
