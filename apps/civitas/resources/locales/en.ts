@@ -427,6 +427,12 @@ export default {
 		plantUse: "Sorting in use",
 		siteLabel: "Room left",
 	},
+	cityTaxes: {
+		title: "City taxes",
+		why: "A new rate goes to the legislature as a bill, like any law.",
+		receipts: "Raised {$amount} last month",
+		propose: "Propose",
+	},
 	sewers: {
 		start: "Start looking after the sewage",
 		startWhy:

@@ -125,6 +125,7 @@ import {
 } from "./camera";
 import { capacityOf } from "./capacity";
 import { cardPlace } from "./card-place";
+import { CityTaxes, readTaxCommand } from "./city-taxes";
 import { connectionLine, ConnectionPanel } from "./connection-panel";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
@@ -1740,7 +1741,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let data = new FormData(form);
 		let intent = submitter?.value ?? null;
 		let command =
-			readBillCommand(data, intent, view) ?? readPolicyCommand(data, intent, view.player);
+			readBillCommand(data, intent, view) ??
+			readTaxCommand(data, intent, view) ??
+			readPolicyCommand(data, intent, view.player);
 		if (command !== null) execute(command);
 	}
 
@@ -2495,6 +2498,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							case "policies":
 								return (
 									<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
+										<CityTaxes view={view} locale={locale} />
 										<LegislaturePanel view={view} locale={locale} />
 										<Decisions view={view} locale={locale} />
 										<PoliciesPanel

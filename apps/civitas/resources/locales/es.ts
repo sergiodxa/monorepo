@@ -438,6 +438,12 @@ export default {
 		plantUse: "Separación en uso",
 		siteLabel: "Lugar que queda",
 	},
+	cityTaxes: {
+		title: "Impuestos de la ciudad",
+		why: "Un cambio de tasa va a la Legislatura como proyecto, como cualquier ley.",
+		receipts: "Recaudó {$amount} el mes pasado",
+		propose: "Proponer",
+	},
 	sewers: {
 		start: "Empezar a ocuparse de las cloacas",
 		startWhy:
