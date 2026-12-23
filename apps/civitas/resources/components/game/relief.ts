@@ -129,6 +129,60 @@ export function hillShade(rise: number): number {
 	return 1 + Math.max(-0.22, Math.min(0.22, rise * 0.035));
 }
 
+/** Tiles out each way the ground's tint averages heights over, about 160 m. */
+const TINT_REACH = 16;
+
+/** The relief, in metres, below which a tile's own height counts for less than its area's. */
+const MIN_TINT_SPAN = 50;
+
+/**
+ * The height each tile is tinted by: its area's average, plus its own difference from it, damped
+ * on gently rolling maps. Natural ground keeps its colour, and a plateau graded a step or two
+ * shifts a shade, so its edges read through hill shading rather than as a pale square.
+ */
+export function tintHeights(view: WorldView, range: ElevationRange): Float32Array {
+	let { width, height } = view;
+	let raw = new Float32Array(width * height);
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) raw[y * width + x] = elevationAt(view, x, y);
+	}
+	let area = boxAverage(boxAverage(raw, width, height, 1, width), height, width, width, 1);
+	let damp = Math.min(1, (range.max - range.min) / MIN_TINT_SPAN);
+	let tint = new Float32Array(raw.length);
+	for (let index = 0; index < raw.length; index++) {
+		let around = area[index] ?? 0;
+		tint[index] = around + ((raw[index] ?? 0) - around) * damp;
+	}
+	return tint;
+}
+
+/**
+ * `values` averaged over {@link TINT_REACH} cells each way along one axis with a running sum,
+ * clamped at the map's edges: `lines` lines of `length` cells, `step` apart within a line and
+ * `stride` apart between lines.
+ */
+function boxAverage(
+	values: Float32Array,
+	length: number,
+	lines: number,
+	step: number,
+	stride: number,
+): Float32Array {
+	let result = new Float32Array(values.length);
+	let span = TINT_REACH * 2 + 1;
+	for (let line = 0; line < lines; line++) {
+		let at = (cell: number) =>
+			values[line * stride + Math.min(length - 1, Math.max(0, cell)) * step] ?? 0;
+		let sum = 0;
+		for (let cell = -TINT_REACH; cell <= TINT_REACH; cell++) sum += at(cell);
+		for (let cell = 0; cell < length; cell++) {
+			result[line * stride + cell * step] = sum / span;
+			sum += at(cell + TINT_REACH + 1) - at(cell - TINT_REACH);
+		}
+	}
+	return result;
+}
+
 /**
  * One RGBA pixel per tile: land in its tint, hill-shaded, water by its kind. A renderer scales
  * the image up to the zoom, so the tint costs one pass per terrain change instead of per frame.
@@ -138,10 +192,11 @@ export function terrainPixels(
 	range: ElevationRange,
 ): Uint8ClampedArray<ArrayBuffer> {
 	let pixels = new Uint8ClampedArray(view.width * view.height * 4);
+	let tints = tintHeights(view, range);
 	for (let y = 0; y < view.height; y++) {
 		for (let x = 0; x < view.width; x++) {
 			let offset = (y * view.width + x) * 4;
-			let color = tileColor(view, range, x, y);
+			let color = tileColor(view, range, tints[y * view.width + x] ?? 0, x, y);
 			pixels[offset] = color[0];
 			pixels[offset + 1] = color[1];
 			pixels[offset + 2] = color[2];
@@ -151,14 +206,23 @@ export function terrainPixels(
 	return pixels;
 }
 
-/** One tile's colour: water by its kind, sand as a beach, land by its height, all lit by slope. */
-function tileColor(view: WorldView, range: ElevationRange, x: number, y: number): Rgb {
+/**
+ * One tile's colour: water by its kind, sand as a beach, land by its tint height, all lit by its
+ * own slope.
+ */
+function tileColor(
+	view: WorldView,
+	range: ElevationRange,
+	tint: number,
+	x: number,
+	y: number,
+): Rgb {
 	if (view.layers.terrain.get({ x, y }) === TERRAIN.water) {
 		return isSea(view, x, y) ? SEA_COLOR : INLAND_WATER_COLOR;
 	}
 	let meters = elevationAt(view, x, y);
 	let sand = view.layers.terrain.get({ x, y }) === TERRAIN.sand;
-	let base = sand ? SAND_COLOR : landColor(meters, range);
+	let base = sand ? SAND_COLOR : landColor(tint, range);
 	let neighbor = x > 0 && y > 0 ? elevationAt(view, x - 1, y - 1) : meters;
 	let shade = hillShade(meters - neighbor);
 	return [

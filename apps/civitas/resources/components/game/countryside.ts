@@ -12,7 +12,7 @@ import { TERRAIN, VEGETATION } from "~/app/services/simulation/catalog";
 import type { ElevationRange, Rgb } from "./relief";
 import type { WorldView } from "./view";
 
-import { hillShade, isSea, landColor, SAND_COLOR } from "./relief";
+import { hillShade, isSea, landColor, SAND_COLOR, tintHeights } from "./relief";
 
 /** Tiles along a farm block's side: about 560 m, the large lots of open plains. */
 export const FIELD_BLOCK = 56;
@@ -197,6 +197,7 @@ export function countrysidePixels(
 		}
 	}
 	let relief = blurred(meters, width, height, RELIEF_BLUR);
+	let tints = tintHeights(view, range);
 	let woods = { trees, edges: shoreDistances(trees, width, height, WOOD_FRAY + 1) };
 	let shore = shoreDistances(
 		water,
@@ -208,7 +209,7 @@ export function countrysidePixels(
 	for (let y = 0; y < height; y++) {
 		for (let x = 0; x < width; x++) {
 			let index = y * width + x;
-			let color = tileColor(view, range, relief, water, shore, woods, x, y);
+			let color = tileColor(view, range, { relief, tints }, water, shore, woods, x, y);
 			let offset = index * 4;
 			pixels[offset] = color[0];
 			pixels[offset + 1] = color[1];
@@ -225,11 +226,17 @@ interface Woods {
 	edges: Uint8Array;
 }
 
+/** Each tile's height blurred for its slope and lowland, and the height it is tinted by. */
+interface Heights {
+	relief: Float32Array;
+	tints: Float32Array;
+}
+
 /** One tile of the countryside: water by depth, beach, wood, field or wild ground, then lit. */
 function tileColor(
 	view: WorldView,
 	range: ElevationRange,
-	meters: Float32Array,
+	heights: Heights,
 	water: Uint8Array,
 	shore: Uint8Array,
 	woods: Woods,
@@ -243,9 +250,9 @@ function tileColor(
 		let depth = Math.min(1, (reach - 1) / SHALLOW_REACH);
 		return mix(SHALLOWS, deep, depth * (0.92 + noise(x, y, 9) * 0.08));
 	}
-	let here = meters[index] ?? 0;
-	let rise = slope(meters, view.width, view.height, x, y);
-	let base = landColor(here, range);
+	let here = heights.relief[index] ?? 0;
+	let rise = slope(heights.relief, view.width, view.height, x, y);
+	let base = landColor(heights.tints[index] ?? here, range);
 	let soil = noise(x, y, 70);
 	base = mix(base, mix(PAMPA, [176, 164, 96], soil), 0.3);
 	let low = here - range.min < WETLAND_HEIGHT && reach <= WETLAND_REACH;
