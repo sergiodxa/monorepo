@@ -1,0 +1,51 @@
+/**
+ * Everybody in the town is drawn whole, walks from every side, and cannot be taken for anybody else.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { expect, test } from "vitest";
+
+import { PERSON_IDS, PERSON_SIZE, personFrames, personPalette } from "./people-art";
+
+test("the town has six neighbors, three adventurers and three keepers", () => {
+	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
+	expect(PERSON_IDS.filter((id) => id.startsWith("adventurer-"))).toHaveLength(3);
+	expect(PERSON_IDS.filter((id) => id.startsWith("keeper-"))).toHaveLength(3);
+});
+
+test.each(PERSON_IDS)("%s is whole in the four frames of each side", (id) => {
+	let palette = personPalette(id);
+	for (let frames of Object.values(personFrames(id))) {
+		expect(frames).toHaveLength(4);
+		for (let frame of frames) {
+			expect(frame).toHaveLength(PERSON_SIZE.height);
+			for (let row of frame) expect(row).toHaveLength(PERSON_SIZE.width);
+			let missing = [...new Set(frame.join(""))].filter((key) => key !== "." && !(key in palette));
+			expect(missing).toEqual([]);
+			expect(frame.at(-1)).toMatch(/o/);
+		}
+		expect(frames[1]).not.toEqual(frames[0]);
+		expect(frames[3]).not.toEqual(frames[1]);
+	}
+});
+
+test("nobody looks like anybody else from any side", () => {
+	for (let view of ["down", "side", "up"] as const) {
+		let drawings = PERSON_IDS.map((id) => {
+			let palette = personPalette(id);
+			return Array.from(personFrames(id)[view][0]!.join(""), (key) => palette[key]).join();
+		});
+		expect(new Set(drawings).size).toBe(PERSON_IDS.length);
+	}
+});
+
+test("the child is shorter than the rest", () => {
+	let heightOf = (id: (typeof PERSON_IDS)[number]) =>
+		personFrames(id).down[0]!.filter((row) => /[^.]/.test(row)).length;
+
+	for (let id of PERSON_IDS) {
+		if (id !== "neighbor-3") expect(heightOf(id)).toBeGreaterThan(heightOf("neighbor-3"));
+	}
+});
