@@ -128,6 +128,26 @@ describe("buildingAt", () => {
 	});
 });
 
+describe("buildings", () => {
+	test("lists every building in the order built, through each placement and removal", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let { world } = sim;
+		let [first, second] = world.buildings();
+		if (first === undefined || second === undefined) return expect.fail("too few buildings");
+		let listed = world.buildings();
+		listed.pop();
+
+		expect(world.buildings().length).toBe(listed.length + 1);
+		world.removeBuilding(first.id);
+		expect(world.buildings()[0]?.id).toBe(second.id);
+		world.addBuilding(first);
+		expect(world.buildings().at(-1)?.id).toBe(first.id);
+		expect(world.buildings().map((each) => each.id)).toEqual(Object.keys(world.data.buildings));
+		expect(world.buildingCount()).toBe(Object.keys(world.data.buildings).length);
+	});
+});
+
 describe("transfer", () => {
 	test("moves money between accounts and books it on both sides", () => {
 		let world = createSmallWorld().world;

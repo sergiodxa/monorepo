@@ -176,7 +176,7 @@ describe("water offers", () => {
 		expect(firm("waterPump:river")).toBe(150);
 		for (let index = 0; index < 20; index++) {
 			let id = `river-pump-${index}`;
-			sim.world.data.buildings[id] = {
+			sim.world.addBuilding({
 				id,
 				type: "waterPump",
 				x: 2 + 2 * index,
@@ -190,7 +190,7 @@ describe("water offers", () => {
 				service: { electricity: 1, water: 1 },
 				residents: 0,
 				workers: 0,
-			};
+			});
 		}
 
 		expect(firm("waterPump:coast")).toBe(150);

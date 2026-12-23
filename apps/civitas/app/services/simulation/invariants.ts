@@ -578,8 +578,8 @@ function replay(sim: Simulation, log: ReadonlyArray<LoggedCommand>, end: number)
 }
 
 /**
- * The path of the first value that differs between two plain JSON values, depth first in key
- * order, or null when they are equal.
+ * The path of the first value that differs between two plain JSON values, depth first in index
+ * order for arrays and key order for objects, or null when they are equal.
  */
 export function firstDifference(a: unknown, b: unknown, path = "state"): string | null {
 	if (Object.is(a, b)) return null;
@@ -587,6 +587,13 @@ export function firstDifference(a: unknown, b: unknown, path = "state"): string 
 		return `${path} (${JSON.stringify(a)} against ${JSON.stringify(b)})`;
 	}
 	if (Array.isArray(a) !== Array.isArray(b)) return `${path} (array against object)`;
+	if (Array.isArray(a) && Array.isArray(b)) {
+		for (let index = 0; index < Math.max(a.length, b.length); index++) {
+			let found = firstDifference(a[index], b[index], `${path}.${index}`);
+			if (found !== null) return found;
+		}
+		return null;
+	}
 	let keys = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
 	for (let key of keys) {
 		let found = firstDifference(

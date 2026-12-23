@@ -42,7 +42,7 @@ function bareWorld(width = 90, height = 90): World {
 	world.setTile("terrain", { x: 0, y: 0 }, TERRAIN.grass);
 	world.setRoads([{ x: 0, y: 0 }], ROAD.street);
 	world.setRoads([{ x: 0, y: 0 }], ROAD.none);
-	for (let id of Object.keys(world.data.buildings)) delete world.data.buildings[id];
+	for (let building of world.buildings()) world.removeBuilding(building.id);
 	world.data.neighbourhoods = [];
 	return world;
 }

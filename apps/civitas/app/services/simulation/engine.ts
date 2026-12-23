@@ -300,7 +300,9 @@ export class Simulation {
 		}
 		let ran = due.length > 0;
 		world.changes.push({ type: "time", time: world.data.time });
-		if (ran) world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
+		if (ran && world.changes.enabled) {
+			world.changes.push({ type: "stats", stats: structuredClone(world.data.stats) });
+		}
 	}
 
 	/**
@@ -316,7 +318,9 @@ export class Simulation {
 			if (this.#around === undefined) run();
 			else this.#around(system, "allocate", run);
 		}
-		this.#world.changes.push({ type: "stats", stats: structuredClone(this.#world.data.stats) });
+		if (this.#world.changes.enabled) {
+			this.#world.changes.push({ type: "stats", stats: structuredClone(this.#world.data.stats) });
+		}
 	}
 
 	/** The context phase handlers run with, routing each request to its owner. */

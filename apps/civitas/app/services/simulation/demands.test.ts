@@ -164,12 +164,7 @@ describe("building demands", () => {
 		let bill = only(sim);
 		let school = Object.values(sim.world.data.buildings)[0];
 		if (school === undefined) throw new TypeError("no building");
-		sim.world.data.buildings["b-going-up"] = {
-			...school,
-			id: "b-going-up",
-			type: "school",
-			status: "construction",
-		};
+		sim.world.addBuilding({ ...school, id: "b-going-up", type: "school", status: "construction" });
 
 		sitAt(sim, 2 * WEEK);
 

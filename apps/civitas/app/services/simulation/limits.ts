@@ -88,6 +88,25 @@ export function insideLimits(world: World, tile: Point): boolean {
  */
 export function landWithinLimits(world: World): { area: number; free: number } | null {
 	if (!hasLimits(world)) return null;
+	let cached = LAND_WITHIN_LIMITS.get(world);
+	if (cached?.revision === world.revision) return { ...cached.land };
+	let land = measureLandWithinLimits(world);
+	LAND_WITHIN_LIMITS.set(world, { revision: world.revision, land });
+	return { ...land };
+}
+
+/**
+ * Each world's last measure of the land within its limits, with the map revision it was taken
+ * at: every tile write and every building placed or removed moves the revision, so a measure at
+ * the current revision still holds.
+ */
+const LAND_WITHIN_LIMITS = new WeakMap<
+	World,
+	{ revision: number; land: { area: number; free: number } }
+>();
+
+/** Counts the dry land within the city's limits, tile by tile, and the tiles of it still free. */
+function measureLandWithinLimits(world: World): { area: number; free: number } {
 	let { terrain, transport, zoning } = world.layers;
 	let area = 0;
 	let free = 0;

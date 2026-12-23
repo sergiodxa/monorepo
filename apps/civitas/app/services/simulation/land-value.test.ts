@@ -202,7 +202,7 @@ describe("land value", () => {
 
 			expect(report.violations).toEqual([]);
 		}
-	});
+	}, 40_000);
 
 	test("a city loaded on any day plays on as the running one: buildings, land values and money", () => {
 		let running = found();

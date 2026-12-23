@@ -1491,6 +1491,7 @@ export class World {
 	#planRevision = 0;
 	#workforceRevision = 0;
 	#buildingCount: number | null = null;
+	#buildingList: Building[] | null = null;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -1841,7 +1842,7 @@ export class World {
 
 	/** How many buildings stand, under construction or not. */
 	buildingCount(): number {
-		return (this.#buildingCount ??= Object.keys(this.data.buildings).length);
+		return (this.#buildingCount ??= this.#listBuildings().length);
 	}
 
 	/**
@@ -2042,6 +2043,7 @@ export class World {
 	addBuilding(building: Building) {
 		this.#revision += 1;
 		this.#buildingCount = null;
+		this.#buildingList = null;
 		this.#trimYards(rectTiles(building));
 		this.data.buildings[building.id] = building;
 		this.#index(building);
@@ -2050,12 +2052,16 @@ export class World {
 				this.#yards.set(index, building.id);
 		}
 		for (let tile of rectTiles(building)) this.setTile("vegetation", tile, 0);
-		this.changes.push({ type: "building", building: structuredClone(building) });
+		if (this.changes.enabled) {
+			this.changes.push({ type: "building", building: structuredClone(building) });
+		}
 	}
 
 	/** Reports a building's new state after a system or command changed it in place. */
 	touchBuilding(building: Building) {
-		this.changes.push({ type: "building", building: structuredClone(building) });
+		if (this.changes.enabled) {
+			this.changes.push({ type: "building", building: structuredClone(building) });
+		}
 	}
 
 	/** Removes a building and frees its tiles. */
@@ -2064,6 +2070,7 @@ export class World {
 		if (building === undefined) return;
 		this.#revision += 1;
 		this.#buildingCount = null;
+		this.#buildingList = null;
 		for (let tile of rectTiles(building)) this.#occupancy.delete(this.#tileIndex(tile));
 		if (this.#yards !== null) {
 			for (let index of yardIndexes(building, this.data.config.width)) {
@@ -2074,9 +2081,17 @@ export class World {
 		this.changes.push({ type: "building-removed", id });
 	}
 
-	/** Every building, in the order they were built. */
+	/**
+	 * Every building, in the order they were built, as a fresh array the caller may change. Writes
+	 * go through `addBuilding` and `removeBuilding`, which keep the list current.
+	 */
 	buildings(): Building[] {
-		return Object.values(this.data.buildings);
+		return this.#listBuildings().slice();
+	}
+
+	/** The buildings record's values, kept from one placement or removal to the next. */
+	#listBuildings(): Building[] {
+		return (this.#buildingList ??= Object.values(this.data.buildings));
 	}
 
 	/** Writes a tile and reports it; a write that changes nothing is skipped. */

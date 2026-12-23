@@ -71,11 +71,21 @@ function covered(path: string, patterns: ReadonlyArray<string>): boolean {
 
 /**
  * The world's saved state, minus nothing: every top-level field a system could write, as the
- * JSON a save holds, so a field is compared whole and only a changed one is walked.
+ * JSON a save holds, so a field is compared whole and only a changed one is walked. The catalog
+ * the world deep-froze stands as one token while it is that same object, since nothing can write
+ * into it, and any catalog put in its place is written out and compared.
  */
 function state(world: World): Map<string, string> {
-	return new Map(Object.entries(world.data).map(([key, value]) => [key, JSON.stringify(value)]));
+	return new Map(
+		Object.entries(world.data).map(([key, value]) => [
+			key,
+			value === world.content ? FROZEN_CATALOG : JSON.stringify(value),
+		]),
+	);
 }
+
+/** What `state` records for the world's own frozen catalog, which no JSON text can equal. */
+const FROZEN_CATALOG = "\u0000frozen-catalog";
 
 /** Every path that differs between two states, walking only the top-level fields that changed. */
 function changedState(before: Map<string, string>, after: Map<string, string>): string[] {
