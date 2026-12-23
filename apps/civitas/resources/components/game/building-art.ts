@@ -457,7 +457,7 @@ function house(
 	let size = Math.min(box.width, box.height);
 	let angle = FACING[side];
 	fill(context, box, YARD);
-	lotEdge(context, box);
+	if (building.yard === undefined) lotEdge(context, box);
 	context.save();
 	context.translate(box.x + box.width / 2, box.y + box.height / 2);
 	context.rotate(angle);

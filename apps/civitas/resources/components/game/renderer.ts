@@ -27,6 +27,7 @@ import {
 	ZONE,
 } from "~/app/services/simulation/catalog";
 import { rectContains } from "~/app/services/simulation/geometry";
+import { yardRects } from "~/app/services/simulation/lots";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
 import type { ArtContext } from "./building-art";
@@ -54,6 +55,7 @@ import { depthToWater, waterTable } from "./groundwater";
 import { drawCityOutline, drawOffers } from "./land";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { drawLimits } from "./limits";
+import { drawLotEdges, yardGround, yardOwners } from "./lots-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 import { SEWAGE_COLORS, drawSewers, sewageFate } from "./sewerage-view";
@@ -406,11 +408,16 @@ function drawTerrain(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 	}
 }
 
-/** Tints every zoned tile with its zone's color. */
+/** Tints every zoned tile not yet built on with its zone's color; a lot shows what stands on it. */
 function drawZoning(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, view } = scene;
+	let yards = yardOwners(
+		[...view.buildings.values()].filter((building) => building.yard !== undefined),
+		view.width,
+	);
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
+			if (yards.has(tileKey(x, y, view.width))) continue;
 			let tint = ZONE_TINTS[view.layers.zoning.get({ x, y })];
 			if (tint === undefined) continue;
 			let at = worldToScreen(camera, { x, y });
@@ -728,7 +735,7 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 		};
 		let parks = new Set<number>();
 		let nearby = [...view.buildings.values()].filter((building) => overlaps(building, around));
-		if (overlays.zoning !== true) drawBlockGround(context, scene, area, nearby);
+		drawBlockGround(context, scene, area, nearby);
 		for (let building of nearby) {
 			drawBuildingShadow(context, view, building, screenRect(camera, building), camera.zoom);
 			if (BUILDING_TYPES[building.type]?.category !== "park") continue;
@@ -772,6 +779,12 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 		else if (drawn) drawBuildingArt(context, art, building, box);
 		else {
 			context.fillStyle = fill;
+			context.globalAlpha = 0.55;
+			for (let yard of yardRects(building)) {
+				let ground = screenRect(camera, yard);
+				context.fillRect(ground.x, ground.y, ground.width, ground.height);
+			}
+			context.globalAlpha = 1;
 			context.fillRect(x, y, width, height);
 			context.strokeStyle = "rgba(0, 0, 0, 0.35)";
 			context.lineWidth = 1;
@@ -862,9 +875,9 @@ const ZONED_AS: Readonly<Record<number, BuildingCategory>> = {
 };
 
 /**
- * The unbuilt, roadless tiles among `nearby` buildings, or zoned for building, filled by what
- * stands around them or what they are zoned for, so a block reads as lived in: lawns, plazas, car
- * parks or yards. Open, unzoned country keeps its terrain.
+ * The ground of a block: each lot's yard by its use, zoned land still to build in its zone's
+ * colour, and unzoned gaps among buildings filled by what stands around them; then each lot's
+ * edge. Open, unzoned country keeps its terrain.
  */
 function drawBlockGround(
 	context: CanvasRenderingContext2D,
@@ -884,14 +897,36 @@ function drawBlockGround(
 				occupied.set(tileKey(x, y, view.width), category);
 		}
 	}
+	let yards = yardOwners(nearby, view.width);
 	let neighbours: Array<BuildingCategory | "port"> = [];
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
 			if (occupied.has(tileKey(x, y, view.width))) continue;
 			let point = { x, y };
+			let owner = yards.get(tileKey(x, y, view.width));
+			if (owner !== undefined) {
+				drawInfill(
+					context,
+					screenRect(camera, { x, y, width: 1, height: 1 }),
+					yardGround(owner),
+					x,
+					y,
+				);
+				continue;
+			}
 			if (view.layers.transport.get(point) !== ROAD.none) continue;
 			if (view.layers.terrain.get(point) === TERRAIN.water) continue;
 			if (view.layers.vegetation.get(point) === VEGETATION.trees) continue;
+			let zone = view.layers.zoning.get(point);
+			if (ZONED_AS[zone] !== undefined) {
+				if (scene.overlays.zoning === true) continue;
+				let at = worldToScreen(camera, point);
+				context.fillStyle = ZONE_TINTS[zone] ?? "transparent";
+				context.globalAlpha = 0.6;
+				context.fillRect(at.x, at.y, camera.zoom + 0.5, camera.zoom + 0.5);
+				context.globalAlpha = 1;
+				continue;
+			}
 			neighbours.length = 0;
 			for (let dy = -1; dy <= 1; dy++) {
 				for (let dx = -1; dx <= 1; dx++) {
@@ -901,15 +936,12 @@ function drawBlockGround(
 					if (category !== undefined) neighbours.push(category);
 				}
 			}
-			if (neighbours.length === 0) {
-				let zoned = ZONED_AS[view.layers.zoning.get(point)];
-				if (zoned !== undefined) neighbours.push(zoned);
-			}
 			let infill = infillFor(neighbours, x, y);
 			if (infill !== null)
 				drawInfill(context, screenRect(camera, { x, y, width: 1, height: 1 }), infill, x, y);
 		}
 	}
+	drawLotEdges(context, camera, nearby);
 }
 
 /** The service a building overlay shows, electricity winning when both are on. */
