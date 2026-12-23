@@ -392,6 +392,7 @@ export default {
 			"Trata lo que llevan las cloacas de la ciudad antes de que llegue al agua. Los barrios densos son los primeros en necesitarlo.",
 	},
 	sewerage: {
+		river: "Río",
 		title: "Cloacas",
 		loading: "Calculando adónde va lo de cada edificio…",
 		fates: {
@@ -582,6 +583,8 @@ export default {
 		underway: "Ampliándose a {$building}, lista el {$date}",
 	},
 	inspector: {
+		riverWater: "Agua del río",
+		riverWaterValue: "{$grade}: {$bod} mg/L de materia orgánica",
 		treatment: "Tratamiento del agua",
 		treatmentExtra: "+{$share} de costo: el río acá está {$grade}",
 		treatmentNone: "Sin costo extra: el río acá está {$grade}",

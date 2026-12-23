@@ -7,17 +7,64 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Rect } from "~/app/services/simulation/geometry";
+import type { RiverGrade, RiverReach } from "~/app/services/simulation/river-quality";
 import type { BuildingSewerage, Sewerage } from "~/app/services/simulation/sewerage";
 import type { UtilityLines } from "~/app/services/simulation/utility-networks";
 
 import { DAY } from "~/app/services/simulation/calendar";
+import { TERRAIN } from "~/app/services/simulation/catalog";
 
 import type { Camera } from "./camera";
+import type { WorldView } from "./view";
 
 import { worldToScreen } from "./camera";
+import { isSea } from "./relief";
 
 /** How a building's sewage leaves it, as the view's legend names and colours it. */
 export type SewageFate = "treated" | "untreated" | "cesspit" | "overflowing" | "none";
+
+/** The river's water by grade, from clear blue-green to the brown of an open sewer. */
+export const RIVER_GRADE_COLORS: Readonly<Record<RiverGrade, string>> = {
+	good: "#2b9aa6",
+	fair: "#8aa83a",
+	poor: "#c98a2e",
+	foul: "#7a4a2a",
+};
+
+/** The grades the legend lists, cleanest first. */
+export const RIVER_GRADES: ReadonlyArray<RiverGrade> = ["good", "fair", "poor", "foul"];
+
+/** The stretch of river holding column `x`, from the day's river report; null off the river. */
+export function reachAt(view: WorldView, x: number): RiverReach | null {
+	let reaches = view.diagnostics.riverQuality?.reaches ?? [];
+	return reaches.find((reach) => x >= reach.from && x <= reach.to) ?? null;
+}
+
+/**
+ * Tints the river's water in `area` by the grade of its stretch, so the sanitation view shows
+ * where discharges foul it and how far downstream it takes to clear. The sea stays as drawn.
+ */
+export function drawRiverQuality(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	view: WorldView,
+	area: Rect,
+) {
+	if (view.diagnostics.riverQuality == null) return;
+	context.globalAlpha = 0.65;
+	for (let x = area.x; x < area.x + area.width; x++) {
+		let reach = reachAt(view, x);
+		if (reach === null) continue;
+		context.fillStyle = RIVER_GRADE_COLORS[reach.grade];
+		for (let y = area.y; y < area.y + area.height; y++) {
+			if (view.layers.terrain.get({ x, y }) !== TERRAIN.water || isSea(view, x, y)) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillRect(at.x, at.y, camera.zoom + 0.5, camera.zoom + 0.5);
+		}
+	}
+	context.globalAlpha = 1;
+}
 
 /** The colour of each fate, in the legend's order: good to bad, then buildings that make none. */
 export const SEWAGE_COLORS: Readonly<Record<SewageFate, string>> = {

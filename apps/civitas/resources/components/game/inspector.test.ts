@@ -8,9 +8,10 @@
 
 import { describe, expect, test } from "vitest";
 
+import { TERRAIN } from "~/app/services/simulation/catalog";
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { inspect, intakeRows, wasteRows } from "./inspector";
+import { inspect, intakeRows, riverRows, wasteRows } from "./inspector";
 import { localeFor } from "./language";
 import { createView } from "./view";
 
@@ -197,5 +198,27 @@ describe("intakeRows", () => {
 			["Water treatment", "No extra cost: the river here is clean"],
 		]);
 		expect(intakeRows(ENGLISH, view, "b-sea-pump")).toEqual([]);
+	});
+});
+
+describe("riverRows", () => {
+	test("names the grade and organic matter of the river's stretch, and nothing on land", () => {
+		let view = viewWithHouse();
+		let river = { x: 20, y: 20 };
+		view.layers.terrain.set(river, TERRAIN.water);
+		view.layers.elevation.set(river, 5);
+		view.diagnostics = {
+			...view.diagnostics,
+			riverQuality: {
+				profile: { start: 10, bod: [] },
+				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor" }],
+				intakes: {},
+			},
+		};
+
+		expect(riverRows(localeFor("es"), view, river)).toEqual([
+			["Agua del río", "malo: 9 mg/L de materia orgánica"],
+		]);
+		expect(riverRows(ENGLISH, view, { x: 2, y: 2 })).toEqual([]);
 	});
 });

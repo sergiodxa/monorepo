@@ -60,7 +60,7 @@ import { drawLimits } from "./limits";
 import { drawLotEdges, yardGround, yardOwners } from "./lots-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
-import { SEWAGE_COLORS, drawSewers, sewageFate } from "./sewerage-view";
+import { SEWAGE_COLORS, drawRiverQuality, drawSewers, sewageFate } from "./sewerage-view";
 import { drawStreetLabels } from "./street-labels";
 
 /** The layers drawn over the map, each toggled on its own. */
@@ -189,7 +189,10 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.landValue === true) drawLandValue(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
-	if (scene.overlays.sewerage === true) drawSewers(context, camera, view.utilities.sewer);
+	if (scene.overlays.sewerage === true) {
+		drawRiverQuality(context, camera, view, area);
+		drawSewers(context, camera, view.utilities.sewer);
+	}
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);
 	drawCityOutline(context, camera, view, scene.offers != null);

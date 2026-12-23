@@ -2461,6 +2461,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								sewerage={sewerage}
 								offers={sewerOffers}
 								names={view.neighbourhoods}
+								river={view.diagnostics.riverQuality != null}
 							/>
 						</div>
 					)}

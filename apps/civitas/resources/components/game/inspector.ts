@@ -17,6 +17,7 @@ import { depthToWater, waterTable } from "./groundwater";
 import { holderOf } from "./limits";
 import { buildingName } from "./names";
 import { elevationAt, isSea } from "./relief";
+import { reachAt } from "./sewerage-view";
 import { buildingAt } from "./view";
 
 /** Label and value rows, in the order a window lists them. */
@@ -128,6 +129,30 @@ export function intakeRows(
 }
 
 /**
+ * The river's water on a river tile, from the day's report: its stretch's grade and the organic
+ * matter it carries. Land, the sea and a city without the report show no row.
+ */
+export function riverRows(
+	locale: Locale,
+	view: WorldView,
+	tile: Point,
+): Array<readonly [string, string]> {
+	if (view.layers.terrain.get(tile) !== TERRAIN.water || isSea(view, tile.x, tile.y)) return [];
+	let reach = reachAt(view, tile.x);
+	if (reach === null) return [];
+	let { t } = locale;
+	return [
+		[
+			t("inspector.riverWater"),
+			t("inspector.riverWaterValue", {
+				grade: t(`inspector.riverGrades.${reach.grade}`),
+				bod: locale.integer(Math.round(reach.bod)),
+			}),
+		],
+	];
+}
+
+/**
  * What the inspector says about the selected tile and the building on it: who lives or works
  * there, power and water, and its state lead; the ground under a building is its own section.
  * Places are told by what they are and their size, so no row carries tile coordinates.
@@ -155,6 +180,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 				...ground,
 				[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
 				[t("inspector.trees"), trees ? t("inspector.yes") : t("inspector.no")],
+				...riverRows(locale, view, tile),
 			],
 			ground: [],
 		};

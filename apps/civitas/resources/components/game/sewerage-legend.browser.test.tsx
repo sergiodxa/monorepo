@@ -97,3 +97,21 @@ test("puts the outfall first, with a button to place it, in place of offers the 
 		"Primero hace falta una descarga cloacal junto al agua.Ubicar la descarga",
 	);
 });
+
+test("lists the river's grades by colour once the engine reports the river, and none before", () => {
+	result = render(
+		<SewerageLegend locale={SPANISH} sewerage={null} offers={null} names={{}} river />,
+	);
+
+	let grades = [...result.container.querySelectorAll("[data-river-legend] [data-grade]")];
+	expect(grades.map((grade) => grade.textContent)).toEqual([
+		"limpio",
+		"aceptable",
+		"malo",
+		"muy sucio",
+	]);
+
+	result.cleanup();
+	result = render(<SewerageLegend locale={SPANISH} sewerage={null} offers={null} names={{}} />);
+	expect(result.container.querySelector("[data-river-legend]")).toBeNull();
+});

@@ -19,7 +19,7 @@ import type { SewageFate } from "./sewerage-view";
 
 import { hudSurface } from "./hud";
 import { OutfallFirst, SewerOffersPanel, namedOffers } from "./sewer-offers";
-import { SEWAGE_COLORS, sewageCounts } from "./sewerage-view";
+import { RIVER_GRADES, RIVER_GRADE_COLORS, SEWAGE_COLORS, sewageCounts } from "./sewerage-view";
 
 /** The fates the legend lists, those of buildings that make sewage. */
 const LEGEND_FATES: ReadonlyArray<Exclude<SewageFate, "none">> = [
@@ -40,10 +40,11 @@ export function SewerageLegend(
 		sewerage: Sewerage | null;
 		offers: SewerOffers | null;
 		names: Readonly<Record<string, { name: string }>>;
+		river?: boolean;
 	}>,
 ) {
 	return () => {
-		let { locale, names, offers, sewerage } = handle.props;
+		let { locale, names, offers, river, sewerage } = handle.props;
 		let { t } = locale;
 		let counts = sewerage === null ? null : sewageCounts(sewerage);
 		return (
@@ -93,6 +94,33 @@ export function SewerageLegend(
 						))
 					)}
 				</div>
+				{river !== true ? null : (
+					<div
+						data-river-legend
+						mix={css({
+							display: "flex",
+							flexWrap: "wrap",
+							alignItems: "center",
+							gap: "0.375rem 0.875rem",
+						})}
+					>
+						<span mix={css({ fontWeight: "800" })}>{t("sewerage.river")}</span>
+						{RIVER_GRADES.map((grade) => (
+							<span
+								key={grade}
+								data-grade={grade}
+								mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}
+							>
+								<span
+									aria-hidden="true"
+									style={{ backgroundColor: RIVER_GRADE_COLORS[grade] }}
+									mix={css({ inlineSize: "0.75rem", blockSize: "0.75rem", borderRadius: "3px" })}
+								/>
+								<span>{t(`inspector.riverGrades.${grade}`)}</span>
+							</span>
+						))}
+					</div>
+				)}
 				{offers === null || offers.city.length === 0 || offers.outfall ? null : (
 					<OutfallFirst locale={locale} />
 				)}

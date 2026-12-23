@@ -382,6 +382,7 @@ export default {
 			"Treats what the city's sewers carry before it reaches the water. Dense neighbourhoods are the first to need it.",
 	},
 	sewerage: {
+		river: "River",
 		title: "Sewage",
 		loading: "Working out where each building's sewage goes…",
 		fates: {
@@ -571,6 +572,8 @@ export default {
 		underway: "Expanding into {$building}, ready {$date}",
 	},
 	inspector: {
+		riverWater: "River water",
+		riverWaterValue: "{$grade}: {$bod} mg/L of organic matter",
 		treatment: "Water treatment",
 		treatmentExtra: "+{$share} cost: the river here is {$grade}",
 		treatmentNone: "No extra cost: the river here is {$grade}",
