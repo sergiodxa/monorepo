@@ -44,10 +44,23 @@ describe("mask", () => {
 		"Damn, that bloody hell of a match!",
 		"The night in Niger, a spicy snack and a Pakistani friend",
 		"Un cono, dos años, una disputa y la computadora reputada",
+		"Coger una concha en la playa, el forro del abrigo y una polla en el corral",
+		"La zorra, el bicho y García calculó el cálculo de un artículo",
 		"Room 5417, chapter 88, 1-2-3",
 		"f*ck already hides itself",
 	])("leaves %j as written", (text) => {
 		expect(FILTER.mask(text)).toBe(text);
+	});
+
+	test.each([
+		["Qué boludo, la concha de tu hermana", "Qué b*****, la c***** ** ** *******"],
+		["conchetumare, weón", "c***********, w***"],
+		["No seas cojudo, huevon", "No seas c*****, h*****"],
+		["hijueputa malparidos", "h******** m*********"],
+		["Vaya soplapollas, manda cojones", "Vaya s**********, manda c******"],
+		["Mamagüevo, comemierda", "M********, c*********"],
+	])("reads the Spanish of each region in %j", (written, masked) => {
+		expect(FILTER.mask(written)).toBe(masked);
 	});
 
 	test("takes a word with or without its accent, however the accent is encoded", () => {
