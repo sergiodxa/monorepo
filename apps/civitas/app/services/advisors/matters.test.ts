@@ -758,6 +758,19 @@ describe("raisedByStats", () => {
 		expect(land(5)[0]).toMatchObject({ matter: "planning.no-room", severe: true });
 	});
 
+	test("a piece of block green big enough for a street raises it with its neighbourhood", () => {
+		let green = (largest: number) =>
+			raisedByStats({
+				...stats(),
+				blockGreen: { tiles: largest + 4, largest, neighbourhood: "n-1" },
+			} as unknown as Stats);
+		expect(green(20)).toEqual([]);
+		expect(green(40)[0]).toMatchObject({
+			matter: "planning.block-green",
+			params: { neighbourhood: "n-1" },
+		});
+	});
+
 	test("full schools and exams compare with the year before", () => {
 		let sat = (promoted: number) => ({
 			sitting: 100,

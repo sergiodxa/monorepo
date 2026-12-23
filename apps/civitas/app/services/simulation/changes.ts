@@ -82,6 +82,8 @@ export type WorldChange =
 	| { type: "neighbourhood"; event: NeighbourhoodEvent; neighbourhood: Neighbourhood }
 	/** Where each live neighbourhood's name is drawn, sent at a month's start when one moved. */
 	| { type: "neighbourhood-labels"; labels: NeighbourhoodLabels }
+	/** The block green's map tile indexes, sent at a month's start when it changed. */
+	| { type: "block-green"; tiles: number[] }
 	| { type: "loan"; loan: Loan }
 	| { type: "loan-repaid"; id: string }
 	| { type: "decision"; decision: Decision }

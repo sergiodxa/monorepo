@@ -500,6 +500,11 @@ export interface Stats {
 	 * none on an open map, where the city has no limits to fill.
 	 */
 	land?: { area: number; free: number };
+	/**
+	 * The block green read at the month's start: its tiles, its largest piece and the id of the
+	 * neighbourhood that piece lies in; none while the zones leave no block green.
+	 */
+	blockGreen?: { tiles: number; largest: number; neighbourhood: string };
 	electricity: UtilityStats;
 	water: UtilityStats;
 	/** How many residents (residential) or jobs (commercial, industrial) the market would absorb. */

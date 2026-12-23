@@ -1234,6 +1234,19 @@ export default {
 				advice:
 					"Los dueños dicen que sus edificios cuestan más de arreglar cuanto más espera el presupuesto de mantenimiento.",
 			},
+			"block-green": {
+				first: {
+					a: "En {$neighbourhood} hay un terreno zonificado para construir al que no llega ningún lote. Los vecinos lo cortan, pero nadie puede construir ahí.",
+					b: "En {$neighbourhood}, el centro de una manzana queda demasiado lejos de cualquier calle para un edificio. Quedó como parque.",
+					c: "Los constructores rodean un pedazo de {$neighbourhood} y no lo pueden usar: no le llega ninguna calle.",
+				},
+				lasting: {
+					a: "Ese pedazo de {$neighbourhood} sigue verde y sigue sin calle que llegue.",
+					b: "El terreno zonificado de {$neighbourhood} al que no llega ninguna calle sigue sin uso.",
+				},
+				advice:
+					"Los desarrolladores dicen que una calle corta por el medio de esa manzana de {$neighbourhood} abriría lotes de los dos lados.",
+			},
 			"rents-falling": {
 				first: {
 					a: "Hay demasiadas viviendas vacías, y los alquileres están bajando. Los constructores esperan a que se llenen.",

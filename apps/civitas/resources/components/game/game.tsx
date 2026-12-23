@@ -925,6 +925,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			powerTermsAt = -1;
 			view = createView(message.state);
 			if (message.labels !== undefined) view.neighbourhoodLabels = message.labels;
+			view.blockGreen = message.blockGreen;
 			playedFrom = message.state.time;
 			if (restoreView !== null) {
 				camera = restoreView.camera;

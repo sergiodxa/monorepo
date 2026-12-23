@@ -840,7 +840,9 @@ commercial, industry for industrial):
    on ground that meets the type's site requirements, and beside the regional component,
    scanned in row order. Only the sites whose edge is most closed in are drawn from: each tile
    along the four sides counts when it is off the map, a road, line, building, lot, water or
-   another zone, so a block fills from its corners along its streets.
+   another zone, so a block fills from its corners along its streets. In four starts of ten,
+   drawn from a `site-variety` stream of their own, sites up to four edge tiles less closed in are drawn from
+   too, so blocks come out with back gardens, set-back houses and gardens off the middle.
 4. The developers pay the external market, the building starts construction for
    `constructionDays`, they lease its footprint, and its load is subtracted from the headroom.
 
@@ -850,13 +852,22 @@ offices, a loading yard for industry. After each start, the zone's free tiles ar
 building that no footprint of the zone's types could cover with a street beside it are dead
 land, and each goes to the nearest lot beside it, the new building winning ties, so a strip
 between two houses is shared between them. A yard reaches at most one footprint side past its
-building and adds at most twice the footprint's area; a block core beyond that reach stays open.
-Yards take only land no building could use, so a half-built block keeps every buildable tile
+building and adds at most twice the footprint's area. When dead land is left over or runs on
+past the new building's surroundings, it is a block core: where at least three lots border it,
+they reach in again, up to four footprint sides and five footprints of yard, until they meet as
+back gardens. A garden reaches further and holds more where the better-off live: its limits
+scale by one plus the share of residents within six tiles whose class earns at least 1.3
+baskets, so up to twice as large. Dead
+land no lot can take, such as a strip zoned between two streets or a core deeper still, is
+block green (`blockGreen`): its neighbours keep it at no cost to the city, and it adds
+nothing to land value or to the parks residents reach. On the first of each month the census records its tiles, its largest piece and that piece's
+neighbourhood (`stats.blockGreen`); a piece of 36 tiles or more has the planning advisor
+suggest a street through it. Yards take only land no building could use, so a half-built block keeps every buildable tile
 free. A road, water or another zone laid on a yard tile takes it out of the lot, and a building
 the player places there takes it too; parks and public buildings have no yard. The yard belongs
 to its building under the footprint's lease, at no premium of its own: it passes with the
-building when that lease ends, and it becomes free land when the building is demolished. A save from before lots keeps its buildings
-where they stand and settles its dead land into the lots beside them on loading.
+building when that lease ends, and it becomes free land when the building is demolished. A
+save from before lots keeps its buildings where they stand and settles its dead land into the lots beside them on loading.
 
 **Height**: a type taller than the lowest tier goes up only where the lot's tier allows its
 floors, the market absorbs what it holds, the networks have room for its load, the developers

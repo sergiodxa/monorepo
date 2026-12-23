@@ -11,13 +11,15 @@ import type { System } from "../system";
 import type { Building } from "../types";
 import type { World } from "../world";
 
-import { DAY } from "../calendar";
+import { DAY, MONTH } from "../calendar";
 import { staffingShare } from "../care-kinds";
 import { laborForce, splitByProfile, totalPopulation } from "../demography";
 import { connectionsOf } from "../growth";
 import { placeResidents } from "../housing";
 import { effectiveJobs, housingCapacity, RETAIL_JOBS_PER_RESIDENT } from "../indicators";
 import { landWithinLimits } from "../limits";
+import { blockGreenPieces, reportBlockGreen } from "../lots";
+import { neighbourhoodAt } from "../neighbourhoods";
 import { capabilitiesOf } from "../technology";
 import { rationWater } from "../water-rationing";
 
@@ -40,6 +42,7 @@ export const census: System = {
 		"stats.unemployed",
 		"stats.housing",
 		"stats.land",
+		"stats.blockGreen",
 	],
 	phases: {
 		allocate({ world }) {
@@ -70,6 +73,12 @@ export const census: System = {
 			let land = landWithinLimits(world);
 			if (land === null) delete stats.land;
 			else stats.land = land;
+			if (world.data.time % MONTH === 0) {
+				reportBlockGreen(world);
+				let green = blockGreenReport(world);
+				if (green === null) delete stats.blockGreen;
+				else stats.blockGreen = green;
+			}
 		},
 	},
 	invariants: [
@@ -130,4 +139,17 @@ function assign(world: World, total: number, weight: (building: Building) => num
 	let capacity = weights.reduce((sum, value) => sum + value, 0);
 	let parts = splitByProfile(Math.min(total, capacity), weights);
 	for (let [index, building] of buildings.entries()) world.setWorkers(building, parts[index] ?? 0);
+}
+
+/**
+ * The block green the zones leave, with its largest piece and that piece's neighbourhood: read
+ * once a month, since it walks the whole map and changes only as blocks fill.
+ */
+function blockGreenReport(world: World): NonNullable<World["data"]["stats"]["blockGreen"]> | null {
+	let pieces = blockGreenPieces(world);
+	let largest = pieces[0];
+	if (largest === undefined) return null;
+	let tiles = pieces.reduce((sum, piece) => sum + piece.tiles, 0);
+	let neighbourhood = neighbourhoodAt(world, largest.at)?.id ?? "";
+	return { tiles, largest: largest.tiles, neighbourhood };
 }

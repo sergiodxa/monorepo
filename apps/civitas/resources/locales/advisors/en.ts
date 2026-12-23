@@ -1229,6 +1229,19 @@ export default {
 				advice:
 					"Owners say their buildings cost more to fix the longer the maintenance budget waits.",
 			},
+			"block-green": {
+				first: {
+					a: "There's a patch of land in {$neighbourhood} zoned for building that no lot can reach. The neighbours mow it, but nobody can build on it.",
+					b: "In {$neighbourhood} the middle of a block is too far from any street for a building. It sits there as a lawn.",
+					c: "Builders walk around a stretch of {$neighbourhood} and can't use it: no street reaches it.",
+				},
+				lasting: {
+					a: "That stretch in {$neighbourhood} is still green and still out of reach of any street.",
+					b: "The zoned land in {$neighbourhood} that no street reaches is still sitting idle.",
+				},
+				advice:
+					"Developers say a short street through the middle of that block in {$neighbourhood} would open lots on both sides of it.",
+			},
 			"rents-falling": {
 				first: {
 					a: "Too many homes stand empty, and rents are coming down with it. Builders are holding off until they fill.",

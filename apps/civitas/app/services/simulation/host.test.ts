@@ -202,7 +202,12 @@ describe("SimulationHost", () => {
 		other.handle({ type: "init", save: saved.state });
 
 		expect(saved.id).toBe(7);
-		expect(resumed[0]).toEqual({ type: "snapshot", state: saved.state, labels: {} });
+		expect(resumed[0]).toEqual({
+			type: "snapshot",
+			state: saved.state,
+			labels: {},
+			blockGreen: expect.any(Array),
+		});
 		expect(saved.state.time).toBe(5 * HOUR);
 	});
 

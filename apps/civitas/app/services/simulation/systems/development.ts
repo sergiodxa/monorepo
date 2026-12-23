@@ -605,7 +605,8 @@ function placeType(
 		cache.set(type.id, found);
 	}
 	if (found.length === 0) return false;
-	let site = random.pick(snuggest(found)).rect;
+	let slack = world.random("site-variety").bool(LOOSE_SITE_CHANCE) ? LOOSE_SITE_SLACK : 0;
+	let site = random.pick(snuggest(found, slack)).rect;
 	let lent = borrowFor(world, outlay(world, type));
 	let placed = builder.place(type, site, businesses);
 	if (isFailure(placed)) {
@@ -617,7 +618,7 @@ function placeType(
 		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site, zone)));
 	let taken = [site];
 	if (placed.data !== null) {
-		let claims = claimYards(world, zone, grow(site, yardReach(site)), placed.data);
+		let claims = claimYards(world, zone, grow(site, 2 * yardReach(site)), placed.data);
 		applyClaims(world, claims);
 		for (let tiles of claims.values()) {
 			taken.push(...yardRects({ yard: encodeYard(tiles, world.data.config.width) }));
@@ -635,20 +636,25 @@ interface Site {
 }
 
 /**
- * The sites whose edge is most closed in: a corner on two streets first, then beside a lot
- * already built, so a block fills from its corners along its streets and leaves no strips.
+ * The sites whose edge is most closed in, a corner on two streets first, then beside a lot
+ * already built, so a block fills from its corners along its streets; `slack` also admits sites
+ * that many edge tiles less closed in, so blocks differ.
  */
-function snuggest(sites: ReadonlyArray<Site>): Site[] {
+function snuggest(sites: ReadonlyArray<Site>, slack: number): Site[] {
 	let best = -1;
-	let found: Site[] = [];
-	for (let site of sites) {
-		if (site.contact > best) {
-			best = site.contact;
-			found = [site];
-		} else if (site.contact === best) found.push(site);
-	}
-	return found;
+	for (let site of sites) best = Math.max(best, site.contact);
+	return sites.filter((site) => site.contact >= best - slack);
 }
+
+/**
+ * The share of developments that take a site a little less closed in than the snuggest: blocks
+ * then come out as back gardens, set-back houses and gardens off the middle, and what no building
+ * can use still joins the lots beside it.
+ */
+const LOOSE_SITE_CHANCE = 0.4;
+
+/** How many edge tiles less closed in a loose site may be than the snuggest. */
+const LOOSE_SITE_SLACK = 4;
 
 /**
  * Drops the sites that overlap land just taken and scores again those beside it, since their

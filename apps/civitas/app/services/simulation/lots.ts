@@ -8,12 +8,13 @@
  */
 
 import type { BuildingType, Zone } from "./catalog";
-import type { Rect } from "./geometry";
+import type { Point, Rect } from "./geometry";
 import type { Building } from "./types";
 import type { World } from "./world";
 
 import { ROAD, TERRAIN, typesForZone, ZONE } from "./catalog";
 import { compareIds } from "./graph";
+import { CLASS_INCOME } from "./social-classes";
 import { UTILITY_NETWORKS } from "./utility-networks";
 
 /** What a yard is used for, by the category of the building it serves. */
@@ -122,6 +123,19 @@ export function yardCap(footprint: Pick<Rect, "width" | "height">): number {
 	return 2 * footprint.width * footprint.height;
 }
 
+/**
+ * How far a yard may reach into a block core no nearer lot could take: four footprint sides, so
+ * the lots around a deep block meet in its middle as back gardens.
+ */
+export function coreReach(footprint: Pick<Rect, "width" | "height">): number {
+	return 4 * Math.max(footprint.width, footprint.height);
+}
+
+/** The most tiles a yard reaching into a block core may hold: five footprints, a lot of six. */
+export function coreCap(footprint: Pick<Rect, "width" | "height">): number {
+	return 5 * footprint.width * footprint.height;
+}
+
 /** Whether `type` is raised by developers on zoned land, the only buildings with yards. */
 export function keepsYard(type: BuildingType | undefined): type is BuildingType {
 	return type !== undefined && type.developer === "zone" && (type.zones?.length ?? 0) > 0;
@@ -131,62 +145,172 @@ export function keepsYard(type: BuildingType | undefined): type is BuildingType 
 export type Claims = Map<Building, number[]>;
 
 /**
+ * Tiles past a claim's window that a block core may still run on to: once dead land is left
+ * over, the claim looks again this far around, the core reach of a three-tile footprint.
+ */
+const CORE_MARGIN = 12;
+
+/**
  * Gives the dead zoned land in `area` to the lots beside it: tiles of `zone`, free of roads,
  * water, lines, buildings and yards, that no footprint of the zone's types with a street beside
- * it could cover. Each goes to the nearest lot within its reach and cap, `first` winning ties.
+ * it could cover. Each goes to the nearest lot within its reach and cap, `first` winning ties;
+ * land left over, or running on past the window, is a block core the lots around reach into.
  */
 export function claimYards(world: World, zone: Zone, area: Rect, first: Building | null): Claims {
+	let near = claimWithin(world, zone, area, first, false);
+	if (!near.spills) return near.claims;
+	return claimWithin(world, zone, grow(area, CORE_MARGIN), first, true).claims;
+}
+
+/** A claim over one window, and whether dead land is left over in it or runs on past it. */
+interface WindowClaim {
+	claims: Claims;
+	spills: boolean;
+}
+
+/**
+ * Claims `area`'s dead land in passes: every lot within its yard reach and cap first, then, with
+ * `core`, every lot again within its core reach and cap, from the lots as the first pass left them.
+ */
+function claimWithin(
+	world: World,
+	zone: Zone,
+	area: Rect,
+	first: Building | null,
+	core: boolean,
+): WindowClaim {
 	let claims: Claims = new Map();
 	let land = deadLand(world, zone, area);
-	if (land === null) return claims;
+	if (land === null) return { claims, spills: false };
 	let { inner, outer, grid, dead } = land;
-	let bounds = world.bounds;
-	let mapWidth = bounds.width;
+	let mapWidth = world.bounds.width;
 	let local = (x: number, y: number) => (y - outer.y) * grid.width + (x - outer.x);
 	let owners = ownersAround(world, zone, inner, first, grid.yardOwners);
-	if (owners.length === 0) return claims;
-	interface Owner {
-		building: Building;
-		box: Rect;
-		room: number;
-	}
-	let states: Owner[] = owners.map((building) => ({
-		building,
-		box: grow(building, yardReach(building)),
-		room: yardCap(building) - (lotTiles(building) - building.width * building.height),
-	}));
-	let queue: Array<[number, number]> = [];
-	let around = clip(grow(inner, 1), bounds);
-	for (let [order, state] of states.entries()) {
-		let { building } = state;
-		let tiles = [...rectIndexes(building, mapWidth), ...yardIndexes(building, mapWidth)].filter(
-			(index) => contains(around, index % mapWidth, Math.floor(index / mapWidth)),
-		);
-		for (let index of tiles) queue.push([index, order]);
-	}
 	let claimed = new Uint8Array(grid.width * grid.height);
-	for (let head = 0; head < queue.length; head++) {
-		let [index, order] = queue[head] ?? [0, 0];
-		let state = states[order];
-		if (state === undefined) continue;
-		let x = index % mapWidth;
-		let y = Math.floor(index / mapWidth);
-		for (let [dx, dy] of STEPS) {
-			let nx = x + dx;
-			let ny = y + dy;
-			if (!contains(inner, nx, ny) || state.room <= 0 || !contains(state.box, nx, ny)) continue;
-			let near = local(nx, ny);
-			if (dead[near] !== 1 || claimed[near] === 1) continue;
-			claimed[near] = 1;
-			state.room -= 1;
-			let next = ny * mapWidth + nx;
-			let list = claims.get(state.building) ?? [];
-			list.push(next);
-			claims.set(state.building, list);
-			queue.push([next, order]);
+	let around = clip(grow(inner, 1), world.bounds);
+	let passes = core ? [yardLimits, coreLimits] : [yardLimits];
+	for (let limits of passes) {
+		let states = owners.map((building) => {
+			let scale = gardenScale(world, building);
+			let { reach, cap } = limits(building);
+			reach = Math.round(reach * scale);
+			cap = Math.round(cap * scale);
+			let held = lotTiles(building) - building.width * building.height;
+			return {
+				building,
+				box: grow(building, reach),
+				room: cap - held - (claims.get(building)?.length ?? 0),
+			};
+		});
+		let queue: number[] = [];
+		let queueOwner: number[] = [];
+		for (let [order, { building }] of states.entries()) {
+			let tiles = [
+				...rectIndexes(building, mapWidth),
+				...yardIndexes(building, mapWidth),
+				...(claims.get(building) ?? []),
+			];
+			for (let index of tiles) {
+				if (contains(around, index % mapWidth, Math.floor(index / mapWidth))) queue.push(index);
+				queueOwner.push(order);
+			}
+		}
+		let open = limits === coreLimits ? realCores(land, claimed, queue, queueOwner, mapWidth) : null;
+		for (let head = 0; head < queue.length; head++) {
+			let index = queue[head] ?? 0;
+			let order = queueOwner[head] ?? 0;
+			let state = states[order];
+			if (state === undefined) continue;
+			let x = index % mapWidth;
+			let y = Math.floor(index / mapWidth);
+			for (let [dx, dy] of STEPS) {
+				let nx = x + dx;
+				let ny = y + dy;
+				if (!contains(inner, nx, ny) || state.room <= 0 || !contains(state.box, nx, ny)) continue;
+				let near = local(nx, ny);
+				if (dead[near] !== 1 || claimed[near] === 1) continue;
+				if (open !== null && open[near] !== 1) continue;
+				claimed[near] = 1;
+				state.room -= 1;
+				let next = ny * mapWidth + nx;
+				let list = claims.get(state.building) ?? [];
+				list.push(next);
+				claims.set(state.building, list);
+				queue.push(next);
+				queueOwner.push(order);
+			}
 		}
 	}
-	return claims;
+	return { claims, spills: !core && spills(land, claimed) };
+}
+
+/** A lot's limits in one pass of a claim. */
+interface Limits {
+	reach: number;
+	cap: number;
+}
+
+/**
+ * How much further a garden may reach, and how much more it may hold, where the better-off live:
+ * one plus the share of residents within `GARDEN_RADIUS` tiles whose class earns at least
+ * `WELL_OFF_INCOME` baskets. Car parks and loading yards keep one.
+ */
+export function gardenScale(world: World, building: Building): number {
+	let type = world.content.buildings[building.type];
+	if (type === undefined || yardKind(type) !== "garden") return 1;
+	let area = clip(grow(building, GARDEN_RADIUS), world.bounds);
+	let seen = new Set<string>();
+	let residents = 0;
+	let wellOff = 0;
+	for (let y = area.y; y < area.y + area.height; y++) {
+		for (let x = area.x; x < area.x + area.width; x++) {
+			let near = world.buildingAt({ x, y });
+			if (near === undefined || seen.has(near.id)) continue;
+			seen.add(near.id);
+			for (let [index, count] of (near.classes ?? []).entries()) {
+				residents += count;
+				if ((CLASS_INCOME[index] ?? 0) >= WELL_OFF_INCOME) wellOff += count;
+			}
+		}
+	}
+	return residents > 0 ? 1 + wellOff / residents : 1;
+}
+
+/** How far around a garden its street's residents are counted, in tiles. */
+const GARDEN_RADIUS = 6;
+
+/** The income, in baskets, from which a class counts as better-off for its gardens. */
+const WELL_OFF_INCOME = 1.3;
+
+/** The limits of a claim's first pass, the yard every lot may hold. */
+function yardLimits(building: Building): Limits {
+	return { reach: yardReach(building), cap: yardCap(building) };
+}
+
+/** The limits of a claim's core pass, the back garden a lot may run into a block core. */
+function coreLimits(building: Building): Limits {
+	return { reach: coreReach(building), cap: coreCap(building) };
+}
+
+/**
+ * Whether the window's dead land is left unclaimed or runs on past the window: a dead tile no lot
+ * took, or a dead tile just outside the window beside dead land inside it.
+ */
+function spills(land: DeadLand, claimed: Uint8Array): boolean {
+	let { inner, outer, grid, dead, edge } = land;
+	for (let index = 0; index < dead.length; index++) {
+		if (dead[index] === 1 && claimed[index] === 0) return true;
+	}
+	let at = (x: number, y: number) => (y - outer.y) * grid.width + (x - outer.x);
+	for (let y = inner.y - 1; y <= inner.y + inner.height; y++) {
+		for (let x = inner.x - 1; x <= inner.x + inner.width; x++) {
+			if (contains(inner, x, y) || !contains(outer, x, y) || edge[at(x, y)] !== 1) continue;
+			for (let [dx, dy] of STEPS) {
+				if (contains(inner, x + dx, y + dy) && dead[at(x + dx, y + dy)] === 1) return true;
+			}
+		}
+	}
+	return false;
 }
 
 /** A window's dead land: 1 on each free tile of the zone no footprint could cover. */
@@ -198,6 +322,8 @@ interface DeadLand {
 	grid: Grid;
 	/** Over `outer`, set only inside `inner`. */
 	dead: Uint8Array;
+	/** Over `outer`, set on the dead tiles of the ring just outside `inner`. */
+	edge: Uint8Array;
 }
 
 /**
@@ -209,18 +335,22 @@ function deadLand(world: World, zone: Zone, area: Rect): DeadLand | null {
 	let shapes = footprintShapes(zone, world.content.buildings);
 	if (shapes.length === 0) return null;
 	let inner = clip(area, world.bounds);
-	let margin = Math.max(...shapes.map((shape) => Math.max(shape.width, shape.height)));
+	let margin = Math.max(...shapes.map((shape) => Math.max(shape.width, shape.height))) + 2;
 	let outer = clip(grow(inner, margin), world.bounds);
 	let grid = readGrid(world, zone, outer);
 	let buildable = coverable(grid, shapes);
 	let dead = new Uint8Array(grid.width * grid.height);
-	for (let y = inner.y; y < inner.y + inner.height; y++) {
-		for (let x = inner.x; x < inner.x + inner.width; x++) {
+	let edge = new Uint8Array(grid.width * grid.height);
+	let ring = clip(grow(inner, 1), world.bounds);
+	for (let y = ring.y; y < ring.y + ring.height; y++) {
+		for (let x = ring.x; x < ring.x + ring.width; x++) {
 			let index = (y - outer.y) * grid.width + (x - outer.x);
-			if (grid.free[index] === 1 && buildable[index] === 0) dead[index] = 1;
+			if (grid.free[index] !== 1 || buildable[index] !== 0) continue;
+			if (contains(inner, x, y)) dead[index] = 1;
+			else edge[index] = 1;
 		}
 	}
-	return { inner, outer, grid, dead };
+	return { inner, outer, grid, dead, edge };
 }
 
 /**
@@ -239,6 +369,149 @@ export function unusedLand(world: World, area: Rect = world.bounds): Map<Zone, n
 	return counts;
 }
 
+/**
+ * The block green: zoned land no building could use and no lot holds, such as a strip between
+ * two streets or a core too deep for the lots around it. The owners around keep it at no cost to
+ * the city. One per map tile, set where green; read again only after the map changes.
+ */
+export function blockGreen(world: World): Uint8Array {
+	let cached = BLOCK_GREENS.get(world);
+	if (cached?.revision === world.revision) return cached.tiles;
+	let tiles = new Uint8Array(world.bounds.width * world.bounds.height);
+	for (let zone of Object.values(ZONE)) {
+		if (zone === ZONE.none) continue;
+		let land = deadLand(world, zone, world.bounds);
+		if (land === null) continue;
+		for (let index = 0; index < land.dead.length; index++) {
+			if (land.dead[index] === 1) tiles[index] = 1;
+		}
+	}
+	BLOCK_GREENS.set(world, { revision: world.revision, tiles });
+	return tiles;
+}
+
+/** Whether `point` is block green, as `blockGreen` maps it. */
+export function blockGreenAt(world: World, point: Point): boolean {
+	if (!contains(world.bounds, point.x, point.y)) return false;
+	return blockGreen(world)[point.y * world.bounds.width + point.x] === 1;
+}
+
+/**
+ * The block green's connected pieces, largest first, each with its size in tiles and one of its
+ * tiles; ties fall to the piece whose first tile comes first in row order.
+ */
+export function blockGreenPieces(world: World): Array<{ tiles: number; at: Point }> {
+	let green = blockGreen(world);
+	let width = world.bounds.width;
+	let seen = new Uint8Array(green.length);
+	let pieces: Array<{ tiles: number; at: Point }> = [];
+	for (let start = 0; start < green.length; start++) {
+		if (green[start] !== 1 || seen[start] === 1) continue;
+		seen[start] = 1;
+		let stack = [start];
+		let tiles = 0;
+		while (stack.length > 0) {
+			let index = stack.pop() ?? 0;
+			tiles += 1;
+			let x = index % width;
+			let y = Math.floor(index / width);
+			for (let [dx, dy] of STEPS) {
+				if (!contains(world.bounds, x + dx, y + dy)) continue;
+				let next = (y + dy) * width + x + dx;
+				if (green[next] !== 1 || seen[next] === 1) continue;
+				seen[next] = 1;
+				stack.push(next);
+			}
+		}
+		pieces.push({ tiles, at: { x: start % width, y: Math.floor(start / width) } });
+	}
+	return pieces.sort((a, b) => b.tiles - a.tiles);
+}
+
+/** The block green's map tile indexes, in row order, as the page's view carries it. */
+export function blockGreenTiles(world: World): number[] {
+	let tiles: number[] = [];
+	for (let [index, green] of blockGreen(world).entries()) if (green === 1) tiles.push(index);
+	return tiles;
+}
+
+/** Reports the block green to the page when it differs from the last report for this world. */
+export function reportBlockGreen(world: World) {
+	if (!world.changes.enabled) return;
+	let tiles = blockGreenTiles(world);
+	let key = tiles.join(",");
+	if (REPORTED_BLOCK_GREEN.get(world) === key) return;
+	REPORTED_BLOCK_GREEN.set(world, key);
+	world.changes.push({ type: "block-green", tiles });
+}
+
+/** The block green last reported for each world, so a month reports it only when it changed. */
+const REPORTED_BLOCK_GREEN = new WeakMap<World, string>();
+
+/** Each world's block green, with the map revision it was read at. */
+const BLOCK_GREENS = new WeakMap<World, { revision: number; tiles: Uint8Array }>();
+
+/**
+ * The dead land still unclaimed in pieces that at least `CORE_NEIGHBOURS` lots border, set to
+ * one per grid tile: a block's core reached from all around comes out as back gardens, and a
+ * lawn beside one or two houses stays block green rather than one house's huge garden.
+ */
+function realCores(
+	land: DeadLand,
+	claimed: Uint8Array,
+	seeds: ReadonlyArray<number>,
+	seedOwners: ReadonlyArray<number>,
+	mapWidth: number,
+): Uint8Array {
+	let { inner, outer, grid, dead } = land;
+	let piece = new Int32Array(dead.length).fill(-1);
+	let pieces = 0;
+	let free = (x: number, y: number) => {
+		if (!contains(inner, x, y)) return -1;
+		let index = (y - outer.y) * grid.width + (x - outer.x);
+		return dead[index] === 1 && claimed[index] !== 1 ? index : -1;
+	};
+	for (let y = inner.y; y < inner.y + inner.height; y++) {
+		for (let x = inner.x; x < inner.x + inner.width; x++) {
+			let start = free(x, y);
+			if (start < 0 || (piece[start] ?? -1) >= 0) continue;
+			piece[start] = pieces;
+			let stack = [start];
+			while (stack.length > 0) {
+				let index = stack.pop() ?? 0;
+				let px = outer.x + (index % grid.width);
+				let py = outer.y + Math.floor(index / grid.width);
+				for (let [dx, dy] of STEPS) {
+					let next = free(px + dx, py + dy);
+					if (next < 0 || (piece[next] ?? -1) >= 0) continue;
+					piece[next] = pieces;
+					stack.push(next);
+				}
+			}
+			pieces += 1;
+		}
+	}
+	let bordering = Array.from({ length: pieces }, () => new Set<number>());
+	for (let [at, index] of seeds.entries()) {
+		let order = seedOwners[at] ?? 0;
+		let x = index % mapWidth;
+		let y = Math.floor(index / mapWidth);
+		for (let [dx, dy] of STEPS) {
+			let next = free(x + dx, y + dy);
+			if (next >= 0) bordering[piece[next] ?? 0]?.add(order);
+		}
+	}
+	let open = new Uint8Array(dead.length);
+	for (let index = 0; index < piece.length; index++) {
+		let id = piece[index] ?? -1;
+		if (id >= 0 && (bordering[id]?.size ?? 0) >= CORE_NEIGHBOURS) open[index] = 1;
+	}
+	return open;
+}
+
+/** The fewest lots that must border leftover dead land for the core pass to share it out. */
+const CORE_NEIGHBOURS = 3;
+
 /** The four neighbours of a tile, in a fixed order so claims replay alike. */
 const STEPS: ReadonlyArray<readonly [number, number]> = [
 	[0, -1],
@@ -254,7 +527,7 @@ const STEPS: ReadonlyArray<readonly [number, number]> = [
 export function settleLots(world: World) {
 	for (let zone of Object.values(ZONE)) {
 		if (zone === ZONE.none) continue;
-		applyClaims(world, claimYards(world, zone, world.bounds, null));
+		applyClaims(world, claimWithin(world, zone, world.bounds, null, true).claims);
 	}
 }
 

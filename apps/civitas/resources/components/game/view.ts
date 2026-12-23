@@ -98,6 +98,11 @@ export interface WorldView {
 	 */
 	neighbourhoodLabels: NeighbourhoodLabels | null;
 	/**
+	 * The block green's map tile indexes, zoned land no lot can take, drawn as cared-for lawn;
+	 * null until the engine first reports it.
+	 */
+	blockGreen: number[] | null;
+	/**
 	 * The playable city's everyday name, from the territory its government governs; a save from
 	 * before territories carried one reads it from the scenario the city was founded in.
 	 */
@@ -193,6 +198,7 @@ export function createView(state: WorldState): WorldView {
 		bills: state.bills ?? {},
 		opinion: state.opinion?.governments ?? {},
 		neighbourhoodLabels: null,
+		blockGreen: null,
 		neighbourhoods: Object.fromEntries(
 			(state.neighbourhoods ?? []).map((entry) => [entry.id, entry]),
 		),
@@ -358,6 +364,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "neighbourhood-labels":
 			view.neighbourhoodLabels = change.labels;
+			return;
+		case "block-green":
+			view.blockGreen = change.tiles;
 	}
 }
 

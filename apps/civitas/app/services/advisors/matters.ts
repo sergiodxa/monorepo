@@ -367,6 +367,12 @@ export const MATTERS = {
 		params: {},
 		rejoinder: "cost",
 	},
+	"planning.block-green": {
+		advisor: "planning",
+		tone: "warning",
+		levels: OPEN_AND_LASTING,
+		params: { neighbourhood: "name" },
+	},
 	"planning.rents-falling": {
 		advisor: "planning",
 		tone: "warning",
@@ -871,6 +877,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"services.students-leave",
 	"services.graduates-drained",
 	"planning.no-room",
+	"planning.block-green",
 	"services.university-closing",
 	"services.specialists-untrained",
 	"services.specialists-training",
@@ -882,6 +889,12 @@ const POOR_AIR_PM25 = 25;
 
 /** Residents' noise above this, dB(A), is louder than a quiet residential street. */
 const LOUD_NOISE = 55;
+
+/**
+ * Tiles of one piece of block green from which a street through it is worth suggesting: a
+ * 60 by 60 metre patch, enough for a short street with lots on both sides.
+ */
+const BLOCK_GREEN_STREET = 36;
 
 /** Share of homes standing empty above which rents start to fall. */
 const EMPTY_HOMES = 0.05;
@@ -1447,6 +1460,10 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 	if (land !== undefined && land.area > 0 && land.free / land.area < NO_ROOM_SHARE) {
 		let share = land.free / land.area;
 		raised.push(raise("planning.no-room", share < NO_ROOM_SEVERE, { share }));
+	}
+	let green = stats.blockGreen;
+	if (green !== undefined && green.largest >= BLOCK_GREEN_STREET) {
+		raised.push(raise("planning.block-green", false, { neighbourhood: green.neighbourhood }));
 	}
 	let struggling = stats.higherEducation?.shortIntake ?? 0;
 	if (struggling > 0) {

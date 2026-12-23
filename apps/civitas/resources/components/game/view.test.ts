@@ -148,6 +148,16 @@ describe("WorldView", () => {
 		expect(view.providers["p-school"]).toBeUndefined();
 	});
 
+	test("follows the block green the engine reports", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		expect(view.blockGreen).toBeNull();
+
+		applyChanges(view, [{ type: "block-green", tiles: [5, 6, 53] }]);
+		expect(view.blockGreen).toEqual([5, 6, 53]);
+	});
+
 	test("follows the city's bus lines as they are drawn and removed", () => {
 		let view = createView(
 			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),

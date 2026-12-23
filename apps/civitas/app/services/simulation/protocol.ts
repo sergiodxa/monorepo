@@ -147,7 +147,7 @@ export interface ResultMessage {
 /** A message from the worker to the page. */
 export type WorkerMessage =
 	/** The whole world, sent after `init`; changes apply on top of the latest one. */
-	| { type: "snapshot"; state: WorldState; labels?: NeighbourhoodLabels }
+	| { type: "snapshot"; state: WorldState; labels?: NeighbourhoodLabels; blockGreen: number[] }
 	/**
 	 * Sent right after every snapshot: the worker is building the caches the clock reads, and
 	 * answers requests and runs time only once `warmed` follows.

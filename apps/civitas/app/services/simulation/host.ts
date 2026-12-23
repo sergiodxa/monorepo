@@ -27,6 +27,7 @@ import { householdsMap } from "./housing";
 import { refuseUncontrolled } from "./institutions";
 import { offeredParcels, offerSignature } from "./land-sales";
 import { landValueAt, landValueMap } from "./land-value";
+import { blockGreenTiles } from "./lots";
 import { message as engineMessage } from "./messages";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
@@ -299,6 +300,7 @@ export class SimulationHost {
 			type: "snapshot",
 			state: this.#simulation.snapshot(),
 			labels: neighbourhoodLabels(this.#simulation.world),
+			blockGreen: blockGreenTiles(this.#simulation.world),
 		});
 		this.#post({ type: "warming" });
 		this.#simulation.warm();
