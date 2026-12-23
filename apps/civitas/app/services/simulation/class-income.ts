@@ -14,7 +14,7 @@ import { connectionsOf } from "./growth";
 import { effectiveJobs } from "./indicators";
 import { toUnits } from "./money";
 import { pension, retirees } from "./pensions";
-import { noClasses, SOCIAL_CLASSES } from "./social-classes";
+import { BUENOS_AIRES_MIX, CLASS_INCOME, noClasses, SOCIAL_CLASSES } from "./social-classes";
 import { regionalLevel, workdaysLost } from "./wage-level";
 import { basicWage, typeWage, wageRates } from "./wages";
 
@@ -258,4 +258,19 @@ export const SERVICE_LEAVERS = [0.25, 0.4, 0.7, 1, 1.6, 2.5, 3, 3];
  */
 export function serviceLeavers(classes: ReadonlyArray<number>): number[] {
 	return classes.map((count, index) => count * (SERVICE_LEAVERS[index] ?? 1));
+}
+
+/** The mean household income of the City of Buenos Aires' mix of classes, in basic baskets. */
+const MIX_INCOME = BUENOS_AIRES_MIX.reduce(
+	(sum, share, index) => sum + share * (CLASS_INCOME[index] ?? 0),
+	0,
+);
+
+/**
+ * How much a minute is worth to a household of the class at `index`, against the City of Buenos
+ * Aires' mix: in proportion to its income, so a fare weighs as more minutes for a poorer rider
+ * and a city in the City's mix values a minute at the average.
+ */
+export function valueOfTimeFactor(index: number): number {
+	return (CLASS_INCOME[index] ?? 0) / MIX_INCOME;
 }

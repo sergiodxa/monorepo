@@ -16,8 +16,9 @@ import {
 	PAY_SPREAD,
 	REFERENCE_EQUIVALENTS,
 	serviceLeavers,
+	valueOfTimeFactor,
 } from "./class-income";
-import { SOCIAL_CLASSES } from "./social-classes";
+import { BUENOS_AIRES_MIX, SOCIAL_CLASSES } from "./social-classes";
 
 describe("householdBasket", () => {
 	test("a household of four adults of working age needs a little more than the reference", () => {
@@ -96,5 +97,17 @@ describe("serviceLeavers", () => {
 		expect((leaving[4] ?? 0) / total).toBeGreaterThan(100 / 1000);
 		expect((leaving[1] ?? 0) / total).toBeLessThan(300 / 1000);
 		expect(leaving[0]).toBe(0);
+	});
+});
+
+describe("valueOfTimeFactor", () => {
+	test("averages 1 over the City's mix and grows with each class's income", () => {
+		let mean = BUENOS_AIRES_MIX.reduce(
+			(sum, share, index) => sum + share * valueOfTimeFactor(index),
+			0,
+		);
+		expect(mean).toBeCloseTo(1, 9);
+		expect(valueOfTimeFactor(1)).toBeLessThan(valueOfTimeFactor(4));
+		expect(valueOfTimeFactor(4) / valueOfTimeFactor(1)).toBeCloseTo(3.5 / 0.77, 9);
 	});
 });
