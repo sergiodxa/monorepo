@@ -231,7 +231,8 @@ from 4,000 residents: an outfall beside water, sewers under every street (or the
 developers wait on when the whole city costs more than its reserve), then lagoons and a
 treatment plant as sewage grows (`sewers: false` turns that off). `streets: "careless"` lays homes on one grid and
 jobs on their own grid four blocks south of the main street, joined by one avenue across two
-empty rows, and `"good"` an avenue every seventh street with jobs among the homes, to grow comparable cities for
+empty rows, and each month demolishes any other road that comes to join the two grids, such as a
+street laid to reach a new pump, so the avenue stays their only link; `"good"` an avenue every seventh street with jobs among the homes, to grow comparable cities for
 traffic; unset, it plays as before. A new
 block must touch an existing street with its corners within a road's climb. When the city runs
 out of room inside its limits, it buys the province parcel nearest the town it can pay for,
