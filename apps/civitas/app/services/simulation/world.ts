@@ -131,9 +131,16 @@ import { BUENOS_AIRES_CLIMATE, drawWeather, normalWeather } from "./climate";
 import { AGE_BANDS, emptyCohorts } from "./demography";
 import { emptyDiagnostics } from "./diagnostics";
 import { foundChamber } from "./elections";
-import { levelFor } from "./elevation";
+import { isSea, levelFor } from "./elevation";
 import { neighbors, rectTiles, tileKey } from "./geometry";
-import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } from "./hydrology";
+import { generateGroundwaterMap } from "./groundwater";
+import {
+	aquifersFor,
+	BUENOS_AIRES_AQUIFERS,
+	BUENOS_AIRES_RIVER,
+	riverMonth,
+	wellAquifer,
+} from "./hydrology";
 import { TileLayer } from "./layer";
 import { nextSession } from "./legislature";
 import { layNeighbourBands, START_AREA_TILES, startArea, surroundingTerritory } from "./limits";
@@ -224,6 +231,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
 	worksPayLand: true,
+	groundwater: true,
 	migration: {
 		referenceIncome: 900,
 		elasticity: 2,
@@ -1736,6 +1744,18 @@ export class World {
 			world.random("soil"),
 			(point, code) => layers.soil.set(point, code),
 		);
+		if (config.groundwater === true) {
+			let deep = wellAquifer(world.data.aquifers);
+			if (deep !== undefined) {
+				deep.yields = generateGroundwaterMap(
+					config.width,
+					config.height,
+					config.tileSizeMeters,
+					(point) => isSea(world, point),
+					world.random("groundwater"),
+				);
+			}
+		}
 		world.data.weather = drawWeather(
 			config.climate,
 			config.settings,

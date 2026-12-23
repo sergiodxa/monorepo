@@ -155,6 +155,11 @@ export interface WorldConfig {
 	 * round them; saves from before keep both free.
 	 */
 	worksPayLand?: boolean;
+	/**
+	 * Whether groundwater differs by place, draws down around crowded wells and costs more to
+	 * treat when fouled or salted; saves from before draw evenly and treat it for free.
+	 */
+	groundwater?: boolean;
 	/** Capacities and prices of the links to the rest of the world. */
 	connections: {
 		/** kW the regional grid can deliver into the city. */

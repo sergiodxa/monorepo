@@ -38,6 +38,20 @@ export interface Aquifer {
 	regional?: { head: number; conductance: number };
 	/** Head of the water body it drains to, metres above sea level, and the outflow conductance. */
 	drainsTo: { level: number; conductance: number };
+	/** How much a well yields across the map and how far each place lies from the sea. */
+	yields?: GroundwaterMap;
+}
+
+/**
+ * A coarse grid over the map, `cell` tiles a side, row by row: the share of its capacity a well
+ * yields in each cell, and the metres from its centre to the sea.
+ */
+export interface GroundwaterMap {
+	cell: number;
+	columns: number;
+	rows: number;
+	yields: number[];
+	coast: number[];
 }
 
 /** What enters and leaves one aquifer over a period, each in m³ a day. */

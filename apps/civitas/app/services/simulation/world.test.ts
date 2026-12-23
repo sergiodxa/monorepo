@@ -368,6 +368,15 @@ function byDecree(state: WorldState): WorldState {
 	return { ...state, config: { ...state.config, settings }, chambers: {} };
 }
 
+/**
+ * A new world as a save from before groundwater resumes: its aquifers start afresh and yield
+ * evenly across the map.
+ */
+function evenGroundwater(state: WorldState): WorldState {
+	let aquifers = state.aquifers.map(({ yields: _yields, ...aquifer }) => aquifer);
+	return { ...state, aquifers };
+}
+
 describe("migrateState", () => {
 	/** A current save in version 17's shape, holding the transport layer its roads paint. */
 	function asV17(state: WorldState): WorldStateV17 {
@@ -917,7 +926,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
+		expect(unroaded(migrated)).toEqual(unroaded(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a version 10 save's meter readings become the month being measured", () => {
@@ -976,7 +985,7 @@ describe("migrateState", () => {
 		});
 		expect(migrated.weather.rainfallAnomaly).toBe(0);
 		expect({ ...unroaded(migrated), config: null, weather: null }).toEqual({
-			...unroaded(fresh),
+			...unroaded(evenGroundwater(fresh)),
 			config: null,
 			weather: null,
 		});
@@ -1139,7 +1148,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
+		expect(unroaded(migrated)).toEqual(unroaded(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a version 15 save plays by the core content", () => {
@@ -1153,7 +1162,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
+		expect(unroaded(migrated)).toEqual(unroaded(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a save keeps the content it was founded with, whatever the core pack becomes", () => {
@@ -1589,7 +1598,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unlined(migrated)).toEqual(unlined(byDecree(fresh)));
+		expect(unlined(migrated)).toEqual(unlined(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a version 18 save starts with no rule decisions and no runs of months", () => {
@@ -1600,7 +1609,7 @@ describe("migrateState", () => {
 		let { governance: _governance, ...rest } = fresh;
 		let save: WorldStateV18 = { ...rest, version: 18 };
 
-		expect(unlined(migrateState(save))).toEqual(unlined(byDecree(fresh)));
+		expect(unlined(migrateState(save))).toEqual(unlined(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a version 26 save gets the scenario's deposits, full and as surveyed as it says", () => {
@@ -1649,7 +1658,7 @@ describe("migrateState", () => {
 		let migrated = migrateState(save);
 
 		expect(migrated.version).toBe(CURRENT_VERSION);
-		expect(unroaded(migrated)).toEqual(unroaded(byDecree(fresh)));
+		expect(unroaded(migrated)).toEqual(unroaded(evenGroundwater(byDecree(fresh))));
 	});
 
 	test("a version 11 save gives its residents the qualification mix of their ages", () => {

@@ -27,6 +27,7 @@ import {
 	ZONE,
 } from "~/app/services/simulation/catalog";
 import { rectContains } from "~/app/services/simulation/geometry";
+import { groundwaterYieldAt } from "~/app/services/simulation/groundwater";
 import { yardRects } from "~/app/services/simulation/lots";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
@@ -607,30 +608,31 @@ function groundTexture(context: CanvasRenderingContext2D, camera: Camera, box: R
 	context.fillRect(box.x, box.y, box.width, box.height);
 }
 
-/** Water-table depth bands in metres, shallowest first, each fainter than the one before. */
-const GROUNDWATER_BANDS: ReadonlyArray<{ depth: number; color: string }> = [
-	{ depth: 2, color: "rgba(20, 70, 150, 0.6)" },
-	{ depth: 5, color: "rgba(20, 70, 150, 0.45)" },
-	{ depth: 10, color: "rgba(20, 70, 150, 0.3)" },
-	{ depth: 20, color: "rgba(20, 70, 150, 0.15)" },
-	{ depth: 40, color: "rgba(20, 70, 150, 0.08)" },
+/** Blues for groundwater yield, poorest first: the richer the ground, the deeper the blue. */
+const GROUNDWATER_SHADES: ReadonlyArray<string> = [
+	"rgba(20, 70, 150, 0.1)",
+	"rgba(20, 70, 150, 0.2)",
+	"rgba(20, 70, 150, 0.3)",
+	"rgba(20, 70, 150, 0.42)",
+	"rgba(20, 70, 150, 0.55)",
 ];
 
-/** Every land tile over the aquifer, darker where a well would reach water sooner. */
+/** Every land tile over the aquifer wells pump, bluer where a well there would yield more. */
 function drawGroundwater(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
 	let { camera, view } = scene;
 	let table = waterTable(view);
 	if (table === null) return;
 	let size = camera.zoom;
+	let last = GROUNDWATER_SHADES.length - 1;
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
 			if (view.layers.terrain.get({ x, y }) === TERRAIN.water) continue;
-			let depth = depthToWater(view, table, x, y);
-			if (depth === null) continue;
-			let band = GROUNDWATER_BANDS.find((candidate) => depth <= candidate.depth);
-			if (band === undefined) continue;
+			if (depthToWater(view, table, x, y) === null) continue;
+			let share = groundwaterYieldAt(table.aquifer, { x, y });
+			let shade = GROUNDWATER_SHADES[Math.min(last, Math.floor(share * GROUNDWATER_SHADES.length))];
+			if (shade === undefined) continue;
 			let at = worldToScreen(camera, { x, y });
-			context.fillStyle = band.color;
+			context.fillStyle = shade;
 			context.fillRect(at.x, at.y, size + 0.5, size + 0.5);
 		}
 	}

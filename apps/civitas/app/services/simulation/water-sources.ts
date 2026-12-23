@@ -18,6 +18,7 @@ import { annuityFactor, monthlyRate } from "./appraisal";
 import { DAY, MONTH } from "./calendar";
 import { isSea } from "./elevation";
 import { rectEdgeNeighbors } from "./geometry";
+import { siteYield } from "./groundwater";
 import { BUENOS_AIRES_RIVER, firmRiverAllowance, wellAquifer, wellYieldShare } from "./hydrology";
 import { droughtShare } from "./regional-water";
 import { firmReservoirRelease } from "./reservoirs";
@@ -81,7 +82,10 @@ export function waterSources(
 		river: { allowance, capacity: riverCapacity },
 		factor(building) {
 			let source = sourceOf(building);
-			if (source === "well") return { share: wellShare, well: true };
+			if (source === "well") {
+				let site = aquifer === undefined ? 0 : siteYield(aquifer, building);
+				return { share: wellShare * site, well: true };
+			}
 			if (source === "aqueduct")
 				return { share: aqueductShare(building), well: false, aqueduct: true };
 			if (source === "intake" && fromRiver(building)) return { share: riverShare, well: false };
@@ -147,7 +151,8 @@ export interface WaterOffer {
 
 /**
  * Every way `actor` could add water today, cheapest per m³ first: each water type it may place
- * new, a river pump and a coastal pump as two offers, and each standing works it may grow. A
+ * new, a river pump and a coastal pump as two offers, and each standing works it may grow; wells
+ * count what the map's best groundwater yields. A
  * type no available technology builds is left out, and so is a type reached only by growing.
  */
 export function waterOffers(world: World, actor: string): WaterOffer[] {
@@ -155,8 +160,9 @@ export function waterOffers(world: World, actor: string): WaterOffer[] {
 	let firm = firmRiver(world);
 	let river = waterSources(world, firm).river;
 	let aquifer = wellAquifer(data.aquifers);
+	let bestSite = aquifer?.yields === undefined ? 1 : Math.max(0, ...aquifer.yields.yields);
 	let wellShare =
-		aquifer === undefined ? 0 : wellYieldShare(aquifer, data.config.tileSizeMeters ** 2);
+		aquifer === undefined ? 0 : wellYieldShare(aquifer, data.config.tileSizeMeters ** 2) * bestSite;
 	let grown = new Set(Object.values(content.buildings).map((type) => type.expansion));
 	let offers: WaterOffer[] = [];
 	let offer = (

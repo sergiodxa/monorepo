@@ -1,0 +1,175 @@
+/**
+ * How much water the deep aquifer gives across the map: a coarse grid, drawn once from the seed,
+ * of the share of a well's capacity each place yields and how far it lies from the sea, so
+ * wells differ by site, poorer and saltier near the coast, before anything is built.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Random } from "@sdxc/random";
+
+import type { Point, Rect } from "./geometry";
+import type { Aquifer, GroundwaterMap } from "./hydrology";
+
+/** Metres across one cell of the yield grid. */
+export const GROUNDWATER_CELL_METRES = 250;
+
+/** The least share of its capacity a well yields anywhere on land, so no site is barren. */
+export const MIN_GROUNDWATER_YIELD = 0.25;
+
+/** Metres from the sea beyond which the coast no longer thins the aquifer. */
+export const COAST_FULL_YIELD_METRES = 1_500;
+
+/** The share of its capacity a well yields on the poorest ground away from the coast. */
+const POOREST_INLAND = 0.4;
+
+/** The share of the inland yield the aquifer keeps right at the shore. */
+const SHORE_YIELD_SHARE = 0.5;
+
+/** The farthest distance from the sea the grid records, metres; a map without sea records this. */
+const COAST_CAP_METRES = 20_000;
+
+/** Times the noise is averaged with its neighbours, so rich and poor ground come in patches. */
+const SMOOTHING_PASSES = 2;
+
+/**
+ * Draws a map's yield grid: seeded noise in patches, thinned within `COAST_FULL_YIELD_METRES` of
+ * the sea, never below `MIN_GROUNDWATER_YIELD` on land; cells whose centre is sea yield nothing.
+ */
+export function generateGroundwaterMap(
+	width: number,
+	height: number,
+	tileSize: number,
+	isSea: (point: Point) => boolean,
+	random: Random,
+): GroundwaterMap {
+	let cell = Math.max(4, Math.round(GROUNDWATER_CELL_METRES / tileSize));
+	let columns = Math.ceil(width / cell);
+	let rows = Math.ceil(height / cell);
+	let seaDistance = distanceToSea(width, height, isSea);
+	let noise = Array.from({ length: columns * rows }, () => random.next());
+	for (let pass = 0; pass < SMOOTHING_PASSES; pass++) noise = smooth(noise, columns, rows);
+	let low = Math.min(...noise);
+	let span = Math.max(...noise) - low;
+	let yields: number[] = [];
+	let coast: number[] = [];
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
+			let x = Math.min(width - 1, column * cell + Math.floor(cell / 2));
+			let y = Math.min(height - 1, row * cell + Math.floor(cell / 2));
+			let tiles = seaDistance[y * width + x] ?? Infinity;
+			let metres = Math.min(COAST_CAP_METRES, Math.round(tiles * tileSize));
+			coast.push(metres);
+			if (tiles === 0) {
+				yields.push(0);
+				continue;
+			}
+			let level = span > 0 ? ((noise[row * columns + column] ?? 0) - low) / span : 0.5;
+			let inland = Math.min(1, metres / COAST_FULL_YIELD_METRES);
+			let share =
+				(POOREST_INLAND + (1 - POOREST_INLAND) * level) *
+				(SHORE_YIELD_SHARE + (1 - SHORE_YIELD_SHARE) * inland);
+			yields.push(round(Math.max(MIN_GROUNDWATER_YIELD, Math.min(1, share))));
+		}
+	}
+	return { cell, columns, rows, yields, coast };
+}
+
+/**
+ * The share of its capacity a well over `aquifer` yields at `point`, read smoothly between cell
+ * centres; 1 everywhere over an aquifer without a yield grid, as saves from before it hold.
+ */
+export function groundwaterYieldAt(aquifer: Aquifer, point: Point): number {
+	return aquifer.yields === undefined ? 1 : sample(aquifer.yields, aquifer.yields.yields, point);
+}
+
+/** Metres from `point` to the sea, read smoothly between cell centres; null without a grid. */
+export function coastMetresAt(aquifer: Aquifer, point: Point): number | null {
+	return aquifer.yields === undefined ? null : sample(aquifer.yields, aquifer.yields.coast, point);
+}
+
+/** The yield at the centre of a footprint, which a well field draws across. */
+export function siteYield(aquifer: Aquifer, footprint: Rect): number {
+	let centre = { x: footprint.x + footprint.width / 2, y: footprint.y + footprint.height / 2 };
+	return groundwaterYieldAt(aquifer, centre);
+}
+
+/** Bilinear read of one of the grid's values at a tile, clamped to the outer cell centres. */
+function sample(map: GroundwaterMap, values: ReadonlyArray<number>, point: Point): number {
+	let gx = Math.max(0, Math.min(map.columns - 1, point.x / map.cell - 0.5));
+	let gy = Math.max(0, Math.min(map.rows - 1, point.y / map.cell - 0.5));
+	let x0 = Math.floor(gx);
+	let y0 = Math.floor(gy);
+	let x1 = Math.min(map.columns - 1, x0 + 1);
+	let y1 = Math.min(map.rows - 1, y0 + 1);
+	let at = (x: number, y: number) => values[y * map.columns + x] ?? 0;
+	let tx = gx - x0;
+	let ty = gy - y0;
+	let top = at(x0, y0) + (at(x1, y0) - at(x0, y0)) * tx;
+	let bottom = at(x0, y1) + (at(x1, y1) - at(x0, y1)) * tx;
+	return top + (bottom - top) * ty;
+}
+
+/**
+ * Tiles from each tile to the nearest sea tile by a two-pass chamfer sweep, close to the straight
+ * distance; Infinity everywhere on a map with no sea.
+ */
+function distanceToSea(width: number, height: number, isSea: (point: Point) => boolean) {
+	let distance = new Float64Array(width * height).fill(Infinity);
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) if (isSea({ x, y })) distance[y * width + x] = 0;
+	}
+	let relax = (x: number, y: number, dx: number, dy: number, step: number) => {
+		let nx = x + dx;
+		let ny = y + dy;
+		if (nx < 0 || ny < 0 || nx >= width || ny >= height) return;
+		let index = y * width + x;
+		let through = (distance[ny * width + nx] ?? Infinity) + step;
+		if (through < (distance[index] ?? Infinity)) distance[index] = through;
+	};
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			relax(x, y, -1, 0, 1);
+			relax(x, y, 0, -1, 1);
+			relax(x, y, -1, -1, Math.SQRT2);
+			relax(x, y, 1, -1, Math.SQRT2);
+		}
+	}
+	for (let y = height - 1; y >= 0; y--) {
+		for (let x = width - 1; x >= 0; x--) {
+			relax(x, y, 1, 0, 1);
+			relax(x, y, 0, 1, 1);
+			relax(x, y, 1, 1, Math.SQRT2);
+			relax(x, y, -1, 1, Math.SQRT2);
+		}
+	}
+	return distance;
+}
+
+/** Each cell averaged with its neighbours within one cell. */
+function smooth(values: ReadonlyArray<number>, columns: number, rows: number): number[] {
+	let result: number[] = [];
+	for (let row = 0; row < rows; row++) {
+		for (let column = 0; column < columns; column++) {
+			let sum = 0;
+			let count = 0;
+			for (let dy = -1; dy <= 1; dy++) {
+				for (let dx = -1; dx <= 1; dx++) {
+					let x = column + dx;
+					let y = row + dy;
+					if (x < 0 || y < 0 || x >= columns || y >= rows) continue;
+					sum += values[y * columns + x] ?? 0;
+					count++;
+				}
+			}
+			result.push(sum / count);
+		}
+	}
+	return result;
+}
+
+/** A share to three decimals, so the saved grid stays short. */
+function round(share: number): number {
+	return Math.round(share * 1000) / 1000;
+}

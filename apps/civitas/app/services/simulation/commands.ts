@@ -846,7 +846,7 @@ function planTrunk(
  * from, each network's first design along one shared route. Undefined for a building already
  * joined or no source at all; null for a source no line of the city's lies within reach of.
  */
-function planConnection(
+export function planConnection(
 	world: World,
 	type: BuildingType,
 	footprint: Rect,
@@ -2690,7 +2690,7 @@ function awayFromHomes(world: World, from: Point): Point {
 }
 
 /** The spot nearest `at` where `type`'s site rules hold, within `WORKS_SITE_TILES`; null when none do. */
-function worksSiteNear(
+export function worksSiteNear(
 	world: World,
 	government: Government,
 	type: BuildingType,

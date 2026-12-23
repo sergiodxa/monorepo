@@ -9,6 +9,7 @@ import type { Point } from "~/app/services/simulation/geometry";
 import type { PlantReport } from "~/app/services/simulation/waste";
 
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { groundwaterYieldAt } from "~/app/services/simulation/groundwater";
 import { toUnits } from "~/app/services/simulation/money";
 
 import type { Locale } from "./language";
@@ -37,7 +38,10 @@ function describeElevation(locale: Locale, view: WorldView, tile: Point): string
 		: locale.t("inspector.waterSurface", { meters: locale.integer(meters) });
 }
 
-/** The water table under `tile`, when an aquifer lies there and the tile is land. */
+/**
+ * How deep the water wells pump stands under `tile`, and the share of its capacity a well there
+ * yields, when an aquifer lies there and the tile is land.
+ */
 function waterTableRow(locale: Locale, view: WorldView, tile: Point): Facts {
 	let table = waterTable(view);
 	if (table === null || view.layers.terrain.get(tile) === TERRAIN.water) return [];
@@ -47,7 +51,10 @@ function waterTableRow(locale: Locale, view: WorldView, tile: Point): Facts {
 		depth <= 0
 			? locale.t("inspector.waterAtSurface")
 			: locale.t("inspector.waterBelow", { meters: locale.integer(depth) });
-	return [[locale.t("inspector.waterTable"), value]];
+	return [
+		[locale.t("inspector.waterTable"), value],
+		[locale.t("inspector.waterYield"), locale.percent(groundwaterYieldAt(table.aquifer, tile))],
+	];
 }
 
 /** The key a code has in one of the catalog's code tables. */
