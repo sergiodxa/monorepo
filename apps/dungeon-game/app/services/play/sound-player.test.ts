@@ -29,6 +29,11 @@ class FakeContext extends EventTarget {
 		this.dispatchEvent(new Event("statechange"));
 	}
 
+	/** Stands still until it is resumed. */
+	async suspend(): Promise<void> {
+		this.state = "suspended";
+	}
+
 	/** Ends for good. */
 	async close(): Promise<void> {
 		this.state = "closed";
@@ -103,4 +108,21 @@ test("leaving the page closes the audio in use", () => {
 	leaving.abort();
 
 	expect(FakeContext.made[0]!.state).toBe("closed");
+});
+
+test("the audio rests while the page is out of sight, and goes on after it", () => {
+	let player = new SoundPlayer();
+	let { signal } = new AbortController();
+	player.rest(true);
+	expect(player.context).toBeNull();
+
+	player.unlock(signal);
+	player.rest(true);
+	expect(FakeContext.made[0]!.state).toBe("suspended");
+
+	player.rest(false);
+	vi.advanceTimersByTime(600);
+	player.unlock(signal);
+	expect(FakeContext.made.map(({ state }) => state)).toEqual(["running"]);
+	expect(player.blocked).toBe(false);
 });

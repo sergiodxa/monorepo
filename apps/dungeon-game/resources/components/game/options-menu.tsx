@@ -41,7 +41,11 @@ const STEP = { width: 7, gap: 2, height: 10 } as const;
 namespace Volume {
 	export interface Props {
 		label: string;
+		/** The option it changes. */
+		name: "volume" | "music";
 		value: number;
+		/** Whether the menu opens on it. */
+		isFirst?: boolean;
 	}
 }
 
@@ -63,12 +67,12 @@ function slide(event: Event): void {
 }
 
 /**
- * The volume as ten steps that light up. A native slider lies over them, unseen, so the arrows, the
+ * A volume as ten steps that light up. A native slider lies over them, unseen, so the arrows, the
  * mouse and a screen reader all move the same control.
  */
 function Volume(handle: Handle<Volume.Props>) {
 	return () => {
-		let { label, value } = handle.props;
+		let { isFirst = false, label, name, value } = handle.props;
 		return (
 			<label
 				mix={css({
@@ -107,12 +111,12 @@ function Volume(handle: Handle<Volume.Props>) {
 					))}
 					<input
 						type="range"
-						name="volume"
+						name={name}
 						min={0}
 						max={LOUDEST}
 						step={1}
 						value={value}
-						autofocus
+						autofocus={isFirst}
 						mix={[
 							css({
 								position: "absolute",
@@ -239,7 +243,8 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 					<div style={{ inlineSize: atMost(device === "touch" ? 290 : 222) }}>
 						<Heading id={`${id}-title`}>{t("options.title")}</Heading>
 						<div mix={css({ marginBlock: `${px(5)} ${px(9)}` })}>
-							<Volume label={t("options.volume")} value={options.volume} />
+							<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
+							<Volume name="music" label={t("options.music")} value={options.music} />
 							<LanguageRow label={t("options.language")} value={language} />
 							{fullScreenWay === null ? null : (
 								<div mix={css({ marginInline: px(-4) })}>

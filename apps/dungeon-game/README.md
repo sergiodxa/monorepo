@@ -58,7 +58,7 @@ Doors, stairs and passages are also taken by walking into them, once no foe is a
 - Crystals, experience that only a prayer applies, and a bag left behind after a fall
 - A new playthrough begins by creating the character: hair, skin, eyes and clothes, chosen only once
 - Every drawing and sound made from code with `@sdxc/raster` and `@sdxc/synth`
-- A title screen, and options for the volume, the language and the full screen
+- A title screen, and options for the sounds, the music, the language and the full screen
 - An iPhone opens it without the browser's bars from its home screen, and the options say how
 - English and Spanish, following the browser until the player chooses
 - The playthrough is kept in the browser, saved whenever the character is home or reaches the town

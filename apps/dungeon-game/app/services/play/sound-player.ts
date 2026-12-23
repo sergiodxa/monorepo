@@ -34,6 +34,20 @@ export class SoundPlayer {
 	/** The audio's clock the last time it was looked at, and when that was. */
 	#clock = { audio: 0, page: 0 };
 
+	/** The audio in use, for the music to play through; null until the player touches the page. */
+	get context(): AudioContext | null {
+		return this.#context;
+	}
+
+	/** Stops all sound while the page is out of sight, and goes on from the same place once it is back. */
+	rest(isHidden: boolean): void {
+		let context = this.#context;
+		if (context === null || context.state === "closed") return;
+		this.#clock = { audio: -1, page: performance.now() };
+		if (isHidden) void wrap(() => context.suspend());
+		else this.#resume(context);
+	}
+
 	/**
 	 * Starts the audio from a key press, a click or a gamepad button, and prepares every sound without
 	 * blocking. It can be asked on every press, since only the browser knows which one it accepts.

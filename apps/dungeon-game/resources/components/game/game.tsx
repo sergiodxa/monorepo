@@ -45,7 +45,15 @@ import {
 import { isMenuKey, Input, PAD } from "~/app/services/play/input";
 import { chooseLanguage, translatorFor } from "~/app/services/play/language";
 import { LESSONS, Teacher } from "~/app/services/play/lessons";
-import { DEFAULT_OPTIONS, OPTIONS_KEY, pickOption, readOptions } from "~/app/services/play/options";
+import { calmAfter, moodOf } from "~/app/services/play/music-mood";
+import { MusicPlayer } from "~/app/services/play/music-player";
+import {
+	DEFAULT_OPTIONS,
+	isSilenced,
+	OPTIONS_KEY,
+	pickOption,
+	readOptions,
+} from "~/app/services/play/options";
 import { densityFor, fitPage, holdStill, SAFE } from "~/app/services/play/page";
 import { Renderer } from "~/app/services/play/renderer";
 import { SoundPlayer } from "~/app/services/play/sound-player";
@@ -214,6 +222,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let effects = new Effects();
 	let input = new Input();
 	let sounds = new SoundPlayer();
+	let music = new MusicPlayer();
+	/** Seconds of play since the last foe awake, which a fight's music waits for. */
+	let calm = Number.POSITIVE_INFINITY;
 	let renderer: Renderer | null = null;
 	let status: "loading" | "playing" | "failed" = "loading";
 	/** What is on the page now, compared each frame so it only renders on a change. */
@@ -387,7 +398,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Leaves the title for the game. */
 	function play(): void {
 		dialogOf(TITLE_ID)?.close();
-		if (sounds.blocked && options.volume > 0) say(silentText);
+		if (sounds.blocked && !isSilenced(options)) say(silentText);
 	}
 
 	/** How to turn the sound on, for the device in use. */
@@ -526,6 +537,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function applyOptions(next: Options): void {
 		options = next;
 		sounds.volume = options.volume;
+		music.volume = options.music;
 		language = options.language ?? chooseLanguage(navigator.languages);
 		t = translatorFor(language);
 		document.documentElement.lang = language;
@@ -767,7 +779,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			device: input.device,
 			lesson,
 			corner: cornerNow(),
-			silent: sounds.blocked && options.volume > 0,
+			silent: sounds.blocked && !isSilenced(options),
 			use: useOf(engine),
 			panel: isTouch && upright ? panelHeight(innerWidth, innerHeight) : 0,
 			covered,
@@ -804,6 +816,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		return { ...controls, attack: false, block: false, dodge: false, item: false, swap: false };
 	}
 
+	/**
+	 * Plays what goes with this moment, lower while the game is paused. The options have it at its real
+	 * level, so the player sets it by ear.
+	 */
+	function playMusic(dialog: HTMLDialogElement | null): void {
+		let isTitle = dialogOf(TITLE_ID)?.open === true;
+		let isPaused = dialogOf(MENU_ID)?.open === true && dialog?.id !== OPTIONS_ID;
+		let { signal } = handle;
+		music.play(sounds.context, moodOf(engine, calm, isTitle), { isPaused, signal });
+	}
+
 	/** One frame: reads the devices, advances the engine by whole steps, and draws. */
 	function frame(seconds: number, time: number): void {
 		let pad = navigator.getGamepads?.().find((one) => one !== null) ?? null;
@@ -827,6 +850,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				engine.step(settled);
 				late -= FIXED_STEP;
 			}
+			calm = calmAfter(calm, engine, seconds);
 			let events = engine.takeEvents();
 			react(events);
 			learn(events);
@@ -834,6 +858,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			effects.step(engine, seconds);
 			refresh(seconds);
 		}
+		playMusic(dialog);
 		refreshTouch();
 		if (artwork !== null && wardrobe !== null && dialogOf(TITLE_ID)?.open !== true) {
 			renderer?.draw({ game: engine, artwork, wardrobe, effects, time });
@@ -893,6 +918,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		document.addEventListener(
 			"visibilitychange",
 			() => {
+				sounds.rest(document.hidden);
 				if (document.hidden) rest();
 			},
 			{ signal },
@@ -962,7 +988,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (next === options) return;
 		applyOptions(next);
 		keepOptions();
-		sounds.play("ready", 0.4);
+		if (field.name !== "music") sounds.play("ready", 0.4);
 		void handle.update();
 	}
 
@@ -1207,13 +1233,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					eraseId={ERASE_ID}
 					silent={silent ? silentText() : null}
 					isTouch={device === "touch"}
-					muted={options.volume === 0}
+					muted={isSilenced(options)}
 				/>
 				<PauseMenu
 					id={MENU_ID}
 					t={t}
 					progress={engine.progress}
-					muted={options.volume === 0}
+					muted={isSilenced(options)}
 					pictures={picturesOf(wardrobe)}
 					paint={look.paint}
 					optionsId={OPTIONS_ID}

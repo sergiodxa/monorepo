@@ -24,7 +24,8 @@ export default {
 	},
 	options: {
 		title: "Options",
-		volume: "Volume",
+		volume: "Sounds",
+		music: "Music",
 		language: "Language",
 		muted: "Sound off",
 		fullScreen: "Full screen",

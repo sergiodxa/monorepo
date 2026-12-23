@@ -8,10 +8,10 @@
 
 import { expect, test } from "vitest";
 
-import { DEFAULT_OPTIONS, pickOption, readOptions } from "./options";
+import { DEFAULT_OPTIONS, isSilenced, pickOption, readOptions } from "./options";
 
 test("reads back what was written", async () => {
-	let options = { volume: 3 };
+	let options = { volume: 3, music: 7 };
 
 	expect(await readOptions(JSON.stringify(options))).toEqual(options);
 });
@@ -33,17 +33,21 @@ test.each([
 });
 
 test("a game an earlier version left switched off sounds again", async () => {
-	expect(await readOptions('{"sound":false,"volume":8}')).toEqual({ volume: 8 });
+	expect(await readOptions('{"sound":false,"volume":8}')).toEqual(DEFAULT_OPTIONS);
 });
 
 test("a language the player picked is read back with the volume", async () => {
-	expect(await readOptions('{"volume":3,"language":"es"}')).toEqual({ volume: 3, language: "es" });
+	expect(await readOptions('{"volume":3,"language":"es"}')).toEqual({
+		volume: 3,
+		music: 3,
+		language: "es",
+	});
 });
 
 test.each(['{"volume":3}', '{"volume":3,"language":"fr"}', '{"volume":3,"language":null}'])(
 	"%s keeps its volume and leaves the language to the browser",
 	async (stored) => {
-		expect(await readOptions(stored)).toStrictEqual({ volume: 3 });
+		expect(await readOptions(stored)).toStrictEqual({ volume: 3, music: 3 });
 	},
 );
 
@@ -57,8 +61,9 @@ test("a damaged volume leaves the language picked", async () => {
 test("changing the volume leaves the language to the browser until one is picked", () => {
 	let louder = pickOption(DEFAULT_OPTIONS, { name: "volume", value: "9" });
 
-	expect(louder).toStrictEqual({ volume: 9 });
+	expect(louder).toStrictEqual({ ...DEFAULT_OPTIONS, volume: 9 });
 	expect(pickOption(louder, { name: "language", value: "es" })).toEqual({
+		...DEFAULT_OPTIONS,
 		volume: 9,
 		language: "es",
 	});
@@ -78,14 +83,41 @@ test("each control changes its own option", () => {
 test("the lessons learned are read back, and a first visit has none to read", async () => {
 	expect(await readOptions('{"volume":3,"learned":["walk","swap"]}')).toStrictEqual({
 		volume: 3,
+		music: 3,
 		learned: ["walk", "swap"],
 	});
-	expect(await readOptions('{"volume":3,"learned":["fly"]}')).toStrictEqual({ volume: 3 });
-	expect(await readOptions('{"volume":3,"learned":[]}')).toStrictEqual({ volume: 3, learned: [] });
+	expect(await readOptions('{"volume":3,"learned":["fly"]}')).toStrictEqual({
+		volume: 3,
+		music: 3,
+	});
+	expect(await readOptions('{"volume":3,"learned":[]}')).toStrictEqual({
+		volume: 3,
+		music: 3,
+		learned: [],
+	});
 });
 
 test("changing an option keeps the lessons learned", () => {
-	let options = { volume: 3, learned: ["walk"] } as const;
+	let options = { volume: 3, music: 5, learned: ["walk"] } as const;
 
 	expect(pickOption(options, { name: "volume", value: "4" })).toEqual({ ...options, volume: 4 });
+});
+
+test.each([
+	['{"volume":10}', 5],
+	['{"volume":2}', 2],
+	['{"volume":0}', 0],
+	['{"volume":8,"music":99}', 5],
+	['{"volume":2,"music":9}', 9],
+	['{"volume":8,"music":0}', 0],
+])("%s has its music at %d", async (stored, music) => {
+	expect((await readOptions(stored)).music).toBe(music);
+});
+
+test("the music has a volume of its own", () => {
+	let quieter = pickOption(DEFAULT_OPTIONS, { name: "music", value: "2" });
+
+	expect(quieter).toEqual({ ...DEFAULT_OPTIONS, music: 2 });
+	expect(isSilenced({ ...quieter, volume: 0 })).toBe(false);
+	expect(isSilenced({ volume: 0, music: 0 })).toBe(true);
 });
