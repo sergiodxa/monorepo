@@ -48,7 +48,7 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 					<meta charSet="utf-8" data-rmx-key="charset" />
 					<meta
 						name="viewport"
-						content="width=device-width, initial-scale=1"
+						content="width=device-width, initial-scale=1, viewport-fit=cover"
 						data-rmx-key="viewport"
 					/>
 					<title>{title === undefined ? SITE_NAME : `${title} · ${SITE_NAME}`}</title>

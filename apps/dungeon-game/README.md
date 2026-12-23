@@ -17,8 +17,8 @@ empty.
 
 ## Controls
 
-The keyboard and the gamepad both work at any moment, and the page names the buttons of the last one
-used.
+The keyboard, the gamepad and a touch screen all work at any moment, and the page names the buttons
+of the last one used.
 
 | Action                     | Keyboard | Gamepad              |
 | -------------------------- | -------- | -------------------- |
@@ -30,6 +30,14 @@ used.
 | Change the belt's item     | R        | Arrows left or right |
 | Run                        | Shift    | L2                   |
 | Pause                      | Escape   | Options              |
+
+On a touch screen, a stick appears where the left thumb lands: inside its ring the character walks,
+and past it they run. The right side has the buttons for attack, shield, dodge or use, and the belt.
+Touching the belt at the top changes its item too. Held upright, the game is above and the buttons
+have their own area below. A key or a gamepad button hides them, and a touch brings them back.
+
+The game teaches each control in one line, the first time it is needed, and remembers it in the
+browser. The whole list is in the options.
 
 ## Features
 

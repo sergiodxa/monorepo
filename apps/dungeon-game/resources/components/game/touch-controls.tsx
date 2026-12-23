@@ -1,0 +1,328 @@
+/**
+ * The controls on a touch screen, over the game or below it: the stick appears where the left thumb
+ * lands, and the buttons wait for the right one. They redraw apart from the page, only when a button
+ * looks different, while the stick follows the thumb on every frame.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import { css, on, ref } from "remix/component";
+
+import type { Drawing } from "./item-art";
+import type { Spot, TouchControl, TouchPad } from "./touch";
+import type { TouchState } from "./touch-art";
+import type { TouchView } from "./touch-view";
+
+import { SAFE } from "./page";
+import { EM } from "./pixel-font";
+import { PixelIcon, px } from "./pixel-icon";
+import { CONTROL_SIZES, EDGE, layTouch } from "./touch";
+import {
+	attackIcon,
+	beltButton,
+	COUNT_PLACE,
+	shieldIcon,
+	STICK_SIZES,
+	stickKnob,
+	stickRing,
+	TOUCH_ICONS,
+	touchButton,
+} from "./touch-art";
+
+/** What the page tells the controls on each frame. */
+export interface TouchScene {
+	/** What the buttons show, or null while there is nothing to play. */
+	view: TouchView | null;
+	/** Whether the controls have an area of their own below the game. */
+	upright: boolean;
+	/** How many CSS pixels one unit of the game takes. */
+	unit: number;
+}
+
+/** Shows a moment of the game on the controls. */
+export type ShowTouch = (scene: TouchScene) => void;
+
+/** The stick, drawn once walking and once running. */
+const STICKS = [false, true].map((running) => ({
+	running,
+	ring: stickRing(running),
+	knob: stickKnob(running),
+}));
+
+/** How a button is drawn. What cannot be used now is there, but off. */
+function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawing {
+	let state: TouchState = isHeld ? "pressed" : "rest";
+	let size = CONTROL_SIZES[name];
+	switch (name) {
+		case "attack": {
+			let { charge, skin, sword } = view;
+			return touchButton({ size, state, charge, icon: attackIcon(sword, skin) });
+		}
+		case "block": {
+			let { shield } = view;
+			return touchButton({
+				size,
+				state: shield === null ? "off" : state,
+				icon: shieldIcon(shield),
+			});
+		}
+		case "dodge":
+			return touchButton({ size, state, icon: TOUCH_ICONS[view.use] });
+		case "item":
+			return beltButton(view.item, view.count === 0 ? "off" : state);
+		default:
+			return touchButton({ size, state, icon: TOUCH_ICONS[name] });
+	}
+}
+
+namespace RoundButton {
+	export interface Props {
+		spot: Spot;
+		drawing: Drawing;
+		/** How many are left of what it uses. */
+		count?: number;
+	}
+}
+
+/** A button in its place, with the number of what it uses. */
+function RoundButton(handle: Handle<RoundButton.Props>) {
+	return () => {
+		let { count, drawing, spot } = handle.props;
+		return (
+			<div
+				style={{ left: `${spot.x - spot.radius}px`, top: `${spot.y - spot.radius}px` }}
+				mix={css({ position: "absolute" })}
+			>
+				<PixelIcon grid={drawing.grid} palette={drawing.palette} />
+				{count === undefined ? null : (
+					<span
+						mix={css({
+							position: "absolute",
+							insetInlineStart: px(COUNT_PLACE.x),
+							insetBlockStart: px(COUNT_PLACE.y),
+							inlineSize: px(COUNT_PLACE.width),
+							lineHeight: px(COUNT_PLACE.height),
+							textAlign: "center",
+							textShadow: "none",
+							color: count === 0 ? "#8c84a8" : "#ffffff",
+						})}
+					>
+						{count}
+					</span>
+				)}
+			</div>
+		);
+	};
+}
+
+namespace TouchControls {
+	export interface Props {
+		/** Where the fingers are kept. */
+		pad: TouchPad;
+		/** What the pause says to a screen reader. */
+		pause: string;
+		/** Whether a finger is what plays now. Until it is, the first touch only brings the buttons. */
+		isTouch: boolean;
+		/** Receives the function that shows each frame. */
+		onReady: (show: ShowTouch) => void;
+	}
+}
+
+/** Covers the safe part of the page, listens to every finger on it and shows the controls. */
+export function TouchControls(handle: Handle<TouchControls.Props>) {
+	let area: HTMLElement | null = null;
+	let ring: HTMLElement | null = null;
+	let knob: HTMLElement | null = null;
+	let size = { width: 0, height: 0 };
+	let scene: TouchScene = { view: null, upright: false, unit: 1 };
+	let layout = layTouch({ ...size, upright: false, peaceful: true, unit: 1 });
+	/** What the buttons looked like when they were last drawn. */
+	let drawn = "";
+
+	/** Puts the stick under the thumb. Held upright it waits in its place, and sideways it goes away. */
+	function moveStick(): void {
+		if (ring === null || knob === null) return;
+		let { stick } = handle.props.pad;
+		let waits = stick === null && scene.upright;
+		let origin = stick?.origin ?? layout.rest;
+		let at = stick?.at ?? layout.rest;
+		for (let [node, place, wide] of [
+			[ring, origin, STICK_SIZES.ring],
+			[knob, at, STICK_SIZES.knob],
+		] as const) {
+			let half = (wide * layout.pixel) / 2;
+			node.style.translate = `${Math.round(place.x - half)}px ${Math.round(place.y - half)}px`;
+			node.style.visibility = stick === null && !waits ? "hidden" : "visible";
+			node.style.opacity = waits ? "0.55" : "1";
+			node.dataset["running"] = String(stick?.running ?? false);
+		}
+	}
+
+	/** Shows a frame, laying the controls out again when something moved them. */
+	function show(next: TouchScene): void {
+		scene = next;
+		let { isTouch, pad } = handle.props;
+		let { unit, upright, view } = scene;
+		let held = view === null || !isTouch ? "" : [...pad.held].join();
+		let look = JSON.stringify([size, isTouch, scene, held]);
+		if (look !== drawn) {
+			drawn = look;
+			layout = layTouch({ ...size, upright, unit, peaceful: view?.peaceful ?? true });
+			pad.arrange(layout);
+			void handle.update();
+		}
+		moveStick();
+	}
+
+	/** Whether an event is of a finger, or of a pen, which plays as one. */
+	function isFinger({ pointerType }: PointerEvent): boolean {
+		return pointerType === "touch" || pointerType === "pen";
+	}
+
+	/** Where a finger is inside of the area. */
+	function placeOf({ clientX, clientY }: PointerEvent) {
+		let box = area?.getBoundingClientRect();
+		return { x: clientX - (box?.left ?? 0), y: clientY - (box?.top ?? 0) };
+	}
+
+	/** Whether a touch is a swipe from a side of the screen, which belongs to the browser. */
+	function startsAtEdge({ changedTouches }: TouchEvent): boolean {
+		let box = area?.getBoundingClientRect();
+		if (box === undefined) return false;
+		return [...changedTouches].some(
+			({ clientX }) => clientX < box.left + EDGE || clientX > box.right - EDGE,
+		);
+	}
+
+	/** Takes a finger that lands, once the controls are on the screen. */
+	function press(event: PointerEvent): void {
+		let { isTouch, pad } = handle.props;
+		if (isFinger(event) && isTouch && scene.view !== null)
+			pad.press(event.pointerId, placeOf(event));
+	}
+
+	return () => {
+		let { isTouch, onReady, pad, pause } = handle.props;
+		let { view } = scene;
+		onReady(show);
+		let held = pad.held;
+		return (
+			<div
+				data-touch
+				mix={[
+					css({
+						position: "absolute",
+						insetBlock: `${SAFE.top} ${SAFE.bottom}`,
+						insetInline: `${SAFE.left} ${SAFE.right}`,
+						touchAction: "none",
+					}),
+					ref((node: HTMLElement, signal) => {
+						area = node;
+						let observer = new ResizeObserver(() => {
+							size = { width: node.clientWidth, height: node.clientHeight };
+							pad.clear();
+						});
+						observer.observe(node);
+						signal.addEventListener("abort", () => observer.disconnect());
+						let hold = (event: TouchEvent) => {
+							if (event.cancelable && !startsAtEdge(event)) event.preventDefault();
+						};
+						node.addEventListener("touchstart", hold, { signal, passive: false });
+						node.addEventListener("touchmove", hold, { signal, passive: false });
+					}),
+					on("pointerdown", (event) => press(event)),
+					on("pointermove", (event) => pad.move(event.pointerId, placeOf(event))),
+					on("pointerup", (event) => pad.lift(event.pointerId)),
+					on("pointercancel", (event) => pad.lift(event.pointerId)),
+					on("lostpointercapture", (event) => pad.lift(event.pointerId)),
+					on("contextmenu", (event) => event.preventDefault()),
+				]}
+			>
+				<div
+					hidden={!isTouch || view === null}
+					style={{ "--pixel": `${layout.pixel}px` }}
+					mix={css({ fontSize: px(EM), pointerEvents: "none" })}
+				>
+					<div
+						aria-hidden="true"
+						mix={[
+							css({
+								position: "absolute",
+								"&[data-running=true] > :first-child, &[data-running=false] > :last-child": {
+									display: "none",
+								},
+							}),
+							ref((node: HTMLElement) => (ring = node)),
+						]}
+					>
+						{STICKS.map((stick) => (
+							<PixelIcon
+								key={String(stick.running)}
+								grid={stick.ring.grid}
+								palette={stick.ring.palette}
+							/>
+						))}
+					</div>
+					<div
+						aria-hidden="true"
+						mix={[
+							css({
+								position: "absolute",
+								"&[data-running=true] > :first-child, &[data-running=false] > :last-child": {
+									display: "none",
+								},
+							}),
+							ref((node: HTMLElement) => (knob = node)),
+						]}
+					>
+						{STICKS.map((stick) => (
+							<PixelIcon
+								key={String(stick.running)}
+								grid={stick.knob.grid}
+								palette={stick.knob.palette}
+							/>
+						))}
+					</div>
+					{view === null
+						? null
+						: [...layout.buttons].map(([name, spot]) => {
+								let drawing = drawButton(name, view, held.has(name));
+								let button = (
+									<RoundButton
+										spot={spot}
+										drawing={drawing}
+										count={name === "item" ? view.count : undefined}
+									/>
+								);
+								return name === "pause" ? (
+									<button
+										key={name}
+										type="button"
+										name="intent"
+										value="pause"
+										aria-label={pause}
+										data-control={name}
+										mix={css({
+											margin: "0",
+											padding: "0",
+											border: "0",
+											background: "none",
+											font: "inherit",
+										})}
+									>
+										{button}
+									</button>
+								) : (
+									<div key={name} data-control={name} aria-hidden="true">
+										{button}
+									</div>
+								);
+							})}
+				</div>
+			</div>
+		);
+	};
+}

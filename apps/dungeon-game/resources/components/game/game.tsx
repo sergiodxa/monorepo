@@ -19,38 +19,51 @@ import type { Controls, GameEvent, GearKind, Speech, TradeId } from "~/app/servi
 
 import { FIXED_STEP } from "~/app/services/game/balance";
 import { Game as Engine } from "~/app/services/game/engine";
-import { TILE } from "~/app/services/game/floor";
+import { SCREEN, TILE } from "~/app/services/game/floor";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { readSave, SAVE_VERSION } from "~/app/services/game/save";
 import { TOWN_GROUND } from "~/app/services/game/town";
 
 import type { Artwork, HeroPictures, Wardrobe } from "./artwork";
+import type { Corner } from "./clearing";
+import type { Action } from "./hint";
 import type { Device } from "./input";
 import type { Language } from "./language";
+import type { Lesson } from "./lessons";
 import type { Options } from "./options";
 import type { SoundName } from "./sounds";
+import type { ShowTouch } from "./touch-controls";
+import type { Use } from "./touch-view";
 import type { Counter, Deal } from "./trade-offers";
 
 import { createArtwork, createWardrobe } from "./artwork";
 import { CharacterCreation } from "./character-creation";
+import { clearCorner } from "./clearing";
 import { Effects } from "./effects";
 import { frontMenu, MenuPad, steerMenu, steerMenuWithKey } from "./focus";
-import { keepPixel, Question } from "./game-dialog";
-import { ACTIONS, Hint } from "./hint";
+import { Question } from "./game-dialog";
+import { Hint } from "./hint";
 import { Input, PAD } from "./input";
 import { chooseLanguage, translatorFor } from "./language";
+import { LESSONS, Teacher } from "./lessons";
 import { pickLook } from "./look-editor";
 import { Notice } from "./notice";
 import { DEFAULT_OPTIONS, OPTIONS_KEY, pickOption, readOptions } from "./options";
 import { OptionsMenu } from "./options-menu";
+import { densityFor, fitPage, holdStill, SAFE } from "./page";
 import { PauseMenu } from "./pause-menu";
 import { EM, FONT_FAMILY, LINE, loadFont } from "./pixel-font";
 import { px } from "./pixel-icon";
 import { Renderer } from "./renderer";
 import { SoundPlayer } from "./sound-player";
 import { closedText, isSameSpeech, SpeechWindow } from "./speech";
+import { DETAIL } from "./sprite";
+import { Strip } from "./strip";
 import { TitleScreen } from "./title-screen";
+import { isUpright, panelHeight, STATUS } from "./touch";
+import { TouchControls } from "./touch-controls";
+import { useOf, viewOf } from "./touch-view";
 import { TRADE_INTENT, TradeMenu } from "./trade-menu";
 import { countersOf, refusalOf } from "./trade-offers";
 
@@ -81,6 +94,22 @@ const GEAR_NOTICES = {
 	lost: { sword: "lostSword", armor: "lostArmor", shield: "lostShield" },
 } as const satisfies Record<string, Record<GearKind, string>>;
 
+/** The control each lesson shows the button of. */
+const LESSON_ACTIONS = {
+	walk: "move",
+	item: "item",
+	swap: "swap",
+	attack: "attack",
+	block: "block",
+	dodge: "dodge",
+} as const satisfies Record<Lesson, Action>;
+
+/** A device whose only way in is a finger, which shows the controls from the start. */
+const TOUCH_ONLY = "(hover: none) and (pointer: coarse)";
+
+/** A screen that takes fingers, also when a keyboard or a gamepad is connected to it. */
+const HAS_FINGERS = "(any-pointer: coarse)";
+
 /** How long a notice stays, in seconds. */
 const NOTICE_TIME = 5;
 
@@ -89,6 +118,12 @@ const NOTICE_TIME = 5;
  * speech takes up to 28% of the page there, and whoever talks may stand a little lower.
  */
 const LOWEST_FEET = 0.62;
+
+/**
+ * What the thumbs cover at the bottom of a screen held sideways, in CSS pixels, which the line of text
+ * there stays out of.
+ */
+const THUMBS = { left: 150, right: 200 } as const;
 
 /** The longest a frame can count for, so a page left in the background does not jump ahead. */
 const LONGEST_FRAME = 0.1;
@@ -176,17 +211,37 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		/** Whether the speech shows at the top, settled as it opens so it stays put until it closes. */
 		raised: boolean;
 		device: Device;
-		hints: boolean;
+		/** The control being taught. */
+		lesson: Lesson | null;
+		/** The corner for the line at the bottom; null while something moves through both. */
+		corner: Corner | null;
 		silent: boolean;
+		/** What the roll would do, which the prompt draws on a touch screen. */
+		use: Use;
+		/** How tall the area of the controls is below the game, in CSS pixels; 0 when there is none. */
+		panel: number;
+		/** Whether the controls lie over the lower corners of the game. */
+		covered: boolean;
 	} = {
 		prompt: null,
 		speech: null,
 		raised: false,
 		device: "keyboard",
-		hints: false,
+		lesson: null,
+		corner: "left",
 		silent: false,
+		use: "dodge",
+		panel: 0,
+		covered: false,
 	};
 	let options: Options = DEFAULT_OPTIONS;
+	let teacher = new Teacher();
+	/** The element that covers the page, which carries the size of a pixel for everything in it. */
+	let root: HTMLElement | null = null;
+	/** Shows a frame on the controls of a touch screen, once they are on the page. */
+	let showTouch: ShowTouch | null = null;
+	/** The line at the bottom, measured to find it a free corner. */
+	let strip: HTMLElement | null = null;
 	/** Whether the game's letters are ready, so no text is ever seen in another font. */
 	let hasFont = false;
 	let menuPad = new MenuPad();
@@ -267,6 +322,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (saved === null) return;
 		hasSave = true;
 		look = saved.look;
+		if (options.learned === undefined && saved.progress.day > 1) remember(LESSONS);
 		void open(new Engine(saved.seed, saved.progress));
 	}
 
@@ -295,16 +351,34 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		dialogOf(CREATION_ID)?.close();
 		draft = null;
 		let next = new Engine(systemSeed());
+		remember(teacher.learned);
 		void open(next);
 		save();
 		hasSave = true;
 		play();
 	}
 
+	/** Keeps the options in the browser. */
+	function keepOptions(): void {
+		wrap(() => localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)));
+	}
+
+	/** Keeps the lessons learned, which outlive the playthrough. */
+	function remember(learned: ReadonlyArray<Lesson>): void {
+		options = { ...options, learned };
+		teacher = new Teacher(learned);
+		keepOptions();
+	}
+
 	/** Leaves the title for the game. */
 	function play(): void {
 		dialogOf(TITLE_ID)?.close();
-		if (sounds.blocked && options.volume > 0) say(() => t("title.silent"));
+		if (sounds.blocked && options.volume > 0) say(silentText);
+	}
+
+	/** How to turn the sound on, for the device in use. */
+	function silentText(): string {
+		return t(input.device === "touch" ? "title.silentTouch" : "title.silent");
 	}
 
 	/** Goes one screen back from a menu; the title is the first one. */
@@ -404,7 +478,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		void handle.update();
 	}
 
-	/** Opens another part of the counter, with the pointer on its first offer unless it is on the parts. */
+	/**
+	 * Opens another part of the counter, where the keeper greets again since the last answer was about
+	 * the part before, with the pointer on its first offer unless the arrows are
+	 * moving through the parts.
+	 */
 	async function openSection(section: string): Promise<void> {
 		if (trade === null) return;
 		let { building } = trade;
@@ -413,7 +491,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		sounds.play("cursor", 0.3);
 		await handle.update();
 		let dialog = dialogOf(TRADE_ID);
-		if (document.activeElement?.closest("[data-tabs]") !== null) return;
+		let isOnParts = document.activeElement?.closest("[data-tabs]") !== null;
+		if (isOnParts && input.device !== "touch") return;
 		dialog?.querySelector<HTMLElement>("[data-offer]")?.focus();
 	}
 
@@ -564,9 +643,91 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 	}
 
+	/** Notes what the player learned by doing it, and keeps it. */
+	function learn(events: ReadonlyArray<GameEvent>): void {
+		if (teacher.watch(engine, events)) keepLessons();
+	}
+
+	/** Keeps what the teacher knows now. */
+	function keepLessons(): void {
+		options = { ...options, learned: teacher.learned };
+		keepOptions();
+	}
+
+	/** What to teach now, one thing at a time and only while nothing else is being said. */
+	function lessonNow(): Lesson | null {
+		if (status !== "playing" || frontMenu() !== null) return null;
+		if (notice !== null || engine.speech !== null) return null;
+		return teacher.next(engine);
+	}
+
+	/** The corner where the line at the bottom covers nobody, or null while there is none. */
+	function cornerNow(): Corner | null {
+		let before = shown.corner ?? "left";
+		let canvas = document.querySelector<HTMLCanvasElement>("[data-stage] canvas");
+		let stage = canvas?.parentElement?.getBoundingClientRect();
+		if (strip?.isConnected !== true || renderer === null || canvas === null) return before;
+		if (stage === undefined) return before;
+		let unit = unitOf(canvas);
+		return clearCorner(
+			engine,
+			{
+				window: { width: stage.width / unit, height: canvas.height / DETAIL },
+				line: {
+					width: (strip.offsetWidth + 2) / unit,
+					height: (stage.bottom - strip.getBoundingClientRect().top) / unit,
+				},
+				margin: {
+					left: shown.covered ? THUMBS.left / unit : 0,
+					right: shown.covered ? THUMBS.right / unit : 0,
+				},
+				depth: renderer.depthOf(engine),
+			},
+			before,
+		);
+	}
+
+	/** How many CSS pixels a unit of the game takes. */
+	function unitOf(canvas: HTMLCanvasElement): number {
+		return (canvas.clientHeight / canvas.height) * DETAIL;
+	}
+
+	/** Shows this moment on the controls of the screen, which go away behind a menu. */
+	function refreshTouch(): void {
+		let canvas = document.querySelector<HTMLCanvasElement>("[data-stage] canvas");
+		if (canvas === null || canvas.height === 0) return;
+		let unit = unitOf(canvas);
+		root?.style.setProperty("--status", `${STATUS.height * unit}px`);
+		let isPlaying = status === "playing" && frontMenu() === null;
+		showTouch?.({
+			view: isPlaying ? viewOf(engine, look) : null,
+			upright: isUpright(window.innerWidth, window.innerHeight),
+			unit,
+		});
+	}
+
+	/** Gives the game its box, which it fills to the edge on a touch screen, whatever plays it. */
+	function fitStage(box: HTMLElement): void {
+		let size = { width: box.clientWidth, height: box.clientHeight };
+		let density = window.devicePixelRatio;
+		let room = { width: SCREEN.width * DETAIL, height: SCREEN.height * DETAIL };
+		renderer?.resize(
+			size,
+			matchMedia(HAS_FINGERS).matches ? densityFor(size, room, density) : density,
+		);
+	}
+
+	/** Changes the device in use, which a menu shows at once: its rows are taller for a finger. */
+	function useDevice(device: Device): void {
+		if (input.device === device && shown.device === device) return;
+		input.device = device;
+		if (root !== null) fitPage(root, device === "touch");
+	}
+
 	/** Renders the prompts again only when one of them changed. */
 	function refresh(seconds: number): void {
-		if (notice !== null) {
+		let isHidden = engine.place === "floor" && shown.corner === null;
+		if (notice !== null && !isHidden) {
 			notice.left -= seconds;
 			if (notice.left <= 0) {
 				notice = null;
@@ -574,21 +735,37 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			}
 		}
 		let { speech } = engine;
-		let isLow = (renderer?.depthOf(engine) ?? 0) > LOWEST_FEET;
+		let lesson = lessonNow();
+		let isSeen = lesson === shown.lesson && shown.corner !== null;
+		if ((lesson === null || isSeen) && teacher.pass(lesson, seconds)) keepLessons();
+		let { innerHeight, innerWidth } = window;
+		let isTouch = input.device === "touch";
+		let upright = isUpright(innerWidth, innerHeight);
+		let covered = isTouch && !upright;
+		let isLow = covered || (renderer?.depthOf(engine) ?? 0) > LOWEST_FEET;
 		let next = {
 			prompt: promptText(),
 			speech,
 			raised: speech !== null && (shown.speech === null ? isLow : shown.raised),
 			device: input.device,
-			hints: engine.place === "home" && engine.progress.day === 1 && frontMenu() === null,
+			lesson,
+			corner: cornerNow(),
 			silent: sounds.blocked && options.volume > 0,
+			use: useOf(engine),
+			panel: isTouch && upright ? panelHeight(innerWidth, innerHeight) : 0,
+			covered,
 		};
+		if (next.device !== shown.device) useDevice(next.device);
 		let same =
 			next.prompt === shown.prompt &&
 			isSameSpeech(next.speech, shown.speech) &&
 			next.device === shown.device &&
-			next.hints === shown.hints &&
-			next.silent === shown.silent;
+			next.lesson === shown.lesson &&
+			next.corner === shown.corner &&
+			next.silent === shown.silent &&
+			next.use === shown.use &&
+			next.panel === shown.panel &&
+			next.covered === shown.covered;
 		if (same) return;
 		shown = next;
 		void handle.update();
@@ -623,7 +800,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			refresh(0);
 		} else if (status === "playing") {
 			menuPad.hush(pad);
-			if (pressed.has(PAD.options)) void pause();
+			if (pressed.has(PAD.options) || input.touch.takePause()) void pause();
 			let frozen = Math.min(seconds, effects.freeze);
 			effects.freeze -= frozen;
 			late += seconds - frozen;
@@ -633,11 +810,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				engine.step(settled);
 				late -= FIXED_STEP;
 			}
-			react(engine.takeEvents());
+			let events = engine.takeEvents();
+			react(events);
+			learn(events);
 			if (engine.trading !== null && trade === null) void openTrade(engine.trading);
 			effects.step(engine, seconds);
 			refresh(seconds);
 		}
+		refreshTouch();
 		if (artwork !== null && wardrobe !== null && dialogOf(TITLE_ID)?.open !== true) {
 			renderer?.draw({ game: engine, artwork, wardrobe, effects, time });
 		}
@@ -662,29 +842,43 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 		let box = canvas.closest<HTMLElement>("[data-stage]");
 		if (box !== null) {
-			let observer = new ResizeObserver(() => {
-				let size = { width: box.clientWidth, height: box.clientHeight };
-				renderer?.resize(size, window.devicePixelRatio);
-			});
+			let observer = new ResizeObserver(() => fitStage(box));
 			observer.observe(box);
 			signal.addEventListener("abort", () => observer.disconnect());
 		}
+		holdStill(signal);
 		let unlock = () => sounds.unlock(signal);
-		window.addEventListener("pointerdown", unlock, { signal });
+		for (let press of ["pointerdown", "pointerup", "touchend", "click"] as const) {
+			window.addEventListener(press, unlock, { signal });
+		}
+		window.addEventListener(
+			"pointerdown",
+			({ pointerType }) => {
+				if (pointerType === "touch") useDevice("touch");
+			},
+			{ signal },
+		);
 		window.addEventListener("gamepadconnected", unlock, { signal });
 		window.addEventListener("keydown", (event) => onKeyDown(event, unlock), { signal });
 		window.addEventListener("keyup", (event) => input.release(event.code), { signal });
-		window.addEventListener(
-			"blur",
+		let rest = () => {
+			input.clear();
+			void pause();
+		};
+		window.addEventListener("blur", rest, { signal });
+		window.addEventListener("pagehide", rest, { signal });
+		document.addEventListener(
+			"visibilitychange",
 			() => {
-				input.clear();
-				void pause();
+				if (document.hidden) rest();
 			},
 			{ signal },
 		);
 
 		let kept = wrap(() => localStorage.getItem(OPTIONS_KEY));
 		applyOptions(await readOptions(isSuccess(kept) ? kept.data : null));
+		teacher = new Teacher(options.learned);
+		if (matchMedia(TOUCH_ONLY).matches) useDevice("touch");
 		await loadFont();
 		hasFont = true;
 		await showTitle();
@@ -708,7 +902,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (event.metaKey || event.ctrlKey || event.altKey) return;
 		let dialog = frontMenu();
 		if (dialog !== null) {
-			input.device = "keyboard";
+			useDevice("keyboard");
 			let isHeld = event.repeat && event.key === "Enter";
 			let isOwn = isHeld || event.code === "Escape" || steerMenuWithKey(dialog, event.code);
 			if (isOwn) event.preventDefault();
@@ -733,7 +927,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let next = pickOption(options, field);
 		if (next === options) return;
 		applyOptions(next);
-		wrap(() => localStorage.setItem(OPTIONS_KEY, JSON.stringify(options)));
+		keepOptions();
 		sounds.play("ready", 0.4);
 		void handle.update();
 	}
@@ -757,15 +951,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	/**
-	 * Answers the buttons of the menus, and takes the pointer to any other control the mouse presses:
+	 * Answers the buttons of the menus. The first touch of an offer only shows what it is, as moving the
+	 * pointer to it does, and the next one takes it. It also takes the pointer to any other control the mouse presses:
 	 * Safari leaves the focus where it was, and the arrows go on from the focus. A double click counts
 	 * once, so its second half never answers the screen the first one opened.
 	 */
 	function onClick(event: Event): void {
 		if (event.isTrusted && event.target instanceof HTMLInputElement) event.target.focus();
 		let button = event.target instanceof Element ? event.target.closest("button") : null;
-		if (button === null || (event instanceof MouseEvent && event.detail > 1)) return;
+		if (button === null) return;
+		let isFirst = button !== document.activeElement;
+		if (input.device === "touch" && isFirst) button.focus({ preventScroll: true });
+		if (event instanceof MouseEvent && event.detail > 1) return;
 		if (button.value.startsWith(TRADE_INTENT)) {
+			if (input.device === "touch" && isFirst) return;
 			void press(button.value.slice(TRADE_INTENT.length));
 			return;
 		}
@@ -778,6 +977,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				break;
 			case "new":
 				void create();
+				break;
+			case "pause":
+				void pause();
 				break;
 			case "begin":
 				begin();
@@ -798,12 +1000,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/**
 	 * Keeps the focus of a menu where it is when the mouse presses an empty place, or presses again as
-	 * the second half of a double click, so the arrows always have a place to go on from.
+	 * the second half of a double click, so the arrows always have a place to go on from. Under a finger it never moves by
+	 * itself, which is how a click tells the first touch of an offer from the second.
 	 */
 	function onMouseDown(event: MouseEvent): void {
 		if (!(event.target instanceof Element) || event.target.closest("dialog") === null) return;
 		let isControl = event.target.closest("button, label, input") !== null;
-		if (!isControl || (event.detail > 1 && event.target.closest("button") !== null)) {
+		if (
+			input.device === "touch" ||
+			!isControl ||
+			(event.detail > 1 && event.target.closest("button") !== null)
+		) {
 			event.preventDefault();
 		}
 	}
@@ -818,7 +1025,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	return () => {
 		let { title } = handle.props;
 		let stick = t("controls.stick");
-		let { device, hints, prompt, raised, silent, speech } = shown;
+		let { corner, covered, device, lesson, panel, prompt, raised, silent, speech, use } = shown;
+		let isBelow = status === "playing" && engine.place === "floor";
 		let counters = countersNow();
 		let question = dealOf(trade?.asked ?? null)?.ask;
 		return (
@@ -836,8 +1044,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						fontSynthesis: "none",
 						textShadow: `${px(1)} ${px(1)} 0 #0a0818`,
 						userSelect: "none",
+						WebkitUserSelect: "none",
+						WebkitTouchCallout: "none",
+						WebkitTapHighlightColor: "transparent",
+						touchAction: "pan-y",
 					}),
-					ref((node: HTMLDivElement, signal) => keepPixel(node, signal)),
+					ref((node: HTMLDivElement, signal) => {
+						root = node;
+						let observer = new ResizeObserver(() => {
+							input.touch.clear();
+							fitPage(node, input.device === "touch");
+						});
+						observer.observe(node);
+						signal.addEventListener("abort", () => observer.disconnect());
+					}),
 					on("change", (event) => void onChange(event)),
 					on("input", (event) => onInput(event), true),
 					on("click", (event) => onClick(event)),
@@ -856,7 +1076,16 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				>
 					{title}
 				</h1>
-				<div data-stage mix={css({ position: "absolute", inset: "0", overflow: "hidden" })}>
+				<div
+					data-stage
+					style={{ insetBlockEnd: panel === 0 ? "0" : `calc(${panel}px + ${SAFE.bottom})` }}
+					mix={css({
+						position: "absolute",
+						insetBlockStart: SAFE.top,
+						insetInline: `${SAFE.left} ${SAFE.right}`,
+						overflow: "hidden",
+					})}
+				>
 					<canvas
 						role="img"
 						aria-label="Dungeon"
@@ -866,6 +1095,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						]}
 					/>
 				</div>
+				<TouchControls
+					pad={input.touch}
+					pause={t("menu.title")}
+					isTouch={device === "touch"}
+					onReady={(show) => (showTouch = show)}
+				/>
 				<div
 					role="status"
 					hidden={!hasFont}
@@ -876,7 +1111,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						pointerEvents: "none",
 					})}
 				>
-					{status === "playing" && notice === null ? null : (
+					{status === "playing" && (notice === null || isBelow) ? null : (
 						<Notice>
 							{status === "playing" ? notice?.text() : null}
 							{status === "loading" ? t("loading") : null}
@@ -885,48 +1120,38 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					)}
 				</div>
 				<footer
-					mix={css({
-						position: "absolute",
-						insetInline: "0",
-						insetBlockEnd: px(2),
-						pointerEvents: "none",
-					})}
+					style={{ insetBlockEnd: `calc(${panel}px + ${SAFE.bottom} + ${px(2)})` }}
+					mix={css({ position: "absolute", insetInline: "0", pointerEvents: "none" })}
 				>
 					<SpeechWindow t={t} speech={speech} raised={raised} device={device} />
 					{prompt === null || speech !== null || status !== "playing" ? null : (
 						<Notice>
-							<Hint action="dodge" device={device} stick={stick}>
+							<Hint action="dodge" device={device} stick={stick} use={use}>
 								{prompt}
 							</Hint>
 						</Notice>
 					)}
-					{hints && speech === null ? (
-						<Notice quiet>
-							<div
-								mix={css({
-									display: "flex",
-									flexWrap: "wrap",
-									gap: `${px(3)} ${px(10)}`,
-									"@media (hover: none) and (pointer: coarse)": { display: "none" },
-								})}
-							>
-								{ACTIONS.map((action) => (
-									<Hint key={action} action={action} device={device} stick={stick}>
-										{t(`controls.${action}`)}
-									</Hint>
-								))}
-							</div>
-							<p
-								mix={css({
-									margin: "0",
-									display: "none",
-									"@media (hover: none) and (pointer: coarse)": { display: "block" },
-								})}
-							>
-								{t("controls.touch")}
-							</p>
-						</Notice>
-					) : null}
+					<div
+						role="status"
+						style={{
+							marginInline: covered
+								? `calc(${THUMBS.left}px + ${SAFE.left}) calc(${THUMBS.right}px + ${SAFE.right})`
+								: "0",
+						}}
+					>
+						{notice === null || !isBelow ? null : (
+							<Strip loud corner={corner} onNode={(node) => (strip = node)}>
+								{notice.text()}
+							</Strip>
+						)}
+						{lesson === null || notice !== null ? null : (
+							<Strip corner={corner} onNode={(node) => (strip = node)}>
+								<Hint action={LESSON_ACTIONS[lesson]} device={device} stick={stick}>
+									{t(`lessons.${lesson}`)}
+								</Hint>
+							</Strip>
+						)}
+					</div>
 				</footer>
 				<TitleScreen
 					id={TITLE_ID}
@@ -935,7 +1160,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					hasSave={hasSave}
 					optionsId={OPTIONS_ID}
 					eraseId={ERASE_ID}
-					silent={silent}
+					silent={silent ? silentText() : null}
+					isTouch={device === "touch"}
 					muted={options.volume === 0}
 				/>
 				<PauseMenu
@@ -974,6 +1200,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						coins={engine.progress.coins}
 						crystals={trade.building === "guild" ? engine.progress.crystals : undefined}
 						sections={counters}
+						isTouch={device === "touch"}
 						section={trade.section}
 						paint={
 							trade.section === "paint"

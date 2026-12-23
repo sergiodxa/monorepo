@@ -15,6 +15,7 @@ export default {
 		new: "New game",
 		options: "Options",
 		silent: "Press a key or click to turn the sound on",
+		silentTouch: "Tap the screen to turn the sound on",
 		erase: "Start a new game?",
 		eraseNote:
 			"The game you have now is replaced when your new character begins. Until then, you can come back to it.",
@@ -281,7 +282,6 @@ export default {
 		swap: "Change what's on your belt",
 		pause: "Pause",
 		stick: "Left stick",
-		touch: "This prototype needs a keyboard or a gamepad.",
 	},
 	menu: {
 		title: "Paused",

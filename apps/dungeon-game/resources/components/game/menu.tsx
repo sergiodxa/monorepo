@@ -32,7 +32,7 @@ export function Pointer() {
 				flex: "none",
 				alignSelf: "start",
 				inlineSize: px(POINTER_WIDTH),
-				paddingBlockStart: px(3),
+				paddingBlockStart: `calc(${px(3)} + max(0px, round(down, (var(--finger, 0px) - ${px(14)}) / 2, 1px)))`,
 				visibility: "hidden",
 				"@media (prefers-reduced-motion: no-preference)": {
 					animation: "dungeon-pointer 0.8s steps(1, end) infinite",
@@ -64,7 +64,7 @@ export function Menu(handle: Handle<Menu.Props>) {
 			mix={[
 				css({ display: "grid" }),
 				on("pointermove", (event) => {
-					if (!(event.target instanceof Element)) return;
+					if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
 					let choice = event.target.closest("button");
 					if (choice !== document.activeElement) choice?.focus();
 				}),
@@ -107,6 +107,8 @@ export function Choice(handle: Handle<Choice.Props>) {
 				autofocus={autofocus}
 				mix={css({
 					display: "flex",
+					alignItems: "center",
+					minBlockSize: "var(--finger, 0px)",
 					margin: "0",
 					padding: `${px(1)} ${px(4)}`,
 					border: "0",

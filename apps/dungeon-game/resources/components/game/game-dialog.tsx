@@ -11,25 +11,9 @@ import type { Handle, RemixNode } from "remix/component";
 import { css, on } from "remix/component";
 
 import { Choice, Menu } from "./menu";
+import { atMost, SAFE } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
-
-/** The room every menu fits in, in pixels of the game; the page sizes a pixel by it. */
-const ROOM = { width: 320, height: 240 } as const;
-
-/**
- * Keeps `--pixel` at the most whole device pixels that let any menu fit in a box, so the letters and
- * the frames stay sharp and nothing has to scroll.
- */
-export function keepPixel(box: HTMLElement, signal: AbortSignal): void {
-	let observer = new ResizeObserver(() => {
-		let density = window.devicePixelRatio;
-		let room = Math.min(box.clientWidth / ROOM.width, box.clientHeight / ROOM.height);
-		box.style.setProperty("--pixel", `${Math.max(1, Math.floor(room * density)) / density}px`);
-	});
-	observer.observe(box);
-	signal.addEventListener("abort", () => observer.disconnect());
-}
 
 namespace GameDialog {
 	export interface Props {
@@ -43,7 +27,10 @@ namespace GameDialog {
 	}
 }
 
-/** Shows the dialog in the middle of the page, on a whole pixel so no letter is blurred. */
+/**
+ * Shows the dialog in the middle of the page, on a whole pixel so no letter is blurred. One taller than
+ * the page scrolls.
+ */
 export function GameDialog(handle: Handle<GameDialog.Props>) {
 	return () => {
 		let { children, covers = false, describedby, id, labelledby } = handle.props;
@@ -62,11 +49,13 @@ export function GameDialog(handle: Handle<GameDialog.Props>) {
 						translate: "round(-50%, 1px) round(-50%, 1px)",
 						inlineSize: "max-content",
 						maxInlineSize: "none",
-						maxBlockSize: "none",
+						maxBlockSize: `calc(100dvh - ${SAFE.top} - ${SAFE.bottom})`,
 						margin: "0",
 						padding: "0",
 						border: "0",
-						overflow: "visible",
+						overflow: "auto",
+						overscrollBehavior: "contain",
+						touchAction: "pan-y",
 						background: "none",
 						color: INK.text,
 						"&::backdrop": { background: "var(--behind)" },
@@ -103,7 +92,7 @@ export function Question(handle: Handle<Question.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`}>
 				<Panel>
-					<div mix={css({ inlineSize: px(212) })}>
+					<div mix={css({ inlineSize: atMost(212) })}>
 						<Heading id={`${id}-title`}>{title}</Heading>
 						<p id={`${id}-note`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>
 							{note}

@@ -14,6 +14,7 @@ export default {
 		new: "Nueva partida",
 		options: "Opciones",
 		silent: "Tocá una tecla o hacé clic para activar el sonido",
+		silentTouch: "Tocá la pantalla para activar el sonido",
 		erase: "¿Empezar una partida nueva?",
 		eraseNote:
 			"La partida que tenés ahora se reemplaza cuando empieza tu nuevo personaje. Hasta ese momento podés volver a ella.",
@@ -278,7 +279,6 @@ export default {
 		swap: "Cambiar lo del cinturón",
 		pause: "Pausa",
 		stick: "Stick izquierdo",
-		touch: "Este prototipo necesita un teclado o un gamepad.",
 	},
 	menu: {
 		title: "Pausa",

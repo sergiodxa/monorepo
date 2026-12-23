@@ -7,7 +7,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { isFailure, unwrap, wrap } from "@sdxc/result";
 import { css, on, ref } from "remix/component";
@@ -23,6 +23,7 @@ import { heroFrames, heroPalette } from "./hero-art";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "./item-art";
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
+import { SAFE } from "./page";
 import { INK } from "./panel";
 import { px } from "./pixel-icon";
 import { DETAIL, drawGrid, place, sizeOf, toPicture } from "./sprite";
@@ -153,6 +154,58 @@ function paint(
 	context.drawImage(pictures.logo, 0, 0);
 }
 
+namespace Frame {
+	export interface Props {
+		children: RemixNode;
+	}
+}
+
+/** The window of the title's menu, thinner than the ones of the game so the night stays in sight. */
+function Frame(handle: Handle<Frame.Props>) {
+	return () => (
+		<div
+			mix={css({
+				boxSizing: "border-box",
+				paddingBlock: px(1),
+				border: `${px(1)} solid #e8c870`,
+				outline: `${px(1)} solid #1a1030`,
+				background: INK.window,
+				textTransform: "uppercase",
+			})}
+		>
+			{handle.props.children}
+		</div>
+	);
+}
+
+namespace Quiet {
+	export interface Props {
+		children: RemixNode;
+	}
+}
+
+/** The line that says how to turn the sound on, over the menu's side so it never moves it. */
+function Quiet(handle: Handle<Quiet.Props>) {
+	return () => (
+		<p
+			role="status"
+			mix={css({
+				position: "absolute",
+				insetInlineStart: "0",
+				insetBlockStart: `calc(100% + ${px(3)})`,
+				inlineSize: "max-content",
+				margin: "0",
+				paddingInline: px(4),
+				background: INK.window,
+				color: INK.gold,
+				"&:empty": { visibility: "hidden" },
+			})}
+		>
+			{handle.props.children}
+		</p>
+	);
+}
+
 namespace TitleScreen {
 	export interface Props {
 		id: string;
@@ -165,8 +218,10 @@ namespace TitleScreen {
 		optionsId: string;
 		/** The id of the question asked before a new game when there is already one. */
 		eraseId: string;
-		/** Whether the browser is still keeping the sound off. */
-		silent: boolean;
+		/** How to turn the sound on while the browser keeps it off, or null once it is on. */
+		silent: string | null;
+		/** Whether a finger plays, which needs a taller menu in a place of its own. */
+		isTouch: boolean;
 		/** Whether the player has the volume at zero. */
 		muted?: boolean;
 	}
@@ -226,6 +281,8 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 			right: reach(width - SCREEN.width * pixel - start),
 			bottom: reach(height - SCREEN.height * pixel - above),
 		};
+		box.style.setProperty("--start", `${(start + 28 * pixel) / density}px`);
+		box.style.setProperty("--foot", `${(above + SCREEN.height * pixel) / density}px`);
 		stage.style.setProperty("--pixel", `${pixel / density}px`);
 		stage.style.left = `${start / density}px`;
 		stage.style.top = `${above / density}px`;
@@ -245,7 +302,27 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 	}
 
 	return () => {
-		let { eraseId, hasSave, id, muted, optionsId, silent, t } = handle.props;
+		let { eraseId, hasSave, id, isTouch, muted, optionsId, silent, t } = handle.props;
+		let choices = (
+			<Menu>
+				{hasSave ? (
+					<Choice intent="continue" autofocus>
+						{t("title.continue")}
+					</Choice>
+				) : null}
+				{hasSave ? (
+					<Choice opens={eraseId}>{t("title.new")}</Choice>
+				) : (
+					<Choice intent="new" autofocus>
+						{t("title.new")}
+					</Choice>
+				)}
+				<Choice opens={optionsId}>
+					{t("title.options")}
+					{muted === true ? <Muted label={t("options.muted")} /> : null}
+				</Choice>
+			</Menu>
+		);
 		return (
 			<dialog
 				id={id}
@@ -297,55 +374,39 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 							ref((node: HTMLCanvasElement) => void animate(node)),
 						]}
 					/>
+					{isTouch ? null : (
+						<div
+							mix={css({
+								position: "absolute",
+								insetInlineStart: px(28),
+								insetBlockStart: px(133),
+								inlineSize: px(116),
+							})}
+						>
+							<Frame>{choices}</Frame>
+							<Quiet>{silent}</Quiet>
+						</div>
+					)}
+				</div>
+				{isTouch ? (
 					<div
 						mix={css({
 							position: "absolute",
-							insetInlineStart: px(28),
-							insetBlockStart: px(133),
-							inlineSize: px(116),
-							boxSizing: "border-box",
-							paddingBlock: px(1),
-							border: `${px(1)} solid #e8c870`,
-							outline: `${px(1)} solid #1a1030`,
-							background: INK.window,
-							textTransform: "uppercase",
+							insetInlineStart: "var(--start)",
+							insetBlockEnd: `calc(${SAFE.bottom} + 12px)`,
+							inlineSize: px(130),
+							"@media (orientation: portrait)": {
+								insetInline: "0",
+								insetBlockEnd: "auto",
+								insetBlockStart: "calc(var(--foot) + 24px)",
+								marginInline: "auto",
+							},
 						})}
 					>
-						<Menu>
-							{hasSave ? (
-								<Choice intent="continue" autofocus>
-									{t("title.continue")}
-								</Choice>
-							) : null}
-							{hasSave ? (
-								<Choice opens={eraseId}>{t("title.new")}</Choice>
-							) : (
-								<Choice intent="new" autofocus>
-									{t("title.new")}
-								</Choice>
-							)}
-							<Choice opens={optionsId}>
-								{t("title.options")}
-								{muted === true ? <Muted label={t("options.muted")} /> : null}
-							</Choice>
-						</Menu>
+						<Frame>{choices}</Frame>
+						<Quiet>{silent}</Quiet>
 					</div>
-					<p
-						role="status"
-						mix={css({
-							position: "absolute",
-							insetInlineStart: px(28),
-							insetBlockStart: px(180),
-							margin: "0",
-							paddingInline: px(4),
-							background: INK.window,
-							color: INK.gold,
-							"&:empty": { visibility: "hidden" },
-						})}
-					>
-						{silent ? t("title.silent") : null}
-					</p>
-				</div>
+				) : null}
 			</dialog>
 		);
 	};

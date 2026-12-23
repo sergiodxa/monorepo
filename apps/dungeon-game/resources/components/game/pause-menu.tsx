@@ -26,6 +26,7 @@ import { GameDialog } from "./game-dialog";
 import { ItemIcon } from "./item-icon";
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
+import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
 import { gearName, iconOf } from "./trade-offers";
@@ -161,6 +162,7 @@ function GearList(handle: Handle<GearList.Props>) {
 					display: "flex",
 					justifyContent: "space-between",
 					gap: px(6),
+					[NARROW]: { flexWrap: "wrap", rowGap: px(8), inlineSize: atMost(206) },
 					margin: "0",
 					padding: "0",
 					listStyle: "none",
@@ -221,7 +223,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 		let { id, leaveId, muted, optionsId, paint, pictures, progress, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
-				<div mix={css({ display: "flex", gap: px(2) })}>
+				<div mix={css({ display: "flex", gap: px(2), [NARROW]: { flexDirection: "column" } })}>
 					<Panel>
 						<div mix={css({ display: "flex", gap: px(10) })}>
 							<div
@@ -264,7 +266,14 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 							</div>
 						</div>
 					</Panel>
-					<div mix={css({ display: "grid", gap: px(2), alignContent: "space-between" })}>
+					<div
+						mix={css({
+							display: "grid",
+							gap: px(2),
+							alignContent: "space-between",
+							[NARROW]: { order: "-1" },
+						})}
+					>
 						<Panel>
 							<div mix={css({ marginInline: px(-4) })}>
 								<div mix={css({ padding: `0 ${px(4)} ${px(4)}` })}>

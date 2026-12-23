@@ -16,6 +16,7 @@ import type { BuildingId, Speech } from "~/app/services/game/types";
 import type { Device } from "./input";
 
 import { Button } from "./hint";
+import { atMost, SAFE } from "./page";
 import { Heading, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
@@ -67,7 +68,9 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 				aria-atomic="true"
 				mix={css({
 					position: raised ? "fixed" : "relative",
-					insetBlockStart: raised ? px(BELOW_STATUS) : "auto",
+					insetBlockStart: raised
+						? `calc(${SAFE.top} + max(${px(BELOW_STATUS)}, var(--status, 0px) + ${px(1)}))`
+						: "auto",
 					insetInlineStart: "round(50vw, 1px)",
 					inlineSize: "max-content",
 					translate: "round(-50%, 1px) 0",
@@ -75,7 +78,7 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 			>
 				{speech === null ? null : (
 					<Panel>
-						<div mix={css({ position: "relative", inlineSize: px(290) })}>
+						<div mix={css({ position: "relative", inlineSize: atMost(290) })}>
 							<Heading>{t(`people.${speech.person}.name`)}</Heading>
 							<p mix={css({ margin: `${px(2)} 0 0`, minBlockSize: px(12 * ROWS) })}>
 								{lineOf(t, speech)}
@@ -84,7 +87,7 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 								aria-hidden="true"
 								mix={css({ position: "absolute", insetInlineEnd: "0", insetBlockEnd: px(-3) })}
 							>
-								<Button action="dodge" device={device} stick="" />
+								<Button action="dodge" device={device} stick="" use="talk" />
 							</div>
 						</div>
 					</Panel>

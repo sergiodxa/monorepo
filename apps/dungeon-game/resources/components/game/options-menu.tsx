@@ -8,7 +8,7 @@
 import type { I18n } from "@sdxc/i18n";
 import type { Handle } from "remix/component";
 
-import { css } from "remix/component";
+import { css, on } from "remix/component";
 
 import type { Device } from "./input";
 import type { Language } from "./language";
@@ -19,11 +19,19 @@ import { ACTIONS, Button } from "./hint";
 import { LANGUAGE_NAMES, LANGUAGES } from "./language";
 import { Choice, Menu, Pointer } from "./menu";
 import { LOUDEST } from "./options";
+import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
 /** How wide the names of the options are, so their values start in one column. */
 const NAME_WIDTH = 56;
+
+/** The columns of the list of controls, by how wide the buttons of each device are. */
+const COLUMNS = {
+	keyboard: `${px(64)} 1fr`,
+	gamepad: `${px(28)} 1fr`,
+	touch: `${px(26)} 1fr ${px(26)} 1.35fr`,
+} as const satisfies Record<Device, string>;
 
 /** The size of a step of the volume, with the gap after it. */
 const STEP = { width: 7, gap: 2, height: 10 } as const;
@@ -33,6 +41,23 @@ namespace Volume {
 		label: string;
 		value: number;
 	}
+}
+
+/**
+ * Takes the volume to the step under a finger, wherever it lands, and lets it slide from there. The
+ * browser's own slider only moves by its handle, which is out of sight here.
+ */
+function slide(event: Event): void {
+	let { currentTarget: slider } = event;
+	let touch = event instanceof TouchEvent ? event.changedTouches[0] : undefined;
+	if (!(slider instanceof HTMLInputElement) || touch === undefined) return;
+	if (event.cancelable) event.preventDefault();
+	let { left, width } = slider.getBoundingClientRect();
+	let steps = width / (LOUDEST + STEP.width / (STEP.width + STEP.gap) + 0.5);
+	let value = Math.min(LOUDEST, Math.max(0, Math.ceil((touch.clientX - left) / steps - 0.8)));
+	if (slider.value === String(value)) return;
+	slider.value = String(value);
+	slider.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
 /**
@@ -46,6 +71,9 @@ function Volume(handle: Handle<Volume.Props>) {
 			<label
 				mix={css({
 					display: "flex",
+					alignItems: "center",
+					minBlockSize: "var(--finger, 0px)",
+					boxSizing: "border-box",
 					marginInline: px(-4),
 					padding: `${px(2)} ${px(4)}`,
 					color: INK.quiet,
@@ -83,15 +111,21 @@ function Volume(handle: Handle<Volume.Props>) {
 						step={1}
 						value={value}
 						autofocus
-						mix={css({
-							position: "absolute",
-							insetBlock: "0",
-							insetInlineStart: px(-STEP.width),
-							inlineSize: `calc(100% + ${px(STEP.width * 1.5)})`,
-							margin: "0",
-							opacity: "0",
-							cursor: "pointer",
-						})}
+						mix={[
+							css({
+								position: "absolute",
+								insetBlock: "min(0px, (100% - var(--finger, 0px)) / 2)",
+								insetInlineStart: px(-STEP.width),
+								inlineSize: `calc(100% + ${px(STEP.width * 1.5)})`,
+								blockSize: "max(100%, var(--finger, 0px))",
+								margin: "0",
+								opacity: "0",
+								cursor: "pointer",
+								touchAction: "none",
+							}),
+							on("touchstart", (event) => slide(event)),
+							on("touchmove", (event) => slide(event)),
+						]}
 					/>
 				</span>
 				<span aria-hidden="true" mix={css({ marginInlineStart: px(9), color: "#ffffff" })}>
@@ -119,6 +153,7 @@ function LanguageRow(handle: Handle<LanguageRow.Props>) {
 				aria-label={label}
 				mix={css({
 					display: "flex",
+					alignItems: "center",
 					minInlineSize: "0",
 					margin: `0 ${px(-4)}`,
 					padding: `${px(2)} ${px(4)}`,
@@ -139,6 +174,8 @@ function LanguageRow(handle: Handle<LanguageRow.Props>) {
 							lang={language}
 							mix={css({
 								position: "relative",
+								alignContent: "center",
+								minBlockSize: "var(--finger, 0px)",
 								paddingInline: px(4),
 								background: INK.well,
 								outline: `${px(1)} solid ${INK.seam}`,
@@ -188,7 +225,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div mix={css({ inlineSize: px(222) })}>
+					<div style={{ inlineSize: atMost(device === "touch" ? 290 : 222) }}>
 						<Heading id={`${id}-title`}>{t("options.title")}</Heading>
 						<div mix={css({ marginBlock: `${px(5)} ${px(9)}` })}>
 							<Volume label={t("options.volume")} value={options.volume} />
@@ -196,11 +233,14 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 						</div>
 						<Heading>{t("controls.title")}</Heading>
 						<dl
-							style={{ gridTemplateColumns: `${px(device === "keyboard" ? 64 : 28)} 1fr` }}
+							style={{
+								gridTemplateColumns: COLUMNS[device],
+								rowGap: px(device === "touch" ? 10 : 1),
+							}}
 							mix={css({
 								display: "grid",
-								rowGap: px(1),
 								margin: `${px(6)} 0 ${px(8)}`,
+								[NARROW]: { gridTemplateColumns: `${px(28)} 1fr !important` },
 							})}
 						>
 							{ACTIONS.map((action) => (

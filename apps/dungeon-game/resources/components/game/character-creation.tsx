@@ -19,6 +19,7 @@ import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
 import { LookEditor } from "./look-editor";
 import { Choice, Menu } from "./menu";
+import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
@@ -38,14 +39,24 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-note`} covers>
 				<Panel>
-					<div mix={css({ inlineSize: px(290) })}>
+					<div mix={css({ inlineSize: atMost(290) })}>
 						<Heading id={`${id}-title`}>{t("create.title")}</Heading>
 						<p id={`${id}-note`} mix={css({ margin: "0", color: INK.quiet })}>
 							{t("create.note")}
 						</p>
-						<div mix={css({ display: "flex", gap: px(6), marginBlockStart: px(6) })}>
+						<div
+							mix={css({
+								display: "flex",
+								alignItems: "start",
+								gap: px(6),
+								marginBlockStart: px(6),
+								[NARROW]: { flexDirection: "column", alignItems: "stretch" },
+							})}
+						>
 							<div
 								mix={css({
+									position: "sticky",
+									insetBlockStart: px(8),
 									display: "grid",
 									alignContent: "end",
 									justifyContent: "center",
@@ -53,11 +64,12 @@ export function CharacterCreation(handle: Handle<CharacterCreation.Props>) {
 									overflow: "hidden",
 									background: INK.well,
 									boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
+									[NARROW]: { position: "static", inlineSize: "auto" },
 								})}
 							>
 								<Figure pictures={wardrobe.armored} scale={3} turns />
 							</div>
-							<div mix={css({ inlineSize: px(186) })}>
+							<div mix={css({ inlineSize: px(186), [NARROW]: { inlineSize: "auto" } })}>
 								<LookEditor look={look} t={t} />
 								<div mix={css({ marginBlockStart: px(3) })}>
 									<Menu>

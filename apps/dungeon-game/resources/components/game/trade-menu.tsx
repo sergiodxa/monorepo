@@ -23,6 +23,7 @@ import { GameDialog } from "./game-dialog";
 import { ItemIcon, Token } from "./item-icon";
 import { PaintChoice } from "./look-editor";
 import { Pointer, POINTER_WIDTH } from "./menu";
+import { atMost, NARROW, SAFE } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
@@ -31,6 +32,18 @@ const WIDTH = 288;
 
 /** The height of an offer, and how many the list leaves room for. */
 const ROW = { height: 17, most: 5 } as const;
+
+/** What the window takes besides its list: the frame, the keeper, the parts and the note. */
+const AROUND = 122;
+
+/** The room the way out takes beside the note. */
+const BESIDE = 62;
+
+/** How tall a row of the list is, which grows for a finger. */
+const ROW_HEIGHT = `max(${px(ROW.height)}, var(--finger, 0px))`;
+
+/** How tall the list can be before it scrolls, so the note about an offer is always in sight. */
+const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--finger, 0px))`;
 
 /** What the value of an offer's button starts with, before the id of the offer. */
 export const TRADE_INTENT = "trade:";
@@ -106,6 +119,7 @@ function Tabs(handle: Handle<Tabs.Props>) {
 				mix={css({
 					display: "flex",
 					gap: px(2),
+					[NARROW]: { gap: px(1) },
 					minInlineSize: "0",
 					margin: "0",
 					padding: "0",
@@ -118,11 +132,14 @@ function Tabs(handle: Handle<Tabs.Props>) {
 						mix={css({
 							position: "relative",
 							flex: "1 0 auto",
+							alignContent: "center",
+							minBlockSize: "var(--finger, 0px)",
 							padding: `${px(1)} ${px(5)} ${px(2)}`,
 							background: INK.well,
 							color: INK.quiet,
 							textAlign: "center",
 							cursor: "pointer",
+							[NARROW]: { paddingInline: px(1) },
 							"&:has(:checked)": {
 								color: INK.gold,
 								background: INK.row,
@@ -183,9 +200,10 @@ function Row(handle: Handle<Row.Props>) {
 				data-offer
 				mix={css({
 					display: "flex",
+					alignItems: "center",
 					boxSizing: "border-box",
 					inlineSize: "100%",
-					blockSize: px(ROW.height),
+					blockSize: ROW_HEIGHT,
 					margin: "0",
 					padding: `${px(2)} ${px(4)}`,
 					border: "0",
@@ -207,7 +225,7 @@ function Row(handle: Handle<Row.Props>) {
 						data-note
 						mix={css({
 							position: "absolute",
-							insetInline: px(POINTER_WIDTH + 4),
+							insetInline: `${px(POINTER_WIDTH + 4)} var(--beside, 0px)`,
 							insetBlockEnd: "0",
 							blockSize: px(36),
 							visibility: "hidden",
@@ -266,9 +284,14 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 					<ItemIcon item={icon} paint={dye} />
 				</span>
 				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
-				{condition === undefined ? null : <Condition t={t} value={condition} />}
+				{condition === undefined ? null : (
+					<span mix={css({ marginInlineStart: px(3) })}>
+						<Condition t={t} value={condition} />
+					</span>
+				)}
 				<span
 					mix={css({
+						[NARROW]: { inlineSize: px(42) },
 						display: "flex",
 						justifyContent: "end",
 						gap: px(3),
@@ -300,6 +323,8 @@ namespace TradeMenu {
 		sections: ReadonlyArray<Section>;
 		/** The part of the keeper's work that is open. */
 		section: string;
+		/** Whether a finger plays, which keeps the way out in sight beside the note. */
+		isTouch: boolean;
 		/** The color being tried on the armor and how it looks, in the part that paints. */
 		paint?: { value: Dye | null; pictures: HeroPictures | null };
 	}
@@ -308,12 +333,21 @@ namespace TradeMenu {
 /** Shows the menu. The page listens to its bubbling `click` and `change` events. */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let { coins, crystals, id, keeper, paint, says, section, sections, t } = handle.props;
+		let { coins, crystals, id, isTouch, keeper, paint, says, section, sections, t } = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div mix={css({ position: "relative", inlineSize: px(WIDTH), paddingBlockEnd: px(40) })}>
+					<div
+						style={{ "--touch-beside": isTouch ? px(BESIDE) : "0px" }}
+						mix={css({
+							position: "relative",
+							inlineSize: atMost(WIDTH),
+							paddingBlockEnd: px(40),
+							"--beside": "var(--touch-beside)",
+							[NARROW]: { "--beside": "0px" },
+						})}
+					>
 						<div mix={css({ display: "flex", justifyContent: "space-between" })}>
 							<Heading id={`${id}-title`}>{keeper}</Heading>
 							<div mix={css({ display: "flex", gap: px(12) })}>
@@ -333,13 +367,19 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							mix={css({
 								display: "flex",
 								gap: px(8),
-								minBlockSize: px(ROW.height * ROW.most),
+								minBlockSize: `min(${px(ROW.height * ROW.most)}, ${LIST_HEIGHT})`,
+								maxBlockSize: `max(${LIST_HEIGHT}, ${ROW_HEIGHT} * 2)`,
 								marginBlock: px(4),
+								overflowY: "auto",
+								overscrollBehavior: "contain",
+								touchAction: "pan-y",
 							})}
 						>
 							{paint === undefined ? null : (
 								<div
 									mix={css({
+										position: "sticky",
+										insetBlockStart: "0",
 										display: "grid",
 										flex: "none",
 										alignContent: "end",
@@ -351,18 +391,35 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 									{paint.pictures === null ? null : <Figure pictures={paint.pictures} scale={1} />}
 								</div>
 							)}
-							<div mix={css({ flex: "1" })}>
+							<div mix={css({ flex: "1", minInlineSize: "0" })}>
 								{paint === undefined ? null : (
 									<PaintChoice label={t("look.paint")} value={paint.value} t={t} />
 								)}
 								{open.offers.map((offer, index) => (
 									<OfferRow key={offer.id} t={t} offer={offer} autofocus={index === 0} />
 								))}
-								<Row key="leave" intent="back">
-									{t("trade.leave")}
-								</Row>
+								<div
+									key="leave"
+									style={{ "--leave": isTouch ? "none" : "block" }}
+									mix={css({ display: "var(--leave)", [NARROW]: { display: "block" } })}
+								>
+									<Row intent="back">{t("trade.leave")}</Row>
+								</div>
 							</div>
 						</div>
+						{isTouch ? (
+							<div
+								mix={css({
+									position: "absolute",
+									insetInlineEnd: "0",
+									insetBlockEnd: px(2),
+									inlineSize: px(BESIDE - 6),
+									[NARROW]: { display: "none" },
+								})}
+							>
+								<Row intent="back">{t("trade.leave")}</Row>
+							</div>
+						) : null}
 						<div
 							aria-hidden="true"
 							mix={css({

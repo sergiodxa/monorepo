@@ -67,6 +67,7 @@ function Choice(handle: Handle<Choice.Props>) {
 				<div
 					mix={css({
 						display: "flex",
+						flexWrap: "wrap",
 						gap: px(2),
 						marginBlockStart: px(1),
 						marginInlineStart: px(POINTER_WIDTH),
@@ -125,11 +126,15 @@ function Swatch(handle: Handle<Swatch.Props>) {
 		let { color, detail, width } = handle.props;
 		return (
 			<span
-				style={{ inlineSize: px(width), background: color }}
-				mix={css({ display: "flex", justifyContent: "end", blockSize: px(8) })}
+				style={{ inlineSize: `max(${px(width)}, var(--swatch, 0px))`, background: color }}
+				mix={css({
+					display: "flex",
+					justifyContent: "end",
+					blockSize: `max(${px(8)}, var(--swatch, 0px))`,
+				})}
 			>
 				{detail === undefined ? null : (
-					<span style={{ background: detail }} mix={css({ inlineSize: px(3) })} />
+					<span style={{ background: detail }} mix={css({ inlineSize: "37.5%" })} />
 				)}
 			</span>
 		);
