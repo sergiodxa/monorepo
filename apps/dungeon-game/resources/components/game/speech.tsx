@@ -32,15 +32,7 @@ export function lineOf(t: I18n["t"], { line, person }: Speech): string {
 
 /** What the character finds at a door that stays shut. The common houses share one answer. */
 export function closedText(t: I18n["t"], building: Exclude<BuildingId, "home">): string {
-	switch (building) {
-		case "guild":
-		case "smith":
-		case "shop":
-		case "church":
-			return t(`closed.${building}`);
-		default:
-			return t("closed.house");
-	}
+	return t(building === "church" ? "closed.church" : "closed.house");
 }
 
 /** How far from the top a raised window starts, which leaves the hearts and the crystals in sight. */

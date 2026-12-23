@@ -49,7 +49,6 @@ import {
 	PUSH,
 	SHIELD,
 	SHIELD_BEARER,
-	SHOPS_OPEN,
 	STAMINA,
 	SWORD,
 	WEAR,
@@ -71,7 +70,7 @@ import {
 	TILE,
 } from "./floor";
 import { isAwake, isGuarding, stepArrows, stepFoe } from "./foes";
-import { GEAR_KINDS, isWorn, protectionOf, startingBelt, startingGear, weigh } from "./gear";
+import { isWorn, protectionOf, startingBelt, startingGear, weigh } from "./gear";
 import { stepHero } from "./hero";
 import { createPeople, stepPeople } from "./people";
 import { applyExperience, effectsOf, hasExperience, noAttributes } from "./progress";
@@ -159,12 +158,6 @@ export function newProgress(): Progress {
 	};
 }
 
-/** What a playthrough can turn on. */
-interface GameOptions {
-	/** Whether the Guild, the smith and the shop can be entered. */
-	shops?: boolean;
-}
-
 /** One playthrough, from the character's room down to the floor and back. */
 export class Game {
 	readonly seed: number;
@@ -192,7 +185,6 @@ export class Game {
 	speech: Speech | null = null;
 	/** The move between two rooms, while it lasts. */
 	travel: { from: number; side: Side; time: number } | null = null;
-	readonly #hasShops: boolean;
 	#current = 0;
 	/** The floors walked on this trip, as they were left. */
 	#floors = new Map<number, Room[]>();
@@ -206,12 +198,7 @@ export class Game {
 	#spoken = new Map<PersonId, number>();
 
 	/** Opens a playthrough at home, rested. */
-	constructor(
-		seed: number,
-		progress: Progress = newProgress(),
-		{ shops = SHOPS_OPEN }: GameOptions = {},
-	) {
-		this.#hasShops = shops;
+	constructor(seed: number, progress: Progress = newProgress()) {
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.rooms = [createHome()];
@@ -413,6 +400,11 @@ export class Game {
 		this.hero.action = { kind: "free" };
 		this.#goToTown("dungeon");
 		this.emit("recalled", this.hero);
+	}
+
+	/** Whether the character can go in through a building's door. */
+	opens(building: BuildingId): boolean {
+		return building === "home" || isTrade(building);
 	}
 
 	/** Ends the trade at the counter, and lets the game go on. */
@@ -626,7 +618,7 @@ export class Game {
 		let { building } = door;
 		if (this.place !== "town") this.#goToTown(building!);
 		else if (building === "home") this.#goHome(HOME_SPOT.door);
-		else if (this.#hasShops && isTrade(building)) this.#goInside(building);
+		else if (isTrade(building)) this.#goInside(building);
 		else {
 			this.emit("closed", door);
 			return;
@@ -850,20 +842,6 @@ export class Game {
 	#sleep(): void {
 		this.#nextDay();
 		this.progress.time = DAY.wakes;
-		if (!this.#hasShops) this.#refit();
-	}
-
-	/** Makes the gear whole and refills the potions, for a town where nobody can sell either. */
-	#refit(): void {
-		let { belt, gear } = this.progress;
-		let fresh = startingGear();
-		this.progress.gear = {
-			sword: gear.sword ?? fresh.sword,
-			armor: gear.armor ?? fresh.armor,
-			shield: gear.shield ?? fresh.shield,
-		};
-		for (let kind of GEAR_KINDS) this.progress.gear[kind]!.condition = 1;
-		belt.potions = Math.max(belt.potions, startingBelt().potions);
 	}
 
 	/** Passes a day, in which other adventurers take from the bags left below, but never the last crystal. */

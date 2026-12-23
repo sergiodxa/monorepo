@@ -17,20 +17,10 @@ import { goDown, goHome } from "../../test/game";
 import type { Dye } from "./look";
 import type { Controls, GameEvent, GearKind, Progress, TradeId, Vector } from "./types";
 
-import {
-	BELT,
-	CAMP,
-	FIXED_STEP,
-	SHOPS_OPEN,
-	STONE,
-	USED,
-	WEAR,
-	WORN_FROM,
-	WOUNDS,
-} from "./balance";
+import { BELT, CAMP, FIXED_STEP, STONE, USED, WEAR, WORN_FROM, WOUNDS } from "./balance";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe, createInterior, createKeeper, isSolid } from "./floor";
-import { GEAR_KINDS, isHeavy, MATERIALS, startingBelt, startingGear } from "./gear";
+import { GEAR_KINDS, isHeavy, MATERIALS, startingGear } from "./gear";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
@@ -74,9 +64,9 @@ function walkTo(game: Game, to: Vector): void {
 	hold(game, {}, 0.02);
 }
 
-/** A playthrough whose three buildings are open. */
+/** A playthrough that has just woken up at home. */
 function open(progress = newProgress(), seed = 3): Game {
-	return new Game(seed, progress, { shops: true });
+	return new Game(seed, progress);
 }
 
 /** A playthrough on an empty floor 1. */
@@ -198,9 +188,16 @@ describe("the three buildings", () => {
 	});
 });
 
-describe("the switch", () => {
-	test.each([true, false])("with the shops open %s, the doors and the bed agree", (shops) => {
-		let game = new Game(3, newProgress(), { shops });
+describe("doors and beds", () => {
+	test("says which doors open: the home and the buildings that trade", () => {
+		let game = open();
+
+		expect((["home", ...TRADES] as const).map((id) => game.opens(id))).not.toContain(false);
+		expect((["church", "house-1"] as const).map((id) => game.opens(id))).not.toContain(true);
+	});
+
+	test("sleeping heals, but leaves the gear and the potions for the smith and the shop", () => {
+		let game = open();
 		let { belt, gear } = game.progress;
 		gear.sword = null;
 		gear.armor!.condition = 0.3;
@@ -210,31 +207,21 @@ describe("the switch", () => {
 		expect(press(game, "dodge")).toContain("slept");
 
 		expect(game.hero.wounds).toBe(0);
-		if (shops) {
-			expect(game.progress.gear).toMatchObject({ sword: null, armor: { condition: 0.3 } });
-			expect(game.progress.belt.potions).toBe(0);
-		} else {
-			expect(game.progress.gear).toEqual(startingGear());
-			expect(game.progress.belt).toEqual(startingBelt());
-		}
-		expect(enter(game, "smith")).toEqual(shops ? ["door"] : ["closed"]);
+		expect(game.progress.gear).toMatchObject({ sword: null, armor: { condition: 0.3 } });
+		expect(game.progress.belt.potions).toBe(0);
 	});
 
-	test("a rescue with the shops closed also makes the gear whole, keeping its material", () => {
+	test("a rescue brings the gear home as the fall left it", () => {
 		let progress = newProgress();
-		progress.gear.armor = { material: "steel", condition: 0.05 };
-		progress.belt.potions = 4;
-		let game = new Game(3, progress, { shops: false });
+		progress.gear.sword!.condition = 0.4;
+		progress.gear.shield = null;
+		let game = open(progress);
 		goDown(game);
 		fall(game);
 
-		expect(progress.gear.armor === null || progress.gear.armor.condition === 1).toBe(true);
-		expect(progress.gear.shield).toEqual({ material: "wood", condition: 1 });
-		expect(progress.belt.potions).toBe(4);
-	});
-
-	test("decides what a new game does", () => {
-		expect(enter(new Game(3), "guild")).toEqual(SHOPS_OPEN ? ["door"] : ["closed"]);
+		expect(progress.gear).toMatchObject({ sword: { condition: 0.4 }, shield: null });
+		expect(progress.gear.armor?.condition ?? 0).toBeLessThan(1);
+		expect(progress.belt.potions).toBe(2);
 	});
 });
 

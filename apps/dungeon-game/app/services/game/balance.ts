@@ -83,12 +83,6 @@ export const BELT = { potions: 4, stones: 1, start: POTION.count } as const;
 export const STONE = { time: 3 } as const;
 
 /**
- * Whether the Guild, the smith and the shop open their doors. While they stay closed nobody can mend
- * or buy anything, so sleeping makes the gear whole and refills the potions.
- */
-export const SHOPS_OPEN: boolean = false;
-
-/**
  * Condition armor and shields lose per point of power they stop, armor per point that gets through it,
  * and a sword for each hit that connects, before the material changes it.
  */
@@ -97,7 +91,10 @@ export const WEAR = { armor: 0.12, through: 0.03, shield: 0.018, sword: 0.004 } 
 /** From this condition down, a piece is about to break. */
 export const WORN_FROM = 0.25;
 
-/** The swords: how hard each one hits and how fast it wears, against the starting one. */
+/**
+ * The swords: how hard each one hits and how fast it wears, against the starting one, and the life a hit
+ * takes once it is through a foe's armor.
+ */
 export const SWORD = {
 	iron: { power: 1, wear: 1, bite: 1 },
 	steel: { power: 1.6, wear: 0.7, bite: 1 },

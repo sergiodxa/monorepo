@@ -71,9 +71,6 @@ export default {
 		town: "The town. The dungeon's entrance is in the main square.",
 	},
 	closed: {
-		guild: "The Guild is not open yet.",
-		smith: "The smithy is not open yet.",
-		shop: "The shop is not open yet.",
 		church: "The church is not open yet.",
 		house: "Nobody answers. This house is not open yet.",
 	},

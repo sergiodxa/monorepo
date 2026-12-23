@@ -69,7 +69,6 @@ test("a line is the same one while its person and its number are", () => {
 test("a shut door names its place", () => {
 	let t = translatorFor("en");
 
-	expect(closedText(t, "guild")).toContain("Guild");
-	expect(closedText(t, "smith")).toContain("smithy");
+	expect(closedText(t, "church")).toContain("church");
 	expect(closedText(t, "house-4")).toBe(closedText(t, "house-1"));
 });

@@ -481,7 +481,16 @@ describe("doors", () => {
 		expect(game.nearby()?.kind).toBe("door");
 	});
 
-	test.each(BUILDINGS.map(({ id }) => id).filter((id) => id !== "home" && id !== "dungeon"))(
+	test.each(["guild", "smith", "shop"] as const)("the one of %s opens", (id) => {
+		let game = goOut();
+		game.people = [];
+		walkTo(game, doorstep(game, id));
+
+		expect(press(game)).toEqual(["door"]);
+		expect(game).toMatchObject({ place: "interior", building: id, weaponsAway: true });
+	});
+
+	test.each(["church", "house-1", "house-2", "house-3", "house-4", "house-5"] as const)(
 		"the one of %s is closed",
 		(id) => {
 			let game = goOut();

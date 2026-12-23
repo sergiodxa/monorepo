@@ -15,16 +15,9 @@ import { clientEntry, css, on, ref } from "remix/component";
 
 import type { Dye, Look } from "~/app/services/game/look";
 import type { Save } from "~/app/services/game/save";
-import type {
-	BuildingId,
-	Controls,
-	GameEvent,
-	GearKind,
-	Speech,
-	TradeId,
-} from "~/app/services/game/types";
+import type { Controls, GameEvent, GearKind, Speech, TradeId } from "~/app/services/game/types";
 
-import { FIXED_STEP, SHOPS_OPEN } from "~/app/services/game/balance";
+import { FIXED_STEP } from "~/app/services/game/balance";
 import { Game as Engine } from "~/app/services/game/engine";
 import { TILE } from "~/app/services/game/floor";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
@@ -504,12 +497,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 	}
 
-	/** Whether the character can go in through a building's door. */
-	function isOpen(building: BuildingId | undefined): boolean {
-		if (building === "home") return true;
-		return SHOPS_OPEN && (building === "guild" || building === "smith" || building === "shop");
-	}
-
 	/** What the button does next to who or what is near, or null when there is nothing to use. */
 	function promptText(): string | null {
 		if (engine.listener() !== null) return t("prompts.talk");
@@ -520,7 +507,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (kind === "stairs-up" && floor > 1) return t("prompts.shallower", { floor: floor - 1 });
 		if (kind === "door") {
 			if (engine.place !== "town") return t("prompts.exit");
-			return t(isOpen(engine.nearby()?.building) ? "prompts.enter" : "prompts.knock");
+			let building = engine.nearby()?.building;
+			let isOpen = building !== undefined && engine.opens(building);
+			return t(isOpen ? "prompts.enter" : "prompts.knock");
 		}
 		if (kind === "counter") {
 			let { building } = engine;

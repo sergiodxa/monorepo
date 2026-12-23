@@ -70,9 +70,6 @@ export default {
 		town: "El pueblo. La entrada del dungeon está en la plaza.",
 	},
 	closed: {
-		guild: "El Gremio todavía no abrió.",
-		smith: "La herrería todavía no abrió.",
-		shop: "La tienda todavía no abrió.",
 		church: "La iglesia todavía no abrió.",
 		house: "No contesta nadie. Esta casa todavía no está abierta.",
 	},

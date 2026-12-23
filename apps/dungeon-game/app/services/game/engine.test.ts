@@ -222,14 +222,12 @@ describe("home", () => {
 		expect(game.effects.power).toBeGreaterThan(1);
 	});
 
-	test("sleeping treats wounds and mends the armor", () => {
+	test("sleeping treats wounds and starts a new day", () => {
 		let game = startGame(1);
 		game.hero.wounds = 2;
-		game.progress.belt.potions = 0;
-		game.progress.gear.armor!.condition = 0.1;
 		press(game, "dodge");
 
-		expect(game.hero).toMatchObject({ wounds: 0, potions: 2, armor: { condition: 1 } });
+		expect(game.hero.wounds).toBe(0);
 		expect(game.progress.day).toBe(2);
 	});
 });

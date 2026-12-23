@@ -38,7 +38,8 @@ used.
 - Skeletons that charge, archers, bats in groups and guards behind a shield, with stronger and rare
   versions
 - Endless floors decided by the playthrough's seed, each harder than the one above, with a minimap
-- A town between the home and the dungeon, with nine people to talk to; its shops are still closed
+- A town between the home and the dungeon, with nine people to talk to
+- A Guild that buys crystals, a smith who repairs, sells and paints gear, and a shop
 - Day and night, with lamps, windows and fires that light the streets
 - A camp every third floor, and passages that stay open once found
 - A dark dungeon where only what glows shows from afar
