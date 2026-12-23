@@ -944,6 +944,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					progress={engine.progress}
 					muted={options.volume === 0}
 					pictures={picturesOf(wardrobe)}
+					paint={look.paint}
 					optionsId={OPTIONS_ID}
 					leaveId={engine.place === "floor" ? LEAVE_ID : null}
 				/>

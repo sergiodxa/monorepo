@@ -155,7 +155,7 @@ function shopOffers(customer: Customer): Deal[] {
 
 /** Mending a piece, or a used one for free in the place of a piece that is gone. */
 function repairOffer(customer: Customer, kind: GearKind): Deal {
-	let { progress, t } = customer;
+	let { look, progress, t } = customer;
 	let piece = progress.gear[kind];
 	let id = `repair:${kind}`;
 	if (piece === null) {
@@ -164,6 +164,7 @@ function repairOffer(customer: Customer, kind: GearKind): Deal {
 			{
 				id,
 				icon: iconOf(kind, MATERIALS[kind][0]),
+				dye: look.paint,
 				name: t(`trade.offers.${USED[kind]}`),
 				price: 0,
 				note: `${t(`trade.compare.${MISSING[kind]}`)} ${t("trade.offers.usedNote")}`,
@@ -178,6 +179,7 @@ function repairOffer(customer: Customer, kind: GearKind): Deal {
 		{
 			id,
 			icon: iconOf(kind, piece.material),
+			dye: look.paint,
 			name: gearName(t, kind, piece.material),
 			price: repairPrice(progress, kind) || null,
 			condition: piece.condition,
@@ -213,7 +215,7 @@ function compare({ progress, t }: Customer, kind: GearKind, index: number): stri
 
 /** The three materials of a kind of gear, with the one worn among them. */
 function gearOffers<K extends GearKind>(customer: Customer, kind: K): Deal[] {
-	let { progress, t } = customer;
+	let { look, progress, t } = customer;
 	let worn = progress.gear[kind];
 	return (MATERIALS[kind] as ReadonlyArray<GearMaterials[K]>).map((material, index) => {
 		let isWorn = worn?.material === material;
@@ -225,6 +227,7 @@ function gearOffers<K extends GearKind>(customer: Customer, kind: K): Deal[] {
 			{
 				id: `${kind}:${material}`,
 				icon: iconOf(kind, material),
+				dye: look.paint,
 				name,
 				price: isWorn ? null : price,
 				mark: t("trade.inUse"),
@@ -260,6 +263,7 @@ function smithCounters(customer: Customer): Counter[] {
 		{
 			id: "paint",
 			icon: iconOf("armor", progress.gear.armor?.material ?? "leather"),
+			dye: color,
 			name: t("trade.offers.paint"),
 			price: paintPrice(),
 			note: t("trade.offers.paintNote"),

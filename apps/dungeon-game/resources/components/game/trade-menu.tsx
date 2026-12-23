@@ -40,6 +40,8 @@ export interface Offer {
 	/** What the page gets back when it is pressed. */
 	id: string;
 	icon: Item;
+	/** The dye an armor is shown in. */
+	dye?: Dye | null;
 	name: string;
 	/** What it costs. Null when there is nothing to charge for, as for a piece already in use. */
 	price: number | null;
@@ -241,7 +243,7 @@ function priceText(t: I18n["t"], { earns = false, mark = "", price }: Offer): st
 function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { condition, icon, id, name, note, price, reason } = offer;
+		let { condition, dye, icon, id, name, note, price, reason } = offer;
 		return (
 			<Row
 				intent={`${TRADE_INTENT}${id}`}
@@ -261,7 +263,7 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						marginBlock: px(-2),
 					})}
 				>
-					<ItemIcon item={icon} />
+					<ItemIcon item={icon} paint={dye} />
 				</span>
 				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
 				{condition === undefined ? null : <Condition t={t} value={condition} />}

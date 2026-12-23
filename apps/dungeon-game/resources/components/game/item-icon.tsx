@@ -8,10 +8,13 @@
 
 import type { Handle } from "remix/component";
 
+import type { Dye } from "~/app/services/game/look";
+import type { GearMaterials } from "~/app/services/game/types";
+
 import type { Drawing } from "./item-art";
 import type { Grid } from "./sprite";
 
-import { ICONS } from "./gear-art";
+import { armorIcon, ICONS } from "./gear-art";
 import { PixelIcon } from "./pixel-icon";
 
 /** The smith's hammer, for the work done on every piece at once. */
@@ -85,14 +88,30 @@ export type Item = keyof typeof ICONS | "hammer";
 namespace ItemIcon {
 	export interface Props {
 		item: Item;
+		/** The dye of the armor, for the icon of one. The colors of its material without it. */
+		paint?: Dye | null;
 	}
+}
+
+/** The armor each icon shows, for the ones that can be painted. */
+const ARMORS: Readonly<Partial<Record<Item, GearMaterials["armor"]>>> = {
+	"armor-leather": "leather",
+	"armor-iron": "iron",
+	"armor-steel": "steel",
+};
+
+/** The drawing of an item, with an armor in its paint. */
+export function drawingOf(item: Item, paint: Dye | null): Drawing {
+	if (item === "hammer") return HAMMER;
+	let armor = ARMORS[item];
+	return armor === undefined ? ICONS[item] : armorIcon(armor, paint);
 }
 
 /** Shows the icon of something whose name is beside it. */
 export function ItemIcon(handle: Handle<ItemIcon.Props>) {
 	return () => {
-		let { item } = handle.props;
-		let { grid, palette } = item === "hammer" ? HAMMER : ICONS[item];
+		let { item, paint = null } = handle.props;
+		let { grid, palette } = drawingOf(item, paint);
 		return <PixelIcon grid={grid} palette={palette} />;
 	};
 }

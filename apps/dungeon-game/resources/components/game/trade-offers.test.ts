@@ -74,6 +74,7 @@ test("the smith gives a used piece in the place of one that is gone, even withou
 	progress.gear.shield = null;
 	let offer = find("smith", progress, "repair:shield");
 
+	expect(offer.thanks).toBe(t("trade.keepers.smith.used"));
 	expect(offer).toMatchObject({ price: 0, reason: null, name: "A used shield" });
 	expect(isSuccess(offer.run(progress))).toBe(true);
 	expect(progress.gear.shield).toMatchObject({ material: "wood" });
@@ -103,4 +104,15 @@ test("painting answers the look in the color tried", () => {
 	let done = find("smith", progressWith({ coins: 500 }), "paint").run(progressWith({ coins: 500 }));
 
 	expect(isSuccess(done) && done.data.paint).toBe("pink");
+});
+
+test("the smith shows every armor in the paint worn, and in the one tried before painting", () => {
+	let progress = progressWith({ coins: 500 });
+	let look = { ...DEFAULT_LOOK, paint: "red" } as const;
+	let counters = countersOf("smith", { t, progress, look, color: "pink" });
+	let dyesOf = (id: string) =>
+		counters.find((counter) => counter.id === id)!.offers.map(({ dye }) => dye);
+
+	expect(dyesOf("armor")).toEqual(["red", "red", "red"]);
+	expect(dyesOf("paint")).toEqual(["pink"]);
 });

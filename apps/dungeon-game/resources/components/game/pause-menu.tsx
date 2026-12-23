@@ -11,9 +11,10 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Dye } from "~/app/services/game/look";
 import type { Progress } from "~/app/services/game/types";
 
-import { GEAR_KINDS } from "~/app/services/game/gear";
+import { GEAR_KINDS, isHeavy } from "~/app/services/game/gear";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 
 import type { HeroPictures } from "./artwork";
@@ -134,17 +135,25 @@ function Tally(handle: Handle<Tally.Props>) {
 	};
 }
 
+/** How heavy the armor worn is, in a word, or null without one. */
+function weightName(t: I18n["t"], { gear }: Progress): string | null {
+	if (gear.armor === null) return null;
+	return t(isHeavy(gear.armor.material) ? "gear.heavy" : "gear.light");
+}
+
 namespace GearList {
 	export interface Props {
 		t: I18n["t"];
 		progress: Progress;
+		/** The dye of the armor worn. */
+		paint: Dye | null;
 	}
 }
 
-/** What the character wears, with how much each piece still holds. */
+/** What the character wears, with how much each piece still holds and how heavy the armor is. */
 function GearList(handle: Handle<GearList.Props>) {
 	return () => {
-		let { progress, t } = handle.props;
+		let { paint, progress, t } = handle.props;
 		return (
 			<ul
 				aria-label={t("gear.title")}
@@ -161,12 +170,22 @@ function GearList(handle: Handle<GearList.Props>) {
 					let piece = progress.gear[kind];
 					return (
 						<li key={kind} mix={css({ display: "flex", gap: px(4), inlineSize: px(90) })}>
-							{piece === null ? null : <ItemIcon item={iconOf(kind, piece.material)} />}
+							{piece === null ? null : (
+								<ItemIcon item={iconOf(kind, piece.material)} paint={paint} />
+							)}
 							<div mix={css({ display: "grid", gap: px(2), color: INK.quiet })}>
 								{piece === null ? t(`gear.lost.${kind}`) : gearName(t, kind, piece.material)}
 								{piece === null ? null : (
-									<span mix={css({ display: "flex" })}>
+									<span
+										mix={css({
+											display: "flex",
+											alignItems: "center",
+											gap: px(5),
+											blockSize: "1lh",
+										})}
+									>
 										<Condition t={t} value={piece.condition} />
+										{kind === "armor" ? weightName(t, progress) : null}
 									</span>
 								)}
 							</div>
@@ -187,6 +206,8 @@ namespace PauseMenu {
 		muted: boolean;
 		/** The character as it looks now, or null until it is drawn. */
 		pictures: HeroPictures | null;
+		/** The dye of the armor worn. */
+		paint: Dye | null;
 		/** The id of the options, which open over this menu. */
 		optionsId: string;
 		/** The id of the question asked before leaving, or null when leaving loses nothing. */
@@ -197,7 +218,7 @@ namespace PauseMenu {
 /** Shows the menu. The page listens to its bubbling `click` events. */
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
-		let { id, leaveId, muted, optionsId, pictures, progress, t } = handle.props;
+		let { id, leaveId, muted, optionsId, paint, pictures, progress, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<div mix={css({ display: "flex", gap: px(2) })}>
@@ -276,7 +297,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 					</div>
 				</div>
 				<Panel>
-					<GearList t={t} progress={progress} />
+					<GearList t={t} progress={progress} paint={paint} />
 				</Panel>
 			</GameDialog>
 		);
