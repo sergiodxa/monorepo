@@ -81,6 +81,7 @@ import type { Ghost, Overlays } from "./renderer";
 import type { Saved, SaveStore } from "./save-store";
 import type { Snap } from "./snap";
 import type { StreetLabel } from "./street-labels";
+import type { Naming } from "./street-naming";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
@@ -221,6 +222,7 @@ import { ShapePanel } from "./shape-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { snapped } from "./snap";
 import { streetLabels } from "./street-labels";
+import { extendNaming, namedRoads, namingCommand, startNaming } from "./street-naming";
 import {
 	PLACEABLE_TYPES,
 	ZONE_TOOLS,
@@ -414,6 +416,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** How the ground tool shapes each area it picks, kept from one area to the next. */
 	let shapeMode: ShapeMode = "level";
 	let shaped: ShapeQuote | null = null;
+	let naming: Naming | null = null;
 	let streetLabelCache: {
 		key: string;
 		view: WorldView;
@@ -551,6 +554,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				selection: selected(),
 				streetLabels: labelsOfStreets(),
 				stretch: iife(() => {
+					if (naming !== null) return [...naming.segments];
 					let segment =
 						selection === null || view === null ? undefined : segmentAt(view, selection);
 					return segment === undefined ? [] : streetStretch(view!.roads, segment.id);
@@ -1048,6 +1052,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	function labelsOfStreets(): ReadonlyArray<StreetLabel> {
 		if (view === null) return [];
+		if (naming !== null && naming.segments.length > 0) {
+			return streetLabels(locale, namedRoads(view.roads, naming));
+		}
 		let key = `${view.roadsVersion}|${locale.tag}`;
 		if (streetLabelCache?.key !== key || streetLabelCache.view !== view) {
 			streetLabelCache = { key, view, labels: streetLabels(locale, view.roads) };
@@ -1433,6 +1440,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		shaped = null;
+		naming = null;
 		if (next !== tool) resetBusLine();
 		overlays = overlaysForTool(overlays, next);
 		tool = next;
@@ -1668,12 +1676,22 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		event.preventDefault();
 		if (view === null) return;
 		let intent = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		if (intent === "pick-blocks") return pickBlocks(new FormData(event.target as HTMLFormElement));
 		let command = readRoadCommand(
 			new FormData(event.target as HTMLFormElement),
 			intent,
 			view.player,
 		);
 		if (command !== null) execute(command);
+	}
+
+	/** Arms a drag along the selected street's blocks that names them as the form's name field. */
+	function pickBlocks(data: FormData) {
+		let segment = view?.roads.segments[String(data.get("segment"))];
+		if (segment === undefined) return;
+		naming = startNaming(segment, String(data.get("name") ?? ""));
+		dirty = true;
+		void handle.update();
 	}
 
 	/** Sends the borrow or repay command a debt form chose. */
@@ -1848,6 +1866,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (event.type === "keydown" && event.key !== "Escape") return pressKey(event);
 		if (event.type !== "keydown") return;
 		if (grading !== null) return cancelGrade();
+		if (naming !== null) {
+			naming = null;
+			dirty = true;
+			return void handle.update();
+		}
 		if (pickedParcel !== null) {
 			pickedParcel = null;
 			dirty = true;
@@ -2045,6 +2068,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (event.button !== 0) return;
 		let tile = screenToTile(camera, point);
+		if (naming !== null) {
+			drag = { kind: "tool", pointer: event.pointerId, anchor: tile, current: tile };
+			return pickBlock(tile);
+		}
 		if (tool === "inspect") {
 			selection = tile;
 			dirty = true;
@@ -2073,6 +2100,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (hover !== null && hover.x === tile.x && hover.y === tile.y) return;
 		hover = tile;
 		if (drag?.kind === "tool") drag.current = tile;
+		if (drag?.kind === "tool" && naming !== null) return pickBlock(tile);
 		preview();
 		askLandValueAt();
 	}
@@ -2083,6 +2111,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (finished === null || finished.pointer !== event.pointerId) return;
 		drag = null;
 		if (finished.kind !== "tool" || view === null) return;
+		if (naming !== null) return finishNaming(view);
 		let anchor = isDragTool(tool) ? finished.anchor : finished.current;
 		if (tool === "bus-line") return addBusWaypoint(view, finished.current);
 		if (tool === "buy-land") {
@@ -2113,6 +2142,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return void handle.update();
 		}
 		if (command !== null) execute(command);
+	}
+
+	/** Adds the block under `tile` to the rename in progress, lighting it with its new name. */
+	function pickBlock(tile: Point) {
+		if (naming === null || view === null) return;
+		let next = extendNaming(naming, segmentAt(view, tile));
+		if (next === naming) return;
+		naming = next;
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Names the dragged blocks and ends the rename; a drag that picked none just ends it. */
+	function finishNaming(current: WorldView) {
+		let command = naming === null ? null : namingCommand(current.player, naming);
+		naming = null;
+		dirty = true;
+		if (command !== null) return execute(command);
+		void handle.update();
 	}
 
 	/** A road command built to the design the picker holds; any other command as it is. */
@@ -2464,6 +2512,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								river={view.diagnostics.riverQuality != null}
 							/>
 						</div>
+					)}
+					{naming === null ? null : (
+						<StatusLine ok>
+							{naming.name === ""
+								? t("road.pickingNumber")
+								: t("road.picking", { name: naming.name })}
+						</StatusLine>
 					)}
 					{tool !== "buy-land" || pickedParcel !== null || notice !== null ? null : (
 						<StatusLine ok>{t(offers?.length === 0 ? "land.none" : "land.hint")}</StatusLine>
@@ -3558,6 +3613,9 @@ function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; 
 								)}
 								<Button type="submit" size="sm" name="intent" value="name-street">
 									{t("road.rename")}
+								</Button>
+								<Button type="submit" size="sm" variant="ghost" name="intent" value="pick-blocks">
+									{t("road.pickBlocks")}
 								</Button>
 							</div>
 							<div mix={fieldRow}>
