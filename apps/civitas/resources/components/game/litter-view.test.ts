@@ -63,6 +63,7 @@ function report(segment: string, dirt: number): LitterReport {
 			segment,
 			street: "NS20",
 			district: 4,
+			neighbourhood: "",
 			dirt,
 			cause: "under-swept",
 			shops: 6,

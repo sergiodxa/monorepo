@@ -516,7 +516,11 @@ dirt where that is worse than its uncollected waste; approval judges the litter 
 waste at a fifth of the streets' share. The report gives the costs, the habit and its target, and
 the month the campaign will have saved more sweeping than it cost, what every level would cost, each district's crews and bins against what it needs, and each road segment's litter. From 15% litter, Why? names
 the busiest street of the dirtiest district and its cause (`litter.dirty-street`) and the
-planning advisor raises `planning.litter`, severe from 40%.
+planning advisor raises `planning.litter`, severe from 40%. A district follows the city's levels until `set-litter-level` gives it its own sweeping or bins
+(null returns one to the city's); it takes effect at once, with no vote, and refuses a district
+off the map, a level the city does not offer (`invalid-litter-level`) and a game without litter
+(`litter-off`). Each district in the report carries its crews and bins against need, its levels,
+whether they are its own, and every level's monthly cost for it.
 
 ## Hazards (daily)
 

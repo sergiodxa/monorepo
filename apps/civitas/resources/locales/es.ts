@@ -2065,6 +2065,8 @@ export default {
 			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
 			"invalid-street-name": "Elegí un nombre de hasta {$length} letras.",
+			"litter-off": "Esta partida no simula la basura en la calle.",
+			"invalid-litter-level": "Elegí un distrito del mapa y un nivel que ofrezca la ciudad.",
 			"unknown-line": "No tenés una línea de colectivo {$line}.",
 			"invalid-frequency": "Poné entre 1 y {$max} colectivos por hora.",
 			"no-depot": "Elegí un depósito de colectivos tuyo ya terminado para la línea.",

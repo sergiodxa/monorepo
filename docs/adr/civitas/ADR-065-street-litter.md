@@ -38,9 +38,14 @@ uncollected waste.
   and a district counts whichever of the two is worse. Approval judges the litter above any
   uncollected waste, against clean streets, at a fifth of the streets' share. That caps the
   loss at a few points in a large city.
-- **Defaults.** Levels are city-wide decrees; a new town starts with basic sweeping and enough
-  bins. Per-district levels are a later step; `sweepingCoverage(world, district)` is where they
-  plug in, and where land-tech's settlement reads coverage.
+- **Levels.** The city sets them by decree; a new town starts with basic sweeping and enough
+  bins. A district follows the city until the player gives it its own sweeping or bins, above or
+  below, with `set-litter-level`. That takes effect at once, with no vote, because the player
+  pays for it and spreads it across districts as they choose. Residents of a district left below
+  the rest notice its litter, within litter's small share of approval. The report gives every
+  district its crews and bins against what it needs, the levels it gets, and what each level
+  would cost it. `sweepingCoverage(world, district)` is where a settlement the city does not
+  serve will read 0.
 - **Advisor.** When a district reaches 15% litter, the planning advisor names its busiest
   street, with the cause: sweeping short of what is dropped, too few bins, a worn habit, or
   crowds dropping more than the crews clear.
@@ -49,6 +54,7 @@ uncollected waste.
 
 ## Consequences
 
+- Keeping poor districts clean is the player's choice, priced district by district.
 - A town of a few thousand pays a few thousand a month for basic sweeping and barely notices
   litter.
 - A big city chooses between sweeping more for ever and paying for a campaign that cuts sweeping

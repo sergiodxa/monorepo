@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { createSmallWorld } from "~/app/test/simulation";
@@ -29,6 +30,7 @@ import {
 	SWEEPING_COVERAGE,
 } from "./litter";
 import { PRESETS } from "./settings";
+import { districtOf } from "./zones";
 
 /** A small Realistic world, which simulates litter. */
 function littered(): World {
@@ -190,5 +192,88 @@ describe("a month of litter", () => {
 
 		expect(litterMonth(world)).toBeNull();
 		expect(world.data.litter).toBeUndefined();
+	});
+});
+
+describe("a district's own levels", () => {
+	/** A Realistic simulation with two crowded districts and no city sweeping. */
+	function twoDistricts() {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		let world = sim.world;
+		home(world, 10, 10, 20_000);
+		home(world, 40, 40, 20_000);
+		enact(world, "street-sweeping", "street-sweeping/none");
+		return { sim, world, swept: districtOf(world, { x: 10, y: 10 }) };
+	}
+
+	test("keeps one district swept while the rest of the city goes unswept, and pays for its crews", () => {
+		let { sim, world, swept } = twoDistricts();
+		let other = districtOf(world, { x: 40, y: 40 });
+
+		let result = sim.execute({
+			type: "set-litter-level",
+			actor: sim.player,
+			district: swept,
+			sweeping: "intensive",
+		});
+		let report = after(12, litterMonth(world), () => litterMonth(world));
+
+		expect(isFailure(result)).toBe(false);
+		expect(report?.dirt[String(swept)] ?? 0).toBe(0);
+		expect(report?.dirt[String(other)]).toBeGreaterThan(0.3);
+		expect(report?.costs.sweeping).toBeGreaterThan(0);
+		expect(report?.coverage[String(swept)]?.sweeping).toMatchObject({
+			level: "intensive",
+			own: true,
+		});
+		expect(report?.coverage[String(other)]?.sweeping).toMatchObject({ level: "none", own: false });
+		expect(typeof report?.coverage[String(swept)]?.neighbourhood).toBe("string");
+	});
+
+	test("follows the city again once both levels go back to it", () => {
+		let { sim, world, swept } = twoDistricts();
+		let set = { type: "set-litter-level", actor: sim.player, district: swept } as const;
+
+		sim.execute({ ...set, sweeping: "standard", bins: "many" });
+		sim.execute({ ...set, sweeping: null });
+		let binsOnly = structuredClone(world.data.litter?.districts);
+		sim.execute({ ...set, bins: null });
+
+		expect(binsOnly).toEqual({ [String(swept)]: { bins: "many" } });
+		expect(world.data.litter?.districts).toBeUndefined();
+	});
+
+	test("prices every city level for the districts that follow it, leaving the others as set", () => {
+		let { sim, world, swept } = twoDistricts();
+		sim.execute({
+			type: "set-litter-level",
+			actor: sim.player,
+			district: swept,
+			sweeping: "standard",
+		});
+
+		let report = litterMonth(world);
+
+		expect(report?.levelCosts.sweeping.none).toBeCloseTo(report?.costs.sweeping ?? 0);
+		expect(report?.levelCosts.sweeping.standard).toBeGreaterThan(
+			2 * (report?.costs.sweeping ?? 0) * 0.9,
+		);
+		expect(report?.coverage[String(swept)]?.costs.sweeping.standard).toBeCloseTo(
+			report?.costs.sweeping ?? 0,
+		);
+	});
+
+	test("are refused off the map, at a level the city does not offer, and in a game without litter", () => {
+		let { sim, world, swept } = twoDistricts();
+		let set = { type: "set-litter-level", actor: sim.player } as const;
+
+		let offMap = sim.execute({ ...set, district: 1_000_000, sweeping: "basic" });
+		let unknown = sim.execute({ ...set, district: swept, bins: "golden" as "many" });
+		world.data.config.settings = { ...world.data.config.settings, streetLitter: "off" };
+		let off = sim.execute({ ...set, district: swept, sweeping: "basic" });
+
+		expect(isFailure(offMap) && offMap.error.code).toBe("invalid-litter-level");
+		expect(isFailure(unknown) && unknown.error.code).toBe("invalid-litter-level");
+		expect(isFailure(off) && off.error.code).toBe("litter-off");
 	});
 });

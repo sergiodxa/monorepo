@@ -228,6 +228,8 @@ export const MESSAGES = {
 	"command.plat-one-zone": {},
 	"command.invalid-toll": {},
 	"command.invalid-street-name": { length: "number" },
+	"command.litter-off": {},
+	"command.invalid-litter-level": {},
 	"command.unknown-line": { line: "name" },
 	"command.invalid-frequency": { max: "count" },
 	"command.no-depot": {},

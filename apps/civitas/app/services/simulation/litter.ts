@@ -12,6 +12,7 @@ import type { World } from "./world";
 import { homeDistricts } from "./catchment";
 import { holderOf } from "./control";
 import { toCentavos } from "./money";
+import { neighbourhoodOf } from "./neighbourhoods";
 import { policyFor } from "./policies";
 import { basicWage } from "./wages";
 import { districtOf } from "./zones";
@@ -33,6 +34,14 @@ export interface LitterState {
 	habit: number;
 	/** Bins standing, which raising the level pays for once and keeps renewing. */
 	bins: number;
+	/** Districts the player set apart from the city's levels; any other district follows the city. */
+	districts?: Record<string, DistrictLevels>;
+}
+
+/** A district's own levels; a level left out follows the city's. */
+export interface DistrictLevels {
+	sweeping?: SweepingLevel;
+	bins?: BinLevel;
 }
 
 /** Share of the litter a district's foot traffic makes that each sweeping level clears. */
@@ -118,12 +127,45 @@ export function campaigning(world: World): boolean {
 	);
 }
 
+/** The sweeping `district` gets: its own level where the player set one, else the city's. */
+export function districtSweeping(world: World, district: number): SweepingLevel {
+	return world.data.litter?.districts?.[String(district)]?.sweeping ?? sweepingLevel(world);
+}
+
+/** The bins `district` gets: its own level where the player set one, else the city's. */
+export function districtBins(world: World, district: number): BinLevel {
+	return world.data.litter?.districts?.[String(district)]?.bins ?? binLevel(world);
+}
+
 /**
  * The share of a district's litter its sweepers clear. A settlement the city does not serve can
  * answer 0 here once settlements exist.
  */
-export function sweepingCoverage(world: World, _district: number): number {
-	return SWEEPING_COVERAGE[sweepingLevel(world)];
+export function sweepingCoverage(world: World, district: number): number {
+	return SWEEPING_COVERAGE[districtSweeping(world, district)];
+}
+
+/**
+ * Gives `district` its own sweeping or bins: null returns a level to the city's, and a level
+ * left out keeps what it had; a district with neither follows the city again.
+ */
+export function setDistrictLevels(
+	world: World,
+	district: number,
+	levels: { sweeping?: SweepingLevel | null; bins?: BinLevel | null },
+): void {
+	let state = world.data.litter ?? { dirt: {}, habit: HABIT_UNTAUGHT, bins: 0 };
+	let key = String(district);
+	let own: DistrictLevels = { ...state.districts?.[key] };
+	if (levels.sweeping === null) delete own.sweeping;
+	else if (levels.sweeping !== undefined) own.sweeping = levels.sweeping;
+	if (levels.bins === null) delete own.bins;
+	else if (levels.bins !== undefined) own.bins = levels.bins;
+	let districts = { ...state.districts };
+	if (own.sweeping === undefined && own.bins === undefined) delete districts[key];
+	else districts[key] = own;
+	world.data.litter = { ...state, districts };
+	if (Object.keys(districts).length === 0) delete world.data.litter.districts;
 }
 
 /** Litter residents of `habit` drop against untaught residents: 0.4 taught, up to 1.6 worn. */
@@ -219,10 +261,13 @@ export function litterCosts(
 	walking: Map<number, number>,
 	state: LitterState,
 ): { costs: LitterCosts; bins: number } {
-	let people = 0;
-	for (let walkers of walking.values()) people += walkers;
-	let sweepers = (SWEEPING_COVERAGE[sweepingLevel(world)] * people) / PEOPLE_PER_SWEEPER;
-	let bins = Math.round((people / PEOPLE_PER_BIN) * BIN_DENSITY[binLevel(world)]);
+	let sweepers = 0;
+	let wanted = 0;
+	for (let [district, people] of walking) {
+		sweepers += (sweepingCoverage(world, district) * people) / PEOPLE_PER_SWEEPER;
+		wanted += (people / PEOPLE_PER_BIN) * BIN_DENSITY[districtBins(world, district)];
+	}
+	let bins = Math.round(wanted);
 	let installed = Math.max(0, bins - state.bins);
 	let residents = world.data.stats.population;
 	return {
@@ -235,7 +280,10 @@ export function litterCosts(
 	};
 }
 
-/** What each level would cost this month, in currency units, for a player comparing them. */
+/**
+ * What each city-wide level would cost this month, in currency units, for a player comparing
+ * them: the districts with levels of their own keep them.
+ */
 export interface LevelCosts {
 	sweeping: Record<SweepingLevel, number>;
 	/** A month's replacements at each bin level, and the one-off cost of the bins it still lacks. */
@@ -249,21 +297,37 @@ export function levelCosts(
 	walking: Map<number, number>,
 	state: LitterState,
 ): LevelCosts {
-	let people = 0;
-	for (let walkers of walking.values()) people += walkers;
-	let crew = (people / PEOPLE_PER_SWEEPER) * basicWage(world) * (1 + SWEEPER_EQUIPMENT);
-	let sweeping = Object.fromEntries(
-		Object.entries(SWEEPING_COVERAGE).map(([level, coverage]) => [level, coverage * crew]),
-	) as Record<SweepingLevel, number>;
-	let bins = Object.fromEntries(
-		Object.entries(BIN_DENSITY).map(([level, density]) => {
-			let count = Math.round((people / PEOPLE_PER_BIN) * density);
-			let monthly = (count * BIN_PRICE) / BIN_LIFE_MONTHS;
-			return [level, { monthly, install: Math.max(0, count - state.bins) * BIN_PRICE }];
-		}),
-	) as Record<BinLevel, { monthly: number; install: number }>;
+	let own = state.districts ?? {};
+	let following = { sweeping: 0, bins: 0 };
+	let fixed = { sweeping: 0, bins: 0 };
+	for (let [district, people] of walking) {
+		let levels = own[String(district)];
+		if (levels?.sweeping === undefined) following.sweeping += people;
+		else fixed.sweeping += SWEEPING_COVERAGE[levels.sweeping] * people;
+		if (levels?.bins === undefined) following.bins += people;
+		else fixed.bins += BIN_DENSITY[levels.bins] * people;
+	}
+	let crew = basicWage(world) * (1 + SWEEPER_EQUIPMENT);
+	let sweeping = mapLevels(SWEEPING_COVERAGE, (coverage) => {
+		return ((coverage * following.sweeping + fixed.sweeping) / PEOPLE_PER_SWEEPER) * crew;
+	});
+	let bins = mapLevels(BIN_DENSITY, (density) => {
+		let count = Math.round((density * following.bins + fixed.bins) / PEOPLE_PER_BIN);
+		let monthly = (count * BIN_PRICE) / BIN_LIFE_MONTHS;
+		return { monthly, install: Math.max(0, count - state.bins) * BIN_PRICE };
+	});
 	let campaign = (world.data.stats.population * CAMPAIGN_PER_RESIDENT_YEAR) / 12;
 	return { sweeping, bins, campaign };
+}
+
+/** `table` with every level's value passed through `cost`. */
+function mapLevels<Level extends string, Cost>(
+	table: Readonly<Record<Level, number>>,
+	cost: (value: number) => Cost,
+): Record<Level, Cost> {
+	let costs = {} as Record<Level, Cost>;
+	for (let level of Object.keys(table) as Level[]) costs[level] = cost(table[level]);
+	return costs;
 }
 
 /** The longest a campaign's payback is looked ahead, in months. */
@@ -314,6 +378,8 @@ export interface DirtiestStreet {
 	street: string;
 	name?: string;
 	district: number;
+	/** The neighbourhood holding most of its district's homes and jobs; "" where none is named. */
+	neighbourhood: string;
 	dirt: number;
 	cause: LitterCause;
 	/** Shops and mixed buildings open in its district. */
@@ -335,10 +401,20 @@ export const SWEPT_EVERY_DAYS: Readonly<Record<SweepingLevel, number | null>> = 
 	intensive: 0.5,
 };
 
-/** A district's crews and bins at the city's levels, against standard sweeping and enough bins. */
+/**
+ * A district's crews and bins against standard sweeping and enough bins, the levels it gets,
+ * whether the player set them apart from the city's, and what each level would cost it a month.
+ */
 export interface DistrictCoverage {
-	sweeping: { have: number; need: number };
-	bins: { have: number; need: number };
+	/** The neighbourhood holding most of its homes and jobs; "" where none is named. */
+	neighbourhood: string;
+	sweeping: { have: number; need: number; level: SweepingLevel; own: boolean };
+	bins: { have: number; need: number; level: BinLevel; own: boolean };
+	costs: {
+		sweeping: Record<SweepingLevel, number>;
+		/** A month's replacements, and the one-off cost of bins beyond what its level has now. */
+		bins: Record<BinLevel, { monthly: number; install: number }>;
+	};
 }
 
 /** Littered segments' dirt below which the map leaves them untinted. */
@@ -384,9 +460,9 @@ export function litterMonth(world: World): LitterReport | null {
 	}
 	let state = world.data.litter ?? { dirt: {}, habit: HABIT_UNTAUGHT, bins: 0 };
 	let walking = footfall(world);
-	let dropped = littering(state.habit) * BIN_LITTERING[binLevel(world)];
 	let dirt: Record<string, number> = {};
 	for (let [district, people] of [...walking].sort((a, b) => a[0] - b[0])) {
+		let dropped = littering(state.habit) * BIN_LITTERING[districtBins(world, district)];
 		let next = nextDirt(
 			state.dirt[String(district)] ?? 0,
 			crowding(people),
@@ -399,8 +475,10 @@ export function litterMonth(world: World): LitterReport | null {
 	let campaign = campaigning(world);
 	let target = habitTarget(world, campaign, share);
 	let { costs, bins } = litterCosts(world, walking, state);
+	let names = districtNames(world);
 	payLitter(world, costs);
 	world.data.litter = { dirt, habit: nextHabit(state.habit, target), bins };
+	if (state.districts !== undefined) world.data.litter.districts = state.districts;
 	return {
 		sweeping: sweepingLevel(world),
 		bins: binLevel(world),
@@ -414,8 +492,8 @@ export function litterMonth(world: World): LitterReport | null {
 		share,
 		dirt,
 		segments: segmentDirt(world, dirt),
-		coverage: districtCoverage(world, walking),
-		dirtiest: dirtiestStreet(world, dirt, walking, state.habit),
+		coverage: districtCoverage(world, walking, names),
+		dirtiest: dirtiestStreet(world, dirt, walking, state.habit, names),
 	};
 }
 
@@ -444,21 +522,58 @@ function segmentDirt(world: World, dirt: Record<string, number>): Record<string,
 	return segments;
 }
 
+/** Each district's name for players: the neighbourhood holding most of its people. */
+function districtNames(world: World): Map<number, string> {
+	let weights = new Map<number, Map<string, number>>();
+	for (let building of world.buildings()) {
+		let people = building.residents + building.workers;
+		let name = people > 0 ? neighbourhoodOf(world, building)?.name : undefined;
+		if (name === undefined) continue;
+		let district = districtOf(world, building);
+		let names = weights.get(district) ?? new Map<string, number>();
+		names.set(name, (names.get(name) ?? 0) + people);
+		weights.set(district, names);
+	}
+	let named = new Map<number, string>();
+	for (let [district, names] of weights) {
+		let best = [...names].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+		if (best !== undefined) named.set(district, best[0]);
+	}
+	return named;
+}
+
 /** Crews and bins per district: standard sweeping and enough bins are what it needs. */
 function districtCoverage(
 	world: World,
 	walking: Map<number, number>,
+	names: Map<number, string>,
 ): Record<string, DistrictCoverage> {
 	let coverage: Record<string, DistrictCoverage> = {};
+	let crew = basicWage(world) * (1 + SWEEPER_EQUIPMENT);
 	for (let [district, people] of [...walking].sort((a, b) => a[0] - b[0])) {
+		let own = world.data.litter?.districts?.[String(district)];
 		let crews = people / PEOPLE_PER_SWEEPER;
 		let bins = people / PEOPLE_PER_BIN;
+		let sweeping = districtSweeping(world, district);
+		let level = districtBins(world, district);
+		let standing = Math.round(bins * BIN_DENSITY[level]);
 		coverage[String(district)] = {
+			neighbourhood: names.get(district) ?? "",
 			sweeping: {
-				have: Math.round(crews * sweepingCoverage(world, district) * 10) / 10,
+				have: Math.round(crews * SWEEPING_COVERAGE[sweeping] * 10) / 10,
 				need: Math.round(crews * 10) / 10,
+				level: sweeping,
+				own: own?.sweeping !== undefined,
 			},
-			bins: { have: Math.round(bins * BIN_DENSITY[binLevel(world)]), need: Math.round(bins) },
+			bins: { have: standing, need: Math.round(bins), level, own: own?.bins !== undefined },
+			costs: {
+				sweeping: mapLevels(SWEEPING_COVERAGE, (share) => share * crews * crew),
+				bins: mapLevels(BIN_DENSITY, (density) => {
+					let count = Math.round(bins * density);
+					let install = Math.max(0, count - standing) * BIN_PRICE;
+					return { monthly: (count * BIN_PRICE) / BIN_LIFE_MONTHS, install };
+				}),
+			},
 		};
 	}
 	return coverage;
@@ -493,6 +608,7 @@ function dirtiestStreet(
 	dirt: Record<string, number>,
 	walking: Map<number, number>,
 	habit: number,
+	names: Map<number, string>,
 ): DirtiestStreet | null {
 	let worst: { district: number; dirt: number; weight: number } | null = null;
 	for (let [key, value] of Object.entries(dirt)) {
@@ -514,19 +630,20 @@ function dirtiestStreet(
 		street: busiest.street,
 		...(busiest.name === undefined ? {} : { name: busiest.name }),
 		district: worst.district,
+		neighbourhood: names.get(worst.district) ?? "",
 		dirt: worst.dirt,
-		cause: litterCause(world, habit),
+		cause: litterCause(world, habit, worst.district),
 		...streetLife(world, worst.district),
-		sweptEveryDays: SWEPT_EVERY_DAYS[sweepingLevel(world)],
-		binsShare: BIN_DENSITY[binLevel(world)],
+		sweptEveryDays: SWEPT_EVERY_DAYS[districtSweeping(world, worst.district)],
+		binsShare: BIN_DENSITY[districtBins(world, worst.district)],
 		habit,
 	};
 }
 
-/** Why litter outruns the city: the first of crews, bins and habit that falls short, else crowds. */
-function litterCause(world: World, habit: number): LitterCause {
-	if (SWEEPING_COVERAGE[sweepingLevel(world)] < littering(habit)) return "under-swept";
-	if (binLevel(world) === "few") return "no-bins";
+/** Why litter outruns a district: the first of crews, bins and habit that falls short, else crowds. */
+function litterCause(world: World, habit: number, district: number): LitterCause {
+	if (sweepingCoverage(world, district) < littering(habit)) return "under-swept";
+	if (districtBins(world, district) === "few") return "no-bins";
 	if (habit < HABIT_UNTAUGHT - 0.05) return "habit";
 	return "foot-traffic";
 }

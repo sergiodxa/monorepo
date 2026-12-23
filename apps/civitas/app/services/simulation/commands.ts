@@ -17,6 +17,7 @@ import type { BusLinePreview } from "./bus-riders";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { BlockedTile, ShapeMode } from "./ground-shaping";
+import type { BinLevel, SweepingLevel } from "./litter";
 import type { Message } from "./messages";
 import type { MechanismKey, ParameterProblem, PolicyDefinition } from "./policies";
 import type { ReservoirSummary } from "./reservoirs";
@@ -54,6 +55,7 @@ import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { parcelOnOffer, siteLandPrice } from "./land-sales";
 import { governs, hasLimits, landHolder, rightOfWay, territoryAt } from "./limits";
+import { BIN_DENSITY, litterSimulated, setDistrictLevels, SWEEPING_COVERAGE } from "./litter";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { nameIsFree, report as reportNeighbourhood } from "./neighbourhoods";
@@ -99,6 +101,7 @@ import { TRANSIT_VEHICLES } from "./transit";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
 import { runningCost, wageRates } from "./wages";
 import { askRegionForWaste, beginWaste } from "./waste";
+import { districtRect } from "./zones";
 
 /**
  * Another government paying `share` of a work's cost, a fraction above zero and below one; the
@@ -157,6 +160,17 @@ export type Command =
 	 * them with the street's number alone, which never changes.
 	 */
 	| { type: "name-street"; actor: string; segments: ReadonlyArray<string>; name: string }
+	/**
+	 * Sets district `district` apart from the city's sweeping or bins, at once and without a vote;
+	 * null returns that level to the city's, and a level left out stays as it is.
+	 */
+	| {
+			type: "set-litter-level";
+			actor: string;
+			district: number;
+			sweeping?: SweepingLevel | null;
+			bins?: BinLevel | null;
+	  }
 	/** Hands a segment the actor owns, with its upkeep, to another government. */
 	| { type: "transfer-road"; actor: string; segment: string; to: string }
 	/** Zones `area`, at the `density` tier id given or the zone's lowest tier. */
@@ -394,6 +408,8 @@ export type RejectionCode =
 	| "not-owner"
 	| "invalid-toll"
 	| "invalid-street-name"
+	| "litter-off"
+	| "invalid-litter-level"
 	| "route-unreachable"
 	| "stop-off-network"
 	| "no-depot"
@@ -577,6 +593,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "upgrade-line") return planLineUpgrade(world, government, command);
 	if (command.type === "set-road-toll") return planToll(world, government, command);
 	if (command.type === "name-street") return planStreetName(world, government, command);
+	if (command.type === "set-litter-level") return planLitterLevel(world, government, command);
 	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "set-density") return planDensity(world, government, command);
@@ -1097,6 +1114,40 @@ function planStreetName(
 				world.touchRoadSegment(segment);
 			}
 		},
+	});
+}
+
+/**
+ * Plans a district's own sweeping or bins, free to set: the crews and bins it then calls for
+ * are paid each month with the city's. Refused where the game leaves litter out, to a government
+ * without urban services, and for a district off the map or a level that does not exist.
+ */
+function planLitterLevel(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "set-litter-level" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!litterSimulated(world)) return reject("litter-off", message("command.litter-off", {}));
+	if (!government.powers.includes("urban-services")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "urban-services" }),
+		);
+	}
+	let { district, sweeping, bins } = command;
+	let area = Number.isInteger(district) && district >= 0 ? districtRect(world, district) : null;
+	let valid =
+		area !== null &&
+		area.width > 0 &&
+		area.height > 0 &&
+		area.y < world.data.config.height &&
+		(sweeping === undefined || sweeping === null || Object.hasOwn(SWEEPING_COVERAGE, sweeping)) &&
+		(bins === undefined || bins === null || Object.hasOwn(BIN_DENSITY, bins));
+	if (!valid) return reject("invalid-litter-level", message("command.invalid-litter-level", {}));
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => setDistrictLevels(world, district, { sweeping, bins }),
 	});
 }
 
