@@ -445,7 +445,12 @@ test("a city's sewage gets lagoons while small and a plant once it outgrows them
 /** A grid town whose player follows `streets`, given money enough to zone without waiting. */
 function plannedTown(streets: WellRunOptions["streets"]) {
 	let sim = Simulation.create(
-		{ seed: "well-run", settings: { ...DEFAULT_CONFIG.settings, landIncome: "spendable" } },
+		{
+			seed: "growth",
+			width: 256,
+			height: 256,
+			settings: { ...DEFAULT_CONFIG.settings, landIncome: "spendable" },
+		},
 		{ trackChanges: false },
 	);
 	layoutGridCity(sim);
@@ -456,7 +461,7 @@ function plannedTown(streets: WellRunOptions["streets"]) {
 	return sim;
 }
 
-test("a careless player zones new homes north of the main street and new jobs south of it", () => {
+test("a careless player zones homes north of the main street and jobs past an empty gap", () => {
 	let sim = plannedTown("careless");
 	let y0 = starterLayout(sim).origin.y;
 	let rejections: StepRejection[] = [];
@@ -472,18 +477,33 @@ test("a careless player zones new homes north of the main street and new jobs so
 	expect(homes.length).toBeGreaterThan(0);
 	expect(jobs.length).toBeGreaterThan(0);
 	expect(homes.every(({ y }) => y < y0)).toBe(true);
-	expect(jobs.every(({ y }) => y > y0)).toBe(true);
+	expect(jobs.every(({ y }) => y > y0 + 4 * 7)).toBe(true);
 }, 60_000);
 
-test("a careless player widens its main street to the one avenue joining homes and jobs", () => {
-	let sim = plannedTown("careless");
+test("a careless player joins its jobs to the town by one avenue across land it leaves empty", () => {
+	let sim = plannedTown(undefined);
+	let origin = starterLayout(sim).origin;
+	let gap = { top: origin.y + 2 * 7 + 1, bottom: origin.y + 4 * 7 - 1 };
+	let crossingsOf = (town: Simulation) => {
+		let { transport } = town.world.layers;
+		let columns = new Set<number>();
+		for (let y = gap.top; y <= gap.bottom; y++) {
+			for (let x = 0; x < transport.width; x++) {
+				if (transport.get({ x, y }) !== ROAD.none) columns.add(x);
+			}
+		}
+		return columns;
+	};
+	let opening = crossingsOf(sim);
+	sim = plannedTown("careless");
+	let rejections: StepRejection[] = [];
+	for (let block = 0; block < 12; block++) zoneMore(sim, "industrial", rejections);
+
 	let { transport } = sim.world.layers;
-	let y0 = starterLayout(sim).origin.y;
-	let avenues = 0;
-	for (let x = 0; x < transport.width; x++) {
-		if (transport.get({ x, y: y0 }) === ROAD.avenue) avenues++;
-	}
-	expect(avenues).toBeGreaterThan(0);
+	let added = [...crossingsOf(sim)].filter((x) => !opening.has(x));
+	expect(added).toEqual([origin.x + 1 + 2 * 7]);
+	expect(transport.get({ x: origin.x + 1 + 2 * 7, y: gap.top })).toBe(ROAD.avenue);
+	expect(zonedTiles(sim).some(({ y }) => y >= gap.top && y <= gap.bottom)).toBe(false);
 }, 60_000);
 
 test("a good player lays an avenue along every seventh street of its grid", () => {
