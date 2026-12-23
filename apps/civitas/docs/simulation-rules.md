@@ -775,8 +775,15 @@ year's close and reports `stats.higherEducation`:
   (`stats.higherEducation.closing`) and admits nobody meanwhile, and on the day its students
   move to public seats or leave to study elsewhere. The services advisor warns after a short
   intake (`stats.higherEducation.shortIntake`, `services.university-struggling`) and while a
-  closure is announced (`services.university-closing`). Where firms build them is still to be
-  decided.
+  closure is announced (`services.university-closing`). A firm asks to open one (an agreement
+  of kind `firm-request`, `terms.request: "private-university"`, from `firm-private-university`)
+  once the city passes 100,000 residents with none, and its own lower-middle-class and richer
+  families, read from this year's secondary graduates, would fill at least 15% of the
+  first-year seats; the region's students fill the rest. The offer costs the city nothing and
+  stays open 6 months. Accepted with a 6×4 site, placed like the city's own buildings, it is
+  built there at once and owned by the city's businesses (`command.request-needs-site` without
+  one); refused, the firm stays away 3 years; left unanswered, it lapses and the firm asks again a
+  year later.
 
 The services advisor raises the students who leave (`services.students-leave`) and the
 graduates who go (`services.graduates-drained`), and suggests an institute where schools and
