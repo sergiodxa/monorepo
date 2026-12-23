@@ -552,6 +552,21 @@ export default {
 		alone: "Build without connecting",
 		cancel: "Cancel",
 	},
+	basin: {
+		title: "River fouled upstream",
+		lead: "It comes in with {$bod} mg/L of organic matter ({$grade}): {$residents} residents upstream send it their sewage and treat {$treated} of it. The province can build works that treat 95%.",
+		share: "The city's share of the works ({$cost})",
+		shareOption: "{$share} · {$amount}",
+		term: "Paid in monthly instalments over",
+		terms:
+			"The province pays the rest, and agrees if the city pays at least {$minimum} and already treats its own sewage.",
+		ask: "Ask the province",
+		awaiting: "Waiting for the province's answer.",
+		held: "The province is cleaning the basin: the city pays {$share}, {$monthly} a month for {$years} years.",
+		shareShort: "The province declines: the city has to pay at least {$minimum} of the works.",
+		dischargesRaw:
+			"The province declines while the city discharges raw sewage: {$raw} m³ a day go out untreated today, and it accepts up to {$allowed}.",
+	},
 	water: {
 		title: "Bulk water",
 		lead: "The station delivers only the water an agreement with the government above buys.",

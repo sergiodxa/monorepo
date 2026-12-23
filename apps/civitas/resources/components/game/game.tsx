@@ -109,6 +109,7 @@ import {
 	writeAutosave,
 	writeViewState,
 } from "./autosave";
+import { BasinOffer, readBasinCommand } from "./basin-offer";
 import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
 import { BusLinePanel, frequencyOf, headwayOf } from "./bus-line-panel";
@@ -522,10 +523,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	let snap: Snap | null = null;
 	/** The placement waiting on the connection panel's answer, previewed with its lines. */
-	/** Why the last request for bulk water was refused, shown in its panel until the next one. */
-	let waterRefusal: Notice | null = null;
-	/** Why the last request to join the regional grid was refused by the engine, until the next. */
-	let gridRefusal: Notice | null = null;
+	/**
+	 * Why the engine refused the last request for each kind of agreement, shown in that request's
+	 * panel until the next one.
+	 */
+	let refusals: Partial<Record<string, Notice>> = {};
 	let connecting: { command: PlaceBuilding; offer: ConnectionOffer; total?: number } | null = null;
 	let notice: Notice | null = null;
 	/** The bill the player's last command became, whose vote date the next changes carry. */
@@ -1080,11 +1082,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		sentBill = message.ok ? (message.bill ?? null) : null;
 		if (BUS_LINE_COMMANDS.has(command.type) && message.ok) resetBusLine();
-		if (command.type === "propose-agreement" && command.kind === "bulk-water") {
-			waterRefusal = message.ok ? null : notice;
-		}
-		if (command.type === "propose-agreement" && command.kind === "interconnection") {
-			gridRefusal = message.ok ? null : notice;
+		if (command.type === "propose-agreement") {
+			refusals = { ...refusals, [command.kind]: message.ok ? undefined : (notice ?? undefined) };
 		}
 		previewKey = "";
 		ghost = null;
@@ -1312,7 +1311,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		event.preventDefault();
 		if (view === null) return;
 		let form = new FormData(event.target as HTMLFormElement);
-		waterRefusal = null;
+		refusals = { ...refusals, "bulk-water": undefined };
 		execute({
 			type: "propose-agreement",
 			actor: view.player,
@@ -1322,13 +1321,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		});
 	}
 
+	/** Asks the province to co-fund the works that clean the river upstream, on the form's terms. */
+	function askBasin(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		let command = readBasinCommand(new FormData(event.target as HTMLFormElement), view);
+		if (command === null) return;
+		refusals = { ...refusals, "river-basin": undefined };
+		execute(command);
+	}
+
 	/** Asks the government running the region's grid to open contract L's technology early. */
 	function askInterconnection(event: SubmitEvent) {
 		event.preventDefault();
 		let gate = powerTermsById[LARGE_CONTRACT]?.gate;
 		if (view === null || gate?.kind !== "technology" || gate.grantor === undefined) return;
 		let years = Number(new FormData(event.target as HTMLFormElement).get("years"));
-		gridRefusal = null;
+		refusals = { ...refusals, interconnection: undefined };
 		execute({
 			type: "propose-agreement",
 			actor: view.player,
@@ -2896,7 +2905,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								locale={locale}
 								held={agreement === null ? undefined : heldWater(locale, agreement, seller)}
 								answer={iife(() => {
-									if (waterRefusal !== null) return { ok: false, text: waterRefusal.text() };
+									let refused = refusals["bulk-water"];
+									if (refused !== undefined) return { ok: false, text: refused.text() };
 									if (accepted) return { ok: true, text: locale.t("water.accepted", { seller }) };
 									return undefined;
 								})}
@@ -2931,11 +2941,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								threshold={gate?.kind === "technology" ? (gate.threshold ?? 0) : 0}
 								demand={view.stats.electricity.demand}
 								held={held}
-								answer={
-									gridRefusal === null
-										? interconnectionAnswer(locale, latest, grantor)
-										: { ok: false, text: gridRefusal.text() }
-								}
+								answer={iife(() => {
+									let refused = refusals.interconnection;
+									if (refused === undefined) return interconnectionAnswer(locale, latest, grantor);
+									return { ok: false, text: refused.text() };
+								})}
 							/>
 						</div>
 					);
@@ -3123,6 +3133,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														]}
 													>
 														<WellOffersPanel locale={locale} offers={wellOffers} />
+													</div>
+												)}
+												{network.id !== "sewer" || view === null ? null : (
+													<div
+														mix={[
+															css({ display: "contents" }),
+															on("submit", (event) => askBasin(event)),
+														]}
+													>
+														<BasinOffer
+															locale={locale}
+															view={view}
+															refusal={refusals["river-basin"]?.text() ?? null}
+														/>
 													</div>
 												)}
 												{network.id !== "sewer" ||

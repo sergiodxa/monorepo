@@ -562,6 +562,22 @@ export default {
 		alone: "Construir sin conectar",
 		cancel: "Cancelar",
 	},
+	basin: {
+		title: "Río sucio desde aguas arriba",
+		lead: "Entra con {$bod} mg/L de materia orgánica ({$grade}): {$residents} vecinos aguas arriba vuelcan sus cloacas y tratan el {$treated}. La provincia puede construir plantas que traten el 95%.",
+		share: "Lo que pone la ciudad de las obras ({$cost})",
+		shareOption: "{$share} · {$amount}",
+		term: "Pagado en cuotas mensuales durante",
+		terms:
+			"La provincia pone el resto y acepta si la ciudad pone al menos el {$minimum} y ya trata sus propias cloacas.",
+		ask: "Pedirle a la provincia",
+		awaiting: "Esperando la respuesta de la provincia.",
+		held: "La provincia está limpiando la cuenca: la ciudad paga el {$share}, {$monthly} por mes durante {$years} años.",
+		shareShort:
+			"La provincia no acepta: la ciudad tiene que poner al menos el {$minimum} de las obras.",
+		dischargesRaw:
+			"La provincia no acepta mientras la ciudad vuelque cloacas sin tratar: hoy salen {$raw} m³ por día sin tratar, y acepta hasta {$allowed}.",
+	},
 	water: {
 		title: "Agua en bloque",
 		lead: "La estación solo entrega el agua que compra un convenio con el gobierno de arriba.",
