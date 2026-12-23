@@ -266,6 +266,8 @@ export default {
 		},
 	},
 	work: {
+		wageLevel: "Sueldos",
+		wageLevelValue: "{$share} de lo que paga CABA",
 		heading: "Trabajo",
 		posts:
 			".input {$count :number}\n.match $count\none {{{$asked} puesto, {$filled} con el título}}\n* {{{$asked} puestos, {$filled} con el título}}",
@@ -392,6 +394,8 @@ export default {
 			"Trata lo que llevan las cloacas de la ciudad antes de que llegue al agua. Los barrios densos son los primeros en necesitarlo.",
 	},
 	sewerage: {
+		lifts:
+			".input {$count :number}\n.match $count\none {{Bombeo cloacal · {$count} barrio}}\n* {{Bombeo cloacal · {$count} barrios}}",
 		river: "Río",
 		title: "Cloacas",
 		loading: "Calculando adónde va lo de cada edificio…",
@@ -433,6 +437,16 @@ export default {
 		siteLabel: "Lugar que queda",
 	},
 	sewers: {
+		liftsWhy:
+			"Estas casas quedan más bajas que la descarga: sus cloacas solo llegan con una estación de bombeo.",
+		liftHomes:
+			".input {$homes :number}\n.match $homes\none {{{$homes} casa sin desagüe · {$people} vecinos}}\n* {{{$homes} casas sin desagüe · {$people} vecinos}}",
+		liftCost: "Estación de bombeo · {$cost}",
+		buildLift: "Construir",
+		liftNoSite: "No hay lugar junto a esa cloaca para la estación.",
+		unnamed: "Sin barrio",
+		below:
+			".input {$count :number}\n.match $count\none {{{$count} casa queda más baja que la descarga}}\n* {{{$count} casas quedan más bajas que la descarga}}",
 		outfallFirst: "Primero hace falta una descarga cloacal junto al agua.",
 		placeOutfall: "Ubicar la descarga",
 		unjoined:

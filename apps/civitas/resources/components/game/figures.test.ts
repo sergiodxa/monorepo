@@ -283,6 +283,16 @@ describe("workFacts", () => {
 		]);
 	});
 
+	test("shows the town's wages as a share of the City's, and nothing at the City's own pay", () => {
+		let economy = wages({ nurse: { asked: 1, filled: 1 } });
+
+		expect(workFacts(LOCALE, economy, 0.68).at(-1)).toEqual([
+			"Sueldos",
+			`${LOCALE.percent(0.68)} de lo que paga CABA`,
+		]);
+		expect(workFacts(LOCALE, economy).at(-1)?.[0]).toBe("Sueldo promedio");
+	});
+
 	test("names a single post in the singular", () => {
 		let [row] = workFacts(LOCALE, wages({ nurse: { asked: 1, filled: 1 } }));
 		expect(row).toEqual(["Enfermería", "1 puesto, 1 con el título"]);

@@ -115,3 +115,39 @@ test("lists the river's grades by colour once the engine reports the river, and 
 	result = render(<SewerageLegend locale={SPANISH} sewerage={null} offers={null} names={{}} />);
 	expect(result.container.querySelector("[data-river-legend]")).toBeNull();
 });
+
+test("offers a lift station for homes below the outfall, and counts them under each sewer offer", () => {
+	result = render(
+		<SewerageLegend
+			locale={SPANISH}
+			sewerage={SEWERAGE}
+			offers={{
+				neighbourhoods: {
+					"nb-1": { length: 800, cost: 960_000, joined: true, waiting: 0, below: 12 },
+				},
+				city: { length: 800, cost: 960_000, joined: true, waiting: 0, below: 12 },
+				lifts: {
+					"nb-1": { homes: 12, people: 40, site: { x: 4, y: 9 }, cost: 20_000_000 },
+					"": { homes: 3, people: 9, site: null, cost: 20_000_000 },
+				},
+				outfall: true,
+			}}
+			names={{ "nb-1": { name: "Villa Crespo" } }}
+		/>,
+	);
+	let lifts = result.container.querySelector<HTMLDetailsElement>("[data-lifts]")!;
+	expect(lifts.open).toBe(true);
+	expect(lifts.querySelector("summary")!.textContent).toBe("Bombeo cloacal · 2 barrios");
+	let first = lifts.querySelector<HTMLFormElement>('form[data-lift="nb-1"]')!;
+	expect(first.textContent).toContain("Villa Crespo");
+	expect(first.textContent).toContain("12 casas sin desagüe · 40 vecinos");
+	expect(new FormData(first).get("x")).toBe("4");
+	expect(first.querySelector("button")!.disabled).toBe(false);
+	let unnamed = lifts.querySelector<HTMLFormElement>('form[data-lift=""]')!;
+	expect(unnamed.textContent).toContain("Sin barrio");
+	expect(unnamed.querySelector("button")!.disabled).toBe(true);
+	expect(unnamed.querySelector("[data-lift-nosite]")).not.toBeNull();
+	expect(
+		result.container.querySelector('[data-sewer-offer="nb-1"] [data-sewer-below]')!.textContent,
+	).toBe("12 casas quedan más bajas que la descarga");
+});

@@ -68,7 +68,7 @@ export const QUALIFICATIONS_SHOWN = 4;
  * of those posts their holders fill, the graduates working below their studies, and what the
  * average job pays; empty until the economy closes a month under wages by qualification.
  */
-export function workFacts(locale: Locale, diagnostics: Diagnostics): Facts {
+export function workFacts(locale: Locale, diagnostics: Diagnostics, wageLevel?: number): Facts {
 	let wages = diagnostics.economy?.wages;
 	if (wages === undefined) return [];
 	let { integer, money, t } = locale;
@@ -105,6 +105,12 @@ export function workFacts(locale: Locale, diagnostics: Diagnostics): Facts {
 		t("work.average"),
 		t("lot.perMonth", { amount: money(toUnits(Math.round(wages.average * wages.basic))) }),
 	]);
+	if (wageLevel !== undefined) {
+		rows.push([
+			t("work.wageLevel"),
+			t("work.wageLevelValue", { share: locale.percent(wageLevel) }),
+		]);
+	}
 	return rows;
 }
 

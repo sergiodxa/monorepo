@@ -1519,6 +1519,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		event.preventDefault();
 		if (view === null) return;
 		let form = event.target as HTMLFormElement;
+		let lift = liftCommand(view, form);
+		if (lift !== null) return execute(lift);
 		if (form.dataset.action === "place-outfall") {
 			form.closest<HTMLElement>("[popover]")?.hidePopover();
 			return choose("build:sewageOutfall");
@@ -1532,19 +1534,30 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		});
 	}
 
+	/** The lift station a lift offer's form places at its site; null for any other form. */
+	function liftCommand(world: WorldView, form: HTMLFormElement | null): Command | null {
+		if (form?.dataset.lift === undefined) return null;
+		let data = new FormData(form);
+		let x = Number(data.get("x"));
+		let y = Number(data.get("y"));
+		if (data.get("x") === null || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+		return { type: "place-building", actor: world.player, building: "liftStation", x, y };
+	}
+
 	/**
 	 * Previews the sewer run of the offer under the pointer or focus, so its streets, and the run
 	 * joining them to the sewers, light up on the map as the ghost; leaving the list clears it.
 	 */
 	function showSewerRun(event: Event) {
 		if (view === null || !(event.target instanceof Element)) return;
+		let lift = liftCommand(view, event.target.closest<HTMLFormElement>("form[data-lift]"));
 		let row = event.target.closest<HTMLElement>("[data-sewer-offer]");
 		let neighbourhood = row?.dataset.sewerOffer;
-		if (neighbourhood === undefined) return;
-		let command: Command = {
+		if (lift === null && neighbourhood === undefined) return;
+		let command: Command = lift ?? {
 			type: "sewer-neighbourhood",
 			actor: view.player,
-			...(neighbourhood === "" ? {} : { neighbourhood }),
+			...(neighbourhood === "" || neighbourhood === undefined ? {} : { neighbourhood }),
 		};
 		let key = JSON.stringify(command);
 		if (key === previewKey) return;
@@ -4196,7 +4209,7 @@ function CityWindow(handle: Handle<{ view: WorldView; locale: Locale }>) {
 		let treasury = treasuryFigures(locale, view.ledger.previous[view.treasury] ?? {});
 		let economy = economyFacts(locale, namesOf(view), diagnostics);
 		let moves = moveFacts(locale, diagnostics);
-		let work = workFacts(locale, diagnostics);
+		let work = workFacts(locale, diagnostics, view.stats.wageLevel);
 		let zones = zoneFacts(locale, diagnostics);
 		let hasBook = treasury.incoming.length + treasury.outgoing.length > 0;
 		let sections: Array<{ tab: CityTab; shown: boolean; body: RemixNode }> = [

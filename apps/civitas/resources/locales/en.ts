@@ -260,6 +260,8 @@ export default {
 		},
 	},
 	work: {
+		wageLevel: "Wages",
+		wageLevelValue: "{$share} of what Buenos Aires City pays",
 		heading: "Work",
 		posts:
 			".input {$count :number}\n.match $count\none {{{$asked} post, {$filled} filled by holders}}\n* {{{$asked} posts, {$filled} filled by holders}}",
@@ -382,6 +384,8 @@ export default {
 			"Treats what the city's sewers carry before it reaches the water. Dense neighbourhoods are the first to need it.",
 	},
 	sewerage: {
+		lifts:
+			".input {$count :number}\n.match $count\none {{Sewage lifting · {$count} neighbourhood}}\n* {{Sewage lifting · {$count} neighbourhoods}}",
 		river: "River",
 		title: "Sewage",
 		loading: "Working out where each building's sewage goes…",
@@ -422,6 +426,16 @@ export default {
 		siteLabel: "Room left",
 	},
 	sewers: {
+		liftsWhy:
+			"These homes sit lower than the outfall: their sewers only reach it through a lift station.",
+		liftHomes:
+			".input {$homes :number}\n.match $homes\none {{{$homes} home without drainage · {$people} residents}}\n* {{{$homes} homes without drainage · {$people} residents}}",
+		liftCost: "Lift station · {$cost}",
+		buildLift: "Build",
+		liftNoSite: "There is no room beside that sewer for the station.",
+		unnamed: "No neighbourhood",
+		below:
+			".input {$count :number}\n.match $count\none {{{$count} home sits lower than the outfall}}\n* {{{$count} homes sit lower than the outfall}}",
 		outfallFirst: "Sewers need an outfall beside the water first.",
 		placeOutfall: "Place the outfall",
 		unjoined:
