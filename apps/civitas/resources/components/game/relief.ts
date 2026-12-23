@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { Point } from "~/app/services/simulation/geometry";
 
 import { TERRAIN } from "~/app/services/simulation/catalog";
 import { SEA_LEVEL, levelFor } from "~/app/services/simulation/elevation";

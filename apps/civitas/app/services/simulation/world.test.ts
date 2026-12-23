@@ -74,7 +74,6 @@ import type {
 	WorldStateV60,
 	WorldStateV61,
 	WorldStateV62,
-	WorldStateV63,
 	WorldStateV64,
 	WorldStateV66,
 	WorldStateV67,
