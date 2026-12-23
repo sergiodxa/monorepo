@@ -298,6 +298,7 @@ export const MESSAGES = {
 	"command.no-connection": {},
 	"command.sewer-unjoined": {},
 	"command.intake-below-outfall": { distance: "metres" },
+	"command.outfall-above-homes": { homes: "count" },
 	"command.outfall-above-intake": { distance: "metres" },
 	"command.sanitation-off": {},
 	"command.sanitation-already-on": {},

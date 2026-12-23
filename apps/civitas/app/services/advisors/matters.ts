@@ -606,6 +606,13 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: { volume: "count" },
 	},
+	"utilities.sewage-below-outfall": {
+		advisor: "utilities",
+		tone: "problem",
+		levels: ALL_LEVELS,
+		params: { homes: "count", people: "count", neighbourhood: "name" },
+		rejoinder: "cost",
+	},
 	"environment.cesspits-overflow": {
 		advisor: "environment",
 		tone: "problem",
@@ -859,6 +866,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.cesspits-overflow",
 	"environment.river-dirty",
 	"utilities.treatment-full",
+	"utilities.sewage-below-outfall",
 	"services.river-drinkers",
 	"services.students-leave",
 	"services.graduates-drained",
@@ -890,6 +898,9 @@ const NO_ROOM_SEVERE = 0.01;
 /** mg/L of oxygen demand above which a stretch of river reads poor, and foul. */
 const RIVER_POOR = 6;
 const RIVER_FOUL = 12;
+
+/** Homes backing up below their outfall from which the utilities advisor calls it severe. */
+const BELOW_OUTFALL_SEVERE = 50;
 
 /** Residents living beside an overflowing cesspit from which the environment advisor says so. */
 const OVERFLOW_NOTICED = 50;
@@ -1378,8 +1389,9 @@ function raisedBySanitation(sanitation: Stats["sanitation"]): Raised[] {
 
 /**
  * The river once its worst stretch reads poor, severe once foul; residents drinking from it
- * without piped water, severe once many or once it is foul; and treatment works sending sewage
- * out raw once they are full, severe once they pass on half of what reaches them.
+ * without piped water, severe once many or once it is foul; homes whose sewer lies below its
+ * outfall with no lift station, severe from `BELOW_OUTFALL_SEVERE`; and treatment works sending
+ * sewage out raw once they are full, severe once they pass on half of what reaches them.
  */
 function raisedByRiver(sanitation: Stats["sanitation"]): Raised[] {
 	if (sanitation === undefined) return [];
@@ -1391,6 +1403,13 @@ function raisedByRiver(sanitation: Stats["sanitation"]): Raised[] {
 		let severe = people >= DRINKERS_SEVERE || river > RIVER_FOUL;
 		let neighbourhood = sanitation.drinkersWorst ?? "";
 		raised.push(raise("services.river-drinkers", severe, { people, neighbourhood }));
+	}
+	let below = sanitation.belowOutfall;
+	if (below !== undefined && below.homes > 0) {
+		let severe = below.homes >= BELOW_OUTFALL_SEVERE;
+		let { homes, worst: neighbourhood } = below;
+		let people = Math.round(below.people);
+		raised.push(raise("utilities.sewage-below-outfall", severe, { homes, people, neighbourhood }));
 	}
 	let volume = Math.round(sanitation.overloaded);
 	if (volume > 0) {

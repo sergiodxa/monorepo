@@ -432,7 +432,7 @@ export interface SanitationStats {
 	sewered: number;
 	/** Residents in homes on a cesspit. */
 	cesspits: number;
-	/** Residents whose sewage spills, from a cesspit or a sewer below its outfall, weighted by how much. */
+	/** Residents whose cesspit overflows, weighted by the share of their sewage it spills. */
 	overflowing: number;
 	/** The neighbourhood with the most overflowing residents, by name; "" for unnamed land. */
 	worst: string;
@@ -452,6 +452,11 @@ export interface SanitationStats {
 	drinkers?: number;
 	/** The neighbourhood with the most of them, by name; "" for unnamed land. */
 	drinkersWorst?: string;
+	/**
+	 * Homes on a sewer that lies below its outfall with no lift station to pump it up, so their
+	 * sewage backs up beside them, and the residents in them; none before any backs up.
+	 */
+	belowOutfall?: { homes: number; people: number; worst: string };
 }
 
 export interface Stats {

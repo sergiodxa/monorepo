@@ -207,6 +207,23 @@ export default {
 			},
 		},
 		utilities: {
+			"sewage-below-outfall": {
+				first: {
+					a: ".input {$homes :number}\n.input {$neighbourhood :string}\n.match $homes $neighbourhood\none || {{Una casa queda más baja que la descarga, y las cloacas le vuelven por la rejilla.}}\none * {{Una casa en {$neighbourhood} queda más baja que la descarga, y las cloacas le vuelven por la rejilla.}}\n* || {{{$homes} casas quedan más bajas que la descarga: la cloaca no sube cuesta arriba, y les vuelve.}}\n* * {{{$homes} casas en {$neighbourhood} quedan más bajas que la descarga: la cloaca no sube cuesta arriba, y les vuelve.}}",
+					b: ".input {$people :number}\n.match $people\none {{Lo cloacal no sube solo. Un vecino lo tiene saliendo a la calle.}}\n* {{Lo cloacal no sube solo. {$people} vecinos lo tienen saliendo a la calle.}}",
+					c: "La cuadrilla encontró llena la punta baja de la cloaca: queda debajo de la descarga y nada la empuja.",
+				},
+				lasting: {
+					a: "En las calles bajas las cloacas siguen volviendo por las rejillas.",
+					b: ".input {$homes :number}\n.match $homes\none {{Sigue habiendo una casa con las cloacas volviéndole.}}\n* {{Siguen {$homes} casas con las cloacas volviéndoles.}}",
+				},
+				severe: {
+					a: ".input {$homes :number}\n.input {$neighbourhood :string}\n.match $homes $neighbourhood\none || {{En lo bajo hay líquido cloacal estancado en la calle.}}\none * {{En lo bajo de {$neighbourhood} hay líquido cloacal estancado en la calle.}}\n* || {{{$homes} casas tienen líquido cloacal estancado en la calle: toda la parte baja desagua para el lado equivocado.}}\n* * {{{$homes} casas en {$neighbourhood} tienen líquido cloacal estancado en la calle: toda la parte baja desagua para el lado equivocado.}}",
+					b: ".input {$people :number}\n.match $people\none {{La cloaca baja está llena hasta la calle.}}\n* {{{$people} vecinos viven con la cloaca baja llena hasta la calle.}}",
+				},
+				advice:
+					"Una estación de bombeo en la cloaca baja la sube hasta la descarga; en las ofertas de cloacas está dónde entra y cuánto cuesta.",
+			},
 			"treatment-full": {
 				first: {
 					a: ".input {$volume :number}\n.match $volume\none {{La planta está llena: un metro cúbico por día sale crudo al agua.}}\n* {{La planta está llena: {$volume} m³ por día salen crudos al agua.}}",

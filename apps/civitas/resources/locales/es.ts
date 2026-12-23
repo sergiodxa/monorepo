@@ -1792,6 +1792,8 @@ export default {
 				"Esta toma quedaría {$distance} aguas abajo de la descarga cloacal de la ciudad, y tomaría lo que descarga.",
 			"outfall-above-intake":
 				"Esta descarga quedaría {$distance} aguas arriba de la toma de agua de la ciudad, que tomaría sus cloacas.",
+			"outfall-above-homes":
+				".input {$homes :number}\n.match $homes\none {{Una casa queda más baja que esta descarga: sus cloacas necesitarían una estación de bombeo para llegar.}}\n* {{{$homes} casas quedan más bajas que esta descarga: sus cloacas necesitarían una estación de bombeo para llegar.}}",
 			"sewer-unjoined":
 				"Ningún camino une estas calles con la cloaca de la descarga. Construí uno, o poné la descarga con su conexión.",
 			"sanitation-off": "En esta partida no se simula el saneamiento.",

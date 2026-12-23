@@ -590,6 +590,32 @@ describe("raisedByStats", () => {
 		expect(raised(600, 8)[0]?.severe).toBe(true);
 	});
 
+	test("homes backing up below their outfall are raised from one, severe from fifty", () => {
+		let raised = (homes: number) =>
+			raisedByStats({
+				...stats(),
+				sanitation: {
+					sewered: 1000,
+					cesspits: 0,
+					overflowing: 0,
+					worst: "",
+					untreated: 0,
+					collected: 0,
+					overloaded: 0,
+					...(homes > 0 ? { belowOutfall: { homes, people: homes * 3.4, worst: "El Bajo" } } : {}),
+				},
+			} as unknown as Stats).filter(({ matter }) => matter === "utilities.sewage-below-outfall");
+		expect(raised(0)).toEqual([]);
+		expect(raised(5)).toEqual([
+			{
+				matter: "utilities.sewage-below-outfall",
+				severe: false,
+				params: { homes: 5, people: 17, neighbourhood: "El Bajo" },
+			},
+		]);
+		expect(raised(50)[0]?.severe).toBe(true);
+	});
+
 	test("empty homes raise falling rents only once the rent level has dropped", () => {
 		let housing = (vacancy: number, scarcity: number) =>
 			raisedByStats({

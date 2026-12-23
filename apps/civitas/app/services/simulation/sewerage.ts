@@ -208,6 +208,62 @@ export function laysSewers(world: World, account: string): boolean {
 	return cached.owners.has(account);
 }
 
+/** The ground height, m, of `account`'s lowest outfall, built or under way; Infinity with none. */
+export function lowestOutfallLevel(world: World, account: string): number {
+	let lowest = Infinity;
+	for (let building of world.buildings()) {
+		if (building.owner !== account) continue;
+		if (world.content.buildings[building.type]?.outfall !== true) continue;
+		lowest = Math.min(lowest, elevationAt(world, centreOf(building)));
+	}
+	return lowest;
+}
+
+/** Homes, buildings with residents, whose ground lies below `level`, by neighbourhood id. */
+export function homesBelow(world: World, level: number): Map<string, number> {
+	let below = new Map<string, number>();
+	if (level === Infinity) return below;
+	for (let building of world.buildings()) {
+		if (building.residents <= 0) continue;
+		if (elevationAt(world, centreOf(building)) >= level) continue;
+		let id = neighbourhoodAt(world, building)?.id ?? "";
+		below.set(id, (below.get(id) ?? 0) + 1);
+	}
+	return below;
+}
+
+/** Homes whose sewage backs up below their outfall today, with the lowest of them. */
+export interface BackedUp {
+	homes: number;
+	people: number;
+	lowest: Building;
+}
+
+/** Today's homes backing up below their outfall, by neighbourhood id, in id order. */
+export function backedUpHomes(world: World): Map<string, BackedUp> {
+	let drained = sewerageOf(world).buildings;
+	let found = new Map<string, BackedUp>();
+	let levels = new Map<string, number>();
+	for (let building of world.buildings()) {
+		if (building.residents <= 0 || drained[building.id]?.cause !== "below-outfall") continue;
+		let id = neighbourhoodAt(world, building)?.id ?? "";
+		let level = elevationAt(world, centreOf(building));
+		let entry = found.get(id);
+		if (entry === undefined) {
+			found.set(id, { homes: 1, people: building.residents, lowest: building });
+			levels.set(id, level);
+			continue;
+		}
+		entry.homes += 1;
+		entry.people += building.residents;
+		if (level < (levels.get(id) ?? Infinity)) {
+			entry.lowest = building;
+			levels.set(id, level);
+		}
+	}
+	return new Map([...found].sort(([a], [b]) => compareIds(a, b)));
+}
+
 /** Each world's sewerage, kept for the day and the sewer lines it was worked out on. */
 const SEWERAGE = new WeakMap<World, { day: number; lines: object; sewerage: Sewerage }>();
 
@@ -646,23 +702,29 @@ export function sanitationStats(world: World): SanitationStats {
 		overloaded: 0,
 	};
 	let byNeighbourhood = new Map<string, number>();
+	let backedUp = new Map<string, number>();
 	for (let building of world.buildings()) {
 		if (building.residents <= 0) continue;
 		let drained = sewerage.buildings[building.id];
 		if (drained === undefined) continue;
 		if (drained.sewered) stats.sewered += building.residents;
 		else stats.cesspits += building.residents;
+		if (drained.cause === "below-outfall") {
+			let below = (stats.belowOutfall ??= { homes: 0, people: 0, worst: "" });
+			below.homes += 1;
+			below.people += building.residents;
+			let id = neighbourhoodAt(world, building)?.id ?? "";
+			backedUp.set(id, (backedUp.get(id) ?? 0) + building.residents);
+			continue;
+		}
+		if (drained.cause !== "septic-overflow") continue;
 		let people = building.residents * spilled(drained);
-		if (people <= 0) continue;
 		stats.overflowing += people;
 		let id = neighbourhoodAt(world, building)?.id ?? "";
 		byNeighbourhood.set(id, (byNeighbourhood.get(id) ?? 0) + people);
 	}
-	let most = { id: "", people: 0 };
-	for (let [id, people] of [...byNeighbourhood].sort(([a], [b]) => compareIds(a, b))) {
-		if (people > most.people) most = { id, people };
-	}
-	stats.worst = world.data.neighbourhoods.find((each) => each.id === most.id)?.name ?? "";
+	stats.worst = mostNamed(world, byNeighbourhood);
+	if (stats.belowOutfall !== undefined) stats.belowOutfall.worst = mostNamed(world, backedUp);
 	for (let network of sewerage.networks) {
 		stats.untreated += network.untreated;
 		stats.collected += network.collected;
@@ -680,6 +742,15 @@ export function sanitationStats(world: World): SanitationStats {
 export function spilled(drained: BuildingSewerage): number {
 	if (drained.cause !== "septic-overflow" && drained.cause !== "below-outfall") return 0;
 	return 1 - drained.service;
+}
+
+/** The name of the neighbourhood with the most people in `counts`, ties to the lowest id; "" for none. */
+function mostNamed(world: World, counts: ReadonlyMap<string, number>): string {
+	let most = { id: "", people: 0 };
+	for (let [id, people] of [...counts].sort(([a], [b]) => compareIds(a, b))) {
+		if (people > most.people) most = { id, people };
+	}
+	return world.data.neighbourhoods.find((each) => each.id === most.id)?.name ?? "";
 }
 
 /** Steps a building's overflow is rounded to, so a day's drift restamps no land value. */

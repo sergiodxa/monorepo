@@ -1749,6 +1749,8 @@ export default {
 				"This intake would stand {$distance} downstream of the city's own sewage outfall, and draw what it discharges.",
 			"outfall-above-intake":
 				"This outfall would stand {$distance} upstream of the city's own water intake, which would draw its sewage.",
+			"outfall-above-homes":
+				".input {$homes :number}\n.match $homes\none {{A home stands lower than this outfall: its sewage would need a lift station to reach it.}}\n* {{{$homes} homes stand lower than this outfall: their sewage would need a lift station to reach it.}}",
 			"sewer-unjoined":
 				"No road joins these streets to the outfall's sewer. Build one, or place the outfall with its connection.",
 			"sanitation-off": "Sanitation is off in this game.",

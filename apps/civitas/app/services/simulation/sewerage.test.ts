@@ -7,7 +7,6 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { iife } from "@sdxc/iife";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -24,7 +23,14 @@ import { buildStarterUtilities } from "./layouts";
 import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
-import { needsSewer, noteOverflow, sewerageOf, sewerJoins, unseweredStreets } from "./sewerage";
+import {
+	needsSewer,
+	noteOverflow,
+	sanitationStats,
+	sewerageOf,
+	sewerJoins,
+	unseweredStreets,
+} from "./sewerage";
 import { SOIL } from "./soil";
 
 /** The shore lot below the bluff, which no street reaches. */
@@ -249,24 +255,16 @@ describe("lift stations", () => {
 		let spilling = Object.keys(sim.world.data.sanitationOverflow?.buildings ?? {});
 		expect(spilling.length).toBeGreaterThanOrEqual(backedUp.length);
 
-		let sewers = sim.world.utilityLayer("sewer");
-		let lifted = iife(() => {
-			for (let y = 0; y < sewers.height; y++) {
-				for (let x = 0; x < sewers.width; x++) {
-					if (sewers.get({ x, y }) === 0) continue;
-					for (let at of [
-						{ x: x + 1, y },
-						{ x, y: y + 1 },
-						{ x: x - 2, y },
-						{ x, y: y - 2 },
-					]) {
-						if (isSuccess(sim.preview(place(sim, "liftStation", at)))) return at;
-					}
-				}
-			}
-			return null;
-		});
-		if (lifted === null) throw new Error("no site for a lift station");
+		let stats = sanitationStats(sim.world);
+		expect(stats.belowOutfall?.homes).toBeGreaterThan(0);
+		expect(stats.overflowing).toBe(0);
+		let lifts = sewerOffers(sim.world, sim.player).lifts ?? {};
+		let [offer] = Object.values(lifts);
+		expect(offer?.homes).toBe(stats.belowOutfall?.homes);
+		let lifted = offer?.site ?? null;
+		if (lifted === null) throw new Error("no site offered for a lift station");
+		let preview = sim.preview(place(sim, "liftStation", lifted));
+		expect(isSuccess(preview) && preview.data.cost).toBe(offer?.cost);
 		run(sim, place(sim, "liftStation", lifted));
 		finishAll(sim);
 		sim.advanceTo(sim.world.data.time + DAY);
@@ -276,9 +274,31 @@ describe("lift stations", () => {
 		expect(after?.unlifted ?? 0).toBeLessThan(network?.unlifted ?? 0);
 		expect(after?.unlifted).toBe(0);
 		expect(after?.overflow).toBe(0);
+		expect(sanitationStats(sim.world).belowOutfall).toBeUndefined();
+		expect(sewerOffers(sim.world, sim.player).lifts).toBeUndefined();
 		for (let tile of rectTiles(outfall)) elevation.set(tile, 0);
 		sim.advanceTo(sim.world.data.time + DAY);
 		expect(sewerageOf(sim.world).networks.every((each) => each.unlifted === 0)).toBe(true);
+	});
+
+	test("an outfall above homes warns before it is placed, and their sewer offer counts them", () => {
+		let sim = bluffTown();
+		let warned = (code: string) => {
+			let preview = sim.preview(place(sim, "sewageOutfall", SHORE));
+			if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+			return (preview.data.warnings ?? []).some((each) => each.id === code);
+		};
+		expect(warned("command.outfall-above-homes")).toBe(false);
+		let { elevation } = sim.world.layers;
+		let site = { ...SHORE, width: 2, height: 2 };
+		for (let tile of rectTiles(site)) elevation.set(tile, 255);
+		expect(warned("command.outfall-above-homes")).toBe(true);
+
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let offers = sewerOffers(sim.world, sim.player);
+		let below = Object.values(offers.neighbourhoods).map((offer) => offer.below ?? 0);
+		expect(below.some((homes) => homes > 0)).toBe(true);
+		expect(offers.city.below).toBe(below.reduce((sum, homes) => sum + homes, 0));
 	});
 });
 

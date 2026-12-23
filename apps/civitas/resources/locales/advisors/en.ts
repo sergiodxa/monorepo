@@ -203,6 +203,23 @@ export default {
 			},
 		},
 		utilities: {
+			"sewage-below-outfall": {
+				first: {
+					a: ".input {$homes :number}\n.input {$neighbourhood :string}\n.match $homes $neighbourhood\none || {{A home sits lower than the outfall, and its sewage comes back up the drain.}}\none * {{A home in {$neighbourhood} sits lower than the outfall, and its sewage comes back up the drain.}}\n* || {{{$homes} homes sit lower than the outfall: the sewer can't carry their sewage uphill, so it comes back up.}}\n* * {{{$homes} homes in {$neighbourhood} sit lower than the outfall: the sewer can't carry their sewage uphill, so it comes back up.}}",
+					b: ".input {$people :number}\n.match $people\none {{Sewage doesn't run uphill. One resident has it backing up into the street.}}\n* {{Sewage doesn't run uphill. {$people} residents have it backing up into their street.}}",
+					c: "The crews found the low end of the sewer full: it lies below the outfall, and nothing pushes it up.",
+				},
+				lasting: {
+					a: "The low streets still have sewage coming back up the drains.",
+					b: ".input {$homes :number}\n.match $homes\none {{Still one home with its sewage backing up.}}\n* {{Still {$homes} homes with their sewage backing up.}}",
+				},
+				severe: {
+					a: ".input {$homes :number}\n.input {$neighbourhood :string}\n.match $homes $neighbourhood\none || {{The low ground has sewage standing in the street.}}\none * {{The low ground in {$neighbourhood} has sewage standing in the street.}}\n* || {{{$homes} homes have sewage standing in their streets: the whole low end drains the wrong way.}}\n* * {{{$homes} homes in {$neighbourhood} have sewage standing in their streets: the whole low end drains the wrong way.}}",
+					b: ".input {$people :number}\n.match $people\none {{The low sewer is full to the street.}}\n* {{{$people} residents live with the low sewer full to the street.}}",
+				},
+				advice:
+					"A lift station on the low sewer pumps it up to the outfall; the sewer offers show where one fits and what it costs.",
+			},
 			"treatment-full": {
 				first: {
 					a: ".input {$volume :number}\n.match $volume\none {{The treatment works are full: a cubic metre a day goes out to the water raw.}}\n* {{The treatment works are full: {$volume} m³ a day go out to the water raw.}}",

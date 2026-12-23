@@ -9,6 +9,7 @@
 
 import type { Result } from "@sdxc/result";
 
+import { iife } from "@sdxc/iife";
 import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Agreement } from "./agreements";
@@ -73,7 +74,10 @@ import { riverColumnBeside } from "./river-quality";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import {
+	backedUpHomes,
+	homesBelow,
 	laysSewers,
+	lowestOutfallLevel,
 	SANITATION_GRACE,
 	sanitationModelled,
 	sewerJoins,
@@ -668,7 +672,10 @@ function planPlacement(
 	}
 	let technology = construction.technology;
 
-	let warnings = riverWarnings(world, type, footprint);
+	let warnings = [
+		...riverWarnings(world, type, footprint),
+		...lowGroundWarnings(world, government, type, footprint),
+	];
 	return success({
 		cost: paid + charges.data.total,
 		...rightOfWayOf(charges.data),
@@ -732,6 +739,27 @@ function riverWarnings(world: World, type: BuildingType, footprint: Rect): Messa
 			? message("command.intake-below-outfall", { distance })
 			: message("command.outfall-above-intake", { distance }),
 	];
+}
+
+/**
+ * A warning for an outfall standing higher than the homes below it, when it would be the
+ * government's lowest: their sewage would back up on the sewers until a lift station pumps it.
+ */
+function lowGroundWarnings(
+	world: World,
+	government: Government,
+	type: BuildingType,
+	footprint: Rect,
+): Message[] {
+	if (type.outfall !== true || !sanitationModelled(world)) return [];
+	let centre = {
+		x: footprint.x + Math.floor(footprint.width / 2),
+		y: footprint.y + Math.floor(footprint.height / 2),
+	};
+	let level = elevationAt(world, centre);
+	if (lowestOutfallLevel(world, government.account) <= level) return [];
+	let homes = [...homesBelow(world, level).values()].reduce((sum, count) => sum + count, 0);
+	return homes === 0 ? [] : [message("command.outfall-above-homes", { homes })];
 }
 
 /**
@@ -2382,6 +2410,25 @@ export interface SewerOffer {
 	joined: boolean;
 	/** Lots developers passed over today for want of a sewer here. */
 	waiting: number;
+	/**
+	 * Homes here lower than the asking government's lowest outfall, whose sewage would back up
+	 * on a sewer until a lift station pumps it; absent when none is, or without an outfall.
+	 */
+	below?: number;
+}
+
+/** What a lift station for one neighbourhood's homes backing up below their outfall would cost. */
+export interface LiftOffer {
+	/** Homes, and the residents in them, whose sewage backs up today. */
+	homes: number;
+	people: number;
+	/**
+	 * The nearest spot to its lowest such home where a lift station stands beside the same sewer;
+	 * placing `liftStation` there takes the offer. Null when none within reach does.
+	 */
+	site: Point | null;
+	/** Whole centavos placing it there costs; the station's own price when there is no site. */
+	cost: number;
 }
 
 /** Each neighbourhood's offer to sewer its streets, and the whole city's. */
@@ -2390,6 +2437,11 @@ export interface SewerOffers {
 	neighbourhoods: Record<string, SewerOffer>;
 	/** Every street in the city's limits that lacks one, named neighbourhood or not. */
 	city: SewerOffer;
+	/**
+	 * By neighbourhood id, "" for unnamed land, for every one with homes backing up below its
+	 * outfall; absent while none does.
+	 */
+	lifts?: Record<string, LiftOffer>;
 	/**
 	 * Whether the asking government has an outfall, built or under way; without one every offer
 	 * is refused with `no-outfall`.
@@ -2416,21 +2468,97 @@ export function sewerOffers(world: World, actor: string): SewerOffers {
 	let streets = unseweredStreets(world);
 	let joins = sewerJoins(world, streets);
 	let waiting = waitingForSewers(world);
-	let offer = (tiles: ReadonlyArray<Point>, joined: boolean, lots: number): SewerOffer => ({
+	let below =
+		account === undefined
+			? new Map<string, number>()
+			: homesBelow(world, lowestOutfallLevel(world, account));
+	let offer = (
+		tiles: ReadonlyArray<Point>,
+		joined: boolean,
+		lots: number,
+		low: number,
+	): SewerOffer => ({
 		length: tiles.length * tileSize,
 		cost: toCentavos(tiles.length * price),
 		joined,
 		waiting: lots,
+		...(low > 0 ? { below: low } : {}),
 	});
 	for (let [neighbourhood, own] of streets) {
 		if (neighbourhood === "") continue;
 		let tiles = sewerRun(streets, joins, neighbourhood);
 		let lots = waiting.get(neighbourhood) ?? 0;
-		offers.neighbourhoods[neighbourhood] = offer(tiles ?? own, tiles !== null, lots);
+		let low = below.get(neighbourhood) ?? 0;
+		offers.neighbourhoods[neighbourhood] = offer(tiles ?? own, tiles !== null, lots, low);
 	}
 	let all = [...waiting.values()].reduce((sum, lots) => sum + lots, 0);
-	offers.city = offer(sewerRun(streets, joins, undefined) ?? [], true, all);
+	let lowAll = [...streets.keys()].reduce((sum, id) => sum + (below.get(id) ?? 0), 0);
+	offers.city = offer(sewerRun(streets, joins, undefined) ?? [], true, all, lowAll);
+	let government = world.data.governments[actor];
+	let lifts = government === undefined ? {} : liftOffers(world, government);
+	if (Object.keys(lifts).length > 0) offers.lifts = lifts;
 	return offers;
+}
+
+/** How far, in tiles, a lift offer looks from the lowest backed-up home for a site. */
+const LIFT_SITE_TILES = 8;
+
+/** A lift station's offer for each neighbourhood whose homes back up below their outfall. */
+function liftOffers(world: World, government: Government): Record<string, LiftOffer> {
+	let offers: Record<string, LiftOffer> = {};
+	let type = world.content.buildings.liftStation;
+	if (type === undefined) return offers;
+	let sewers = world.utilityNetwork("sewer");
+	for (let [id, backed] of backedUpHomes(world)) {
+		let network = sewers.accessOf(backed.lowest);
+		let site = liftSiteNear(world, government, type, network, backed.lowest);
+		let fallback = toCentavos(type.constructionCost);
+		let cost = iife(() => {
+			if (site === null) return fallback;
+			let plan = planPlacement(world, government, {
+				type: "place-building",
+				actor: government.id,
+				building: type.id,
+				...site,
+				connect: true,
+			});
+			return isFailure(plan) ? fallback : plan.data.cost;
+		});
+		offers[id] = { homes: backed.homes, people: backed.people, site, cost };
+	}
+	return offers;
+}
+
+/**
+ * The spot nearest `home` where a lift station's site rules hold and its edge touches the sewer
+ * network `network`; null when no spot within `LIFT_SITE_TILES` does.
+ */
+function liftSiteNear(
+	world: World,
+	government: Government,
+	type: BuildingType,
+	network: number | null,
+	home: Rect,
+): Point | null {
+	if (network === null) return null;
+	let sewers = world.utilityNetwork("sewer");
+	let offsets: Point[] = [];
+	for (let dy = -LIFT_SITE_TILES; dy <= LIFT_SITE_TILES; dy++) {
+		for (let dx = -LIFT_SITE_TILES; dx <= LIFT_SITE_TILES; dx++) offsets.push({ x: dx, y: dy });
+	}
+	offsets.sort((a, b) => a.x ** 2 + a.y ** 2 - (b.x ** 2 + b.y ** 2) || a.y - b.y || a.x - b.x);
+	for (let offset of offsets) {
+		let footprint = {
+			x: home.x + offset.x,
+			y: home.y + offset.y,
+			width: type.width,
+			height: type.height,
+		};
+		if (sewers.accessOf(footprint) !== network) continue;
+		if (isFailure(checkSite(world, government, footprint, type.site))) continue;
+		return { x: footprint.x, y: footprint.y };
+	}
+	return null;
 }
 
 /**
