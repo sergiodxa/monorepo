@@ -1052,7 +1052,9 @@ nearly a third of their staff, smaller offices of a sixth, and power plants, wat
 factories employ a few engineers. Office towers and skyscrapers give 2% of their posts to
 scientists, factories and vertical factories 1%, out of their secondary-school posts. Degree holders are the city's university graduates, those who come
 back after studying away, and the arrivals who bring one, about 7% of working-age newcomers; an engineer can fill a technician's
-post and a computing graduate a programmer's, at that post's pay. Graduates beyond the posts
+post and a computing graduate a programmer's, at that post's pay. A technician's post with no technician goes to a
+graduate of a secondary technical track at that track's wage, electrical first, then mechanical,
+construction and computing, so technical schools raise pay at workshops and offices. Graduates beyond the posts
 that use them earn the basic wage, 0.936 of the scenario's wage; the economy report counts them by qualification (`wages.unused`, above secondary school
 only), and Why? names them (`economy.graduates-idle`). Under `wages: flat` every job pays the
 scenario's wage.
