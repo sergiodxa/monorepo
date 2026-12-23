@@ -1852,9 +1852,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Arms a drag along the selected street's blocks that names them as the form's name field. */
 	function pickBlocks(data: FormData) {
-		let segment = view?.roads.segments[String(data.get("segment"))];
+		let id = data.get("segment");
+		let name = data.get("name");
+		let segment = typeof id === "string" ? view?.roads.segments[id] : undefined;
 		if (segment === undefined) return;
-		naming = startNaming(segment, String(data.get("name") ?? ""));
+		naming = startNaming(segment, typeof name === "string" ? name : "");
 		dirty = true;
 		void handle.update();
 	}
