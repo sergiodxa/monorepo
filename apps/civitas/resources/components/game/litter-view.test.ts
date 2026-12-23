@@ -20,9 +20,9 @@ import {
 	dirtiestFacts,
 	dirtiestTile,
 	litterColor,
-	litterDistricts,
+	litterNeighbourhoods,
 	litterRows,
-	readLitterLevelCommand,
+	readLitterLevelCommands,
 } from "./litter-view";
 import { applyChanges, createView } from "./view";
 
@@ -116,11 +116,11 @@ test("lists what makes the dirtiest street dirty, and the tile that frames it", 
 });
 
 /** A district's coverage named `neighbourhood`, set apart from the city when `own`. */
-function coverage(neighbourhood: string, own = false): DistrictCoverage {
+function coverage(neighbourhood: string, own = false, need = 3): DistrictCoverage {
 	return {
 		neighbourhood,
-		sweeping: { have: 1.5, need: 3, level: own ? "standard" : "basic", own },
-		bins: { have: 20, need: 40, level: "few", own: false },
+		sweeping: { have: 1.5, need, level: own ? "standard" : "basic", own },
+		bins: { have: 20, need: need === 0 ? 0 : 40, level: "few", own: false },
 		costs: {
 			sweeping: { none: 0, basic: 300, standard: 600, intensive: 840 },
 			bins: {
@@ -132,34 +132,58 @@ function coverage(neighbourhood: string, own = false): DistrictCoverage {
 	};
 }
 
-test("lists districts set apart first, then the most littered, named by neighbourhood", () => {
+test("sums a neighbourhood's districts into one row, set apart first, then the most littered", () => {
 	let litter = {
 		...report("s-1", 0.3),
-		dirt: { "3": 0.1, "7": 0.42, "9": 0.05 },
-		coverage: { "3": coverage("Palermo"), "7": coverage(""), "9": coverage("Belgrano", true) },
+		dirt: { "3": 0.1, "4": 0.3, "7": 0.42, "8": 0, "9": 0.05 },
+		coverage: {
+			"3": coverage("Palermo"),
+			"4": coverage("Palermo"),
+			"7": coverage(""),
+			"8": coverage("Núñez", false, 0),
+			"9": coverage("Belgrano", true),
+		},
 	};
 
-	expect(litterDistricts(SPANISH, litter).map((row) => [row.district, row.name])).toEqual([
-		[9, "Belgrano"],
-		[7, "Distrito 7"],
-		[3, "Palermo"],
+	let rows = litterNeighbourhoods(SPANISH, litter);
+	expect(rows.map((row) => [row.name, row.districts])).toEqual([
+		["Belgrano", [9]],
+		["Sin barrio", [7]],
+		["Palermo", [3, 4]],
 	]);
+	let palermo = rows[2]!;
+	expect(palermo.dirt).toBe(0.3);
+	expect(palermo.sweeping).toEqual({ have: 3, need: 6, level: "city" });
+	expect(palermo.costs.sweeping.standard).toBe(1_200);
+	expect(palermo.costs.bins.enough).toEqual({ monthly: 80, install: 16_000 });
+	expect(rows[0]!.sweeping.level).toBe("standard");
 });
 
-test("reads a district's levels, an empty choice following the city", () => {
+test("calls a neighbourhood mixed when its districts sweep at different levels", () => {
+	let litter = {
+		...report("s-1", 0.3),
+		coverage: { "3": coverage("Palermo"), "4": coverage("Palermo", true) },
+	};
+
+	expect(litterNeighbourhoods(SPANISH, litter)[0]!.sweeping.level).toBe("mixed");
+});
+
+test("sends one level command per district of the neighbourhood, keeping what stays mixed", () => {
 	let data = new FormData();
-	data.set("district", "7");
+	data.set("districts", "3,7");
 	data.set("sweeping", "intensive");
 	data.set("bins", "");
 
-	expect(readLitterLevelCommand(data, "set-litter-level", "g-1")).toEqual({
-		type: "set-litter-level",
-		actor: "g-1",
-		district: 7,
-		sweeping: "intensive",
-		bins: null,
-	});
+	expect(readLitterLevelCommands(data, "set-litter-level", "g-1")).toEqual([
+		{ type: "set-litter-level", actor: "g-1", district: 3, sweeping: "intensive", bins: null },
+		{ type: "set-litter-level", actor: "g-1", district: 7, sweeping: "intensive", bins: null },
+	]);
+	data.set("sweeping", "keep");
+	expect(readLitterLevelCommands(data, "set-litter-level", "g-1")).toEqual([
+		{ type: "set-litter-level", actor: "g-1", district: 3, bins: null },
+		{ type: "set-litter-level", actor: "g-1", district: 7, bins: null },
+	]);
 	data.set("bins", "plenty");
-	expect(readLitterLevelCommand(data, "set-litter-level", "g-1")).toBeNull();
-	expect(readLitterLevelCommand(data, "set-tax", "g-1")).toBeNull();
+	expect(readLitterLevelCommands(data, "set-litter-level", "g-1")).toEqual([]);
+	expect(readLitterLevelCommands(data, "set-tax", "g-1")).toEqual([]);
 });

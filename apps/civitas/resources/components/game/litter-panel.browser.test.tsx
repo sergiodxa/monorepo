@@ -137,7 +137,7 @@ test("stays out of a game that keeps no litter, and the legend follows its view"
 	);
 });
 
-test("offers each listed district the city's level or its own, each with its monthly cost", () => {
+test("offers each neighbourhood the city's level or its own, each with its monthly cost", () => {
 	let { segment, view } = streetCity();
 	let litter = report(segment.id, 0.46);
 	litter.coverage = {
@@ -157,7 +157,7 @@ test("offers each listed district the city's level or its own, each with its mon
 	};
 	view.diagnostics = { ...view.diagnostics, litter };
 	result = render(<LitterPanel locale={SPANISH} view={view} />);
-	let form = result.container.querySelector<HTMLFormElement>('[data-litter-district="4"]')!;
+	let form = result.container.querySelector<HTMLFormElement>('[data-litter-district="Palermo"]')!;
 
 	expect(form.textContent).toContain("Palermo · 46% de basura");
 	expect(form.textContent).toContain("Barrenderos: 1,5 de 3 que necesita · cestos: 20 de 40");

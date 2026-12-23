@@ -86,73 +86,168 @@ export function dirtiestTile(view: WorldView, dirtiest: DirtiestStreet): Point |
 	return tiles[Math.floor(tiles.length / 2)] ?? null;
 }
 
-/** Districts the "Por distrito" detail lists at most: every one set apart, then the dirtiest. */
-export const DISTRICTS_LISTED = 12;
+/** Neighbourhoods the "Por distrito" detail lists at most: those set apart, then the dirtiest. */
+export const NEIGHBOURHOODS_LISTED = 12;
 
-/** One district in the detail: its index, name, litter and coverage. */
-export interface LitterDistrict {
-	district: number;
+/** The choice that keeps each part of a neighbourhood at the level it already has. */
+export const KEEP_LEVELS = "keep";
+
+/**
+ * One kind of cleaning across a neighbourhood's districts: its crews or bins against what they
+ * need, and the level they share: "city" when they all follow the city, "mixed" when they differ.
+ */
+export interface NeighbourhoodCoverage<Level extends string> {
+	have: number;
+	need: number;
+	level: Level | "city" | "mixed";
+}
+
+/** One row of the detail: a neighbourhood with the districts it spreads over, summed. */
+export interface LitterNeighbourhood {
+	/** The neighbourhood's name, or "" for districts no neighbourhood names. */
+	key: string;
 	name: string;
+	districts: number[];
+	/** Its most littered district's share. */
 	dirt: number;
-	coverage: DistrictCoverage;
+	sweeping: NeighbourhoodCoverage<SweepingLevel>;
+	bins: NeighbourhoodCoverage<BinLevel>;
+	costs: DistrictCoverage["costs"];
+}
+
+/** The level the districts share for one kind of cleaning, read off each district's coverage. */
+function sharedLevel<Level extends string>(
+	parts: ReadonlyArray<{ level: Level; own: boolean }>,
+): Level | "city" | "mixed" {
+	let levels = new Set(parts.map((part) => (part.own ? part.level : "city")));
+	if (levels.size !== 1) return "mixed";
+	return [...levels][0] as Level | "city";
 }
 
 /**
- * The districts the detail lists: those set apart from the city first, then the most littered,
- * up to `DISTRICTS_LISTED`; a district without a neighbourhood is named by its number.
+ * The detail's rows: a neighbourhood's districts summed into one, so the player sets its cleaning
+ * once; districts needing neither sweepers nor bins drop out, and those no neighbourhood names
+ * share one row. Rows set apart from the city come first, then the most littered.
  */
-export function litterDistricts(locale: Locale, litter: LitterReport): LitterDistrict[] {
-	let rows = Object.entries(litter.coverage).map(([key, coverage]) => ({
-		district: Number(key),
-		name: coverage.neighbourhood || locale.t("litter.unnamed", { district: Number(key) }),
-		dirt: litter.dirt[key] ?? 0,
-		coverage,
-	}));
-	let own = (row: LitterDistrict) => row.coverage.sweeping.own || row.coverage.bins.own;
+export function litterNeighbourhoods(locale: Locale, litter: LitterReport): LitterNeighbourhood[] {
+	let groups = new Map<string, Array<{ district: number; coverage: DistrictCoverage }>>();
+	for (let [key, coverage] of Object.entries(litter.coverage)) {
+		if (coverage.sweeping.need === 0 && coverage.bins.need === 0) continue;
+		let group = groups.get(coverage.neighbourhood) ?? [];
+		group.push({ district: Number(key), coverage });
+		groups.set(coverage.neighbourhood, group);
+	}
+	let rows = [...groups].map(([key, parts]) => neighbourhoodRow(locale, litter, key, parts));
+	let own = (row: LitterNeighbourhood) =>
+		row.sweeping.level !== "city" || row.bins.level !== "city";
 	return rows
-		.sort((a, b) => Number(own(b)) - Number(own(a)) || b.dirt - a.dirt || a.district - b.district)
-		.slice(0, DISTRICTS_LISTED);
+		.sort(
+			(a, b) => Number(own(b)) - Number(own(a)) || b.dirt - a.dirt || a.name.localeCompare(b.name),
+		)
+		.slice(0, NEIGHBOURHOODS_LISTED);
 }
 
-/**
- * The `set-litter-level` a district's form asks for, an empty choice returning that level to the
- * city's; null for any other form or a value the city does not offer.
- */
-export function readLitterLevelCommand(
-	data: FormData,
-	intent: string | null,
-	actor: string,
-): Command | null {
-	if (intent !== "set-litter-level") return null;
-	let district = Number(data.get("district"));
-	let sweeping = data.get("sweeping");
-	let bins = data.get("bins");
-	if (!Number.isInteger(district) || district < 0) return null;
-	if (typeof sweeping !== "string" || typeof bins !== "string") return null;
-	if (sweeping !== "" && !SWEEPING_LEVELS.includes(sweeping as SweepingLevel)) return null;
-	if (bins !== "" && !BIN_LEVELS.includes(bins as BinLevel)) return null;
+/** One neighbourhood's districts summed: crews, bins, each level's cost and the worst litter. */
+function neighbourhoodRow(
+	locale: Locale,
+	litter: LitterReport,
+	key: string,
+	parts: ReadonlyArray<{ district: number; coverage: DistrictCoverage }>,
+): LitterNeighbourhood {
+	let sum = (pick: (coverage: DistrictCoverage) => number) =>
+		parts.reduce((total, part) => total + pick(part.coverage), 0);
+	let sweepingCosts = Object.fromEntries(
+		SWEEPING_LEVELS.map((level) => [level, sum((coverage) => coverage.costs.sweeping[level])]),
+	) as Record<SweepingLevel, number>;
+	let binCosts = Object.fromEntries(
+		BIN_LEVELS.map((level) => [
+			level,
+			{
+				monthly: sum((coverage) => coverage.costs.bins[level].monthly),
+				install: sum((coverage) => coverage.costs.bins[level].install),
+			},
+		]),
+	) as Record<BinLevel, { monthly: number; install: number }>;
 	return {
-		type: "set-litter-level",
-		actor,
-		district,
-		sweeping: sweeping === "" ? null : (sweeping as SweepingLevel),
-		bins: bins === "" ? null : (bins as BinLevel),
+		key,
+		name: key === "" ? locale.t("litter.unnamed") : key,
+		districts: parts.map((part) => part.district).sort((a, b) => a - b),
+		dirt: Math.max(0, ...parts.map((part) => litter.dirt[String(part.district)] ?? 0)),
+		sweeping: {
+			have: sum((coverage) => coverage.sweeping.have),
+			need: sum((coverage) => coverage.sweeping.need),
+			level: sharedLevel(parts.map((part) => part.coverage.sweeping)),
+		},
+		bins: {
+			have: sum((coverage) => coverage.bins.have),
+			need: sum((coverage) => coverage.bins.need),
+			level: sharedLevel(parts.map((part) => part.coverage.bins)),
+		},
+		costs: { sweeping: sweepingCosts, bins: binCosts },
 	};
 }
 
-/** One district's form: its crews and bins against what it needs, and a level for each. */
+/** A select's answer as a command field: the city's level, a level of its own, or left out. */
+function chosenLevel<Level extends string>(
+	value: FormDataEntryValue | null,
+	levels: ReadonlyArray<Level>,
+): { ok: true; level?: Level | null } | { ok: false } {
+	if (value === KEEP_LEVELS) return { ok: true };
+	if (value === "") return { ok: true, level: null };
+	if (typeof value === "string" && levels.includes(value as Level)) {
+		return { ok: true, level: value as Level };
+	}
+	return { ok: false };
+}
+
+/**
+ * One `set-litter-level` for each district a neighbourhood's form names: an empty choice returns
+ * that level to the city's, and keeping a mixed neighbourhood as it is leaves the level out. None
+ * for any other form or a value the city does not offer.
+ */
+export function readLitterLevelCommands(
+	data: FormData,
+	intent: string | null,
+	actor: string,
+): Command[] {
+	if (intent !== "set-litter-level") return [];
+	let listed = data.get("districts");
+	let districts = (typeof listed === "string" ? listed : "")
+		.split(",")
+		.filter((part) => part !== "")
+		.map(Number);
+	if (
+		districts.length === 0 ||
+		districts.some((district) => !Number.isInteger(district) || district < 0)
+	) {
+		return [];
+	}
+	let sweeping = chosenLevel(data.get("sweeping"), SWEEPING_LEVELS);
+	let bins = chosenLevel(data.get("bins"), BIN_LEVELS);
+	if (!sweeping.ok || !bins.ok) return [];
+	if (sweeping.level === undefined && bins.level === undefined) return [];
+	return districts.map((district) => ({
+		type: "set-litter-level",
+		actor,
+		district,
+		...(sweeping.level === undefined ? {} : { sweeping: sweeping.level }),
+		...(bins.level === undefined ? {} : { bins: bins.level }),
+	}));
+}
+
+/** One neighbourhood's form: its crews and bins against what it needs, and a level for each. */
 function DistrictLevels(
-	handle: Handle<{ locale: Locale; row: LitterDistrict; city: LitterReport }>,
+	handle: Handle<{ locale: Locale; row: LitterNeighbourhood; city: LitterReport }>,
 ) {
 	return () => {
 		let { city, locale, row } = handle.props;
 		let { t } = locale;
-		let { coverage, district } = row;
 		let crews = new Intl.NumberFormat(locale.tag, { maximumFractionDigits: 1 });
 		let monthly = (amount: number) => t("litter.perMonth", { amount: locale.money(amount) });
+		let id = `${row.key || "unnamed"}`.replace(/\W+/g, "-");
 		return (
 			<form
-				data-litter-district={district}
+				data-litter-district={row.key}
 				mix={css({
 					display: "grid",
 					gap: "0.25rem",
@@ -161,61 +256,63 @@ function DistrictLevels(
 					borderBlockStart: "1px solid var(--hud-edge)",
 				})}
 			>
-				<input type="hidden" name="district" value={String(district)} />
+				<input type="hidden" name="districts" value={row.districts.join(",")} />
 				<strong>
 					{t("litter.districtLine", { name: row.name, dirt: locale.percent(row.dirt) })}
 				</strong>
 				<small mix={css({ color: "var(--hud-muted)", fontVariantNumeric: "tabular-nums" })}>
 					{t("litter.coverage", {
-						crews: crews.format(coverage.sweeping.have),
-						crewsNeeded: crews.format(coverage.sweeping.need),
-						bins: locale.integer(coverage.bins.have),
-						binsNeeded: locale.integer(coverage.bins.need),
+						crews: crews.format(row.sweeping.have),
+						crewsNeeded: crews.format(row.sweeping.need),
+						bins: locale.integer(row.bins.have),
+						binsNeeded: locale.integer(row.bins.need),
 					})}
 				</small>
 				<div mix={css({ display: "grid", gridTemplateColumns: "auto 1fr", gap: "0.25rem 0.5rem" })}>
-					<Label htmlFor={`sweeping-${district}`}>{t("litter.sweepingLabel")}</Label>
-					<Select id={`sweeping-${district}`} name="sweeping">
-						<Select.Option value="" selected={!coverage.sweeping.own}>
+					<Label htmlFor={`sweeping-${id}`}>{t("litter.sweepingLabel")}</Label>
+					<Select id={`sweeping-${id}`} name="sweeping">
+						{row.sweeping.level === "mixed" ? (
+							<Select.Option value={KEEP_LEVELS} selected>
+								{t("litter.mixed")}
+							</Select.Option>
+						) : null}
+						<Select.Option value="" selected={row.sweeping.level === "city"}>
 							{t("litter.sameAsCity", {
 								level: t(`policies.catalog.street-sweeping.${city.sweeping}.name`),
 							})}
 						</Select.Option>
 						{SWEEPING_LEVELS.map((level) => (
-							<Select.Option
-								key={level}
-								value={level}
-								selected={coverage.sweeping.own && coverage.sweeping.level === level}
-							>
+							<Select.Option key={level} value={level} selected={row.sweeping.level === level}>
 								{t("litter.levelOption", {
 									level: t(`policies.catalog.street-sweeping.${level}.name`),
-									cost: monthly(coverage.costs.sweeping[level]),
+									cost: monthly(row.costs.sweeping[level]),
 								})}
 							</Select.Option>
 						))}
 					</Select>
-					<Label htmlFor={`bins-${district}`}>{t("litter.binsLabel")}</Label>
-					<Select id={`bins-${district}`} name="bins">
-						<Select.Option value="" selected={!coverage.bins.own}>
+					<Label htmlFor={`bins-${id}`}>{t("litter.binsLabel")}</Label>
+					<Select id={`bins-${id}`} name="bins">
+						{row.bins.level === "mixed" ? (
+							<Select.Option value={KEEP_LEVELS} selected>
+								{t("litter.mixed")}
+							</Select.Option>
+						) : null}
+						<Select.Option value="" selected={row.bins.level === "city"}>
 							{t("litter.sameAsCity", {
 								level: t(`policies.catalog.litter-bins.${city.bins}.name`),
 							})}
 						</Select.Option>
 						{BIN_LEVELS.map((level) => (
-							<Select.Option
-								key={level}
-								value={level}
-								selected={coverage.bins.own && coverage.bins.level === level}
-							>
+							<Select.Option key={level} value={level} selected={row.bins.level === level}>
 								{t("litter.levelOption", {
 									level: t(`policies.catalog.litter-bins.${level}.name`),
 									cost:
-										coverage.costs.bins[level].install > 0
+										row.costs.bins[level].install > 0
 											? t("litter.withInstall", {
-													monthly: locale.money(coverage.costs.bins[level].monthly),
-													install: locale.money(coverage.costs.bins[level].install),
+													monthly: locale.money(row.costs.bins[level].monthly),
+													install: locale.money(row.costs.bins[level].install),
 												})
-											: monthly(coverage.costs.bins[level].monthly),
+											: monthly(row.costs.bins[level].monthly),
 								})}
 							</Select.Option>
 						))}
@@ -381,14 +478,14 @@ export function LitterPanel(handle: Handle<{ locale: Locale; view: WorldView }>)
 					</span>
 				)}
 				{iife(() => {
-					let rows = litterDistricts(locale, litter);
+					let rows = litterNeighbourhoods(locale, litter);
 					if (rows.length === 0) return null;
 					return (
 						<details data-litter-districts>
 							<summary>{t("litter.byDistrict")}</summary>
 							<small mix={css({ color: "var(--hud-muted)" })}>{t("litter.byDistrictWhy")}</small>
 							{rows.map((row) => (
-								<DistrictLevels key={row.district} locale={locale} row={row} city={litter} />
+								<DistrictLevels key={row.key} locale={locale} row={row} city={litter} />
 							))}
 						</details>
 					);
