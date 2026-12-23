@@ -70,7 +70,7 @@ import {
 } from "./regional-water";
 import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
-import { riverColumnBeside } from "./river-quality";
+import { DREDGE_COST_PER_REACH, DREDGE_DAYS, dredgeSpan, riverColumnBeside } from "./river-quality";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import {
@@ -266,6 +266,11 @@ export type Command =
 	 */
 	| { type: "start-waste-collection"; actor: string }
 	| { type: "start-sanitation"; actor: string }
+	/**
+	 * Dredges the river's bed between two columns, at most `DREDGE_MAX_REACHES` stretches from
+	 * the upstream one, lifting most of what years of sewage left there once the dredge is done.
+	 */
+	| { type: "dredge-river"; actor: string; from: number; to: number }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
 	| { type: "veto-bill"; actor: string; bill: string }
@@ -572,6 +577,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "propose-agreement") return planProposal(world, government, command);
 	if (command.type === "start-waste-collection") return planWasteStart(world, government);
 	if (command.type === "start-sanitation") return planSanitationStart(world, government);
+	if (command.type === "dredge-river") return planDredging(world, government, command);
 	if (command.type === "respond-agreement") return planResponse(world, government, command);
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "veto-bill") return planVeto(world, government, command);
@@ -2243,6 +2249,43 @@ function planSanitationStart(
 			world.data.config.settings = { ...world.data.config.settings, sanitation: "modelled" };
 			world.data.sanitationGrace = world.data.time + SANITATION_GRACE;
 			world.changes.push({ type: "settings", settings: world.data.config.settings });
+		},
+	});
+}
+
+/**
+ * Plans dredging a span of the river: paid at once, at `DREDGE_COST_PER_REACH` a stretch, and
+ * done after `DREDGE_DAYS`, when each stretch's bed loses `DREDGE_SHARE` of what lies on it.
+ * Refused in a game that keeps no river quality, or on a span already being dredged.
+ */
+function planDredging(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "dredge-river" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!government.powers.includes("infrastructure")) {
+		return reject(
+			"unauthorized",
+			message("command.lacks-power", { government: government.id, power: "infrastructure" }),
+		);
+	}
+	let span = dredgeSpan(world, command.from, command.to);
+	if (span === null) return reject("invalid-parameter", message("command.no-river", {}));
+	let busy = (world.data.riverDredging ?? []).some(
+		(dredge) => dredge.from <= span.to && dredge.to >= span.from,
+	);
+	if (busy) return reject("invalid-parameter", message("command.dredging-under-way", {}));
+	let cost = toCentavos((span.to - span.from + 1) * DREDGE_COST_PER_REACH);
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	return success({
+		cost,
+		tiles: [],
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "dredging");
+			let done = world.data.time + DREDGE_DAYS * DAY;
+			let dredge = { from: span.from, to: span.to, done };
+			world.data.riverDredging = [...(world.data.riverDredging ?? []), dredge];
 		},
 	});
 }

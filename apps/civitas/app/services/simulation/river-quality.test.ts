@@ -1,11 +1,13 @@
 /**
  * Tests for the river's quality: an outfall dirties the stretches below it, a foul stretch fades
- * into its neighbours through every grade, and the bed keeps the river dirty for years.
+ * into its neighbours through every grade, the bed keeps the river dirty for years, and dredges,
+ * wetlands and aeration barges clean it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -15,14 +17,22 @@ import type { Command } from "./commands";
 import type { RiverGrade } from "./river-quality";
 
 import { DAY, MONTH } from "./calendar";
-import { shoreSiteNear } from "./commands";
+import { checkSite, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { riversideFactors } from "./exposure-care";
 import { landValueAt, riverEdgeShare, riverWorth } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
+import { toCentavos } from "./money";
 import {
 	BACKGROUND_BOD,
+	DREDGE_COST_PER_REACH,
+	DREDGE_DAYS,
+	DREDGE_MAX_REACHES,
+	DREDGE_SHARE,
+	dredgeOutlook,
+	dredgeSpan,
 	NEIGHBOUR_RATIO,
+	REFOUL_WARNING_YEARS,
 	riverBodAt,
 	riverCourse,
 	riverDay,
@@ -30,6 +40,7 @@ import {
 	riverProfile,
 	riversideCare,
 	intakeTreatment,
+	riverColumnBeside,
 	riverReaches,
 	treatmentFactor,
 } from "./river-quality";
@@ -332,3 +343,219 @@ describe("river quality", () => {
 		expect(riverReaches(sim.world)).toEqual([]);
 	});
 });
+
+describe("cleaning the river", () => {
+	/** The town with its first stretch's bed loaded as years of raw sewage leave it. */
+	function dirtied(): Simulation {
+		let sim = town();
+		riverDay(sim.world);
+		let quality = sim.world.data.riverQuality;
+		if (quality === undefined) throw new Error("no river quality");
+		quality.bed[0] = 2_000_000;
+		return sim;
+	}
+
+	test("a dredge is paid at once and lifts most of a stretch's bed when it is done", () => {
+		let sim = dirtied();
+		let course = riverCourse(sim.world);
+		let account = sim.world.data.governments[sim.player]?.account ?? "";
+		let before = sim.world.balance(account);
+		let dredge: Command = {
+			type: "dredge-river",
+			actor: sim.player,
+			from: course.start,
+			to: course.start + course.span - 1,
+		};
+
+		run(sim, dredge);
+		expect(before - sim.world.balance(account)).toBe(toCentavos(DREDGE_COST_PER_REACH));
+		expect(isFailure(sim.preview(dredge))).toBe(true);
+		let bed = sim.world.data.riverQuality?.bed[0] ?? 0;
+		sim.advanceTo(sim.world.data.time + (DREDGE_DAYS + 1) * DAY);
+
+		expect(sim.world.data.riverQuality?.bed[0]).toBeLessThan(bed * (1 - DREDGE_SHARE) * 1.05);
+		expect(sim.world.data.riverDredging).toBeUndefined();
+	});
+
+	test("a dredge order covers at most a kilometre of river", () => {
+		let sim = dirtied();
+		let course = riverCourse(sim.world);
+		let span = dredgeSpan(sim.world, course.start, course.start + 40 * course.span);
+		expect(span).toMatchObject({ from: 0, to: DREDGE_MAX_REACHES - 1 });
+		expect(span?.bed).toBe(2_000_000);
+	});
+
+	test("a game without sanitation has no river to dredge", () => {
+		let sim = Simulation.create({ seed: "growth", width: 512, height: 384 });
+		sim.world.data.config.settings = { ...sim.world.data.config.settings, sanitation: "off" };
+		let refused = sim.preview({ type: "dredge-river", actor: sim.player, from: 0, to: 50 });
+		expect(isFailure(refused) && refused.error.code).toBe("invalid-parameter");
+	});
+
+	test("a bank wetland takes a quarter of what the city added off the water passing it", () => {
+		let probe = dirtied();
+		let course = riverCourse(probe.world);
+		let government = probe.world.data.governments[probe.player] ?? null;
+		let wetland = probe.world.content.buildings.riverWetland;
+		let site = iife(() => {
+			for (let x = course.start + course.span; x < course.start + 30 * course.span; x++) {
+				let top = Math.min(...course.tiles.filter((tile) => tile.x === x).map((tile) => tile.y));
+				for (let y = top - 12; y <= top - 8; y++) {
+					let footprint = { x, y, width: 10, height: 10 };
+					if (isFailure(checkSite(probe.world, government, footprint, wetland?.site))) continue;
+					let column = riverColumnBeside(probe.world, footprint) ?? x;
+					return { spot: { x, y }, reach: Math.floor((column - course.start) / course.span) };
+				}
+			}
+			throw new Error("no bank for the wetland");
+		});
+		let below = site.reach + 2;
+		let added = (wetland: boolean) => {
+			let sim = dirtied();
+			if (wetland) {
+				let { spot } = site;
+				sim.world.addBuilding({
+					id: "wetland",
+					type: "riverWetland",
+					...spot,
+					width: 10,
+					height: 10,
+					owner: "a-test",
+					status: "operating",
+					network: null,
+					connected: false,
+					service: { electricity: 1, water: 1 },
+					residents: 0,
+					workers: 0,
+				});
+			}
+			for (let day = 0; day < 60; day++) riverDay(sim.world);
+			return (sim.world.data.riverQuality?.bod[below] ?? 0) - BACKGROUND_BOD;
+		};
+		let without = added(false);
+		expect(without).toBeGreaterThan(0.1);
+		expect(added(true) / without).toBeLessThan(0.9);
+		expect(added(true) / without).toBeGreaterThan(0.6);
+	});
+
+	test("an aeration barge cleans only while it has power", () => {
+		let added = (power: number | null) => {
+			let sim = dirtied();
+			if (power !== null) {
+				let course = riverCourse(sim.world);
+				let spot = bank(sim, "riverAerator", course.start + Math.floor(course.span / 2));
+				if (spot === null) throw new Error("no bank for the barge");
+				sim.world.addBuilding({
+					id: "barge",
+					type: "riverAerator",
+					...spot,
+					width: 2,
+					height: 2,
+					owner: "a-test",
+					status: "operating",
+					network: null,
+					connected: false,
+					service: { electricity: power, water: 1 },
+					residents: 0,
+					workers: 0,
+				});
+			}
+			for (let day = 0; day < 60; day++) riverDay(sim.world);
+			return (sim.world.data.riverQuality?.bod[6] ?? 0) - BACKGROUND_BOD;
+		};
+		expect(added(1)).toBeLessThan(added(null) * 0.75);
+		expect(added(0)).toBeCloseTo(added(null), 6);
+	});
+
+	test("a dredged stretch beside dirty ones blends into them through every grade", () => {
+		let sim = dirtied();
+		let quality = sim.world.data.riverQuality;
+		if (quality === undefined) throw new Error("no river quality");
+		for (let reach = 0; reach < 12; reach++) quality.bed[reach] = 2_000_000;
+		let course = riverCourse(sim.world);
+		let column = course.start + 5 * course.span;
+		run(sim, { type: "dredge-river", actor: sim.player, from: column, to: column });
+		sim.advanceTo(sim.world.data.time + (DREDGE_DAYS + 30) * DAY);
+
+		let bod = sim.world.data.riverQuality?.bod ?? [];
+		expect(sim.world.data.riverQuality?.bed[5]).toBeLessThan(1_000_000);
+		expect(largestStep(bod)).toBeLessThanOrEqual(NEIGHBOUR_RATIO + 1e-9);
+	});
+
+	test("an aeration barge's stretches blend into the dirtier water around them", () => {
+		let sim = dirtied();
+		let course = riverCourse(sim.world);
+		let spot = bank(sim, "riverAerator", course.start + Math.floor(course.span / 2));
+		if (spot === null) throw new Error("no bank for the barge");
+		sim.world.addBuilding({
+			id: "barge",
+			type: "riverAerator",
+			...spot,
+			width: 2,
+			height: 2,
+			owner: "a-test",
+			status: "operating",
+			network: null,
+			connected: false,
+			service: { electricity: 1, water: 1 },
+			residents: 0,
+			workers: 0,
+		});
+		for (let day = 0; day < 60; day++) riverDay(sim.world);
+		expect(largestStep(sim.world.data.riverQuality?.bod ?? [])).toBeLessThanOrEqual(
+			NEIGHBOUR_RATIO + 1e-9,
+		);
+	});
+
+	test("a dredge's outlook gives its price and each stretch now and once settled", () => {
+		let sim = dirtied();
+		let quality = sim.world.data.riverQuality;
+		if (quality === undefined) throw new Error("no river quality");
+		for (let reach = 0; reach < 6; reach++) quality.bed[reach] = 2_000_000;
+		for (let day = 0; day < 60; day++) riverDay(sim.world);
+		let course = riverCourse(sim.world);
+		let outlook = dredgeOutlook(sim.world, course.start, course.start + 6 * course.span - 1);
+		if (outlook === null) throw new Error("no outlook");
+
+		expect(outlook.cost).toBe(6 * DREDGE_COST_PER_REACH);
+		expect(outlook.days).toBe(DREDGE_DAYS);
+		expect(outlook.lifted).toBeGreaterThan(0);
+		for (let reach of outlook.reaches.slice(0, 6)) {
+			expect(reach.after).toBeLessThan(reach.now);
+		}
+		expect(outlook.refouls).toBeNull();
+	});
+
+	test("dredging below a raw outfall warns that the city's own sewage will foul it again", () => {
+		let sim = town();
+		let spot = shoreSiteNear(sim.world, sim.player, "sewageOutfall", { x: 364, y: 302 });
+		if (spot === null) throw new Error("no river bank near the town");
+		run(sim, {
+			type: "place-building",
+			actor: sim.player,
+			building: "sewageOutfall",
+			...spot,
+			connect: true,
+		});
+		run(sim, { type: "sewer-neighbourhood", actor: sim.player });
+		for (let building of sim.world.buildings()) {
+			if (building.status === "construction") building.status = "operating";
+		}
+		sim.advanceTo(sim.world.data.time + 120 * DAY);
+		let outfall = sim.world.buildings().find((building) => building.type === "sewageOutfall");
+
+		let outlook = dredgeOutlook(sim.world, spot.x, spot.x + 20);
+		expect(outlook?.refouls?.outfall).toBe(outfall?.id);
+		expect(outlook?.refouls?.years).toBeLessThan(REFOUL_WARNING_YEARS);
+	});
+});
+
+/** The largest ratio between the water of two neighbouring stretches. */
+function largestStep(bod: ReadonlyArray<number>): number {
+	let largest = 1;
+	for (let at = 1; at < bod.length; at++) {
+		let [low, high] = [bod[at - 1] ?? 1, bod[at] ?? 1].sort((a, b) => a - b);
+		largest = Math.max(largest, (high ?? 1) / (low ?? 1));
+	}
+	return largest;
+}

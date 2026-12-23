@@ -283,6 +283,11 @@ export interface BuildingType {
 	/** Whether rain through the waste it holds leaches nitrogen into the ground below, unlined. */
 	leaches?: boolean;
 	/**
+	 * For a work on a river bank, the share of the oxygen demand the city added that it takes out
+	 * of the water passing each stretch, and how many stretches from its own downstream it works.
+	 */
+	riverCleaning?: { removes: number; reaches: number };
+	/**
 	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
 	 * the station and paid with it.
 	 */
@@ -1404,6 +1409,36 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		waterSource: "well",
 		posts: WATER_POSTS,
 		capabilities: { jobs: 2, waterProduction: 1_000, electricityDemand: 25, internetDemand: 0.2 },
+	},
+	riverAerator: {
+		id: "riverAerator",
+		name: "River aeration barge",
+		label: "AER",
+		category: "water",
+		width: 2,
+		height: 2,
+		constructionCost: 80_000,
+		constructionDays: 30,
+		monthlyUpkeep: 2_000,
+		developer: "government",
+		site: { maxSlope: 4, waterside: true },
+		riverCleaning: { removes: 0.1, reaches: 5 },
+		capabilities: { jobs: 1, electricityDemand: 30, internetDemand: 0.1 },
+	},
+	riverWetland: {
+		id: "riverWetland",
+		name: "Bank wetland",
+		label: "WET",
+		category: "park",
+		width: 10,
+		height: 10,
+		constructionCost: 120_000,
+		constructionDays: 180,
+		monthlyUpkeep: 300,
+		developer: "government",
+		site: { maxSlope: 6, waterside: true },
+		riverCleaning: { removes: 0.25, reaches: 1 },
+		capabilities: { recreation: 200 },
 	},
 	waterTank: {
 		id: "waterTank",

@@ -480,6 +480,7 @@ const FIELD_REPAIRS: {
 	travel: "optional",
 	waste: "optional",
 	sanitationGrace: "optional",
+	riverDredging: "optional",
 	riverQuality: "optional",
 	sanitationOverflow: "optional",
 	traffic: "optional",

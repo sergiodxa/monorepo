@@ -325,18 +325,32 @@ export function riverGrade(bod: number): RiverGrade {
  */
 function outfallLoads(world: World, course: RiverCourse): number[] {
 	let loads: number[] = Array.from({ length: course.reaches }, () => 0);
+	for (let outfall of outfallsOn(world, course)) spread(loads, outfall.reach, outfall.load);
+	return loads;
+}
+
+/** One of the city's outfalls on the river: the stretch it reaches and its kg a day of demand. */
+interface RiverOutfall {
+	id: string;
+	reach: number;
+	load: number;
+}
+
+/** The city's outfalls on the river, each with its share of its network's load. */
+function outfallsOn(world: World, course: RiverCourse): RiverOutfall[] {
+	let outfalls: RiverOutfall[] = [];
 	for (let network of sewerageOf(world).networks) {
 		if (network.outfalls.length === 0) continue;
-		let share = network.loads.bod / network.outfalls.length;
+		let load = network.loads.bod / network.outfalls.length;
 		for (let id of network.outfalls) {
 			let building = world.data.buildings[id];
 			if (building === undefined) continue;
 			let column = riverColumnBeside(world, building);
 			if (column === null) continue;
-			spread(loads, Math.floor((column - course.start) / course.span), share);
+			outfalls.push({ id, reach: Math.floor((column - course.start) / course.span), load });
 		}
 	}
-	return loads;
+	return outfalls;
 }
 
 /**
@@ -369,7 +383,8 @@ function graded(values: number[]): number[] {
 /**
  * Moves the river one day on: each stretch takes the water from above it, what reaches it from
  * outfalls and what its bed gives back, the current breaks down part of what the city added on
- * the way, and the water moves a seventh of the way towards that, so an outfall shows in weeks.
+ * the way, works on its banks take out their share, and the water moves a seventh of the way
+ * towards that, so an outfall shows in weeks. Dredges due today lift their stretches' beds first.
  */
 export function riverDay(world: World): void {
 	if (!sanitationModelled(world)) {
@@ -382,27 +397,212 @@ export function riverDay(world: World): void {
 		return;
 	}
 	let quality = sized(world.data.riverQuality, course.reaches);
+	finishDredging(world, quality);
 	let loads = outfallLoads(world, course);
-	let flow = Math.max(1, world.data.river.flow);
-	let length = course.span * world.data.config.tileSizeMeters;
-	let carried = Math.exp((-BOD_DECAY_PER_DAY * length) / RIVER_METRES_PER_DAY);
-	let leaving = 1 - Math.exp(-Math.LN2 / BED_HALF_LIFE_DAYS);
+	let target = steadyWater(world, course, quality.bed, loads);
 	let settling = 1 - Math.exp(-1 / WATER_RESPONSE_DAYS);
-	let water = BACKGROUND_BOD;
-	let steady: number[] = [];
-	for (let reach = 0; reach < course.reaches; reach++) {
-		let load = loads[reach] ?? 0;
-		let bed = quality.bed[reach] ?? 0;
-		let left = bed * leaving;
-		quality.bed[reach] = bed - left + load * SETTLING_SHARE;
-		let reaching = load * (1 - SETTLING_SHARE) + left * BED_RELEASE_SHARE;
-		water = BACKGROUND_BOD + (water - BACKGROUND_BOD + (1000 * reaching) / flow) * carried;
-		steady.push(water);
-	}
-	let target = graded(steady);
+	quality.bed = quality.bed.map((bed, reach) => {
+		return bed * (1 - BED_LEAVING) + (loads[reach] ?? 0) * SETTLING_SHARE;
+	});
 	let moved = quality.bod.map((today, at) => today + ((target[at] ?? today) - today) * settling);
 	quality.bod = graded(moved);
 	world.data.riverQuality = quality;
+}
+
+/** Share of a stretch's bed a dredge lifts out. */
+export const DREDGE_SHARE = 0.8;
+
+/** Days a dredge takes from its order until the bed is lifted. */
+export const DREDGE_DAYS = 90;
+
+/** What dredging one stretch costs: about 1,200 m³ of sludge at $30, hauled and disposed of. */
+export const DREDGE_COST_PER_REACH = 36_000;
+
+/** The most stretches one dredging order covers, a kilometre of river. */
+export const DREDGE_MAX_REACHES = 10;
+
+/** Lifts the beds of the stretches whose dredges are done, and forgets those dredges. */
+function finishDredging(world: World, quality: RiverQuality) {
+	let dredging = world.data.riverDredging;
+	if (dredging === undefined) return;
+	let waiting = dredging.filter((dredge) => dredge.done > world.data.time);
+	for (let dredge of dredging) {
+		if (dredge.done > world.data.time) continue;
+		for (let reach = dredge.from; reach <= dredge.to; reach++) {
+			let bed = quality.bed[reach];
+			if (bed !== undefined) quality.bed[reach] = bed * (1 - DREDGE_SHARE);
+		}
+	}
+	if (waiting.length > 0) world.data.riverDredging = waiting;
+	else delete world.data.riverDredging;
+}
+
+/**
+ * The share of the oxygen demand the city added that each stretch lets through after the works
+ * on its banks: an operating work takes its share out over its stretches, scaled by how much of
+ * its power it gets, and works acting on one stretch compound.
+ */
+function cleaningFactors(world: World, course: RiverCourse): number[] {
+	let kept: number[] = Array.from({ length: course.reaches }, () => 1);
+	for (let building of world.buildings()) {
+		let cleaning = world.content.buildings[building.type]?.riverCleaning;
+		if (cleaning === undefined || building.status !== "operating") continue;
+		let column = riverColumnBeside(world, building);
+		if (column === null) continue;
+		let powered = world.content.buildings[building.type]?.capabilities.electricityDemand
+			? building.service.electricity
+			: 1;
+		let first = Math.floor((column - course.start) / course.span);
+		for (let reach = first; reach < first + cleaning.reaches; reach++) {
+			let share = kept[reach];
+			if (share !== undefined) kept[reach] = share * (1 - cleaning.removes * powered);
+		}
+	}
+	return kept;
+}
+
+/**
+ * The stretches between columns `from` and `to`, upstream first and at most `DREDGE_MAX_REACHES`
+ * from the first, with what lies on their beds; null where the game keeps no river quality.
+ */
+export function dredgeSpan(
+	world: World,
+	from: number,
+	to: number,
+): { from: number; to: number; bed: number } | null {
+	let quality = world.data.riverQuality;
+	let course = riverCourse(world);
+	if (quality === undefined || course.reaches === 0) return null;
+	let reachOf = (column: number) =>
+		Math.max(0, Math.min(course.reaches - 1, Math.floor((column - course.start) / course.span)));
+	let first = reachOf(Math.min(from, to));
+	let last = Math.min(reachOf(Math.max(from, to)), first + DREDGE_MAX_REACHES - 1);
+	let bed = 0;
+	for (let reach = first; reach <= last; reach++) bed += quality.bed[reach] ?? 0;
+	return { from: first, to: last, bed };
+}
+
+/** Share of what lies on a bed that leaves it each day. */
+const BED_LEAVING = 1 - Math.exp(-Math.LN2 / BED_HALF_LIFE_DAYS);
+
+/**
+ * mg/L each stretch's water settles towards with `beds` on its stretches and `loads` reaching
+ * them, after the current and the works on its banks, graded so neighbours blend.
+ */
+function steadyWater(
+	world: World,
+	course: RiverCourse,
+	beds: ReadonlyArray<number>,
+	loads: ReadonlyArray<number>,
+): number[] {
+	let kept = cleaningFactors(world, course);
+	let flow = Math.max(1, world.data.river.flow);
+	let length = course.span * world.data.config.tileSizeMeters;
+	let carried = Math.exp((-BOD_DECAY_PER_DAY * length) / RIVER_METRES_PER_DAY);
+	let water = BACKGROUND_BOD;
+	let steady: number[] = [];
+	for (let reach = 0; reach < course.reaches; reach++) {
+		let left = (beds[reach] ?? 0) * BED_LEAVING;
+		let reaching = (loads[reach] ?? 0) * (1 - SETTLING_SHARE) + left * BED_RELEASE_SHARE;
+		water = BACKGROUND_BOD + (water - BACKGROUND_BOD + (1000 * reaching) / flow) * carried;
+		water = BACKGROUND_BOD + (water - BACKGROUND_BOD) * (kept[reach] ?? 1);
+		steady.push(water);
+	}
+	return graded(steady);
+}
+
+/** Years within which a bed that fills back half of what a dredge lifts counts as fouling again. */
+export const REFOUL_WARNING_YEARS = 5;
+
+/** What a dredge would do, shown before paying for it. */
+export interface DredgeOutlook {
+	/** The first and last stretch, upstream first, and the columns they span. */
+	from: number;
+	to: number;
+	columns: { from: number; to: number };
+	/** Dollars, paid at once. */
+	cost: number;
+	days: number;
+	/** kg of oxygen demand the dredge lifts off the beds. */
+	lifted: number;
+	/** Every stretch from the first to a few below the last, as it reads now and once settled. */
+	reaches: Array<{ reach: number; now: number; after: number; grade: RiverGrade }>;
+	/**
+	 * When the city's outfalls would put back half of what was lifted within
+	 * `REFOUL_WARNING_YEARS`: in how many years, and the outfall adding most and its neighbourhood.
+	 */
+	refouls: { years: number; outfall: string; neighbourhood: string } | null;
+}
+
+/**
+ * What dredging the stretches between columns `from` and `to` costs and changes, before it is
+ * ordered: each stretch's water now and once the lifted bed stops giving its demand back, and
+ * whether outfalls still discharging there would foul the bed again soon. Null without a river.
+ */
+export function dredgeOutlook(world: World, from: number, to: number): DredgeOutlook | null {
+	let span = dredgeSpan(world, from, to);
+	let quality = world.data.riverQuality;
+	if (span === null || quality === undefined) return null;
+	let course = riverCourse(world);
+	let loads = outfallLoads(world, course);
+	let inSpan = (reach: number) => reach >= span.from && reach <= span.to;
+	let dredged = quality.bed.map((bed, reach) => (inSpan(reach) ? bed * (1 - DREDGE_SHARE) : bed));
+	let before = steadyWater(world, course, quality.bed, loads);
+	let after = steadyWater(world, course, dredged, loads);
+	let last = Math.min(course.reaches - 1, span.to + MIXING.length);
+	let reaches: DredgeOutlook["reaches"] = [];
+	for (let reach = span.from; reach <= last; reach++) {
+		let now = quality.bod[reach] ?? BACKGROUND_BOD;
+		let settled = Math.max(BACKGROUND_BOD, now + (after[reach] ?? 0) - (before[reach] ?? 0));
+		reaches.push({ reach, now, after: settled, grade: riverGrade(settled) });
+	}
+	let lifted = span.bed * DREDGE_SHARE;
+	return {
+		from: span.from,
+		to: span.to,
+		columns: {
+			from: course.start + span.from * course.span,
+			to: course.start + (span.to + 1) * course.span - 1,
+		},
+		cost: (span.to - span.from + 1) * DREDGE_COST_PER_REACH,
+		days: DREDGE_DAYS,
+		lifted,
+		reaches,
+		refouls: refouling(world, course, span, lifted),
+	};
+}
+
+/**
+ * Years until the outfalls reaching a dredged span put back half of what the dredge lifts, with
+ * the outfall adding most; null when that takes longer than `REFOUL_WARNING_YEARS` or never comes,
+ * as when the outfalls' steady bed stays below the dredged one.
+ */
+function refouling(
+	world: World,
+	course: RiverCourse,
+	span: { from: number; to: number; bed: number },
+	lifted: number,
+): DredgeOutlook["refouls"] {
+	if (lifted <= 0) return null;
+	let worst: { id: string; settles: number } = { id: "", settles: 0 };
+	let settles = 0;
+	for (let outfall of outfallsOn(world, course)) {
+		let share = Array.from({ length: course.reaches }, () => 0);
+		spread(share, outfall.reach, outfall.load * SETTLING_SHARE);
+		let here = share.slice(span.from, span.to + 1).reduce((sum, value) => sum + value, 0);
+		settles += here;
+		if (here > worst.settles) worst = { id: outfall.id, settles: here };
+	}
+	let lasting = settles / BED_LEAVING;
+	let start = span.bed - lifted;
+	let target = start + lifted / 2;
+	if (lasting <= target) return null;
+	let days = -Math.log((lasting - target) / (lasting - start)) / -Math.log(1 - BED_LEAVING);
+	let years = days / 365;
+	if (years > REFOUL_WARNING_YEARS) return null;
+	let building = world.data.buildings[worst.id];
+	let neighbourhood = building === undefined ? null : neighbourhoodAt(world, building);
+	return { years, outfall: worst.id, neighbourhood: neighbourhood?.name ?? "" };
 }
 
 /** `quality` with one entry per stretch: kept where the river is unchanged, clean where new. */

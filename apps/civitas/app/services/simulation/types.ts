@@ -485,6 +485,13 @@ export interface GroundwaterStats {
 	share: number;
 }
 
+/** A dredge under way on the river: its first and last stretch, upstream first, and when done. */
+export interface RiverDredge {
+	from: number;
+	to: number;
+	done: number;
+}
+
 export interface Stats {
 	population: number;
 	housingCapacity: number;
@@ -691,6 +698,8 @@ export interface WorldState {
 	sanitationGrace?: number;
 	/** The river's water and bed, stretch by stretch; absent in a game without sanitation. */
 	riverQuality?: RiverQuality;
+	/** Stretches of river being dredged, and the day each dredge is done; absent before any. */
+	riverDredging?: RiverDredge[];
 	/**
 	 * The buildings whose cesspit overflowed at the day's noon reading, each with the share of its
 	 * sewage it spilled in tenths, so land beside them is priced alike in a running and a loaded game.

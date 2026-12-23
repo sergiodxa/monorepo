@@ -74,6 +74,7 @@ const CAPITAL: ReadonlySet<string> = new Set([
 	"construction",
 	"renovation",
 	"earthworks",
+	"dredging",
 	"survey",
 	"co-funding",
 	"right-of-way",

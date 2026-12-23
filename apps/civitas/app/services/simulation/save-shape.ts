@@ -79,6 +79,9 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	travel: s.optional(OBJECT),
 	waste: s.optional(OBJECT),
 	sanitationGrace: s.optional(s.number()),
+	riverDredging: s.optional(
+		s.array(s.object({ from: s.number(), to: s.number(), done: s.number() })),
+	),
 	riverQuality: s.optional(s.object({ bod: s.array(s.number()), bed: s.array(s.number()) })),
 	sanitationOverflow: s.optional(
 		s.object({ day: s.number(), buildings: s.record(s.string(), s.number()) }),

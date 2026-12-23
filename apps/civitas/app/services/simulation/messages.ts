@@ -303,6 +303,8 @@ export const MESSAGES = {
 	"command.outfall-above-intake": { distance: "metres" },
 	"command.sanitation-off": {},
 	"command.sanitation-already-on": {},
+	"command.no-river": {},
+	"command.dredging-under-way": {},
 	"command.no-outfall": {},
 	"command.nothing-to-sewer": {},
 	"command.no-water-seller": {},

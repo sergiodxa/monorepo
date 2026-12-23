@@ -265,6 +265,9 @@ const BUILDING = s.object(
 		outfall: s.optional(s.boolean()),
 		odour: s.optional(s.boolean()),
 		leaches: s.optional(s.boolean()),
+		riverCleaning: s.optional(
+			s.object({ removes: AMOUNT, reaches: s.number() }, { unknownKeys: "error" }),
+		),
 		treatment: s.optional(s.object({ bod: AMOUNT, nitrogen: AMOUNT }, { unknownKeys: "error" })),
 		expansion: s.optional(s.string()),
 		scale: s.optional(s.enum_(["major"] as const)),

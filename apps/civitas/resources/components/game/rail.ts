@@ -114,12 +114,15 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 ];
 
 /**
- * The tools a network's group lists: a build tool per placeable producer, and for water the river
- * reservoir, which is marked out by dragging instead of placed.
+ * The tools a network's group lists: a build tool per placeable producer, for water the river
+ * reservoir, which is marked out by dragging instead of placed, and for sewers the aeration barge
+ * that cleans what the outfalls leave in the river.
  */
 export function networkTools(network: { id: string; producers: ReadonlyArray<string> }): Tool[] {
 	let tools = network.producers.map((id): Tool => `build:${id}`);
-	return network.id === "water" ? [...tools, "reservoir"] : tools;
+	if (network.id === "water") return [...tools, "reservoir"];
+	if (network.id === "sewer") return [...tools, "build:riverAerator"];
+	return tools;
 }
 
 /** A services flyout group: one catalog category under its own heading, with its build tools. */
