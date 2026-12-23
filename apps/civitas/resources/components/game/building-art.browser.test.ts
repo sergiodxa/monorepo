@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Building } from "~/app/services/simulation/types";
 
-import { ROAD, TERRAIN, VEGETATION } from "~/app/services/simulation/catalog";
+import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import type { Overlays } from "./renderer";
@@ -172,6 +172,26 @@ function countOf(
 }
 
 describe("building art", () => {
+	test("draws the block green as a mown lawn with trees, never as bare zone colour", () => {
+		let area = { x: 23, y: 14, width: 4, height: 4 };
+		let zoned = smallTown();
+		for (let y = area.y; y < area.y + area.height; y++) {
+			for (let x = area.x; x < area.x + area.width; x++) {
+				zoned.layers.zoning.set({ x, y }, ZONE.residential);
+			}
+		}
+		let bare = colorsIn(draw(zoned, 20), 20, area);
+		zoned.blockGreen = [];
+		for (let y = area.y; y < area.y + area.height; y++) {
+			for (let x = area.x; x < area.x + area.width; x++) zoned.blockGreen.push(y * 28 + x);
+		}
+		let green = colorsIn(draw(zoned, 20), 20, area);
+
+		expect(bare.has("#a8ca72")).toBe(false);
+		expect(green.has("#a8ca72")).toBe(true);
+		expect(green.has("#4f8a39")).toBe(true);
+	});
+
 	test("a house faces its street, and keeps its roof from frame to frame", () => {
 		let view = smallTown();
 		expect(streetSide(view, view.buildings.get("house-n0")!)).toBe("south");

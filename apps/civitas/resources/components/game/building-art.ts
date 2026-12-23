@@ -1083,8 +1083,11 @@ function block(
 	}
 }
 
-/** What fills an unbuilt tile inside a block: a lawn, a paved plaza, a car park or a works yard. */
-export type Infill = "lawn" | "plaza" | "parking" | "yard";
+/**
+ * What fills an unbuilt tile inside a block: a lawn, a paved plaza, a car park, a works yard, or
+ * the block green, a mown lawn the city keeps where no lot fits.
+ */
+export type Infill = "lawn" | "green" | "plaza" | "parking" | "yard";
 
 /**
  * What an unbuilt tile among buildings becomes, from the categories around it: lawns beside homes,
@@ -1124,6 +1127,20 @@ export function drawInfill(
 	y: number,
 ) {
 	let hash = tileHash(x, y);
+	if (infill === "green") {
+		fill(context, box, YARD);
+		context.fillStyle = "rgba(255, 255, 255, 0.07)";
+		if ((x + y) % 2 === 0) context.fillRect(box.x, box.y, box.width, box.height / 2);
+		if (hash % 4 === 0) {
+			tree(
+				context,
+				box.x + box.width * (0.3 + (hash % 5) * 0.08),
+				box.y + box.height * (0.35 + ((hash >>> 3) % 4) * 0.08),
+				box.width * 0.28,
+			);
+		}
+		return;
+	}
 	if (infill === "lawn") {
 		fill(context, box, YARD);
 		if (hash % 3 === 0) {

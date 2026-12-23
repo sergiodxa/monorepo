@@ -903,6 +903,20 @@ const DRY_SHORE = "#b8a57c";
 /** A reservoir's water, a shade apart from the river's so the work reads as built. */
 const RESERVOIR_WATER = "#3f7fae";
 
+/** Each block-green list's tiles as a set, kept for as long as the view holds that list. */
+const GREEN_SETS = new WeakMap<ReadonlyArray<number>, ReadonlySet<number>>();
+
+/** The block green's tile indexes as a set; empty until the engine first reports them. */
+function greenTiles(tiles: ReadonlyArray<number> | null): ReadonlySet<number> {
+	if (tiles === null) return new Set();
+	let set = GREEN_SETS.get(tiles);
+	if (set === undefined) {
+		set = new Set(tiles);
+		GREEN_SETS.set(tiles, set);
+	}
+	return set;
+}
+
 /** The category an empty zoned tile is filled for, when no building stands beside it. */
 const ZONED_AS: Readonly<Record<number, BuildingCategory>> = {
 	[ZONE.residential]: "residential",
@@ -935,6 +949,7 @@ function drawBlockGround(
 		}
 	}
 	let yards = yardOwners(nearby, view.width);
+	let green = greenTiles(view.blockGreen);
 	let neighbours: Array<BuildingCategory | "port"> = [];
 	for (let y = area.y; y < area.y + area.height; y++) {
 		for (let x = area.x; x < area.x + area.width; x++) {
@@ -954,6 +969,10 @@ function drawBlockGround(
 			if (view.layers.transport.get(point) !== ROAD.none) continue;
 			if (view.layers.terrain.get(point) === TERRAIN.water) continue;
 			if (view.layers.vegetation.get(point) === VEGETATION.trees) continue;
+			if (green.has(tileKey(x, y, view.width)) && scene.overlays.zoning !== true) {
+				drawInfill(context, screenRect(camera, { x, y, width: 1, height: 1 }), "green", x, y);
+				continue;
+			}
 			let zone = view.layers.zoning.get(point);
 			if (ZONED_AS[zone] !== undefined) {
 				if (scene.overlays.zoning === true) continue;
