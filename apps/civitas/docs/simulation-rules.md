@@ -792,7 +792,8 @@ year's close and reports `stats.higherEducation`:
   intake (`stats.higherEducation.shortIntake`, `services.university-struggling`) and while a
   closure is announced (`services.university-closing`). A firm asks to open one (an agreement
   of kind `firm-request`, `terms.request: "private-university"`, from `firm-private-university`)
-  once the city passes 100,000 residents with none, and its own lower-middle-class and richer
+  once the city passes 100,000 residents with none (the services advisor raises
+  `services.university-offered`), and its own lower-middle-class and richer
   families, read from this year's secondary graduates, would fill at least 15% of the
   first-year seats; the region's students fill the rest. The offer costs the city nothing and
   stays open 6 months. Accepted with a 6×4 site, placed like the city's own buildings, it is
