@@ -18,6 +18,14 @@ import type {
 	Room,
 	Vector,
 } from "~/app/services/game/types";
+import type { Artwork, FoePictures, HeroPictures, Wardrobe } from "~/resources/art/artwork";
+import type { View } from "~/resources/art/hero";
+import type { Interior } from "~/resources/art/interior/layout";
+import type { PersonId } from "~/resources/art/people";
+import type { RoomPicture } from "~/resources/art/room";
+import type { Picture } from "~/resources/art/sprite";
+import type { TownLightKind } from "~/resources/art/town/lights";
+import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
 import { DODGE, FOES, POTION, SPIN, STONE, SWINGS } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
@@ -25,23 +33,15 @@ import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
 import { isGuarding, isTired } from "~/app/services/game/foes";
 import { darknessAt } from "~/app/services/game/time";
+import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
+import { coatOf } from "~/resources/art/foe";
+import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
+import { FLAMES } from "~/resources/art/town/rock";
 
-import type { Artwork, FoePictures, HeroPictures, Wardrobe } from "./artwork";
 import type { Effects } from "./effects";
-import type { View } from "./hero-art";
-import type { Interior } from "./interior-layout";
-import type { PersonId } from "./people-art";
-import type { RoomPicture } from "./room-art";
-import type { Picture } from "./sprite";
-import type { StandPicture, TownPicture } from "./town-art";
-import type { TownLightKind } from "./town-lights";
 
-import { lampAt, tintAt, WINDOWS } from "./daylight";
 import { RING_TIME } from "./effects";
-import { coatOf } from "./foe-art";
 import { drawHud, drawNumber } from "./hud";
-import { DETAIL, place, sizeOf, snap } from "./sprite";
-import { FLAMES } from "./town-rock";
 import { follow, middleOf } from "./view";
 
 /** What a frame is drawn from. */

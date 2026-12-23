@@ -1,0 +1,44 @@
+/**
+ * The whole tilesheet of the town: its ground, the pieces of its buildings and what stands in its
+ * streets. Every place of the town is put together from these tiles.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { TileSet } from "../tiles";
+
+import { VEINS } from "../tiles";
+
+import { BUILDING_TILES } from "./buildings";
+import { GARDEN_TILES } from "./gardens";
+import { GROUND_TILES } from "./ground";
+import { litTiles } from "./lights";
+import { PROP_TILES } from "./props";
+import { ROCK_TILES } from "./rock";
+import { WALL_TILES } from "./wall";
+
+/** The keys of crystal in the palette of the town, by the ones it has in the dungeon. */
+const CRYSTAL: Readonly<Record<string, string>> = { 1: "g", 2: "!", 3: "?" };
+
+/** The crystals of the dungeon, which also grow on the rock over its entrance. */
+const CRYSTALS: TileSet = Object.fromEntries(
+	Object.entries(VEINS).map(([name, grid]) => [
+		name,
+		grid.map((row) => row.replace(/[123]/g, (key) => CRYSTAL[key]!)),
+	]),
+);
+
+/** The tiles of the town, by name, without their lit glass. */
+const UNLIT: TileSet = {
+	...GROUND_TILES,
+	...BUILDING_TILES,
+	...PROP_TILES,
+	...ROCK_TILES,
+	...WALL_TILES,
+	...GARDEN_TILES,
+	...CRYSTALS,
+};
+
+/** The tiles of the town, by name, with the ones that show its windows and lamps lit. */
+export const TOWN_TILES: TileSet = { ...UNLIT, ...litTiles(UNLIT) };

@@ -16,6 +16,7 @@ import { clientEntry, css, on, ref } from "remix/component";
 import type { Dye, Look } from "~/app/services/game/look";
 import type { Save } from "~/app/services/game/save";
 import type { Controls, GameEvent, GearKind, Speech, TradeId } from "~/app/services/game/types";
+import type { Artwork, HeroPictures, Wardrobe } from "~/resources/art/artwork";
 
 import { FIXED_STEP } from "~/app/services/game/balance";
 import { Game as Engine } from "~/app/services/game/engine";
@@ -24,8 +25,10 @@ import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { readSave, SAVE_VERSION } from "~/app/services/game/save";
 import { TOWN_GROUND } from "~/app/services/game/town";
+import { createArtwork, createWardrobe } from "~/resources/art/artwork";
+import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
+import { DETAIL } from "~/resources/art/sprite";
 
-import type { Artwork, HeroPictures, Wardrobe } from "./artwork";
 import type { Corner } from "./clearing";
 import type { Action } from "./hint";
 import type { Device } from "./input";
@@ -37,7 +40,6 @@ import type { ShowTouch } from "./touch-controls";
 import type { Use } from "./touch-view";
 import type { Counter, Deal } from "./trade-offers";
 
-import { createArtwork, createWardrobe } from "./artwork";
 import { CharacterCreation } from "./character-creation";
 import { clearCorner } from "./clearing";
 import { Effects } from "./effects";
@@ -53,12 +55,10 @@ import { DEFAULT_OPTIONS, OPTIONS_KEY, pickOption, readOptions } from "./options
 import { OptionsMenu } from "./options-menu";
 import { densityFor, fitPage, holdStill, SAFE } from "./page";
 import { PauseMenu } from "./pause-menu";
-import { EM, FONT_FAMILY, LINE, loadFont } from "./pixel-font";
 import { px } from "./pixel-icon";
 import { Renderer } from "./renderer";
 import { SoundPlayer } from "./sound-player";
 import { closedText, isSameSpeech, SpeechWindow } from "./speech";
-import { DETAIL } from "./sprite";
 import { Strip } from "./strip";
 import { TitleScreen } from "./title-screen";
 import { isUpright, panelHeight, STATUS } from "./touch";

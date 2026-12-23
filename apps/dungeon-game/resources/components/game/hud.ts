@@ -8,14 +8,13 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { GearKind, GearPiece, Room } from "~/app/services/game/types";
+import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { WOUNDS } from "~/app/services/game/balance";
 import { isWorn } from "~/app/services/game/gear";
+import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
-import type { Grid, Palette, Picture } from "./sprite";
-
-import { DETAIL, place, sizeOf, snap } from "./sprite";
 
 /** Digits and the sign before a combo, three units wide. */
 const GLYPHS: Readonly<Record<string, Grid>> = {

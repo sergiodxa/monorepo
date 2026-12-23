@@ -13,12 +13,11 @@ import { css } from "remix/component";
 
 import type { Dye } from "~/app/services/game/look";
 import type { Progress } from "~/app/services/game/types";
+import type { HeroPictures } from "~/resources/art/artwork";
+import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { GEAR_KINDS, isHeavy } from "~/app/services/game/gear";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
-
-import type { HeroPictures } from "./artwork";
-import type { Grid, Palette } from "./sprite";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";

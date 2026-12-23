@@ -10,14 +10,16 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Drawing } from "~/resources/art/item";
+import type { Grid, Palette } from "~/resources/art/sprite";
+
+import { ICONS } from "~/resources/art/gear";
+import { TOUCH_ICONS } from "~/resources/art/touch";
+
 import type { Device } from "./input";
-import type { Drawing } from "./item-art";
-import type { Grid, Palette } from "./sprite";
 import type { Use } from "./touch-view";
 
-import { ICONS } from "./gear-art";
 import { PixelIcon, px } from "./pixel-icon";
-import { TOUCH_ICONS } from "./touch-art";
 
 /** What the player can do, in the order the controls are listed. */
 export const ACTIONS = [

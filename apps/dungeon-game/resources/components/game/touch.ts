@@ -8,10 +8,9 @@
  */
 
 import type { Controls, Vector } from "~/app/services/game/types";
+import type { TouchSize } from "~/resources/art/touch";
 
-import type { TouchSize } from "./touch-art";
-
-import { STICK_SIZES, TOUCH_SIZES } from "./touch-art";
+import { STICK_SIZES, TOUCH_SIZES } from "~/resources/art/touch";
 
 /** Something a finger can press. */
 export type TouchControl = "attack" | "block" | "dodge" | "item" | "swap" | "pause";

@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Grid, Palette } from "./sprite";
+import type { Grid, Palette } from "~/resources/art/sprite";
 
 /** A length in pixels of the game, as large as the menus draw them. */
 export function px(count: number): string {

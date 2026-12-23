@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { snap } from "./sprite";
+import { snap } from "~/resources/art/sprite";
 
 /** How far from the bottom of the map the view starts to go down, and where it is all the way down. */
 const SOUTH = { from: 176, to: 104 } as const;

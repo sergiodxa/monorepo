@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { css, ref } from "remix/component";
 
-import type { HeroPictures } from "./artwork";
+import type { HeroPictures } from "~/resources/art/artwork";
 
 import { px } from "./pixel-icon";
 

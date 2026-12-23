@@ -12,8 +12,7 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { Look } from "~/app/services/game/look";
-
-import type { Wardrobe } from "./artwork";
+import type { Wardrobe } from "~/resources/art/artwork";
 
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";

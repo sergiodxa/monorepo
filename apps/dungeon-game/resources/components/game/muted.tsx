@@ -10,7 +10,7 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Grid } from "./sprite";
+import type { Grid } from "~/resources/art/sprite";
 
 import { PixelIcon, px } from "./pixel-icon";
 

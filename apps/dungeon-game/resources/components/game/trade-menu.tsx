@@ -13,9 +13,8 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Dye } from "~/app/services/game/look";
-
-import type { HeroPictures } from "./artwork";
-import type { Item } from "./item-icon";
+import type { HeroPictures } from "~/resources/art/artwork";
+import type { Item } from "~/resources/art/icons";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";

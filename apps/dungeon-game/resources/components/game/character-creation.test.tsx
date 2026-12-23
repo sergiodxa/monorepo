@@ -10,8 +10,7 @@ import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
 import type { Look } from "~/app/services/game/look";
-
-import type { HeroPictures } from "./artwork";
+import type { HeroPictures } from "~/resources/art/artwork";
 
 import { CharacterCreation } from "./character-creation";
 import { translatorFor } from "./language";

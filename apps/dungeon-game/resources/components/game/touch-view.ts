@@ -9,12 +9,10 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Look } from "~/app/services/game/look";
 import type { BeltItem, Fixture, Gear } from "~/app/services/game/types";
+import type { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { SPIN } from "~/app/services/game/balance";
-
-import type { TOUCH_ICONS } from "./touch-art";
-
-import { CHARGE_STEPS } from "./touch-art";
+import { CHARGE_STEPS } from "~/resources/art/touch";
 
 /** What the roll button would do now. */
 export type Use = Extract<

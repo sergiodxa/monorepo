@@ -12,12 +12,11 @@ import type { Handle, RemixNode } from "remix/component";
 import { css, ref } from "remix/component";
 
 import type { Dye, Hairstyle, Look } from "~/app/services/game/look";
+import type { Outfit } from "~/resources/art/hero";
 
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "~/app/services/game/look";
+import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
 
-import type { Outfit } from "./hero-art";
-
-import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "./hero-art";
 import { Pointer, POINTER_WIDTH } from "./menu";
 import { INK } from "./panel";
 import { px } from "./pixel-icon";
