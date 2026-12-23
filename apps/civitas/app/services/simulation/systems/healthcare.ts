@@ -44,7 +44,7 @@ import { nextRegional, noStaff, payRegionalPremium } from "../recruitment";
 import { sanitationGraced, sanitationModelled } from "../sewerage";
 import { capabilitiesOf } from "../technology";
 import { wageLevel } from "../wage-level";
-import { dirtyChildCare } from "../waste";
+import { dirtyCare } from "../waste";
 
 /** Share of a health building's positions that are clinical; the rest run the building. */
 export const CLINICAL_SHARE = 0.8;
@@ -333,9 +333,11 @@ function exposedNeed(world: World, cohorts: ReadonlyArray<number>): KindNeed {
 	let counted = world.data.config.settings.exposureCare === "counted";
 	let sewage = sewageOf(world);
 	let children = cohorts.map((count, band) => (band < CHILD_BANDS ? count : 0));
+	let adults = cohorts.map((count, band) => (band < CHILD_BANDS ? 0 : count));
 	let childNeed = monthlyNeedByKind(children, bands);
-	let dirty = dirtyChildCare(world, childNeed.need);
-	let dirtyUrgent = dirtyChildCare(world, childNeed.urgent);
+	let adultNeed = monthlyNeedByKind(adults, bands);
+	let dirty = dirtyCare(world, childNeed.need, adultNeed.need);
+	let dirtyUrgent = dirtyCare(world, childNeed.urgent, adultNeed.urgent);
 	let clean = CARE_KINDS.every((kind) => dirty[kind] === 0);
 	if (!counted && sewage === null && clean) return base;
 	let air = counted ? exposureFactors(world.data.stats.healthcare.exposure) : null;

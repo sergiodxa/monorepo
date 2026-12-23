@@ -169,7 +169,7 @@ describe("workdays lost", () => {
 });
 
 describe("workdays lost to exposure", () => {
-	test("rise by over half a percent in a city whose children live among uncollected waste", () => {
+	test("rise by one to two percent in a city whose residents live among uncollected waste", () => {
 		let lost = (illness: number) => {
 			let world = town(50_000);
 			world.data.stats.employed = 20_000;
@@ -180,8 +180,8 @@ describe("workdays lost to exposure", () => {
 
 		let rise = lost(0.99) - lost(0);
 
-		expect(rise).toBeGreaterThan(0.005);
-		expect(rise).toBeLessThan(0.01);
+		expect(rise).toBeGreaterThan(0.01);
+		expect(rise).toBeLessThan(0.02);
 	});
 
 	test("count nothing for a city without workers", () => {

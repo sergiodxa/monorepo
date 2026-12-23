@@ -110,7 +110,7 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md) (storm
   drains and nitrate in wells follow).
 - Waste collected by the province until the city runs its own depots, dumps, landfills,
-  sorting plant and incinerator, and uncollected waste dirtying districts, sickening children,
+  sorting plant and incinerator, and uncollected waste dirtying districts, sickening children and adults,
   costing approval and sending families away —
   [ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md).
 - City bus lines drawn through junctions, which commuters weigh against the car, walking or

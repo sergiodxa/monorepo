@@ -27,8 +27,9 @@ import {
 	buildingWasteKg,
 	collectDay,
 	dirtShare,
+	DIRTY_ADULT_CARE,
 	DIRTY_CHILD_CARE,
-	dirtyChildCare,
+	dirtyCare,
 	FILTHY_DAYS,
 	RECYCLED_MATERIAL_PRICE,
 	GRACE_DAYS,
@@ -439,7 +440,7 @@ describe("dirt", () => {
 		expect(dirtShare(world)).toBeCloseTo(0.75);
 	});
 
-	test("raises children's primary and emergency care as the illness it brings builds up", () => {
+	test("raises children's primary and emergency care, and adults' primary care, as the illness it brings builds up", () => {
 		let world = collectingWorld();
 		world.data.waste!.illness = 0.5;
 		let need = {
@@ -451,11 +452,14 @@ describe("dirt", () => {
 			intensive: 1,
 		};
 
-		let extra = dirtyChildCare(world, need);
+		let extra = dirtyCare(world, need);
+		let withAdults = dirtyCare(world, need, { ...need, primary: 400 });
 
 		expect(extra.primary).toBeCloseTo(100 * DIRTY_CHILD_CARE * 0.5);
 		expect(extra.emergency).toBeCloseTo(10 * DIRTY_CHILD_CARE * 0.5);
 		expect(extra.diagnostics).toBe(0);
+		expect(withAdults.primary).toBeCloseTo((100 * DIRTY_CHILD_CARE + 400 * DIRTY_ADULT_CARE) * 0.5);
+		expect(withAdults.emergency).toBe(extra.emergency);
 	});
 
 	test("brings illness on over months, from the first day of each", () => {

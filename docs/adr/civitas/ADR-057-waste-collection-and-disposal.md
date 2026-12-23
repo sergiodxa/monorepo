@@ -113,8 +113,10 @@ The district's backlog decides everything, gradually:
 - **Dirt.** Up to two days of backlog is invisible. Beyond it, the district's dirt rises with
   the backlog and falls as collection returns; the map gets a waste view.
 - **Health.** Dirt raises care need through the existing care kinds: primary visits and
-  emergencies up to +30% for children in a fully dirty district, more where waste is burned. It
-  builds and fades over months, like air and noise.
+  emergencies up to +30% for children in a fully dirty district, and adults' primary visits up
+  to +6%, a fifth of children's, more where waste is burned. It builds and fades over months,
+  like air and noise. Sick adults miss work: at full illness the workdays the city loses rise by
+  one to two percent.
 - **Land value.** Homes and shops in a dirty district lose up to 15% of land value.
 - **Approval.** Residents judge collection against regular collection, always, as they do
   streets: a few late streets cost nothing, a dirty city several points, with the weight growing

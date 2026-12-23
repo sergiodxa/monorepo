@@ -308,6 +308,9 @@ const ILLNESS_MONTHS = 6;
 /** Children's extra primary visits and emergencies in a district as dirty as it gets. */
 export const DIRTY_CHILD_CARE = 0.3;
 
+/** Adults' extra primary visits in a district as dirty as it gets: a fifth of children's. */
+export const DIRTY_ADULT_CARE = 0.06;
+
 /**
  * Moves each district's dirt a day towards what its backlog calls for, nothing up to
  * `UNNOTICED_DAYS` and all of it at `FILTHY_DAYS`, and lists the districts burning waste.
@@ -346,15 +349,20 @@ export function dirtShare(world: World, state: WasteState | undefined = world.da
 }
 
 /**
- * Children's extra care a month from living among waste: their own primary and emergency need,
- * raised by up to `DIRTY_CHILD_CARE` as the dirt they live with has built up; zero in a clean
- * city or a game without waste.
+ * Residents' extra care a month from living among waste, as the dirt they live with has built
+ * up: children's primary and emergency need raised by up to `DIRTY_CHILD_CARE`, adults' primary
+ * need by up to `DIRTY_ADULT_CARE`; zero in a clean city or a game without waste.
  */
-export function dirtyChildCare(world: World, childNeed: Record<CareKind, number>) {
+export function dirtyCare(
+	world: World,
+	childNeed: Record<CareKind, number>,
+	adultNeed: Record<CareKind, number> = noKinds(),
+) {
 	let extra = noKinds();
 	let illness = wasteCollected(world) ? (world.data.waste?.illness ?? 0) : 0;
 	if (illness <= 0) return extra;
-	extra.primary = childNeed.primary * DIRTY_CHILD_CARE * illness;
+	extra.primary =
+		(childNeed.primary * DIRTY_CHILD_CARE + adultNeed.primary * DIRTY_ADULT_CARE) * illness;
 	extra.emergency = childNeed.emergency * DIRTY_CHILD_CARE * illness;
 	return extra;
 }
