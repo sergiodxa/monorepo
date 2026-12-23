@@ -291,7 +291,18 @@ around its lot past 150 residents needs a sewer reaching the lot, and under `eve
 zoned building does; standing buildings keep working whatever the setting. On a day developers
 pass lots over for want of a sewer and start nothing in that zone that needs one, Why? says how
 many lots wait and where most of them are (`development.sewer-needed`), and the planning
-advisor raises `planning.waiting-for-sewer`. Realistic and Relaxed play `nowhere` for now.
+advisor raises `planning.waiting-for-sewer`. Realistic plays `dense` and Relaxed `nowhere`; under
+`nowhere` about a third of cesspit buildings overflow.
+
+**Works pay for their land** (new games, `worksPayLand` in the config; saved games keep their
+rules): lagoons and every treatment plant pay for their site like a parcel the city buys, the
+nearest home's rent capitalised at 8% at raw land's 25% share × min(1, population ÷ 8,000),
+halving every km from that home, at least 1 a m²; a placement preview reports it as `land`. In
+a city of 90,000 the edge costs about 92 a m², so a plant wins beside the city and lagoons 1–2 km
+out or in a small town. Lagoons smell: homes lose 15% and shops 5% at the site, fading to nothing
+at 500 m (`lagoons`). The sewer offers list `works`, a treatment work for each site about 1 km and
+2 km from the lowest outfall away from the homes, with its capacity and its construction, land,
+main and total cost, monthly cost and ten-year cost (`tenYears`, total + 120 months).
 A game without sanitation takes it up with `start-sanitation` (the infrastructure power;
 `sanitation-already-on` when it plays already): for a year after (`sanitationGrace`) no lot
 waits for a sewer and overflowing cesspits raise no care need, the year the city has to build an
