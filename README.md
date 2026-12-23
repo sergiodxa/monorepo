@@ -185,6 +185,7 @@ references live at [sdxc.dev](https://sdxc.dev).
 | [@sdxc/media-safety](packages/media-safety)         | Check uploaded images and videos against databases of known child abuse material                                |
 | [@sdxc/outbound](packages/outbound)                 | Check, follow and read URLs a stranger chose: public hosts on every redirect, one deadline, bounded bodies      |
 | [@sdxc/privacy-pass](packages/privacy-pass)         | Privacy Pass for origins: PrivateToken challenges, token redemption and Blind RSA verification                  |
+| [@sdxc/profanity](packages/profanity)               | Find and mask swear words and slurs in text people write, in English and Spanish                                |
 | [@sdxc/rate-limit](packages/rate-limit)             | Adapter-based rate limiting with standard response headers                                                      |
 | [@sdxc/security-headers](packages/security-headers) | Typed Content-Security-Policy, Permissions-Policy and response security headers, with middleware                |
 | [@sdxc/spam](packages/spam)                         | Spam scoring for user-generated content, with local rules, reputation checks and a trainable classifier         |

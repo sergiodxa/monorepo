@@ -1,0 +1,16 @@
+{
+	"name": "@sdxc/profanity",
+	"version": "0.0.1",
+	"description": "Find and mask swear words and slurs in text people write, in English and Spanish",
+	"license": "MIT",
+	"type": "module",
+	"sideEffects": false,
+	"exports": {
+		".": "./src/index.ts",
+		"./en": "./src/en.ts",
+		"./es": "./src/es.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	}
+}

@@ -2768,6 +2768,10 @@
         "@remix-run/data-schema": "^1.0.2",
       },
     },
+    "packages/profanity": {
+      "name": "@sdxc/profanity",
+      "version": "0.0.1",
+    },
     "packages/qr": {
       "name": "@sdxc/qr",
       "version": "0.0.1",
@@ -4703,6 +4707,8 @@
     "@sdxc/privacy-pass": ["@sdxc/privacy-pass@workspace:packages/privacy-pass"],
 
     "@sdxc/problem": ["@sdxc/problem@workspace:packages/problem"],
+
+    "@sdxc/profanity": ["@sdxc/profanity@workspace:packages/profanity"],
 
     "@sdxc/qr": ["@sdxc/qr@workspace:packages/qr"],
 
