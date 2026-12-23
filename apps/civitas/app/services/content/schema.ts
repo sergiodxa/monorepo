@@ -315,8 +315,11 @@ const GOVERNMENT = s.object(
 		name: s.string(),
 		jurisdiction: s.string(),
 		powers: s.array(s.enum_(POWERS)),
-		taxRates: s.object({ income: AMOUNT, business: AMOUNT }, { unknownKeys: "error" }),
-		levies: s.array(s.enum_(["income", "business"] as const)),
+		taxRates: s.object(
+			{ income: AMOUNT, business: AMOUNT, property: AMOUNT },
+			{ unknownKeys: "error" },
+		),
+		levies: s.array(s.enum_(["income", "business", "property"] as const)),
 		members: s.optional(s.array(s.string())),
 		funder: s.optional(s.boolean()),
 		player: s.optional(s.boolean()),
@@ -329,7 +332,7 @@ const SHARING_RULE = s.object(
 	{
 		id: s.string(),
 		collector: s.string(),
-		taxes: s.array(s.enum_(["income", "business"] as const)),
+		taxes: s.array(s.enum_(["income", "business", "property"] as const)),
 		primary: s.array(s.object({ to: s.string(), share: AMOUNT }, { unknownKeys: "error" })),
 		secondary: s.optional(
 			s.array(

@@ -41,7 +41,7 @@ import { basicWage, typeWage, wageRates } from "../wages";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
-	owns: ["ledger", "exportMarket", "wageLevel", "stats.wageLevel"],
+	owns: ["ledger", "exportMarket", "wageLevel", "stats.wageLevel", "stats.paidRentShare"],
 	phases: {
 		settle({ world }) {
 			growExportMarket(world);
@@ -79,21 +79,12 @@ export const economy: System = {
 				"pensions",
 			);
 
-			let rent = toCentavos(
-				world
-					.buildings()
-					.filter((building) => building.owner === businesses)
-					.reduce(
-						(sum, building) =>
-							sum +
-							monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content) *
-								buildingCashShare(world, building.classes),
-						0,
-					),
-			);
-			let rentPaid = world.transfer(households, businesses, rent, "rent");
+			let { listed, owed, rentalValue } = rentRoll(world);
+			let rentPaid = world.transfer(households, businesses, toCentavos(owed), "rent");
 			revenue += rentPaid;
+			world.data.stats.paidRentShare = listed > 0 ? owed / listed : undefined;
 			let taxPaid = collectTax(world, households, wages, "income");
+			taxPaid += collectTax(world, households, toCentavos(rentalValue), "property");
 			let before = world.balance(households);
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
@@ -138,6 +129,26 @@ export const economy: System = {
 		},
 	},
 };
+
+/**
+ * The month's rents in units: `listed`, what the developers' occupied homes would rent for at
+ * list price; `owed`, the cash their households pay, which owners and households sharing a home
+ * keep below list; and `rentalValue`, every occupied home at list price, the property tax's base.
+ */
+function rentRoll(world: World): { listed: number; owed: number; rentalValue: number } {
+	let { businesses } = world.data.city;
+	let listed = 0;
+	let owed = 0;
+	let rentalValue = 0;
+	for (let building of world.buildings()) {
+		let rent = monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content);
+		rentalValue += rent;
+		if (building.owner !== businesses) continue;
+		listed += rent;
+		owed += rent * buildingCashShare(world, building.classes);
+	}
+	return { listed, owed, rentalValue };
+}
 
 /**
  * Bills each consumer for the electricity and water metered in the month utilities just closed,

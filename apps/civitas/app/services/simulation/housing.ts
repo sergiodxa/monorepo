@@ -30,6 +30,7 @@ import {
 	SOCIAL_CLASSES,
 	splitByClass,
 } from "./social-classes";
+import { levyRate } from "./taxes";
 import { capabilitiesOf } from "./technology";
 import { burdenRentShare } from "./tenure";
 import { districtOf, travelSkims } from "./zones";
@@ -149,13 +150,14 @@ export function homeRent(world: World, building: Building): number {
 }
 
 /**
- * A class's rent over its income in a home asking `rent`, as the share of its rent it carries:
- * the cash its tenure pays, so an owner weighs its building's fees.
+ * A class's housing costs over its income in a home asking `rent`: the cash its tenure pays, so an
+ * owner weighs its building's fees, plus the property tax every occupant pays on the home.
  */
 export function rentBurden(world: World, rent: number, index: number): number {
 	let income = classIncome(world.data.config.prices.wage, index);
 	if (income <= 0) return Infinity;
-	return (rent * burdenRentShare(world, index)) / income;
+	let tax = levyRate(world.data, world.municipality, "property");
+	return (rent * (burdenRentShare(world, index) + tax)) / income;
 }
 
 /** The population owner's class counts, or the starting mix of `total` before it keeps any. */

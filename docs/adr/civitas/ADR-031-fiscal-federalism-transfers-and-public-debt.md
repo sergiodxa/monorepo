@@ -286,3 +286,17 @@ Step 5's transfers were built on 2026-12-22:
   the monthly amount (`surplus-covers` or `no-surplus`, with the measured surplus). A
   counterparty the player controls, as in sandbox, waits for `respond-agreement`.
 - **Service contracts come later.** They need ADR-032's utility links.
+
+A municipal property tax, like Buenos Aires' ABL, was built on 2026-12-22, as the user approved:
+
+- **`property` is a tax kind**, levied on homes' rental value: every occupied home at list rent,
+  owners' homes included. `propertyTax` is `levied` in new games, where the city levies it at 6%
+  of rental value (in `local` assignment the player's government levies it with every other
+  tax), and `none` in saves from before it, whose governments hold a property rate of 0.
+- **Occupants pay it** each month from the households' account, booked as `property-tax`. It is
+  a line of its own in a household's budget (`propertyTax`), so it weighs in moving decisions,
+  affordability (`rentBurden` adds it to the rent share) and the income residents judge the
+  government by.
+- **The opposition's tax bills take the city's taxes in turn**: a bill changes the levied tax its
+  chamber legislated longest ago, and one tax bill per cooldown stands. A property tax bill's
+  effect on households is the tax change on a resident's home.

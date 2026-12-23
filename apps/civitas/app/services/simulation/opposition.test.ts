@@ -472,6 +472,23 @@ describe("cooldown", () => {
 	});
 });
 
+describe("the city's taxes in turn", () => {
+	test("after a bill on business tax, the next one changes the property tax, then business again", () => {
+		let sim = inTheRed(0.7);
+		let taxes: string[] = [];
+		for (let round = 0; round < 3; round++) {
+			let at = nextSession(sim.world.data.time + COOLDOWN_MINUTES);
+			accounts(sim, -100_000, 2);
+			sitAt(sim, round === 0 ? WEEK : at);
+			let bill = oppositionBills(sim).at(-1);
+			if (bill === undefined) throw new TypeError("no opposition bill");
+			sitAt(sim, bill.votesAt);
+			if (bill.command.type === "set-tax-rate") taxes.push(bill.command.tax);
+		}
+		expect(taxes).toEqual(["business", "property", "business"]);
+	});
+});
+
 describe("in a running game", () => {
 	test("a well-run city sees none in two years", () => {
 		let sim = opposed();

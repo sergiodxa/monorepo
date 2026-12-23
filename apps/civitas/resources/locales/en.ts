@@ -946,6 +946,8 @@ export default {
 		arrivals: "Who moves to the city",
 		wageLevel: "What a new town pays",
 		wasteTolerance: "Who puts up with uncollected waste",
+		landValuation: "What land is worth",
+		propertyTax: "Property tax",
 		waste: "Waste collection",
 		commuteOpinion: "Residents judge their commute",
 		growthPace: "City growth",
@@ -1056,6 +1058,14 @@ export default {
 		wasteTolerance: {
 			"by-class": "The poor still come for work; the better-off stay away and leave",
 			everyone: "Everyone alike",
+		},
+		landValuation: {
+			"rent-paid": "What its residents pay in rent, once the town grows",
+			"list-rent": "Every home renting at full price",
+		},
+		propertyTax: {
+			levied: "The city taxes homes' rental value, paid by their occupants",
+			none: "The city levies none",
 		},
 		waste: {
 			collected: "The city collects and disposes of it",
@@ -1565,7 +1575,7 @@ export default {
 			"moderate-opposition": "Moderate opposition",
 			"hard-opposition": "Hard opposition",
 		},
-		taxes: { income: "Income tax", business: "Business tax" },
+		taxes: { income: "Income tax", business: "Business tax", property: "Property tax" },
 		title: {
 			tax: "{$tax} {$from} → {$to}",
 			enact: "Enact {$policy}",
@@ -1975,7 +1985,7 @@ export default {
 			intensive: "intensive-care days",
 		},
 		units: { kW: "{$value} kW", water: "{$value} m³ a day", metres: "{$value} m" },
-		taxes: { income: "income tax", business: "business tax" },
+		taxes: { income: "income tax", business: "business tax", property: "property tax" },
 		powers: {
 			taxation: "taxation",
 			"urban-planning": "urban planning",
@@ -1995,6 +2005,7 @@ export default {
 			consumption: "purchases",
 			electricity: "electricity",
 			"business-tax": "business tax",
+			"property-tax": "property tax",
 			"commuter-wages": "commuter wages",
 			"regional-staff": "regional staff premium",
 			"clinical-pay": "clinical pay",
@@ -2069,6 +2080,7 @@ export default {
 			"metropolis-capital": "businesses' working capital",
 			"public-services": "public services",
 			"regional-business-tax": "regional business tax",
+			"regional-property-tax": "regional property tax",
 			"regional-income-tax": "regional income tax",
 			"regional-wages": "wages in the region",
 			pensions: "pensions",

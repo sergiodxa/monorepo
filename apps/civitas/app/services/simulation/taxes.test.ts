@@ -13,6 +13,8 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 
 import { MONTH } from "./calendar";
 import { arrivingHousehold } from "./households";
+import { monthlyRent } from "./indicators";
+import { dwellingRentPerSquareMeter } from "./land-value";
 import { DEFAULT_SETTINGS } from "./settings";
 import { levyingGovernments, levyRate } from "./taxes";
 
@@ -66,7 +68,7 @@ describe("levyRate", () => {
 		expect(shared[CITY]?.taxRates.business).toBeGreaterThan(0);
 		expect(shared[NATION]?.taxRates.business).toBe(0);
 		expect(local[CITY]?.taxRates.income).toBeGreaterThan(0);
-		expect(local[NATION]?.taxRates).toEqual({ income: 0, business: 0 });
+		expect(local[NATION]?.taxRates).toEqual({ income: 0, business: 0, property: 0 });
 	});
 });
 
@@ -91,6 +93,59 @@ describe("collection", () => {
 		expect(wages).toBeGreaterThan(0);
 		expect(ledger[city.account]?.["income-tax"]).toBe(Math.round(wages * city.taxRates.income));
 		expect(ledger[nation.account]?.["income-tax"]).toBe(Math.round(wages * nation.taxRates.income));
+	});
+
+	test("the city collects its property tax from occupants on every occupied home's list rent", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let city = sim.world.data.governments[CITY];
+		if (city === undefined) throw new Error("the scenario has the city");
+
+		sim.advanceTo(3 * MONTH);
+
+		let world = sim.world;
+		let value = world
+			.buildings()
+			.reduce(
+				(sum, building) =>
+					sum + monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content),
+				0,
+			);
+		let ledger = world.data.ledger.previous;
+		expect(city.levies).toContain("property");
+		expect(value).toBeGreaterThan(0);
+		expect(ledger[city.account]?.["property-tax"]).toBeCloseTo(value * 100 * 0.06, -2);
+		expect(ledger[world.data.city.households]?.["property-tax"]).toBe(
+			-(ledger[city.account]?.["property-tax"] ?? 0),
+		);
+	});
+
+	test("a game without the property tax levies none", () => {
+		let sim = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, propertyTax: "none" } },
+			{ trackChanges: false },
+		);
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let city = sim.world.data.governments[CITY];
+		expect(city?.levies).not.toContain("property");
+		expect(city?.taxRates.property).toBe(0);
+		expect(sim.world.data.ledger.previous[city?.account ?? ""]?.["property-tax"]).toBeUndefined();
+	});
+
+	test("a household's budget carries the property tax on its home's rental value", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let budget = arrivingHousehold(sim.world);
+		let untaxed = createSmallWorld(
+			{ settings: { ...DEFAULT_SETTINGS, propertyTax: "none" } },
+			{ trackChanges: false },
+		);
+		buildStarterUtilities(untaxed, layoutStarterCity(untaxed));
+		untaxed.advanceTo(3 * MONTH);
+		expect(budget?.propertyTax ?? 0).toBeGreaterThan(0);
+		expect(arrivingHousehold(untaxed.world)?.propertyTax).toBe(0);
 	});
 
 	test("a government sets rates only on the kinds it levies", () => {

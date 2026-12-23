@@ -35,6 +35,8 @@ export interface HouseholdBudget {
 	wages: number;
 	rent: number;
 	incomeTax: number;
+	/** The city's property tax on the home's rental value, which every occupant pays, owners included. */
+	propertyTax: number;
 	/** Electricity and water billed to the household itself; a landlord's bills are in the rent. */
 	bills: number;
 	/** What its children without a school seat cost it. */
@@ -109,8 +111,8 @@ export function householdBudget(
 	if (shared === null) return null;
 	let rate = levyRate(world.data, world.municipality, "income");
 	let incomeTax = income * rate;
-	let { rent, bills, schooling, healthcare, recreation } = shared;
-	let value = income - incomeTax - rent - bills - schooling - healthcare + recreation;
+	let { rent, propertyTax, bills, schooling, healthcare, recreation } = shared;
+	let value = income - incomeTax - rent - propertyTax - bills - schooling - healthcare + recreation;
 	return { ...shared, wages: income, incomeTax, value };
 }
 
@@ -177,6 +179,7 @@ function budget(
 	let dwellings = 0;
 	let size = 0;
 	let rent = 0;
+	let rentalValue = 0;
 	let bills = 0;
 	for (let building of world.buildings()) {
 		let taken = count(building);
@@ -184,17 +187,17 @@ function budget(
 		let capabilities = capabilitiesOf(building, world.content);
 		dwellings += taken;
 		size += taken * ((capabilities.housing ?? 0) / (capabilities.dwellings ?? 1));
-		rent +=
-			taken *
-			(capabilities.dwellingArea ?? 0) *
-			dwellingRentPerSquareMeter(world, building) *
-			rentShare;
+		let listRent = (capabilities.dwellingArea ?? 0) * dwellingRentPerSquareMeter(world, building);
+		rent += taken * listRent * rentShare;
+		rentalValue += taken * listRent;
 		bills += taken * dwellingBills(world, building);
 	}
 	if (dwellings === 0) return null;
 	size /= dwellings;
 	rent /= dwellings;
 	bills /= dwellings;
+	let propertyTax =
+		(rentalValue / dwellings) * levyRate(world.data, world.municipality, "property");
 
 	let workers = size * participation(mix);
 	let wages = workers * employment * basicWage(world) * wageRates(world).average;
@@ -212,7 +215,7 @@ function budget(
 	let schooling = pupils * unschooled * prices.schoolShortfall;
 	let healthcare = need * untreated * prices.healthcareShortfall;
 	let recreation = size * covered * prices.recreationValue;
-	let value = wages - rent - incomeTax - bills - schooling - healthcare + recreation;
+	let value = wages - rent - incomeTax - propertyTax - bills - schooling - healthcare + recreation;
 	return {
 		size,
 		workers,
@@ -220,6 +223,7 @@ function budget(
 		wages,
 		rent,
 		incomeTax,
+		propertyTax,
 		bills,
 		schooling,
 		healthcare,

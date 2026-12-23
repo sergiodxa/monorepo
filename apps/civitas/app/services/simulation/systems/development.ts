@@ -57,6 +57,7 @@ import { mayNeedSewer, needsSewer } from "../sewerage";
 import { capabilitiesOf, constructionFigures } from "../technology";
 import { networkOn } from "../utility-networks";
 import { UTILITY_NETWORKS } from "../utility-networks";
+import { wageLevel } from "../wage-level";
 import { firmWaterShare } from "../water-sources";
 
 /** Each zone code's name, as reports and commands write it. */
@@ -1136,6 +1137,26 @@ function slackLevel(world: World): number {
 	return Math.min(1, world.data.stats.housing?.scarcity ?? 1);
 }
 
+/** Residents below which land keeps its value on list rent, so a new town's start is unchanged. */
+export const VALUATION_START = 5_000;
+
+/** Residents from which land is valued wholly on the rent its residents pay. */
+export const VALUATION_FULL = 15_000;
+
+/**
+ * The share of list rent land is valued on: what households pay in cash, at the town's wage
+ * level, phased in from `VALUATION_START` residents to `VALUATION_FULL`. A whole share under
+ * list-rent valuation, in a small town, and before the first month's rents are known.
+ */
+export function paidLevel(world: World): number {
+	if (world.data.config.settings.landValuation !== "rent-paid") return 1;
+	let paid = world.data.stats.paidRentShare;
+	if (paid === undefined) return 1;
+	let phase = (world.data.stats.population - VALUATION_START) / (VALUATION_FULL - VALUATION_START);
+	let weight = Math.min(1, Math.max(0, phase));
+	return 1 - weight * (1 - Math.min(1, paid * wageLevel(world)));
+}
+
 /**
  * The most a developer could pay for land for `type` and still keep its margin, in units, with
  * each home renting for `location` more a month for where it stands.
@@ -1148,7 +1169,8 @@ function residualValue(world: World, type: BuildingType, location: number): numb
 	let area = capabilities.dwellingArea ?? 0;
 	let rent =
 		(world.data.config.prices.rentPerSquareMeter + (area > 0 ? location / area : 0)) *
-		slackLevel(world);
+		slackLevel(world) *
+		paidLevel(world);
 	let policy = leasePolicyOf(settings);
 	let use: LeaseUse = type.category === "mixed" ? "mixed" : "residential";
 	return appraise({

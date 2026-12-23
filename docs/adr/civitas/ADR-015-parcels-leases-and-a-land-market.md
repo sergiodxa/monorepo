@@ -397,3 +397,13 @@ recommendation and gameplay rules in doubt become per-game settings:
   ground rent as per-game settings.
 - **Prices**: market rents always; tender against a reserve by default, posted prices as a
   per-game setting.
+
+Land valued on the rent residents pay was built on 2026-12-22, as the user approved:
+
+- **`landValuation` is `rent-paid` in new games** and `list-rent` in saves from before it.
+  Under `rent-paid`, a site's appraisal multiplies list rent by the share of it households paid
+  in cash last month (`stats.paidRentShare`), times the town's wage level. Owners pay no rent
+  and poorer classes share homes, so households pay about half of list.
+- **A small town is left as it was.** The new valuation phases in linearly from 5,000 residents
+  (`VALUATION_START`) to 15,000 (`VALUATION_FULL`), so a new town's land premiums in its first
+  years stay as they were.

@@ -300,7 +300,12 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 	};
 	let household = residentHousehold(world);
 	if (household !== null && household.wages > 0) {
-		measured.income = household.wages - household.rent - household.incomeTax - household.bills;
+		measured.income =
+			household.wages -
+			household.rent -
+			household.incomeTax -
+			household.propertyTax -
+			household.bills;
 		measured.affordability = 1 - Math.min(1, household.rent / household.wages);
 	}
 	return measured;

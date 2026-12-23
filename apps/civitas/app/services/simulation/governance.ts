@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Building, Government } from "./types";
+import type { Building, Government, TaxKind } from "./types";
 import type { World } from "./world";
 
 import { controlledGovernments } from "./control";
@@ -23,7 +23,7 @@ export interface Decision {
 	government: string;
 	rule: "balance-budget" | "tariff-relief";
 	action:
-		| { kind: "tax-rate"; tax: "income" | "business"; from: number; to: number }
+		| { kind: "tax-rate"; tax: TaxKind; from: number; to: number }
 		| { kind: "enact-policy"; policy: string }
 		| { kind: "repeal-policy"; policy: string };
 	measured: number;

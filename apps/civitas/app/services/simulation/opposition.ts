@@ -10,6 +10,7 @@
 import { isFailure } from "@sdxc/result";
 
 import type { DemandService } from "./demands";
+import type { HouseholdBudget } from "./households";
 import type { Bill, BlocVote, Chamber } from "./legislature";
 import type { ComponentId } from "./opinion";
 import type { Government, TaxKind } from "./types";
@@ -153,8 +154,18 @@ function effectOf(
 	let revenue = from > 0 ? Math.round((receipts * (to - from)) / from) : 0;
 	let household = residentHousehold(world);
 	let disposableIncome =
-		tax === "income" && household !== null ? -Math.round(household.wages * (to - from)) : 0;
+		household === null ? 0 : -Math.round(taxBase(household, tax, from) * (to - from));
 	return { revenue, disposableIncome };
+}
+
+/**
+ * What a resident household pays `tax` on a month: its wages for income tax, its home's rental
+ * value for property tax, read back from the tax at rate `rate`; businesses pay the rest.
+ */
+function taxBase(household: HouseholdBudget, tax: TaxKind, rate: number): number {
+	if (tax === "income") return household.wages;
+	if (tax === "property" && rate > 0) return household.propertyTax / rate;
+	return 0;
 }
 
 /**
@@ -335,19 +346,35 @@ function proposeMaintenance(world: World, chamber: Chamber, bills: Bill[]): bool
 }
 
 /**
- * A half-point change to the first tax the government levies, from the first bloc whose
- * trigger holds, unless a bill on that tax was decided within the cooldown. Whether one was.
+ * The tax the opposition's next bill changes: of the kinds the government levies, the one its
+ * chamber last legislated longest ago, in levy order among those never touched, so each tax the
+ * city levies comes up in turn.
+ */
+function nextTax(government: Government, bills: ReadonlyArray<Bill>): TaxKind | undefined {
+	let last = new Map<TaxKind, number>();
+	for (let bill of bills) {
+		if (bill.command.type !== "set-tax-rate") continue;
+		last.set(bill.command.tax, Math.max(last.get(bill.command.tax) ?? -Infinity, bill.submittedAt));
+	}
+	let pick: TaxKind | undefined;
+	for (let tax of government.levies) {
+		if (pick === undefined || (last.get(tax) ?? -Infinity) < (last.get(pick) ?? -Infinity))
+			pick = tax;
+	}
+	return pick;
+}
+
+/**
+ * A half-point change to the tax the government levies whose turn it is, from the first bloc whose
+ * trigger holds, unless a tax bill was decided within the cooldown. Whether one was.
  */
 function proposeTax(world: World, chamber: Chamber, bills: Bill[]): boolean {
 	let government = world.data.governments[chamber.government];
-	let tax = government?.levies[0];
+	let tax = government === undefined ? undefined : nextTax(government, bills);
 	if (government === undefined || tax === undefined || !government.powers.includes("taxation")) {
 		return false;
 	}
-	let taxed = bills.some(
-		(bill) =>
-			recent(world, bill) && bill.command.type === "set-tax-rate" && bill.command.tax === tax,
-	);
+	let taxed = bills.some((bill) => recent(world, bill) && bill.command.type === "set-tax-rate");
 	if (taxed) return false;
 	for (let bloc of chamber.blocs) {
 		if (bloc.id === chamber.executive || bloc.proposes === undefined) continue;

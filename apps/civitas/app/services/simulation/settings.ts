@@ -196,6 +196,16 @@ export interface GameSettings {
 	 * better-off stop coming and leave, or, in saves from before it, everyone alike.
 	 */
 	wasteTolerance: "by-class" | "everyone";
+	/**
+	 * What land is valued on: as a city grows past a small town, the rent its residents actually
+	 * pay at its wage level, or, in saves from before it, every home renting at full list price.
+	 */
+	landValuation: "rent-paid" | "list-rent";
+	/**
+	 * Whether the city levies a yearly property tax on homes' rental value, which occupants pay
+	 * beside their rent; saves from before it levy none.
+	 */
+	propertyTax: "levied" | "none";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -334,6 +344,8 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("commuteOpinion", "government", "ADR-063", ["judged", "ignored"]),
 	choice("wageLevel", "economy", "ADR-051", ["town", "city"]),
 	choice("wasteTolerance", "government", "ADR-057", ["by-class", "everyone"]),
+	choice("landValuation", "land", "ADR-015", ["rent-paid", "list-rent"]),
+	choice("propertyTax", "government", "ADR-031", ["levied", "none"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -400,6 +412,8 @@ const REALISTIC: GameSettings = {
 	commuteOpinion: "ignored",
 	wageLevel: "town",
 	wasteTolerance: "by-class",
+	landValuation: "rent-paid",
+	propertyTax: "levied",
 };
 
 /**

@@ -85,7 +85,10 @@ type SettingsBeforeLandIncome = Omit<SettingsBeforeTruckWear, "landIncome">;
 type SettingsBeforeWageLevel = Omit<SettingsBeforeWasteTolerance, "wageLevel">;
 
 /** The settings of a save from before waste was tolerated by class. */
-type SettingsBeforeWasteTolerance = Omit<GameSettings, "wasteTolerance">;
+type SettingsBeforeWasteTolerance = Omit<SettingsBeforePropertyTax, "wasteTolerance">;
+
+/** The settings of a save from before the property tax and land valued on the rent paid. */
+type SettingsBeforePropertyTax = Omit<GameSettings, "propertyTax" | "landValuation">;
 
 /** The settings of a save from before waste trucks wore the roads. */
 type SettingsBeforeTruckWear = Omit<SettingsBeforeWageLevel, "truckWear">;
@@ -279,6 +282,8 @@ export interface TaxRates {
 	income: number;
 	/** On revenue, paid by businesses. */
 	business: number;
+	/** On homes' rental value, paid by occupants. */
+	property: number;
 }
 
 /** A kind of tax, named by the base it applies to. */
@@ -509,6 +514,11 @@ export interface Stats {
 	 */
 	wageLevel?: number;
 	/**
+	 * The share of its homes' list rent households paid in cash last month: owners and households
+	 * sharing a home pay less than list, so land is valued on this share.
+	 */
+	paidRentShare?: number;
+	/**
 	 * Car vehicle-km a month of commuting on the map, both ways over the working days, from the
 	 * last weekly assignment; regional commutes count up to the highway entry. None before it.
 	 */
@@ -664,7 +674,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 73;
+	version: 74;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2157,6 +2167,16 @@ export interface WorldStateV69 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
 }
 
+/** A save from before the property tax: no government holds a property rate. */
+export interface WorldStateV73 extends Omit<WorldState, "version" | "config" | "governments"> {
+	version: 73;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforePropertyTax };
+	governments: Record<
+		string,
+		Omit<Government, "taxRates"> & { taxRates: Omit<TaxRates, "property"> }
+	>;
+}
+
 /** A save from before the town wage level: its jobs pay the City of Buenos Aires' wages from the start. */
 export interface WorldStateV71 extends Omit<WorldState, "version" | "config"> {
 	version: 71;
@@ -2179,6 +2199,7 @@ export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "c
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV73
 	| WorldStateV72
 	| WorldStateV71
 	| WorldStateV70

@@ -26,7 +26,7 @@ import { landAccount, parcelsOf } from "../land";
 import { toCentavos } from "../money";
 import { DEFAULT_SETTINGS } from "../settings";
 
-import { occupied } from "./development";
+import { occupied, paidLevel, VALUATION_FULL, VALUATION_START } from "./development";
 
 /** Private buildings started so far, at any stage. */
 function privateBuildings(sim: ReturnType<typeof createSmallWorld>) {
@@ -221,5 +221,30 @@ describe("development", () => {
 		let shopWorkers = mixed.reduce((sum, building) => sum + building.workers, 0);
 		let jobs = mixed.length * (BUILDING_TYPES.mixedUse?.capabilities.jobs ?? 0);
 		expect(shopWorkers).toBeLessThan(jobs);
+	});
+});
+
+describe("land valued on the rent paid", () => {
+	/** A small world of `population` whose households last paid `paid` of list rent. */
+	function valued(population: number, paid: number, settings: Partial<GameSettings> = {}) {
+		let sim = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, wageLevel: "city", ...settings },
+		});
+		sim.world.data.stats.population = population;
+		sim.world.data.stats.paidRentShare = paid;
+		return paidLevel(sim.world);
+	}
+
+	test("leaves a small town's land at list rent, and moves to the rent paid as it grows", () => {
+		let middle = (VALUATION_START + VALUATION_FULL) / 2;
+		expect(valued(VALUATION_START, 0.6)).toBe(1);
+		expect(valued(middle, 0.6)).toBeCloseTo(0.8);
+		expect(valued(VALUATION_FULL, 0.6)).toBeCloseTo(0.6);
+		expect(valued(4 * VALUATION_FULL, 0.6)).toBeCloseTo(0.6);
+	});
+
+	test("follows a town's wage level, and keeps list rent in a game valuing land on it", () => {
+		expect(valued(VALUATION_FULL, 0.6, { wageLevel: "town" })).toBeCloseTo(0.6 * 0.65);
+		expect(valued(VALUATION_FULL, 0.6, { landValuation: "list-rent" })).toBe(1);
 	});
 });

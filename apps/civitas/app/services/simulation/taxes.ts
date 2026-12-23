@@ -19,6 +19,7 @@ export const MAX_TAX_RATE = 0.5;
 export const TAX_REASONS: Readonly<Record<TaxKind, string>> = {
 	income: "income-tax",
 	business: "business-tax",
+	property: "property-tax",
 };
 
 /**
@@ -62,6 +63,7 @@ export function levyRate(
 export const REGIONAL_TAX_REASONS: Readonly<Record<TaxKind, string>> = {
 	income: "regional-income-tax",
 	business: "regional-business-tax",
+	property: "regional-property-tax",
 };
 
 /**

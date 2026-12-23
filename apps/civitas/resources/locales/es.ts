@@ -964,6 +964,8 @@ export default {
 		arrivals: "Quién se muda a la ciudad",
 		wageLevel: "Cuánto paga un pueblo nuevo",
 		wasteTolerance: "Quién tolera la basura sin recoger",
+		landValuation: "Cuánto vale la tierra",
+		propertyTax: "Impuesto inmobiliario",
 		waste: "Recolección de residuos",
 		commuteOpinion: "Los vecinos juzgan su viaje al trabajo",
 		growthPace: "Crecimiento de la ciudad",
@@ -1092,6 +1094,14 @@ export default {
 		wasteTolerance: {
 			"by-class": "Los pobres siguen llegando por trabajo; los acomodados dejan de venir y se van",
 			everyone: "Todos por igual",
+		},
+		landValuation: {
+			"rent-paid": "Lo que sus vecinos pagan de alquiler, cuando el pueblo crece",
+			"list-rent": "Cada casa alquilada a precio lleno",
+		},
+		propertyTax: {
+			levied: "La ciudad cobra un impuesto sobre el valor locativo, que pagan sus ocupantes",
+			none: "La ciudad no cobra ninguno",
 		},
 		waste: {
 			collected: "La ciudad la recoge y la dispone",
@@ -1602,7 +1612,7 @@ export default {
 			"moderate-opposition": "Oposición moderada",
 			"hard-opposition": "Oposición dura",
 		},
-		taxes: { income: "Ganancias", business: "Ingresos brutos" },
+		taxes: { income: "Ganancias", business: "Ingresos brutos", property: "ABL" },
 		title: {
 			tax: "{$tax} {$from} → {$to}",
 			enact: "Sancionar {$policy}",
@@ -2020,7 +2030,11 @@ export default {
 			intensive: "días de terapia intensiva",
 		},
 		units: { kW: "{$value} kW", water: "{$value} m³ por día", metres: "{$value} m" },
-		taxes: { income: "el impuesto a las ganancias", business: "ingresos brutos" },
+		taxes: {
+			income: "el impuesto a las ganancias",
+			business: "ingresos brutos",
+			property: "el ABL",
+		},
 		powers: {
 			taxation: "cobrar impuestos",
 			"urban-planning": "planeamiento urbano",
@@ -2040,6 +2054,7 @@ export default {
 			consumption: "compras",
 			electricity: "electricidad",
 			"business-tax": "ingresos brutos",
+			"property-tax": "ABL",
 			"commuter-wages": "sueldos de quienes viajan",
 			"regional-staff": "plus por personal de la provincia",
 			"clinical-pay": "sueldos de salud",
@@ -2114,6 +2129,7 @@ export default {
 			"metropolis-capital": "capital de trabajo de las empresas",
 			"public-services": "servicios públicos",
 			"regional-business-tax": "ingresos brutos provinciales",
+			"regional-property-tax": "impuesto inmobiliario provincial",
 			"regional-income-tax": "ganancias en la provincia",
 			"regional-wages": "sueldos en la provincia",
 			pensions: "jubilaciones",

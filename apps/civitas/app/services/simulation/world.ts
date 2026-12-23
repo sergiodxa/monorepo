@@ -113,6 +113,7 @@ import type {
 	WorldStateV70,
 	WorldStateV71,
 	WorldStateV72,
+	WorldStateV73,
 } from "./types";
 import type {
 	Utilities,
@@ -415,7 +416,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 69) return migrateState(migrateV69(state));
 	if (state.version === 70) return migrateState(migrateV70(state));
 	if (state.version === 71) return migrateState(migrateV71(state));
-	if (state.version === 72) return migrateV72(state);
+	if (state.version === 72) return migrateState(migrateV72(state));
+	if (state.version === 73) return migrateV73(state);
 	return state;
 }
 
@@ -1163,9 +1165,28 @@ function migrateV71(state: WorldStateV71): WorldStateV72 {
 }
 
 /** Moves a version-72 save forward: everyone keeps putting up with uncollected waste alike. */
-function migrateV72(state: WorldStateV72): WorldState {
+function migrateV72(state: WorldStateV72): WorldStateV73 {
 	let settings = { ...state.config.settings, wasteTolerance: "everyone" as const };
 	return { ...state, version: 73, config: { ...state.config, settings } };
+}
+
+/**
+ * Moves a version-73 save forward: no government levies a property tax, and land keeps its value
+ * on every home renting at list price, as it did.
+ */
+function migrateV73(state: WorldStateV73): WorldState {
+	let settings = {
+		...state.config.settings,
+		propertyTax: "none" as const,
+		landValuation: "list-rent" as const,
+	};
+	let governments = Object.fromEntries(
+		Object.entries(state.governments).map(([id, government]) => [
+			id,
+			{ ...government, taxRates: { ...government.taxRates, property: 0 } },
+		]),
+	);
+	return { ...state, version: 74, governments, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1183,6 +1204,7 @@ function leviedRates(rates: TaxRates, levies: ReadonlyArray<TaxKind>): TaxRates 
 	return {
 		income: levies.includes("income") ? rates.income : 0,
 		business: levies.includes("business") ? rates.business : 0,
+		property: levies.includes("property") ? rates.property : 0,
 	};
 }
 
@@ -1607,8 +1629,11 @@ export class World {
 		};
 		let shared = config.settings.taxAssignment === "shared";
 		let levies = (government: Scenario["governments"][number]): TaxKind[] => {
-			if (shared) return [...government.levies];
-			return government.player === true ? ["income", "business"] : [];
+			let kinds: TaxKind[] = [...government.levies];
+			if (!shared) kinds = government.player === true ? ["income", "business", "property"] : [];
+			return config.settings.propertyTax === "levied"
+				? kinds
+				: kinds.filter((kind) => kind !== "property");
 		};
 		let governments = Object.fromEntries(
 			scenario.governments.map((government) => {
@@ -1687,7 +1712,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 73,
+				version: 74,
 				config,
 				content,
 				time: 0,

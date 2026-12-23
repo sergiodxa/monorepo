@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 
 import {
 	buildStarterUtilities,
-	createSmallWorld,
+	createSmallWorld as createCurrentWorld,
 	layoutStarterCity,
 	moneySupply,
 } from "~/app/test/simulation";
@@ -80,6 +80,7 @@ import type {
 	WorldStateV68,
 	WorldStateV71,
 	WorldStateV72,
+	WorldStateV73,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -94,6 +95,23 @@ import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 import { restoreState, startFromState } from "./start";
 import { capabilitiesOf } from "./technology";
 import { emptyMeter, emptyStats, migrateState } from "./world";
+
+/**
+ * A small world founded without the property tax and with land valued on list rent, as every save
+ * from before them restores, so a migrated save compares equal to one founded today.
+ */
+function createSmallWorld(
+	config: Parameters<typeof createCurrentWorld>[0] = {},
+	options: Parameters<typeof createCurrentWorld>[1] = {},
+): Simulation {
+	let settings: GameSettings = {
+		...DEFAULT_SETTINGS,
+		...config.settings,
+		propertyTax: "none",
+		landValuation: "list-rent",
+	};
+	return createCurrentWorld({ ...config, settings }, options);
+}
 
 /**
  * The default settings without waste and with land premiums spendable, as every save from before
@@ -447,6 +465,29 @@ describe("migrateState", () => {
 		let { populationFlows: _flows, ...state } = current;
 		return { ...state, version: 2, config: { ...config, prices: older } };
 	}
+
+	test("a version-73 save levies no property tax and values land on list rent", () => {
+		let fresh = createSmallWorld().snapshot();
+		let {
+			propertyTax: _propertyTax,
+			landValuation: _landValuation,
+			...settings
+		} = fresh.config.settings;
+		let governments = Object.fromEntries(
+			Object.entries(fresh.governments).map(([id, government]) => {
+				let { property: _property, ...taxRates } = government.taxRates;
+				return [id, { ...government, taxRates }];
+			}),
+		);
+		let save: WorldStateV73 = {
+			...fresh,
+			version: 73,
+			governments,
+			config: { ...fresh.config, settings },
+		};
+
+		expect(migrateState(save)).toEqual(fresh);
+	});
 
 	test("a version-71 save keeps the City of Buenos Aires' pay", () => {
 		let fresh = createSmallWorld({
@@ -934,6 +975,8 @@ describe("migrateState", () => {
 				truckWear: "off",
 				wageLevel: "city",
 				wasteTolerance: "everyone",
+				propertyTax: "none",
+				landValuation: "list-rent",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1013,6 +1056,8 @@ describe("migrateState", () => {
 				truckWear: "off",
 				wageLevel: "city",
 				wasteTolerance: "everyone",
+				propertyTax: "none",
+				landValuation: "list-rent",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1076,6 +1121,8 @@ describe("migrateState", () => {
 				truckWear: "off",
 				wageLevel: "city",
 				wasteTolerance: "everyone",
+				propertyTax: "none",
+				landValuation: "list-rent",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1134,6 +1181,8 @@ describe("migrateState", () => {
 				truckWear: "off",
 				wageLevel: "city",
 				wasteTolerance: "everyone",
+				propertyTax: "none",
+				landValuation: "list-rent",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

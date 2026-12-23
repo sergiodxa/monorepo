@@ -76,7 +76,7 @@ function flowsOver(sim: Simulation, months: number) {
 }
 
 describe("the arriving household's budget", () => {
-	test("is wages less rent, income tax and bills, less service shortfalls, plus parks", () => {
+	test("is wages less rent, income and property tax and bills, less service shortfalls, plus parks", () => {
 		let sim = starterCity();
 		sim.advanceTo(3 * MONTH);
 
@@ -90,6 +90,7 @@ describe("the arriving household's budget", () => {
 			budget.wages -
 				budget.rent -
 				budget.incomeTax -
+				budget.propertyTax -
 				budget.bills -
 				budget.schooling -
 				budget.healthcare +
