@@ -14,11 +14,12 @@ import { css } from "remix/component";
 import type { Look } from "~/app/services/game/look";
 import type { Wardrobe } from "~/resources/art/artwork";
 
+import { atMost, NARROW } from "~/app/services/play/page";
+
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
 import { LookEditor } from "./look-editor";
 import { Choice, Menu } from "./menu";
-import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 

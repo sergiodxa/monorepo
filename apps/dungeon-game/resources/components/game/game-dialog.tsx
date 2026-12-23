@@ -10,8 +10,9 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, on } from "remix/component";
 
+import { atMost, SAFE } from "~/app/services/play/page";
+
 import { Choice, Menu } from "./menu";
-import { atMost, SAFE } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 

@@ -12,8 +12,9 @@ import { describe, expect, test } from "vitest";
 import type { Look } from "~/app/services/game/look";
 import type { HeroPictures } from "~/resources/art/artwork";
 
+import { translatorFor } from "~/app/services/play/language";
+
 import { CharacterCreation } from "./character-creation";
-import { translatorFor } from "./language";
 
 const LOOK: Look = {
 	hair: "long",

@@ -10,14 +10,13 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Device } from "~/app/services/play/input";
+import type { Use } from "~/app/services/play/touch-view";
 import type { Drawing } from "~/resources/art/item";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { ICONS } from "~/resources/art/gear";
 import { TOUCH_ICONS } from "~/resources/art/touch";
-
-import type { Device } from "./input";
-import type { Use } from "./touch-view";
 
 import { PixelIcon, px } from "./pixel-icon";
 

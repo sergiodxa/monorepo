@@ -13,8 +13,10 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Dye } from "~/app/services/game/look";
+import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
-import type { Item } from "~/resources/art/icons";
+
+import { atMost, NARROW, SAFE } from "~/app/services/play/page";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";
@@ -22,7 +24,6 @@ import { GameDialog } from "./game-dialog";
 import { ItemIcon, Token } from "./item-icon";
 import { PaintChoice } from "./look-editor";
 import { Pointer, POINTER_WIDTH } from "./menu";
-import { atMost, NARROW, SAFE } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
@@ -46,35 +47,6 @@ const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} 
 
 /** What the value of an offer's button starts with, before the id of the offer. */
 export const TRADE_INTENT = "trade:";
-
-/** One thing the keeper sells, mends or buys. */
-export interface Offer {
-	/** What the page gets back when it is pressed. */
-	id: string;
-	icon: Item;
-	/** The dye an armor is shown in. */
-	dye?: Dye | null;
-	name: string;
-	/** What it costs. Null when there is nothing to charge for, as for a piece already in use. */
-	price: number | null;
-	/** Whether the price is paid to the character. */
-	earns?: boolean;
-	/** What it does or what changes with it. */
-	note: string;
-	/** Why it cannot be done now, or null when it can. */
-	reason: string | null;
-	/** What stands in the place of the price when it has none. */
-	mark?: string;
-	/** The state of the piece it is about, from 0 to 1. */
-	condition?: number;
-}
-
-/** One of the parts a keeper's work is split in. */
-export interface Section {
-	id: string;
-	name: string;
-	offers: ReadonlyArray<Offer>;
-}
 
 namespace Purse {
 	export interface Props {

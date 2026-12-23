@@ -10,7 +10,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css, ref } from "remix/component";
 
-import type { Corner } from "./clearing";
+import type { Corner } from "~/app/services/play/clearing";
 
 import { INK } from "./panel";
 import { px } from "./pixel-icon";

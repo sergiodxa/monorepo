@@ -10,16 +10,17 @@ import type { Handle } from "remix/component";
 
 import { css, on } from "remix/component";
 
-import type { Device } from "./input";
-import type { Language } from "./language";
-import type { Options } from "./options";
+import type { Device } from "~/app/services/play/input";
+import type { Language } from "~/app/services/play/language";
+import type { Options } from "~/app/services/play/options";
+
+import { LANGUAGE_NAMES, LANGUAGES } from "~/app/services/play/language";
+import { LOUDEST } from "~/app/services/play/options";
+import { atMost, NARROW } from "~/app/services/play/page";
 
 import { GameDialog } from "./game-dialog";
 import { ACTIONS, Button } from "./hint";
-import { LANGUAGE_NAMES, LANGUAGES } from "./language";
 import { Choice, Menu, Pointer } from "./menu";
-import { LOUDEST } from "./options";
-import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 

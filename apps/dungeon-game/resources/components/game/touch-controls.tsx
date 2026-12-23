@@ -11,9 +11,13 @@ import type { Handle } from "remix/component";
 
 import { css, on, ref } from "remix/component";
 
+import type { Spot, TouchControl, TouchPad } from "~/app/services/play/touch";
+import type { TouchView } from "~/app/services/play/touch-view";
 import type { Drawing } from "~/resources/art/item";
 import type { TouchState } from "~/resources/art/touch";
 
+import { SAFE } from "~/app/services/play/page";
+import { CONTROL_SIZES, EDGE, layTouch } from "~/app/services/play/touch";
 import { EM } from "~/resources/art/pixel-font";
 import {
 	attackIcon,
@@ -27,12 +31,7 @@ import {
 	touchButton,
 } from "~/resources/art/touch";
 
-import type { Spot, TouchControl, TouchPad } from "./touch";
-import type { TouchView } from "./touch-view";
-
-import { SAFE } from "./page";
 import { PixelIcon, px } from "./pixel-icon";
-import { CONTROL_SIZES, EDGE, layTouch } from "./touch";
 
 /** What the page tells the controls on each frame. */
 export interface TouchScene {

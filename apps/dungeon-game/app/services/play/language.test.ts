@@ -7,8 +7,8 @@
 
 import { describe, expect, test } from "vitest";
 
-import en from "../../locales/en";
-import es from "../../locales/es";
+import en from "~/resources/locales/en";
+import es from "~/resources/locales/es";
 
 import { chooseLanguage, translatorFor } from "./language";
 

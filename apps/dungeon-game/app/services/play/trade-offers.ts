@@ -20,6 +20,7 @@ import type {
 	Progress,
 	TradeId,
 } from "~/app/services/game/types";
+import type { Item } from "~/resources/art/icons";
 
 import { BELT } from "~/app/services/game/balance";
 import { GEAR_KINDS, isHeavy, MATERIALS } from "~/app/services/game/gear";
@@ -37,7 +38,34 @@ import {
 	takeUsed,
 } from "~/app/services/game/trade";
 
-import type { Offer, Section } from "./trade-menu";
+/** One thing the keeper sells, mends or buys. */
+export interface Offer {
+	/** What the page gets back when it is pressed. */
+	id: string;
+	icon: Item;
+	/** The dye an armor is shown in. */
+	dye?: Dye | null;
+	name: string;
+	/** What it costs. Null when there is nothing to charge for, as for a piece already in use. */
+	price: number | null;
+	/** Whether the price is paid to the character. */
+	earns?: boolean;
+	/** What it does or what changes with it. */
+	note: string;
+	/** Why it cannot be done now, or null when it can. */
+	reason: string | null;
+	/** What stands in the place of the price when it has none. */
+	mark?: string;
+	/** The state of the piece it is about, from 0 to 1. */
+	condition?: number;
+}
+
+/** One of the parts a keeper's work is split in. */
+export interface Section {
+	id: string;
+	name: string;
+	offers: ReadonlyArray<Offer>;
+}
 
 /** An offer the page can carry out. */
 export interface Deal extends Offer {

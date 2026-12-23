@@ -10,9 +10,10 @@ import { describe, expect, test } from "vitest";
 
 import type { PersonId, Speech } from "~/app/services/game/types";
 
+import { translatorFor } from "~/app/services/play/language";
+
 import en from "../../locales/en";
 
-import { translatorFor } from "./language";
 import { closedText, isSameSpeech, lineOf, SpeechWindow } from "./speech";
 
 const SPEAKERS = Object.keys(en.people) as PersonId[];

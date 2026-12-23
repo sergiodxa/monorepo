@@ -12,11 +12,11 @@ import type { Handle } from "remix/component";
 import { css } from "remix/component";
 
 import type { BuildingId, Speech } from "~/app/services/game/types";
+import type { Device } from "~/app/services/play/input";
 
-import type { Device } from "./input";
+import { atMost, SAFE } from "~/app/services/play/page";
 
 import { Button } from "./hint";
-import { atMost, SAFE } from "./page";
 import { Heading, Panel } from "./panel";
 import { px } from "./pixel-icon";
 

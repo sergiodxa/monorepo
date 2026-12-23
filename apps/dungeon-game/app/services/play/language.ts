@@ -10,8 +10,8 @@ import type { I18n } from "@sdxc/i18n";
 
 import { createI18n } from "@sdxc/i18n";
 
-import en from "../../locales/en";
-import es from "../../locales/es";
+import en from "~/resources/locales/en";
+import es from "~/resources/locales/es";
 
 declare module "@sdxc/i18n" {
 	interface I18nTypes {

@@ -17,6 +17,7 @@ import type { Picture } from "~/resources/art/sprite";
 import type { Margins, Pixels } from "~/resources/art/title";
 
 import { SCREEN } from "~/app/services/game/floor";
+import { SAFE } from "~/app/services/play/page";
 import { heroFrames, heroPalette } from "~/resources/art/hero";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "~/resources/art/item";
 import { DETAIL, drawGrid, place, sizeOf, toPicture } from "~/resources/art/sprite";
@@ -24,7 +25,6 @@ import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "~/resources/art/
 
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
-import { SAFE } from "./page";
 import { INK } from "./panel";
 import { px } from "./pixel-icon";
 

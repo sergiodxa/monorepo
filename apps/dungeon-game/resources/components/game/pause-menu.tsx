@@ -18,6 +18,8 @@ import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { GEAR_KINDS, isHeavy } from "~/app/services/game/gear";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
+import { atMost, NARROW } from "~/app/services/play/page";
+import { gearName, iconOf } from "~/app/services/play/trade-offers";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";
@@ -25,10 +27,8 @@ import { GameDialog } from "./game-dialog";
 import { ItemIcon } from "./item-icon";
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
-import { atMost, NARROW } from "./page";
 import { Heading, INK, Panel } from "./panel";
 import { PixelIcon, px } from "./pixel-icon";
-import { gearName, iconOf } from "./trade-offers";
 
 /** The colors of the small drawings beside the numbers. */
 const PAINT: Palette = {

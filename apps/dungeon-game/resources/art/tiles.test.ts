@@ -11,8 +11,8 @@ import { describe, expect, test } from "vitest";
 import type { Room } from "~/app/services/game/types";
 
 import { createFloor, createHome, TILE } from "~/app/services/game/floor";
-import { knownRooms } from "~/resources/components/game/hud";
-import { kindle } from "~/resources/components/game/renderer";
+import { knownRooms } from "~/app/services/play/hud";
+import { kindle } from "~/app/services/play/renderer";
 
 import type { Placement } from "./layout";
 import type { Palette } from "./sprite";

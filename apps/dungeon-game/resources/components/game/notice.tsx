@@ -10,7 +10,8 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import { atMost } from "./page";
+import { atMost } from "~/app/services/play/page";
+
 import { Panel } from "./panel";
 
 namespace Notice {
