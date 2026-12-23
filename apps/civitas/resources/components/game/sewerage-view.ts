@@ -89,6 +89,32 @@ export function drawDredgeSpan(
 	}
 }
 
+/**
+ * Stripes the river's water in every stretch a dredge is working, so the works read on the map
+ * until the engine reports them done.
+ */
+export function drawDredgesUnderWay(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	view: WorldView,
+	area: Rect,
+) {
+	if (view.riverDredging.length === 0) return;
+	context.fillStyle = "rgba(122, 92, 48, 0.6)";
+	for (let { columns } of view.riverDredging) {
+		let first = Math.max(area.x, columns.from);
+		let last = Math.min(area.x + area.width - 1, columns.to);
+		for (let x = first; x <= last; x++) {
+			for (let y = area.y; y < area.y + area.height; y++) {
+				if ((x + y) % 4 >= 2) continue;
+				if (view.layers.terrain.get({ x, y }) !== TERRAIN.water || isSea(view, x, y)) continue;
+				let at = worldToScreen(camera, { x, y });
+				context.fillRect(at.x, at.y, camera.zoom + 0.5, camera.zoom + 0.5);
+			}
+		}
+	}
+}
+
 /** The colour of each fate, in the legend's order: good to bad, then buildings that make none. */
 export const SEWAGE_COLORS: Readonly<Record<SewageFate, string>> = {
 	treated: "#2f8f5b",

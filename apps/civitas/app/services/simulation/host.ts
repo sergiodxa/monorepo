@@ -31,7 +31,7 @@ import { blockGreenTiles } from "./lots";
 import { message as engineMessage } from "./messages";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
-import { dredgeOutlook } from "./river-quality";
+import { dredgeOutlook, dredgesUnderWay } from "./river-quality";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { sewerageOf } from "./sewerage";
 import { restoreState } from "./start";
@@ -313,6 +313,7 @@ export class SimulationHost {
 			state: this.#simulation.snapshot(),
 			labels: neighbourhoodLabels(this.#simulation.world),
 			blockGreen: blockGreenTiles(this.#simulation.world),
+			riverDredging: dredgesUnderWay(this.#simulation.world),
 		});
 		this.#post({ type: "warming" });
 		this.#simulation.warm();

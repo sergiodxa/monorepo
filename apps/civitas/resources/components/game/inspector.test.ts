@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { DAY } from "~/app/services/simulation/calendar";
 import { TERRAIN } from "~/app/services/simulation/catalog";
 import { Simulation } from "~/app/services/simulation/engine";
 
@@ -316,5 +317,22 @@ describe("riverRows", () => {
 			["Agua del río", "malo: 9 mg/L de materia orgánica"],
 		]);
 		expect(riverRows(ENGLISH, view, { x: 2, y: 2 })).toEqual([]);
+	});
+
+	test("says when a dredge working the stretch is done, even before the river is measured", () => {
+		let view = viewWithHouse();
+		let river = { x: 20, y: 20 };
+		view.layers.terrain.set(river, TERRAIN.water);
+		view.layers.elevation.set(river, 5);
+		view.riverDredging = [{ from: 1, to: 1, done: 90 * DAY, columns: { from: 15, to: 24 } }];
+
+		expect(riverRows(ENGLISH, view, river)).toEqual([
+			[
+				ENGLISH.t("inspector.dredging"),
+				ENGLISH.t("inspector.dredgingUntil", { date: ENGLISH.date(90 * DAY) }),
+			],
+		]);
+		view.riverDredging = [{ from: 3, to: 3, done: 90 * DAY, columns: { from: 25, to: 34 } }];
+		expect(riverRows(ENGLISH, view, river)).toEqual([]);
 	});
 });

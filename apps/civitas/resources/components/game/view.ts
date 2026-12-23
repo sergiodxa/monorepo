@@ -21,6 +21,7 @@ import type { Parcel } from "~/app/services/simulation/land";
 import type { Bill, Chamber } from "~/app/services/simulation/legislature";
 import type { Neighbourhood, NeighbourhoodLabels } from "~/app/services/simulation/neighbourhoods";
 import type { Opinion } from "~/app/services/simulation/opinion";
+import type { DredgeUnderWay } from "~/app/services/simulation/river-quality";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
@@ -102,6 +103,8 @@ export interface WorldView {
 	 * null until the engine first reports it.
 	 */
 	blockGreen: number[] | null;
+	/** The river's dredges under way, with the map columns each spans; empty when none is. */
+	riverDredging: DredgeUnderWay[];
 	/**
 	 * The playable city's everyday name, from the territory its government governs; a save from
 	 * before territories carried one reads it from the scenario the city was founded in.
@@ -199,6 +202,7 @@ export function createView(state: WorldState): WorldView {
 		opinion: state.opinion?.governments ?? {},
 		neighbourhoodLabels: null,
 		blockGreen: null,
+		riverDredging: [],
 		neighbourhoods: Object.fromEntries(
 			(state.neighbourhoods ?? []).map((entry) => [entry.id, entry]),
 		),
@@ -367,6 +371,9 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "block-green":
 			view.blockGreen = change.tiles;
+			return;
+		case "river-dredging":
+			view.riverDredging = change.dredges;
 	}
 }
 

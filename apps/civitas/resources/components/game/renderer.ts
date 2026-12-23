@@ -64,6 +64,7 @@ import { loadColor, roadLoad } from "./road";
 import {
 	SEWAGE_COLORS,
 	drawDredgeSpan,
+	drawDredgesUnderWay,
 	drawRiverQuality,
 	drawSewers,
 	sewageFate,
@@ -202,6 +203,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 		drawRiverQuality(context, camera, view, area);
 		drawSewers(context, camera, view.utilities.sewer);
 	}
+	drawDredgesUnderWay(context, camera, view, area);
 	if (scene.dredge != null) drawDredgeSpan(context, camera, view, area, scene.dredge);
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);

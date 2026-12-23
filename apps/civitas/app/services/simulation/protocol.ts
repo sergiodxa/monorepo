@@ -29,7 +29,7 @@ import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
 import type { PowerTerms } from "./power-offers";
 import type { ReservoirSummary } from "./reservoirs";
-import type { DredgeOutlook } from "./river-quality";
+import type { DredgeOutlook, DredgeUnderWay } from "./river-quality";
 import type { Sewerage } from "./sewerage";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 import type { RunningCost } from "./wages";
@@ -153,7 +153,13 @@ export interface ResultMessage {
 /** A message from the worker to the page. */
 export type WorkerMessage =
 	/** The whole world, sent after `init`; changes apply on top of the latest one. */
-	| { type: "snapshot"; state: WorldState; labels?: NeighbourhoodLabels; blockGreen: number[] }
+	| {
+			type: "snapshot";
+			state: WorldState;
+			labels?: NeighbourhoodLabels;
+			blockGreen: number[];
+			riverDredging: DredgeUnderWay[];
+	  }
 	/**
 	 * Sent right after every snapshot: the worker is building the caches the clock reads, and
 	 * answers requests and runs time only once `warmed` follows.

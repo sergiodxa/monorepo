@@ -675,6 +675,8 @@ export default {
 	inspector: {
 		taxBand: "Property tax band",
 		taxBandLine: "{$band} · {$rate}",
+		dredging: "Dredging",
+		dredgingUntil: "Under way, done {$date}",
 		riverWater: "River water",
 		riverWaterValue: "{$grade}: {$bod} mg/L of organic matter",
 		treatment: "Water treatment",

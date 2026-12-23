@@ -100,6 +100,13 @@ describe("SimulationHost", () => {
 		expect(answer.costs.privateUniversity).toBeUndefined();
 	});
 
+	test("sends the dredges under way with every snapshot, none in a new city", () => {
+		let { messages } = setup();
+
+		let snapshot = messages.find((message) => message.type === "snapshot");
+		expect(snapshot).toMatchObject({ riverDredging: [] });
+	});
+
 	test("answers dredge-outlook with the same id, null where no river quality is kept yet", () => {
 		let { messages, host } = setup();
 
@@ -231,6 +238,7 @@ describe("SimulationHost", () => {
 			state: saved.state,
 			labels: {},
 			blockGreen: expect.any(Array),
+			riverDredging: [],
 		});
 		expect(saved.state.time).toBe(5 * HOUR);
 	});

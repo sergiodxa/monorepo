@@ -685,6 +685,8 @@ export default {
 	inspector: {
 		taxBand: "Franja de ABL",
 		taxBandLine: "{$band} · {$rate}",
+		dredging: "Dragado",
+		dredgingUntil: "En curso, listo el {$date}",
 		riverWater: "Agua del río",
 		riverWaterValue: "{$grade}: {$bod} mg/L de materia orgánica",
 		treatment: "Tratamiento del agua",

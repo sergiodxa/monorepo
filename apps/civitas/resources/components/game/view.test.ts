@@ -158,6 +158,19 @@ describe("WorldView", () => {
 		expect(view.blockGreen).toEqual([5, 6, 53]);
 	});
 
+	test("follows the dredges under way the engine reports, and drops them when done", () => {
+		let view = createView(
+			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),
+		);
+		expect(view.riverDredging).toEqual([]);
+		let dredge = { from: 2, to: 4, done: 90, columns: { from: 22, to: 36 } };
+
+		applyChanges(view, [{ type: "river-dredging", dredges: [dredge] }]);
+		expect(view.riverDredging).toEqual([dredge]);
+		applyChanges(view, [{ type: "river-dredging", dredges: [] }]);
+		expect(view.riverDredging).toEqual([]);
+	});
+
 	test("follows the city's bus lines as they are drawn and removed", () => {
 		let view = createView(
 			Simulation.create({ seed: "view-test", width: 48, height: 32 }).snapshot(),

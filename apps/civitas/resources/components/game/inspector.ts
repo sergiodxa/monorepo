@@ -237,18 +237,28 @@ export function riverRows(
 	tile: Point,
 ): Array<readonly [string, string]> {
 	if (view.layers.terrain.get(tile) !== TERRAIN.water || isSea(view, tile.x, tile.y)) return [];
-	let reach = reachAt(view, tile.x);
-	if (reach === null) return [];
 	let { t } = locale;
-	return [
-		[
+	let rows: Array<readonly [string, string]> = [];
+	let reach = reachAt(view, tile.x);
+	if (reach !== null) {
+		rows.push([
 			t("inspector.riverWater"),
 			t("inspector.riverWaterValue", {
 				grade: t(`inspector.riverGrades.${reach.grade}`),
 				bod: locale.integer(Math.round(reach.bod)),
 			}),
-		],
-	];
+		]);
+	}
+	let dredge = view.riverDredging.find(
+		({ columns }) => tile.x >= columns.from && tile.x <= columns.to,
+	);
+	if (dredge !== undefined) {
+		rows.push([
+			t("inspector.dredging"),
+			t("inspector.dredgingUntil", { date: locale.date(dredge.done) }),
+		]);
+	}
+	return rows;
 }
 
 /**
