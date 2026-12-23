@@ -591,9 +591,9 @@ export class Game {
 	}
 
 	/**
-	 * Takes the door, the stairs or the passage the character has just walked into, answering whether
-	 * there was one. Foes awake close every way, and one reached during a fight waits to be stepped on
-	 * again, so the last blow never takes the character away from what the foes drop.
+	 * Takes the way the character has just walked into, answering whether there was one. Foes awake and
+	 * a crystal beside it close it, and one reached during a fight waits to be stepped on again, so
+	 * nobody is taken away from what the foes drop.
 	 */
 	#walkOut(move: Vector): boolean {
 		let { hero } = this;
@@ -610,6 +610,9 @@ export class Game {
 		this.#touched = way;
 		if (way === null || way === before || this.#arrival !== null) return false;
 		if (hero.action.kind !== "free" || this.room.foes.some(isAwake)) return false;
+		if (this.room.crystals.some(({ x, y }) => Math.hypot(x - way.x, y - way.y) < REACH.fixture)) {
+			return false;
+		}
 		this.#apply(way);
 		return true;
 	}

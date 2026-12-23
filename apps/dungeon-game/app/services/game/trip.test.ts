@@ -115,6 +115,20 @@ describe("walking onto the stairs", () => {
 		expect(game.floor).toBe(1);
 	});
 
+	test("a crystal beside them is picked up first", () => {
+		let game = reach(1);
+		crossFloor(game, "stairs-down");
+		let down = game.room.fixtures.find(({ kind }) => kind === "stairs-down")!;
+		game.room.crystals.push({ x: down.x + 17, y: down.y, size: 1, time: 1 });
+		walkTo(game, { x: down.x - 24, y: down.y }, 3);
+		expect(hold(game, { move: { x: 1, y: 0 } }, 0.4)).toContain("crystal");
+		expect(game.floor).toBe(1);
+
+		hold(game, { move: { x: -1, y: 0 } }, 0.5);
+		hold(game, { move: { x: 1, y: 0 } }, 0.6);
+		expect(game.floor).toBe(2);
+	});
+
 	test("a direction still held on arriving never takes the stairs beside the character", () => {
 		let game = reach(2);
 		let up = game.room.fixtures.find(({ kind }) => kind === "stairs-up")!;
