@@ -1,0 +1,352 @@
+/**
+ * The screen the game opens with: its name over the night, and the ways into it. It is a modal dialog
+ * as large as the page, so the game behind it waits and the focus stays on its choices.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+import type { Handle } from "remix/component";
+
+import { isFailure, unwrap, wrap } from "@sdxc/result";
+import { css, on, ref } from "remix/component";
+
+import type { Look } from "~/app/services/game/look";
+
+import { SCREEN } from "~/app/services/game/floor";
+
+import type { Picture } from "./sprite";
+import type { Margins, Pixels } from "./title-art";
+
+import { heroFrames, heroPalette } from "./hero-art";
+import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "./item-art";
+import { Choice, Menu } from "./menu";
+import { Muted } from "./muted";
+import { INK } from "./panel";
+import { px } from "./pixel-icon";
+import { DETAIL, drawGrid, place, sizeOf, toPicture } from "./sprite";
+import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "./title-art";
+
+/** Everything the screen is drawn with. */
+interface TitlePictures {
+	logo: Picture;
+	hero: Picture;
+	fires: Picture[];
+}
+
+/** Stars that shine now and then, over the ones painted in the sky. */
+const SPARKLES = [
+	[74, 18],
+	[104, 82],
+	[228, 24],
+	[262, 52],
+	[300, 20],
+	[290, 78],
+	[14, 72],
+] as const;
+
+/** Renders the screen's drawings, with the character as the saved game knows it. */
+async function createTitlePictures(look: Look): Promise<TitlePictures> {
+	let outfit = { head: null, body: "leather", feet: "leather" } as const;
+	let back = heroFrames(look, outfit).walk.up[0]!;
+	let fires = [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3];
+	let [logo, hero, ...flames] = await Promise.all([
+		toPicture(drawLogo()),
+		drawGrid(back, heroPalette(look, outfit)),
+		...fires.map(({ grid, palette }) => drawGrid(grid, palette)),
+	]);
+	return {
+		logo: unwrap(logo),
+		hero: unwrap(hero),
+		fires: flames.map((flame) => unwrap(flame)),
+	};
+}
+
+/** The night as far as a window has needed it, and the stars that shine past the screen. */
+interface Country {
+	margins: Margins;
+	night: Picture;
+	sparkles: ReadonlyArray<{ x: number; y: number; luck: number }>;
+}
+
+/** Puts drawn pixels on an element the canvas can copy from. */
+function hang({ data, height, width }: Pixels): Picture {
+	let picture = document.createElement("canvas");
+	picture.width = width;
+	picture.height = height;
+	picture.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
+	return picture;
+}
+
+/** How much further than asked the night is drawn, so a window being resized seldom needs more. */
+const SPARE = 48;
+
+/** The country a window needs: the one already drawn while it is enough, or a wider one. */
+function explore(needed: Margins, known: Country | null): Country {
+	let sides = ["left", "top", "right", "bottom"] as const;
+	if (known !== null && sides.every((side) => known.margins[side] >= needed[side])) return known;
+	let grow = (side: keyof Margins) => {
+		let drawn = known?.margins[side] ?? 0;
+		return drawn >= needed[side] ? drawn : needed[side] + SPARE;
+	};
+	let margins = {
+		left: grow("left"),
+		top: grow("top"),
+		right: grow("right"),
+		bottom: grow("bottom"),
+	};
+	return { margins, night: hang(drawNight(margins)), sparkles: findSparkles(margins) };
+}
+
+/** Draws one moment of the screen: the fires burn, the entrance breathes and a few stars shine. */
+function paint(
+	context: CanvasRenderingContext2D,
+	pictures: TitlePictures,
+	{ margins, night, sparkles }: Country,
+	time: number,
+): void {
+	let { entrance, fires, hero } = TITLE_SPOTS;
+	context.imageSmoothingEnabled = false;
+	context.drawImage(night, -margins.left, -margins.top);
+	let stars = [
+		...SPARKLES.map(([x, y], index) => ({ x, y, turn: index * 1.9 })),
+		...sparkles.map(({ luck, x, y }) => ({ x, y, turn: luck * Math.PI * 2 })),
+	];
+	for (let { turn, x, y } of stars) {
+		let shine = Math.sin(time * 1.3 + turn);
+		if (shine < 0.6) continue;
+		context.fillStyle = "#ffffff";
+		context.fillRect(x, y, 1, 1);
+		context.fillStyle = "#8c98d0";
+		if (shine < 0.85) continue;
+		context.fillRect(x - 1, y, 1, 1);
+		context.fillRect(x + 1, y, 1, 1);
+		context.fillRect(x, y - 1, 1, 1);
+		context.fillRect(x, y + 1, 1, 1);
+	}
+	for (let mote = 0; mote < 7; mote++) {
+		let rise = (time * 0.16 + mote / 7) % 1;
+		let sway = Math.sin(time * 1.1 + mote * 2.4) * 9;
+		context.globalAlpha = Math.sin(rise * Math.PI) * 0.9;
+		context.fillStyle = mote % 2 === 0 ? "#8fe8ff" : "#d8fbff";
+		context.fillRect(Math.round(entrance.x + sway), Math.round(entrance.y + 16 - rise * 34), 1, 1);
+	}
+	context.globalAlpha = 1;
+	for (let [index, { x, y }] of fires.entries()) {
+		let flame = pictures.fires[Math.floor(time * 7 + index * 1.5) % pictures.fires.length]!;
+		context.globalAlpha = 0.09 + 0.03 * Math.sin(time * 9 + index * 2);
+		context.fillStyle = "#ffa040";
+		for (let radius = 32; radius > 8; radius -= 8) {
+			for (let row = -radius; row <= radius; row++) {
+				let half = Math.round(Math.sqrt(radius * radius - row * row));
+				context.fillRect(x - half, y - 8 + row, half * 2, 1);
+			}
+		}
+		context.globalAlpha = 1;
+		let { height, width } = sizeOf(flame);
+		place(context, flame, x - width / 2, y - height);
+	}
+	context.fillStyle = "#0a121c80";
+	context.fillRect(hero.x - 6, hero.y - 2, 12, 3);
+	context.drawImage(pictures.hero, hero.x - 8, hero.y - 24);
+	context.drawImage(pictures.logo, 0, 0);
+}
+
+namespace TitleScreen {
+	export interface Props {
+		id: string;
+		t: I18n["t"];
+		/** The look of the saved game's character, or of a new one. */
+		look: Look;
+		/** Whether there is a game to continue. */
+		hasSave: boolean;
+		/** The id of the options, which open over this screen. */
+		optionsId: string;
+		/** The id of the question asked before a new game when there is already one. */
+		eraseId: string;
+		/** Whether the browser is still keeping the sound off. */
+		silent: boolean;
+		/** Whether the player has the volume at zero. */
+		muted?: boolean;
+	}
+}
+
+/** Shows the screen. The page opens it and listens to its bubbling `click` events. */
+export function TitleScreen(handle: Handle<TitleScreen.Props>) {
+	let pictures: TitlePictures | null = null;
+	let country: Country | null = null;
+
+	/** Draws the screen as it is now, once its pictures are ready and its size is known. */
+	function draw(canvas: HTMLCanvasElement, time: number): void {
+		let context = canvas.getContext("2d");
+		if (context !== null && pictures !== null && country !== null) {
+			paint(context, pictures, country, time);
+		}
+	}
+
+	/** Whether the player asks for less motion, who sees the screen still. */
+	function isCalm(): boolean {
+		return matchMedia("(prefers-reduced-motion: reduce)").matches;
+	}
+
+	/** Keeps the drawing moving while the screen is open. */
+	async function animate(canvas: HTMLCanvasElement): Promise<void> {
+		let { signal } = handle;
+		let created = await wrap(() => createTitlePictures(handle.props.look));
+		if (isFailure(created) || signal.aborted) return;
+		pictures = created.data;
+		let screen = canvas.closest("dialog");
+		let loop = (now: number) => {
+			if (signal.aborted) return;
+			if (screen?.open === true) draw(canvas, now / 1000);
+			if (!isCalm()) requestAnimationFrame(loop);
+		};
+		if (isCalm()) draw(canvas, 0);
+		else requestAnimationFrame(loop);
+	}
+
+	/**
+	 * Sizes the screen by whole device pixels, so every drawn pixel is as large as the next, and gives
+	 * the canvas the country around it up to the window's edges. It draws at once, since a canvas that
+	 * changes its size is left empty.
+	 */
+	function fit(box: HTMLElement, stage: HTMLElement, canvas: HTMLCanvasElement): void {
+		if (box.clientWidth === 0 || box.clientHeight === 0) return;
+		let density = window.devicePixelRatio;
+		let width = Math.round(box.clientWidth * density);
+		let height = Math.round(box.clientHeight * density);
+		let pixel = Math.max(1, Math.floor(Math.min(width / SCREEN.width, height / SCREEN.height)));
+		let start = Math.floor((width - SCREEN.width * pixel) / 2);
+		let above = Math.floor((height - SCREEN.height * pixel) / 2);
+		let reach = (room: number) => Math.max(0, Math.ceil(room / pixel) + 1);
+		let margins = {
+			left: reach(start),
+			top: reach(above),
+			right: reach(width - SCREEN.width * pixel - start),
+			bottom: reach(height - SCREEN.height * pixel - above),
+		};
+		stage.style.setProperty("--pixel", `${pixel / density}px`);
+		stage.style.left = `${start / density}px`;
+		stage.style.top = `${above / density}px`;
+		let columns = margins.left + SCREEN.width + margins.right;
+		let rows = margins.top + SCREEN.height + margins.bottom;
+		canvas.width = columns * DETAIL;
+		canvas.height = rows * DETAIL;
+		canvas.style.left = `calc(var(--pixel) * ${-margins.left})`;
+		canvas.style.top = `calc(var(--pixel) * ${-margins.top})`;
+		canvas.style.width = `calc(var(--pixel) * ${columns})`;
+		canvas.style.height = `calc(var(--pixel) * ${rows})`;
+		canvas
+			.getContext("2d")
+			?.setTransform(DETAIL, 0, 0, DETAIL, margins.left * DETAIL, margins.top * DETAIL);
+		country = explore(margins, country);
+		draw(canvas, isCalm() ? 0 : performance.now() / 1000);
+	}
+
+	return () => {
+		let { eraseId, hasSave, id, muted, optionsId, silent, t } = handle.props;
+		return (
+			<dialog
+				id={id}
+				aria-label={t("title.label")}
+				closedby="none"
+				mix={[
+					css({
+						inlineSize: "100%",
+						blockSize: "100%",
+						maxInlineSize: "none",
+						maxBlockSize: "none",
+						boxSizing: "border-box",
+						margin: "0",
+						padding: "0",
+						border: "0",
+						overflow: "hidden",
+						background: "#0b0a26",
+						color: "#f0ecff",
+						"&::backdrop": { background: "#0b0a26" },
+					}),
+					on("cancel", (event) => event.preventDefault()),
+					ref((node: HTMLDialogElement, signal) => {
+						let stage = node.querySelector<HTMLElement>("[data-title]");
+						let canvas = node.querySelector("canvas");
+						if (stage === null || canvas === null) return;
+						let observer = new ResizeObserver(() => fit(node, stage, canvas));
+						observer.observe(node);
+						signal.addEventListener("abort", () => observer.disconnect());
+					}),
+				]}
+			>
+				<div
+					data-title
+					mix={css({
+						position: "absolute",
+						inlineSize: `calc(var(--pixel) * ${SCREEN.width})`,
+						blockSize: `calc(var(--pixel) * ${SCREEN.height})`,
+					})}
+				>
+					<canvas
+						aria-hidden="true"
+						mix={[
+							css({
+								position: "absolute",
+								maxInlineSize: "none",
+								maxBlockSize: "none",
+								imageRendering: "pixelated",
+							}),
+							ref((node: HTMLCanvasElement) => void animate(node)),
+						]}
+					/>
+					<div
+						mix={css({
+							position: "absolute",
+							insetInlineStart: px(28),
+							insetBlockStart: px(133),
+							inlineSize: px(116),
+							boxSizing: "border-box",
+							paddingBlock: px(1),
+							border: `${px(1)} solid #e8c870`,
+							outline: `${px(1)} solid #1a1030`,
+							background: INK.window,
+							textTransform: "uppercase",
+						})}
+					>
+						<Menu>
+							{hasSave ? (
+								<Choice intent="continue" autofocus>
+									{t("title.continue")}
+								</Choice>
+							) : null}
+							{hasSave ? (
+								<Choice opens={eraseId}>{t("title.new")}</Choice>
+							) : (
+								<Choice intent="new" autofocus>
+									{t("title.new")}
+								</Choice>
+							)}
+							<Choice opens={optionsId}>
+								{t("title.options")}
+								{muted === true ? <Muted label={t("options.muted")} /> : null}
+							</Choice>
+						</Menu>
+					</div>
+					<p
+						role="status"
+						mix={css({
+							position: "absolute",
+							insetInlineStart: px(28),
+							insetBlockStart: px(180),
+							margin: "0",
+							paddingInline: px(4),
+							background: INK.window,
+							color: INK.gold,
+							"&:empty": { visibility: "hidden" },
+						})}
+					>
+						{silent ? t("title.silent") : null}
+					</p>
+				</div>
+			</dialog>
+		);
+	};
+}
