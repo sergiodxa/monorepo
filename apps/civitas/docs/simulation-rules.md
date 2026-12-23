@@ -226,6 +226,13 @@ Water producers draw from a source, `waterSource` on the type
   (`fall` in m, `years` until wells give less, 0 while the level holds) once pumping outruns the
   refill by 0.25 m a year with the water 1 m down, or once it is 5 m below its rest; severe once
   wells give less or will within 5 years.
+- **Nitrate and salt** (new games): cesspit nitrogen reaches the water table as nitrate (× 4.43),
+  and so does rain through open dumps, 30% soaking through at 0.1 kg of nitrogen a m³; landfills
+  send none. It moves slowly from the shallow aquifer to the deep one wells pump, and a well's
+  upkeep rises with it: × 1 up to 25 mg/L, × 1.4 at 50 and × 2 from 100. Within 2 km of the coast,
+  once a well's local level falls below the estuary's + 2 m, salt raises its upkeep up to × 3, at
+  its worst at the shore 7 m lower and fading to nothing 2 km inland. A well's card shows the
+  treatment cost, its nitrate with the main source (cesspits or open dumps) and the salt.
 - **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
   the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
   month's rain.
