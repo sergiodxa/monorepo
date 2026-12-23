@@ -287,16 +287,28 @@ Step 5's transfers were built on 2026-12-22:
   counterparty the player controls, as in sandbox, waits for `respond-agreement`.
 - **Service contracts come later.** They need ADR-032's utility links.
 
-A municipal property tax, like Buenos Aires' ABL, was built on 2026-12-22, as the user approved:
+A municipal property tax, like Buenos Aires' ABL, was built on 2026-12-22, as the user approved,
+with rates by social class like SimCity's $ to $$$$$:
 
-- **`property` is a tax kind**, levied on homes' rental value: every occupied home at list rent,
-  owners' homes included. `propertyTax` is `levied` in new games, where the city levies it at 6%
-  of rental value (in `local` assignment the player's government levies it with every other
-  tax), and `none` in saves from before it, whose governments hold a property rate of 0.
-- **Occupants pay it** each month from the households' account, booked as `property-tax`. It is
-  a line of its own in a household's budget (`propertyTax`), so it weighs in moving decisions,
-  affordability (`rentBurden` adds it to the rent share) and the income residents judge the
-  government by.
-- **The opposition's tax bills take the city's taxes in turn**: a bill changes the levied tax its
-  chamber legislated longest ago, and one tax bill per cooldown stands. A property tax bill's
-  effect on households is the tax change on a resident's home.
+- **Five bands are five tax kinds**, `property1` to `property5`, levied on homes' rental value:
+  each occupied home at list rent, owners' homes included. `propertyTax` is `levied` in new
+  games, where the city levies all five (in `local` assignment the player's government levies
+  them with every other tax), and `none` in saves from before it, whose governments hold rates
+  of 0.
+- **The tax follows the family** (`CLASS_BAND`): extreme lower and lower pay in $, working and
+  lower middle in $$, middle in $$$, upper middle in $$$$, the new rich and old money in $$$$$.
+  Each family pays its band's rate on its share of its home's rental value. A band's rate weighs
+  only on its classes, so pushing one too far prices those families out.
+- **Defaults rise with the band**: 3%, 5%, 7%, 9% and 12% a month of rental value.
+- **The general control** is `set-tax-rate` with `tax: "property"`. It moves the bands' mean to
+  the rate and keeps their spread, as one bill. A band moves alone with its own kind.
+- **Occupants pay it** each month from the households' account, booked per band as
+  `property-tax-1` to `property-tax-5`. It is a line of its own in a household's budget
+  (`propertyTax`, on `rentalValue`), so it weighs in moving decisions, affordability
+  (`rentBurden` adds the class's rate to its rent share) and the income residents judge the
+  government by. Approval is city-wide, so a band's rise costs support in proportion to its
+  families.
+- **The opposition's tax bills take the city's taxes in turn**, one band at a time: a bill
+  changes the levied tax its chamber legislated longest ago, and one tax bill per cooldown
+  stands. A band bill's effect on households is the rate change on a resident's home, weighted
+  by the families in that band.
