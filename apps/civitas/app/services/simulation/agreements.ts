@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { FirmRequestTerms } from "./firm-requests";
 import type { BulkWaterTerms } from "./regional-water";
 import type { WorldState } from "./types";
 import type { World } from "./world";
@@ -38,6 +39,7 @@ export interface AgreementKinds {
 	"bulk-water": BulkWaterTerms;
 	outfall: OutfallTerms;
 	"waste-collection": WasteCollectionTerms;
+	"firm-request": FirmRequestTerms;
 }
 
 /**
@@ -211,7 +213,7 @@ interface AgreementRecord {
 	/** Centavos a payer owed and could not pay; a short month still counts as settled. */
 	shortfall: number;
 	endedAt?: number;
-	endReason?: "completed" | "terminated";
+	endReason?: "completed" | "terminated" | "lapsed";
 }
 
 /** An agreement of one kind, with that kind's terms. */
@@ -282,6 +284,15 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 			agreement.monthsPaid += 1;
 			if (agreement.monthsPaid >= agreement.terms.months) complete(world, agreement);
 		},
+	},
+	"firm-request": {
+		respond: (_world, agreement) => ({
+			by: agreement.counterparty,
+			accepted: false,
+			reason: "player",
+		}),
+		start: (world, agreement) => complete(world, agreement),
+		settle() {},
 	},
 	outfall: {
 		respond: (_world, agreement) => ({

@@ -1865,6 +1865,7 @@ export default {
 			"invalid-bulk-water":
 				"El agua en bloque se vende en {$small} o {$large} m³ por día, por 1 a {$maxYears} años.",
 			"not-awaiting-answer": "El acuerdo {$agreement} no espera respuesta de {$government}.",
+			"request-needs-site": "Elegí dónde va {$building} antes de aceptar.",
 			"not-in-force": "{$government} no es parte de ningún acuerdo {$agreement} vigente.",
 			"bill-pending":
 				"{$government} ya tiene el proyecto {$bill} esperando la votación de la legislatura.",

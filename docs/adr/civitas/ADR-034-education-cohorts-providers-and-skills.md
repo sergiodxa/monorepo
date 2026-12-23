@@ -337,8 +337,21 @@ build a university, and runs it at its own expense.
 ### Private universities
 
 A private university (`privateUniversity`, 2,000 students, 150 posts) is a `firm` building: a
-firm owns and runs it, no government places it or pays for it, and where it stands is still to
-be decided. It teaches economics and law, computing and medicine, the last under the bedside
+firm owns and runs it, and no government places it or pays for it. A firm asks the player for
+a site:
+
+- **When it asks.** Once the city passes 100,000 residents, has no private university, and its
+  own families who would pay fill at least 15% of the first-year seats from this year's
+  applicants, the firm proposes a `firm-request` agreement to the player's government. The
+  terms say what it brings (seats, programmes, jobs) and the residents of paying families.
+- **The answer.** Accepting names a site (`respond-agreement` with `site`), checked as for a
+  building the city places itself; the firm raises it there at no cost to the city, owned by
+  the city's businesses, and the agreement completes. A no keeps the firm away three years. An
+  offer left unanswered six months lapses (`endReason: "lapsed"`) and the firm asks again a
+  year later, with no penalty.
+- **Other firms.** `FIRM_REQUESTS` lists each kind of request by its building, offer length and
+  waiting times, and when the city is ready for it, so private clinics and schools can ask the
+  same way. It teaches economics and law, computing and medicine, the last under the bedside
 rule of the faculty of medicine, with public seats supervised first.
 
 - **Who enrols.** Of each year's applicants to a programme it teaches, the share whose families

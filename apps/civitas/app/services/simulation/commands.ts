@@ -12,7 +12,7 @@ import type { Result } from "@sdxc/result";
 import { iife } from "@sdxc/iife";
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Agreement } from "./agreements";
+import type { Agreement, AgreementOf } from "./agreements";
 import type { BusLinePreview } from "./bus-riders";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
@@ -249,7 +249,17 @@ export type Command =
 			capacity: number;
 			years: number;
 	  }
-	| { type: "respond-agreement"; actor: string; agreement: string; accept: boolean }
+	/**
+	 * Accepts or rejects a proposal awaiting the actor's answer; accepting a firm's request for a
+	 * site names where, by the footprint's top-left tile.
+	 */
+	| {
+			type: "respond-agreement";
+			actor: string;
+			agreement: string;
+			accept: boolean;
+			site?: Point;
+	  }
 	/**
 	 * Starts collecting waste in a game that played without it, with the region collecting and a
 	 * grace month before any backlog; in a game that collects, asks the region back alone.
@@ -2271,11 +2281,55 @@ function planResponse(
 			}),
 		);
 	}
+	if (agreement.kind === "firm-request" && command.accept) {
+		return planRequestedSite(world, government, agreement, command.site);
+	}
 	return success({
 		cost: 0,
 		tiles: [],
 		apply: () => {
 			answer(world, agreement, { by: government.id, accepted: command.accept, reason: "player" });
+			world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
+		},
+	});
+}
+
+/**
+ * Plans accepting a firm's request on `site`: the footprint must suit the building as one the
+ * city places itself would, and the firm raises it there at its own cost, owned by the city's
+ * businesses.
+ */
+function planRequestedSite(
+	world: World,
+	government: Government,
+	agreement: AgreementOf<"firm-request">,
+	site: Point | undefined,
+): Result<CommandPlan, CommandRejected> {
+	let type = ownEntry(world.content.buildings, agreement.terms.building);
+	if (type === undefined) {
+		return reject(
+			"unknown-building-type",
+			message("command.unknown-building-type", { building: agreement.terms.building }),
+		);
+	}
+	if (site === undefined) {
+		return reject(
+			"invalid-agreement",
+			message("command.request-needs-site", { building: type.id }),
+		);
+	}
+	let footprint = { x: site.x, y: site.y, width: type.width, height: type.height };
+	let placed = checkSite(world, government, footprint, type.site);
+	if (isFailure(placed)) return placed;
+	let construction = constructionFigures(type, world.data.config.settings, world.data.time, []);
+	let technology = construction?.technology ?? [];
+	return success({
+		cost: 0,
+		tiles: [...rectTiles(footprint)],
+		apply: () => {
+			agreement.terms.site = footprint;
+			startConstruction(world, type, footprint, world.data.city.businesses, technology);
+			answer(world, agreement, { by: government.id, accepted: true, reason: "player" });
 			world.changes.push({ type: "agreement", agreement: structuredClone(agreement) });
 		},
 	});

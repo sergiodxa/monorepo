@@ -1820,6 +1820,7 @@ export default {
 			"invalid-bulk-water":
 				"Bulk water is sold in {$small} or {$large} m³ a day, for 1 to {$maxYears} years.",
 			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",
+			"request-needs-site": "Pick where the {$building} goes before accepting.",
 			"not-in-force": "{$government} is party to no agreement {$agreement} in force.",
 			"bill-pending": "{$government} already has bill {$bill} waiting for the chamber's vote.",
 			"not-vetoable":

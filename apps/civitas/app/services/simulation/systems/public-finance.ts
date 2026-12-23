@@ -12,6 +12,7 @@ import type { System } from "../system";
 import { settleAgreements } from "../agreements";
 import { MONTH } from "../calendar";
 import { recordRevenue, serviceLoan } from "../debt";
+import { reviewFirmRequests } from "../firm-requests";
 import { settleSharing } from "../sharing";
 
 /**
@@ -28,6 +29,7 @@ export const publicFinance: System = {
 			recordRevenue(world);
 			for (let rule of world.data.revenueSharing) settleSharing(world, rule);
 			settleAgreements(world);
+			reviewFirmRequests(world);
 			for (let loan of Object.values(world.data.debt.loans)) serviceLoan(world, loan);
 		},
 	},
