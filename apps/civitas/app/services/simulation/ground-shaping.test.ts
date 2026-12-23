@@ -79,6 +79,18 @@ describe("shaping ground", () => {
 		expect(level(sim, { x: 7, y: 7 })).toBe(3);
 	});
 
+	test("an area the city cannot afford is refused with what the work would have done", () => {
+		let sim = flatGround(3);
+		let treasury = sim.world.data.accounts["a-g-ar-caba"];
+		if (treasury !== undefined) treasury.balance = 0;
+		let refused = sim.preview(shape(sim, "level", 10));
+		if (!isFailure(refused)) throw new Error("levelling with no money was accepted");
+		expect(refused.error.code).toBe("insufficient-funds");
+		expect(refused.error.shape?.slope).toHaveLength(16);
+		expect(refused.error.shape?.raised).toHaveLength(32);
+		expect(refused.error.shape?.fill).toBe((16 * 2 + 16 * 1) * stepVolume(sim));
+	});
+
 	test("raising and lowering move every tile a step, keeping the ground's shape", () => {
 		let sim = flatGround(4);
 		sim.world.setTile("elevation", { x: 9, y: 9 }, 5);

@@ -398,12 +398,15 @@ export class CommandRejected extends Error {
 	readonly detail?: RejectionDetail;
 	/** What the reservoir it refuses would drown, so the player can confirm flooding the homes. */
 	readonly reservoir?: ReservoirSummary;
+	/** What shaping ground the actor cannot afford would do, so the player sees what it costs. */
+	readonly shape?: ShapeSummary;
 
 	constructor(
 		code: RejectionCode,
 		reason: Message,
 		detail?: RejectionDetail,
 		reservoir?: ReservoirSummary,
+		shape?: ShapeSummary,
 	) {
 		super(reason.id);
 		this.name = "CommandRejected";
@@ -411,6 +414,7 @@ export class CommandRejected extends Error {
 		this.reason = reason;
 		if (detail !== undefined) this.detail = detail;
 		if (reservoir !== undefined) this.reservoir = reservoir;
+		if (shape !== undefined) this.shape = shape;
 	}
 }
 
@@ -2696,13 +2700,17 @@ function planShaping(
 		);
 	}
 	let cost = toCentavos(plan.price);
-	let funds = checkFunds(world, government, cost);
-	if (isFailure(funds)) return funds;
 	let { changes, slope, blocked, cut, fill, reclaimed, relaid } = plan;
+	let shape = { slope, ...movedTiles(world, changes), blocked, cut, fill, reclaimed, relaid };
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) {
+		let { code, reason, detail } = funds.error;
+		return failure(new CommandRejected(code, reason, detail, undefined, shape));
+	}
 	return success({
 		cost,
 		tiles: changes.map(({ tile }) => tile),
-		shape: { slope, ...movedTiles(world, changes), blocked, cut, fill, reclaimed, relaid },
+		shape,
 		apply: () => {
 			if (cost > 0)
 				world.transfer(government.account, world.data.city.external, cost, "earthworks");
