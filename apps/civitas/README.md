@@ -4,7 +4,7 @@ An original city and country simulation: you govern a territory by building infr
 zoning land and setting policy, and a deterministic engine turns those conditions into homes,
 jobs, migration, births and budgets.
 
-Production URL: the `civitas` worker on its `workers.dev` subdomain, published with
+Production URL: <https://civitas.games.sergiodxa.com>, published with
 `sdxc deploy --skip migrate`.
 
 ## Design philosophy

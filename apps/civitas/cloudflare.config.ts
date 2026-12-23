@@ -17,5 +17,6 @@ export default defineConfig({
 		entrypoint: "./bootstrap/worker.ts",
 		workersDev: true,
 		observability: { enabled: true },
+		domains: ["civitas.games.sergiodxa.com"],
 	},
 });
