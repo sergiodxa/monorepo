@@ -12,10 +12,11 @@ import type { StepRejection } from "~/app/services/simulation/opening";
 import type { GameSettings } from "~/app/services/simulation/settings";
 
 import { DAY, MONTH } from "~/app/services/simulation/calendar";
-import { BUILDING_TYPES, ROAD } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, ROAD, ZONE } from "~/app/services/simulation/catalog";
 import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
 import { levelFor } from "~/app/services/simulation/elevation";
 import { Simulation } from "~/app/services/simulation/engine";
+import { starterLayout } from "~/app/services/simulation/layouts";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 import { unseweredStreets } from "~/app/services/simulation/sewerage";
@@ -437,3 +438,84 @@ test("a city's sewage gets lagoons while small and a plant once it outgrows them
 	expect(worksCovering(works, 400_000)?.id).toBe("treatmentPlant");
 	expect(worksCovering([], 600)).toBeNull();
 });
+
+/** A grid town whose player follows `streets`, given money enough to zone without waiting. */
+function plannedTown(streets: WellRunOptions["streets"]) {
+	let sim = Simulation.create(
+		{ seed: "well-run", settings: { ...DEFAULT_CONFIG.settings, landIncome: "spendable" } },
+		{ trackChanges: false },
+	);
+	layoutGridCity(sim);
+	let world = sim.world;
+	let account = world.data.governments[world.data.player.government]?.account ?? "";
+	world.transfer(world.data.city.external, account, 500_000_000, "test-grant");
+	playMonth(sim, { streets });
+	return sim;
+}
+
+test("a careless player zones new homes north of the main street and new jobs south of it", () => {
+	let sim = plannedTown("careless");
+	let y0 = starterLayout(sim).origin.y;
+	let rejections: StepRejection[] = [];
+	let before = new Set(zonedTiles(sim).map(({ x, y }) => `${x},${y}`));
+	for (let block = 0; block < 6; block++) {
+		zoneMore(sim, "residential", rejections);
+		zoneMore(sim, "industrial", rejections);
+	}
+
+	let added = zonedTiles(sim).filter(({ x, y }) => !before.has(`${x},${y}`));
+	let homes = added.filter(({ zone }) => zone === ZONE.residential);
+	let jobs = added.filter(({ zone }) => zone === ZONE.industrial);
+	expect(homes.length).toBeGreaterThan(0);
+	expect(jobs.length).toBeGreaterThan(0);
+	expect(homes.every(({ y }) => y < y0)).toBe(true);
+	expect(jobs.every(({ y }) => y > y0)).toBe(true);
+}, 60_000);
+
+test("a careless player widens its main street to the one avenue joining homes and jobs", () => {
+	let sim = plannedTown("careless");
+	let { transport } = sim.world.layers;
+	let y0 = starterLayout(sim).origin.y;
+	let avenues = 0;
+	for (let x = 0; x < transport.width; x++) {
+		if (transport.get({ x, y: y0 }) === ROAD.avenue) avenues++;
+	}
+	expect(avenues).toBeGreaterThan(0);
+}, 60_000);
+
+test("a good player lays an avenue along every seventh street of its grid", () => {
+	let count = (sim: Simulation) => {
+		let { transport } = sim.world.layers;
+		let avenues = 0;
+		for (let y = 0; y < transport.height; y++) {
+			for (let x = 0; x < transport.width; x++) {
+				if (transport.get({ x, y }) === ROAD.avenue) avenues++;
+			}
+		}
+		return avenues;
+	};
+	let zoneOut = (sim: Simulation) => {
+		let rejections: StepRejection[] = [];
+		for (let block = 0; block < 120; block++) zoneMore(sim, "residential", rejections);
+	};
+	let good = plannedTown("good");
+	let plain = plannedTown(undefined);
+
+	zoneOut(good);
+	zoneOut(plain);
+
+	expect(count(good)).toBeGreaterThan(count(plain));
+}, 120_000);
+
+/** Every zoned tile of the map, with its zone code. */
+function zonedTiles(sim: Simulation): Array<{ x: number; y: number; zone: number }> {
+	let { zoning } = sim.world.layers;
+	let tiles: Array<{ x: number; y: number; zone: number }> = [];
+	for (let y = 0; y < zoning.height; y++) {
+		for (let x = 0; x < zoning.width; x++) {
+			let zone = zoning.get({ x, y });
+			if (zone !== 0) tiles.push({ x, y, zone });
+		}
+	}
+	return tiles;
+}

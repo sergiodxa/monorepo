@@ -45,6 +45,12 @@ import { firmWaterShare } from "~/app/services/simulation/water-sources";
 /** The street grid's spacing: a six-tile block and its street. */
 const BLOCK_PITCH = 7;
 
+/** Streets between avenues in a `good` street plan, counted along each axis from the main street. */
+const AVENUE_EVERY = 7;
+
+/** How each played city lays its streets and zones, as its options asked, read by every block it lays. */
+const STREET_PLANS = new WeakMap<Simulation, WellRunOptions["streets"]>();
+
 /** The share of a utility's supply the player keeps in use before adding a plant. */
 const UTILITY_HEADROOM = 0.85;
 
@@ -120,6 +126,13 @@ export interface WellRunOptions {
 	/** Whether it adds water sources, so a run can measure a city that neglects its water. */
 	water?: boolean;
 	/**
+	 * How it lays its streets and where it zones: `careless` zones homes north of the main street
+	 * and jobs south of it, two street grids joined by the main street widened to an avenue;
+	 * `good` lays an avenue every seventh street and zones every kind nearest the centre, so jobs
+	 * sit among homes. Unset, it lays two-lane streets and zones every kind nearest the centre.
+	 */
+	streets?: "careless" | "good";
+	/**
 	 * Whether it builds sewers where the game asks for them: from 4,000 residents in a game whose
 	 * sewer requirement is not "nowhere", an outfall, sewers under the streets, then treatment.
 	 * @default true
@@ -178,6 +191,7 @@ const ZONE_FOR_MARKET: Readonly<Record<string, ZoneName>> = {
  * makes at most one move of each kind it can afford. Each refusal comes back as a rejection.
  */
 export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRejection[] {
+	STREET_PLANS.set(sim, options.streets);
 	let rejections: StepRejection[] = [];
 	let stats = sim.world.data.stats;
 	let reports = sim.world.diagnostics.development;
@@ -220,6 +234,7 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
 	}
 	if (options.sewers ?? true) sewerCity(sim, rejections);
+	if (options.streets === "careless") widenMainStreet(sim, rejections);
 	for (let report of reports) {
 		let zone = ZONE_FOR_MARKET[report.market];
 		if (zone === undefined || report.zone !== zone) continue;
@@ -694,7 +709,7 @@ function layEmptyBlock(sim: Simulation, span = 1): boolean {
 		if (occupied(sim, area) || paved(sim, area)) continue;
 		if (span === 1 && streeted(sim, left, top)) continue;
 		if (!joinsStreets(sim, left, top, size)) continue;
-		for (let [from, to] of blockStreets(left, top, size)) buildRoad(sim, from, to);
+		layBlockStreets(sim, left, top, size);
 		return true;
 	}
 	return false;
@@ -750,6 +765,62 @@ function streeted(sim: Simulation, left: number, top: number): boolean {
 	return corners.every(
 		(corner) => transport.inBounds(corner) && transport.get(corner) !== ROAD.none,
 	);
+}
+
+/**
+ * Lays the four streets around the block at `left`, `top`, each an avenue in a `good` plan when it
+ * runs along every seventh line of the grid, as the opening grid's avenues do.
+ */
+function layBlockStreets(sim: Simulation, left: number, top: number, size = BLOCK_PITCH): void {
+	let origin = starterLayout(sim).origin;
+	let plan = STREET_PLANS.get(sim);
+	let avenue = (offset: number, across: boolean) => {
+		let line = offset / BLOCK_PITCH;
+		if (plan === "careless") return across && offset === 0;
+		return plan === "good" && line !== 0 && Number.isInteger(line) && line % AVENUE_EVERY === 0;
+	};
+	for (let [from, to] of blockStreets(left, top, size)) {
+		let line =
+			from.y === to.y ? avenue(from.y - origin.y, true) : avenue(from.x - origin.x - 1, false);
+		buildRoad(sim, from, to, line ? "avenue-4" : undefined);
+	}
+}
+
+/**
+ * Widens the player's stretches of the main street to an avenue as it can afford them, so a
+ * `careless` city's homes and jobs stay joined by one road wider than the rest.
+ */
+function widenMainStreet(sim: Simulation, rejections: StepRejection[]): void {
+	let world = sim.world;
+	let y = starterLayout(sim).origin.y;
+	let { nodes, segments } = world.data.roads;
+	for (let segment of Object.values(segments)) {
+		if (segment.design === "avenue-4" || segment.owner !== world.data.player.government) continue;
+		if (nodes[segment.from]?.y !== y || nodes[segment.to]?.y !== y) continue;
+		let command: Command = {
+			type: "upgrade-road",
+			actor: sim.player,
+			segment: segment.id,
+			design: "avenue-4",
+		};
+		let preview = sim.preview(command);
+		if (isFailure(preview) || !affordsCost(sim, preview.data.cost)) continue;
+		let widened = sim.execute(command);
+		if (isFailure(widened)) rejections.push(refusal("main street", widened.error));
+	}
+}
+
+/**
+ * The cells `zone` may take, nearest the centre first; a `careless` plan puts homes' cells north
+ * of the main street first and jobs' south of it, falling back to the other side once one fills.
+ */
+function cellsFor(sim: Simulation, zone: ZoneName): Array<{ left: number; top: number }> {
+	let cells = blockCells(sim);
+	if (STREET_PLANS.get(sim) !== "careless") return cells;
+	let homes = zone === "residential" || zone === "mixed";
+	let y0 = starterLayout(sim).origin.y;
+	let own = cells.filter(({ top }) => top < y0 === homes);
+	return [...own, ...cells.filter(({ top }) => top < y0 !== homes)];
 }
 
 /** The four streets around the square of `size` tiles whose corner is `left`, `top`. */
@@ -924,7 +995,7 @@ function raiseBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[]
  * refuses is skipped for the next. Whether it zoned one.
  */
 function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[]): boolean {
-	for (let { left, top } of blockCells(sim)) {
+	for (let { left, top } of cellsFor(sim, zone)) {
 		let area = { x: left + 1, y: top + 1, width: BLOCK_PITCH - 1, height: BLOCK_PITCH - 1 };
 		if (!sim.world.layers.zoning.inBounds(area) || zonedAlready(sim, area)) continue;
 		if (occupied(sim, area) || !joinsStreets(sim, left, top)) continue;
@@ -936,7 +1007,7 @@ function zoneBlock(sim: Simulation, zone: ZoneName, rejections: StepRejection[])
 			density: tierForCity(sim),
 		};
 		if (isFailure(sim.preview(command))) continue;
-		for (let [from, to] of blockStreets(left, top)) buildRoad(sim, from, to);
+		layBlockStreets(sim, left, top);
 		let zoned = sim.execute(command);
 		if (isFailure(zoned)) rejections.push(refusal(`zone ${zone}`, zoned.error));
 		return true;
