@@ -401,7 +401,8 @@ where the city collects its own:
 - **Burning**: past 7 days residents burn a fifth of the district's daily waste, 8 kg PM2.5 and
   3 kg NOx a tonne into the air at its centre.
 - **Illness** follows the residents' share of dirt, a sixth of the way each month; children's
-  primary visits and emergencies rise by up to 30%.
+  primary visits and emergencies rise by up to 30%, adults' primary visits by up to 6%, and at
+  full illness lost workdays rise by 1–2%.
 - **Land value** gains three reasons: `dirty` (homes and shops in a dirty district up to −15%),
   `dump` (−20% homes and −10% shops, fading over 2 km) and `landfill` (−10% and −5%, over 3 km);
   a full site keeps half its effect, and an open dump also puts 1.5 kg PM2.5 and 0.5 kg NOx a
@@ -425,6 +426,10 @@ fuel cost and puts 240 kg NOx and 8 kg PM2.5 a day into the air; its power and s
 the trucks bring, in 5% steps. A quarter of the weight goes on as ash to its nearest landfill or
 dump, which it needs, sparing about 110,000 t of landfill a year at full intake. At about twice a landfill's cost a tonne once its power is valued, it pays
 for a city of several hundred thousand short of land; the report adds `burned`.
+For building cards the waste report gives each landfill and dump the tonnes it took on the last
+day and a month's running cost at that intake, and each sorting plant and incinerator its intake
+against capacity, monthly cost and the tonnes a day it keeps out of the landfill, with a plant's
+monthly material sales and an incinerator's smoke and power.
 
 ## Hazards (daily)
 
