@@ -11,7 +11,9 @@ import type { TransitReport } from "./bus-advice";
 import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
 import type { ExposureBurden } from "./exposure-care";
+import type { WellQuality } from "./groundwater";
 import type { HouseholdBudget } from "./households";
+import type { NitrateSources } from "./hydrology";
 import type { InlandCoast } from "./limits";
 import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
@@ -318,6 +320,18 @@ export interface Diagnostics {
 	commute: CommuteOpinionReport | null;
 	/** The river's water at the day's noon; null without sanitation or a river. */
 	riverQuality: RiverQualityReport | null;
+	/** The water wells draw, as the month closed; null where groundwater is even. */
+	groundwaterQuality: GroundwaterQualityReport | null;
+}
+
+/** The water the wells draw, for their cards and the groundwater view. */
+export interface GroundwaterQualityReport {
+	/** mg/L of nitrate in the aquifer the wells pump. */
+	nitrate: number;
+	/** kg of nitrate a day reaching it from cesspits and from dumps. */
+	sources: NitrateSources;
+	/** Each well's water and treatment, by building id. */
+	wells: Record<string, WellQuality>;
 }
 
 /** How the river's water reads today, for a map and the cards of what draws from it. */
@@ -371,6 +385,7 @@ export function emptyDiagnostics(): Diagnostics {
 		commute: null,
 		transit: null,
 		riverQuality: null,
+		groundwaterQuality: null,
 	};
 }
 

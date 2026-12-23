@@ -280,6 +280,8 @@ export interface BuildingType {
 	treatment?: { bod: number; nitrogen: number };
 	/** Whether it smells to the land round it, lowering what homes and shops there are worth. */
 	odour?: boolean;
+	/** Whether rain through the waste it holds leaches nitrogen into the ground below, unlined. */
+	leaches?: boolean;
 	/**
 	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
 	 * the station and paid with it.
@@ -1861,6 +1863,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 200,
 		developer: "government",
 		site: { maxSlope: 3 },
+		leaches: true,
 		capabilities: { jobs: 1, wasteFill: 25_600, pm25: 1.5, nox: 0.5 },
 	},
 	recyclingPlant: {

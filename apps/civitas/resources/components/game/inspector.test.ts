@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import { TERRAIN } from "~/app/services/simulation/catalog";
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { inspect, intakeRows, riverRows, wasteRows } from "./inspector";
+import { inspect, intakeRows, riverRows, wasteRows, wellRows } from "./inspector";
 import { localeFor } from "./language";
 import { createView } from "./view";
 
@@ -255,6 +255,34 @@ describe("intakeRows", () => {
 			["Water treatment", "No extra cost: the river here is clean"],
 		]);
 		expect(intakeRows(ENGLISH, view, "b-sea-pump")).toEqual([]);
+	});
+});
+
+describe("wellRows", () => {
+	test("names what fouled or salted water adds to a well, and where the nitrate comes from", () => {
+		let view = viewWithHouse();
+		view.diagnostics = {
+			...view.diagnostics,
+			groundwaterQuality: {
+				nitrate: 50,
+				sources: { cesspits: 30, dumps: 5 },
+				wells: {
+					"b-fouled": { treatment: 1.4, nitrate: 50, salt: 0, source: "cesspits" },
+					"b-coast": { treatment: 2.2, nitrate: 12, salt: 0.6, source: null },
+				},
+			},
+		};
+
+		expect(wellRows(localeFor("es"), view, "b-fouled")).toEqual([
+			["Tratamiento del agua", "+40% de costo para limpiar el agua"],
+			["Nitratos", "50 mg/L, sobre todo de pozos ciegos"],
+		]);
+		expect(wellRows(ENGLISH, view, "b-coast")).toEqual([
+			["Water treatment", "+120% cost to clean its water"],
+			["Nitrate", "12 mg/L"],
+			["Salt", "Sea water seeping in: 60% of the way to brackish"],
+		]);
+		expect(wellRows(ENGLISH, view, "b-river-pump")).toEqual([]);
 	});
 });
 

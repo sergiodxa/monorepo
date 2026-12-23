@@ -79,7 +79,14 @@ export interface Sewerage {
 	/** Every sewer network that collects from or serves anything, largest first. */
 	networks: SewerNetwork[];
 	/** What cesspits take: the buildings on them, and m³ a day made, soaked away and surfacing. */
-	onSite: { buildings: number; wastewater: number; absorbed: number; overflow: number };
+	onSite: {
+		buildings: number;
+		wastewater: number;
+		absorbed: number;
+		overflow: number;
+		/** kg of nitrogen a day the soaked-away sewage carries down to the water table. */
+		nitrogen?: number;
+	};
 }
 
 /** Whether this game simulates sewers, treatment works and cesspits. */
@@ -416,6 +423,7 @@ function solveSewerage(world: World, day: number): Sewerage {
 		wastewater: cesspits.generated,
 		absorbed: cesspits.absorbed,
 		overflow: cesspits.overflow,
+		nitrogen: cesspits.aquiferNitrogen,
 	};
 	return sewerage;
 }

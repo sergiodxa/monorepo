@@ -186,6 +186,47 @@ export function intakeRows(
 }
 
 /**
+ * A well's treatment rows from the month's groundwater report: what its water adds to its upkeep,
+ * the nitrate in it and where most of that comes from, and sea water seeping in near the coast.
+ * Wells the report does not list draw clean water.
+ */
+export function wellRows(
+	locale: Locale,
+	view: WorldView,
+	building: string,
+): Array<readonly [string, string]> {
+	let { t } = locale;
+	let well = view.diagnostics.groundwaterQuality?.wells[building];
+	if (well === undefined) return [];
+	let extra = Math.round((well.treatment - 1) * 100) / 100;
+	let amount = locale.integer(Math.round(well.nitrate));
+	let rows: Array<readonly [string, string]> = [
+		[
+			t("inspector.treatment"),
+			extra > 0
+				? t("inspector.wellTreatmentExtra", { share: locale.percent(extra) })
+				: t("inspector.wellTreatmentNone"),
+		],
+		[
+			t("inspector.nitrate"),
+			well.source === null
+				? t("inspector.nitrateLevel", { amount })
+				: t("inspector.nitrateFrom", {
+						amount,
+						source: t(`inspector.nitrateSources.${well.source}`),
+					}),
+		],
+	];
+	if (well.salt > 0) {
+		rows.push([
+			t("inspector.salt"),
+			t("inspector.saltCreeping", { share: locale.percent(well.salt) }),
+		]);
+	}
+	return rows;
+}
+
+/**
  * The river's water on a river tile, from the day's report: its stretch's grade and the organic
  * matter it carries. Land, the sea and a city without the report show no row.
  */
@@ -277,6 +318,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 		]);
 	}
 	facts.push(...wasteRows(locale, view, building.id), ...intakeRows(locale, view, building.id));
+	facts.push(...wellRows(locale, view, building.id));
 	let residency = view.stats.higherEducation?.residency;
 	if (building.type === "ward" && residency !== undefined) {
 		facts.push(

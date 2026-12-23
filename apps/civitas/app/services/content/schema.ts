@@ -264,6 +264,7 @@ const BUILDING = s.object(
 		trunkCostPerMeter: s.optional(AMOUNT),
 		outfall: s.optional(s.boolean()),
 		odour: s.optional(s.boolean()),
+		leaches: s.optional(s.boolean()),
 		treatment: s.optional(s.object({ bod: AMOUNT, nitrogen: AMOUNT }, { unknownKeys: "error" })),
 		expansion: s.optional(s.string()),
 		scale: s.optional(s.enum_(["major"] as const)),

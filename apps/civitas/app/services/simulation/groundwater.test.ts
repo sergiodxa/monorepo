@@ -1,6 +1,7 @@
 /**
  * The deep aquifer across the map: its yield drawn the same from the same seed, never barren on
- * land and poorer by the sea, full everywhere in an older save, and lowered round crowded wells.
+ * land and poorer by the sea, full everywhere in an older save, lowered round crowded wells, and
+ * dearer to treat as cesspits and dumps foul it or the sea seeps in.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,6 +11,7 @@ import { createRandom } from "@sdxc/random";
 import { describe, expect, test } from "vitest";
 
 import type { Point } from "./geometry";
+import type { Building } from "./types";
 
 import { Simulation } from "./engine";
 import {
@@ -19,8 +21,11 @@ import {
 	groundwaterYieldAt,
 	localDrawdowns,
 	MIN_GROUNDWATER_YIELD,
+	nitrateLoads,
+	wellQuality,
 } from "./groundwater";
-import { aquifersFor, BUENOS_AIRES_AQUIFERS, wellAquifer } from "./hydrology";
+import { aquifersFor, BUENOS_AIRES_AQUIFERS, storageAtHead, wellAquifer } from "./hydrology";
+import { stepAquifers } from "./systems/hydrology";
 
 /** A 4 km by 2 km map of 10 m tiles with the sea along its last 400 m. */
 const WIDTH = 400;
@@ -127,3 +132,104 @@ describe("wells crowding each other", () => {
 		);
 	});
 });
+
+describe("the water wells draw", () => {
+	/** A new game with one operating well field at `x`, 10, and its deep aquifer. */
+	function fieldAt(x: number, groundwater = true) {
+		let sim = Simulation.create({ seed: "well-quality", groundwater });
+		let field: Building = {
+			id: "field",
+			type: "wellField",
+			x,
+			y: 10,
+			width: 4,
+			height: 4,
+			owner: "a-test",
+			status: "operating",
+			network: null,
+			connected: false,
+			service: { electricity: 1, water: 1 },
+			residents: 0,
+			workers: 0,
+		};
+		sim.world.addBuilding(field);
+		let aquifer = wellAquifer(sim.world.data.aquifers);
+		if (aquifer === undefined) throw new Error("no aquifer");
+		return { sim, field, aquifer };
+	}
+
+	test("costs more to treat as nitrate rises past 25 mg/L, and names the larger source", () => {
+		let { sim, field, aquifer } = fieldAt(10);
+		let at = (mgPerLitre: number) => {
+			aquifer.nitrate = (aquifer.storage * mgPerLitre) / 1000;
+			return wellQuality(sim.world, field);
+		};
+		aquifer.nitrateSources = { cesspits: 40, dumps: 10 };
+
+		expect(at(20)).toMatchObject({ treatment: 1, source: null });
+		expect(at(50)?.treatment).toBeCloseTo(1.4);
+		expect(at(50)?.source).toBe("cesspits");
+		expect(at(100)?.treatment).toBeCloseTo(2);
+		aquifer.nitrateSources = { cesspits: 1, dumps: 10 };
+		expect(at(75)?.source).toBe("dumps");
+	});
+
+	test("draws salt at a coastal well once its water falls near sea level", () => {
+		let { sim, field, aquifer } = fieldAt(10);
+		let map = aquifer.yields;
+		if (map === undefined) return expect.fail("no yield grid");
+		map.coast = map.coast.map(() => 0);
+		expect(wellQuality(sim.world, field)?.salt).toBe(0);
+		let tileArea = sim.world.data.config.tileSizeMeters ** 2;
+		aquifer.storage = storageAtHead(aquifer, -5, tileArea);
+		aquifer.nitrate = (aquifer.storage * 10) / 1000;
+		let quality = wellQuality(sim.world, field);
+		expect(quality?.salt).toBeCloseTo(1);
+		expect(quality?.treatment).toBeCloseTo(3);
+		map.coast = map.coast.map(() => 1_000);
+		expect(wellQuality(sim.world, field)?.salt).toBeCloseTo(0.5);
+	});
+
+	test("cesspits' and dumps' nitrate reaches the water table, and an even game reads none", () => {
+		let { sim } = fieldAt(10);
+		let none = nitrateLoads(sim.world);
+		sim.world.addBuilding({ ...DUMP, id: "dump" });
+		sim.world.data.weather = { ...sim.world.data.weather, rainfall: 100 };
+		let dumped = nitrateLoads(sim.world);
+		expect(dumped.dumps).toBeGreaterThan(none.dumps);
+		expect(dumped.dumps).toBeCloseTo(64 * 100 * (0.1 / 30) * 0.3 * 0.1 * 4.43, 6);
+		expect(wellQuality(fieldAt(10, false).sim.world, fieldAt(10, false).field)).toBeNull();
+	});
+
+	test("a month carries a dump's nitrate into the water table only where groundwater fouls", () => {
+		let month = (groundwater: boolean) => {
+			let { sim } = fieldAt(10, groundwater);
+			sim.world.addBuilding({ ...DUMP, id: "dump" });
+			sim.world.data.weather = { ...sim.world.data.weather, rainfall: 100 };
+			let [top] = stepAquifers(sim.world, 30);
+			return top;
+		};
+		let fouled = month(true);
+		let even = month(false);
+		expect(fouled?.nitrate).toBeGreaterThan(even?.nitrate ?? Infinity);
+		expect(fouled?.nitrateSources?.dumps).toBeGreaterThan(0);
+		expect(even?.nitrateSources).toBeUndefined();
+	});
+});
+
+/** An open dump at 40, 40, as it stands once open. */
+const DUMP: Building = {
+	id: "dump",
+	type: "openDump",
+	x: 40,
+	y: 40,
+	width: 8,
+	height: 8,
+	owner: "a-test",
+	status: "operating",
+	network: null,
+	connected: false,
+	service: { electricity: 1, water: 1 },
+	residents: 0,
+	workers: 0,
+};

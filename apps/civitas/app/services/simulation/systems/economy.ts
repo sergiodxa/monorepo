@@ -18,6 +18,7 @@ import { serviceCredit } from "../developer-credit";
 import { payDividends } from "../dividends";
 import { commutingLitres, dieselPrice, freightLitres, gasPrice } from "../fuel";
 import { buyFuel, residentCarKm } from "../fuel-purchases";
+import { wellQuality } from "../groundwater";
 import { nextExportJobs } from "../growth";
 import { householdSpending } from "../households";
 import { monthlyRent } from "../indicators";
@@ -115,7 +116,8 @@ export const economy: System = {
 			for (let building of world.buildings()) {
 				let upkeep =
 					(world.content.buildings[building.type]?.monthlyUpkeep ?? 0) *
-					intakeTreatment(world, building);
+					intakeTreatment(world, building) *
+					(wellQuality(world, building)?.treatment ?? 1);
 				world.transfer(building.owner, external, toCentavos(upkeep), "upkeep");
 			}
 			payDividends(world);

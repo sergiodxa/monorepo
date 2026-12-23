@@ -40,8 +40,16 @@ export interface Aquifer {
 	drainsTo: { level: number; conductance: number };
 	/** How much a well yields across the map and how far each place lies from the sea. */
 	yields?: GroundwaterMap;
+	/** kg of nitrate a day reaching it last month from cesspits and from dumps, through the ground above. */
+	nitrateSources?: NitrateSources;
 	/** How fast its head is falling, metres a year, smoothed over about half a year; rising is negative. */
 	fallRate?: number;
+}
+
+/** kg of nitrate a day by where it comes from. */
+export interface NitrateSources {
+	cesspits: number;
+	dumps: number;
 }
 
 /**

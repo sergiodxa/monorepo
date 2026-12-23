@@ -10,10 +10,13 @@
 import type { Random } from "@sdxc/random";
 
 import type { Point, Rect } from "./geometry";
-import type { Aquifer, GroundwaterMap } from "./hydrology";
+import type { Aquifer, GroundwaterMap, NitrateSources } from "./hydrology";
 import type { Building } from "./types";
 import type { World } from "./world";
 
+import { MONTH, DAY } from "./calendar";
+import { headOf, nitrateConcentration, wellAquifer } from "./hydrology";
+import { sewerageOf } from "./sewerage";
 import { capabilitiesOf } from "./technology";
 
 /** Metres across one cell of the yield grid. */
@@ -192,6 +195,103 @@ function coneAt(
 /** The tile at a building's centre. */
 function centreOf(building: Pick<Building, "x" | "y" | "width" | "height">): Point {
 	return { x: building.x + building.width / 2, y: building.y + building.height / 2 };
+}
+
+/** kg of nitrate (NO₃) a kilogram of nitrogen becomes once it oxidises in the ground. */
+export const NITRATE_PER_NITROGEN = 4.43;
+
+/** Share of the rain on an unlined dump that soaks through its waste into the ground. */
+const DUMP_LEACHATE_SHARE = 0.3;
+
+/** kg of nitrogen a cubic metre of dump leachate carries down. */
+const DUMP_LEACHATE_NITROGEN = 0.1;
+
+/**
+ * kg of nitrate a day reaching the water table today: from the sewage cesspits soak away, and
+ * from the rain leaching through unlined dumps.
+ */
+export function nitrateLoads(world: World): NitrateSources {
+	let cesspits = (sewerageOf(world).onSite.nitrogen ?? 0) * NITRATE_PER_NITROGEN;
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let rain = world.data.weather.rainfall / 1000 / (MONTH / DAY);
+	let dumps = 0;
+	for (let building of world.buildings()) {
+		if (building.status === "construction") continue;
+		if (world.content.buildings[building.type]?.leaches !== true) continue;
+		let leachate = building.width * building.height * tileArea * rain * DUMP_LEACHATE_SHARE;
+		dumps += leachate * DUMP_LEACHATE_NITROGEN * NITRATE_PER_NITROGEN;
+	}
+	return { cesspits, dumps };
+}
+
+/**
+ * What treating its water costs against clean water, by mg/L of nitrate, along a line through
+ * these points: nothing extra to 25, 1.4× at the 50 mg/L drinking limit, 2× from 100.
+ */
+const NITRATE_TREATMENT: ReadonlyArray<readonly [nitrate: number, factor: number]> = [
+	[25, 1],
+	[50, 1.4],
+	[100, 2],
+];
+
+/** Metres from the sea within which an overdrawn well draws salt water in. */
+export const SALT_REACH_METRES = 2_000;
+
+/** Metres above sea level the water at a coastal well may fall to before salt creeps in. */
+const SALT_FROM_HEAD = 2;
+
+/** Metres below `SALT_FROM_HEAD` at which a well at the shore draws its most salt. */
+const SALT_FULL_FALL = 7;
+
+/** The treatment factor of water as salty as a well at the shore can draw. */
+const SALT_TREATMENT = 3;
+
+/** How a well's water reads, and what treating it adds to its running cost. */
+export interface WellQuality {
+	/** The factor its running cost is multiplied by, from 1. */
+	treatment: number;
+	/** mg/L of nitrate in the water it draws. */
+	nitrate: number;
+	/** How far salt has crept in, from 0 to 1 at its worst. */
+	salt: number;
+	/** Where most of the nitrate comes from, while it costs anything to remove. */
+	source: keyof NitrateSources | null;
+}
+
+/**
+ * How the water a well draws reads in a game whose groundwater is fouled and salted: nitrate
+ * across the whole aquifer, and salt where the water at a coastal well falls near sea level.
+ * Null for anything else, and for every well in a game whose groundwater is even.
+ */
+export function wellQuality(world: World, building: Building): WellQuality | null {
+	if (world.data.config.groundwater !== true) return null;
+	if (world.content.buildings[building.type]?.waterSource !== "well") return null;
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (aquifer === undefined) return null;
+	let nitrate = nitrateConcentration(aquifer);
+	let fouled = interpolate(NITRATE_TREATMENT, nitrate);
+	let coast = coastMetresAt(aquifer, centreOf(building)) ?? Infinity;
+	let head = headOf(aquifer, world.data.config.tileSizeMeters ** 2) - drawdownOf(world, building);
+	let near = Math.max(0, 1 - coast / SALT_REACH_METRES);
+	let salt = near * Math.min(1, Math.max(0, (SALT_FROM_HEAD - head) / SALT_FULL_FALL));
+	let sources = aquifer.nitrateSources;
+	let source: WellQuality["source"] = null;
+	if (fouled > 1 && sources !== undefined && sources.cesspits + sources.dumps > 0) {
+		source = sources.dumps > sources.cesspits ? "dumps" : "cesspits";
+	}
+	return { treatment: fouled * (1 + (SALT_TREATMENT - 1) * salt), nitrate, salt, source };
+}
+
+/** A running-cost factor read along `points`, flat before the first and after the last. */
+function interpolate(points: ReadonlyArray<readonly [number, number]>, at: number): number {
+	let [first] = points;
+	if (first === undefined || at <= first[0]) return first?.[1] ?? 1;
+	for (let index = 1; index < points.length; index++) {
+		let [fromAt, from] = points[index - 1] ?? [0, 1];
+		let [toAt, to] = points[index] ?? [0, 1];
+		if (at <= toAt) return from + ((to - from) * (at - fromAt)) / (toAt - fromAt);
+	}
+	return points.at(-1)?.[1] ?? 1;
 }
 
 /** Bilinear read of one of the grid's values at a tile, clamped to the outer cell centres. */

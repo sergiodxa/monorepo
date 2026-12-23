@@ -8,6 +8,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { GroundwaterQualityReport } from "../diagnostics";
 import type { Point } from "../geometry";
 import type { Aquifer } from "../hydrology";
 import type { System } from "../system";
@@ -17,6 +18,7 @@ import type { World } from "../world";
 import { DAY, MONTH } from "../calendar";
 import { isWater } from "../elevation";
 import { rectTiles } from "../geometry";
+import { nitrateLoads, wellQuality } from "../groundwater";
 import {
 	BUENOS_AIRES_RIVER,
 	headOf,
@@ -25,6 +27,7 @@ import {
 	riverMonth,
 	fullYieldHead,
 	naturalHead,
+	nitrateConcentration,
 	stepAquifer,
 	wellAquifer,
 	withFallRate,
@@ -41,7 +44,7 @@ import { waterSources } from "../water-sources";
 export const hydrology: System = {
 	name: "hydrology",
 	interval: MONTH,
-	owns: ["aquifers", "river", "buildings.*.reservoir", "stats.groundwater"],
+	owns: ["aquifers", "river", "buildings.*.reservoir", "stats.groundwater", "groundwaterQuality"],
 	phases: {
 		declare({ world }) {
 			let { weather } = world.data;
@@ -50,6 +53,7 @@ export const hydrology: System = {
 			let outlook = groundwaterOutlook(world);
 			if (outlook === undefined) delete world.data.stats.groundwater;
 			else world.data.stats.groundwater = outlook;
+			world.report("groundwaterQuality", groundwaterReport(world));
 			let river = riverMonth(BUENOS_AIRES_RIVER, weather.rainfall, days);
 			let pumped = waterSources(world, river.allowance).river.capacity;
 			world.data.river = stepReservoirs(world, river, pumped, days);
@@ -61,6 +65,26 @@ export const hydrology: System = {
 		},
 	},
 };
+
+/**
+ * The water the wells draw after the month: its nitrate, where that comes from, and each well's
+ * treatment card; null in a game whose groundwater is even.
+ */
+export function groundwaterReport(world: World): GroundwaterQualityReport | null {
+	if (world.data.config.groundwater !== true) return null;
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (aquifer === undefined) return null;
+	let wells: GroundwaterQualityReport["wells"] = {};
+	for (let building of world.buildings()) {
+		let quality = wellQuality(world, building);
+		if (quality !== null) wells[building.id] = quality;
+	}
+	return {
+		nitrate: nitrateConcentration(aquifer),
+		sources: aquifer.nitrateSources ?? { cesspits: 0, dumps: 0 },
+		wells,
+	};
+}
 
 /** Fall rates below this, metres a year, count as holding steady. */
 const STEADY_RATE = 0.05;
@@ -95,7 +119,9 @@ export function groundwaterOutlook(world: World): GroundwaterStats | undefined {
 
 /**
  * Steps every aquifer, top first: the unconfined one takes the rain on open ground and the
- * mains' leaks, and each passes what leaks down, with the nitrate it carries, to the next.
+ * mains' leaks, and each passes what leaks down, with the nitrate it carries, to the next. In a
+ * game whose groundwater is fouled, the unconfined one also takes the nitrate cesspits and dumps
+ * send down, and every aquifer below records those sources as its own.
  */
 export function stepAquifers(world: World, days: number): Aquifer[] {
 	let { aquifers, weather, meter, config } = world.data;
@@ -103,6 +129,7 @@ export function stepAquifers(world: World, days: number): Aquifer[] {
 	let heads = new Map(aquifers.map((aquifer) => [aquifer.id, headOf(aquifer, tileArea)]));
 	let delivered = Object.values(meter.closed.waterByAccount).reduce((sum, m3) => sum + m3, 0);
 	let leakIn = new Map<string, { water: number; nitrate: number }>();
+	let surface = config.groundwater === true ? nitrateLoads(world) : undefined;
 	return aquifers.map((aquifer) => {
 		let unconfined = aquifer.kind === "unconfined";
 		let incoming = leakIn.get(aquifer.id) ?? { water: 0, nitrate: 0 };
@@ -121,10 +148,12 @@ export function stepAquifers(world: World, days: number): Aquifer[] {
 			days,
 			tileArea,
 			lower,
-			incoming.nitrate,
+			incoming.nitrate +
+				(unconfined && surface !== undefined ? (surface.cesspits + surface.dumps) * days : 0),
 		);
 		let head = heads.get(aquifer.id) ?? headOf(aquifer, tileArea);
 		let next = withFallRate(stepped, head, headOf(stepped, tileArea), days);
+		if (surface !== undefined) next.nitrateSources = { ...surface };
 		if (aquifer.leaksTo !== undefined && balance.leakageOut > 0) {
 			let concentration = next.storage > 0 ? next.nitrate / next.storage : 0;
 			leakIn.set(aquifer.leaksTo.aquifer, {
