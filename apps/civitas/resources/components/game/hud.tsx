@@ -384,7 +384,7 @@ export function RailFlyout(
 							overflow: "visible",
 						},
 						pointerEvents: "none",
-						inlineSize: "min(23rem, calc(100vw - 7rem))",
+						inlineSize: `min(23rem, calc(100vw - ${RAIL_WIDTH} - 3 * ${HUD_INSET}))`,
 						blockSize: "auto",
 						transformOrigin: "right top",
 						transition:

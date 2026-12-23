@@ -396,6 +396,21 @@ describe("HUD layout", () => {
 		},
 	);
 
+	test.each(FLYOUTS)(
+		"keeps the %s flyout inside a phone's screen, between its left edge and the rail",
+		async (art) => {
+			await show(402, 874);
+			await userEvent.click(one(`[commandfor=flyout-${art}]`));
+			let panel = one(`#flyout-${art} [data-flyout-panel]`);
+
+			await expect.poll(() => getComputedStyle(one(`#flyout-${art}`)).transform).toBe("none");
+			expect(panel.getBoundingClientRect().left).toBeGreaterThanOrEqual(INSET - 1);
+			await expect
+				.poll(() => one("nav").getBoundingClientRect().left - panel.getBoundingClientRect().right)
+				.toBeCloseTo(INSET, 0);
+		},
+	);
+
 	test("keeps a short flyout as tall as its content", async () => {
 		await show(1440, 900);
 		await userEvent.click(one("[commandfor=flyout-zones]"));
