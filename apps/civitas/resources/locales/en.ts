@@ -569,6 +569,10 @@ export default {
 		underway: "Expanding into {$building}, ready {$date}",
 	},
 	inspector: {
+		treatment: "Water treatment",
+		treatmentExtra: "+{$share} cost: the river here is {$grade}",
+		treatmentNone: "No extra cost: the river here is {$grade}",
+		riverGrades: { good: "clean", fair: "fair", poor: "poor", foul: "foul" },
 		beyondLimits: "{$holder}, beyond the city limits",
 		jurisdiction: "Jurisdiction",
 		waterTable: "Water table",

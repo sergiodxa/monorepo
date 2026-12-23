@@ -580,6 +580,10 @@ export default {
 		underway: "Ampliándose a {$building}, lista el {$date}",
 	},
 	inspector: {
+		treatment: "Tratamiento del agua",
+		treatmentExtra: "+{$share} de costo: el río acá está {$grade}",
+		treatmentNone: "Sin costo extra: el río acá está {$grade}",
+		riverGrades: { good: "limpio", fair: "aceptable", poor: "malo", foul: "muy sucio" },
 		beyondLimits: "{$holder}, fuera del ejido",
 		jurisdiction: "Jurisdicción",
 		waterTable: "Napa freática",

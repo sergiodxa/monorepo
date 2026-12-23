@@ -104,6 +104,30 @@ export function wasteRows(
 }
 
 /**
+ * A river pump's treatment row from the day's river report: what dirtier water adds to its upkeep,
+ * and the river's grade where it draws. Pumps the report does not list draw untreated water.
+ */
+export function intakeRows(
+	locale: Locale,
+	view: WorldView,
+	building: string,
+): Array<readonly [string, string]> {
+	let { t } = locale;
+	let intake = view.diagnostics.riverQuality?.intakes[building];
+	if (intake === undefined) return [];
+	let grade = t(`inspector.riverGrades.${intake.grade}`);
+	let extra = Math.round((intake.treatment - 1) * 100) / 100;
+	return [
+		[
+			t("inspector.treatment"),
+			extra > 0
+				? t("inspector.treatmentExtra", { share: locale.percent(extra), grade })
+				: t("inspector.treatmentNone", { grade }),
+		],
+	];
+}
+
+/**
  * What the inspector says about the selected tile and the building on it: who lives or works
  * there, power and water, and its state lead; the ground under a building is its own section.
  * Places are told by what they are and their size, so no row carries tile coordinates.
@@ -169,7 +193,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			t("inspector.closesOn", { date: locale.date(closing.at) }),
 		]);
 	}
-	facts.push(...wasteRows(locale, view, building.id));
+	facts.push(...wasteRows(locale, view, building.id), ...intakeRows(locale, view, building.id));
 	let residency = view.stats.higherEducation?.residency;
 	if (building.type === "ward" && residency !== undefined) {
 		facts.push(

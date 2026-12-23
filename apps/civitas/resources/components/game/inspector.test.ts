@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { inspect, wasteRows } from "./inspector";
+import { inspect, intakeRows, wasteRows } from "./inspector";
 import { localeFor } from "./language";
 import { createView } from "./view";
 
@@ -171,5 +171,30 @@ describe("wasteRows", () => {
 		expect(wasteRows(ENGLISH, view, "b-347")).toEqual([]);
 		view.diagnostics = { ...view.diagnostics, waste: null };
 		expect(wasteRows(ENGLISH, view, "b-fill")).toEqual([]);
+	});
+});
+
+describe("intakeRows", () => {
+	test("names what a dirty river adds to a pump's treatment, and a clean one adds nothing", () => {
+		let view = viewWithHouse();
+		view.diagnostics = {
+			...view.diagnostics,
+			riverQuality: {
+				profile: { start: 0, bod: [2, 9] },
+				intakes: {
+					"b-dirty": { treatment: 1.4, grade: "poor" },
+					"b-clean": { treatment: 1, grade: "good" },
+				},
+			},
+		};
+		let spanish = localeFor("es");
+
+		expect(intakeRows(spanish, view, "b-dirty")).toEqual([
+			["Tratamiento del agua", "+40% de costo: el río acá está malo"],
+		]);
+		expect(intakeRows(ENGLISH, view, "b-clean")).toEqual([
+			["Water treatment", "No extra cost: the river here is clean"],
+		]);
+		expect(intakeRows(ENGLISH, view, "b-sea-pump")).toEqual([]);
 	});
 });
