@@ -545,6 +545,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `landIncome`                                          | building         | —         | —         | ADR-015            | or spendable: whether land premiums go to the government's capital fund, spent only on building and land, or join its treasury; saves before version 68 play spendable                                                                                                                                        |
 | `wageLevel`                                           | town             | —         | —         | ADR-051            | or city: whether a new town starts at 0.65 of the City of Buenos Aires' wages and earns its way up, or pays the City's from the start; saves before version 72 play city                                                                                                                                      |
 | `wasteTolerance`                                      | by-class         | —         | —         | ADR-057            | or everyone: whether a city buried in uncollected waste keeps drawing the poorer classes while it has jobs and homes they can pay, losing families from the lower middle class up and drawing them back gradually once collection resumes, or repels every class alike; saves before version 73 play everyone |
+| `propertyTax`                                         | levied           | —         | —         | ADR-051            | or none: the city taxes homes' rental value in five bands by the family's class; saves before version 74 play none                                                                                                                                                                                            |
+| `landValuation`                                       | rent-paid        | —         | —         | ADR-051            | or list-rent: land valued on the rent residents pay at the town's wage level, phased in from 5,000 to 15,000 residents; saves before version 74 play list-rent                                                                                                                                                |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
@@ -553,7 +555,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 73. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 74. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -572,6 +574,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 73 → 74**: older saves play at `propertyTax: none` and `landValuation: list-rent`,
+  and every government holds the five property bands at 0%.
 - **Version 72 → 73**: older saves play at `wasteTolerance: everyone`.
 - **Version 71 → 72**: older saves play at `wageLevel: city`.
 - **Version 70 → 71**: every street is numbered on load.

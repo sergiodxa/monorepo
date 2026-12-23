@@ -1371,6 +1371,33 @@ not levy, and arriving families budget for the income tax every government levyi
 city adds up to (the nation's 5% under `shared`). `set-tax-rate` is refused with `not-levied` for a kind the
 actor does not levy.
 
+**Property tax** (`propertyTax: levied`, new games): the city taxes each home's rental value, its
+list rent, owner-occupied homes included, monthly, and occupants pay it as its own line beside
+rent. Each family pays its class's band on its share of the home, booked apart
+(`property-tax-1` to `property-tax-5`):
+
+| Band  | Classes                  | Default rate |
+| ----- | ------------------------ | ------------ |
+| $     | extreme lower and lower  | 3%           |
+| $$    | working and lower middle | 5%           |
+| $$$   | middle                   | 7%           |
+| $$$$  | upper middle             | 9%           |
+| $$$$$ | new rich and old money   | 12%          |
+
+A young city averages about 4.6% of rental value, rising as richer families arrive. Nothing is
+levied below 1,000 residents and the full rates from 3,000, evenly between. `set-tax-rate` sets
+one band (`property3`, 0–50%) or all five with `tax: "property"`, moving their mean and keeping
+their spread, through the legislature like other taxes; the opposition proposes one tax or band
+at a time, in turn. The tax weighs on what families keep and on whether a home is affordable, so
+a band pushed too far prices its families out, and approval reacts city-wide in proportion to
+the families affected. Shops, offices and industry pay business tax instead. Each home's card
+and the map show the band most of its families are in.
+
+**Land valuation** (`landValuation: rent-paid`, new games): land is valued on the rent residents
+actually pay at the town's wage level, phased in between 5,000 and 15,000 residents, so a small
+town's land is valued as on list rents and premiums grow more slowly in a large city (about 51M a
+year at year 20 in the reference run, against 161M).
+
 Under `shared`, the rules in `WorldState.revenueSharing` (the Argentine `COPARTICIPACION` in
 `scenario.ts`) apply. Each month, before loans are serviced, `public-finance` pools what the
 collector booked of the listed taxes in the month just closed:
