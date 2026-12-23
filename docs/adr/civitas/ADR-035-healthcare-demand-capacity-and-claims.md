@@ -168,6 +168,10 @@ laboratory can be the bottleneck of a whole campus.
   1.5% for primary and 2.5% for beds with none given. It is an estimate on Latin American
   absenteeism of 3–4% of workdays, about half of it illness a clinic or ward would have cut
   short; household incomes read it, so a city without clinics earns less.
+- **Exposure costs workdays, treated or not**: each primary visit that dirt, dirty air or
+  sewage adds above what residents' ages call for costs a household's worker 3 of the month's
+  21 workdays, the sick adult or the parent home with a sick child. A city whose children all
+  live among uncollected waste loses about 0.7% of workdays on top of any care left untreated.
 - Nothing else reads healthcare: no happiness or land value bonus.
 
 ### Dirty air and noise add care need

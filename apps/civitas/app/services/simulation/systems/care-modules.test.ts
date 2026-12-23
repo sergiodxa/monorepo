@@ -26,8 +26,15 @@ import { population } from "../population";
 import { providers } from "../providers";
 import { seedQualified } from "../qualifications";
 import { PRESETS } from "../settings";
+import { startWaste } from "../waste";
 
-import { clinicCare, healthcare, WORKDAYS_LOST_UNTREATED, workdaysLost } from "./healthcare";
+import {
+	clinicCare,
+	exposureWorkdaysLost,
+	healthcare,
+	WORKDAYS_LOST_UNTREATED,
+	workdaysLost,
+} from "./healthcare";
 
 /** An operating, connected, fully served building of `type` with its top-left at `x`. */
 function healthBuilding(world: World, type: string, x: number): Building {
@@ -158,6 +165,27 @@ describe("workdays lost", () => {
 
 		expect(lost).toBeGreaterThan(WORKDAYS_LOST_UNTREATED.primary);
 		expect(lost).toBeLessThan(WORKDAYS_LOST_UNTREATED.primary + WORKDAYS_LOST_UNTREATED.inpatient);
+	});
+});
+
+describe("workdays lost to exposure", () => {
+	test("rise by over half a percent in a city whose children live among uncollected waste", () => {
+		let lost = (illness: number) => {
+			let world = town(50_000);
+			world.data.stats.employed = 20_000;
+			world.data.waste = { ...startWaste(0), illness };
+			healthcare.phases.allocate?.(contextFor(world));
+			return world.data.stats.healthcare.workdaysLost ?? 0;
+		};
+
+		let rise = lost(0.99) - lost(0);
+
+		expect(rise).toBeGreaterThan(0.005);
+		expect(rise).toBeLessThan(0.01);
+	});
+
+	test("count nothing for a city without workers", () => {
+		expect(exposureWorkdaysLost(100, 0)).toBe(0);
 	});
 });
 

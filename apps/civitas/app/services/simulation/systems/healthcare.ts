@@ -235,6 +235,25 @@ export function workdaysLost(byKind: Pick<CareByKind, "primary" | "inpatient">):
 	return lost;
 }
 
+/**
+ * Workdays a household loses to each primary visit its exposure to dirt, dirty air or sewage
+ * calls for: the sick adult, or the parent who stays home with a sick child.
+ */
+export const WORKDAYS_PER_EXPOSED_VISIT = 3;
+
+/** Days a worker is due at work in a month. */
+const WORKDAYS_PER_MONTH = 21;
+
+/**
+ * Share of workers' days lost this month to illness exposure causes, treated or not: the
+ * primary visits it adds above what residents' ages call for, each costing a household's
+ * worker a few days; a city without workers loses none.
+ */
+export function exposureWorkdaysLost(extraVisits: number, workers: number): number {
+	if (workers <= 0 || extraVisits <= 0) return 0;
+	return (extraVisits * WORKDAYS_PER_EXPOSED_VISIT) / (workers * WORKDAYS_PER_MONTH);
+}
+
 function allocateCare(world: World): Stats["healthcare"] {
 	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
 	let residents = totalPopulation(cohorts);
@@ -285,7 +304,14 @@ function allocateCare(world: World): Stats["healthcare"] {
 		unmet: { unreached: Math.round(weighted.unreached), full: Math.round(weighted.full) },
 		referred: Math.round(weighted.referred),
 		byKind,
-		workdaysLost: workdaysLost(byKind),
+		workdaysLost:
+			workdaysLost(byKind) +
+			exposureWorkdaysLost(
+				need.primary -
+					monthlyNeedByKind(cohorts, ageBandsFor(world.data.config.settings.fertility)).need
+						.primary,
+				world.data.stats.employed,
+			),
 		load,
 		claims: previous.claims,
 		staff: previous.staff,
