@@ -10,7 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { DENSITIES } from "~/app/services/simulation/catalog";
 
-import { commandFor, densityFor, isDragTool, plannedTiles, withDensity } from "./tools";
+import { commandFor, densityFor, isDragTool, plannedTiles, shapingOf, withDensity } from "./tools";
 
 describe("commandFor", () => {
 	test("marks out a reservoir over the dragged rectangle, which the ghost covers", () => {
@@ -133,5 +133,24 @@ describe("withDensity", () => {
 		expect(withDensity(unzone, "high", DENSITIES)).toEqual(unzone);
 		expect(densityFor("industrial", "skyscraper", DENSITIES)).toBe("high");
 		expect(densityFor("none", "skyscraper", DENSITIES)).toBeUndefined();
+	});
+});
+
+describe("shapingOf", () => {
+	test("tints the latest preview while dragging the ground tool, and nothing under other tools", () => {
+		let summary = {
+			slope: [],
+			raised: [{ x: 1, y: 1 }],
+			lowered: [],
+			blocked: [],
+			cut: 0,
+			fill: 4,
+			reclaimed: 0,
+			relaid: 0,
+		};
+
+		expect(shapingOf("grade", { summary })).toBe(summary);
+		expect(shapingOf("grade", null)).toBeNull();
+		expect(shapingOf("road", { summary })).toBeNull();
 	});
 });

@@ -8,7 +8,7 @@
  */
 
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
-import type { Command } from "~/app/services/simulation/commands";
+import type { Command, ShapeSummary } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
 import type { ShapeMode } from "~/app/services/simulation/ground-shaping";
 
@@ -150,4 +150,12 @@ export function withDensity(
 	if (command?.type !== "zone") return command;
 	let tier = densityFor(command.zone, density, densities);
 	return tier === undefined ? command : { ...command, density: tier };
+}
+
+/**
+ * The ground the map tints while the ground tool is in hand: the engine's latest preview, from
+ * the first tile a drag covers to the area picked, and nothing under any other tool.
+ */
+export function shapingOf(tool: Tool, quote: { summary?: ShapeSummary } | null) {
+	return tool === "grade" ? (quote?.summary ?? null) : null;
 }

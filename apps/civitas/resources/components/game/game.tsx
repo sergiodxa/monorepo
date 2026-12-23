@@ -217,6 +217,7 @@ import {
 	commandFor,
 	isDragTool,
 	plannedTiles,
+	shapingOf,
 	withDensity,
 	densityFor,
 } from "./tools";
@@ -530,7 +531,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodRisk,
 				sewerage,
 				busDraft: busPreview === null ? null : { ...busPreview, replaces: busEditing },
-				shaping: grading === null ? null : (shaped?.summary ?? null),
+				shaping: shapingOf(tool, shaped),
 				landValue,
 				selection: selected(),
 				feeder:
@@ -1397,6 +1398,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
+		shaped = null;
 		if (next !== tool) resetBusLine();
 		overlays = overlaysForTool(overlays, next);
 		tool = next;
