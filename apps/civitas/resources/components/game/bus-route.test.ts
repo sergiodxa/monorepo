@@ -22,6 +22,7 @@ function segment(id: string, from: string, to: string) {
 		design: "street-2",
 		structure: "at-grade" as const,
 		owner: "g-city",
+		street: "eo-1",
 		flow: 0,
 	};
 }

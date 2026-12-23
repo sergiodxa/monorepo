@@ -158,7 +158,7 @@ describe("lots", () => {
 		let unused = unusedTiles(bare);
 		expect(unused).toBeGreaterThan(0);
 
-		let restored = Simulation.restore({ ...state, version: state.version - 1 } as SavedWorldState);
+		let restored = Simulation.restore({ ...state, version: 69 } as SavedWorldState);
 		let world = restored.world;
 		let yards = withYards(world).reduce(
 			(sum, building) => sum + lotTiles(building) - building.width * building.height,

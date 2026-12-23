@@ -16,6 +16,7 @@ import type { RoadStructure } from "./roads";
 import { ROAD } from "./catalog";
 import { rectEdgeNeighbors, tileKey } from "./geometry";
 import { compareIds, Graph } from "./graph";
+import { numberStreets } from "./streets";
 
 /** A node of any traced network: where it branches, ends, changes class or crosses a chunk. */
 export interface NetworkNode {
@@ -59,6 +60,10 @@ export interface RoadSegment extends GraphEdge {
 	structure: RoadStructure;
 	/** The government that owns the segment and pays for it. */
 	owner: string;
+	/** Its street's permanent number, as `parseStreet` reads it ("eo-5"); a split keeps it on both. */
+	street: string;
+	/** The name a player gave the segment's stretch of street, shown after the number. */
+	name?: string;
 	/** Peak-hour flow from the last assignment, in passenger-car units an hour. */
 	flow: number;
 	toll?: RoadToll;
@@ -229,7 +234,7 @@ export function traceNetwork<S extends NetworkSegment>(
 
 /**
  * Traces the transport layer into road nodes and segments, keeping each kept segment's owner,
- * flow, toll and condition.
+ * street number and name, flow, toll and condition, and numbering the streets new roads make.
  */
 export function traceRoads(input: TraceInput): Roads {
 	let traced = traceNetwork({
@@ -255,13 +260,17 @@ export function traceRoads(input: TraceInput): Roads {
 			design: designOfRoad(road),
 			structure: "at-grade",
 			owner: old?.owner ?? input.ownerOf(road, sample),
+			street: old?.street ?? "",
+			...(old?.name === undefined ? {} : { name: old.name }),
 			flow: old?.flow ?? 0,
 			...(old?.toll === undefined ? {} : { toll: old.toll }),
 			...(old?.condition === undefined ? {} : { condition: old.condition }),
 			...(old?.outage === undefined ? {} : { outage: old.outage }),
 		};
 	}
-	return { nodes: sortById(nodes), segments: sortById(segments) };
+	let roads = { nodes: sortById(nodes), segments: sortById(segments) };
+	numberStreets(roads);
+	return roads;
 }
 
 /** Node tiles and segment paths, before any id is given. */

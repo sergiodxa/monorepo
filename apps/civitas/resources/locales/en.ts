@@ -1744,6 +1744,7 @@ export default {
 			"lot-size-out-of-range": "Lots must be between {$min} and {$max} on each side.",
 			"plat-one-zone": "Choose an area zoned for one use to plat.",
 			"invalid-toll": "Pick a toll of zero or more.",
+			"invalid-street-name": "Pick a name of up to {$length} letters.",
 			"unknown-line": "There is no bus line {$line} of yours.",
 			"invalid-frequency": "Run between 1 and {$max} buses an hour.",
 			"no-depot": "Pick a finished bus depot of yours for the line.",

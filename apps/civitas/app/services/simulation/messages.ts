@@ -225,6 +225,7 @@ export const MESSAGES = {
 	"command.lot-size-out-of-range": { min: "metres", max: "metres" },
 	"command.plat-one-zone": {},
 	"command.invalid-toll": {},
+	"command.invalid-street-name": { length: "number" },
 	"command.unknown-line": { line: "name" },
 	"command.invalid-frequency": { max: "count" },
 	"command.no-depot": {},

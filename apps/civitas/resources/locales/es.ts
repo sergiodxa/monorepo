@@ -1787,6 +1787,7 @@ export default {
 			"lot-size-out-of-range": "Cada lado de un lote debe medir entre {$min} y {$max}.",
 			"plat-one-zone": "Elegí un área zonificada para un solo uso para lotear.",
 			"invalid-toll": "Elegí un peaje de cero o más.",
+			"invalid-street-name": "Elegí un nombre de hasta {$length} letras.",
 			"unknown-line": "No tenés una línea de colectivo {$line}.",
 			"invalid-frequency": "Poné entre 1 y {$max} colectivos por hora.",
 			"no-depot": "Elegí un depósito de colectivos tuyo ya terminado para la línea.",

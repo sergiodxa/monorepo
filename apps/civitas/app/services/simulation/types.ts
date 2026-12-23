@@ -35,7 +35,8 @@ import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
 import type { Deposit } from "./resources";
 import type { RiverQuality } from "./river-quality";
-import type { Roads } from "./road-graph";
+import type { Network } from "./road-graph";
+import type { RoadNode, Roads, RoadSegment } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type { RevenueSharingRule } from "./sharing";
 import type { Utilities } from "./utility-networks";
@@ -610,7 +611,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 70;
+	version: 71;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2095,9 +2096,16 @@ export interface WorldStateV69 extends Omit<WorldState, "version"> {
 	version: 69;
 }
 
+/** A save from before streets had numbers: its segments carry none. */
+export interface WorldStateV70 extends Omit<WorldState, "version" | "roads"> {
+	version: 70;
+	roads: Network<RoadNode, Omit<RoadSegment, "street" | "name">>;
+}
+
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV70
 	| WorldStateV69
 	| WorldStateV68
 	| WorldStateV67

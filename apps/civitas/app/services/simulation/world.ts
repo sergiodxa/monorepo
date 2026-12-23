@@ -110,6 +110,7 @@ import type {
 	WorldStateV67,
 	WorldStateV68,
 	WorldStateV69,
+	WorldStateV70,
 } from "./types";
 import type {
 	Utilities,
@@ -147,6 +148,7 @@ import { ARGENTINA } from "./scenario";
 import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, MAP_SIZES, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
+import { numberStreets } from "./streets";
 import { coastalStripTiles, generateTerrain } from "./terrain";
 import {
 	designCode,
@@ -399,7 +401,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 66) return migrateState(migrateV66(state));
 	if (state.version === 67) return migrateState(migrateV67(state));
 	if (state.version === 68) return migrateState(migrateV68(state));
-	if (state.version === 69) return migrateV69(state);
+	if (state.version === 69) return migrateState(migrateV69(state));
+	if (state.version === 70) return migrateV70(state);
 	return state;
 }
 
@@ -1118,12 +1121,23 @@ function migrateV68(state: WorldStateV68): WorldStateV69 {
  * Version 69 had no lots: its buildings stay where they stand, and on loading the zoned land no
  * building could use joins the lots beside it, as `World.fromJSON` settles.
  */
-function migrateV69(state: WorldStateV69): WorldState {
+function migrateV69(state: WorldStateV69): WorldStateV70 {
 	return { ...state, version: 70 };
 }
 
 /** The first save version whose buildings hold lots; an older one settles them on loading. */
 const LOTS_VERSION = 70;
+
+/** Version 70's segments carry no street: the migrated game numbers every street it has. */
+function migrateV70(state: WorldStateV70): WorldState {
+	let segments: Record<string, RoadSegment> = {};
+	for (let [id, segment] of Object.entries(state.roads.segments)) {
+		segments[id] = { street: "", ...segment };
+	}
+	let roads = { nodes: state.roads.nodes, segments };
+	numberStreets(roads);
+	return { ...state, version: 71, roads };
+}
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
 function withCoreWaterTypes<Content extends WorldState["content"]>(content: Content): Content {
@@ -1643,7 +1657,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 70,
+				version: 71,
 				config,
 				content,
 				time: 0,

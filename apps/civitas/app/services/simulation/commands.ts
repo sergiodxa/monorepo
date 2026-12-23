@@ -81,6 +81,7 @@ import {
 } from "./sewerage";
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
+import { STREET_NAME_LENGTH } from "./streets";
 import { MAX_TAX_RATE } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { TRANSIT_VEHICLES } from "./transit";
@@ -139,6 +140,11 @@ export type Command =
 			segment: string;
 			toll: { car: number; truck: number } | null;
 	  }
+	/**
+	 * Names the stretch of street `segments` make, every one the actor's; an empty name leaves
+	 * them with the street's number alone, which never changes.
+	 */
+	| { type: "name-street"; actor: string; segments: ReadonlyArray<string>; name: string }
 	/** Hands a segment the actor owns, with its upkeep, to another government. */
 	| { type: "transfer-road"; actor: string; segment: string; to: string }
 	/** Zones `area`, at the `density` tier id given or the zone's lowest tier. */
@@ -349,6 +355,7 @@ export type RejectionCode =
 	| "segment-not-found"
 	| "not-owner"
 	| "invalid-toll"
+	| "invalid-street-name"
 	| "route-unreachable"
 	| "stop-off-network"
 	| "no-depot"
@@ -529,6 +536,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "build-line") return planLine(world, government, command);
 	if (command.type === "upgrade-line") return planLineUpgrade(world, government, command);
 	if (command.type === "set-road-toll") return planToll(world, government, command);
+	if (command.type === "name-street") return planStreetName(world, government, command);
 	if (command.type === "transfer-road") return planTransfer(world, government, command);
 	if (command.type === "zone") return planZoning(world, government, command);
 	if (command.type === "set-density") return planDensity(world, government, command);
@@ -976,6 +984,41 @@ function planToll(
 			if (toll === null) delete segment.toll;
 			else segment.toll = { car: toll.car, truck: toll.truck, collector: government.account };
 			world.touchRoadSegment(segment);
+		},
+	});
+}
+
+/**
+ * Plans naming a stretch of street, free of charge. The name is trimmed, and one longer than
+ * `STREET_NAME_LENGTH` is refused, as is any segment the actor does not own.
+ */
+function planStreetName(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "name-street" }>,
+): Result<CommandPlan, CommandRejected> {
+	let name = typeof command.name === "string" ? command.name.trim() : "";
+	if (name.length > STREET_NAME_LENGTH || !Array.isArray(command.segments)) {
+		return reject(
+			"invalid-street-name",
+			message("command.invalid-street-name", { length: STREET_NAME_LENGTH }),
+		);
+	}
+	let segments: RoadSegment[] = [];
+	for (let id of new Set<string>(command.segments)) {
+		let owned = ownedSegment(world, government, id);
+		if (isFailure(owned)) return owned;
+		segments.push(owned.data);
+	}
+	return success({
+		cost: 0,
+		tiles: segments.flatMap((segment) => world.network().tilesOf(segment.id)),
+		apply: () => {
+			for (let segment of segments) {
+				if (name === "") delete segment.name;
+				else segment.name = name;
+				world.touchRoadSegment(segment);
+			}
 		},
 	});
 }
