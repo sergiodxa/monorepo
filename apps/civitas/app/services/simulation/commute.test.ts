@@ -1,0 +1,132 @@
+/**
+ * Tests for commute minutes: each home district's commuters averaged over the jobs they reach,
+ * split between car, bus and walking or cycling, slower and jammed when its roads are busy, and
+ * bus riders counted at clock minutes door to door.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { createSmallWorld } from "~/app/test/simulation";
+
+import type { Simulation } from "./engine";
+
+import { busSkims, DEPOT_TYPE, freezeService } from "./buses";
+import { DAY, WEEK } from "./calendar";
+import { ACTIVE_KMH, CAR_TERMINAL_MINUTES, commuteMinutes } from "./commute";
+import { toCentavos } from "./money";
+import { CAR_SHARE } from "./systems/traffic";
+import { districtOf, travelSkims } from "./zones";
+
+/** A tall map with homes at its north end and jobs at its south, joined by one long road. */
+function corridorCity() {
+	let sim = createSmallWorld({ width: 64, height: 320 }, { trackChanges: false });
+	delete sim.world.data.limits;
+	let account = sim.world.data.governments[sim.player]?.account ?? "";
+	sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
+	for (let [from, to] of [
+		[4, 120],
+		[120, 240],
+		[240, 314],
+	] as const) {
+		sim.execute({
+			type: "build-road",
+			actor: sim.player,
+			from: { x: 20, y: from },
+			to: { x: 20, y: to },
+		});
+	}
+	let homes = placeNear(sim, 10);
+	let jobs = placeNear(sim, 300);
+	let depot = placeNear(sim, 160).id;
+	sim.advanceTo(WEEK + DAY);
+	homes.residents = 4000;
+	sim.world.setWorkers(jobs, 4000);
+	return { sim, homes, jobs, depot };
+}
+
+/** Places a building at the first free site near row `y`, to stand in for homes or jobs. */
+function placeNear(sim: Simulation, y: number) {
+	for (let row = y; row < y + 40; row++) {
+		for (let x of [21, 16]) {
+			let placed = sim.execute({
+				type: "place-building",
+				actor: sim.player,
+				building: DEPOT_TYPE,
+				x,
+				y: row,
+			});
+			let building = sim.world.buildingAt({ x, y: row });
+			if (isSuccess(placed) && building !== undefined) return building;
+		}
+	}
+	throw new Error(`No site near row ${y}`);
+}
+
+describe("commuteMinutes", () => {
+	test("averages the home district's drivers and walkers over the road to their jobs", () => {
+		let { sim, homes, jobs } = corridorCity();
+		let from = districtOf(sim.world, homes);
+		let to = districtOf(sim.world, jobs);
+		let skims = travelSkims(sim.world);
+
+		let row = commuteMinutes(sim.world).find((commute) => commute.district === from);
+
+		expect(row?.residents).toBe(4000);
+		expect(row?.shares).toEqual({ car: CAR_SHARE, bus: 0, walk: 1 - CAR_SHARE });
+		expect(row?.byMode.car).toBeCloseTo((skims.minutes[from]?.[to] ?? 0) + CAR_TERMINAL_MINUTES, 6);
+		expect(row?.jammed).toBeCloseTo(0, 9);
+		expect(row?.byMode.walk).toBeCloseTo(((skims.km[from]?.[to] ?? 0) / ACTIVE_KMH) * 60, 6);
+		expect(row?.minutes).toBeCloseTo(
+			CAR_SHARE * (row?.byMode.car ?? 0) + (1 - CAR_SHARE) * (row?.byMode.walk ?? 0),
+			6,
+		);
+	});
+
+	test("lengthens the drive when the road is busy", () => {
+		let { sim, homes } = corridorCity();
+		let from = districtOf(sim.world, homes);
+		let before = commuteMinutes(sim.world).find((commute) => commute.district === from);
+		for (let segment of Object.values(sim.world.data.roads.segments)) segment.flow = 2_000;
+		sim.world.data.time += 1;
+
+		let after = commuteMinutes(sim.world).find((commute) => commute.district === from);
+
+		expect(after?.byMode.car).toBeGreaterThan((before?.byMode.car ?? 0) * 1.5);
+		expect(after?.byMode.walk).toBe(before?.byMode.walk);
+		expect(after?.jammed).toBeCloseTo(
+			(after?.shares.car ?? 0) * ((after?.byMode.car ?? 0) - (before?.byMode.car ?? 0)),
+			6,
+		);
+	});
+
+	test("counts bus riders at clock minutes, shorter than the minutes they weigh", () => {
+		let { sim, homes, jobs, depot } = corridorCity();
+		let stop = (building: { x: number; y: number }) =>
+			Object.values(sim.world.data.roads.nodes).sort(
+				(a, b) => Math.abs(a.y - building.y) - Math.abs(b.y - building.y),
+			)[0]?.id ?? "";
+		sim.execute({
+			type: "create-bus-line",
+			actor: sim.player,
+			waypoints: [stop(homes), stop(jobs)],
+			frequency: 10,
+			depot,
+		});
+		freezeService(sim.world);
+		let from = districtOf(sim.world, homes);
+		let to = districtOf(sim.world, jobs);
+		let skims = busSkims(sim.world);
+		let count = skims?.count ?? 0;
+
+		let row = commuteMinutes(sim.world).find((commute) => commute.district === from);
+
+		expect(row?.shares.bus).toBeGreaterThan(0);
+		expect(row?.byMode.bus).toBeCloseTo(skims?.real[from * count + to] ?? 0, 4);
+		expect(skims?.real[from * count + to]).toBeLessThan(skims?.minutes[from * count + to] ?? 0);
+		expect(row?.byMode.bus).toBeGreaterThan(row?.byMode.car ?? 0);
+	});
+});

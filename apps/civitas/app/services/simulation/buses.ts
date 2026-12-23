@@ -461,6 +461,8 @@ export interface BusSkims {
 	count: number;
 	minutes: Float32Array;
 	line: Int16Array;
+	/** The clock minutes of each pair's cheapest trip: walks, waits and rides, door to door. */
+	real: Float32Array;
 }
 
 /** Bus skims per week's service and fare. */
@@ -496,15 +498,17 @@ export function measureBusSkims(
 	let walks = walkTable(world, graph.streets, count);
 	let minutes = new Float32Array(count * count).fill(Infinity);
 	let line = new Int16Array(count * count).fill(-1);
+	let real = new Float32Array(count * count).fill(Infinity);
 	let fareMinutes = fare / VALUE_OF_MINUTE - TRANSFER_PENALTY_MINUTES;
 	let best = new Float64Array(graph.size);
 	let last = new Int16Array(graph.size);
+	let elapsed = new Float64Array(graph.size);
 	let done = new Uint8Array(graph.size);
 	let heap = new IndexHeap();
 	for (let from = 0; from < count; from++) {
 		let starts = walks.byDistrict[from] ?? [];
 		if (starts.length === 0) continue;
-		cheapestRides(graph, starts, best, last, done, heap);
+		cheapestRides(graph, starts, { best, last, elapsed, done }, heap);
 		let row = from * count;
 		for (let street = 0; street < graph.streets.length; street++) {
 			let reached = best[street] ?? Infinity;
@@ -515,11 +519,12 @@ export function measureBusSkims(
 				if (cost < (minutes[row + to] ?? Infinity)) {
 					minutes[row + to] = cost;
 					line[row + to] = last[street] ?? -1;
+					real[row + to] = (elapsed[street] ?? 0) + walk / OUT_OF_VEHICLE_WEIGHT;
 				}
 			}
 		}
 	}
-	return { count, minutes, line };
+	return { count, minutes, line, real };
 }
 
 /** The stops as a graph: a street node per stop's road node, then a platform per line stop. */
@@ -531,6 +536,8 @@ interface StopGraph {
 	firsts: Int32Array;
 	targets: Int32Array;
 	minutes: Float64Array;
+	/** The clock minutes each edge takes: the wait without its weight or penalty, or the ride. */
+	real: Float64Array;
 	/** The line each edge rides, or -1 for a boarding. */
 	lines: Int16Array;
 }
@@ -539,19 +546,20 @@ interface StopGraph {
 function stopGraph(service: ReadonlyArray<BusService>): StopGraph {
 	let streets = [...new Set(service.flatMap((line) => line.stops))].sort();
 	let streetOf = new Map(streets.map((id, index) => [id, index]));
-	let edges: Array<Array<readonly [number, number, number]>> = streets.map(() => []);
+	let edges: Array<Array<readonly [number, number, number, number]>> = streets.map(() => []);
 	service.forEach((line, index) => {
-		let wait = waitMinutes(line.frequency) * OUT_OF_VEHICLE_WEIGHT + TRANSFER_PENALTY_MINUTES;
+		let waiting = waitMinutes(line.frequency);
+		let wait = waiting * OUT_OF_VEHICLE_WEIGHT + TRANSFER_PENALTY_MINUTES;
 		let base = edges.length;
 		line.stops.forEach((stop, at) => {
 			let street = streetOf.get(stop) ?? 0;
-			edges.push([[street, 0, index]]);
-			edges[street]?.push([base + at, wait, -1]);
+			edges.push([[street, 0, index, 0]]);
+			edges[street]?.push([base + at, wait, -1, waiting]);
 			let ahead = line.legs[at];
 			let behind = line.legs[at - 1];
 			let platform = edges[base + at];
-			if (ahead !== undefined) platform?.push([base + at + 1, ahead, index]);
-			if (behind !== undefined) platform?.push([base + at - 1, behind, index]);
+			if (ahead !== undefined) platform?.push([base + at + 1, ahead, index, ahead]);
+			if (behind !== undefined) platform?.push([base + at - 1, behind, index, behind]);
 		});
 	});
 	let firsts = new Int32Array(edges.length + 1);
@@ -560,15 +568,17 @@ function stopGraph(service: ReadonlyArray<BusService>): StopGraph {
 	let targets = new Int32Array(total);
 	let minutes = new Float64Array(total);
 	let lines = new Int16Array(total);
+	let real = new Float64Array(total);
 	edges.forEach((out, node) => {
-		out.forEach(([to, cost, line], index) => {
+		out.forEach(([to, cost, line, clock], index) => {
 			let at = (firsts[node] ?? 0) + index;
 			targets[at] = to;
 			minutes[at] = cost;
 			lines[at] = line;
+			real[at] = clock;
 		});
 	});
-	return { streets, size: edges.length, firsts, targets, minutes, lines };
+	return { streets, size: edges.length, firsts, targets, minutes, real, lines };
 }
 
 /** Which districts each stop's street node is within walking distance of, and back. */
@@ -610,25 +620,36 @@ function walkTable(world: World, streets: ReadonlyArray<string>, count: number):
 	return { byDistrict, byStreet };
 }
 
+/** One search's results per graph node, reused from search to search. */
+interface Rides {
+	best: Float64Array;
+	last: Int16Array;
+	/** Clock minutes along each node's cheapest trip. */
+	elapsed: Float64Array;
+	done: Uint8Array;
+}
+
 /**
- * The cheapest minutes from `starts` to every graph node, and the line last ridden into each,
- * into `best` and `last`; equal costs settle in node order, so every run finds the same rides.
+ * The cheapest minutes from `starts` to every graph node, the line last ridden into each and
+ * the clock minutes of that trip, into `rides`; equal costs settle in node order, so every run
+ * finds the same rides.
  */
 function cheapestRides(
 	graph: StopGraph,
 	starts: ReadonlyArray<readonly [number, number]>,
-	best: Float64Array,
-	last: Int16Array,
-	done: Uint8Array,
+	rides: Rides,
 	heap: IndexHeap,
 ) {
+	let { best, last, elapsed, done } = rides;
 	best.fill(Infinity);
 	last.fill(-1);
+	elapsed.fill(Infinity);
 	done.fill(0);
-	let { firsts, targets, minutes, lines } = graph;
+	let { firsts, targets, minutes, real, lines } = graph;
 	for (let [street, walk] of starts) {
 		if (walk >= (best[street] ?? Infinity)) continue;
 		best[street] = walk;
+		elapsed[street] = walk / OUT_OF_VEHICLE_WEIGHT;
 		heap.push(walk, street);
 	}
 	while (heap.size > 0) {
@@ -642,6 +663,7 @@ function cheapestRides(
 			let next = cost + (minutes[at] ?? 0);
 			if (next >= (best[to] ?? Infinity)) continue;
 			best[to] = next;
+			elapsed[to] = (elapsed[node] ?? 0) + (real[at] ?? 0);
 			let line = lines[at] ?? -1;
 			last[to] = line >= 0 ? line : (last[node] ?? -1);
 			heap.push(next, to);

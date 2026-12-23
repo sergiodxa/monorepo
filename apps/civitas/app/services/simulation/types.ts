@@ -2206,7 +2206,8 @@ export interface ExamResults {
  * in id order, each district's entry node, and the network's size when it was taken.
  */
 export interface TravelSnapshot {
-	links: Array<[from: string, to: string, minutes: number, meters: number]>;
+	/** Each road link; `free` is its minutes on empty roads, absent from snapshots saved before it. */
+	links: Array<[from: string, to: string, minutes: number, meters: number, free?: number]>;
 	sources: Array<string | null>;
 	segments: number;
 	nodes: number;

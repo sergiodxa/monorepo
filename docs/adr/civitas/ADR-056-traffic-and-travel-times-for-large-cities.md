@@ -53,6 +53,30 @@ finishes within one and a half rounds, about nine days at one million. Smaller c
 demand from the current roads, as before. A save keeps the snapshot and the measurement under
 way.
 
+Each link in the snapshot also keeps its minutes on empty roads, and every route measured adds
+them up beside its congested minutes. Congested less free minutes is what jams cost a trip, at any
+city size, with no second measurement. A snapshot saved before this keeps no free minutes and
+reads as unjammed until the next one is taken.
+
+### Commute minutes
+
+`commuteMinutes(world)` gives each home district's average one-way commute, door to door by the
+clock, for residents' opinion of their commute:
+
+- **Who goes where:** commuters spread over the city's jobs by the gravity model traffic uses.
+- **Drivers:** 60% of commuters, less those the bus takes. They count congested road minutes plus
+  5 minutes walking to the car and parking.
+- **Bus riders:** they count the walks, the wait and the ride of the trip they choose.
+- **Everyone else:** walks or cycles at 12 km/h.
+- **Trips within a district:** two thirds of its side.
+- **Jams:** the minutes congestion adds to drivers are reported apart, as `jammed`, so the opinion
+  can weigh them more.
+
+On the fixtures it reads 5.6–6.9 minutes at 100,000, 10.5 at one million and 19.8 at ten
+million, with 0.03 and 0.24 jammed minutes at one and ten million. It reads travel times
+already measured, costing 15 ms at 100,000 and about 160 ms at ten million, and is read once a
+week.
+
 ### Traffic is assigned by junction above 20,000 residents
 
 - **Method.** Each district's far trips and its trips to the regional entry leave from one

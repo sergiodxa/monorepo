@@ -83,7 +83,7 @@ describe("pairs by district", () => {
 				return roll < 0.5 ? Math.floor(roll * 8) * 5 : roll * 30;
 			}),
 		);
-		let skims: TravelSkims = { districts: [], km: minutes, minutes };
+		let skims: TravelSkims = { districts: [], km: minutes, minutes, free: minutes };
 		let homes = [0, 2, 3, 5, 7, 8, 11, 19, 23, 31, 38];
 		let siteDistricts = Array.from({ length: 300 }, () => Math.floor(random() * districts));
 		let expected = candidatePairs(

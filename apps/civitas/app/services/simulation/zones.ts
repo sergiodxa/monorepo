@@ -38,6 +38,11 @@ export interface TravelSkims {
 	km: number[][];
 	/** Minutes at the last peak hour's flows, or at free flow, with the same Infinity and 0 rules. */
 	minutes: number[][];
+	/**
+	 * Minutes on empty roads along the same routes, so `minutes` less `free` is what congestion
+	 * costs a trip; equal to `minutes` for a snapshot saved before free minutes were kept.
+	 */
+	free: number[][];
 }
 
 /**
@@ -204,7 +209,9 @@ export function travelSnapshot(world: World, congested = true): TravelSnapshot {
 	return {
 		links: segments.map((segment) => {
 			let meters = segmentMeters(world, segment);
-			return [segment.from, segment.to, segmentCost(world, segment, meters, congested), meters];
+			let free = segmentCost(world, segment, meters, false);
+			let minutes = congested ? segmentCost(world, segment, meters, true) : free;
+			return [segment.from, segment.to, minutes, meters, free];
 		}),
 		sources: districts(world).map((district) => district.node),
 		segments: segments.length,
@@ -220,9 +227,13 @@ interface Measurement {
 	sources: Int32Array;
 	tree: Tree;
 	routeMeters: Float64Array;
+	/** Free-flow minutes per link, and along the routes of the source last measured. */
+	freeCosts: Float64Array;
+	routeFree: Float64Array;
 	measured: Uint8Array;
 	minutes: number[][];
 	km: number[][];
+	free: number[][];
 	/** The finished skims, one object per snapshot so readers may cache work on it. */
 	skims?: TravelSkims;
 }
@@ -241,11 +252,13 @@ function measurementOf(snapshot: TravelSnapshot): Measurement {
 	let indexOf = new Map(ids.map((id, index) => [id, index]));
 	let meters = new Float64Array(snapshot.links.length);
 	let cost = new Float64Array(snapshot.links.length);
+	let freeCosts = new Float64Array(snapshot.links.length);
 	let road = indexedNetwork(
 		ids.length,
-		snapshot.links.map(([from, to, minutes, length], index) => {
+		snapshot.links.map(([from, to, minutes, length, free], index) => {
 			meters[index] = length;
 			cost[index] = minutes;
+			freeCosts[index] = free ?? minutes;
 			return { from: indexOf.get(from) ?? 0, to: indexOf.get(to) ?? 0, freeFlow: 0, capacity: 0 };
 		}),
 	);
@@ -263,14 +276,18 @@ function measurementOf(snapshot: TravelSnapshot): Measurement {
 		),
 		tree: shortestTree(ids.length),
 		routeMeters: new Float64Array(ids.length),
+		freeCosts,
+		routeFree: new Float64Array(ids.length),
 		measured: new Uint8Array(count),
 		minutes: [],
 		km: [],
+		free: [],
 	};
 	for (let from = 0; from < count; from++) {
 		let row = Array.from({ length: count }, (_, to) => (to === from ? 0 : Infinity));
 		measurement.minutes.push(row);
 		measurement.km.push([...row]);
+		measurement.free.push([...row]);
 	}
 	MEASUREMENTS.set(snapshot, measurement);
 	return measurement;
@@ -279,7 +296,7 @@ function measurementOf(snapshot: TravelSnapshot): Measurement {
 /** Measures the snapshot's rows from `start` up to `end`, skipping rows already measured. */
 export function measureTravelRows(snapshot: TravelSnapshot, start: number, end: number) {
 	let measurement = measurementOf(snapshot);
-	let { road, costs, meters, sources, tree, routeMeters } = measurement;
+	let { road, costs, meters, sources, tree, routeMeters, freeCosts, routeFree } = measurement;
 	let count = sources.length;
 	for (let from = Math.max(0, start); from < Math.min(end, count); from++) {
 		if (measurement.measured[from] === 1) continue;
@@ -292,15 +309,18 @@ export function measureTravelRows(snapshot: TravelSnapshot, start: number, end: 
 				? growTree(road, costs, source, tree)
 				: growChainedTree(road, chains, costs, source, tree);
 		routeMeters[source] = 0;
+		routeFree[source] = 0;
 		for (let index = 1; index < settled; index++) {
 			let node = tree.order[index] ?? 0;
 			let edge = tree.via[node] ?? 0;
 			let parent =
 				road.edgeTo[edge] === node ? (road.edgeFrom[edge] ?? 0) : (road.edgeTo[edge] ?? 0);
 			routeMeters[node] = (routeMeters[parent] ?? 0) + (meters[edge] ?? 0);
+			routeFree[node] = (routeFree[parent] ?? 0) + (freeCosts[edge] ?? 0);
 		}
 		let minutesRow = measurement.minutes[from] ?? [];
 		let kmRow = measurement.km[from] ?? [];
+		let freeRow = measurement.free[from] ?? [];
 		for (let to = 0; to < count; to++) {
 			let target = sources[to] ?? -1;
 			if (to === from || target < 0) continue;
@@ -309,6 +329,7 @@ export function measureTravelRows(snapshot: TravelSnapshot, start: number, end: 
 			if (time === Infinity) continue;
 			minutesRow[to] = time;
 			kmRow[to] = (routeMeters[target] ?? 0) / 1_000;
+			freeRow[to] = routeFree[target] ?? 0;
 		}
 	}
 }
@@ -329,6 +350,7 @@ function skimsOf(world: World, snapshot: TravelSnapshot): TravelSkims {
 		})),
 		km: measurement.km,
 		minutes: measurement.minutes,
+		free: measurement.free,
 	};
 	return measurement.skims;
 }
