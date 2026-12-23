@@ -17,6 +17,7 @@ import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
 import type { CommuteOpinionReport, DistrictCommuteOpinion } from "./opinion";
 import type { RenewalCandidate } from "./renewal";
+import type { RiverGrade } from "./river-quality";
 import type { ServiceAccess } from "./service-pull";
 import type { WasteReport } from "./waste";
 
@@ -310,6 +311,16 @@ export interface Diagnostics {
 	transit: TransitReport | null;
 	/** Residents' last judgement of their commute; null in a game that leaves it out. */
 	commute: CommuteOpinionReport | null;
+	/** The river's water at the day's noon; null without sanitation or a river. */
+	riverQuality: RiverQualityReport | null;
+}
+
+/** How the river's water reads today, for a map and the cards of what draws from it. */
+export interface RiverQualityReport {
+	/** mg/L at every column the river spans, westmost first from `start`. */
+	profile: { start: number; bod: number[] };
+	/** Each water intake on the river, by building id: its upkeep factor for treatment, 1 to 2. */
+	intakes: Record<string, { treatment: number; grade: RiverGrade }>;
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */
@@ -352,6 +363,7 @@ export function emptyDiagnostics(): Diagnostics {
 		waste: null,
 		commute: null,
 		transit: null,
+		riverQuality: null,
 	};
 }
 

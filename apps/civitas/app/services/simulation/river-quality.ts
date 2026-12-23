@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { RiverQualityReport } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
 import type { Building } from "./types";
 import type { World } from "./world";
@@ -290,6 +291,24 @@ export function riversideCare(world: World): RiversideCare {
 	}
 	let name = world.data.neighbourhoods.find((each) => each.id === worst.id)?.name ?? "";
 	return { risk: residents > 0 ? risk / residents : 0, drinkers, worst: name };
+}
+
+/**
+ * Today's river for a map and the cards of what draws from it: the gradient along it, and each
+ * river intake's treatment factor with the grade of the water it draws; null without one.
+ */
+export function riverReport(world: World): RiverQualityReport | null {
+	let profile = riverProfile(world);
+	if (profile.bod.length === 0) return null;
+	let intakes: RiverQualityReport["intakes"] = {};
+	for (let building of world.buildings()) {
+		if (world.content.buildings[building.type]?.waterSource !== "intake") continue;
+		let column = riverColumnBeside(world, building);
+		let bod = column === null ? null : riverBodAt(world, column);
+		if (bod === null) continue;
+		intakes[building.id] = { treatment: treatmentFactor(bod), grade: riverGrade(bod) };
+	}
+	return { profile, intakes };
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */

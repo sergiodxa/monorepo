@@ -322,6 +322,7 @@ describe("diagnostics as observers", () => {
 			"coast",
 			"development",
 			"migration",
+			"riverQuality",
 			"utilities",
 			"waste",
 			"waterPlan",

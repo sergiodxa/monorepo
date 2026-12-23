@@ -286,6 +286,23 @@ describe("river quality", () => {
 		expect(sim.world.data.stats.sanitation?.drinkers ?? 0).toBe(0);
 	});
 
+	test("each day's report gives the map the river's gradient and each pump its treatment", () => {
+		let sim = town();
+		let spot = bank(sim, "waterPump", 300);
+		if (spot === null) throw new Error("no bank for a pump");
+		run(sim, { type: "place-building", actor: sim.player, building: "waterPump", ...spot });
+		let pump = sim.world.buildings().find((each) => each.type === "waterPump" && each.x === spot.x);
+		if (pump === undefined) throw new Error("no pump");
+		sim.advanceTo(sim.world.data.time + DAY);
+
+		let report = sim.world.diagnostics.riverQuality;
+		expect(report?.profile).toEqual(riverProfile(sim.world));
+		expect(report?.intakes[pump.id]).toEqual({
+			treatment: intakeTreatment(sim.world, pump),
+			grade: "good",
+		});
+	});
+
 	test("an overflowing cesspit lowers the land around it as much as it spills", () => {
 		let sim = town();
 		let house = sim.world.buildings().find((building) => building.residents > 0);
