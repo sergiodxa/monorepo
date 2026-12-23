@@ -20,6 +20,18 @@ import { UTILITY_NETWORKS, networkKind } from "./utility-networks";
 export type ShapeMode = "level" | "raise" | "lower" | "flatten";
 
 /**
+ * How the area meets the ground round it: a slope graded outside it a step a tile, or a
+ * retaining wall at its edge that leaves the land beyond untouched.
+ */
+export type ShapeEdge = "slope" | "wall";
+
+/** Dollars a square metre of retaining wall's face costs, built. */
+export const WALL_PRICE_PER_M2 = 400;
+
+/** Steps of height between neighbouring tiles from which a retaining wall stands between them. */
+export const WALL_STEPS = 2;
+
+/**
  * Why a tile keeps its height or stops short of it: something stands on it, it is water, the
  * city does not govern it, or digging deeper would reach the water table or let the river in.
  */
@@ -45,7 +57,9 @@ export interface ShapePlan {
 	reclaimed: number;
 	/** Metres of underground line re-laid where the ground moves more than a step. */
 	relaid: number;
-	/** In currency units: earthworks, reclamation and lines re-laid. */
+	/** Metres of retaining wall along the area's edge, and m² of its face; none with a slope. */
+	wall: { length: number; face: number };
+	/** In currency units: earthworks, reclamation, lines re-laid and retaining wall. */
 	price: number;
 }
 
@@ -89,7 +103,8 @@ interface Box extends Rect {
  * Plans shaping `area` by `mode`: `level` to `elevation` metres, `raise` and `lower` a step,
  * `flatten` to the average of its land. Tiles under a road or building, water that would stay
  * water, and land outside `governed` keep their height, and the rest ramps to meet them; the
- * ground round the area slopes a step a tile to the height it had.
+ * ground round the area slopes a step a tile to the height it had, or with `edge` "wall" stays
+ * as it is behind a retaining wall wherever the two stand `WALL_STEPS` or more apart.
  */
 export function planShape(
 	world: World,
@@ -97,10 +112,11 @@ export function planShape(
 	mode: ShapeMode,
 	elevation: number,
 	governed: (tile: Point) => boolean,
+	edge: ShapeEdge = "slope",
 ): ShapePlan {
 	let { elevationStep, tileSizeMeters, prices, reclaimedWaterDepth } = world.data.config;
 	let target = targetOf(world, area, mode, elevation);
-	let box = boxFor(world, area, target, governed);
+	let box = boxFor(world, area, target, governed, edge === "wall");
 	let wanted = new Int32Array(box.current.length);
 	for (let index = 0; index < wanted.length; index++) {
 		let level = box.current[index] ?? 0;
@@ -117,6 +133,7 @@ export function planShape(
 		fill: 0,
 		reclaimed: 0,
 		relaid: 0,
+		wall: { length: 0, face: 0 },
 		price: 0,
 	};
 	let relayPrice = 0;
@@ -151,14 +168,44 @@ export function planShape(
 			}
 		}
 	}
+	if (edge === "wall") plan.wall = wallAlong(world, box, heights);
 	let moved = Math.min(plan.cut, plan.fill);
 	let hauled = Math.abs(plan.cut - plan.fill);
 	plan.price =
 		moved * prices.earthworks +
 		hauled * prices.earthworks * HAULAGE_FACTOR +
 		plan.reclaimed * prices.reclamation +
-		relayPrice;
+		relayPrice +
+		plan.wall.face * WALL_PRICE_PER_M2;
 	return plan;
+}
+
+/**
+ * The retaining wall round an area shaped to `heights`: along each edge between one of its
+ * tiles and the ground beyond that stand `WALL_STEPS` or more apart, as tall as the difference.
+ */
+function wallAlong(world: World, box: Box, heights: Int32Array): { length: number; face: number } {
+	let { elevationStep, tileSizeMeters } = world.data.config;
+	let wall = { length: 0, face: 0 };
+	for (let index = 0; index < heights.length; index++) {
+		let x = box.x + (index % box.width);
+		let y = box.y + Math.floor(index / box.width);
+		let level = heights[index] ?? 0;
+		for (let { x: dx, y: dy } of STEPS) {
+			let beyond = { x: x + dx, y: y + dy };
+			let inside =
+				beyond.x >= box.x &&
+				beyond.y >= box.y &&
+				beyond.x < box.x + box.width &&
+				beyond.y < box.y + box.height;
+			if (inside || !world.layers.elevation.inBounds(beyond)) continue;
+			let difference = Math.abs(level - levelFor(elevationAt(world, beyond), elevationStep));
+			if (difference < WALL_STEPS) continue;
+			wall.length += tileSizeMeters;
+			wall.face += tileSizeMeters * difference * elevationStep;
+		}
+	}
+	return wall;
 }
 
 /** Each of the area's tiles' wanted height in steps from its current one. */
@@ -187,12 +234,16 @@ function targetOf(
 	return () => average;
 }
 
-/** The working box round `area`, wide enough for its slope, with what holds each tile. */
+/**
+ * The working box round `area`, wide enough for its slope, with what holds each tile; behind a
+ * `walled` edge it is the area alone, since nothing beyond it moves.
+ */
 function boxFor(
 	world: World,
 	area: Rect,
 	target: (current: number) => number,
 	governed: (tile: Point) => boolean,
+	walled: boolean,
 ): Box {
 	let step = world.data.config.elevationStep;
 	let reach = 0;
@@ -200,7 +251,7 @@ function boxFor(
 		let current = levelFor(elevationAt(world, tile), step);
 		reach = Math.max(reach, Math.abs(target(current) - current));
 	}
-	reach = Math.min(reach + 1, MAX_SLOPE_TILES);
+	reach = walled ? 0 : Math.min(reach + 1, MAX_SLOPE_TILES);
 	let { width, height } = world.data.config;
 	let x = Math.max(0, area.x - reach);
 	let y = Math.max(0, area.y - reach);

@@ -16,7 +16,7 @@ import type { Agreement, AgreementOf } from "./agreements";
 import type { BusLinePreview } from "./bus-riders";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
-import type { BlockedTile, ShapeMode } from "./ground-shaping";
+import type { BlockedTile, ShapeEdge, ShapeMode } from "./ground-shaping";
 import type { BinLevel, SweepingLevel } from "./litter";
 import type { Message } from "./messages";
 import type { MechanismKey, ParameterProblem, PolicyDefinition } from "./policies";
@@ -186,6 +186,8 @@ export type Command =
 			mode: ShapeMode;
 			/** For `level`, the height in metres the area takes, usually the pressed tile's. */
 			elevation?: number;
+			/** How the area meets the ground round it; a slope when absent. */
+			edge?: ShapeEdge;
 	  }
 	| { type: "survey"; actor: string; area: Rect }
 	/**
@@ -522,6 +524,8 @@ export interface ShapeSummary {
 	fill: number;
 	reclaimed: number;
 	relaid: number;
+	/** Metres of retaining wall and m² of its face; absent for an area that slopes. */
+	wall?: { length: number; face: number };
 }
 
 /** The tiles `changes` would leave higher, water filled in among them, and those left lower. */
@@ -3248,7 +3252,8 @@ function planShaping(
 		verdicts.set(territory, verdict);
 		return verdict;
 	};
-	let plan = planShape(world, command.area, command.mode, elevation, governed);
+	let edge: ShapeEdge = command.edge === "wall" ? "wall" : "slope";
+	let plan = planShape(world, command.area, command.mode, elevation, governed, edge);
 	let moved = plan.changes.some(
 		({ tile }) =>
 			tile.x >= command.area.x &&
@@ -3266,8 +3271,10 @@ function planShaping(
 		);
 	}
 	let cost = toCentavos(plan.price);
-	let { changes, slope, blocked, cut, fill, reclaimed, relaid } = plan;
-	let shape = { slope, ...movedTiles(world, changes), blocked, cut, fill, reclaimed, relaid };
+	let { changes, slope, blocked, cut, fill, reclaimed, relaid, wall } = plan;
+	let tiles = movedTiles(world, changes);
+	let shape: ShapeSummary = { slope, ...tiles, blocked, cut, fill, reclaimed, relaid };
+	if (edge === "wall") shape.wall = wall;
 	let funds = checkFunds(world, government, cost);
 	if (isFailure(funds)) {
 		let { code, reason, detail } = funds.error;

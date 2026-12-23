@@ -19,7 +19,7 @@ import type { ShapeMode } from "./ground-shaping";
 
 import { ROAD, TERRAIN, VEGETATION } from "./catalog";
 import { rectTiles } from "./geometry";
-import { HAULAGE_FACTOR } from "./ground-shaping";
+import { HAULAGE_FACTOR, WALL_PRICE_PER_M2 } from "./ground-shaping";
 import { toCentavos } from "./money";
 
 /** The patch every test shapes, inside the painted ground. */
@@ -201,5 +201,50 @@ describe("shaping ground", () => {
 		let result = sim.preview(shape(sim, "level", 12));
 		if (isFailure(result)) throw new Error(JSON.stringify(result.error));
 		expect(result.data.shape?.relaid).toBe(sim.world.data.config.tileSizeMeters);
+	});
+
+	test("a retaining wall keeps the ground beyond the area as it stands, priced by its face", () => {
+		let sim = flatGround(3);
+		let walled: Command = { ...shape(sim, "level", 12), edge: "wall" } as Command;
+		let preview = sim.preview(walled);
+		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+
+		let { earthworks } = sim.world.data.config.prices;
+		let { tileSizeMeters, elevationStep } = sim.world.data.config;
+		let fill = 16 * 3 * stepVolume(sim);
+		let length = 16 * tileSizeMeters;
+		let face = length * 3 * elevationStep;
+		expect(preview.data.shape?.slope).toEqual([]);
+		expect(preview.data.shape?.wall).toEqual({ length, face });
+		expect(preview.data.cost).toBe(
+			toCentavos(fill * earthworks * HAULAGE_FACTOR + face * WALL_PRICE_PER_M2),
+		);
+
+		expect(isSuccess(sim.execute(walled))).toBe(true);
+		for (let tile of rectTiles(AREA)) expect(level(sim, tile)).toBe(6);
+		expect(level(sim, { x: 7, y: 9 })).toBe(3);
+		expect(level(sim, { x: 12, y: 10 })).toBe(3);
+	});
+
+	test("a wall lets an area rise right beside a building a slope would have to ramp down to", () => {
+		let walledBeside = (edge: "slope" | "wall") => {
+			let sim = flatGround(3);
+			sim.world.setTile("transport", { x: 7, y: 10 }, ROAD.street);
+			let command = { ...shape(sim, "level", 12), edge } as Command;
+			expect(isSuccess(sim.execute(command))).toBe(true);
+			return level(sim, { x: 8, y: 10 });
+		};
+		expect(walledBeside("slope")).toBe(4);
+		expect(walledBeside("wall")).toBe(6);
+	});
+
+	test("a step of one between the area and its neighbours needs no wall, and the preview says none", () => {
+		let sim = flatGround(3);
+		let preview = sim.preview({ ...shape(sim, "raise"), edge: "wall" } as Command);
+		if (isFailure(preview)) throw new Error(JSON.stringify(preview.error));
+		expect(preview.data.shape?.wall).toEqual({ length: 0, face: 0 });
+		let sloped = sim.preview(shape(sim, "raise"));
+		if (isFailure(sloped)) throw new Error(JSON.stringify(sloped.error));
+		expect(sloped.data.shape?.wall).toBeUndefined();
 	});
 });
