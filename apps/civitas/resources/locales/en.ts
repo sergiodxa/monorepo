@@ -2066,6 +2066,7 @@ export default {
 		solarPark: "Large solar farm",
 		waterPump: "Water pump",
 		well: "Well",
+		wellField: "Well field",
 		estuaryPlantStarter: "Estuary water plant, starter module",
 		estuaryPlantSmall: "Estuary water plant, small",
 		estuaryPlantLarge: "Estuary water plant, large",

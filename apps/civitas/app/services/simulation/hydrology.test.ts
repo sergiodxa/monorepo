@@ -22,6 +22,7 @@ import {
 	liftEnergy,
 	nitrateConcentration,
 	rainRecharge,
+	regionalInflow,
 	riverAllowance,
 	riverMonth,
 	riverFlow,
@@ -154,6 +155,38 @@ describe("aquifers", () => {
 			5000,
 		);
 		expect(nitrateConcentration(loaded.aquifer)).toBeGreaterThan(before);
+	});
+});
+
+describe("the deep aquifer beyond the map", () => {
+	/** The Puelche's head after `years` of wells taking `pumping` m³ a day from it alone. */
+	function pumpedPuelche(years: number, pumping: number, regional: boolean): number {
+		let [, puelche] = aquifersFor(BUENOS_AIRES_AQUIFERS, WIDTH, HEIGHT, TILE_AREA);
+		if (puelche === undefined) throw new Error("missing aquifer");
+		if (!regional) delete puelche.regional;
+		for (let month = 0; month < years * 12; month++) {
+			let flows = { rainRecharge: 0, urbanRecharge: 0, abstraction: pumping, leakageIn: 0 };
+			puelche = stepAquifer(puelche, flows, DAYS, TILE_AREA, undefined, 0).aquifer;
+		}
+		return headOf(puelche, TILE_AREA);
+	}
+
+	test("refills a drawn-down map, so pumping past local recharge settles at a lower level", () => {
+		let settled = pumpedPuelche(50, 2_000, true);
+		expect(settled).toBeLessThan(12);
+		expect(settled).toBeGreaterThan(0);
+		expect(pumpedPuelche(80, 2_000, true)).toBeCloseTo(settled, 0);
+	});
+
+	test("an aquifer without its regional extent, as old saves hold, is drawn far lower", () => {
+		expect(pumpedPuelche(50, 2_000, false)).toBeLessThan(pumpedPuelche(50, 2_000, true) - 20);
+	});
+
+	test("sends nothing in while the map's head stands at the region's", () => {
+		let [, puelche] = aquifersFor(BUENOS_AIRES_AQUIFERS, WIDTH, HEIGHT, TILE_AREA);
+		if (puelche === undefined) throw new Error("missing aquifer");
+		expect(regionalInflow(puelche, 12)).toBe(0);
+		expect(regionalInflow(puelche, 2)).toBeGreaterThan(0);
 	});
 });
 

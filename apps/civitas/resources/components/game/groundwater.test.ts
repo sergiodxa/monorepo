@@ -1,6 +1,6 @@
 /**
- * The water table the page reads from the engine: a new world's top unconfined aquifer gives each
- * tile under it a depth from its ground height, and a groundwater change replaces the mirror.
+ * The water the page reads from the engine: the aquifer a new world's wells pump gives each tile
+ * under it a depth from its ground height, and a groundwater change replaces the mirror.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,18 +9,19 @@
 import { expect, test } from "vitest";
 
 import { Simulation } from "~/app/services/simulation/engine";
-import { headOf } from "~/app/services/simulation/hydrology";
+import { headOf, wellAquifer } from "~/app/services/simulation/hydrology";
 
 import { depthToWater, waterTable } from "./groundwater";
 import { elevationAt } from "./relief";
 import { applyChanges, createView } from "./view";
 
-test("measures depth to water from the ground under the top unconfined aquifer", () => {
+test("measures depth to water from the ground over the aquifer wells pump", () => {
 	let view = createView(Simulation.create({ seed: "groundwater-test" }).snapshot());
 	let table = waterTable(view);
 
 	expect(table).not.toBeNull();
 	if (table === null) return;
+	expect(table.aquifer).toBe(wellAquifer(view.aquifers));
 	let tile = table.aquifer.extent[0];
 	if (tile === undefined) return expect.fail("aquifer without extent");
 	let expected =

@@ -613,6 +613,7 @@ const GROUNDWATER_BANDS: ReadonlyArray<{ depth: number; color: string }> = [
 	{ depth: 5, color: "rgba(20, 70, 150, 0.45)" },
 	{ depth: 10, color: "rgba(20, 70, 150, 0.3)" },
 	{ depth: 20, color: "rgba(20, 70, 150, 0.15)" },
+	{ depth: 40, color: "rgba(20, 70, 150, 0.08)" },
 ];
 
 /** Every land tile over the aquifer, darker where a well would reach water sooner. */

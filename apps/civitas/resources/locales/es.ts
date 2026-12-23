@@ -2112,6 +2112,7 @@ export default {
 		solarPark: "Parque solar grande",
 		waterPump: "Bomba de agua",
 		well: "Pozo",
+		wellField: "Campo de pozos",
 		estuaryPlantStarter: "Planta potabilizadora del estuario, módulo inicial",
 		estuaryPlantSmall: "Planta potabilizadora del estuario, chica",
 		estuaryPlantLarge: "Planta potabilizadora del estuario, grande",

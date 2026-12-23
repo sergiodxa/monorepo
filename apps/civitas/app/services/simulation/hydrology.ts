@@ -31,6 +31,11 @@ export interface Aquifer {
 	leaksTo?: { aquifer: string; conductance: number };
 	/** Water entering from beyond the map, m³ a day. */
 	boundaryInflow: number;
+	/**
+	 * The aquifer beyond the map's edges: its head, metres above sea level, and the conductance,
+	 * m³ a day per metre, at which it flows in as pumping draws the head under the map below it.
+	 */
+	regional?: { head: number; conductance: number };
 	/** Head of the water body it drains to, metres above sea level, and the outflow conductance. */
 	drainsTo: { level: number; conductance: number };
 }
@@ -134,6 +139,15 @@ export function liftEnergy(lift: number): number {
 }
 
 /**
+ * m³ a day the aquifer beyond the map's edges sends in while the head under the map stands below
+ * its own; none in an aquifer without one, as saves from before it was modelled hold.
+ */
+export function regionalInflow(aquifer: Aquifer, head: number): number {
+	if (aquifer.regional === undefined) return 0;
+	return Math.max(0, aquifer.regional.conductance * (aquifer.regional.head - head));
+}
+
+/**
  * Advances one aquifer by `days`. Leakage and outflow follow the head at the start of the
  * period; storage never falls below zero, and when demand would empty it, abstraction is cut
  * first so the balance stays exact. The nitrate stock leaves with leakage and outflow in
@@ -155,7 +169,8 @@ export function stepAquifer(
 			: 0;
 	let outflow = Math.max(0, aquifer.drainsTo.conductance * (head - aquifer.drainsTo.level)) * days;
 	let recharge = (flows.rainRecharge + flows.urbanRecharge) * days;
-	let inflow = (aquifer.boundaryInflow + flows.leakageIn) * days;
+	let regional = regionalInflow(aquifer, head) * days;
+	let inflow = (aquifer.boundaryInflow + flows.leakageIn) * days + regional;
 	let available = aquifer.storage + recharge + inflow;
 	let drains = Math.min(available, leakageOut + outflow);
 	let drainShare = leakageOut + outflow > 0 ? drains / (leakageOut + outflow) : 0;
@@ -164,7 +179,7 @@ export function stepAquifer(
 	let abstraction = Math.min(available - drains, flows.abstraction * days);
 	let storage = available - drains - abstraction;
 	let leaving = leakageOut + outflow + abstraction;
-	let entering = nitrateIn + aquifer.boundaryInflow * days * NATURAL_NITRATE;
+	let entering = nitrateIn + (aquifer.boundaryInflow * days + regional) * NATURAL_NITRATE;
 	let concentration = available > 0 ? (aquifer.nitrate + entering) / available : 0;
 	let nitrate = Math.max(0, aquifer.nitrate + entering - concentration * leaving);
 	return {
@@ -249,6 +264,11 @@ export interface AquiferProfile {
 	boundaryInflowPerTile: number;
 	/** Outflow to the river or estuary at `level`, m³ a day per metre of head per tile. */
 	drainsTo: { level: number; conductancePerTile: number };
+	/**
+	 * The aquifer's extent beyond the map: its transmissivity, m² a day, and the metres from the
+	 * map's edge to where its head holds, which set how fast it refills a drawn-down map.
+	 */
+	regional?: { transmissivity: number; distance: number };
 }
 
 /** Natural nitrate in Buenos Aires groundwater before cesspits, kg per m³ (10 mg/L). */
@@ -256,8 +276,8 @@ export const NATURAL_NITRATE = 0.01;
 
 /**
  * Buenos Aires' two aquifers. The unconfined Pampeano lies in the loess with its water table
- * about 8 m below the 25 m plateau and leaks into the Puelche, confined sands of good water.
- * Conductances balance natural recharge at these heads, with a response time of a few years.
+ * about 8 m below the 25 m plateau and leaks into the Puelche, confined sands of good water that
+ * reach far past the map and refill a drawn-down head at a transmissivity of 500 m² a day.
  */
 export const BUENOS_AIRES_AQUIFERS: ReadonlyArray<AquiferProfile> = [
 	{
@@ -282,6 +302,7 @@ export const BUENOS_AIRES_AQUIFERS: ReadonlyArray<AquiferProfile> = [
 		initialHead: 12,
 		boundaryInflowPerTile: 0.01,
 		drainsTo: { level: 1, conductancePerTile: 0.002 },
+		regional: { transmissivity: 500, distance: 5_000 },
 	},
 ];
 
@@ -317,6 +338,13 @@ export function aquifersFor(
 			aquifer.leaksTo = {
 				aquifer: profile.leaksTo.aquifer,
 				conductance: profile.leaksTo.conductancePerTile * tiles,
+			};
+		}
+		if (profile.regional !== undefined) {
+			let perimeter = 2 * (width + height) * Math.sqrt(tileArea);
+			aquifer.regional = {
+				head: profile.initialHead,
+				conductance: (profile.regional.transmissivity * perimeter) / profile.regional.distance,
 			};
 		}
 		aquifer.storage = storageAtHead(aquifer, profile.initialHead, tileArea);
