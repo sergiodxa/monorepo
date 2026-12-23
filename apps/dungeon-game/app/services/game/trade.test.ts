@@ -428,6 +428,25 @@ describe("gear in a fight", () => {
 		expect(results[1]).toBe(1);
 	});
 
+	test.each([
+		["iron", 2],
+		["steel", 2],
+		["orichalcum", 1],
+	] as const)("a strong foe without armor takes %s %i hits to fall", (material, hits) => {
+		let game = below();
+		game.progress.gear.sword = { material, condition: 1 };
+		let foe = { ...dummy(), life: 2 };
+		foe.armor = { ...foe.armor, condition: 0 };
+		game.room.foes = [foe];
+		let given = 0;
+		while (game.room.foes.length > 0 && given < 5) {
+			game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
+			given++;
+		}
+
+		expect(given).toBe(hits);
+	});
+
 	test("armor that stops a hit wears more than armor the hit gets through", () => {
 		let left = [2, 20].map((power) => {
 			let game = below();

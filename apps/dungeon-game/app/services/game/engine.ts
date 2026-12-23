@@ -384,8 +384,8 @@ export class Game {
 		combo.hits++;
 		combo.time = COMBO.window;
 		this.#learn("strength", foe.strong ? 6 : 4);
-		this.#hurt(foe, hit, 0.3);
 		let { sword } = this.progress.gear;
+		this.#hurt(foe, hit, 0.3, sword === null ? 1 : SWORD[sword.material].bite);
 		if (sword === null) return;
 		this.#wear("sword", sword.condition - WEAR.sword * SWORD[sword.material].wear);
 	}
@@ -453,7 +453,7 @@ export class Game {
 	 * leaves an attack already on its way untouched, so striking first is no defense, and one during an
 	 * opening never shortens it. The hit that breaks a shield is spent on it, and wounds nobody.
 	 */
-	#hurt(foe: Foe, hit: Hit, stagger: number): void {
+	#hurt(foe: Foe, hit: Hit, stagger: number, bite = 1): void {
 		let surprise = !isAwake(foe);
 		let guard = isGuarding(foe) ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
 		let push = {
@@ -482,7 +482,7 @@ export class Game {
 		if (outcome.broken) this.emit("broken", foe);
 		if (outcome.result === "stopped")
 			foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
-		else foe.life--;
+		else foe.life = Math.max(0, foe.life - bite);
 		this.emit(outcome.result === "stopped" ? "stopped" : "hit", foe);
 		this.alert(foe);
 		if (foe.life > 0) {

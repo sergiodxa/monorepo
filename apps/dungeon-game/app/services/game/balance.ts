@@ -99,9 +99,9 @@ export const WORN_FROM = 0.25;
 
 /** The swords: how hard each one hits and how fast it wears, against the starting one. */
 export const SWORD = {
-	iron: { power: 1, wear: 1 },
-	steel: { power: 1.6, wear: 0.7 },
-	orichalcum: { power: 2.4, wear: 0.5 },
+	iron: { power: 1, wear: 1, bite: 1 },
+	steel: { power: 1.6, wear: 0.7, bite: 1 },
+	orichalcum: { power: 3.2, wear: 0.5, bite: 2 },
 } as const;
 
 /** What bare fists hit for, against the starting sword. */
