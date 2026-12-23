@@ -385,6 +385,14 @@ off each of the five stretches below it while powered, and a bank wetland (a hec
 six months to take hold, 300 a month) a quarter off the stretch beside it, counting as a park.
 A cleaned stretch still blends into its neighbours.
 
+Rubbish: streets within 300 m of the river send it a thousandth of their residents' waste, and
+waste waiting uncollected beside it washes in at a hundredth of the pile a day. The current
+carries 3% of each stretch's rubbish to the next each day and the rest snags; a stretch reads
+clean below 50 kg, littered from there and strewn from 1,000 kg (`rubbish` in the river report),
+and strewn banks lose up to 5% for homes on the bank, fading out by 300 m. A rubbish barrier
+(25,000, two weeks to build, 1,000 a month, 2 staff) on a bank lifts half the rubbish a day off
+its own stretch and the two above it, in proportion to its staffing.
+
 What the river's water does along its banks:
 
 - **Land**: a home on the bank is worth +17% by good water, +8% at 6 mg/L and −10% by foul
