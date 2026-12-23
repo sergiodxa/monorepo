@@ -417,3 +417,4 @@ line shares.
   a challenge with no widget for clients that hold tokens.
 - [`@sdxc/spam`](/pkg/spam) — reputation providers, a trainable classifier and a Workers AI
   second opinion.
+- [`@sdxc/profanity`](/pkg/profanity) — mask swear words and hold slurs in what a person wrote.

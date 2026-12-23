@@ -68,6 +68,7 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | send CSP, HSTS and Permissions-Policy headers | [`remix`](https://www.npmjs.com/package/remix) `csp()`, [`@sdxc/security-headers`](/pkg/security-headers) | [Security headers and CSP](/docs/identity-and-security/security-headers)         |
 | receive and send signed webhooks              | [`@sdxc/webhooks`](/pkg/webhooks)                                                                         | [Receive and send webhooks](/docs/identity-and-security/webhooks)                |
 | stop bots on a public form                    | [`@sdxc/honeypot`](/pkg/honeypot), [`@sdxc/captcha`](/pkg/captcha)                                        | [Protect forms from bots and abuse](/docs/identity-and-security/protect-forms)   |
+| mask swear words and flag slurs               | [`@sdxc/profanity`](/pkg/profanity)                                                                       | [Protect forms from bots and abuse](/docs/identity-and-security/protect-forms)   |
 | score submitted content for spam              | [`@sdxc/spam`](/pkg/spam)                                                                                 | [Protect forms from bots and abuse](/docs/identity-and-security/protect-forms)   |
 
 ## Publish content

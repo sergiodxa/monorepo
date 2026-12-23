@@ -78,6 +78,7 @@ export const PACKAGE_GROUPS: PackageGroupDefinition[] = [
 			"privacy-pass",
 			"honeypot",
 			"spam",
+			"profanity",
 			"media-safety",
 			"password-policy",
 			"email-address",
