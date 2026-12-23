@@ -3,7 +3,7 @@
 An action RPG with one city and one endless dungeon. This prototype has the
 character's room, a town to walk, a sword, a shield and floors that go down without end.
 
-Production URL: none yet; the app has never been deployed.
+Production URL: https://rpg.games.sergiodxa.com
 
 The whole design is in [the proposal](../../docs/proposals/dungeon-game.md).
 
@@ -57,6 +57,15 @@ browser. The whole list is in the options.
 - A title screen, and options for the volume and the language
 - English and Spanish, following the browser until the player chooses
 - The playthrough is kept in the browser, saved whenever the character is home or reaches the town
+
+## Code
+
+| Folder                       | Contents                                                          |
+| ---------------------------- | ----------------------------------------------------------------- |
+| `app/services/game/`         | The rules, which run without a page                               |
+| `app/services/play/`         | What plays them in a browser: input, sound, camera and each frame |
+| `resources/art/`             | Drawings, palettes, letters and tilesheets, all written as code   |
+| `resources/components/game/` | The components of the screens and menus                           |
 
 ## Cloudflare Services
 
