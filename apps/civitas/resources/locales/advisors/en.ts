@@ -1355,6 +1355,23 @@ export default {
 				advice:
 					"The river cleans itself slowly once sewage stops reaching it raw: treatment works on the outfall are what turn it around. What settled on the bed takes years to go.",
 			},
+			"cleaning-fouled": {
+				first: {
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{The neighbours ask why we clean the river if the outfall keeps pouring in raw.}}\n* {{The neighbours ask why we clean the river if the outfall in {$neighbourhood} keeps pouring in raw.}}",
+					b: "We're cleaning a stretch the sewage will foul again: what comes out of the outfall settles right back on the bed.",
+					c: "The crews clean, and the outfall upstream dirties it again behind them.",
+				},
+				lasting: {
+					a: "The outfall still pours into the stretch we're cleaning.",
+					b: "Another month cleaning the river below an outfall that hasn't stopped.",
+				},
+				severe: {
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Below the outfall the river stays foul however much we clean it.}}\n* {{Below the outfall in {$neighbourhood} the river stays foul however much we clean it.}}",
+					b: "What we lift out comes back within months: the outfall sends in more than any crew can take.",
+				},
+				advice:
+					"Cleaning lasts once the sewage stops reaching the river raw: treatment works on that outfall first, and the dredge after, so the bed stays clean.",
+			},
 			"cesspits-overflow": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{One neighbour says the cesspit beside their home overflows.}}\n* {{About {$people} people live beside cesspits that overflow, the families say: the ground there can't take any more.}}",

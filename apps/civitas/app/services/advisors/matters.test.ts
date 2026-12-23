@@ -574,6 +574,33 @@ describe("raisedByStats", () => {
 		expect(raised(15, 120)).toEqual(["environment.river-dirty!", "utilities.treatment-full!"]);
 	});
 
+	test("cleaning a river its outfalls keep fouling is raised, severe when they keep it foul", () => {
+		let raised = (grade: "poor" | "foul" | null) =>
+			raisedByStats({
+				...stats(),
+				sanitation: {
+					sewered: 1000,
+					cesspits: 0,
+					overflowing: 0,
+					worst: "",
+					untreated: 0,
+					collected: 200,
+					overloaded: 0,
+					river: 2,
+					...(grade === null ? {} : { cleaningFouled: { grade, worst: "La Costa" } }),
+				},
+			} as unknown as Stats);
+		expect(raised(null)).toEqual([]);
+		expect(raised("poor")).toEqual([
+			{
+				matter: "environment.cleaning-fouled",
+				severe: false,
+				params: { neighbourhood: "La Costa" },
+			},
+		]);
+		expect(raised("foul")[0]?.severe).toBe(true);
+	});
+
 	test("people drinking from the river are raised from fifty, severe when many or the river foul", () => {
 		let raised = (drinkers: number, river: number) =>
 			raisedByStats({

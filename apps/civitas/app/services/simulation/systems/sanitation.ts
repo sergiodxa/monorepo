@@ -10,7 +10,7 @@
 import type { System } from "../system";
 
 import { DAY, HOUR, MONTH } from "../calendar";
-import { riverDay, riverReport, riversideCare } from "../river-quality";
+import { cleaningFouled, riverDay, riverReport, riversideCare } from "../river-quality";
 import { rubbishDay } from "../river-rubbish";
 import { noteOverflow, sanitationModelled, sanitationStats } from "../sewerage";
 
@@ -47,6 +47,8 @@ export const sanitation: System = {
 				drinkers: river.drinkers,
 				drinkersWorst: river.worst,
 			};
+			let fouled = cleaningFouled(world);
+			if (fouled !== null) world.data.stats.sanitation.cleaningFouled = fouled;
 		},
 	},
 };

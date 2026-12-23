@@ -1360,6 +1360,23 @@ export default {
 				advice:
 					"El río se limpia solo, despacio, cuando deja de recibir líquido cloacal crudo: lo que lo da vuelta es tratar lo que sale por la descarga. Lo que se asentó en el fondo tarda años en irse.",
 			},
+			"cleaning-fouled": {
+				first: {
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Los vecinos preguntan para qué limpian si la descarga sigue tirando crudo.}}\n* {{Los vecinos preguntan para qué limpian si la descarga de {$neighbourhood} sigue tirando crudo.}}",
+					b: "Estamos limpiando un tramo que la descarga va a volver a ensuciar: lo que sale se asienta otra vez en el fondo.",
+					c: "Las cuadrillas limpian, y la descarga de más arriba lo ensucia detrás de ellas.",
+				},
+				lasting: {
+					a: "La descarga sigue tirando al tramo que limpiamos.",
+					b: "Otro mes limpiando el río debajo de una descarga que no paró.",
+				},
+				severe: {
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Debajo de la descarga el río sigue podrido por más que lo limpiemos.}}\n* {{Debajo de la descarga de {$neighbourhood} el río sigue podrido por más que lo limpiemos.}}",
+					b: "Lo que sacamos vuelve en meses: la descarga tira más de lo que cualquier cuadrilla puede sacar.",
+				},
+				advice:
+					"La limpieza dura cuando las cloacas dejan de llegar crudas al río: primero una planta en esa descarga, y después el dragado, así el fondo queda limpio.",
+			},
 			"cesspits-overflow": {
 				first: {
 					a: ".input {$people :number}\n.match $people\none {{Un vecino dice que el pozo ciego al lado de su casa rebalsa.}}\n* {{Unas {$people} personas viven al lado de pozos ciegos que rebalsan, dicen las familias: ahí la tierra ya no absorbe más.}}",

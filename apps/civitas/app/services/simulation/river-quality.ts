@@ -636,6 +636,57 @@ function refouling(
 	return { years, outfall: worst.id, neighbourhood: neighbourhood?.name ?? "" };
 }
 
+/**
+ * Where outfalls keep fouling stretches being dredged or cleaned: the worst grade they alone hold
+ * that water to with clean beds, and the neighbourhood of the largest outfall reaching it; null
+ * while it stays fair or better, or nothing is being cleaned.
+ */
+export function cleaningFouled(world: World): { grade: "poor" | "foul"; worst: string } | null {
+	let quality = world.data.riverQuality;
+	let course = riverCourse(world);
+	if (quality === undefined || course.reaches === 0) return null;
+	let cleaned = cleanedStretches(world, course);
+	if (cleaned.size === 0) return null;
+	let outfalls = outfallsOn(world, course);
+	let loads = outfallLoads(world, course);
+	let water = steadyWater(
+		world,
+		course,
+		quality.bed.map(() => 0),
+		loads,
+	);
+	let worst = Math.max(...[...cleaned].map((reach) => water[reach] ?? BACKGROUND_BOD));
+	let grade = riverGrade(worst);
+	if (grade !== "poor" && grade !== "foul") return null;
+	let last = Math.max(...cleaned) + 2;
+	let named = { id: "", load: 0 };
+	for (let outfall of outfalls) {
+		if (outfall.reach <= last && outfall.load > named.load) named = outfall;
+	}
+	let building = world.data.buildings[named.id];
+	let neighbourhood = building === undefined ? null : neighbourhoodAt(world, building);
+	return { grade, worst: neighbourhood?.name ?? "" };
+}
+
+/** The stretches being dredged and those an operating river work cleans. */
+function cleanedStretches(world: World, course: RiverCourse): Set<number> {
+	let cleaned = new Set<number>();
+	for (let dredge of world.data.riverDredging ?? []) {
+		for (let reach = dredge.from; reach <= dredge.to; reach++) cleaned.add(reach);
+	}
+	for (let building of world.buildings()) {
+		let cleaning = world.content.buildings[building.type]?.riverCleaning;
+		if (cleaning === undefined || building.status !== "operating") continue;
+		let column = riverColumnBeside(world, building);
+		if (column === null) continue;
+		let first = Math.floor((column - course.start) / course.span);
+		for (let reach = first; reach < Math.min(course.reaches, first + cleaning.reaches); reach++) {
+			cleaned.add(reach);
+		}
+	}
+	return cleaned;
+}
+
 /** `quality` with one entry per stretch: kept where the river is unchanged, clean where new. */
 function sized(quality: RiverQuality | undefined, reaches: number): RiverQuality {
 	let bod = Array.from({ length: reaches }, (_, at) => quality?.bod[at] ?? BACKGROUND_BOD);

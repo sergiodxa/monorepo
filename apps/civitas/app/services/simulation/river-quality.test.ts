@@ -23,8 +23,10 @@ import { riversideFactors } from "./exposure-care";
 import { landValueAt, riverEdgeShare, riverWorth } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import { toCentavos } from "./money";
+import { neighbourhoodAt } from "./neighbourhoods";
 import {
 	BACKGROUND_BOD,
+	cleaningFouled,
 	DREDGE_COST_PER_REACH,
 	DREDGE_DAYS,
 	DREDGE_MAX_REACHES,
@@ -562,6 +564,40 @@ describe("cleaning the river", () => {
 		let outlook = dredgeOutlook(sim.world, spot.x, spot.x + 20);
 		expect(outlook?.refouls?.outfall).toBe(outfall?.id);
 		expect(outlook?.refouls?.years).toBeLessThan(REFOUL_WARNING_YEARS);
+	});
+
+	test("cleaning where a raw outfall keeps the river poor names it; elsewhere nothing", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let course = riverCourse(sim.world);
+		let far = course.start + 2 * course.span;
+		run(sim, { type: "dredge-river", actor: sim.player, from: far, to: far });
+		expect(cleaningFouled(sim.world)).toBeNull();
+
+		let spot = shoreSiteNear(sim.world, sim.player, "sewageOutfall", { x: 364, y: 302 });
+		if (spot === null) throw new Error("no river bank near the town");
+		run(sim, {
+			type: "place-building",
+			actor: sim.player,
+			building: "sewageOutfall",
+			...spot,
+			connect: true,
+		});
+		run(sim, { type: "sewer-neighbourhood", actor: sim.player });
+		for (let building of sim.world.buildings()) {
+			if (building.status === "construction") building.status = "operating";
+		}
+		sim.advanceTo(sim.world.data.time + 30 * DAY);
+		run(sim, { type: "dredge-river", actor: sim.player, from: spot.x, to: spot.x + 20 });
+		let outfall = sim.world.buildings().find((building) => building.type === "sewageOutfall");
+		let named = outfall === undefined ? null : neighbourhoodAt(sim.world, outfall);
+
+		let fouled = cleaningFouled(sim.world);
+		expect(fouled).toBeNull();
+		sim.world.data.river.flow = 400;
+		fouled = cleaningFouled(sim.world);
+		expect(fouled?.grade === "poor" || fouled?.grade === "foul").toBe(true);
+		expect(fouled?.worst).toBe(named?.name ?? "");
 	});
 });
 

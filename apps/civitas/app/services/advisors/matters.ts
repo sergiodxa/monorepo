@@ -625,6 +625,12 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: { fall: "count", years: "count" },
 	},
+	"environment.cleaning-fouled": {
+		advisor: "environment",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { neighbourhood: "name" },
+	},
 	"environment.cesspits-overflow": {
 		advisor: "environment",
 		tone: "problem",
@@ -878,6 +884,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.noise",
 	"environment.cesspits-overflow",
 	"environment.river-dirty",
+	"environment.cleaning-fouled",
 	"utilities.treatment-full",
 	"utilities.sewage-below-outfall",
 	"utilities.groundwater-falling",
@@ -1410,7 +1417,8 @@ function raisedBySanitation(sanitation: Stats["sanitation"]): Raised[] {
 }
 
 /**
- * The river once its worst stretch reads poor, severe once foul; residents drinking from it
+ * The river once its worst stretch reads poor, severe once foul; cleaning it where outfalls keep
+ * it poor, severe where they keep it foul; residents drinking from it
  * without piped water, severe once many or once it is foul; homes whose sewer lies below its
  * outfall with no lift station, severe from `BELOW_OUTFALL_SEVERE`; and treatment works sending
  * sewage out raw once they are full, severe once they pass on half of what reaches them.
@@ -1420,6 +1428,11 @@ function raisedByRiver(sanitation: Stats["sanitation"]): Raised[] {
 	let raised: Raised[] = [];
 	let river = sanitation.river ?? 0;
 	if (river > RIVER_POOR) raised.push(raise("environment.river-dirty", river > RIVER_FOUL));
+	let fouled = sanitation.cleaningFouled;
+	if (fouled !== undefined) {
+		let severe = fouled.grade === "foul";
+		raised.push(raise("environment.cleaning-fouled", severe, { neighbourhood: fouled.worst }));
+	}
 	let people = Math.round(sanitation.drinkers ?? 0);
 	if (people >= DRINKERS_NOTICED) {
 		let severe = people >= DRINKERS_SEVERE || river > RIVER_FOUL;

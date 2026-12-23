@@ -491,6 +491,11 @@ export interface SanitationStats {
 	 * sewage backs up beside them, and the residents in them; none before any backs up.
 	 */
 	belowOutfall?: { homes: number; people: number; worst: string };
+	/**
+	 * Where the city cleans the river while its outfalls keep fouling it: the grade the outfalls
+	 * alone hold the cleaned water to, and the neighbourhood of the outfall adding most there.
+	 */
+	cleaningFouled?: { grade: "poor" | "foul"; worst: string };
 }
 
 /** How the aquifer the city's wells draw from stands, for warning before it runs short. */
