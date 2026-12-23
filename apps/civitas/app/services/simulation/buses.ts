@@ -587,6 +587,12 @@ interface WalkTable {
 	byStreet: Array<Array<readonly [district: number, minutes: number]>>;
 }
 
+/** The districts whose centre lies within `MAX_WALK_METERS` of one of `stops`, the road nodes a line stops at. */
+export function districtsNear(world: World, stops: ReadonlyArray<string>): Set<number> {
+	let table = walkTable(world, stops, districts(world).length);
+	return new Set(table.byStreet.flatMap((reached) => reached.map(([district]) => district)));
+}
+
 /** Weighted walking minutes from each district's centre to every stop within `MAX_WALK_METERS`. */
 function walkTable(world: World, streets: ReadonlyArray<string>, count: number): WalkTable {
 	let chunk = world.layers.transport.chunkSize;

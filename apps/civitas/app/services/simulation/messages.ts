@@ -305,6 +305,7 @@ export const MESSAGES = {
 	"command.not-controlled": { government: "government" },
 	"command.invalid-funding": {},
 	"command.funder-national": { government: "government" },
+	"command.line-unused": { reason: "name" },
 	"command.funder-cannot-pay": {
 		government: "government",
 		balance: "centavos",

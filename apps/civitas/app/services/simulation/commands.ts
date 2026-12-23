@@ -436,6 +436,8 @@ export interface CommandPlan {
 	shape?: ShapeSummary;
 	/** For a bus line drawn or changed, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
+	/** Whole centavos paid back to the actor, as for the buses sold when a line shrinks or stops. */
+	refund?: number;
 	/** What the player should know before going ahead, which does not stop the command. */
 	warnings?: Message[];
 	apply: () => void;
@@ -1016,7 +1018,7 @@ function roomiestDepot(
 	return best?.depot;
 }
 
-/** Plans drawing a new bus line or changing one, buying the buses it newly needs. */
+/** Plans drawing a new bus line or changing one, buying the buses it newly needs and selling those it no longer does. */
 function planBusLine(
 	world: World,
 	government: Government,
@@ -1056,7 +1058,8 @@ function planBusLine(
 		return reject("route-unreachable", message("command.route-unreachable", {}));
 	}
 	let { preview } = drawn;
-	let fleet = Math.max(existing?.fleet ?? 0, preview.buses);
+	let fleet = preview.buses;
+	let refund = busResale(Math.max(0, (existing?.fleet ?? 0) - fleet));
 	let depot =
 		named === undefined
 			? roomiestDepot(world, government, existing?.id)
@@ -1076,6 +1079,7 @@ function planBusLine(
 		cost: preview.purchase,
 		tiles,
 		busLine: { ...preview, depot: chosen },
+		...(refund > 0 ? { refund } : {}),
 		apply: () => {
 			let transit = (world.data.transit ??= emptyTransit());
 			world.transfer(
@@ -1084,6 +1088,9 @@ function planBusLine(
 				preview.purchase,
 				"transit-vehicles",
 			);
+			if (refund > 0) {
+				world.transfer(world.data.city.external, government.account, refund, "transit-vehicles");
+			}
 			let id = existing?.id ?? world.nextId("tl");
 			let name = command.name ?? (existing?.name === existing?.id ? undefined : existing?.name);
 			let line: BusLine = {
@@ -1127,6 +1134,11 @@ function planDismissSuggestion(world: World): Result<CommandPlan, CommandRejecte
 	});
 }
 
+/** Whole centavos `buses` sell back for, at `BUS_RESALE_SHARE` of their price. */
+function busResale(buses: number): number {
+	return toCentavos(buses * (TRANSIT_VEHICLES[BUS_VEHICLE]?.price ?? 0) * BUS_RESALE_SHARE);
+}
+
 /** Plans stopping a line: its buses are sold back at `BUS_RESALE_SHARE` of their price. */
 function planBusLineRemoval(
 	world: World,
@@ -1137,11 +1149,10 @@ function planBusLineRemoval(
 	if (line === undefined || line.operator !== government.id) {
 		return reject("unknown-line", message("command.unknown-line", { line: command.line }));
 	}
-	let resale = toCentavos(
-		line.fleet * (TRANSIT_VEHICLES[BUS_VEHICLE]?.price ?? 0) * BUS_RESALE_SHARE,
-	);
+	let resale = busResale(line.fleet);
 	return success({
 		cost: 0,
+		refund: resale,
 		tiles: line.route.flatMap((segment) => world.network().tilesOf(segment)),
 		apply: () => {
 			world.transfer(world.data.city.external, government.account, resale, "transit-vehicles");

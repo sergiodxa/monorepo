@@ -1696,6 +1696,8 @@ export default {
 			"no-depot": "Pick a finished bus depot of yours for the line.",
 			"depot-full": "The depot has room for {$berths} buses; pick another or build one more.",
 			"stop-off-network": "Draw the line along roads.",
+			"line-unused":
+				".input {$reason :string}\n.match $reason\nno-homes {{Nobody lives within a walk of its stops.}}\nno-jobs {{Nobody works within a walk of its stops.}}\nno-trips {{Its stops serve no trip between neighbourhoods where people live and work.}}\n* {{Walking, cycling or driving is quicker for every trip it serves.}}",
 			"route-unreachable": "No road joins those points.",
 			"unknown-tax": "There is no tax called {$tax}.",
 			"tax-not-levied": "{$government} does not levy {$tax}.",

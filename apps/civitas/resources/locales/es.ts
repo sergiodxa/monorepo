@@ -1737,6 +1737,8 @@ export default {
 			"depot-full":
 				"El depósito tiene lugar para {$berths} colectivos; elegí otro o construí uno más.",
 			"stop-off-network": "Dibujá la línea sobre calles.",
+			"line-unused":
+				".input {$reason :string}\n.match $reason\nno-homes {{Nadie vive a una caminata de sus paradas.}}\nno-jobs {{Nadie trabaja a una caminata de sus paradas.}}\nno-trips {{Sus paradas no unen barrios donde la gente vive y trabaja.}}\n* {{Caminando, en bici o en auto se llega antes en todos los viajes que cubre.}}",
 			"route-unreachable": "Ninguna calle une esos puntos.",
 			"unknown-tax": "No hay ningún impuesto llamado {$tax}.",
 			"tax-not-levied": "{$government} no cobra {$tax}.",

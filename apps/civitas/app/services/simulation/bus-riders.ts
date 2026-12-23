@@ -8,6 +8,7 @@
  */
 
 import type { BusLoad, BusSkims, LineMonth, Route } from "./buses";
+import type { Message } from "./messages";
 import type { BusLine, BusService } from "./types";
 import type { World } from "./world";
 
@@ -15,6 +16,7 @@ import {
 	ACTIVE_PACES,
 	BUS_VEHICLE,
 	busShare,
+	districtsNear,
 	everyoneRides,
 	fleetNeeded,
 	fareIn,
@@ -29,6 +31,7 @@ import {
 	walkerShare,
 	weekCarPerKm,
 } from "./buses";
+import { message } from "./messages";
 import { toCentavos } from "./money";
 import { CAR_SHARE, COMMUTE_DETERRENCE, PEAK_HOUR_SHARE } from "./systems/traffic";
 import { gravityColumns } from "./traffic-run";
@@ -62,6 +65,8 @@ export interface BusLinePreview {
 	segments: Array<{ id: string; congested: boolean }>;
 	/** The depot its buses would be kept at, once a command has chosen it. */
 	depot?: string;
+	/** Why nobody would ride it, present when it would carry no one a day. */
+	unused?: Message;
 }
 
 /** The commuters each district sends to work in the city, and each district's gravity weight. */
@@ -239,8 +244,34 @@ export function previewLine(
 			ridersPerDay,
 			load: loadOf(peakLeg(wanted.at(-1) ?? 0), draft.frequency),
 			segments: routeTraffic(world, route.segments),
+			...(Math.round(ridersPerDay) > 0
+				? {}
+				: { unused: whyUnused(world, stops, demand, skims, service.length - 1) }),
 		},
 	};
+}
+
+/**
+ * Why a line at `index` of the skims' service would carry no one, most specific first: no homes
+ * or no jobs within a walk of its stops, no trip between two districts it serves, or every trip
+ * it serves quicker by the ways people already travel.
+ */
+function whyUnused(
+	world: World,
+	stops: ReadonlyArray<string>,
+	demand: CommuteDemand,
+	skims: BusSkims,
+	index: number,
+): Message {
+	let near = [...districtsNear(world, stops)];
+	if (!near.some((district) => (demand.productions[district] ?? 0) > 0)) {
+		return message("command.line-unused", { reason: "no-homes" });
+	}
+	if (!near.some((district) => (demand.columns[district] ?? 0) > 0)) {
+		return message("command.line-unused", { reason: "no-jobs" });
+	}
+	let serves = skims.line.some((line) => line === index);
+	return message("command.line-unused", { reason: serves ? "slower" : "no-trips" });
 }
 
 /** Riders an hour on a line's busiest leg in the peak direction, from its riders a day. */

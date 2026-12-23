@@ -115,7 +115,7 @@ describe("bus lines", () => {
 		expect(figures?.subsidy).toBe((figures?.monthly.total ?? 0) - (figures?.fares ?? 0));
 	});
 
-	test("a small town's half-kilometre line stops along its middle and needs one bus", () => {
+	test("a small town's half-kilometre line stops along its middle, needs one bus and says why nobody rides it yet", () => {
 		let sim = createSmallWorld({ width: 96, height: 64 }, { trackChanges: false });
 		let account = sim.world.data.governments[sim.player]?.account ?? "";
 		sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
@@ -140,6 +140,10 @@ describe("bus lines", () => {
 		if (!isSuccess(preview)) throw new Error("The line was refused");
 
 		expect(preview.data.busLine?.buses).toBe(1);
+		expect(preview.data.busLine?.unused).toEqual({
+			id: "command.line-unused",
+			params: { reason: "no-homes" },
+		});
 		sim.execute(command);
 		let [line] = Object.values(sim.world.data.transit?.lines ?? {});
 		let stops = (line?.stops ?? []).map((id) => sim.world.data.roads.nodes[id]?.x ?? 0);
@@ -203,12 +207,39 @@ describe("bus lines", () => {
 		let [line] = Object.values(sim.world.data.transit?.lines ?? {});
 		let account = sim.world.data.governments[sim.player]?.account ?? "";
 		let before = sim.world.balance(account);
+		let removal = { type: "remove-bus-line", actor: sim.player, line: line?.id ?? "" } as const;
+		let preview = sim.preview(removal);
 
-		sim.execute({ type: "remove-bus-line", actor: sim.player, line: line?.id ?? "" });
+		sim.execute(removal);
 
 		let price = toCentavos(TRANSIT_VEHICLES["bus-diesel"]?.price ?? 0);
 		expect(sim.world.balance(account) - before).toBe(((line?.fleet ?? 0) * price) / 4);
+		expect(isSuccess(preview) ? preview.data.refund : undefined).toBe(
+			sim.world.balance(account) - before,
+		);
 		expect(sim.world.data.transit?.lines).toEqual({});
+	});
+
+	test("editing a line that owns more buses than it needs sells the rest, as its preview says", () => {
+		let { sim, depot } = cityWithDepot();
+		sim.execute(acrossTown(sim, depot));
+		let [line] = Object.values(sim.world.data.transit?.lines ?? {});
+		if (line === undefined) throw new Error("The line was refused");
+		let needed = line.fleet;
+		line.fleet = needed + 2;
+		let account = sim.world.data.governments[sim.player]?.account ?? "";
+		let before = sim.world.balance(account);
+		let edit = { type: "edit-bus-line", actor: sim.player, line: line.id, frequency: 6 } as const;
+		let preview = sim.preview(edit);
+		if (!isSuccess(preview)) throw new Error("The edit was refused");
+
+		sim.execute(edit);
+
+		let price = toCentavos(TRANSIT_VEHICLES["bus-diesel"]?.price ?? 0);
+		expect(preview.data.busLine?.buses).toBe(needed);
+		expect(preview.data.refund).toBe((2 * price) / 4);
+		expect(sim.world.data.transit?.lines[line.id]?.fleet).toBe(needed);
+		expect(sim.world.balance(account) - before).toBe((2 * price) / 4);
 	});
 
 	test("a game saved mid-week with a line plays on as the running one", () => {

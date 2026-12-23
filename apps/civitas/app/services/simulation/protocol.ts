@@ -106,6 +106,8 @@ export interface ResultMessage {
 	cost?: number;
 	/** The part of `cost` paid for crossing land outside the city's jurisdiction. */
 	rightOfWay?: number;
+	/** Whole centavos paid back to the city, as for the buses sold when a line shrinks or stops. */
+	refund?: number;
 	/** Where a snapped preview placed the building, which a placement then sends. */
 	snapped?: Point;
 	/** The tiles the command touches, which the page highlights as its ghost. */

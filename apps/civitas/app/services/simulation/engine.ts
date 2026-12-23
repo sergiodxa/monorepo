@@ -137,6 +137,8 @@ export interface CommandReceipt {
 	tiles: Point[];
 	/** The part of `cost` paid for crossing land outside the actor's jurisdiction. */
 	rightOfWay?: number;
+	/** Whole centavos paid back to the actor, as for the buses sold when a line shrinks or stops. */
+	refund?: number;
 	/** The bill the command became, when it waits for a chamber's vote. */
 	bill?: string;
 	/** For a reservoir, what it holds and releases and everything it drowns. */
@@ -374,10 +376,12 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine, warnings } = plan;
+	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine, warnings, refund } =
+		plan;
 	return {
 		cost,
 		tiles,
+		...(refund === undefined ? {} : { refund }),
 		...(rightOfWay === undefined ? {} : { rightOfWay }),
 		...(reservoir === undefined ? {} : { reservoir }),
 		...(connection === undefined ? {} : { connection }),
