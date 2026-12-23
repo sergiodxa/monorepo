@@ -149,6 +149,22 @@ the `travel` table; truck-km and wear are added to the route a district already 
 traffic assignment. The daily cost is a few thousand districts, and nothing iterates over
 buildings or trucks.
 
+### Trucks on the roads, as built
+
+Each day's truck passes between districts are routed at free-flow speed, since trucks run
+before the peak, and counted on every segment in its busier direction. A pass wears the
+pavement like 1,000 cars, a tenth of them in the peak-hour equivalent the wear rate reads, and
+adds to the traffic term of the segment's wear only. The over-capacity term and the morning's
+congestion stay as the cars leave them. Road damage grows with the fourth power of axle load,
+so a compactor's 10 t rear axle matches thousands of cars; a thousand keeps the cars' own wear,
+which already counts ordinary vans and lorries, as the larger share on a busy street. An avenue
+of 1,800 an hour, half full, with 20 truck passes a day wears about twice as fast as without
+them. Every trip has a depot or a disposal site at one end, so routing takes one search from
+each depot and site, once a month.
+
+The setting `truckWear` turns it on (new games) or off (saves from before version 69, whose
+roads keep their wear).
+
 ### Settings and saves
 
 - `waste: "collected" | "off"`: collected in Realistic and Relaxed, off in Sandbox. Off makes
@@ -161,8 +177,7 @@ buildings or trucks.
 1. Waste made, depots, trucks, the open dump and the sanitary landfill, with the backlog and
    costs only. A new city starts with the province collecting and burying everything for 80 a
    tonne; the player ends that agreement to run their own service, and can ask the region back
-   later. Trucks do not yet join the traffic assignment or wear roads: the daily truck passes
-   between districts are ready, and join traffic once the bus work in the same code settles.
+   later. Trucks joined the roads after the bus lines: see "Trucks on the roads, as built".
 2. Consequences: dirt, illness, land value, approval and burning, landed close behind step 1,
    since until then an open dump costs nothing beyond its price.
 3. Recycling and the incinerator, with its power to the grid and its air pollution, both in

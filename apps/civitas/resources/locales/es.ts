@@ -802,6 +802,7 @@ export default {
 		failures: "Averías",
 		wear: "Desgaste de calles y edificios",
 		repairs: "Reparaciones",
+		truckWear: "Los camiones de basura gastan las calles",
 		busOperation: "Colectivos",
 		transitRiders: "Quién viaja en colectivo",
 		weather: "Clima diario",
@@ -875,6 +876,7 @@ export default {
 		failures: { off: "No", rare: "Pocas", normal: "Normales", frequent: "Frecuentes" },
 		wear: { on: "Sí", slow: "Lento", off: "No", original: "Como en partidas anteriores" },
 		repairs: { "crews-and-depots": "Cuadrillas desde depósitos", instant: "Instantáneas" },
+		truckWear: { on: "Sí", off: "No" },
 		busOperation: { public: "Los opera el municipio", contracted: "Tercerizados" },
 		transitRiders: {
 			everyone: "Todos a los que les conviene",

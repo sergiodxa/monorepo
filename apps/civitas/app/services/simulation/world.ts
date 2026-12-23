@@ -108,6 +108,7 @@ import type {
 	WorldStateV65,
 	WorldStateV66,
 	WorldStateV67,
+	WorldStateV68,
 } from "./types";
 import type {
 	Utilities,
@@ -384,7 +385,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 64) return migrateState(migrateV64(state));
 	if (state.version === 65) return migrateState(migrateV65(state));
 	if (state.version === 66) return migrateState(migrateV66(state));
-	if (state.version === 67) return migrateV67(state);
+	if (state.version === 67) return migrateState(migrateV67(state));
+	if (state.version === 68) return migrateV68(state);
 	return state;
 }
 
@@ -1082,7 +1084,7 @@ function migrateV66(state: WorldStateV66): WorldStateV67 {
  * which its player may switch to keeping them for building, and every government gets an empty
  * capital fund for when it does.
  */
-function migrateV67(state: WorldStateV67): WorldState {
+function migrateV67(state: WorldStateV67): WorldStateV68 {
 	let settings = { ...state.config.settings, landIncome: "spendable" as const };
 	let accounts = { ...state.accounts };
 	for (let government of Object.values(state.governments)) {
@@ -1091,6 +1093,12 @@ function migrateV67(state: WorldStateV67): WorldState {
 		if (fund !== null) accounts[fund.id] ??= fund;
 	}
 	return { ...state, version: 68, config: { ...state.config, settings }, accounts };
+}
+
+/** Version 68's roads wore without the waste trucks: the migrated game keeps that wear. */
+function migrateV68(state: WorldStateV68): WorldState {
+	let settings = { ...state.config.settings, truckWear: "off" as const };
+	return { ...state, version: 69, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1608,7 +1616,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 68,
+				version: 69,
 				config,
 				content,
 				time: 0,

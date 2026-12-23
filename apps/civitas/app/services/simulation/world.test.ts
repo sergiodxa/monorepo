@@ -78,6 +78,7 @@ import type {
 	WorldStateV64,
 	WorldStateV66,
 	WorldStateV67,
+	WorldStateV68,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -101,6 +102,7 @@ const WASTELESS: GameSettings = {
 	...DEFAULT_SETTINGS,
 	waste: "off",
 	transitRiders: "drivers",
+	truckWear: "off",
 	landIncome: "spendable",
 };
 
@@ -221,6 +223,7 @@ const LOCAL_TAXES: GameSettings = {
 	taxAssignment: "local",
 	waste: "off",
 	transitRiders: "drivers",
+	truckWear: "off",
 };
 
 /**
@@ -509,7 +512,21 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, landIncome: "spendable" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, landIncome: "spendable", truckWear: "off" },
+			},
+		});
+	});
+
+	test("a version 68 save keeps its roads wearing without the waste trucks", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { truckWear: _truckWear, ...settings } = fresh.config.settings;
+		let save: WorldStateV68 = { ...fresh, version: 68, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, truckWear: "off" } },
 		});
 	});
 
@@ -840,6 +857,7 @@ describe("migrateState", () => {
 				arrivals: "city-mix",
 				sanitation: "off",
 				transitRiders: "drivers",
+				truckWear: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -916,6 +934,7 @@ describe("migrateState", () => {
 				arrivals: "city-mix",
 				sanitation: "off",
 				transitRiders: "drivers",
+				truckWear: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -976,6 +995,7 @@ describe("migrateState", () => {
 				arrivals: "city-mix",
 				sanitation: "off",
 				transitRiders: "drivers",
+				truckWear: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1031,6 +1051,7 @@ describe("migrateState", () => {
 				arrivals: "city-mix",
 				sanitation: "off",
 				transitRiders: "drivers",
+				truckWear: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

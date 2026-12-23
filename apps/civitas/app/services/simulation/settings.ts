@@ -60,6 +60,11 @@ export interface GameSettings {
 	 * before version 41, by the rules they were played with.
 	 */
 	wear: "on" | "slow" | "off" | "original";
+	/**
+	 * Whether the waste trucks' early-morning passes wear the roads they drive, as heavy vehicles
+	 * do; `off` keeps the wear of saves from before trucks joined the roads.
+	 */
+	truckWear: "on" | "off";
 	repairs: "crews-and-depots" | "instant";
 	busOperation: "public" | "contracted";
 	/**
@@ -281,6 +286,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("failures", "infrastructure", "ADR-018", ["off", "rare", "normal", "frequent"]),
 	choice("wear", "infrastructure", "ADR-018", ["on", "slow", "off", "original"]),
 	choice("repairs", "infrastructure", "ADR-018", ["crews-and-depots", "instant"]),
+	choice("truckWear", "infrastructure", "ADR-057", ["on", "off"]),
 	choice("busOperation", "transport", "ADR-021", ["public", "contracted"]),
 	choice("transitRiders", "transport", "ADR-062", ["everyone", "drivers"]),
 	choice("weather", "environment", "ADR-036", ["normal", "steady"]),
@@ -344,6 +350,7 @@ const REALISTIC: GameSettings = {
 	failures: "normal",
 	wear: "on",
 	repairs: "crews-and-depots",
+	truckWear: "on",
 	busOperation: "public",
 	transitRiders: "everyone",
 	weather: "normal",

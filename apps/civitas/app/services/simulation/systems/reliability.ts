@@ -18,6 +18,7 @@ import type { World } from "../world";
 
 import { busFlowOn } from "../buses";
 import { DAY, MONTH, YEAR } from "../calendar";
+import { CARS_PER_TRUCK_PASS, heavyPasses } from "../heavy-vehicles";
 import { toCentavos } from "../money";
 import {
 	BROKEN_CONDITION,
@@ -74,17 +75,23 @@ const ROAD_YEARS_TO_POTHOLES = 15;
 /** How many times faster pavement wears with no maintenance than with it fully funded. */
 const UNMAINTAINED_WEAR = 10;
 
+/** A direction's day of traffic in peak hours: the peak hour carries a tenth of the day. */
+const PEAK_HOUR_DAYS = 10;
+
 /** Extra wear at design traffic, over a quiet street's weather and age. */
 const TRAFFIC_WEAR = 1.5;
 
 /**
  * Thousandths of condition a road segment loses a day: weather and age on every street, more with
- * traffic and most over capacity, all multiplied as maintenance falls short of its need.
+ * traffic and most over capacity, all multiplied as maintenance falls short of its need. `heavy`
+ * is the early-morning trucks' wear, in the same units as `utilisation`, outside the peak's load.
  */
-function roadWearRate(utilisation: number, coverage: number): number {
+function roadWearRate(utilisation: number, coverage: number, heavy = 0): number {
 	let base = (FULL_CONDITION - POTHOLE_CONDITION) / ((ROAD_YEARS_TO_POTHOLES * YEAR) / DAY);
 	let traffic =
-		1 + TRAFFIC_WEAR * utilisation + ROAD_DURABILITY.loadSensitivity * Math.max(0, utilisation - 1);
+		1 +
+		TRAFFIC_WEAR * (utilisation + heavy) +
+		ROAD_DURABILITY.loadSensitivity * Math.max(0, utilisation - 1);
 	let upkeep = 1 + (UNMAINTAINED_WEAR - 1) * (1 - Math.min(1, coverage));
 	return base * traffic * upkeep;
 }
@@ -167,11 +174,19 @@ export const reliability: System = {
 				});
 			}
 			for (let building of world.buildings()) checkFailure(ctx, building, report);
+			let trucks =
+				world.data.config.settings.truckWear === "on"
+					? heavyPasses(world)
+					: new Map<string, number>();
 			for (let segment of Object.values(world.data.roads.segments)) {
 				let design = ROAD_DESIGNS[segment.design];
 				let capacity = design === undefined ? 0 : directionCapacity(design);
 				let load = segment.flow + busFlowOn(world, segment.id);
 				let utilisation = capacity > 0 ? load / capacity : 0;
+				let heavy =
+					capacity > 0
+						? ((trucks.get(segment.id) ?? 0) * CARS_PER_TRUCK_PASS) / PEAK_HOUR_DAYS / capacity
+						: 0;
 				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
 				let coverage = maintain(world, account, segmentReplacement(world, segment), report);
 				let rate =
@@ -181,7 +196,7 @@ export const reliability: System = {
 								coverage,
 								preventiveEffect: PREVENTIVE_EFFECT,
 							})
-						: pace * roadWearRate(utilisation, coverage);
+						: pace * roadWearRate(utilisation, coverage, heavy);
 				ctx.request("condition", {
 					kind: "wear",
 					asset: { type: "road-segment", id: segment.id },
