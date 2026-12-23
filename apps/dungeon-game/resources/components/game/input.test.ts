@@ -9,6 +9,7 @@
 import { describe, expect, test } from "vitest";
 
 import { Input, PAD, readKeys, readPad } from "./input";
+import { layTouch } from "./touch";
 
 /** A gamepad with some buttons down and the stick at a point. */
 function pad(down: number[], x = 0, y = 0) {
@@ -90,5 +91,38 @@ describe("Input", () => {
 
 		input.press("ArrowLeft");
 		expect(input.device).toBe("keyboard");
+	});
+});
+
+describe("the screen", () => {
+	let layout = layTouch({ width: 667, height: 375, upright: false, peaceful: false, unit: 1.5 });
+
+	test("works together with the keyboard", () => {
+		let input = new Input();
+		input.touch.arrange(layout);
+		input.press("ArrowRight");
+		input.touch.press(1, layout.buttons.get("attack")!);
+
+		expect(input.read(null).controls).toMatchObject({ move: { x: 1, y: 0 }, attack: true });
+	});
+
+	test("letting go of everything lets go of the fingers too", () => {
+		let input = new Input();
+		input.touch.arrange(layout);
+		input.touch.press(1, layout.buttons.get("block")!);
+		input.clear();
+
+		expect(input.read(null).controls.block).toBe(false);
+	});
+
+	test("a tap waits for a step of the game", () => {
+		let input = new Input();
+		input.touch.arrange(layout);
+		input.touch.press(1, layout.buttons.get("dodge")!);
+		input.touch.lift(1);
+
+		expect(input.read(null).controls.dodge).toBe(true);
+		input.consume();
+		expect(input.read(null).controls.dodge).toBe(false);
 	});
 });

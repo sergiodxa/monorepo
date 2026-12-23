@@ -1,6 +1,7 @@
 /**
- * What the player holds, from a keyboard or a gamepad, as the controls the game understands. Both
- * work at any moment, and the last one used decides which names the page shows for the buttons.
+ * What the player holds, from a keyboard, a gamepad or the screen, as the controls the game
+ * understands. All of them work at any moment, and the last one used decides which names the page
+ * shows for the buttons, and whether the ones on the screen are there.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,8 +9,10 @@
 
 import type { Controls } from "~/app/services/game/types";
 
+import { TouchPad } from "./touch";
+
 /** The kind of device the player used last. */
-export type Device = "keyboard" | "gamepad";
+export type Device = "keyboard" | "gamepad" | "touch";
 
 /** The buttons of the game, besides moving. */
 type Button = "attack" | "block" | "dodge" | "run" | "item" | "swap";
@@ -134,6 +137,8 @@ function join(a: Controls, b: Controls): Controls {
 /** The devices of one page. */
 export class Input {
 	device: Device = "keyboard";
+	/** The fingers on the screen. */
+	readonly touch = new TouchPad();
 	#held = new Set<string>();
 	/** Keys pressed since the last step, so a tap shorter than a frame still counts. */
 	#tapped = new Set<string>();
@@ -156,8 +161,9 @@ export class Input {
 		this.#held.delete(code);
 	}
 
-	/** Lets go of every key, for when the page loses the keyboard. */
+	/** Lets go of every key and finger, for when a menu opens or the page is left. */
 	clear(): void {
+		this.touch.clear();
 		this.#held.clear();
 		this.#tapped.clear();
 	}
@@ -165,19 +171,21 @@ export class Input {
 	/** Forgets the taps once a step of the game has seen them; until then every read repeats them. */
 	consume(): void {
 		this.#tapped.clear();
+		this.touch.consume();
 	}
 
-	/** Reads both devices, and which gamepad buttons went down since the last read. */
+	/** Reads every device, and which gamepad buttons went down since the last read. */
 	read(pad: PadState | null): { controls: Controls; pressed: ReadonlySet<number> } {
 		let keyboard = readKeys(new Set([...this.#held, ...this.#tapped]));
+		let hands = join(keyboard, this.touch.controls);
 		let pressed = new Set<number>();
-		if (pad === null) return { controls: keyboard, pressed };
+		if (pad === null) return { controls: hands, pressed };
 		pad.buttons.forEach((button, index) => {
 			if (button.pressed && this.#padBefore[index] !== true) pressed.add(index);
 			this.#padBefore[index] = button.pressed;
 		});
 		let gamepad = readPad(pad);
 		if (isActive(gamepad) || pressed.size > 0) this.device = "gamepad";
-		return { controls: join(keyboard, gamepad), pressed };
+		return { controls: join(hands, gamepad), pressed };
 	}
 }

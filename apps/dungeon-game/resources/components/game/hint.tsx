@@ -1,6 +1,6 @@
 /**
  * A button of the game as it looks on the device in use, next to what it does: a key with its letter,
- * or the button of a PlayStation controller by its shape.
+ * the button of a PlayStation controller by its shape, or the drawing on the button of a screen.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,9 +11,13 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Device } from "./input";
+import type { Drawing } from "./item-art";
 import type { Grid, Palette } from "./sprite";
+import type { Use } from "./touch-view";
 
+import { ICONS } from "./gear-art";
 import { PixelIcon, px } from "./pixel-icon";
+import { TOUCH_ICONS } from "./touch-art";
 
 /** What the player can do, in the order the controls are listed. */
 export const ACTIONS = [
@@ -123,6 +127,18 @@ const LINES: Grid = [
 	"..ooooooo..",
 ];
 
+/** What each action looks like on the screen. The roll shows its use when it has another one. */
+const ON_SCREEN: Readonly<Record<Action, Drawing>> = {
+	move: TOUCH_ICONS.walk,
+	run: TOUCH_ICONS.run,
+	attack: TOUCH_ICONS.attack,
+	block: TOUCH_ICONS.block,
+	dodge: TOUCH_ICONS.dodge,
+	item: ICONS.potion,
+	swap: TOUCH_ICONS.swap,
+	pause: TOUCH_ICONS.pause,
+};
+
 namespace Cap {
 	export interface Props {
 		/** Whether it is a shoulder button of the controller instead of a key. */
@@ -177,14 +193,24 @@ namespace Button {
 		device: Device;
 		/** The name of the left stick in the player's language. */
 		stick: string;
+		/** What the roll does here, for the drawing on the screen. */
+		use?: Use;
 	}
 }
 
 /** The button of an action, as it looks on a device. */
 export function Button(handle: Handle<Button.Props>) {
 	return () => {
-		let { action, device, stick } = handle.props;
+		let { action, device, stick, use } = handle.props;
 		let shoulder = SHOULDERS[action];
+		if (device === "touch") {
+			let { grid, palette } = use === undefined ? ON_SCREEN[action] : TOUCH_ICONS[use];
+			return (
+				<span mix={css({ display: "flex", marginBlock: px(-4), alignSelf: "center" })}>
+					<PixelIcon grid={grid} palette={palette} />
+				</span>
+			);
+		}
 		if (device === "keyboard") {
 			return (
 				<span mix={css({ display: "flex", gap: px(1) })}>
@@ -212,10 +238,10 @@ namespace Hint {
 /** Shows a button and its use. */
 export function Hint(handle: Handle<Hint.Props>) {
 	return () => {
-		let { action, children, device, stick } = handle.props;
+		let { action, children, device, stick, use } = handle.props;
 		return (
 			<span mix={css({ display: "flex", gap: px(5) })}>
-				<Button action={action} device={device} stick={stick} />
+				<Button action={action} device={device} stick={stick} use={use} />
 				<span>{children}</span>
 			</span>
 		);
