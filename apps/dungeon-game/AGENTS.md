@@ -13,8 +13,11 @@ ones are open.
 - `app/services/game/` is the engine. It knows nothing about screens, sound or devices.
   `Game.step(controls)` advances one fixed step of 1/60 s and notes what happened as events;
   `Game.takeEvents()` hands them over.
-- `resources/components/game/` is everything the player sees and hears. `game.tsx` joins the engine,
-  `renderer.ts`, `sound-player.ts` and `input.ts`, and turns events into sounds, effects and notices.
+- `app/services/play/` plays it in a browser: input, sound, camera, options and the drawing of each
+  frame.
+- `resources/art/` holds every drawing, palette, letter and tilesheet, written as code.
+- `resources/components/game/` holds only components. `game.tsx` joins the engine with `renderer.ts`,
+  `sound-player.ts` and `input.ts`, and turns events into sounds, effects and notices.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules
@@ -24,13 +27,13 @@ ones are open.
 - MUST add a rule to the engine with a test that plays it through `step()`, and put its numbers in
   `balance.ts` with their unit.
 - MUST draw with grids of palette keys and near-black outlines at 16 by 24 pixels for a figure, in
-  the style of A Link to the Past; `art.test.ts` fails on a row of another length or a key without a
+  the style of A Link to the Past; `drawings.test.ts` fails on a row of another length or a key without a
   color.
 - MUST draw places (tiles, stairs, furniture, the campfire) at 32 pixels for each tile, twice the
   detail of figures, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own.
 - MUST change the town through its map in `app/services/game/town.ts` and lay it from the pieces in
-  the `town-*.ts` files; a building is put together from walls, roofs, doors and windows by its size,
-  and never drawn as one picture. A light of the town goes in `town-lights.ts`.
+  `resources/art/town/`; a building is put together from walls, roofs, doors and windows by its size,
+  and never drawn as one picture. A light of the town goes in `town/lights.ts`.
 - MUST keep the dark meaningful: nothing outside the character's light shows unless it glows.
 - MUST keep hair visible: a headpiece is an open band, never a closed helmet.
 - MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
