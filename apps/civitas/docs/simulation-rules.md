@@ -411,6 +411,12 @@ and strewn banks lose up to 5% for homes on the bank, fading out by 300 m. A rub
 (25,000, two weeks to build, 1,000 a month, 2 staff) on a bank lifts half the rubbish a day off
 its own stretch and the two above it, in proportion to its staffing.
 
+A clean river is also felt: residents within 300 m of it move the approval of the government
+that runs the sewers (`Opinion.river`), up to +2 points if everyone lives on a good bank and down
+to −4 by a foul one, scaled by how many live there and how close, and nil at 6 mg/L. A park or
+bank wetland within 3 tiles of the river counts twice towards open space by a good river
+(≤ 3 mg/L), fading to once at 6 mg/L.
+
 What the river's water does along its banks:
 
 - **Land**: a home on the bank is worth +17% by good water, +8% at 6 mg/L and −10% by foul
