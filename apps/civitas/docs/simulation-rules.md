@@ -209,6 +209,16 @@ Water producers draw from a source, `waterSource` on the type
   4×4, 250,000 over 120 days, 3,000 a month, 2 staff, 25 kW) gives 1,000 m³ a day and stands
   anywhere. The groundwater view and the inspector's water-table row show the depth to the
   aquifer wells pump, with a faint band for water 20–40 m down.
+- **Well yield** (new games, `config.groundwater`): each 250 m patch gives wells a share of their
+  capacity drawn from the seed, 40–100% inland, thinning to half at the shore over the last
+  1.5 km and never below 25% on land; a well yields its capacity × the share at its centre × what
+  the aquifer's level allows, and saved games yield in full everywhere. The groundwater view
+  colours land by that share, bluer where richer, and the inspector shows it as "Wells yield".
+  `wellOptions(world, government)` offers every well type `near` the homes (the highway's end
+  before anyone lives in town) and on the `richest` ground within the limits, with its yield,
+  construction, joining lines, monthly upkeep, wages and pumping power, and ten-year cost,
+  cheapest a m³ over ten years first; placing it at its site with `connect: true` takes it. On
+  the poorest ground a new town's first well costs under 5% of its starting treasury.
 - **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
   the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
   month's rain.
