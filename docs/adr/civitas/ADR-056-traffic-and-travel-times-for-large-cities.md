@@ -67,15 +67,16 @@ clock, for residents' opinion of their commute:
 - **Drivers:** 60% of commuters, less those the bus takes. They count congested road minutes plus
   5 minutes walking to the car and parking.
 - **Bus riders:** they count the walks, the wait and the ride of the trip they choose.
-- **Everyone else:** walks or cycles at 12 km/h.
+- **Everyone else:** half walk at 4.8 km/h and half cycle at 15 km/h, along the road; where
+  everyone may ride the buses, each takes the bus when it suits them better.
 - **Trips within a district:** two thirds of its side.
 - **Jams:** the minutes congestion adds to drivers are reported apart, as `jammed`, so the opinion
   can weigh them more.
 
-On the fixtures it reads 5.6–6.9 minutes at 100,000, 10.5 at one million and 19.8 at ten
-million, with 0.03 and 0.24 jammed minutes at one and ten million. It reads travel times
-already measured, costing 15 ms at 100,000 and about 160 ms at ten million, and is read once a
-week.
+On the fixtures it reads 6.8–8.6 minutes at 100,000, 14.1 at one million and 27.5 at ten
+million without buses, 24.3 there with its 68 lines, and 0.03 and 0.24 jammed minutes at one
+and ten million. It reads travel and bus times already measured, costing 11 ms at 100,000 and
+about 290 ms at ten million, and is read once a week.
 
 ### Traffic is assigned by junction above 20,000 residents
 

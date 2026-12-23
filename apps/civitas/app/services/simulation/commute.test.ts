@@ -1,7 +1,7 @@
 /**
  * Tests for commute minutes: each home district's commuters averaged over the jobs they reach,
- * split between car, bus and walking or cycling, slower and jammed when its roads are busy, and
- * bus riders counted at clock minutes door to door.
+ * split between car, bus and walking or cycling, slower and jammed when its roads are busy, bus
+ * riders counted at clock minutes door to door, and people without a car riding where allowed.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,17 +13,19 @@ import { describe, expect, test } from "vitest";
 import { createSmallWorld } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
+import type { GameSettings } from "./settings";
 
-import { busSkims, DEPOT_TYPE, freezeService } from "./buses";
+import { ACTIVE_PACES, activeMinutes, busSkims, DEPOT_TYPE, freezeService } from "./buses";
 import { DAY, WEEK } from "./calendar";
-import { ACTIVE_KMH, CAR_TERMINAL_MINUTES, commuteMinutes } from "./commute";
+import { CAR_TERMINAL_MINUTES, commuteMinutes } from "./commute";
 import { toCentavos } from "./money";
 import { CAR_SHARE } from "./systems/traffic";
 import { districtOf, travelSkims } from "./zones";
 
 /** A tall map with homes at its north end and jobs at its south, joined by one long road. */
-function corridorCity() {
+function corridorCity(transitRiders: GameSettings["transitRiders"] = "everyone") {
 	let sim = createSmallWorld({ width: 64, height: 320 }, { trackChanges: false });
+	sim.world.data.config.settings.transitRiders = transitRiders;
 	delete sim.world.data.limits;
 	let account = sim.world.data.governments[sim.player]?.account ?? "";
 	sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
@@ -79,7 +81,12 @@ describe("commuteMinutes", () => {
 		expect(row?.shares).toEqual({ car: CAR_SHARE, bus: 0, walk: 1 - CAR_SHARE });
 		expect(row?.byMode.car).toBeCloseTo((skims.minutes[from]?.[to] ?? 0) + CAR_TERMINAL_MINUTES, 6);
 		expect(row?.jammed).toBeCloseTo(0, 9);
-		expect(row?.byMode.walk).toBeCloseTo(((skims.km[from]?.[to] ?? 0) / ACTIVE_KMH) * 60, 6);
+		let km = skims.km[from]?.[to] ?? 0;
+		let walking = ACTIVE_PACES.reduce(
+			(sum, pace) => sum + pace.share * activeMinutes(km, pace.kmh),
+			0,
+		);
+		expect(row?.byMode.walk).toBeCloseTo(walking, 6);
 		expect(row?.minutes).toBeCloseTo(
 			CAR_SHARE * (row?.byMode.car ?? 0) + (1 - CAR_SHARE) * (row?.byMode.walk ?? 0),
 			6,
@@ -105,18 +112,7 @@ describe("commuteMinutes", () => {
 
 	test("counts bus riders at clock minutes, shorter than the minutes they weigh", () => {
 		let { sim, homes, jobs, depot } = corridorCity();
-		let stop = (building: { x: number; y: number }) =>
-			Object.values(sim.world.data.roads.nodes).sort(
-				(a, b) => Math.abs(a.y - building.y) - Math.abs(b.y - building.y),
-			)[0]?.id ?? "";
-		sim.execute({
-			type: "create-bus-line",
-			actor: sim.player,
-			waypoints: [stop(homes), stop(jobs)],
-			frequency: 10,
-			depot,
-		});
-		freezeService(sim.world);
+		drawLine(sim, [homes, jobs], depot, 10);
 		let from = districtOf(sim.world, homes);
 		let to = districtOf(sim.world, jobs);
 		let skims = busSkims(sim.world);
@@ -129,4 +125,52 @@ describe("commuteMinutes", () => {
 		expect(skims?.real[from * count + to]).toBeLessThan(skims?.minutes[from * count + to] ?? 0);
 		expect(row?.byMode.bus).toBeGreaterThan(row?.byMode.car ?? 0);
 	});
+
+	test("a frequent line shortens the average commute once people without a car may ride", () => {
+		let before = corridorCity();
+		let from = districtOf(before.sim.world, before.homes);
+		let alone = commuteMinutes(before.sim.world).find((commute) => commute.district === from);
+		let served = corridorCity();
+		drawLine(served.sim, [served.homes, served.jobs], served.depot, 20);
+
+		let row = commuteMinutes(served.sim.world).find((commute) => commute.district === from);
+
+		expect(alone?.noBus).toBe(1);
+		expect(row?.noBus).toBe(0);
+		expect(row?.shares.walk).toBeLessThan(1 - CAR_SHARE);
+		expect(row?.minutes).toBeLessThan((alone?.minutes ?? 0) - 1);
+	});
+
+	test("leaves everyone without a car on foot in a game where only drivers ride", () => {
+		let { sim, homes, jobs, depot } = corridorCity("drivers");
+		drawLine(sim, [homes, jobs], depot, 20);
+		let from = districtOf(sim.world, homes);
+
+		let row = commuteMinutes(sim.world).find((commute) => commute.district === from);
+
+		expect(row?.shares.bus).toBeGreaterThan(0);
+		expect(row?.shares.walk).toBeCloseTo(1 - CAR_SHARE, 9);
+	});
 });
+
+/** Draws a bus line between the road nodes nearest `ends`, at `frequency` an hour, and freezes the week's service. */
+function drawLine(
+	sim: Simulation,
+	ends: ReadonlyArray<{ x: number; y: number }>,
+	depot: string,
+	frequency: number,
+) {
+	let nearest = (building: { x: number; y: number }) =>
+		Object.values(sim.world.data.roads.nodes).sort(
+			(a, b) => Math.abs(a.y - building.y) - Math.abs(b.y - building.y),
+		)[0]?.id ?? "";
+	sim.execute({
+		type: "create-bus-line",
+		actor: sim.player,
+		waypoints: ends.map(nearest),
+		frequency,
+		depot,
+	});
+	freezeService(sim.world);
+	sim.world.data.time += 1;
+}

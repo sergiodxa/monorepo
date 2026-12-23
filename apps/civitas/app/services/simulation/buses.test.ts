@@ -242,7 +242,7 @@ describe("bus lines", () => {
 		expect(busShare(Infinity, car.minutes, car.km, 0.25)).toBe(0);
 	});
 
-	test("a save from before bus lines gains the bus depot and plays without lines", () => {
+	test("a save from before bus lines gains the bus depot, plays without lines and lets only drivers ride", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		let saved = structuredClone(sim.snapshot()) as unknown as WorldStateV63;
 		let buildings = { ...saved.content.buildings };
@@ -251,7 +251,8 @@ describe("bus lines", () => {
 
 		let world = World.fromJSON(old);
 
-		expect(world.data.version).toBe(65);
+		expect(world.data.version).toBe(66);
+		expect(world.data.config.settings.transitRiders).toBe("drivers");
 		expect(world.content.buildings[DEPOT_TYPE]?.capabilities.busBerths).toBe(40);
 		expect(world.data.transit).toBeUndefined();
 	});

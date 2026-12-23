@@ -92,7 +92,7 @@ import { capabilitiesOf } from "./technology";
 import { emptyMeter, emptyStats, migrateState } from "./world";
 
 /** The default settings without waste, as every save from before waste restores. */
-const WASTELESS: GameSettings = { ...DEFAULT_SETTINGS, waste: "off" };
+const WASTELESS: GameSettings = { ...DEFAULT_SETTINGS, waste: "off", transitRiders: "drivers" };
 
 /** A fresh small world playing without waste, as every save from before waste restores. */
 function wastelessWorld(): WorldState {
@@ -206,7 +206,12 @@ describe("schedule", () => {
 });
 
 /** Settings under which the city levies every tax and makes no waste, as every save before levies. */
-const LOCAL_TAXES: GameSettings = { ...DEFAULT_SETTINGS, taxAssignment: "local", waste: "off" };
+const LOCAL_TAXES: GameSettings = {
+	...DEFAULT_SETTINGS,
+	taxAssignment: "local",
+	waste: "off",
+	transitRiders: "drivers",
+};
 
 /**
  * Argentina without the province's cities, founding policies or chambers, as every save before them was
@@ -786,6 +791,7 @@ describe("migrateState", () => {
 				ownership: "residents",
 				arrivals: "city-mix",
 				sanitation: "off",
+				transitRiders: "drivers",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -860,6 +866,7 @@ describe("migrateState", () => {
 				ownership: "residents",
 				arrivals: "city-mix",
 				sanitation: "off",
+				transitRiders: "drivers",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -918,6 +925,7 @@ describe("migrateState", () => {
 				ownership: "residents",
 				arrivals: "city-mix",
 				sanitation: "off",
+				transitRiders: "drivers",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -971,6 +979,7 @@ describe("migrateState", () => {
 				ownership: "residents",
 				arrivals: "city-mix",
 				sanitation: "off",
+				transitRiders: "drivers",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

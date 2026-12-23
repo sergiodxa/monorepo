@@ -75,7 +75,7 @@ export interface CityLimits {
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
 /** The settings of a save from before waste collection. */
-type SettingsBeforeWaste = Omit<GameSettings, "waste">;
+type SettingsBeforeWaste = Omit<GameSettings, "waste" | "transitRiders">;
 
 /** The settings of a save from before sanitation. */
 type SettingsBeforeSanitation = Omit<SettingsBeforeWaste, "sanitation">;
@@ -595,7 +595,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 65;
+	version: 66;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -868,13 +868,19 @@ export interface WorldStateV61 extends Omit<WorldState, "version" | "config"> {
 }
 
 /** A save from before bus lines: its content has no bus depot, and it runs no lines. */
-export interface WorldStateV63 extends Omit<WorldState, "version"> {
+export interface WorldStateV63 extends Omit<WorldStateV65, "version"> {
 	version: 63;
 }
 
 /** A save whose catalog may lack the waste buildings added since it was made. */
-export interface WorldStateV64 extends Omit<WorldState, "version"> {
+export interface WorldStateV64 extends Omit<WorldStateV65, "version"> {
 	version: 64;
+}
+
+/** A save from before people without a car rode the buses: only drivers weighed them. */
+export interface WorldStateV65 extends Omit<WorldState, "version" | "config"> {
+	version: 65;
+	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "transitRiders"> };
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -2044,6 +2050,7 @@ export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV65
 	| WorldStateV64
 	| WorldStateV63
 	| WorldStateV56

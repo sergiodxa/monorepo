@@ -57,6 +57,11 @@ export interface GameSettings {
 	wear: "on" | "slow" | "off" | "original";
 	repairs: "crews-and-depots" | "instant";
 	busOperation: "public" | "contracted";
+	/**
+	 * Who rides the buses: every commuter for whom the bus beats their other way to work, or
+	 * only drivers, as games saved before people without a car rode played.
+	 */
+	transitRiders: "everyone" | "drivers";
 	weather: "normal" | "steady";
 	climateTrend: "none" | "warming";
 	hazards: "on" | "off";
@@ -266,6 +271,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("wear", "infrastructure", "ADR-018", ["on", "slow", "off", "original"]),
 	choice("repairs", "infrastructure", "ADR-018", ["crews-and-depots", "instant"]),
 	choice("busOperation", "transport", "ADR-021", ["public", "contracted"]),
+	choice("transitRiders", "transport", "ADR-062", ["everyone", "drivers"]),
 	choice("weather", "environment", "ADR-036", ["normal", "steady"]),
 	choice("climateTrend", "environment", "ADR-036", ["none", "warming"]),
 	choice("hazards", "environment", "ADR-038", ["on", "off"]),
@@ -326,6 +332,7 @@ const REALISTIC: GameSettings = {
 	wear: "on",
 	repairs: "crews-and-depots",
 	busOperation: "public",
+	transitRiders: "everyone",
 	weather: "normal",
 	climateTrend: "none",
 	hazards: "on",

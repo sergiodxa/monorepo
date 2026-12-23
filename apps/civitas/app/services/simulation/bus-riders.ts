@@ -12,8 +12,10 @@ import type { BusLine, BusService } from "./types";
 import type { World } from "./world";
 
 import {
+	ACTIVE_PACES,
 	BUS_VEHICLE,
 	busShare,
+	everyoneRides,
 	fleetNeeded,
 	fareIn,
 	legMinutes,
@@ -24,6 +26,7 @@ import {
 	routeThrough,
 	routeTraffic,
 	stopsAlong,
+	walkerShare,
 	weekCarPerKm,
 } from "./buses";
 import { toCentavos } from "./money";
@@ -109,7 +112,8 @@ export function previewDemand(world: World): CommuteDemand {
 
 /**
  * Rides a working day on each line of `service`, both ways: every pair's drivers times the
- * bus's share of them, counted on the line the trip ends on.
+ * bus's share of them and, where everyone rides, its commuters without a car times their share,
+ * counted on the line the trip ends on.
  */
 export function ridersOf(
 	world: World,
@@ -121,6 +125,7 @@ export function ridersOf(
 	if (service.length === 0) return riders;
 	let car = travelSkims(world);
 	let perKm = weekCarPerKm(world);
+	let walkers = everyoneRides(world) ? 1 - CAR_SHARE : 0;
 	let count = skims.count;
 	for (let from = 0; from < count; from++) {
 		let production = demand.productions[from] ?? 0;
@@ -136,16 +141,15 @@ export function ridersOf(
 			let line = skims.line[row + to] ?? -1;
 			if (line < 0) continue;
 			let carried = service[line]?.carried ?? 1;
-			let share =
-				carried *
-				busShare(
-					skims.minutes[row + to] ?? Infinity,
-					car.minutes[from]?.[to] ?? Infinity,
-					car.km[from]?.[to] ?? Infinity,
-					perKm,
-				);
+			let bus = skims.minutes[row + to] ?? Infinity;
+			let km = car.km[from]?.[to] ?? Infinity;
+			let share = carried * busShare(bus, car.minutes[from]?.[to] ?? Infinity, km, perKm);
+			let walking = ACTIVE_PACES.reduce(
+				(sum, pace) => sum + pace.share * carried * walkerShare(bus, km, pace.kmh),
+				0,
+			);
 			let trips = (production * (weights[to] ?? 0)) / sum;
-			riders[line] = (riders[line] ?? 0) + 2 * trips * CAR_SHARE * share;
+			riders[line] = (riders[line] ?? 0) + 2 * trips * (CAR_SHARE * share + walkers * walking);
 		}
 	}
 	return riders;

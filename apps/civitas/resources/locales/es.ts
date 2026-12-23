@@ -802,6 +802,7 @@ export default {
 		wear: "Desgaste de calles y edificios",
 		repairs: "Reparaciones",
 		busOperation: "Colectivos",
+		transitRiders: "Quién viaja en colectivo",
 		weather: "Clima diario",
 		climateTrend: "Cambio climático",
 		hazards: "Desastres naturales",
@@ -869,6 +870,10 @@ export default {
 		wear: { on: "Sí", slow: "Lento", off: "No", original: "Como en partidas anteriores" },
 		repairs: { "crews-and-depots": "Cuadrillas desde depósitos", instant: "Instantáneas" },
 		busOperation: { public: "Los opera el municipio", contracted: "Tercerizados" },
+		transitRiders: {
+			everyone: "Todos a los que les conviene",
+			drivers: "Solo quienes tienen auto",
+		},
 		weather: { normal: "Variable", steady: "Estable" },
 		climateTrend: { none: "Estable", warming: "Calentamiento" },
 		hazards: { on: "Sí", off: "No" },

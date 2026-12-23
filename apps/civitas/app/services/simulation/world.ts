@@ -105,6 +105,7 @@ import type {
 	WorldStateV62,
 	WorldStateV63,
 	WorldStateV64,
+	WorldStateV65,
 } from "./types";
 import type {
 	Utilities,
@@ -377,7 +378,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 61) return migrateState(migrateV61(state));
 	if (state.version === 62) return migrateState(migrateV62(state));
 	if (state.version === 63) return migrateState(migrateV63(state));
-	if (state.version === 64) return migrateV64(state);
+	if (state.version === 64) return migrateState(migrateV64(state));
+	if (state.version === 65) return migrateV65(state);
 	return state;
 }
 
@@ -1045,7 +1047,7 @@ function migrateV63(state: WorldStateV63): WorldStateV64 {
  * Gives a save every core waste building its catalog lacks, so a city that starts its own
  * collection can build depots, landfills and the sorting plant the game now offers.
  */
-function migrateV64(state: WorldStateV64): WorldState {
+function migrateV64(state: WorldStateV64): WorldStateV65 {
 	let buildings = { ...state.content.buildings };
 	for (let [id, type] of Object.entries(coreContent().buildings)) {
 		if (type.category === "waste" && buildings[id] === undefined) {
@@ -1053,6 +1055,15 @@ function migrateV64(state: WorldStateV64): WorldState {
 		}
 	}
 	return { ...state, version: 65, content: { ...state.content, buildings } };
+}
+
+/**
+ * Version 65 let only drivers ride the buses: the migrated game keeps that rule, which its
+ * player may switch to everyone.
+ */
+function migrateV65(state: WorldStateV65): WorldState {
+	let settings = { ...state.config.settings, transitRiders: "drivers" as const };
+	return { ...state, version: 66, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1568,7 +1579,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 65,
+				version: 66,
 				config,
 				content,
 				time: 0,

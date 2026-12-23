@@ -11,15 +11,18 @@ import type { CommuteDemand } from "./bus-riders";
 import type { World } from "./world";
 
 import { commuteDemand } from "./bus-riders";
-import { busShare, busSkims, weekCarPerKm, weekService } from "./buses";
+import {
+	ACTIVE_PACES,
+	activeMinutes,
+	busShare,
+	busSkims,
+	everyoneRides,
+	walkerShare,
+	weekCarPerKm,
+	weekService,
+} from "./buses";
 import { CAR_SHARE, COMMUTE_DETERRENCE } from "./systems/traffic";
 import { districtOf, districts, travelSkims } from "./zones";
-
-/**
- * The pace of commuters who neither drive nor ride a bus, in km/h: a mix of walking and
- * cycling, so a long trip on foot or by bike counts at a pace people actually keep.
- */
-export const ACTIVE_KMH = 12;
 
 /** A car's pace on the streets of a trip within one district, in km/h. */
 export const LOCAL_CAR_KMH = 25;
@@ -38,6 +41,8 @@ export interface DistrictCommute {
 	 * over every commuter: the minutes people resent most.
 	 */
 	jammed: number;
+	/** The share of the district's commuters whose trip to another district no bus line serves. */
+	noBus: number;
 	/** Average minutes of the commuters each way of travelling takes; 0 where none use it. */
 	byMode: { car: number; bus: number; walk: number };
 	/** The share of the district's commuters each way of travelling takes. */
@@ -70,6 +75,7 @@ interface Tally {
 	busMinutes: number;
 	walkMinutes: number;
 	jammed: number;
+	noBus: number;
 }
 
 /** Averages each district's commuters' minutes over the jobs the gravity model sends them to. */
@@ -78,6 +84,7 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 	let bus = busSkims(world);
 	let service = weekService(world);
 	let perKm = weekCarPerKm(world);
+	let everyone = everyoneRides(world) ? 1 : 0;
 	let residents = residentsByDistrict(world);
 	let localKm = withinDistrictKm(world);
 	let count = demand.productions.length;
@@ -100,6 +107,7 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			busMinutes: 0,
 			walkMinutes: 0,
 			jammed: 0,
+			noBus: 0,
 		};
 		for (let to = 0; to < count; to++) {
 			let trips = (weights[to] ?? 0) / sum;
@@ -113,15 +121,21 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			let line = bus === null ? -1 : (bus.line[from * count + to] ?? -1);
 			let carried = service[line]?.carried ?? 1;
 			let share = to === from ? 0 : carried * busShare(riding, driving, km, perKm);
+			if (to !== from && line < 0) tally.noBus += trips;
 			let drivers = trips * CAR_SHARE * (1 - share);
 			tally.car += drivers;
 			tally.carMinutes += drivers * (driving + CAR_TERMINAL_MINUTES);
 			tally.jammed += drivers * Math.max(0, driving - free);
-			tally.bus += trips * CAR_SHARE * share;
-			tally.busMinutes +=
-				share > 0 ? trips * CAR_SHARE * share * (bus?.real[from * count + to] ?? 0) : 0;
-			tally.walk += trips * (1 - CAR_SHARE);
-			tally.walkMinutes += trips * (1 - CAR_SHARE) * (km / ACTIVE_KMH) * 60;
+			let riders = trips * CAR_SHARE * share;
+			for (let pace of ACTIVE_PACES) {
+				let people = trips * (1 - CAR_SHARE) * pace.share;
+				let boarding = to === from ? 0 : everyone * carried * walkerShare(riding, km, pace.kmh);
+				riders += people * boarding;
+				tally.walk += people * (1 - boarding);
+				tally.walkMinutes += people * (1 - boarding) * activeMinutes(km, pace.kmh);
+			}
+			tally.bus += riders;
+			tally.busMinutes += riders > 0 ? riders * (bus?.real[from * count + to] ?? 0) : 0;
 		}
 		let total = tally.car + tally.bus + tally.walk;
 		if (total <= 0) continue;
@@ -130,6 +144,7 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			residents: residents[from] ?? 0,
 			minutes: (tally.carMinutes + tally.busMinutes + tally.walkMinutes) / total,
 			jammed: tally.jammed / total,
+			noBus: tally.noBus / total,
 			byMode: {
 				car: tally.car > 0 ? tally.carMinutes / tally.car : 0,
 				bus: tally.bus > 0 ? tally.busMinutes / tally.bus : 0,

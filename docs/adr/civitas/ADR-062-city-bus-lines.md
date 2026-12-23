@@ -89,8 +89,11 @@ land value. A game saved mid-week plays on exactly as the running one.
 - **Walking and waiting count double.** A minute walking to the stop or waiting weighs twice a
   minute riding, the usual weight in transport appraisal. Short trips, mostly walk and wait, win
   few drivers, and long ones win most.
-- **Who rides.** Buses draw only from drivers. The 40% of commuters the traffic model leaves out
-  of cars (walking, cycling, lifts) are untouched, so every rider is a car trip saved.
+- **Who rides.** Drivers, and, with the setting `transitRiders` at `everyone` (the default), the
+  40% of commuters the traffic model leaves out of cars. Half of those walk at 4.8 km/h and half
+  cycle at 15 km/h; each chooses by the same logit between the bus and their own minutes along
+  the road. With `drivers`, as games saved before version 66 play, only drivers ride and every
+  rider is a car trip saved.
 - **Drivers choose by logit**, at 0.1 a minute of difference, between that and the car's
   congested minutes plus its running cost per km and a 0.8 trip cost. Each pair of districts
   keeps the drivers who stay in the car, `1 − share`. With no line serving a pair, everyone
@@ -173,6 +176,9 @@ The transport advisor proposes lines and passes on riders' complaints; there is 
 
 ### Saves
 
+Version 66 adds the setting `transitRiders`: new games let everyone ride, and older saves keep
+`drivers`, so their riders and fares stay as they were until the player switches it.
+
 Version 64 adds the core pack's transport types to a save's building catalog, so an old city can
 place a depot. `transit` is optional and stays absent until the first line, or until the advisor
 proposes one, so a city without lines saves and plays as before. Line numbers, wanted riders,
@@ -183,6 +189,9 @@ lines with no complaints and no proposal yet.
 
 ### Positive
 
+- **A good network shortens commutes.** On the 10M fixture its 68 lines bring the average
+  commute from 27.5 to 24.3 minutes, with 13.9% of commuters aboard, most of them people who
+  would otherwise walk or cycle for 49 minutes.
 - **Buses pay for themselves where they run full.** On the 100k fixture, 11 short lines cut
   commuting car-km and peak vehicle-hours by a third, for a monthly surplus at the default fare.
 - **The player sees the whole cost**, crew wages included, before drawing a line.
@@ -194,9 +203,8 @@ lines with no complaints and no proposal yet.
 - **Approval does not see commutes.** Opinion has no commute component, so buses move approval
   only through street wear. A commute component is its own step.
 - **Riders are counted on their last line**, and room aboard is checked per line, not per leg.
-- **Walkers and cyclists stay where they are.** Buses draw only from drivers, so the 40% of
-  commuters out of cars never move to a bus, and a bus never takes a walker or cyclist off the
-  street. Later work on walking and bikes needs a choice among all modes.
+- **People without a car never take a car.** They choose between the bus and walking or cycling
+  only; lifts and car ownership wait for a choice among all modes.
 - **Crews are paid, not hired.** They take no jobs from the labour force yet.
 
 ### Neutral

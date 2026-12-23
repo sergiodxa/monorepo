@@ -682,6 +682,34 @@ export function busShare(busMinutes: number, carMinutes: number, carKm: number, 
 }
 
 /**
+ * How commuters without a car get to work without a bus: half walk and half cycle, each at the
+ * pace in km/h they keep over a whole commute.
+ */
+export const ACTIVE_PACES: ReadonlyArray<{ share: number; kmh: number }> = [
+	{ share: 0.5, kmh: 4.8 },
+	{ share: 0.5, kmh: 15 },
+];
+
+/** Minutes to cover `km` by road at `kmh`. */
+export function activeMinutes(km: number, kmh: number): number {
+	return (km / kmh) * 60;
+}
+
+/**
+ * The share of commuters without a car, going `km` by road at `kmh` on foot or by bike, who
+ * take the bus instead: a logit on the bus's generalised minutes against their own.
+ */
+export function walkerShare(busMinutes: number, km: number, kmh: number) {
+	if (!Number.isFinite(busMinutes) || !Number.isFinite(km)) return 0;
+	return 1 / (1 + Math.exp(MODE_SCALE * (busMinutes - activeMinutes(km, kmh))));
+}
+
+/** Whether people without a car ride the buses in `world`, as its settings say. */
+export function everyoneRides(world: World): boolean {
+	return world.data.config.settings.transitRiders === "everyone";
+}
+
+/**
  * The service every line runs this week, frozen at the week's start in `transit.service` so the
  * week's traffic, riders and bus traffic read one set of figures; a line lacking buses for its
  * frequency runs what its fleet sustains.
