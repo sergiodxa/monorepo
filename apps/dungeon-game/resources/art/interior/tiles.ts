@@ -1,6 +1,7 @@
 /**
  * The furniture of the Guild, the smith and the shop as 32 by 32 tiles: counters that go from wall to
- * wall, cases, the forge, and what hangs from the walls. Every piece uses the colors of the town.
+ * wall, cases, the forge, and what hangs from the walls. Every piece uses the colors of the town, and
+ * the pieces of the church join them on one sheet.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -12,6 +13,8 @@ import type { TileSet } from "../tiles";
 import { band, grain, Sketch, TILE } from "../sketch";
 import { carveForge } from "../town/forge";
 import { ground, outline, PROP_TILES } from "../town/props";
+
+import { CHURCH_TILES } from "./church";
 
 /** The three buildings with a counter inside. */
 export type Trade = "guild" | "smith" | "shop";
@@ -651,6 +654,7 @@ function runners(): TileSet {
 /** Every piece of furniture. */
 export const INTERIOR_TILES: TileSet = {
 	...PROP_TILES,
+	...CHURCH_TILES,
 	...FULL,
 	...drawCounter("guild").cut("counter-guild"),
 	...drawCounter("smith").cut("counter-smith"),

@@ -1,5 +1,5 @@
 /**
- * Checks the furniture of the Guild, the smith and the shop: every tile is whole and has its colors,
+ * Checks the furniture of the Guild, the smith, the shop and the church: every tile is whole and has its colors,
  * every piece named exists, the counters end on the same row, and everything stays inside of the room.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { SCREEN, TILE } from "~/app/services/game/floor";
+import { createChurch, isSolid, SCREEN, TILE } from "~/app/services/game/floor";
 
 import { TILE as CELL } from "../sketch";
 import { DUNGEON_TILES, HOME_TILES } from "../tiles";
@@ -16,8 +16,9 @@ import { TOWN_PALETTE } from "../town/palette";
 
 import type { Trade } from "./tiles";
 
+import { CHURCH_PALETTE, SUNBEAM_COLORS } from "./church";
 import { INTERIOR_PALETTES } from "./colors";
-import { layInterior } from "./layout";
+import { layChurch, layInterior } from "./layout";
 import { INTERIOR_TILES } from "./tiles";
 
 const TRADES: ReadonlyArray<Trade> = ["guild", "smith", "shop"];
@@ -34,7 +35,7 @@ describe("the furniture of the trades", () => {
 			expect(grid, name).toHaveLength(CELL);
 			for (let row of grid) expect(row, name).toHaveLength(CELL);
 		}
-		expect(uncolored(INTERIOR_TILES, TOWN_PALETTE)).toEqual([]);
+		expect(uncolored(INTERIOR_TILES, { ...TOWN_PALETTE, ...SUNBEAM_COLORS })).toEqual([]);
 	});
 
 	test("the walls and the floor of every room have all their colors", () => {
@@ -67,5 +68,33 @@ describe("the furniture of the trades", () => {
 			return isLow && tiles.some(({ x }) => x + TILE > 9 * TILE && x < 11 * TILE);
 		});
 		expect(blocking).toEqual([]);
+	});
+});
+
+describe("the church", () => {
+	test("its walls and its floor have all their colors", () => {
+		expect(uncolored(DUNGEON_TILES, CHURCH_PALETTE)).toEqual([]);
+	});
+
+	test("only names tiles that exist, inside of the room", () => {
+		let { flat, standing, sunbeams } = layChurch();
+		let tiles = [...flat, ...sunbeams, ...standing.flatMap((piece) => piece.tiles)];
+
+		expect(standing.every((piece) => piece.tiles.length > 0)).toBe(true);
+		for (let { tile, x, y } of tiles) {
+			expect(INTERIOR_TILES, tile).toHaveProperty(tile);
+			expect(x).toBeGreaterThanOrEqual(0);
+			expect(x + TILE).toBeLessThanOrEqual(SCREEN.width);
+			expect(y).toBeGreaterThanOrEqual(0);
+			expect(y + TILE).toBeLessThanOrEqual(SCREEN.height);
+		}
+	});
+
+	test("what stands is on solid ground, so nobody walks through it", () => {
+		let room = createChurch();
+
+		for (let { foot, tiles } of layChurch().standing) {
+			for (let { x } of tiles) expect(isSolid(room, x + TILE / 2, foot - 8)).toBe(true);
+		}
 	});
 });

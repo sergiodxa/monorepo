@@ -414,6 +414,23 @@ const recipes = {
 		],
 		effects: [{ type: "reverb", size: 0.8, mix: 0.4 }],
 	}),
+	/** The fight's music is in D, so every variant rises to that note and only its brightness changes. */
+	noticed: (v: number): Recipe => ({
+		blips: [81, 86].map((pitch, index) => ({
+			instrument: {
+				oscillators: [
+					{ waveform: "square", gain: 0.5 },
+					{ waveform: "triangle", gain: 0.6 },
+				],
+				envelope: strike(0.005, index === 0 ? 0.07 : 0.2),
+				filter: { type: "lowpass", cutoff: 1500 + v * 250, envelope: 2600 },
+				gain: 0.5 + index * 0.1,
+			},
+			pitch,
+			at: index * 0.15,
+		})),
+		effects: [{ type: "reverb", size: 0.3, mix: 0.15 }],
+	}),
 	flap: (v: number): Recipe => ({
 		blips: [0, 0.14, 0.28].map((at, index) => ({
 			instrument: noise(0.012, 0.05, 0.42 - index * 0.08, {

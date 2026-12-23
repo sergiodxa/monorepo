@@ -482,7 +482,7 @@ describe("doors", () => {
 		expect(game.nearby()?.kind).toBe("door");
 	});
 
-	test.each(["guild", "smith", "shop"] as const)("the one of %s opens", (id) => {
+	test.each(["guild", "smith", "shop", "church"] as const)("the one of %s opens", (id) => {
 		let game = goOut();
 		game.people = [];
 		walkTo(game, doorstep(game, id));
@@ -491,7 +491,7 @@ describe("doors", () => {
 		expect(game).toMatchObject({ place: "interior", building: id, weaponsAway: true });
 	});
 
-	test.each(["church", "house-1", "house-2", "house-3", "house-4", "house-5"] as const)(
+	test.each(["house-1", "house-2", "house-3", "house-4", "house-5"] as const)(
 		"the one of %s is closed",
 		(id) => {
 			let game = goOut();
@@ -544,7 +544,7 @@ describe("walking into a door", () => {
 	test("a closed one stays quiet, and walking along a front goes past an open one", () => {
 		let game = goOut();
 		game.people = [];
-		Object.assign(game.hero, doorstep(game, "church"));
+		Object.assign(game.hero, doorstep(game, "house-1"));
 		expect(hold(game, { move: UP }, 1)).not.toContain("closed");
 
 		let door = doorstep(game, "smith");

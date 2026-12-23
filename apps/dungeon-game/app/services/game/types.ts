@@ -117,6 +117,12 @@ export interface Foe extends Vector {
 	armor: Protection;
 	/** Wounds left before it falls. */
 	life: number;
+	/** Seconds left on fire; zero for one that is not burning. */
+	burning: number;
+	/** Seconds left of the sign that it has noticed the character; zero while it shows none. */
+	noticed: number;
+	/** Whether a hit it never saw coming woke it, until it turns to the character and shows its sign. */
+	surprised: boolean;
 	walked: number;
 }
 
@@ -147,7 +153,10 @@ export interface Fixture extends Vector {
 		| "embers"
 		| "door"
 		| "dungeon"
-		| "counter";
+		| "counter"
+		| "altar";
+	/** The god an altar of the church is for. */
+	god?: GodId;
 	/** The building a door or a counter belongs to; a door seen from inside leads to the street. */
 	building?: BuildingId;
 }
@@ -167,6 +176,9 @@ export type BuildingId =
 
 /** The buildings that trade, each with a keeper behind a counter. */
 export type TradeId = "guild" | "smith" | "shop";
+
+/** The buildings of the town the character can go inside of, besides their home. */
+export type InteriorId = TradeId | "church";
 
 /** The keeper of a building that trades, who stays behind the counter and faces down. */
 export interface Keeper extends Vector {
@@ -300,8 +312,46 @@ export interface Belt {
 	selected: BeltItem;
 }
 
+/** The gods the character can choose from, in the order their altars stand in the church. */
+export const GODS = ["tyr", "neith", "kagutsuchi"] as const;
+
+/** One of the gods. */
+export type GodId = (typeof GODS)[number];
+
+/** What a job of the Guild asks for: foes of a species, crystals brought out, or a floor reached. */
+export type JobGoal =
+	| { kind: "hunt"; species: FoeSpecies; count: number }
+	| { kind: "crystals"; count: number }
+	| { kind: "depth"; floor: number };
+
+/** A job on the Guild's board. */
+export interface Job {
+	/** The same day, seed and place on the board always give the same one. */
+	id: string;
+	goal: JobGoal;
+	/** The coins paid for it. */
+	pay: number;
+	/** The last day it can be handed in. */
+	due: number;
+}
+
+/** What the character has to do with the Guild's jobs. */
+export interface JobLog {
+	/** The job taken, with how much of it is done; one at a time. */
+	taken: (Job & { done: number }) | null;
+	/** Today's jobs already taken, which the board no longer offers. */
+	closed: string[];
+	/** The deepest floor reached when the day began, which today's jobs fit all day long. */
+	depth?: number;
+}
+
 /** What stays between trips. */
 export interface Progress {
+	/** The god chosen in the church, for the whole playthrough; null until then. */
+	god: GodId | null;
+	/** How the town sees the character, from 0 to 100. */
+	reputation: number;
+	jobs: JobLog;
 	day: number;
 	/** The hour, from 0 up to 24. */
 	time: number;
@@ -359,7 +409,11 @@ export interface GameEvent extends Vector {
 		| "swapped"
 		| "recalling"
 		| "interrupted"
-		| "recalled";
+		| "recalled"
+		| "chosen"
+		| "job-ready"
+		| "job-failed"
+		| "noticed";
 	/** The piece of gear that is about to break, or that broke. */
 	piece?: GearKind;
 }

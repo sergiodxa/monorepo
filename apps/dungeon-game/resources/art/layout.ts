@@ -131,6 +131,7 @@ const POSTS: Readonly<Record<string, ReadonlyArray<number>>> = {
 	guild: [8, 11],
 	smith: [],
 	shop: [],
+	church: [],
 };
 
 /** The far wall of a column: a door's frame, a buttress, a niche, or plain with a few marks. */
@@ -226,7 +227,7 @@ export function layRoom(
 	let layout: Layout = { ground: [], pillars: [], veins: [] };
 	let face = styleFace(plan, { building, place }, random);
 	let stone = stoneFloor(plan, random);
-	let isWooden = place !== "floor" && building !== "smith";
+	let isWooden = place !== "floor" && building !== "smith" && building !== "church";
 	for (let row = 0; row < ROOM.rows; row++) {
 		for (let column = 0; column < ROOM.columns; column++) {
 			let at = { x: column * TILE, y: row * TILE };

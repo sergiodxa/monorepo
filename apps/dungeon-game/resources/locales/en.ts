@@ -43,7 +43,9 @@ export default {
 	},
 	prompts: {
 		bed: "Sleep until tomorrow",
-		statue: "Pray to Týr",
+		statue: "Pray to {$god}",
+		statueNone: "Pray",
+		altar: "Kneel before {$god}",
 		"stairs-down": "Go down to the dungeon",
 		"stairs-up": "Leave the dungeon",
 		deeper: "Go down to floor {$floor}",
@@ -61,8 +63,14 @@ export default {
 	},
 	notices: {
 		slept: "You slept. Day {$day}.",
-		grew: "Týr writes what you learned: {$list}.",
-		unmoved: "Týr has nothing new to write. Fight, then come back.",
+		grew: "{$god} writes what you learned: {$list}.",
+		grewAlone: "What you learned is written down: {$list}.",
+		unmoved: "{$god} has nothing new to write. Fight, then come back.",
+		godless: "There is nothing new to write. You can choose a god in the church.",
+		altars: "Choose your god at one of the altars. The door is open if you need to think.",
+		chosen: "You worship {$god} now. Pray at home, and what you learned will be written down.",
+		jobReady: "You finished the Guild's job. Hand it in by day {$day}.",
+		jobFailed: "The Guild's job ran out of days. They think less of you now.",
 		rescued: "Somebody carried you home. What you had learned is lost.",
 		rescuedBag:
 			"Somebody carried you home. What you had learned is lost, and your bag is still down there.",
@@ -82,10 +90,7 @@ export default {
 		recalled: "The stone brought you to the entrance, with everything you gathered.",
 		town: "The town. The dungeon's entrance is in the main square.",
 	},
-	closed: {
-		church: "The church is not open yet.",
-		house: "Nobody answers. This house is not open yet.",
-	},
+	closed: "Nobody answers. This house is not open yet.",
 	people: {
 		"neighbor-1": {
 			name: "Tomé",
@@ -129,7 +134,7 @@ export default {
 		"neighbor-6": {
 			name: "Flora",
 			first:
-				"What you learn down there isn't yours until Týr writes it. Pray to him as soon as you get home.",
+				"What you learn down there isn't yours until your god writes it. No god yet? The church is always open.",
 			second:
 				"Fall before you pray and what you learned is lost. So is patience, but that one comes back.",
 			third: "I leave flowers for Týr at home. He's made of stone, but I'd swear he smiled once.",
@@ -202,6 +207,10 @@ export default {
 				greeting: "Crystals go on the scale. Muddy boots do not.",
 				sold: "I counted twice and got the same both times. Here you are.",
 				nothing: "The scale says zero. Bring me a crystal and we'll talk.",
+				jobs: "One job at a time. And hand it in here, not through the window.",
+				taken: "I've written your name down. In ink.",
+				paid: "Job done and paid. I like it when the numbers match.",
+				gaveUp: "I'll cross your name out. Ink, you know. It never quite goes away.",
 			},
 			smith: {
 				name: "Bruno",
@@ -223,6 +232,8 @@ export default {
 			},
 		},
 		tabs: {
+			sell: "Crystals",
+			jobs: "Jobs",
 			repair: "Repair",
 			sword: "Sword",
 			armor: "Armor",
@@ -266,6 +277,23 @@ export default {
 			whole: "No need: it has no damage.",
 			owned: "It's what you're wearing.",
 			nothing: "You have nothing for this.",
+			busy: "You already have a job.",
+			unfinished: "It isn't finished yet.",
+			standing: "Only for people with a good name in town.",
+		},
+		jobs: {
+			none: "There are no more jobs today. The board changes every day.",
+			handIn: "It's finished. This is the place to hand it in.",
+			giveUp: "Give up the job",
+			giveUpNote: "The Guild will think less of you, but missing the last day is worse.",
+			ask: "Take this job?",
+			askNote:
+				"{$name}, for {$pay} coins. {$due} If you miss it, the Guild will think less of you.",
+			take: "Take it",
+			askGiveUp: "Give up the job?",
+			askGiveUpNote: "The Guild will think less of you, and today's board won't offer it again.",
+			drop: "Give it up",
+			keep: "Keep it",
 		},
 		ask: "Trade yours in?",
 		askNote: "{$name}, for {$price} coins. The price already counts the one you hand over.",
@@ -273,6 +301,66 @@ export default {
 		askNewNote: "{$name}, for {$price} coins.",
 		confirm: "Buy it",
 		cancel: "Better not",
+	},
+	/** The gods of the church. What each blessing says is what it does in a fight today. */
+	gods: {
+		tyr: {
+			name: "Týr",
+			who: "The god of war and of promises. He gave his right hand to keep one.",
+			blessing: "A well-timed block returns more damage.",
+		},
+		neith: {
+			name: "Neith",
+			who: "The goddess of the hunt and of the loom. She knows how to wait.",
+			blessing:
+				"Your hits are stronger on a foe that hasn't noticed you, and even more with dexterity.",
+		},
+		kagutsuchi: {
+			name: "Kagutsuchi",
+			who: "The god of fire. He was already burning when he was born.",
+			blessing:
+				"Your charged attack sets foes on fire. The fire teaches you magic, and burns more with it.",
+		},
+		grows: "Grows faster",
+		blessing: "Blessing",
+		forever: "You choose once, for this whole game.",
+		chosen: "You worship {$god}, for this whole game.",
+		choose: "Choose {$god}",
+		later: "Not yet",
+		back: "Go back",
+	},
+	/** What the Guild's jobs ask for. */
+	jobs: {
+		hunt: {
+			skeleton:
+				".input {$count :number}\n.match $count\none {{Hunt {$count} skeleton}}\n* {{Hunt {$count} skeletons}}",
+			archer:
+				".input {$count :number}\n.match $count\none {{Hunt {$count} archer}}\n* {{Hunt {$count} archers}}",
+			bat: ".input {$count :number}\n.match $count\none {{Hunt {$count} bat}}\n* {{Hunt {$count} bats}}",
+			guard:
+				".input {$count :number}\n.match $count\none {{Hunt {$count} guard}}\n* {{Hunt {$count} guards}}",
+		},
+		crystals:
+			".input {$count :number}\n.match $count\none {{Bring out {$count} crystal}}\n* {{Bring out {$count} crystals}}",
+		depth: "Reach floor {$floor}",
+		due: "Day {$day} is the last one to hand it in.",
+		dueToday: "Today is the last day to hand it in.",
+		done: "Done",
+		count: "{$done} of {$count} so far.",
+		floor: "So far you got to floor {$floor}.",
+	},
+	/** What the town thinks of the character, always in words. */
+	standing: {
+		label: "Reputation",
+		bad: "Nobody trusts you",
+		neutral: "They barely know you",
+		good: "You have a good name",
+		excellent: "The town admires you",
+		prices: {
+			bad: "Prices up: nobody trusts you",
+			good: "Prices down: you have a good name",
+			excellent: "Best prices: the town admires you",
+		},
 	},
 	/** The controls, each taught in a line when it is first needed. */
 	lessons: {
@@ -305,6 +393,11 @@ export default {
 		day: "Day",
 		deepest: "Best floor",
 		crystals: "Crystals",
+		god: "God",
+		noGod: "None yet",
+		job: "Job",
+		noJob: "None",
+		jobDue: "{$name} ({$progress}), until day {$day}",
 	},
 	attributes: {
 		title: "Attributes",

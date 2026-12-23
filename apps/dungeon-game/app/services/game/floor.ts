@@ -10,9 +10,10 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Foe, FoeSpecies, Keeper, Room, Side, TradeId, Vector } from "./types";
+import type { Foe, FoeSpecies, GodId, Keeper, Room, Side, TradeId, Vector } from "./types";
 
 import { CAMP_EVERY, DEPTH, FOE_SHIELD, FOES, STRONG } from "./balance";
+import { GODS } from "./types";
 
 /** The side of a tile, in pixels. */
 export const TILE = 16;
@@ -192,6 +193,9 @@ export function createFoe(
 		stamina: 100,
 		armor: { protection: strong ? protection * STRONG.protection : protection, condition: 1 },
 		life: strong ? STRONG.wounds : 1,
+		burning: 0,
+		noticed: 0,
+		surprised: false,
 		walked: 0,
 	};
 }
@@ -309,6 +313,50 @@ export function createInterior(building: TradeId): Room {
 	};
 }
 
+/**
+ * The inside of the church, as wide as a screen: solid ground under the altars and the candles
+ * between them, then two rows of pews on each side of the aisle.
+ */
+const CHURCH_TILES: ReadonlyArray<string> = [
+	"####################",
+	"####################",
+	"####################",
+	"####################",
+	"#..xx..x.xx.x..xx..#",
+	"#..................#",
+	"#..................#",
+	"#..xxxxx....xxxxx..#",
+	"#..................#",
+	"#..xxxxx....xxxxx..#",
+	"####################",
+	"####################",
+];
+
+/** Where the altar of each god stands, far enough apart that only one is ever within reach. */
+const ALTARS: Readonly<Record<GodId, Vector>> = {
+	tyr: { x: 64, y: 80 },
+	neith: { x: 160, y: 80 },
+	kagutsuchi: { x: 256, y: 80 },
+};
+
+/** The inside of the church: an altar for each god, and the door back to the street. */
+export function createChurch(): Room {
+	return {
+		id: 0,
+		at: { x: 0, y: 0 },
+		tiles: [...CHURCH_TILES],
+		doors: {},
+		depth: 0,
+		foes: [],
+		fixtures: [
+			...GODS.map((god) => ({ kind: "altar" as const, god, ...ALTARS[god] })),
+			{ kind: "door", building: "church", ...HOME_DOOR },
+		],
+		crystals: [],
+		visited: true,
+	};
+}
+
 /** A room placed on the floor's grid while the generator connects it. */
 interface Plot extends Vector {
 	doors: Room["doors"];
@@ -377,6 +425,16 @@ const PARTIES: ReadonlyArray<Party> = [
 /** How many of the latest groups a floor chooses from, so the first ones fade away. */
 const PARTIES_AT_ONCE = 7;
 
+/** The groups a floor chooses from. */
+function partiesOf(floor: number): ReadonlyArray<Party> {
+	return PARTIES.filter((party) => party.from <= floor).slice(-PARTIES_AT_ONCE);
+}
+
+/** The species that can wait on a floor, each once. */
+export function speciesAt(floor: number): FoeSpecies[] {
+	return [...new Set(partiesOf(floor).flatMap(({ species }) => species))];
+}
+
 /** The foes of a room: small groups next to the entrance, and a strong leader at the far end. */
 function populate(
 	plot: Plot,
@@ -388,7 +446,7 @@ function populate(
 	}: { floor: number; last: boolean; random: SeededRandom; tiles: string[] },
 ): Foe[] {
 	if (plot.depth === 0) return [];
-	let known = PARTIES.filter((party) => party.from <= floor).slice(-PARTIES_AT_ONCE);
+	let known = partiesOf(floor);
 	let small = known.filter((party) => party.species.length <= 2);
 	let { species } = random.pick(plot.depth === 1 && small.length > 0 ? small : known);
 	let taken: Vector[] = last ? Object.values(BESIDE) : [];

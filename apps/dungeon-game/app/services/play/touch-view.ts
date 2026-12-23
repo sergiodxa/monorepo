@@ -25,6 +25,7 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	bed: "sleep",
 	campfire: "sleep",
 	statue: "pray",
+	altar: "pray",
 	"stairs-down": "down",
 	dungeon: "down",
 	"stairs-up": "up",

@@ -7,7 +7,7 @@
  */
 
 import type { I18n } from "@sdxc/i18n";
-import type { Handle } from "remix/component";
+import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
@@ -18,8 +18,9 @@ import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { GEAR_KINDS, isHeavy } from "~/app/services/game/gear";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
+import { standingOf } from "~/app/services/game/reputation";
 import { atMost, NARROW } from "~/app/services/play/page";
-import { gearName, iconOf } from "~/app/services/play/trade-offers";
+import { gearName, iconOf, jobName, jobProgress } from "~/app/services/play/trade-offers";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";
@@ -198,11 +199,74 @@ function GearList(handle: Handle<GearList.Props>) {
 	};
 }
 
+namespace Fact {
+	export interface Props {
+		name: string;
+		children: RemixNode;
+	}
+}
+
+/** One thing about the character, told in words. */
+function Fact(handle: Handle<Fact.Props>) {
+	return () => (
+		<div mix={css({ display: "flex", gap: px(5) })}>
+			<dt mix={css({ color: INK.quiet })}>{handle.props.name}</dt>
+			<dd mix={css({ margin: "0", color: "#ffffff" })}>{handle.props.children}</dd>
+		</div>
+	);
+}
+
+/** The job taken from the Guild, with how much of it is done and its last day. */
+function jobText(t: I18n["t"], { jobs: { taken } }: Progress): string {
+	if (taken === null) return t("menu.noJob");
+	return t("menu.jobDue", {
+		name: jobName(t, taken.goal),
+		progress: jobProgress(t, taken),
+		day: taken.due,
+	});
+}
+
+namespace Standing {
+	export interface Props {
+		t: I18n["t"];
+		progress: Progress;
+		isTouch: boolean;
+	}
+}
+
+/** The god, the reputation and the job, as wide as the panel they go in. */
+function Standing(handle: Handle<Standing.Props>) {
+	return () => {
+		let { isTouch, progress, t } = handle.props;
+		return (
+			<dl
+				style={{ "--wide": atMost(isTouch ? 172 : 282), "--above": px(isTouch ? 3 : 6) }}
+				mix={css({
+					display: "flex",
+					flexWrap: "wrap",
+					gap: `${px(1)} ${px(14)}`,
+					inlineSize: "var(--wide)",
+					margin: "var(--above) 0 0",
+					[NARROW]: { inlineSize: atMost(206) },
+				})}
+			>
+				<Fact name={t("menu.god")}>
+					{progress.god === null ? t("menu.noGod") : t(`gods.${progress.god}.name`)}
+				</Fact>
+				<Fact name={t("standing.label")}>{t(`standing.${standingOf(progress.reputation)}`)}</Fact>
+				<Fact name={t("menu.job")}>{jobText(t, progress)}</Fact>
+			</dl>
+		);
+	};
+}
+
 namespace PauseMenu {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
 		progress: Progress;
+		/** Whether fingers play, whose tall rows leave room beside them for the rest. */
+		isTouch: boolean;
 		/** Whether the player has the volume at zero. */
 		muted: boolean;
 		/** The character as it looks now, or null until it is drawn. */
@@ -219,7 +283,7 @@ namespace PauseMenu {
 /** Shows the menu. The page listens to its bubbling `click` events. */
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
-		let { id, leaveId, muted, optionsId, paint, pictures, progress, t } = handle.props;
+		let { id, isTouch, leaveId, muted, optionsId, paint, pictures, progress, t } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<div mix={css({ display: "flex", gap: px(2), [NARROW]: { flexDirection: "column" } })}>
@@ -264,6 +328,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								</dl>
 							</div>
 						</div>
+						{isTouch ? <Standing t={t} progress={progress} isTouch /> : null}
 					</Panel>
 					<div
 						mix={css({
@@ -306,6 +371,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 				</div>
 				<Panel>
 					<GearList t={t} progress={progress} paint={paint} />
+					{isTouch ? null : <Standing t={t} progress={progress} isTouch={false} />}
 				</Panel>
 			</GameDialog>
 		);

@@ -36,6 +36,8 @@ and past it they run. The right side has the buttons for attack, shield, dodge o
 Touching the belt at the top changes its item too. Held upright, the game is above and the buttons
 have their own area below. A key or a gamepad button hides them, and a touch brings them back.
 
+A new playthrough opens in the church. Choosing a god can wait: the church is always open.
+
 The game teaches each control in one line, the first time it is needed, and remembers it in the
 browser. The whole list is in the options.
 
@@ -50,7 +52,9 @@ Doors, stairs and passages are also taken by walking into them, once no foe is a
 - Skeletons that charge, archers, bats in groups and guards behind a shield, with stronger and rare
   versions
 - Endless floors decided by the playthrough's seed, each harder than the one above, with a minimap
+- A church where the character chooses a god, whose blessing lasts the whole playthrough
 - A town between the home and the dungeon, with nine people to talk to
+- Jobs from the Guild, new every day, and a reputation that moves the prices of the town
 - A Guild that buys crystals, a smith who repairs, sells and paints gear, and a shop
 - Day and night, with lamps, windows and fires that light the streets
 - A camp every third floor, and passages that stay open once found

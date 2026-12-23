@@ -222,7 +222,8 @@ namespace OfferRow {
 }
 
 /** What the price column says: some things are free, and a piece in use says so instead. */
-function priceText(t: I18n["t"], { earns = false, mark = "", price }: Offer): string {
+function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offer): string {
+	if (pays !== undefined) return `+${pays}`;
 	if (price === null) return mark;
 	if (price === 0 && !earns) return t("trade.free");
 	return earns && price > 0 ? `+${price}` : `${price}`;
@@ -232,7 +233,8 @@ function priceText(t: I18n["t"], { earns = false, mark = "", price }: Offer): st
 function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { condition, dye, icon, id, name, note, price, reason } = offer;
+		let { condition, dye, icon, id, name, note, pays, price, progress, reason } = offer;
+		let hasCoins = pays !== undefined || (price !== null && price > 0);
 		return (
 			<Row
 				intent={`${TRADE_INTENT}${id}`}
@@ -252,12 +254,17 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						marginBlock: px(-2),
 					})}
 				>
-					<ItemIcon item={icon} paint={dye} />
+					{icon === undefined ? null : <ItemIcon item={icon} paint={dye} />}
 				</span>
 				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
 				{condition === undefined ? null : (
 					<span mix={css({ marginInlineStart: px(3) })}>
 						<Condition t={t} value={condition} />
+					</span>
+				)}
+				{progress === undefined ? null : (
+					<span mix={css({ marginInlineStart: px(3), [NARROW]: { display: "none" } })}>
+						{progress}
 					</span>
 				)}
 				<span
@@ -270,7 +277,7 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 					})}
 				>
 					{priceText(t, offer)}
-					{price === null || price === 0 ? null : (
+					{!hasCoins ? null : (
 						<span mix={css({ paddingBlockStart: px(2) })}>
 							<Token of="coin" label={t("trade.coins")} />
 						</span>
@@ -288,6 +295,8 @@ namespace TradeMenu {
 		/** The keeper's name, and what they are saying now. */
 		keeper: string;
 		says: string;
+		/** What the town thinks of the character, when it matters here. */
+		standing: string | null;
 		coins: number;
 		/** The crystals the character has, for the keeper who buys them. */
 		crystals?: number;
@@ -304,7 +313,8 @@ namespace TradeMenu {
 /** Shows the menu. The page listens to its bubbling `click` and `change` events. */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let { coins, crystals, id, isTouch, keeper, paint, says, section, sections, t } = handle.props;
+		let { coins, crystals, id, isTouch, keeper, paint, says, section, sections, standing, t } =
+			handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -319,8 +329,25 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							[NARROW]: { "--beside": "0px" },
 						})}
 					>
-						<div mix={css({ display: "flex", justifyContent: "space-between" })}>
+						<div
+							mix={css({
+								display: "flex",
+								justifyContent: "space-between",
+								[NARROW]: { flexWrap: "wrap" },
+							})}
+						>
 							<Heading id={`${id}-title`}>{keeper}</Heading>
+							{standing === null ? null : (
+								<p
+									mix={css({
+										margin: "0",
+										color: INK.quiet,
+										[NARROW]: { order: "1", inlineSize: "100%" },
+									})}
+								>
+									{standing}
+								</p>
+							)}
 							<div mix={css({ display: "flex", gap: px(12) })}>
 								{crystals === undefined ? null : (
 									<Purse of="crystal" label={t("trade.crystals")} count={crystals} />
@@ -365,6 +392,11 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							<div mix={css({ flex: "1", minInlineSize: "0" })}>
 								{paint === undefined ? null : (
 									<PaintChoice label={t("look.paint")} value={paint.value} t={t} />
+								)}
+								{open.offers.length > 0 || open.empty === undefined ? null : (
+									<p mix={css({ margin: `${px(4)} ${px(4)} ${px(8)}`, color: INK.quiet })}>
+										{open.empty}
+									</p>
 								)}
 								{open.offers.map((offer, index) => (
 									<OfferRow key={offer.id} t={t} offer={offer} autofocus={index === 0} />

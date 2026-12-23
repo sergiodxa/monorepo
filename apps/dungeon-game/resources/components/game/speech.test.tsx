@@ -14,7 +14,7 @@ import { translatorFor } from "~/app/services/play/language";
 
 import en from "../../locales/en";
 
-import { closedText, isSameSpeech, lineOf, SpeechWindow } from "./speech";
+import { isSameSpeech, lineOf, SpeechWindow } from "./speech";
 
 const SPEAKERS = Object.keys(en.people) as PersonId[];
 
@@ -65,11 +65,4 @@ test("a line is the same one while its person and its number are", () => {
 	expect(isSameSpeech(speech, { ...speech, line: 2 })).toBe(false);
 	expect(isSameSpeech(speech, null)).toBe(false);
 	expect(isSameSpeech(null, null)).toBe(true);
-});
-
-test("a shut door names its place", () => {
-	let t = translatorFor("en");
-
-	expect(closedText(t, "church")).toContain("church");
-	expect(closedText(t, "house-4")).toBe(closedText(t, "house-1"));
 });

@@ -14,10 +14,18 @@ import es from "~/resources/locales/es";
 import { GLYPHS, undrawn } from "./pixel-font";
 import { EM, LINE, outlinesOf, writeFont } from "./true-type";
 
+/** The texts a message can show: one for each of its variants, or the message itself. */
+function variantsOf(message: string): string[] {
+	if (!message.startsWith(".input")) return [message];
+	return [...message.matchAll(/\{\{(.*?)\}\}/g)].map(([, text]) => text!);
+}
+
 /** Every text of a bundle, without the names of what goes in its gaps. */
 function textsOf(bundle: object): string[] {
 	return Object.values(bundle).flatMap((value: string | object) =>
-		typeof value === "string" ? [value.replaceAll(/\{\$\w+\}/g, "")] : textsOf(value),
+		typeof value === "string"
+			? variantsOf(value).map((text) => text.replaceAll(/\{\$\w+\}/g, ""))
+			: textsOf(value),
 	);
 }
 

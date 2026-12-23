@@ -13,6 +13,7 @@ import { DEFAULT_LOOK, DYES, HAIRSTYLES } from "~/app/services/game/look";
 import type { Material } from "./hero";
 import type { Grid, Palette } from "./sprite";
 
+import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
 	BAT_PALETTES,
@@ -21,6 +22,7 @@ import {
 	GUARD_FRAMES,
 	SKELETON_FRAMES,
 } from "./foe";
+import { GOD_STATUES, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
@@ -113,13 +115,36 @@ test("the fire burns and goes out on the same stones", () => {
 });
 
 test("the pieces of a place are drawn at full detail, and what is carried is not", () => {
-	let { ARROW, BAG, BED, BOW, PASSAGE, STATUE } = items;
+	let { ARROW, BAG, BED, BOW, PASSAGE } = items;
 
 	expectWhole(PASSAGE.grid, PASSAGE.palette, { width: 44, height: 32 });
 	expectWhole(BED.grid, BED.palette, { width: 44, height: 50 });
-	expectWhole(STATUE.grid, STATUE.palette, { width: 36, height: 48 });
-	expect([BED, PASSAGE, STATUE].map((piece) => piece.detail)).toEqual([2, 2, 2]);
+	expect([BED, PASSAGE].map((piece) => piece.detail)).toEqual([2, 2]);
 	expect([ARROW, BAG, BOW].filter((item) => item.detail === 2)).toEqual([]);
+});
+
+test("every statue is whole and of one size, and each god has an outline of its own", () => {
+	let statues = [...Object.values(GOD_STATUES), UNCARVED];
+
+	for (let { detail, grid, palette } of statues) {
+		expect(detail).toBe(2);
+		expectWhole(grid, palette, { width: 44, height: 66 });
+	}
+	let outlines = statues.map(({ grid }) => grid.join("\n").replaceAll(/[^.\n]/g, "#"));
+	expect(new Set(outlines).size).toBe(statues.length);
+});
+
+test("only Kagutsuchi burns", () => {
+	let burning = Object.entries(GOD_STATUES).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
+
+	expect(burning.map(([god]) => god)).toEqual(["kagutsuchi"]);
+});
+
+test("the flames of a foe on fire are whole and wide enough to wrap it", () => {
+	for (let { grid, palette } of FLAMES_BEHIND)
+		expectWhole(grid, palette, { width: 44, height: 64 });
+	for (let { grid, palette } of FLAMES_BEFORE)
+		expectWhole(grid, palette, { width: 44, height: 28 });
 });
 
 test("every item is whole", () => {

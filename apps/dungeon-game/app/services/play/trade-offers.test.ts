@@ -17,7 +17,7 @@ import { DEFAULT_LOOK } from "~/app/services/game/look";
 import type { Counter, Deal } from "./trade-offers";
 
 import { translatorFor } from "./language";
-import { countersOf } from "./trade-offers";
+import { countersOf, refusalOf, standingText } from "./trade-offers";
 
 const t = translatorFor("en");
 
@@ -28,7 +28,7 @@ function progressWith(change: Partial<Progress>): Progress {
 
 /** The counters of a building for a progress. */
 function countersFor(building: "guild" | "smith" | "shop", progress: Progress): Counter[] {
-	return countersOf(building, { t, progress, look: DEFAULT_LOOK, color: "pink" });
+	return countersOf(building, { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink" });
 }
 
 /** One offer of a building. */
@@ -109,10 +109,83 @@ test("painting answers the look in the color tried", () => {
 test("the smith shows every armor in the paint worn, and in the one tried before painting", () => {
 	let progress = progressWith({ coins: 500 });
 	let look = { ...DEFAULT_LOOK, paint: "red" } as const;
-	let counters = countersOf("smith", { t, progress, look, color: "pink" });
+	let counters = countersOf("smith", { t, seed: 7, progress, look, color: "pink" });
 	let dyesOf = (id: string) =>
 		counters.find((counter) => counter.id === id)!.offers.map(({ dye }) => dye);
 
 	expect(dyesOf("armor")).toEqual(["red", "red", "red"]);
 	expect(dyesOf("paint")).toEqual(["pink"]);
+});
+
+describe("the Guild's jobs", () => {
+	/** The part of the counter with the jobs. */
+	function board(progress: Progress): ReadonlyArray<Deal> {
+		return countersFor("guild", progress).find(({ id }) => id === "jobs")!.offers;
+	}
+
+	/** Progress with the first job of the day taken, and some of it done. */
+	function working(done: "nothing" | "all"): Progress {
+		let progress = progressWith({ coins: 10 });
+		board(progress)[0]!.run(progress);
+		if (done === "all") progress.jobs.taken!.done = 999;
+		return progress;
+	}
+
+	test("asks before taking one, and promises the pay without giving it", () => {
+		let progress = progressWith({ coins: 10 });
+		let [first] = board(progress);
+
+		expect(first!.reason).toBeNull();
+		expect(first!.ask?.note).toContain(`${first!.pays} coins`);
+		expect(isSuccess(first!.run(progress))).toBe(true);
+		expect(progress).toMatchObject({ coins: 10, jobs: { taken: { pay: first!.pays, done: 0 } } });
+	});
+
+	test("shows the one taken first, and refuses the others while it lasts", () => {
+		let [taken, giveUp, ...others] = board(working("nothing"));
+
+		expect(taken).toMatchObject({ id: "hand-in", reason: "It isn't finished yet." });
+		expect(taken!.progress).toMatch(/^0\/\d+$/);
+		expect(giveUp).toMatchObject({ id: "give-up", reason: null });
+		expect(giveUp!.ask).toBeDefined();
+		expect(others).toHaveLength(2);
+		for (let { reason } of others) expect(reason).toBe("You already have a job.");
+	});
+
+	test("pays the one that is done", () => {
+		let progress = working("all");
+		let [taken] = board(progress);
+
+		expect(taken).toMatchObject({ reason: null, progress: "Done" });
+		taken!.run(progress);
+
+		expect(progress.coins).toBe(10 + taken!.price!);
+		expect(progress.jobs.taken).toBeNull();
+	});
+
+	test("are refused with their own reason instead of the scale's", () => {
+		expect(refusalOf(t, "guild", "unfinished")).toBe("It isn't finished yet.");
+		expect(refusalOf(t, "guild", "nothing")).toMatch(/scale/);
+	});
+});
+
+test("reputation is told in words, and by the shops only when it moves their prices", () => {
+	let texts = (["guild", "smith", "shop"] as const).flatMap((building) =>
+		[0, 30, 70, 100].map((reputation) => standingText(t, building, progressWith({ reputation }))),
+	);
+
+	expect(texts.join(" ")).not.toMatch(/\d/);
+	expect(standingText(t, "smith", progressWith({ reputation: 30 }))).toBeNull();
+	expect(standingText(t, "shop", progressWith({ reputation: 0 }))).toMatch(/^Prices up/);
+	expect(standingText(t, "shop", progressWith({ reputation: 70 }))).toMatch(/^Prices down/);
+});
+
+test("the smith keeps orichalcum for people with a good name, and says so", () => {
+	let rich = { coins: 20_000 };
+	let refused = find("smith", progressWith({ ...rich, reputation: 30 }), "sword:orichalcum");
+
+	expect(refused.reason).toBe("Only for people with a good name in town.");
+	expect(
+		find("smith", progressWith({ ...rich, reputation: 70 }), "sword:orichalcum").reason,
+	).toBeNull();
 });

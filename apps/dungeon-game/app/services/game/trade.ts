@@ -12,13 +12,23 @@ import type { Result } from "@sdxc/result";
 import { failure, success } from "@sdxc/result";
 
 import type { Dye, Look } from "./look";
+import type { Standing } from "./reputation";
 import type { BeltItem, GearKind, GearMaterials, Progress } from "./types";
 
 import { BELT, CRYSTAL_PRICE, GEAR_PRICES, ITEM_PRICES, PAINT_PRICE, USED } from "./balance";
 import { GEAR_KINDS, MATERIALS } from "./gear";
+import { hasStanding, surchargeOf } from "./reputation";
 
 /** Why a trade could not be done. */
-export type TradeReason = "no-coins" | "full" | "whole" | "owned" | "nothing";
+export type TradeReason =
+	| "no-coins"
+	| "full"
+	| "whole"
+	| "owned"
+	| "nothing"
+	| "busy"
+	| "unfinished"
+	| "standing";
 
 /** A trade that did not happen, with the reason the keeper gives. */
 export class TradeError extends Error {
@@ -70,7 +80,8 @@ export function repairPrice(progress: Progress, what: GearKind | "all"): number 
 	}
 	let piece = progress.gear[what];
 	if (piece === null) return 0;
-	return Math.ceil(pricesOf(what, piece.material).mend * (1 - piece.condition));
+	let whole = pricesOf(what, piece.material).mend * surchargeOf(progress);
+	return Math.ceil(whole * (1 - piece.condition));
 }
 
 /**
@@ -101,7 +112,13 @@ export function gearPrice<K extends GearKind>(
 	kind: K,
 	material: GearMaterials[K],
 ): number {
-	return Math.max(0, pricesOf(kind, material).buy - tradeInValue(progress, kind));
+	let price = Math.round(pricesOf(kind, material).buy * surchargeOf(progress));
+	return Math.max(0, price - tradeInValue(progress, kind));
+}
+
+/** The standing a character needs before the smith sells them a piece in a material. */
+export function standingFor(material: GearMaterials[GearKind]): Standing {
+	return material === "orichalcum" ? "good" : "bad";
 }
 
 /** Puts a piece on in place of the one worn. */
@@ -115,7 +132,8 @@ function wear<K extends GearKind>(
 
 /**
  * Buys a whole piece and hands the one worn in, better or worse. Fails with `owned` when the one worn
- * is already of that material, and `no-coins`.
+ * is already of that material, `standing` when the smith keeps it for someone better seen, and
+ * `no-coins`.
  */
 export function buyGear<K extends GearKind>(
 	progress: Progress,
@@ -123,6 +141,7 @@ export function buyGear<K extends GearKind>(
 	material: GearMaterials[K],
 ): Trade {
 	if (progress.gear[kind]?.material === material) return failure(new TradeError("owned"));
+	if (!hasStanding(progress, standingFor(material))) return failure(new TradeError("standing"));
 	let trade = charge(progress, gearPrice(progress, kind, material));
 	if (trade.status === "success") wear(progress, kind, { material, condition: 1 });
 	return trade;
@@ -139,8 +158,8 @@ export function takeUsed(progress: Progress, kind: GearKind): Trade {
 }
 
 /** The coins to paint the armor any color, or to take the paint off. */
-export function paintPrice(): number {
-	return PAINT_PRICE;
+export function paintPrice(progress: Progress): number {
+	return Math.round(PAINT_PRICE * surchargeOf(progress));
 }
 
 /**
@@ -150,21 +169,21 @@ export function paintPrice(): number {
 export function paint(progress: Progress, look: Look, color: Dye | null): Result<Look, TradeError> {
 	if (progress.gear.armor === null) return failure(new TradeError("nothing"));
 	if (look.paint === color) return failure(new TradeError("owned"));
-	let trade = charge(progress, paintPrice());
+	let trade = charge(progress, paintPrice(progress));
 	if (trade.status === "failure") return trade;
 	return success({ ...look, paint: color });
 }
 
 /** The coins one item for the belt costs. */
-export function itemPrice(item: BeltItem): number {
-	return ITEM_PRICES[item];
+export function itemPrice(item: BeltItem, progress: Progress): number {
+	return Math.round(ITEM_PRICES[item] * surchargeOf(progress));
 }
 
 /** Buys one item for the belt. Fails with `full` when no more fit, and `no-coins`. */
 export function buyItem(progress: Progress, item: BeltItem): Trade {
 	let slot = item === "potion" ? ("potions" as const) : ("stones" as const);
 	if (progress.belt[slot] >= BELT[slot]) return failure(new TradeError("full"));
-	let trade = charge(progress, itemPrice(item));
+	let trade = charge(progress, itemPrice(item, progress));
 	if (trade.status === "success") progress.belt[slot]++;
 	return trade;
 }

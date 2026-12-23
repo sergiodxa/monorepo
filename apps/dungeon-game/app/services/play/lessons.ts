@@ -30,7 +30,7 @@ function isTimely(lesson: Lesson, { hero, place, progress, weaponsAway }: Game):
 	let { belt, day } = progress;
 	switch (lesson) {
 		case "walk":
-			return place === "home" && day === 1;
+			return (place === "home" || place === "interior") && day === 1;
 		case "item":
 			return !weaponsAway && hero.wounds > 0 && belt.potions > 0 && belt.selected === "potion";
 		case "swap":

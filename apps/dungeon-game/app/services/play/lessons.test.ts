@@ -42,6 +42,12 @@ describe("at home", () => {
 		expect(teacher.next(game)).toBeNull();
 	});
 
+	test("teaches to walk in the church too, where a new playthrough opens", () => {
+		let game = new Game(7, undefined, { from: "church" });
+
+		expect(new Teacher().next(game)).toBe("walk");
+	});
+
 	test("never teaches to fight or to use the belt", () => {
 		let game = new Game(7);
 		game.hero.wounds = 2;

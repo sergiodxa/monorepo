@@ -12,6 +12,7 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { Hit } from "./combat";
+import type { Deed } from "./jobs";
 import type { Attribute, Effects } from "./progress";
 import type {
 	Arrow,
@@ -22,7 +23,9 @@ import type {
 	Foe,
 	GameEvent,
 	GearKind,
+	GodId,
 	Hero,
+	InteriorId,
 	Keeper,
 	Person,
 	PersonId,
@@ -43,9 +46,13 @@ import {
 	FIXED_STEP,
 	FOE_ARMOR_LOSS,
 	HURT,
+	KAGUTSUCHI,
 	LARGER_CRYSTALS_FROM,
+	NEITH,
+	NOTICE_TIME,
 	PARRY,
 	PEOPLE,
+	REPUTATION,
 	PUSH,
 	SHIELD,
 	SHIELD_BEARER,
@@ -57,6 +64,7 @@ import {
 import { directionTo, facingOf, resolveHit } from "./combat";
 import {
 	BESIDE,
+	createChurch,
 	createFloor,
 	createHome,
 	createInterior,
@@ -71,7 +79,9 @@ import {
 } from "./floor";
 import { isAwake, isGuarding, stepArrows, stepFoe } from "./foes";
 import { isWorn, protectionOf, startingBelt, startingGear, weigh } from "./gear";
+import { ambushOf, burnOf, favored, parryOf, PLAIN_HIT } from "./gods";
 import { stepHero } from "./hero";
+import { noJobs, noteDeed, turnBoard } from "./jobs";
 import { createPeople, stepPeople } from "./people";
 import { applyExperience, effectsOf, hasExperience, noAttributes } from "./progress";
 import { passTime } from "./time";
@@ -103,6 +113,17 @@ const TRADES: ReadonlySet<BuildingId | undefined> = new Set<TradeId>(["guild", "
 /** Whether a building has a counter inside. */
 function isTrade(building: BuildingId | undefined): building is TradeId {
 	return TRADES.has(building);
+}
+
+/** Whether the character can go inside a building of the town, besides their home. */
+function isInterior(building: BuildingId | undefined): building is InteriorId {
+	return building === "church" || isTrade(building);
+}
+
+/** How a playthrough opens. */
+export interface GameOptions {
+	/** Where the character is: rested by their bed, or before the altars to choose a god. */
+	from?: "bed" | "church";
 }
 
 /** How far in front of a door of the town the character comes out. */
@@ -152,6 +173,9 @@ function createHero(at: Vector, progress: Progress, effects: Effects): Hero {
 /** What a new playthrough has: nothing yet. */
 export function newProgress(): Progress {
 	return {
+		god: null,
+		reputation: REPUTATION.start,
+		jobs: noJobs(),
 		day: 1,
 		time: DAY.first,
 		attributes: noAttributes(),
@@ -169,14 +193,16 @@ export function newProgress(): Progress {
 /** One playthrough, from the character's room down to the floor and back. */
 export class Game {
 	readonly seed: number;
-	/** Where the character is: their own room, the town, a building that trades, or the dungeon. */
+	/** Where the character is: their own room, the town, inside one of its buildings, or the dungeon. */
 	place: "home" | "town" | "interior" | "floor" = "home";
-	/** The building the character is inside of, or null outside the ones that trade. */
-	building: TradeId | null = null;
+	/** The building of the town the character is inside of, or null at home and outside. */
+	building: InteriorId | null = null;
 	/** Who stands behind the counter, or null outside the buildings that trade. */
 	keeper: Keeper | null = null;
 	/** The building the character is trading with; the game waits until {@link closeTrade}. */
 	trading: TradeId | null = null;
+	/** The god whose altar the character is looking at; the game waits until they choose or leave it. */
+	choosing: GodId | null = null;
 	/** The floor of the dungeon the character is on, or 0 outside it. */
 	floor = 0;
 	rooms: Room[];
@@ -197,6 +223,8 @@ export class Game {
 	/** The floors walked on this trip, as they were left. */
 	#floors = new Map<number, Room[]>();
 	#events: GameEvent[] = [];
+	/** The rooms whose foes have already noticed the character on this trip. */
+	#woken = new WeakSet<Room>();
 	#held: Controls = NO_CONTROLS;
 	/** The streets and who is in them, which go on from where they were on every visit. */
 	#town: { room: Room; people: Person[] } | null = null;
@@ -212,13 +240,19 @@ export class Game {
 	 */
 	#arrival: Vector | null = null;
 
-	/** Opens a playthrough at home, rested. */
-	constructor(seed: number, progress: Progress = newProgress()) {
+	/** Opens a playthrough, at home unless it is told otherwise. */
+	constructor(
+		seed: number,
+		progress: Progress = newProgress(),
+		{ from = "bed" }: GameOptions = {},
+	) {
+		progress.jobs.depth ??= progress.deepest;
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.rooms = [createHome()];
 		this.progress = progress;
 		this.hero = createHero(HOME_SPOT.bed, progress, this.effects);
+		if (from === "church") this.#goInside("church");
 	}
 
 	/** What the attributes the statue applied and the weight of the armor change right now. */
@@ -261,7 +295,7 @@ export class Game {
 		};
 		let swaps = controls.swap === true && this.#held.swap !== true;
 		this.#held = controls;
-		if (this.trading !== null) return;
+		if (this.trading !== null || this.choosing !== null) return;
 		if (swaps) this.#swap();
 		this.#passTime();
 		if (this.travel !== null) {
@@ -277,7 +311,9 @@ export class Game {
 		}
 		stepHero(this, controls, presses, FIXED_STEP);
 		if (this.hero.action.kind !== "fallen") {
+			for (let foe of this.room.foes) this.#stepSign(foe);
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
+			for (let foe of this.room.foes) this.#burn(foe);
 			stepArrows(this, FIXED_STEP);
 		}
 		if (this.hero.action.kind === "fallen") return;
@@ -331,7 +367,12 @@ export class Game {
 		for (let foe of this.room.foes) {
 			if (isAwake(foe)) continue;
 			foe.action = { kind: "hunt", time: 0 };
-			if (foe !== surprised) foe.facing = facingOf(directionTo(foe, this.hero));
+			if (foe === surprised) {
+				foe.surprised = true;
+				continue;
+			}
+			foe.facing = facingOf(directionTo(foe, this.hero));
+			this.#notice(foe);
 		}
 	}
 
@@ -395,8 +436,17 @@ export class Game {
 		combo.hits++;
 		combo.time = COMBO.window;
 		this.#learn("strength", foe.strong ? 6 : 4);
-		let { sword } = this.progress.gear;
-		this.#hurt(foe, hit, 0.3, sword === null ? 1 : SWORD[sword.material].bite);
+		let { gear, god } = this.progress;
+		let { sword } = gear;
+		let isAmbush = !isAwake(foe);
+		let ambush = isAmbush ? ambushOf(this.progress) : PLAIN_HIT;
+		let bite = (sword === null ? 1 : SWORD[sword.material].bite) + ambush.bite;
+		let power = hit.power * ambush.power;
+		let landed = this.#hurt(foe, { ...hit, power }, ambush.stun, bite);
+		if (landed && isAmbush && god === "neith") this.#learn("dexterity", NEITH.earns);
+		if (landed && god === "kagutsuchi" && this.hero.action.kind === "spin") {
+			foe.burning = KAGUTSUCHI.time;
+		}
 		if (sword === null) return;
 		this.#wear("sword", sword.condition - WEAR.sword * SWORD[sword.material].wear);
 	}
@@ -404,7 +454,8 @@ export class Game {
 	/** Gives a foe its own attack back, and leaves it open to the next hits. */
 	returnHit(foe: Foe, direction: Vector): void {
 		let back = { x: -direction.x, y: -direction.y };
-		this.#hurt(foe, { power: PARRY.power * this.effects.power, direction: back }, PARRY.stun);
+		let { bite, power } = parryOf(this.progress);
+		this.#hurt(foe, { power: power * this.effects.power, direction: back }, PARRY.stun, bite);
 		foe.turning = 0;
 	}
 
@@ -420,12 +471,27 @@ export class Game {
 
 	/** Whether the character can go in through a building's door. */
 	opens(building: BuildingId): boolean {
-		return building === "home" || isTrade(building);
+		return building === "home" || isInterior(building);
 	}
 
 	/** Ends the trade at the counter, and lets the game go on. */
 	closeTrade(): void {
 		this.trading = null;
+	}
+
+	/** Takes the god of the altar, for the whole playthrough, unless one was chosen before. */
+	chooseGod(): void {
+		if (this.choosing === null) return;
+		if (this.progress.god === null) {
+			this.progress.god = this.choosing;
+			this.emit("chosen", this.hero);
+		}
+		this.choosing = null;
+	}
+
+	/** Steps back from the altar without choosing, and lets the game go on. */
+	closeChoice(): void {
+		this.choosing = null;
 	}
 
 	/** Chooses the belt's other item. */
@@ -468,8 +534,9 @@ export class Game {
 	 * Resolves a hit on a foe, and removes it when it runs out of wounds. A hit its armor stops
 	 * leaves an attack already on its way untouched, so striking first is no defense, and one during an
 	 * opening never shortens it. The hit that breaks a shield is spent on it, and wounds nobody.
+	 * @returns whether it got past the shield.
 	 */
-	#hurt(foe: Foe, hit: Hit, stagger: number, bite = 1): void {
+	#hurt(foe: Foe, hit: Hit, stagger: number, bite = 1): boolean {
 		let surprise = !isAwake(foe);
 		let guard = isGuarding(foe) ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
 		let push = {
@@ -487,13 +554,13 @@ export class Game {
 				this.emit("shattered", foe);
 				this.alert(foe);
 				foe.action = { kind: "stagger", time: 0, length: SHIELD_BEARER.broken, push };
-				return;
+				return false;
 			}
 		}
 		if (outcome.result === "blocked") {
 			this.emit("blocked", foe);
 			this.alert(foe);
-			return;
+			return false;
 		}
 		if (outcome.broken) this.emit("broken", foe);
 		if (outcome.result === "stopped")
@@ -507,8 +574,42 @@ export class Game {
 			let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 			let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
 			if (!steady) foe.action = { kind: "stagger", time: 0, length, push };
-			return;
+			return true;
 		}
+		this.#fell(foe);
+		return true;
+	}
+
+	/** Shows that a foe has noticed the character, which is heard once for each room that wakes. */
+	#notice(foe: Foe): void {
+		foe.surprised = false;
+		foe.noticed = NOTICE_TIME;
+		if (this.#woken.has(this.room)) return;
+		this.#woken.add(this.room);
+		this.emit("noticed", foe);
+	}
+
+	/** Runs a foe's sign out, or shows that of one caught by surprise once it looks at the character. */
+	#stepSign(foe: Foe): void {
+		foe.noticed = Math.max(0, foe.noticed - FIXED_STEP);
+		if (!foe.surprised || foe.action.kind === "stagger") return;
+		if (foe.facing === facingOf(directionTo(foe, this.hero))) this.#notice(foe);
+	}
+
+	/** Burns a foe on fire a little more: its armor wears, its life goes, and each second earns magic. */
+	#burn(foe: Foe): void {
+		if (foe.burning <= 0) return;
+		let { armor, life } = burnOf(this.progress);
+		let before = foe.burning;
+		foe.burning = Math.max(0, before - FIXED_STEP);
+		foe.armor.condition = Math.max(0, foe.armor.condition - armor * FIXED_STEP);
+		foe.life = Math.max(0, foe.life - life * FIXED_STEP);
+		if (Math.ceil(foe.burning) < Math.ceil(before)) this.#learn("magic", KAGUTSUCHI.earns);
+		if (foe.life === 0) this.#fell(foe);
+	}
+
+	/** Takes a foe out of the room, with its crystal where it stood. */
+	#fell(foe: Foe): void {
 		this.room.foes = this.room.foes.filter((other) => other !== foe);
 		let deep = this.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
 		let size = Math.min(
@@ -517,6 +618,12 @@ export class Game {
 		);
 		this.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 		this.emit("fell", foe);
+		this.#note({ kind: "hunt", species: foe.species });
+	}
+
+	/** Notes a deed on the job taken from the Guild, and tells when that finishes it. */
+	#note(deed: Deed): void {
+		if (noteDeed(this.progress, deed)) this.emit("job-ready", this.hero);
 	}
 
 	/** Agility grows once per roll that something passed through. */
@@ -661,8 +768,11 @@ export class Game {
 				this.#open(fixture);
 				break;
 			case "counter":
-				this.trading = this.building;
+				this.trading = this.building === "church" ? null : this.building;
 				this.emit("counter", fixture);
+				break;
+			case "altar":
+				this.choosing = fixture.god ?? null;
 				break;
 			case "passage":
 				this.#cross();
@@ -683,7 +793,7 @@ export class Game {
 		let { building } = door;
 		if (this.place !== "town") this.#goToTown(building!);
 		else if (building === "home") this.#goHome(HOME_SPOT.door);
-		else if (isTrade(building)) this.#goInside(building);
+		else if (isInterior(building)) this.#goInside(building);
 		else {
 			this.emit("closed", door);
 			return;
@@ -737,7 +847,10 @@ export class Game {
 			this.emit("unmoved", statue);
 			return;
 		}
-		progress.attributes = applyExperience(progress.attributes, progress.pending);
+		progress.attributes = applyExperience(
+			progress.attributes,
+			favored(progress.pending, progress.god),
+		);
 		progress.pending = noAttributes();
 		this.emit("prayed", statue);
 	}
@@ -777,6 +890,7 @@ export class Game {
 		this.progress.deepest = Math.max(this.progress.deepest, floor);
 		this.#stand(at === "entrance" ? 0 : this.#endOf(this.rooms), at === "end" ? "right" : "left");
 		this.emit("arrived", this.hero);
+		this.#note({ kind: "depth", floor });
 	}
 
 	/** The room that holds the way down. */
@@ -830,8 +944,10 @@ export class Game {
 		this.#current = 0;
 		this.arrows = [];
 		this.travel = null;
-		this.progress.crystals += this.carried;
+		let { carried } = this;
+		this.progress.crystals += carried;
 		this.carried = 0;
+		if (carried > 0) this.#note({ kind: "crystals", count: carried });
 	}
 
 	/** Leaves the streets, and whoever was speaking there. */
@@ -853,13 +969,13 @@ export class Game {
 		Object.assign(this.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}
 
-	/** Goes into a building that trades, up to its counter's side of the door. */
-	#goInside(building: TradeId): void {
+	/** Goes into a building of the town, up to the inner side of its door. */
+	#goInside(building: InteriorId): void {
 		this.place = "interior";
 		this.building = building;
-		this.keeper = createKeeper(building);
+		this.keeper = building === "church" ? null : createKeeper(building);
 		this.#leaveTown();
-		this.#leaveDungeon(createInterior(building));
+		this.#leaveDungeon(building === "church" ? createChurch() : createInterior(building));
 		Object.assign(this.hero, HOME_SPOT.door, { facing: "up", buffer: null });
 	}
 
@@ -909,7 +1025,10 @@ export class Game {
 		this.progress.time = DAY.wakes;
 	}
 
-	/** Passes a day, in which other adventurers take from the bags left below, but never the last crystal. */
+	/**
+	 * Passes a day, with a new board at the Guild. Other adventurers take from the bags left below, but
+	 * never the last crystal.
+	 */
 	#nextDay(): void {
 		let { progress } = this;
 		progress.day++;
@@ -917,5 +1036,6 @@ export class Game {
 			...bag,
 			crystals: Math.round(bag.crystals * BAG_KEPT_PER_DAY),
 		}));
+		if (turnBoard(progress)) this.emit("job-failed", this.hero);
 	}
 }

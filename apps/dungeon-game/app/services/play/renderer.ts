@@ -12,6 +12,7 @@ import type { Game } from "~/app/services/game/engine";
 import type {
 	Fixture,
 	Foe,
+	GodId,
 	Hero,
 	HeroAction,
 	Person,
@@ -27,7 +28,7 @@ import type { Picture } from "~/resources/art/sprite";
 import type { TownLightKind } from "~/resources/art/town/lights";
 import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
-import { DODGE, FOES, POTION, SPIN, STONE, SWINGS } from "~/app/services/game/balance";
+import { DODGE, FOES, NOTICE_TIME, POTION, SPIN, STONE, SWINGS } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
 import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
@@ -35,11 +36,13 @@ import { isGuarding, isTired } from "~/app/services/game/foes";
 import { darknessAt } from "~/app/services/game/time";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
 import { coatOf } from "~/resources/art/foe";
+import { CANDLE_FRAMES } from "~/resources/art/interior/church";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 import { FLAMES } from "~/resources/art/town/rock";
 
 import type { Effects } from "./effects";
 
+import { BUBBLE, placeBubbles } from "./bubbles";
 import { RING_TIME } from "./effects";
 import { drawHud, drawNumber } from "./hud";
 import { follow, middleOf } from "./view";
@@ -167,6 +170,12 @@ const VEIL = { alpha: 0.55, pace: 0.12, covers: 17 } as const;
 /** When the lanterns inside of a building come on at dusk, from 0 to 1. */
 const LANTERN_TURN = 0.2;
 
+/** How high the bubble of a foe jumps as it comes up, in units, and for how many seconds. */
+const POP = { height: 5, time: 0.18 } as const;
+
+/** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
+const BURN = { light: 0.5, fades: 0.6 } as const;
+
 /** The puffs of smoke over each chimney, and how high they climb. */
 const SMOKE = { puffs: 5, rise: 34, seconds: 4.5 } as const;
 
@@ -263,6 +272,8 @@ export class Renderer {
 		else this.#drawDaylight(scene, origin);
 		context.translate(origin.x, origin.y);
 		this.#drawSigns(scene);
+		context.translate(-origin.x, -origin.y);
+		this.#drawNotices(scene, origin);
 		context.restore();
 		drawHud(context, game, effects, {
 			crystal: artwork.crystals[0]!,
@@ -403,6 +414,14 @@ export class Renderer {
 			for (let { x, y } of inside?.lanterns ?? []) {
 				shine("lamp", { x: x + 8, y: y + 8 }, lampAt(darkness, LANTERN_TURN));
 			}
+			for (let { x, y } of inside?.candles ?? []) {
+				let flicker = 0.05 * Math.sin(time * 7 + x) + 0.03 * Math.sin(time * 19 + y);
+				shine("window", { x, y: y - 2 }, (0.85 + flicker) * Math.min(1, darkness * 1.8), 1.3);
+			}
+			for (let { x, y } of this.#burningStatues(game)) {
+				let flicker = 0.06 * Math.sin(time * 8) + 0.04 * Math.sin(time * 21);
+				shine("torch", { x, y }, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1.1 + flicker);
+			}
 			if (inside?.fire) {
 				let flicker = 0.06 * Math.sin(time * 9) + 0.04 * Math.sin(time * 23);
 				shine("forge", inside.fire, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1 + flicker);
@@ -413,6 +432,16 @@ export class Renderer {
 		context.globalCompositeOperation = "multiply";
 		place(context, night.canvas, -MARGIN, -MARGIN);
 		context.globalCompositeOperation = "source-over";
+	}
+
+	/** Where the fire of each statue of Kagutsuchi is in this room; it burns by day too. */
+	#burningStatues({ progress, room }: Game): Vector[] {
+		return room.fixtures
+			.filter(({ god, kind }) => {
+				if (kind === "altar") return god === "kagutsuchi";
+				return kind === "statue" && progress.god === "kagutsuchi";
+			})
+			.map(({ x, y }) => ({ x, y: y - 26 }));
 	}
 
 	/** Leaves the glass of a room's windows with the color of the sky outside, bare of the inner light. */
@@ -427,24 +456,38 @@ export class Renderer {
 				night.fillRect(origin.x + x + pane, origin.y + y + 2, 7.5, inside === null ? 11 : 10);
 			}
 		}
+		for (let { height, width, x, y } of inside?.glass ?? []) {
+			night.fillRect(origin.x + x, origin.y + y, width, height);
+		}
 	}
 
-	/** The furniture of a building that trades, each piece to be drawn at its turn, and its keeper. */
-	#furnitureOf(artwork: Artwork, game: Game): { y: number; draw: () => void }[] {
+	/** The furniture of a building, each piece to be drawn at its turn, with its candles burning. */
+	#furnitureOf({ artwork, game, time }: Scene): { y: number; draw: () => void }[] {
 		if (game.building === null) return [];
 		let context = this.#context;
 		let { rooms, sheet } = artwork.interiors;
-		let { flat, lanterns, standing } = rooms[game.building];
+		let { candles, flat, lanterns, standing, sunbeams } = rooms[game.building];
+		let darkness = darknessAt(game.progress.time);
 		for (let tile of flat) sheet.draw(context, tile);
-		context.globalAlpha = lampAt(darknessAt(game.progress.time), LANTERN_TURN);
+		context.globalAlpha = Math.max(0, 1 - darkness * 3);
+		for (let tile of sunbeams) sheet.draw(context, tile);
+		context.globalAlpha = lampAt(darkness, LANTERN_TURN);
 		for (let at of lanterns) sheet.draw(context, { tile: "lantern-lit", ...at });
 		context.globalAlpha = 1;
-		return standing.map(({ foot, tiles }) => ({
+		let flames = candles.map(({ foot, x, y }) => ({
+			y: foot,
+			draw: () => {
+				let tile = `candle-${Math.floor(time * 7 + x * 0.7) % CANDLE_FRAMES}`;
+				sheet.draw(context, { tile, x: snap(x - 1.25), y: snap(y - 3) });
+			},
+		}));
+		let pieces = standing.map(({ foot, tiles }) => ({
 			y: foot,
 			draw: () => {
 				for (let tile of tiles) sheet.draw(context, tile);
 			},
 		}));
+		return [...pieces, ...flames];
 	}
 
 	/** Everything that stands in the town and is in view, each to be drawn at its turn. */
@@ -578,6 +621,18 @@ export class Renderer {
 				kindled("crystal", [lights.embers, lights.embersGlow], { x, y: y - 4 });
 			}
 		}
+		for (let { burning, x, y } of room.foes) {
+			if (burning <= 0) continue;
+			let size = BURN.light * Math.min(1, burning / BURN.fades);
+			let at = { x: origin.x + x, y: origin.y + y - 10 };
+			this.#shine(night, lights.fire, at, size);
+			glows.push({
+				glow: lights.fireGlow,
+				at,
+				size,
+				strength: 0.85 + 0.15 * Math.sin(time * 11 + x),
+			});
+		}
 		this.#darkenBeyond(game, sights);
 		place(context, night.canvas, -MARGIN, -MARGIN);
 
@@ -651,7 +706,7 @@ export class Renderer {
 		let { artwork, effects, game, time } = scene;
 		let context = this.#context;
 		let inTown = game.place === "town";
-		let standing = inTown ? this.#standsInView(scene, origin) : this.#furnitureOf(artwork, game);
+		let standing = inTown ? this.#standsInView(scene, origin) : this.#furnitureOf(scene);
 		for (let [index, { x, y }] of (inTown ? artwork.town().flames : []).entries()) {
 			let tile = `flame-${Math.floor(time * 9 + index * 1.7) % FLAMES}`;
 			let draw = () => artwork.town().sheet.draw(context, { tile, x, y });
@@ -666,7 +721,7 @@ export class Renderer {
 			standing.push({ y: keeper.y, draw: () => this.#drawPerson(artwork, still) });
 		}
 		for (let fixture of game.room.fixtures) {
-			let draw = () => this.#drawFixture(artwork, fixture, time);
+			let draw = () => this.#drawFixture(artwork, fixture, time, game.progress.god);
 			if (fixture.kind === "door" && !inTown) {
 				let exit = artwork.items.HOME_EXIT;
 				place(context, exit, fixture.x - sizeOf(exit).width / 2, fixture.y - 9);
@@ -687,11 +742,18 @@ export class Renderer {
 			place(context, picture, snap(crystal.x - width / 2), snap(y));
 		}
 		for (let foe of game.room.foes) {
-			standing.push({ y: foe.y, draw: () => this.#drawFoe(artwork, foe, time) });
+			standing.push({ y: foe.y, draw: () => this.#drawBurning(artwork, foe, time) });
 		}
 		standing.push({ y: game.hero.y, draw: () => this.#drawHero(scene) });
 		for (let { draw } of standing.sort((a, b) => a.y - b.y)) draw();
 		if (inTown) this.#drawSmoke(artwork.town(), time);
+		for (let { x, y } of this.#burningStatues(game)) {
+			context.globalCompositeOperation = "lighter";
+			context.globalAlpha = 0.5 + 0.08 * Math.sin(time * 8);
+			this.#shine(context, artwork.lights.fireGlow, { x, y }, 0.28);
+			context.globalAlpha = 1;
+			context.globalCompositeOperation = "source-over";
+		}
 
 		for (let arrow of game.arrows) {
 			let turn = Math.atan2(arrow.velocity.y, arrow.velocity.x);
@@ -717,16 +779,23 @@ export class Renderer {
 	}
 
 	/**
-	 * Draws furniture, stairs, fires, a dropped bag and the home's door. The doors of the town and the
-	 * way to the dungeon are part of their buildings.
+	 * Draws furniture, stairs, fires, a dropped bag, and the statue of the god of an altar or, at home,
+	 * of the one the character chose. The doors of the town and the way to the dungeon are part of their
+	 * buildings.
 	 */
-	#drawFixture({ items }: Artwork, fixture: Fixture, time: number): void {
+	#drawFixture(
+		{ items, statues }: Artwork,
+		fixture: Fixture,
+		time: number,
+		god: GodId | null = null,
+	): void {
 		let { kind } = fixture;
 		if (kind === "door" || kind === "dungeon" || kind === "counter") return;
 		let flames = [items.CAMPFIRE_1, items.CAMPFIRE_2, items.CAMPFIRE_3];
 		let picture = {
 			bed: items.BED,
-			statue: items.STATUE,
+			statue: statues[god ?? "none"],
+			altar: statues[fixture.god ?? "none"],
 			"stairs-down": items.STAIRS_DOWN,
 			"stairs-up": items.STAIRS_UP,
 			bag: items.BAG,
@@ -738,6 +807,21 @@ export class Renderer {
 		let { height, width } = sizeOf(picture);
 		let lift = FLAT.has(fixture.kind) ? snap(height / 2) : height;
 		place(this.#context, picture, snap(fixture.x - width / 2), fixture.y - lift);
+	}
+
+	/** Draws a foe, and the flames that wrap it while it is on fire, which shrink as they go out. */
+	#drawBurning(artwork: Artwork, foe: Foe, time: number): void {
+		let heat = Math.min(1, foe.burning / BURN.fades);
+		let wrap = (moments: Picture[]) => {
+			if (heat <= 0) return;
+			let isBat = foe.species === "bat";
+			let size = (foe.strong ? 1.25 : 1) * (isBat ? 0.7 : 1) * (0.4 + 0.6 * heat);
+			let picture = moments[Math.floor(time * 9 + foe.id) % moments.length]!;
+			this.#drawBody(picture, snap(foe.x), snap(foe.y) + (isBat ? -4 : 2), size);
+		};
+		wrap(artwork.flames.behind);
+		this.#drawFoe(artwork, foe, time);
+		wrap(artwork.flames.before);
 	}
 
 	/** Draws a foe with what it carries, trembling while it prepares an attack. */
@@ -986,6 +1070,32 @@ export class Renderer {
 			place(context, sword, -snap(sizeOf(sword).width / 2), -length);
 		}
 		context.restore();
+	}
+
+	/**
+	 * Draws the bubble of each foe that has just noticed the character, over the dark and with a light of
+	 * its own, so it tells of a foe nobody sees yet. It jumps as it comes up.
+	 */
+	#drawNotices({ artwork, game }: Scene, origin: Vector): void {
+		let context = this.#context;
+		let { height, visible } = this.#size;
+		let screen = { left: 0, top: 0, right: visible, bottom: height };
+		let panels = [
+			{ left: 0, top: 0, right: 154, bottom: 16 },
+			{ left: visible - 34, top: 0, right: visible, bottom: 44 },
+		];
+		let { NOTICE: body, NOTICE_TAIL: tail } = artwork.items;
+		for (let { foe, tail: middle, x, y } of placeBubbles(game.room.foes, origin, screen, panels)) {
+			let share = Math.min(1, (NOTICE_TIME - foe.noticed) / POP.time);
+			let top = snap(y - Math.sin(share * Math.PI) * POP.height);
+			context.globalCompositeOperation = "lighter";
+			context.globalAlpha = 0.7;
+			this.#shine(context, artwork.lights.fireGlow, { x: x + 5.5, y: top + 5.5 }, 0.2);
+			context.globalCompositeOperation = "source-over";
+			context.globalAlpha = 1;
+			place(context, body, x, top);
+			place(context, tail, middle - 2, top + BUBBLE.height - 1);
+		}
 	}
 
 	/** What has to be read at a glance, above the dark: warnings, tiredness, the combo and a drink. */

@@ -178,72 +178,6 @@ export const BED: Drawing = {
 	},
 };
 
-/** The small statue of Týr, the god who gave a hand, holding a sword over his rune. */
-export const STATUE: Drawing = {
-	detail: 2,
-	grid: [
-		"...............oooooo...............",
-		"..............obbbbbbo..............",
-		".............obbbbbbbbo.............",
-		"............cccccyyccccc............",
-		"...........oDDDDDyyDDDDDo....o......",
-		"..........obbbbbbbbbbbbbbo..oco.....",
-		"..........obbbbbbbbbaabbao.ocaAo....",
-		"..........obbbAAAbbAAAaaao.ocaAo....",
-		"..........obbboobcbooaaaao.ocbAo....",
-		"..........obbbbbbcAbaaaaao.ocbAo....",
-		"..........obbooooooooooaAo.ocbAo....",
-		"...........ooabaaaaaaaaoo..ocbAo....",
-		"............oabaDDDDAaAo...ocbAo....",
-		"...........oooababaaAaAoo..ocbAo....",
-		".........oobboababaaAAoaaooocbAo....",
-		"........obbbboababaAaAobbaaocbAo....",
-		".......obbbbbboaabaAaoaaabbocbAo....",
-		".......obbbbbbooabaaoAoaaaaaobAo....",
-		".......obbbbaboboaaoaAoaaaaaobAo....",
-		".......obbbbaobbaooaaAoaaaaaobAo....",
-		".......obbbbaobaaaaaaAoaAaoooooooo..",
-		".......obbbbaobaaaaaaAAoaozzzzzzzzo.",
-		".......occccobbaazyyaAAoaoyyyyyyYYo.",
-		".......occccoAAAAyyyAADDoaoooooooo..",
-		"........oaaoDDDDDyyYDDDDooAAbbbo....",
-		"........oooobbbaaAaaDAAAoAoobbA.....",
-		"........oAobbabaaAaaDAAAAoDobbA.....",
-		"........oAobbabaaAaaDAAAAoDoooo.....",
-		"........oAobbabaaAaaDAAAAoDooyyo....",
-		"........oAobbaaaaAaaaDAAAoDooyyo....",
-		"........oAobabaaAaaaaDAAAoDo.oo.....",
-		".......oAobbabaaAaaaaDAAAAoAo.......",
-		"......oooooooooooooooooooooooo......",
-		"....oooooooooooooooooooooooooooo....",
-		"...occccccAAAAAAAAAAAAAAAAAccccco...",
-		"...obbbbbbbbbbbbbbbbbbbbbbbbaaaao...",
-		"...obbbbbbbbbbbbbbbbbbbbbbbbaaaao...",
-		"...obbbbbbbbbbbbbbbbbbbbbbbbaaaao...",
-		"...oAAAAAAAAAAAAAAAAAAAAAAAAAAAAo...",
-		"....oDDDDDDDDDDDDDDDDDDDDDDDDDDo....",
-		"....obbaaaaaaaaaaDDDaaaaaaaaAAAo....",
-		"....obbaaaaaaaaaDaDaDaaaaDaaAAAo....",
-		"....obbaAaaaaaaDaaDaaDaaaaDaAAAo....",
-		"....obbaaAaaaaaaaaDaaaaaaaaaAAAo....",
-		"...oobbaaaaaaaaaaaDaaaaaaaaaAAAoo...",
-		"..obbbbbbbbbbbbbbbbbbbbbbbbbaaaaao..",
-		"..oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAo..",
-		"...oooooooooooooooooooooooooooooo...",
-	],
-	palette: {
-		o: "#241f2c",
-		c: "#f4f6f8",
-		b: "#d2d7e0",
-		a: "#a4abbc",
-		A: "#767e96",
-		D: "#525a72",
-		y: "#e8b444",
-		z: "#ffe48c",
-		Y: "#a8702c",
-	},
-};
-
 /** Rusted iron, and the bone fixed to it. */
 const BONE_SHIELD_PALETTE: Palette = {
 	o: "#1d1626",
@@ -613,3 +547,27 @@ export const PASSAGE: Drawing = {
 		d: "#0c0916",
 	},
 };
+
+/** The colors of what a foe says: a light bubble with a dark edge and a red sign. */
+const SPEECH: Palette = { o: "#1a1624", w: "#fff8e4", s: "#e4d4b8", r: "#e83c38", R: "#a82434" };
+
+/** The bubble over a foe that has just noticed the character. */
+export const NOTICE: Drawing = {
+	grid: [
+		".ooooooooo.",
+		"owwwwwwwwwo",
+		"owwwrrRwwwo",
+		"owwwrrRwwwo",
+		"owwwrrRwwwo",
+		"owwwrrRwwwo",
+		"owwwwwwwwwo",
+		"owwwrrRwwwo",
+		"owwwrrRwwso",
+		"ossssssssso",
+		".ooooooooo.",
+	],
+	palette: SPEECH,
+};
+
+/** The tail of that bubble, whose first row opens its lower edge. */
+export const NOTICE_TAIL: Drawing = { grid: ["ossso", ".oso.", "..o.."], palette: SPEECH };

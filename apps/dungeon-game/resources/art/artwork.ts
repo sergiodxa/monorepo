@@ -10,7 +10,7 @@ import { Canvas } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
-import type { GearMaterials, Room } from "~/app/services/game/types";
+import type { GearMaterials, GodId, Room } from "~/app/services/game/types";
 
 import { SCREEN } from "~/app/services/game/floor";
 
@@ -26,6 +26,7 @@ import type { Palette, Picture } from "./sprite";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
 
+import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
 	BAT_PALETTES,
@@ -35,10 +36,12 @@ import {
 	SKELETON_FRAMES,
 } from "./foe";
 import { SHIELDS, SWORDS } from "./gear";
+import { GOD_STATUES, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import { furnish } from "./home";
+import { CHURCH_PALETTE, SUNBEAM_COLORS } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
-import { layInterior } from "./interior/layout";
+import { layChurch, layInterior } from "./interior/layout";
 import { INTERIOR_TILES } from "./interior/tiles";
 import * as items from "./item";
 import { renderPeople } from "./people";
@@ -130,10 +133,10 @@ const SIGHT = [
 	[100, 0.24],
 ] as const;
 
-/** The rooms of the buildings that trade: the furniture of each, and the sheet it is drawn from. */
+/** The rooms of the buildings that can be entered: the furniture of each, and the sheet it is drawn from. */
 export interface Interiors {
 	sheet: Tilesheet;
-	rooms: Readonly<Record<Trade, Interior>>;
+	rooms: Readonly<Record<Trade | "church", Interior>>;
 }
 
 /** Everything that stays the same during a playthrough, and the rooms as they are needed. */
@@ -145,6 +148,10 @@ export interface Artwork {
 	/** The streets, put together the first time the character goes out. */
 	town: () => TownPicture;
 	interiors: Interiors;
+	/** The flames of a foe on fire, moment by moment: behind it, and before its feet. */
+	flames: { behind: Picture[]; before: Picture[] };
+	/** The statue of each god, and the stone that waits at home until one is chosen. */
+	statues: Readonly<Record<GodId | "none", Picture>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
 	/** What the character holds, in each material. */
 	swords: Readonly<Record<GearMaterials["sword"], Picture>>;
@@ -268,6 +275,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		guild,
 		smith,
 		shop,
+		church,
 	] = await Promise.all([
 		Tilesheet.create(HOME_TILES, HOME_PALETTE),
 		renderFurniture(),
@@ -280,13 +288,20 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		Promise.all(CRYSTALS.map(render)),
 		createTownSheet(),
 		renderPeople(),
-		Tilesheet.create(INTERIOR_TILES, TOWN_PALETTE),
+		Tilesheet.create(INTERIOR_TILES, { ...TOWN_PALETTE, ...SUNBEAM_COLORS }),
 		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.guild),
 		Tilesheet.create(DUNGEON_TILES, INTERIOR_PALETTES.smith),
 		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.shop),
+		Tilesheet.create(DUNGEON_TILES, CHURCH_PALETTE),
 	]);
-	let trades: Readonly<Record<string, Tilesheet>> = { guild, smith, shop };
-	let [swords, shields] = await Promise.all([renderAll(SWORDS), renderAll(SHIELDS)]);
+	let trades: Readonly<Record<string, Tilesheet>> = { guild, smith, shop, church };
+	let [behind, before, swords, shields, statues] = await Promise.all([
+		renderAll(Object.fromEntries(FLAMES_BEHIND.entries())),
+		renderAll(Object.fromEntries(FLAMES_BEFORE.entries())),
+		renderAll(SWORDS),
+		renderAll(SHIELDS),
+		renderAll({ ...GOD_STATUES, none: UNCARVED }),
+	]);
 	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">) => {
 		if (place === "interior") return trades[building ?? ""] ?? home;
 		if (place === "home") return home;
@@ -318,8 +333,11 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 				guild: layInterior("guild"),
 				smith: layInterior("smith"),
 				shop: layInterior("shop"),
+				church: layChurch(),
 			},
 		},
+		flames: { behind: Object.values(behind), before: Object.values(before) },
+		statues,
 		people,
 		swords,
 		shields,

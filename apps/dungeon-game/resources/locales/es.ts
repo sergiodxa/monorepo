@@ -42,7 +42,9 @@ export default {
 	},
 	prompts: {
 		bed: "Dormir hasta mañana",
-		statue: "Rezarle a Týr",
+		statue: "Rezarle a {$god}",
+		statueNone: "Rezar",
+		altar: "Arrodillarte ante {$god}",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",
 		deeper: "Bajar al piso {$floor}",
@@ -60,8 +62,14 @@ export default {
 	},
 	notices: {
 		slept: "Dormiste. Día {$day}.",
-		grew: "Týr escribe lo que aprendiste: {$list}.",
-		unmoved: "Týr no tiene nada nuevo para escribir. Peleá y volvé.",
+		grew: "{$god} escribe lo que aprendiste: {$list}.",
+		grewAlone: "Queda escrito lo que aprendiste: {$list}.",
+		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",
+		godless: "No hay nada nuevo para escribir. En la iglesia podés elegir un dios.",
+		altars: "Elegí tu dios en uno de los altares. Si querés pensarlo, la puerta está abierta.",
+		chosen: "Ahora le rezás a {$god}. Rezá en tu casa y va a quedar escrito lo que aprendiste.",
+		jobReady: "Terminaste el trabajo del Gremio. Entregalo hasta el día {$day}.",
+		jobFailed: "Se venció el trabajo del Gremio. Ahora se fían menos de vos.",
 		rescued: "Alguien te trajo a casa. Perdiste lo que habías aprendido.",
 		rescuedBag:
 			"Alguien te trajo a casa. Perdiste lo que habías aprendido, y tu bolsa sigue allá abajo.",
@@ -81,10 +89,7 @@ export default {
 		recalled: "La piedra te trajo a la entrada, con todo lo que juntaste.",
 		town: "El pueblo. La entrada del dungeon está en la plaza.",
 	},
-	closed: {
-		church: "La iglesia todavía no abrió.",
-		house: "No contesta nadie. Esta casa todavía no está abierta.",
-	},
+	closed: "No contesta nadie. Esta casa todavía no está abierta.",
 	people: {
 		"neighbor-1": {
 			name: "Tomé",
@@ -127,7 +132,7 @@ export default {
 		"neighbor-6": {
 			name: "Flora",
 			first:
-				"Lo que aprendés allá abajo no es tuyo hasta que Týr lo escribe. Rezale apenas llegues a tu casa.",
+				"Lo que aprendés allá abajo no es tuyo hasta que tu dios lo escribe. ¿No tenés? La iglesia siempre está abierta.",
 			second:
 				"Si te caés antes de rezar, lo aprendido se pierde. La paciencia también, pero esa vuelve.",
 			third: "En casa le dejo flores a Týr. Es de piedra, pero juraría que una vez sonrió.",
@@ -201,6 +206,10 @@ export default {
 				greeting: "Los cristales van a la balanza. Las botas embarradas, no.",
 				sold: "Lo conté dos veces y las dos me dio lo mismo. Ahí tenés.",
 				nothing: "La balanza marca cero. Traé un cristal y hablamos.",
+				jobs: "Un trabajo por vez. Y se entrega acá, no por la ventana.",
+				taken: "Ya anoté tu nombre. Con tinta.",
+				paid: "Trabajo hecho y pagado. Me gusta cuando los números cierran.",
+				gaveUp: "Tacho tu nombre. Es tinta, eh. Nunca se borra del todo.",
 			},
 			smith: {
 				name: "Bruno",
@@ -220,6 +229,8 @@ export default {
 			},
 		},
 		tabs: {
+			sell: "Cristales",
+			jobs: "Trabajos",
 			repair: "Arreglar",
 			sword: "Espada",
 			armor: "Armadura",
@@ -263,6 +274,24 @@ export default {
 			whole: "No le hace falta: no tiene daños.",
 			owned: "Es lo que ya llevás puesto.",
 			nothing: "No tenés nada para esto.",
+			busy: "Ya tenés un trabajo.",
+			unfinished: "Todavía no está terminado.",
+			standing: "Solo para quien tiene buen nombre en el pueblo.",
+		},
+		jobs: {
+			none: "Hoy no quedan trabajos. El tablero cambia todos los días.",
+			handIn: "Está terminado. Se entrega acá mismo.",
+			giveUp: "Dejar el trabajo",
+			giveUpNote: "El Gremio se va a fiar menos de vos, pero pasarse del último día es peor.",
+			ask: "¿Tomar este trabajo?",
+			askNote:
+				"{$name}, por {$pay} monedas. {$due} Si no llegás, el Gremio se va a fiar menos de vos.",
+			take: "Tomarlo",
+			askGiveUp: "¿Dejar el trabajo?",
+			askGiveUpNote:
+				"El Gremio se va a fiar menos de vos, y hoy el tablero no lo vuelve a ofrecer.",
+			drop: "Dejarlo",
+			keep: "Seguir con él",
 		},
 		ask: "¿Hacer el cambio?",
 		askNote: "{$name}, por {$price} monedas. El precio ya descuenta lo que entregás.",
@@ -270,6 +299,65 @@ export default {
 		askNewNote: "{$name}, por {$price} monedas.",
 		confirm: "Comprar",
 		cancel: "Mejor no",
+	},
+	/** The gods of the church. What each blessing says is what it does in a fight today. */
+	gods: {
+		tyr: {
+			name: "Týr",
+			who: "El dios de la guerra y de las promesas. Dio la mano derecha por cumplir una.",
+			blessing: "Un bloqueo justo a tiempo devuelve más daño.",
+		},
+		neith: {
+			name: "Neith",
+			who: "La diosa de la caza y del telar. Sabe esperar.",
+			blessing: "Pegás más fuerte a un enemigo que no te vio, y más todavía con destreza.",
+		},
+		kagutsuchi: {
+			name: "Kagutsuchi",
+			who: "El dios del fuego. Nació ardiendo.",
+			blessing:
+				"Tu ataque cargado prende fuego a los enemigos. Ese fuego te enseña magia, y con ella quema más.",
+		},
+		grows: "Crece más rápido",
+		blessing: "Bendición",
+		forever: "Se elige una sola vez, para toda la partida.",
+		chosen: "Le rezás a {$god}, para toda la partida.",
+		choose: "Elegir a {$god}",
+		later: "Todavía no",
+		back: "Volver",
+	},
+	/** What the Guild's jobs ask for. */
+	jobs: {
+		hunt: {
+			skeleton:
+				".input {$count :number}\n.match $count\none {{Cazar {$count} esqueleto}}\n* {{Cazar {$count} esqueletos}}",
+			archer:
+				".input {$count :number}\n.match $count\none {{Cazar {$count} arquero}}\n* {{Cazar {$count} arqueros}}",
+			bat: ".input {$count :number}\n.match $count\none {{Cazar {$count} murciélago}}\n* {{Cazar {$count} murciélagos}}",
+			guard:
+				".input {$count :number}\n.match $count\none {{Cazar {$count} guardia}}\n* {{Cazar {$count} guardias}}",
+		},
+		crystals:
+			".input {$count :number}\n.match $count\none {{Traer {$count} cristal}}\n* {{Traer {$count} cristales}}",
+		depth: "Llegar al piso {$floor}",
+		due: "El último día para entregarlo es el {$day}.",
+		dueToday: "Hoy es el último día para entregarlo.",
+		done: "Hecho",
+		count: "Llevás {$done} de {$count}.",
+		floor: "Por ahora llegaste al piso {$floor}.",
+	},
+	/** What the town thinks of the character, always in words. */
+	standing: {
+		label: "Reputación",
+		bad: "Nadie se fía de vos",
+		neutral: "Apenas te conocen",
+		good: "Tenés buen nombre",
+		excellent: "El pueblo te admira",
+		prices: {
+			bad: "Más caro: nadie se fía de vos",
+			good: "Más barato: tenés buen nombre",
+			excellent: "Al mejor precio: el pueblo te admira",
+		},
 	},
 	/** The controls, each taught in a line when it is first needed. */
 	lessons: {
@@ -302,6 +390,11 @@ export default {
 		day: "Día",
 		deepest: "Piso máximo",
 		crystals: "Cristales",
+		god: "Dios",
+		noGod: "Todavía ninguno",
+		job: "Trabajo",
+		noJob: "Ninguno",
+		jobDue: "{$name} ({$progress}), hasta el día {$day}",
 	},
 	attributes: {
 		title: "Atributos",

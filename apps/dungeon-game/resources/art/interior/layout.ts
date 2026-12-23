@@ -1,6 +1,6 @@
 /**
- * Where the furniture of each trade goes: what lies on the floor or hangs from a wall, and what stands,
- * by the row of its foot, so the keeper stands behind the counter and the character before it.
+ * Where the furniture of each building goes: what lies on the floor or hangs from a wall, and what
+ * stands, by the row of its foot, so the keeper stands behind the counter and the character before it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -34,6 +34,12 @@ export interface Interior {
 	lanterns: ReadonlyArray<{ x: number; y: number }>;
 	/** The mouth of the forge, when there is one. */
 	fire: { x: number; y: number } | null;
+	/** The flames of its candles, by their foot, with the row of what holds them. */
+	candles: ReadonlyArray<{ x: number; y: number; foot: number }>;
+	/** The colors that its glass leaves on the floor by day. */
+	sunbeams: Placement[];
+	/** The colored glass, in units, which darkens with the sky outside. */
+	glass: ReadonlyArray<{ x: number; y: number; width: number; height: number }>;
 }
 
 /** What goes in a room. The foot of a standing piece is the row its lower side ends on. */
@@ -179,5 +185,98 @@ export function layInterior(trade: Trade): Interior {
 		lanterns: placesOf("lantern-out"),
 		fire:
 			hearth === undefined ? null : { x: (hearth[1] + 1.5) * TILE, y: (hearth[2] + 2.2) * TILE },
+		candles: [],
+		sunbeams: [],
+		glass: [],
+	};
+}
+
+/** The first column under each altar of the church, and the columns of its windows, stands and pews. */
+const CHURCH = {
+	altars: [3, 9, 15],
+	windows: [1.5, 5.5, 13.5, 17.5],
+	stands: [7, 12],
+	pews: [3, 12],
+};
+
+/** The rows a pew stands on. */
+const PEW_ROWS = [7, 9] as const;
+
+/** The parts of a window's glass and of the rose's, from their upper left corner, in units. */
+const PANES = {
+	window: [
+		[5.5, 4, 5, 2],
+		[4, 6, 8, 19.5],
+	],
+	rose: [
+		[13.5, 0.5, 9, 1.5],
+		[9.5, 2, 17, 4],
+		[6, 6, 24, 13],
+		[9.5, 19, 17, 4],
+		[13.5, 23, 9, 1.5],
+	],
+} as const;
+
+/** Places the parts of some glass by its upper left corner, in units. */
+function placeGlass(kind: keyof typeof PANES, left: number, top: number): Interior["glass"] {
+	return PANES[kind].map(([x, y, width, height]) => ({ x: left + x, y: top + y, width, height }));
+}
+
+/** Lays out the church: its altars against the far wall, the aisle, and the pews on both sides. */
+export function layChurch(): Interior {
+	let { altars, pews, stands, windows } = CHURCH;
+	return {
+		flat: [
+			...windows.flatMap((column) => placePiece("glass", column, 2)),
+			...altars
+				.filter((column) => column !== 9)
+				.flatMap((column) => placePiece("niche", column, 2)),
+			...placePiece("bay", 8, 0.5),
+			...altars.flatMap((column) => placePiece("dais", column, 4.25)),
+			...placePiece("aisle-n", 9, 6),
+			...placePiece("aisle-m", 9, 7),
+			...placePiece("aisle-m", 9, 8),
+			...placePiece("aisle-s", 9, 9),
+		],
+		standing: [
+			...altars.map((column) => ({
+				foot: 5 * TILE + 1,
+				tiles: [
+					...placePiece("offering-w", column, 4.2),
+					...placePiece("offering-e", column + 1, 4.2),
+				],
+			})),
+			...stands.map((column) => ({ foot: 5 * TILE, tiles: placePiece("candles", column, 3) })),
+			...pews.flatMap((column) =>
+				PEW_ROWS.map((row) => ({
+					foot: (row + 1) * TILE,
+					tiles: placePiece("pew", column, row - 1),
+				})),
+			),
+		],
+		windows: [],
+		lanterns: [],
+		fire: null,
+		candles: [
+			...altars.flatMap((column) =>
+				[column * TILE + 3.25, column * TILE + 28.75].map((x) => ({
+					x,
+					y: Math.round(4.2 * TILE) + 8.5,
+					foot: 5 * TILE + 1,
+				})),
+			),
+			...stands.flatMap((column) =>
+				[
+					[3, 5],
+					[7.5, 3.5],
+					[12.5, 5],
+				].map(([x, y]) => ({ x: column * TILE + x!, y: 3 * TILE + y!, foot: 5 * TILE })),
+			),
+		],
+		sunbeams: windows.flatMap((column) => placePiece("sunbeam", column, 4.6)),
+		glass: [
+			...windows.flatMap((column) => placeGlass("window", column * TILE, 2 * TILE)),
+			...placeGlass("rose", 8 * TILE + 13.75, 0.5 * TILE + 7),
+		],
 	};
 }

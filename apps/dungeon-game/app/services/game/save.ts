@@ -12,9 +12,11 @@ import { isFailure, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
-import { DAY } from "./balance";
+import { DAY, REPUTATION } from "./balance";
 import { MATERIALS, startingBelt, startingGear } from "./gear";
+import { noJobs } from "./jobs";
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
+import { GODS } from "./types";
 
 /** The version of the saved shape; one from another version is not read. */
 export const SAVE_VERSION = 1;
@@ -41,6 +43,32 @@ const BELT = s.object({
 	selected: s.enum_(["potion", "stone"] as const),
 });
 
+/** What each kind of job asks for. */
+const GOAL = s.variant("kind", {
+	hunt: s.object({
+		kind: s.literal("hunt"),
+		species: s.enum_(["skeleton", "archer", "bat", "guard"] as const),
+		count: s.number(),
+	}),
+	crystals: s.object({ kind: s.literal("crystals"), count: s.number() }),
+	depth: s.object({ kind: s.literal("depth"), floor: s.number() }),
+});
+
+/** The Guild's jobs, as the character has them. */
+const JOBS = s.object({
+	taken: s.nullable(
+		s.object({
+			id: s.string(),
+			goal: GOAL,
+			pay: s.number(),
+			due: s.number(),
+			done: s.number(),
+		}),
+	),
+	closed: s.array(s.string()),
+	depth: s.optional(s.number()),
+});
+
 /** Everything a playthrough keeps between visits. */
 const SAVE = s.object({
 	version: s.literal(SAVE_VERSION),
@@ -54,6 +82,9 @@ const SAVE = s.object({
 		paint: s.nullable(s.enum_(DYES)),
 	}),
 	progress: s.object({
+		god: s.defaulted(s.nullable(s.enum_(GODS)), null),
+		reputation: s.defaulted(s.number(), REPUTATION.start),
+		jobs: s.defaulted(JOBS, noJobs),
 		day: s.number(),
 		time: s.defaulted(s.number(), DAY.first),
 		attributes: SCORES,

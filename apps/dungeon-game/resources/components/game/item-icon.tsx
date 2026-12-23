@@ -12,12 +12,14 @@ import type { Dye } from "~/app/services/game/look";
 import type { Item } from "~/resources/art/icons";
 
 import { drawingOf, TOKENS } from "~/resources/art/icons";
+import { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { PixelIcon } from "./pixel-icon";
 
 namespace ItemIcon {
 	export interface Props {
-		item: Item;
+		/** What it is, or the stairs that stand for a floor. */
+		item: Item | "stairs";
 		/** The dye of the armor, for the icon of one. The colors of its material without it. */
 		paint?: Dye | null;
 	}
@@ -27,7 +29,7 @@ namespace ItemIcon {
 export function ItemIcon(handle: Handle<ItemIcon.Props>) {
 	return () => {
 		let { item, paint = null } = handle.props;
-		let { grid, palette } = drawingOf(item, paint);
+		let { grid, palette } = item === "stairs" ? TOUCH_ICONS.down : drawingOf(item, paint);
 		return <PixelIcon grid={grid} palette={palette} />;
 	};
 }

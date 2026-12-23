@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { BuildingId, Speech } from "~/app/services/game/types";
+import type { Speech } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 
 import { atMost, SAFE } from "~/app/services/play/page";
@@ -29,11 +29,6 @@ const ROWS = 3;
 /** What is being said. A count past the last line starts again from the first. */
 export function lineOf(t: I18n["t"], { line, person }: Speech): string {
 	return t(`people.${person}.${LINES[line % LINES.length]!}`);
-}
-
-/** What the character finds at a door that stays shut. The common houses share one answer. */
-export function closedText(t: I18n["t"], building: Exclude<BuildingId, "home">): string {
-	return t(building === "church" ? "closed.church" : "closed.house");
 }
 
 /** How far from the top a raised window starts, which leaves the hearts and the crystals in sight. */

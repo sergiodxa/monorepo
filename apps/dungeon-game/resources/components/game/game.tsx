@@ -29,6 +29,7 @@ import type { Artwork, HeroPictures, Wardrobe } from "~/resources/art/artwork";
 import { FIXED_STEP } from "~/app/services/game/balance";
 import { Game as Engine } from "~/app/services/game/engine";
 import { SCREEN, TILE } from "~/app/services/game/floor";
+import { isDone } from "~/app/services/game/jobs";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { ATTRIBUTES } from "~/app/services/game/progress";
 import { readSave, SAVE_VERSION } from "~/app/services/game/save";
@@ -59,7 +60,7 @@ import { Renderer } from "~/app/services/play/renderer";
 import { SoundPlayer } from "~/app/services/play/sound-player";
 import { isUpright, panelHeight, STATUS } from "~/app/services/play/touch";
 import { useOf, viewOf } from "~/app/services/play/touch-view";
-import { countersOf, refusalOf } from "~/app/services/play/trade-offers";
+import { countersOf, greetingOf, refusalOf, standingText } from "~/app/services/play/trade-offers";
 import { createArtwork, createWardrobe } from "~/resources/art/artwork";
 import { EM, FONT_FAMILY, LINE, loadFont } from "~/resources/art/pixel-font";
 import { DETAIL } from "~/resources/art/sprite";
@@ -69,6 +70,7 @@ import type { ShowTouch } from "./touch-controls";
 
 import { CharacterCreation } from "./character-creation";
 import { Question } from "./game-dialog";
+import { GodMenu } from "./god-menu";
 import { Hint } from "./hint";
 import { InstallGuide } from "./install-guide";
 import { pickLook } from "./look-editor";
@@ -76,7 +78,7 @@ import { Notice } from "./notice";
 import { OptionsMenu } from "./options-menu";
 import { PauseMenu } from "./pause-menu";
 import { px } from "./pixel-icon";
-import { closedText, isSameSpeech, SpeechWindow } from "./speech";
+import { isSameSpeech, SpeechWindow } from "./speech";
 import { Strip } from "./strip";
 import { TitleScreen } from "./title-screen";
 import { TouchControls } from "./touch-controls";
@@ -104,6 +106,9 @@ const LEAVE_ID = "leave-trip";
 /** The counter of a keeper, and the question before a purchase that costs a lot. */
 const TRADE_ID = "trade-menu";
 const BUY_ID = "trade-question";
+
+/** What an altar of the church shows. */
+const GOD_ID = "god-menu";
 
 /** The texts about a piece of gear that is about to break, and about one that broke. */
 const GEAR_NOTICES = {
@@ -164,6 +169,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], readonly [SoundNa
 	wounded: ["wound", 0.8],
 	tired: ["tired", 0.5],
 	shot: ["shot", 0.45],
+	noticed: ["noticed", 0.8],
 	fell: ["fall", 0.6],
 	crystal: ["crystal", 0.5],
 	drank: ["drink", 0.5],
@@ -185,6 +191,9 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], readonly [SoundNa
 	arrived: ["arrive", 0.5],
 	opened: ["open", 0.6],
 	rested: ["rest-camp", 0.5],
+	chosen: ["prayer", 0.7],
+	"job-ready": ["ready", 0.6],
+	"job-failed": ["refuse", 0.5],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -198,11 +207,15 @@ const STEP_SOUNDS: Readonly<Partial<Record<string, readonly [SoundName, number]>
 const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
 	"slept",
 	"prayed",
+	"chosen",
 	"rescued",
 	"travelled",
 	"door",
 	"recalled",
 ];
+
+/** The events about the job taken from the Guild. */
+const JOB_NEWS: ReadonlyArray<GameEvent["kind"]> = ["job-ready", "job-failed"];
 
 namespace Game {
 	export interface Props {
@@ -375,12 +388,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		look = draft.look;
 		dialogOf(CREATION_ID)?.close();
 		draft = null;
-		let next = new Engine(systemSeed());
+		let next = new Engine(systemSeed(), undefined, { from: "church" });
 		remember(teacher.learned);
 		void open(next);
 		save();
 		hasSave = true;
 		play();
+		say(() => t("notices.altars"));
 	}
 
 	/** Keeps the options in the browser. */
@@ -415,6 +429,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			trade = null;
 			void handle.update();
 		}
+		if (dialog.id === GOD_ID) {
+			engine.closeChoice();
+			void handle.update();
+		}
 		if (dialog.id !== CREATION_ID) return;
 		draft = null;
 		void handle.update();
@@ -432,22 +450,40 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	function countersNow(): Counter[] {
 		if (trade === null) return [];
 		let { building, color } = trade;
-		return countersOf(building, { t, progress: engine.progress, look, color });
+		let { progress, seed } = engine;
+		return countersOf(building, { t, seed, progress, look, color });
 	}
 
 	/** Opens the menu of the counter the character is at, with the keeper's greeting. */
 	async function openTrade(building: TradeId): Promise<void> {
 		input.clear();
+		let isReady = building === "guild" && isDone(engine.progress.jobs.taken);
+		let first: string = building === "smith" ? "repair" : building;
+		let section = isReady ? "jobs" : first;
 		trade = {
 			building,
-			section: building === "smith" ? "repair" : building,
+			section,
 			color: look.paint,
 			pictures: picturesOf(wardrobe),
-			says: () => t(`trade.keepers.${building}.greeting`),
+			says: () => greetingOf(t, building, section),
 			asked: null,
 		};
 		await handle.update();
 		dialogOf(TRADE_ID)?.showModal();
+	}
+
+	/** Shows the god of the altar the character uses. */
+	async function openAltar(): Promise<void> {
+		input.clear();
+		await handle.update();
+		if (engine.choosing !== null) dialogOf(GOD_ID)?.showModal();
+	}
+
+	/** Takes the god of the altar for the whole playthrough. */
+	function chooseGod(): void {
+		dialogOf(GOD_ID)?.close();
+		engine.chooseGod();
+		void handle.update();
 	}
 
 	/** The character as the armor worn leaves them, or null until they are drawn. */
@@ -493,7 +529,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let isDressed = done.data === look && worn === engine.progress.gear.armor?.material;
 		look = done.data;
 		save();
-		void handle.update();
+		void showOffers();
 		if (isDressed) return;
 		let turn = ++dressing;
 		let dressed = await wrap(() => dress(look));
@@ -501,6 +537,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		wardrobe = dressed.data;
 		if (trade !== null) trade.pictures = picturesOf(wardrobe);
 		void handle.update();
+	}
+
+	/** Shows the offers after one is done, with the pointer on the first when the one it was on is gone. */
+	async function showOffers(): Promise<void> {
+		await handle.update();
+		let dialog = dialogOf(TRADE_ID);
+		if (dialog?.open !== true || document.activeElement?.closest("[data-offer]") !== null) return;
+		dialog.querySelector<HTMLElement>("[data-offer]")?.focus();
 	}
 
 	/**
@@ -512,7 +556,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (trade === null) return;
 		let { building } = trade;
 		trade.section = section;
-		trade.says = () => t(`trade.keepers.${building}.greeting`);
+		trade.says = () => greetingOf(t, building, section);
 		sounds.play("cursor", 0.3);
 		await handle.update();
 		let dialog = dialogOf(TRADE_ID);
@@ -566,8 +610,21 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				let { day } = engine.progress;
 				return () => t("notices.slept", { day });
 			}
-			case "unmoved":
-				return () => t("notices.unmoved");
+			case "unmoved": {
+				let { god } = engine.progress;
+				if (god === null) return () => t("notices.godless");
+				return () => t("notices.unmoved", { god: t(`gods.${god}.name`) });
+			}
+			case "chosen": {
+				let { god } = engine.progress;
+				return god === null ? null : () => t("notices.chosen", { god: t(`gods.${god}.name`) });
+			}
+			case "job-ready": {
+				let day = engine.progress.jobs.taken?.due;
+				return day === undefined ? null : () => t("notices.jobReady", { day });
+			}
+			case "job-failed":
+				return () => t("notices.jobFailed");
 			case "bag":
 				return () => t("notices.bag");
 			case "opened":
@@ -579,11 +636,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				let hasFire = room.fixtures.some((fixture) => fixture.kind === "campfire");
 				return () => t(hasFire ? "notices.camp" : "notices.floor", { floor });
 			}
-			case "closed": {
-				let building = engine.nearby()?.building;
-				if (building === undefined || building === "home") return null;
-				return () => closedText(t, building);
-			}
+			case "closed":
+				return () => t("closed");
 			case "door":
 				if (knowsTown || engine.place !== "town") return null;
 				knowsTown = true;
@@ -597,7 +651,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					(name) => engine.progress.attributes[name] > attributes[name],
 				);
 				let list = () => grown.map((name) => `${t(`attributes.${name}`)} ▲`).join(", ");
-				return () => t("notices.grew", { list: list() });
+				let { god } = engine.progress;
+				if (god === null) return () => t("notices.grewAlone", { list: list() });
+				return () => t("notices.grew", { god: t(`gods.${god}.name`), list: list() });
 			}
 			default:
 				return null;
@@ -607,8 +663,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** What the button does next to who or what is near, or null when there is nothing to use. */
 	function promptText(): string | null {
 		if (engine.listener() !== null) return t("prompts.talk");
-		let kind = engine.nearby()?.kind;
-		if (kind === undefined) return null;
+		let near = engine.nearby();
+		if (near === null) return null;
+		let { kind } = near;
 		let { floor } = engine;
 		if (kind === "stairs-down" && floor > 0) return t("prompts.deeper", { floor: floor + 1 });
 		if (kind === "stairs-up" && floor > 1) return t("prompts.shallower", { floor: floor - 1 });
@@ -620,9 +677,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (kind === "counter") {
 			let { building } = engine;
-			return building === null
+			return building === null || building === "church"
 				? null
 				: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });
+		}
+		if (kind === "statue" || kind === "altar") {
+			let god = kind === "altar" ? near.god : engine.progress.god;
+			if (god === undefined || god === null) return t("prompts.statueNone");
+			return t(`prompts.${kind}`, { god: t(`gods.${god}.name`) });
 		}
 		return t(`prompts.${kind}`);
 	}
@@ -646,6 +708,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	}
 
 	/**
+	 * Shows the last thing worth telling, with the news about the Guild's job after it: both often come
+	 * in the same moment, as when a night ends the job's last day.
+	 */
+	function tell(events: ReadonlyArray<GameEvent>): void {
+		let told: { main: () => string; job: () => string } = { main: () => "", job: () => "" };
+		for (let event of events) {
+			let text = noticeOf(event);
+			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
+		}
+		if (told.main() === "" && told.job() === "") return;
+		say(() => {
+			let main = told.main();
+			let job = told.job();
+			if (main === "" || job === "") return main + job;
+			return `${main.replace(/\.$/, "")}. ${job}`;
+		});
+	}
+
+	/**
 	 * Sounds, shows and saves what happened in the last steps. A notice is about the place it was given
 	 * in, so moving to another one clears it before the new place says anything.
 	 */
@@ -657,13 +738,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			void handle.update();
 		}
 		whereabouts = now;
+		tell(events);
 		for (let event of events) {
 			let { kind } = event;
 			let sound = soundOf(event);
 			if (sound !== undefined) sounds.play(...sound);
 			if (kind === "fallen") hadBag = engine.progress.bags.length > 0;
-			let text = noticeOf(event);
-			if (text !== null) say(text);
 			if (kind === "prayed") attributes = engine.progress.attributes;
 			if (engine.place !== "floor" && SAVED_AFTER.includes(kind)) save();
 		}
@@ -855,6 +935,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			react(events);
 			learn(events);
 			if (engine.trading !== null && trade === null) void openTrade(engine.trading);
+			if (engine.choosing !== null) void openAltar();
 			effects.step(engine, seconds);
 			refresh(seconds);
 		}
@@ -1051,6 +1132,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			case "leave":
 				leave();
 				break;
+			case "choose":
+				chooseGod();
+				break;
 			case "buy": {
 				let deal = dealOf(trade?.asked ?? null);
 				dialogOf(BUY_ID)?.close();
@@ -1236,6 +1320,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					muted={isSilenced(options)}
 				/>
 				<PauseMenu
+					isTouch={device === "touch"}
 					id={MENU_ID}
 					t={t}
 					progress={engine.progress}
@@ -1279,6 +1364,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						t={t}
 						keeper={t(`trade.keepers.${trade.building}.name`)}
 						says={trade.says()}
+						standing={standingText(t, trade.building, engine.progress)}
 						coins={engine.progress.coins}
 						crystals={trade.building === "guild" ? engine.progress.crystals : undefined}
 						sections={counters}
@@ -1295,10 +1381,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					id={BUY_ID}
 					title={question?.title ?? ""}
 					note={question?.note ?? ""}
-					cancel={t("trade.cancel")}
-					confirm={t("trade.confirm")}
+					cancel={question?.cancel ?? t("trade.cancel")}
+					confirm={question?.confirm ?? t("trade.confirm")}
 					intent="buy"
 				/>
+				{engine.choosing === null ? null : (
+					<GodMenu id={GOD_ID} t={t} god={engine.choosing} chosen={engine.progress.god} />
+				)}
 				{draft === null ? null : (
 					<CharacterCreation id={CREATION_ID} t={t} look={draft.look} wardrobe={draft.wardrobe} />
 				)}

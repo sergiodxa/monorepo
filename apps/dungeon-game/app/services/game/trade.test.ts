@@ -17,7 +17,7 @@ import { goDown, goHome } from "../../test/game";
 import type { Dye } from "./look";
 import type { Controls, GameEvent, GearKind, Progress, TradeId, Vector } from "./types";
 
-import { BELT, CAMP, FIXED_STEP, STONE, USED, WEAR, WORN_FROM, WOUNDS } from "./balance";
+import { BELT, CAMP, FIXED_STEP, STANDINGS, STONE, USED, WEAR, WORN_FROM, WOUNDS } from "./balance";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe, createInterior, createKeeper, isSolid } from "./floor";
 import { GEAR_KINDS, isHeavy, MATERIALS, startingGear } from "./gear";
@@ -174,7 +174,7 @@ describe("the three buildings", () => {
 		expect(game.hero.action.kind).toBe("free");
 	});
 
-	test.each(["church", "house-1"] as const)("the %s stays closed", (building) => {
+	test.each(["house-1", "house-2"] as const)("the %s stays closed", (building) => {
 		let game = open();
 		enter(game, "guild");
 		Object.assign(game.hero, { x: 160, y: 150 });
@@ -189,11 +189,13 @@ describe("the three buildings", () => {
 });
 
 describe("doors and beds", () => {
-	test("says which doors open: the home and the buildings that trade", () => {
+	test("says which doors open: the home, the church and the buildings that trade", () => {
 		let game = open();
 
-		expect((["home", ...TRADES] as const).map((id) => game.opens(id))).not.toContain(false);
-		expect((["church", "house-1"] as const).map((id) => game.opens(id))).not.toContain(true);
+		expect((["home", "church", ...TRADES] as const).map((id) => game.opens(id))).not.toContain(
+			false,
+		);
+		expect((["house-1", "house-2"] as const).map((id) => game.opens(id))).not.toContain(true);
 	});
 
 	test("sleeping heals, but leaves the gear and the potions for the smith and the shop", () => {
@@ -315,7 +317,7 @@ describe("the smith", () => {
 	});
 
 	test("refuses a piece the character cannot pay", () => {
-		let progress = newProgress();
+		let progress = { ...newProgress(), reputation: STANDINGS.good };
 		progress.coins = gearPrice(progress, "sword", "orichalcum") - 1;
 
 		expect(refusal(progress, (it) => buyGear(it, "sword", "orichalcum"))).toBe("no-coins");
@@ -336,7 +338,7 @@ describe("the smith", () => {
 	});
 
 	test("paints the armor any other color, and takes the paint off", () => {
-		let progress = { ...newProgress(), coins: paintPrice() * 2 };
+		let progress = { ...newProgress(), coins: paintPrice(newProgress()) * 2 };
 		let coat = (color: Dye | null) => (it: Progress) => paint(it, DEFAULT_LOOK, color);
 		expect(refusal(progress, coat(DEFAULT_LOOK.paint))).toBe("owned");
 		let red = paint(progress, DEFAULT_LOOK, "red");
@@ -361,10 +363,10 @@ describe("the shop", () => {
 		for (let i = 0; i < BELT[slot]; i++) buyItem(progress, item);
 
 		expect(progress.belt[slot]).toBe(BELT[slot]);
-		expect(progress.coins).toBe(1000 - BELT[slot] * itemPrice(item));
+		expect(progress.coins).toBe(1000 - BELT[slot] * itemPrice(item, progress));
 		expect(refusal(progress, (it) => buyItem(it, item))).toBe("full");
 		progress.belt[slot] = 0;
-		progress.coins = itemPrice(item) - 1;
+		progress.coins = itemPrice(item, progress) - 1;
 		expect(refusal(progress, (it) => buyItem(it, item))).toBe("no-coins");
 	});
 });

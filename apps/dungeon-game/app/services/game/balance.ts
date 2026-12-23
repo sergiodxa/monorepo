@@ -70,8 +70,11 @@ export const PARRY = { window: 0.17, power: 1.6, stun: 1.3 } as const;
 /** How long a press is remembered, so one made just before an action ends still counts. */
 export const BUFFER = 0.18;
 
-/** Time without control after a wound or a broken guard, and time safe from the next hit. */
-export const HURT = { stagger: 0.28, broken: 0.6, safe: 0.85 } as const;
+/**
+ * Seconds without control after a wound or a broken guard, seconds safe from the next hit, and how long
+ * a sword leaves a foe open.
+ */
+export const HURT = { stagger: 0.28, broken: 0.6, safe: 0.85, foe: 0.3 } as const;
 
 /** Drinking a potion takes this long and treats one wound; a new character has this many. */
 export const POTION = { time: 1.5, count: 2 } as const;
@@ -238,6 +241,9 @@ export const STRONG = { power: 1.6, protection: 1.7, wounds: 2 } as const;
 /** A foe's stamina returns at this rate, and a tired one attacks again from this much. */
 export const FOE_STAMINA = { perSecond: 18, ready: 62 } as const;
 
+/** Seconds the sign over a foe that has just noticed the character lasts. */
+export const NOTICE_TIME = 0.9;
+
 /** What a crystal is worth to the Guild, from the smallest to the largest. */
 export const CRYSTAL_VALUES = [1, 3, 8, 20] as const;
 
@@ -294,4 +300,73 @@ export const DAY = {
 	first: 8,
 	dawn: { from: 5, to: 7 },
 	dusk: { from: 18, to: 20 },
+} as const;
+
+/**
+ * How the town sees a new character, on a scale from 0 to 100, and the points a job moves it: handed in,
+ * a basic one handed in, missed, and given up.
+ */
+export const REPUTATION = { start: 30, job: 5, basic: 3, missed: -6, givenUp: -3 } as const;
+
+/** From how many points of reputation each standing begins. */
+export const STANDINGS = { bad: 0, neutral: 20, good: 60, excellent: 85 } as const;
+
+/** What a standing multiplies every price by; a neutral one pays the prices as they are listed. */
+export const SURCHARGE = {
+	bad: 160 / 130,
+	neutral: 1,
+	good: 110 / 130,
+	excellent: 100 / 130,
+} as const;
+
+/**
+ * The Guild's board: the days after today a job lasts, a basic one always the shortest. A
+ * basic one is for this level at most, whatever the character has reached.
+ */
+export const BOARD = { days: { from: 2, to: 3 }, basicLevel: 2 } as const;
+
+/**
+ * The coins of a job: a share of what a trip to a floor brings home, which grows from the first floor's
+ * coins as a power of the depth.
+ */
+export const JOB_PAY = { share: 0.25, firstFloor: 75, growth: 1.4, step: 5 } as const;
+
+/**
+ * What a job asks for: the foes of each species, with one more every few floors, and the crystals as a
+ * share of what a trip to that floor brings home.
+ */
+export const JOB_GOALS = {
+	hunt: { skeleton: 5, archer: 3, bat: 5, guard: 3 },
+	moreEvery: 4,
+	crystals: 0.6,
+} as const;
+
+/** What the prayer multiplies the experience of the god's own attribute by. */
+export const AFFINITY = 1.3;
+
+/** Tyr's blessing on a well-timed block: what it multiplies its power by, and the life it takes. */
+export const TYR = { power: 1.5, bite: 2 } as const;
+
+/**
+ * Neith's blessing on a hit nobody saw coming: the power and the life it adds, the seconds the foe is
+ * left open, how much each grows for every hundred points of dexterity, and the dexterity it earns.
+ */
+export const NEITH = {
+	power: { base: 0.5, perHundred: 0.2 },
+	bite: { base: 0.75, perHundred: 0.25 },
+	stun: { base: 0.8, perHundred: 0.2 },
+	earns: 6,
+} as const;
+
+/**
+ * Kagutsuchi's blessing on the charged turn: the seconds a foe burns, the life and the condition of its
+ * armor that burn each second, how much both grow for every hundred points of magic, and the magic each
+ * second earns.
+ */
+export const KAGUTSUCHI = {
+	time: 3,
+	life: 0.2,
+	armor: 0.15,
+	perHundred: 0.2,
+	earns: 3,
 } as const;

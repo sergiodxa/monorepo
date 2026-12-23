@@ -528,6 +528,8 @@ Each stratum changes how the player fights, through one rule of its own:
 | Ambusher | Waits hidden for the player to pass | Watch for signs, keep the shield up                      |
 | Caller   | Strengthens or summons others       | Defeat it first                                          |
 
+- A foe that notices the character shows it for a moment, with an exclamation mark in a small square
+  bubble over its head and a short sound. Until then it can be caught by surprise.
 - Every attack shows a clear signal before it lands, so a wound feels like the player's mistake.
 - An enemy's shield wears with each hit it stops, as the player's does. After a few it breaks for
   good, and that enemy can then be attacked from the front.
@@ -689,6 +691,27 @@ Each stratum changes how the player fights, through one rule of its own:
 
 - Crystal prices ignore reputation and basic jobs are always available, so a player with a bad
   reputation can recover.
+
+### Church and jobs: the first version
+
+**Proposed**
+
+- A new playthrough opens inside the church, in front of the altars. Using one shows the god and asks
+  before choosing. A playthrough from before the church has no god until the character visits it.
+- Bows and magic come later. Until then every god fights with the sword, and its blessing changes that:
+
+| God        | Grows faster | Blessing for now                                                         |
+| ---------- | ------------ | ------------------------------------------------------------------------ |
+| Týr        | Strength     | A well-timed block returns more damage                                   |
+| Neith      | Dexterity    | Hits on a foe that has not noticed her hunter are stronger, by dexterity |
+| Kagutsuchi | Magic        | The charged turn sets foes on fire, which earns magic and burns by magic |
+
+- The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
+  crystals out, or reach a floor. They fit the deepest floor reached, and one is always basic.
+- The character takes one at a time and hands it in at the counter before its last day. A missed one
+  lowers reputation, and so does giving one up, by less.
+- Today's prices are those of a neutral reputation; the others move from there in the proportions of
+  the table below. The best goods wait for a good one.
 
 ### Reputation
 

@@ -9,6 +9,7 @@
 import type { I18n } from "@sdxc/i18n";
 import type { Result } from "@sdxc/result";
 
+import { iife } from "@sdxc/iife";
 import { isFailure, success } from "@sdxc/result";
 
 import type { Dye, Look } from "~/app/services/game/look";
@@ -17,6 +18,9 @@ import type {
 	BeltItem,
 	GearKind,
 	GearMaterials,
+	Job,
+	JobGoal,
+	JobLog,
 	Progress,
 	TradeId,
 } from "~/app/services/game/types";
@@ -24,6 +28,8 @@ import type { Item } from "~/resources/art/icons";
 
 import { BELT } from "~/app/services/game/balance";
 import { GEAR_KINDS, isHeavy, MATERIALS } from "~/app/services/game/gear";
+import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
+import { standingOf } from "~/app/services/game/reputation";
 import {
 	buyGear,
 	buyItem,
@@ -42,7 +48,8 @@ import {
 export interface Offer {
 	/** What the page gets back when it is pressed. */
 	id: string;
-	icon: Item;
+	/** Its drawing. Without one its place stays empty. */
+	icon?: Item | "stairs";
 	/** The dye an armor is shown in. */
 	dye?: Dye | null;
 	name: string;
@@ -54,6 +61,10 @@ export interface Offer {
 	note: string;
 	/** Why it cannot be done now, or null when it can. */
 	reason: string | null;
+	/** The coins it promises for later, which the price would pay now. */
+	pays?: number;
+	/** How much of it is done, such as `3/5`. */
+	progress?: string;
 	/** What stands in the place of the price when it has none. */
 	mark?: string;
 	/** The state of the piece it is about, from 0 to 1. */
@@ -65,6 +76,8 @@ export interface Section {
 	id: string;
 	name: string;
 	offers: ReadonlyArray<Offer>;
+	/** What the list says while it has nothing. */
+	empty?: string;
 }
 
 /** An offer the page can carry out. */
@@ -73,8 +86,8 @@ export interface Deal extends Offer {
 	run: (progress: Progress) => Result<Look, TradeError>;
 	/** What the keeper says once it is done. */
 	thanks: string;
-	/** What is asked before doing it, for a purchase that costs a lot. */
-	ask?: { title: string; note: string };
+	/** What is asked before doing it, for what costs a lot, with its own two answers when they differ. */
+	ask?: { title: string; note: string; confirm?: string; cancel?: string };
 	/** What it sounds like. */
 	sound: "coins" | "repair" | "buy";
 }
@@ -87,6 +100,8 @@ export interface Counter extends Section {
 /** What the offers are worked out from. */
 export interface Customer {
 	t: I18n["t"];
+	/** The seed of the playthrough, which decides the board of jobs. */
+	seed: number;
 	progress: Progress;
 	look: Look;
 	/** The color being tried on the armor. */
@@ -157,6 +172,111 @@ function guildOffers(customer: Customer): Deal[] {
 	];
 }
 
+/** What a job asks for, in a few words. */
+export function jobName(t: I18n["t"], goal: JobGoal): string {
+	switch (goal.kind) {
+		case "hunt":
+			return t(`jobs.hunt.${goal.species}`, { count: goal.count });
+		case "crystals":
+			return t("jobs.crystals", { count: goal.count });
+		case "depth":
+			return t("jobs.depth", { floor: goal.floor });
+	}
+}
+
+/** How much of the job taken is done, or that it all is. */
+export function jobProgress(t: I18n["t"], taken: NonNullable<JobLog["taken"]>): string {
+	return isDone(taken) ? t("jobs.done") : `${taken.done}/${goalCount(taken.goal)}`;
+}
+
+/** The last day of a job. */
+function dueText({ progress, t }: Customer, { due }: Job): string {
+	return due <= progress.day ? t("jobs.dueToday") : t("jobs.due", { day: due });
+}
+
+/** The drawing of each kind of job. */
+const JOB_ICONS = {
+	hunt: "sword-iron",
+	crystals: "crystal",
+	depth: "stairs",
+} as const satisfies Record<JobGoal["kind"], Offer["icon"]>;
+
+/** The job taken, which is handed in by pressing it, and the way to give it up. */
+function takenOffers(customer: Customer, taken: NonNullable<JobLog["taken"]>): Deal[] {
+	let { t } = customer;
+	let { done, goal, pay } = taken;
+	let state = iife(() => {
+		if (isDone(taken)) return t("trade.jobs.handIn");
+		if (goal.kind !== "depth") return t("jobs.count", { done, count: goalCount(goal) });
+		return done > 0 ? t("jobs.floor", { floor: done }) : "";
+	});
+	return [
+		deal(
+			customer,
+			{
+				id: "hand-in",
+				icon: JOB_ICONS[goal.kind],
+				name: jobName(t, goal),
+				price: pay,
+				earns: true,
+				progress: jobProgress(t, taken),
+				note: `${state} ${dueText(customer, taken)}`.trim(),
+				thanks: t("trade.keepers.guild.paid"),
+				sound: "coins",
+			},
+			handIn,
+		),
+		deal(
+			customer,
+			{
+				id: "give-up",
+				name: t("trade.jobs.giveUp"),
+				price: null,
+				note: t("trade.jobs.giveUpNote"),
+				thanks: t("trade.keepers.guild.gaveUp"),
+				ask: {
+					title: t("trade.jobs.askGiveUp"),
+					note: t("trade.jobs.askGiveUpNote"),
+					confirm: t("trade.jobs.drop"),
+					cancel: t("trade.jobs.keep"),
+				},
+				sound: "buy",
+			},
+			giveUp,
+		),
+	];
+}
+
+/** The job taken, if there is one, and what the Guild's board still has today. */
+function jobOffers(customer: Customer): Deal[] {
+	let { progress, seed, t } = customer;
+	let { taken } = progress.jobs;
+	let board = jobsToday(seed, progress).map((job) => {
+		let name = jobName(t, job.goal);
+		let due = dueText(customer, job);
+		return deal(
+			customer,
+			{
+				id: `job:${job.id}`,
+				icon: JOB_ICONS[job.goal.kind],
+				name,
+				price: null,
+				pays: job.pay,
+				note: due,
+				thanks: t("trade.keepers.guild.taken"),
+				ask: {
+					title: t("trade.jobs.ask"),
+					note: t("trade.jobs.askNote", { name, pay: job.pay, due }),
+					confirm: t("trade.jobs.take"),
+				},
+				sound: "buy",
+			},
+			(from) => takeJob(from, job),
+		);
+	});
+	return taken === null ? board : [...takenOffers(customer, taken), ...board];
+}
+
 /** What the shop offers. */
 function shopOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
@@ -171,7 +291,7 @@ function shopOffers(customer: Customer): Deal[] {
 				id: item,
 				icon: item,
 				name: t(`trade.offers.${item}`),
-				price: itemPrice(item),
+				price: itemPrice(item, progress),
 				note: `${t(`trade.offers.${item}Note`)} ${t("trade.carried", counts[item])}`,
 				thanks: t(`trade.keepers.shop.${item}`),
 				sound: "buy",
@@ -220,8 +340,8 @@ function repairOffer(customer: Customer, kind: GearKind): Deal {
 }
 
 /** The icon of a piece in a material. */
-export function iconOf<K extends GearKind>(kind: K, material: GearMaterials[K]): Offer["icon"] {
-	return `${kind}-${material}` as Offer["icon"];
+export function iconOf<K extends GearKind>(kind: K, material: GearMaterials[K]): Item {
+	return `${kind}-${material}` as Item;
 }
 
 /** What changes with a piece, compared with the one worn, in words. */
@@ -293,7 +413,7 @@ function smithCounters(customer: Customer): Counter[] {
 			icon: iconOf("armor", progress.gear.armor?.material ?? "leather"),
 			dye: color,
 			name: t("trade.offers.paint"),
-			price: paintPrice(),
+			price: paintPrice(progress),
 			note: t("trade.offers.paintNote"),
 			thanks: t("trade.keepers.smith.painted"),
 			sound: "buy",
@@ -319,7 +439,15 @@ function smithCounters(customer: Customer): Counter[] {
 export function countersOf(building: TradeId, customer: Customer): Counter[] {
 	switch (building) {
 		case "guild":
-			return [{ id: "guild", name: "", offers: guildOffers(customer) }];
+			return [
+				{ id: "guild", name: customer.t("trade.tabs.sell"), offers: guildOffers(customer) },
+				{
+					id: "jobs",
+					name: customer.t("trade.tabs.jobs"),
+					offers: jobOffers(customer),
+					empty: customer.t("trade.jobs.none"),
+				},
+			];
 		case "shop":
 			return [{ id: "shop", name: "", offers: shopOffers(customer) }];
 		case "smith":
@@ -329,6 +457,23 @@ export function countersOf(building: TradeId, customer: Customer): Counter[] {
 
 /** What a keeper answers to a trade that cannot be done: their own words about money, or the reason. */
 export function refusalOf(t: I18n["t"], building: TradeId, reason: TradeReason): string {
-	if (building === "guild") return t("trade.keepers.guild.nothing");
-	return reason === "no-coins" ? t(`trade.keepers.${building}.refused`) : reasonText(t, reason);
+	if (building === "guild" && reason === "nothing") return t("trade.keepers.guild.nothing");
+	return reason === "no-coins" && building !== "guild"
+		? t(`trade.keepers.${building}.refused`)
+		: reasonText(t, reason);
+}
+
+/** What a keeper says first about a part of their work. */
+export function greetingOf(t: I18n["t"], building: TradeId, section: string): string {
+	return t(section === "jobs" ? "trade.keepers.guild.jobs" : `trade.keepers.${building}.greeting`);
+}
+
+/**
+ * What the town thinks of the character, as each keeper lets it show: the Guild says it, and the others
+ * only when it changes what they charge. Null when there is nothing to say.
+ */
+export function standingText(t: I18n["t"], building: TradeId, progress: Progress): string | null {
+	let standing = standingOf(progress.reputation);
+	if (building === "guild") return `${t("standing.label")}: ${t(`standing.${standing}`)}`;
+	return standing === "neutral" ? null : t(`standing.prices.${standing}`);
 }
