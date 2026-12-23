@@ -10,6 +10,7 @@ import type { Handle } from "remix/component";
 
 import { css, on } from "remix/component";
 
+import type { FullScreenWay } from "~/app/services/play/full-screen";
 import type { Device } from "~/app/services/play/input";
 import type { Language } from "~/app/services/play/language";
 import type { Options } from "~/app/services/play/options";
@@ -216,13 +217,22 @@ namespace OptionsMenu {
 		options: Options;
 		/** The language in use, which the options only hold once the player picks one. */
 		language: Language;
+		/** How this device gets the whole screen, or null to offer nothing. */
+		fullScreenWay: FullScreenWay;
+		/** Whether the game has the whole screen now. */
+		isFullScreen: boolean;
+		/** Whether the browser just refused it. */
+		isRefused: boolean;
+		/** The dialog that explains how to install the game. */
+		installId: string;
 	}
 }
 
 /** Shows the options. The page listens to their bubbling `input` and `change` events. */
 export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 	return () => {
-		let { device, id, language, options, t } = handle.props;
+		let { device, fullScreenWay, id, installId, isFullScreen, isRefused, language, options, t } =
+			handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -231,6 +241,24 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 						<div mix={css({ marginBlock: `${px(5)} ${px(9)}` })}>
 							<Volume label={t("options.volume")} value={options.volume} />
 							<LanguageRow label={t("options.language")} value={language} />
+							{fullScreenWay === null ? null : (
+								<div mix={css({ marginInline: px(-4) })}>
+									<Menu>
+										{fullScreenWay === "install" ? (
+											<Choice opens={installId}>{t("options.fullScreen")}</Choice>
+										) : (
+											<Choice intent="full-screen">
+												{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
+											</Choice>
+										)}
+									</Menu>
+								</div>
+							)}
+							{isRefused ? (
+								<p role="status" mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
+									{t("options.fullScreenRefused")}
+								</p>
+							) : null}
 						</div>
 						<Heading>{t("controls.title")}</Heading>
 						<dl

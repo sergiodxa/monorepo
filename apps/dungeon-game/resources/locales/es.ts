@@ -26,7 +26,18 @@ export default {
 		volume: "Volumen",
 		language: "Idioma",
 		muted: "Sin sonido",
+		fullScreen: "Pantalla completa",
+		leaveFullScreen: "Salir de pantalla completa",
+		fullScreenRefused: "Tu navegador pide Enter o un clic para hacerlo.",
 		back: "Volver",
+	},
+	/** How to add the game to the home screen of an iPhone. The names are the ones the phone shows. */
+	install: {
+		title: "Pantalla completa",
+		share: "Elegí Compartir en el menú de Safari.",
+		add: "En Ver más, elegí Agregar a Inicio.",
+		open: "Abrí el juego desde su ícono nuevo.",
+		note: "Se abre sin las barras de Safari. La partida que tenés acá queda en Safari, y la app empieza una nueva.",
 	},
 	prompts: {
 		bed: "Dormir hasta mañana",

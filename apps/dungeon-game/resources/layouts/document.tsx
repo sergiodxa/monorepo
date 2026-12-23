@@ -57,6 +57,15 @@ export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 						content={description ?? SITE_DESCRIPTION}
 						data-rmx-key="description"
 					/>
+					<meta name="theme-color" content="#06050f" data-rmx-key="theme-color" />
+					<meta
+						name="apple-mobile-web-app-status-bar-style"
+						content="black-translucent"
+						data-rmx-key="status-bar"
+					/>
+					<link rel="manifest" href="/manifest.webmanifest" data-rmx-key="manifest" />
+					<link rel="icon" type="image/png" href="/icon-192.png" data-rmx-key="icon" />
+					<link rel="apple-touch-icon" href="/icon-528.png" data-rmx-key="touch-icon" />
 					{stylesheets.map((href) => (
 						<link key={href} rel="stylesheet" href={href} data-rmx-key={href} />
 					))}

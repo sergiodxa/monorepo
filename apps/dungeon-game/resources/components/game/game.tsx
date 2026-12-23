@@ -36,6 +36,12 @@ import { TOWN_GROUND } from "~/app/services/game/town";
 import { clearCorner } from "~/app/services/play/clearing";
 import { Effects } from "~/app/services/play/effects";
 import { frontMenu, MenuPad, steerMenu, steerMenuWithKey } from "~/app/services/play/focus";
+import {
+	fullScreenWay,
+	isFullScreen,
+	raiseDialogs,
+	switchFullScreen,
+} from "~/app/services/play/full-screen";
 import { Input, PAD } from "~/app/services/play/input";
 import { chooseLanguage, translatorFor } from "~/app/services/play/language";
 import { LESSONS, Teacher } from "~/app/services/play/lessons";
@@ -56,6 +62,7 @@ import type { ShowTouch } from "./touch-controls";
 import { CharacterCreation } from "./character-creation";
 import { Question } from "./game-dialog";
 import { Hint } from "./hint";
+import { InstallGuide } from "./install-guide";
 import { pickLook } from "./look-editor";
 import { Notice } from "./notice";
 import { OptionsMenu } from "./options-menu";
@@ -79,6 +86,8 @@ const TITLE_ID = "title-screen";
 const OPTIONS_ID = "options-menu";
 
 /** The question before a new game takes the place of the saved one. */
+const INSTALL_ID = "install-guide";
+
 const ERASE_ID = "erase-game";
 
 /** The question before leaving a trip halfway. */
@@ -236,6 +245,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	};
 	let options: Options = DEFAULT_OPTIONS;
 	let teacher = new Teacher();
+	/** Whether the browser refused the whole screen the last time it was asked. */
+	let isRefused = false;
 	/** The element that covers the page, which carries the size of a pixel for everything in it. */
 	let root: HTMLElement | null = null;
 	/** Shows a frame on the controls of a touch screen, once they are on the page. */
@@ -831,6 +842,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		dialogOf(MENU_ID)?.showModal();
 	}
 
+	/** Takes the whole screen or gives it back, and says so when the browser refuses. */
+	async function changeFullScreen(): Promise<void> {
+		isRefused = isFailure(await wrap(switchFullScreen));
+		void handle.update();
+	}
+
 	/** Starts everything that needs the browser. */
 	async function start(canvas: HTMLCanvasElement): Promise<void> {
 		let { signal } = handle;
@@ -871,6 +888,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			"visibilitychange",
 			() => {
 				if (document.hidden) rest();
+			},
+			{ signal },
+		);
+
+		document.addEventListener(
+			"fullscreenchange",
+			() => {
+				isRefused = false;
+				if (isFullScreen()) raiseDialogs();
+				else void pause();
+				void handle.update();
 			},
 			{ signal },
 		);
@@ -980,6 +1008,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				break;
 			case "pause":
 				void pause();
+				break;
+			case "full-screen":
+				button.focus({ preventScroll: true });
+				void changeFullScreen();
 				break;
 			case "begin":
 				begin();
@@ -1174,7 +1206,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					optionsId={OPTIONS_ID}
 					leaveId={engine.place === "floor" ? LEAVE_ID : null}
 				/>
-				<OptionsMenu id={OPTIONS_ID} t={t} device={device} options={options} language={language} />
+				<OptionsMenu
+					id={OPTIONS_ID}
+					t={t}
+					device={device}
+					options={options}
+					language={language}
+					fullScreenWay={renderer === null ? null : fullScreenWay()}
+					isFullScreen={renderer !== null && isFullScreen()}
+					isRefused={isRefused}
+					installId={INSTALL_ID}
+				/>
+				<InstallGuide id={INSTALL_ID} t={t} />
 				<Question
 					id={ERASE_ID}
 					title={t("title.erase")}

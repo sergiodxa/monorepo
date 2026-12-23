@@ -27,7 +27,18 @@ export default {
 		volume: "Volume",
 		language: "Language",
 		muted: "Sound off",
+		fullScreen: "Full screen",
+		leaveFullScreen: "Leave full screen",
+		fullScreenRefused: "Your browser asks for Enter or a click to do this.",
 		back: "Back",
+	},
+	/** How to add the game to the home screen of an iPhone. The names are the ones the phone shows. */
+	install: {
+		title: "Full screen",
+		share: "Choose Share in Safari's menu.",
+		add: "Under View More, choose Add to Home Screen.",
+		open: "Open the game from its new icon.",
+		note: "It opens without Safari's bars. The game you have here stays in Safari, and the app starts a new one.",
 	},
 	prompts: {
 		bed: "Sleep until tomorrow",
