@@ -37,7 +37,10 @@ addEventListener("message", ({ data: order }: MessageEvent<Order>) => {
 		Object.assign(surface.context.canvas, { width, height });
 		surface.density = density;
 	}
-	if (order.clear !== undefined) ENDINGS.get(order.clear)?.();
+	if (order.clear !== undefined) {
+		let end = ENDINGS.get(order.clear);
+		if (typeof end === "function") end();
+	}
 	if (order.burst) start(order.burst);
 });
 
