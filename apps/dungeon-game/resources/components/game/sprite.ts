@@ -1,0 +1,104 @@
+/**
+ * Pixel art as text: a grid of rows where each letter names a color of a palette. The same grid with
+ * another palette is another variant, and layers stack by writing one grid over another.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Result } from "@sdxc/result";
+
+import { Canvas, color } from "@sdxc/raster";
+import { isFailure, success } from "@sdxc/result";
+
+/** Rows of palette keys, all the same length; a dot leaves its pixel empty. */
+export type Grid = ReadonlyArray<string>;
+
+/** The color of each key. A key without one stays empty. */
+export type Palette = Readonly<Record<string, string>>;
+
+/** A drawing ready for the game's canvas. */
+export type Picture = HTMLCanvasElement;
+
+/**
+ * How many pixels of a drawing go in each unit of the game, whose tiles are 16 units wide. Places and
+ * speeds are in units, so the art gains detail while every distance stays the same.
+ */
+export const DETAIL = 2;
+
+/** A picture's size in units of the game. */
+export function sizeOf(picture: Picture): { width: number; height: number } {
+	return { width: picture.width / DETAIL, height: picture.height / DETAIL };
+}
+
+/** The closest place that starts on a whole pixel of the drawings. */
+export function snap(place: number): number {
+	return Math.round(place * DETAIL) / DETAIL;
+}
+
+/** Draws a picture by its upper left corner, on a canvas measured in units. */
+export function place(
+	context: CanvasRenderingContext2D,
+	picture: Picture,
+	x: number,
+	y: number,
+): void {
+	let { height, width } = sizeOf(picture);
+	context.drawImage(picture, x, y, width, height);
+}
+
+/** Makes each pixel of a grid a square of them. */
+export function enlarge(grid: Grid): string[] {
+	return grid.flatMap((row) => {
+		let wide = Array.from(row)
+			.map((key) => key.repeat(DETAIL))
+			.join("");
+		return Array.from({ length: DETAIL }, () => wide);
+	});
+}
+
+/** Mirrors a grid from left to right. */
+export function flip(grid: Grid): string[] {
+	return grid.map((row) => Array.from(row).reverse().join(""));
+}
+
+/** Writes a layer over a grid from a row down, keeping what is under its dots. */
+export function ink(grid: Grid, from: number, layer: Grid): string[] {
+	return grid.map((row, y) => {
+		let over = layer[y - from];
+		if (over === undefined) return row;
+		return Array.from(row)
+			.map((key, x) => (over[x] === "." ? key : over[x]!))
+			.join("");
+	});
+}
+
+/** Paints a grid on a canvas, one square for each key. */
+export function stamp(canvas: Canvas, grid: Grid, palette: Palette, x = 0, y = 0): void {
+	grid.forEach((row, line) => {
+		Array.from(row).forEach((key, column) => {
+			let paint = palette[key];
+			if (paint !== undefined) canvas.fillRect(x + column, y + line, 1, 1, color(paint));
+		});
+	});
+}
+
+/** Renders a canvas into an element the game can draw many times a second. */
+export async function toPicture(canvas: Canvas): Promise<Result<Picture, Error>> {
+	let rendered = await canvas.render({ thread: false });
+	if (isFailure(rendered)) return rendered;
+	let { data, height, width } = rendered.data;
+	let picture = document.createElement("canvas");
+	picture.width = width;
+	picture.height = height;
+	let image = new ImageData(new Uint8ClampedArray(data), width, height);
+	picture.getContext("2d")!.putImageData(image, 0, 0);
+	return success(picture);
+}
+
+/** Renders a grid with a palette. */
+export async function drawGrid(grid: Grid, palette: Palette): Promise<Result<Picture, Error>> {
+	let canvas = new Canvas(grid[0]!.length, grid.length);
+	stamp(canvas, grid, palette);
+	return await toPicture(canvas);
+}
