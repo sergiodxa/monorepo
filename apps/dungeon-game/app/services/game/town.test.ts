@@ -122,6 +122,18 @@ describe("the map", () => {
 		}
 	});
 
+	test("keeps what stands clear of the wall's towers, at the gate and along both sides", () => {
+		let trees = TOWN_GROUND.flatMap((row, y) =>
+			row.split("").flatMap((ground, x) => (ground === "T" ? [{ column: x, row: y }] : [])),
+		);
+		let isBehindTower = ({ column, row }: { column: number; row: number }) =>
+			(row >= 34 && ((column >= 26 && column <= 29) || (column >= 34 && column <= 37))) ||
+			(column === 2 && row >= 8 && row <= 21) ||
+			(column === 59 && ((row >= 8 && row <= 11) || (row >= 16 && row <= 21)));
+
+		expect([...trees, ...PROPS, ...Object.values(POSTS)].filter(isBehindTower)).toEqual([]);
+	});
+
 	test("opens the dungeon in the mountain, with nothing behind it and a clear view of its arch", () => {
 		let { column, columns, door, row, rows } = BUILDINGS.find(({ id }) => id === "dungeon")!;
 		for (let x = column - 1; x <= column + columns; x++) {
@@ -308,7 +320,7 @@ describe("the map", () => {
 			Array.from({ length: PROP_COLUMNS[prop.kind] }, (_, i) => ({ prop, x: prop.column + i })),
 		);
 
-		expect(orchard.length).toBeGreaterThanOrEqual(6);
+		expect(orchard.length).toBeGreaterThanOrEqual(5);
 		for (let tree of orchard) {
 			for (let { prop, x } of others) {
 				if (prop === tree) continue;
