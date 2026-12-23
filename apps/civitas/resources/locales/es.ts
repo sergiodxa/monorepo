@@ -479,6 +479,18 @@ export default {
 		shops:
 			".input {$count :number}\n.match $count\none {{un comercio en el distrito}}\n* {{{$count} comercios en el distrito}}",
 		busStop: "parada de colectivo",
+		byDistrict: "Por distrito",
+		byDistrictWhy:
+			"Cada distrito puede barrerse y tener cestos por encima o por debajo de la ciudad. Rige desde ya, sin votación, y se paga por mes con el resto.",
+		unnamed: "Distrito {$district}",
+		districtLine: "{$name} · {$dirt} de basura",
+		coverage:
+			"Barrenderos: {$crews} de {$crewsNeeded} que necesita · cestos: {$bins} de {$binsNeeded}",
+		sweepingLabel: "Barrido",
+		binsLabel: "Cestos",
+		sameAsCity: "Igual que la ciudad ({$level})",
+		levelOption: "{$level} · {$cost}",
+		apply: "Aplicar",
 		street: "Basura en la calle",
 		dirtiest: "La más sucia de la ciudad",
 		bands: {

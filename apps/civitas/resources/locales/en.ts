@@ -468,6 +468,17 @@ export default {
 		shops:
 			".input {$count :number}\n.match $count\none {{one shop in the district}}\n* {{{$count} shops in the district}}",
 		busStop: "bus stop",
+		byDistrict: "By district",
+		byDistrictWhy:
+			"A district can be swept and binned above or below the city. It applies at once, without a vote, and is paid monthly with the rest.",
+		unnamed: "District {$district}",
+		districtLine: "{$name} · {$dirt} littered",
+		coverage: "Sweepers: {$crews} of the {$crewsNeeded} it needs · bins: {$bins} of {$binsNeeded}",
+		sweepingLabel: "Sweeping",
+		binsLabel: "Bins",
+		sameAsCity: "Same as the city ({$level})",
+		levelOption: "{$level} · {$cost}",
+		apply: "Apply",
 		street: "Litter on the street",
 		dirtiest: "The dirtiest in the city",
 		bands: {

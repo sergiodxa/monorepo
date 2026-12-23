@@ -9,11 +9,19 @@
 
 import type { Handle } from "remix/component";
 
-import { Button } from "@sdxc/ui";
+import { iife } from "@sdxc/iife";
+import { Button, Label, Select } from "@sdxc/ui";
 import { css } from "remix/component";
 
+import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
-import type { BinLevel, DirtiestStreet, SweepingLevel } from "~/app/services/simulation/litter";
+import type {
+	BinLevel,
+	DirtiestStreet,
+	DistrictCoverage,
+	LitterReport,
+	SweepingLevel,
+} from "~/app/services/simulation/litter";
 
 import { NOTICEABLE_LITTER } from "~/app/services/simulation/litter";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
@@ -76,6 +84,151 @@ export function dirtiestTile(view: WorldView, dirtiest: DirtiestStreet): Point |
 	if (segment === undefined) return null;
 	let tiles = segmentTiles(view.roads, segment);
 	return tiles[Math.floor(tiles.length / 2)] ?? null;
+}
+
+/** Districts the "Por distrito" detail lists at most: every one set apart, then the dirtiest. */
+export const DISTRICTS_LISTED = 12;
+
+/** One district in the detail: its index, name, litter and coverage. */
+export interface LitterDistrict {
+	district: number;
+	name: string;
+	dirt: number;
+	coverage: DistrictCoverage;
+}
+
+/**
+ * The districts the detail lists: those set apart from the city first, then the most littered,
+ * up to `DISTRICTS_LISTED`; a district without a neighbourhood is named by its number.
+ */
+export function litterDistricts(locale: Locale, litter: LitterReport): LitterDistrict[] {
+	let rows = Object.entries(litter.coverage).map(([key, coverage]) => ({
+		district: Number(key),
+		name: coverage.neighbourhood || locale.t("litter.unnamed", { district: Number(key) }),
+		dirt: litter.dirt[key] ?? 0,
+		coverage,
+	}));
+	let own = (row: LitterDistrict) => row.coverage.sweeping.own || row.coverage.bins.own;
+	return rows
+		.sort((a, b) => Number(own(b)) - Number(own(a)) || b.dirt - a.dirt || a.district - b.district)
+		.slice(0, DISTRICTS_LISTED);
+}
+
+/**
+ * The `set-litter-level` a district's form asks for, an empty choice returning that level to the
+ * city's; null for any other form or a value the city does not offer.
+ */
+export function readLitterLevelCommand(
+	data: FormData,
+	intent: string | null,
+	actor: string,
+): Command | null {
+	if (intent !== "set-litter-level") return null;
+	let district = Number(data.get("district"));
+	let sweeping = data.get("sweeping");
+	let bins = data.get("bins");
+	if (!Number.isInteger(district) || district < 0) return null;
+	if (typeof sweeping !== "string" || typeof bins !== "string") return null;
+	if (sweeping !== "" && !SWEEPING_LEVELS.includes(sweeping as SweepingLevel)) return null;
+	if (bins !== "" && !BIN_LEVELS.includes(bins as BinLevel)) return null;
+	return {
+		type: "set-litter-level",
+		actor,
+		district,
+		sweeping: sweeping === "" ? null : (sweeping as SweepingLevel),
+		bins: bins === "" ? null : (bins as BinLevel),
+	};
+}
+
+/** One district's form: its crews and bins against what it needs, and a level for each. */
+function DistrictLevels(
+	handle: Handle<{ locale: Locale; row: LitterDistrict; city: LitterReport }>,
+) {
+	return () => {
+		let { city, locale, row } = handle.props;
+		let { t } = locale;
+		let { coverage, district } = row;
+		let crews = new Intl.NumberFormat(locale.tag, { maximumFractionDigits: 1 });
+		let monthly = (amount: number) => t("litter.perMonth", { amount: locale.money(amount) });
+		return (
+			<form
+				data-litter-district={district}
+				mix={css({
+					display: "grid",
+					gap: "0.25rem",
+					margin: "0",
+					paddingBlock: "0.375rem",
+					borderBlockStart: "1px solid var(--hud-edge)",
+				})}
+			>
+				<input type="hidden" name="district" value={String(district)} />
+				<strong>
+					{t("litter.districtLine", { name: row.name, dirt: locale.percent(row.dirt) })}
+				</strong>
+				<small mix={css({ color: "var(--hud-muted)", fontVariantNumeric: "tabular-nums" })}>
+					{t("litter.coverage", {
+						crews: crews.format(coverage.sweeping.have),
+						crewsNeeded: crews.format(coverage.sweeping.need),
+						bins: locale.integer(coverage.bins.have),
+						binsNeeded: locale.integer(coverage.bins.need),
+					})}
+				</small>
+				<div mix={css({ display: "grid", gridTemplateColumns: "auto 1fr", gap: "0.25rem 0.5rem" })}>
+					<Label htmlFor={`sweeping-${district}`}>{t("litter.sweepingLabel")}</Label>
+					<Select id={`sweeping-${district}`} name="sweeping">
+						<Select.Option value="" selected={!coverage.sweeping.own}>
+							{t("litter.sameAsCity", {
+								level: t(`policies.catalog.street-sweeping.${city.sweeping}.name`),
+							})}
+						</Select.Option>
+						{SWEEPING_LEVELS.map((level) => (
+							<Select.Option
+								key={level}
+								value={level}
+								selected={coverage.sweeping.own && coverage.sweeping.level === level}
+							>
+								{t("litter.levelOption", {
+									level: t(`policies.catalog.street-sweeping.${level}.name`),
+									cost: monthly(coverage.costs.sweeping[level]),
+								})}
+							</Select.Option>
+						))}
+					</Select>
+					<Label htmlFor={`bins-${district}`}>{t("litter.binsLabel")}</Label>
+					<Select id={`bins-${district}`} name="bins">
+						<Select.Option value="" selected={!coverage.bins.own}>
+							{t("litter.sameAsCity", {
+								level: t(`policies.catalog.litter-bins.${city.bins}.name`),
+							})}
+						</Select.Option>
+						{BIN_LEVELS.map((level) => (
+							<Select.Option
+								key={level}
+								value={level}
+								selected={coverage.bins.own && coverage.bins.level === level}
+							>
+								{t("litter.levelOption", {
+									level: t(`policies.catalog.litter-bins.${level}.name`),
+									cost:
+										coverage.costs.bins[level].install > 0
+											? t("litter.withInstall", {
+													monthly: locale.money(coverage.costs.bins[level].monthly),
+													install: locale.money(coverage.costs.bins[level].install),
+												})
+											: monthly(coverage.costs.bins[level].monthly),
+								})}
+							</Select.Option>
+						))}
+					</Select>
+				</div>
+				<div>
+					<Button type="submit" size="sm" variant="outline" name="intent" value="set-litter-level">
+						{t("litter.apply")}
+					</Button>
+				</div>
+			</form>
+		);
+	};
 }
 
 /** The road card's litter row for a tile on a littered street; empty without the report. */
@@ -227,6 +380,19 @@ export function LitterPanel(handle: Handle<{ locale: Locale; view: WorldView }>)
 							: t("litter.campaignPays", { months: litter.campaignPaysIn })}
 					</span>
 				)}
+				{iife(() => {
+					let rows = litterDistricts(locale, litter);
+					if (rows.length === 0) return null;
+					return (
+						<details data-litter-districts>
+							<summary>{t("litter.byDistrict")}</summary>
+							<small mix={css({ color: "var(--hud-muted)" })}>{t("litter.byDistrictWhy")}</small>
+							{rows.map((row) => (
+								<DistrictLevels key={row.district} locale={locale} row={row} city={litter} />
+							))}
+						</details>
+					);
+				})}
 				<span data-litter-habit mix={css({ color: "var(--hud-muted)", fontSize: "0.75rem" })}>
 					{t("litter.habit", {
 						habit: locale.percent(litter.habit),

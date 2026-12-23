@@ -129,3 +129,37 @@ test("stays out of a game that keeps no litter, and the legend follows its view"
 		"18% en promedio donde vive la gente",
 	);
 });
+
+test("offers each listed district the city's level or its own, each with its monthly cost", () => {
+	let { segment, view } = streetCity();
+	let litter = report(segment.id, 0.46);
+	litter.coverage = {
+		"4": {
+			neighbourhood: "Palermo",
+			sweeping: { have: 1.5, need: 3, level: "standard", own: true },
+			bins: { have: 20, need: 40, level: "few", own: false },
+			costs: {
+				sweeping: { none: 0, basic: 300, standard: 600, intensive: 840 },
+				bins: {
+					few: { monthly: 20, install: 0 },
+					enough: { monthly: 40, install: 8_000 },
+					many: { monthly: 60, install: 16_000 },
+				},
+			},
+		},
+	};
+	view.diagnostics = { ...view.diagnostics, litter };
+	result = render(<LitterPanel locale={SPANISH} view={view} />);
+	let form = result.container.querySelector<HTMLFormElement>('[data-litter-district="4"]')!;
+
+	expect(form.textContent).toContain("Palermo · 46% de basura");
+	expect(form.textContent).toContain("Barrenderos: 1,5 de 3 que necesita · cestos: 20 de 40");
+	let sweeping = form.querySelector<HTMLSelectElement>("select[name=sweeping]")!;
+	expect(sweeping.value).toBe("standard");
+	expect(sweeping.options[0]!.textContent).toBe("Igual que la ciudad (Barrido básico)");
+	let bins = form.querySelector<HTMLSelectElement>("select[name=bins]")!;
+	expect(bins.value).toBe("");
+	expect(bins.options[2]!.textContent).toMatch(
+		/^Cestos suficientes · \$\s40 por mes \+ \$\s8\.000 una vez$/,
+	);
+});

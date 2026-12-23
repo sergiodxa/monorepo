@@ -9,13 +9,21 @@
 
 import { expect, test } from "vitest";
 
-import type { LitterReport } from "~/app/services/simulation/litter";
+import type { DistrictCoverage, LitterReport } from "~/app/services/simulation/litter";
 
 import { Simulation } from "~/app/services/simulation/engine";
 import { segmentTiles } from "~/app/services/simulation/road-graph";
 
 import { localeFor } from "./language";
-import { LITTER_BANDS, dirtiestFacts, dirtiestTile, litterColor, litterRows } from "./litter-view";
+import {
+	LITTER_BANDS,
+	dirtiestFacts,
+	dirtiestTile,
+	litterColor,
+	litterDistricts,
+	litterRows,
+	readLitterLevelCommand,
+} from "./litter-view";
 import { applyChanges, createView } from "./view";
 
 const SPANISH = localeFor("es");
@@ -105,4 +113,53 @@ test("lists what makes the dirtiest street dirty, and the tile that frames it", 
 		"nadie la barre · 50% de los cestos que necesita · 6 comercios en el distrito",
 	);
 	expect(segmentTiles(view.roads, segment)).toContainEqual(dirtiestTile(view, dirtiest));
+});
+
+/** A district's coverage named `neighbourhood`, set apart from the city when `own`. */
+function coverage(neighbourhood: string, own = false): DistrictCoverage {
+	return {
+		neighbourhood,
+		sweeping: { have: 1.5, need: 3, level: own ? "standard" : "basic", own },
+		bins: { have: 20, need: 40, level: "few", own: false },
+		costs: {
+			sweeping: { none: 0, basic: 300, standard: 600, intensive: 840 },
+			bins: {
+				few: { monthly: 20, install: 0 },
+				enough: { monthly: 40, install: 8_000 },
+				many: { monthly: 60, install: 16_000 },
+			},
+		},
+	};
+}
+
+test("lists districts set apart first, then the most littered, named by neighbourhood", () => {
+	let litter = {
+		...report("s-1", 0.3),
+		dirt: { "3": 0.1, "7": 0.42, "9": 0.05 },
+		coverage: { "3": coverage("Palermo"), "7": coverage(""), "9": coverage("Belgrano", true) },
+	};
+
+	expect(litterDistricts(SPANISH, litter).map((row) => [row.district, row.name])).toEqual([
+		[9, "Belgrano"],
+		[7, "Distrito 7"],
+		[3, "Palermo"],
+	]);
+});
+
+test("reads a district's levels, an empty choice following the city", () => {
+	let data = new FormData();
+	data.set("district", "7");
+	data.set("sweeping", "intensive");
+	data.set("bins", "");
+
+	expect(readLitterLevelCommand(data, "set-litter-level", "g-1")).toEqual({
+		type: "set-litter-level",
+		actor: "g-1",
+		district: 7,
+		sweeping: "intensive",
+		bins: null,
+	});
+	data.set("bins", "plenty");
+	expect(readLitterLevelCommand(data, "set-litter-level", "g-1")).toBeNull();
+	expect(readLitterLevelCommand(data, "set-tax", "g-1")).toBeNull();
 });

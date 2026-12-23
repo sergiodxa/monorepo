@@ -190,7 +190,7 @@ import { offerAt, parcelIndex, sellerName, stillOffered } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
-import { LitterLegend, LitterPanel, dirtiestTile } from "./litter-view";
+import { LitterLegend, LitterPanel, dirtiestTile, readLitterLevelCommand } from "./litter-view";
 import { buildingName, messageOr } from "./names";
 import { NeighbourhoodNotice, announced, readRename } from "./neighbourhood-notice";
 import { NetworkLoad } from "./network-load";
@@ -1878,6 +1878,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let command =
 			readBillCommand(data, intent, view) ??
 			readTaxCommand(data, intent, view) ??
+			readLitterLevelCommand(data, intent, view.player) ??
 			readPolicyCommand(data, intent, view.player);
 		if (command !== null) execute(command);
 	}
