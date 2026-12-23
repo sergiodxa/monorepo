@@ -758,7 +758,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		if (command.type === "shape-ground") shaped = shapeQuote(message, cost);
 		ghost =
-			command.type === "create-bus-line" || (message.ok && message.shape !== undefined)
+			command.type === "create-bus-line" || message.shape !== undefined
 				? null
 				: { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
 		hint = previewHint(
@@ -796,6 +796,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let error = message.error;
 		if (error?.code === "insufficient-funds" && error.detail !== undefined) {
 			return {
+				...(message.shape === undefined ? {} : { summary: message.shape }),
 				price: toUnits(error.detail.allowed),
 				balance: toUnits(error.detail.measured),
 				warnings,

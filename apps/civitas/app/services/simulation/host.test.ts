@@ -369,6 +369,27 @@ describe("SimulationHost", () => {
 		expect(result.shape?.fill).toBeGreaterThan(0);
 	});
 
+	test("refuses shaping ground the city cannot pay for, saying what it would move", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+
+		host.handle({
+			type: "preview",
+			id: 7,
+			command: {
+				type: "shape-ground",
+				actor: "g-ar-caba",
+				area: { x: 0, y: 0, width: 120, height: 90 },
+				mode: "raise",
+			},
+		});
+
+		let result = messages[0];
+		if (result?.type !== "result" || result.ok) throw new Error("expected a refusal");
+		expect(result.error?.code).toBe("insufficient-funds");
+		expect(result.shape?.raised.length).toBeGreaterThan(0);
+	});
+
 	test("stays still at speed 0", () => {
 		let { clock, messages } = setup();
 

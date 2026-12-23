@@ -431,6 +431,7 @@ function toResult(id: number, outcome: ReturnType<Simulation["preview"]>): Resul
 				...(outcome.error.detail === undefined ? {} : { detail: outcome.error.detail }),
 			},
 			...(outcome.error.reservoir === undefined ? {} : { reservoir: outcome.error.reservoir }),
+			...(outcome.error.shape === undefined ? {} : { shape: outcome.error.shape }),
 		};
 	}
 	let {

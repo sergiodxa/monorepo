@@ -129,7 +129,10 @@ export interface ResultMessage {
 	trunk?: TrunkMain;
 	/** On the preview or receipt of a bus line, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
-	/** On the preview of shaping ground, the slope round it, what moves up or down, and what holds. */
+	/**
+	 * On the preview of shaping ground, the slope round it, what moves up or down, and what holds;
+	 * also on the refusal of one the city cannot pay for.
+	 */
 	shape?: ShapeSummary;
 	/** What the player should know before going ahead, none of which stops the command. */
 	warnings?: Message[];
