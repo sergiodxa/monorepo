@@ -298,6 +298,16 @@ waits for a sewer and overflowing cesspits raise no care need, the year the city
 outfall and its first sewers. Placing a building that needs the water's edge snaps the pointer
 to the nearest valid shore spot within 2 tiles; commands stay exact.
 
+**Homes below the outfall**: sewage runs only downhill, so a sewered home lower than its
+outfall backs up. The monthly reading counts them (`belowOutfall`: homes, their residents and the
+neighbourhood with most) and the utilities advisor raises `utilities.sewage-below-outfall`,
+severe from 50 homes. A sewage lift station (200,000, 3,000 a month, 2 staff, 60 kW, lifting
+30,000 m³ a day) pumps a low sewer up to the outfall: the sewer offers carry `lifts` by
+neighbourhood `{ homes, people, site, cost }`, placing `liftStation` at `site` takes one, and
+each offer counts the homes it would leave below the lowest outfall (`below`). An outfall's
+preview warns when it would stand above homes and the city has no lower outfall
+(`command.outfall-above-homes`).
+
 **Overflowing cesspits**: at noon on each month's first day `stats.sanitation` records residents
 sewered and on cesspits, those living beside an overflowing cesspit weighted by the share it
 spills (`overflowing`), the neighbourhood with most of them (`worst`) and the m³ a day reaching
