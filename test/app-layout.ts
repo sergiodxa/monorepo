@@ -28,6 +28,7 @@ export const CONVERTED_APPS = [
 	"uptime",
 	"reader",
 	"civitas",
+	"dungeon-game",
 ];
 
 /**

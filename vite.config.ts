@@ -730,6 +730,25 @@ export default defineConfig({
 				},
 			},
 			...CIVITAS_BROWSER_PROJECTS,
+			{
+				/**
+				 * The dungeon game. Its engine and its art run headless in Node; the router tests
+				 * resolve the asset manifest to a stand-in. Rooted at the app for its `~/*` aliases.
+				 */
+				root: "apps/dungeon-game",
+				plugins: [cloudflareWorkersStub(), clientEntryIdentity()],
+				resolve: {
+					tsconfigPaths: true,
+					alias: {
+						"@pitlane/assets/manifest": `${import.meta.dirname}/apps/dungeon-game/app/test/assets-manifest.ts`,
+					},
+				},
+				test: {
+					name: "dungeon-game",
+					include: ["**/*.test.ts?(x)"],
+					pool: "threads",
+				},
+			},
 		],
 	},
 

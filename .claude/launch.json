@@ -2,6 +2,12 @@
 	"version": "0.0.1",
 	"configurations": [
 		{
+			"name": "dungeon-game",
+			"runtimeExecutable": "bun",
+			"runtimeArgs": ["run", "--cwd", "apps/dungeon-game", "dev"],
+			"port": 3014
+		},
+		{
 			"name": "civitas",
 			"runtimeExecutable": "bun",
 			"runtimeArgs": ["run", "--cwd", "apps/civitas", "dev"],
