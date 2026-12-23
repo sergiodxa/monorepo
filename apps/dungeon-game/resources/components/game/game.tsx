@@ -390,7 +390,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return;
 		}
 		sounds.play(deal.sound, 0.6);
-		trade.says = () => dealOf(deal.id)?.thanks ?? deal.thanks;
+		trade.says = () => deal.thanks;
 		let isDressed = done.data === look && worn === engine.progress.gear.armor?.material;
 		look = done.data;
 		save();
@@ -407,7 +407,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Opens another part of the counter, with the pointer on its first offer unless it is on the parts. */
 	async function openSection(section: string): Promise<void> {
 		if (trade === null) return;
+		let { building } = trade;
 		trade.section = section;
+		trade.says = () => t(`trade.keepers.${building}.greeting`);
 		sounds.play("cursor", 0.3);
 		await handle.update();
 		let dialog = dialogOf(TRADE_ID);
