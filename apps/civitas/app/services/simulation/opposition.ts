@@ -36,7 +36,14 @@ import { RATE_STEP } from "./governance";
 import { residentHousehold } from "./households";
 import { fiscalEmergency, nextSession, UNJUDGED_APPROVAL } from "./legislature";
 import { POLICIES, reliefStep } from "./policies";
-import { CLASS_BAND, isPropertyBand, MAX_TAX_RATE, PROPERTY_BANDS, TAX_REASONS } from "./taxes";
+import {
+	CLASS_BAND,
+	isPropertyBand,
+	MAX_TAX_RATE,
+	PROPERTY_BANDS,
+	propertyPhase,
+	TAX_REASONS,
+} from "./taxes";
 
 /** What moves a bloc to propose: the city's accounts, or an unpopular government. */
 export type TriggerKind = "deficit" | "unpopular";
@@ -166,7 +173,7 @@ function effectOf(
 function taxBase(world: World, household: HouseholdBudget, tax: TaxKind): number {
 	if (tax === "income") return household.wages;
 	if (!isPropertyBand(tax)) return 0;
-	return household.rentalValue * bandShare(world, tax);
+	return household.rentalValue * bandShare(world, tax) * propertyPhase(world);
 }
 
 /** The share of the city's families whose class pays in `band`. */

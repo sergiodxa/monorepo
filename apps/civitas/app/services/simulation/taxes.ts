@@ -77,9 +77,31 @@ export function propertyRatesAt(rates: TaxRates, level: number): Record<Property
 	return out;
 }
 
+/** The town size, in residents, from which the property tax starts to be collected. */
+export const PROPERTY_TAX_START = 1_000;
+
+/** The town size from which the property tax is collected at its full rates. */
+export const PROPERTY_TAX_FULL = 3_000;
+
+/**
+ * The share of its rates the property tax collects at the town's size: none below
+ * `PROPERTY_TAX_START`, rising evenly to all of it at `PROPERTY_TAX_FULL`, so a new town's start
+ * pays nothing and no step jumps.
+ */
+export function propertyPhase(world: {
+	data: Pick<WorldState, "population">;
+	municipality: string;
+}): number {
+	let cohorts = world.data.population[world.municipality]?.cohorts ?? [];
+	let residents = cohorts.reduce((sum, count) => sum + count, 0);
+	let phase = (residents - PROPERTY_TAX_START) / (PROPERTY_TAX_FULL - PROPERTY_TAX_START);
+	return Math.min(1, Math.max(0, phase));
+}
+
 /**
  * The property tax rate a family of class `index` pays on its home's rental value, every levying
- * government's rate on its band added; with no class, the average over the city's families.
+ * government's rate on its band added and phased in by town size; with no class, the average
+ * over the city's families.
  */
 export function propertyRate(
 	world: {
@@ -88,7 +110,8 @@ export function propertyRate(
 	},
 	index?: number,
 ): number {
-	let rate = (band: PropertyBand) => levyRate(world.data, world.municipality, band);
+	let phase = propertyPhase(world);
+	let rate = (band: PropertyBand) => phase * levyRate(world.data, world.municipality, band);
 	if (index !== undefined) return rate(CLASS_BAND[index] ?? "property3");
 	let classes = world.data.population[world.municipality]?.classes ?? [];
 	let total = classes.reduce((sum, count) => sum + count, 0);

@@ -29,7 +29,14 @@ import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
 import { intakeTreatment } from "../river-quality";
 import { localShare } from "../shopping";
-import { CLASS_BAND, collectTax, homeBand, levyRate, PROPERTY_BANDS } from "../taxes";
+import {
+	CLASS_BAND,
+	collectTax,
+	homeBand,
+	levyRate,
+	PROPERTY_BANDS,
+	propertyPhase,
+} from "../taxes";
 import { buildingCashShare } from "../tenure";
 import { nextLevel, regionalLevel, START_LEVEL, targetLevel, workdaysLost } from "../wage-level";
 import { basicWage, typeWage, wageRates } from "../wages";
@@ -92,8 +99,10 @@ export const economy: System = {
 			revenue += rentPaid;
 			world.data.stats.paidRentShare = listed > 0 ? owed / listed : undefined;
 			let taxPaid = collectTax(world, households, wages, "income");
+			let phase = propertyPhase(world);
 			for (let band of PROPERTY_BANDS) {
-				taxPaid += collectTax(world, households, toCentavos(rentalValue[band]), band);
+				if (phase === 0) break;
+				taxPaid += collectTax(world, households, toCentavos(phase * rentalValue[band]), band);
 			}
 			let before = world.balance(households);
 			bill(world, municipality);

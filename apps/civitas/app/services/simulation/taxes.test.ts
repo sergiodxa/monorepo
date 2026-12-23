@@ -11,11 +11,11 @@ import { describe, expect, test } from "vitest";
 
 import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
+import type { World } from "./world";
+
 import { MONTH } from "./calendar";
 import { arrivingHousehold } from "./households";
 import { rentBurden } from "./housing";
-import { monthlyRent } from "./indicators";
-import { dwellingRentPerSquareMeter } from "./land-value";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
 	CLASS_BAND,
@@ -24,6 +24,8 @@ import {
 	levyRate,
 	PROPERTY_BANDS,
 	propertyLevel,
+	propertyPhase,
+	propertyRate,
 	TAX_REASONS,
 } from "./taxes";
 
@@ -112,37 +114,6 @@ describe("collection", () => {
 		expect(ledger[nation.account]?.["income-tax"]).toBe(Math.round(wages * nation.taxRates.income));
 	});
 
-	test("each family pays its own class band's rate on its home's list rent", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
-		buildStarterUtilities(sim, layoutStarterCity(sim));
-		let city = sim.world.data.governments[CITY];
-		if (city === undefined) throw new Error("the scenario has the city");
-
-		sim.advanceTo(3 * MONTH);
-
-		let world = sim.world;
-		let owed = { property1: 0, property2: 0, property3: 0, property4: 0, property5: 0 };
-		for (let building of world.buildings()) {
-			if (building.residents === 0) continue;
-			let rent = monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content);
-			for (let [index, count] of (building.classes ?? []).entries()) {
-				let band = CLASS_BAND[index] ?? "property3";
-				owed[band] += (100 * rent * count * city.taxRates[band]) / building.residents;
-			}
-		}
-		let ledger = world.data.ledger.previous;
-		let collected = PROPERTY_BANDS.map((band) => ledger[city.account]?.[TAX_REASONS[band]] ?? 0);
-		let paid = PROPERTY_BANDS.map(
-			(band) => ledger[world.data.city.households]?.[TAX_REASONS[band]] ?? 0,
-		);
-		expect(city.levies).toEqual(expect.arrayContaining([...PROPERTY_BANDS]));
-		expect(collected.reduce((sum, amount) => sum + amount, 0)).toBeGreaterThan(0);
-		for (let [index, band] of PROPERTY_BANDS.entries()) {
-			expect(collected[index] ?? 0).toBeCloseTo(owed[band], -3);
-			expect((paid[index] ?? 0) + (collected[index] ?? 0)).toBe(0);
-		}
-	});
-
 	test("the bands rise with the class, from 3% for the poorest to 12% for the richest", () => {
 		let city = createSmallWorld().world.data.governments[CITY];
 		expect(PROPERTY_BANDS.map((band) => city?.taxRates[band])).toEqual([
@@ -178,6 +149,7 @@ describe("collection", () => {
 
 	test("a band's rate weighs only on the classes in it", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
+		growCensus(sim.world, 4_000);
 		let before = [0, 7].map((index) => rentBurden(sim.world, 1_000, index));
 		sim.execute({ type: "set-tax-rate", actor: CITY, tax: "property5", rate: 0.3 });
 		let after = [0, 7].map((index) => rentBurden(sim.world, 1_000, index));
@@ -202,6 +174,28 @@ describe("collection", () => {
 		for (let home of homes) expect(PROPERTY_BANDS).toContain(home.taxBand);
 	});
 
+	test("a town pays no property tax below 1,000 residents and its full rates from 3,000", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let phases = [500, 1_000, 2_000, 3_000, 9_000].map((residents) => {
+			growCensus(sim.world, residents);
+			return propertyPhase(sim.world);
+		});
+		expect(phases.map((phase) => Math.round(phase * 100) / 100)).toEqual([0, 0, 0.5, 1, 1]);
+		growCensus(sim.world, 800);
+		expect(propertyRate(sim.world, 7)).toBe(0);
+	});
+
+	test("a hamlet's households pay no property tax yet", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let city = sim.world.data.governments[CITY];
+		let ledger = sim.world.data.ledger.previous[city?.account ?? ""] ?? {};
+		expect(propertyPhase(sim.world)).toBe(0);
+		for (let band of PROPERTY_BANDS) expect(ledger[TAX_REASONS[band]]).toBeUndefined();
+		expect(arrivingHousehold(sim.world)?.propertyTax).toBe(0);
+	});
+
 	test("a game without the property tax levies none", () => {
 		let sim = createSmallWorld(
 			{ settings: { ...DEFAULT_SETTINGS, propertyTax: "none" } },
@@ -218,24 +212,20 @@ describe("collection", () => {
 		}
 	});
 
-	test("a household's budget carries the property tax on its home's rental value", () => {
-		let sim = createSmallWorld({}, { trackChanges: false });
-		buildStarterUtilities(sim, layoutStarterCity(sim));
-		sim.advanceTo(3 * MONTH);
-		let budget = arrivingHousehold(sim.world);
-		let untaxed = createSmallWorld(
-			{ settings: { ...DEFAULT_SETTINGS, propertyTax: "none" } },
-			{ trackChanges: false },
-		);
-		buildStarterUtilities(untaxed, layoutStarterCity(untaxed));
-		untaxed.advanceTo(3 * MONTH);
-		expect(budget?.propertyTax ?? 0).toBeGreaterThan(0);
-		expect(arrivingHousehold(untaxed.world)?.propertyTax).toBe(0);
-	});
-
 	test("a government sets rates only on the kinds it levies", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		let result = sim.execute({ type: "set-tax-rate", actor: CITY, tax: "income", rate: 0.1 });
 		expect(isFailure(result) && result.error.code).toBe("not-levied");
 	});
 });
+
+/** Scales the city's census to `residents`, keeping its age mix, as a grown town's would be. */
+function growCensus(world: World, residents: number): void {
+	let population = world.data.population[world.municipality];
+	if (population === undefined) throw new Error("the scenario has the city's census");
+	let total = population.cohorts.reduce((sum, count) => sum + count, 0);
+	let size = population.cohorts.length;
+	population.cohorts = population.cohorts.map((count) =>
+		total > 0 ? (count * residents) / total : residents / size,
+	);
+}
