@@ -37,6 +37,18 @@ import { SPANISH } from "@sdxc/profanity/es";
 let filter = createProfanityFilter({ lists: [ENGLISH, SPANISH] });
 ```
 
+## Performance
+
+A thousand reader comments, one in ten with a swear word, against the packages people install for the same job:
+
+- **Check**: whether each comment holds a listed word.
+- **Mask**: each comment with its listed words hidden.
+
+Every library looks for the same words, the single words of `ENGLISH`, and the comments hold only spellings they all answer the same way. They do different amounts of work beyond that: this package and obscenity also see through disguises (`sh1t`, `fuuuck`), while the others find a word only as it is listed, and leo-profanity misses one followed by `!` or `?`.
+
+<!-- bench:start -->
+<!-- bench:end -->
+
 ## API
 
 ### `createProfanityFilter(options: ProfanityFilter.Options): ProfanityFilter`
