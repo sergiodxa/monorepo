@@ -47,6 +47,7 @@ import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/typ
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
 import { landPlan } from "~/app/services/simulation/agreements";
+import { lineLabel } from "~/app/services/simulation/bus-advice";
 import { DAY, MONTH, YEAR } from "~/app/services/simulation/calendar";
 import { BUILDING_TYPES, DENSITIES, ZONE } from "~/app/services/simulation/catalog";
 import { rectFromCorners } from "~/app/services/simulation/geometry";
@@ -97,6 +98,7 @@ import {
 import { billNotices, pendingLines, readBillCommand, sentLine } from "./bills";
 import { readBorrow, readRepay } from "./borrowing";
 import { BusLinePanel, frequencyOf, headwayOf } from "./bus-line-panel";
+import { BusLinesList } from "./bus-lines-list";
 import { nearestNode } from "./bus-route";
 import {
 	centerOn,
@@ -178,6 +180,7 @@ import { PAYMENT_MONTHS, ParcelCard } from "./parcel-card";
 import { PoliciesPanel } from "./policies-panel";
 import { mechanismName, policyName, readPolicyCommand } from "./policy";
 import {
+	overlaysForTool,
 	RAIL_CATEGORIES,
 	byScale,
 	categoryOf,
@@ -395,6 +398,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let busAsk: number | null = null;
 	/** Why the advisor has no line to propose, from her answer, said in the bus panel. */
 	let busNone: string | null = null;
+	/** The line being redrawn, by id, and what the engine would charge for the draft, in centavos. */
+	let busEditing: string | null = null;
+	let busPrice: number | null = null;
 	/**
 	 * The last previewed placement no line of the city reaches, with the lines that would join it;
 	 * a click on that same placement opens the connection panel instead of building at once.
@@ -497,7 +503,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				ghost,
 				floodRisk,
 				sewerage,
-				busDraft: busPreview,
+				busDraft: busPreview === null ? null : { ...busPreview, replaces: busEditing },
 				landValue,
 				selection: selected(),
 				feeder:
@@ -706,8 +712,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * which then carries the price itself, so the status line stays quiet beside it.
 	 */
 	function previewed(message: ResultMessage, asked: Command, cost: number) {
-		if (asked.type === "create-bus-line")
+		if (asked.type === "create-bus-line" || asked.type === "edit-bus-line") {
 			busPreview = message.ok ? (message.busLine ?? null) : null;
+			busPrice = message.ok ? (message.cost ?? null) : null;
+		}
 		let command = asked;
 		snap = null;
 		if (message.snapped !== undefined && asked.type === "place-building") {
@@ -924,7 +932,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			autosaveSoon();
 		}
 		sentBill = message.ok ? (message.bill ?? null) : null;
-		if (command.type === "create-bus-line" && message.ok) resetBusLine();
+		if (BUS_LINE_COMMANDS.has(command.type) && message.ok) resetBusLine();
 		if (command.type === "propose-agreement" && command.kind === "bulk-water") {
 			waterRefusal = message.ok ? null : notice;
 		}
@@ -1168,6 +1176,15 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	function busLineCommand(world: WorldView): Command | null {
 		if (busWaypoints.length < 2) return null;
+		if (busEditing !== null) {
+			return {
+				type: "edit-bus-line",
+				actor: world.player,
+				line: busEditing,
+				waypoints: busWaypoints,
+				frequency: frequencyOf(busHeadway),
+			};
+		}
 		return {
 			type: "create-bus-line",
 			actor: world.player,
@@ -1204,6 +1221,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		busPreview = null;
 		busProposed = false;
 		busNone = null;
+		busEditing = null;
+		busPrice = null;
+	}
+
+	/** Opens one of the city's lines as the bus tool's draft, to redraw or retime it. */
+	function openBusEdit(id: string) {
+		let line = view?.busLines[id];
+		if (line === undefined) return;
+		resetBusLine();
+		busEditing = id;
+		busWaypoints = [...line.waypoints];
+		busHeadway = headwayOf(line.frequency);
+		redrawBusLine();
 	}
 
 	/** Opens a line the streets advisor proposed as the bus tool's draft, ready to accept or edit. */
@@ -1259,6 +1289,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			resetBusLine();
 			return redrawBusLine();
 		}
+		let editing = event.target.closest("[data-edit-line]")?.getAttribute("data-edit-line");
+		if (editing != null) return openBusEdit(editing);
+		let removing = event.target.closest("[data-remove-line]")?.getAttribute("data-remove-line");
+		if (removing != null && view !== null) {
+			return execute({ type: "remove-bus-line", actor: view.player, line: removing });
+		}
 		if (event.target.closest("[data-ask-advisor]") !== null && busAsk === null) {
 			busAsk = requests.reserve();
 			busNone = null;
@@ -1282,6 +1318,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
 		if (next !== tool) resetBusLine();
+		overlays = overlaysForTool(overlays, next);
 		tool = next;
 		pickedParcel = null;
 		grading = null;
@@ -2024,8 +2061,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			if (tool !== "bus-line" || view === null) return null;
 			return (
 				<div
+					data-bus-tool
 					mix={[
-						...topPanel(),
+						hudSurface(),
+						css({ display: "grid", gap: "0.75rem", padding: "0.75rem", borderRadius: "16px" }),
 						on("submit", (event) => createBusLine(event)),
 						on("click", (event) => busPanelAction(event)),
 						on("change", (event) => busPanelAction(event)),
@@ -2039,7 +2078,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						asking={busAsk !== null}
 						{...(busPreview === null ? {} : { draft: busPreview })}
 						{...(busNone === null ? {} : { reply: busNone })}
+						{...(busPrice === null ? {} : { price: busPrice })}
+						{...iife(() => {
+							let line = busEditing === null ? undefined : view?.busLines[busEditing];
+							return line === undefined ? {} : { editing: lineLabel(line) };
+						})}
 					/>
+					{busWaypoints.length > 0 ? null : <BusLinesList locale={locale} lines={view.busLines} />}
 				</div>
 			);
 		}
@@ -2352,7 +2397,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					</div>
 				)}
-				{busLineWindow()}
 				{iife(() => {
 					if (view === null || connecting !== null || !RECEPTION_TOOLS.has(tool)) return null;
 					let agreement = waterAgreement(view);
@@ -2494,6 +2538,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 							<StartingState refusal={refusal} locale={locale} />
 						</div>
 					) : null}
+					{busLineWindow()}
 					{side === "start" ? inspector() : null}
 					{shownWindows().map((id) => hudWindow(id))}
 					{view === null || stall === null || stallKey === dismissedHint ? null : (
@@ -3725,6 +3770,22 @@ function topPanel() {
 	];
 }
 
+/** What the notice says after each bus line command. */
+const BUS_SUMMARIES: Partial<
+	Record<Command["type"], "summary.busCreated" | "summary.busEdited" | "summary.busRemoved">
+> = {
+	"create-bus-line": "summary.busCreated",
+	"edit-bus-line": "summary.busEdited",
+	"remove-bus-line": "summary.busRemoved",
+};
+
+/** The commands that end the bus tool's drawing once the engine accepts them. */
+const BUS_LINE_COMMANDS: ReadonlySet<Command["type"]> = new Set<Command["type"]>([
+	"create-bus-line",
+	"edit-bus-line",
+	"remove-bus-line",
+]);
+
 /** Tiles from a click within which the bus line tool finds the junction the player meant. */
 const BUS_JUNCTION_REACH = 4;
 
@@ -4138,6 +4199,8 @@ function datesOfYear(locale: Locale, time: number): Array<string> {
 /** A short past-tense account of an accepted command. */
 function summarize(locale: Locale, command: Command): string {
 	let { t } = locale;
+	let bus = BUS_SUMMARIES[command.type];
+	if (bus !== undefined) return t(bus);
 	if (command.type === "build-road") return t("summary.road");
 	if (command.type === "zone") {
 		let { width, height } = command.area;

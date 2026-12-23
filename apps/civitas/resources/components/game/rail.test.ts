@@ -16,6 +16,7 @@ import {
 	categoryOf,
 	networkMenu,
 	networkTools,
+	overlaysForTool,
 	runningLine,
 	serviceGroups,
 	toolDetail,
@@ -190,4 +191,15 @@ test("files waste under its own services heading, with what each site holds or c
 	expect(toolDetail(locale, "build:recyclingPlant")).toBe("Separa 150 t por día");
 	expect(toolPurpose(locale, "build:recyclingPlant")).toBe(locale.t("purposes.recyclingPlant"));
 	expect(toolPurpose(locale, "build:openDump")).toBe(locale.t("purposes.openDump"));
+});
+
+test("closes the utility overlays a tool from another system has no use for", () => {
+	let sewers = { electricity: false, water: false, sewerage: true, zoning: false };
+
+	expect(overlaysForTool(sewers, "bus-line").sewerage).toBe(false);
+	expect(overlaysForTool(sewers, "road").sewerage).toBe(false);
+	expect(overlaysForTool(sewers, "build:treatmentPlant").sewerage).toBe(true);
+	expect(overlaysForTool(sewers, "build:sewageOutfall").sewerage).toBe(true);
+	expect(overlaysForTool(sewers, "inspect")).toBe(sewers);
+	expect(overlaysForTool({ ...sewers, zoning: true }, "bus-line").zoning).toBe(true);
 });

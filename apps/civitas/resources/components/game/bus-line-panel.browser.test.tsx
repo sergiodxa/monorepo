@@ -126,6 +126,39 @@ test("says why the advisor has no line, and waits on her answer", () => {
 	expect(panel.querySelector("[data-bus-line-refusal]")).toBeNull();
 });
 
+test("saves an edited line for what its new buses cost, and plays down a line nobody would ride", () => {
+	result = render(
+		<BusLinePanel
+			locale={SPANISH}
+			headway={10}
+			points={2}
+			draft={{ ...DRAFT, ridersPerDay: 0 }}
+			editing="7 - Centro"
+			price={0}
+		/>,
+	);
+	let panel = result.container.querySelector("[data-bus-line-panel]")!;
+	expect(panel.querySelector("strong")?.textContent).toBe("Editar la línea 7 - Centro");
+	expect(text(panel.querySelector('button[type="submit"]'))).toBe("Guardar cambios");
+	expect(panel.querySelector("[data-bus-line-unused]")?.textContent).toBe(
+		"Nadie la usaría: ningún viaje de la ciudad la aprovecha todavía.",
+	);
+	result.cleanup();
+	result = render(
+		<BusLinePanel
+			locale={SPANISH}
+			headway={10}
+			points={2}
+			draft={DRAFT}
+			editing="7"
+			price={12_000_000}
+		/>,
+	);
+	panel = result.container.querySelector("[data-bus-line-panel]")!;
+	expect(text(panel.querySelector('button[type="submit"]'))).toBe("Guardar cambios por $ 120.000");
+	expect(panel.querySelector("[data-bus-line-unused]")).toBeNull();
+});
+
 test("opens a proposed line on the nearest headway the picker offers", () => {
 	expect(headwayOf(6)).toBe(10);
 	expect(headwayOf(4)).toBe(15);

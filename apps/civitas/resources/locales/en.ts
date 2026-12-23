@@ -183,6 +183,9 @@ export default {
 	},
 	summary: {
 		road: "Built road",
+		busCreated: "You created a bus line",
+		busEdited: "You changed the bus line",
+		busRemoved: "You removed the bus line and sold its buses",
 		zoned: "Zoned {$width}×{$height} {$zone}",
 		dezoned: "Dezoned {$width}×{$height}",
 		demolished: "Demolished",
@@ -428,6 +431,18 @@ export default {
 		trunk: "Includes {$length} km of trunk main from the map's edge, for {$cost}",
 	},
 	busLine: {
+		lines: "The city's lines",
+		lineFigures:
+			".input {$buses :number}\n.match $buses\none {{{$riders} riders a day · 1 bus}}\n* {{{$riders} riders a day · {$buses} buses}}",
+		edit: "Edit",
+		editing: "Edit line {$line}",
+		save: "Save changes",
+		saveFor: "Save changes for {$amount}",
+		remove: "Remove the line",
+		removeWarning:
+			"Its buses are sold at a quarter of their price and its riders go back to their cars.",
+		removeConfirm: "Remove line {$line}",
+		unused: "Nobody would ride it: no trip in the city uses it yet.",
 		proposed: "{$advisor} proposes this line",
 		ask: "Ask {$advisor}",
 		accept: "Accept for {$amount}",

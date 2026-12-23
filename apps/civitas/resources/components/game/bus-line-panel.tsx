@@ -9,6 +9,7 @@
 
 import type { Handle } from "remix/component";
 
+import { iife } from "@sdxc/iife";
 import { Button } from "@sdxc/ui";
 import { css } from "remix/component";
 
@@ -51,6 +52,10 @@ export function BusLinePanel(
 		asking?: boolean;
 		/** The advisor's answer when she has no line to propose, in her own words. */
 		reply?: string;
+		/** The label of the line being edited, so the panel saves changes instead of creating one. */
+		editing?: string;
+		/** What the engine would charge for the draft, in centavos: the buses it newly needs. */
+		price?: number;
 		draft?: BusLinePreview;
 		refusal?: string;
 	}>,
@@ -59,6 +64,8 @@ export function BusLinePanel(
 		let {
 			asking = false,
 			draft,
+			editing,
+			price,
 			headway,
 			locale,
 			points,
@@ -84,9 +91,15 @@ export function BusLinePanel(
 			<form
 				data-bus-line-panel
 				aria-label={t("busLine.title")}
-				mix={css({ display: "grid", gap: "0.5rem", fontSize: "0.8125rem", inlineSize: "18rem" })}
+				mix={css({ display: "grid", gap: "0.5rem", fontSize: "0.8125rem" })}
 			>
-				<strong>{proposed ? t("busLine.proposed", { advisor }) : t("busLine.title")}</strong>
+				<strong>
+					{iife(() => {
+						if (editing !== undefined) return t("busLine.editing", { line: editing });
+						if (proposed) return t("busLine.proposed", { advisor });
+						return t("busLine.title");
+					})}
+				</strong>
 				{draft === undefined ? (
 					<span mix={css({ color: "var(--hud-muted)" })}>
 						{points === 0 ? t("busLine.how") : t("busLine.next")}
@@ -142,6 +155,11 @@ export function BusLinePanel(
 								<dd>{t("busLine.perMonth", { amount: money(Math.abs(draft.subsidy)) })}</dd>
 							</div>
 						</dl>
+						{draft.ridersPerDay === 0 ? (
+							<span data-bus-line-unused mix={css({ fontWeight: "700" })}>
+								{t("busLine.unused")}
+							</span>
+						) : null}
 						{draft.segments.some((segment) => segment.congested) ? (
 							<span data-bus-line-congested mix={css({ color: "#c92a2a" })}>
 								{t("busLine.congested")}
@@ -166,10 +184,18 @@ export function BusLinePanel(
 						</Button>
 					) : null}
 					{draft === undefined ? null : (
-						<Button type="submit" size="sm">
-							{proposed
-								? t("busLine.accept", { amount: money(draft.purchase) })
-								: t("busLine.create", { amount: money(draft.purchase) })}
+						<Button
+							type="submit"
+							size="sm"
+							variant={draft.ridersPerDay === 0 ? "outline" : "solid"}
+						>
+							{iife(() => {
+								let amount = money(price ?? draft.purchase);
+								if (editing !== undefined) {
+									return (price ?? 0) > 0 ? t("busLine.saveFor", { amount }) : t("busLine.save");
+								}
+								return proposed ? t("busLine.accept", { amount }) : t("busLine.create", { amount });
+							})}
 						</Button>
 					)}
 					{points === 0 ? null : (

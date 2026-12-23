@@ -124,6 +124,8 @@ export function drawBusRoute(
 
 /** The line being drawn, as the engine previewed it: its route, stops and slowed stretches. */
 export interface BusLineDraft {
+	/** The line the draft redraws, hidden while it is edited so only the new route shows. */
+	replaces?: string | null;
 	route: ReadonlyArray<string>;
 	stops: ReadonlyArray<string>;
 	segments: ReadonlyArray<{ id: string; congested: boolean }>;
@@ -168,6 +170,7 @@ export function drawBusLines(
 	draft: BusLineDraft | null,
 ) {
 	for (let line of Object.values(view.busLines)) {
+		if (line.id === draft?.replaces) continue;
 		drawBusRoute(context, camera, view.roads, { ...line, color: busLineColor(view, line.id) });
 	}
 	if (draft === null) return;

@@ -189,6 +189,9 @@ export default {
 	},
 	summary: {
 		road: "Construiste una calle",
+		busCreated: "Creaste una línea de colectivo",
+		busEdited: "Cambiaste la línea de colectivo",
+		busRemoved: "Quitaste la línea de colectivo y vendiste sus colectivos",
 		zoned: "Zonificaste {$width}×{$height} como zona {$zone}",
 		dezoned: "Quitaste la zonificación de {$width}×{$height}",
 		demolished: "Demoliste",
@@ -439,6 +442,18 @@ export default {
 		trunk: "Incluye {$length} km de acueducto troncal desde el borde del mapa, por {$cost}",
 	},
 	busLine: {
+		lines: "Líneas de la ciudad",
+		lineFigures:
+			".input {$buses :number}\n.match $buses\none {{{$riders} pasajeros por día · 1 colectivo}}\n* {{{$riders} pasajeros por día · {$buses} colectivos}}",
+		edit: "Editar",
+		editing: "Editar la línea {$line}",
+		save: "Guardar cambios",
+		saveFor: "Guardar cambios por {$amount}",
+		remove: "Quitar la línea",
+		removeWarning:
+			"Sus colectivos se venden a un cuarto de su precio y los pasajeros vuelven al auto.",
+		removeConfirm: "Quitar la línea {$line}",
+		unused: "Nadie la usaría: ningún viaje de la ciudad la aprovecha todavía.",
 		proposed: "{$advisor} propone esta línea",
 		ask: "Preguntale a {$advisor}",
 		accept: "Aceptar por {$amount}",

@@ -28,6 +28,7 @@ import { networkListings } from "~/app/services/simulation/utility-networks";
 import { TRUCK_TONNES_PER_DAY } from "~/app/services/simulation/waste";
 
 import type { Locale } from "./language";
+import type { Overlays } from "./renderer";
 import type { Tool } from "./tools";
 
 import { PLACEABLE_TYPES, ZONE_TOOLS } from "./tools";
@@ -297,4 +298,30 @@ export function toolDetail(
 	return price === undefined
 		? capacity
 		: locale.t("toolCard.contract", { capacity, price: locale.price(price) });
+}
+
+/** Each utility network's overlay, by network id. */
+const NETWORK_OVERLAYS = {
+	electricity: "electricity",
+	water: "water",
+	sewer: "sewerage",
+} as const satisfies Record<string, keyof Overlays>;
+
+/** The utility network a tool builds for, or null for a tool of another system. */
+export function toolNetwork(tool: Tool): string | null {
+	return networkMenu().find((network) => networkTools(network).includes(tool))?.id ?? null;
+}
+
+/**
+ * The overlays once `tool` is picked: every utility network's overlay closes except the one the
+ * tool builds for, so its legend leaves with it. Inspect keeps whatever the player was looking at.
+ */
+export function overlaysForTool(overlays: Overlays, tool: Tool): Overlays {
+	if (tool === "inspect") return overlays;
+	let network = toolNetwork(tool);
+	let next = { ...overlays };
+	for (let [id, overlay] of Object.entries(NETWORK_OVERLAYS)) {
+		if (id !== network) next[overlay] = false;
+	}
+	return next;
 }
