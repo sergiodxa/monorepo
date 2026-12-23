@@ -443,11 +443,32 @@ export interface CommandPlan {
  */
 export interface ShapeSummary {
 	slope: Point[];
+	/** Tiles of the area and slope left higher than they stand, water filled in among them. */
+	raised: Point[];
+	/** Tiles of the area and slope left lower than they stand. */
+	lowered: Point[];
 	blocked: BlockedTile[];
 	cut: number;
 	fill: number;
 	reclaimed: number;
 	relaid: number;
+}
+
+/** The tiles `changes` would leave higher, water filled in among them, and those left lower. */
+function movedTiles(
+	world: World,
+	changes: ReadonlyArray<{ tile: Point; level: number }>,
+): { raised: Point[]; lowered: Point[] } {
+	let step = world.data.config.elevationStep;
+	let raised: Point[] = [];
+	let lowered: Point[] = [];
+	for (let { tile, level } of changes) {
+		let height = level * step;
+		let now = elevationAt(world, tile);
+		if (height > now || isWater(world, tile)) raised.push(tile);
+		else if (height < now) lowered.push(tile);
+	}
+	return { raised, lowered };
 }
 
 /** A reception station's trunk main, priced in its placement's cost. */
@@ -2681,7 +2702,7 @@ function planShaping(
 	return success({
 		cost,
 		tiles: changes.map(({ tile }) => tile),
-		shape: { slope, blocked, cut, fill, reclaimed, relaid },
+		shape: { slope, ...movedTiles(world, changes), blocked, cut, fill, reclaimed, relaid },
 		apply: () => {
 			if (cost > 0)
 				world.transfer(government.account, world.data.city.external, cost, "earthworks");

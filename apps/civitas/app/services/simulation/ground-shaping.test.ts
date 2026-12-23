@@ -68,6 +68,8 @@ describe("shaping ground", () => {
 		expect(preview.data.shape?.cut).toBe(0);
 		expect(preview.data.cost).toBe(toCentavos(fill * earthworks * HAULAGE_FACTOR));
 		expect(preview.data.shape?.slope).toHaveLength(16);
+		expect(preview.data.shape?.raised).toHaveLength(32);
+		expect(preview.data.shape?.lowered).toEqual([]);
 
 		expect(isSuccess(sim.execute(shape(sim, "level", 10)))).toBe(true);
 		for (let tile of rectTiles(AREA)) expect(level(sim, tile)).toBe(5);
@@ -106,6 +108,10 @@ describe("shaping ground", () => {
 		expect(result.data.shape?.fill).toBe(moved);
 		expect(result.data.cost).toBe(toCentavos(moved * sim.world.data.config.prices.earthworks));
 		expect(result.data.shape?.slope).toEqual([]);
+		expect(result.data.shape?.raised).toHaveLength(8);
+		expect(result.data.shape?.lowered).toHaveLength(8);
+		expect(result.data.shape?.lowered).toContainEqual({ x: 8, y: 8 });
+		expect(result.data.shape?.raised).toContainEqual({ x: 10, y: 8 });
 	});
 
 	test("a road in the area keeps its height, the ground ramps to it, and the rest is levelled", () => {
