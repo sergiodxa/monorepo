@@ -1231,16 +1231,16 @@ export default {
 			},
 			"block-green": {
 				first: {
-					a: "There's a patch of land in {$neighbourhood} zoned for building that no lot can reach. The neighbours mow it, but nobody can build on it.",
-					b: "In {$neighbourhood} the middle of a block is too far from any street for a building. It sits there as a lawn.",
-					c: "Builders walk around a stretch of {$neighbourhood} and can't use it: no street reaches it.",
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{There's a stretch of zoned land in the middle of a block that no lot reaches. The neighbours mow it themselves.}}\n* {{In {$neighbourhood} there's a stretch of zoned land in the middle of a block that no lot reaches. The neighbours mow it themselves.}}",
+					b: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Developers ask about the land inside a block: it's zoned, but no street gets close enough to build on it.}}\n* {{Developers ask about the land inside the blocks of {$neighbourhood}: it's zoned, but no street gets close enough to build on it.}}",
+					c: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{The neighbours have turned a block's core into a pitch for the kids. Nobody can build there; no street reaches it.}}\n* {{The neighbours in {$neighbourhood} have turned a block's core into a pitch for the kids. Nobody can build there; no street reaches it.}}",
 				},
 				lasting: {
-					a: "That stretch in {$neighbourhood} is still green and still out of reach of any street.",
-					b: "The zoned land in {$neighbourhood} that no street reaches is still sitting idle.",
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{The middle of that block is still grass nobody can build on.}}\n* {{The middle of that block in {$neighbourhood} is still grass nobody can build on.}}",
+					b: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{The neighbours still mow the land no lot reaches.}}\n* {{The neighbours in {$neighbourhood} still mow the land no lot reaches.}}",
 				},
 				advice:
-					"Developers say a short street through the middle of that block in {$neighbourhood} would open lots on both sides of it.",
+					"Developers ask for a short street through the middle of the block: it would open lots on both sides.",
 			},
 			"rents-falling": {
 				first: {

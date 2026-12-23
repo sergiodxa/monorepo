@@ -1236,16 +1236,16 @@ export default {
 			},
 			"block-green": {
 				first: {
-					a: "En {$neighbourhood} hay un terreno zonificado para construir al que no llega ningún lote. Los vecinos lo cortan, pero nadie puede construir ahí.",
-					b: "En {$neighbourhood}, el centro de una manzana queda demasiado lejos de cualquier calle para un edificio. Quedó como parque.",
-					c: "Los constructores rodean un pedazo de {$neighbourhood} y no lo pueden usar: no le llega ninguna calle.",
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Hay un pedazo de tierra zonificada en el medio de una manzana al que no llega ningún lote. Los vecinos lo cortan ellos mismos.}}\n* {{En {$neighbourhood} hay un pedazo de tierra zonificada en el medio de la manzana al que no llega ningún lote. Los vecinos lo cortan ellos mismos.}}",
+					b: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Los desarrolladores preguntan por la tierra del centro de una manzana: está zonificada, pero ninguna calle llega lo bastante cerca para construir.}}\n* {{Los desarrolladores preguntan por la tierra del centro de las manzanas de {$neighbourhood}: está zonificada, pero ninguna calle llega lo bastante cerca para construir.}}",
+					c: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Los vecinos hicieron del centro de una manzana una canchita para los chicos. Ahí no se puede construir: no llega ninguna calle.}}\n* {{Los vecinos de {$neighbourhood} hicieron del centro de una manzana una canchita para los chicos. Ahí no se puede construir: no llega ninguna calle.}}",
 				},
 				lasting: {
-					a: "Ese pedazo de {$neighbourhood} sigue verde y sigue sin calle que llegue.",
-					b: "El terreno zonificado de {$neighbourhood} al que no llega ninguna calle sigue sin uso.",
+					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{El centro de esa manzana sigue siendo pasto donde nadie puede construir.}}\n* {{El centro de esa manzana de {$neighbourhood} sigue siendo pasto donde nadie puede construir.}}",
+					b: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Los vecinos siguen cortando el pasto de la tierra a la que no llega ningún lote.}}\n* {{Los vecinos de {$neighbourhood} siguen cortando el pasto de la tierra a la que no llega ningún lote.}}",
 				},
 				advice:
-					"Los desarrolladores dicen que una calle corta por el medio de esa manzana de {$neighbourhood} abriría lotes de los dos lados.",
+					"Los desarrolladores piden una calle corta por el medio de la manzana: abriría lotes de los dos lados.",
 			},
 			"rents-falling": {
 				first: {

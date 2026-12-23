@@ -861,8 +861,8 @@ baskets, so up to twice as large. Dead
 land no lot can take, such as a strip zoned between two streets or a core deeper still, is
 block green (`blockGreen`): its neighbours keep it at no cost to the city, and it adds
 nothing to land value or to the parks residents reach. On the first of each month the census records its tiles, its largest piece and that piece's
-neighbourhood (`stats.blockGreen`); a piece of 36 tiles or more has the planning advisor
-suggest a street through it. Yards take only land no building could use, so a half-built block keeps every buildable tile
+neighbourhood (`stats.blockGreen`); a piece of 36 tiles or more raises the planning
+advisor's `planning.block-green`, where developers ask for a street through it. Yards take only land no building could use, so a half-built block keeps every buildable tile
 free. A road, water or another zone laid on a yard tile takes it out of the lot, and a building
 the player places there takes it too; parks and public buildings have no yard. The yard belongs
 to its building under the footprint's lease, at no premium of its own: it passes with the
