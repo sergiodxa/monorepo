@@ -509,7 +509,7 @@ export default {
 				},
 				lasting: {
 					a: "Line {$line} is still leaving people at the stops.",
-					b: "Riders on Line {$line} leave half an hour early to get a place.",
+					b: "Those who can't get on Line {$line} go back to the car or walk.",
 				},
 				advice:
 					".input {$buses :number}\n.match $buses\none {{Line {$line}'s riders ask for one more bus.}}\n* {{Line {$line}'s riders ask for {$buses} more buses.}}",
