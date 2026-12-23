@@ -1370,7 +1370,7 @@ export default {
 					b: "What we lift out comes back within months: the outfall sends in more than any crew can take.",
 				},
 				advice:
-					"Cleaning lasts once the sewage stops reaching the river raw: treatment works on that outfall first, and the dredge after, so the bed stays clean.",
+					"The neighbours ask for what that outfall pours in to be treated first and the river cleaned after, so the bed stays clean.",
 			},
 			"cesspits-overflow": {
 				first: {

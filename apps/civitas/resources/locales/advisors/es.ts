@@ -1375,7 +1375,7 @@ export default {
 					b: "Lo que sacamos vuelve en meses: la descarga tira más de lo que cualquier cuadrilla puede sacar.",
 				},
 				advice:
-					"La limpieza dura cuando las cloacas dejan de llegar crudas al río: primero una planta en esa descarga, y después el dragado, así el fondo queda limpio.",
+					"Los vecinos piden que primero se trate lo que sale por esa descarga y después se limpie el río, así el fondo queda limpio.",
 			},
 			"cesspits-overflow": {
 				first: {
