@@ -44,7 +44,8 @@ export type LandEffectKind =
 	| "landfill"
 	| "dirty"
 	| "river"
-	| "overflow";
+	| "overflow"
+	| "lagoons";
 
 /**
  * How much one kind of source raises (positive) or lowers (negative) each use's value at the
@@ -79,6 +80,7 @@ export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = 
 	dirty: { homes: -0.15, commerce: -0.15, industry: 0, reach: 100 },
 	river: { homes: 0.1, commerce: 0.1, industry: 0, reach: 300 },
 	overflow: { homes: -0.1, commerce: -0.1, industry: 0, reach: 40 },
+	lagoons: { homes: -0.15, commerce: -0.05, industry: 0, reach: 500 },
 };
 
 /**
@@ -632,6 +634,9 @@ function fixedSources(world: World): Map<string, Found> {
 		let type = world.content.buildings[building.type];
 		if (type === undefined) continue;
 		if (type.category === "park") rect("park", building, building.id);
+		if (type.odour === true && world.data.config.worksPayLand === true) {
+			rect("lagoons", building, building.id);
+		}
 		if (type.category === "education" || type.category === "health") {
 			rect("school-or-clinic", building, building.id);
 		}

@@ -702,6 +702,7 @@ export default {
 			dirty: "Uncollected waste",
 			river: "By the river",
 			overflow: "Overflowing cesspits",
+			lagoons: "Sewage lagoons nearby",
 		},
 	},
 	figures: {

@@ -278,6 +278,8 @@ export interface BuildingType {
 	outfall?: boolean;
 	/** For a sewage treatment work, the share of each load it removes from what it treats. */
 	treatment?: { bod: number; nitrogen: number };
+	/** Whether it smells to the land round it, lowering what homes and shops there are worth. */
+	odour?: boolean;
 	/**
 	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
 	 * the station and paid with it.
@@ -1486,6 +1488,7 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		monthlyUpkeep: 1_500,
 		developer: "government",
 		site: { maxSlope: 2 },
+		odour: true,
 		treatment: { bod: 0.8, nitrogen: 0.2 },
 		posts: WATER_POSTS,
 		capabilities: { jobs: 2, wastewaterTreatment: 1_250 },

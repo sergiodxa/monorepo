@@ -286,6 +286,50 @@ function neighbourOf(world: World, territory: string): boolean {
 }
 
 /**
+ * What the land under `footprint` costs in pesos, priced as a parcel: the rent its own site or
+ * the nearest home earns, capitalised at the share raw land fetches in a city this size and
+ * halving every `PRICE_HALVING_METRES` from that home; farmland's price in a young town.
+ */
+export function siteLandPrice(world: World, footprint: Rect): number {
+	let centre = {
+		x: footprint.x + Math.floor(footprint.width / 2),
+		y: footprint.y + Math.floor(footprint.height / 2),
+	};
+	let rent = landValueAt(world, centre, "homes").perSquareMeter;
+	let nearest = nearestHome(world, centre);
+	if (nearest !== null) {
+		let metres =
+			Math.hypot(nearest.x - centre.x, nearest.y - centre.y) * world.data.config.tileSizeMeters;
+		let edge = landValueAt(world, nearest, "homes").perSquareMeter;
+		rent = Math.max(rent, edge * 0.5 ** (metres / PRICE_HALVING_METRES));
+	}
+	let growth = Math.min(1, world.data.stats.population / DEVELOPMENT_RESIDENTS);
+	let raw = ((rent * 12) / LAND_DISCOUNT_RATE) * RAW_LAND_SHARE * growth;
+	let share = world.data.config.settings.landPurchase === "half" ? 0.5 : 1;
+	let area = footprint.width * footprint.height * world.data.config.tileSizeMeters ** 2;
+	return Math.max(RURAL_LAND_PRICE, raw) * area * share;
+}
+
+/** The centre tile of the home nearest `point`, null in a city with nobody living in it. */
+function nearestHome(world: World, point: Point): Point | null {
+	let best: Point | null = null;
+	let distance = Infinity;
+	for (let building of world.buildings()) {
+		if (building.residents <= 0) continue;
+		let centre = {
+			x: building.x + Math.floor(building.width / 2),
+			y: building.y + Math.floor(building.height / 2),
+		};
+		let apart = (centre.x - point.x) ** 2 + (centre.y - point.y) ** 2;
+		if (apart < distance) {
+			distance = apart;
+			best = centre;
+		}
+	}
+	return best;
+}
+
+/**
  * What a parcel costs in pesos: per m², the larger of the farmland floor and the rent the city's
  * edge earns capitalised at `LAND_DISCOUNT_RATE`, at the share raw land fetches in a city this
  * size, halving every `PRICE_HALVING_METRES` from the edge; half of it under the half-price rule.

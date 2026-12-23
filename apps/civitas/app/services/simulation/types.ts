@@ -150,6 +150,11 @@ export interface WorldConfig {
 	startingInvestment: number;
 	/** Who moves in from the region and who leaves for it, and what tips the choice. */
 	migration: MigrationConfig;
+	/**
+	 * Whether sewage treatment works pay for the land they stand on, and lagoons smell to the land
+	 * round them; saves from before keep both free.
+	 */
+	worksPayLand?: boolean;
 	/** Capacities and prices of the links to the rest of the world. */
 	connections: {
 		/** kW the regional grid can deliver into the city. */

@@ -129,7 +129,7 @@ describe("density", () => {
 
 	test("raising density rebuilds full land taller on the same lots, and lowering it demolishes nothing", () => {
 		let sim = createSmallWorld(
-			{ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } },
+			{ settings: { ...DEFAULT_SETTINGS, wageLevel: "city", sewerRequirement: "nowhere" } },
 			{ trackChanges: false },
 		);
 		let layout = layoutStarterCity(sim);

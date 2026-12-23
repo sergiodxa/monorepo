@@ -223,6 +223,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	climate: BUENOS_AIRES_CLIMATE,
 	startingFunds: 400_000,
 	startingInvestment: 600_000,
+	worksPayLand: true,
 	migration: {
 		referenceIncome: 900,
 		elasticity: 2,

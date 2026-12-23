@@ -52,7 +52,7 @@ import { compareIds } from "./graph";
 import { planShape } from "./ground-shaping";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
-import { parcelOnOffer } from "./land-sales";
+import { parcelOnOffer, siteLandPrice } from "./land-sales";
 import { governs, hasLimits, landHolder, rightOfWay, territoryAt } from "./limits";
 import { message } from "./messages";
 import { toCentavos } from "./money";
@@ -90,6 +90,7 @@ import { MAX_TAX_RATE } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { TRANSIT_VEHICLES } from "./transit";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
+import { runningCost, wageRates } from "./wages";
 import { askRegionForWaste, beginWaste } from "./waste";
 
 /**
@@ -452,6 +453,8 @@ export interface CommandPlan {
 	refund?: number;
 	/** What the player should know before going ahead, which does not stop the command. */
 	warnings?: Message[];
+	/** For a sewage treatment work, the part of `cost` paid for the land it stands on. */
+	land?: number;
 	apply: () => void;
 }
 
@@ -649,8 +652,9 @@ function planPlacement(
 	if (isFailure(site)) return site;
 	let deposit = checkDeposit(world, type, footprint);
 	if (isFailure(deposit)) return deposit;
+	let land = landCharge(world, type, footprint);
 	let cost = toCentavos(
-		construction.figures.constructionCost + foundationCost(world, footprint, type.site),
+		construction.figures.constructionCost + foundationCost(world, footprint, type.site) + land,
 	);
 	let funds = checkWorkFunds(world, government, cost, command.funding);
 	if (isFailure(funds)) return funds;
@@ -680,6 +684,7 @@ function planPlacement(
 		cost: paid + charges.data.total,
 		...rightOfWayOf(charges.data),
 		...(warnings.length === 0 ? {} : { warnings }),
+		...(land > 0 ? { land: toCentavos(land) } : {}),
 		tiles: crossed,
 		...(joining === null || joining === undefined ? {} : { connection: joining.offer }),
 		...(trunk === undefined ? {} : { trunk: { length: trunk.length, cost: trunk.cost } }),
@@ -739,6 +744,16 @@ function riverWarnings(world: World, type: BuildingType, footprint: Rect): Messa
 			? message("command.intake-below-outfall", { distance })
 			: message("command.outfall-above-intake", { distance }),
 	];
+}
+
+/**
+ * Pesos a sewage treatment work pays for the land under `footprint`, in games where works pay
+ * for their land; nothing for any other building.
+ */
+function landCharge(world: World, type: BuildingType, footprint: Rect): number {
+	if (world.data.config.worksPayLand !== true) return 0;
+	if ((type.capabilities.wastewaterTreatment ?? 0) <= 0) return 0;
+	return siteLandPrice(world, footprint);
 }
 
 /**
@@ -2417,6 +2432,27 @@ export interface SewerOffer {
 	below?: number;
 }
 
+/** One sewage treatment work a city could build, with its whole price. */
+export interface WorksOption {
+	building: string;
+	/** Where it would stand, and how far that is from the outfall, in metres. */
+	site: Point;
+	distance: number;
+	/** m³ a day it treats. */
+	capacity: number;
+	/**
+	 * Whole centavos: building it, the land under it, the sewer main laid to it from the
+	 * network, and the three together, which is what placing it at `site` with its connection costs.
+	 */
+	construction: number;
+	land: number;
+	main: number;
+	cost: number;
+	/** Whole centavos a month in upkeep and wages, and `cost` plus ten years of them. */
+	monthly: number;
+	tenYears: number;
+}
+
 /** What a lift station for one neighbourhood's homes backing up below their outfall would cost. */
 export interface LiftOffer {
 	/** Homes, and the residents in them, whose sewage backs up today. */
@@ -2442,6 +2478,12 @@ export interface SewerOffers {
 	 * outfall; absent while none does.
 	 */
 	lifts?: Record<string, LiftOffer>;
+	/**
+	 * Every sewage treatment work the government could add, each priced on a site beside its
+	 * lowest outfall and on sites about 1 and 2 km from it, with land and sewer main, so near and
+	 * far works compare at their whole price; absent without an outfall.
+	 */
+	works?: WorksOption[];
 	/**
 	 * Whether the asking government has an outfall, built or under way; without one every offer
 	 * is refused with `no-outfall`.
@@ -2495,9 +2537,126 @@ export function sewerOffers(world: World, actor: string): SewerOffers {
 	let lowAll = [...streets.keys()].reduce((sum, id) => sum + (below.get(id) ?? 0), 0);
 	offers.city = offer(sewerRun(streets, joins, undefined) ?? [], true, all, lowAll);
 	let government = world.data.governments[actor];
+	let works = government === undefined ? [] : worksOptions(world, government);
+	if (works.length > 0) offers.works = works;
 	let lifts = government === undefined ? {} : liftOffers(world, government);
 	if (Object.keys(lifts).length > 0) offers.lifts = lifts;
 	return offers;
+}
+
+/** Metres from the outfall at which the works offer prices a site, beside it first. */
+const WORKS_SITE_METRES = [0, 1_000, 2_000];
+
+/** How far, in tiles, the works offer looks round each distance for a site that takes them. */
+const WORKS_SITE_TILES = 25;
+
+/**
+ * The treatment works on offer, each priced for its building, ground, land and sewer main as
+ * `place-building` with its connection charges them, whatever the treasury holds, on the site
+ * nearest each of `WORKS_SITE_METRES` from the lowest outfall, heading away from the homes;
+ * a site no sewer can reach offers nothing.
+ */
+function worksOptions(world: World, government: Government): WorksOption[] {
+	let outfall = world
+		.buildings()
+		.filter((building) => building.owner === government.account)
+		.filter((building) => world.content.buildings[building.type]?.outfall === true)
+		.sort((a, b) => elevationAt(world, a) - elevationAt(world, b) || compareIds(a.id, b.id))[0];
+	if (outfall === undefined) return [];
+	let types = Object.values(world.content.buildings).filter(
+		(type) =>
+			(type.capabilities.wastewaterTreatment ?? 0) > 0 &&
+			type.outfall !== true &&
+			type.developer === "government",
+	);
+	let largest = [...types].sort((a, b) => b.width * b.height - a.width * a.height)[0];
+	if (largest === undefined) return [];
+	let tileSize = world.data.config.tileSizeMeters;
+	let heading = awayFromHomes(world, outfall);
+	let rates = wageRates(world);
+	let options: WorksOption[] = [];
+	for (let metres of WORKS_SITE_METRES) {
+		let site = iife(() => {
+			let turns = [heading, { x: -heading.y, y: heading.x }, { x: heading.y, y: -heading.x }];
+			for (let way of [...turns, { x: -heading.x, y: -heading.y }]) {
+				let target = {
+					x: Math.round(outfall.x + (way.x * metres) / tileSize),
+					y: Math.round(outfall.y + (way.y * metres) / tileSize),
+				};
+				let found = worksSiteNear(world, government, largest, target);
+				if (found !== null) return found;
+			}
+			return null;
+		});
+		if (site === null) continue;
+		let distance = Math.round(Math.hypot(site.x - outfall.x, site.y - outfall.y) * tileSize);
+		for (let type of types) {
+			let footprint = { ...site, width: type.width, height: type.height };
+			let figures = constructionFigures(type, world.data.config.settings, world.data.time);
+			if (figures === null) continue;
+			let construction = toCentavos(
+				figures.figures.constructionCost + foundationCost(world, footprint, type.site),
+			);
+			let land = toCentavos(landCharge(world, type, footprint));
+			let joining = planConnection(world, type, footprint);
+			if (joining === null) continue;
+			let main = joining?.offer.cost ?? 0;
+			let running = runningCost(world, type.id, rates);
+			let monthly = toCentavos((running?.upkeep ?? 0) + (running?.wages ?? 0));
+			let cost = construction + land + main;
+			options.push({
+				building: type.id,
+				site,
+				distance,
+				capacity: type.capabilities.wastewaterTreatment ?? 0,
+				construction,
+				land,
+				main,
+				cost,
+				monthly,
+				tenYears: cost + monthly * 120,
+			});
+		}
+	}
+	return options;
+}
+
+/**
+ * The unit step from the centre of the city's homes towards `from` and beyond, along which works
+ * move away from the homes they would smell to; due west with nobody living in the city.
+ */
+function awayFromHomes(world: World, from: Point): Point {
+	let homes = world.buildings().filter((building) => building.residents > 0);
+	if (homes.length === 0) return { x: -1, y: 0 };
+	let x = homes.reduce((sum, home) => sum + home.x, 0) / homes.length;
+	let y = homes.reduce((sum, home) => sum + home.y, 0) / homes.length;
+	let length = Math.hypot(from.x - x, from.y - y);
+	return length === 0 ? { x: -1, y: 0 } : { x: (from.x - x) / length, y: (from.y - y) / length };
+}
+
+/** The spot nearest `at` where `type`'s site rules hold, within `WORKS_SITE_TILES`; null when none do. */
+function worksSiteNear(
+	world: World,
+	government: Government,
+	type: BuildingType,
+	at: Point,
+): Point | null {
+	let offsets: Point[] = [];
+	for (let dy = -WORKS_SITE_TILES; dy <= WORKS_SITE_TILES; dy++) {
+		for (let dx = -WORKS_SITE_TILES; dx <= WORKS_SITE_TILES; dx++) offsets.push({ x: dx, y: dy });
+	}
+	offsets.sort((a, b) => a.x ** 2 + a.y ** 2 - (b.x ** 2 + b.y ** 2) || a.y - b.y || a.x - b.x);
+	for (let offset of offsets) {
+		let footprint = {
+			x: at.x + offset.x,
+			y: at.y + offset.y,
+			width: type.width,
+			height: type.height,
+		};
+		if (isFailure(checkSite(world, government, footprint, type.site))) continue;
+		return { x: footprint.x, y: footprint.y };
+	}
+	return null;
 }
 
 /** How far, in tiles, a lift offer looks from the lowest backed-up home for a site. */

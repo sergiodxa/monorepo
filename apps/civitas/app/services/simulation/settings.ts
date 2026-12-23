@@ -365,7 +365,7 @@ const REALISTIC: GameSettings = {
 	hazardFrequency: "rare",
 	resourceDiscovery: "survey",
 	sanitation: "modelled",
-	sewerRequirement: "nowhere",
+	sewerRequirement: "dense",
 	staffing: "qualified",
 	internet: "on",
 	gas: "on",
@@ -421,6 +421,7 @@ export const PRESETS: Readonly<Record<PresetId, GameSettings>> = {
 		resourceDiscovery: "revealed",
 		cityLimits: "province",
 		landPurchase: "half",
+		sewerRequirement: "nowhere",
 	},
 	sandbox: {
 		...REALISTIC,

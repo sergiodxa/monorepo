@@ -19,6 +19,8 @@ import { DAY, HOUR, MONTH, YEAR } from "./calendar";
 import { sewerOffers, shoreSiteNear } from "./commands";
 import { Simulation } from "./engine";
 import { rectTiles } from "./geometry";
+import { siteLandPrice } from "./land-sales";
+import { landValueAt } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
@@ -299,6 +301,56 @@ describe("lift stations", () => {
 		let below = Object.values(offers.neighbourhoods).map((offer) => offer.below ?? 0);
 		expect(below.some((homes) => homes > 0)).toBe(true);
 		expect(offers.city.below).toBe(below.reduce((sum, homes) => sum + homes, 0));
+	});
+});
+
+describe("sewage works and their land", () => {
+	test("pay for the land they stand on in a new game, and lagoons smell to the homes round them", () => {
+		let sim = bluffTown();
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let offers = sewerOffers(sim.world, sim.player).works ?? [];
+		let lagoons = offers.filter((option) => option.building === "sewageLagoons");
+		let plants = offers.filter((option) => option.building === "treatmentPlant");
+		expect(lagoons.length).toBeGreaterThan(1);
+		expect(plants.length).toBe(lagoons.length);
+		for (let option of offers) {
+			expect(option.land).toBeGreaterThan(0);
+			expect(option.cost).toBe(option.construction + option.land + option.main);
+			expect(option.tenYears).toBe(option.cost + option.monthly * 120);
+		}
+		let near = lagoons[0];
+		let far = lagoons.at(-1);
+		expect(near?.distance).toBeLessThan(far?.distance ?? 0);
+		expect(far?.main).toBeGreaterThan(near?.main ?? 0);
+
+		let treasury = sim.world.data.accounts[sim.world.data.governments[sim.player]?.account ?? ""];
+		if (treasury !== undefined) treasury.balance = toCentavos(10_000_000);
+		let spot = lagoonSpot(sim);
+		let preview = spot === null ? null : sim.preview(place(sim, "sewageLagoons", spot));
+		let site =
+			spot !== null && preview !== null && isSuccess(preview)
+				? { at: spot, plan: preview.data }
+				: null;
+		if (site === null) throw new Error("no site for lagoons");
+		let footprint = { ...site.at, width: 12, height: 12 };
+		expect(site.plan.land).toBe(toCentavos(siteLandPrice(sim.world, footprint)));
+		run(sim, place(sim, "sewageLagoons", site.at));
+		finishAll(sim);
+		let beside = { x: site.at.x + 14, y: site.at.y + 6 };
+		let smell = landValueAt(sim.world, beside, "homes").effects.find(
+			(each) => each.kind === "lagoons",
+		);
+		expect(smell?.amount).toBeLessThan(0);
+	});
+
+	test("stay free and odourless in a save from before works paid for land", () => {
+		let sim = bluffTown();
+		delete sim.world.data.config.worksPayLand;
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		let lagoons = (sewerOffers(sim.world, sim.player).works ?? []).find(
+			(option) => option.building === "sewageLagoons",
+		);
+		expect(lagoons?.land).toBe(0);
 	});
 });
 

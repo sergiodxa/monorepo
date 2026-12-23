@@ -153,6 +153,8 @@ export interface CommandReceipt {
 	busLine?: BusLinePreview;
 	/** What the player should know before going ahead, which does not stop the command. */
 	warnings?: Message[];
+	/** For a sewage treatment work, the part of `cost` paid for the land it stands on. */
+	land?: number;
 }
 
 /** Options for a new or restored simulation. */
@@ -380,8 +382,19 @@ function handleEvent(world: World, event: ScheduledEvent) {
 
 /** What a planned command reports: its cost, its tiles and any right of way within the cost. */
 function receiptOf(plan: CommandPlan): CommandReceipt {
-	let { cost, tiles, rightOfWay, reservoir, connection, trunk, shape, busLine, warnings, refund } =
-		plan;
+	let {
+		cost,
+		tiles,
+		rightOfWay,
+		reservoir,
+		connection,
+		trunk,
+		shape,
+		busLine,
+		warnings,
+		refund,
+		land,
+	} = plan;
 	return {
 		cost,
 		tiles,
@@ -393,5 +406,6 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		...(shape === undefined ? {} : { shape }),
 		...(busLine === undefined ? {} : { busLine }),
 		...(warnings === undefined ? {} : { warnings }),
+		...(land === undefined ? {} : { land }),
 	};
 }

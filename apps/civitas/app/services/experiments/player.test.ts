@@ -418,7 +418,10 @@ test("a player in a game asking for dense sewers builds an outfall, then sewers 
 }, 60_000);
 
 test("a player in a game that asks for no sewers builds none", () => {
-	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	let sim = Simulation.create(
+		{ seed: "well-run", settings: { ...DEFAULT_SETTINGS, sewerRequirement: "nowhere" } },
+		{ trackChanges: false },
+	);
 	layoutGridCity(sim);
 	let rejections: StepRejection[] = [];
 
