@@ -70,7 +70,13 @@ import {
 } from "./regional-water";
 import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
-import { DREDGE_COST_PER_REACH, DREDGE_DAYS, dredgeSpan, riverColumnBeside } from "./river-quality";
+import {
+	DREDGE_COST_PER_REACH,
+	DREDGE_DAYS,
+	dredgeSpan,
+	reportDredging,
+	riverColumnBeside,
+} from "./river-quality";
 import { roadOfDesign } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
 import {
@@ -2291,6 +2297,7 @@ function planDredging(
 			let done = world.data.time + DREDGE_DAYS * DAY;
 			let dredge = { from: span.from, to: span.to, done };
 			world.data.riverDredging = [...(world.data.riverDredging ?? []), dredge];
+			reportDredging(world);
 		},
 	});
 }

@@ -21,6 +21,7 @@ import type { Opinion } from "./opinion";
 import type { AggregateCity } from "./region";
 import type { BreakdownAlert } from "./reliability";
 import type { Deposit } from "./resources";
+import type { DredgeUnderWay } from "./river-quality";
 import type { RoadNode, RoadSegment } from "./road-graph";
 import type { GameSettings } from "./settings";
 import type {
@@ -103,6 +104,8 @@ export type WorldChange =
 	| { type: "breakdown"; alert: BreakdownAlert }
 	| { type: "debt-revenue"; government: string; revenue: number[] }
 	| { type: "settings"; settings: GameSettings }
+	/** The river's dredges under way, sent whole when one is ordered or done. */
+	| { type: "river-dredging"; dredges: DredgeUnderWay[] }
 	| DiagnosticsChange;
 
 /**

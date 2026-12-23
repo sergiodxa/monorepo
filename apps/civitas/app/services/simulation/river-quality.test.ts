@@ -367,7 +367,20 @@ describe("cleaning the river", () => {
 			to: course.start + course.span - 1,
 		};
 
+		sim.takeChanges();
 		run(sim, dredge);
+		let ordered = sim.takeChanges().find((change) => change.type === "river-dredging");
+		expect(ordered).toEqual({
+			type: "river-dredging",
+			dredges: [
+				{
+					from: 0,
+					to: 0,
+					done: sim.world.data.time + DREDGE_DAYS * DAY,
+					columns: { from: course.start, to: course.start + course.span - 1 },
+				},
+			],
+		});
 		expect(before - sim.world.balance(account)).toBe(toCentavos(DREDGE_COST_PER_REACH));
 		expect(isFailure(sim.preview(dredge))).toBe(true);
 		let bed = sim.world.data.riverQuality?.bed[0] ?? 0;
@@ -375,6 +388,8 @@ describe("cleaning the river", () => {
 
 		expect(sim.world.data.riverQuality?.bed[0]).toBeLessThan(bed * (1 - DREDGE_SHARE) * 1.05);
 		expect(sim.world.data.riverDredging).toBeUndefined();
+		let finished = sim.takeChanges().filter((change) => change.type === "river-dredging");
+		expect(finished).toEqual([{ type: "river-dredging", dredges: [] }]);
 	});
 
 	test("a dredge order covers at most a kilometre of river", () => {

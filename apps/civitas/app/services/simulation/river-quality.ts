@@ -433,8 +433,35 @@ function finishDredging(world: World, quality: RiverQuality) {
 			if (bed !== undefined) quality.bed[reach] = bed * (1 - DREDGE_SHARE);
 		}
 	}
+	if (waiting.length === dredging.length) return;
 	if (waiting.length > 0) world.data.riverDredging = waiting;
 	else delete world.data.riverDredging;
+	reportDredging(world);
+}
+
+/** A dredge under way as a map shows it: its stretches, the columns they span and when done. */
+export interface DredgeUnderWay {
+	from: number;
+	to: number;
+	done: number;
+	columns: { from: number; to: number };
+}
+
+/** Every dredge under way, with the columns each spans; empty when none is. */
+export function dredgesUnderWay(world: World): DredgeUnderWay[] {
+	let course = riverCourse(world);
+	return (world.data.riverDredging ?? []).map((dredge) => ({
+		...dredge,
+		columns: {
+			from: course.start + dredge.from * course.span,
+			to: course.start + (dredge.to + 1) * course.span - 1,
+		},
+	}));
+}
+
+/** Tells the world's mirrors which dredges are under way, after one is ordered or done. */
+export function reportDredging(world: World): void {
+	world.changes.push({ type: "river-dredging", dredges: dredgesUnderWay(world) });
 }
 
 /**
