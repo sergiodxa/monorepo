@@ -11,6 +11,7 @@
 import type { Point } from "../geometry";
 import type { Aquifer } from "../hydrology";
 import type { System } from "../system";
+import type { GroundwaterStats } from "../types";
 import type { World } from "../world";
 
 import { DAY, MONTH } from "../calendar";
@@ -22,7 +23,12 @@ import {
 	MAINS_LEAKAGE_SHARE,
 	rainRecharge,
 	riverMonth,
+	fullYieldHead,
+	naturalHead,
 	stepAquifer,
+	wellAquifer,
+	withFallRate,
+	yieldShareAtHead,
 } from "../hydrology";
 import { stepReservoirs } from "../reservoirs";
 import { soilClass } from "../soil";
@@ -35,12 +41,15 @@ import { waterSources } from "../water-sources";
 export const hydrology: System = {
 	name: "hydrology",
 	interval: MONTH,
-	owns: ["aquifers", "river", "buildings.*.reservoir"],
+	owns: ["aquifers", "river", "buildings.*.reservoir", "stats.groundwater"],
 	phases: {
 		declare({ world }) {
 			let { weather } = world.data;
 			let days = MONTH / DAY;
 			world.data.aquifers = stepAquifers(world, days);
+			let outlook = groundwaterOutlook(world);
+			if (outlook === undefined) delete world.data.stats.groundwater;
+			else world.data.stats.groundwater = outlook;
 			let river = riverMonth(BUENOS_AIRES_RIVER, weather.rainfall, days);
 			let pumped = waterSources(world, river.allowance).river.capacity;
 			world.data.river = stepReservoirs(world, river, pumped, days);
@@ -52,6 +61,37 @@ export const hydrology: System = {
 		},
 	},
 };
+
+/** Fall rates below this, metres a year, count as holding steady. */
+const STEADY_RATE = 0.05;
+
+/**
+ * How the wells' aquifer stands after the month: its fall below its natural head, how fast, and
+ * the years until wells yield less at that pace; undefined while the city has no wells.
+ */
+export function groundwaterOutlook(world: World): GroundwaterStats | undefined {
+	let aquifer = wellAquifer(world.data.aquifers);
+	if (aquifer === undefined) return undefined;
+	let wells = world
+		.buildings()
+		.filter(
+			(building) =>
+				building.status === "operating" &&
+				world.content.buildings[building.type]?.waterSource === "well",
+		).length;
+	if (wells === 0) return undefined;
+	let tileArea = world.data.config.tileSizeMeters ** 2;
+	let head = headOf(aquifer, tileArea);
+	let rate = aquifer.fallRate ?? 0;
+	let room = head - fullYieldHead(aquifer);
+	return {
+		wells,
+		fall: Math.max(0, naturalHead(aquifer, tileArea) - head),
+		rate,
+		years: rate > STEADY_RATE ? Math.max(0, room / rate) : null,
+		share: yieldShareAtHead(aquifer, head),
+	};
+}
 
 /**
  * Steps every aquifer, top first: the unconfined one takes the rain on open ground and the
@@ -75,7 +115,7 @@ export function stepAquifers(world: World, days: number): Aquifer[] {
 			leakageIn: incoming.water / days,
 		};
 		let lower = aquifer.leaksTo === undefined ? undefined : heads.get(aquifer.leaksTo.aquifer);
-		let { aquifer: next, balance } = stepAquifer(
+		let { aquifer: stepped, balance } = stepAquifer(
 			aquifer,
 			flows,
 			days,
@@ -83,6 +123,8 @@ export function stepAquifers(world: World, days: number): Aquifer[] {
 			lower,
 			incoming.nitrate,
 		);
+		let head = heads.get(aquifer.id) ?? headOf(aquifer, tileArea);
+		let next = withFallRate(stepped, head, headOf(stepped, tileArea), days);
 		if (aquifer.leaksTo !== undefined && balance.leakageOut > 0) {
 			let concentration = next.storage > 0 ? next.nitrate / next.storage : 0;
 			leakIn.set(aquifer.leaksTo.aquifer, {

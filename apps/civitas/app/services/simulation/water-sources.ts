@@ -18,8 +18,15 @@ import { annuityFactor, monthlyRate } from "./appraisal";
 import { DAY, MONTH } from "./calendar";
 import { isSea } from "./elevation";
 import { rectEdgeNeighbors } from "./geometry";
-import { siteYield } from "./groundwater";
-import { BUENOS_AIRES_RIVER, firmRiverAllowance, wellAquifer, wellYieldShare } from "./hydrology";
+import { localDrawdowns, siteYield } from "./groundwater";
+import {
+	BUENOS_AIRES_RIVER,
+	firmRiverAllowance,
+	headOf,
+	wellAquifer,
+	wellYieldShare,
+	yieldShareAtHead,
+} from "./hydrology";
 import { droughtShare } from "./regional-water";
 import { firmReservoirRelease } from "./reservoirs";
 import { applyTechnologies, capabilitiesOf, constructionFigures } from "./technology";
@@ -67,6 +74,8 @@ export function waterSources(
 	let aquifer = wellAquifer(world.data.aquifers);
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let wellShare = aquifer === undefined ? 0 : wellYieldShare(aquifer, tileArea);
+	let head = aquifer === undefined ? 0 : headOf(aquifer, tileArea);
+	let drawdowns = localDrawdowns(world);
 	let sourceOf = (building: Building) => world.content.buildings[building.type]?.waterSource;
 	let fromRiver = (building: Building) =>
 		sourceOf(building) === "intake" &&
@@ -83,8 +92,10 @@ export function waterSources(
 		factor(building) {
 			let source = sourceOf(building);
 			if (source === "well") {
-				let site = aquifer === undefined ? 0 : siteYield(aquifer, building);
-				return { share: wellShare * site, well: true };
+				if (aquifer === undefined) return { share: 0, well: true };
+				let local = drawdowns.get(building.id) ?? 0;
+				let share = local > 0 ? yieldShareAtHead(aquifer, head - local) : wellShare;
+				return { share: share * siteYield(aquifer, building), well: true };
 			}
 			if (source === "aqueduct")
 				return { share: aqueductShare(building), well: false, aqueduct: true };

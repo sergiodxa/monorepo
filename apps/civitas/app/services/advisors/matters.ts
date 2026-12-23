@@ -619,6 +619,12 @@ export const MATTERS = {
 		params: { homes: "count", people: "count", neighbourhood: "name" },
 		rejoinder: "cost",
 	},
+	"utilities.groundwater-falling": {
+		advisor: "utilities",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { fall: "count", years: "count" },
+	},
 	"environment.cesspits-overflow": {
 		advisor: "environment",
 		tone: "problem",
@@ -874,6 +880,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.river-dirty",
 	"utilities.treatment-full",
 	"utilities.sewage-below-outfall",
+	"utilities.groundwater-falling",
 	"services.river-drinkers",
 	"services.students-leave",
 	"services.graduates-drained",
@@ -1490,7 +1497,35 @@ export function raisedByStats(stats: Stats): ReadonlyArray<Raised> {
 	if (exposure !== undefined && exposure.noise > LOUD_NOISE)
 		raised.push(raise("environment.noise"));
 	raised.push(...raisedBySanitation(stats.sanitation), ...raisedByRiver(stats.sanitation));
+	raised.push(...raisedByGroundwater(stats.groundwater));
 	return raised;
+}
+
+/** Metres below its natural level from which a falling aquifer is worth a word on its own. */
+const GROUNDWATER_FALL_NOTICED = 5;
+
+/** Metres a year of fall from which pumping is plainly outrunning what refills the aquifer. */
+const GROUNDWATER_OUTRUN_RATE = 0.25;
+
+/** Years left before wells yield less under which a falling aquifer is severe. */
+const GROUNDWATER_YEARS_SEVERE = 5;
+
+/**
+ * The wells' aquifer falling: raised once pumping outruns its refill by
+ * `GROUNDWATER_OUTRUN_RATE` a year, or once it stands `GROUNDWATER_FALL_NOTICED` below its rest;
+ * severe once wells yield less, or will within `GROUNDWATER_YEARS_SEVERE` years at this pace.
+ */
+function raisedByGroundwater(groundwater: Stats["groundwater"]): Raised[] {
+	if (groundwater === undefined || groundwater.wells === 0) return [];
+	let { fall, rate, years, share } = groundwater;
+	let outrun = rate >= GROUNDWATER_OUTRUN_RATE && fall >= 1;
+	if (!outrun && fall < GROUNDWATER_FALL_NOTICED) return [];
+	let severe = share < 1 || (years !== null && years < GROUNDWATER_YEARS_SEVERE);
+	let params = {
+		fall: Math.round(fall),
+		years: years === null ? 0 : Math.max(1, Math.round(years)),
+	};
+	return [raise("utilities.groundwater-falling", severe, params)];
 }
 
 /**

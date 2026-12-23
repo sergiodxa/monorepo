@@ -11,6 +11,10 @@ import type { Random } from "@sdxc/random";
 
 import type { Point, Rect } from "./geometry";
 import type { Aquifer, GroundwaterMap } from "./hydrology";
+import type { Building } from "./types";
+import type { World } from "./world";
+
+import { capabilitiesOf } from "./technology";
 
 /** Metres across one cell of the yield grid. */
 export const GROUNDWATER_CELL_METRES = 250;
@@ -91,8 +95,103 @@ export function coastMetresAt(aquifer: Aquifer, point: Point): number | null {
 
 /** The yield at the centre of a footprint, which a well field draws across. */
 export function siteYield(aquifer: Aquifer, footprint: Rect): number {
-	let centre = { x: footprint.x + footprint.width / 2, y: footprint.y + footprint.height / 2 };
-	return groundwaterYieldAt(aquifer, centre);
+	return groundwaterYieldAt(aquifer, centreOf(footprint));
+}
+
+/** The deep aquifer's transmissivity around the wells, m² a day, which sets how far a cone spreads. */
+export const LOCAL_TRANSMISSIVITY = 500;
+
+/** Metres within which one well's pumping lowers the water at another. */
+export const INFLUENCE_METRES = 1_000;
+
+/** The nearest two wells' centres count as standing, metres, so a neighbour's cone stays finite. */
+const WELL_RADIUS_METRES = 30;
+
+/**
+ * Metres the water at each operating well stands below the aquifer's head because of the wells
+ * pumping round it, by building id: each neighbour within `INFLUENCE_METRES` lowers it by its
+ * draw over 2πT times the log of the distance. Empty in a game whose groundwater is even.
+ */
+export function localDrawdowns(world: World): Map<string, number> {
+	let drawdowns = new Map<string, number>();
+	if (world.data.config.groundwater !== true) return drawdowns;
+	let wells = pumpingWells(world);
+	for (let well of wells) {
+		drawdowns.set(well.id, coneAt(world, wells, well.at, well.id));
+	}
+	return drawdowns;
+}
+
+/** Metres the wells round an operating well lower the water it draws from. */
+export function drawdownOf(world: World, building: Building): number {
+	if (world.data.config.groundwater !== true) return 0;
+	return coneAt(world, pumpingWells(world), centreOf(building), building.id);
+}
+
+/** Metres operating wells lower the water at `point`, for a well that would stand there. */
+export function drawdownAt(world: World, point: Point): number {
+	if (world.data.config.groundwater !== true) return 0;
+	return coneAt(world, pumpingWells(world), point, null);
+}
+
+/** The pumping wells last listed for each world, and the time they were listed at. */
+const PUMPING_WELLS = new WeakMap<World, { time: number; wells: PumpingWell[] }>();
+
+/** An operating well's centre and the m³ a day it draws. */
+interface PumpingWell {
+	id: string;
+	at: Point;
+	draw: number;
+}
+
+/**
+ * Every operating well with the m³ a day it draws, its rating times its ground's yield; listed
+ * once per simulated moment, since every well's power and share read it.
+ */
+function pumpingWells(world: World): PumpingWell[] {
+	let cached = PUMPING_WELLS.get(world);
+	if (cached !== undefined && cached.time === world.data.time) return cached.wells;
+	let wells = listPumpingWells(world);
+	PUMPING_WELLS.set(world, { time: world.data.time, wells });
+	return wells;
+}
+
+/** The operating wells as `pumpingWells` lists them, read afresh. */
+function listPumpingWells(world: World): PumpingWell[] {
+	let aquifer = world.data.aquifers.at(-1);
+	let wells: PumpingWell[] = [];
+	for (let building of world.buildings()) {
+		if (building.status !== "operating") continue;
+		if (world.content.buildings[building.type]?.waterSource !== "well") continue;
+		let rating = capabilitiesOf(building, world.content).waterProduction ?? 0;
+		let share = aquifer === undefined ? 1 : siteYield(aquifer, building);
+		wells.push({ id: building.id, at: centreOf(building), draw: rating * share });
+	}
+	return wells;
+}
+
+/** The summed cones of `wells`, but `skip`, at `point`. */
+function coneAt(
+	world: World,
+	wells: ReadonlyArray<PumpingWell>,
+	point: Point,
+	skip: string | null,
+): number {
+	let tileSize = world.data.config.tileSizeMeters;
+	let drawdown = 0;
+	for (let well of wells) {
+		if (well.id === skip) continue;
+		let metres = Math.hypot(well.at.x - point.x, well.at.y - point.y) * tileSize;
+		if (metres >= INFLUENCE_METRES) continue;
+		let spread = Math.log(INFLUENCE_METRES / Math.max(WELL_RADIUS_METRES, metres));
+		drawdown += (well.draw / (2 * Math.PI * LOCAL_TRANSMISSIVITY)) * spread;
+	}
+	return drawdown;
+}
+
+/** The tile at a building's centre. */
+function centreOf(building: Pick<Building, "x" | "y" | "width" | "height">): Point {
+	return { x: building.x + building.width / 2, y: building.y + building.height / 2 };
 }
 
 /** Bilinear read of one of the grid's values at a tile, clamped to the outer cell centres. */

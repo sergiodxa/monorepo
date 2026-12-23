@@ -220,6 +220,23 @@ export default {
 				advice:
 					"The families on the low streets ask for a lift station to pump their sewer up to the outfall; the sewer offers show where one fits and what it costs.",
 			},
+			"groundwater-falling": {
+				first: {
+					a: ".input {$fall :number}\n.input {$years :number}\n.match $fall $years\none 0 {{The wells have drawn the water down a metre below where it rests.}}\none * {{The wells have drawn the water down a metre below where it rests; at this pace they start giving less in {$years} years.}}\n* 0 {{The wells have drawn the water down {$fall} m below where it rests.}}\n* * {{The wells have drawn the water down {$fall} m below where it rests; at this pace they start giving less in {$years} years.}}",
+					b: "We pump more than the ground puts back, and the water under the city keeps sinking.",
+					c: ".input {$fall :number}\n.match $fall\none {{The drillers measured the water a metre deeper than it stood.}}\n* {{The drillers measured the water {$fall} m deeper than it stood.}}",
+				},
+				lasting: {
+					a: ".input {$fall :number}\n.match $fall\none {{The water under the city is still a metre down, and still sinking.}}\n* {{The water under the city is {$fall} m down, and still sinking.}}",
+					b: "The pumps still take out more than the ground gives back.",
+				},
+				severe: {
+					a: ".input {$fall :number}\n.input {$years :number}\n.match $fall $years\none 0 {{The water is a metre down and the wells are already giving less.}}\none * {{The water is a metre down; in {$years} years at this pace the wells start giving less.}}\n* 0 {{The water is {$fall} m down and the wells are already giving less.}}\n* * {{The water is {$fall} m down; in {$years} years at this pace the wells start giving less.}}",
+					b: "The pumps work harder every month for the same water, and soon they won't reach it.",
+				},
+				advice:
+					"The engineers ask to spread the new wells away from the old, and to plan the next source before the wells run short: the province's aqueduct, or the estuary if the town reaches the coast.",
+			},
 			"treatment-full": {
 				first: {
 					a: ".input {$volume :number}\n.match $volume\none {{The treatment works are full: a cubic metre a day goes out to the water raw.}}\n* {{The treatment works are full: {$volume} m³ a day go out to the water raw.}}",

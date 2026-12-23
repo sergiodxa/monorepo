@@ -16,8 +16,8 @@ import type { World } from "./world";
 import { DAY, MONTH } from "./calendar";
 import { foundationCost, planConnection, worksSiteNear } from "./commands";
 import { elevationAt } from "./elevation";
-import { siteYield } from "./groundwater";
-import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "./hydrology";
+import { drawdownAt, siteYield } from "./groundwater";
+import { headOf, liftEnergy, wellAquifer, yieldShareAtHead } from "./hydrology";
 import { insideLimits } from "./limits";
 import { toCentavos } from "./money";
 import { constructionFigures } from "./technology";
@@ -76,7 +76,6 @@ export function wellOptions(world: World, government: Government): WellOption[] 
 	}
 	let tileArea = world.data.config.tileSizeMeters ** 2;
 	let head = headOf(aquifer, tileArea);
-	let drawdown = wellYieldShare(aquifer, tileArea);
 	let rates = wageRates(world);
 	let price = world.data.config.prices.electricityImport;
 	let options: WellOption[] = [];
@@ -88,9 +87,11 @@ export function wellOptions(world: World, government: Government): WellOption[] 
 			let joining = planConnection(world, type, footprint);
 			if (joining === null) continue;
 			let production = figures.figures.capabilities.waterProduction ?? 0;
-			let share = drawdown * siteYield(aquifer, footprint);
+			let centre = { x: site.x + type.width / 2, y: site.y + type.height / 2 };
+			let local = head - drawdownAt(world, centre);
+			let share = yieldShareAtHead(aquifer, local) * siteYield(aquifer, footprint);
 			let capacity = production * share;
-			let lift = elevationAt(world, site) - head;
+			let lift = elevationAt(world, site) - local;
 			let kWh =
 				(figures.figures.capabilities.electricityDemand ?? 0) * 24 + liftEnergy(lift) * capacity;
 			let running = runningCost(world, type.id, rates);

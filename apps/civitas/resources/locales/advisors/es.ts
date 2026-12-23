@@ -224,6 +224,23 @@ export default {
 				advice:
 					"Las familias de las calles bajas piden una estación de bombeo que suba su cloaca hasta la descarga; las ofertas de cloacas muestran dónde va y cuánto cuesta.",
 			},
+			"groundwater-falling": {
+				first: {
+					a: ".input {$fall :number}\n.input {$years :number}\n.match $fall $years\none 0 {{Los pozos bajaron el agua un metro por debajo de donde descansa.}}\none * {{Los pozos bajaron el agua un metro por debajo de donde descansa; a este ritmo empiezan a dar menos en {$years} años.}}\n* 0 {{Los pozos bajaron el agua {$fall} m por debajo de donde descansa.}}\n* * {{Los pozos bajaron el agua {$fall} m por debajo de donde descansa; a este ritmo empiezan a dar menos en {$years} años.}}",
+					b: "Sacamos más agua de la que el suelo devuelve, y la napa bajo la ciudad sigue bajando.",
+					c: ".input {$fall :number}\n.match $fall\none {{Los perforistas midieron el agua un metro más abajo de lo que estaba.}}\n* {{Los perforistas midieron el agua {$fall} m más abajo de lo que estaba.}}",
+				},
+				lasting: {
+					a: ".input {$fall :number}\n.match $fall\none {{El agua bajo la ciudad sigue un metro abajo, y bajando.}}\n* {{El agua bajo la ciudad está {$fall} m abajo, y sigue bajando.}}",
+					b: "Las bombas siguen sacando más de lo que el suelo devuelve.",
+				},
+				severe: {
+					a: ".input {$fall :number}\n.input {$years :number}\n.match $fall $years\none 0 {{El agua está un metro abajo y los pozos ya dan menos.}}\none * {{El agua está un metro abajo; en {$years} años a este ritmo los pozos empiezan a dar menos.}}\n* 0 {{El agua está {$fall} m abajo y los pozos ya dan menos.}}\n* * {{El agua está {$fall} m abajo; en {$years} años a este ritmo los pozos empiezan a dar menos.}}",
+					b: "Las bombas trabajan más cada mes por la misma agua, y pronto no van a llegar.",
+				},
+				advice:
+					"Los ingenieros piden separar los pozos nuevos de los viejos y planear la próxima fuente antes de que falte agua: el acueducto de la provincia, o el estuario si la ciudad llega a la costa.",
+			},
 			"treatment-full": {
 				first: {
 					a: ".input {$volume :number}\n.match $volume\none {{La planta está llena: un metro cúbico por día sale crudo al agua.}}\n* {{La planta está llena: {$volume} m³ por día salen crudos al agua.}}",

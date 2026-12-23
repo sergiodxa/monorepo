@@ -40,6 +40,8 @@ export interface Aquifer {
 	drainsTo: { level: number; conductance: number };
 	/** How much a well yields across the map and how far each place lies from the sea. */
 	yields?: GroundwaterMap;
+	/** How fast its head is falling, metres a year, smoothed over about half a year; rising is negative. */
+	fallRate?: number;
 }
 
 /**
@@ -384,9 +386,42 @@ export const WELL_FULL_YIELD_DEPTH = 10;
  * above the screen, falling to none as the head drops to it, so a drawn-down aquifer runs dry.
  */
 export function wellYieldShare(aquifer: Aquifer, tileArea: number): number {
-	let screen = aquifer.base + WELL_SCREEN_ABOVE_BASE;
-	let above = headOf(aquifer, tileArea) - screen;
-	return Math.min(1, Math.max(0, above / WELL_FULL_YIELD_DEPTH));
+	return yieldShareAtHead(aquifer, headOf(aquifer, tileArea));
+}
+
+/** The share of its capacity a well in `aquifer` yields where the water stands at `head`. */
+export function yieldShareAtHead(aquifer: Aquifer, head: number): number {
+	return Math.min(1, Math.max(0, (head - fullYieldHead(aquifer)) / WELL_FULL_YIELD_DEPTH + 1));
+}
+
+/** The lowest head at which a well in `aquifer` still yields its whole capacity. */
+export function fullYieldHead(aquifer: Aquifer): number {
+	return aquifer.base + WELL_SCREEN_ABOVE_BASE + WELL_FULL_YIELD_DEPTH;
+}
+
+/**
+ * The head `aquifer` rests at before anyone pumps: the region's around it, else its profile's
+ * starting head, else where it stands now.
+ */
+export function naturalHead(aquifer: Aquifer, tileArea: number): number {
+	if (aquifer.regional !== undefined) return aquifer.regional.head;
+	let profile = BUENOS_AIRES_AQUIFERS.find((candidate) => candidate.id === aquifer.id);
+	return profile?.initialHead ?? headOf(aquifer, tileArea);
+}
+
+/** Weight a month's fall carries in `Aquifer.fallRate`, so the rate follows about half a year. */
+const FALL_RATE_WEIGHT = 0.15;
+
+/** `aquifer` with its fall rate moved towards a fall from `before` to `after` over `days`. */
+export function withFallRate(
+	aquifer: Aquifer,
+	before: number,
+	after: number,
+	days: number,
+): Aquifer {
+	let yearly = ((before - after) * 365) / days;
+	let previous = aquifer.fallRate ?? yearly;
+	return { ...aquifer, fallRate: previous + (yearly - previous) * FALL_RATE_WEIGHT };
 }
 
 /** The river after a month with `rainfallMm` of rain over its catchment. */

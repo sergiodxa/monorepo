@@ -629,6 +629,29 @@ describe("raisedByStats", () => {
 		expect(raised(50)[0]?.severe).toBe(true);
 	});
 
+	test("a falling aquifer is raised once pumping outruns it, and severe before wells run short", () => {
+		let raised = (groundwater: Stats["groundwater"]) =>
+			raisedByStats({ ...stats(), groundwater } as unknown as Stats).filter(
+				({ matter }) => matter === "utilities.groundwater-falling",
+			);
+		let base = { wells: 4, fall: 0.5, rate: 0.1, years: null, share: 1 };
+		expect(raised(base)).toEqual([]);
+		expect(raised({ ...base, wells: 0, fall: 20 })).toEqual([]);
+		expect(raised({ ...base, fall: 2, rate: 0.5, years: 80 })).toEqual([
+			{
+				matter: "utilities.groundwater-falling",
+				severe: false,
+				params: { fall: 2, years: 80 },
+			},
+		]);
+		expect(raised({ ...base, fall: 6, rate: 0 })[0]).toMatchObject({
+			severe: false,
+			params: { fall: 6, years: 0 },
+		});
+		expect(raised({ ...base, fall: 30, rate: 3, years: 4 })[0]?.severe).toBe(true);
+		expect(raised({ ...base, fall: 50, rate: 0, share: 0.6 })[0]?.severe).toBe(true);
+	});
+
 	test("empty homes raise falling rents only once the rent level has dropped", () => {
 		let housing = (vacancy: number, scarcity: number) =>
 			raisedByStats({

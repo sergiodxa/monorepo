@@ -23,6 +23,10 @@ import {
 	nitrateConcentration,
 	rainRecharge,
 	regionalInflow,
+	fullYieldHead,
+	naturalHead,
+	withFallRate,
+	yieldShareAtHead,
 	riverAllowance,
 	riverMonth,
 	riverFlow,
@@ -180,6 +184,19 @@ describe("the deep aquifer beyond the map", () => {
 
 	test("an aquifer without its regional extent, as old saves hold, is drawn far lower", () => {
 		expect(pumpedPuelche(50, 2_000, false)).toBeLessThan(pumpedPuelche(50, 2_000, true) - 20);
+	});
+
+	test("tracks how fast the head falls, smoothed, and how it stands against its rest", () => {
+		let [, puelche] = aquifersFor(BUENOS_AIRES_AQUIFERS, WIDTH, HEIGHT, TILE_AREA);
+		if (puelche === undefined) throw new Error("missing aquifer");
+		let falling = withFallRate(puelche, 12, 11.9, DAYS);
+		expect(falling.fallRate).toBeCloseTo((0.1 * 365) / DAYS, 6);
+		let steadier = withFallRate(falling, 11.9, 11.9, DAYS);
+		expect(steadier.fallRate).toBeLessThan(falling.fallRate ?? 0);
+		expect(steadier.fallRate).toBeGreaterThan(0);
+		expect(naturalHead(puelche, TILE_AREA)).toBe(12);
+		expect(yieldShareAtHead(puelche, fullYieldHead(puelche))).toBe(1);
+		expect(yieldShareAtHead(puelche, fullYieldHead(puelche) - 5)).toBeCloseTo(0.5);
 	});
 
 	test("sends nothing in while the map's head stands at the region's", () => {

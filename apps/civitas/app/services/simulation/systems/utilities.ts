@@ -23,6 +23,7 @@ import { coolingLoad, HOURS_PER_DAY, sunlightFactor, warmWeatherWater } from "..
 import { elevationAt } from "../elevation";
 import { dieselPrice, gasPrice, GENERATOR_LITRES_PER_KWH } from "../fuel";
 import { compareIds } from "../graph";
+import { drawdownOf } from "../groundwater";
 import { headOf, liftEnergy, wellAquifer, wellYieldShare } from "../hydrology";
 import { toCentavos } from "../money";
 import { availability, backupHoursLeft } from "../reliability";
@@ -1248,15 +1249,15 @@ function demandOf(
 }
 
 /**
- * The extra kW a well draws to lift its water from the aquifer's head to the ground, so a
- * falling water table costs more power for the same water.
+ * The extra kW a well draws to lift its water from the aquifer's head, lowered by the wells
+ * round it, to the ground, so a falling water table costs more power for the same water.
  */
 function liftLoad(world: World, building: Building): number {
 	if (world.content.buildings[building.type]?.waterSource !== "well") return 0;
 	let aquifer = wellAquifer(world.data.aquifers);
 	if (aquifer === undefined) return 0;
 	let tileArea = world.data.config.tileSizeMeters ** 2;
-	let lift = elevationAt(world, building) - headOf(aquifer, tileArea);
+	let lift = elevationAt(world, building) - headOf(aquifer, tileArea) + drawdownOf(world, building);
 	let water = capabilitiesOf(building, world.content).waterProduction ?? 0;
 	return (liftEnergy(lift) * water) / HOURS_PER_DAY;
 }

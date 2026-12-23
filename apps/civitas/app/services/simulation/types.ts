@@ -469,6 +469,19 @@ export interface SanitationStats {
 	belowOutfall?: { homes: number; people: number; worst: string };
 }
 
+/** How the aquifer the city's wells draw from stands, for warning before it runs short. */
+export interface GroundwaterStats {
+	/** Operating wells drawing from it. */
+	wells: number;
+	/** Metres its water stands below where it rests unpumped, and how fast it is falling a year. */
+	fall: number;
+	rate: number;
+	/** Years at that pace until wells start yielding less; null while it holds or rises. */
+	years: number | null;
+	/** The share of their capacity wells yield at its level today. */
+	share: number;
+}
+
 export interface Stats {
 	population: number;
 	housingCapacity: number;
@@ -497,6 +510,8 @@ export interface Stats {
 	exposure?: Exposure;
 	/** How the city's residents drain, as of the month's first noon; none without sanitation. */
 	sanitation?: SanitationStats;
+	/** The wells' aquifer, while the city has any wells. */
+	groundwater?: GroundwaterStats;
 	unemployed: number;
 	/** Where each class lives and what its rent costs it; none before the first census. */
 	housing?: HousingStats;
