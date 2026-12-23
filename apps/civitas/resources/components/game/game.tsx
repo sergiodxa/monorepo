@@ -190,6 +190,7 @@ import { offerAt, parcelIndex, sellerName, stillOffered } from "./land";
 import { LAND_USES, LandValueCard, LandValueLegend, landValueRange } from "./land-value-view";
 import { chooseLanguage, LANGUAGE_KEY, LANGUAGES, localeFor } from "./language";
 import { LegislaturePanel } from "./legislature-panel";
+import { LitterLegend, LitterPanel, dirtiestTile } from "./litter-view";
 import { buildingName, messageOr } from "./names";
 import { NeighbourhoodNotice, announced, readRename } from "./neighbourhood-notice";
 import { NetworkLoad } from "./network-load";
@@ -2242,6 +2243,25 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		target.closest<HTMLElement>("[popover]")?.hidePopover();
 	}
 
+	/**
+	 * Shows the dirtiest street the litter block names: turns the street cleaning view on, closes
+	 * the Laws window and selects the street, so its card and stretch show where it lies.
+	 */
+	function showDirtiestStreet(event: MouseEvent) {
+		if (!(event.target instanceof Element) || event.target.closest("[data-litter-show]") === null) {
+			return;
+		}
+		let dirtiest = view?.diagnostics.litter?.dirtiest;
+		let tile = view == null || dirtiest == null ? null : dirtiestTile(view, dirtiest);
+		if (tile === null) return;
+		overlays = { ...overlays, litter: true };
+		windows = windows.filter((open) => open !== "policies");
+		selection = tile;
+		frameBesidePanel({ ...tile, width: 1, height: 1 }, MIN_ZOOM);
+		dirty = true;
+		void handle.update();
+	}
+
 	/** Opens a window, or closes it when it is open; at most two stay open at once. */
 	function toggleWindow(id: WindowId) {
 		windows = windows.includes(id)
@@ -2636,6 +2656,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 								return (
 									<div mix={[css({ display: "contents" }), on("submit", (event) => decide(event))]}>
 										<CityTaxes view={view} locale={locale} />
+										<div
+											mix={[
+												css({ display: "contents" }),
+												on("click", (event) => showDirtiestStreet(event)),
+											]}
+										>
+											<LitterPanel view={view} locale={locale} />
+										</div>
 										<LegislaturePanel view={view} locale={locale} />
 										<Decisions view={view} locale={locale} />
 										<PoliciesPanel
@@ -2754,6 +2782,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					{overlays.landValue !== true || landValue === null ? null : (
 						<LandValueLegend locale={locale} />
 					)}
+					<LitterLegend locale={locale} view={view} shown={overlays.litter === true} />
 					{overlays.sewerage !== true || view === null ? null : (
 						<div
 							mix={[
@@ -3293,7 +3322,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 										(overlay !== "flood" || session?.features.has("flood-risk") === true) &&
 										(overlay !== "landValue" || session?.features.has("land-value") === true) &&
 										(overlay !== "hundredYear" || overlays.flood === true) &&
-										(overlay !== "sewerage" || view?.settings.sanitation === "modelled"),
+										(overlay !== "sewerage" || view?.settings.sanitation === "modelled") &&
+										(overlay !== "litter" || view?.diagnostics.litter != null),
 								).map((overlay) => (
 									<ToggleButton
 										key={overlay}
@@ -3570,6 +3600,7 @@ const OVERLAY_TOGGLES: ReadonlyArray<keyof Overlays> = [
 	"flood",
 	"hundredYear",
 	"landValue",
+	"litter",
 ];
 
 /** A window the rail opens: the city's figures, the advisor's reasons, policies, debt and trends. */

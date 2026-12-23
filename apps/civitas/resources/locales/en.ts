@@ -126,6 +126,7 @@ export default {
 		hundredYearTitle:
 			"Show the flooding a storm seen once a century would leave, instead of once a decade",
 		traffic: "Traffic",
+		litter: "Street cleaning",
 		roadDesign: "Road design",
 		tools: "Tools",
 		inspect: "Inspect",
@@ -442,6 +443,41 @@ export default {
 		incineratorPays:
 			"Only worth it in a large city short of landfill space: it costs more than burying, and its smoke makes residents ill.",
 		siteLabel: "Room left",
+	},
+	litter: {
+		title: "Street cleaning",
+		why: "Sweeping, bins and the campaign are set by decree, below, and apply at once. The streets where people live are {$share} littered, on average.",
+		costs: "What each level costs this month",
+		perMonth: "{$amount} a month",
+		withInstall: "{$monthly} a month + {$install} once",
+		campaignPays:
+			".input {$months :number}\n.match $months\none {{The campaign pays for itself in {$months} month, with the sweeping it saves.}}\n* {{The campaign pays for itself in {$months} months, with the sweeping it saves.}}",
+		campaignNever: "With today's sweeping, the campaign never pays for itself.",
+		habit: "Residents who don't litter: {$habit}, heading for {$target}.",
+		dirtiestLine: "The dirtiest street is {$street} ({$dirt}): {$cause}.",
+		causes: {
+			"under-swept": "the sweepers can't keep up",
+			"no-bins": "there aren't enough bins",
+			habit: "residents litter more than they used to",
+			"foot-traffic": "more people pass than the crews can clean up after",
+		},
+		sweptEvery:
+			".input {$days :number}\n.match $days\none {{swept every day}}\n* {{swept every {$days} days}}",
+		unswept: "nobody sweeps it",
+		binsShare: "{$share} of the bins it needs",
+		shops:
+			".input {$count :number}\n.match $count\none {{one shop in the district}}\n* {{{$count} shops in the district}}",
+		busStop: "bus stop",
+		street: "Litter on the street",
+		dirtiest: "The dirtiest in the city",
+		bands: {
+			clean: "clean",
+			light: "a little litter ({$dirt})",
+			dirty: "dirty ({$dirt})",
+			filthy: "filthy ({$dirt})",
+		},
+		bandNames: { light: "a little", dirty: "dirty", filthy: "filthy" },
+		legend: "Street litter · {$share} on average where people live",
 	},
 	cityTaxes: {
 		title: "City taxes",

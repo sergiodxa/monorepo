@@ -58,6 +58,7 @@ import { depthToWater, waterTable } from "./groundwater";
 import { drawCityOutline, drawOffers } from "./land";
 import { LAND_VEIL, UNVALUED_INK, landValueColor } from "./land-value-view";
 import { drawLimits } from "./limits";
+import { litterColor } from "./litter-view";
 import { drawLotEdges, yardGround, yardOwners } from "./lots-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
@@ -91,6 +92,8 @@ export interface Overlays {
 	landValue?: boolean;
 	/** Colours every building by where its sewage goes, and draws the sewer mains. */
 	sewerage?: boolean;
+	/** Colours every littered road segment by how much litter the engine last reported on it. */
+	litter?: boolean;
 }
 
 /** The planned command's footprint, green where the engine accepts it and red where it refuses. */
@@ -199,6 +202,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.overlays.landValue === true) drawLandValue(context, scene, area);
 	drawRoads(context, scene, area);
 	if (scene.overlays.traffic === true) drawTraffic(context, scene, area);
+	if (scene.overlays.litter === true) drawLitter(context, scene, area);
 	if (scene.overlays.sewerage === true) {
 		drawRiverQuality(context, camera, view, area);
 		drawSewers(context, camera, view.utilities.sewer);
@@ -743,6 +747,25 @@ function drawTraffic(context: CanvasRenderingContext2D, scene: Scene, area: Rect
 	let inset = size * 0.2;
 	for (let segment of Object.values(view.roads.segments)) {
 		context.fillStyle = loadColor(roadLoad(segment));
+		for (let tile of segmentTiles(view.roads, segment)) {
+			if (!rectContains(area, tile)) continue;
+			let at = worldToScreen(camera, tile);
+			context.fillRect(at.x + inset, at.y + inset, size - inset * 2, size - inset * 2);
+		}
+	}
+}
+
+/** Every littered road segment in `area`, coloured by its band; clean streets stay as drawn. */
+function drawLitter(context: CanvasRenderingContext2D, scene: Scene, area: Rect) {
+	let { camera, view } = scene;
+	let litter = view.diagnostics.litter;
+	if (litter == null) return;
+	let size = camera.zoom;
+	let inset = size * 0.2;
+	for (let [id, dirt] of Object.entries(litter.segments)) {
+		let segment = view.roads.segments[id];
+		if (segment === undefined) continue;
+		context.fillStyle = litterColor(dirt);
 		for (let tile of segmentTiles(view.roads, segment)) {
 			if (!rectContains(area, tile)) continue;
 			let at = worldToScreen(camera, tile);

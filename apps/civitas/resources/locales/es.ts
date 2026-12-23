@@ -131,6 +131,7 @@ export default {
 		hundredYearTitle:
 			"Mostrar lo que inundaría una tormenta de las que pasan una vez por siglo, en lugar de una por década",
 		traffic: "Tránsito",
+		litter: "Limpieza de calles",
 		roadDesign: "Diseño de calle",
 		tools: "Herramientas",
 		inspect: "Inspeccionar",
@@ -453,6 +454,41 @@ export default {
 		incineratorPays:
 			"Sólo paga en una ciudad grande que se quedó sin lugar para rellenos: cuesta más que enterrar y su humo enferma a los vecinos.",
 		siteLabel: "Lugar que queda",
+	},
+	litter: {
+		title: "Limpieza de calles",
+		why: "Barrido, cestos y campaña se deciden por decreto, más abajo, y rigen desde ya. Las calles donde vive la gente están sucias en un {$share}, en promedio.",
+		costs: "Lo que cuesta cada nivel este mes",
+		perMonth: "{$amount} por mes",
+		withInstall: "{$monthly} por mes + {$install} una vez",
+		campaignPays:
+			".input {$months :number}\n.match $months\none {{La campaña se paga sola en {$months} mes, con el barrido que ahorra.}}\n* {{La campaña se paga sola en {$months} meses, con el barrido que ahorra.}}",
+		campaignNever: "Con el barrido de hoy, la campaña no llega a pagarse sola.",
+		habit: "Vecinos que no tiran basura: {$habit}, yendo hacia {$target}.",
+		dirtiestLine: "La calle más sucia es {$street} ({$dirt}): {$cause}.",
+		causes: {
+			"under-swept": "los barrenderos no dan abasto",
+			"no-bins": "faltan cestos",
+			habit: "los vecinos tiran más que antes",
+			"foot-traffic": "pasa más gente de la que las cuadrillas alcanzan a limpiar",
+		},
+		sweptEvery:
+			".input {$days :number}\n.match $days\none {{barrida todos los días}}\n* {{barrida cada {$days} días}}",
+		unswept: "nadie la barre",
+		binsShare: "{$share} de los cestos que necesita",
+		shops:
+			".input {$count :number}\n.match $count\none {{un comercio en el distrito}}\n* {{{$count} comercios en el distrito}}",
+		busStop: "parada de colectivo",
+		street: "Basura en la calle",
+		dirtiest: "La más sucia de la ciudad",
+		bands: {
+			clean: "limpia",
+			light: "un poco de basura ({$dirt})",
+			dirty: "sucia ({$dirt})",
+			filthy: "muy sucia ({$dirt})",
+		},
+		bandNames: { light: "un poco", dirty: "sucia", filthy: "muy sucia" },
+		legend: "Basura en la calle · {$share} en promedio donde vive la gente",
 	},
 	cityTaxes: {
 		title: "Impuestos de la ciudad",

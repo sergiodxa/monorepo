@@ -20,6 +20,7 @@ import type { WorldView } from "./view";
 import { capacityOf } from "./capacity";
 import { depthToWater, waterTable } from "./groundwater";
 import { holderOf } from "./limits";
+import { litterRows } from "./litter-view";
 import { buildingName } from "./names";
 import { powerText } from "./rail";
 import { elevationAt, isSea } from "./relief";
@@ -314,6 +315,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			facts: [
 				...ground,
 				[t("inspector.road"), road === undefined ? "?" : t(`roads.${road}`)],
+				...litterRows(locale, view, tile),
 				[t("inspector.trees"), trees ? t("inspector.yes") : t("inspector.no")],
 				...riverRows(locale, view, tile),
 			],
