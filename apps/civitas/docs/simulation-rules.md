@@ -455,9 +455,10 @@ relay lines by hand (`build-line`, `upgrade-line`), and each line keeps its desi
      `utility.at-largest` when the full line is already the largest); 1 when `c` demands nothing; 0 without a line or before it
      operates.
    - `imported` = `min(capacity, max(0, demand[regional] − local production[regional]))`.
-   - Electricity supplies run cheapest kWh first: solar, gas plants, grid contracts, diesel
-     generators, then the regional import, so a cheaper supply idles the generators it can
-     replace. A large work (`scale: "major"`) feeds every line along its edge, but each full line
+   - Electricity supplies run cheapest kWh first, the regional import ranked by its price among
+     them: solar, gas plants and grid contracts, then diesel generators and the import in the
+     order their kWh costs (today the import's 0.14 against diesel's about 0.23), so a cheaper
+     supply idles the generators it can replace; generators on free fuel run before the import. A large work (`scale: "major"`) feeds every line along its edge, but each full line
      still limits what leaves it: ten street feeders, or one transmission line, carry 1 GW.
 3. The meter's current period adds, per owning account, `need × service × hours` kWh and
    `need × service × hours / 24` m³, plus the imported volumes. On the tick a month ends,
@@ -1241,6 +1242,14 @@ rent (`ground-rent`) and premium instalment (`lease-premium`), and to settle eve
 its term: a renewal (`lease-renewal` when paid upfront) or a return of the land and its
 buildings to the government. A developer pays an upfront premium under `lease-premium` when it
 leases a site ([world-model.md](./world-model.md#land-and-leases)).
+
+Under `landIncome: building` (new games) premiums paid to a government land in its capital fund
+(`<account>:capital`), apart from its treasury. The fund pays first for construction,
+renovation, earthworks, surveys and land bought from the province or a neighbour, each
+instalment included, and the treasury pays the rest; interest, wages, upkeep and fuel come from
+the treasury alone, so a city whose taxes and tariffs fall short of its running costs runs short
+of money even while developers keep paying premiums. Under `spendable` premiums join the
+treasury and pay for anything.
 
 ## Reliability (monthly)
 
