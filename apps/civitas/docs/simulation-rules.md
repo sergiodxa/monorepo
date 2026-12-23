@@ -1057,6 +1057,19 @@ that use them earn the basic wage, 0.936 of the scenario's wage; the economy rep
 only), and Why? names them (`economy.graduates-idle`). Under `wages: flat` every job pays the
 scenario's wage.
 
+**The town wage level** ([ADR-051](../../../docs/adr/civitas/ADR-051-social-classes-and-housing.md), under `wageLevel: town`):
+a new town pays 0.65 of what the same job pays in the City of Buenos Aires, and every wage paid in
+the town follows that level: posts, care staff, recruitment premiums and municipal pay. The
+level rises toward the City's only as the town earns it, with better-paid posts held by
+qualified workers and posts nobody fills, by at most 0.005 a month up and 0.0025 down; posts
+filled by the region's commuters, and years alone, earn nothing. Workdays lost to untreated
+illness come out of pay. What a household keeps in the region falls by the same share, so
+newcomers weigh a poorer town fairly against a poorer region, and families leaving a town short
+of schools, care or waste collection come mostly from the better-off. At year 20 a well-run town
+reaches about 93,700 residents, 29% of households lower middle class or above (96,200 and 51% on
+the City's pay); a badly run one ends near 53,000 and 22%. Under `city` every job pays the
+City's wage from the start.
+
 **Shopping in the region** ([ADR-051](../../../docs/adr/civitas/ADR-051-social-classes-and-housing.md), under `shopping: local-shops`):
 households buy from the city's businesses only as far as its shops can serve them and spend the
 rest in the region (`regional-shopping`). Daily needs stay in town once it has a quarter of the

@@ -543,6 +543,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `pensions`                                            | national         | —         | —         | ADR-051            | or none: whether residents aged 65 or over draw a national pension; saves before version 53 play none                                                                                                                                                                    |
 | `premiumPayment`                                      | monthly          | —         | —         | ADR-015            | land premiums in instalments at 8% a year, or upfront                                                                                                                                                                                                                    |
 | `landIncome`                                          | building         | —         | —         | ADR-015            | or spendable: whether land premiums go to the government's capital fund, spent only on building and land, or join its treasury; saves before version 68 play spendable                                                                                                   |
+| `wageLevel`                                           | town             | —         | —         | ADR-051            | or city: whether a new town starts at 0.65 of the City of Buenos Aires' wages and earns its way up, or pays the City's from the start; saves before version 72 play city                                                                                                 |
 
 Only `mode` acts today: in `municipal` the host refuses a page command for any government but
 the player's with `not-controlled`, and in `sandbox` the page may act as any government
@@ -551,7 +552,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 71. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 72. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -570,6 +571,7 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 71 → 72**: older saves play at `wageLevel: city`.
 - **Version 70 → 71**: every street is numbered on load.
 - **Version 69 → 70**: buildings stay where they stand; on loading, the zoned land no building
   could use joins the lots beside it, as development leaves it after each start.
