@@ -459,6 +459,12 @@ export default {
 		why: "Un cambio de tasa va a la Legislatura como proyecto, como cualquier ley.",
 		receipts: "Recaudó {$amount} el mes pasado",
 		propose: "Proponer",
+		property: "ABL, tasa general",
+		byBand: "Por franja",
+		payers: "La pagan: {$classes}",
+		propertyNotYet:
+			"No cobra nada todavía: empieza con {$start} vecinos y llega a la tasa completa con {$full}.",
+		propertyRising: "Cobra una parte de la tasa: llega a la completa con {$full} vecinos.",
 	},
 	firmRequest: {
 		title: {
@@ -677,6 +683,8 @@ export default {
 		underway: "Ampliándose a {$building}, lista el {$date}",
 	},
 	inspector: {
+		taxBand: "Franja de ABL",
+		taxBandLine: "{$band} · {$rate}",
 		riverWater: "Agua del río",
 		riverWaterValue: "{$grade}: {$bod} mg/L de materia orgánica",
 		treatment: "Tratamiento del agua",

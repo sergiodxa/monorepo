@@ -448,6 +448,12 @@ export default {
 		why: "A new rate goes to the legislature as a bill, like any law.",
 		receipts: "Raised {$amount} last month",
 		propose: "Propose",
+		property: "Property tax, general rate",
+		byBand: "By band",
+		payers: "Paid by: {$classes}",
+		propertyNotYet:
+			"Collects nothing yet: it starts at {$start} residents and reaches its full rate at {$full}.",
+		propertyRising: "Collects part of its rate: it reaches the full rate at {$full} residents.",
 	},
 	firmRequest: {
 		title: {
@@ -667,6 +673,8 @@ export default {
 		underway: "Expanding into {$building}, ready {$date}",
 	},
 	inspector: {
+		taxBand: "Property tax band",
+		taxBandLine: "{$band} · {$rate}",
 		riverWater: "River water",
 		riverWaterValue: "{$grade}: {$bod} mg/L of organic matter",
 		treatment: "Water treatment",

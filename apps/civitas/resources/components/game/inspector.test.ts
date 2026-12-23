@@ -42,6 +42,17 @@ function viewWithHouse() {
 }
 
 describe("inspect", () => {
+	test("names the property tax band a home's families pay in, at the city's rate", () => {
+		let view = viewWithHouse();
+		view.buildings.get("b-347")!.taxBand = "property3";
+		let { facts } = inspect(ENGLISH, view, { x: 10, y: 4 });
+
+		expect(facts).toContainEqual([
+			ENGLISH.t("inspector.taxBand"),
+			`${ENGLISH.t("bills.taxes.property3")} · ${ENGLISH.rate(0.07)}`,
+		]);
+	});
+
 	test("leads with the building, its residents, power and water and state, and keeps the ground apart", () => {
 		let view = viewWithHouse();
 		let { facts, ground } = inspect(ENGLISH, view, { x: 10, y: 4 });

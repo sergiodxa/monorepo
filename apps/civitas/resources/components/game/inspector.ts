@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Point } from "~/app/services/simulation/geometry";
+import type { PropertyBand } from "~/app/services/simulation/types";
 import type { PlantReport } from "~/app/services/simulation/waste";
 
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
@@ -255,6 +256,24 @@ export function riverRows(
  * there, power and water, and its state lead; the ground under a building is its own section.
  * Places are told by what they are and their size, so no row carries tile coordinates.
  */
+/**
+ * The property tax band most of a home's families pay in, with the city's rate on it when the city
+ * levies that band.
+ */
+export function taxBandRow(
+	locale: Locale,
+	view: WorldView,
+	band: PropertyBand,
+): readonly [string, string] {
+	let { t } = locale;
+	let name = t(`bills.taxes.${band}`);
+	let rate = view.governments[view.player]?.taxRates[band];
+	return [
+		t("inspector.taxBand"),
+		rate === undefined ? name : t("inspector.taxBandLine", { band: name, rate: locale.rate(rate) }),
+	];
+}
+
 export function inspect(locale: Locale, view: WorldView, tile: Point): Inspection {
 	let { t } = locale;
 	let building = buildingAt(view, tile);
@@ -293,6 +312,7 @@ export function inspect(locale: Locale, view: WorldView, tile: Point): Inspectio
 			`${locale.integer(use.filled)} / ${locale.integer(use.capacity)}`,
 		]);
 	}
+	if (building.taxBand !== undefined) facts.push(taxBandRow(locale, view, building.taxBand));
 	let status = t(`statuses.${building.status}`);
 	facts.push(
 		[t("inspector.electricity"), locale.percent(building.service.electricity)],
