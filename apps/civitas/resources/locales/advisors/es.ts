@@ -1360,6 +1360,23 @@ export default {
 				advice:
 					"El río se limpia solo, despacio, cuando deja de recibir líquido cloacal crudo: lo que lo da vuelta es tratar lo que sale por la descarga. Lo que se asentó en el fondo tarda años en irse.",
 			},
+			"river-dirty-upstream": {
+				first: {
+					a: "El río ya entra sucio: los pueblos de aguas arriba le tiran sus cloacas.",
+					b: "Donde el río entra a la ciudad ya viene gris. No somos nosotros; son los pueblos de arriba.",
+					c: "Caminé hasta donde entra el río. Llega con olor, antes de cualquier descarga nuestra.",
+				},
+				lasting: {
+					a: "El río sigue entrando sucio desde aguas arriba.",
+					b: "Otro mes con los pueblos de arriba ensuciando el río antes de que nos llegue.",
+				},
+				severe: {
+					a: "El río entra podrido desde aguas arriba. Cuando nos llega ya no vive nada en él.",
+					b: "Los pueblos de arriba le tiran tantas cloacas que llega negro.",
+				},
+				advice:
+					"La provincia puede tratar las cloacas de los pueblos de arriba si la ciudad pone una parte de las obras: un acuerdo de cuenca. Pide que primero tratemos las nuestras.",
+			},
 			"cleaning-fouled": {
 				first: {
 					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{Los vecinos preguntan para qué limpian si la descarga sigue tirando crudo.}}\n* {{Los vecinos preguntan para qué limpian si la descarga de {$neighbourhood} sigue tirando crudo.}}",

@@ -49,10 +49,14 @@ import {
 import { DEFAULT_SETTINGS } from "./settings";
 import { sewerageOf } from "./sewerage";
 
-/** The growth seed's starter town on an open map, three months in, before any outfall. */
+/**
+ * The growth seed's starter town on an open map, three months in, before any outfall, with the
+ * river coming in clean so only the city's own sewage shows in it.
+ */
 function town(): Simulation {
 	let settings = { ...DEFAULT_SETTINGS, cityLimits: "open" as const };
 	let sim = Simulation.create({ seed: "growth", width: 512, height: 384, settings });
+	sim.world.data.config.upstreamTowns = false;
 	buildStarterUtilities(sim, layoutStarterCity(sim));
 	sim.advanceTo(3 * MONTH);
 	return sim;

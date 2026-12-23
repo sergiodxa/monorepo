@@ -12,11 +12,20 @@ import type { Point, Rect } from "./geometry";
 import type { Building } from "./types";
 import type { World } from "./world";
 
+export { BACKGROUND_BOD } from "./river-basin";
+
 import { TERRAIN } from "./catalog";
 import { isSea } from "./elevation";
 import { DRINKING_RISK, RIVERSIDE_RISK, SEWAGE_RISK } from "./exposure-care";
 import { rectEdgeNeighbors } from "./geometry";
 import { neighbourhoodAt } from "./neighbourhoods";
+import {
+	BACKGROUND_BOD,
+	basinWorksCost,
+	enteringBod,
+	upstreamResidents,
+	upstreamTreated,
+} from "./river-basin";
 import { sanitationModelled, sewerageOf, spilled } from "./sewerage";
 
 /** Metres of river in one stretch, the unit its quality is kept in. */
@@ -43,9 +52,6 @@ export const MIXING: ReadonlyArray<readonly [offset: number, share: number]> = [
  * passes through every grade between two stretches that read differently.
  */
 export const NEIGHBOUR_RATIO = 1.6;
-
-/** mg/L of oxygen demand in the river where it enters the map, with nothing of the city in it. */
-export const BACKGROUND_BOD = 2;
 
 /** Share of oxygen demand the river breaks down each day it carries it. */
 export const BOD_DECAY_PER_DAY = 0.3;
@@ -312,7 +318,13 @@ export function riverReport(world: World): RiverQualityReport | null {
 		if (bod === null) continue;
 		intakes[building.id] = { treatment: treatmentFactor(bod), grade: riverGrade(bod) };
 	}
-	return { profile, reaches: riverReaches(world), intakes };
+	let upstream = {
+		bod: enteringBod(world),
+		residents: Math.round(upstreamResidents(world)),
+		treated: upstreamTreated(world),
+		cost: basinWorksCost(world),
+	};
+	return { profile, reaches: riverReaches(world), intakes, upstream };
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */
@@ -530,7 +542,7 @@ function steadyWater(
 	let flow = Math.max(1, world.data.river.flow);
 	let length = course.span * world.data.config.tileSizeMeters;
 	let carried = Math.exp((-BOD_DECAY_PER_DAY * length) / RIVER_METRES_PER_DAY);
-	let water = BACKGROUND_BOD;
+	let water = enteringBod(world);
 	let steady: number[] = [];
 	for (let reach = 0; reach < course.reaches; reach++) {
 		let left = (beds[reach] ?? 0) * BED_LEAVING;
@@ -638,8 +650,8 @@ function refouling(
 
 /**
  * Where outfalls keep fouling stretches being dredged or cleaned: the worst grade they alone hold
- * that water to with clean beds, and the neighbourhood of the largest outfall reaching it; null
- * while it stays fair or better, or nothing is being cleaned.
+ * that water to, with clean beds and the river coming in clean, and the neighbourhood of the
+ * largest outfall reaching it; null while it stays fair or better, or nothing is being cleaned.
  */
 export function cleaningFouled(world: World): { grade: "poor" | "foul"; worst: string } | null {
 	let quality = world.data.riverQuality;
@@ -649,13 +661,11 @@ export function cleaningFouled(world: World): { grade: "poor" | "foul"; worst: s
 	if (cleaned.size === 0) return null;
 	let outfalls = outfallsOn(world, course);
 	let loads = outfallLoads(world, course);
-	let water = steadyWater(
-		world,
-		course,
-		quality.bed.map(() => 0),
-		loads,
-	);
-	let worst = Math.max(...[...cleaned].map((reach) => water[reach] ?? BACKGROUND_BOD));
+	let clean = quality.bed.map(() => 0);
+	let fouled = steadyWater(world, course, clean, loads);
+	let untouched = steadyWater(world, course, clean, clean);
+	let added = (reach: number) => (fouled[reach] ?? 0) - (untouched[reach] ?? 0);
+	let worst = BACKGROUND_BOD + Math.max(...[...cleaned].map(added));
 	let grade = riverGrade(worst);
 	if (grade !== "poor" && grade !== "foul") return null;
 	let last = Math.max(...cleaned) + 2;

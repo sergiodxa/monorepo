@@ -1938,6 +1938,10 @@ export default {
 			"unknown-agreement": "{$government} is party to no agreement {$agreement}.",
 			"no-water-seller": "No government above the city sells it bulk water.",
 			"buying-water": "The city already buys bulk water, or has asked to.",
+			"no-upstream-towns": "The river comes in clean: no towns upstream send it their sewage.",
+			"basin-under-way": "The city already has a basin agreement, or has asked for one.",
+			"invalid-basin":
+				"The city's share must be above nothing and at most all of it, over 1 to {$maxYears} years.",
 			"invalid-bulk-water":
 				"Bulk water is sold in {$small} or {$large} m³ a day, for 1 to {$maxYears} years.",
 			"not-awaiting-answer": "Agreement {$agreement} awaits no answer from {$government}.",

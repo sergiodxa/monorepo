@@ -34,6 +34,7 @@ import type { StaffPosts } from "./recruitment";
 import type { AggregateCity } from "./region";
 import type { Condition, Outage } from "./reliability";
 import type { Deposit } from "./resources";
+import type { RiverBasin } from "./river-basin";
 import type { RiverQuality } from "./river-quality";
 import type { Network } from "./road-graph";
 import type { RoadNode, Roads, RoadSegment } from "./road-graph";
@@ -166,6 +167,11 @@ export interface WorldConfig {
 	 * treat when fouled or salted; saves from before draw evenly and treat it for free.
 	 */
 	groundwater?: boolean;
+	/**
+	 * Whether the river comes in carrying the sewage of the region's towns upstream; saves from
+	 * before keep it entering clean.
+	 */
+	upstreamTowns?: boolean;
 	/** Capacities and prices of the links to the rest of the world. */
 	connections: {
 		/** kW the regional grid can deliver into the city. */
@@ -477,6 +483,8 @@ export interface SanitationStats {
 	overloaded: number;
 	/** mg/L of oxygen demand in the river's worst stretch; none on a map without a river. */
 	river?: number;
+	/** mg/L where the river enters the map, from the towns upstream; none without a river. */
+	entering?: number;
 	/**
 	 * Extra care need a dirty river causes beside it, as a share of all residents' visits, past
 	 * what overflowing cesspits already cause; none on a map without a river.
@@ -729,6 +737,8 @@ export interface WorldState {
 	sanitationGrace?: number;
 	/** The river's water and bed, stretch by stretch; absent in a game without sanitation. */
 	riverQuality?: RiverQuality;
+	/** Upstream treatment of the river's basin; absent until a basin agreement changes it. */
+	riverBasin?: RiverBasin;
 	/** Stretches of river being dredged, and the day each dredge is done; absent before any. */
 	riverDredging?: RiverDredge[];
 	/**

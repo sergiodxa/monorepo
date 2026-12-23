@@ -235,6 +235,7 @@ export const DEFAULT_CONFIG: WorldConfig = {
 	startingInvestment: 600_000,
 	worksPayLand: true,
 	groundwater: true,
+	upstreamTowns: true,
 	migration: {
 		referenceIncome: 900,
 		elasticity: 2,
@@ -484,6 +485,7 @@ const FIELD_REPAIRS: {
 	waste: "optional",
 	sanitationGrace: "optional",
 	riverDredging: "optional",
+	riverBasin: "optional",
 	riverQuality: "optional",
 	sanitationOverflow: "optional",
 	traffic: "optional",

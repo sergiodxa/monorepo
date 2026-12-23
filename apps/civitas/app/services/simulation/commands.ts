@@ -70,6 +70,7 @@ import {
 } from "./regional-water";
 import { RESERVOIR_TYPE, summaryOf, surveyReservoir } from "./reservoirs";
 import { depositsUnder, SURVEY_PRICE_PER_HECTARE, survey, visibleDeposits } from "./resources";
+import { basinWorksCost } from "./river-basin";
 import {
 	DREDGE_COST_PER_REACH,
 	DREDGE_DAYS,
@@ -253,6 +254,17 @@ export type Command =
 			actor: string;
 			kind: "bulk-water";
 			capacity: number;
+			years: number;
+	  }
+	/**
+	 * Asks the province to treat the sewage its towns upstream send the river, the city paying
+	 * `share` of the works over `years`; it agrees from `CITY_SHARE_MINIMUM` once the city treats.
+	 */
+	| {
+			type: "propose-agreement";
+			actor: string;
+			kind: "river-basin";
+			share: number;
 			years: number;
 	  }
 	/**
@@ -2093,6 +2105,7 @@ function planProposal(
 ): Result<CommandPlan, CommandRejected> {
 	if (command.kind === "interconnection") return planInterconnection(world, government, command);
 	if (command.kind === "bulk-water") return planBulkWater(world, government, command);
+	if (command.kind === "river-basin") return planBasinAgreement(world, government, command);
 	let { payer, payee } = command;
 	let counterparty = payer === government.id ? payee : payer;
 	let amount = Number.isFinite(command.amount) ? toCentavos(command.amount) : 0;
@@ -2201,6 +2214,56 @@ function planBulkWater(
 		cost: 0,
 		tiles: [],
 		apply: () => void proposeAgreement(world, government.id, seller.id, "bulk-water", terms),
+	});
+}
+
+/** The most years a basin agreement's works may take. */
+export const BASIN_MAX_YEARS = 10;
+
+/**
+ * Plans asking the province for a basin agreement: refused where the river comes in clean,
+ * while one is already asked for or under way, or for a share or term out of range.
+ */
+function planBasinAgreement(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "propose-agreement"; kind: "river-basin" }>,
+): Result<CommandPlan, CommandRejected> {
+	let province = waterSeller(world, government);
+	let cost = basinWorksCost(world);
+	if (province === null || cost <= 0) {
+		return reject("invalid-agreement", message("command.no-upstream-towns", {}));
+	}
+	let pending = Object.values(world.data.agreements).some(
+		(agreement) =>
+			agreement.kind === "river-basin" &&
+			(agreement.status === "active" || agreement.status === "proposed"),
+	);
+	if (pending) return reject("invalid-agreement", message("command.basin-under-way", {}));
+	let valid =
+		Number.isFinite(command.share) &&
+		command.share > 0 &&
+		command.share <= 1 &&
+		Number.isSafeInteger(command.years) &&
+		command.years >= 1 &&
+		command.years <= BASIN_MAX_YEARS;
+	if (!valid) {
+		return reject(
+			"invalid-agreement",
+			message("command.invalid-basin", { maxYears: BASIN_MAX_YEARS }),
+		);
+	}
+	let terms = {
+		province: province.id,
+		city: government.id,
+		cost: toCentavos(cost),
+		share: command.share,
+		years: command.years,
+	};
+	return success({
+		cost: 0,
+		tiles: [],
+		apply: () => void proposeAgreement(world, government.id, province.id, "river-basin", terms),
 	});
 }
 

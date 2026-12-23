@@ -256,6 +256,7 @@ describe("intakeRows", () => {
 					"b-dirty": { treatment: 1.4, grade: "poor" },
 					"b-clean": { treatment: 1, grade: "good" },
 				},
+				upstream: { bod: 2, residents: 0, treated: 0.5, cost: 0 },
 			},
 		};
 		let spanish = localeFor("es");
@@ -310,6 +311,7 @@ describe("riverRows", () => {
 				profile: { start: 10, bod: [] },
 				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor", rubbish: 1_240 }],
 				intakes: {},
+				upstream: { bod: 2, residents: 0, treated: 0.5, cost: 0 },
 			},
 		};
 

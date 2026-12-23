@@ -343,6 +343,11 @@ export interface RiverQualityReport {
 	reaches: RiverReach[];
 	/** Each water intake on the river, by building id: its upkeep factor for treatment, 1 to 2. */
 	intakes: Record<string, { treatment: number; grade: RiverGrade }>;
+	/**
+	 * The river where it enters: mg/L, the upstream residents whose sewage reaches it, the share
+	 * of it treated, and what works treating the rest would cost, in dollars.
+	 */
+	upstream: { bod: number; residents: number; treated: number; cost: number };
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */

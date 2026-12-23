@@ -18,6 +18,7 @@ import { instalmentFor, MARKET_BASE_RATE, quoteLoan } from "./debt";
 import { lastMonthBudget } from "./governance";
 import { inNeighbourCore, landHolder, surroundingTerritory, territoryIndex } from "./limits";
 import { toCentavos } from "./money";
+import { CITY_SHARE_MINIMUM, finishBasinWorks, startBasinWorks } from "./river-basin";
 
 /** A monthly payment from one government to another, for a fixed number of months. */
 export interface TransferTerms {
@@ -40,6 +41,23 @@ export interface AgreementKinds {
 	outfall: OutfallTerms;
 	"waste-collection": WasteCollectionTerms;
 	"firm-request": FirmRequestTerms;
+	"river-basin": RiverBasinTerms;
+}
+
+/**
+ * The province building works that treat the sewage its towns upstream send the river, with the
+ * city paying its share in monthly instalments while they go up.
+ */
+export interface RiverBasinTerms {
+	/** The government that builds and runs the works, and pays the rest. */
+	province: string;
+	/** The city's government, which pays its share. */
+	city: string;
+	/** Centavos the works cost in all. */
+	cost: number;
+	/** The city's share of the cost, from 0 to 1. */
+	share: number;
+	years: number;
 }
 
 /**
@@ -189,6 +207,9 @@ export type ResponseReason =
 	| "demand-short"
 	| "sells-water"
 	| "nowhere-else-to-drain"
+	| "co-funds-basin"
+	| "basin-share-short"
+	| "city-discharges-raw"
 	| "player";
 
 /** A party's answer to a proposal, with the measurement its rule compared, in centavos. */
@@ -302,6 +323,20 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 		}),
 		settle() {},
 	},
+	"river-basin": {
+		respond: basinResponse,
+		start: (world, agreement) => startBasinWorks(world, agreement.terms.years),
+		settle(world, agreement) {
+			let { city, province, cost, share, years } = agreement.terms;
+			let months = years * 12;
+			let instalment = Math.round((cost * share) / months);
+			pay(world, agreement, city, province, instalment, "co-funding");
+			if (agreement.monthsPaid >= months) {
+				finishBasinWorks(world);
+				complete(world, agreement);
+			}
+		},
+	},
 	"bulk-water": {
 		respond: (_world, agreement) => ({
 			by: agreement.counterparty,
@@ -324,6 +359,40 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 		},
 	},
 };
+
+/** Share of what its sewers collect a city may send out raw and still count as treating it. */
+const RAW_TOLERATED = 0.05;
+
+/**
+ * The province builds the basin's works when the city pays at least `CITY_SHARE_MINIMUM` of them
+ * and already treats its own sewage, sending at most `RAW_TOLERATED` of what it collects out raw.
+ */
+function basinResponse(world: World, agreement: AgreementOf<"river-basin">): AgreementResponse {
+	let by = agreement.counterparty;
+	let { share } = agreement.terms;
+	if (share < CITY_SHARE_MINIMUM) {
+		return {
+			by,
+			accepted: false,
+			reason: "basin-share-short",
+			measured: share,
+			threshold: CITY_SHARE_MINIMUM,
+		};
+	}
+	let sanitation = world.data.stats.sanitation;
+	let raw = sanitation?.untreated ?? 0;
+	let allowed = RAW_TOLERATED * (sanitation?.collected ?? 0);
+	if (raw > allowed) {
+		return {
+			by,
+			accepted: false,
+			reason: "city-discharges-raw",
+			measured: raw,
+			threshold: allowed,
+		};
+	}
+	return { by, accepted: true, reason: "co-funds-basin" };
+}
 
 /** The technologies the region grants access to ahead of their era. */
 export const INTERCONNECTION_TECHNOLOGIES: ReadonlyArray<string> = ["regional-interconnection"];

@@ -1982,6 +1982,11 @@ export default {
 			"unknown-agreement": "{$government} no es parte de ningún acuerdo {$agreement}.",
 			"no-water-seller": "Ningún gobierno por encima de la ciudad le vende agua en bloque.",
 			"buying-water": "La ciudad ya compra agua en bloque, o la pidió.",
+			"no-upstream-towns":
+				"El río entra limpio: ningún pueblo de aguas arriba le tira sus cloacas.",
+			"basin-under-way": "La ciudad ya tiene un acuerdo de cuenca, o ya lo pidió.",
+			"invalid-basin":
+				"La parte de la ciudad tiene que ser más que nada y como mucho todo, en 1 a {$maxYears} años.",
 			"invalid-bulk-water":
 				"El agua en bloque se vende en {$small} o {$large} m³ por día, por 1 a {$maxYears} años.",
 			"not-awaiting-answer": "El acuerdo {$agreement} no espera respuesta de {$government}.",

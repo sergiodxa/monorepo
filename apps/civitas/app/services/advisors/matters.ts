@@ -625,6 +625,12 @@ export const MATTERS = {
 		levels: ALL_LEVELS,
 		params: { fall: "count", years: "count" },
 	},
+	"environment.river-dirty-upstream": {
+		advisor: "environment",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: {},
+	},
 	"environment.cleaning-fouled": {
 		advisor: "environment",
 		tone: "warning",
@@ -884,6 +890,7 @@ export const STATS_MATTERS: ReadonlyArray<MatterId> = [
 	"environment.noise",
 	"environment.cesspits-overflow",
 	"environment.river-dirty",
+	"environment.river-dirty-upstream",
 	"environment.cleaning-fouled",
 	"utilities.treatment-full",
 	"utilities.sewage-below-outfall",
@@ -926,6 +933,9 @@ const NO_ROOM_SEVERE = 0.01;
 /** mg/L of oxygen demand above which a stretch of river reads poor, and foul. */
 const RIVER_POOR = 6;
 const RIVER_FOUL = 12;
+
+/** mg/L the city must add to the river for its own outfalls to be the ones named for its dirt. */
+const CITY_SHARE_NOTICED = 1;
 
 /** Homes backing up below their outfall from which the utilities advisor calls it severe. */
 const BELOW_OUTFALL_SEVERE = 50;
@@ -1417,7 +1427,8 @@ function raisedBySanitation(sanitation: Stats["sanitation"]): Raised[] {
 }
 
 /**
- * The river once its worst stretch reads poor, severe once foul; cleaning it where outfalls keep
+ * The river once its worst stretch reads poor, severe once foul, and as coming dirty from
+ * upstream when the city adds under `CITY_SHARE_NOTICED` to it; cleaning it where outfalls keep
  * it poor, severe where they keep it foul; residents drinking from it
  * without piped water, severe once many or once it is foul; homes whose sewer lies below its
  * outfall with no lift station, severe from `BELOW_OUTFALL_SEVERE`; and treatment works sending
@@ -1427,7 +1438,13 @@ function raisedByRiver(sanitation: Stats["sanitation"]): Raised[] {
 	if (sanitation === undefined) return [];
 	let raised: Raised[] = [];
 	let river = sanitation.river ?? 0;
-	if (river > RIVER_POOR) raised.push(raise("environment.river-dirty", river > RIVER_FOUL));
+	let entering = sanitation.entering ?? 0;
+	if (river > RIVER_POOR) {
+		let upstream = river - entering < CITY_SHARE_NOTICED;
+		let severe = river > RIVER_FOUL;
+		if (upstream) raised.push(raise("environment.river-dirty-upstream", severe));
+		else raised.push(raise("environment.river-dirty", severe));
+	}
 	let fouled = sanitation.cleaningFouled;
 	if (fouled !== undefined) {
 		let severe = fouled.grade === "foul";

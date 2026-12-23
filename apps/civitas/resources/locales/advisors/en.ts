@@ -1355,6 +1355,23 @@ export default {
 				advice:
 					"The river cleans itself slowly once sewage stops reaching it raw: treatment works on the outfall are what turn it around. What settled on the bed takes years to go.",
 			},
+			"river-dirty-upstream": {
+				first: {
+					a: "The river already comes in dirty: the towns upstream send it their sewage.",
+					b: "Where the river enters the city it's grey already. It isn't us; it's the towns upstream.",
+					c: "I walked up to where the river comes in. It arrives smelling, before any outfall of ours.",
+				},
+				lasting: {
+					a: "The river still comes in dirty from upstream.",
+					b: "Another month with the towns upstream fouling the river before it reaches us.",
+				},
+				severe: {
+					a: "The river comes in foul from upstream. Nothing lives in it by the time it reaches us.",
+					b: "The towns upstream send it so much sewage that it arrives black.",
+				},
+				advice:
+					"The province can treat the sewage of the towns upstream if the city puts in a share of the works: a river basin agreement. It asks that our own sewage is treated first.",
+			},
 			"cleaning-fouled": {
 				first: {
 					a: ".input {$neighbourhood :string}\n.match $neighbourhood\n|| {{The neighbours ask why we clean the river if the outfall keeps pouring in raw.}}\n* {{The neighbours ask why we clean the river if the outfall in {$neighbourhood} keeps pouring in raw.}}",
