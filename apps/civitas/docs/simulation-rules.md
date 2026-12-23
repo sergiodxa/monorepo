@@ -1857,3 +1857,29 @@ Grading is refused with `occupied` under any building or road, with `elevation-o
 below sea level, above the layer's highest height (510 m at 2 m steps) or when the fill would
 not rise above the water, and with `insufficient-funds` when the actor cannot pay. A refused
 grade changes nothing.
+
+### Shaping ground
+
+`{ type: "shape-ground", actor, area, mode, elevation?, edge? }` reshapes a dragged area: `level`
+sets it to `elevation` (usually the pressed tile's height), `raise` and `lower` move every tile a
+2 m step keeping its shape, and `flatten` sets it to the average height of its land. Roads,
+buildings, water that stays water and land the actor does not govern keep their height, and the
+rest ramps a step a tile to meet them, so streets and lots stay within a step of the ground
+beside them. Digging stops a step above water beside it, so the river stays in its bed, and at
+the water table; tiles held there are listed as `river` or `groundwater`.
+
+The edge decides how the area meets the ground round it. With `slope`, the default, the ground
+outside slopes a step a tile back to its height, so a new level never leaves a cliff. With
+`wall`, a retaining wall stands at every edge where the area and its neighbour end two or more
+steps apart, as tall as the difference, and the land beyond stays as it is, so a tight lot can be
+raised or cut beside a road or building without taking more land. A wall is wherever two
+neighbouring tiles stand two or more steps apart, so nothing new is saved.
+
+Earth cut and used as fill within the job costs the earthworks price a m³, and earth brought in
+or hauled away 5/3 of it, so flattening is the cheapest way to make a pad. Water filled above its
+surface costs the reclamation price, underground lines re-laid where ground moves more than a
+step cost their own price a metre, and a wall costs 400 per m² of face on top of the earthworks.
+The preview's `shape` lists the slope's tiles, the area's held tiles with their reasons, the m³
+cut, filled and reclaimed, the metres of line re-laid, and with a wall `wall: { length, face }`
+in metres and m². Shaping is refused with `occupied` when no tile of the area could move and with
+`nothing-to-shape` when the ground already has that shape.
