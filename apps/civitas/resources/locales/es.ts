@@ -1689,7 +1689,7 @@ export default {
 			"no-corridor":
 				".input {$reason :string}\n.match $reason\nno-depot {{Sin una cochera no puede salir ninguna línea.}}\nall-served {{Los recorridos con pasajeros para una línea ya la tienen.}}\n* {{Todavía ningún recorrido llena una línea.}}",
 			"line-full":
-				"La línea {$line} deja {$riders} pasajeros por día en las paradas; le faltan {$buses} colectivos.",
+				"La línea {$line} deja {$riders} pasajeros por día en las paradas, que vuelven al auto o caminan; le faltan {$buses} colectivos.",
 			"line-empty":
 				"La línea {$line} anda casi vacía, con {$riders} pasajeros por día; podría andar con {$buses} colectivos menos.",
 			"line-late": "En hora pico la línea {$line} tarda {$minutes} minutos más en dar la vuelta.",
@@ -1920,7 +1920,7 @@ export default {
 			"commuting-fuel": "combustible de viajes al trabajo",
 			"transit-fares": "boletos de colectivo",
 			"transit-wages": "choferes de colectivo",
-			"transit-maintenance": "mantenimiento de colectivos",
+			"transit-maintenance": "mantenimiento y gastos de colectivos",
 			"transit-fuel": "combustible de colectivos",
 			"transit-vehicles": "colectivos",
 			"freight-fuel": "combustible del transporte de carga",

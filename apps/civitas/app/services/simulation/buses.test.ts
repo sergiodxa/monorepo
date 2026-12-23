@@ -19,11 +19,26 @@ import type { BusLine, WorldStateV63 } from "./types";
 
 import { adviseCorridor, explainTransit, lineLabel, transitReport } from "./bus-advice";
 import { suggestLine } from "./bus-suggestion";
-import { BUS_PCU, busFlowOn, busShare, busSkims, DEPOT_TYPE, STOP_SPACING_METERS } from "./buses";
+import {
+	BUS_MAINTENANCE_PER_KM,
+	BUS_OVERHEAD_PER_KM,
+	BUS_PCU,
+	busFlowOn,
+	busKmPerDay,
+	busShare,
+	busSkims,
+	DEFAULT_FARE,
+	DEPOT_TYPE,
+	lineMonth,
+	RIDING_DAYS_PER_MONTH,
+	SERVICE_DAYS_PER_MONTH,
+	STOP_SPACING_METERS,
+} from "./buses";
 import { DAY, MONTH, WEEK } from "./calendar";
 import { Simulation as Engine } from "./engine";
 import { toCentavos } from "./money";
 import { TRANSIT_VEHICLES } from "./transit";
+import { basicWage } from "./wages";
 import { World } from "./world";
 
 /** The starter city a month in, with money for a depot and buses, and a finished depot. */
@@ -199,6 +214,24 @@ describe("bus lines", () => {
 		expect(ledger["transit-wages"]).toBe(-(line?.lastMonth.crew ?? 0));
 		expect(ledger["transit-maintenance"]).toBe(-(line?.lastMonth.maintenance ?? 0));
 		expect(moneySupply(sim)).toBe(supply);
+	});
+
+	test("an average ride pays four fifths of the fare, and a town's one bus carries little overhead", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		let small = { frequency: 6, cycle: 8, km: 0.5, ridersPerDay: 1000, fleet: 1 };
+
+		let month = lineMonth(sim.world, small);
+
+		expect(month.fares).toBe(toCentavos(1000 * RIDING_DAYS_PER_MONTH * DEFAULT_FARE * 0.8));
+		let overhead = busKmPerDay(6, 0.5) * BUS_OVERHEAD_PER_KM * SERVICE_DAYS_PER_MONTH;
+		expect(overhead).toBeLessThan(basicWage(sim.world));
+		expect(month.maintenance).toBe(
+			toCentavos(
+				busKmPerDay(6, 0.5) *
+					(BUS_MAINTENANCE_PER_KM + BUS_OVERHEAD_PER_KM) *
+					SERVICE_DAYS_PER_MONTH,
+			),
+		);
 	});
 
 	test("removing a line sells its buses back at a quarter of their price", () => {

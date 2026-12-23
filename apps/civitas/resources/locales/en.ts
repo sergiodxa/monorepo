@@ -1647,7 +1647,7 @@ export default {
 			"no-corridor":
 				".input {$reason :string}\n.match $reason\nno-depot {{No line can run without a bus depot.}}\nall-served {{Every corridor busy enough for a line already has one.}}\n* {{No corridor is busy enough yet to fill a line.}}",
 			"line-full":
-				"Line {$line} leaves {$riders} riders a day at its stops; it needs {$buses} more buses.",
+				"Line {$line} leaves {$riders} riders a day at its stops, who drive or walk instead; it needs {$buses} more buses.",
 			"line-empty":
 				"Line {$line} runs mostly empty with {$riders} riders a day; it could run {$buses} fewer buses.",
 			"line-late": "At the peak, Line {$line} takes {$minutes} minutes longer to go round.",
@@ -1874,7 +1874,7 @@ export default {
 			"commuting-fuel": "commuting fuel",
 			"transit-fares": "bus fares",
 			"transit-wages": "bus crews",
-			"transit-maintenance": "bus maintenance",
+			"transit-maintenance": "bus upkeep and overheads",
 			"transit-fuel": "bus fuel",
 			"transit-vehicles": "buses",
 			"freight-fuel": "freight fuel",

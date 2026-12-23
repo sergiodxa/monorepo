@@ -123,9 +123,9 @@ Monthly, for each line, at the week's service:
 | ----------- | --------------------- | ------------------------------------------------------------------------------ |
 | Crew        | operator → households | `transit-wages`: driver hours, plus 0.5 staff per bus owned at 1.2 basic wages |
 | Fuel        | operator → pump       | `transit-fuel`: bus-km × 0.4 L                                                 |
-| Maintenance | operator → outside    | `transit-maintenance`: 0.2 a bus-km                                            |
+| Maintenance | operator → outside    | `transit-maintenance`: 0.2 a bus-km in repairs, 0.35 in overheads              |
 | Renewal     | operator → outside    | `transit-vehicles`: each bus owned, its price over 12 years                    |
-| Fares       | households → operator | `transit-fares`: rides a day × 22 days × the fare                              |
+| Fares       | households → operator | `transit-fares`: rides a day × 22 days × 0.8 of the fare                       |
 | Buses       | operator ↔ outside    | `transit-vehicles`: on purchase and resale                                     |
 
 - **Drivers** are paid for vehicle-hours × 1.35, for shift changes, breaks, depot runs and cover
@@ -137,8 +137,15 @@ Monthly, for each line, at the week's service:
 - **The fleet** is the buses in service plus 10% spares, rounded to whole buses: a line of up to
   four buses keeps none, and one of five to fourteen keeps one. Berths and the purchase count
   the whole fleet. A 500 m line at a bus every 10 minutes takes one bus.
-- **Cost structure:** these figures put a line's cost at roughly 63% crew, 15% fuel, 9%
-  maintenance and 13% renewal.
+- **Overheads** (insurance, ticketing, cleaning and administration) are 0.35 a bus-km, so they
+  grow with the service: a town's one short line carries a fraction of a wage, a big network an
+  operator's offices.
+- **Reduced fares:** children, students and pensioners ride cheaper or free, so an average ride
+  pays 0.8 of the fare.
+- **Cost structure:** on the ten-million fixture a bus-hour costs about 3 times a driver's hourly
+  pay: 55% crew, 20% upkeep and overheads, 13% renewal and 12% fuel. At the default fare its 68
+  lines cover 49% of their cost, and a dense grid of full lines on the million fixture about
+  110%: busy lines pay, and the default fare carries a social subsidy.
 
 - **The fare is a policy**: `transit-fares/flat` (`perTrip`, 0.6 by default) or
   `transit-fares/free`. With neither in force, 0.6.

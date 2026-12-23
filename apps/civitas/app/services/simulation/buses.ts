@@ -79,6 +79,18 @@ export const STAFF_PER_BUS = 0.5;
 /** Their pay as a multiple of the basic wage. */
 export const STAFF_WAGE_FACTOR = 1.2;
 
+/**
+ * Insurance, ticketing, cleaning and administration per bus-km, booked with maintenance: they
+ * grow with the service run, so a short line carries little of them and a big network a lot.
+ */
+export const BUS_OVERHEAD_PER_KM = 0.35;
+
+/**
+ * The share of the full fare an average ride pays, once children, students and pensioners ride
+ * at a reduced fare or free.
+ */
+export const PAID_FARE_SHARE = 0.8;
+
 /** Buses kept beyond those in service, for repairs and breakdowns, rounded to whole buses. */
 export const SPARE_SHARE = 0.1;
 
@@ -133,6 +145,7 @@ export interface LineMonth {
 	/** Drivers, and the staff kept for each bus owned. */
 	crew: number;
 	fuel: number;
+	/** Repairs and parts, with insurance, ticketing, cleaning and administration. */
 	maintenance: number;
 	/** Set aside for buses that wear out, paid out as replacements are bought. */
 	renewal: number;
@@ -421,9 +434,13 @@ export function lineMonth(
 	return {
 		crew: toCentavos(drivers + staff),
 		fuel: toCentavos(litres * pumpPriceIn(world)),
-		maintenance: toCentavos(kmPerDay * BUS_MAINTENANCE_PER_KM * SERVICE_DAYS_PER_MONTH),
+		maintenance: toCentavos(
+			kmPerDay * (BUS_MAINTENANCE_PER_KM + BUS_OVERHEAD_PER_KM) * SERVICE_DAYS_PER_MONTH,
+		),
 		renewal: toCentavos((figures.fleet * (vehicle?.price ?? 0)) / (BUS_LIFE_YEARS * 12)),
-		fares: toCentavos(figures.ridersPerDay * RIDING_DAYS_PER_MONTH * fareIn(world)),
+		fares: toCentavos(
+			figures.ridersPerDay * RIDING_DAYS_PER_MONTH * fareIn(world) * PAID_FARE_SHARE,
+		),
 	};
 }
 
