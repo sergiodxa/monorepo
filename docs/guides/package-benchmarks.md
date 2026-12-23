@@ -197,8 +197,9 @@ does the same for one package (`--bun` matters: the bin's `node` shebang would s
 matches nothing or a filter without `--check`, and 1 when the README has no markers or a bundle
 or child process fails.
 
-Each runtime gets its own bundle, as an application ships it, and every library on every case
-runs in a fresh process: at least 3 calls and 200 ms of warmup, then timed calls until the median
+Each runtime gets its own bundle, as an application ships it, built and run with
+`NODE_ENV=production` so React and others use their production build, and every library on every
+case runs in a fresh process: at least 3 calls and 200 ms of warmup, then timed calls until the median
 settles. Once 30 calls and 300 ms are timed, the run stops when the median of all calls is within
 1% of the median of the first half; it stops at 2.5 s at the latest, after at least 10 calls,
 however long each takes. A call of a few milliseconds finishes in well under a second. A

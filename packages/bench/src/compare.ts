@@ -155,6 +155,7 @@ async function externals(casesPath: string): Promise<Result<string[], Error>> {
 /**
  * Bundles the cases with the child entry for each runtime into `outdir`, inside the package's own
  * `node_modules/.cache` where its external dependencies resolve, returning each bundle's path.
+ * `NODE_ENV` is `production`, so a library with a development build is timed as it deploys.
  */
 async function bundle(
 	directory: string,
@@ -181,6 +182,7 @@ async function bundle(
 			outdir: join(outdir, runtime),
 			target: runtime === "bun" ? "bun" : "node",
 			external: external.data,
+			define: { "process.env.NODE_ENV": '"production"' },
 			plugins: [plugin],
 		});
 		if (!built.success || !built.outputs[0]) {
@@ -192,11 +194,15 @@ async function bundle(
 	return success(bundles);
 }
 
-/** Runs a bundle with `args` under `runtime` and parses the line of JSON it prints. */
+/**
+ * Runs a bundle with `args` under `runtime` and parses the line of JSON it prints. The process
+ * runs in production mode, so a library kept out of the bundle loads its production build too.
+ */
 function child<T>(runtime: RuntimeName, file: string, args: string[]): Result<T, Error> {
 	let output = wrap(() =>
 		execFileSync(executable(runtime), [file, ...args], {
 			encoding: "utf8",
+			env: { ...process.env, NODE_ENV: "production" },
 			maxBuffer: 16 * 1024 * 1024,
 			stdio: ["ignore", "pipe", "inherit"],
 		}),

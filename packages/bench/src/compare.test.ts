@@ -25,7 +25,8 @@ const CLI_ENTRY = join(import.meta.dirname, "cli.ts");
 
 /**
  * A suite whose first library adds two numbers and whose second throws, titled from
- * `import.meta.url` so the table shows whether the bundle kept the source file's URL.
+ * `import.meta.url` and `NODE_ENV` (as bundled, and as the process sees it) so the table shows
+ * whether the bundle kept the source file's URL and both ran in production mode.
  */
 const FIXTURE_CASES = `
 export const SUITE = {
@@ -35,7 +36,7 @@ export const SUITE = {
 			name: "add",
 			libraries: [
 				{ name: "ours", title: import.meta.url.endsWith("/bench/cases.ts") ? "source url" : "moved" },
-				{ name: "theirs" },
+				{ name: "theirs", title: process.env.NODE_ENV + " bundle, " + Reflect.get(process.env, "NODE_ENV") + " process" },
 			],
 			async prepare() {
 				return [
@@ -110,6 +111,7 @@ describe("compare", () => {
 		expect(body.block).toContain("| Bun ");
 		expect(body.block).toContain("| Node ");
 		expect(body.block).toContain("| source url |");
+		expect(body.block.match(/production bundle, production process/g)).toHaveLength(2);
 		expect(body.block).toMatch(/\| add \| [\d.]+ \([\d.]+\) \|/);
 		expect(body.report.results).toEqual([
 			expect.objectContaining({ runtime: "bun", library: "ours" }),
