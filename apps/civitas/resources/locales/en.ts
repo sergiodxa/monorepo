@@ -945,6 +945,7 @@ export default {
 		ownership: "Who owns the city's businesses",
 		arrivals: "Who moves to the city",
 		wageLevel: "What a new town pays",
+		wasteTolerance: "Who puts up with uncollected waste",
 		waste: "Waste collection",
 		commuteOpinion: "Residents judge their commute",
 		growthPace: "City growth",
@@ -1051,6 +1052,10 @@ export default {
 		wageLevel: {
 			town: "Less than Buenos Aires, rising as its jobs earn it",
 			city: "What the same job pays in Buenos Aires",
+		},
+		wasteTolerance: {
+			"by-class": "The poor still come for work; the better-off stay away and leave",
+			everyone: "Everyone alike",
 		},
 		waste: {
 			collected: "The city collects and disposes of it",

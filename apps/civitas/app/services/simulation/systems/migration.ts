@@ -18,7 +18,7 @@ import type { World } from "../world";
 
 import { WEEK } from "../calendar";
 import { CARE_KINDS } from "../care-kinds";
-import { arrivalClasses, serviceLeavers } from "../class-income";
+import { arrivalClasses, serviceLeavers, wasteArrivals, wasteLeavers } from "../class-income";
 import { EMIGRANT_PROFILE, MIGRANT_PROFILE, stochasticRound, totalPopulation } from "../demography";
 import { connectionsOf, departureLimit } from "../growth";
 import {
@@ -68,11 +68,24 @@ export const migration: System = {
 				world.data.serviceRepute = repute;
 			}
 			let clean = wasteCollected(world) ? 1 - dirtShare(world) : 1;
-			let services = serviceAccess(stats, totalPopulation(cohorts), felt, repute, clean);
+			let byClass =
+				world.data.config.settings.wasteTolerance === "by-class" &&
+				world.data.config.settings.arrivals === "open-posts";
+			let services = serviceAccess(
+				stats,
+				totalPopulation(cohorts),
+				felt,
+				repute,
+				byClass ? 1 : clean,
+			);
+			if (byClass) services = { ...services, clean };
 			let arrivalMix =
 				world.data.config.settings.arrivals === "open-posts" && offer !== null
 					? withinReach(world, arrivalClasses(world, offer.size))
 					: null;
+			if (byClass && arrivalMix !== null) {
+				arrivalMix = wasteArrivals(arrivalMix, avoidedDirt(world, clean));
+			}
 			let reach = arrivalMix === null ? 1 : arrivalMix.reduce((sum, share) => sum + share, 0);
 			let expected =
 				offer === null
@@ -123,6 +136,18 @@ export const migration: System = {
 				if (families > leaving) {
 					cause = "services-missing";
 					classes = undefined;
+				}
+				leaving += families;
+			}
+			if (byClass && homes > 0 && clean < 1) {
+				let leavers = wasteLeavers(
+					world.data.population[world.municipality]?.classes ?? [],
+					1 - clean,
+				);
+				let families = leavers.reduce((sum, count) => sum + count, 0) / (home?.size ?? 1);
+				if (families > leaving) {
+					cause = "waste-uncollected";
+					classes = leavers;
 				}
 				leaving += families;
 			}
@@ -184,6 +209,16 @@ export const migration: System = {
 		},
 	},
 };
+
+/**
+ * How dirty families choosing the city believe it to be: what they see today, or what residents
+ * have lived with lately when that is worse, so the better-off return only as word of clean
+ * streets spreads after collection resumes.
+ */
+function avoidedDirt(world: World, clean: number): number {
+	let remembered = world.data.opinion.waste ?? 1;
+	return Math.max(1 - clean, 1 - remembered);
+}
 
 /**
  * The arriving class mix without the classes the cheapest vacant home would price out at once:

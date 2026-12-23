@@ -121,6 +121,10 @@ The district's backlog decides everything, gradually:
 - **Approval.** Residents judge collection against regular collection, always, as they do
   streets: a few late streets cost nothing, a dirty city several points, with the weight growing
   with city size.
+- **Who stays.** Classes tolerate uncollected waste differently (`wasteTolerance`, `by-class` in
+  new games): the poorer classes keep arriving while there are jobs and homes they can pay, and
+  from the lower middle class up families stop coming and leave, faster the better off they are,
+  so a neglectful city grows poorer. When collection resumes, the better-off return gradually.
 - **Burning.** A district with more than a week of backlog burns some of it: PM2.5 into exposure.
 
 ### Cost per resident

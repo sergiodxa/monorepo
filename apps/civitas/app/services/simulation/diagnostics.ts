@@ -101,6 +101,7 @@ export type DepartureCause =
 	| "savings-exhausted"
 	| "services-missing"
 	| "priced-out"
+	| "waste-uncollected"
 	| null;
 
 /** One week's migration and the numbers behind it. */
@@ -594,6 +595,14 @@ function explainMigration(report: MigrationReport): Message[] {
 	}
 	if (report.departures > 0 && departure.cause === "services-missing") {
 		messages.push(servicesDeparture(report.departures, report.services));
+	}
+	if (report.departures > 0 && departure.cause === "waste-uncollected") {
+		messages.push(
+			message("migration.left.waste-uncollected", {
+				people: report.departures,
+				dirty: 1 - report.services.clean,
+			}),
+		);
 	}
 	if (report.departures > 0 && departure.cause === "priced-out") {
 		messages.push(

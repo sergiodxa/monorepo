@@ -79,6 +79,7 @@ import type {
 	WorldStateV67,
 	WorldStateV68,
 	WorldStateV71,
+	WorldStateV72,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -105,6 +106,7 @@ const WASTELESS: GameSettings = {
 	truckWear: "off",
 	wageLevel: "city",
 	landIncome: "spendable",
+	wasteTolerance: "everyone",
 };
 
 /** A fresh small world playing as every save from before waste restores. */
@@ -246,6 +248,7 @@ const LOCAL_TAXES: GameSettings = {
 	transitRiders: "drivers",
 	truckWear: "off",
 	wageLevel: "city",
+	wasteTolerance: "everyone",
 };
 
 /**
@@ -446,13 +449,29 @@ describe("migrateState", () => {
 	}
 
 	test("a version-71 save keeps the City of Buenos Aires' pay", () => {
-		let fresh = createSmallWorld().snapshot();
-		let { wageLevel: _wageLevel, ...settings } = fresh.config.settings;
+		let fresh = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+		}).snapshot();
+		let { wageLevel: _wageLevel, wasteTolerance: _tolerance, ...settings } = fresh.config.settings;
 		let save: WorldStateV71 = { ...fresh, version: 71, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, wageLevel: "city" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, wageLevel: "city", wasteTolerance: "everyone" },
+			},
+		});
+	});
+
+	test("a version-72 save keeps everyone putting up with uncollected waste alike", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { wasteTolerance: _tolerance, ...settings } = fresh.config.settings;
+		let save: WorldStateV72 = { ...fresh, version: 72, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, wasteTolerance: "everyone" } },
 		});
 	});
 
@@ -540,7 +559,9 @@ describe("migrateState", () => {
 	});
 
 	test("a version 67 save keeps spending its land premiums on anything, with empty funds opened", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+		}).snapshot();
 		let { landIncome: _landIncome, ...settings } = fresh.config.settings;
 		let accounts = Object.fromEntries(
 			Object.entries(fresh.accounts).filter(([id]) => !id.endsWith(":capital")),
@@ -556,19 +577,30 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, landIncome: "spendable", truckWear: "off", wageLevel: "city" },
+				settings: {
+					...settings,
+					landIncome: "spendable",
+					truckWear: "off",
+					wageLevel: "city",
+					wasteTolerance: "everyone",
+				},
 			},
 		});
 	});
 
 	test("a version 68 save keeps its roads wearing without the waste trucks", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+		}).snapshot();
 		let { truckWear: _truckWear, ...settings } = fresh.config.settings;
 		let save: WorldStateV68 = { ...fresh, version: 68, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, truckWear: "off", wageLevel: "city" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, truckWear: "off", wageLevel: "city", wasteTolerance: "everyone" },
+			},
 		});
 	});
 
@@ -901,6 +933,7 @@ describe("migrateState", () => {
 				transitRiders: "drivers",
 				truckWear: "off",
 				wageLevel: "city",
+				wasteTolerance: "everyone",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -979,6 +1012,7 @@ describe("migrateState", () => {
 				transitRiders: "drivers",
 				truckWear: "off",
 				wageLevel: "city",
+				wasteTolerance: "everyone",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1041,6 +1075,7 @@ describe("migrateState", () => {
 				transitRiders: "drivers",
 				truckWear: "off",
 				wageLevel: "city",
+				wasteTolerance: "everyone",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1098,6 +1133,7 @@ describe("migrateState", () => {
 				transitRiders: "drivers",
 				truckWear: "off",
 				wageLevel: "city",
+				wasteTolerance: "everyone",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

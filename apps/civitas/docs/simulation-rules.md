@@ -991,6 +991,22 @@ over four years on the default map). Streets waiting a day or two count for litt
 `clean` weighs each district by how dirty it is; once collection resumes, families come back
 within a year.
 
+Under `wasteTolerance: by-class` (Realistic, with `arrivals: open-posts`), classes tolerate the
+piles differently, and that rule replaces the uniform one above for waste. Arrivals of each class
+fall by `dirt × repel` and households leave each week at `dirt × departure`, poorest first:
+
+```text
+repel     = 0, 0, 0.3, 0.95, 1, 1, 1, 1
+departure = 0, 0, 0.005, 0.035, 0.05, 0.06, 0.07, 0.07
+```
+
+The poorer classes keep coming wherever there are jobs and homes they can pay, and the city grows
+poorer: on the default map four years without collection take a 6,000-resident city to 18,000,
+the lower middle class down 44% and the middle class down 76% while the lower and working
+classes multiply. Approval falls to about 0.3. Once collection resumes, approval is back in six
+months and the middle classes return over the following years. Departures over waste carry the
+cause `waste-uncollected`. Older saves keep `everyone`, the uniform rule.
+
 A town without schools or care keeps at least a quarter of the newcomers it would draw
 (`FELT_RULES.floor`), so it ends up smaller but keeps growing: on the default map one with no
 services is 14% smaller at year 10 and 43% smaller at year 20, and services opened late halve

@@ -82,7 +82,10 @@ type SettingsBeforeCommute = Omit<SettingsBeforeLandIncome, "commuteOpinion">;
 type SettingsBeforeLandIncome = Omit<SettingsBeforeTruckWear, "landIncome">;
 
 /** The settings of a save from before the town wage level. */
-type SettingsBeforeWageLevel = Omit<GameSettings, "wageLevel">;
+type SettingsBeforeWageLevel = Omit<SettingsBeforeWasteTolerance, "wageLevel">;
+
+/** The settings of a save from before waste was tolerated by class. */
+type SettingsBeforeWasteTolerance = Omit<GameSettings, "wasteTolerance">;
 
 /** The settings of a save from before waste trucks wore the roads. */
 type SettingsBeforeTruckWear = Omit<SettingsBeforeWageLevel, "truckWear">;
@@ -654,7 +657,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 72;
+	version: 73;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2151,6 +2154,12 @@ export interface WorldStateV71 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
 }
 
+/** A save from before waste was tolerated by class: everyone put up with it alike. */
+export interface WorldStateV72 extends Omit<WorldState, "version" | "config"> {
+	version: 72;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWasteTolerance };
+}
+
 /** A save from before streets had numbers: its segments carry none. */
 export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "config"> {
 	version: 70;
@@ -2161,6 +2170,7 @@ export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "c
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV72
 	| WorldStateV71
 	| WorldStateV70
 	| WorldStateV69

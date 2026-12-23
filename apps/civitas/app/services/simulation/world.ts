@@ -112,6 +112,7 @@ import type {
 	WorldStateV69,
 	WorldStateV70,
 	WorldStateV71,
+	WorldStateV72,
 } from "./types";
 import type {
 	Utilities,
@@ -413,7 +414,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 68) return migrateState(migrateV68(state));
 	if (state.version === 69) return migrateState(migrateV69(state));
 	if (state.version === 70) return migrateState(migrateV70(state));
-	if (state.version === 71) return migrateV71(state);
+	if (state.version === 71) return migrateState(migrateV71(state));
+	if (state.version === 72) return migrateV72(state);
 	return state;
 }
 
@@ -1154,9 +1156,15 @@ function migrateV70(state: WorldStateV70): WorldStateV71 {
 /**
  * Moves a version-71 save forward: it keeps paying the City of Buenos Aires' wages, as it did.
  */
-function migrateV71(state: WorldStateV71): WorldState {
+function migrateV71(state: WorldStateV71): WorldStateV72 {
 	let settings = { ...state.config.settings, wageLevel: "city" as const };
 	return { ...state, version: 72, config: { ...state.config, settings } };
+}
+
+/** Moves a version-72 save forward: everyone keeps putting up with uncollected waste alike. */
+function migrateV72(state: WorldStateV72): WorldState {
+	let settings = { ...state.config.settings, wasteTolerance: "everyone" as const };
+	return { ...state, version: 73, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1678,7 +1686,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 72,
+				version: 73,
 				config,
 				content,
 				time: 0,

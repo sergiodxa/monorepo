@@ -260,6 +260,33 @@ export function serviceLeavers(classes: ReadonlyArray<number>): number[] {
 	return classes.map((count, index) => count * (SERVICE_LEAVERS[index] ?? 1));
 }
 
+/**
+ * Share of each class's arrivals, poorest first, that a city buried in uncollected waste turns
+ * away when classes tolerate it differently: the poor still come for work, the better-off stay away.
+ */
+export const WASTE_REPEL_BY_CLASS: ReadonlyArray<number> = [0, 0, 0.3, 0.95, 1, 1, 1, 1];
+
+/**
+ * Share of each class's households a week, poorest first and before the game's departure share,
+ * that leave a city buried in uncollected waste: the better-off leave fastest, the poor stay.
+ */
+export const WASTE_DEPARTURE_BY_CLASS: ReadonlyArray<number> = [
+	0, 0, 0.005, 0.035, 0.05, 0.06, 0.07, 0.07,
+];
+
+/** The arriving class mix with each class kept as far as `dirt`, from 0 to 1, lets it come. */
+export function wasteArrivals(mix: ReadonlyArray<number>, dirt: number): number[] {
+	return mix.map((share, index) => share * (1 - dirt * (WASTE_REPEL_BY_CLASS[index] ?? 1)));
+}
+
+/**
+ * Residents of each class leaving this week over uncollected waste, before the game's departure
+ * share: none in a clean city, and mostly the better-off in a dirty one.
+ */
+export function wasteLeavers(classes: ReadonlyArray<number>, dirt: number): number[] {
+	return classes.map((count, index) => count * dirt * (WASTE_DEPARTURE_BY_CLASS[index] ?? 0));
+}
+
 /** The mean household income of the City of Buenos Aires' mix of classes, in basic baskets. */
 const MIX_INCOME = BUENOS_AIRES_MIX.reduce(
 	(sum, share, index) => sum + share * (CLASS_INCOME[index] ?? 0),

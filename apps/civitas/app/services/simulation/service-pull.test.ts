@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { wasteArrivals, wasteLeavers } from "./class-income";
 import { currentAccess, FELT_RULES, nextRepute, serviceAccess, WASTE_WEIGHT } from "./service-pull";
 
 /** Stats with `seated` of 100 pupils in school and `given` of 100 units of care given. */
@@ -184,5 +185,27 @@ describe("repute", () => {
 
 	test("a city never heard of is heard of as fully served", () => {
 		expect(nextRepute(undefined, { school: 1, care: 1 })).toEqual({ school: 1, care: 1 });
+	});
+});
+
+describe("waste by class", () => {
+	test("a buried city still draws the poor and turns the better-off away, a clean one keeps everyone", () => {
+		let mix = [0.1, 0.2, 0.3, 0.2, 0.1, 0.05, 0.03, 0.02];
+		let buried = wasteArrivals(mix, 1);
+
+		expect(wasteArrivals(mix, 0)).toEqual(mix);
+		expect(buried.slice(0, 2)).toEqual([0.1, 0.2]);
+		expect(buried[2]).toBeGreaterThan(0.15);
+		expect(buried.slice(5).every((share) => share === 0)).toBe(true);
+	});
+
+	test("the better-off leave a dirty city fastest and the poor stay", () => {
+		let leavers = wasteLeavers([1_000, 1_000, 1_000, 1_000, 1_000, 1_000, 1_000, 1_000], 1);
+		let rates = leavers.map((count) => count / 1_000);
+
+		expect(wasteLeavers([1_000, 1_000], 0)).toEqual([0, 0]);
+		expect(rates.slice(0, 2)).toEqual([0, 0]);
+		expect(rates.every((rate, index) => index === 0 || rate >= (rates[index - 1] ?? 0))).toBe(true);
+		expect(rates[7]).toBeGreaterThan(rates[3] ?? 0);
 	});
 });

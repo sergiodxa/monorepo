@@ -963,6 +963,7 @@ export default {
 		ownership: "Quién es dueño de las empresas de la ciudad",
 		arrivals: "Quién se muda a la ciudad",
 		wageLevel: "Cuánto paga un pueblo nuevo",
+		wasteTolerance: "Quién tolera la basura sin recoger",
 		waste: "Recolección de residuos",
 		commuteOpinion: "Los vecinos juzgan su viaje al trabajo",
 		growthPace: "Crecimiento de la ciudad",
@@ -1087,6 +1088,10 @@ export default {
 		wageLevel: {
 			town: "Menos que Buenos Aires, y sube a medida que sus empleos lo ganan",
 			city: "Lo que paga el mismo empleo en Buenos Aires",
+		},
+		wasteTolerance: {
+			"by-class": "Los pobres siguen llegando por trabajo; los acomodados dejan de venir y se van",
+			everyone: "Todos por igual",
 		},
 		waste: {
 			collected: "La ciudad la recoge y la dispone",

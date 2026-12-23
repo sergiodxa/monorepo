@@ -191,6 +191,11 @@ export interface GameSettings {
 	 * market earn it, or, in saves from before it, the City's own pay from the start.
 	 */
 	wageLevel: "town" | "city";
+	/**
+	 * Who puts up with uncollected waste: by class, so the poor keep coming for work while the
+	 * better-off stop coming and leave, or, in saves from before it, everyone alike.
+	 */
+	wasteTolerance: "by-class" | "everyone";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -328,6 +333,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("waste", "services", "ADR-057", ["collected", "off"]),
 	choice("commuteOpinion", "government", "ADR-063", ["judged", "ignored"]),
 	choice("wageLevel", "economy", "ADR-051", ["town", "city"]),
+	choice("wasteTolerance", "government", "ADR-057", ["by-class", "everyone"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -393,6 +399,7 @@ const REALISTIC: GameSettings = {
 	waste: "collected",
 	commuteOpinion: "ignored",
 	wageLevel: "town",
+	wasteTolerance: "by-class",
 };
 
 /**
