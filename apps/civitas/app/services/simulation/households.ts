@@ -18,6 +18,7 @@ import { healthcareNeed, MIGRANT_PROFILE, participation, students } from "./demo
 import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
+import { parkRiverFactor } from "./river-quality";
 import { AFFORDABLE_BURDEN, classIncome } from "./social-classes";
 import { levyRate, propertyRate } from "./taxes";
 import { capabilitiesOf } from "./technology";
@@ -243,13 +244,17 @@ function unserved(capacity: number, demand: number): number {
 	return Math.max(0, 1 - capacity / demand);
 }
 
-/** Residents the city's operating parks give open space to. */
+/**
+ * Residents the city's operating parks give open space to; a park on the bank of a clean river
+ * counts up to twice.
+ */
 function recreationCapacity(world: World): number {
 	let total = 0;
 	for (let building of world.buildings()) {
-		total +=
-			(capabilitiesOf(building, world.content).recreation ?? 0) *
-			efficiency(building, world.content);
+		let recreation = capabilitiesOf(building, world.content).recreation ?? 0;
+		if (recreation === 0) continue;
+		let factor = parkRiverFactor(world, building);
+		total += recreation * efficiency(building, world.content) * factor;
 	}
 	return total;
 }

@@ -489,6 +489,8 @@ export interface SanitationStats {
 	river?: number;
 	/** mg/L where the river enters the map, from the towns upstream; none without a river. */
 	entering?: number;
+	/** How residents feel about the river they live by, −1 to +0.5; none without a river. */
+	riverMood?: number;
 	/**
 	 * Extra care need a dirty river causes beside it, as a share of all residents' visits, past
 	 * what overflowing cesspits already cause; none on a map without a river.

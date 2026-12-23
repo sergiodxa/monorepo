@@ -47,6 +47,7 @@ export const sanitation: System = {
 				riverside: river.risk,
 				drinkers: river.drinkers,
 				drinkersWorst: river.worst,
+				riverMood: river.mood,
 				...(world.data.riverQuality === undefined ? {} : { entering: enteringBod(world) }),
 			};
 			let fouled = cleaningFouled(world);

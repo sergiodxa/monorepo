@@ -15,15 +15,18 @@ import { layoutStarterCity } from "~/app/test/simulation";
 
 import type { Command } from "./commands";
 import type { RiverGrade } from "./river-quality";
+import type { Stats } from "./types";
 
 import { DAY, MONTH } from "./calendar";
 import { checkSite, shoreSiteNear } from "./commands";
+import { holderOf } from "./control";
 import { Simulation } from "./engine";
 import { riversideFactors } from "./exposure-care";
-import { landValueAt, riverEdgeShare, riverWorth } from "./land-value";
+import { landValueAt, riverEdgeShare } from "./land-value";
 import { buildStarterUtilities } from "./layouts";
 import { toCentavos } from "./money";
 import { neighbourhoodAt } from "./neighbourhoods";
+import { RIVER_APPROVAL, riverApproval } from "./opinion";
 import {
 	BACKGROUND_BOD,
 	cleaningFouled,
@@ -43,7 +46,9 @@ import {
 	riversideCare,
 	intakeTreatment,
 	riverColumnBeside,
+	parkRiverFactor,
 	riverReaches,
+	riverWorth,
 	treatmentFactor,
 } from "./river-quality";
 import { DEFAULT_SETTINGS } from "./settings";
@@ -602,6 +607,56 @@ describe("cleaning the river", () => {
 		fouled = cleaningFouled(sim.world);
 		expect(fouled?.grade === "poor" || fouled?.grade === "foul").toBe(true);
 		expect(fouled?.worst).toBe(named?.name ?? "");
+	});
+
+	test("residents by a good river feel better about it, and worse by a foul one", () => {
+		let sim = town();
+		riverDay(sim.world);
+		let quality = sim.world.data.riverQuality;
+		let home = sim.world.buildings().find((building) => building.residents > 0);
+		if (quality === undefined || home === undefined) throw new Error("no river or home");
+		let top = Math.min(
+			...riverCourse(sim.world)
+				.tiles.filter((tile) => tile.x === 300)
+				.map((tile) => tile.y),
+		);
+		home.x = 300;
+		home.y = top - home.height - 5;
+		let mood = (bod: number) => {
+			quality.bod = quality.bod.map(() => bod);
+			return riversideCare(sim.world).mood;
+		};
+		expect(mood(2)).toBeGreaterThan(0);
+		expect(mood(6)).toBeCloseTo(0, 9);
+		expect(mood(30)).toBeLessThan(0);
+		expect(mood(30)).toBeCloseTo(-2 * mood(2), 9);
+
+		let government = holderOf(sim.world.data, sim.world.municipality, "infrastructure");
+		sim.world.data.stats.sanitation = {
+			...sim.world.data.stats.sanitation,
+			riverMood: -0.5,
+		} as Stats["sanitation"];
+		expect(riverApproval(sim.world, government?.id ?? "")).toBeCloseTo(-RIVER_APPROVAL / 2, 9);
+		expect(riverApproval(sim.world, "someone-else")).toBe(0);
+	});
+
+	test("a park on the bank of a clean river counts twice, fading to once by the worst of fair", () => {
+		let sim = town();
+		let quality = sim.world.data.riverQuality;
+		let course = riverCourse(sim.world);
+		if (quality === undefined) throw new Error("no river quality");
+		let x = course.start + 5 * course.span;
+		let top = Math.min(...course.tiles.filter((tile) => tile.x === x).map((tile) => tile.y));
+		let onBank = { x, y: top - 3, width: 2, height: 2 };
+		let inland = { x, y: top - 40, width: 2, height: 2 };
+		let factor = (bod: number, park = onBank) => {
+			quality.bod = quality.bod.map(() => bod);
+			return parkRiverFactor(sim.world, park);
+		};
+		expect(factor(2)).toBe(2);
+		expect(factor(4.5)).toBeCloseTo(1.5, 1);
+		expect(factor(8)).toBe(1);
+		expect(factor(2, inland)).toBe(1);
 	});
 });
 

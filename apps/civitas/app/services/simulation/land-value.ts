@@ -21,7 +21,7 @@ import { AIR_CELL_TILES } from "./environment";
 import { compareIds } from "./graph";
 import { exposureInCell, PM25_BACKGROUND, pollutionOf, SOURCE_KINDS } from "./pollution";
 import { pavementState } from "./reliability";
-import { riverBodAt, riverCourse } from "./river-quality";
+import { riverBodAt, riverCourse, riverWorth } from "./river-quality";
 import { rubbishAt, rubbishShare } from "./river-rubbish";
 import { pavementCondition } from "./road-wear";
 import { wasteCollected } from "./waste";
@@ -104,17 +104,6 @@ export const LAND_VALUE_EFFECTS: Readonly<Record<LandEffectKind, LandEffect>> = 
 	lagoons: { homes: -0.15, commerce: -0.05, industry: 0, reach: 500 },
 };
 
-/**
- * The share of the river effect a bank takes for water of `bod` mg/L, along a line through these
- * points: half of it raises the bank while the river reads good, none at fair's worst, and all
- * of it lowers the bank once the river is foul, so the value passes every grade in between.
- */
-const RIVER_WORTH: ReadonlyArray<readonly [bod: number, worth: number]> = [
-	[3, 0.5],
-	[6, 0],
-	[12, -1],
-];
-
 /** Mg/L at which the river still gives its banks their whole water's-edge value, and none. */
 const RIVER_EDGE_CLEAN = 3;
 const RIVER_EDGE_FOUL = 12;
@@ -126,19 +115,6 @@ const RIVER_EDGE_FOUL = 12;
 export function riverEdgeShare(bod: number): number {
 	let share = (RIVER_EDGE_FOUL - bod) / (RIVER_EDGE_FOUL - RIVER_EDGE_CLEAN);
 	return Math.max(0, Math.min(1, share));
-}
-
-/** The share of the river effect a bank takes for water of `bod` mg/L: +0.5 good to −1 foul. */
-export function riverWorth(bod: number): number {
-	let [first] = RIVER_WORTH;
-	if (first === undefined || bod <= first[0]) return first?.[1] ?? 0;
-	for (let at = 1; at < RIVER_WORTH.length; at++) {
-		let [fromBod, fromWorth] = RIVER_WORTH[at - 1] ?? [0, 0];
-		let [toBod, toWorth] = RIVER_WORTH[at] ?? [0, 0];
-		if (bod <= toBod)
-			return fromWorth + ((toWorth - fromWorth) * (bod - fromBod)) / (toBod - fromBod);
-	}
-	return RIVER_WORTH[RIVER_WORTH.length - 1]?.[1] ?? -1;
 }
 
 /** The share of the river effect banks strewn with rubbish lose, half of what a foul river costs. */

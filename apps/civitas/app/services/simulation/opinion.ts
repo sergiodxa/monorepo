@@ -50,6 +50,24 @@ export interface Opinion {
 	components: Partial<Record<ComponentId, Component>>;
 	/** Approval taken off for vetoes of the chamber's bills, already subtracted from `approval`. */
 	vetoPenalty?: number;
+	/** Approval the river adds or takes, already counted in `approval`; absent while it is nil. */
+	river?: number;
+}
+
+/**
+ * Approval the river moves for the government that runs the city's sewers, at its most: a city
+ * living wholly on the bank of a foul river gives this much less, one by a good river half of it
+ * more, in proportion to how many residents live by it and how close.
+ */
+export const RIVER_APPROVAL = 0.04;
+
+/** The approval the river adds to or takes from `government`'s, from last month's mood by it. */
+export function riverApproval(world: World, government: string): number {
+	let mood = world.data.stats.sanitation?.riverMood ?? 0;
+	if (mood === 0) return 0;
+	let holder = holderOf(world.data, world.municipality, "infrastructure");
+	if (holder?.id !== government) return 0;
+	return RIVER_APPROVAL * mood;
 }
 
 /** Approval a veto costs the government at once, fading evenly over `VETO_PENALTY_MINUTES`. */
@@ -718,11 +736,13 @@ export function updateOpinion(world: World): void {
 		let approval = approvalOf(cohorts, components, judgedHere);
 		if (approval === null) continue;
 		let penalty = vetoPenalty(world, government);
+		let river = riverApproval(world, government);
 		let opinion: Opinion = {
-			approval: Math.max(0, approval - penalty),
+			approval: Math.max(0, Math.min(1, approval - penalty + river)),
 			components: Object.fromEntries([...components.keys()].map((id) => [id, judgedHere[id]])),
 		};
 		if (penalty > 0) opinion.vetoPenalty = penalty;
+		if (river !== 0) opinion.river = river;
 		world.data.opinion.governments[government] = opinion;
 		world.changes.push({ type: "opinion", government, opinion: structuredClone(opinion) });
 	}

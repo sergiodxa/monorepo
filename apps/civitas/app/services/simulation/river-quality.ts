@@ -167,6 +167,35 @@ export function riverColumnBeside(world: World, rect: Rect): number | null {
 	return columns.length === 0 ? null : Math.min(...columns);
 }
 
+/** Tiles of street or path between a park and the river within which it still counts as on the bank. */
+const PARK_BANK_TILES = 3;
+
+/** mg/L at or below which a riverside park counts double, and above which it counts once. */
+const PARK_RIVER_CLEAN = 3;
+const PARK_RIVER_PLAIN = 6;
+
+/**
+ * How many times over a park counts for its neighbours: twice on the bank of a good river,
+ * falling evenly to once by the worst of fair, and once anywhere else or without river quality.
+ */
+export function parkRiverFactor(world: World, park: Rect): number {
+	if (world.data.riverQuality === undefined) return 1;
+	for (let gap = 0; gap <= PARK_BANK_TILES; gap++) {
+		let around = {
+			x: park.x - gap,
+			y: park.y - gap,
+			width: park.width + 2 * gap,
+			height: park.height + 2 * gap,
+		};
+		let column = riverColumnBeside(world, around);
+		if (column === null) continue;
+		let bod = riverBodAt(world, column) ?? BACKGROUND_BOD;
+		let clean = (PARK_RIVER_PLAIN - bod) / (PARK_RIVER_PLAIN - PARK_RIVER_CLEAN);
+		return 1 + Math.max(0, Math.min(1, clean));
+	}
+	return 1;
+}
+
 /** The river's tiles as `y × width + x`, kept with the course they were read from. */
 const RIVER_TILES = new WeakMap<RiverCourse, Set<number>>();
 
@@ -227,6 +256,30 @@ const RIVERSIDE_FROM = 6;
 /** Mg/L from which the river makes its neighbours as ill as it can: foul water. */
 const RIVERSIDE_FULL = 12;
 
+/**
+ * The share of the river effect a bank takes for water of `bod` mg/L, along a line through these
+ * points: half of it raises the bank while the river reads good, none at fair's worst, and all
+ * of it lowers the bank once the river is foul, so the value passes every grade in between.
+ */
+const RIVER_WORTH: ReadonlyArray<readonly [bod: number, worth: number]> = [
+	[3, 0.5],
+	[6, 0],
+	[12, -1],
+];
+
+/** The share of the river effect a bank takes for water of `bod` mg/L: +0.5 good to −1 foul. */
+export function riverWorth(bod: number): number {
+	let [first] = RIVER_WORTH;
+	if (first === undefined || bod <= first[0]) return first?.[1] ?? 0;
+	for (let at = 1; at < RIVER_WORTH.length; at++) {
+		let [fromBod, fromWorth] = RIVER_WORTH[at - 1] ?? [0, 0];
+		let [toBod, toWorth] = RIVER_WORTH[at] ?? [0, 0];
+		if (bod <= toBod)
+			return fromWorth + ((toWorth - fromWorth) * (bod - fromBod)) / (toBod - fromBod);
+	}
+	return RIVER_WORTH[RIVER_WORTH.length - 1]?.[1] ?? -1;
+}
+
 /** What a dirty river does to the health of the people living beside it, for the month. */
 export interface RiversideCare {
 	/**
@@ -238,6 +291,11 @@ export interface RiversideCare {
 	drinkers: number;
 	/** The neighbourhood with the most of them, by name; "" for unnamed land. */
 	worst: string;
+	/**
+	 * How residents feel about the river they live by, averaged over every resident: from +0.5
+	 * when all live on the bank of a good river to −1 on a foul one; 0 with nobody by it.
+	 */
+	mood: number;
 }
 
 /**
@@ -245,10 +303,10 @@ export interface RiversideCare {
  * by how foul the nearest water reads, none up to 6 mg/L and fully once foul, and how close they
  * live, fully at the bank and none at `RIVERSIDE_METRES`. Piped water caps them at `RIVERSIDE_RISK`;
  * the unpiped share drinks the water, up to `DRINKING_RISK`. An overflowing cesspit causes the same
- * illnesses, so a home counts only what the river adds past it.
+ * illnesses, so a home counts only what the river adds past it. Their mood weighs them alike.
  */
 export function riversideCare(world: World): RiversideCare {
-	let none = { risk: 0, drinkers: 0, worst: "" };
+	let none = { risk: 0, drinkers: 0, worst: "", mood: 0 };
 	let course = riverCourse(world);
 	if (world.data.riverQuality === undefined || course.tiles.length === 0) return none;
 	let spans = new Map<number, { top: number; bottom: number }>();
@@ -265,6 +323,7 @@ export function riversideCare(world: World): RiversideCare {
 	let residents = 0;
 	let risk = 0;
 	let drinkers = 0;
+	let mood = 0;
 	let byNeighbourhood = new Map<string, number>();
 	for (let building of world.buildings()) {
 		if (building.residents <= 0) continue;
@@ -281,6 +340,7 @@ export function riversideCare(world: World): RiversideCare {
 		}
 		if (nearest.distance >= reach) continue;
 		let bod = riverBodAt(world, nearest.column) ?? BACKGROUND_BOD;
+		mood += building.residents * riverWorth(bod) * (1 - nearest.distance / reach);
 		let foul = Math.max(0, Math.min(1, (bod - RIVERSIDE_FROM) / (RIVERSIDE_FULL - RIVERSIDE_FROM)));
 		if (foul <= 0) continue;
 		let unpiped = Math.max(0, Math.min(1, 1 - building.service.water));
@@ -300,7 +360,8 @@ export function riversideCare(world: World): RiversideCare {
 		if (people > worst.people) worst = { id, people };
 	}
 	let name = world.data.neighbourhoods.find((each) => each.id === worst.id)?.name ?? "";
-	return { risk: residents > 0 ? risk / residents : 0, drinkers, worst: name };
+	let each = (total: number) => (residents > 0 ? total / residents : 0);
+	return { risk: each(risk), drinkers, worst: name, mood: each(mood) };
 }
 
 /**
