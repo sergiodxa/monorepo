@@ -374,6 +374,20 @@ send out raw (`overloaded`) and the worst stretch (`river`), and raises
 `environment.river-dirty` (poor, severe once foul) and `utilities.treatment-full` (severe once
 half of what sewers collect goes out raw).
 
+Upstream towns (new games): the river enters carrying the sewage of the region's towns to the
+south, each sending a share that falls to 1/e over 15 km, at 0.06 kg of oxygen demand per
+resident a day, half of it treated to begin with and treatment removing 90%; on the Buenos Aires
+map it comes in fair over a year and poor in dry months. Saved games keep it entering clean. The
+river report's `upstream` gives the incoming mg/L, the upstream residents, the share treated and
+the works' cost. A river basin agreement
+(`{ type: "propose-agreement", kind: "river-basin", share, years }`) has the province build
+works costing 400 per upstream resident whose sewage reaches the river; the city pays `share`
+of it monthly over 1–10 years. The province accepts from a 30% share once at most 5% of what the
+city's sewers collect goes out raw, and the treated share then rises evenly to 95% while the
+works go up. When the city adds under 1 mg/L to a poor river, the environment advisor raises
+`environment.river-dirty-upstream`; `environment.cleaning-fouled` counts only the city's own
+outfalls.
+
 Cleaning the river: `dredge-river` takes a span of columns up to 1 km and costs 36,000 a 100 m
 stretch, paid at once as capital spending (`river-dredging`); after 90 days it lifts 80% of the
 load on those stretches' beds (refused for a span already being dredged or a game without river
