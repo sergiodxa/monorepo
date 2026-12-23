@@ -965,7 +965,7 @@ export default {
 					b: "Families keep leaving the dirtiest districts; those who stay say they're thinking about it.",
 				},
 				advice:
-					"Those who stay ask for the trucks to come back; families return within days of the streets clearing.",
+					"Those who stay ask for the trucks to come back; families come back once the streets are clean.",
 			},
 			"waste-uncollected": {
 				first: {

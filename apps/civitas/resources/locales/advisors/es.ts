@@ -970,7 +970,7 @@ export default {
 					b: "Siguen yéndose familias de los distritos más sucios; los que se quedan dicen que lo están pensando.",
 				},
 				advice:
-					"Los que se quedan piden que vuelvan los camiones; las familias vuelven a los pocos días de que se limpien las calles.",
+					"Los que se quedan piden que vuelvan los camiones; las familias vuelven cuando las calles están limpias.",
 			},
 			"waste-uncollected": {
 				first: {
