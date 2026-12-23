@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Canal } from "./canals";
 import type { RiverQualityReport } from "./diagnostics";
 import type { Point, Rect } from "./geometry";
 import type { Building } from "./types";
@@ -14,6 +15,7 @@ import type { World } from "./world";
 
 export { BACKGROUND_BOD } from "./river-basin";
 
+import { stillBod, stillTiles } from "./canals";
 import { TERRAIN } from "./catalog";
 import { isSea } from "./elevation";
 import { DRINKING_RISK, RIVERSIDE_RISK, SEWAGE_RISK } from "./exposure-care";
@@ -188,13 +190,57 @@ export function parkRiverFactor(world: World, park: Rect): number {
 			width: park.width + 2 * gap,
 			height: park.height + 2 * gap,
 		};
-		let column = riverColumnBeside(world, around);
-		if (column === null) continue;
-		let bod = riverBodAt(world, column) ?? BACKGROUND_BOD;
+		let bod = waterBodBeside(world, around);
+		if (bod === null) continue;
 		let clean = (PARK_RIVER_PLAIN - bod) / (PARK_RIVER_PLAIN - PARK_RIVER_CLEAN);
 		return 1 + Math.max(0, Math.min(1, clean));
 	}
 	return 1;
+}
+
+/**
+ * mg/L of the water beside `rect`: a still canal's when it borders one, else the river's at the
+ * column it borders; null for a rect beside neither or a game without river quality.
+ */
+export function waterBodBeside(world: World, rect: Rect): number | null {
+	let still = stillTiles(world);
+	if (still.size > 0) {
+		let { width } = world.data.config;
+		for (let tile of rectEdgeNeighbors(rect)) {
+			let canal = still.get(tile.y * width + tile.x);
+			if (canal !== undefined) return stillBod(world, canal, mouthBod(world, tile)) ?? null;
+		}
+	}
+	let column = riverColumnBeside(world, rect);
+	return column === null ? null : riverBodAt(world, column);
+}
+
+/** mg/L of the open water a canal tile's water came from: the river at its column, or the sea's. */
+function mouthBod(world: World, tile: Point): number {
+	if (isSea(world, tile)) return BACKGROUND_BOD;
+	return riverBodAt(world, tile.x) ?? BACKGROUND_BOD;
+}
+
+/**
+ * The still canal water nearest the point within `reach` tiles, with its distance in tiles and
+ * mg/L; null with none so near.
+ */
+function stillWaterNear(
+	world: World,
+	still: ReadonlyMap<number, Canal>,
+	point: Point,
+	reach: number,
+): { distance: number; bod: number } | null {
+	let { width } = world.data.config;
+	let nearest: { distance: number; bod: number } | null = null;
+	for (let [index, canal] of still) {
+		let tile = { x: index % width, y: Math.floor(index / width) };
+		let distance = Math.hypot(tile.x + 0.5 - point.x, tile.y + 0.5 - point.y);
+		if (distance >= reach || (nearest !== null && distance >= nearest.distance)) continue;
+		let bod = stillBod(world, canal, mouthBod(world, tile)) ?? BACKGROUND_BOD;
+		nearest = { distance, bod };
+	}
+	return nearest;
 }
 
 /** The river's tiles as `y × width + x`, kept with the course they were read from. */
@@ -242,9 +288,7 @@ export function treatmentFactor(bod: number): number {
  */
 export function intakeTreatment(world: World, building: Building): number {
 	if (world.content.buildings[building.type]?.waterSource !== "intake") return 1;
-	let column = riverColumnBeside(world, building);
-	if (column === null) return 1;
-	let bod = riverBodAt(world, column);
+	let bod = waterBodBeside(world, building);
 	return bod === null ? 1 : treatmentFactor(bod);
 }
 
@@ -310,6 +354,7 @@ export function riversideCare(world: World): RiversideCare {
 	let none = { risk: 0, drinkers: 0, worst: "", mood: 0 };
 	let course = riverCourse(world);
 	if (world.data.riverQuality === undefined || course.tiles.length === 0) return none;
+	let still = stillTiles(world);
 	let spans = new Map<number, { top: number; bottom: number }>();
 	let band = { top: Infinity, bottom: -Infinity };
 	for (let tile of course.tiles) {
@@ -339,8 +384,13 @@ export function riversideCare(world: World): RiversideCare {
 			let distance = Math.hypot(column - x, Math.max(0, span.top - y, y - span.bottom));
 			if (distance < nearest.distance) nearest = { distance, column };
 		}
-		if (nearest.distance >= reach) continue;
+		let stillNear = still.size === 0 ? null : stillWaterNear(world, still, { x, y }, reach);
+		if (nearest.distance >= reach && stillNear === null) continue;
 		let bod = riverBodAt(world, nearest.column) ?? BACKGROUND_BOD;
+		if (stillNear !== null && stillNear.distance <= nearest.distance) {
+			nearest = { distance: stillNear.distance, column: nearest.column };
+			bod = stillNear.bod;
+		}
 		mood += building.residents * riverWorth(bod) * (1 - nearest.distance / reach);
 		let foul = Math.max(0, Math.min(1, (bod - RIVERSIDE_FROM) / (RIVERSIDE_FULL - RIVERSIDE_FROM)));
 		if (foul <= 0) continue;
@@ -375,8 +425,7 @@ export function riverReport(world: World): RiverQualityReport | null {
 	let intakes: RiverQualityReport["intakes"] = {};
 	for (let building of world.buildings()) {
 		if (world.content.buildings[building.type]?.waterSource !== "intake") continue;
-		let column = riverColumnBeside(world, building);
-		let bod = column === null ? null : riverBodAt(world, column);
+		let bod = waterBodBeside(world, building);
 		if (bod === null) continue;
 		intakes[building.id] = { treatment: treatmentFactor(bod), grade: riverGrade(bod) };
 	}
@@ -387,7 +436,21 @@ export function riverReport(world: World): RiverQualityReport | null {
 		treated: upstreamTreated(world),
 		cost: basinWorksCost(world),
 	};
-	return { profile, reaches: riverReaches(world), intakes, upstream };
+	let report: RiverQualityReport = { profile, reaches: riverReaches(world), intakes, upstream };
+	let canals = canalReport(world);
+	if (canals.length > 0) report.canals = canals;
+	return report;
+}
+
+/** Each canal for a map: its tiles, mouths and, for a still one, its water's mg/L and grade. */
+function canalReport(world: World): NonNullable<RiverQualityReport["canals"]> {
+	let { width } = world.data.config;
+	return (world.data.canals ?? []).map((canal) => {
+		let first = canal.tiles[0] ?? 0;
+		let mouth = mouthBod(world, { x: first % width, y: Math.floor(first / width) });
+		let bod = stillBod(world, canal, mouth);
+		return { ...canal, bod, grade: bod === null ? null : riverGrade(bod) };
+	});
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */

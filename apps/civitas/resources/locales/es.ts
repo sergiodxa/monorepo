@@ -2067,6 +2067,14 @@ export default {
 			"sanitation-already-on": "Esta partida ya simula el saneamiento.",
 			"no-river": "Acá no hay río para dragar.",
 			"dredging-under-way": "Ese tramo del río ya se está dragando.",
+			"canal-too-short": "Trazá el canal de un punto a otro.",
+			"canal-no-water":
+				"Un canal tiene que empezar o terminar en el agua: el río, el estuario u otro canal.",
+			"canal-nothing-to-dig": "Ese trazado ya es todo agua.",
+			"canal-crosses-street":
+				"{$street} cruza el trazado del canal en {$x},{$y}. Rodeá la calle hasta que los canales puedan pasar bajo puentes.",
+			"canal-crosses-building": "El trazado del canal pasa por {$building} en {$x},{$y}.",
+			"canal-outside": "El trazado del canal sale de las tierras de la ciudad en {$x},{$y}.",
 			"no-outfall": "Las cloacas necesitan antes una descarga cloacal donde volcar.",
 			"nothing-to-sewer": "Todas las calles de ahí ya tienen cloaca.",
 			"reservoir-too-small":

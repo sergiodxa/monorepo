@@ -2022,6 +2022,14 @@ export default {
 			"sanitation-already-on": "This game already simulates sanitation.",
 			"no-river": "There's no river here to dredge.",
 			"dredging-under-way": "That stretch of river is already being dredged.",
+			"canal-too-short": "Draw the canal from one point to another.",
+			"canal-no-water":
+				"A canal must start or end at water: the river, the estuary or another canal.",
+			"canal-nothing-to-dig": "That path is all water already.",
+			"canal-crosses-street":
+				"{$street} crosses the canal's path at {$x},{$y}. Draw it round the street until canals can pass under bridges.",
+			"canal-crosses-building": "The canal's path runs through {$building} at {$x},{$y}.",
+			"canal-outside": "The canal's path leaves the city's land at {$x},{$y}.",
 			"no-outfall": "Sewers need an outfall to drain to first.",
 			"nothing-to-sewer": "Every street there already has a sewer.",
 			"reservoir-too-small":

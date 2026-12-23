@@ -352,6 +352,18 @@ export interface RiverQualityReport {
 	 * upstream residents whose sewage reaches it, the share treated, and the works' cost in dollars.
 	 */
 	upstream: { bod: number; agreedBod: number; residents: number; treated: number; cost: number };
+	/**
+	 * Canals dug, with their tiles as `y × width + x`, their mouths, and for a still one (a single
+	 * mouth) its water's mg/L and grade; null while it flows with the river. Absent before any.
+	 */
+	canals?: Array<{
+		id: string;
+		tiles: number[];
+		mouths: number;
+		stillSince?: number;
+		bod: number | null;
+		grade: RiverGrade | null;
+	}>;
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */

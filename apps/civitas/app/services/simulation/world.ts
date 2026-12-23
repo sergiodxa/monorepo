@@ -488,6 +488,7 @@ const FIELD_REPAIRS: {
 	litter: "optional",
 	sanitationGrace: "optional",
 	riverDredging: "optional",
+	canals: "optional",
 	riverBasin: "optional",
 	riverQuality: "optional",
 	sanitationOverflow: "optional",

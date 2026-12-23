@@ -12,6 +12,7 @@ import type { RandomState, Seed } from "@sdxc/random";
 import type { ContentSet } from "~/app/services/content/load";
 
 import type { Agreement } from "./agreements";
+import type { Canal } from "./canals";
 import type { ReceivableVintage } from "./claims";
 import type { ClimateProfile, Weather } from "./climate";
 import type { Debt } from "./debt";
@@ -749,6 +750,8 @@ export interface WorldState {
 	riverBasin?: RiverBasin;
 	/** Stretches of river being dredged, and the day each dredge is done; absent before any. */
 	riverDredging?: RiverDredge[];
+	/** Canals dug on the map, each with its mouths and since when its water is still; absent before any. */
+	canals?: Canal[];
 	/**
 	 * The buildings whose cesspit overflowed at the day's noon reading, each with the share of its
 	 * sewage it spilled in tenths, so land beside them is priced alike in a running and a loaded game.

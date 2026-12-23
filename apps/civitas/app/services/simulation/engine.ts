@@ -153,6 +153,8 @@ export interface CommandReceipt {
 	shape?: ShapeSummary;
 	/** For a bus line drawn or changed, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
+	/** For a canal, its level, mouths, the canals it joins, whether it fouls or salts, and its works. */
+	canal?: CommandPlan["canal"];
 	/** What the player should know before going ahead, which does not stop the command. */
 	warnings?: Message[];
 	/** For a sewage treatment work, the part of `cost` paid for the land it stands on. */
@@ -393,6 +395,7 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		trunk,
 		shape,
 		busLine,
+		canal,
 		warnings,
 		refund,
 		land,
@@ -407,6 +410,7 @@ function receiptOf(plan: CommandPlan): CommandReceipt {
 		...(trunk === undefined ? {} : { trunk }),
 		...(shape === undefined ? {} : { shape }),
 		...(busLine === undefined ? {} : { busLine }),
+		...(canal === undefined ? {} : { canal }),
 		...(warnings === undefined ? {} : { warnings }),
 		...(land === undefined ? {} : { land }),
 	};

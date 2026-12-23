@@ -14,6 +14,7 @@ import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Agreement, AgreementOf } from "./agreements";
 import type { BusLinePreview } from "./bus-riders";
+import type { CanalPlan, CanalRefusal } from "./canals";
 import type { BuildingType, SiteRequirements, ZoneName } from "./catalog";
 import type { Point, Rect } from "./geometry";
 import type { BlockedTile, ShapeEdge, ShapeMode } from "./ground-shaping";
@@ -40,6 +41,7 @@ import { closeCorridor, lineNumber, nextLineNumber } from "./bus-advice";
 import { previewLine } from "./bus-riders";
 import { BUS_VEHICLE, emptyTransit } from "./buses";
 import { DAY } from "./calendar";
+import { digCanal, planCanal } from "./canals";
 import { buildingFunds, payForBuilding } from "./capital-fund";
 import { defaultDensity, ROAD, TERRAIN, VEGETATION, ZONE } from "./catalog";
 import { apartNetworks, connectionRoute, sewerApart, sewerRoute } from "./connections";
@@ -305,6 +307,11 @@ export type Command =
 	 * the upstream one, lifting most of what years of sewage left there once the dredge is done.
 	 */
 	| { type: "dredge-river"; actor: string; from: number; to: number }
+	/**
+	 * Digs a stage of canal `width` tiles across along the drawn `path`, from water already on the
+	 * map; a stage touching water at one end only makes an inlet, whose still water fouls.
+	 */
+	| { type: "dig-canal"; actor: string; path: Point[]; width: number }
 	| { type: "terminate-agreement"; actor: string; agreement: string }
 	/** Vetoes a passed opposition bill before it takes effect, at a cost in approval. */
 	| { type: "veto-bill"; actor: string; bill: string }
@@ -498,6 +505,8 @@ export interface CommandPlan {
 	trunk?: TrunkMain;
 	/** For shaping ground, the slope round the area, what holds tiles and the earth moved. */
 	shape?: ShapeSummary;
+	/** For a canal, its level, mouths, the canals it joins, whether it fouls or salts, and its works. */
+	canal?: Omit<CanalPlan, "tiles" | "price">;
 	/** For a bus line drawn or changed, what it would run, cost and carry. */
 	busLine?: BusLinePreview;
 	/** Whole centavos paid back to the actor, as for the buses sold when a line shrinks or stops. */
@@ -617,6 +626,7 @@ export function planCommand(world: World, command: Command): Result<CommandPlan,
 	if (command.type === "start-waste-collection") return planWasteStart(world, government);
 	if (command.type === "start-sanitation") return planSanitationStart(world, government);
 	if (command.type === "dredge-river") return planDredging(world, government, command);
+	if (command.type === "dig-canal") return planCanalStage(world, government, command);
 	if (command.type === "respond-agreement") return planResponse(world, government, command);
 	if (command.type === "terminate-agreement") return planTermination(world, government, command);
 	if (command.type === "veto-bill") return planVeto(world, government, command);
@@ -2418,6 +2428,69 @@ function planDredging(
 			reportDredging(world);
 		},
 	});
+}
+
+/**
+ * Plans a stage of canal: earthworks, lined banks and the province's permit paid at once, the
+ * water in from the day it is dug. Refused where it crosses a street, a building or land the
+ * actor does not govern, naming the first, or where neither end reaches water.
+ */
+function planCanalStage(
+	world: World,
+	government: Government,
+	command: Extract<Command, { type: "dig-canal" }>,
+): Result<CommandPlan, CommandRejected> {
+	if (!GRADING_POWERS.some((power) => government.powers.includes(power))) {
+		return reject("unauthorized", message("command.cannot-grade", { government: government.id }));
+	}
+	let verdicts = new Map<string, boolean>();
+	let governed = (tile: Point) => {
+		let territory = territoryAt(world, tile);
+		let verdict = verdicts.get(territory) ?? governs(world, government, territory);
+		verdicts.set(territory, verdict);
+		return verdict;
+	};
+	let planned = planCanal(world, command.path, command.width, governed);
+	if ("refusal" in planned) return canalRefused(planned.refusal);
+	let { tiles, price, ...canal } = planned.plan;
+	let cost = toCentavos(price);
+	let funds = checkFunds(world, government, cost);
+	if (isFailure(funds)) return funds;
+	return success({
+		cost,
+		tiles,
+		canal,
+		apply: () => {
+			world.transfer(government.account, world.data.city.external, cost, "earthworks");
+			digCanal(world, planned.plan);
+		},
+	});
+}
+
+/** The rejection a canal refusal reads as, naming the street, building or tile in the way. */
+function canalRefused(refusal: CanalRefusal): Result<CommandPlan, CommandRejected> {
+	if (!("tile" in refusal)) {
+		if (refusal.reason === "out-of-map") {
+			return reject("out-of-bounds", message("command.out-of-map", {}));
+		}
+		if (refusal.reason === "nothing-to-dig") {
+			return reject("nothing-to-shape", message("command.canal-nothing-to-dig", {}));
+		}
+		if (refusal.reason === "no-water") {
+			return reject("invalid-area", message("command.canal-no-water", {}));
+		}
+		return reject("invalid-area", message("command.canal-too-short", {}));
+	}
+	let { x, y } = refusal.tile;
+	if (refusal.reason === "street") {
+		let street = refusal.street;
+		return reject("occupied", message("command.canal-crosses-street", { street, x, y }));
+	}
+	if (refusal.reason === "building") {
+		let building = refusal.building;
+		return reject("occupied", message("command.canal-crosses-building", { building, x, y }));
+	}
+	return reject("outside-jurisdiction", message("command.canal-outside", { x, y }));
 }
 
 /** Finds the agreement a command names, refusing one that does not exist. */

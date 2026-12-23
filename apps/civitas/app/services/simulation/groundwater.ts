@@ -15,6 +15,7 @@ import type { Building } from "./types";
 import type { World } from "./world";
 
 import { MONTH, DAY } from "./calendar";
+import { seaCanalMetres } from "./canals";
 import { headOf, nitrateConcentration, wellAquifer } from "./hydrology";
 import { sewerageOf } from "./sewerage";
 import { capabilitiesOf } from "./technology";
@@ -270,7 +271,11 @@ export function wellQuality(world: World, building: Building): WellQuality | nul
 	if (aquifer === undefined) return null;
 	let nitrate = nitrateConcentration(aquifer);
 	let fouled = interpolate(NITRATE_TREATMENT, nitrate);
-	let coast = coastMetresAt(aquifer, centreOf(building)) ?? Infinity;
+	let centre = centreOf(building);
+	let coast = Math.min(
+		coastMetresAt(aquifer, centre) ?? Infinity,
+		seaCanalMetres(world, centre) ?? Infinity,
+	);
 	let head = headOf(aquifer, world.data.config.tileSizeMeters ** 2) - drawdownOf(world, building);
 	let near = Math.max(0, 1 - coast / SALT_REACH_METRES);
 	let salt = near * Math.min(1, Math.max(0, (SALT_FROM_HEAD - head) / SALT_FULL_FALL));
