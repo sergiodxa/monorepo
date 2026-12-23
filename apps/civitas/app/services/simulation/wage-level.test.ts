@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld } from "~/app/test/simulation";
 
+import { HOUR, MONTH } from "./calendar";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
 	CITY_POST_PAY,
@@ -100,5 +101,17 @@ describe("regionalIncome", () => {
 		expect(regionalIncome(town, 900)).toBeCloseTo(
 			900 * (1 - (1 - START_LEVEL) * REGION_PAY_PER_KEPT),
 		);
+	});
+});
+
+describe("the city's figures", () => {
+	test("carry the town's wage level each month, and none at the City's pay", () => {
+		let town = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, wageLevel: "town" } });
+		let city = createSmallWorld({ settings: { ...DEFAULT_SETTINGS, wageLevel: "city" } });
+		town.advanceTo(MONTH + HOUR);
+		city.advanceTo(MONTH + HOUR);
+		expect(town.world.data.stats.wageLevel).toBe(town.world.data.wageLevel);
+		expect(town.world.data.stats.wageLevel).toBeGreaterThanOrEqual(START_LEVEL);
+		expect(city.world.data.stats.wageLevel).toBeUndefined();
 	});
 });

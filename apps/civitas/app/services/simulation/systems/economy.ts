@@ -40,7 +40,7 @@ import { basicWage, typeWage, wageRates } from "../wages";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
-	owns: ["ledger", "exportMarket", "wageLevel"],
+	owns: ["ledger", "exportMarket", "wageLevel", "stats.wageLevel"],
 	phases: {
 		settle({ world }) {
 			growExportMarket(world);
@@ -253,4 +253,5 @@ function moveWageLevel(world: World) {
 	let { jobs, employed, inboundCommuters } = world.data.stats;
 	let target = targetLevel({ postPay: wageRates(world).average, jobs, employed, inboundCommuters });
 	world.data.wageLevel = nextLevel(world.data.wageLevel ?? START_LEVEL, target);
+	world.data.stats.wageLevel = world.data.wageLevel;
 }

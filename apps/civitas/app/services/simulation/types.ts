@@ -466,6 +466,11 @@ export interface Stats {
 	/** Workers from the region filling city jobs no resident took. */
 	inboundCommuters: number;
 	/**
+	 * What the town's jobs pay as a share of the same jobs in the City of Buenos Aires, from the
+	 * last monthly settle; absent in a game at the City's pay and before the first month closes.
+	 */
+	wageLevel?: number;
+	/**
 	 * Car vehicle-km a month of commuting on the map, both ways over the working days, from the
 	 * last weekly assignment; regional commutes count up to the highway entry. None before it.
 	 */
