@@ -244,7 +244,10 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
 	}
 	if (options.sewers ?? true) sewerCity(sim, rejections);
-	if (options.streets === "careless") layCarelessAvenue(sim, rejections);
+	if (options.streets === "careless") {
+		layCarelessAvenue(sim, rejections);
+		cutSideLinks(sim, rejections);
+	}
 	for (let report of reports) {
 		let zone = ZONE_FOR_MARKET[report.market];
 		if (zone === undefined || report.zone !== zone) continue;
@@ -808,6 +811,87 @@ function layCarelessAvenue(sim: Simulation, rejections: StepRejection[]): void {
 	let laid = buildRoad(sim, from, to, "avenue-4");
 	if (isFailure(laid)) rejections.push(refusal("careless avenue", laid.error));
 }
+
+/** Side links a `careless` player cuts in one month, at most; any left over go the next. */
+const SIDE_LINK_CUTS = 8;
+
+/**
+ * Keeps a `careless` city's avenue the only road between its homes and its jobs. A street laid
+ * later, such as one reaching a new pump, can join the jobs' grid to a road that crosses the
+ * empty rows; the player demolishes that street's tile where it leaves the jobs' grid.
+ */
+export function cutSideLinks(sim: Simulation, rejections: StepRejection[]): void {
+	for (let cut = 0; cut < SIDE_LINK_CUTS; cut++) {
+		let link = sideLink(sim);
+		if (link === null) return;
+		let demolished = sim.execute({ type: "demolish", actor: sim.player, ...link });
+		if (isFailure(demolished)) {
+			rejections.push(refusal("side link", demolished.error));
+			return;
+		}
+	}
+}
+
+/**
+ * The tile to cut on a road from the main street to the foot of the careless avenue that keeps
+ * off the avenue's stretch across the empty rows: the first, walking back from the avenue, with
+ * no zoned land beside it, which is where that road leaves the jobs' grid. Null when no road does.
+ */
+function sideLink(sim: Simulation): Point | null {
+	let origin = starterLayout(sim).origin;
+	let { transport, zoning } = sim.world.layers;
+	let avenue = origin.x + 1 + CARELESS_AVENUE_LINE * BLOCK_PITCH;
+	let gapTop = origin.y + 2 * BLOCK_PITCH + 1;
+	let gapBottom = origin.y + CARELESS_GAP_ROWS * BLOCK_PITCH - 1;
+	let width = transport.width;
+	let key = (tile: Point) => tile.y * width + tile.x;
+	let start = { x: origin.x + 1, y: origin.y };
+	let target = key({ x: avenue, y: gapBottom + 1 });
+	let previous = new Map<number, Point | null>([[key(start), null]]);
+	let queue = [start];
+	let found: Point | null = null;
+	for (let index = 0; index < queue.length && found === null; index++) {
+		let tile = queue[index] as Point;
+		for (let [dx, dy] of NEIGHBOURS) {
+			let next = { x: tile.x + dx, y: tile.y + dy };
+			if (previous.has(key(next)) || !transport.inBounds(next)) continue;
+			if (transport.get(next) === ROAD.none) continue;
+			if (next.x === avenue && next.y >= gapTop && next.y <= gapBottom) continue;
+			previous.set(key(next), tile);
+			if (key(next) === target) found = next;
+			queue.push(next);
+		}
+	}
+	let besideZoned = (tile: Point) =>
+		AROUND.some(([dx, dy]) => {
+			let near = { x: tile.x + dx, y: tile.y + dy };
+			return zoning.inBounds(near) && zoning.get(near) !== 0;
+		});
+	for (let tile = found; tile !== null; tile = previous.get(key(tile)) ?? null) {
+		if (key(tile) !== target && !besideZoned(tile)) return tile;
+	}
+	return null;
+}
+
+/** The four tiles a road continues to. */
+const NEIGHBOURS = [
+	[1, 0],
+	[-1, 0],
+	[0, 1],
+	[0, -1],
+] as const;
+
+/** The eight tiles around a tile. */
+const AROUND = [
+	[-1, -1],
+	[0, -1],
+	[1, -1],
+	[-1, 0],
+	[1, 0],
+	[-1, 1],
+	[0, 1],
+	[1, 1],
+] as const;
 
 /**
  * The columns of roads crossing a `careless` city's empty rows other than its one avenue, such as

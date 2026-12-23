@@ -16,7 +16,7 @@ import { BUILDING_TYPES, ROAD, ZONE } from "~/app/services/simulation/catalog";
 import { BUENOS_AIRES_CLIMATE } from "~/app/services/simulation/climate";
 import { levelFor } from "~/app/services/simulation/elevation";
 import { Simulation } from "~/app/services/simulation/engine";
-import { starterLayout } from "~/app/services/simulation/layouts";
+import { buildRoad, starterLayout } from "~/app/services/simulation/layouts";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 import { unseweredStreets } from "~/app/services/simulation/sewerage";
@@ -29,6 +29,7 @@ import {
 	addWaterSource,
 	contractCovering,
 	contractPays,
+	cutSideLinks,
 	placeWithStreets,
 	playMonth,
 	playMonths,
@@ -531,6 +532,56 @@ test("a good player lays an avenue along every seventh street of its grid", () =
 }, 120_000);
 
 /** Every zoned tile of the map, with its zone code. */
+test("a careless player cuts a road that joins its jobs to its homes beside the one avenue", () => {
+	let sim = plannedTown("careless");
+	let origin = starterLayout(sim).origin;
+	let rejections: StepRejection[] = [];
+	for (let block = 0; block < 12; block++) zoneMore(sim, "industrial", rejections);
+	let jobsTop = origin.y + 4 * 7;
+	let avenue = origin.x + 1 + 2 * 7;
+	let jobs = zonedTiles(sim).filter(({ y }) => y > jobsTop);
+	let west = Math.min(...jobs.map(({ x }) => x)) - 1;
+	let corridor = west - 7;
+	let row = jobsTop + 7;
+	buildRoad(sim, { x: corridor, y: origin.y }, { x: corridor, y: row });
+	buildRoad(sim, { x: corridor, y: row }, { x: west, y: row });
+	expect(reachesWithoutAvenue(sim, avenue)).toBe(true);
+
+	cutSideLinks(sim, rejections);
+
+	expect(reachesWithoutAvenue(sim, avenue)).toBe(false);
+	expect(sim.world.layers.transport.get({ x: corridor, y: origin.y + 3 * 7 })).not.toBe(ROAD.none);
+	expect(sim.world.layers.transport.get({ x: avenue, y: origin.y + 3 * 7 })).toBe(ROAD.avenue);
+}, 60_000);
+
+/** Whether a road from the main street reaches the jobs' grid without the careless avenue's gap. */
+function reachesWithoutAvenue(sim: Simulation, avenue: number): boolean {
+	let origin = starterLayout(sim).origin;
+	let { transport } = sim.world.layers;
+	let gap = { top: origin.y + 2 * 7 + 1, bottom: origin.y + 4 * 7 - 1 };
+	let target = `${avenue},${origin.y + 4 * 7}`;
+	let start = { x: origin.x + 1, y: origin.y };
+	let seen = new Set([`${start.x},${start.y}`]);
+	let queue = [start];
+	for (let tile = queue.pop(); tile !== undefined; tile = queue.pop()) {
+		if (`${tile.x},${tile.y}` === target) return true;
+		for (let [dx, dy] of [
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1],
+		] as const) {
+			let next = { x: tile.x + dx, y: tile.y + dy };
+			let key = `${next.x},${next.y}`;
+			if (seen.has(key) || !transport.inBounds(next) || transport.get(next) === ROAD.none) continue;
+			if (next.x === avenue && next.y >= gap.top && next.y <= gap.bottom) continue;
+			seen.add(key);
+			queue.push(next);
+		}
+	}
+	return false;
+}
+
 function zonedTiles(sim: Simulation): Array<{ x: number; y: number; zone: number }> {
 	let { zoning } = sim.world.layers;
 	let tiles: Array<{ x: number; y: number; zone: number }> = [];
