@@ -14,10 +14,12 @@ import type { GameSettings } from "./settings";
 import type { World } from "./world";
 
 import { MONTH } from "./calendar";
-import { heavyPasses } from "./heavy-vehicles";
+import { heavyPasses, heavyWear, pavementPasses } from "./heavy-vehicles";
 import { toCentavos } from "./money";
 import { conditionAt } from "./reliability";
+import { directionCapacity, ROAD_DESIGNS } from "./roads";
 import { PRESETS } from "./settings";
+import { streetLabel } from "./streets";
 import { startWaste } from "./waste";
 import { districtOf } from "./zones";
 
@@ -50,7 +52,12 @@ function wasteCorridor(truckWear: GameSettings["truckWear"] = "on") {
 	let [depot, homes, site] = [4, 120, 240].map((y) => districtOf(world, { x: 20, y }));
 	world.data.waste = startWaste(world.data.time);
 	world.data.waste.routes = [
-		{ district: homes ?? 0, depotDistrict: depot ?? 0, destinationDistrict: site ?? 0, tonnes: 60 },
+		{
+			district: homes ?? 0,
+			depotDistrict: depot ?? 0,
+			destinationDistrict: site ?? 0,
+			tonnes: 360,
+		},
 	];
 	return { sim, world };
 }
@@ -76,8 +83,8 @@ describe("heavy passes", () => {
 
 		let passes = heavyPasses(world);
 
-		expect(passes.get(segmentAcross(world, 60))).toBe(10);
-		expect(passes.get(segmentAcross(world, 180))).toBe(10);
+		expect(passes.get(segmentAcross(world, 60))).toBe(60);
+		expect(passes.get(segmentAcross(world, 180))).toBe(60);
 		expect(segmentAcross(world, 280)).not.toBe("");
 		expect(passes.has(segmentAcross(world, 280))).toBe(false);
 		expect(heavyPasses(world)).toBe(passes);
@@ -98,5 +105,35 @@ describe("heavy passes", () => {
 				: conditionAt(segment.condition, world.data.time);
 		};
 		expect(condition(worn.world)).toBeLessThan(condition(spared.world));
+	});
+
+	test("name the street they break, its passes and what its pavement carries", () => {
+		let { sim, world } = wasteCorridor();
+		let id = segmentAcross(world, 180);
+		let segment = world.data.roads.segments[id];
+		if (segment !== undefined) segment.condition = { value: 100, at: world.data.time, rate: 0 };
+
+		sim.advanceTo(MONTH);
+
+		expect(world.diagnostics.reliability?.trucks).toEqual({
+			segment: id,
+			street: streetLabel(segment ?? { street: "" }),
+			passes: 60,
+			built: pavementPasses("street-2"),
+		});
+	});
+});
+
+describe("heavy wear", () => {
+	test("leaves a town's few trucks unfelt and wears a stronger road less", () => {
+		let street = directionCapacity(ROAD_DESIGNS["street-2"]!);
+		let arterial = directionCapacity(ROAD_DESIGNS["arterial-6"]!);
+		let motorway = directionCapacity(ROAD_DESIGNS["motorway-8"]!);
+
+		expect(heavyWear(3, "street-2", street)).toBe(0);
+		expect(heavyWear(300, "arterial-6", arterial)).toBeLessThan(
+			heavyWear(300, "street-2", street) / 10,
+		);
+		expect(heavyWear(1_000, "motorway-8", motorway)).toBe(0);
 	});
 });

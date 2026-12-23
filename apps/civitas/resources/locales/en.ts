@@ -1665,6 +1665,8 @@ export default {
 				"{$segments} road segments have potholes, {$broken} of them broken up; driving them cost households {$carDamage} in car repairs this month.",
 			"road-works":
 				"Crews patched {$patched} road segments and resurfaced {$resurfaced}, for {$cost}.",
+			"truck-wear":
+				"Waste trucks pass {$street} {$passes} times a day; its pavement is built for {$built}, so it breaks up faster. A wider road carries more, or another site spreads the trucks.",
 		},
 		finance: {
 			"running-cost":

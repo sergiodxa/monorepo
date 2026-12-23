@@ -582,6 +582,19 @@ export default {
 				advice:
 					"The crews say that with the full budget they resurface a potholed street to new; with part of it they only patch, and a street left to break is rebuilt at full cost. At half the budget or less it ends up costing us more.",
 			},
+			"truck-wear": {
+				first: {
+					a: "{$passes} waste trucks a day go down {$street}. It was built for {$built}; that's why it's breaking up.",
+					b: "{$street} is on the way to the dump. The trucks are tearing it up.",
+					c: "The neighbours on {$street} hear the waste trucks before dawn, and now they see the holes they leave.",
+				},
+				lasting: {
+					a: "The trucks keep breaking up {$street}: {$passes} a day on pavement built for {$built}.",
+					b: "We patch {$street} and the trucks open it again within weeks.",
+				},
+				advice:
+					"Widening {$street} to an avenue or an arterial gives it pavement for heavy trucks. Another depot or site would also send fewer of them down it.",
+			},
 			repaved: {
 				first: {
 					a: "The crews finished their work this month. Nobody called me about their tyres today.",

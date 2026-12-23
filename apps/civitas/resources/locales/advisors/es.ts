@@ -586,6 +586,19 @@ export default {
 				advice:
 					"Las cuadrillas dicen que con el presupuesto completo dejan como nueva una calle con baches; con una parte solo emparchan, y una calle que se deja romper se rehace a costo completo. Con la mitad o menos, termina saliendo más caro.",
 			},
+			"truck-wear": {
+				first: {
+					a: "Por {$street} pasan {$passes} camiones de basura por día. Está hecha para {$built}: por eso se rompe.",
+					b: "{$street} queda de paso al relleno. Los camiones la están destrozando.",
+					c: "Los vecinos de {$street} oyen los camiones de basura antes del amanecer, y ahora ven los pozos que dejan.",
+				},
+				lasting: {
+					a: "Los camiones siguen rompiendo {$street}: {$passes} por día en un asfalto hecho para {$built}.",
+					b: "Bacheamos {$street} y en pocas semanas los camiones la vuelven a abrir.",
+				},
+				advice:
+					"Ensanchar {$street} a avenida o arterial le da asfalto para camiones pesados. Otro depósito u otro sitio también mandaría menos camiones por ahí.",
+			},
 			repaved: {
 				first: {
 					a: "Las cuadrillas terminaron este mes. Hoy nadie me llamó por las gomas.",

@@ -24,6 +24,37 @@ import { districts, segmentMeters, segmentMinutes } from "./zones";
  */
 export const CARS_PER_TRUCK_PASS = 1_000;
 
+/** A day of a direction's traffic in peak hours: the peak hour carries a tenth of the day. */
+const PEAK_HOUR_DAYS = 10;
+
+/**
+ * Truck passes a day each road design's pavement is built to carry without extra wear: a local
+ * street takes a delivery or two, an avenue a bus route's worth, an arterial or motorway the
+ * freight its thicker pavement is laid for.
+ */
+const PAVEMENT_PASSES: Readonly<Record<string, number>> = {
+	"street-2": 10,
+	"avenue-4": 50,
+	"arterial-6": 200,
+	"motorway-6": 800,
+	"motorway-8": 1_200,
+};
+
+/** Truck passes a day a design's pavement carries without extra wear; a street's for any other. */
+export function pavementPasses(design: string): number {
+	return PAVEMENT_PASSES[design] ?? PAVEMENT_PASSES["street-2"] ?? 0;
+}
+
+/**
+ * The wear `passes` trucks a day add to a segment of `design` carrying `capacity` cars an hour
+ * one way, in the units of its peak utilisation: only the passes beyond what its pavement is
+ * built for count, so a town's few trucks wear nothing and a stronger road carries more.
+ */
+export function heavyWear(passes: number, design: string, capacity: number): number {
+	let beyond = Math.max(0, passes - pavementPasses(design));
+	return capacity > 0 ? (beyond * CARS_PER_TRUCK_PASS) / PEAK_HOUR_DAYS / capacity : 0;
+}
+
 /** Heavy passes a day per segment id, per road graph and trip list. */
 const PASSES = new WeakMap<
 	RoadGraph,

@@ -152,15 +152,25 @@ buildings or trucks.
 ### Trucks on the roads, as built
 
 Each day's truck passes between districts are routed at free-flow speed, since trucks run
-before the peak, and counted on every segment in its busier direction. A pass wears the
-pavement like 1,000 cars, a tenth of them in the peak-hour equivalent the wear rate reads, and
-adds to the traffic term of the segment's wear only. The over-capacity term and the morning's
-congestion stay as the cars leave them. Road damage grows with the fourth power of axle load,
-so a compactor's 10 t rear axle matches thousands of cars; a thousand keeps the cars' own wear,
-which already counts ordinary vans and lorries, as the larger share on a busy street. An avenue
-of 1,800 an hour, half full, with 20 truck passes a day wears about twice as fast as without
-them. Every trip has a depot or a disposal site at one end, so routing takes one search from
-each depot and site, once a month.
+before the peak, and counted on every segment in its busier direction. Each road design's
+pavement carries some passes a day without extra wear: a street 10, an avenue 50, an arterial
+200, a motorway 800 and a wide motorway 1,200. Each pass beyond that wears the pavement like
+1,000 cars, a tenth of them in the peak-hour equivalent the wear rate reads, and adds to the
+traffic term of the segment's wear only. The over-capacity term and the morning's congestion stay
+as the cars leave them. Road damage grows with the fourth power of axle load, so a compactor's
+10 t rear axle matches thousands of cars; a thousand keeps the cars' own wear, which already
+counts ordinary vans and lorries, as the larger share on a busy street.
+
+- A town of a few thousand sends one to three passes down any street, which its pavement carries.
+- A half-full street with 60 passes a day wears about six times as fast as without them; on an
+  arterial, which carries 200, the same trucks add nothing.
+- Widening the road to a landfill is the remedy available now; more depots and sites spread the
+  trucks, and transfer stations come later.
+- The monthly report names the potholed street trucks overload most, with its passes a day and
+  what its pavement carries, and the streets advisor says the same.
+
+Every trip has a depot or a disposal site at one end, so routing takes one search from each
+depot and site, once a month.
 
 The setting `truckWear` turns it on (new games) or off (saves from before version 69, whose
 roads keep their wear).

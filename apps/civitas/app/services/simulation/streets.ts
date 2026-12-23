@@ -56,6 +56,17 @@ export function parseStreet(label: string): StreetNumber | null {
 	return { axis: match[1] as StreetAxis, number: Number(match[2]), letter: match[3] ?? "" };
 }
 
+/**
+ * How reports name a segment's street: its stretch's name, or its number as players read it
+ * ("EO5", "NS10A").
+ */
+export function streetLabel(segment: Pick<RoadSegment, "street" | "name">): string {
+	if (segment.name !== undefined) return segment.name;
+	let number = parseStreet(segment.street);
+	if (number === null) return segment.street;
+	return `${number.axis.toUpperCase()}${number.number}${number.letter.toUpperCase()}`;
+}
+
 /** The road kind a segment's design names it as; any design without one reads as a street. */
 export function streetKindOf(design: string): StreetKind {
 	return KIND_OF_DESIGN[design] ?? "street";

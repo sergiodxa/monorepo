@@ -284,6 +284,11 @@ export interface ReliabilityReport {
 	 * households paid for driving them this month, in centavos.
 	 */
 	potholes: { segments: number; broken: number; carDamage: number };
+	/**
+	 * The potholed segment trucks overload most: its street as reports name it, its truck passes
+	 * a day and those its pavement carries without extra wear. Absent when trucks overload none.
+	 */
+	trucks?: { segment: string; street: string; passes: number; built: number };
 	failures: FailureRecord[];
 	/** Plants and road segments still out of service at the month's close. */
 	outOfService: { buildings: number; roads: number };
@@ -775,6 +780,10 @@ function explainReliability(report: ReliabilityReport): Message[] {
 				carDamage: report.potholes.carDamage,
 			}),
 		);
+	}
+	if (report.trucks !== undefined) {
+		let { street, passes, built } = report.trucks;
+		messages.push(message("reliability.truck-wear", { street, passes, built }));
 	}
 	if (report.works.patched + report.works.resurfaced > 0) {
 		messages.push(

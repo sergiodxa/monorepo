@@ -1707,6 +1707,8 @@ export default {
 				"{$segments} tramos de calle tienen baches, {$broken} de ellos destruidos; circular por ellos les costó a los hogares {$carDamage} en arreglos de autos este mes.",
 			"road-works":
 				"Las cuadrillas bachearon {$patched} tramos y repavimentaron {$resurfaced}, por {$cost}.",
+			"truck-wear":
+				"Los camiones de basura pasan por {$street} {$passes} veces por día; su asfalto está hecho para {$built}, así que se rompe antes. Una calle más ancha aguanta más, u otro sitio reparte los camiones.",
 		},
 		finance: {
 			"running-cost":

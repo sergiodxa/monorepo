@@ -18,7 +18,7 @@ import type { World } from "../world";
 
 import { busFlowOn } from "../buses";
 import { DAY, MONTH, YEAR } from "../calendar";
-import { CARS_PER_TRUCK_PASS, heavyPasses } from "../heavy-vehicles";
+import { heavyPasses, heavyWear, pavementPasses } from "../heavy-vehicles";
 import { toCentavos } from "../money";
 import {
 	BROKEN_CONDITION,
@@ -33,6 +33,7 @@ import {
 } from "../reliability";
 import { carDamage, potholesOf, segmentSteps } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
+import { streetLabel } from "../streets";
 import { figuresOf } from "../technology";
 
 /** How long each category of building lasts with ordinary use and maintenance. */
@@ -74,9 +75,6 @@ const ROAD_YEARS_TO_POTHOLES = 15;
 
 /** How many times faster pavement wears with no maintenance than with it fully funded. */
 const UNMAINTAINED_WEAR = 10;
-
-/** A direction's day of traffic in peak hours: the peak hour carries a tenth of the day. */
-const PEAK_HOUR_DAYS = 10;
 
 /** Extra wear at design traffic, over a quiet street's weather and age. */
 const TRAFFIC_WEAR = 1.5;
@@ -138,6 +136,24 @@ const REPAIR_RESTORES = 250;
 /** A repair's cost as a share of replacing the condition it restores. */
 const REPAIR_SHARE = 0.5;
 
+/**
+ * Keeps on the report the potholed segment that trucks overload most, by passes beyond what its
+ * pavement carries, so the advisor can say why that road breaks; ties keep the lowest id.
+ */
+function noteTruckWear(
+	world: World,
+	report: ReliabilityReport,
+	segment: RoadSegment,
+	passes: number,
+) {
+	if (segment.condition === undefined) return;
+	if (conditionAt(segment.condition, world.data.time) >= POTHOLE_CONDITION) return;
+	let built = pavementPasses(segment.design);
+	let worst = report.trucks;
+	if (worst !== undefined && worst.passes - worst.built >= passes - built) return;
+	report.trucks = { segment: segment.id, street: streetLabel(segment), passes, built };
+}
+
 /** Runs monthly, as the month's money settles, after the networks have carried the month's load. */
 export const reliability: System = {
 	name: "reliability",
@@ -183,10 +199,9 @@ export const reliability: System = {
 				let capacity = design === undefined ? 0 : directionCapacity(design);
 				let load = segment.flow + busFlowOn(world, segment.id);
 				let utilisation = capacity > 0 ? load / capacity : 0;
-				let heavy =
-					capacity > 0
-						? ((trucks.get(segment.id) ?? 0) * CARS_PER_TRUCK_PASS) / PEAK_HOUR_DAYS / capacity
-						: 0;
+				let passes = trucks.get(segment.id) ?? 0;
+				let heavy = heavyWear(passes, segment.design, capacity);
+				if (heavy > 0) noteTruckWear(world, report, segment, passes);
 				let account = world.data.governments[segment.owner]?.account ?? segment.owner;
 				let coverage = maintain(world, account, segmentReplacement(world, segment), report);
 				let rate =

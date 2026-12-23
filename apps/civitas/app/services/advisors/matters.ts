@@ -237,6 +237,12 @@ export const MATTERS = {
 		params: { carDamage: "centavos" },
 		rejoinder: "cost",
 	},
+	"streets.truck-wear": {
+		advisor: "streets",
+		tone: "problem",
+		levels: OPEN_AND_LASTING,
+		params: { street: "name", passes: "count", built: "count" },
+	},
 	"streets.repaved": {
 		advisor: "streets",
 		tone: "good",
@@ -781,6 +787,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"reliability.road-failed": ["streets.road-closed"],
 	"reliability.potholes": ["streets.potholes"],
 	"reliability.road-works": ["streets.repaved"],
+	"reliability.truck-wear": ["streets.truck-wear"],
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
@@ -1197,6 +1204,8 @@ export function raisedBy(report: Message, context: RaiseContext = {}): ReadonlyA
 			if (segments === 0) return [];
 			return [raise("streets.potholes", broken / segments >= SEVERE_BROKEN_SHARE, { carDamage })];
 		}
+		case "reliability.truck-wear":
+			return [raise("streets.truck-wear", false, { ...report.params })];
 		case "reliability.road-works": {
 			let { patched, resurfaced } = report.params;
 			return patched + resurfaced > 0
