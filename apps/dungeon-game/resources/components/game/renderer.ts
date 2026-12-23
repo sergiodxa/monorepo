@@ -160,9 +160,6 @@ const MARGIN = 8;
 /** How see-through something gets while the character is behind it, and how fast it changes. */
 const VEIL = { alpha: 0.55, pace: 0.12 } as const;
 
-/** Where the character keeps the weapons away. */
-const PEACEFUL: ReadonlySet<Game["place"]> = new Set<Game["place"]>(["town", "interior"]);
-
 /** When the lanterns inside of a building come on at dusk, from 0 to 1. */
 const LANTERN_TURN = 0.2;
 
@@ -863,8 +860,7 @@ export class Renderer {
 		let hasSword = scene.game.progress.gear.sword !== null;
 		let picture = this.#heroPicture(struck ? scene.wardrobe.flash : dressed, hero, view, hasSword);
 
-		let isArmed =
-			!PEACEFUL.has(scene.game.place) && action.kind !== "dodge" && action.kind !== "fallen";
+		let isArmed = !scene.game.weaponsAway && action.kind !== "dodge" && action.kind !== "fallen";
 		if (isArmed) this.#drawGear(scene, false);
 		context.save();
 		context.translate(snap(hero.x), snap(hero.y));

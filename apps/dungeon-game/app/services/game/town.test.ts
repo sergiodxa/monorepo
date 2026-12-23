@@ -509,6 +509,60 @@ test("a door is heard once the character is on its other side", () => {
 	}
 });
 
+describe("at home", () => {
+	/** Every button that fights or uses the belt, held together. */
+	const ARMED = { attack: true, block: true, item: true } as const;
+
+	test("the weapon, the shield and the belt stay away, and the character walks, runs and rolls", () => {
+		let game = new Game(3, newProgress());
+		Object.assign(game.hero, { x: 200, y: 130, wounds: 1 });
+		let events = [...hold(game, ARMED, 1.5), ...hold(game, {}, 0.5)];
+
+		expect(game.weaponsAway).toBe(true);
+		expect(events).toEqual([]);
+		expect(game.hero).toMatchObject({
+			action: { kind: "free" },
+			guard: null,
+			potions: 2,
+			wounds: 1,
+			stamina: game.effects.stamina,
+		});
+		let { x } = game.hero;
+		hold(game, { move: { x: -1, y: 0 } }, 0.3);
+		let walked = x - game.hero.x;
+		expect(walked).toBeGreaterThan(0);
+		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.3);
+		expect(game.hero.x - (x - walked)).toBeGreaterThan(walked * 1.3);
+		expect(press(game)).toContain("dodge");
+	});
+
+	test("buttons held from the bed to the dungeon and back start nothing past any door", () => {
+		let game = new Game(3, newProgress());
+		let events: GameEvent["kind"][] = [];
+		let cross = (to: Vector) => {
+			game.people = [];
+			Object.assign(game.hero, to);
+			events.push(...hold(game, { ...ARMED, dodge: true }, 0.01), ...hold(game, ARMED, 0.6));
+		};
+		cross({ x: 160, y: 150 });
+		expect(game).toMatchObject({ place: "town", weaponsAway: true });
+		cross(entrance(game));
+		expect(game).toMatchObject({ place: "floor", weaponsAway: false });
+		game.rooms[0]!.foes = [];
+		let stairs = game.room.fixtures.find(({ kind }) => kind === "stairs-up")!;
+		hold(game, {}, 0.3);
+		cross({ x: stairs.x, y: stairs.y + 8 });
+		expect(game.place).toBe("town");
+		cross(doorstep(game, "home"));
+
+		expect(game).toMatchObject({ place: "home", weaponsAway: true });
+		expect(game.hero).toMatchObject({ action: { kind: "free" }, guard: null, buffer: null });
+		for (let kind of ["swing", "spin", "charged", "tired", "drank"] as const) {
+			expect(events).not.toContain(kind);
+		}
+	});
+});
+
 describe("the streets", () => {
 	test("the character walks, runs and rolls, and keeps the weapon, shield and potions away", () => {
 		let game = goOut();

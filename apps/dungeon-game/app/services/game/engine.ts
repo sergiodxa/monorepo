@@ -224,6 +224,14 @@ export class Game {
 		return weigh(effectsOf(this.progress.attributes), this.progress.gear);
 	}
 
+	/**
+	 * Whether the weapons, the shield and the belt stay away here: everywhere but in the dungeon. The one
+	 * place that says so, for whoever draws the character or offers its buttons.
+	 */
+	get weaponsAway(): boolean {
+		return this.place !== "floor";
+	}
+
 	/** The room the character is in. */
 	get room(): Room {
 		return this.rooms[this.#current]!;
@@ -260,8 +268,8 @@ export class Game {
 			return;
 		}
 		if (presses.dodge && (this.#talk() || this.#use())) return;
-		if (this.place === "town" || this.place === "interior") {
-			this.#walkTown(controls, presses.dodge);
+		if (this.weaponsAway) {
+			this.#walkUnarmed(controls, presses.dodge);
 			return;
 		}
 		stepHero(this, controls, presses, FIXED_STEP);
@@ -654,8 +662,8 @@ export class Game {
 		}
 	}
 
-	/** A step in the streets or inside a building, where the weapon stays away: the character only walks, runs and rolls. */
-	#walkTown({ move, run }: Controls, dodge: boolean): void {
+	/** A step where the weapons stay away: the character only walks, runs and rolls. */
+	#walkUnarmed({ move, run }: Controls, dodge: boolean): void {
 		let presses = { attack: false, dodge, item: false };
 		stepHero(this, { ...NO_CONTROLS, move, run }, presses, FIXED_STEP);
 		stepPeople(this, this.#strolls, FIXED_STEP);
@@ -806,7 +814,10 @@ export class Game {
 		this.#leaveTown();
 		this.#leaveDungeon(createHome());
 		if (fallen) this.hero = createHero(at, this.progress, this.effects);
-		else Object.assign(hero, { x: at.x, y: at.y, facing: at === HOME_SPOT.door ? "up" : "down" });
+		else {
+			let facing = at === HOME_SPOT.door ? "up" : "down";
+			Object.assign(hero, { x: at.x, y: at.y, facing, buffer: null });
+		}
 	}
 
 	/** Takes back a bag left on an earlier trip. */
