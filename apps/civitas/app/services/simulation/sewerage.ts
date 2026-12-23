@@ -24,6 +24,7 @@ import { elevationAt } from "./elevation";
 import { compareIds } from "./graph";
 import { depthToWater, headOf } from "./hydrology";
 import { insideLimits } from "./limits";
+import { lotArea } from "./lots";
 import { neighbourhoodAt } from "./neighbourhoods";
 import { solveSanitation } from "./sanitation";
 import { soilClass } from "./soil";
@@ -289,7 +290,7 @@ function solveSewerage(world: World, day: number): Sewerage {
 			wastewater: made,
 			loads: { bod: made * BOD_PER_M3, nitrogen: made * NITROGEN_PER_M3 },
 			sewered: component !== null,
-			onSiteAbsorption: place.absorption,
+			onSiteAbsorption: place.absorption * lotArea(building, world.data.config.tileSizeMeters),
 			waterTableDepth:
 				place.aquifer < 0 ? Infinity : depthToWater(place.elevation, heads[place.aquifer] ?? 0),
 		};
@@ -378,11 +379,11 @@ function wastewaterOf(world: World, building: Building): number {
 }
 
 /**
- * What a building's lot gives a cesspit, which holds while it stands: what its soil soaks away a
- * day, and the aquifer under it with the ground's height.
+ * What the ground under a building gives a cesspit, which holds while it stands: what its soil
+ * soaks away a day for each m² of lot, and the aquifer under it with the ground's height.
  */
 interface Ground {
-	/** m³ a day the soil under its centre soaks away from a cesspit on its lot. */
+	/** m³ a day each m² of soil under its centre soaks away; the lot's area, yard and all, scales it. */
 	absorption: number;
 	/** The index of the unconfined aquifer under its centre in the world's list, or −1. */
 	aquifer: number;
@@ -403,8 +404,8 @@ function reachOf(graph: object): Map<string, number | null> {
 }
 
 /**
- * Each world's grounds by building id, kept across changes of sewers: a building's lot is never
- * regraded while it stands, and a new building has a new id.
+ * Each world's grounds by building id, kept across changes of sewers: the ground under a
+ * building's centre is never regraded while it stands, and a new building has a new id.
  */
 const GROUNDS = new WeakMap<World, Map<string, Ground>>();
 
@@ -421,7 +422,6 @@ function groundsOf(world: World): Map<string, Ground> {
 /** What the soil and aquifer under a building give a cesspit on its lot. */
 function groundOf(world: World, building: Building): Ground {
 	let centre = centreOf(building);
-	let area = building.width * building.height * world.data.config.tileSizeMeters ** 2;
 	let aquifer = world.data.aquifers.findIndex(
 		(each) =>
 			each.kind === "unconfined" &&
@@ -434,7 +434,7 @@ function groundOf(world: World, building: Building): Ground {
 			),
 	);
 	return {
-		absorption: soilClass(world.layers.soil.get(centre)).onSiteSanitation * area,
+		absorption: soilClass(world.layers.soil.get(centre)).onSiteSanitation,
 		aquifer,
 		elevation: elevationAt(world, centre),
 	};

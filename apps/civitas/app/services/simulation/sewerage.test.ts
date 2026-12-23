@@ -222,6 +222,35 @@ describe("sewerage", () => {
 	});
 });
 
+describe("cesspits", () => {
+	test("soak away over the whole lot, so a home with a yard overflows less", () => {
+		let sim = Simulation.create({
+			seed: "growth",
+			width: 512,
+			height: 384,
+			settings: { ...DEFAULT_SETTINGS, cityLimits: "open" },
+		});
+		let { soil } = sim.world.layers;
+		for (let y = 0; y < soil.height; y++) {
+			for (let x = 0; x < soil.width; x++) soil.set({ x, y }, SOIL.hydromorphic);
+		}
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let drained = sewerageOf(sim.world).buildings;
+		let home = sim.world
+			.buildings()
+			.find((building) => building.residents > 0 && (drained[building.id]?.service ?? 1) < 0.5);
+		if (home === undefined) throw new Error("no overflowing home on clay");
+		let before = drained[home.id]?.service ?? 0;
+
+		home.yard = [home.x + home.width, home.y, 4, home.height];
+		sim.advanceTo(sim.world.data.time + DAY);
+		let after = sewerageOf(sim.world).buildings[home.id]?.service ?? 0;
+		expect(home.yard).toEqual([home.x + home.width, home.y, 4, home.height]);
+		expect(after).toBeGreaterThan(before);
+	});
+});
+
 describe("an outfall on the province's shore", () => {
 	test("is placed paying the province its right of way, which records the province's leave", () => {
 		let sim = bluffTown({ cityLimits: DEFAULT_SETTINGS.cityLimits });
