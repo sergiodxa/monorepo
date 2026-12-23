@@ -179,10 +179,10 @@ describe("clampToWorld", () => {
 	});
 });
 
-describe("frameRect", () => {
-	/** The screen right of a 300 px panel on an 1000 × 800 map, under nothing else. */
-	const FREE = { x: 300, y: 0, width: 700, height: 800 };
+/** The screen right of a 300 px panel on an 1000 × 800 map, under nothing else. */
+const FREE = { x: 300, y: 0, width: 700, height: 800 };
 
+describe("frameRect", () => {
 	test("leaves the camera alone when the rect already shows beside the panel", () => {
 		let camera = { x: 0, y: 0, zoom: 10 };
 		expect(frameRect(camera, { x: 40, y: 10, width: 20, height: 20 }, FREE, false)).toBe(camera);

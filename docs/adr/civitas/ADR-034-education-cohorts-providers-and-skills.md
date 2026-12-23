@@ -352,7 +352,7 @@ a site:
 - **Other firms.** `FIRM_REQUESTS` lists each kind of request by its building, offer length and
   waiting times, and when the city is ready for it, so private clinics and schools can ask the
   same way. It teaches economics and law, computing and medicine, the last under the bedside
-rule of the faculty of medicine, with public seats supervised first.
+  rule of the faculty of medicine, with public seats supervised first.
 
 - **Who enrols.** Of each year's applicants to a programme it teaches, the share whose families
   would pay goes private: 30% of the lower middle class, 50% of the middle class, 90% of the

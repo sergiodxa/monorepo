@@ -1,5 +1,5 @@
 /**
- * Every civitas decision record keeps a number of its own, so a link to `ADR-0NN` always names
+ * Every civitas decision record keeps a number of its own, so a link by number always names
  * one record. Sessions write records in parallel and take a number at landing; this catches a
  * landing that reused a number already on `main`.
  *
