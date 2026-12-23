@@ -69,6 +69,8 @@ export interface WorldView {
 	parcels: Record<string, Parcel>;
 	/** The road graph: junctions and the segments between them, with owner, design and toll. */
 	roads: Roads;
+	/** Rises with every change to a road segment or junction, so road-derived drawings rebuild. */
+	roadsVersion: number;
 	/** The city's bus lines by id, as the player drew them, with last week's riders and load. */
 	busLines: Record<string, BusLine>;
 	/** The bus line the streets advisor proposes, until the player builds or declines it. */
@@ -173,6 +175,7 @@ export function createView(state: WorldState): WorldView {
 		providers: state.providers,
 		parcels: state.parcels ?? {},
 		roads: state.roads,
+		roadsVersion: 0,
 		busLines: { ...state.transit?.lines },
 		busCorridor: state.transit?.corridor ?? null,
 		utilities: state.utilities,
@@ -273,15 +276,19 @@ function applyChange(view: WorldView, change: WorldChange) {
 			return;
 		case "road-segment":
 			view.roads.segments[change.segment.id] = change.segment;
+			view.roadsVersion++;
 			return;
 		case "road-segment-removed":
 			delete view.roads.segments[change.id];
+			view.roadsVersion++;
 			return;
 		case "road-node":
 			view.roads.nodes[change.node.id] = change.node;
+			view.roadsVersion++;
 			return;
 		case "road-node-removed":
 			delete view.roads.nodes[change.id];
+			view.roadsVersion++;
 			return;
 		case "transit-line":
 			view.busLines[change.line.id] = change.line;

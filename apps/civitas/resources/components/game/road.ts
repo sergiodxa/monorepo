@@ -30,15 +30,21 @@ export function streetTitle(
 	locale: Locale,
 	segment: Pick<RoadSegment, "street" | "name" | "design">,
 ) {
-	let parsed = parseStreet(segment.street);
-	if (parsed === null) return null;
+	let code = streetCode(locale, segment.street);
+	if (code === null) return null;
 	let { t } = locale;
-	let code = t(`streets.code.${parsed.axis === "eo" ? "ew" : "ns"}`, {
-		number: `${parsed.number}${parsed.letter.toUpperCase()}`,
-	});
 	let kind = t(`streets.kinds.${streetKindOf(segment.design)}`);
 	if (segment.name === undefined || segment.name === "") return t("streets.full", { kind, code });
 	return t("streets.named", { kind, code, name: segment.name });
+}
+
+/** A street label's number as signs print it ("EO5", "NS10A"); null for one it cannot read. */
+export function streetCode(locale: Locale, street: string): string | null {
+	let parsed = parseStreet(street);
+	if (parsed === null) return null;
+	return locale.t(`streets.code.${parsed.axis === "eo" ? "ew" : "ns"}`, {
+		number: `${parsed.number}${parsed.letter.toUpperCase()}`,
+	});
 }
 
 /**

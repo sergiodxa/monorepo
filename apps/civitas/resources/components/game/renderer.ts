@@ -35,6 +35,7 @@ import type { BusLineDraft } from "./bus-route";
 import type { Camera, Viewport } from "./camera";
 import type { LandValueRange } from "./land-value-view";
 import type { ElevationRange } from "./relief";
+import type { StreetLabel } from "./street-labels";
 import type { WorldView } from "./view";
 
 import { attentionMarkers, drawAttention } from "./attention";
@@ -60,6 +61,7 @@ import { drawLotEdges, yardGround, yardOwners } from "./lots-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
 import { SEWAGE_COLORS, drawSewers, sewageFate } from "./sewerage-view";
+import { drawStreetLabels } from "./street-labels";
 
 /** The layers drawn over the map, each toggled on its own. */
 export interface Overlays {
@@ -97,6 +99,8 @@ export interface Scene {
 	overlays: Overlays;
 	/** The selected tile or building's footprint, outlined. */
 	selection: Rect | null;
+	/** Each street's name or number and where it is drawn, from close zoom in. */
+	streetLabels?: ReadonlyArray<StreetLabel>;
 	/** The segment ids of the street the selection is on, lit so its whole stretch shows. */
 	stretch?: ReadonlyArray<string>;
 	ghost: Ghost | null;
@@ -193,6 +197,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 		drawOffers(context, camera, scene.offers.parcels, scene.offers.hovered, view.width);
 	}
 	drawBusLines(context, camera, view, scene.busDraft ?? null);
+	if (scene.streetLabels !== undefined) drawStreetLabels(context, camera, scene.streetLabels, area);
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.shaping != null) drawShaping(context, scene.camera, scene.shaping);

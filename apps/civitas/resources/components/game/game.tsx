@@ -74,6 +74,7 @@ import type { Language, Locale } from "./language";
 import type { Ghost, Overlays } from "./renderer";
 import type { Saved, SaveStore } from "./save-store";
 import type { Snap } from "./snap";
+import type { StreetLabel } from "./street-labels";
 import type { Tool } from "./tools";
 import type { WorldView } from "./view";
 
@@ -213,6 +214,7 @@ import { dayTurned } from "./sewerage-view";
 import { ShapePanel } from "./shape-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { snapped } from "./snap";
+import { streetLabels } from "./street-labels";
 import {
 	PLACEABLE_TYPES,
 	ZONE_TOOLS,
@@ -406,6 +408,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** How the ground tool shapes each area it picks, kept from one area to the next. */
 	let shapeMode: ShapeMode = "level";
 	let shaped: ShapeQuote | null = null;
+	let streetLabelCache: {
+		key: string;
+		view: WorldView;
+		labels: ReadonlyArray<StreetLabel>;
+	} | null = null;
 	/** Each power type's terms as the worker last quoted them, the month they were asked for, and the request. */
 	let powerTermsById: Record<string, PowerTerms> = {};
 	let powerTermsAt = -1;
@@ -536,6 +543,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				shaping: shapingOf(tool, shaped),
 				landValue,
 				selection: selected(),
+				streetLabels: labelsOfStreets(),
 				stretch: iife(() => {
 					let segment =
 						selection === null || view === null ? undefined : segmentAt(view, selection);
@@ -1026,6 +1034,19 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (framed || view === null || viewport.width === 0) return;
 		framed = true;
 		camera = centerOn(viewport, cityCenter(view), 12);
+	}
+
+	/**
+	 * The street labels for the current roads and language, rebuilt only when a road or the
+	 * language changes, since grouping every segment costs too much to do each frame.
+	 */
+	function labelsOfStreets(): ReadonlyArray<StreetLabel> {
+		if (view === null) return [];
+		let key = `${view.roadsVersion}|${locale.tag}`;
+		if (streetLabelCache?.key !== key || streetLabelCache.view !== view) {
+			streetLabelCache = { key, view, labels: streetLabels(locale, view.roads) };
+		}
+		return streetLabelCache.labels;
 	}
 
 	/** The selected building's footprint, or the selected tile. */
