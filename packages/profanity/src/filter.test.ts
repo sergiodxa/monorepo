@@ -30,6 +30,7 @@ describe("mask", () => {
 		["f.u.c.k", "f******"],
 		["s h i t", "s * * *"],
 		["fu\u200bck", "f****"],
+		["sh\u0301it", "s****"],
 		["_shit_", "_s***_"],
 		["shit!!!", "s***!!!"],
 	])("reads %j as the word it stands for", (written, masked) => {
@@ -115,4 +116,11 @@ test("reads long repetitive text in time that grows with its length", () => {
 	let start = performance.now();
 	for (let text of hostile) FILTER.find(text);
 	expect(performance.now() - start).toBeLessThan(2_000);
+});
+
+test("reads its first comment quickly, one with a curly quote or an emoji included", () => {
+	let start = performance.now();
+	let filter = createProfanityFilter({ lists: [ENGLISH, SPANISH] });
+	expect(filter.mask("It’s shit 😭")).toBe("It’s s*** 😭");
+	expect(performance.now() - start).toBeLessThan(1_000);
 });
