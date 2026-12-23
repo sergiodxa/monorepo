@@ -91,6 +91,7 @@ Every section separates two kinds of statement:
 - Square, Triangle and Circle cast the three spells, and Cross dodges.
 - On a keyboard the right hand moves with the arrows, and the left hand attacks, defends, dodges and
   casts with keys that sit together.
+- On an iPad or an iPhone the game is played with touch controls on the screen.
 
 **Proposed**
 
@@ -107,6 +108,19 @@ Every section separates two kinds of statement:
 | Change the selected item        | D-pad left/right         | R           |
 | Map                             | Touchpad                 | Tab         |
 | Pause and inventory             | Options                  | Escape      |
+
+On a touch screen:
+
+- The left thumb moves with a stick that appears wherever it lands on the left half of the screen.
+  Pushing past its ring runs, because running spends stamina and has to be on purpose.
+- The right thumb has the attack in the largest button, where holding it charges, with the shield,
+  the dodge and the belt's item around it, and room for the three spells.
+- The dodge button changes its picture when it would talk, open or use something. Touching the
+  belt changes the selected item.
+- Buttons are only there while they do something, so the town shows no attack and no shield.
+- Held sideways, the controls lie over the lower corners of the game. Held upright, the game takes
+  the upper part and the controls have the lower one to themselves.
+- Connecting a gamepad or a keyboard hides them, and touching the screen brings them back.
 
 - The player chooses which hand holds each thing, so either side can carry the main weapon.
 - A two-handed weapon uses both buttons: R1 for quick hits and L1 for heavy ones.
