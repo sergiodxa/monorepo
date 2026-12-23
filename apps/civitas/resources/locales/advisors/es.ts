@@ -638,6 +638,15 @@ export default {
 			},
 		},
 		services: {
+			"university-offered": {
+				first: {
+					a: "Una universidad quiere abrir acá: economía y derecho, computación y medicina, 2.000 lugares. Las familias que pueden pagarla venían pidiendo una.",
+					b: "Vino a verme la empresa de una universidad privada. La construirían en un terreno que les demos, sin costo para la ciudad.",
+					c: "Los padres de los egresados de este año preguntan por qué los chicos tienen que estudiar en la región. Una universidad privada se ofrece a venir.",
+				},
+				advice:
+					"Las familias piden un terreno donde pueda estar; la oferta sigue abierta seis meses, y un no aleja a la empresa por tres años.",
+			},
 			"leaving-school": {
 				first: {
 					a: "Vino una familia a despedirse. Se van a donde los chicos tengan escuela.",

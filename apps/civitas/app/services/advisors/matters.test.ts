@@ -376,6 +376,19 @@ function billChange(bill: Partial<Extract<WorldChange, { type: "bill" }>["bill"]
 }
 
 describe("raisedByChange", () => {
+	test("a firm asking for a site is Julián's news, and a government's offer is politics'", () => {
+		let offer = (kind: string): WorldChange =>
+			({
+				type: "agreement",
+				agreement: { kind, status: "proposed", counterparty: "city" },
+			}) as unknown as WorldChange;
+		let matters = (kind: string) =>
+			raisedByChange(offer(kind), { government: "city" }).map((raised) => raised.matter);
+
+		expect(matters("firm-request")).toEqual(["services.university-offered"]);
+		expect(matters("transit-service")).toEqual(["politics.agreement-offer"]);
+	});
+
 	test("a flood names its cause and the displaced only when there are some", () => {
 		let flood = (kind: "storm" | "surge", displaced: number): WorldChange => ({
 			type: "flood",

@@ -634,6 +634,15 @@ export default {
 			},
 		},
 		services: {
+			"university-offered": {
+				first: {
+					a: "A university wants to open here: economics and law, computing and medicine, 2,000 seats. Families who can pay have been asking for one.",
+					b: "The firm behind a private university came to see me. They'd build it on a site we give them, at no cost to the city.",
+					c: "Parents of this year's graduates ask why their children have to study in the region. A private university is offering to come.",
+				},
+				advice:
+					"Families ask for a site where it can stand; the offer stays open six months, and a no keeps the firm away for three years.",
+			},
 			"leaving-school": {
 				first: {
 					a: "A family came to say goodbye. They're off to somewhere their kids have a school.",

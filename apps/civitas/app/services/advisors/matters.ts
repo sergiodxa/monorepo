@@ -724,6 +724,7 @@ export const MATTERS = {
 		levels: ONCE,
 		params: {},
 	},
+	"services.university-offered": { advisor: "services", tone: "good", levels: ONCE, params: {} },
 } as const satisfies Readonly<Record<string, Matter>>;
 
 /** A matter's id. */
@@ -855,7 +856,7 @@ export const CHANGE_MATTERS = {
 		"treasury.outside-tax",
 	],
 	opinion: ["politics.approval-low"],
-	agreement: ["politics.agreement-offer"],
+	agreement: ["politics.agreement-offer", "services.university-offered"],
 } as const satisfies Partial<Record<WorldChange["type"], ReadonlyArray<MatterId>>>;
 
 /** Every matter the month's statistics can raise. */
@@ -1312,10 +1313,11 @@ export function raisedByChange(
 				? [raise("politics.approval-low")]
 				: [];
 		case "agreement": {
-			let { status, counterparty } = change.agreement;
-			return status === "proposed" && context.government === counterparty
-				? [raise("politics.agreement-offer")]
-				: [];
+			let { status, counterparty, kind } = change.agreement;
+			if (status !== "proposed" || context.government !== counterparty) return [];
+			return [
+				raise(kind === "firm-request" ? "services.university-offered" : "politics.agreement-offer"),
+			];
 		}
 		default:
 			return [];
