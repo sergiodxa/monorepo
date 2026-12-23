@@ -47,6 +47,19 @@ A thousand reader comments, one in ten with a swear word, against the packages p
 Every library looks for the same words, the single words of `ENGLISH`, and the comments hold only spellings they all answer the same way. They do different amounts of work beyond that: this package and obscenity also see through disguises (`sh1t`, `fuuuck`), while the others find a word only as it is listed, and leo-profanity misses one followed by `!` or `?`.
 
 <!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.5.0 and Node 26.15.1 on 2026-12-23, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.5.0            | @sdxc/profanity | obscenity 0.4.6 | bad-words 4.1.5 | @2toad/profanity 3.3.0 | leo-profanity 1.9.0 |
+| -------------------- | --------------: | --------------: | --------------: | ---------------------: | ------------------: |
+| check 1,000 comments |     0.22 (0.24) |       8.3 (8.6) |       8.0 (8.3) |            0.27 (0.31) |         0.72 (0.96) |
+| mask 1,000 comments  |     0.24 (0.25) |       9.2 (9.9) |   352.4 (377.5) |            0.33 (0.53) |           2.3 (2.6) |
+
+| Node 26.15.1         | @sdxc/profanity | obscenity 0.4.6 | bad-words 4.1.5 | @2toad/profanity 3.3.0 | leo-profanity 1.9.0 |
+| -------------------- | --------------: | --------------: | --------------: | ---------------------: | ------------------: |
+| check 1,000 comments |     0.31 (0.37) |     12.7 (12.9) |     13.5 (15.1) |            0.23 (0.27) |          0.95 (1.0) |
+| mask 1,000 comments  |     0.32 (0.37) |     13.8 (15.6) |   603.7 (608.8) |            0.29 (0.34) |           2.6 (3.0) |
+
 <!-- bench:end -->
 
 ## API
