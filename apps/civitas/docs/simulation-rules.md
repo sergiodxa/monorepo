@@ -361,8 +361,11 @@ waste waits as its district's backlog. Why? reports districts whose waste waits
 raises `planning.waste-uncollected`, severe past a week; a site full or within a year of full at
 today's intake raises `waste.site-filling` and `planning.site-filling`, severe when full. Saves
 from before waste turn it on with `start-waste-collection`, which starts the regional service
-with a month's grace; a city that ended the agreement sends it to ask the region back. Trucks
-do not yet add to traffic or road wear.
+with a month's grace; a city that ended the agreement sends it to ask the region back. Under
+`truckWear: on` trucks drive the quickest early-morning roads between their depot, the districts
+they serve and the landfill or plant, routed once a month; each pass wears the pavement like
+1,000 cars and leaves the morning peak as it was, so a half-full avenue with 20 passes a day wears
+about twice as fast.
 
 What uncollected waste does is measured per district as days of its own waste waiting, and only
 where the city collects its own:

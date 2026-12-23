@@ -115,7 +115,9 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
   [ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md).
 - City bus lines drawn through junctions, which commuters weigh against the car, walking or
   cycling, with a suggested next line —
-  [ADR-062](../../../docs/adr/civitas/ADR-062-city-bus-lines.md); residents judging their commute
+  [ADR-062](../../../docs/adr/civitas/ADR-062-city-bus-lines.md); streets numbered by direction
+  and position, named by the player for free —
+  [ADR-064](../../../docs/adr/civitas/ADR-064-street-numbers-and-names.md); residents judging their commute
   against what a city their size expects is built and waits behind its setting —
   [ADR-063](../../../docs/adr/civitas/ADR-063-residents-judge-their-commute.md).
 - A soil layer pricing foundations and weighting aquifer recharge —

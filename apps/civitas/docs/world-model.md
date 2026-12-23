@@ -338,6 +338,15 @@ The map is divided into districts, one per 32-tile chunk, and the road distance 
 travel time between every pair of districts are measured (`zones.ts`), with travel times
 congested by the weekly morning peak. Land premiums read both.
 
+**Street numbers and names** ([ADR-064](../../../docs/adr/civitas/ADR-064-street-numbers-and-names.md)):
+every segment carries its street's permanent number (`street`), by direction and position as in
+Bogotá, one number every 70 m from the map's edges: `eo-5` is east–west street 5, `ns-10a` a
+north–south street that came after street 10. Segments continuing straight through a junction
+share a number, splits and extensions keep it, and a street keeps it until its last segment is
+gone. `name-street` names a stretch for free, and an empty name returns it to the number alone;
+`suggestStreetName` offers a name the city does not use yet, suited to the kind of road, from
+the Argentine list, another on each attempt.
+
 ## Neighbourhoods
 
 Neighbourhoods ([ADR-050](../../../docs/adr/civitas/ADR-050-neighbourhoods-named-by-the-city.md)) are the places the city names, apart from the districts above. Water,
@@ -492,6 +501,7 @@ wear off). A dash means the preset keeps Realistic's value.
 | `privateRenovation`                                   | when-it-pays     | —         | —         | ADR-016            | or on-order                                                                                                                                                                                                                                                              |
 | `failures`                                            | normal           | rare      | off       | ADR-018            | or frequent                                                                                                                                                                                                                                                              |
 | `wear`                                                | on               | slow      | off       | ADR-018            | or original, for saves from before version 42; slow wears at half the pace                                                                                                                                                                                               |
+| `truckWear`                                           | on               | —         | —         | ADR-057            | or off: waste truck passes wear the roads they use like 1,000 cars each; saves before version 69 play off                                                                                                                                                                |
 | `repairs`                                             | crews-and-depots | —         | instant   | ADR-018            |                                                                                                                                                                                                                                                                          |
 | `busOperation`                                        | public           | —         | —         | ADR-021            | or contracted                                                                                                                                                                                                                                                            |
 | `transitRiders`                                       | everyone         | —         | —         | ADR-062            | or drivers: whether commuters without a car (half walking at 4.8 km/h, half cycling at 15) take the bus when it beats their own way; saves before version 66 play drivers                                                                                                |
@@ -541,7 +551,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 70. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 71. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -560,8 +570,10 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 70 → 71**: every street is numbered on load.
 - **Version 69 → 70**: buildings stay where they stand; on loading, the zoned land no building
   could use joins the lots beside it, as development leaves it after each start.
+- **Version 68 → 69**: older saves play at `truckWear: off`.
 - **Version 67 → 68**: older saves play at `landIncome: spendable` and may switch; each
   government's treasury gains an empty capital fund.
 - **Version 66 → 67**: older saves play at `commuteOpinion: ignored`.
