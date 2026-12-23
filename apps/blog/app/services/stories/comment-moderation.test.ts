@@ -29,6 +29,7 @@ const CLEAN: ModerationInput = {
 	trust: "trusted",
 	verdict: "ham",
 	contact: false,
+	abusive: false,
 	duplicate: false,
 	pending: 0,
 	recent: 0,
@@ -50,6 +51,16 @@ describe("decideComment", () => {
 		expect(decideComment({ ...CLEAN, contact: true })).toEqual({
 			outcome: "hold",
 			reason: "contact",
+		});
+	});
+
+	test("holds abuse whoever writes it, naming it before a link in the same comment", () => {
+		expect(decideComment({ ...CLEAN, abusive: true, contact: true })).toEqual({
+			outcome: "hold",
+			reason: "abuse",
+		});
+		expect(decideComment({ ...CLEAN, author: true, abusive: true })).toEqual({
+			outcome: "publish",
 		});
 	});
 

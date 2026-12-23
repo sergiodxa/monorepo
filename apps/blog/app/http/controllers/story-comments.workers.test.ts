@@ -23,6 +23,7 @@ import { jobQueue } from "~/app/initializers/queue";
 import { createWebRouter } from "~/app/initializers/router";
 import { replyEmailsUrl } from "~/app/services/stories/comment-emails";
 import { NETWORK_COMMENT_CAP } from "~/app/services/stories/comment-likes";
+import { moderateComment } from "~/app/services/stories/comments";
 import { importManuscript } from "~/app/services/stories/import";
 import { readManuscript } from "~/app/services/stories/manuscript";
 import { migratedDatabase } from "~/app/test/d1";
@@ -443,6 +444,50 @@ describe("chapter comments", () => {
 		let chapter = await thread(chapterPath);
 		expect(chapter).toContain("This line about robes!");
 		expect(chapter).toContain("The second paragraph, about the robes.");
+	});
+
+	test("mask swearing for every reader while keeping what its writer typed", async () => {
+		let writer = await newGuest();
+		let id = commentIdOf(
+			await post(chapterPath, { ...(await formFields()), body: "Oh. Shit." }, writer.cookie),
+		);
+		unwrap(await models.storyComments.update(id, { status: "published" }));
+
+		let shared = await thread(chapterPath);
+		expect(shared).toContain("<p>Oh. S***.</p>");
+		expect(shared).not.toContain("Shit");
+		expect(await thread(chapterPath, writer.cookie)).toContain("Oh. Shit.</textarea>");
+		expect((await models.storyComments.find(id))?.body).toBe("Oh. Shit.");
+	});
+
+	test("hold abuse from a trusted reader, posted or edited in", async () => {
+		let writer = await newGuest();
+		for (let body of ["First kind note", "Second kind note", "Third kind note"]) {
+			let id = commentIdOf(
+				await post(chapterPath, { ...(await formFields()), body }, writer.cookie),
+			);
+			expect(await moderateComment(models, id, "approve")).toBe(true);
+		}
+		let send = async (body: string) =>
+			commentIdOf(await post(chapterPath, { ...(await formFields()), body }, writer.cookie));
+
+		let posted = await send("Just kill yourself");
+		expect(await models.storyComments.find(posted)).toMatchObject({
+			status: "pending",
+			review_reason: "abuse",
+		});
+
+		let edited = await send("Fourth kind note, with a damn good shit pun");
+		expect((await models.storyComments.find(edited))?.status).toBe("published");
+		await post(
+			routes.storyComment.update.href({ id: edited }),
+			{ _method: "PUT", body: "Just k.y.s" },
+			writer.cookie,
+		);
+		expect(await models.storyComments.find(edited)).toMatchObject({
+			status: "pending",
+			review_reason: "abuse",
+		});
 	});
 
 	test("let a reader edit their comment for fifteen minutes only", async () => {

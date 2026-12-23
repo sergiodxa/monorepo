@@ -156,6 +156,14 @@ describe("the reply job", () => {
 		expect(await replyEmailsReader("another", decodeURIComponent(token))).toBeNull();
 	});
 
+	test("masks swearing in both comments it quotes", async () => {
+		let roger = await person("roger");
+		let author = await person("sergio", "admin");
+		await notify(await comment(author, "Shit happens", await comment(roger, "Oh. Fuck.")));
+		expect(transport.last!.text).toContain("S*** happens");
+		expect(transport.last!.text).toContain("Oh. F***.");
+	});
+
 	test("goes to the person a reply names rather than to whoever started the thread", async () => {
 		let roger = await person("roger");
 		let salt = await person("salt");

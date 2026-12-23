@@ -373,10 +373,11 @@ Cheapest layers first:
 5. **Always reviewed by the author:** a comment containing a link, an email address or a phone
    number waits for manual approval, whoever wrote it, trusted commenters included. The same
    text (`body_hash`) posted twice in 24 hours anywhere on the site is refused as a duplicate.
-6. **Blocked terms:** a list in the CMS, each term marked `hold` or `reject`, matched on
-   normalized text (case, accents, zero-width characters, look-alike letters and digits,
-   repeated letters), so `f.r.e.e` and `frrreee` still match. Auth names go through the same
-   list. The matcher becomes a package (below).
+6. **Bad language:** a swear word shows as its first letter and asterisks (`S***`) to every
+   reader, on the page and in reply emails, and the comment publishes as usual: most swearing
+   here is a reader's surprise at a chapter. A slur, or telling someone to hurt themselves,
+   waits for the author, trusted commenters included. The stored text stays as written, so its
+   writer can edit it and the CMS shows it whole.
 7. **Scoring:** every comment goes through `@sdxc/spam`: `spam` refuses it, `unsure` holds it,
    and only `ham` moves on to trust.
 8. **Trust:** a new commenter's first three comments wait for approval; after three approved,
@@ -402,12 +403,10 @@ email when the queue has items waiting.
 cleared from comments after 90 days. The blog has no privacy page of its own today, so one is
 written: what is kept (email, name, comments, progress, settings, subscriptions), for how long, and how to delete it.
 
-**New package, `@sdxc/blocked-terms`:** a matcher that takes a list of terms with an action
-each and returns the matches in a text, folding Unicode confusables (the UTS #39 skeleton),
-accents, zero-width and separator characters, leetspeak and repeated letters, with word
-boundaries so a term does not match inside an innocent word. It also ships a check for
-`@sdxc/spam`, so a blocked term can add to a spam score as well as hold a comment. Names,
-comments and any other user text use it.
+**New package, `@sdxc/profanity`:** finds and masks the words of its English and Spanish lists,
+matched as whole words on what the text stands for (case, accents, look-alike digits and signs,
+stretched, spaced out or hidden letters), so `f.u.c.k` matches and Scunthorpe does not. Each match
+is a `swear` or `abuse`, and the app decides what follows from each.
 
 **Email delivery:** everything goes through `@sdxc/mail` and the blog's existing `send_email`
 binding (`CloudflareTransport`): reply emails, chapter emails and moderation alerts. The provider
@@ -570,7 +569,7 @@ do not wait for it.
 3. **Reading:** story index, story page, chapter page with voices, letters, scene breaks and
    navigation, reader settings, progress, feeds,
    WebSub and EPUB jobs. Publish the story.
-4. **Comments:** the sign-in changes in section 9 first; `@sdxc/blocked-terms`; the tables,
+4. **Comments:** the sign-in changes in section 9 first; `@sdxc/profanity`; the tables,
    privacy page, chapter and post comment sections behind the "Write a comment" button, the
    moderation layers and the CMS queue.
 5. **Paragraph comments:** margin counts, the side panel and sheet, paragraph links.

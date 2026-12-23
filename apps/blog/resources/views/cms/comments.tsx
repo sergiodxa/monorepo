@@ -116,6 +116,7 @@ const DECISIONS: Record<CMSCommentsView.Status, Array<{ value: string; label: st
 
 /** Why a comment waits, as a moderator reads it. */
 const REASONS: Record<string, string> = {
+	abuse: "Has a slur or abuse",
 	contact: "Has a link, email or phone",
 	unsure: "Might be spam",
 	busy: "Many comments at once",

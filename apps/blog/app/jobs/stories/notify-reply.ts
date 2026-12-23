@@ -21,6 +21,7 @@ import {
 	replyEmailsUrl,
 	withoutSpoilers,
 } from "~/app/services/stories/comment-emails";
+import { maskLanguage } from "~/app/services/stories/comment-language";
 import { commentTarget } from "~/app/services/stories/comments";
 import { STORIES_FROM } from "~/config/mail";
 
@@ -61,8 +62,8 @@ export default createJobHandler(jobs.stories.notifyReply, async (ctx) => {
 			storyTitle: story.title,
 			place: placeOf(target),
 			replier: writer.display_name,
-			body: withoutSpoilers(reply.body),
-			yours: excerptOf(answered.comment.body),
+			body: maskLanguage(withoutSpoilers(reply.body)),
+			yours: excerptOf(maskLanguage(answered.comment.body)),
 			url: commentUrl(target, reply),
 			stopUrl: stopUrl.data,
 		},

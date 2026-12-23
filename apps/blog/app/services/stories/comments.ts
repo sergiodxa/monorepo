@@ -21,6 +21,7 @@ import type { CommentSubject, StoryComment } from "~/app/models/story-comments";
 import type { HoldReason } from "~/app/services/stories/comment-moderation";
 import type { SelectUser } from "~/database/schema";
 
+import { isAbusive } from "~/app/services/stories/comment-language";
 import {
 	assessComment,
 	BURST_WINDOW_MS,
@@ -340,6 +341,7 @@ export async function postComment(
 		author,
 		trust,
 		verdict: assessment.verdict,
+		abusive: isAbusive(body),
 		contact: containsContact(body),
 		duplicate,
 		pending,
@@ -404,14 +406,15 @@ export class CommentChangeError extends Error {
 	}
 }
 
-/** Why an edit that moderation flags goes back to review: contact details, or spam doubts. */
-function editReason(contact: boolean): HoldReason {
+/** Why an edit that moderation flags goes back to review: abuse, contact details, or spam doubts. */
+function editReason(abusive: boolean, contact: boolean): HoldReason {
+	if (abusive) return "abuse";
 	return contact ? "contact" : "unsure";
 }
 
 /**
  * Replaces the text of a person's own comment while {@link canEdit} allows it. The new text goes
- * through the content checks again, so an edit that adds a link waits for review.
+ * through the content checks again, so an edit that adds a link or a slur waits for review.
  *
  * @param models The request's models.
  * @param id The comment.
@@ -440,13 +443,14 @@ export async function editComment(
 		undefined,
 	);
 	let contact = containsContact(body);
-	let flagged = !author && (contact || assessment.verdict !== "ham");
+	let abusive = isAbusive(body);
+	let flagged = !author && (abusive || contact || assessment.verdict !== "ham");
 	let saved = await models.storyComments.update(comment.id, {
 		body,
 		body_hash: await hashBody(body),
 		edited_at: now.toISOString(),
 		status: flagged ? "pending" : comment.status,
-		review_reason: flagged ? editReason(contact) : comment.review_reason,
+		review_reason: flagged ? editReason(abusive, contact) : comment.review_reason,
 		spam_score: assessment.score,
 	});
 	if (isFailure(saved)) return failure(new CommentChangeError("missing"));

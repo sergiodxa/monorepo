@@ -15,6 +15,7 @@ import { HoneypotFields } from "@sdxc/honeypot/ui";
 
 import type { ThreadComment } from "~/app/services/stories/comments";
 
+import { maskLanguage } from "~/app/services/stories/comment-language";
 import { COMMENT_MAX_LENGTH } from "~/app/services/stories/comment-moderation";
 import { CommentFocus } from "~/resources/components/stories/comment-focus";
 import { CommentFormFrame } from "~/resources/components/stories/comment-form-frame";
@@ -114,11 +115,11 @@ export function bodyParagraphs(body: string): Array<Array<{ text: string; spoile
 	);
 }
 
-/** A comment's text, with each spoiler hidden until it is focused or hovered. */
+/** A comment's text, with swear words masked and each spoiler hidden until it is focused or hovered. */
 function CommentBody(handle: Handle<{ body: string }>) {
 	return () => (
 		<div class="comment-body">
-			{bodyParagraphs(handle.props.body).map((pieces) => (
+			{bodyParagraphs(maskLanguage(handle.props.body)).map((pieces) => (
 				<p>
 					{pieces.map((piece) =>
 						piece.spoiler ? (

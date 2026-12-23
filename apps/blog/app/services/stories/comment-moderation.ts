@@ -34,7 +34,7 @@ export const BURST_CIRCUIT = 60;
 export const BURST_WINDOW_MS = 10 * 60 * 1000;
 
 /** Why a comment waits for the author's review. */
-export type HoldReason = "contact" | "unsure" | "busy" | "new-commenter";
+export type HoldReason = "abuse" | "contact" | "unsure" | "busy" | "new-commenter";
 
 /** Why a comment is turned away without being stored. */
 export type RefuseReason = "duplicate" | "spam";
@@ -55,6 +55,8 @@ export interface ModerationInput {
 	contact: boolean;
 	/** Whether the same text was posted within {@link DUPLICATE_WINDOW_MS}. */
 	duplicate: boolean;
+	/** Whether the text holds a slur or tells someone to hurt themselves. */
+	abusive: boolean;
 	/** Comments waiting for review across the site. */
 	pending: number;
 	/** Comments received across the site within {@link BURST_WINDOW_MS}. */
@@ -62,9 +64,9 @@ export interface ModerationInput {
 }
 
 /**
- * Decides a new comment's fate: a duplicate or spam is refused; contact details, an unsure
- * score, a busy site or a new commenter hold it; anything else publishes. Contact details hold
- * even a trusted commenter's comment, so no link reaches readers unseen.
+ * Decides a new comment's fate: a duplicate or spam is refused; abuse, contact details, an
+ * unsure score, a busy site or a new commenter hold it; anything else publishes. Abuse and
+ * contact details hold even a trusted commenter's comment, so neither reaches readers unseen.
  *
  * @param input What is known about the comment.
  */
@@ -72,6 +74,7 @@ export function decideComment(input: ModerationInput): ModerationDecision {
 	if (input.author) return { outcome: "publish" };
 	if (input.duplicate) return { outcome: "refuse", reason: "duplicate" };
 	if (input.verdict === "spam") return { outcome: "refuse", reason: "spam" };
+	if (input.abusive) return { outcome: "hold", reason: "abuse" };
 	if (input.contact) return { outcome: "hold", reason: "contact" };
 	if (input.verdict === "unsure") return { outcome: "hold", reason: "unsure" };
 	if (input.trust === "trusted") return { outcome: "publish" };
