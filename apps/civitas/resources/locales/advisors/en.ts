@@ -1366,11 +1366,11 @@ export default {
 					b: "Another month with the towns upstream fouling the river before it reaches us.",
 				},
 				severe: {
-					a: "The river comes in foul from upstream. Nothing lives in it by the time it reaches us.",
+					a: "The river comes in foul from upstream, before a single outfall of ours.",
 					b: "The towns upstream send it so much sewage that it arrives black.",
 				},
 				advice:
-					"The province can treat the sewage of the towns upstream if the city puts in a share of the works: a river basin agreement. It asks that our own sewage is treated first.",
+					"The neighbours ask the city to put in a share of the province's works on the upstream towns' sewage: a river basin agreement. The province asks that our own sewage be treated first.",
 			},
 			"cleaning-fouled": {
 				first: {

@@ -1371,11 +1371,11 @@ export default {
 					b: "Otro mes con los pueblos de arriba ensuciando el río antes de que nos llegue.",
 				},
 				severe: {
-					a: "El río entra podrido desde aguas arriba. Cuando nos llega ya no vive nada en él.",
+					a: "El río entra podrido desde aguas arriba, antes de cualquier descarga nuestra.",
 					b: "Los pueblos de arriba le tiran tantas cloacas que llega negro.",
 				},
 				advice:
-					"La provincia puede tratar las cloacas de los pueblos de arriba si la ciudad pone una parte de las obras: un acuerdo de cuenca. Pide que primero tratemos las nuestras.",
+					"Los vecinos piden que la ciudad ponga una parte de las obras de la provincia para tratar las cloacas de los pueblos de arriba: un acuerdo de cuenca. La provincia pide que primero tratemos las nuestras.",
 			},
 			"cleaning-fouled": {
 				first: {
