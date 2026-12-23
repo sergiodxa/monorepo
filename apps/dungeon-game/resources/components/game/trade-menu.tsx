@@ -1,0 +1,379 @@
+/**
+ * The menu of the Guild, the smithy and the shop: what the keeper says, what the character has to
+ * spend, and what is on offer, with a line about the offer in focus. It shows the prices and the
+ * reasons it is given, and the page answers its buttons.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+import type { Handle, RemixNode } from "remix/component";
+
+import { css } from "remix/component";
+
+import type { Dye } from "~/app/services/game/look";
+
+import type { HeroPictures } from "./artwork";
+import type { Item } from "./item-icon";
+
+import { Condition } from "./condition";
+import { Figure } from "./figure";
+import { GameDialog } from "./game-dialog";
+import { ItemIcon, Token } from "./item-icon";
+import { PaintChoice } from "./look-editor";
+import { Pointer, POINTER_WIDTH } from "./menu";
+import { Heading, INK, Panel } from "./panel";
+import { px } from "./pixel-icon";
+
+/** The room inside the window, which stays the same in the three buildings. */
+const WIDTH = 288;
+
+/** The height of an offer, and how many the list leaves room for. */
+const ROW = { height: 17, most: 5 } as const;
+
+/** What the value of an offer's button starts with, before the id of the offer. */
+export const TRADE_INTENT = "trade:";
+
+/** One thing the keeper sells, mends or buys. */
+export interface Offer {
+	/** What the page gets back when it is pressed. */
+	id: string;
+	icon: Item;
+	name: string;
+	/** What it costs. Null when there is nothing to charge for, as for a piece already in use. */
+	price: number | null;
+	/** Whether the price is paid to the character. */
+	earns?: boolean;
+	/** What it does or what changes with it. */
+	note: string;
+	/** Why it cannot be done now, or null when it can. */
+	reason: string | null;
+	/** What stands in the place of the price when it has none. */
+	mark?: string;
+	/** The state of the piece it is about, from 0 to 1. */
+	condition?: number;
+}
+
+/** One of the parts a keeper's work is split in. */
+export interface Section {
+	id: string;
+	name: string;
+	offers: ReadonlyArray<Offer>;
+}
+
+namespace Purse {
+	export interface Props {
+		of: "coin" | "crystal";
+		label: string;
+		count: number;
+	}
+}
+
+/** How much the character has of something it trades with. */
+function Purse(handle: Handle<Purse.Props>) {
+	return () => {
+		let { count, label, of } = handle.props;
+		return (
+			<span mix={css({ display: "flex", gap: px(4), color: "#ffffff" })}>
+				<span mix={css({ paddingBlockStart: px(2) })}>
+					<Token of={of} label={label} />
+				</span>
+				{count}
+			</span>
+		);
+	};
+}
+
+namespace Tabs {
+	export interface Props {
+		label: string;
+		sections: ReadonlyArray<Section>;
+		value: string;
+	}
+}
+
+/** The parts of the keeper's work, side by side. Left and right move between them. */
+function Tabs(handle: Handle<Tabs.Props>) {
+	return () => {
+		let { label, sections, value } = handle.props;
+		return (
+			<fieldset
+				data-tabs
+				aria-label={label}
+				mix={css({
+					display: "flex",
+					gap: px(2),
+					minInlineSize: "0",
+					margin: "0",
+					padding: "0",
+					border: "0",
+				})}
+			>
+				{sections.map((section) => (
+					<label
+						key={section.id}
+						mix={css({
+							position: "relative",
+							flex: "1 0 auto",
+							padding: `${px(1)} ${px(5)} ${px(2)}`,
+							background: INK.well,
+							color: INK.quiet,
+							textAlign: "center",
+							cursor: "pointer",
+							"&:has(:checked)": {
+								color: INK.gold,
+								background: INK.row,
+								boxShadow: `inset 0 ${px(-1)} 0 ${INK.gold}`,
+							},
+							"&:has(:focus)": { color: "#ffffff" },
+						})}
+					>
+						<input
+							type="radio"
+							name="section"
+							value={section.id}
+							checked={section.id === value}
+							mix={css({
+								position: "absolute",
+								inset: "0",
+								inlineSize: "100%",
+								blockSize: "100%",
+								margin: "0",
+								opacity: "0",
+								cursor: "pointer",
+							})}
+						/>
+						{section.name}
+					</label>
+				))}
+			</fieldset>
+		);
+	};
+}
+
+namespace Row {
+	export interface Props {
+		intent: string;
+		autofocus?: boolean;
+		/** Whether pressing it only gets a reason. */
+		isRefused?: boolean;
+		/** What the foot of the window says while the pointer is here. */
+		note?: RemixNode;
+		children: RemixNode;
+	}
+}
+
+/**
+ * One line of the list. Its note is inside the button, so a screen reader reads it with the name, and
+ * shows at the foot of the window only while the pointer is on the line.
+ */
+function Row(handle: Handle<Row.Props>) {
+	return () => {
+		let { autofocus = false, children, intent, isRefused = false, note } = handle.props;
+		return (
+			<button
+				type="button"
+				name="intent"
+				value={intent}
+				autofocus={autofocus}
+				aria-disabled={isRefused ? "true" : undefined}
+				data-offer
+				mix={css({
+					display: "flex",
+					boxSizing: "border-box",
+					inlineSize: "100%",
+					blockSize: px(ROW.height),
+					margin: "0",
+					padding: `${px(2)} ${px(4)}`,
+					border: "0",
+					background: "none",
+					color: INK.quiet,
+					whiteSpace: "nowrap",
+					textAlign: "start",
+					cursor: "pointer",
+					"&[aria-disabled]": { color: INK.faint },
+					"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
+					"&[aria-disabled]:focus": { color: INK.quiet },
+					"&:focus > [data-pointer], &:focus > [data-note]": { visibility: "visible" },
+				})}
+			>
+				<Pointer />
+				{children}
+				{note === undefined ? null : (
+					<span
+						data-note
+						mix={css({
+							position: "absolute",
+							insetInline: px(POINTER_WIDTH + 4),
+							insetBlockEnd: "0",
+							blockSize: px(36),
+							visibility: "hidden",
+							color: INK.text,
+							whiteSpace: "normal",
+							pointerEvents: "none",
+						})}
+					>
+						{note}
+					</span>
+				)}
+			</button>
+		);
+	};
+}
+
+namespace OfferRow {
+	export interface Props {
+		t: I18n["t"];
+		offer: Offer;
+		autofocus: boolean;
+	}
+}
+
+/** What the price column says: some things are free, and a piece in use says so instead. */
+function priceText(t: I18n["t"], { earns = false, mark = "", price }: Offer): string {
+	if (price === null) return mark;
+	if (price === 0 && !earns) return t("trade.free");
+	return earns && price > 0 ? `+${price}` : `${price}`;
+}
+
+/** One offer: its drawing, its name, the state of the piece and the price. */
+function OfferRow(handle: Handle<OfferRow.Props>) {
+	return () => {
+		let { autofocus, offer, t } = handle.props;
+		let { condition, icon, id, name, note, price, reason } = offer;
+		return (
+			<Row
+				intent={`${TRADE_INTENT}${id}`}
+				autofocus={autofocus}
+				isRefused={reason !== null}
+				note={
+					<>
+						{note} {reason === null ? null : <span mix={css({ color: "#ffa878" })}>{reason}</span>}
+					</>
+				}
+			>
+				<span
+					mix={css({
+						display: "grid",
+						placeItems: "center",
+						inlineSize: px(16),
+						marginBlock: px(-2),
+					})}
+				>
+					<ItemIcon item={icon} />
+				</span>
+				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
+				{condition === undefined ? null : <Condition t={t} value={condition} />}
+				<span
+					mix={css({
+						display: "flex",
+						justifyContent: "end",
+						gap: px(3),
+						inlineSize: px(48),
+					})}
+				>
+					{priceText(t, offer)}
+					{price === null || price === 0 ? null : (
+						<span mix={css({ paddingBlockStart: px(2) })}>
+							<Token of="coin" label={t("trade.coins")} />
+						</span>
+					)}
+				</span>
+			</Row>
+		);
+	};
+}
+
+namespace TradeMenu {
+	export interface Props {
+		id: string;
+		t: I18n["t"];
+		/** The keeper's name, and what they are saying now. */
+		keeper: string;
+		says: string;
+		coins: number;
+		/** The crystals the character has, for the keeper who buys them. */
+		crystals?: number;
+		sections: ReadonlyArray<Section>;
+		/** The part of the keeper's work that is open. */
+		section: string;
+		/** The color being tried on the armor and how it looks, in the part that paints. */
+		paint?: { value: Dye | null; pictures: HeroPictures | null };
+	}
+}
+
+/** Shows the menu. The page listens to its bubbling `click` and `change` events. */
+export function TradeMenu(handle: Handle<TradeMenu.Props>) {
+	return () => {
+		let { coins, crystals, id, keeper, paint, says, section, sections, t } = handle.props;
+		let open = sections.find((one) => one.id === section) ?? sections[0]!;
+		return (
+			<GameDialog id={id} labelledby={`${id}-title`}>
+				<Panel>
+					<div mix={css({ position: "relative", inlineSize: px(WIDTH), paddingBlockEnd: px(40) })}>
+						<div mix={css({ display: "flex", justifyContent: "space-between" })}>
+							<Heading id={`${id}-title`}>{keeper}</Heading>
+							<div mix={css({ display: "flex", gap: px(12) })}>
+								{crystals === undefined ? null : (
+									<Purse of="crystal" label={t("trade.crystals")} count={crystals} />
+								)}
+								<Purse of="coin" label={t("trade.coins")} count={coins} />
+							</div>
+						</div>
+						<p role="status" mix={css({ margin: `${px(2)} 0 ${px(6)}`, minBlockSize: px(24) })}>
+							{says}
+						</p>
+						{sections.length < 2 ? null : (
+							<Tabs label={t("trade.sections")} sections={sections} value={open.id} />
+						)}
+						<div
+							mix={css({
+								display: "flex",
+								gap: px(8),
+								minBlockSize: px(ROW.height * ROW.most),
+								marginBlock: px(4),
+							})}
+						>
+							{paint === undefined ? null : (
+								<div
+									mix={css({
+										display: "grid",
+										flex: "none",
+										alignContent: "end",
+										blockSize: px(ROW.height * ROW.most),
+										background: INK.well,
+										overflow: "hidden",
+									})}
+								>
+									{paint.pictures === null ? null : <Figure pictures={paint.pictures} scale={1} />}
+								</div>
+							)}
+							<div mix={css({ flex: "1" })}>
+								{paint === undefined ? null : (
+									<PaintChoice label={t("look.paint")} value={paint.value} t={t} />
+								)}
+								{open.offers.map((offer, index) => (
+									<OfferRow key={offer.id} t={t} offer={offer} autofocus={index === 0} />
+								))}
+								<Row key="leave" intent="back">
+									{t("trade.leave")}
+								</Row>
+							</div>
+						</div>
+						<div
+							aria-hidden="true"
+							mix={css({
+								position: "absolute",
+								insetInline: "0",
+								insetBlockEnd: px(39),
+								blockSize: px(1),
+								background: INK.row,
+							})}
+						/>
+					</div>
+				</Panel>
+			</GameDialog>
+		);
+	};
+}
