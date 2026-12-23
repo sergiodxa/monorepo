@@ -374,6 +374,17 @@ send out raw (`overloaded`) and the worst stretch (`river`), and raises
 `environment.river-dirty` (poor, severe once foul) and `utilities.treatment-full` (severe once
 half of what sewers collect goes out raw).
 
+Cleaning the river: `dredge-river` takes a span of columns up to 1 km and costs 36,000 a 100 m
+stretch, paid at once as capital spending (`river-dredging`); after 90 days it lifts 80% of the
+load on those stretches' beds (refused for a span already being dredged or a game without river
+quality). `dredgeOutlook(world, from, to)` gives its price and days, what it lifts and each
+stretch's mg/L now and once settled, and when the city's outfalls would put back half of it
+within five years, how soon and which outfall's neighbourhood adds most. A river aeration barge
+(80,000, a month to build, 2,000 a month, 30 kW) on a bank takes a tenth of the city's added load
+off each of the five stretches below it while powered, and a bank wetland (a hectare, 120,000,
+six months to take hold, 300 a month) a quarter off the stretch beside it, counting as a park.
+A cleaned stretch still blends into its neighbours.
+
 What the river's water does along its banks:
 
 - **Land**: a home on the bank is worth +17% by good water, +8% at 6 mg/L and −10% by foul
