@@ -383,7 +383,11 @@ within five years, how soon and which outfall's neighbourhood adds most. A river
 (80,000, a month to build, 2,000 a month, 30 kW) on a bank takes a tenth of the city's added load
 off each of the five stretches below it while powered, and a bank wetland (a hectare, 120,000,
 six months to take hold, 300 a month) a quarter off the stretch beside it, counting as a park.
-A cleaned stretch still blends into its neighbours.
+A cleaned stretch still blends into its neighbours. While a stretch is dredged or worked by a barge or wetland and
+the city's outfalls alone would keep its water poor or worse on a clean bed, the environment
+advisor raises `environment.cleaning-fouled`, naming the neighbourhood of the largest outfall
+reaching it, severe when they keep it foul; the dredge outlook shows the same before paying
+(`refouls`).
 
 Rubbish: streets within 300 m of the river send it a thousandth of their residents' waste, and
 waste waiting uncollected beside it washes in at a hundredth of the pile a day. The current
