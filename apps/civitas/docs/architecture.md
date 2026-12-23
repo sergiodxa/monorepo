@@ -217,11 +217,19 @@ replaces the starter layout or the bench's grid city, and `simulate --json` repo
 with `layout` null for a developed start. An experiment's base may set `content` (paths relative
 to the definition) and `scenario`.
 
-For runs that need a city to keep growing, `playMonths(sim, months, { power })` in
-`services/experiments/player.ts` plays a careful scripted player: it zones a street block
-for each 100 of unmet demand (up to 6 a month per market), adds water pumps and diesel or solar
-power whenever demand goes unmet, relays full line segments in the next larger design, and opens
-schools and clinics as residents go unserved, spending only what leaves a year of upkeep. A new
+For runs that need a city to keep growing, `playMonths(sim, months, options)` in
+`services/experiments/player.ts` plays a scripted player: it zones a street block for each 100
+of unmet demand (up to 6 a month per market), adds water pumps whenever demand goes unmet, and
+powers the city with the smallest regional grid contract that covers the shortfall (`power:
+"diesel"` keeps generators), relays full line segments in the next larger design, and opens
+schools and clinics as residents go unserved. Under `finances: "careful"` (the default) it moves
+its city's tax a point a month to keep between one and eighteen months of costs, and builds only
+while a year of running costs, staff wages included, stays in the treasury, spending the capital
+fund first; `"spendthrift"` levies no tax of its own, opens services whenever it can pay and
+borrows for the deficits. Under a sewer requirement of `dense` or `everywhere` it sewers the city
+from 4,000 residents: an outfall beside water, sewers under every street (or the neighbourhoods
+developers wait on when the whole city costs more than its reserve), then lagoons and a
+treatment plant as sewage grows (`sewers: false` turns that off). A new
 block must touch an existing street with its corners within a road's climb. When the city runs
 out of room inside its limits, it buys the province parcel nearest the town it can pay for,
 skipping parcels that are mostly water, and builds denser only when none is for sale; a city on
