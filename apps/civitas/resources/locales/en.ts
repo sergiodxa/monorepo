@@ -433,6 +433,27 @@ export default {
 		receipts: "Raised {$amount} last month",
 		propose: "Propose",
 	},
+	firmRequest: {
+		title: {
+			"private-university": "A firm wants to open a private university in the city",
+			other: "A firm wants to build in the city",
+		},
+		seats: "{$seats} places in {$degrees}",
+		jobs: "{$jobs} jobs",
+		paying: "{$paying} residents come from families who could pay the fees",
+		expires: "The offer stands until {$date}",
+		free: "The firm builds and pays for it. The city only provides the land.",
+		site: "Choose the site",
+		later: "Later",
+		decline: "No, thanks",
+		siting: {
+			"private-university":
+				"Choose where the university goes: it takes 6 × 4 tiles of flat ground.",
+			other: "Choose where the firm builds.",
+		},
+		cancel: "Back",
+		accepted: "The firm has started building the university.",
+	},
 	sewers: {
 		start: "Start looking after the sewage",
 		startWhy:

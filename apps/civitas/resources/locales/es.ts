@@ -444,6 +444,26 @@ export default {
 		receipts: "Recaudó {$amount} el mes pasado",
 		propose: "Proponer",
 	},
+	firmRequest: {
+		title: {
+			"private-university": "Una empresa quiere abrir una universidad privada en la ciudad",
+			other: "Una empresa quiere construir en la ciudad",
+		},
+		seats: "{$seats} vacantes en {$degrees}",
+		jobs: "{$jobs} puestos de trabajo",
+		paying: "{$paying} vecinos son de familias que pueden pagar la cuota",
+		expires: "La oferta sigue en pie hasta el {$date}",
+		free: "La construye y la paga la empresa. La ciudad sólo pone el terreno.",
+		site: "Elegir el terreno",
+		later: "Más tarde",
+		decline: "No, gracias",
+		siting: {
+			"private-university": "Elegí dónde va la universidad: ocupa 6 × 4 cuadros en terreno llano.",
+			other: "Elegí dónde construye la empresa.",
+		},
+		cancel: "Volver",
+		accepted: "La empresa empezó a construir la universidad.",
+	},
 	sewers: {
 		start: "Empezar a ocuparse de las cloacas",
 		startWhy:

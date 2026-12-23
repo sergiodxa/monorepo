@@ -142,6 +142,7 @@ import {
 	workFacts,
 	zoneFacts,
 } from "./figures";
+import { FirmRequestCard, FirmSiting, openFirmRequest, siteAnswer } from "./firm-request";
 import { findStall, noticesStall } from "./growth";
 import {
 	BarArea,
@@ -470,6 +471,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let shapeMode: ShapeMode = "level";
 	let shaped: ShapeQuote | null = null;
 	let naming: Naming | null = null;
+	/** The firm request whose site the player is picking with the build tool, by agreement id. */
+	let siting: string | null = null;
+	/** The firm request the player set aside with "Later", hidden until the next one arrives. */
+	let setAside: string | null = null;
 	let streetLabelCache: {
 		key: string;
 		view: WorldView;
@@ -948,6 +953,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					Object.values(view.bills).map((bill) => [bill.id, bill.status]),
 				);
 				applyChanges(view, message.changes);
+				leaveAnsweredSiting();
 				let bills = message.changes.flatMap((change) =>
 					change.type === "bill" ? [change.bill] : [],
 				);
@@ -1155,9 +1161,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		elevation = 0,
 	): Command | null {
 		if (tool === "buy-land") return null;
-		return designed(
+		let command = designed(
 			commandFor(tool, world.player, anchor, current, { mode: shapeMode, elevation }),
 		);
+		let request = siting === null ? null : openFirmRequest(world);
+		return request !== null && request.id === siting ? siteAnswer(request, command) : command;
 	}
 
 	/**
@@ -1536,6 +1544,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		shaped = null;
 		naming = null;
+		siting = null;
 		if (next !== tool) resetBusLine();
 		overlays = overlaysForTool(overlays, next);
 		tool = next;
@@ -1607,6 +1616,39 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			return execute({ type: "terminate-agreement", actor: view.player, agreement });
 		}
 		execute({ type: "start-waste-collection", actor: view.player });
+	}
+
+	/** Puts the site tool down once the request it sites is answered, lapses or is withdrawn. */
+	function leaveAnsweredSiting() {
+		if (siting === null || view === null) return;
+		if (openFirmRequest(view)?.id !== siting) choose("inspect");
+	}
+
+	/**
+	 * Answers a firm's request from its card: picks the site with the build tool, sets the card
+	 * aside until the next request, turns the firm down, or leaves the site tool.
+	 */
+	function answerFirm(event: SubmitEvent) {
+		event.preventDefault();
+		let request = view === null ? null : openFirmRequest(view);
+		let intent = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		if (view === null || request === null) return;
+		if (intent === "site") {
+			choose(`build:${request.terms.building}`);
+			siting = request.id;
+		} else if (intent === "later") {
+			setAside = request.id;
+		} else if (intent === "decline") {
+			execute({
+				type: "respond-agreement",
+				actor: view.player,
+				agreement: request.id,
+				accept: false,
+			});
+		} else if (intent === "cancel") {
+			choose("inspect");
+		}
+		void handle.update();
 	}
 
 	/** Takes up sanitation in a game that started without it, from the sewer section's offer. */
@@ -2735,6 +2777,23 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						/>
 					</div>
 				)}
+				{iife(() => {
+					let request = view === null ? null : openFirmRequest(view);
+					if (request === null || connecting !== null || damming !== null) return null;
+					if (siting === request.id) {
+						return (
+							<div mix={[...topPanel(), on("submit", (event) => answerFirm(event))]}>
+								<FirmSiting locale={locale} agreement={request} />
+							</div>
+						);
+					}
+					if (tool !== "inspect" || setAside === request.id) return null;
+					return (
+						<div mix={[...topPanel(), on("submit", (event) => answerFirm(event))]}>
+							<FirmRequestCard locale={locale} agreement={request} />
+						</div>
+					);
+				})}
 				{iife(() => {
 					if (view === null || connecting !== null || !RECEPTION_TOOLS.has(tool)) return null;
 					let agreement = waterAgreement(view);
@@ -4592,6 +4651,9 @@ function summarize(locale: Locale, command: Command): string {
 	}
 	if (command.type === "place-building") {
 		return t("summary.placed", { building: buildingName(locale, command.building) });
+	}
+	if (command.type === "respond-agreement" && command.site !== undefined) {
+		return t("firmRequest.accepted");
 	}
 	if (command.type === "borrow")
 		return t("summary.borrowed", { amount: locale.money(command.amount) });
