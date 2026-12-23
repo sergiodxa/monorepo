@@ -471,6 +471,52 @@ router.get("/orders/:id", (context) => {
 });
 ```
 
+## Performance
+
+Each row times one call against i18next, `@formatjs/intl` (the translator under react-intl) and,
+for `Trans`, react-i18next. All but the `Trans` row read 1,000 Spanish messages under dotted keys
+such as `pages.page7.text3`, written in each library's own syntax.
+
+- **translate**: format keys of one kind of message 10,000 or 100,000 times, cycling through
+  every key of that kind.
+- **through the fallback**: the same for plain text only the fallback language has.
+  `@formatjs/intl` holds one language's messages, so it sits this row out.
+- **a page**: 200 requests of 200 messages each, 14 in 20 plain text, 4 with two variables and
+  2 plurals. This package creates a translator per request, i18next calls `getFixedT` per request
+  and `@formatjs/intl` reuses one instance per language.
+- **`Trans`**: render 5,000 messages with a link to HTML through each library's `Trans`, with
+  the server renderer it is written for: `remix/component` here and React's `renderToString`, in
+  its production build, for react-i18next. The row times translating and rendering together.
+
+Every library produces the same text for every message, checked before timing, with i18next's HTML
+escaping turned off, and both `Trans` render the same HTML once the empty comments React writes
+between text nodes are removed. Messages compile on first use, so the rows time a warm cache, as a
+server sees after its first requests.
+
+<!-- bench:start -->
+
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.5.0 and Node 26.15.1 on 2026-12-23, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+
+| Bun 1.5.0                               | @sdxc/i18n | i18next 27.2.16 | @formatjs/intl 6.2.3 | react-i18next 18.0.4 + React |
+| --------------------------------------- | ---------: | --------------: | -------------------: | ---------------------------: |
+| translate plain text ×100,000           |  1.4 (1.7) |     51.3 (62.5) |          50.5 (58.8) |                              |
+| translate two string variables ×100,000 |  7.6 (7.8) |   121.2 (133.8) |          62.5 (64.8) |                              |
+| translate a plural ×10,000              |  4.1 (4.4) |     24.8 (26.5) |          15.8 (16.7) |                              |
+| translate through the fallback ×100,000 |  1.4 (1.7) |     79.0 (87.3) |                      |                              |
+| translate a page of 200 messages ×200   |  3.3 (3.9) |     41.7 (44.7) |          30.7 (40.4) |                              |
+| render 5,000 Trans to HTML              |  4.5 (5.8) |                 |                      |                  26.7 (29.6) |
+
+| Node 26.15.1                            | @sdxc/i18n | i18next 27.2.16 | @formatjs/intl 6.2.3 | react-i18next 18.0.4 + React |
+| --------------------------------------- | ---------: | --------------: | -------------------: | ---------------------------: |
+| translate plain text ×100,000           |  1.7 (1.8) |     65.1 (90.8) |          48.1 (53.7) |                              |
+| translate two string variables ×100,000 |  8.3 (8.5) |   113.8 (125.4) |          66.6 (74.5) |                              |
+| translate a plural ×10,000              |  4.1 (4.1) |     22.9 (24.6) |          16.8 (17.1) |                              |
+| translate through the fallback ×100,000 |  1.7 (2.1) |   107.4 (113.4) |                      |                              |
+| translate a page of 200 messages ×200   |  3.3 (4.0) |     39.7 (53.7) |          29.4 (37.3) |                              |
+| render 5,000 Trans to HTML              |  4.4 (5.6) |                 |                      |                  35.2 (41.3) |
+
+<!-- bench:end -->
+
 ## Versioning
 
 Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
