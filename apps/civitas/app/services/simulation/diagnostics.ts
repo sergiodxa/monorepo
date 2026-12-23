@@ -17,7 +17,7 @@ import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
 import type { CommuteOpinionReport, DistrictCommuteOpinion } from "./opinion";
 import type { RenewalCandidate } from "./renewal";
-import type { RiverGrade } from "./river-quality";
+import type { RiverGrade, RiverReach } from "./river-quality";
 import type { ServiceAccess } from "./service-pull";
 import type { WasteReport } from "./waste";
 
@@ -319,6 +319,8 @@ export interface Diagnostics {
 export interface RiverQualityReport {
 	/** mg/L at every column the river spans, westmost first from `start`. */
 	profile: { start: number; bod: number[] };
+	/** Every 100 m stretch, westmost first, with its first and last column, mg/L and grade. */
+	reaches: RiverReach[];
 	/** Each water intake on the river, by building id: its upkeep factor for treatment, 1 to 2. */
 	intakes: Record<string, { treatment: number; grade: RiverGrade }>;
 }

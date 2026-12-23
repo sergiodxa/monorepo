@@ -297,6 +297,8 @@ describe("river quality", () => {
 
 		let report = sim.world.diagnostics.riverQuality;
 		expect(report?.profile).toEqual(riverProfile(sim.world));
+		expect(report?.reaches).toEqual(riverReaches(sim.world));
+		expect(report?.reaches[0]?.from).toBe(report?.profile.start);
 		expect(report?.intakes[pump.id]).toEqual({
 			treatment: intakeTreatment(sim.world, pump),
 			grade: "good",

@@ -181,6 +181,7 @@ describe("intakeRows", () => {
 			...view.diagnostics,
 			riverQuality: {
 				profile: { start: 0, bod: [2, 9] },
+				reaches: [],
 				intakes: {
 					"b-dirty": { treatment: 1.4, grade: "poor" },
 					"b-clean": { treatment: 1, grade: "good" },

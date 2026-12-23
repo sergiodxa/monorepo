@@ -308,7 +308,7 @@ export function riverReport(world: World): RiverQualityReport | null {
 		if (bod === null) continue;
 		intakes[building.id] = { treatment: treatmentFactor(bod), grade: riverGrade(bod) };
 	}
-	return { profile, intakes };
+	return { profile, reaches: riverReaches(world), intakes };
 }
 
 /** How water with `bod` mg/L of oxygen demand reads. */
