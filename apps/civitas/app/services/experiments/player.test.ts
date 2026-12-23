@@ -8,6 +8,7 @@
 
 import { expect, test } from "vitest";
 
+import type { StepRejection } from "~/app/services/simulation/opening";
 import type { GameSettings } from "~/app/services/simulation/settings";
 
 import { DAY, MONTH } from "~/app/services/simulation/calendar";
@@ -17,6 +18,7 @@ import { levelFor } from "~/app/services/simulation/elevation";
 import { Simulation } from "~/app/services/simulation/engine";
 import { layoutGridCity } from "~/app/services/simulation/opening";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
+import { unseweredStreets } from "~/app/services/simulation/sewerage";
 import { firmWaterShare } from "~/app/services/simulation/water-sources";
 import { DEFAULT_CONFIG } from "~/app/services/simulation/world";
 
@@ -29,6 +31,8 @@ import {
 	placeWithStreets,
 	playMonth,
 	playMonths,
+	sewerCity,
+	worksCovering,
 	zoneMore,
 } from "./player";
 
@@ -387,3 +391,49 @@ test("a contract too wide for one block gets an empty area of several blocks lai
 	expect(placeWithStreets(sim, "gridContractMedium", rejections)).toBe(true);
 	expect(rejections).toEqual([]);
 }, 60_000);
+
+test("a player in a game asking for dense sewers builds an outfall, then sewers its streets", () => {
+	let sim = Simulation.create(
+		{
+			seed: "well-run",
+			settings: { ...DEFAULT_CONFIG.settings, landIncome: "spendable", sewerRequirement: "dense" },
+		},
+		{ trackChanges: false },
+	);
+	layoutGridCity(sim);
+	let world = sim.world;
+	let account = world.data.governments[world.data.player.government]?.account ?? "";
+	world.transfer(world.data.city.external, account, 50_000_000, "test-grant");
+	let rejections: StepRejection[] = [];
+
+	sewerCity(sim, rejections, 0);
+	let outfalls = [...world.buildings()].filter((building) => building.type === "sewageOutfall");
+	expect(outfalls).toHaveLength(1);
+	expect(unseweredStreets(world).size).toBeGreaterThan(0);
+
+	sewerCity(sim, rejections, 0);
+	expect(rejections).toEqual([]);
+	expect(unseweredStreets(world).size).toBe(0);
+}, 60_000);
+
+test("a player in a game that asks for no sewers builds none", () => {
+	let sim = Simulation.create({ seed: "well-run" }, { trackChanges: false });
+	layoutGridCity(sim);
+	let rejections: StepRejection[] = [];
+
+	sewerCity(sim, rejections, 0);
+
+	expect([...sim.world.buildings()].some((building) => building.type === "sewageOutfall")).toBe(
+		false,
+	);
+});
+
+test("a city's sewage gets lagoons while small and a plant once it outgrows them", () => {
+	let works = ["treatmentPlant", "sewageLagoons", "treatmentPlantSmall"].map(
+		(id) => BUILDING_TYPES[id]!,
+	);
+	expect(worksCovering(works, 600)?.id).toBe("sewageLagoons");
+	expect(worksCovering(works, 3_000)?.id).toBe("treatmentPlantSmall");
+	expect(worksCovering(works, 400_000)?.id).toBe("treatmentPlant");
+	expect(worksCovering([], 600)).toBeNull();
+});

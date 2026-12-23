@@ -139,6 +139,18 @@ export function buildWatersidePump(
 }
 
 /**
+ * Places `building`, a type that stands beside water such as a sewage outfall, on the nearest
+ * lot by water the city's networks reach, searched like the starter pump so one map always gets
+ * the same site.
+ */
+export function buildBesideWater(
+	sim: Simulation,
+	building: string,
+): Result<CommandReceipt, CommandRejected> {
+	return buildReached(sim, building, false);
+}
+
+/**
  * Takes up a water offer for the player: grows the standing works it names, or lays a street to
  * the nearest lot the offer's type may stand on, beside the sea for a coastal offer, and places
  * it there. Searched like the starter pump, so one map always gets the same site.

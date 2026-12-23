@@ -25,11 +25,18 @@ import { ROAD, ZONE } from "~/app/services/simulation/catalog";
 import { elevationAt } from "~/app/services/simulation/elevation";
 import { parcelsOnOffer } from "~/app/services/simulation/land-sales";
 import {
+	buildBesideWater,
 	buildRoad,
 	buildWatersidePump,
 	lotsBeside,
 	starterLayout,
 } from "~/app/services/simulation/layouts";
+import {
+	laysSewers,
+	sanitationModelled,
+	sewerageOf,
+	unseweredStreets,
+} from "~/app/services/simulation/sewerage";
 import { constructionFigures, figuresOf } from "~/app/services/simulation/technology";
 import { networkKind } from "~/app/services/simulation/utility-networks";
 import { runningCost, wageRates } from "~/app/services/simulation/wages";
@@ -113,11 +120,31 @@ export interface WellRunOptions {
 	/** Whether it adds water sources, so a run can measure a city that neglects its water. */
 	water?: boolean;
 	/**
+	 * Whether it builds sewers where the game asks for them: from 4,000 residents in a game whose
+	 * sewer requirement is not "nowhere", an outfall, sewers under the streets, then treatment.
+	 * @default true
+	 */
+	sewers?: boolean;
+	/**
 	 * Whether it opens an institute from 5,000 residents and a university from 30,000, so a run
 	 * can measure what higher education does to a city; off unless asked.
 	 */
 	higherEducation?: boolean;
 }
+
+/** The residents from which a player sewers its city, when the game asks for sewers at all. */
+export const SEWER_FROM = 4_000;
+
+/** The outfall the player builds first, and the treatment works it adds as sewage outgrows them. */
+const OUTFALL = "sewageOutfall";
+const TREATMENT_WORKS: readonly string[] = [
+	"sewageLagoons",
+	"treatmentPlantSmall",
+	"treatmentPlant",
+];
+
+/** Share of its works' capacity a sewer network may fill before the player adds treatment. */
+const TREATMENT_HEADROOM = 0.9;
 
 /** The residents from which a player opening higher education builds each kind. */
 const HIGHER_FROM: ReadonlyArray<{ type: string; residents: number }> = [
@@ -192,6 +219,7 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 	if (services && primary !== undefined && primary.unreached + primary.full > UNSERVED_CARE) {
 		if (staffed(sim, "clinic") && affords(sim, "clinic")) place(sim, "clinic", rejections);
 	}
+	if (options.sewers ?? true) sewerCity(sim, rejections);
 	for (let report of reports) {
 		let zone = ZONE_FOR_MARKET[report.market];
 		if (zone === undefined || report.zone !== zone) continue;
@@ -205,6 +233,74 @@ export function playMonth(sim: Simulation, options: WellRunOptions = {}): StepRe
 		for (let block = 0; block < blocks; block++) zoneMore(sim, zone, rejections);
 	}
 	return rejections;
+}
+
+/**
+ * Sewers the city once it passes `from` residents in a game that asks for sewers: an outfall
+ * beside water first, then sewers under every street, or the neighbourhoods developers wait on
+ * when the whole city costs more than the reserve allows, then the treatment its sewage needs.
+ */
+export function sewerCity(sim: Simulation, rejections: StepRejection[], from = SEWER_FROM): void {
+	let world = sim.world;
+	if (!sanitationModelled(world) || world.data.config.settings.sewerRequirement === "nowhere") {
+		return;
+	}
+	if (world.data.stats.population < from) return;
+	let account = world.data.governments[world.data.player.government]?.account ?? "";
+	if (!laysSewers(world, account)) {
+		if (!affords(sim, OUTFALL)) return;
+		let built = buildBesideWater(sim, OUTFALL);
+		if (isFailure(built)) rejections.push(refusal(OUTFALL, built.error));
+		return;
+	}
+	sewerStreets(sim, rejections);
+	addTreatment(sim, rejections);
+}
+
+/** Lays sewers under the whole city's unsewered streets, or else under each waiting neighbourhood. */
+function sewerStreets(sim: Simulation, rejections: StepRejection[]): void {
+	if (unseweredStreets(sim.world).size === 0) return;
+	let waiting = sim.world.diagnostics.development.flatMap((report) =>
+		report.sewer === undefined ? [] : Object.keys(report.sewer.waiting),
+	);
+	for (let neighbourhood of [undefined, ...new Set(waiting)]) {
+		if (neighbourhood === "") continue;
+		let command: Command = { type: "sewer-neighbourhood", actor: sim.player, neighbourhood };
+		let preview = sim.preview(command);
+		if (isFailure(preview) || !affordsCost(sim, preview.data.cost)) continue;
+		let laid = sim.execute(command);
+		if (isFailure(laid)) rejections.push(refusal("sewers", laid.error));
+		if (neighbourhood === undefined) return;
+	}
+}
+
+/** Adds the smallest treatment works that covers the largest network's untreated sewage. */
+function addTreatment(sim: Simulation, rejections: StepRejection[]): void {
+	let network = sewerageOf(sim.world).networks[0];
+	if (network === undefined || network.collected <= network.capacity * TREATMENT_HEADROOM) return;
+	let types = TREATMENT_WORKS.flatMap((id) => {
+		let type = sim.world.content.buildings[id];
+		return type === undefined ? [] : [type];
+	});
+	let works = worksCovering(types, network.collected / TREATMENT_HEADROOM - network.capacity);
+	if (works === null) return;
+	if (!affords(sim, works.id)) {
+		rejections.push({ step: works.id, code: "reserve", message: `No reserve for ${works.id}` });
+		return;
+	}
+	placeWithStreets(sim, works.id, rejections);
+}
+
+/**
+ * The smallest of `works` that treats `need` m³ a day, or the largest when none does, so a city
+ * adds lagoons while its sewage is small and a plant once it outgrows them; null with none.
+ */
+export function worksCovering(works: BuildingType[], need: number): BuildingType | null {
+	let byCapacity = [...works].sort(
+		(a, b) => (a.capabilities.wastewaterTreatment ?? 0) - (b.capabilities.wastewaterTreatment ?? 0),
+	);
+	let covering = byCapacity.find((type) => (type.capabilities.wastewaterTreatment ?? 0) >= need);
+	return covering ?? byCapacity.at(-1) ?? null;
 }
 
 /** The player's treasury and the ledger of its last closed month. */
@@ -482,6 +578,19 @@ function affords(sim: Simulation, type: string): boolean {
 	let price = cost.constructionCost * 100;
 	let fromFund = Math.min(world.balance(capitalAccountOf(account)), price);
 	return world.balance(account) - (price - fromFund) >= reserve * 100;
+}
+
+/**
+ * Whether the player can pay `cost` centavos of work, its capital fund first, and still keep a
+ * year of its running costs in the treasury.
+ */
+function affordsCost(sim: Simulation, cost: number): boolean {
+	let world = sim.world;
+	let account = world.data.governments[world.data.player.government]?.account;
+	if (account === undefined) return false;
+	let reserve = monthlyUpkeep(sim, account) * RESERVE_MONTHS * 100;
+	let fromFund = Math.min(world.balance(capitalAccountOf(account)), cost);
+	return world.balance(account) - (cost - fromFund) >= reserve;
 }
 
 /** Whether the player's treasury and capital fund together cover `type`'s construction. */
