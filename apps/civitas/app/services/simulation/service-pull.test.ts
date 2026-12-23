@@ -27,8 +27,23 @@ describe("service access", () => {
 		expect(clean).toMatchObject({ clean: 1, pull: 1, leaving: 0 });
 		expect(dirty.pull).toBeCloseTo(1 - WASTE_WEIGHT, 3);
 		expect(dirty.leaving).toBeGreaterThan(0);
-		expect(felt.pull).toBeCloseTo(1 - FELT_RULES.waste, 3);
-		expect(felt.leaving).toBeCloseTo(FELT_RULES.waste * FELT_RULES.departure, 5);
+		expect(felt.pull).toBeCloseTo(1 - FELT_RULES.wasteRepel, 3);
+		expect(felt.leaving).toBeCloseTo(FELT_RULES.wasteDeparture, 5);
+	});
+
+	test("under felt rules a buried town turns newcomers away and loses homes whatever its size", () => {
+		let town = serviceAccess(stats(100, 100), 2_000, "felt", { school: 1, care: 1 }, 0);
+
+		expect(town.pull).toBeLessThan(0.05);
+		expect(town.settling).toBeLessThan(0.05);
+		expect(town.leaving).toBeCloseTo(FELT_RULES.wasteDeparture, 5);
+	});
+
+	test("a few streets waiting a day or two for collection barely touch arrivals or homes", () => {
+		let late = serviceAccess(stats(100, 100), 2_000, "felt", { school: 1, care: 1 }, 0.98);
+
+		expect(late.pull).toBeGreaterThan(0.97);
+		expect(late.leaving).toBeLessThan(0.0005);
 	});
 
 	test("a city with every pupil seated and all care given keeps every arrival and every home", () => {

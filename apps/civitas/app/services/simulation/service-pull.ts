@@ -37,8 +37,17 @@ export const FELT_RULES = {
 	scale: 3_000,
 	school: 0.7,
 	care: 0.45,
-	waste: 0.15,
+	/**
+	 * Share of arrivals a city buried in its own uncollected waste turns away at any size, past the
+	 * floor work keeps: families see the piles before they see the jobs.
+	 */
+	wasteRepel: 0.97,
 	departure: 0.015,
+	/**
+	 * Share of homes a week, before the game's departure share, that leave a city buried in its own
+	 * uncollected waste: such a city shrinks a few percent a year for as long as the piles stay.
+	 */
+	wasteDeparture: 0.022,
 	/** Share of the pull a city keeps however short its services: work still draws newcomers. */
 	floor: 0.25,
 	/** Weeks for word of a shortfall to travel 95% of the way to the families choosing. */
@@ -134,30 +143,23 @@ export function serviceAccess(
 	let heard = repute ?? { school, care };
 	let squared = residents <= 0 ? 0 : residents * residents;
 	let weight = squared / (squared + FELT_RULES.scale * FELT_RULES.scale);
-	let lacking = feltLacking(heard, clean);
+	let lacking = feltLacking(heard);
+	let repelled = 1 - (1 - clean) * FELT_RULES.wasteRepel;
 	return {
 		school,
 		care,
 		clean,
 		weight,
-		pull: Math.max(FELT_RULES.floor, 1 - weight * lacking),
-		leaving: weight * lacking * FELT_RULES.departure,
+		pull: Math.max(FELT_RULES.floor, 1 - weight * lacking) * repelled,
+		leaving: weight * lacking * FELT_RULES.departure + (1 - clean) * FELT_RULES.wasteDeparture,
 		repute: heard,
-		settling: Math.max(FELT_RULES.floor, 1 - weight * feltLacking({ school, care }, clean)),
+		settling: Math.max(FELT_RULES.floor, 1 - weight * feltLacking({ school, care })) * repelled,
 	};
 }
 
-/**
- * Share of the pull lost at full weight for the shares families believe in and the waste they
- * see, under felt rules.
- */
-function feltLacking(shares: ServiceRepute, clean: number): number {
-	return Math.min(
-		1,
-		FELT_RULES.school * (1 - shares.school) +
-			FELT_RULES.care * (1 - shares.care) +
-			FELT_RULES.waste * (1 - clean),
-	);
+/** Share of the pull lost at full weight for the school and care families believe in, under felt rules. */
+function feltLacking(shares: ServiceRepute): number {
+	return Math.min(1, FELT_RULES.school * (1 - shares.school) + FELT_RULES.care * (1 - shares.care));
 }
 
 /**

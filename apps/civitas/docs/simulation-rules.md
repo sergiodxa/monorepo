@@ -909,10 +909,18 @@ as served and one without a health post does not. Services weigh with the square
 `residents² / (residents² + 3,000²)`: 10% at 1,000 residents, half at 3,000, 92% at 10,000.
 
 ```text
-shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care) + 0.15 × (1 − clean))
-pull      = max(0.25, 1 − weight × shortfall)
-leaving   = weight × shortfall × 0.015   (weekly share of households)
+shortfall = min(1, 0.7 × (1 − school) + 0.45 × (1 − care))
+repelled  = 1 − 0.97 × (1 − clean)
+pull      = max(0.25, 1 − weight × shortfall) × repelled
+leaving   = weight × shortfall × 0.015 + 0.022 × (1 − clean)   (weekly share of households)
 ```
+
+Uncollected waste is judged apart from schools and care, at any size, since families see the
+piles in the street: a city buried in its own waste turns nearly every newcomer away, work or
+not, and loses households until it shrinks a few percent a year (6,000 residents fall to 5,400
+over four years on the default map). Streets waiting a day or two count for little, since
+`clean` weighs each district by how dirty it is; once collection resumes, families come back
+within a year.
 
 A town without schools or care keeps at least a quarter of the newcomers it would draw
 (`FELT_RULES.floor`), so it ends up smaller but keeps growing: on the default map one with no
