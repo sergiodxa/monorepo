@@ -404,6 +404,13 @@ const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste", 
 export const WASTE_SHARE_OF_STREETS = 0.6;
 
 /**
+ * Share of approval waste collection takes on top, in proportion to the square of how dirty the
+ * city has lived lately: a day's delay barely registers, while a city buried in its rubbish makes
+ * collection what residents judge their government by.
+ */
+export const WASTE_CRISIS_SHARE = 0.25;
+
+/**
  * Satisfaction residents add to clean collection when all of the city's waste is sorted for
  * recycling, in proportion to the share that is: a city that recycles pleases them a little.
  */
@@ -425,11 +432,12 @@ function judgeWaste(
 ): { government: string; component: Component; share: number } | null {
 	if (!wasteCollected(world) || world.data.waste === undefined) return null;
 	let holder = holderOf(world.data, world.municipality, "urban-services");
-	let share = WASTE_SHARE_OF_STREETS * streetsShare(world.data.stats.population);
-	if (holder === null || share <= 0) return null;
+	let usual = WASTE_SHARE_OF_STREETS * streetsShare(world.data.stats.population);
+	if (holder === null || usual <= 0) return null;
 	let outcome = 1 - dirtShare(world);
 	let before = world.data.opinion.waste ?? 1;
 	let now = before + WASTE_MEMORY * (outcome - before);
+	let share = usual + WASTE_CRISIS_SHARE * (1 - now) ** 2;
 	world.data.opinion.waste = now;
 	let sorted = world.data.waste.sorted ?? 0;
 	let pleased = Math.min(1, satisfaction("waste", now, 1) + RECYCLING_PRAISE * sorted);

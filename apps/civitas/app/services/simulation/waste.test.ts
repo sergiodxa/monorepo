@@ -505,13 +505,30 @@ describe("approval", () => {
 		updateOpinion(world);
 		let clean = world.data.opinion.governments[government]!;
 		world.data.waste!.dirt = { [String(districtOf(world, home))]: 1 };
-		for (let month = 0; month < 6; month++) updateOpinion(world);
+		for (let month = 0; month < 24; month++) updateOpinion(world);
 
 		let dirty = world.data.opinion.governments[government]!;
 
 		expect(clean.components.waste?.satisfaction).toBeCloseTo(0.5);
 		expect(dirty.components.waste?.satisfaction).toBeLessThan(0.1);
-		expect(dirty.approval).toBeLessThan(clean.approval - 0.02);
+		expect(dirty.approval).toBeLessThan(clean.approval - 0.15);
+	});
+
+	test("weighs a day's delay barely more than clean streets, and a buried city most of all", () => {
+		let sim = createSmallWorld({ settings: PRESETS.realistic }, { trackChanges: false });
+		let world = sim.world;
+		let home = place(world, "house", 2, 2, { residents: 1_000 });
+		world.data.stats.population = 1_000;
+		world.data.population[world.municipality]!.cohorts = [0, 0, 300, 400, 300, 0, 0];
+		let government = world.data.player.government;
+		updateOpinion(world);
+		let clean = world.data.opinion.governments[government]!.approval;
+		world.data.waste!.dirt = { [String(districtOf(world, home))]: 0.05 };
+		for (let month = 0; month < 6; month++) updateOpinion(world);
+
+		let late = world.data.opinion.governments[government]!.approval;
+
+		expect(late).toBeGreaterThan(clean - 0.02);
 	});
 });
 

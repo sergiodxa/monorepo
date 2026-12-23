@@ -380,8 +380,9 @@ where the city collects its own:
   a full site keeps half its effect, and an open dump also puts 1.5 kg PM2.5 and 0.5 kg NOx a
   day into the air.
 - **Approval** gains a `waste` component, judged like the streets against regular collection
-  with about three months' memory, at 0.6 of the streets' weight, and held against whoever
-  holds urban-services.
+  with about three months' memory, at 0.6 of the streets' weight plus 0.25 × (1 − clean)², and
+  held against whoever holds urban-services: a day's delay barely registers, while a city
+  buried in its rubbish for months falls to an approval around a third.
 
 A **sorting and recycling plant** (2,000,000, 8,000 a month, 30 staff, 150 t a day) takes the
 trucks' loads before any landfill or dump. It sells a fifth as materials at 50 a tonne
