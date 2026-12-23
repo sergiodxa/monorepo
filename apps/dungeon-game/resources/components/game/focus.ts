@@ -1,0 +1,169 @@
+/**
+ * Moves around an open menu without a mouse. The gamepad and the arrow keys do the same: up and down
+ * change of control, left and right change its value, and a button presses it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { iife } from "@sdxc/iife";
+
+import type { PadState } from "./input";
+
+import { PAD } from "./input";
+
+/** How far the stick leans to move once, and how far back it comes before it can move again. */
+const LEAN = { on: 0.55, off: 0.35 } as const;
+
+/** Seconds a direction is held before it repeats, and between repeats. */
+const REPEAT = { first: 0.4, next: 0.13 } as const;
+
+const DIRECTIONS = [PAD.up, PAD.down, PAD.left, PAD.right] as const;
+
+/** One of the arrows of the gamepad. */
+type Direction = (typeof DIRECTIONS)[number];
+
+/** The arrow of the gamepad each key stands for. */
+const ARROW_KEYS: Readonly<Record<string, Direction>> = {
+	ArrowUp: PAD.up,
+	ArrowDown: PAD.down,
+	ArrowLeft: PAD.left,
+	ArrowRight: PAD.right,
+};
+
+/** The direction a gamepad points to, by its arrows or by the side its left stick leans to most. */
+export function directionOf(pad: PadState, before: Direction | null = null): Direction | null {
+	let held = DIRECTIONS.find((button) => pad.buttons[button]?.pressed === true);
+	if (held !== undefined) return held;
+	let x = pad.axes[0] ?? 0;
+	let y = pad.axes[1] ?? 0;
+	let sideways = Math.abs(x) > Math.abs(y);
+	let lean = Math.max(Math.abs(x), Math.abs(y));
+	let leaning = iife(() => {
+		if (sideways) return x < 0 ? PAD.left : PAD.right;
+		return y < 0 ? PAD.up : PAD.down;
+	});
+	return lean > (leaning === before ? LEAN.off : LEAN.on) ? leaning : null;
+}
+
+/** Turns a held direction into single moves, so a stick steps through a menu like the arrows do. */
+export class MenuPad {
+	#direction: Direction | null = null;
+	#wait = 0;
+
+	/** The buttons that count as pressed in this frame, with the stick and the repeats as arrows. */
+	read(pad: PadState | null, pressed: ReadonlySet<number>, seconds: number): ReadonlySet<number> {
+		let direction = pad === null ? null : directionOf(pad, this.#direction);
+		let moves = new Set([...pressed].filter((button) => !isDirection(button)));
+		this.#wait -= seconds;
+		let isNew = direction !== this.#direction;
+		this.#direction = direction;
+		if (direction === null || (!isNew && this.#wait > 0)) return moves;
+		this.#wait = isNew ? REPEAT.first : REPEAT.next;
+		return moves.add(direction);
+	}
+
+	/** Ignores a direction already held, so walking into a menu moves nothing until it is released. */
+	hush(pad: PadState | null): void {
+		this.#direction = pad === null ? null : directionOf(pad, this.#direction);
+		this.#wait = Infinity;
+	}
+}
+
+/** Whether a button is one of the arrows. */
+function isDirection(button: number): boolean {
+	return DIRECTIONS.some((direction) => direction === button);
+}
+
+/** The place a number of stops away, staying inside the ends; the first one when there is none yet. */
+export function nextStop(current: number, by: number, count: number): number {
+	return current === -1 ? 0 : Math.min(count - 1, Math.max(0, current + by));
+}
+
+/** The menu in front of the others: they stand on the page in the order they can cover each other. */
+export function frontMenu(): HTMLDialogElement | null {
+	return [...document.querySelectorAll<HTMLDialogElement>("dialog[open]")].at(-1) ?? null;
+}
+
+/** The controls the focus stops at; of each list of radio buttons, only the one picked. */
+function stopsOf(root: HTMLElement): HTMLElement[] {
+	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select");
+	return [...controls].filter((control) => {
+		if (control.closest("[hidden]") !== null || control.matches(":disabled")) return false;
+		return !(control instanceof HTMLInputElement) || control.type !== "radio" || control.checked;
+	});
+}
+
+/** Moves to the control a number of places away, stopping at the ends. */
+function moveFocus(root: HTMLElement, by: number): void {
+	let stops = stopsOf(root);
+	let current = stops.findIndex((stop) => stop === document.activeElement);
+	let next = stops[nextStop(current, by, stops.length)];
+	next?.focus({ focusVisible: true });
+	next?.scrollIntoView({ block: "nearest" });
+}
+
+/** Picks the radio button beside one, around the ends of its list. */
+function moveChoice(current: HTMLInputElement, by: number): void {
+	let list = [...(current.closest("fieldset")?.querySelectorAll("input") ?? [])];
+	let next = list[(list.indexOf(current) + by + list.length) % list.length];
+	next?.focus({ focusVisible: true });
+	next?.click();
+}
+
+/** Opens the part of a menu beside the one open, leaving the pointer for the page to place. */
+function moveTab(root: HTMLElement, by: number): void {
+	let tabs = [...root.querySelectorAll<HTMLInputElement>("[data-tabs] input")];
+	let open = tabs.findIndex((tab) => tab.checked);
+	if (open !== -1) tabs[(open + by + tabs.length) % tabs.length]!.click();
+}
+
+/**
+ * Changes the value of the focused control: the next choice, one notch of a slider, or a switch. On a
+ * button, which has no value, it changes the part of the menu that is open.
+ */
+function moveValue(root: HTMLElement, by: 1 | -1): void {
+	let current = document.activeElement;
+	if (!(current instanceof HTMLInputElement)) {
+		moveTab(root, by);
+		return;
+	}
+	if (current.type === "radio") moveChoice(current, by);
+	if (current.type === "checkbox" && current.checked !== by > 0) current.click();
+	if (current.type === "range") {
+		let before = current.value;
+		if (by > 0) current.stepUp();
+		else current.stepDown();
+		if (current.value === before) return;
+		current.dispatchEvent(new Event("input", { bubbles: true }));
+		current.dispatchEvent(new Event("change", { bubbles: true }));
+	}
+}
+
+/** Applies the gamepad buttons that just went down to a menu. */
+export function steerMenu(root: HTMLElement, pressed: ReadonlySet<number>): void {
+	if (pressed.has(PAD.down)) moveFocus(root, 1);
+	if (pressed.has(PAD.up)) moveFocus(root, -1);
+	if (pressed.has(PAD.right)) moveValue(root, 1);
+	if (pressed.has(PAD.left)) moveValue(root, -1);
+	if (!pressed.has(PAD.cross)) return;
+	let current = document.activeElement;
+	if (current instanceof HTMLElement && current !== root && root.contains(current)) current.click();
+	else moveFocus(root, 0);
+}
+
+/**
+ * Applies a key to a menu, answering whether it used it. Enter also presses what a browser only
+ * presses with the space bar; on buttons it already works, so it is left to the browser.
+ */
+export function steerMenuWithKey(root: HTMLElement, code: string): boolean {
+	let direction = ARROW_KEYS[code];
+	if (direction !== undefined) {
+		steerMenu(root, new Set([direction]));
+		return true;
+	}
+	let current = document.activeElement;
+	if (code !== "Enter" || !(current instanceof HTMLInputElement)) return false;
+	if (current.type !== "range") current.click();
+	return true;
+}
