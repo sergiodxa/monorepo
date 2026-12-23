@@ -821,25 +821,25 @@ call lasts a few milliseconds.
 
 <!-- bench:start -->
 
-Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-15, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+Median milliseconds per call, with the 95th percentile in parentheses; lower is better. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.5.0 and Node 26.15.1 on 2026-12-23, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Bun 1.4.5                                 | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
+| Bun 1.5.0                                 | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
 | ----------------------------------------- | -------------: | ------------: | -----------------: | --------------------: | -------------------------------: | ----------------: | -----------------: | ------------------------: |
-| post to HTML (1.5 KB) ×100                |      3.6 (4.1) |   12.1 (12.6) |          4.6 (5.1) |          92.0 (103.9) |                    117.0 (126.0) |                   |                    |                           |
-| guide to HTML (12 KB) ×10                 |      2.7 (3.2) |     8.1 (8.8) |          3.4 (3.7) |           66.3 (75.7) |                      81.4 (91.8) |                   |                    |                           |
-| reference page to HTML (130 KB)           |      3.5 (4.9) |    9.2 (10.2) |          4.1 (5.0) |           73.2 (81.7) |                      82.2 (93.7) |                   |                    |                           |
-| guide to a tree (12 KB) ×10               |      2.4 (3.0) |     7.9 (8.4) |          2.5 (2.8) |                       |                      74.3 (87.3) |                   |                    |                           |
-| frontmatter of a post ×1,000              |      1.8 (1.9) |               |                    |                       |                                  |         3.4 (3.7) |          4.1 (4.3) |                           |
-| post with components to HTML (1.5 KB) ×50 |      2.3 (2.6) |               |                    |                       |                                  |                   |                    |               87.1 (99.0) |
+| post to HTML (1.5 KB) ×100                |      4.3 (5.1) |     6.9 (7.9) |          4.4 (5.1) |           57.8 (67.1) |                      76.7 (85.4) |                   |                    |                           |
+| guide to HTML (12 KB) ×10                 |      2.8 (3.6) |     4.9 (5.1) |          3.1 (3.3) |           39.6 (44.3) |                      56.3 (59.3) |                   |                    |                           |
+| reference page to HTML (130 KB)           |      3.4 (4.6) |     5.7 (7.6) |          4.0 (5.1) |           45.0 (53.0) |                      58.7 (70.1) |                   |                    |                           |
+| guide to a tree (12 KB) ×10               |      2.4 (3.2) |     4.9 (6.3) |          2.6 (3.0) |                       |                      48.6 (64.1) |                   |                    |                           |
+| frontmatter of a post ×1,000              |      1.4 (1.7) |               |                    |                       |                                  |         3.4 (3.9) |          3.8 (4.8) |                           |
+| post with components to HTML (1.5 KB) ×50 |      2.4 (2.9) |               |                    |                       |                                  |                   |                    |               62.9 (73.2) |
 
-| Node 26.15.0                              | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
+| Node 26.15.1                              | @sdxc/markdown | marked 18.4.2 | markdown-it 15.1.0 | micromark 4.0.3 + gfm | unified 11.0.5 (remark + rehype) | gray-matter 4.0.3 | front-matter 4.0.2 | @mdx-js/mdx 3.1.1 + React |
 | ----------------------------------------- | -------------: | ------------: | -----------------: | --------------------: | -------------------------------: | ----------------: | -----------------: | ------------------------: |
-| post to HTML (1.5 KB) ×100                |      3.8 (4.0) |     7.9 (8.0) |          4.3 (4.7) |          97.4 (108.2) |                    130.0 (132.7) |                   |                    |                           |
-| guide to HTML (12 KB) ×10                 |      2.7 (3.0) |     5.3 (5.5) |          3.2 (3.4) |           76.3 (87.9) |                    109.3 (142.6) |                   |                    |                           |
-| reference page to HTML (130 KB)           |      3.4 (3.9) |     5.7 (6.9) |          3.4 (4.2) |           77.1 (81.7) |                    107.1 (115.9) |                   |                    |                           |
-| guide to a tree (12 KB) ×10               |      2.1 (2.9) |     4.7 (5.2) |          2.4 (2.6) |                       |                      86.5 (95.4) |                   |                    |                           |
-| frontmatter of a post ×1,000              |      1.7 (1.8) |               |                    |                       |                                  |         4.4 (4.6) |          4.6 (4.7) |                           |
-| post with components to HTML (1.5 KB) ×50 |      2.3 (2.3) |               |                    |                       |                                  |                   |                    |             111.3 (123.0) |
+| post to HTML (1.5 KB) ×100                |      3.8 (4.0) |     7.7 (7.9) |          4.3 (4.4) |           50.0 (51.3) |                      80.7 (82.0) |                   |                    |                           |
+| guide to HTML (12 KB) ×10                 |      2.8 (3.1) |     5.3 (5.7) |          3.1 (3.6) |           43.5 (49.7) |                      66.9 (76.6) |                   |                    |                           |
+| reference page to HTML (130 KB)           |      3.5 (4.0) |     7.1 (9.6) |          3.8 (4.6) |           44.0 (51.2) |                      69.3 (85.5) |                   |                    |                           |
+| guide to a tree (12 KB) ×10               |      2.1 (2.6) |     4.8 (5.1) |          2.4 (2.6) |                       |                      54.0 (59.9) |                   |                    |                           |
+| frontmatter of a post ×1,000              |      1.8 (1.9) |               |                    |                       |                                  |         4.7 (5.3) |          4.7 (4.8) |                           |
+| post with components to HTML (1.5 KB) ×50 |      2.3 (2.5) |               |                    |                       |                                  |                   |                    |               77.0 (92.7) |
 
 <!-- bench:end -->
 
