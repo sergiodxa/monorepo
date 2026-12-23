@@ -10,6 +10,7 @@
 import { iife } from "@sdxc/iife";
 
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
+import type { ShapeSummary } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
@@ -102,6 +103,8 @@ export interface Scene {
 	landValue?: { map: LandValueMap; range: LandValueRange } | null;
 	/** The engine's sewerage on the last day asked for, drawn while `sewerage` is on. */
 	sewerage?: Sewerage | null;
+	/** The ground the shaping tool would move, as the engine last previewed it. */
+	shaping?: ShapeSummary | null;
 	/** The bus line being drawn, as the engine last previewed it, over the city's own lines. */
 	busDraft?: BusLineDraft | null;
 	/** The parcels on offer, outlined while the player buys land, and the one under the pointer. */
@@ -187,6 +190,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	drawBusLines(context, camera, view, scene.busDraft ?? null);
 	drawNeighbourhoods(context, scene, area);
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
+	if (scene.shaping != null) drawShaping(context, scene.camera, scene.shaping);
 	if (scene.feeder != null) drawFeeder(context, camera, scene.feeder);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
 }
@@ -1005,6 +1009,55 @@ function drawGhost(context: CanvasRenderingContext2D, scene: Scene, ghost: Ghost
 		if (camera.zoom >= 6)
 			context.strokeRect(at.x + 0.5, at.y + 0.5, camera.zoom - 1, camera.zoom - 1);
 	}
+}
+
+/**
+ * The shaping preview: ground left higher in amber, lower in blue, the slope graded round the
+ * area hatched over its tint, and each tile that holds its height crossed out in red.
+ */
+export function drawShaping(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	shape: ShapeSummary,
+) {
+	let size = camera.zoom;
+	context.fillStyle = "rgba(245, 159, 0, 0.5)";
+	for (let tile of shape.raised) {
+		let at = worldToScreen(camera, tile);
+		context.fillRect(at.x, at.y, size, size);
+	}
+	context.fillStyle = "rgba(28, 126, 214, 0.5)";
+	for (let tile of shape.lowered) {
+		let at = worldToScreen(camera, tile);
+		context.fillRect(at.x, at.y, size, size);
+	}
+	context.strokeStyle = "rgba(0, 0, 0, 0.45)";
+	context.lineWidth = 1;
+	context.beginPath();
+	for (let tile of shape.slope) {
+		let at = worldToScreen(camera, tile);
+		context.moveTo(at.x, at.y + size);
+		context.lineTo(at.x + size, at.y);
+		if (size >= 8) {
+			context.moveTo(at.x, at.y + size / 2);
+			context.lineTo(at.x + size / 2, at.y);
+			context.moveTo(at.x + size / 2, at.y + size);
+			context.lineTo(at.x + size, at.y + size / 2);
+		}
+	}
+	context.stroke();
+	context.strokeStyle = "rgba(201, 42, 42, 0.95)";
+	context.lineWidth = Math.max(1, size / 8);
+	context.beginPath();
+	for (let tile of shape.blocked) {
+		let at = worldToScreen(camera, tile);
+		let pad = size / 5;
+		context.moveTo(at.x + pad, at.y + pad);
+		context.lineTo(at.x + size - pad, at.y + size - pad);
+		context.moveTo(at.x + size - pad, at.y + pad);
+		context.lineTo(at.x + pad, at.y + size - pad);
+	}
+	context.stroke();
 }
 
 /** Strokes a tile rectangle's border. */

@@ -10,6 +10,7 @@
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
+import type { ShapeMode } from "~/app/services/simulation/ground-shaping";
 
 import { BUILDING_TYPES, RESERVOIR_TYPE, ZONE } from "~/app/services/simulation/catalog";
 import { orthogonalPath, rectFromCorners, rectTiles } from "~/app/services/simulation/geometry";
@@ -61,18 +62,20 @@ export function isDragTool(tool: Tool): boolean {
  * The command a gesture from `anchor` to `current` makes with `tool`, or null for the inspect
  * tool. A building is centered on `current`, so its footprint follows the pointer.
  *
- * @param elevation The metres the grade tool levels its area to.
+ * @param shaping How the ground tool shapes its area, and the metres it levels to.
  */
 export function commandFor(
 	tool: Tool,
 	actor: string,
 	anchor: Point,
 	current: Point,
-	elevation = 0,
+	shaping: { mode: ShapeMode; elevation: number } = { mode: "level", elevation: 0 },
 ): Command | null {
 	if (tool === "road") return { type: "build-road", actor, from: anchor, to: current };
 	if (tool === "grade") {
-		return { type: "grade", actor, area: rectFromCorners(anchor, current), elevation };
+		let area = rectFromCorners(anchor, current);
+		if (shaping.mode !== "level") return { type: "shape-ground", actor, area, mode: shaping.mode };
+		return { type: "shape-ground", actor, area, mode: "level", elevation: shaping.elevation };
 	}
 	if (tool === "demolish") return { type: "demolish", actor, ...current };
 	if (tool === "reservoir") {
@@ -100,7 +103,12 @@ export function commandFor(
 /** Every tile `command` aims at, whether or not the engine would accept it. */
 export function plannedTiles(command: Command): Point[] {
 	if (command.type === "build-road") return orthogonalPath(command.from, command.to);
-	if (command.type === "zone" || command.type === "grade" || command.type === "build-reservoir") {
+	if (
+		command.type === "zone" ||
+		command.type === "grade" ||
+		command.type === "shape-ground" ||
+		command.type === "build-reservoir"
+	) {
 		return [...rectTiles(command.area)];
 	}
 	if (command.type === "demolish") return [{ x: command.x, y: command.y }];

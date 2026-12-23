@@ -347,6 +347,28 @@ describe("SimulationHost", () => {
 		expect(result?.type === "result" && result.tiles).toHaveLength(3);
 	});
 
+	test("previews shaping ground with its slope, what moves and the earth it moves", () => {
+		let { host, messages } = setup();
+		messages.length = 0;
+
+		host.handle({
+			type: "preview",
+			id: 6,
+			command: {
+				type: "shape-ground",
+				actor: "g-ar-caba",
+				area: { x: 20, y: 20, width: 3, height: 3 },
+				mode: "raise",
+			},
+		});
+
+		let result = messages[0];
+		if (result?.type !== "result" || !result.ok) throw new Error("expected an accepted preview");
+		expect(result.shape?.raised.length).toBeGreaterThanOrEqual(9);
+		expect(result.shape?.lowered).toEqual([]);
+		expect(result.shape?.fill).toBeGreaterThan(0);
+	});
+
 	test("stays still at speed 0", () => {
 		let { clock, messages } = setup();
 

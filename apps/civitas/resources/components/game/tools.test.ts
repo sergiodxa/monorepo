@@ -55,12 +55,24 @@ describe("commandFor", () => {
 		});
 	});
 
-	test("grading levels the dragged rectangle to the given height", () => {
-		expect(commandFor("grade", "g", { x: 4, y: 4 }, { x: 2, y: 5 }, 14)).toEqual({
-			type: "grade",
+	test("the ground tool levels the dragged rectangle to the given height", () => {
+		let level = { mode: "level", elevation: 14 } as const;
+		expect(commandFor("grade", "g", { x: 4, y: 4 }, { x: 2, y: 5 }, level)).toEqual({
+			type: "shape-ground",
 			actor: "g",
 			area: { x: 2, y: 4, width: 3, height: 2 },
+			mode: "level",
 			elevation: 14,
+		});
+	});
+
+	test("the ground tool raises, lowers or flattens the rectangle without a height", () => {
+		let raise = { mode: "raise", elevation: 14 } as const;
+		expect(commandFor("grade", "g", { x: 2, y: 4 }, { x: 2, y: 4 }, raise)).toEqual({
+			type: "shape-ground",
+			actor: "g",
+			area: { x: 2, y: 4, width: 1, height: 1 },
+			mode: "raise",
 		});
 	});
 

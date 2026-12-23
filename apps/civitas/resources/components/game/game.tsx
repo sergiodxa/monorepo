@@ -22,10 +22,12 @@ import type {
 	Command,
 	ConnectionOffer,
 	SewerOffers,
+	ShapeSummary,
 	TrunkMain,
 } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
+import type { ShapeMode } from "~/app/services/simulation/ground-shaping";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation/land-value";
 import type { Message } from "~/app/services/simulation/messages";
@@ -206,6 +208,7 @@ import {
 import { SewerOffersPanel } from "./sewer-offers";
 import { SewerageLegend } from "./sewerage-legend";
 import { dayTurned } from "./sewerage-view";
+import { ShapePanel } from "./shape-panel";
 import { ShortcutsDialog } from "./shortcuts-dialog";
 import { snapped } from "./snap";
 import {
@@ -301,6 +304,23 @@ interface Grading {
 	elevation: number;
 }
 
+/** The engine's last answer on shaping the picked area, as the shaping panel shows it. */
+interface ShapeQuote {
+	summary?: ShapeSummary;
+	/** In currency units, also when the city cannot pay it. */
+	price?: number;
+	/** What the city has, in currency units, when that falls short of `price`. */
+	balance?: number;
+	refusal?: string;
+	warnings: string[];
+}
+
+/** The command shaping `grading`'s area in `mode`; only levelling takes its height. */
+function shapeCommand(actor: string, grading: Grading, mode: ShapeMode): Command {
+	if (mode === "level") return { type: "shape-ground", actor, mode, ...grading };
+	return { type: "shape-ground", actor, mode, area: grading.area };
+}
+
 /** Props of the game island. */
 export interface GameProps {
 	/** The game's name, shown in the toolbar. */
@@ -380,6 +400,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let landAsking: { id: number; point: Point } | null = null;
 	let hint: Notice | null = null;
 	let grading: Grading | null = null;
+	/** How the ground tool shapes each area it picks, kept from one area to the next. */
+	let shapeMode: ShapeMode = "level";
+	let shaped: ShapeQuote | null = null;
 	/** Each power type's terms as the worker last quoted them, the month they were asked for, and the request. */
 	let powerTermsById: Record<string, PowerTerms> = {};
 	let powerTermsAt = -1;
@@ -504,6 +527,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodRisk,
 				sewerage,
 				busDraft: busPreview === null ? null : { ...busPreview, replaces: busEditing },
+				shaping: grading === null ? null : (shaped?.summary ?? null),
 				landValue,
 				selection: selected(),
 				feeder:
@@ -732,8 +756,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				floodsHomes,
 			};
 		}
+		if (command.type === "shape-ground") shaped = shapeQuote(message, cost);
 		ghost =
-			command.type === "create-bus-line"
+			command.type === "create-bus-line" || (message.ok && message.shape !== undefined)
 				? null
 				: { ok: message.ok, tiles: message.ok ? (message.tiles ?? []) : plannedTiles(command) };
 		hint = previewHint(
@@ -744,7 +769,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			namesOf(view),
 			toUnits(message.ok ? (message.rightOfWay ?? 0) : 0),
 		);
-		if (damming?.cost != null) hint = null;
+		if (damming?.cost != null || (grading !== null && command.type === "shape-ground")) hint = null;
 		if (command.type === "place-building" && command.connect !== true) {
 			apart =
 				message.ok && message.connection !== undefined
@@ -759,6 +784,27 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		dirty = true;
 		void handle.update();
+	}
+
+	/**
+	 * The shaping panel's figures from the engine's answer: the price stays on the button when the
+	 * only refusal is the city's balance, and any other refusal is said in words.
+	 */
+	function shapeQuote(message: ResultMessage, cost: number): ShapeQuote {
+		let warnings = (message.warnings ?? []).map((warning) => say(locale, namesOf(view), warning));
+		if (message.ok) return { summary: message.shape, price: cost, warnings };
+		let error = message.error;
+		if (error?.code === "insufficient-funds" && error.detail !== undefined) {
+			return {
+				price: toUnits(error.detail.allowed),
+				balance: toUnits(error.detail.measured),
+				warnings,
+			};
+		}
+		return {
+			...(error === undefined ? {} : { refusal: say(locale, namesOf(view), error.reason) }),
+			warnings,
+		};
 	}
 
 	/** Keeps the latest quote of power terms or running costs; an answer to an older ask is dropped. */
@@ -1004,7 +1050,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		elevation = 0,
 	): Command | null {
 		if (tool === "buy-land") return null;
-		return designed(commandFor(tool, world.player, anchor, current, elevation));
+		return designed(
+			commandFor(tool, world.player, anchor, current, { mode: shapeMode, elevation }),
+		);
 	}
 
 	/**
@@ -1054,9 +1102,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * picked area's height while the player edits it, and to the drag's start tile before that.
 	 */
 	function plannedCommand(world: WorldView, hover: Point): Command | null {
-		if (tool === "grade" && grading !== null) {
-			return { type: "grade", actor: world.player, ...grading };
-		}
+		if (tool === "grade" && grading !== null) return shapeCommand(world.player, grading, shapeMode);
 		if (tool === "reservoir" && damming !== null) {
 			return { type: "build-reservoir", actor: world.player, area: damming.area };
 		}
@@ -1078,15 +1124,32 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Levels the picked area to the chosen height. */
 	function applyGrade() {
 		if (grading === null || view === null) return;
-		let command: Command = { type: "grade", actor: view.player, ...grading };
+		let command = shapeCommand(view.player, grading, shapeMode);
 		grading = null;
+		shaped = null;
 		execute(command);
 		void handle.update();
+	}
+
+	/** Switches the shaping mode, applies the change or drops the area, from the panel's buttons. */
+	function shapeAction(event: Event) {
+		let button = event.target instanceof Element ? event.target.closest("button") : null;
+		if (button === null) return;
+		let mode = button.getAttribute("data-shape-mode");
+		if (mode === "level" || mode === "raise" || mode === "lower" || mode === "flatten") {
+			shapeMode = mode;
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
+		if (button.hasAttribute("data-shape-apply")) return applyGrade();
+		if (button.hasAttribute("data-shape-cancel")) return cancelGrade();
 	}
 
 	/** Drops the picked area without grading it. */
 	function cancelGrade() {
 		grading = null;
+		shaped = null;
 		ghost = null;
 		hint = null;
 		previewKey = "";
@@ -2089,6 +2152,42 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			);
 		}
 
+		/** The shaping panel while the ground tool has an area picked, its buttons handled as they bubble. */
+		function shapeWindow() {
+			if (grading === null || view === null) return null;
+			return (
+				<div
+					data-shape-tool
+					mix={[
+						hudSurface(),
+						css({ display: "grid", padding: "0.75rem", borderRadius: "16px" }),
+						on("click", (event) => shapeAction(event)),
+						on("input", (event) => {
+							let field = event.target;
+							if (field instanceof HTMLInputElement && field.matches("[data-grade-height]")) {
+								setGradeElevation(Number(field.value));
+							}
+						}),
+						on("change", (event) => {
+							let field = event.target;
+							if (field instanceof HTMLInputElement && grading !== null) {
+								field.value = String(grading.elevation);
+							}
+						}),
+					]}
+				>
+					<ShapePanel
+						locale={locale}
+						mode={shapeMode}
+						area={grading.area}
+						elevation={grading.elevation}
+						step={view.elevationStep}
+						{...shaped}
+					/>
+				</div>
+			);
+		}
+
 		/** The inspector for the selected tile, as a window on the side of the map away from it. */
 		function inspector() {
 			if (view === null || selection === null) return null;
@@ -2471,52 +2570,6 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						<ConnectionPanel offer={connecting.offer} total={connecting.total} locale={locale} />
 					</div>
 				)}
-				{grading === null || view === null ? null : (
-					<div
-						role="group"
-						aria-label={t("grade.group")}
-						mix={[
-							hudSurface(),
-							css({
-								position: "absolute",
-								insetBlockStart: HUD_INSET,
-								insetInlineStart: "50%",
-								transform: "translateX(-50%)",
-								display: "flex",
-								alignItems: "center",
-								gap: "0.5rem",
-								padding: HUD_INSET,
-								borderRadius: "14px",
-								zIndex: "4",
-							}),
-						]}
-					>
-						<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
-							{t("grade.levelTo", { width: grading.area.width, height: grading.area.height })}
-							<input
-								key={`${grading.area.x},${grading.area.y},${grading.area.width},${grading.area.height}`}
-								type="number"
-								data-grade-height
-								step={view.elevationStep}
-								defaultValue={String(grading.elevation)}
-								mix={[
-									css({ inlineSize: "4.5rem", padding: "0.125rem 0.25rem" }),
-									on("input", (event) => setGradeElevation(Number(event.currentTarget.value))),
-									on("change", (event) => {
-										if (grading !== null) event.currentTarget.value = String(grading.elevation);
-									}),
-								]}
-							/>
-							{t("grade.metres")}
-						</label>
-						<Button type="button" size="sm" mix={on("click", applyGrade)}>
-							{t("grade.apply")}
-						</Button>
-						<Button type="button" size="sm" variant="ghost" mix={on("click", cancelGrade)}>
-							{t("grade.cancel")}
-						</Button>
-					</div>
-				)}
 				<div
 					data-hud-column
 					mix={css({
@@ -2539,6 +2592,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</div>
 					) : null}
 					{busLineWindow()}
+					{shapeWindow()}
 					{side === "start" ? inspector() : null}
 					{shownWindows().map((id) => hudWindow(id))}
 					{view === null || stall === null || stallKey === dismissedHint ? null : (
@@ -3770,6 +3824,13 @@ function topPanel() {
 	];
 }
 
+/** What the notice says after the ground is raised, lowered or flattened. */
+const SHAPED_SUMMARIES = {
+	raise: "summary.raised",
+	lower: "summary.lowered",
+	flatten: "summary.flattened",
+} as const;
+
 /** What the notice says after each bus line command. */
 const BUS_SUMMARIES: Partial<
 	Record<Command["type"], "summary.busCreated" | "summary.busEdited" | "summary.busRemoved">
@@ -3837,15 +3898,15 @@ function previewHint(
 		};
 	}
 	if (error !== undefined) return { ok: false, text: () => say(locale, names, error.reason) };
-	if (command.type === "grade") {
-		let { area, elevation } = command;
+	if (command.type === "shape-ground") {
+		let { area, mode } = command;
 		return {
 			ok: true,
 			text: () =>
-				locale.t("grade.preview", {
+				locale.t("shape.preview", {
+					verb: locale.t(`shape.${mode}`),
 					width: area.width,
 					height: area.height,
-					elevation,
 					cost: signedMoney(locale, cost),
 				}),
 		};
@@ -4214,12 +4275,12 @@ function summarize(locale: Locale, command: Command): string {
 	if (command.type === "upgrade-building") {
 		return t("summary.upgrading", { building: buildingName(locale, command.to) });
 	}
-	if (command.type === "grade") {
-		return t("summary.graded", {
-			width: command.area.width,
-			height: command.area.height,
-			elevation: command.elevation,
-		});
+	if (command.type === "shape-ground") {
+		let { width, height } = command.area;
+		if (command.mode === "level") {
+			return t("summary.leveled", { width, height, elevation: command.elevation ?? 0 });
+		}
+		return t(SHAPED_SUMMARIES[command.mode], { width, height });
 	}
 	if (command.type === "place-building") {
 		return t("summary.placed", { building: buildingName(locale, command.building) });
