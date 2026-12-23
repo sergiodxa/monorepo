@@ -107,7 +107,7 @@ Every section separates two kinds of statement:
 | Use the selected item           | R2                       | F           |
 | Change the selected item        | D-pad left/right         | R           |
 | Map                             | Touchpad                 | Tab         |
-| Pause and inventory             | Options                  | Escape      |
+| Pause and inventory             | Options                  | Q or Escape |
 
 On a touch screen:
 

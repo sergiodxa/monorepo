@@ -30,6 +30,17 @@ const KEYS: Readonly<Record<Button, ReadonlyArray<string>>> = {
 	swap: ["KeyR"],
 };
 
+/**
+ * The keys that open the menu and go back in it. A browser showing the whole screen keeps Escape for
+ * leaving it, so the one above A does the same and is always the game's.
+ */
+const MENU_KEYS: ReadonlyArray<string> = ["Escape", "KeyQ"];
+
+/** Whether a key opens the menu and goes back in it. */
+export function isMenuKey(code: string): boolean {
+	return MENU_KEYS.includes(code);
+}
+
 /** The keys of each direction. */
 const MOVES = {
 	left: ["ArrowLeft"],

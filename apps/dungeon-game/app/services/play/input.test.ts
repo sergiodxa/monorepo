@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { Input, PAD, readKeys, readPad } from "./input";
+import { Input, PAD, readKeys, readPad, isMenuKey } from "./input";
 import { layTouch } from "./touch";
 
 /** A gamepad with some buttons down and the stick at a point. */
@@ -125,4 +125,12 @@ describe("the screen", () => {
 		input.consume();
 		expect(input.read(null).controls.dodge).toBe(false);
 	});
+});
+
+test("the menu has a key besides Escape, which no action uses", () => {
+	let input = new Input();
+
+	expect(["Escape", "KeyQ"].every(isMenuKey)).toBe(true);
+	expect(isMenuKey("KeyA")).toBe(false);
+	expect(input.press("KeyQ")).toBe(false);
 });

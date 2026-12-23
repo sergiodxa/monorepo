@@ -42,7 +42,7 @@ import {
 	raiseDialogs,
 	switchFullScreen,
 } from "~/app/services/play/full-screen";
-import { Input, PAD } from "~/app/services/play/input";
+import { isMenuKey, Input, PAD } from "~/app/services/play/input";
 import { chooseLanguage, translatorFor } from "~/app/services/play/language";
 import { LESSONS, Teacher } from "~/app/services/play/lessons";
 import { DEFAULT_OPTIONS, OPTIONS_KEY, pickOption, readOptions } from "~/app/services/play/options";
@@ -932,14 +932,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (dialog !== null) {
 			useDevice("keyboard");
 			let isHeld = event.repeat && event.key === "Enter";
-			let isOwn = isHeld || event.code === "Escape" || steerMenuWithKey(dialog, event.code);
+			let isOwn = isHeld || isMenuKey(event.code) || steerMenuWithKey(dialog, event.code);
 			if (isOwn) event.preventDefault();
-			if (event.code === "Escape" && !event.repeat) goBack(dialog);
+			if (isMenuKey(event.code) && !event.repeat) goBack(dialog);
 			return;
 		}
-		if (event.code === "Escape") {
+		if (isMenuKey(event.code)) {
 			event.preventDefault();
-			void pause();
+			if (!event.repeat) void pause();
 			return;
 		}
 		if (event.repeat || input.press(event.code)) event.preventDefault();

@@ -44,7 +44,7 @@ const KEYS: Readonly<Record<Action, ReadonlyArray<string>>> = {
 	item: ["F"],
 	swap: ["R"],
 	run: ["Shift"],
-	pause: ["Esc"],
+	pause: ["Q", "Esc"],
 };
 
 /** The buttons on the shoulders of the controller, which have their names printed on them. */

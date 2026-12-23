@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { wrap } from "@sdxc/result";
+
 /** What the options offer: to switch it here, to install the game, or nothing. */
 export type FullScreenWay = "switch" | "install" | null;
 
@@ -42,13 +44,28 @@ export function isFullScreen(): boolean {
 	return (document.fullscreenElement ?? null) !== null;
 }
 
+/** The keyboard as Chrome and Edge give it to a page with the whole screen. */
+interface LockableKeyboard {
+	lock(keys: ReadonlyArray<string>): Promise<void>;
+}
+
+/** Asks for Escape, which then leaves the whole screen only when held. Safari has no way to ask. */
+async function keepEscape(): Promise<void> {
+	let { keyboard } = navigator as Navigator & { keyboard?: LockableKeyboard };
+	await keyboard?.lock?.(["Escape"]);
+}
+
 /**
  * Takes the whole screen or gives it back. A browser rejects it unless a key, a click or a touch asked,
  * which a button of a gamepad does not count as in all of them.
  */
 export async function switchFullScreen(): Promise<void> {
-	if (isFullScreen()) await document.exitFullscreen();
-	else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+	if (isFullScreen()) {
+		await document.exitFullscreen();
+		return;
+	}
+	await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+	await wrap(keepEscape);
 }
 
 /**

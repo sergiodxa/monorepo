@@ -20,16 +20,16 @@ empty.
 The keyboard, the gamepad and a touch screen all work at any moment, and the page names the buttons
 of the last one used.
 
-| Action                     | Keyboard | Gamepad              |
-| -------------------------- | -------- | -------------------- |
-| Move                       | Arrows   | Left stick           |
-| Shield                     | A        | L1                   |
-| Attack; hold to charge     | S        | R1                   |
-| Dodge, or use what is near | D        | ✕                    |
-| Use the belt's item        | F        | R2                   |
-| Change the belt's item     | R        | Arrows left or right |
-| Run                        | Shift    | L2                   |
-| Pause                      | Escape   | Options              |
+| Action                     | Keyboard    | Gamepad              |
+| -------------------------- | ----------- | -------------------- |
+| Move                       | Arrows      | Left stick           |
+| Shield                     | A           | L1                   |
+| Attack; hold to charge     | S           | R1                   |
+| Dodge, or use what is near | D           | ✕                    |
+| Use the belt's item        | F           | R2                   |
+| Change the belt's item     | R           | Arrows left or right |
+| Run                        | Shift       | L2                   |
+| Pause, or go back          | Q or Escape | Options              |
 
 On a touch screen, a stick appears where the left thumb lands: inside its ring the character walks,
 and past it they run. The right side has the buttons for attack, shield, dodge or use, and the belt.
@@ -38,6 +38,8 @@ have their own area below. A key or a gamepad button hides them, and a touch bri
 
 The game teaches each control in one line, the first time it is needed, and remembers it in the
 browser. The whole list is in the options.
+
+In the whole screen, most browsers keep Escape for leaving it, so Q is the key for the menu there.
 
 ## Features
 
