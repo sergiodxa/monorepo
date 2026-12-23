@@ -490,6 +490,8 @@ wear off). A dash means the preset keeps Realistic's value.
 | `wear`                                                | on               | slow      | off       | ADR-018            | or original, for saves from before version 42; slow wears at half the pace                                                                                                                                                                                               |
 | `repairs`                                             | crews-and-depots | —         | instant   | ADR-018            |                                                                                                                                                                                                                                                                          |
 | `busOperation`                                        | public           | —         | —         | ADR-021            | or contracted                                                                                                                                                                                                                                                            |
+| `transitRiders`                                       | everyone         | —         | —         | ADR-062            | or drivers: whether commuters without a car (half walking at 4.8 km/h, half cycling at 15) take the bus when it beats their own way; saves before version 66 play drivers                                                                                                |
+| `commuteOpinion`                                      | ignored          | —         | —         | ADR-063            | or judged: each district weighs its door-to-door commute, jam minutes counted twice, against what a city its size expects (8 minutes in a town, 10 at 100,000, 25 at ten million), naming distance from work or jams when unhappy; every game plays ignored for now      |
 | `weather`                                             | normal           | steady    | steady    | ADR-036            |                                                                                                                                                                                                                                                                          |
 | `climateTrend`                                        | none             | —         | —         | ADR-036            | or warming                                                                                                                                                                                                                                                               |
 | `hazards`                                             | on               | —         | off       | ADR-038            | storms and surges                                                                                                                                                                                                                                                        |
@@ -534,7 +536,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 65. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 67. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -553,6 +555,9 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 66 → 67**: older saves play at `commuteOpinion: ignored`.
+- **Version 65 → 66**: older saves play at `transitRiders: drivers`, so their riders and fares stay
+  as they were.
 - **Version 64 → 65**: the save's content gains the core pack's waste buildings.
 - **Version 63 → 64**: the save's content gains the core pack's transport types, so an older
   city can build a bus depot and draw lines.

@@ -105,6 +105,19 @@ What the engine does today, detailed in [simulation-rules.md](./simulation-rules
 - Estuary water plants from a 10,000 m³-a-day starter module to a 1,000,000 m³-a-day waterworks
   built in two halves —
   [ADR-059](../../../docs/adr/civitas/ADR-059-bulk-water-sources.md).
+- Cesspits, outfalls, sewers and treatment works, with overflowing cesspits and a river whose
+  quality moves stretch by stretch weighing on care, land and intakes —
+  [ADR-040](../../../docs/adr/civitas/ADR-040-sanitation-and-stormwater-as-a-utility.md) (storm
+  drains and nitrate in wells follow).
+- Waste collected by the province until the city runs its own depots, dumps, landfills,
+  sorting plant and incinerator, and uncollected waste dirtying districts, sickening children,
+  costing approval and sending families away —
+  [ADR-057](../../../docs/adr/civitas/ADR-057-waste-collection-and-disposal.md).
+- City bus lines drawn through junctions, which commuters weigh against the car, walking or
+  cycling, with a suggested next line —
+  [ADR-062](../../../docs/adr/civitas/ADR-062-city-bus-lines.md); residents judging their commute
+  against what a city their size expects is built and waits behind its setting —
+  [ADR-063](../../../docs/adr/civitas/ADR-063-residents-judge-their-commute.md).
 - A soil layer pricing foundations and weighting aquifer recharge —
   [ADR-037](../../../docs/adr/civitas/ADR-037-soil-layer-and-finite-resource-deposits.md) (steps 1–3); deposits
   found by survey and worked by extractors (step 4).
@@ -334,7 +347,9 @@ Questions the user has answered; each shapes the planned work in the [roadmap](.
   [ADR-021](../../../docs/adr/civitas/ADR-021-buses-and-commuter-rail-as-transit-lines.md); and an export price
   that falls as the city sells more —
   [ADR-022](../../../docs/adr/civitas/ADR-022-freight-endpoints-and-the-port-gateway.md). Doubtful gameplay rules
-  are per-game settings: who operates buses (the city, by default, or a contracted operator).
+  are per-game settings: who operates buses (the city, by default, or a contracted operator),
+  who rides them (everyone, by default, or only drivers) and whether residents judge their
+  commute (ignored for now).
   Each line chooses a flat or distance fare, flat by default.
 - **Utilities**: electricity and water run on networks of their own, and every new street lays
   power lines and water mains along it automatically; a city policy switches that off so the

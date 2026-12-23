@@ -547,7 +547,9 @@ are built ("la 7") and the player may name them. A preview reports the route, st
 purchase, monthly cost (crew and staff, fuel, maintenance, renewal), expected riders and fares,
 the subsidy left, how full the buses would run (`load`) and the stretches traffic slows.
 
-Each week drivers between two districts weigh the bus, walking, waiting, riding, changing and
+Under `transitRiders: everyone` the 40% of commuters without a car also take the bus when its
+minutes beat their own way, half walking at 4.8 km/h and half cycling at 15; `commuteMinutes` rows
+gain `noBus`, the share whose trip no line serves. Each week drivers between two districts weigh the bus, walking, waiting, riding, changing and
 the fare, against the car's time and running cost. Those who switch leave the roads while every
 bus still takes road space, so an empty line adds traffic; fewer cars mean less congestion, fuel
 and road wear, and land prices follow the cheaper commute. Each month the city pays every line's
