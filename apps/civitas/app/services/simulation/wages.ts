@@ -54,26 +54,32 @@ export function wageRates(world: World): WageRates {
 	let rates = new Map<string, number>();
 	let ordered = [...posts.keys()].sort((a, b) => factorOf(b) - factorOf(a));
 	let filled = new Map<string, number>();
-	for (let required of ordered) {
-		let need = posts.get(required) ?? 0;
-		let holders = QUALIFICATION_ORDER.filter((held) => satisfies(held, required)).sort(
-			(a, b) => factorOf(a) - factorOf(b),
-		);
+	let substituted = new Map<string, number>();
+	let substitutePay = new Map<string, number>();
+	for (let step of fillingSteps(ordered)) {
+		let need = (posts.get(step.required) ?? 0) - (filled.get(step.required) ?? 0);
 		let taken = 0;
-		for (let held of holders) {
+		for (let held of step.holders) {
 			if (taken >= need) break;
 			let take = Math.min(need - taken, pools.get(held) ?? 0);
 			pools.set(held, (pools.get(held) ?? 0) - take);
 			taken += take;
+			if (step.substitute) {
+				substituted.set(step.required, (substituted.get(step.required) ?? 0) + take);
+				let pay = substitutePay.get(step.required) ?? 0;
+				substitutePay.set(step.required, pay + take * factorOf(held));
+			}
 		}
-		filled.set(required, taken);
+		filled.set(step.required, (filled.get(step.required) ?? 0) + taken);
 	}
 	for (let required of ordered) {
 		let need = posts.get(required) ?? 0;
 		let got = filled.get(required) ?? 0;
 		let factor = factorOf(required);
 		let below = Math.min(factor, belowFactor(pools, factor));
-		rates.set(required, need <= 0 ? factor : (got * factor + (need - got) * below) / need);
+		let stand = substituted.get(required) ?? 0;
+		let paid = (got - stand) * factor + (substitutePay.get(required) ?? 0) + (need - got) * below;
+		rates.set(required, need <= 0 ? factor : paid / need);
 	}
 	let byType = typeFactors(world, rates);
 	let counts: Record<string, PostCount> = {};
@@ -87,6 +93,54 @@ export function wageRates(world: World): WageRates {
 		unused: unusedHolders(pools, posts),
 		posts: counts,
 	};
+}
+
+/**
+ * The secondary tracks that take a post its own holders leave open, in the order firms turn to
+ * them, each paid its own track's wage: technical schools train for a technician's bench, and the
+ * computing track comes last since offices ask it for posts of its own.
+ */
+export const SUBSTITUTES: Readonly<Record<string, ReadonlyArray<string>>> = {
+	technician: [
+		"secondary-electrical",
+		"secondary-mechanical",
+		"secondary-construction",
+		"secondary-computing",
+	],
+};
+
+/** One pass of matching workers to posts: who may take the posts asking for `required`. */
+export interface FillingStep {
+	required: string;
+	holders: ReadonlyArray<string>;
+	substitute: boolean;
+}
+
+/**
+ * The passes that fill the posts, best-paid first: each post by its own holders at its wage, and
+ * each substitute track at its own wage, after the posts that ask for that track at the same pay,
+ * so a substitute takes only holders the posts asking for them leave free.
+ */
+export function fillingSteps(ordered: ReadonlyArray<string>): FillingStep[] {
+	let steps: Array<FillingStep & { factor: number }> = [];
+	for (let required of ordered) {
+		let holders = QUALIFICATION_ORDER.filter((held) => satisfies(held, required)).sort(
+			(a, b) => factorOf(a) - factorOf(b),
+		);
+		steps.push({ required, holders, substitute: false, factor: factorOf(required) });
+		for (let held of SUBSTITUTES[required] ?? []) {
+			steps.push({ required, holders: [held], substitute: true, factor: factorOf(held) });
+		}
+	}
+	return steps
+		.map((step, index) => ({ step, index }))
+		.sort(
+			(a, b) =>
+				b.step.factor - a.step.factor ||
+				Number(a.step.substitute) - Number(b.step.substitute) ||
+				a.index - b.index,
+		)
+		.map(({ step }) => step);
 }
 
 /** The multiple a job in a building of `type` pays under `rates`. */

@@ -279,6 +279,11 @@ which no system needs at that grain.
   for research and analytics, and 1% of factory posts, as chemists; with no post open to them
   they take sciences-track posts. Until the city has universities, its graduates are the ones who
   arrive holding a degree: about 7% of working-age arrivals.
+- A technician post no technician fills goes to a secondary technical track, paid that track's
+  wage (`SUBSTITUTES`): electrical, then mechanical, then construction, and computing last, after
+  the office posts that ask for it. Firms ask for about 9% of their staff as technicians, while
+  about 6% of working-age residents hold the degree, and Argentina's technical schools train for
+  exactly those benches.
 
 ### Pensions (step 2, second part)
 

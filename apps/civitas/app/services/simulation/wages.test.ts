@@ -19,7 +19,7 @@ import { MONTH } from "./calendar";
 import { toCentavos } from "./money";
 import { QUALIFICATIONS } from "./qualifications";
 import { DEFAULT_SETTINGS } from "./settings";
-import { basicWage, runningCost, typeWage, WAGE_SCALE, wageRates } from "./wages";
+import { basicWage, fillingSteps, runningCost, typeWage, WAGE_SCALE, wageRates } from "./wages";
 
 /** A starter city three months in, its jobs staffed, paying wages by `wages`. */
 function staffedCity(wages: GameSettings["wages"] = "qualified"): Simulation {
@@ -81,6 +81,44 @@ describe("wages", () => {
 			expect(typeWage(rates, type)).toBeGreaterThanOrEqual(1 + share * (secondary - 1) - 1e-9);
 		}
 		expect(rates.average).toBeGreaterThan(1);
+	});
+
+	test("a technician post its holders leave open goes to a technical track, at the track's pay", () => {
+		let sim = staffedCity();
+		let residents = sim.world.data.population[sim.world.municipality];
+		for (let counts of Object.values(residents?.qualified ?? {})) counts.fill(0);
+		let asking = typesAsking(sim, "technician");
+		expect(asking.length).toBeGreaterThan(0);
+		let open = wageRates(sim.world);
+		expect(open.posts.technician?.filled).toBe(0);
+
+		holders(sim, "secondary-electrical", 0.5);
+		let rates = wageRates(sim.world);
+		let electrical = QUALIFICATIONS["secondary-electrical"]?.wageFactor ?? 1;
+
+		expect(rates.posts.technician?.filled).toBe(rates.posts.technician?.asked);
+		for (let type of asking) {
+			let share = sim.world.content.buildings[type]?.posts?.technician ?? 0;
+			expect(typeWage(rates, type)).toBeGreaterThanOrEqual(1 + share * (electrical - 1) - 1e-9);
+			expect(typeWage(rates, type)).toBeGreaterThan(typeWage(open, type));
+		}
+	});
+
+	test("the computing track keeps its own posts before it stands in for a technician", () => {
+		let steps = fillingSteps(["technician", "secondary-computing", "secondary"]).map(
+			(step) => `${step.required}:${step.holders.join("+")}:${step.substitute}`,
+		);
+		let own = steps.findIndex((step) => step.startsWith("secondary-computing:"));
+		let standIn = steps.indexOf("technician:secondary-computing:true");
+		let electrical = steps.indexOf("technician:secondary-electrical:true");
+		let secondary = steps.findIndex((step) => step.startsWith("secondary:"));
+
+		expect(own).toBeGreaterThan(
+			steps.findIndex((step) => step.startsWith("technician:technician")),
+		);
+		expect(standIn).toBeGreaterThan(own);
+		expect(electrical).toBeLessThan(secondary);
+		expect(standIn).toBeLessThan(secondary);
 	});
 
 	test("posts nobody qualified fills pay what their workers hold, the basic wage here", () => {
