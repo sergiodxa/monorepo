@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
 import { AutoRefresh } from "./auto-refresh.js";
+import { DetailSheet } from "./detail-sheet.js";
 import { FilterBar } from "./filter-bar.js";
 import { rowNavigation } from "./mixins/row-navigation.js";
 import { ViewOptions } from "./view-options.js";
@@ -500,6 +501,58 @@ describe("FilterBar", () => {
 		await userEvent.keyboard("{Escape}");
 		expect(followed).toBe(1);
 	});
+
+	for (let keys of ["page", "sheet"] as const) {
+		test(`leaves Escape to a sheet with ${keys} keys opened after the bar`, async () => {
+			let host = mount("/monitors?status=down");
+			let followed: string[] = [];
+			let clear = host.querySelector<HTMLAnchorElement>('[data-slot="filter-bar-clear"]')!;
+			clear.addEventListener("click", (event) => {
+				event.preventDefault();
+				followed.push("clear");
+			});
+
+			let frame = document.createElement("div");
+			document.body.appendChild(frame);
+			let sheet = render(
+				<DetailSheet id="monitor">
+					<DetailSheet.Header>
+						<DetailSheet.Title>Monitor 42</DetailSheet.Title>
+						<DetailSheet.Actions>
+							<DetailSheet.Controls
+								closeHref="#list"
+								keys={keys}
+								labels={{
+									close: "Close",
+									copyLink: "Copy link",
+									linkCopied: "Link copied",
+									previous: "Previous",
+									next: "Next",
+									position: "Monitor",
+								}}
+							/>
+						</DetailSheet.Actions>
+					</DetailSheet.Header>
+				</DetailSheet>,
+				{ container: frame },
+			);
+			mounted.push(sheet);
+			frame
+				.querySelector('[data-detail-sheet-link="close"]')!
+				.addEventListener("click", (event) => {
+					event.preventDefault();
+					followed.push("close");
+				});
+
+			frame.querySelector<HTMLElement>('[data-slot="detail-sheet"]')!.focus();
+			await userEvent.keyboard("{Escape}");
+			expect(followed).toEqual(["close"]);
+
+			sheet.cleanup();
+			await userEvent.keyboard("{Escape}");
+			expect(followed).toEqual(["close", "clear"]);
+		});
+	}
 
 	test("wraps to more lines at 375 with every facet still shown", async () => {
 		await page.viewport(375, 800);

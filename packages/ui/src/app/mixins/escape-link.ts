@@ -15,8 +15,8 @@ import { isListKey } from "../utils/key-target.js";
 
 /**
  * Clicks the host `<a>` on an unclaimed Escape, so navigation, prefetch and frame targeting
- * stay the link's own. The listener sits on the document in the bubble phase, which lets any
- * handler that stops the key earlier (a selection bar clearing its rows) keep it.
+ * stay the link's own. The listener sits on the window in the bubble phase, so every handler
+ * on the document (a detail sheet closing) claims the key first, in whichever order they mount.
  *
  * @example <a href={clearHref} mix={[escapeLink()]}>Clear filters</a>
  */
@@ -28,7 +28,7 @@ export const escapeLink: MixinFactory<HTMLAnchorElement, []> = createMixin<HTMLA
 			controller?.abort();
 			controller = new AbortController();
 			let link = event.node;
-			link.ownerDocument.addEventListener(
+			link.ownerDocument.defaultView?.addEventListener(
 				"keydown",
 				(key) => {
 					if (key.key !== "Escape" || key.shiftKey || !isListKey(key)) return;
