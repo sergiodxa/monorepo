@@ -468,6 +468,15 @@ export default {
 		cancel: "Back",
 		accepted: "The firm has started building the university.",
 	},
+	wells: {
+		title: "Wells",
+		why: "Where to drill: close to the homes or where the ground gives most water, with the pipes to the network included.",
+		choice: { near: "near the homes", richest: "where it yields most" },
+		cheapest: "Cheapest per m³ over ten years",
+		water: "Gives {$volume} of {$capacity} m³ a day: the ground yields {$yield}",
+		price: "Costs {$cost} and {$monthly} a month · {$tenYears} over ten years",
+		build: "Drill",
+	},
 	sewers: {
 		start: "Start looking after the sewage",
 		startWhy:

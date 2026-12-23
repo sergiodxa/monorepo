@@ -36,6 +36,7 @@ import { sewerageOf } from "./sewerage";
 import { restoreState } from "./start";
 import { collegePayer } from "./systems/higher-education";
 import { runningCost, wageRates } from "./wages";
+import { wellOptions } from "./well-offers";
 
 /** Where the host reads the time and schedules its next frame. */
 export interface Clock {
@@ -213,6 +214,12 @@ export class SimulationHost {
 				sewerage: sewerageOf(world),
 				offers: sewerOffers(world, simulation.player),
 			});
+		}
+		if (message.type === "wells") {
+			let { world } = simulation;
+			let government = world.data.governments[simulation.player];
+			let offers = government === undefined ? [] : wellOptions(world, government);
+			return this.#post({ type: "wells", id: message.id, offers });
 		}
 		if (message.type === "suggest-bus-line") {
 			let { world } = simulation;

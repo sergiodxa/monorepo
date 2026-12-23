@@ -100,6 +100,22 @@ describe("SimulationHost", () => {
 		expect(answer.costs.privateUniversity).toBeUndefined();
 	});
 
+	test("answers wells with the sites the town could drill, cheapest per m³ over ten years first", () => {
+		let { messages, host } = setup();
+
+		host.handle({ type: "wells", id: 9 });
+
+		let answer = messages.at(-1);
+		expect(answer?.type).toBe("wells");
+		if (answer?.type !== "wells") return;
+		expect(answer.id).toBe(9);
+		expect(answer.offers.length).toBeGreaterThan(0);
+		let perCubicMetre = answer.offers.map(
+			(offer) => offer.tenYears / (offer.capacity * offer.yield),
+		);
+		expect(perCubicMetre).toEqual([...perCubicMetre].sort((a, b) => a - b));
+	});
+
 	test("answers init with a snapshot of a new world, then says it is warming and ready", () => {
 		let { messages } = setup();
 

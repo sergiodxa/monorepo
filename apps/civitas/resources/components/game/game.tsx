@@ -47,6 +47,7 @@ import type { GameSettings } from "~/app/services/simulation/settings";
 import type { Sewerage } from "~/app/services/simulation/sewerage";
 import type { Building, MonthlyRecord } from "~/app/services/simulation/types";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
+import type { WellOption } from "~/app/services/simulation/well-offers";
 
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
 import { openEngine } from "~/app/services/engines/session";
@@ -249,6 +250,7 @@ import {
 } from "./view";
 import { WastePanel, wasteAgreement, wasteCollected } from "./waste-panel";
 import { heldWater, waterAgreement, WaterRequest } from "./water-request";
+import { WellOffersPanel } from "./well-offers";
 
 /** Where the last saved city is kept between visits. */
 
@@ -445,6 +447,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let floodRisk: FloodRisk | null = null;
 	/** The engine's last quote to sewer the streets without one, asked for as the networks open. */
 	let sewerOffers: SewerOffers | null = null;
+	let wellOffers: WellOption[] = [];
 	/** The engine's sewerage on the last day asked for, drawn while the sanitation view is on. */
 	let sewerage: Sewerage | null = null;
 	/** The use the land value view shows, and the engine's map for it once asked for. */
@@ -571,6 +574,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				let target = event.target as HTMLElement;
 				if (target.id === "rail-networks" && (event as ToggleEvent).newState === "open") {
 					askSewerage();
+					askWells();
 				}
 			},
 			{ capture: true, signal: handle.signal },
@@ -1012,12 +1016,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			askLandValueAt();
 			return void handle.update();
 		}
-		if (message.type === "sewerage") {
-			sewerOffers = message.offers;
-			sewerage = message.sewerage;
-			dirty = true;
-			return void handle.update();
-		}
+		if (isOffers(message)) return receiveOffers(message);
 		if (message.type === "households") return;
 		if (message.type === "saved-bytes") {
 			let time = saveTimes.get(message.id) ?? view?.time ?? 0;
@@ -1049,7 +1048,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let { command } = settled;
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") return previewed(message, command, cost);
-		if (command.type === "sewer-neighbourhood") askSewerage();
+		refreshOffers(command, message.ok);
 		let refund = toUnits(message.refund ?? 0);
 		notice = message.ok
 			? {
@@ -1714,6 +1713,33 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (key === previewKey) return;
 		previewKey = key;
 		send({ type: "preview", id: requests.preview(command), command });
+	}
+
+	/** Asks the wells the town could drill, which the networks menu lists. */
+	function askWells() {
+		send({ type: "wells", id: requests.reserve() });
+	}
+
+	/**
+	 * Re-asks the offers a finished command changed: the sewer offers after sewering, and the well
+	 * offers once a well stands, since its site and lines leave the list.
+	 */
+	function refreshOffers(command: Command, ok: boolean) {
+		if (command.type === "sewer-neighbourhood") askSewerage();
+		if (!ok || command.type !== "place-building") return;
+		if (BUILDING_TYPES[command.building]?.waterSource === "well") askWells();
+	}
+
+	/** Keeps the sewer and well offers the worker answered, which the networks menu lists. */
+	function receiveOffers(message: Extract<WorkerMessage, { type: "sewerage" | "wells" }>) {
+		if (message.type === "wells") {
+			wellOffers = message.offers;
+		} else {
+			sewerOffers = message.offers;
+			sewerage = message.sewerage;
+			dirty = true;
+		}
+		void handle.update();
 	}
 
 	/** Asks the engine for flood depths, when its version can answer. */
@@ -3023,6 +3049,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 														/>
 													</div>
 												)}
+												{network.id !== "water" || wellOffers.length === 0 ? null : (
+													<div
+														mix={[
+															css({ display: "contents" }),
+															on("submit", (event) => sewerNeighbourhood(event)),
+															on("pointerover", (event) => showSewerRun(event)),
+															on("focusin", (event) => showSewerRun(event)),
+															on("pointerleave", () => clearPreview()),
+															on("focusout", () => clearPreview()),
+														]}
+													>
+														<WellOffersPanel locale={locale} offers={wellOffers} />
+													</div>
+												)}
 												{network.id !== "sewer" ||
 												view === null ||
 												view.settings.sanitation === "modelled" ? null : (
@@ -4172,6 +4212,13 @@ function namesOf(view: WorldView | null): Names {
  */
 /** The grid contract that waits for regional interconnection, which an agreement opens early. */
 const LARGE_CONTRACT = "gridContractLarge";
+
+/** Whether the worker's message answers with sewer or well offers. */
+function isOffers(
+	message: WorkerMessage,
+): message is Extract<WorkerMessage, { type: "sewerage" | "wells" }> {
+	return message.type === "sewerage" || message.type === "wells";
+}
 
 /** A panel floating at the top centre of the map, above the tools that open it. */
 function topPanel() {

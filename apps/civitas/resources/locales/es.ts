@@ -478,6 +478,15 @@ export default {
 		cancel: "Volver",
 		accepted: "La empresa empezó a construir la universidad.",
 	},
+	wells: {
+		title: "Pozos",
+		why: "Dónde perforar: cerca de las casas o donde el suelo da más agua, con las cañerías hasta la red incluidas.",
+		choice: { near: "cerca de las casas", richest: "donde más rinde" },
+		cheapest: "El más barato por m³ a diez años",
+		water: "Da {$volume} de {$capacity} m³ por día: el suelo rinde {$yield}",
+		price: "Cuesta {$cost} y {$monthly} por mes · {$tenYears} a diez años",
+		build: "Perforar",
+	},
 	sewers: {
 		start: "Empezar a ocuparse de las cloacas",
 		startWhy:
