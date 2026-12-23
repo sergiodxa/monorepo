@@ -29,7 +29,7 @@ import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
 import { intakeTreatment } from "../river-quality";
 import { localShare } from "../shopping";
-import { CLASS_BAND, collectTax, PROPERTY_BANDS } from "../taxes";
+import { CLASS_BAND, collectTax, homeBand, levyRate, PROPERTY_BANDS } from "../taxes";
 import { buildingCashShare } from "../tenure";
 import { nextLevel, regionalLevel, START_LEVEL, targetLevel, workdaysLost } from "../wage-level";
 import { basicWage, typeWage, wageRates } from "../wages";
@@ -42,7 +42,14 @@ import { basicWage, typeWage, wageRates } from "../wages";
 export const economy: System = {
 	name: "economy",
 	interval: MONTH,
-	owns: ["ledger", "exportMarket", "wageLevel", "stats.wageLevel", "stats.paidRentShare"],
+	owns: [
+		"ledger",
+		"exportMarket",
+		"wageLevel",
+		"stats.wageLevel",
+		"stats.paidRentShare",
+		"buildings.*.taxBand",
+	],
 	phases: {
 		settle({ world }) {
 			growExportMarket(world);
@@ -148,8 +155,12 @@ function rentRoll(world: World): {
 	let listed = 0;
 	let owed = 0;
 	let rentalValue = { property1: 0, property2: 0, property3: 0, property4: 0, property5: 0 };
+	let levied = PROPERTY_BANDS.some((band) => levyRate(world.data, world.municipality, band) > 0);
 	for (let building of world.buildings()) {
 		let rent = monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content);
+		let band = levied ? homeBand(building.classes, building.taxBand) : undefined;
+		if (band === undefined) delete building.taxBand;
+		else building.taxBand = band;
 		if (rent > 0 && building.residents > 0) {
 			for (let [index, count] of (building.classes ?? []).entries()) {
 				let band = CLASS_BAND[index] ?? "property3";

@@ -104,6 +104,32 @@ export function taxRateOf(rates: TaxRates, tax: TaxKind | "property"): number {
 	return tax === "property" ? propertyLevel(rates) : rates[tax];
 }
 
+/** How far ahead another band's families must be before a home's shown band changes to it. */
+export const BAND_LEAD = 1.2;
+
+/**
+ * The band a home shows: the band most of its families pay in, unless `previous` still holds at
+ * least the leader's count over `BAND_LEAD`. Undefined for a home nobody lives in.
+ */
+export function homeBand(
+	classes: ReadonlyArray<number> | undefined,
+	previous: PropertyBand | undefined,
+): PropertyBand | undefined {
+	let counts = new Map<PropertyBand, number>();
+	for (let [index, count] of (classes ?? []).entries()) {
+		let band = CLASS_BAND[index] ?? "property3";
+		counts.set(band, (counts.get(band) ?? 0) + count);
+	}
+	let leader: PropertyBand | undefined;
+	for (let band of PROPERTY_BANDS) {
+		if ((counts.get(band) ?? 0) > (leader === undefined ? 0 : (counts.get(leader) ?? 0)))
+			leader = band;
+	}
+	if (leader === undefined) return undefined;
+	let held = previous === undefined ? 0 : (counts.get(previous) ?? 0);
+	return held > 0 && held * BAND_LEAD >= (counts.get(leader) ?? 0) ? previous : leader;
+}
+
 /** The ledger reason each kind of tax is booked under. */
 export const TAX_REASONS: Readonly<Record<TaxKind, string>> = {
 	income: "income-tax",

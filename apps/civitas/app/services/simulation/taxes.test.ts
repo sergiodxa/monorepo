@@ -19,6 +19,7 @@ import { dwellingRentPerSquareMeter } from "./land-value";
 import { DEFAULT_SETTINGS } from "./settings";
 import {
 	CLASS_BAND,
+	homeBand,
 	levyingGovernments,
 	levyRate,
 	PROPERTY_BANDS,
@@ -182,6 +183,23 @@ describe("collection", () => {
 		let after = [0, 7].map((index) => rentBurden(sim.world, 1_000, index));
 		expect(after[0]).toBe(before[0]);
 		expect(after[1]).toBeGreaterThan(before[1] ?? Infinity);
+	});
+
+	test("a home shows the band most of its families pay in, keeping its band through a near tie", () => {
+		expect(homeBand([0, 2, 3, 0, 0, 0, 0, 0], undefined)).toBe("property2");
+		expect(homeBand([0, 0, 0, 0, 5, 0, 0, 0], "property2")).toBe("property3");
+		expect(homeBand([0, 0, 5, 0, 6, 0, 0, 0], "property2")).toBe("property2");
+		expect(homeBand([0, 0, 4, 0, 6, 0, 0, 0], "property2")).toBe("property3");
+		expect(homeBand([0, 0, 0, 0, 0, 0, 0, 0], "property2")).toBeUndefined();
+	});
+
+	test("each month every lived-in home publishes its band", () => {
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let homes = sim.world.buildings().filter((building) => building.residents > 0);
+		expect(homes.length).toBeGreaterThan(0);
+		for (let home of homes) expect(PROPERTY_BANDS).toContain(home.taxBand);
 	});
 
 	test("a game without the property tax levies none", () => {

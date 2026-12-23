@@ -366,6 +366,11 @@ export interface Building {
 	residents: number;
 	/** Its residents by social class, poorest first, summing to `residents`. */
 	classes?: number[];
+	/**
+	 * The property tax band most of its families pay in, kept until another band clearly leads, so
+	 * a near tie does not flip it month to month. Absent while it houses nobody, or untaxed.
+	 */
+	taxBand?: PropertyBand;
 	workers: number;
 	/**
 	 * The technologies it was built with, which scale its type's figures for good. A building
