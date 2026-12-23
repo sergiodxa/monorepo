@@ -16,6 +16,8 @@ import { Panel } from "./panel";
 
 namespace Notice {
 	export interface Props {
+		/** The pixels it leaves free on each side of the page, where the thumbs hold the controls. */
+		margin?: number;
 		children: RemixNode;
 	}
 }
@@ -24,11 +26,11 @@ namespace Notice {
 export function Notice(handle: Handle<Notice.Props>) {
 	return () => (
 		<div
+			style={{ maxInlineSize: `min(${atMost(300)}, 100vw - ${(handle.props.margin ?? 0) * 2}px)` }}
 			mix={css({
 				position: "relative",
 				insetInlineStart: "round(50vw, 1px)",
 				inlineSize: "max-content",
-				maxInlineSize: atMost(300),
 				translate: "round(-50%, 1px) 0",
 			})}
 		>

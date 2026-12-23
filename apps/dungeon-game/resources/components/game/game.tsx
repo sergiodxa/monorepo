@@ -122,6 +122,9 @@ const HAS_FINGERS = "(any-pointer: coarse)";
 /** How long a notice stays, in seconds. */
 const NOTICE_TIME = 5;
 
+/** How long a notice keeps the place of the prompt from another one, in seconds. */
+const NOTICE_LEAST = 1.5;
+
 /**
  * How far down the window the character can stand and still have a speech open at the bottom. The
  * speech takes up to 28% of the page there, and whoever talks may stand a little lower.
@@ -273,7 +276,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Whether the button that closed a menu may still be down, which must not reach the game. */
 	let settling = false;
 	/** Its text is written each time it is shown, so it follows a change of language. */
-	let notice: { text: () => string; left: number } | null = null;
+	let notice: { text: () => string; left: number; prompt: string | null } | null = null;
 	/** Where the character was when the last events were read. */
 	let whereabouts = "";
 	let attributes = engine.progress.attributes;
@@ -528,9 +531,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		document.documentElement.lang = language;
 	}
 
-	/** Shows a notice for a few seconds. */
+	/** Shows a notice for a few seconds, in the place of the prompt the player is reading. */
 	function say(text: () => string): void {
-		notice = { text, left: NOTICE_TIME };
+		notice = { text, left: NOTICE_TIME, prompt: promptText() };
 		void handle.update();
 	}
 
@@ -740,7 +743,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let isHidden = engine.place === "floor" && shown.corner === null;
 		if (notice !== null && !isHidden) {
 			notice.left -= seconds;
-			if (notice.left <= 0) {
+			let prompt = engine.place === "floor" ? null : promptText();
+			let isOld = notice.left < NOTICE_TIME - NOTICE_LEAST;
+			let isElsewhere = isOld && prompt !== null && prompt !== notice.prompt;
+			if (notice.left <= 0 || isElsewhere) {
 				notice = null;
 				void handle.update();
 			}
@@ -1059,6 +1065,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let stick = t("controls.stick");
 		let { corner, covered, device, lesson, panel, prompt, raised, silent, speech, use } = shown;
 		let isBelow = status === "playing" && engine.place === "floor";
+		let isAnswered = notice !== null && !isBelow;
 		let counters = countersNow();
 		let question = dealOf(trade?.asked ?? null)?.ask;
 		return (
@@ -1143,9 +1150,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						pointerEvents: "none",
 					})}
 				>
-					{status === "playing" && (notice === null || isBelow) ? null : (
+					{status === "playing" ? null : (
 						<Notice>
-							{status === "playing" ? notice?.text() : null}
 							{status === "loading" ? t("loading") : null}
 							{status === "failed" ? t("failed") : null}
 						</Notice>
@@ -1156,7 +1162,14 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					mix={css({ position: "absolute", insetInline: "0", pointerEvents: "none" })}
 				>
 					<SpeechWindow t={t} speech={speech} raised={raised} device={device} />
-					{prompt === null || speech !== null || status !== "playing" ? null : (
+					<div role="status">
+						{notice === null || isBelow || speech !== null || status !== "playing" ? null : (
+							<Notice margin={covered ? Math.max(THUMBS.left, THUMBS.right) : 0}>
+								{notice.text()}
+							</Notice>
+						)}
+					</div>
+					{prompt === null || speech !== null || status !== "playing" || isAnswered ? null : (
 						<Notice>
 							<Hint action="dodge" device={device} stick={stick} use={use}>
 								{prompt}
