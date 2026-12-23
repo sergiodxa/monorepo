@@ -122,7 +122,8 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 export function networkTools(network: { id: string; producers: ReadonlyArray<string> }): Tool[] {
 	let tools = network.producers.map((id): Tool => `build:${id}`);
 	if (network.id === "water") return [...tools, "reservoir"];
-	if (network.id === "sewer") return [...tools, "build:riverAerator", "dredge"];
+	if (network.id === "sewer")
+		return [...tools, "build:riverAerator", "build:riverBarrier", "dredge"];
 	return tools;
 }
 

@@ -288,6 +288,11 @@ export interface BuildingType {
 	 */
 	riverCleaning?: { removes: number; reaches: number };
 	/**
+	 * For a rubbish barrier on a river bank, how many stretches its crew tends: its own and the
+	 * ones just above it, whose rubbish the current brings to the barrier.
+	 */
+	catchesRubbish?: number;
+	/**
 	 * For a reception station, what its trunk main costs a metre, buried from the map's edge to
 	 * the station and paid with it.
 	 */
@@ -1424,6 +1429,21 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		site: { maxSlope: 4, waterside: true },
 		riverCleaning: { removes: 0.1, reaches: 5 },
 		capabilities: { jobs: 1, electricityDemand: 30, internetDemand: 0.1 },
+	},
+	riverBarrier: {
+		id: "riverBarrier",
+		name: "Rubbish barrier",
+		label: "BAR",
+		category: "water",
+		width: 2,
+		height: 2,
+		constructionCost: 25_000,
+		constructionDays: 14,
+		monthlyUpkeep: 1_000,
+		developer: "government",
+		site: { maxSlope: 4, waterside: true },
+		catchesRubbish: 3,
+		capabilities: { jobs: 2 },
 	},
 	riverWetland: {
 		id: "riverWetland",

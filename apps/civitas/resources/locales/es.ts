@@ -2250,6 +2250,7 @@ export default {
 		well: "Pozo",
 		wellField: "Campo de pozos",
 		riverAerator: "Barcaza de aireación",
+		riverBarrier: "Barrera de residuos",
 		riverWetland: "Humedal ribereño",
 		estuaryPlantStarter: "Planta potabilizadora del estuario, módulo inicial",
 		estuaryPlantSmall: "Planta potabilizadora del estuario, chica",

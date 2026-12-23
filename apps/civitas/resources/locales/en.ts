@@ -2205,6 +2205,7 @@ export default {
 		well: "Well",
 		wellField: "Well field",
 		riverAerator: "River aeration barge",
+		riverBarrier: "Rubbish barrier",
 		riverWetland: "Bank wetland",
 		estuaryPlantStarter: "Estuary water plant, starter module",
 		estuaryPlantSmall: "Estuary water plant, small",

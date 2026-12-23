@@ -74,6 +74,8 @@ export interface RiverQuality {
 	bod: number[];
 	/** kg of oxygen demand lying on each stretch's bed. */
 	bed: number[];
+	/** kg of rubbish floating in each stretch or caught on its banks; absent before any. */
+	rubbish?: number[];
 }
 
 /** One stretch of the river: the columns of tiles it spans and how its water reads. */
@@ -83,6 +85,8 @@ export interface RiverReach {
 	to: number;
 	bod: number;
 	grade: RiverGrade;
+	/** kg of rubbish floating in it or caught on its banks. */
+	rubbish: number;
 }
 
 /** The river's tiles, and the stretch each column falls in; no stretches when the map has none. */
@@ -636,7 +640,9 @@ function refouling(
 function sized(quality: RiverQuality | undefined, reaches: number): RiverQuality {
 	let bod = Array.from({ length: reaches }, (_, at) => quality?.bod[at] ?? BACKGROUND_BOD);
 	let bed = Array.from({ length: reaches }, (_, at) => quality?.bed[at] ?? 0);
-	return { bod, bed };
+	let kept = quality?.rubbish;
+	if (kept === undefined) return { bod, bed };
+	return { bod, bed, rubbish: Array.from({ length: reaches }, (_, at) => kept[at] ?? 0) };
 }
 
 /**
@@ -688,5 +694,6 @@ export function riverReaches(world: World): RiverReach[] {
 		to: course.start + (at + 1) * course.span - 1,
 		bod,
 		grade: riverGrade(bod),
+		rubbish: quality.rubbish?.[at] ?? 0,
 	}));
 }

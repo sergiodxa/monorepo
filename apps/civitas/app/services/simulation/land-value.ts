@@ -22,6 +22,7 @@ import { compareIds } from "./graph";
 import { exposureInCell, PM25_BACKGROUND, pollutionOf, SOURCE_KINDS } from "./pollution";
 import { pavementState } from "./reliability";
 import { riverBodAt, riverCourse } from "./river-quality";
+import { rubbishAt, rubbishShare } from "./river-rubbish";
 import { pavementCondition } from "./road-wear";
 import { wasteCollected } from "./waste";
 import { districtOf, districtRect, travelSkims } from "./zones";
@@ -119,6 +120,9 @@ export function riverWorth(bod: number): number {
 	}
 	return RIVER_WORTH[RIVER_WORTH.length - 1]?.[1] ?? -1;
 }
+
+/** The share of the river effect banks strewn with rubbish lose, half of what a foul river costs. */
+const RUBBISH_WORTH = 0.5;
 
 /** Tiles along each side of a grid cell, the same cells the air and noise fields use. */
 export const CELL_TILES = AIR_CELL_TILES;
@@ -451,15 +455,18 @@ function columnOf(grid: Grid, cell: number): number {
 
 /**
  * What the river's quality adds to or takes from a cell for `use`, on top of being by the water:
- * read at the cell's column smoothly along the river, and fading to nothing at the effect's reach.
+ * read at the cell's column smoothly along the river, less what rubbish on its banks takes, and
+ * fading to nothing at the effect's reach.
  */
 function riverAmount(world: World, grid: Grid, cell: number, use: LandUse): number {
 	let effect = LAND_VALUE_EFFECTS.river;
 	let distance = grid.water.river[cell] ?? Infinity;
 	if (distance >= effect.reach) return 0;
-	let bod = riverBodAt(world, columnOf(grid, cell));
+	let column = columnOf(grid, cell);
+	let bod = riverBodAt(world, column);
 	if (bod === null) return 0;
-	return effect[use] * riverWorth(bod) * (1 - distance / effect.reach);
+	let strewn = rubbishShare(rubbishAt(world, column) ?? 0) * RUBBISH_WORTH;
+	return effect[use] * (riverWorth(bod) - strewn) * (1 - distance / effect.reach);
 }
 
 /** Builds a restored world's land-value grid while it loads, so the first rent read costs no more than any other. */

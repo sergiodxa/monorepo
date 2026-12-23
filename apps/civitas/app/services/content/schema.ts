@@ -265,6 +265,7 @@ const BUILDING = s.object(
 		outfall: s.optional(s.boolean()),
 		odour: s.optional(s.boolean()),
 		leaches: s.optional(s.boolean()),
+		catchesRubbish: s.optional(s.number()),
 		riverCleaning: s.optional(
 			s.object({ removes: AMOUNT, reaches: s.number() }, { unknownKeys: "error" }),
 		),

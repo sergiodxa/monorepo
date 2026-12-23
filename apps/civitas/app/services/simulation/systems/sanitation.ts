@@ -11,6 +11,7 @@ import type { System } from "../system";
 
 import { DAY, HOUR, MONTH } from "../calendar";
 import { riverDay, riverReport, riversideCare } from "../river-quality";
+import { rubbishDay } from "../river-rubbish";
 import { noteOverflow, sanitationModelled, sanitationStats } from "../sewerage";
 
 /** The hour of a month's first day the sanitation is read, away from midnight's daily work. */
@@ -30,6 +31,7 @@ export const sanitation: System = {
 		publish({ world }) {
 			if (world.data.time % DAY !== SANITATION_HOUR * HOUR) return;
 			riverDay(world);
+			rubbishDay(world);
 			world.report("riverQuality", riverReport(world));
 			if (sanitationModelled(world)) noteOverflow(world);
 			else delete world.data.sanitationOverflow;

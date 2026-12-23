@@ -307,7 +307,7 @@ describe("riverRows", () => {
 			...view.diagnostics,
 			riverQuality: {
 				profile: { start: 10, bod: [] },
-				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor" }],
+				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor", rubbish: 0 }],
 				intakes: {},
 			},
 		};
