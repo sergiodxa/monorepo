@@ -7,6 +7,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { Matcher } from "./matcher.js";
+
 /** Words to look for. Case, accents and common disguises are matched from the plain spelling. */
 export interface WordList {
 	/** Rude words that are often harmless in context, such as a reader's surprise. */
@@ -15,112 +17,115 @@ export interface WordList {
 	abuse?: readonly string[];
 }
 
-/** The letter each digit is typed for. */
-const DIGITS: Record<string, string> = {
-	"0": "o",
-	"1": "i",
-	"3": "e",
-	"4": "a",
-	"5": "s",
-	"7": "t",
-};
-
-/** The sign typed for a letter. It counts as the letter inside a word and as a sign around it. */
-const SIGNS: Record<string, string> = { a: "@", i: "!", s: "$" };
-
 /** Characters that take no space on screen, typed inside a word to hide it. */
 const INVISIBLE = /[\u00ad\u200b-\u200d\u2060\ufeff]/;
 
-/** One sign or space between two letters, in text already reduced to its plain letters. */
-const SEPARATOR = "[\\0-\\t\\v-/:-@\\[-`{-~]";
+/** Accents written after the letter they belong to. */
+const ACCENTS = /\p{M}+/gu;
 
-/** A character with the accents written after it. */
-const CHARACTER = /\P{M}\p{M}*|\p{M}+/gu;
+/** The plain form of each character past ASCII read so far, which texts repeat often. */
+const PLAIN = new Map<number, string>();
+
+/** How many plain forms are kept: the characters of several alphabets. */
+const PLAIN_LIMIT = 2_000;
 
 /**
- * One character as the plain letter a reader takes it for, without case or accents. `ñ` is a
- * letter of its own, any sign outside ASCII becomes a space, and an invisible one disappears.
+ * One character past ASCII as the plain letter a reader takes it for, without case or accents.
+ * `ñ` is a letter of its own, any sign becomes a space, and an invisible one disappears.
  */
-function plainLetter(character: string): string {
-	if (INVISIBLE.test(character)) return "";
-	let letter = character
-		.toLowerCase()
-		.normalize("NFD")
-		.replace(/(?<!n)\p{M}+|(?<=n)(?!\u0303)\p{M}+/gu, "")
-		.normalize("NFC");
-	if (/^[^\p{L}\p{N}\0-\x7f]/u.test(letter)) return " ";
-	return DIGITS[letter] ?? letter;
+function plainLetter(code: number): string {
+	let known = PLAIN.get(code);
+	if (known !== undefined) return known;
+	let character = String.fromCodePoint(code);
+	let letter = character.toLowerCase().normalize("NFD");
+	if (INVISIBLE.test(character)) letter = "";
+	else if (letter.startsWith("n\u0303")) letter = "ñ";
+	else {
+		letter = letter.replace(ACCENTS, "").normalize("NFC");
+		if (/^[^\p{L}\p{N}\0-\x7f]/u.test(letter)) letter = " ";
+	}
+	if (PLAIN.size < PLAIN_LIMIT) PLAIN.set(code, letter);
+	return letter;
+}
+
+/** A text in plain letters, and where they come from in the text as written. */
+interface PlainText {
+	letters: string;
+	/** Pairs of a position in `letters` and the position it was written at, one after each change. */
+	moves: ReadonlyArray<number>;
+}
+
+/** Where the first character past ASCII is, or the text's length. */
+function asciiEnd(text: string, from: number): number {
+	let at = from;
+	while (at < text.length && text.charCodeAt(at) < 128) at++;
+	return at;
+}
+
+/** Whether the character before a position is an `n`, which a tilde there turns into `ñ`. */
+function followsN(text: string, at: number): boolean {
+	return at > 0 && (text.charCodeAt(at - 1) | 32) === 110;
+}
+
+/** Reduces a text to plain letters. ASCII stays as written: the matcher reads its case and digits. */
+function plainText(text: string): PlainText {
+	let at = asciiEnd(text, 0);
+	if (at === text.length) return { letters: text, moves: [] };
+	let letters = "";
+	let moves: Array<number> = [];
+	let from = 0;
+	while (at < text.length) {
+		let code = text.codePointAt(at)!;
+		let tilde = code === 0x303 && followsN(text, at);
+		letters += text.slice(from, tilde ? at - 1 : at) + (tilde ? "ñ" : plainLetter(code));
+		from = at + (code > 0xffff ? 2 : 1);
+		moves.push(letters.length, from);
+		at = asciiEnd(text, from);
+	}
+	return { letters: letters + text.slice(from), moves };
+}
+
+/** Where a position in a text's plain letters was written, by bisecting the changes before it. */
+function written(moves: ReadonlyArray<number>, position: number): number {
+	let low = 0;
+	let high = moves.length / 2;
+	while (low < high) {
+		let middle = (low + high) >> 1;
+		if (moves[middle * 2]! <= position) low = middle + 1;
+		else high = middle;
+	}
+	return low === 0 ? position : moves[low * 2 - 1]! + position - moves[low * 2 - 2]!;
 }
 
 /** A listed word in the plain letters its text is searched in. */
 function plain(word: string): string {
-	return word.trim().replace(CHARACTER, plainLetter).replace(/\s+/g, " ");
+	return plainText(word.trim()).letters.toLowerCase().replace(/\s+/g, " ");
 }
 
-/** A text in plain letters, and where each of them starts in the text as written. */
-interface PlainText {
-	letters: string;
-	starts: Array<number>;
-}
-
-/** Reduces a text to plain letters, so one short pattern per word covers all its disguises. */
-function plainText(text: string): PlainText {
-	let letters = "";
-	let starts: Array<number> = [];
-	for (let match of text.matchAll(CHARACTER)) {
-		let letter = plainLetter(match[0]);
-		letters += letter;
-		for (let unit = 0; unit < letter.length; unit++) starts.push(match.index);
-	}
-	return { letters, starts };
-}
-
-/** The pattern of one letter, with the sign that is typed for it. */
-function letterPattern(letter: string): string {
-	let sign = SIGNS[letter];
-	return sign === undefined ? letter.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&") : `[${letter}${sign}]`;
-}
-
-/**
- * The pattern of one word: its letters in a row, each repeated at least as often as it is
- * spelled, or every letter set apart by one sign or space. Neighboring letters share no
- * characters, so matching stays linear in the length of the text.
- */
-function wordPattern(word: string): string {
-	let together = [...word.matchAll(/(.)\1*/gu)]
-		.map(([run, letter]) =>
-			letter === " " ? "\\s+" : `${letterPattern(letter!)}{${Array.from(run).length},}`,
-		)
-		.join("");
-	if (word.includes(" ")) return together;
-	return `${together}|${Array.from(word, letterPattern).join(SEPARATOR)}`;
-}
-
-/** One alternation over words, longest first so a phrase wins over a word it starts with. */
-function anyOf(words: Iterable<string>): string {
-	let patterns = [...new Set(words)]
-		.filter((word) => word !== "")
-		.sort((a, b) => b.length - a.length)
-		.map(wordPattern);
-	return patterns.length === 0 ? "(?!)" : patterns.join("|");
+/** Words without repeats, longest first so a phrase wins over a word it starts with. */
+function ordered(words: readonly string[]): Array<string> {
+	return [...new Set(words)].filter((word) => word !== "").sort((a, b) => b.length - a.length);
 }
 
 /** Finds and masks the words of its lists. Build one and reuse it: the lists compile once. */
 export class ProfanityFilter {
-	#pattern: RegExp;
+	#matcher: Matcher;
+	/** How many of the matcher's words are abuse; they come first. */
+	#abuse: number;
 
 	/** @param options The lists to look for, and the words to leave out of them. */
 	constructor(options: ProfanityFilter.Options) {
 		let except = new Set((options.except ?? []).map(plain));
 		let words = (kind: keyof WordList) =>
-			options.lists
-				.flatMap((list) => list[kind] ?? [])
-				.map(plain)
-				.filter((word) => !except.has(word));
-		this.#pattern = new RegExp(
-			`(?<![\\p{L}\\p{N}\\p{M}])(?:(${anyOf(words("abuse"))})|${anyOf(words("swears"))})(?![\\p{L}\\p{N}\\p{M}])`,
-			"gu",
-		);
+			ordered(
+				options.lists
+					.flatMap((list) => list[kind] ?? [])
+					.map(plain)
+					.filter((word) => !except.has(word)),
+			);
+		let abuse = words("abuse");
+		this.#abuse = abuse.length;
+		this.#matcher = new Matcher([...abuse, ...words("swears")]);
 	}
 
 	/**
@@ -130,16 +135,20 @@ export class ProfanityFilter {
 	 * @param text What someone wrote.
 	 */
 	find(text: string): Array<ProfanityFilter.Match> {
-		let { letters, starts } = plainText(text);
-		return [...letters.matchAll(this.#pattern)].map((match) => {
-			let index = starts[match.index]!;
-			let end = starts[match.index + match[0].length] ?? text.length;
-			return {
-				kind: match[1] === undefined ? "swear" : "abuse",
-				text: text.slice(index, end),
+		if (this.#matcher.next(text, 0, true) === undefined) return [];
+		let matches: Array<ProfanityFilter.Match> = [];
+		let { letters, moves } = plainText(text);
+		let found = this.#matcher.next(letters, 0);
+		while (found !== undefined) {
+			let index = written(moves, found.start);
+			matches.push({
+				kind: found.word < this.#abuse ? "abuse" : "swear",
+				text: text.slice(index, written(moves, found.end)),
 				index,
-			};
-		});
+			});
+			found = this.#matcher.next(letters, found.end);
+		}
+		return matches;
 	}
 
 	/**
@@ -150,9 +159,11 @@ export class ProfanityFilter {
 	 * @example filter.mask("Oh. Shit."); // "Oh. S***."
 	 */
 	mask(text: string): string {
+		let matches = this.find(text);
+		if (matches.length === 0) return text;
 		let masked = "";
 		let end = 0;
-		for (let match of this.find(text)) {
+		for (let match of matches) {
 			masked += text.slice(end, match.index) + match.text.slice(0, 1);
 			masked += match.text.slice(1).replace(/\S/g, "*");
 			end = match.index + match.text.length;

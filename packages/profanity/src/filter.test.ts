@@ -31,6 +31,17 @@ describe("mask", () => {
 		["s h i t", "s * * *"],
 		["fu\u200bck", "f****"],
 		["sh\u0301it", "s****"],
+		["shit$$$x", "s*****$x"],
+		["shit$x", "s***$x"],
+		["$$$hit", "$*****"],
+		["x$hit x$shit", "x$hit x$s***"],
+		["SH1TT 9shit shit9", "S**** 9shit shit9"],
+		["“shit” é shit", "“s***” é s***"],
+		["fag fagg faggot", "f** f*** f*****"],
+		["kill\n  yourself", "k***\n  ********"],
+		["f\nu\nc\nk", "f\nu\nc\nk"],
+		["f..u..c..k", "f..u..c..k"],
+		["𝒳 shit 😭shit😭", "𝒳 s*** 😭s***😭"],
 		["_shit_", "_s***_"],
 		["shit!!!", "s***!!!"],
 	])("reads %j as the word it stands for", (written, masked) => {
@@ -89,6 +100,11 @@ describe("find", () => {
 		expect(filter.find("frak").map((match) => match.kind)).toEqual(["abuse"]);
 	});
 
+	test("reads each text on its own, whatever the one before it held", () => {
+		expect(FILTER.mask(`f${"u".repeat(30)}ck`)).toBe(`f${"*".repeat(32)}`);
+		expect(FILTER.mask("a fuck, then fuck")).toBe("a f***, then f***");
+	});
+
 	test("answers the same every time it reads a text", () => {
 		expect(FILTER.find("shit")).toEqual(FILTER.find("shit"));
 		expect(FILTER.find("a kind comment")).toEqual([]);
@@ -123,9 +139,18 @@ describe("the lists", () => {
 });
 
 test("reads long repetitive text in time that grows with its length", () => {
-	let hostile = ["s", "fu", "s ", "a!", "\u200b", "sssshhhhiiii"].map((part) =>
-		part.repeat(20_000),
-	);
+	let hostile = [
+		"s",
+		"fu",
+		"s ",
+		"a!",
+		"@",
+		"\u200b",
+		"sssshhhhiiii",
+		"shit é ",
+		"n\u0303",
+		"kill  ",
+	].map((part) => part.repeat(20_000));
 	let start = performance.now();
 	for (let text of hostile) FILTER.find(text);
 	expect(performance.now() - start).toBeLessThan(2_000);
