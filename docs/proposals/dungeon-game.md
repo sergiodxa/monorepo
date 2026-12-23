@@ -1,0 +1,942 @@
+# Dungeon Game
+
+A real-time action RPG with one city and one endless dungeon. The player goes down, fights,
+comes back with loot and pending experience, grows stronger at home and goes deeper.
+References: Is It Wrong to Try to Pick Up Girls in a Dungeon? (DanMachi), Diablo 1,
+Torchlight 1 and The Legend of Zelda: A Link to the Past.
+
+"Dungeon Game" is a working title, and `apps/dungeon-game` is the planned app directory.
+
+Every section separates two kinds of statement:
+
+- **Agreed**: decided with Sergio.
+- **Proposed**: a suggestion that has not been confirmed, or a detail that playtesting settles.
+  Every number in this document is proposed unless it says otherwise.
+
+## Principles
+
+- One character, played directly. The game is an RPG, so whatever would be solved on a
+  management screen is solved by walking, fighting or talking to someone.
+- Every trip down asks the same question: keep going or go home.
+- Each system has one job. A system that repeats another one's job is removed.
+
+## Combat and presentation
+
+**Agreed**
+
+- Real-time hack and slash, played alone, without a companion.
+- Zelda-style controls: move, one button per hand, and other buttons for spells. The whole game
+  is playable without a mouse, and with a PlayStation-style gamepad.
+- Top-down pixel art in an anime style, with A Link to the Past as the reference.
+- Art starts simple and cheap.
+
+**Proposed**
+
+- Without the right stick, and on a keyboard, bows and spells fire in the facing direction, with
+  light aim assist toward the nearest enemy.
+- The aim stays for a moment after letting go of the right stick, so the same thumb can press the
+  button of a spell.
+- Floors are built from hand-designed rooms that the seed connects.
+
+### Art and sound
+
+**Agreed**
+
+- Art is drawn with `@sdxc/raster` and sound is made with `@sdxc/synth`, both from code.
+- Colors are parameters, so a variant is the same drawing generated with another palette.
+- The visual reference is _A Link to the Past_: compact figures with a big head on a short body.
+- The player customizes their character: skin, eyes, hair color and hairstyle, always in realistic
+  colors. Hair is black, brown, blond, red or gray.
+- These choices, and the first clothes, are made only when creating the character. Afterwards the
+  look stays fixed.
+- The character's room is small and furnished, so it reads as a home.
+- Worn equipment is visible: helmet, body armor, boots and weapon.
+- Places are drawn at twice the detail of figures: 32 by 32 pixels for each tile, with figures and
+  what they carry at 16 by 24.
+- Rooms are composed from one set of tiles, drawn once with care, and never painted one by one.
+- The dungeon is dark. Outside the character's light almost nothing shows, except what glows:
+  crystals, a campfire and the warning of an attack.
+- The game fills the whole window, whatever its shape.
+- Menus are part of the game: drawn letters, drawn windows and a pointer beside the choice.
+
+**Proposed**
+
+- One near-black outline goes around each figure and also draws its folds. Each material uses two or
+  three flat tones with strong contrast, and highlights are blocks of light, with no gradients.
+- A sprite is a small grid of palette keys painted pixel by pixel, so edges stay sharp. Raster's
+  gradients and masks add light, darkness and spell glow on top.
+- One drawing serves many uses through its palette: rare variants, stronger enemies, materials,
+  item rarity and the look of each stratum.
+- Characters are drawn facing down, up and to one side, and mirrored for the other. Each weapon is
+  its own sprite, held in the hand.
+- A character is built from layers in this order: long hair, legs and boots, body, head with its
+  hairstyle, headpiece. Each layer has its own palette, so any combination works without drawing it
+  separately.
+- Headpieces are open metal or leather bands with a forehead plate, so the hairstyle stays visible.
+- Attacking, blocking and dodging have their own body poses, and a dodge is a roll.
+- Sprites are generated once when the game loads and kept as images.
+- Sound effects are short synth notes with noise and pitch sweeps, varied slightly each time so
+  repeated hits do not sound the same.
+- Each stratum has its own music, with more tracks joining in when a fight starts. The slow rhythm
+  of the dungeon is heard in it more clearly on deeper floors.
+- Dialogue portraits are the hardest part to draw from code. They wait until the rest works.
+
+### Controls
+
+**Agreed**
+
+- L1 and R1 are the character's hands. Each one attacks or defends with what that hand holds.
+- The main weapon goes on R1 and the shield on L1, because the left thumb is busy moving.
+- The right stick aims bows and spells. It never moves the character.
+- Square, Triangle and Circle cast the three spells, and Cross dodges.
+- On a keyboard the right hand moves with the arrows, and the left hand attacks, defends, dodges and
+  casts with keys that sit together.
+
+**Proposed**
+
+| Action                          | PlayStation              | Keyboard    |
+| ------------------------------- | ------------------------ | ----------- |
+| Move                            | Left stick               | Arrows      |
+| Main hand (right)               | R1                       | S           |
+| Off hand (left)                 | L1                       | A           |
+| Charged attack                  | Hold that hand's button  | Hold S or A |
+| Spells 1, 2 and 3               | Square, Triangle, Circle | Q, W, E     |
+| Dodge, or interact when at rest | Cross                    | D           |
+| Run                             | Hold L2                  | Hold Shift  |
+| Use the selected item           | R2                       | F           |
+| Change the selected item        | D-pad left/right         | R           |
+| Map                             | Touchpad                 | Tab         |
+| Pause and inventory             | Options                  | Escape      |
+
+- The player chooses which hand holds each thing, so either side can carry the main weapon.
+- A two-handed weapon uses both buttons: R1 for quick hits and L1 for heavy ones.
+- Cross interacts only next to something usable and with no enemy nearby. Otherwise it dodges.
+- Holding up a shield keeps the character facing the same way while moving, so they can back away
+  from an enemy without turning.
+- A chanted spell is cast by holding its button until the chant ends. Letting go cancels it, and
+  the character moves slowly meanwhile.
+- A press made just before an action ends is remembered, so combos and dodges feel responsive.
+- The gamepad vibrates on a wound and on a well-timed block, where the browser supports it.
+- Every button can be changed, and on-screen prompts follow the last device used.
+
+## Stamina, defense and wounds
+
+**Agreed**
+
+- Leveling up does not give a growing pool of hit points: a clean stab is serious at any level.
+- Defense is active: the character blocks with a shield or dodges.
+- Armor wears down as it protects, and its wear can show as a bar.
+- **Stamina** is to physical actions what mana is to spells. When it runs low the character cannot
+  run or strike.
+- Strength sets how much stamina there is. Endurance sets how much each action spends and how fast
+  it recovers.
+- Wounds replace hit points: healthy, wounded, badly wounded, fallen. That count is the same at
+  every level.
+
+**Proposed**
+
+- Running, striking, dodging and blocking spend stamina. It recovers quickly while doing none of
+  them.
+
+A hit resolves in order:
+
+1. **Dodged**: nothing happens.
+2. **Blocked**: it costs stamina according to the attacker's strength, and wears the shield.
+   Without enough stamina the block fails. A shield covers only the front, for the character and for
+   enemies, so attacks from the side or behind get past it.
+3. **Stopped by armor**: armor stops hits up to its protection and wears down. The more worn it is,
+   the less it stops.
+4. **Wound**: any other hit moves the character one step toward fallen.
+
+- Wounds do not heal by themselves. A potion treats one and takes a few seconds to drink; a bed or
+  a safe zone treats all of them. They show on the character and their portrait.
+- Enemies follow the same rules. Common ones fall to one clean hit. Bosses take several wounds and
+  get tired too, which opens the moment to strike.
+- A hit from behind on an enemy that has not noticed the character cannot be blocked or dodged.
+
+## The god
+
+**Agreed**
+
+- The player picks a god at the start. The god works as a starting class and leaves every play
+  style open.
+- Gods come from real mythologies, with original designs and personalities.
+- The god is who the player worships, present as a statue in the player's home. The player has
+  no guild of their own.
+- The choice is fixed for the whole playthrough.
+- A church in the city holds the statues of every god.
+- Each floor city has a church to a single god, who may not be the player's. Two
+  floor cities in a row never share a god.
+
+**Proposed**
+
+- A playthrough opens in the church, where the player chooses by praying to a statue, and takes a
+  small one home.
+- The seed decides which god each floor city's church belongs to. An offering there grants a
+  blessing from that god until the player returns home, and a stronger one when it is the
+  player's own god. Pending experience is still applied only at home.
+- The god speaks only through short messages, when experience is applied or a mission begins.
+- A god gives an **affinity** (one attribute grows faster), a starting weapon or spell, a fixed
+  **blessing**, and its own style of level-up mission.
+- The first version ships Týr, Neith and Kagutsuchi.
+
+| God        | Mythology | Style            | Blessing                          | Level-up mission                   |
+| ---------- | --------- | ---------------- | --------------------------------- | ---------------------------------- |
+| Týr        | Norse     | Swords           | A well-timed block returns damage | Duel a champion                    |
+| Athena     | Greek     | Spear and shield | More defense while holding ground | Survive waves                      |
+| Neith      | Egyptian  | Bows             | More damage at range              | Track a unique prey                |
+| Thor       | Norse     | Hammers          | Heavy hits stun                   | Bring down a giant                 |
+| Hermes     | Greek     | Daggers          | Dodging strengthens the next hit  | Steal something unseen             |
+| Pollux     | Greek     | Fists            | Long combos recover stamina       | Win a fight unarmed                |
+| Kagutsuchi | Japanese  | Fire magic       | Fire spreads between enemies      | Win using only magic               |
+| Skadi      | Norse     | Ice magic        | More damage to slowed enemies     | Cross a floor without being caught |
+| Illapa     | Inca      | Lightning magic  | Lightning jumps between enemies   | Defeat a group with a single spell |
+
+## Character progress
+
+### Attributes
+
+**Agreed**
+
+- Five attributes: strength, endurance, dexterity, agility and magic.
+- Each runs from 0 to 999 internally. The player sees only its letter, from I to S.
+- Experience is earned while playing and applied only at the player's own base. Until then it is
+  pending.
+- Enemies far below the character give no experience.
+
+**Proposed**
+
+- One letter per 100 points: I is 0–99, H is 100–199, up to S at 900–999.
+- When pending experience is applied, arrows mark what grew and the god comments on what is
+  close to the next letter.
+
+| Attribute | Governs                                  |
+| --------- | ---------------------------------------- |
+| Strength  | Stamina, swords, hammers, part of spears |
+| Endurance | Stamina cost and recovery                |
+| Dexterity | Bows, daggers, part of spears            |
+| Agility   | Movement speed and dodging               |
+| Magic     | Mana and the power of every spell        |
+
+### Levels
+
+**Agreed**
+
+- Each character level opens a new layer of all five attributes, starting from zero. Earlier
+  layers keep their points and their power.
+- The same score is worth more in a higher level's layer.
+- This creates a choice: maximize the current layer, or level up early to start a stronger one.
+- Leveling up takes a special mission from the character's god, separate from Guild jobs, which
+  unlocks when its conditions are met.
+
+**Proposed**
+
+- Each layer is worth twice the previous one, and leveling up grants a fixed bonus so a higher
+  level almost always wins.
+- The mission unlocks with one attribute at D (500) and a feat, and it can be postponed.
+
+### Skills
+
+**Agreed**
+
+- Each level grants one skill. Skills do not improve.
+- The skill is pseudo-random, weighted by what the character did during that level.
+- Some skills are unique and rare. A character can have at most one, and it takes the place of
+  that level's normal skill.
+
+**Proposed**
+
+- Skills never repeat on a character, and the result is saved at once so it cannot be rerolled.
+- The god explains which behavior earned the skill.
+- Unique skills have secret conditions. Meeting one guarantees a unique skill at the next level;
+  meeting several picks one at random. The god gives vague hints.
+
+| During the level the character… | Possible skill                             |
+| ------------------------------- | ------------------------------------------ |
+| Used a lot of magic             | More mana, or faster mana recovery         |
+| Used a sword a lot              | Faster swings, or a critical after a combo |
+| Took a lot of damage            | Actions cost less stamina while wounded    |
+| Fought surrounded               | More damage per nearby enemy               |
+| Dodged a lot                    | A counterattack after a well-timed dodge   |
+| Went very deep                  | Camps treat a second wound                 |
+| Beat stronger opponents         | More damage against stronger enemies       |
+
+| Unique skill | Secret condition                     | Effect                                       |
+| ------------ | ------------------------------------ | -------------------------------------------- |
+| Last Flame   | Beat a boss while badly wounded      | Survive one fatal wound per expedition       |
+| Oath         | Gain a level without fleeing a fight | Charge a hit that grows while standing still |
+| Void Step    | Beat a boss without being touched    | Dodge through enemies                        |
+| Echo         | Beat a boss using only a basic spell | Spells sometimes cast twice                  |
+
+## Weapons and armor
+
+### Weapons
+
+**Agreed**
+
+- Weapons have no proficiency levels. Growth comes from attributes and from better equipment.
+- Swords come as short swords, long swords and heavy two-handed swords.
+- A one-handed weapon leaves the other hand for a shield or a short weapon such as a dagger. Two
+  long swords cannot be used together.
+- There is a weapon for fighting hand to hand, worn on the fists.
+
+**Proposed**
+
+- Each weapon type is complete from the first day and feels different to use.
+
+| Weapon      | Hands | Handling                                    | Attribute              |
+| ----------- | ----- | ------------------------------------------- | ---------------------- |
+| Dagger      | One   | Very fast, short reach                      | Dexterity              |
+| Short sword | One   | Fast, cheap in stamina                      | Strength and dexterity |
+| Long sword  | One   | Balanced, with a charged spinning attack    | Strength               |
+| Heavy sword | Two   | Slow, wide swings that hit several          | Strength               |
+| Hammer      | Two   | Slow, stuns                                 | Strength               |
+| Spear       | One   | Long reach in a line                        | Strength and dexterity |
+| Bow         | Two   | Ranged                                      | Dexterity              |
+| Cestus      | Two   | Fastest and shortest, long combos that push | Strength and agility   |
+
+- The cestus is worn as a pair and guards against light hits. A character whose weapon breaks
+  fights with bare fists, which use the same moves with much less damage.
+- The other hand's button uses whatever that hand holds:
+
+| Off hand     | What it does                                          |
+| ------------ | ----------------------------------------------------- |
+| Shield       | Blocks for as long as it is held up                   |
+| Short weapon | Adds quick strikes, and parries only with good timing |
+| Nothing      | Two-handed weapons rely on dodging and reach          |
+
+- Short weapons, meaning daggers and short swords, can fill either hand, so two of them can be used
+  together.
+
+### Combos
+
+**Agreed**
+
+- Hits chain into combos, and a combo increases damage.
+
+**Proposed**
+
+- Pressing either hand's button again in time continues the combo, and alternating hands mixes both
+  weapons in it. Each hit that connects is stronger than the
+  last, up to a limit, so later hits get through armor that stopped the first ones.
+- The combo carries over from one enemy to the next, which rewards moving through a group.
+- It ends after a short pause, when the character is hit, or when stamina runs out. A dodge or a
+  well-timed block keeps it alive.
+- Each weapon has its own chain, ending in a finisher:
+
+| Weapon      | Hits | Finisher                       |
+| ----------- | ---- | ------------------------------ |
+| Dagger      | 5    | A stab that ignores some armor |
+| Short sword | 4    | A lunge                        |
+| Long sword  | 3    | A wide slash                   |
+| Heavy sword | 2    | A slam that hits all around    |
+| Hammer      | 2    | A blow that stuns              |
+| Spear       | 3    | A thrust through several       |
+| Cestus      | 6    | An uppercut that pushes        |
+| Bow         | 3    | A piercing arrow               |
+
+- A short weapon in the off hand adds its strikes to the chain, making it longer.
+
+### Equipment slots
+
+**Agreed**
+
+| Slot      | Holds                                   | Visible |
+| --------- | --------------------------------------- | ------- |
+| Main hand | A weapon                                | Yes     |
+| Off hand  | A shield or a short weapon              | Yes     |
+| Head      | A helmet                                | Yes     |
+| Body      | Body armor                              | Yes     |
+| Feet      | Boots                                   | Yes     |
+| Accessory | One ring or amulet, with a magic effect | No      |
+
+- A two-handed weapon fills both hands.
+- The three armor pieces add their protection together. Body armor gives most of it. Each one wears
+  and breaks on its own.
+- A character counts as heavy when at least two of the three pieces are heavy, so one heavy piece
+  can be worn freely.
+- An accessory gives no protection and never wears, which makes it a choice of effect alone.
+- The belt and the magic bag are always carried and take no slot.
+
+### Armor
+
+**Agreed**
+
+- Armor is **light** or **heavy**, shown as a word and never as a number.
+- Light armor moves freely. Heavy armor is slower and makes actions spend more stamina.
+- Rare materials such as orichalcum give good protection at a light weight.
+- Body armor can be painted. Paint covers the shoulder edges and a stripe on the chest and back, and
+  the rest keeps the color of its material.
+
+**Proposed**
+
+- Weight also changes the dodge: a long roll in light armor, a short step in heavy armor.
+- The smith paints armor for a few coins, in the same colors as clothes. Paint never changes its
+  protection.
+- The material sets weight and protection:
+
+| Material   | Weight | Protection | Found                |
+| ---------- | ------ | ---------- | -------------------- |
+| Leather    | Light  | Low        | From the start       |
+| Iron       | Heavy  | Medium     | From the start       |
+| Steel      | Heavy  | High       | Deeper floors        |
+| Orichalcum | Light  | High       | Rare, on deep floors |
+
+## Magic
+
+**Agreed**
+
+- A character holds up to three spells. Grimoires teach them.
+- A spell can be forgotten. Its progress is lost completely, and using it again takes learning it
+  again from level 1.
+- Spells use mana and have a cooldown. Strong spells also need a recited chant.
+- Each spell improves with use, automatically, following a fixed list of improvements by level.
+- Improvements add effects drawn from one shared list, which equipment uses too.
+- A well-trained basic spell should still leave the player considering a more advanced one.
+
+**Proposed**
+
+- Nine spells to start:
+
+| Element   | Basic    | Advanced        | Superior   |
+| --------- | -------- | --------------- | ---------- |
+| Fire      | Fireball | Wall of Flames  | Meteor     |
+| Ice       | Shard    | Blizzard        | Ice Prison |
+| Lightning | Spark    | Chain Lightning | Storm      |
+
+- An example list for fire:
+
+| Level | Fireball           | Wall of Flames          | Meteor                   |
+| ----- | ------------------ | ----------------------- | ------------------------ |
+| 1     | Direct damage      | Damages whoever crosses | Large explosion          |
+| 5     | Burns              | Burns                   | Burns                    |
+| 10    | Explodes on impact | Longer wall             | Stuns                    |
+| 20    | –                  | Pushes whoever touches  | Leaves fire on the floor |
+| 35    | –                  | –                       | Three meteors            |
+
+- Between those levels, damage rises while mana cost and cooldown fall. After the last effect
+  only damage rises, by less each time.
+- Shared effects: burn, explode, poison; slow, stun, push; pierce, bounce, multiply, chase; leave
+  an area on the floor; recover stamina, recover mana.
+
+## The dungeon
+
+**Agreed**
+
+- One seed per playthrough generates every floor. The same seed gives the same floors, and floors
+  stay the same between expeditions.
+- Some floors hold a safe zone for resting, with merchants and possibly someone who repairs
+  equipment. Everything there costs more than in the city.
+- Less often, a whole floor is safe, like a small city. A boss with minions guards the stairs on
+  the floor before it.
+- Floors require a character level, so progress stops for a character who never levels up.
+
+**Proposed**
+
+- Resting at a camp treats one wound and mends half of what armor and shield have lost, once for each
+  trip. Afterwards its fire is out.
+- A passage joins the two stairs of a floor. It opens the first time from the far side, and stays
+  open for the rest of the playthrough.
+- The seed fixes the rooms of a floor for good, and the day changes who waits in them.
+
+| Floor                                | Contents                               |
+| ------------------------------------ | -------------------------------------- |
+| Multiple of 3                        | Empty camp: limited rest, no merchants |
+| Multiple of 5                        | Safe zone with merchants and repairs   |
+| Multiple of 15                       | Floor city                             |
+| The one before a floor city (14, 29) | Boss and minions guarding the stairs   |
+
+- A stratum is 15 floors, with its own enemies and rules. Level 1 reaches the city on floor 15,
+  level 2 the one on floor 30, and so on.
+- Monsters and bosses return after some days. Loot uses randomness separate from the floor seed.
+
+### Strata
+
+**Agreed**
+
+- The seed decides the order of the strata.
+
+**Proposed**
+
+Each stratum changes how the player fights, through one rule of its own:
+
+| Stratum           | Its rule                                                 | Boss     |
+| ----------------- | -------------------------------------------------------- | -------- |
+| Caves             | Darkness: the character sees only what is near           | Minotaur |
+| Buried forest     | Enemies hide, and poison drains stamina                  | Arachne  |
+| Flooded ruins     | Water slows movement and spreads lightning               | Hydra    |
+| Forge of the deep | Heat makes heavy armor cost more stamina                 | Talos    |
+| Frozen underworld | Cold slows stamina recovery, and fallen adventurers walk | Fenrir   |
+
+- All five appear once before any repeats, across floors 1–75.
+- Depth sets how strong enemies are and how harsh the rule is, so any stratum can come first. On
+  floors 1–15 the rule is barely felt.
+- From floor 76 on comes the Abyss, where the seed mixes two rules in each stratum and bosses return
+  as variants.
+- The Guild tells the player which stratum comes next, so they can prepare.
+
+### Rooms
+
+**Agreed**
+
+- The dungeon is about combat. It has no puzzles.
+- The layout is fixed, but the enemies in each room change every time they return, and so does
+  where the chests are. Knowing a floor helps without making it routine.
+
+**Proposed**
+
+- A floor has 12 to 20 connected rooms, with the stairs down far from the stairs up.
+
+| Room     | What it holds                                                   |
+| -------- | --------------------------------------------------------------- |
+| Combat   | Most rooms: a mix of enemy roles, sometimes with the doors shut |
+| Hazard   | Combat among spikes or arrows, which hurt enemies too           |
+| Nest     | Many more enemies than usual, guarding a chest                  |
+| Champion | One strong enemy that carries good equipment                    |
+| Quiet    | No enemies: a pause, sometimes a fallen adventurer to search    |
+
+- Each floor has a shortcut near the entrance that opens only from the far side and stays open for
+  the rest of the playthrough, so known floors are quick to cross.
+
+### Enemies
+
+**Proposed**
+
+- Every enemy has one of six roles. Fights come from mixing roles in a room.
+
+| Role     | What it does                        | How to answer                                            |
+| -------- | ----------------------------------- | -------------------------------------------------------- |
+| Rusher   | Charges in a straight line          | Dodge, then strike                                       |
+| Shooter  | Keeps its distance and fires        | Close in, use cover, or a bow                            |
+| Armored  | Stops the first hits                | Get behind it, tire it with a combo, or break its shield |
+| Swarm    | Weak alone, surrounds in numbers    | Wide swings, area spells                                 |
+| Ambusher | Waits hidden for the player to pass | Watch for signs, keep the shield up                      |
+| Caller   | Strengthens or summons others       | Defeat it first                                          |
+
+- Every attack shows a clear signal before it lands, so a wound feels like the player's mistake.
+- An enemy's shield wears with each hit it stops, as the player's does. After a few it breaks for
+  good, and that enemy can then be attacked from the front.
+- Enemies notice by sight and noise. Running and heavy armor make more noise, so going slowly in
+  light armor allows attacks from behind.
+- Four or five species per stratum, plus stronger versions with another color and size. Those of the
+  caves:
+
+| Species       | Role    | Behavior                                             | Part or drop          |
+| ------------- | ------- | ---------------------------------------------------- | --------------------- |
+| Bat           | Swarm   | Erratic flight, comes in groups                      | Wing                  |
+| Wolf          | Rusher  | Circles in a pack and attacks from behind            | Fang, hide            |
+| Goblin        | Caller  | Flees when alone and comes back with others          | Ear, what it carries  |
+| Goblin archer | Shooter | Backs away while firing                              | Ear, its bow          |
+| Skeleton      | Armored | Blocks from the front with a shield and turns slowly | Bone, what it carries |
+
+### Bosses
+
+**Proposed**
+
+- Each wound changes how a boss fights, so its wounds are its phases.
+- The Minotaur has three: it charges, and hitting a wall leaves it stunned; then it
+  breaks the room's pillars; then it swings its axe without rest until it tires.
+- Bosses return after some days, and their first defeat gives the best reward.
+
+### Travel
+
+**Agreed**
+
+- Back to the city: walk, use an item, or pay for a safe trip from a safe zone, which is expensive.
+- Down: pay for transport, only to floor cities already visited.
+
+**Proposed**
+
+- The return item takes a few seconds and is interrupted by a hit.
+
+### Outbreaks
+
+**Agreed**
+
+- Sometimes a floor fills with one species. More monsters means more drops and more experience.
+- Other adventurers warn the player: "I saw many X on floor A."
+- Any monster, stronger versions included, has a low chance of being a **rare variant**, with another
+  color, a guaranteed monster part and a crystal larger than its strength would give. Outbreaks make finding one likelier because there are more monsters.
+- An adventurer may report having seen a rare variant. When they do, one is there for certain.
+- Nobody can tell how long an outbreak will last.
+
+**Proposed**
+
+- An outbreak ends after some days or when the floor is cleared, and its groups are larger than
+  usual. Its randomness is separate from the floor seed.
+- Good reputation brings warnings by letter to the base. Each adventurer knows certain floors.
+- The Guild can post jobs to contain an outbreak.
+
+## Loot and equipment
+
+**Agreed**
+
+- Monsters drop a **magic crystal** whose size depends on their strength. Crystals are only good
+  for selling to the Guild.
+- Monster parts, such as a fang or a hide, are rarer drops.
+- Equipment comes from chests, bosses and fallen adventurers. Monsters that use weapons can drop
+  equipment too.
+- Equipment is generated, with ranks from common to mythic.
+- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except mythic
+  items, which never break.
+
+**Proposed**
+
+- Weapons wear when they hit, and shields and armor when they stop a hit. The game warns well before a break.
+- A fully worn mythic item loses part of its power until it is repaired.
+- City artisans repair equipment, and safe zones do it at a higher price.
+- An armed monster drops what it visibly carries.
+- Parts are used in commissions and jobs, or sold.
+- Rarity sets how many properties an item has, and depth sets its base power:
+
+| Rarity    | Properties                        | Sources                  |
+| --------- | --------------------------------- | ------------------------ |
+| Common    | None                              | Shops, artisans, dungeon |
+| Uncommon  | 1                                 | Shops, artisans, dungeon |
+| Rare      | 2 or 3                            | Good artisans, dungeon   |
+| Epic      | 4 or 5                            | Master artisans, dungeon |
+| Legendary | 4 and a unique effect             | Dungeon, mostly bosses   |
+| Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
+
+- Legendary and mythic items, and bosses, draw on mythology: Mjölnir, Gungnir, Fenrir.
+
+## Carrying things
+
+**Agreed**
+
+- The character carries a **magic bag** that opens into a space of its own. The magic belongs to
+  the bag, an object they carry, and never to the character.
+- When the character falls, the bag drops and stays on that floor. The character can go back for it,
+  and every day that passes other adventurers find it and take things.
+- What they take stays in the world: an item can turn up for sale in the city, and an adventurer who
+  thinks well of the player may give one back.
+- Crystals are small, like shards, so a bag holds many. They still have a limit, so sometimes money
+  stays on the floor.
+- Armor can be changed only with no enemies nearby.
+- The chest at home fills up, and improving the home enlarges it. The bank has no limit.
+
+**Proposed**
+
+- What is inside the bag weighs nothing and only takes up slots. Weight matters for what is worn.
+- Equal monster parts stack in one slot, and each piece of equipment takes its own.
+- Crystals have their own pouch in the bag, counted by the hundred. Small and large ones take the
+  same room, so a full pouch is worth more on deeper floors.
+- A dropped bag loses its crystals first and its items after, until nothing is left. Fewer
+  adventurers reach deep floors, so a bag lasts longer there.
+- Each dropped bag empties on its own, so falling again leaves the first one where it was.
+- Money carried on an expedition goes in the bag too.
+- A belt holds four quick items, such as potions and the return item. It is worn, so it stays with
+  the character when the bag drops.
+- The bank's unlimited storage is for money. Items go in the chest.
+- The Guild makes the bags out of magic crystals, which is why it buys them. It gives a basic bag for
+  free and sells larger ones:
+
+| Bag    | Item slots | Crystals |
+| ------ | ---------- | -------- |
+| Basic  | 12         | 200      |
+| Good   | 18         | 400      |
+| Fine   | 24         | 700      |
+| Master | 32         | 1,200    |
+
+- Opening the inventory pauses the game.
+
+## The city
+
+### The town
+
+**Agreed**
+
+- The character's home opens onto the street, and the dungeon is entered from the town. The home has
+  no stairs to it.
+- The town is composed from a tilesheet of its own, like the dungeon and the home.
+- It fills its whole map like one big room. The top side is a mountain, with the dungeon's entrance
+  in it, and the other three sides are the town's stone wall.
+- It is built in three steps: first the streets, the buildings, the people and the dungeon's
+  entrance; then money, with the Guild, the smith and the shop; then the church and the jobs.
+
+**Proposed**
+
+- A small town on a single map, larger than the screen, which follows the character. An old paved
+  forecourt and the main square lie in front of the dungeon's entrance, with the Guild beside it. The
+  smith, the shop, the church, the character's home and other houses are around them.
+- It has no foes. The character keeps their weapon away and can walk, run and roll.
+- Neighbors and adventurers walk its streets and say something when spoken to.
+- Coming back to the town makes a trip safe: its crystals are kept and the game is saved.
+
+### The Guild
+
+**Agreed**
+
+- It stands by the dungeon entrance and controls it: jobs match the character's level, access to
+  floors depends on it, and it buys the crystals.
+
+**Proposed**
+
+- Crystal prices ignore reputation and basic jobs are always available, so a player with a bad
+  reputation can recover.
+
+### Reputation
+
+**Agreed**
+
+- It belongs to the player. Completing jobs and leveling up raise it; failing jobs lowers it.
+- Shops charge an item's real price plus a surcharge that shrinks as reputation grows. A bad
+  reputation means poor goods at high prices, and a better one gradually unlocks better goods.
+
+**Proposed**
+
+| Reputation | Price of an item worth 100 | Goods offered     |
+| ---------- | -------------------------- | ----------------- |
+| Bad        | 160                        | What nobody wants |
+| Neutral    | 130                        | Common stock      |
+| Good       | 110                        | Rare items        |
+| Excellent  | 100                        | The best stock    |
+
+### Shops, artisans and the bank
+
+**Agreed**
+
+- Shops buy and sell. Artisans take commissions, which cost more than buying.
+- An artisan improves only through the commissions they receive, and gives loyal customers better
+  prices. The player cannot become an artisan.
+- The bank keeps money safe, buys items without selling any, and gives loans for buying items.
+
+**Proposed**
+
+- A commission takes days and lets the player choose the item type and some properties, using
+  materials from the dungeon.
+
+### Other adventurers
+
+**Agreed**
+
+- They do not compete with the player or affect progress. They are members of the same Guild who
+  share outbreak warnings and may offer missions as reputation grows.
+
+**Proposed**
+
+- Each one worships a god of their own, and can be met praying in the church.
+
+## Economy
+
+**Proposed**
+
+Prices are balanced in **expeditions**: what a typical trip earns at the player's current depth.
+Coins are worked out from that, so the balance holds however deep the player goes.
+
+### Income
+
+| Source           | Share of income | Character                              |
+| ---------------- | --------------- | -------------------------------------- |
+| Crystals         | About half      | Steady, at a fixed price               |
+| Guild jobs       | About a quarter | Known in advance, with a deadline      |
+| Equipment, parts | About a quarter | Uneven: a rare find can pay for a week |
+
+- A shop pays 50% to 70% of an item's real price depending on reputation, and only buys what it
+  trades in. The bank pays 40% for anything.
+
+### Costs
+
+| Cost                      | In expeditions |
+| ------------------------- | -------------- |
+| Potion                    | 0.05           |
+| Repairs after a trip      | 0.15           |
+| Return item               | 0.15           |
+| Paid trip home            | 0.3            |
+| Rescue after falling      | 0.5            |
+| A good weapon from a shop | 1 to 2         |
+| Commission                | 3 to 4         |
+| Next magic bag            | 3              |
+| Cottage                   | 10             |
+| House                     | 25             |
+| Large house               | 50             |
+| Mansion                   | 100            |
+
+- Upkeep takes around 25% of what a careful trip earns at first, so a bad trip never traps anybody,
+  and grows towards 40% deeper down.
+- Whoever lacks a sword, armor or shield can take a used starting one from the smith for free.
+- Until there is an inventory, buying a better piece hands the old one in for part of the price.
+- The home has no rent or upkeep.
+
+### Loans
+
+**Agreed**
+
+- A missed payment lowers reputation, and the Guild keeps half of the player's crystal income until
+  they catch up. After three in a row, the bank takes back the equipment the loan paid for.
+- The bank never takes the home, and a player in debt can always keep playing and paying.
+
+**Proposed**
+
+- The bank lends up to five expeditions' worth for equipment, and up to half the price of a home
+  improvement. Good reputation raises both.
+- A loan is paid in weekly installments and costs 20% more in total.
+
+## The base
+
+**Agreed**
+
+- It starts very simple and grows through several stages up to a mansion.
+- It serves to rest, store things, pray to the god's statue and practice. It has no employees.
+
+**Proposed**
+
+- **Rest**: a better home gives a temporary stamina and mana bonus at the start of an expedition.
+- **Chest**: more storage.
+- **Statue**: applies pending experience, and offers a blessing for the next expedition. A better
+  statue offers more and stronger ones.
+- **Yard**: a dummy for testing weapons and spells.
+- Stages: borrowed room, cottage, house, large house, mansion.
+
+## Time
+
+**Agreed**
+
+- The town goes from day to night. At night its lamps light what is around them.
+- Days pass while playing. They drive deadlines, loan payments, commissions and outbreaks.
+
+**Proposed**
+
+- A day starts out lasting 24 minutes, one for each hour, and is tuned in playtesting. Time stops in menus and while the game is closed,
+  and sleeping moves to the next day.
+
+## Death
+
+**Agreed**
+
+The mode is chosen when a playthrough starts.
+
+|          | Normal                                                    | Hardcore             |
+| -------- | --------------------------------------------------------- | -------------------- |
+| On death | The Guild rescues the character, who wakes up at the base | The playthrough ends |
+| Lost     | The bag, until it is recovered, and pending experience    | Everything           |
+| Kept     | Worn equipment, applied attributes, base and bank         | Nothing              |
+| Cost     | Time and a rescue fee                                     | –                    |
+
+**Proposed**
+
+- An unaffordable rescue fee becomes debt.
+- The rescue takes one day, so there is time to go back for the bag.
+- The game saves by itself and offers no earlier saves to load.
+- A new playthrough on the same seed can hold the grave of a hardcore character, with one of
+  their items.
+
+## Story
+
+**Agreed**
+
+- The story is heard in fragments, little by little, on the way down.
+- Something happens on floor 75 that gives the game an ending.
+- After it, the endless Abyss opens as the postgame.
+- The story is about **the one who went before**: an adventurer who reached deeper than anyone, years
+  ago, and never came back. They are alive on floor 75, guarding the door to the Abyss, and fight
+  the player to keep it shut. Beating them opens it.
+- The dungeon is itself a gigantic, ancient monster. The monsters inside are like its antibodies,
+  defending it from invaders, and a crystal is the heart of one of them.
+- It is alive without being biological: a being of stone, crystal and magic, never of flesh.
+- The Guild is not a villain.
+- The one who went before learned this from the crystals, and keeps the door shut because of it.
+- Gods are worshipped through statues because that is how people worship gods. There is no mystery
+  behind it.
+
+**Proposed**
+
+- Fragments follow depth rather than strata, so they make sense in any order the seed picks:
+
+| Floors | What the player finds                                 | Who they seem to be       |
+| ------ | ----------------------------------------------------- | ------------------------- |
+| 1–15   | Stories in the city, a name carved in the first camps | A legend                  |
+| 16–30  | Practical notes: warnings, tricks, jokes              | A good adventurer         |
+| 31–45  | People in the floor cities who knew them              | A person, with friends    |
+| 46–60  | Notes that grow short and worried                     | Someone who saw something |
+| 61–75  | Barricades facing down, and requests to turn back     | Someone protecting others |
+
+- They worshipped the same god as the player, so the last fight is against someone who mastered the
+  same style.
+- They fight by the player's own rules: stamina, wounds, armor that wears, combos and spells.
+- The dungeon sleeps. Adventurers near the surface barely bother it, and going past the door risks
+  waking it, with the city standing on top.
+- What the player learns explains rules they already know:
+
+| Rule                                   | Why                                                 |
+| -------------------------------------- | --------------------------------------------------- |
+| Monsters return after some days        | It makes new defenders                              |
+| Stronger monsters have larger crystals | A stronger defender needs a larger heart            |
+| Deeper floors are more dangerous       | It protects what matters most                       |
+| Each stratum is so different           | Each one is a dream of the sleeping dungeon         |
+| Outbreaks                              | It stirs in its sleep                               |
+| Safe zones and floor cities            | Places where it sleeps so deeply that nothing forms |
+| Some monsters carry weapons            | It dreams of the adventurers who came in            |
+| The Abyss has no bottom                | It never stopped growing                            |
+
+- The world shows it before anyone says it: veins of crystal that glow in a slow rhythm, a low hum
+  on deep floors, and stone that seems to have been shaped on purpose.
+- The Guild suspects the truth without being sure. Its ranks and floor limits exist to keep people
+  safe and to disturb the dungeon as little as possible, and it tells the player what it knows once
+  they have earned that trust.
+- Opening the door has a visible effect: outbreaks become more frequent and reach any floor, and the
+  one who went before helps the player face them.
+- When beaten they yield instead of dying, hand over their mythic weapon and return to the city,
+  where they can be visited.
+
+## The first half hour
+
+**Proposed**
+
+The game teaches by doing, with short prompts and no separate tutorial.
+
+| Minute | What happens                                                  | What it teaches               |
+| ------ | ------------------------------------------------------------- | ----------------------------- |
+| 0      | The player walks among the church's statues and prays to one  | Moving, choosing a god        |
+| 3      | The Guild registers them and hands over a bag and a first job | Jobs, the bag                 |
+| 5      | Floor 1: one enemy, then two, then one with a shield          | Attack, dodge, block, stamina |
+| 12     | Floors 2 and 3, with the first chest and the first camp       | Loot, wounds, resting         |
+| 20     | The bag and the wounds suggest going back                     | Deciding when to return       |
+| 22     | Crystals are sold and the job is paid                         | Money, reputation             |
+| 25     | In the borrowed room, the statue applies the experience       | Attributes and their letters  |
+| 28     | Going down again, clearly stronger, with a shortcut to open   | The loop of the whole game    |
+
+- The Guild lends the first room. The character starts with their god's weapon and leather armor.
+- Other systems appear when they become useful: the artisan with the first monster part, the bank
+  when something costs more than the player has, outbreaks after a few days, the level-up mission
+  when its conditions are met.
+- Hardcore mode offers to skip the prompts.
+
+## Technical direction
+
+**Proposed**
+
+- An app of its own, with a deterministic engine separate from rendering, so scripted players can
+  run many expeditions to balance combat, loot and the economy.
+- Separate random streams for floors, loot and outbreaks.
+- The RPG engine in [ADR-202](../adr/ADR-202-rpg-engine-editor-and-player.md) targets hand-made
+  maps and events, so this game does not build on it.
+
+## First prototype
+
+**Proposed**
+
+The prototype answers one question: is fighting fun?
+
+It lives in `apps/dungeon-game`, with skeletons as both enemies.
+
+- One floor made of a few connected rooms, with a few simple sprites and sounds made from code.
+- Týr, one long sword with its combo, a charged attack and a dodge.
+- Stamina, a shield, armor and wounds, for the player and for enemies.
+- Gamepad and keyboard from the start.
+- Two enemies: one that rushes and one that attacks from range.
+- Crystals, pending experience, and a room with a bed and a statue to apply it.
+- Death in normal mode.
+
+The answer was yes, so the town comes next. Spells, god choice, reputation, bosses and outbreaks
+follow it.
+
+## Open questions
+
+- The game's name.
+- How character portraits are made.
+- Which floors have safe zones, and how often.
+
+## Set aside
+
+- A guild management tycoon, as a separate game that could share this world.
