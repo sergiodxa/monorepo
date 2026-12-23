@@ -56,9 +56,8 @@ export default {
 		bag: "You found your bag, with what others left in it.",
 		floor: "Floor {$floor}",
 		camp: "Floor {$floor}. Somebody left a fire burning here.",
-		opened: "The passage is open for good. It now joins both stairs of this floor.",
-		rested:
-			"You treated a wound and mended part of your gear. The fire is out until your next trip.",
+		opened: "The passage is open for good.",
+		rested: "You treated a wound and some of your gear.",
 		wornSword: "Your sword is about to break.",
 		wornArmor: "Your armor is about to break.",
 		wornShield: "Your shield is about to break.",
@@ -261,6 +260,15 @@ export default {
 		askNewNote: "{$name}, for {$price} coins.",
 		confirm: "Buy it",
 		cancel: "Better not",
+	},
+	/** The controls, each taught in a line when it is first needed. */
+	lessons: {
+		walk: "Walk",
+		attack: "Attack",
+		block: "Hold to guard",
+		dodge: "Roll",
+		item: "Drink a potion",
+		swap: "Change what's on your belt",
 	},
 	controls: {
 		title: "Controls",

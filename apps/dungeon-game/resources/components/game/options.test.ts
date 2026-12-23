@@ -74,3 +74,18 @@ test("each control changes its own option", () => {
 		DEFAULT_OPTIONS,
 	);
 });
+
+test("the lessons learned are read back, and a first visit has none to read", async () => {
+	expect(await readOptions('{"volume":3,"learned":["walk","swap"]}')).toStrictEqual({
+		volume: 3,
+		learned: ["walk", "swap"],
+	});
+	expect(await readOptions('{"volume":3,"learned":["fly"]}')).toStrictEqual({ volume: 3 });
+	expect(await readOptions('{"volume":3,"learned":[]}')).toStrictEqual({ volume: 3, learned: [] });
+});
+
+test("changing an option keeps the lessons learned", () => {
+	let options = { volume: 3, learned: ["walk"] } as const;
+
+	expect(pickOption(options, { name: "volume", value: "4" })).toEqual({ ...options, volume: 4 });
+});

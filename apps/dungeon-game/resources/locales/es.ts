@@ -55,9 +55,8 @@ export default {
 		bag: "Encontraste tu bolsa, con lo que otros dejaron.",
 		floor: "Piso {$floor}",
 		camp: "Piso {$floor}. Alguien dejó un fuego encendido acá.",
-		opened: "El pasaje quedó abierto para siempre. Ahora une las dos escaleras de este piso.",
-		rested:
-			"Te curaste una herida y arreglaste parte de tu equipo. El fuego se apagó hasta tu próximo viaje.",
+		opened: "El pasaje queda abierto para siempre.",
+		rested: "Curaste una herida y algo de tu equipo.",
 		wornSword: "Tu espada está por romperse.",
 		wornArmor: "Tu armadura está por romperse.",
 		wornShield: "Tu escudo está por romperse.",
@@ -258,6 +257,15 @@ export default {
 		askNewNote: "{$name}, por {$price} monedas.",
 		confirm: "Comprar",
 		cancel: "Mejor no",
+	},
+	/** The controls, each taught in a line when it is first needed. */
+	lessons: {
+		walk: "Caminar",
+		attack: "Atacar",
+		block: "Mantené para cubrirte",
+		dodge: "Rodar",
+		item: "Tomar una poción",
+		swap: "Cambiar lo del cinturón",
 	},
 	controls: {
 		title: "Controles",
