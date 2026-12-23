@@ -1883,3 +1883,20 @@ The preview's `shape` lists the slope's tiles, the area's held tiles with their 
 cut, filled and reclaimed, the metres of line re-laid, and with a wall `wall: { length, face }`
 in metres and m². Shaping is refused with `occupied` when no tile of the area could move and with
 `nothing-to-shape` when the ground already has that shape.
+
+### Canals
+
+`{ type: "dig-canal", actor, path, width }` digs a stage of canal along a drawn path of tiles,
+2 to 5 wide, with one end touching the river, the estuary or a canal already dug. Its tiles turn
+to water at once, a step below the open water they join or level with the canal they extend, so
+riverside sites, flood risk and shore land value follow the new water. It costs the earth cut and
+hauled away, 250 per metre of lined bank on each side, and the province's 20,000 permit, granted
+at once; it is refused, naming what is in the way, across a street, a building or land the city
+does not govern.
+
+A canal with one mouth is an inlet: its water stands still and fouls towards 20 mg/L, about two
+thirds of the way in a year, and its banks, intakes and parks feel that water. A later stage
+reaching open water again gives it a second mouth, and it flows with the river. An inlet from the
+estuary stands at sea level and carries salt to wells near it. The preview's `canal` gives its
+level, mouths, joins, whether it is still or salty, the earth cut and the bank; the river report's
+`canals` gives each canal's tiles and mouths, and a still one's mg/L and grade.
