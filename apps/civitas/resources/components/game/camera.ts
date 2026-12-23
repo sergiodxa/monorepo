@@ -125,3 +125,27 @@ export function visibleTiles(
 	let y = Math.min(top, worldHeight);
 	return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
 }
+
+/**
+ * The camera that shows world `rect` inside `free`, the screen area panels leave uncovered: the
+ * same camera when it already does, else `rect` centred there at the current zoom, zoomed out
+ * only when `zoomOut` allows and it would not fit; null when it does not fit and may not zoom out.
+ */
+export function frameRect(camera: Camera, rect: Rect, free: Rect, zoomOut: boolean): Camera | null {
+	let fit = Math.min(free.width / rect.width, free.height / rect.height);
+	if (fit < camera.zoom && !zoomOut) return null;
+	let zoom = fit < camera.zoom ? clampZoom(fit) : camera.zoom;
+	let start = worldToScreen(camera, rect);
+	let inside =
+		zoom === camera.zoom &&
+		start.x >= free.x &&
+		start.y >= free.y &&
+		start.x + rect.width * zoom <= free.x + free.width &&
+		start.y + rect.height * zoom <= free.y + free.height;
+	if (inside) return camera;
+	return {
+		x: rect.x + rect.width / 2 - (free.x + free.width / 2) / zoom,
+		y: rect.y + rect.height / 2 - (free.y + free.height / 2) / zoom,
+		zoom,
+	};
+}

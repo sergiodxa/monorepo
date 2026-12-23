@@ -15,6 +15,7 @@ import {
 	MIN_ZOOM,
 	centerOn,
 	fitToWorld,
+	frameRect,
 	pan,
 	screenToTile,
 	screenToWorld,
@@ -175,5 +176,34 @@ describe("clampToWorld", () => {
 	test("keeps a camera already inside the map as it is", () => {
 		let camera = { x: 40, y: 40, zoom: 12 };
 		expect(clampToWorld(camera, viewport, 256, 256)).toBe(camera);
+	});
+});
+
+describe("frameRect", () => {
+	/** The screen right of a 300 px panel on an 1000 × 800 map, under nothing else. */
+	const FREE = { x: 300, y: 0, width: 700, height: 800 };
+
+	test("leaves the camera alone when the rect already shows beside the panel", () => {
+		let camera = { x: 0, y: 0, zoom: 10 };
+		expect(frameRect(camera, { x: 40, y: 10, width: 20, height: 20 }, FREE, false)).toBe(camera);
+	});
+
+	test("slides a rect under the panel into the free area at the same zoom", () => {
+		let framed = frameRect(
+			{ x: 0, y: 0, zoom: 10 },
+			{ x: 0, y: 0, width: 20, height: 20 },
+			FREE,
+			false,
+		);
+		expect(framed?.zoom).toBe(10);
+		let start = worldToScreen(framed!, { x: 0, y: 0 });
+		expect(start.x).toBeGreaterThanOrEqual(300);
+		expect(start.x + 200).toBeLessThanOrEqual(1000);
+	});
+
+	test("zooms out only when allowed, for a rect too big for the free area", () => {
+		let big = { x: 0, y: 0, width: 140, height: 40 };
+		expect(frameRect({ x: 0, y: 0, zoom: 10 }, big, FREE, false)).toBeNull();
+		expect(frameRect({ x: 0, y: 0, zoom: 10 }, big, FREE, true)?.zoom).toBe(5);
 	});
 });

@@ -45,7 +45,7 @@ import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
 import type { RoadSegment } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { Sewerage } from "~/app/services/simulation/sewerage";
-import type { MonthlyRecord } from "~/app/services/simulation/types";
+import type { Building, MonthlyRecord } from "~/app/services/simulation/types";
 import type { CareClaims, ServiceShortfall } from "~/app/services/simulation/types";
 
 import { DEV_ENGINE } from "~/app/services/engines/catalog";
@@ -115,6 +115,8 @@ import { nearestNode } from "./bus-route";
 import {
 	centerOn,
 	clampToWorld,
+	frameRect,
+	MIN_ZOOM,
 	pan,
 	screenToTile,
 	visibleTiles,
@@ -286,6 +288,56 @@ const SPEEDS: ReadonlyArray<Speed> = [1, 2, 3, 4];
 type Drag =
 	| { kind: "pan"; pointer: number; last: Point }
 	| { kind: "tool"; pointer: number; anchor: Point; current: Point };
+
+/** Screen pixels kept between a framed rect and the panels around it. */
+const FRAME_MARGIN = 24;
+
+/** Pixels per tile a framed town keeps at least, close enough to pick corners for a bus line. */
+const TOWN_MIN_ZOOM = 8;
+
+/** The smallest rect holding every point, one tile past the last; null for none. */
+function boundsOf(points: ReadonlyArray<Point>): Rect | null {
+	if (points.length === 0) return null;
+	let xs = points.map((point) => point.x);
+	let ys = points.map((point) => point.y);
+	let x = Math.min(...xs);
+	let y = Math.min(...ys);
+	return { x, y, width: Math.max(...xs) - x + 1, height: Math.max(...ys) - y + 1 };
+}
+
+/** Tiles from a neighbourhood's name within which a building counts as the town's. */
+const NEIGHBOURHOOD_REACH = 24;
+
+/**
+ * The town the bus panel should leave in view: the footprints of the buildings near a live
+ * neighbourhood's name, or of every building before the town has one, so farms and works far
+ * out in the countryside stay out of the frame.
+ */
+function builtBounds(view: WorldView): Rect | null {
+	let anchors = Object.values(view.neighbourhoods).flatMap((neighbourhood) =>
+		neighbourhood.mergedInto === undefined ? [neighbourhood.anchor] : [],
+	);
+	let near = (building: Building) =>
+		anchors.length === 0 ||
+		anchors.some(
+			(anchor) =>
+				Math.abs(anchor.x - building.x) <= NEIGHBOURHOOD_REACH &&
+				Math.abs(anchor.y - building.y) <= NEIGHBOURHOOD_REACH,
+		);
+	let corners = [...view.buildings.values()].filter(near).flatMap((building) => [
+		{ x: building.x, y: building.y },
+		{ x: building.x + building.width - 1, y: building.y + building.height - 1 },
+	]);
+	return boundsOf(corners);
+}
+
+/**
+ * Screen pixels of `rect` left of `free`, under the panel; zero or less when none is, so a town
+ * too big to frame slides right by exactly this to clear the panel.
+ */
+function hiddenWidth(camera: Camera, rect: Rect, free: Rect): number {
+	return free.x - worldToScreen(camera, rect).x;
+}
 
 /** A line under the map reporting the outcome of the player's last command. */
 /** A building placement, the command the connection panel holds while the player decides. */
@@ -1360,6 +1412,45 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		busHeadway = headwayOf(frequency);
 		busProposed = true;
 		redrawBusLine();
+		let nodes = view === null ? [] : waypoints.flatMap((id) => view!.roads.nodes[id] ?? []);
+		frameBesidePanel(boundsOf(nodes), MIN_ZOOM);
+	}
+
+	/**
+	 * Moves the map, once the bus panel has drawn, so `rect` shows in the area the panel, the tool
+	 * rail and the status bar leave free; a rect too big for it zooms out to fit, down to `floor`
+	 * pixels per tile, and past that slides right just enough to clear the panel.
+	 */
+	function frameBesidePanel(rect: Rect | null, floor: number) {
+		if (rect === null) return;
+		requestAnimationFrame(() => {
+			let free = freeArea();
+			if (free === null) return;
+			let hidden = hiddenWidth(camera, rect, free);
+			let next = frameRect(camera, rect, free, true);
+			if (next !== null && next.zoom < floor) next = hidden > 0 ? pan(camera, hidden, 0) : null;
+			if (next === null || next === camera) return;
+			moveCamera(next);
+		});
+	}
+
+	/** The canvas area beside the bus panel and clear of the rail and status bar, or null unmeasured. */
+	function freeArea(): Rect | null {
+		if (canvas === null) return null;
+		let host = canvas.getBoundingClientRect();
+		let panel = document.querySelector("[data-bus-tool]")?.getBoundingClientRect();
+		let rail = document.querySelector("nav")?.getBoundingClientRect();
+		let bar = document.querySelector("footer")?.getBoundingClientRect();
+		let left = (panel?.right ?? host.left) - host.left + FRAME_MARGIN;
+		let right = (rail === undefined || rail.left <= host.left ? host.right : rail.left) - host.left;
+		let bottom = (bar?.top ?? host.bottom) - host.top;
+		let free = {
+			x: left,
+			y: FRAME_MARGIN,
+			width: right - FRAME_MARGIN - left,
+			height: bottom - 2 * FRAME_MARGIN,
+		};
+		return free.width < FRAME_MARGIN * 6 || free.height < FRAME_MARGIN * 6 ? null : free;
 	}
 
 	/** Opens the advisor's answer as a draft, or says why she has none. */
@@ -1439,6 +1530,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	/** Picks a tool and drops the previous tool's ghost. */
 	function choose(next: Tool) {
+		if (next === "bus-line" && tool !== "bus-line" && view !== null) {
+			frameBesidePanel(builtBounds(view), TOWN_MIN_ZOOM);
+		}
 		shaped = null;
 		naming = null;
 		if (next !== tool) resetBusLine();
