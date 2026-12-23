@@ -137,6 +137,7 @@ export const PACKAGES_WITHOUT_COMMAND_LINES: readonly string[] = [
 	"png",
 	"privacy-pass",
 	"problem",
+	"profanity",
 	"random",
 	"raster",
 	"rate-limit",
