@@ -17,9 +17,11 @@ import { activeAgreement, settleAgreements } from "./agreements";
 import { DAY, MONTH } from "./calendar";
 import { explain } from "./diagnostics";
 import { landValueAt } from "./land-value";
+import { toCentavos } from "./money";
 import { RECYCLING_PRAISE, updateOpinion } from "./opinion";
 import { buildingEmission, exposureAt, exposureBySource } from "./pollution";
 import { PRESETS } from "./settings";
+import { runningCost } from "./wages";
 import {
 	ASH_SHARE,
 	BURNED_SHARE,
@@ -237,7 +239,17 @@ describe("collection", () => {
 		let day = collectDay(world, world.data.waste!, false);
 
 		expect(day.collected).toBe(0);
-		expect(day.sites).toEqual([{ building: dump.id, type: "openDump", fill: 1, yearsLeft: null }]);
+		let dumpCost = runningCost(world, "openDump");
+		expect(day.sites).toEqual([
+			{
+				building: dump.id,
+				type: "openDump",
+				fill: 1,
+				yearsLeft: null,
+				received: 0,
+				monthly: toCentavos(dumpCost!.upkeep + dumpCost!.wages),
+			},
+		]);
 	});
 
 	test("charges the landfill's owner for each tonne it buries", () => {
@@ -551,7 +563,21 @@ describe("recycling", () => {
 
 		expect(day.collected).toBeCloseTo(0.6);
 		expect(day.sorted).toBeCloseTo(1);
-		expect(day.plants).toEqual([{ building: plant.id, use: expect.any(Number) }]);
+		let sorting = world.content.buildings.recyclingPlant!.capabilities.wasteSorting!;
+		expect(day.plants).toEqual([
+			{
+				building: plant.id,
+				use: expect.closeTo(0.6 / sorting),
+				received: expect.closeTo(0.6),
+				capacity: sorting,
+				monthly: expect.any(Number),
+				diverted: expect.closeTo(0.6 * diverted),
+				earned: expect.closeTo(0.6 * diverted * RECYCLED_MATERIAL_PRICE * 30 * 100, -1),
+			},
+		]);
+		expect(day.sites.find((site) => site.building === landfill.id)?.received).toBeCloseTo(
+			0.6 * (1 - diverted),
+		);
 		expect(world.data.waste!.filled[landfill.id]).toBeCloseTo(0.6 * (1 - diverted));
 		expect(world.data.waste!.routes[0]?.onward?.tonnes).toBeCloseTo(0.6 * (1 - diverted));
 		let sales = 0.6 * diverted * RECYCLED_MATERIAL_PRICE;
@@ -643,6 +669,12 @@ describe("incineration", () => {
 		expect(day.burned).toBeCloseTo(0.6);
 		expect(world.data.waste!.burned).toEqual({ [incinerator.id]: expect.closeTo(0.6) });
 		expect(world.data.waste!.filled[landfill.id]).toBeCloseTo(0.6 * ASH_SHARE);
+		let report = day.plants.find((plant) => plant.building === incinerator.id);
+		let feed = wasteFeed(world, incinerator, world.content.buildings.incinerator!.capabilities);
+		expect(report?.diverted).toBeCloseTo(0.6 * (1 - ASH_SHARE));
+		expect(report?.earned).toBeUndefined();
+		expect(report?.smoke?.nox).toBeCloseTo(240 * feed);
+		expect(report?.electricity).toBeCloseTo(9_200 * feed);
 		let costs = 0.6 * 85 + 0.6 * ASH_SHARE * 12;
 		expect(before - world.balance(owner)).toBeCloseTo(costs * 100, -1);
 	});

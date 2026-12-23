@@ -18,6 +18,7 @@ import { DAY, MONTH } from "./calendar";
 import { noKinds } from "./care-kinds";
 import { homeDistricts } from "./catchment";
 import { compareIds } from "./graph";
+import { toCentavos } from "./money";
 import { CLASS_INCOME } from "./social-classes";
 import { figuresOf } from "./technology";
 import { runningCost, wageRates } from "./wages";
@@ -144,9 +145,9 @@ export interface WasteReport {
 	 * Each landfill or dump's fill, as a share of what it holds, and the years until it is full at
 	 * the last day's intake; null while nothing goes in.
 	 */
-	sites: { building: string; type: string; fill: number; yearsLeft: number | null }[];
+	sites: SiteReport[];
 	/** Each sorting plant's and incinerator's use on the last day, as a share of what it can take. */
-	plants: { building: string; use: number }[];
+	plants: PlantReport[];
 	/** Share of the last day's waste sorted for recycling. */
 	sorted: number;
 	/** Tonnes the city's incinerators burned on the last day. */
@@ -161,6 +162,41 @@ export interface WasteReport {
 	dirt: Record<string, number>;
 	/** Residents' share of the city's dirt, weighted by where they live, 0 to 1. */
 	dirtShare: number;
+}
+
+/** A landfill or dump on the last day, with what a month of running it costs at that intake. */
+export interface SiteReport {
+	building: string;
+	type: string;
+	fill: number;
+	yearsLeft: number | null;
+	/** Tonnes it took on the last day. */
+	received: number;
+	/** Upkeep, wages and burial by the tonne at the last day's intake for a month, in centavos. */
+	monthly: number;
+}
+
+/**
+ * A sorting plant or incinerator on the last day: what it took and can take a day, what a month
+ * at that pace costs and earns, and what it keeps out of the landfill. A plant whose rejects have
+ * nowhere to go takes nothing.
+ */
+export interface PlantReport {
+	building: string;
+	use: number;
+	/** Tonnes it took on the last day, and tonnes a day it can take. */
+	received: number;
+	capacity: number;
+	/** Upkeep, wages and handling by the tonne at the last day's intake for a month, in centavos. */
+	monthly: number;
+	/** Tonnes a day sold as materials or burned away, which never reach a landfill. */
+	diverted: number;
+	/** A sorting plant's material sales for a month at the last day's pace, in centavos. */
+	earned?: number;
+	/** An incinerator's smoke a day at the feed it runs on, in kilograms, as the air sees it. */
+	smoke?: { pm25: number; nox: number };
+	/** An incinerator's electricity at the feed it runs on, as the grid sees it. */
+	electricity?: number;
 }
 
 /** A month of the city's waste priced both ways, in currency units, staff included. */
@@ -710,7 +746,14 @@ function report(
 		})
 		.sort((a, b) => b.days - a.days || a.district - b.district);
 	let backlog = Object.values(state.backlog).reduce((sum, tonnes) => sum + tonnes, 0);
-	let sites: WasteReport["sites"] = [];
+	let rates = wageRates(world);
+	let monthly = (building: Building, tonnes: number) => {
+		let cost = runningCost(world, building.type, rates);
+		let perTonne = figuresOf(building, world.content).capabilities.wastePerTonne ?? 0;
+		let fixed = cost === null ? 0 : cost.upkeep + cost.wages;
+		return toCentavos(fixed + tonnes * DAYS_PER_MONTH * perTonne);
+	};
+	let sites: SiteReport[] = [];
 	for (let building of world.buildings()) {
 		let fill = figuresOf(building, world.content).capabilities.wasteFill ?? 0;
 		if (fill <= 0) continue;
@@ -722,6 +765,8 @@ function report(
 			type: building.type,
 			fill: Math.min(1, filled / fill),
 			yearsLeft,
+			received: daily,
+			monthly: monthly(building, daily),
 		});
 	}
 	return {
@@ -735,10 +780,7 @@ function report(
 			use: depot.capacity > 0 ? 1 - depot.room / depot.capacity : 0,
 		})),
 		sites,
-		plants: day.plants.map((plant) => ({
-			building: plant.building.id,
-			use: plant.capacity > 0 ? 1 - plant.room / plant.capacity : 0,
-		})),
+		plants: day.plants.map((plant) => plantReport(world, plant, monthly)),
 		sorted: state.sorted ?? 0,
 		burned: Object.values(state.burned ?? {}).reduce((sum, tonnes) => sum + tonnes, 0),
 		capacity: day.depots.reduce((sum, depot) => sum + depot.capacity, 0),
@@ -746,6 +788,35 @@ function report(
 		regionalService: day.regionalService,
 		dirt: state.dirt ?? {},
 		dirtShare: dirtShare(world, state),
+	};
+}
+
+/** One plant's last day as `PlantReport`, priced with `monthly`. */
+function plantReport(
+	world: World,
+	plant: Plant,
+	monthly: (building: Building, tonnes: number) => number,
+): PlantReport {
+	let received = plant.capacity - plant.room;
+	let use = plant.capacity > 0 ? received / plant.capacity : 0;
+	let base = {
+		building: plant.building.id,
+		use,
+		received,
+		capacity: plant.capacity,
+		monthly: monthly(plant.building, received),
+		diverted: received * plant.diverted,
+	};
+	if (!plant.burns) {
+		let sales = received * plant.diverted * RECYCLED_MATERIAL_PRICE * DAYS_PER_MONTH;
+		return { ...base, earned: toCentavos(sales) };
+	}
+	let capabilities = figuresOf(plant.building, world.content).capabilities;
+	let feed = wasteFeed(world, plant.building, capabilities);
+	return {
+		...base,
+		smoke: { pm25: (capabilities.pm25 ?? 0) * feed, nox: (capabilities.nox ?? 0) * feed },
+		electricity: (capabilities.electricityProduction ?? 0) * feed,
 	};
 }
 

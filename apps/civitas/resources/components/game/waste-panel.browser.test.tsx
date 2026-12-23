@@ -37,7 +37,9 @@ function report(capacity: number, fill = 0.2): WasteReport {
 		backlog: 0,
 		districts: [],
 		depots: [],
-		sites: [{ building: "b-1", type: "landfill", fill, yearsLeft: 9 }],
+		sites: [
+			{ building: "b-1", type: "landfill", fill, yearsLeft: 9, received: capacity, monthly: 0 },
+		],
 		capacity,
 		quote: { regional: 144_000, own: 117_000 },
 		regionalService: true,
