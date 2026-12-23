@@ -1,0 +1,72 @@
+# Dungeon Game
+
+An action RPG with one city and one endless dungeon. This prototype has the
+character's room, a town to walk, a sword, a shield and floors that go down without end.
+
+Production URL: none yet; the app has never been deployed.
+
+The whole design is in [the proposal](../../docs/proposals/dungeon-game.md).
+
+## Development
+
+1. Run `bun install` at the repository root
+2. Run `bun dev` from `apps/dungeon-game` to play at http://localhost:3014
+
+The Worker reads no secrets and binds no storage, so `.dev.vars` (copied from `.env.example`) stays
+empty.
+
+## Controls
+
+The keyboard and the gamepad both work at any moment, and the page names the buttons of the last one
+used.
+
+| Action                     | Keyboard | Gamepad              |
+| -------------------------- | -------- | -------------------- |
+| Move                       | Arrows   | Left stick           |
+| Shield                     | A        | L1                   |
+| Attack; hold to charge     | S        | R1                   |
+| Dodge, or use what is near | D        | ✕                    |
+| Use the belt's item        | F        | R2                   |
+| Change the belt's item     | R        | Arrows left or right |
+| Run                        | Shift    | L2                   |
+| Pause                      | Escape   | Options              |
+
+## Features
+
+- A chain of three hits, a charged turn, a roll and a shield that returns a well-timed hit
+- Stamina, armor that wears down and three wounds, with the same order of resolution for foes
+- Skeletons that charge, archers, bats in groups and guards behind a shield, with stronger and rare
+  versions
+- Endless floors decided by the playthrough's seed, each harder than the one above, with a minimap
+- A town between the home and the dungeon, with nine people to talk to; its shops are still closed
+- Day and night, with lamps, windows and fires that light the streets
+- A camp every third floor, and passages that stay open once found
+- A dark dungeon where only what glows shows from afar
+- Crystals, experience that only a prayer applies, and a bag left behind after a fall
+- A new playthrough begins by creating the character: hair, skin, eyes and clothes, chosen only once
+- Every drawing and sound made from code with `@sdxc/raster` and `@sdxc/synth`
+- A title screen, and options for the volume and the language
+- English and Spanish, following the browser until the player chooses
+- The playthrough is kept in the browser, saved whenever the character is home or reaches the town
+
+## Cloudflare Services
+
+A Worker serves the page and its assets. It has no bindings: the game runs in the browser.
+
+## Routes
+
+| Route         | Purpose                  |
+| ------------- | ------------------------ |
+| `GET /`       | The game                 |
+| `GET /health` | Answers whether it is up |
+
+## Scripts
+
+- `bun dev`: Development server
+- `bun run build`: Production build
+- `sdxc run typegen`: The Worker's environment types
+- `sdxc run about`: The app's name and versions
+
+## Deployment
+
+Run `sdxc deploy --skip migrate` from `apps/dungeon-game`; the app has no database.

@@ -1,0 +1,44 @@
+# AGENTS.md — dungeon-game
+
+Instructions for working in this app. The root `AGENTS.md` still applies.
+
+## What this app is
+
+The first prototype of the action RPG designed in `docs/proposals/dungeon-game.md` at the repository
+root. Read that document before adding a mechanic: **Agreed** sections are decisions, **Proposed**
+ones are open.
+
+## How it fits together
+
+- `app/services/game/` is the engine. It knows nothing about screens, sound or devices.
+  `Game.step(controls)` advances one fixed step of 1/60 s and notes what happened as events;
+  `Game.takeEvents()` hands them over.
+- `resources/components/game/` is everything the player sees and hears. `game.tsx` joins the engine,
+  `renderer.ts`, `sound-player.ts` and `input.ts`, and turns events into sounds, effects and notices.
+- `balance.ts` holds every number that changes how a fight feels.
+
+## Rules
+
+- MUST keep the engine free of the DOM, the clock and `Math.random`, so the same seed and buttons
+  always play the same fight. Effects may use `Math.random`, because the engine never reads them.
+- MUST add a rule to the engine with a test that plays it through `step()`, and put its numbers in
+  `balance.ts` with their unit.
+- MUST draw with grids of palette keys and near-black outlines at 16 by 24 pixels for a figure, in
+  the style of A Link to the Past; `art.test.ts` fails on a row of another length or a key without a
+  color.
+- MUST draw places (tiles, stairs, furniture, the campfire) at 32 pixels for each tile, twice the
+  detail of figures, and compose rooms from the tiles in `tiles.ts`; never paint a room on its own.
+- MUST change the town through its map in `app/services/game/town.ts` and lay it from the pieces in
+  the `town-*.ts` files; a building is put together from walls, roofs, doors and windows by its size,
+  and never drawn as one picture. A light of the town goes in `town-lights.ts`.
+- MUST keep the dark meaningful: nothing outside the character's light shows unless it glows.
+- MUST keep hair visible: a headpiece is an open band, never a closed helmet.
+- MUST make every action reachable from the keyboard and from the gamepad, menus included, and keep
+  the keyboard's actions together under the left hand with movement on the arrows.
+- MUST write every text in both `resources/locales/en.ts` and `resources/locales/es.ts`; Spanish is
+  Rioplatense.
+- MUST give a new field of the save a default, with a test that reads a save without it, so a
+  playthrough survives an update. Bump `SAVE_VERSION` only when an old save cannot be understood; it
+  starts a new playthrough.
+- MUST build menus from `game-dialog.tsx`, `panel.tsx` and `menu.tsx`, with the game's own letters.
+  A menu opens on its first choice, and one press too many never changes or loses anything.
