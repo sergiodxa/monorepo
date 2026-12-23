@@ -58,6 +58,10 @@ export function BusLinePanel(
 		price?: number;
 		draft?: BusLinePreview;
 		refusal?: string;
+		/** The engine's reason a draft would carry no one, already in words. */
+		unused?: string;
+		/** In centavos, what an edit gets back for the buses it no longer needs. */
+		refund?: number;
 	}>,
 ) {
 	return () => {
@@ -71,7 +75,9 @@ export function BusLinePanel(
 			points,
 			proposed = false,
 			refusal,
+			refund = 0,
 			reply,
+			unused,
 		} = handle.props;
 		let { t } = locale;
 		let advisor = t("advisors.people.streets.name").split(" ")[0] ?? "";
@@ -156,8 +162,9 @@ export function BusLinePanel(
 							</div>
 						</dl>
 						{draft.ridersPerDay === 0 ? (
-							<span data-bus-line-unused mix={css({ fontWeight: "700" })}>
-								{t("busLine.unused")}
+							<span data-bus-line-unused>
+								<strong>{t("busLine.unused")}</strong>
+								{unused === undefined ? null : ` ${unused}`}
 							</span>
 						) : null}
 						{draft.segments.some((segment) => segment.congested) ? (
@@ -171,6 +178,9 @@ export function BusLinePanel(
 					<span data-advisor-reply mix={css({ fontStyle: "italic" })}>
 						{`${advisor}: «${reply}»`}
 					</span>
+				)}
+				{draft === undefined || refund <= 0 ? null : (
+					<span data-bus-line-refund>{t("busLine.sells", { amount: money(refund) })}</span>
 				)}
 				{refusal === undefined ? null : (
 					<span data-bus-line-refusal mix={css({ fontWeight: "700", color: "#b3261e" })}>

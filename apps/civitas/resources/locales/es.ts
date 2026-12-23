@@ -178,6 +178,7 @@ export default {
 		cost: "Cuesta {$cost}",
 		costWithRightOfWay: "Cuesta {$cost}, de los que {$rightOfWay} son servidumbre de paso",
 		withCost: "{$action} · costó {$cost}",
+		withRefund: "{$action} · recuperaste {$refund}",
 	},
 	shape: {
 		title: "Mover tierra en {$width}×{$height}",
@@ -484,7 +485,9 @@ export default {
 		removeWarning:
 			"Sus colectivos se venden a un cuarto de su precio y los pasajeros vuelven al auto.",
 		removeConfirm: "Quitar la línea {$line}",
-		unused: "Nadie la usaría: ningún viaje de la ciudad la aprovecha todavía.",
+		unused: "Nadie la usaría.",
+		sells: "Se venden los colectivos que sobran: recuperás {$amount}.",
+		removeRefund: "Sus colectivos se venden por {$amount} y los pasajeros vuelven al auto.",
 		proposed: "{$advisor} propone esta línea",
 		ask: "Preguntale a {$advisor}",
 		accept: "Aceptar por {$amount}",

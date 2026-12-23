@@ -78,3 +78,21 @@ test("shows nothing while the city has no lines", () => {
 	result = render(<BusLinesList locale={localeFor("es")} lines={{}} />);
 	expect(result.container.querySelector("[data-bus-lines]")).toBeNull();
 });
+
+test("names what removing a line gets back once the engine has priced it", () => {
+	result = render(
+		<BusLinesList
+			locale={localeFor("es")}
+			lines={{ "tl-2": line("tl-2", 2), "tl-3": line("tl-3", 3) }}
+			refunds={{ "tl-2": 13_500_000 }}
+		/>,
+	);
+	let [priced, unpriced] = [...result.container.querySelectorAll("[data-remove-warning]")];
+	expect(priced?.textContent?.replace(/\s/g, " ")).toBe(
+		"Sus colectivos se venden por $ 135.000 y los pasajeros vuelven al auto.",
+	);
+	expect(unpriced?.textContent).toContain("a un cuarto de su precio");
+	expect(
+		result.container.querySelector("[data-remove-summary]")?.getAttribute("data-remove-summary"),
+	).toBe("tl-2");
+});

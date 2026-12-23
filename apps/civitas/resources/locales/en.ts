@@ -172,6 +172,7 @@ export default {
 		cost: "Cost {$cost}",
 		costWithRightOfWay: "Cost {$cost}, of which {$rightOfWay} is right of way",
 		withCost: "{$action} · cost {$cost}",
+		withRefund: "{$action} · got back {$refund}",
 	},
 	shape: {
 		title: "Move earth on {$width}×{$height}",
@@ -473,7 +474,9 @@ export default {
 		removeWarning:
 			"Its buses are sold at a quarter of their price and its riders go back to their cars.",
 		removeConfirm: "Remove line {$line}",
-		unused: "Nobody would ride it: no trip in the city uses it yet.",
+		unused: "Nobody would ride it.",
+		sells: "Its spare buses are sold: you get back {$amount}.",
+		removeRefund: "Its buses are sold for {$amount} and its riders go back to their cars.",
 		proposed: "{$advisor} proposes this line",
 		ask: "Ask {$advisor}",
 		accept: "Accept for {$amount}",

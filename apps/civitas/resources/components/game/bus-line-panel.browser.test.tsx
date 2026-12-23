@@ -135,13 +135,18 @@ test("saves an edited line for what its new buses cost, and plays down a line no
 			draft={{ ...DRAFT, ridersPerDay: 0 }}
 			editing="7 - Centro"
 			price={0}
+			refund={2_500_000}
+			unused="Nadie vive a una caminata de sus paradas."
 		/>,
 	);
 	let panel = result.container.querySelector("[data-bus-line-panel]")!;
 	expect(panel.querySelector("strong")?.textContent).toBe("Editar la línea 7 - Centro");
 	expect(text(panel.querySelector('button[type="submit"]'))).toBe("Guardar cambios");
 	expect(panel.querySelector("[data-bus-line-unused]")?.textContent).toBe(
-		"Nadie la usaría: ningún viaje de la ciudad la aprovecha todavía.",
+		"Nadie la usaría. Nadie vive a una caminata de sus paradas.",
+	);
+	expect(text(panel.querySelector("[data-bus-line-refund]"))).toBe(
+		"Se venden los colectivos que sobran: recuperás $ 25.000.",
 	);
 	result.cleanup();
 	result = render(
@@ -157,6 +162,7 @@ test("saves an edited line for what its new buses cost, and plays down a line no
 	panel = result.container.querySelector("[data-bus-line-panel]")!;
 	expect(text(panel.querySelector('button[type="submit"]'))).toBe("Guardar cambios por $ 120.000");
 	expect(panel.querySelector("[data-bus-line-unused]")).toBeNull();
+	expect(panel.querySelector("[data-bus-line-refund]")).toBeNull();
 });
 
 test("opens a proposed line on the nearest headway the picker offers", () => {

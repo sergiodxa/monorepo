@@ -424,6 +424,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** The line being redrawn, by id, and what the engine would charge for the draft, in centavos. */
 	let busEditing: string | null = null;
 	let busPrice: number | null = null;
+	/** In centavos, what an edit gets back for spare buses, and what removing each line would. */
+	let busRefund = 0;
+	let removalRefunds: Record<string, number> = {};
 	/**
 	 * The last previewed placement no line of the city reaches, with the lines that would join it;
 	 * a click on that same placement opens the connection panel instead of building at once.
@@ -736,7 +739,12 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * which then carries the price itself, so the status line stays quiet beside it.
 	 */
 	function previewed(message: ResultMessage, asked: Command, cost: number) {
+		if (asked.type === "remove-bus-line") {
+			if (message.ok) removalRefunds = { ...removalRefunds, [asked.line]: message.refund ?? 0 };
+			return void handle.update();
+		}
 		if (asked.type === "create-bus-line" || asked.type === "edit-bus-line") {
+			busRefund = message.ok ? (message.refund ?? 0) : 0;
 			busPreview = message.ok ? (message.busLine ?? null) : null;
 			busPrice = message.ok ? (message.cost ?? null) : null;
 		}
@@ -956,16 +964,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let cost = toUnits(message.cost ?? 0);
 		if (settled.kind === "preview") return previewed(message, command, cost);
 		if (command.type === "sewer-neighbourhood") askSewerage();
+		let refund = toUnits(message.refund ?? 0);
 		notice = message.ok
 			? {
 					ok: true,
-					text: () =>
-						cost === 0
-							? summarize(locale, command)
-							: locale.t("notice.withCost", {
-									action: summarize(locale, command),
-									cost: signedMoney(locale, cost),
-								}),
+					text: () => {
+						let action = summarize(locale, command);
+						if (refund > 0)
+							return locale.t("notice.withRefund", { action, refund: locale.money(refund) });
+						if (cost === 0) return action;
+						return locale.t("notice.withCost", { action, cost: signedMoney(locale, cost) });
+					},
 				}
 			: {
 					ok: false,
@@ -1287,6 +1296,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		busNone = null;
 		busEditing = null;
 		busPrice = null;
+		busRefund = 0;
+		removalRefunds = {};
 	}
 
 	/** Opens one of the city's lines as the bus tool's draft, to redraw or retime it. */
@@ -1355,6 +1366,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		}
 		let editing = event.target.closest("[data-edit-line]")?.getAttribute("data-edit-line");
 		if (editing != null) return openBusEdit(editing);
+		let asking = event.target.closest("[data-remove-summary]")?.getAttribute("data-remove-summary");
+		if (asking != null && view !== null) {
+			let command: Command = { type: "remove-bus-line", actor: view.player, line: asking };
+			return send({ type: "preview", id: requests.preview(command), command });
+		}
 		let removing = event.target.closest("[data-remove-line]")?.getAttribute("data-remove-line");
 		if (removing != null && view !== null) {
 			return execute({ type: "remove-bus-line", actor: view.player, line: removing });
@@ -2143,12 +2159,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						{...(busPreview === null ? {} : { draft: busPreview })}
 						{...(busNone === null ? {} : { reply: busNone })}
 						{...(busPrice === null ? {} : { price: busPrice })}
+						refund={busRefund}
+						{...(busPreview?.unused === undefined
+							? {}
+							: { unused: say(locale, namesOf(view), busPreview.unused) })}
 						{...iife(() => {
 							let line = busEditing === null ? undefined : view?.busLines[busEditing];
 							return line === undefined ? {} : { editing: lineLabel(line) };
 						})}
 					/>
-					{busWaypoints.length > 0 ? null : <BusLinesList locale={locale} lines={view.busLines} />}
+					{busWaypoints.length > 0 ? null : (
+						<BusLinesList locale={locale} lines={view.busLines} refunds={removalRefunds} />
+					)}
 				</div>
 			);
 		}

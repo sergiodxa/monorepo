@@ -9,12 +9,14 @@
 
 import type { Handle } from "remix/component";
 
+import { iife } from "@sdxc/iife";
 import { Button } from "@sdxc/ui";
 import { css } from "remix/component";
 
 import type { BusLine } from "~/app/services/simulation/types";
 
 import { lineLabel, lineNumber } from "~/app/services/simulation/bus-advice";
+import { toUnits } from "~/app/services/simulation/money";
 
 import type { Locale } from "./language";
 
@@ -25,10 +27,15 @@ import { busLineColor } from "./bus-route";
  * the line's id for the page to act on; removing asks first, inside a disclosure.
  */
 export function BusLinesList(
-	handle: Handle<{ locale: Locale; lines: Readonly<Record<string, BusLine>> }>,
+	handle: Handle<{
+		locale: Locale;
+		lines: Readonly<Record<string, BusLine>>;
+		/** In centavos, what removing each line would get back, once the engine has said. */
+		refunds?: Readonly<Record<string, number>>;
+	}>,
 ) {
 	return () => {
-		let { lines, locale } = handle.props;
+		let { lines, locale, refunds = {} } = handle.props;
 		let { t } = locale;
 		let sorted = Object.values(lines).sort((a, b) => lineNumber(a) - lineNumber(b));
 		if (sorted.length === 0) return null;
@@ -75,9 +82,15 @@ export function BusLinesList(
 							{t("busLine.edit")}
 						</Button>
 						<details mix={css({ gridColumn: "2 / -1", "& > summary": { cursor: "pointer" } })}>
-							<summary>{t("busLine.remove")}</summary>
+							<summary data-remove-summary={line.id}>{t("busLine.remove")}</summary>
 							<div mix={css({ display: "grid", gap: "0.375rem", paddingBlockStart: "0.25rem" })}>
-								<span>{t("busLine.removeWarning")}</span>
+								<span data-remove-warning>
+									{iife(() => {
+										let refund = refunds[line.id];
+										if (refund === undefined) return t("busLine.removeWarning");
+										return t("busLine.removeRefund", { amount: locale.money(toUnits(refund)) });
+									})}
+								</span>
 								<Button type="button" size="sm" color="danger" data-remove-line={line.id}>
 									{t("busLine.removeConfirm", { line: lineLabel(line) })}
 								</Button>
