@@ -13,6 +13,7 @@ import { iife } from "@sdxc/iife";
 import { failure } from "@sdxc/result";
 import { Button, Callout, Disclosure, Label, NumberField, Select, ToggleButton } from "@sdxc/ui";
 import { Sparkline } from "@sdxc/ui/app";
+import { Input } from "@sdxc/ui/input";
 import { clientEntry, css, on, ref } from "remix/component";
 
 import type { EngineSession } from "~/app/services/engines/session";
@@ -56,6 +57,7 @@ import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
+import { STREET_NAME_LENGTH, streetStretch } from "~/app/services/simulation/streets";
 
 import type { Heard, Matters } from "./advisors";
 import type { Talk } from "./advisors-panel";
@@ -197,7 +199,7 @@ import { cssColor, gradeHeight, legendStops, snapHeight } from "./relief";
 import { categoryColor, drawScene, groundOf } from "./renderer";
 import { Requests } from "./requests";
 import { feederEnd, ReservoirPanel } from "./reservoir-panel";
-import { readRoadCommand, roadLoad } from "./road";
+import { readRoadCommand, roadLoad, streetTitle } from "./road";
 import {
 	localSaveStore,
 	moveLegacySaves,
@@ -534,6 +536,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				shaping: shapingOf(tool, shaped),
 				landValue,
 				selection: selected(),
+				stretch: iife(() => {
+					let segment =
+						selection === null || view === null ? undefined : segmentAt(view, selection);
+					return segment === undefined ? [] : streetStretch(view!.roads, segment.id);
+				}),
 				feeder:
 					damming?.summary?.feeder === undefined
 						? null
@@ -3469,13 +3476,35 @@ function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; 
 		let fieldRow = css({ display: "flex", gap: "0.5rem", alignItems: "end", flexWrap: "wrap" });
 		return (
 			<section mix={css({ display: "grid", gap: "0.25rem" })}>
-				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>{t("road.title")}</h3>
+				<h3 mix={css({ fontSize: "0.8125rem", margin: "0" })}>
+					{streetTitle(locale, segment) ?? t("road.title")}
+				</h3>
 				<Facts facts={rows} />
 				<Disclosure>
 					<Disclosure.Trigger>{t("road.change")}</Disclosure.Trigger>
 					<Disclosure.Panel>
 						<form mix={css({ display: "grid", gap: "0.75rem", paddingBlock: "0.5rem" })}>
 							<input type="hidden" name="segment" value={segment.id} />
+							<input
+								type="hidden"
+								name="segments"
+								value={streetStretch(view.roads, segment.id).join(",")}
+							/>
+							<div mix={fieldRow}>
+								<Label>
+									{t("road.streetName")}
+									<Input
+										name="name"
+										aria-label={t("road.streetName")}
+										maxLength={STREET_NAME_LENGTH}
+										defaultValue={segment.name ?? ""}
+										placeholder={t("road.streetNameNone")}
+									/>
+								</Label>
+								<Button type="submit" size="sm" name="intent" value="name-street">
+									{t("road.rename")}
+								</Button>
+							</div>
 							<div mix={fieldRow}>
 								<Select name="design" aria-label={t("road.design")}>
 									{Object.keys(ROAD_DESIGNS)
@@ -4288,6 +4317,11 @@ function summarize(locale: Locale, command: Command): string {
 	let bus = BUS_SUMMARIES[command.type];
 	if (bus !== undefined) return t(bus);
 	if (command.type === "build-road") return t("summary.road");
+	if (command.type === "name-street") {
+		return command.name === ""
+			? t("summary.streetNumbered")
+			: t("summary.streetNamed", { name: command.name });
+	}
 	if (command.type === "zone") {
 		let { width, height } = command.area;
 		return command.zone === "none"

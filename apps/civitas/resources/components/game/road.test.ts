@@ -10,7 +10,8 @@ import { expect, test } from "vitest";
 
 import { Simulation } from "~/app/services/simulation/engine";
 
-import { loadColor, readRoadCommand, roadLoad } from "./road";
+import { localeFor } from "./language";
+import { loadColor, readRoadCommand, roadLoad, streetTitle } from "./road";
 import { applyChanges, createView } from "./view";
 
 /** A form holding the given fields. */
@@ -75,4 +76,30 @@ test("measures a segment's peak flow against its design's capacity", () => {
 	expect(loadColor(roadLoad(half))).toBe("#46a758");
 	expect(loadColor(roadLoad(jammed))).toBe("#e5484d");
 	expect(roadLoad(unknown)).toBe(0);
+});
+
+test("names a whole stretch, trimming the name, and sends an empty one to go back to the number", () => {
+	let fields = { segment: "s-1", segments: "s-1,s-2,s-3", name: "  Rivadavia " };
+
+	expect(readRoadCommand(form(fields), "name-street", "g-city")).toEqual({
+		type: "name-street",
+		actor: "g-city",
+		segments: ["s-1", "s-2", "s-3"],
+		name: "Rivadavia",
+	});
+	expect(readRoadCommand(form({ ...fields, name: "" }), "name-street", "g-city")).toMatchObject({
+		name: "",
+	});
+});
+
+test("titles a street by its kind and number, with its name when it has one", () => {
+	let spanish = localeFor("es");
+	let english = localeFor("en");
+
+	expect(streetTitle(spanish, { street: "eo-5", design: "street-2" })).toBe("Calle EO5");
+	expect(streetTitle(spanish, { street: "ns-10a", design: "avenue-4", name: "Rivadavia" })).toBe(
+		"Avenida NS10A - Rivadavia",
+	);
+	expect(streetTitle(english, { street: "eo-5", design: "street-2" })).toMatch(/5$/);
+	expect(streetTitle(spanish, { street: "", design: "street-2" })).toBeNull();
 });

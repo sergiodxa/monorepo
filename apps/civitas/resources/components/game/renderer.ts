@@ -97,6 +97,8 @@ export interface Scene {
 	overlays: Overlays;
 	/** The selected tile or building's footprint, outlined. */
 	selection: Rect | null;
+	/** The segment ids of the street the selection is on, lit so its whole stretch shows. */
+	stretch?: ReadonlyArray<string>;
 	ghost: Ghost | null;
 	/** The main a planned reservoir away from the river needs, from the river tile to the basin. */
 	feeder?: { from: Point; to: Point } | null;
@@ -195,7 +197,22 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 	if (scene.ghost !== null) drawGhost(context, scene, scene.ghost);
 	if (scene.shaping != null) drawShaping(context, scene.camera, scene.shaping);
 	if (scene.feeder != null) drawFeeder(context, camera, scene.feeder);
+	if (scene.stretch !== undefined) drawStretch(context, scene, scene.stretch);
 	if (scene.selection !== null) outline(context, camera, scene.selection, "#ffffff", 2);
+}
+
+/** Lights every tile of the `ids` segments, so a selected street shows how far its name runs. */
+function drawStretch(context: CanvasRenderingContext2D, scene: Scene, ids: ReadonlyArray<string>) {
+	let { camera, view } = scene;
+	context.fillStyle = "rgba(255, 255, 255, 0.4)";
+	for (let id of ids) {
+		let segment = view.roads.segments[id];
+		if (segment === undefined) continue;
+		for (let tile of segmentTiles(view.roads, segment)) {
+			let at = worldToScreen(camera, tile);
+			context.fillRect(at.x, at.y, camera.zoom, camera.zoom);
+		}
+	}
 }
 
 /** A neighbourhood's name and the tile it is drawn over. */

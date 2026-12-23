@@ -211,6 +211,8 @@ export default {
 		cancel: "Cancel",
 	},
 	summary: {
+		streetNamed: "The street is now called {$name}",
+		streetNumbered: "The street went back to its number",
 		road: "Built road",
 		busCreated: "You created a bus line",
 		busEdited: "You changed the bus line",
@@ -1041,6 +1043,9 @@ export default {
 		bills: "utility bills took {$share} of household wages (limit {$limit})",
 	},
 	road: {
+		streetName: "Name",
+		streetNameNone: "Number only",
+		rename: "Rename",
 		title: "Road",
 		design: "Design",
 		owner: "Owned by",

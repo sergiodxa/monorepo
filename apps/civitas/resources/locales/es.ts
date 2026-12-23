@@ -217,6 +217,8 @@ export default {
 		cancel: "Cancelar",
 	},
 	summary: {
+		streetNamed: "La calle ahora se llama {$name}",
+		streetNumbered: "La calle volvió a su número",
 		road: "Construiste una calle",
 		busCreated: "Creaste una línea de colectivo",
 		busEdited: "Cambiaste la línea de colectivo",
@@ -1078,6 +1080,9 @@ export default {
 		bills: "las tarifas se llevaban {$share} del salario de los hogares (límite {$limit})",
 	},
 	road: {
+		streetName: "Nombre",
+		streetNameNone: "Solo el número",
+		rename: "Renombrar",
 		title: "Calle",
 		design: "Diseño",
 		owner: "Titular",

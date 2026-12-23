@@ -12,6 +12,9 @@ import type { RoadSegment } from "~/app/services/simulation/road-graph";
 
 import { toCentavos } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS, directionCapacity } from "~/app/services/simulation/roads";
+import { parseStreet, streetKindOf } from "~/app/services/simulation/streets";
+
+import type { Locale } from "./language";
 
 /** A field's text, or an empty string when the form left it out. */
 function field(form: FormData, name: string): string {
@@ -20,8 +23,28 @@ function field(form: FormData, name: string): string {
 }
 
 /**
- * The command a segment form makes for `actor`: an upgrade, a toll, clearing the toll, or a
- * transfer, by the submitting button's `intent`. Null for an intent the form should not send.
+ * A street's title as a sign reads: its kind and number ("Calle EO5", "Avenida NS10A"), with its
+ * name when the stretch has one. Null for a segment without a number the page can read.
+ */
+export function streetTitle(
+	locale: Locale,
+	segment: Pick<RoadSegment, "street" | "name" | "design">,
+) {
+	let parsed = parseStreet(segment.street);
+	if (parsed === null) return null;
+	let { t } = locale;
+	let code = t(`streets.code.${parsed.axis === "eo" ? "ew" : "ns"}`, {
+		number: `${parsed.number}${parsed.letter.toUpperCase()}`,
+	});
+	let kind = t(`streets.kinds.${streetKindOf(segment.design)}`);
+	if (segment.name === undefined || segment.name === "") return t("streets.full", { kind, code });
+	return t("streets.named", { kind, code, name: segment.name });
+}
+
+/**
+ * The command a segment form makes for `actor`: an upgrade, a toll, clearing the toll, a
+ * transfer, or naming the stretch its `segments` list, by the submitting button's `intent`. Null
+ * for an intent the form should not send.
  */
 export function readRoadCommand(
 	form: FormData,
@@ -42,6 +65,12 @@ export function readRoadCommand(
 	if (intent === "clear-toll") return { type: "set-road-toll", actor, segment, toll: null };
 	if (intent === "transfer")
 		return { type: "transfer-road", actor, segment, to: field(form, "to") };
+	if (intent === "name-street") {
+		let segments = field(form, "segments")
+			.split(",")
+			.filter((id) => id !== "");
+		return { type: "name-street", actor, segments, name: field(form, "name").trim() };
+	}
 	return null;
 }
 
