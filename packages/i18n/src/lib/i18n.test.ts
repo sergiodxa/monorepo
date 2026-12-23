@@ -180,6 +180,54 @@ describe("compilation", () => {
 	});
 });
 
+describe("repeated lookups", () => {
+	test("keep each lookup chain's own answer for one key over shared bundles", () => {
+		let resources: Readonly<Record<string, Messages>> = {
+			en: { title: "English", shared: "Shared" },
+			es: { title: "Español" },
+			"es-MX": { title: "México" },
+		};
+		let titles = ["es-MX", "es", "en", "fr"].map((locale) =>
+			createI18n({ locale, fallbackLanguage: "en", resources }),
+		);
+		for (let _pass of [1, 2]) {
+			expect(titles.map(({ t }) => t("title"))).toEqual([
+				"México",
+				"Español",
+				"English",
+				"English",
+			]);
+			expect(titles.map(({ t }) => t("shared"))).toEqual(["Shared", "Shared", "Shared", "Shared"]);
+		}
+	});
+
+	test("format a message found in the fallback by the fallback's own rules", () => {
+		let i18n = createI18n({
+			locale: "ja",
+			fallbackLanguage: "en",
+			resources: { en: { unread: UNREAD }, ja: {} },
+		});
+		expect(i18n.t("unread", { count: 1 })).toBe("1 message");
+		expect(i18n.t("unread", { count: 1 })).toBe("1 message");
+	});
+
+	test("find a message added after its key was missing", () => {
+		let en: Record<string, string> = {};
+		let i18n = createI18n({ locale: "en", fallbackLanguage: "en", resources: { en } });
+		expect(i18n.t("late")).toBe("late");
+		en.late = "Here now";
+		expect(i18n.t("late")).toBe("Here now");
+	});
+
+	test("treat names every object inherits as missing keys", () => {
+		let i18n = make("en");
+		for (let key of ["constructor", "toString", "__proto__", "nested.constructor.name"]) {
+			expect(i18n.t(key)).toBe(key);
+			expect(i18n.t(key)).toBe(key);
+		}
+	});
+});
+
 describe("markup parts", () => {
 	test("keeps markup as parts for the caller to render", () => {
 		let i18n = createI18n({

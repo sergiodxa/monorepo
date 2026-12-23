@@ -179,11 +179,19 @@ export interface I18nOptions<
 /** A compiled message, or the error its source raised, so a broken message compiles once. */
 type Compiled = MessageFormat | Error;
 
+/** What the translators over one resources object share. */
+interface MessageCache {
+	/** Compiled messages by language and key, so chains that meet at a language share them. */
+	compiled: Map<string, Compiled>;
+	/** The message each key resolved to, by lookup chain; only keys with a message are held. */
+	resolved: Map<string, Map<string, Compiled>>;
+}
+
 /**
- * Compiled messages per resources object, keyed by language and key. Weakly held, so bundles
- * from different apps or tests never share entries and a dropped bundle frees its cache.
+ * Caches per resources object. Weakly held, so bundles from different apps or tests never
+ * share entries and a dropped bundle frees its cache.
  */
-const COMPILED = new WeakMap<object, Map<string, Compiled>>();
+const CACHES = new WeakMap<object, MessageCache>();
 
 /**
  * Creates a translator for `locale`. It is synchronous and cheap, because messages compile on
@@ -201,10 +209,17 @@ export function createI18n<
 	let { locale, fallbackLanguage, resources } = options;
 	let onError = options.onError ?? ignoreError;
 	let chain = lookupChain(locale, fallbackLanguage, resources);
+	let cache = messageCache(resources);
+	let resolved = resolvedMessages(cache, chain);
 
 	/** The compiled message for `key`, or `undefined` after reporting a broken or missing one. */
 	function message(key: string): MessageFormat | undefined {
-		let compiled = compile(resources, chain, key);
+		let compiled = resolved.get(key);
+		if (compiled === undefined) {
+			compiled = compile(resources, cache.compiled, chain, key);
+			if (compiled === undefined) return undefined;
+			resolved.set(key, compiled);
+		}
 		if (compiled instanceof Error) {
 			onError(compiled, key);
 			return undefined;
@@ -253,17 +268,37 @@ function lookupChain(locale: string, fallback: string, resources: object): strin
 	return [...chain];
 }
 
+/** The cache every translator over `resources` shares, created by the first one. */
+function messageCache(resources: object): MessageCache {
+	let cache = CACHES.get(resources);
+	if (!cache) {
+		cache = { compiled: new Map(), resolved: new Map() };
+		CACHES.set(resources, cache);
+	}
+	return cache;
+}
+
+/** The keys already resolved through `chain`, shared by every translator with that chain. */
+function resolvedMessages(cache: MessageCache, chain: string[]): Map<string, Compiled> {
+	let name = chain.join("\u0000");
+	let resolved = cache.resolved.get(name);
+	if (!resolved) {
+		resolved = new Map();
+		cache.resolved.set(name, resolved);
+	}
+	return resolved;
+}
+
 /**
  * Finds the first string leaf at `key` along `chain` and compiles it for the language it was
  * found in, reusing the cached result. Answers `undefined` when no language has the key.
  */
-function compile(resources: object, chain: string[], key: string): Compiled | undefined {
-	let cache = COMPILED.get(resources);
-	if (!cache) {
-		cache = new Map();
-		COMPILED.set(resources, cache);
-	}
-
+function compile(
+	resources: object,
+	cache: Map<string, Compiled>,
+	chain: string[],
+	key: string,
+): Compiled | undefined {
 	for (let language of chain) {
 		let source = lookup((resources as Record<string, unknown>)[language], key);
 		if (source === undefined) continue;
