@@ -219,6 +219,13 @@ Water producers draw from a source, `waterSource` on the type
   construction, joining lines, monthly upkeep, wages and pumping power, and ten-year cost,
   cheapest a m³ over ten years first; placing it at its site with `connect: true` takes it. On
   the poorest ground a new town's first well costs under 5% of its starting treasury.
+- **Crowded wells** (new games): within 1 km a neighbour lowers a well's water by
+  Q ÷ (2π × 500) × ln(1,000 ÷ r), counting wells at least 30 m apart, which costs lift power and,
+  once the local level nears the full-yield depth, yield; a 1,000 m³-a-day field lowers it about
+  0.7 m at 100 m. In every game the utilities advisor raises `utilities.groundwater-falling`
+  (`fall` in m, `years` until wells give less, 0 while the level holds) once pumping outruns the
+  refill by 0.25 m a year with the water 1 m down, or once it is 5 m below its rest; severe once
+  wells give less or will within 5 years.
 - **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
   the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
   month's rain.
