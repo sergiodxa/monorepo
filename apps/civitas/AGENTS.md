@@ -94,7 +94,9 @@ The simulation principles are binding. A change to the engine passes review only
 - **Write through `World`'s methods** (`setTile`, `addBuilding`, `touchBuilding`,
   `removeBuilding`, `transfer`, `schedule`), which keep the occupancy index and road graph in
   step and record the change for the renderer. After mutating a building in place, call
-  `touchBuilding`.
+  `touchBuilding`. Place and remove buildings only with `addBuilding` and `removeBuilding`, in
+  tests too: `world.buildings()` keeps its list between those calls, so a building written
+  straight into `world.data.buildings` is missing from it.
 - **A delayed outcome is a `ScheduledEvent`**, queued with `world.schedule` and handled in
   `engine.ts`'s `handleEvent`.
 
