@@ -492,44 +492,45 @@ PDFKit, pdf-lib and react-pdf each draw the same documents the way their own doc
 shows:
 
 - A text invoice of 3, 10 and 30 pages, with a logo, wrapped descriptions and page breaks.
-- An A2 poster of a large JPEG, a PNG with alpha and a lossy WebP.
+- An A2 poster of a large JPEG, a PNG with alpha and a lossy WebP. A call draws the JPEG poster ten
+  times, letting the event loop turn between two, so its block and size are one poster's.
 
 This package yields to the event loop every 4 ms while laying out the invoice; the others have no
 point to yield at. PDFKit, pdf-lib and react-pdf cannot draw WebP.
 
 <!-- bench:start -->
 
-Median milliseconds per call / the longest event-loop block during it, watched by a 1 ms interval (median over calls); lower is better. A dash marks a library that cannot do the case. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.4.5 and Node 26.15.0 on 2026-12-14, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
+Median milliseconds per call / the longest event-loop block during it, watched by a 1 ms interval (median over calls); lower is better. A dash marks a library that cannot do the case. Measured on Apple M5 (10 cores), macOS 27.0.1 with Bun 1.5.0 and Node 26.15.1 on 2026-12-23, each library timed in its own process on the benchmark bundled by `bun build`, as an application ships it.
 
-| Bun 1.4.5                        |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| Bun 1.5.0                        |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
 | -------------------------------- | -----------: | ------------: | -------------: | --------------: |
-| invoice, 3 pages                 |    3.0 / 1.8 |   11.0 / 11.0 |    66.1 / 58.3 |     24.5 / 24.5 |
-| invoice, 10 pages                |    5.1 / 3.5 |   25.0 / 25.0 |  206.3 / 193.2 |   114.7 / 114.7 |
-| invoice, 30 pages                |   13.3 / 7.7 |   71.6 / 71.6 |  614.8 / 589.5 |   664.9 / 664.9 |
-| poster, 4000×3000 JPEG           |    2.3 / 1.1 |     3.6 / 3.6 |     12.9 / 8.3 |     40.4 / 40.4 |
-| poster, 3000×2000 PNG with alpha |  175.5 / 1.7 | 274.5 / 274.5 |  620.0 / 514.0 |   391.6 / 391.6 |
-| poster, 2400×1029 lossy WebP     |  72.2 / 10.7 |             – |              – |               – |
-| poster, JPEG + PNG + WebP        | 233.6 / 11.3 |             – |              – |               – |
+| invoice, 3 pages                 |    2.6 / 1.7 |     9.7 / 9.7 |    65.3 / 56.9 |     23.7 / 23.7 |
+| invoice, 10 pages                |    5.2 / 3.5 |   20.6 / 20.6 |  207.7 / 190.7 |   119.4 / 119.4 |
+| invoice, 30 pages                |   13.2 / 7.8 |   52.7 / 52.7 |  570.9 / 545.7 |   690.6 / 690.6 |
+| poster, 4000×3000 JPEG ×10       |    4.5 / 1.1 |    32.9 / 4.3 |    129.5 / 8.4 |    447.1 / 46.8 |
+| poster, 3000×2000 PNG with alpha |   74.0 / 1.6 |   77.4 / 77.4 |  653.6 / 539.2 |   208.6 / 208.6 |
+| poster, 2400×1029 lossy WebP     |  73.6 / 10.8 |             – |              – |               – |
+| poster, JPEG + PNG + WebP        | 138.8 / 11.1 |             – |              – |               – |
 
-| Node 26.15.0                     |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
+| Node 26.15.1                     |    @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
 | -------------------------------- | -----------: | ------------: | -------------: | --------------: |
-| invoice, 3 pages                 |    3.7 / 1.9 |   20.4 / 20.4 |    71.0 / 62.6 |     37.6 / 37.6 |
-| invoice, 10 pages                |    6.7 / 3.9 |   38.2 / 38.2 |  211.5 / 197.5 |   159.7 / 159.7 |
-| invoice, 30 pages                |   15.5 / 7.0 |   97.0 / 97.0 |  614.1 / 586.7 |   924.5 / 924.5 |
-| poster, 4000×3000 JPEG           |    1.2 / 1.1 |     7.2 / 7.2 |    16.9 / 11.3 |     57.5 / 57.5 |
-| poster, 3000×2000 PNG with alpha |  294.8 / 2.1 | 381.9 / 381.9 |  768.6 / 633.0 |   551.8 / 551.8 |
-| poster, 2400×1029 lossy WebP     |   83.4 / 6.3 |             – |              – |               – |
-| poster, JPEG + PNG + WebP        | 381.6 / 10.2 |             – |              – |               – |
+| invoice, 3 pages                 |    4.0 / 2.0 |   19.9 / 19.9 |    74.0 / 65.2 |     39.2 / 39.2 |
+| invoice, 10 pages                |    8.5 / 4.8 |   39.0 / 39.0 |  213.5 / 198.9 |   168.9 / 168.9 |
+| invoice, 30 pages                |   16.5 / 7.0 |   97.1 / 97.1 |  620.0 / 592.8 |   926.8 / 926.8 |
+| poster, 4000×3000 JPEG ×10       |    9.0 / 1.6 |    74.8 / 8.0 |   182.0 / 15.4 |    587.2 / 61.2 |
+| poster, 3000×2000 PNG with alpha |  306.6 / 2.2 | 381.6 / 381.6 |  775.5 / 616.2 |   552.3 / 552.3 |
+| poster, 2400×1029 lossy WebP     |   84.2 / 6.3 |             – |              – |               – |
+| poster, JPEG + PNG + WebP        | 382.2 / 10.1 |             – |              – |               – |
 
 | File size                        | @sdxc/pdf | PDFKit 0.21.0 | pdf-lib 1.17.1 | react-pdf 4.9.2 |
 | -------------------------------- | --------: | ------------: | -------------: | --------------: |
-| invoice, 3 pages                 |     66 KB |        259 KB |          92 KB |           92 KB |
-| invoice, 10 pages                |     88 KB |        733 KB |         129 KB |          126 KB |
-| invoice, 30 pages                |    147 KB |       2.15 MB |         231 KB |          220 KB |
-| poster, 4000×3000 JPEG           |   3.42 MB |       3.42 MB |        3.42 MB |         3.42 MB |
-| poster, 3000×2000 PNG with alpha |   9.16 MB |      16.53 MB |       16.26 MB |        16.53 MB |
+| invoice, 3 pages                 |     68 KB |        258 KB |          92 KB |           93 KB |
+| invoice, 10 pages                |     89 KB |        733 KB |         129 KB |          128 KB |
+| invoice, 30 pages                |    149 KB |       2.15 MB |         231 KB |          222 KB |
+| poster, 4000×3000 JPEG ×10       |   3.42 MB |       3.42 MB |        3.42 MB |         3.42 MB |
+| poster, 3000×2000 PNG with alpha |   9.51 MB |      16.83 MB |       16.26 MB |        16.83 MB |
 | poster, 2400×1029 lossy WebP     |    726 KB |               |                |                 |
-| poster, JPEG + PNG + WebP        |  13.28 MB |               |                |                 |
+| poster, JPEG + PNG + WebP        |  13.62 MB |               |                |                 |
 
 <!-- bench:end -->
 

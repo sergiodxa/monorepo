@@ -594,17 +594,49 @@ function invoiceCase(pages: number): BenchCase {
 	});
 }
 
-/** An A2 poster drawing `images()`, with a headline and a paragraph of copy. */
-function posterCase(name: string, images: () => Promise<PosterInput["images"]>): BenchCase {
+/** Resolves on the event loop's next turn. */
+function turn(): Promise<void> {
+	return new Promise((resolve) => setImmediate(resolve));
+}
+
+/** How many times one call draws the JPEG poster, which takes this package about 1 ms. */
+const JPEG_TIMES = 10;
+
+/**
+ * Draws with `draw` `times` times in sequence, returning the last file. Two turns of the event
+ * loop separate two draws, since timers run between the first and the second, so the longest
+ * block a call records is one document's.
+ */
+function repeated(draw: (input: PosterInput) => Promise<Uint8Array>, times: number) {
+	return async (input: PosterInput): Promise<Uint8Array> => {
+		let file = await draw(input);
+		for (let done = 1; done < times; done++) {
+			await turn();
+			await turn();
+			file = await draw(input);
+		}
+		return file;
+	};
+}
+
+/**
+ * An A2 poster drawing `images()`, with a headline and a paragraph of copy, `times` times per
+ * call.
+ */
+function posterCase(
+	name: string,
+	images: () => Promise<PosterInput["images"]>,
+	times = 1,
+): BenchCase {
 	return defineCase({
 		name,
 		encodes: true,
 		input: async (): Promise<PosterInput> => ({ fonts: fonts(), images: await images() }),
 		libraries: [
-			{ name: "@sdxc/pdf", run: sdxcPoster },
-			{ name: "PDFKit", package: "pdfkit", run: pdfkitPoster },
-			{ name: "pdf-lib", package: "pdf-lib", run: pdfLibPoster },
-			{ name: "react-pdf", package: "@react-pdf/renderer", run: reactPoster },
+			{ name: "@sdxc/pdf", run: repeated(sdxcPoster, times) },
+			{ name: "PDFKit", package: "pdfkit", run: repeated(pdfkitPoster, times) },
+			{ name: "pdf-lib", package: "pdf-lib", run: repeated(pdfLibPoster, times) },
+			{ name: "react-pdf", package: "@react-pdf/renderer", run: repeated(reactPoster, times) },
 		],
 	});
 }
@@ -626,7 +658,11 @@ export const SUITE: Suite = {
 		invoiceCase(3),
 		invoiceCase(10),
 		invoiceCase(30),
-		posterCase("poster, 4000×3000 JPEG", async () => (await posterImages()).slice(0, 1)),
+		posterCase(
+			`poster, 4000×3000 JPEG ×${JPEG_TIMES}`,
+			async () => (await posterImages()).slice(0, 1),
+			JPEG_TIMES,
+		),
 		posterCase("poster, 3000×2000 PNG with alpha", async () => (await posterImages()).slice(1)),
 		posterCase("poster, 2400×1029 lossy WebP", async () => [
 			{ format: "webp", bytes: artworkWebP() },
