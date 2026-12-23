@@ -85,6 +85,13 @@ function report(segment: string, dirt: number): LitterReport {
 	};
 }
 
+/** The `<select>` named `name` in `form`; a missing one fails the test. */
+function select(form: HTMLFormElement, name: string): HTMLSelectElement {
+	let found = form.querySelector(`select[name=${name}]`);
+	if (!(found instanceof HTMLSelectElement)) throw new Error(`no ${name} select`);
+	return found;
+}
+
 /** The text of the cost row marked `attribute`, spaces collapsed. */
 function costRow(attribute: string): { text: string; weight: string } {
 	let row = result!.container.querySelector<HTMLElement>(`[${attribute}]`)!;
@@ -154,10 +161,10 @@ test("offers each listed district the city's level or its own, each with its mon
 
 	expect(form.textContent).toContain("Palermo · 46% de basura");
 	expect(form.textContent).toContain("Barrenderos: 1,5 de 3 que necesita · cestos: 20 de 40");
-	let sweeping = form.querySelector<HTMLSelectElement>("select[name=sweeping]")!;
+	let sweeping = select(form, "sweeping");
 	expect(sweeping.value).toBe("standard");
 	expect(sweeping.options[0]!.textContent).toBe("Igual que la ciudad (Barrido básico)");
-	let bins = form.querySelector<HTMLSelectElement>("select[name=bins]")!;
+	let bins = select(form, "bins");
 	expect(bins.value).toBe("");
 	expect(bins.options[2]!.textContent).toMatch(
 		/^Cestos suficientes · \$\s40 por mes \+ \$\s8\.000 una vez$/,
