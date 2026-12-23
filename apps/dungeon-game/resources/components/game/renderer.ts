@@ -42,6 +42,7 @@ import { coatOf } from "./foe-art";
 import { drawHud, drawNumber } from "./hud";
 import { DETAIL, place, sizeOf, snap } from "./sprite";
 import { FLAMES } from "./town-rock";
+import { follow, middleOf } from "./view";
 
 /** What a frame is drawn from. */
 export interface Scene {
@@ -157,20 +158,17 @@ export function kindle(kind: keyof typeof KINDLING, distance: number): number {
 /** Pixels drawn past every edge of the window, so a shake never shows where the drawing ends. */
 const MARGIN = 8;
 
-/** How see-through something gets while the character is behind it, and how fast it changes. */
-const VEIL = { alpha: 0.55, pace: 0.12 } as const;
+/**
+ * How see-through something gets while the character is behind it, how fast it changes, and how much
+ * of the character it covers first, so the gate stays solid for whoever stands in front of it.
+ */
+const VEIL = { alpha: 0.55, pace: 0.12, covers: 17 } as const;
 
 /** When the lanterns inside of a building come on at dusk, from 0 to 1. */
 const LANTERN_TURN = 0.2;
 
 /** The puffs of smoke over each chimney, and how high they climb. */
 const SMOKE = { puffs: 5, rise: 34, seconds: 4.5 } as const;
-
-/** Where the view starts along one way so it follows a place and stays inside of what there is. */
-function follow(at: number, view: number, whole: number): number {
-	if (view >= whole) return Math.round((view - whole) / 2);
-	return -snap(Math.min(whole - view, Math.max(0, snap(at) - Math.floor(view / 2))));
-}
 
 /** The fixtures that lie on the floor; the rest stand, and hide what is behind them. */
 const FLAT: ReadonlySet<Fixture["kind"]> = new Set<Fixture["kind"]>([
@@ -284,7 +282,7 @@ export class Renderer {
 			let { columns, rows } = extentOf(room);
 			return {
 				x: follow(hero.x, visible, columns * TILE),
-				y: follow(hero.y - 12, height, rows * TILE),
+				y: follow(middleOf(hero.y, rows * TILE), height, rows * TILE),
 			};
 		}
 		let middle = {
@@ -467,7 +465,10 @@ export class Renderer {
 			.map((stand) => {
 				let { foot, from, lit, picture, to } = stand;
 				let hides =
-					hero.y < foot && hero.y - 10 > from.y && hero.x > from.x + 6 && hero.x < to.x - 6;
+					hero.y < foot &&
+					hero.y - VEIL.covers > from.y &&
+					hero.x > from.x + 6 &&
+					hero.x < to.x - 6;
 				let solid = this.#veils.get(stand) ?? 1;
 				solid += ((hides ? VEIL.alpha : 1) - solid) * VEIL.pace;
 				this.#veils.set(stand, solid);
