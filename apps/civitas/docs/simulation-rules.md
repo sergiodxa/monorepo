@@ -893,7 +893,7 @@ leaving   = weight × shortfall × 0.002   (weekly share of households)
 
 `clean` is the residents' share living clear of uncollected waste, weighted by how dirty each
 district is (1 in a clean city or one without waste); families judge it as they see it today
-under both rules, so a city that collects again recovers within days. Households with no other
+under both rules, so the pull follows the streets as they clear. Households with no other
 reason leave at that share, with the cause `services-missing`; the Why? panel explains fewer
 arrivals (`migration.services.fewer-arrivals`) and those departures
 (`migration.left.services-missing`, or `migration.left.waste-uncollected` when waste weighs more
