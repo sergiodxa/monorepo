@@ -1030,20 +1030,20 @@ export default {
 			},
 			litter: {
 				first: {
-					a: "Los vecinos de {$street} dicen que la basura en la calle empeora cada semana. El barrido básico alcanzaba cuando éramos un pueblo.",
-					b: "{$street} es la calle más sucia del pueblo: envoltorios, latas, de todo.",
+					a: "Los vecinos de {$street} dicen que la basura en la calle empeora cada semana.",
+					b: "{$street} es la calle más sucia de la ciudad: envoltorios, latas, de todo.",
 					c: "En {$street} los envoltorios y las latas se juntan más rápido de lo que las cuadrillas los levantan.",
 				},
 				lasting: {
-					a: "{$street} sigue siendo la calle más sucia del pueblo.",
-					b: "Hace meses que nadie barre bien {$street}, dicen los comerciantes.",
+					a: "{$street} sigue siendo la calle más sucia de la ciudad.",
+					b: "Los comerciantes de {$street} dicen que el barrido ahí se atrasa mes tras mes.",
 				},
 				severe: {
-					a: "{$street} está tapada de basura. La gente se cruza a la otra vereda.",
-					b: "Los comerciantes de {$street} ya barren su propia puerta; el resto no lo toca nadie.",
+					a: "{$street} está tapada de basura, dicen los vecinos.",
+					b: "Los comerciantes de {$street} ya barren su propia puerta; con el resto las cuadrillas no dan abasto.",
 				},
 				advice:
-					".input {$cause :string}\n.match $cause\nunder-swept {{Las cuadrillas piden más barrido donde camina la gente; una campaña por calles limpias haría, en unos años, que hiciera falta menos.}}\nno-bins {{Las cuadrillas piden más cestos: la gente tira donde no tiene dónde tirar.}}\nhabit {{Barrer más ayudaría hoy; la costumbre solo la cambian las escuelas y una campaña, y lleva años.}}\n* {{La gente que pasa tira más de lo que las cuadrillas levantan: más barrido en esa calle, o cestos a lo largo.}}",
+					".input {$cause :string}\n.match $cause\nunder-swept {{Las cuadrillas piden más barrido donde camina la gente; una campaña por calles limpias haría, en unos años, que hiciera falta menos.}}\nno-bins {{Las cuadrillas piden más cestos: la gente tira al piso lo que no tiene dónde tirar.}}\nhabit {{Las cuadrillas dicen que barrer más ayuda hoy, pero la costumbre solo la cambia una campaña en las escuelas, y lleva años.}}\n* {{Los vecinos piden más barrido en esa calle, o cestos a lo largo: la gente que pasa tira más de lo que las cuadrillas levantan.}}",
 			},
 			"waste-uncollected": {
 				first: {
