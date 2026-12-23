@@ -411,8 +411,13 @@ describe("taking up sanitation mid-game", () => {
 		let lot = { x: 10, y: 10, width: house.width, height: house.height };
 		let start: Command = { type: "start-sanitation", actor: sim.player };
 
+		sim.takeChanges();
 		run(sim, start);
 		expect(sim.world.data.config.settings.sanitation).toBe("modelled");
+		expect(sim.takeChanges()).toContainEqual({
+			type: "settings",
+			settings: sim.world.data.config.settings,
+		});
 		expect(sim.world.data.sanitationGrace).toBe(sim.world.data.time + YEAR);
 		expect(needsSewer(sim.world, house, lot)).toBe(false);
 		let again = sim.preview(start);

@@ -2232,6 +2232,7 @@ function planSanitationStart(
 		apply: () => {
 			world.data.config.settings = { ...world.data.config.settings, sanitation: "modelled" };
 			world.data.sanitationGrace = world.data.time + SANITATION_GRACE;
+			world.changes.push({ type: "settings", settings: world.data.config.settings });
 		},
 	});
 }
