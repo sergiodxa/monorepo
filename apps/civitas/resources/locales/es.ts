@@ -669,7 +669,7 @@ export default {
 		nitrateFrom: "{$amount} mg/L, sobre todo de {$source}",
 		nitrateSources: { cesspits: "pozos ciegos", dumps: "basurales a cielo abierto" },
 		salt: "Sal",
-		saltCreeping: "Entra agua de mar: {$share} del camino a salobre",
+		saltCreeping: "Entra agua del estuario: {$share} del camino a salobre",
 		riverGrades: { good: "limpio", fair: "aceptable", poor: "malo", foul: "muy sucio" },
 		beyondLimits: "{$holder}, fuera del ejido",
 		jurisdiction: "Jurisdicción",

@@ -280,7 +280,7 @@ describe("wellRows", () => {
 		expect(wellRows(ENGLISH, view, "b-coast")).toEqual([
 			["Water treatment", "+120% cost to clean its water"],
 			["Nitrate", "12 mg/L"],
-			["Salt", "Sea water seeping in: 60% of the way to brackish"],
+			["Salt", "Estuary water seeping in: 60% of the way to brackish"],
 		]);
 		expect(wellRows(ENGLISH, view, "b-river-pump")).toEqual([]);
 	});

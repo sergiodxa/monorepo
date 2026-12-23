@@ -659,7 +659,7 @@ export default {
 		nitrateFrom: "{$amount} mg/L, mostly from {$source}",
 		nitrateSources: { cesspits: "cesspits", dumps: "open dumps" },
 		salt: "Salt",
-		saltCreeping: "Sea water seeping in: {$share} of the way to brackish",
+		saltCreeping: "Estuary water seeping in: {$share} of the way to brackish",
 		riverGrades: { good: "clean", fair: "fair", poor: "poor", foul: "foul" },
 		beyondLimits: "{$holder}, beyond the city limits",
 		jurisdiction: "Jurisdiction",
