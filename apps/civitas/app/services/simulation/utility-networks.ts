@@ -234,7 +234,9 @@ export function networkListings(content: ContentSet): NetworkListing[] {
 					(kind.production !== undefined && (type.capabilities[kind.production] ?? 0) > 0) ||
 					(kind.id === "water" && (type.capabilities.waterStorage ?? 0) > 0) ||
 					(kind.id === "sewer" &&
-						(type.outfall === true || (type.capabilities.wastewaterTreatment ?? 0) > 0)),
+						(type.outfall === true ||
+							(type.capabilities.wastewaterTreatment ?? 0) > 0 ||
+							(type.capabilities.wastewaterLift ?? 0) > 0)),
 			)
 			.map((type) => type.id),
 	}));

@@ -184,6 +184,8 @@ export interface Capabilities {
 	gasProduction?: number;
 	/** m³ a day of collected wastewater a treatment work treats on its sewer network. */
 	wastewaterTreatment?: number;
+	/** m³ a day of sewage a lift station pumps up to its network's outfall from ground below it. */
+	wastewaterLift?: number;
 	/**
 	 * Price a kWh its owner pays the region for what a grid contract delivers; such a source runs
 	 * after cheaper ones and before diesel.
@@ -1456,6 +1458,21 @@ export const BUILDING_TYPES: Readonly<Record<string, BuildingType>> = {
 		outfall: true,
 		posts: WATER_POSTS,
 		capabilities: { jobs: 1 },
+	},
+	liftStation: {
+		id: "liftStation",
+		name: "Sewage lift station",
+		label: "LFT",
+		category: "water",
+		width: 2,
+		height: 2,
+		constructionCost: 200_000,
+		constructionDays: 90,
+		monthlyUpkeep: 3_000,
+		developer: "government",
+		site: { maxSlope: 4 },
+		posts: WATER_POSTS,
+		capabilities: { jobs: 2, wastewaterLift: 30_000, electricityDemand: 60 },
 	},
 	sewageLagoons: {
 		id: "sewageLagoons",

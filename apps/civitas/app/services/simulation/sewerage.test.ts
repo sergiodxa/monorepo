@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { iife } from "@sdxc/iife";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
@@ -23,7 +24,7 @@ import { buildStarterUtilities } from "./layouts";
 import { territoryIndex } from "./limits";
 import { toCentavos } from "./money";
 import { DEFAULT_SETTINGS } from "./settings";
-import { needsSewer, sewerageOf, sewerJoins, unseweredStreets } from "./sewerage";
+import { needsSewer, noteOverflow, sewerageOf, sewerJoins, unseweredStreets } from "./sewerage";
 import { SOIL } from "./soil";
 
 /** The shore lot below the bluff, which no street reaches. */
@@ -219,6 +220,65 @@ describe("sewerage", () => {
 			city: { length: 0, cost: 0, joined: true, waiting: 0 },
 			outfall: false,
 		});
+	});
+});
+
+describe("lift stations", () => {
+	test("sewage below its outfall backs up until a lift station pumps it up", () => {
+		let sim = bluffTown();
+		run(sim, place(sim, "sewageOutfall", SHORE));
+		run(sim, {
+			type: "sewer-neighbourhood",
+			actor: sim.player,
+			neighbourhood: largestUnsewered(sim),
+		});
+		finishAll(sim);
+		let outfall = sim.world.buildings().find((building) => building.type === "sewageOutfall");
+		if (outfall === undefined) throw new Error("no outfall");
+		let { elevation } = sim.world.layers;
+		for (let tile of rectTiles(outfall)) elevation.set(tile, 255);
+
+		let below = sewerageOf(sim.world);
+		let network = below.networks.find((each) => each.outfalls.includes(outfall.id));
+		expect(network?.unlifted).toBeGreaterThan(0);
+		expect(network?.overflow).toBeGreaterThanOrEqual(network?.unlifted ?? 0);
+		let backedUp = Object.values(below.buildings).filter((each) => each.cause === "below-outfall");
+		expect(backedUp.length).toBeGreaterThan(0);
+		expect(backedUp.every((each) => each.sewered && each.service === 0)).toBe(true);
+		noteOverflow(sim.world);
+		let spilling = Object.keys(sim.world.data.sanitationOverflow?.buildings ?? {});
+		expect(spilling.length).toBeGreaterThanOrEqual(backedUp.length);
+
+		let sewers = sim.world.utilityLayer("sewer");
+		let lifted = iife(() => {
+			for (let y = 0; y < sewers.height; y++) {
+				for (let x = 0; x < sewers.width; x++) {
+					if (sewers.get({ x, y }) === 0) continue;
+					for (let at of [
+						{ x: x + 1, y },
+						{ x, y: y + 1 },
+						{ x: x - 2, y },
+						{ x, y: y - 2 },
+					]) {
+						if (isSuccess(sim.preview(place(sim, "liftStation", at)))) return at;
+					}
+				}
+			}
+			return null;
+		});
+		if (lifted === null) throw new Error("no site for a lift station");
+		run(sim, place(sim, "liftStation", lifted));
+		finishAll(sim);
+		sim.advanceTo(sim.world.data.time + DAY);
+		let station = sim.world.buildings().find((building) => building.type === "liftStation");
+		expect(station?.service.electricity).toBe(1);
+		let after = sewerageOf(sim.world).networks.find((each) => each.outfalls.includes(outfall.id));
+		expect(after?.unlifted ?? 0).toBeLessThan(network?.unlifted ?? 0);
+		expect(after?.unlifted).toBe(0);
+		expect(after?.overflow).toBe(0);
+		for (let tile of rectTiles(outfall)) elevation.set(tile, 0);
+		sim.advanceTo(sim.world.data.time + DAY);
+		expect(sewerageOf(sim.world).networks.every((each) => each.unlifted === 0)).toBe(true);
 	});
 });
 

@@ -2054,6 +2054,7 @@ export default {
 		aqueductStation: "Aqueduct reception station",
 		aqueductStationLarge: "Aqueduct reception station, large",
 		sewageOutfall: "Sewage outfall",
+		liftStation: "Sewage lift station",
 		sewageLagoons: "Sewage lagoons",
 		treatmentPlantSmall: "Sewage treatment plant, small",
 		treatmentPlant: "Sewage treatment plant",

@@ -432,7 +432,7 @@ export interface SanitationStats {
 	sewered: number;
 	/** Residents in homes on a cesspit. */
 	cesspits: number;
-	/** Residents whose cesspit overflows, weighted by the share of their sewage it spills. */
+	/** Residents whose sewage spills, from a cesspit or a sewer below its outfall, weighted by how much. */
 	overflowing: number;
 	/** The neighbourhood with the most overflowing residents, by name; "" for unnamed land. */
 	worst: string;

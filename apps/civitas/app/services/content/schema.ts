@@ -168,6 +168,7 @@ const CAPABILITY_KEYS = [
 	"internetDemand",
 	"gasProduction",
 	"wastewaterTreatment",
+	"wastewaterLift",
 	"gasDemand",
 	"electricityPrice",
 	"gasPerKWh",

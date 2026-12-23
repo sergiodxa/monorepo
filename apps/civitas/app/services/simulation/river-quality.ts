@@ -17,7 +17,7 @@ import { isSea } from "./elevation";
 import { DRINKING_RISK, RIVERSIDE_RISK, SEWAGE_RISK } from "./exposure-care";
 import { rectEdgeNeighbors } from "./geometry";
 import { neighbourhoodAt } from "./neighbourhoods";
-import { sanitationModelled, sewerageOf } from "./sewerage";
+import { sanitationModelled, sewerageOf, spilled } from "./sewerage";
 
 /** Metres of river in one stretch, the unit its quality is kept in. */
 export const REACH_METRES = 100;
@@ -277,7 +277,7 @@ export function riversideCare(world: World): RiversideCare {
 		let exposure = foul * (1 - nearest.distance / reach);
 		let fromRiver = exposure * (RIVERSIDE_RISK * (1 - unpiped) + DRINKING_RISK * unpiped);
 		let drained = sewerage[building.id];
-		let overflow = drained?.cause === "septic-overflow" ? 1 - drained.service : 0;
+		let overflow = drained === undefined ? 0 : spilled(drained);
 		risk += building.residents * Math.max(0, fromRiver - SEWAGE_RISK * overflow);
 		let drinking = building.residents * unpiped;
 		if (drinking <= 0) continue;

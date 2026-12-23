@@ -2100,6 +2100,7 @@ export default {
 		aqueductStation: "Estación receptora del acueducto",
 		aqueductStationLarge: "Estación receptora del acueducto, grande",
 		sewageOutfall: "Descarga cloacal",
+		liftStation: "Estación de bombeo cloacal",
 		sewageLagoons: "Lagunas de estabilización",
 		treatmentPlantSmall: "Planta depuradora, chica",
 		treatmentPlant: "Planta depuradora",

@@ -64,6 +64,8 @@ export interface SewerNetwork {
 	untreated: number;
 	/** Collected sewage with nowhere to go, backing up where it was made. */
 	overflow: number;
+	/** The part of `overflow` backing up below the outfall, for want of a lift station. */
+	unlifted: number;
 	/** kg a day of what its outfalls discharge, after whatever treatment it had. */
 	loads: SanitationLoads;
 }
@@ -178,7 +180,11 @@ function homeBlocks(world: World): HomeBlocks {
 
 /** Whether a type takes in sewage: an outfall, or a work that treats it. */
 export function isSewerageWork(type: BuildingType): boolean {
-	return type.outfall === true || (type.capabilities.wastewaterTreatment ?? 0) > 0;
+	return (
+		type.outfall === true ||
+		(type.capabilities.wastewaterTreatment ?? 0) > 0 ||
+		(type.capabilities.wastewaterLift ?? 0) > 0
+	);
 }
 
 /** Each world's accounts with an outfall standing, kept while its revision holds. */
@@ -232,6 +238,12 @@ function emptySewerage(day: number): Sewerage {
 /** What one sewer network is made of before it is solved. */
 interface Gathered {
 	buildings: SanitationBuilding[];
+	/** Each building's ground height, m, by id, to tell what lies below the outfall. */
+	levels: Map<string, number>;
+	/** The ground height, m, of its lowest outfall; sewage reaches it by gravity from above it. */
+	outfallLevel: number;
+	/** m³ a day its working lift stations pump up from ground below the outfall. */
+	lift: number;
 	outfalls: string[];
 	works: string[];
 	capacity: number;
@@ -252,6 +264,9 @@ function solveSewerage(world: World, day: number): Sewerage {
 		if (found === undefined) {
 			found = {
 				buildings: [],
+				levels: new Map(),
+				outfallLevel: Infinity,
+				lift: 0,
 				outfalls: [],
 				works: [],
 				capacity: 0,
@@ -295,14 +310,19 @@ function solveSewerage(world: World, day: number): Sewerage {
 				place.aquifer < 0 ? Infinity : depthToWater(place.elevation, heads[place.aquifer] ?? 0),
 		};
 		if (component === null) onSite.push(entry);
-		else gathered(component).buildings.push(entry);
+		else {
+			let network = gathered(component);
+			network.buildings.push(entry);
+			network.levels.set(building.id, place.elevation);
+		}
 	}
 	let sewerage = emptySewerage(day);
 	for (let network of networks.values()) {
 		if (network.buildings.length === 0 && network.outfalls.length === 0) continue;
 		let capacity = network.capacity;
+		let { reached, unlifted } = liftedOf(network);
 		let result = solveSanitation({
-			buildings: network.buildings,
+			buildings: reached,
 			treatmentCapacity: capacity,
 			removal: {
 				bod: capacity > 0 ? network.bodRemoved / capacity : 0,
@@ -311,7 +331,8 @@ function solveSewerage(world: World, day: number): Sewerage {
 			outfall: network.outfalls.length > 0,
 			liftEnergy: 0,
 		});
-		record(sewerage, network.buildings, result, true);
+		record(sewerage, reached, result, true);
+		let backedUp = backUp(sewerage, unlifted);
 		sewerage.networks.push({
 			outfalls: network.outfalls.sort(compareIds),
 			works: network.works.sort(compareIds),
@@ -321,7 +342,8 @@ function solveSewerage(world: World, day: number): Sewerage {
 			loads: result.outfallLoads,
 			treated: result.treated,
 			untreated: result.untreated,
-			overflow: result.overflow,
+			overflow: result.overflow + backedUp,
+			unlifted: backedUp,
 		});
 	}
 	sewerage.networks.sort((a, b) => b.buildings - a.buildings || b.capacity - a.capacity);
@@ -342,9 +364,58 @@ function solveSewerage(world: World, day: number): Sewerage {
 	return sewerage;
 }
 
-/** Counts a work into its network: an outfall by id, a treatment work by what it can treat. */
+/**
+ * A network's buildings split by whether their sewage reaches the outfall: by gravity from ground
+ * at or above its lowest outfall, or pumped by its lift stations, in listing order while they have
+ * room; the rest lie below it unlifted. Without an outfall, every building counts as reached.
+ */
+function liftedOf(network: Gathered): {
+	reached: SanitationBuilding[];
+	unlifted: SanitationBuilding[];
+} {
+	let reached: SanitationBuilding[] = [];
+	let unlifted: SanitationBuilding[] = [];
+	let room = network.lift;
+	for (let building of network.buildings) {
+		let level = network.levels.get(building.id) ?? Infinity;
+		if (level >= network.outfallLevel) reached.push(building);
+		else if (building.wastewater <= room) {
+			room -= building.wastewater;
+			reached.push(building);
+		} else unlifted.push(building);
+	}
+	return { reached, unlifted };
+}
+
+/**
+ * Books buildings whose sewage backs up in a sewer below the outfall with nothing to lift it,
+ * and returns the m³ a day reaching the surface there.
+ */
+function backUp(sewerage: Sewerage, unlifted: ReadonlyArray<SanitationBuilding>): number {
+	let overflow = 0;
+	for (let building of unlifted) {
+		overflow += building.wastewater;
+		sewerage.buildings[building.id] = {
+			sewered: true,
+			wastewater: building.wastewater,
+			service: building.wastewater > 0 ? 0 : 1,
+			cause: building.wastewater > 0 ? "below-outfall" : null,
+		};
+	}
+	return overflow;
+}
+
+/**
+ * Counts a work into its network: an outfall by id and ground height, a treatment work by what
+ * it can treat, a lift station by what it pumps, each in proportion to the power it gets.
+ */
 function addWork(network: Gathered, building: Building, type: BuildingType, world: World) {
-	if (type.outfall === true) network.outfalls.push(building.id);
+	if (type.outfall === true) {
+		network.outfalls.push(building.id);
+		network.outfallLevel = Math.min(network.outfallLevel, elevationAt(world, centreOf(building)));
+	}
+	let lift = capabilitiesOf(building, world.content).wastewaterLift ?? 0;
+	if (lift > 0) network.lift += lift * building.service.electricity;
 	let rated = capabilitiesOf(building, world.content).wastewaterTreatment ?? 0;
 	if (rated <= 0) return;
 	if (type.outfall !== true) network.works.push(building.id);
@@ -579,13 +650,10 @@ export function sanitationStats(world: World): SanitationStats {
 		if (building.residents <= 0) continue;
 		let drained = sewerage.buildings[building.id];
 		if (drained === undefined) continue;
-		if (drained.sewered) {
-			stats.sewered += building.residents;
-			continue;
-		}
-		stats.cesspits += building.residents;
-		if (drained.cause !== "septic-overflow") continue;
-		let people = building.residents * (1 - drained.service);
+		if (drained.sewered) stats.sewered += building.residents;
+		else stats.cesspits += building.residents;
+		let people = building.residents * spilled(drained);
+		if (people <= 0) continue;
 		stats.overflowing += people;
 		let id = neighbourhoodAt(world, building)?.id ?? "";
 		byNeighbourhood.set(id, (byNeighbourhood.get(id) ?? 0) + people);
@@ -605,18 +673,26 @@ export function sanitationStats(world: World): SanitationStats {
 	return stats;
 }
 
+/**
+ * Share of a building's sewage reaching the ground beside it: what its cesspit cannot absorb, or
+ * all of it where its sewer lies below the outfall with no lift station to pump it up.
+ */
+export function spilled(drained: BuildingSewerage): number {
+	if (drained.cause !== "septic-overflow" && drained.cause !== "below-outfall") return 0;
+	return 1 - drained.service;
+}
+
 /** Steps a building's overflow is rounded to, so a day's drift restamps no land value. */
 const OVERFLOW_STEPS = 10;
 
 /**
- * Records which buildings' cesspits overflow today and how much of their sewage they spill, in
+ * Records which buildings spill sewage today, from a cesspit or a sewer backing up, and how much, in
  * tenths, for the land beside them; a building spilling under a twentieth is left out.
  */
 export function noteOverflow(world: World): void {
 	let buildings: Record<string, number> = {};
 	for (let [id, drained] of Object.entries(sewerageOf(world).buildings)) {
-		if (drained.sewered || drained.cause !== "septic-overflow") continue;
-		let share = Math.round((1 - drained.service) * OVERFLOW_STEPS) / OVERFLOW_STEPS;
+		let share = Math.round(spilled(drained) * OVERFLOW_STEPS) / OVERFLOW_STEPS;
 		if (share > 0) buildings[id] = share;
 	}
 	world.data.sanitationOverflow = { day: Math.floor(world.data.time / DAY), buildings };

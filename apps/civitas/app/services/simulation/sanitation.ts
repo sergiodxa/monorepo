@@ -55,7 +55,7 @@ export interface SanitationComponent {
 }
 
 /** Why a building's wastewater is not all disposed of safely. */
-export type SanitationCause = "no-outfall" | "treatment-full" | "septic-overflow";
+export type SanitationCause = "no-outfall" | "below-outfall" | "treatment-full" | "septic-overflow";
 
 /** How one building's wastewater was disposed of. */
 export interface BuildingSanitation {

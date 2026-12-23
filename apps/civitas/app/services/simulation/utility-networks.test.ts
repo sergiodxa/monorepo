@@ -171,6 +171,7 @@ describe("networkListings", () => {
 		expect(listings[1]?.producers.length).toBeGreaterThan(0);
 		expect(listings[2]?.producers).toEqual([
 			"sewageOutfall",
+			"liftStation",
 			"sewageLagoons",
 			"treatmentPlantSmall",
 			"treatmentPlant",
