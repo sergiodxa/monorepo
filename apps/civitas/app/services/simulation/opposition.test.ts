@@ -33,7 +33,11 @@ const CITY = "g-ar-caba";
 /** A small world whose opposition proposes bills, as a Realistic game's does. */
 function opposed(): Simulation {
 	let sim = createSmallWorld({}, { trackChanges: false });
-	sim.world.data.config.settings = { ...sim.world.data.config.settings, opposition: "proposes" };
+	sim.world.data.config.settings = {
+		...sim.world.data.config.settings,
+		opposition: "proposes",
+		wageLevel: "city",
+	};
 	return sim;
 }
 

@@ -26,12 +26,14 @@ import {
 	cityShare,
 	regionDepartureShare,
 	residentHousehold,
+	vacantDwellings,
 } from "../households";
-import { pricedOut } from "../housing";
+import { homeRent, pricedOut, rentBurden } from "../housing";
 import { housingCapacity } from "../indicators";
 import { roundCentavos, toCentavos, toUnits } from "../money";
 import { policyFor } from "../policies";
 import { currentAccess, nextRepute, serviceAccess } from "../service-pull";
+import { HOUSING_PRESSURE } from "../social-classes";
 import { regionalIncome } from "../wage-level";
 import { dirtShare, wasteCollected } from "../waste";
 
@@ -67,20 +69,23 @@ export const migration: System = {
 			}
 			let clean = wasteCollected(world) ? 1 - dirtShare(world) : 1;
 			let services = serviceAccess(stats, totalPopulation(cohorts), felt, repute, clean);
+			let arrivalMix =
+				world.data.config.settings.arrivals === "open-posts" && offer !== null
+					? withinReach(world, arrivalClasses(world, offer.size))
+					: null;
+			let reach = arrivalMix === null ? 1 : arrivalMix.reduce((sum, share) => sum + share, 0);
 			let expected =
-				offer === null ? 0 : movers * rules.arrivalShare * choosing * services.pull * offer.size;
+				offer === null
+					? 0
+					: movers * rules.arrivalShare * choosing * services.pull * offer.size * reach;
 			let arrivals = Math.min(Math.max(0, room), stochasticRound(expected, random));
 			if (arrivals > 0) {
-				let classes =
-					world.data.config.settings.arrivals === "open-posts" && offer !== null
-						? arrivalClasses(world, offer.size)
-						: null;
 				request("population", {
 					kind: "add",
 					count: arrivals,
 					profile: MIGRANT_PROFILE,
 					flow: "arrivals",
-					...(classes === null ? {} : { classes }),
+					...(arrivalMix === null ? {} : { classes: arrivalMix }),
 				});
 				let savings = toCentavos(arrivals * prices.migrantSavings);
 				world.transfer(external, households, savings, "migrant-savings");
@@ -179,6 +184,24 @@ export const migration: System = {
 		},
 	},
 };
+
+/**
+ * The arriving class mix without the classes the cheapest vacant home would price out at once:
+ * a family that could pay no rent the city offers stays where it is, so the shares that remain
+ * sum below 1 by those who stayed. Null when no post is open.
+ */
+function withinReach(world: World, classes: number[] | null): number[] | null {
+	if (classes === null) return null;
+	let fallback = HOUSING_PRESSURE[world.data.config.settings.housingPressure].fallback;
+	if (!Number.isFinite(fallback)) return classes;
+	let cheapest = Infinity;
+	for (let building of world.buildings()) {
+		if (vacantDwellings(building, world.content) <= 0) continue;
+		cheapest = Math.min(cheapest, homeRent(world, building));
+	}
+	if (!Number.isFinite(cheapest)) return classes;
+	return classes.map((share, index) => (rentBurden(world, cheapest, index) > fallback ? 0 : share));
+}
 
 /** Whether a school bus policy extends how far the city's pupils reach a school. */
 function busesRun(world: World): boolean {

@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import { DAY } from "~/app/services/simulation/calendar";
 import { Simulation } from "~/app/services/simulation/engine";
 import { starterLayout } from "~/app/services/simulation/layouts";
+import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
 
 import { METROPOLIS_SETTINGS, buildMetropolis } from "./metropolis";
 
@@ -52,7 +53,8 @@ describe("buildMetropolis", () => {
 describe("a balanced metropolis", () => {
 	/** A balanced grid large enough to hold a hospital, a week after it was built. */
 	function balanced() {
-		let sim = Simulation.create({ seed: "metropolis" }, { trackChanges: false });
+		let settings = { ...DEFAULT_SETTINGS, wageLevel: "city" as const };
+		let sim = Simulation.create({ seed: "metropolis", settings }, { trackChanges: false });
 		let rejections = buildMetropolis(sim, { columns: 10, rows: 5, fill: "balanced" });
 		sim.advanceTo(sim.time + 7 * DAY);
 		return { sim, rejections };

@@ -181,6 +181,12 @@ describe("housing by social class", () => {
 		expect(world.data.stats.housing!.scarcity).toBeLessThan(1.2);
 	});
 
+	test("a new town takes in no family the cheapest vacant home would price out", () => {
+		let sim = city(6, { wageLevel: "town" });
+		expect(sum(pricedOut(sim.world))).toBe(0);
+		expect(sim.world.data.population[sim.world.municipality]?.classes?.[0] ?? 0).toBe(0);
+	});
+
 	test("residents left paying beyond the fallback share count as priced out, and none when off", () => {
 		let sim = city(6, { wageLevel: "city" });
 		let { world } = sim;
