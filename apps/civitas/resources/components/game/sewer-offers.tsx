@@ -227,7 +227,7 @@ function WorksRow(handle: Handle<{ locale: Locale; option: WorksOption; cheapest
 					<br />
 					<small>
 						{t("sewers.worksWhere", {
-							km: option.distance / 1000,
+							km: Math.round(option.distance / 100) / 10,
 							capacity: locale.integer(option.capacity),
 						})}
 					</small>

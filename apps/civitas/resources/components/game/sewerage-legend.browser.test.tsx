@@ -176,7 +176,7 @@ test("compares the treatment works, cheapest over ten years first, each placing 
 				neighbourhoods: {},
 				city: { length: 0, cost: 0, joined: true, waiting: 0 },
 				works: [
-					option("treatmentPlant", 0, 90_000_000, 210_000_000),
+					option("treatmentPlant", 1997, 90_000_000, 210_000_000),
 					option("sewageLagoons", 2000, 40_000_000, 160_000_000),
 				],
 				outfall: true,
@@ -191,6 +191,7 @@ test("compares the treatment works, cheapest over ten years first, each placing 
 	expect(rows[0]!.querySelector("[data-works-cheapest]")).not.toBeNull();
 	expect(rows[1]!.querySelector("[data-works-cheapest]")).toBeNull();
 	expect(rows[0]!.textContent).toContain("A 2 km de la descarga");
+	expect(rows[1]!.textContent).toContain("A 2 km de la descarga");
 	let form = new FormData(rows[0]!);
 	expect([form.get("building"), form.get("x"), form.get("y"), form.get("connect")]).toEqual([
 		"sewageLagoons",
