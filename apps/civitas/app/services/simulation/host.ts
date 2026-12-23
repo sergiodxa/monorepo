@@ -31,6 +31,7 @@ import { blockGreenTiles } from "./lots";
 import { message as engineMessage } from "./messages";
 import { neighbourhoodLabels } from "./neighbourhoods";
 import { powerTerms } from "./power-offers";
+import { dredgeOutlook } from "./river-quality";
 import { DEFAULT_SETTINGS, MAP_SIZES } from "./settings";
 import { sewerageOf } from "./sewerage";
 import { restoreState } from "./start";
@@ -214,6 +215,10 @@ export class SimulationHost {
 				sewerage: sewerageOf(world),
 				offers: sewerOffers(world, simulation.player),
 			});
+		}
+		if (message.type === "dredge-outlook") {
+			let outlook = dredgeOutlook(simulation.world, message.from, message.to);
+			return this.#post({ type: "dredge-outlook", id: message.id, outlook });
 		}
 		if (message.type === "wells") {
 			let { world } = simulation;

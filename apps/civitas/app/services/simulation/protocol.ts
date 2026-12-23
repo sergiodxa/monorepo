@@ -29,6 +29,7 @@ import type { Message } from "./messages";
 import type { NeighbourhoodLabels } from "./neighbourhoods";
 import type { PowerTerms } from "./power-offers";
 import type { ReservoirSummary } from "./reservoirs";
+import type { DredgeOutlook } from "./river-quality";
 import type { Sewerage } from "./sewerage";
 import type { SavedWorldState, WorldConfig, WorldState } from "./types";
 import type { RunningCost } from "./wages";
@@ -97,6 +98,8 @@ export type ClientMessage =
 	 * `sewerage` with the same `id`.
 	 */
 	| { type: "sewerage"; id: number }
+	/** Asks what dredging the river from column `from` to `to` would cost and change. */
+	| { type: "dredge-outlook"; id: number; from: number; to: number }
 	/** Asks the wells the player's town could sink today, answered by `wells` with the same `id`. */
 	| { type: "wells"; id: number }
 	/** Asks for the next bus line worth drawing, answered by `bus-line-suggestion`. */
@@ -191,6 +194,8 @@ export type WorkerMessage =
 	| { type: "sewerage"; id: number; sewerage: Sewerage; offers: SewerOffers }
 	/** Each well the town could sink, cheapest per m³ over ten years first; empty without an aquifer. */
 	| { type: "wells"; id: number; offers: WellOption[] }
+	/** A dredge's price, time and effect on each reach; null where the drag reaches no river. */
+	| { type: "dredge-outlook"; id: number; outlook: DredgeOutlook | null }
 	/**
 	 * The line the city would gain most from, as waypoints, buses an hour and its preview; null
 	 * when no corridor has drivers a bus would win, with the reason the advisor gives.

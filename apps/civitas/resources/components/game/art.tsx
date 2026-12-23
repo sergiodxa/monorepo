@@ -27,6 +27,7 @@ export type ArtName =
 	| "grade"
 	| "demolish"
 	| "reservoir"
+	| "dredge"
 	| "buy-land"
 	| "road"
 	| "zone:residential"
@@ -293,6 +294,22 @@ function shapes(name: ArtName): RemixNode {
 					<circle cx="27" cy="27" r="3" fill="#2d3440" />
 					<circle cx="39" cy="27" r="3" fill="#2d3440" />
 					<rect x="29" y="12" width="6" height="5" rx="1" fill="#9fd3ff" />
+				</>
+			);
+		case "dredge":
+			return (
+				<>
+					<rect x="2" y="30" width="44" height="14" rx="4" fill="#4f8fbf" />
+					<path
+						d="M6 36 Q11 33 16 36 T26 36 T36 36"
+						stroke="#bfe0f5"
+						stroke-width="2"
+						fill="none"
+					/>
+					<path d="M8 28 L38 28 L34 34 L12 34 Z" fill="#d9822b" />
+					<rect x="16" y="20" width="10" height="8" rx="1.5" fill="#f2f2f2" />
+					<path d="M26 22 L40 10" stroke="#46505e" stroke-width="3" stroke-linecap="round" />
+					<path d="M38 8 L44 8 L44 15 L39 15 Z" fill="#8d8160" />
 				</>
 			);
 		case "reservoir":
@@ -712,6 +729,7 @@ const ART_NAMES: ReadonlySet<string> = new Set<ArtName>([
 	"grade",
 	"demolish",
 	"reservoir",
+	"dredge",
 	"buy-land",
 	"road",
 	"zone:residential",

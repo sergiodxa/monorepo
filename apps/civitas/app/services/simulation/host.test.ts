@@ -100,6 +100,14 @@ describe("SimulationHost", () => {
 		expect(answer.costs.privateUniversity).toBeUndefined();
 	});
 
+	test("answers dredge-outlook with the same id, null where no river quality is kept yet", () => {
+		let { messages, host } = setup();
+
+		host.handle({ type: "dredge-outlook", id: 11, from: 0, to: 20 });
+
+		expect(messages.at(-1)).toEqual({ type: "dredge-outlook", id: 11, outlook: null });
+	});
+
 	test("answers wells with the sites the town could drill, cheapest per m³ over ten years first", () => {
 		let { messages, host } = setup();
 

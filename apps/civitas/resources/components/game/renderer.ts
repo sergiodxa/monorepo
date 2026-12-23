@@ -61,7 +61,13 @@ import { drawLimits } from "./limits";
 import { drawLotEdges, yardGround, yardOwners } from "./lots-view";
 import { contourInterval, contourSegments, landRange, terrainPixels } from "./relief";
 import { loadColor, roadLoad } from "./road";
-import { SEWAGE_COLORS, drawRiverQuality, drawSewers, sewageFate } from "./sewerage-view";
+import {
+	SEWAGE_COLORS,
+	drawDredgeSpan,
+	drawRiverQuality,
+	drawSewers,
+	sewageFate,
+} from "./sewerage-view";
 import { drawStreetLabels } from "./street-labels";
 
 /** The layers drawn over the map, each toggled on its own. */
@@ -117,6 +123,8 @@ export interface Scene {
 	shaping?: ShapeSummary | null;
 	/** The bus line being drawn, as the engine last previewed it, over the city's own lines. */
 	busDraft?: BusLineDraft | null;
+	/** The river columns a dredge being marked out would cover. */
+	dredge?: { from: number; to: number } | null;
 	/** The parcels on offer, outlined while the player buys land, and the one under the pointer. */
 	offers?: { parcels: ReadonlyArray<ParcelOffer>; hovered: string | null } | null;
 }
@@ -194,6 +202,7 @@ export function drawScene(context: CanvasRenderingContext2D, scene: Scene) {
 		drawRiverQuality(context, camera, view, area);
 		drawSewers(context, camera, view.utilities.sewer);
 	}
+	if (scene.dredge != null) drawDredgeSpan(context, camera, view, area, scene.dredge);
 	drawBuildings(context, scene, area);
 	drawLimits(context, view, camera, area);
 	drawCityOutline(context, camera, view, scene.offers != null);

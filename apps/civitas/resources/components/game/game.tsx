@@ -72,6 +72,7 @@ import type { ArtName } from "./art";
 import type { AttentionMarker } from "./attention";
 import type { ViewState } from "./autosave";
 import type { Camera, Viewport } from "./camera";
+import type { Dredging } from "./dredge-panel";
 import type { Names } from "./engine-messages";
 import type { SaveState } from "./hud";
 import type { Facts as FactRows } from "./inspector";
@@ -130,6 +131,7 @@ import { CityTaxes, readTaxCommand } from "./city-taxes";
 import { connectionLine, ConnectionPanel } from "./connection-panel";
 import { DebtPanel } from "./debt-panel";
 import { decisionText } from "./decision";
+import { DredgePanel } from "./dredge-panel";
 import { accountName, say } from "./engine-messages";
 import { engineFailureText, engineLabel, engineNote, failureReport } from "./engine-version";
 import { Expansion } from "./expansion";
@@ -491,6 +493,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let runningCosts: Record<string, CityRunningCost> = {};
 	let runningCostsRequest: number | null = null;
 	let damming: Damming | null = null;
+	/** The dredge marked out and waiting for the player's answer, with the engine's outlook. */
+	let dredging: Dredging | null = null;
 	/** The junctions of the bus line being drawn, in order, and the headway it would run at. */
 	let busWaypoints: string[] = [];
 	let busHeadway = 10;
@@ -612,6 +616,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 				sewerage,
 				busDraft: busPreview === null ? null : { ...busPreview, replaces: busEditing },
 				shaping: shapingOf(tool, shaped),
+				dredge: dredgeSpan(),
 				landValue,
 				selection: selected(),
 				streetLabels: labelsOfStreets(),
@@ -1216,6 +1221,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	function plannedCommand(world: WorldView, hover: Point): Command | null {
 		if (tool === "grade" && grading !== null) return shapeCommand(world.player, grading, shapeMode);
+		if (tool === "dredge" && dredging !== null) {
+			return { type: "dredge-river", actor: world.player, from: dredging.from, to: dredging.to };
+		}
 		if (tool === "reservoir" && damming !== null) {
 			return { type: "build-reservoir", actor: world.player, area: damming.area };
 		}
@@ -1545,6 +1553,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		shaped = null;
 		naming = null;
 		siting = null;
+		dredging = null;
 		if (next !== tool) resetBusLine();
 		overlays = overlaysForTool(overlays, next);
 		tool = next;
@@ -1715,6 +1724,44 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		send({ type: "preview", id: requests.preview(command), command });
 	}
 
+	/** Marks out a dredge between two river columns and asks the engine what it would do. */
+	function markDredge(from: number, to: number) {
+		dredging = { from, to, answered: false, outlook: null };
+		send({ type: "dredge-outlook", id: requests.reserve(), from, to });
+		previewKey = "";
+		preview();
+		dirty = true;
+		void handle.update();
+	}
+
+	/** Orders the dredge marked out, or drops it, as the dredge panel's pressed button chose. */
+	function decideDredge(event: SubmitEvent) {
+		event.preventDefault();
+		let choice = event.submitter instanceof HTMLButtonElement ? event.submitter.value : null;
+		let marked = dredging;
+		dredging = null;
+		ghost = null;
+		hint = null;
+		previewKey = "";
+		dirty = true;
+		if (choice === "build" && marked !== null && view !== null) {
+			execute({ type: "dredge-river", actor: view.player, from: marked.from, to: marked.to });
+		}
+		void handle.update();
+	}
+
+	/**
+	 * The river columns to mark while the dredge tool is in hand: the engine's span once it has
+	 * answered, else the drag's columns from where it began to the pointer.
+	 */
+	function dredgeSpan(): { from: number; to: number } | null {
+		if (tool !== "dredge") return null;
+		if (dredging?.outlook != null) return dredging.outlook.columns;
+		if (dredging !== null) return { from: dredging.from, to: dredging.to };
+		if (drag?.kind !== "tool" || hover === null) return null;
+		return { from: drag.anchor.x, to: hover.x };
+	}
+
 	/** Asks the wells the town could drill, which the networks menu lists. */
 	function askWells() {
 		send({ type: "wells", id: requests.reserve() });
@@ -1730,9 +1777,17 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		if (BUILDING_TYPES[command.building]?.waterSource === "well") askWells();
 	}
 
-	/** Keeps the sewer and well offers the worker answered, which the networks menu lists. */
-	function receiveOffers(message: Extract<WorkerMessage, { type: "sewerage" | "wells" }>) {
-		if (message.type === "wells") {
+	/**
+	 * Keeps the sewer and well offers the worker answered, which the networks menu lists, and a
+	 * dredge's outlook for the dredge still marked out.
+	 */
+	function receiveOffers(
+		message: Extract<WorkerMessage, { type: "sewerage" | "wells" | "dredge-outlook" }>,
+	) {
+		if (message.type === "dredge-outlook") {
+			if (dredging !== null) dredging = { ...dredging, answered: true, outlook: message.outlook };
+			dirty = true;
+		} else if (message.type === "wells") {
 			wellOffers = message.offers;
 		} else {
 			sewerOffers = message.offers;
@@ -2321,6 +2376,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 			preview();
 			return void handle.update();
 		}
+		if (tool === "dredge") return markDredge(anchor.x, finished.current.x);
 		if (tool === "reservoir") {
 			let area = rectFromCorners(anchor, finished.current);
 			damming = { area, summary: null, cost: null, rightOfWay: 0, floodsHomes: false };
@@ -2781,6 +2837,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						{founding ? t("newCity.founding") : t("newCity.preparing")}
 					</p>
 				) : null}
+				{dredging === null ? null : (
+					<div mix={[...topPanel(), on("submit", (event) => decideDredge(event))]}>
+						<DredgePanel locale={locale} dredging={dredging} />
+					</div>
+				)}
 				{damming?.summary == null ? null : (
 					<div
 						mix={[
@@ -3622,7 +3683,7 @@ function toolName(locale: Locale, tool: Tool): string {
 	if (tool.startsWith("zone:")) return locale.t(`zones.${tool.slice(5) as ZoneName}.name`);
 	if (tool.startsWith("build:")) return buildingName(locale, tool.slice(6));
 	return locale.t(
-		`toolbar.${tool === "bus-line" ? "busLine" : (tool as "inspect" | "road" | "grade" | "demolish" | "reservoir" | "buy-land")}`,
+		`toolbar.${tool === "bus-line" ? "busLine" : (tool as "inspect" | "road" | "grade" | "demolish" | "reservoir" | "dredge" | "buy-land")}`,
 	);
 }
 
@@ -4213,11 +4274,13 @@ function namesOf(view: WorldView | null): Names {
 /** The grid contract that waits for regional interconnection, which an agreement opens early. */
 const LARGE_CONTRACT = "gridContractLarge";
 
-/** Whether the worker's message answers with sewer or well offers. */
+/** Whether the worker's message answers with sewer or well offers, or a dredge's outlook. */
 function isOffers(
 	message: WorkerMessage,
-): message is Extract<WorkerMessage, { type: "sewerage" | "wells" }> {
-	return message.type === "sewerage" || message.type === "wells";
+): message is Extract<WorkerMessage, { type: "sewerage" | "wells" | "dredge-outlook" }> {
+	return (
+		message.type === "sewerage" || message.type === "wells" || message.type === "dredge-outlook"
+	);
 }
 
 /** A panel floating at the top centre of the map, above the tools that open it. */
@@ -4688,6 +4751,7 @@ function summarize(locale: Locale, command: Command): string {
 	}
 	if (command.type === "demolish") return t("summary.demolished");
 	if (command.type === "build-reservoir") return t("summary.reservoir");
+	if (command.type === "dredge-river") return t("summary.dredge");
 	if (command.type === "buy-land") return t("summary.boughtLand");
 	if (command.type === "upgrade-building") {
 		return t("summary.upgrading", { building: buildingName(locale, command.to) });

@@ -22,6 +22,7 @@ export type Tool =
 	| "grade"
 	| "demolish"
 	| "reservoir"
+	| "dredge"
 	| "buy-land"
 	| "bus-line"
 	| `zone:${ZoneName}`
@@ -55,7 +56,13 @@ export const PLACEABLE_TYPES = Object.values(BUILDING_TYPES).filter(
 
 /** Whether the tool acts over a dragged span, rather than on the tile under the pointer. */
 export function isDragTool(tool: Tool): boolean {
-	return tool === "road" || tool === "grade" || tool === "reservoir" || tool.startsWith("zone:");
+	return (
+		tool === "road" ||
+		tool === "grade" ||
+		tool === "reservoir" ||
+		tool === "dredge" ||
+		tool.startsWith("zone:")
+	);
 }
 
 /**
@@ -78,6 +85,7 @@ export function commandFor(
 		return { type: "shape-ground", actor, area, mode: "level", elevation: shaping.elevation };
 	}
 	if (tool === "demolish") return { type: "demolish", actor, ...current };
+	if (tool === "dredge") return { type: "dredge-river", actor, from: anchor.x, to: current.x };
 	if (tool === "reservoir") {
 		return { type: "build-reservoir", actor, area: rectFromCorners(anchor, current) };
 	}

@@ -69,6 +69,7 @@ const TOOL_PURPOSES: Readonly<
 
 /** What the picked building tool is for, in a sentence or two; undefined for any other tool. */
 export function toolPurpose(locale: Locale, tool: Tool): string | undefined {
+	if (tool === "dredge") return locale.t("dredge.purpose");
 	if (!tool.startsWith("build:")) return undefined;
 	let key = TOOL_PURPOSES[tool.slice(6)];
 	return key === undefined ? undefined : locale.t(key);
@@ -121,7 +122,7 @@ export const RAIL_CATEGORIES: ReadonlyArray<{ id: RailCategory; tools: Tool[] }>
 export function networkTools(network: { id: string; producers: ReadonlyArray<string> }): Tool[] {
 	let tools = network.producers.map((id): Tool => `build:${id}`);
 	if (network.id === "water") return [...tools, "reservoir"];
-	if (network.id === "sewer") return [...tools, "build:riverAerator"];
+	if (network.id === "sewer") return [...tools, "build:riverAerator", "dredge"];
 	return tools;
 }
 

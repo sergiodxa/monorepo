@@ -66,6 +66,29 @@ export function drawRiverQuality(
 	context.globalAlpha = 1;
 }
 
+/**
+ * Marks the river's water across columns `from` to `to`, the stretch a dredge would lift, so the
+ * player sees what the drag covers before paying.
+ */
+export function drawDredgeSpan(
+	context: CanvasRenderingContext2D,
+	camera: Camera,
+	view: WorldView,
+	area: Rect,
+	span: { from: number; to: number },
+) {
+	context.fillStyle = "rgba(245, 166, 35, 0.55)";
+	let first = Math.max(area.x, Math.min(span.from, span.to));
+	let last = Math.min(area.x + area.width - 1, Math.max(span.from, span.to));
+	for (let x = first; x <= last; x++) {
+		for (let y = area.y; y < area.y + area.height; y++) {
+			if (view.layers.terrain.get({ x, y }) !== TERRAIN.water || isSea(view, x, y)) continue;
+			let at = worldToScreen(camera, { x, y });
+			context.fillRect(at.x, at.y, camera.zoom + 0.5, camera.zoom + 0.5);
+		}
+	}
+}
+
 /** The colour of each fate, in the legend's order: good to bad, then buildings that make none. */
 export const SEWAGE_COLORS: Readonly<Record<SewageFate, string>> = {
 	treated: "#2f8f5b",

@@ -139,6 +139,7 @@ export default {
 		gradeTitle: "Nivelar un área",
 		demolish: "Demoler",
 		reservoir: "Embalse sobre el río",
+		dredge: "Dragar el río",
 		"buy-land": "Comprar tierra",
 		zone: "Zonificar",
 		build: "Construir",
@@ -227,6 +228,7 @@ export default {
 		dezoned: "Quitaste la zonificación de {$width}×{$height}",
 		demolished: "Demoliste",
 		reservoir: "Empezaste el embalse",
+		dredge: "Empezaste a dragar el río",
 		boughtLand: "Compraste tierra",
 		upgrading: "Empezaste a ampliarla: {$building}",
 		leveled: "Nivelaste {$width}×{$height} a {$elevation} m",
@@ -486,6 +488,24 @@ export default {
 		water: "Da {$volume} de {$capacity} m³ por día: el suelo rinde {$yield}",
 		price: "Cuesta {$cost} y {$monthly} por mes · {$tenYears} a diez años",
 		build: "Perforar",
+	},
+	dredge: {
+		title: "Dragar el río",
+		purpose: "Arrastrá a lo largo del río para elegir hasta un kilómetro de lecho para limpiar.",
+		measuring: "Calculando lo que mejora…",
+		noRiver: "Ahí no hay río para dragar.",
+		summary:
+			".input {$stretches :number}\n.match $stretches\none {{{$stretches} tramo de 100 m · {$cost} · listo en {$days} días}}\n* {{{$stretches} tramos de 100 m · {$cost} · listo en {$days} días}}",
+		effect: "El tramo más sucio pasa de {$now} a {$after} mg/L de materia orgánica ({$grade}).",
+		alreadyClean: "Acá el río ya está limpio: dragarlo no lo mejora.",
+		byStretch: "Tramo por tramo",
+		reach: "Tramo {$reach}: {$now} → {$after} mg/L de materia orgánica ({$grade})",
+		refouls:
+			".input {$years :number}\n.match $years\none {{Se vuelve a ensuciar en más o menos {$years} año: la descarga de {$neighbourhood} sigue volcando.}}\n* {{Se vuelve a ensuciar en más o menos {$years} años: la descarga de {$neighbourhood} sigue volcando.}}",
+		refoulsCity:
+			".input {$years :number}\n.match $years\none {{Se vuelve a ensuciar en más o menos {$years} año: las descargas de la ciudad siguen volcando.}}\n* {{Se vuelve a ensuciar en más o menos {$years} años: las descargas de la ciudad siguen volcando.}}",
+		order: "Dragar",
+		cancel: "Cancelar",
 	},
 	sewers: {
 		start: "Empezar a ocuparse de las cloacas",

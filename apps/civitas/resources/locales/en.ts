@@ -134,6 +134,7 @@ export default {
 		gradeTitle: "Level an area",
 		demolish: "Demolish",
 		reservoir: "River reservoir",
+		dredge: "Dredge the river",
 		"buy-land": "Buy land",
 		zone: "Zone",
 		build: "Build",
@@ -221,6 +222,7 @@ export default {
 		dezoned: "Dezoned {$width}×{$height}",
 		demolished: "Demolished",
 		reservoir: "Started the reservoir",
+		dredge: "Started dredging the river",
 		boughtLand: "Bought land",
 		upgrading: "Started expanding into {$building}",
 		leveled: "You levelled {$width}×{$height} to {$elevation} m",
@@ -476,6 +478,24 @@ export default {
 		water: "Gives {$volume} of {$capacity} m³ a day: the ground yields {$yield}",
 		price: "Costs {$cost} and {$monthly} a month · {$tenYears} over ten years",
 		build: "Drill",
+	},
+	dredge: {
+		title: "Dredge the river",
+		purpose: "Drag along the river to choose up to a kilometre of bed to clean.",
+		measuring: "Working out what improves…",
+		noRiver: "There is no river to dredge there.",
+		summary:
+			".input {$stretches :number}\n.match $stretches\none {{{$stretches} stretch of 100 m · {$cost} · done in {$days} days}}\n* {{{$stretches} stretches of 100 m · {$cost} · done in {$days} days}}",
+		effect: "The dirtiest stretch goes from {$now} to {$after} mg/L of organic matter ({$grade}).",
+		alreadyClean: "The river is already clean here: dredging won't improve it.",
+		byStretch: "Stretch by stretch",
+		reach: "Stretch {$reach}: {$now} → {$after} mg/L of organic matter ({$grade})",
+		refouls:
+			".input {$years :number}\n.match $years\none {{It will foul again in about {$years} year: the outfall in {$neighbourhood} keeps discharging.}}\n* {{It will foul again in about {$years} years: the outfall in {$neighbourhood} keeps discharging.}}",
+		refoulsCity:
+			".input {$years :number}\n.match $years\none {{It will foul again in about {$years} year: the city's outfalls keep discharging.}}\n* {{It will foul again in about {$years} years: the city's outfalls keep discharging.}}",
+		order: "Dredge",
+		cancel: "Cancel",
 	},
 	sewers: {
 		start: "Start looking after the sewage",

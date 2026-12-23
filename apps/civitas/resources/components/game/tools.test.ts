@@ -13,6 +13,16 @@ import { DENSITIES } from "~/app/services/simulation/catalog";
 import { commandFor, densityFor, isDragTool, plannedTiles, shapingOf, withDensity } from "./tools";
 
 describe("commandFor", () => {
+	test("dredges the river between the drag's two columns, as the player dragged them", () => {
+		expect(isDragTool("dredge")).toBe(true);
+		expect(commandFor("dredge", "g", { x: 40, y: 12 }, { x: 31, y: 30 })).toEqual({
+			type: "dredge-river",
+			actor: "g",
+			from: 40,
+			to: 31,
+		});
+	});
+
 	test("marks out a reservoir over the dragged rectangle, which the ghost covers", () => {
 		let command = commandFor("reservoir", "g", { x: 6, y: 4 }, { x: 3, y: 2 });
 		expect(command).toEqual({
