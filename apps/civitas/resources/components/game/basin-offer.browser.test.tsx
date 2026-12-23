@@ -39,7 +39,7 @@ function fouledView() {
 			profile: { start: 0, bod: [] },
 			reaches: [],
 			intakes: {},
-			upstream: { bod: 11.6, residents: 40_000, treated: 0.5, cost: 16_000_000 },
+			upstream: { bod: 11.6, agreedBod: 2.9, residents: 40_000, treated: 0.5, cost: 16_000_000 },
 		},
 	};
 	return view;

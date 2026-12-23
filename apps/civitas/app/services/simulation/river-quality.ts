@@ -23,6 +23,7 @@ import {
 	BACKGROUND_BOD,
 	basinWorksCost,
 	enteringBod,
+	TREATED_BY_AGREEMENT,
 	upstreamResidents,
 	upstreamTreated,
 } from "./river-basin";
@@ -381,6 +382,7 @@ export function riverReport(world: World): RiverQualityReport | null {
 	}
 	let upstream = {
 		bod: enteringBod(world),
+		agreedBod: enteringBod(world, TREATED_BY_AGREEMENT),
 		residents: Math.round(upstreamResidents(world)),
 		treated: upstreamTreated(world),
 		cost: basinWorksCost(world),

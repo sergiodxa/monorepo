@@ -87,6 +87,8 @@ describe("the river's basin", () => {
 	test("an agreed basin cleans the incoming river as its works go up, the city paying its share", () => {
 		let sim = game();
 		let before = enteringBod(sim.world);
+		let agreed = enteringBod(sim.world, TREATED_BY_AGREEMENT);
+		expect(agreed).toBeLessThan(before);
 		let account = sim.world.data.governments[sim.player]?.account ?? "";
 		let agreement = propose(sim, 0.3, 2);
 		if (agreement?.kind !== "river-basin") throw new Error("no basin agreement");
@@ -105,6 +107,7 @@ describe("the river's basin", () => {
 		sim.advanceTo(sim.world.data.time + 2 * YEAR + MONTH);
 		expect(agreement.status).toBe("ended");
 		expect(upstreamTreated(sim.world)).toBeCloseTo(TREATED_BY_AGREEMENT, 6);
+		expect(enteringBod(sim.world)).toBeCloseTo(enteringBod(sim.world, TREATED_BY_AGREEMENT), 9);
 		expect(agreement.monthsPaid).toBe(24);
 		expect(paid).toBeGreaterThan(0);
 	});

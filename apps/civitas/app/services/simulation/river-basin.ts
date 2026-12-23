@@ -84,12 +84,13 @@ export function upstreamTreated(world: World): number {
 
 /**
  * mg/L of oxygen demand in the river where it enters the map: the clean background plus what
- * the upstream towns send it untreated, diluted in today's flow.
+ * the upstream towns send it untreated, diluted in today's flow; `treated` asks what it would be
+ * with another share of their sewage treated.
  */
-export function enteringBod(world: World): number {
+export function enteringBod(world: World, treated = upstreamTreated(world)): number {
 	let residents = upstreamResidents(world);
 	if (residents === 0) return BACKGROUND_BOD;
-	let untreated = 1 - upstreamTreated(world) * WORKS_REMOVE;
+	let untreated = 1 - treated * WORKS_REMOVE;
 	let load = residents * BOD_PER_RESIDENT * untreated * CARRIED_IN;
 	return BACKGROUND_BOD + (1000 * load) / Math.max(1, world.data.river.flow);
 }
