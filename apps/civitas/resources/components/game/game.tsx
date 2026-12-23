@@ -42,6 +42,7 @@ import type {
 	WorkerMessage,
 } from "~/app/services/simulation/protocol";
 import type { ReservoirSummary } from "~/app/services/simulation/reservoirs";
+import type { RoadSegment } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { Sewerage } from "~/app/services/simulation/sewerage";
 import type { MonthlyRecord } from "~/app/services/simulation/types";
@@ -57,7 +58,12 @@ import { rectFromCorners } from "~/app/services/simulation/geometry";
 import { toUnits } from "~/app/services/simulation/money";
 import { ROAD_DESIGNS } from "~/app/services/simulation/roads";
 import { DEFAULT_SETTINGS } from "~/app/services/simulation/settings";
-import { STREET_NAME_LENGTH, streetStretch } from "~/app/services/simulation/streets";
+import {
+	STREET_NAME_LENGTH,
+	streetKindOf,
+	streetStretch,
+	suggestStreetName,
+} from "~/app/services/simulation/streets";
 
 import type { Heard, Matters } from "./advisors";
 import type { Talk } from "./advisors-panel";
@@ -3469,6 +3475,22 @@ function designName(locale: Locale, id: string): string {
  * whether the player may change it, and the refusal shows under the map like any other.
  */
 function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; locale: Locale }>) {
+	let attempt = 0;
+
+	/** Fills the name field with the next unused name from the country's list for this kind. */
+	function suggest(event: MouseEvent, segment: RoadSegment) {
+		let { view } = handle.props;
+		if (view.streetNames === null) return;
+		let name = suggestStreetName(
+			view.roads,
+			view.streetNames,
+			streetKindOf(segment.design),
+			attempt++,
+		);
+		let field = (event.currentTarget as HTMLButtonElement).form?.elements.namedItem("name");
+		if (name !== null && field instanceof HTMLInputElement) field.value = name;
+	}
+
 	return () => {
 		let { view, tile, locale } = handle.props;
 		let segment = tile === null ? undefined : segmentAt(view, tile);
@@ -3522,6 +3544,17 @@ function RoadSegmentPanel(handle: Handle<{ view: WorldView; tile: Point | null; 
 										placeholder={t("road.streetNameNone")}
 									/>
 								</Label>
+								{view.streetNames === null ? null : (
+									<Button
+										type="button"
+										size="sm"
+										variant="ghost"
+										data-suggest-name=""
+										mix={on("click", (event) => suggest(event, segment))}
+									>
+										{t("road.suggestName")}
+									</Button>
+								)}
 								<Button type="submit" size="sm" name="intent" value="name-street">
 									{t("road.rename")}
 								</Button>

@@ -1082,6 +1082,7 @@ export default {
 	road: {
 		streetName: "Nombre",
 		streetNameNone: "Solo el número",
+		suggestName: "Sugerir",
 		rename: "Renombrar",
 		title: "Calle",
 		design: "Diseño",

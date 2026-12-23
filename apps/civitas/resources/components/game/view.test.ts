@@ -256,3 +256,13 @@ describe("WorldView", () => {
 		expect(view.revision).toBe(1);
 	});
 });
+
+describe("streetNames", () => {
+	test("offers the city's country's street names, so the road card can suggest one", () => {
+		let view = createView(
+			Simulation.create({ seed: "street-names", width: 32, height: 32 }).snapshot(),
+		);
+
+		expect(view.streetNames?.groups.length).toBeGreaterThan(0);
+	});
+});

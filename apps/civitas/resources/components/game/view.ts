@@ -24,6 +24,7 @@ import type { Opinion } from "~/app/services/simulation/opinion";
 import type { RoadSegment, Roads } from "~/app/services/simulation/road-graph";
 import type { GameSettings } from "~/app/services/simulation/settings";
 import type { RevenueSharingRule } from "~/app/services/simulation/sharing";
+import type { StreetNameList } from "~/app/services/simulation/street-names/types";
 import type {
 	Account,
 	Building,
@@ -46,6 +47,7 @@ import { TileLayer } from "~/app/services/simulation/layer";
 import { toUnits } from "~/app/services/simulation/money";
 import { paintRoads, segmentTiles } from "~/app/services/simulation/road-graph";
 import { ARGENTINA } from "~/app/services/simulation/scenario";
+import { streetNamesFor } from "~/app/services/simulation/streets";
 
 /** What the page knows of the world, enough to draw it and fill the indicators. */
 export interface WorldView {
@@ -71,6 +73,8 @@ export interface WorldView {
 	roads: Roads;
 	/** Rises with every change to a road segment or junction, so road-derived drawings rebuild. */
 	roadsVersion: number;
+	/** The street names the city's country offers to suggest; null where it has no list. */
+	streetNames: StreetNameList | null;
 	/** The city's bus lines by id, as the player drew them, with last week's riders and load. */
 	busLines: Record<string, BusLine>;
 	/** The bus line the streets advisor proposes, until the player builds or declines it. */
@@ -176,6 +180,10 @@ export function createView(state: WorldState): WorldView {
 		parcels: state.parcels ?? {},
 		roads: state.roads,
 		roadsVersion: 0,
+		streetNames: streetNamesFor(
+			state.territories,
+			state.governments[state.player.government]?.jurisdiction ?? "",
+		),
 		busLines: { ...state.transit?.lines },
 		busCorridor: state.transit?.corridor ?? null,
 		utilities: state.utilities,
