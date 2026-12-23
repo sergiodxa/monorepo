@@ -10,7 +10,7 @@
 import type { Chains } from "./road-chains";
 
 import { growChainedTree } from "./road-chains";
-import { ASSIGNMENT_ITERATIONS, BPR_ALPHA, BPR_BETA } from "./traffic";
+import { ASSIGNMENT_ITERATIONS, BPR_ALPHA, BPR_BETA, delayFactor } from "./traffic";
 
 /**
  * A road network by index. Nodes are numbered in id order, so ties between equal routes break
@@ -31,6 +31,8 @@ export interface IndexedNetwork {
 	incident: Int32Array;
 	/** The network's chains, which whole-city searches from a branching node grow over. */
 	chains?: Chains;
+	/** Extra free-flow time per unit of traffic past capacity, as roads queue; 0 or absent keeps BPR. */
+	queueSlope?: number;
 }
 
 /**
@@ -167,16 +169,17 @@ export function congested(network: IndexedNetwork, flows: EdgeFlows): EdgeFlows 
 	for (let edge = 0; edge < edges; edge++) {
 		let free = network.freeFlow[edge] ?? Infinity;
 		let capacity = network.capacity[edge] ?? 0;
-		forward[edge] = delayed(free, flows.forward[edge] ?? 0, capacity);
-		back[edge] = delayed(free, flows.back[edge] ?? 0, capacity);
+		let slope = network.queueSlope ?? 0;
+		forward[edge] = delayed(free, flows.forward[edge] ?? 0, capacity, slope);
+		back[edge] = delayed(free, flows.back[edge] ?? 0, capacity, slope);
 	}
 	return { forward, back };
 }
 
-/** BPR minutes on one direction; a link without capacity closes once anything uses it. */
-function delayed(free: number, flow: number, capacity: number): number {
+/** Congested minutes on one direction; a link without capacity closes once anything uses it. */
+function delayed(free: number, flow: number, capacity: number, slope: number): number {
 	if (capacity <= 0) return flow > 0 ? Infinity : free;
-	return free * (1 + BPR_ALPHA * (flow / capacity) ** BPR_BETA);
+	return free * delayFactor(flow / capacity, BPR_ALPHA, BPR_BETA, slope);
 }
 
 /** Scratch arrays for one shortest-path tree, reused across sources. */

@@ -1021,6 +1021,7 @@ export default {
 		truckWear: "Waste trucks wear roads",
 		busOperation: "Buses",
 		transitRiders: "Who rides the buses",
+		traffic: "Traffic at rush hour",
 		weather: "Weather",
 		climateTrend: "Climate",
 		hazards: "Natural hazards",
@@ -1097,6 +1098,7 @@ export default {
 		truckWear: { on: "Yes", off: "No" },
 		busOperation: { public: "Run by the city", contracted: "Contracted out" },
 		transitRiders: { everyone: "Anyone it suits", drivers: "Only people with a car" },
+		traffic: { calibrated: "Errands, vans and queues", light: "Commutes only, as in older saves" },
 		weather: { normal: "Varies", steady: "Steady" },
 		climateTrend: { none: "Stable", warming: "Warming" },
 		hazards: { on: "On", off: "Off" },
@@ -1956,6 +1958,10 @@ export default {
 				"Crews patched {$patched} road segments and resurfaced {$resurfaced}, for {$cost}.",
 			"truck-wear":
 				"Waste trucks pass {$street} {$passes} times a day; its pavement is built for {$built}, so it breaks up faster. A wider road carries more, or another site spreads the trucks.",
+		},
+		traffic: {
+			"worst-stretch":
+				"At rush hour {$cars} cars an hour try to use {$street}, which carries {$capacity}; each loses {$minutes} min in the queue. A wider road, another route beside it, a bus line or jobs nearer homes would ease it.",
 		},
 		finance: {
 			"running-cost":

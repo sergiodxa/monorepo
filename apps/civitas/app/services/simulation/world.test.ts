@@ -124,6 +124,7 @@ const WASTELESS: GameSettings = {
 	transitRiders: "drivers",
 	truckWear: "off",
 	wageLevel: "city",
+	traffic: "light",
 	landIncome: "spendable",
 	wasteTolerance: "everyone",
 	streetLitter: "off",
@@ -270,6 +271,7 @@ const LOCAL_TAXES: GameSettings = {
 	wageLevel: "city",
 	wasteTolerance: "everyone",
 	streetLitter: "off",
+	traffic: "light",
 };
 
 /**
@@ -471,7 +473,7 @@ describe("migrateState", () => {
 
 	test("a version-73 save levies no property tax and values land on list rent", () => {
 		let fresh = createSmallWorld({
-			settings: { ...DEFAULT_SETTINGS, streetLitter: "off" },
+			settings: { ...DEFAULT_SETTINGS, streetLitter: "off", traffic: "light" },
 		}).snapshot();
 		let {
 			propertyTax: _propertyTax,
@@ -515,6 +517,7 @@ describe("migrateState", () => {
 				...fresh.config,
 				settings: {
 					...settings,
+					traffic: "light",
 					wageLevel: "city",
 					wasteTolerance: "everyone",
 					streetLitter: "off",
@@ -532,7 +535,12 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, wasteTolerance: "everyone", streetLitter: "off" },
+				settings: {
+					...settings,
+					wasteTolerance: "everyone",
+					streetLitter: "off",
+					traffic: "light",
+				},
 			},
 		});
 	});
@@ -544,7 +552,7 @@ describe("migrateState", () => {
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, streetLitter: "off" } },
+			config: { ...fresh.config, settings: { ...settings, streetLitter: "off", traffic: "light" } },
 		});
 	});
 
@@ -657,6 +665,7 @@ describe("migrateState", () => {
 					wageLevel: "city",
 					wasteTolerance: "everyone",
 					streetLitter: "off",
+					traffic: "light",
 				},
 			},
 		});
@@ -679,6 +688,7 @@ describe("migrateState", () => {
 					wageLevel: "city",
 					wasteTolerance: "everyone",
 					streetLitter: "off",
+					traffic: "light",
 				},
 			},
 		});
@@ -1017,6 +1027,7 @@ describe("migrateState", () => {
 				propertyTax: "none",
 				landValuation: "list-rent",
 				streetLitter: "off",
+				traffic: "light",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1099,6 +1110,7 @@ describe("migrateState", () => {
 				propertyTax: "none",
 				landValuation: "list-rent",
 				streetLitter: "off",
+				traffic: "light",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1165,6 +1177,7 @@ describe("migrateState", () => {
 				propertyTax: "none",
 				landValuation: "list-rent",
 				streetLitter: "off",
+				traffic: "light",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1226,6 +1239,7 @@ describe("migrateState", () => {
 				propertyTax: "none",
 				landValuation: "list-rent",
 				streetLitter: "off",
+				traffic: "light",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

@@ -18,14 +18,23 @@ import type { GameSettings } from "./settings";
 import { ACTIVE_PACES, activeMinutes, busSkims, DEPOT_TYPE, freezeService } from "./buses";
 import { DAY, WEEK } from "./calendar";
 import { CAR_TERMINAL_MINUTES, commuteMinutes } from "./commute";
+import { congestion } from "./congestion";
 import { toCentavos } from "./money";
 import { CAR_SHARE } from "./systems/traffic";
+import { carShareAt } from "./traffic-model";
 import { districtOf, travelSkims } from "./zones";
 
-/** A tall map with homes at its north end and jobs at its south, joined by one long road. */
-function corridorCity(transitRiders: GameSettings["transitRiders"] = "everyone") {
+/**
+ * A tall map with homes at its north end and jobs at its south, joined by one long road; its
+ * peak holds commutes alone unless `traffic` says otherwise.
+ */
+function corridorCity(
+	transitRiders: GameSettings["transitRiders"] = "everyone",
+	traffic: GameSettings["traffic"] = "light",
+) {
 	let sim = createSmallWorld({ width: 64, height: 320 }, { trackChanges: false });
 	sim.world.data.config.settings.transitRiders = transitRiders;
+	sim.world.data.config.settings.traffic = traffic;
 	delete sim.world.data.limits;
 	let account = sim.world.data.governments[sim.player]?.account ?? "";
 	sim.world.transfer(sim.world.data.city.external, account, toCentavos(5_000_000), "test-grant");
@@ -108,6 +117,37 @@ describe("commuteMinutes", () => {
 			(after?.shares.car ?? 0) * ((after?.byMode.car ?? 0) - (before?.byMode.car ?? 0)),
 			6,
 		);
+	});
+
+	test("drives more of a long commute under the calibrated traffic", () => {
+		let { sim, homes, jobs } = corridorCity("everyone", "calibrated");
+		let from = districtOf(sim.world, homes);
+		let km = travelSkims(sim.world).km[from]?.[districtOf(sim.world, jobs)] ?? 0;
+
+		let row = commuteMinutes(sim.world).find((commute) => commute.district === from);
+
+		expect(row?.shares.car).toBeCloseTo(carShareAt(sim.world, km), 9);
+		expect(row?.shares.car).toBeGreaterThan(CAR_SHARE);
+	});
+
+	test("reads the jams from the delay the peak's flows put on every driver", () => {
+		let { sim, homes, jobs } = corridorCity("everyone", "calibrated");
+		let from = districtOf(sim.world, homes);
+		let to = districtOf(sim.world, jobs);
+		let flows: Record<string, [number, number]> = {};
+		for (let segment of Object.values(sim.world.data.roads.segments)) {
+			segment.flow = 1_200;
+			flows[segment.id] = [1_200, 0];
+		}
+		sim.world.data.traffic = { method: "exact", flows, rounds: 1, run: null };
+		sim.world.data.time += 1;
+
+		let row = commuteMinutes(sim.world).find((commute) => commute.district === from);
+		let ratio = congestion(sim.world).ratio;
+
+		expect(ratio).toBeGreaterThan(1);
+		let free = travelSkims(sim.world).free[from]?.[to] ?? 0;
+		expect(row?.jammed).toBeCloseTo((row?.shares.car ?? 0) * (ratio - 1) * free, 6);
 	});
 
 	test("counts bus riders at clock minutes, shorter than the minutes they weigh", () => {

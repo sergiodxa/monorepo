@@ -94,7 +94,10 @@ type SettingsBeforeWasteTolerance = Omit<SettingsBeforePropertyTax, "wasteTolera
 type SettingsBeforePropertyTax = Omit<SettingsBeforeLitter, "propertyTax" | "landValuation">;
 
 /** The settings of a save from before street litter. */
-type SettingsBeforeLitter = Omit<GameSettings, "streetLitter">;
+type SettingsBeforeLitter = Omit<SettingsBeforeTraffic, "streetLitter">;
+
+/** The settings of a save from before errands, vans and queues joined the peak hour. */
+type SettingsBeforeTraffic = Omit<GameSettings, "traffic">;
 
 /** The settings of a save from before waste trucks wore the roads. */
 type SettingsBeforeTruckWear = Omit<SettingsBeforeWageLevel, "truckWear">;
@@ -710,7 +713,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 75;
+	version: 76;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2233,6 +2236,12 @@ export interface WorldStateV71 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
 }
 
+/** A save from before the calibrated peak hour: its peak held commutes alone. */
+export interface WorldStateV75 extends Omit<WorldState, "version" | "config"> {
+	version: 75;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeTraffic };
+}
+
 /** A save from before street litter: no litter state, and its settings lack the switch. */
 export interface WorldStateV74 extends Omit<WorldState, "version" | "config" | "litter"> {
 	version: 74;
@@ -2255,6 +2264,7 @@ export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "c
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV75
 	| WorldStateV74
 	| WorldStateV73
 	| WorldStateV72
@@ -2558,6 +2568,8 @@ export interface TrafficRun {
 	done: number;
 	/** Averaging rounds behind `flows`, which sets how much the next round moves them. */
 	rounds: number;
+	/** Extra free-flow time per unit of traffic past capacity; absent keeps the BPR curve. */
+	queueSlope?: number;
 	/** The flows this week's rounds average into, `[forward…, back…]` per edge. */
 	flows: number[];
 	/** This round's load so far, laid out as `flows`. */

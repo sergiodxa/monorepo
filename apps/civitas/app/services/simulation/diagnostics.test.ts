@@ -324,6 +324,7 @@ describe("diagnostics as observers", () => {
 			"litter",
 			"migration",
 			"riverQuality",
+			"traffic",
 			"utilities",
 			"waste",
 			"waterPlan",

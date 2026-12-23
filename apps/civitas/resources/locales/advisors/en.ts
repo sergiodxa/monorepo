@@ -629,6 +629,19 @@ export default {
 				advice:
 					"Widening {$street} to an avenue or an arterial gives it pavement for heavy trucks. Another depot or site would also send fewer of them down it.",
 			},
+			jammed: {
+				first: {
+					a: "{$street} backs up every morning: {$cars} cars an hour on a road that carries {$capacity}.",
+					b: "Drivers lose {$minutes} min on {$street} alone at rush hour. It's the worst stretch in town.",
+					c: "Everybody heading to work seems to end up on {$street}. It can't take them all.",
+				},
+				lasting: {
+					a: "{$street} still queues every morning: {$cars} cars an hour for room for {$capacity}.",
+					b: "Same story on {$street}: {$minutes} min lost there each rush hour.",
+				},
+				advice:
+					"Widening {$street} lets it carry more. A parallel road shares the load, a bus line takes cars off it, and jobs zoned nearer the homes shorten the trips that fill it.",
+			},
 			repaved: {
 				first: {
 					a: "The crews finished their work this month. Nobody called me about their tyres today.",

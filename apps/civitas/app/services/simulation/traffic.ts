@@ -60,6 +60,8 @@ export interface Assignment {
 export interface DelayCurve {
 	alpha: number;
 	beta: number;
+	/** Extra free-flow time per unit of traffic past capacity, which then replaces the curve; 0 or absent keeps it. */
+	slope?: number;
 }
 
 /** Congested minutes on a link carrying `flow` against `capacity`. */
@@ -70,7 +72,16 @@ export function bprMinutes(
 	curve: DelayCurve = { alpha: BPR_ALPHA, beta: BPR_BETA },
 ): number {
 	if (capacity <= 0) return flow > 0 ? Infinity : freeFlow;
-	return freeFlow * (1 + curve.alpha * (flow / capacity) ** curve.beta);
+	return freeFlow * delayFactor(flow / capacity, curve.alpha, curve.beta, curve.slope ?? 0);
+}
+
+/**
+ * Congested over free-flow time at `ratio` of capacity: the BPR curve, or past capacity with a
+ * `slope` above 0, a queue whose time grows by `slope` free times per unit of excess.
+ */
+export function delayFactor(ratio: number, alpha: number, beta: number, slope: number): number {
+	if (slope > 0 && ratio > 1) return 1 + alpha + slope * (ratio - 1);
+	return 1 + alpha * ratio ** beta;
 }
 
 /**

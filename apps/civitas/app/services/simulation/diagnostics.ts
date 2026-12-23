@@ -10,6 +10,7 @@
 import type { TransitReport } from "./bus-advice";
 import type { CareKind } from "./care-kinds";
 import type { ZoneName } from "./catalog";
+import type { WorstStretch } from "./congestion";
 import type { ExposureBurden } from "./exposure-care";
 import type { WellQuality } from "./groundwater";
 import type { HouseholdBudget } from "./households";
@@ -321,6 +322,8 @@ export interface Diagnostics {
 	transit: TransitReport | null;
 	/** The month's street litter; null in a game without it, until its first month. */
 	litter: LitterReport | null;
+	/** The stretch whose queue costs the morning peak the most, under the calibrated traffic. */
+	traffic: { worst: WorstStretch | null } | null;
 	/** Residents' last judgement of their commute; null in a game that leaves it out. */
 	commute: CommuteOpinionReport | null;
 	/** The river's water at the day's noon; null without sanitation or a river. */
@@ -407,6 +410,7 @@ export function emptyDiagnostics(): Diagnostics {
 		litter: null,
 		commute: null,
 		transit: null,
+		traffic: null,
 		riverQuality: null,
 		groundwaterQuality: null,
 	};
@@ -457,6 +461,11 @@ export function explain(diagnostics: Diagnostics): Message[] {
 	}
 	if (diagnostics.commute != null) messages.push(...explainCommute(diagnostics.commute));
 	if (diagnostics.transit != null) messages.push(...explainTransit(diagnostics.transit));
+	let worst = diagnostics.traffic?.worst;
+	if (worst != null) {
+		let { street, cars, capacity, minutes } = worst;
+		messages.push(message("traffic.worst-stretch", { street, cars, capacity, minutes }));
+	}
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
 			message("renewal.worth-it", {

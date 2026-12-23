@@ -1042,6 +1042,7 @@ export default {
 		truckWear: "Los camiones de basura gastan las calles",
 		busOperation: "Colectivos",
 		transitRiders: "Quién viaja en colectivo",
+		traffic: "Tránsito en hora pico",
 		weather: "Clima diario",
 		climateTrend: "Cambio climático",
 		hazards: "Desastres naturales",
@@ -1123,6 +1124,10 @@ export default {
 		transitRiders: {
 			everyone: "Todos a los que les conviene",
 			drivers: "Solo quienes tienen auto",
+		},
+		traffic: {
+			calibrated: "Trámites, camionetas y colas",
+			light: "Solo viajes al trabajo, como en partidas viejas",
 		},
 		weather: { normal: "Variable", steady: "Estable" },
 		climateTrend: { none: "Estable", warming: "Calentamiento" },
@@ -2001,6 +2006,10 @@ export default {
 				"Las cuadrillas bachearon {$patched} tramos y repavimentaron {$resurfaced}, por {$cost}.",
 			"truck-wear":
 				"Los camiones de basura pasan por {$street} {$passes} veces por día; su asfalto está hecho para {$built}, así que se rompe antes. Una calle más ancha aguanta más, u otro sitio reparte los camiones.",
+		},
+		traffic: {
+			"worst-stretch":
+				"En hora pico {$cars} autos por hora intentan usar {$street}, que aguanta {$capacity}; cada uno pierde {$minutes} min en la cola. Una calle más ancha, otra ruta al lado, una línea de colectivo o trabajos más cerca de las casas la aliviarían.",
 		},
 		finance: {
 			"running-cost":

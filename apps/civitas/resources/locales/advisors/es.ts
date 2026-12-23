@@ -633,6 +633,19 @@ export default {
 				advice:
 					"Ensanchar {$street} a avenida o arterial le da asfalto para camiones pesados. Otro depósito u otro sitio también mandaría menos camiones por ahí.",
 			},
+			jammed: {
+				first: {
+					a: "{$street} se tranca todas las mañanas: {$cars} autos por hora en una calle que aguanta {$capacity}.",
+					b: "Los que manejan pierden {$minutes} min solo en {$street} en hora pico. Es el peor tramo de la ciudad.",
+					c: "Parece que todos los que van a trabajar terminan en {$street}. No da abasto.",
+				},
+				lasting: {
+					a: "{$street} sigue haciendo cola cada mañana: {$cars} autos por hora donde entran {$capacity}.",
+					b: "Lo mismo en {$street}: {$minutes} min perdidos ahí en cada hora pico.",
+				},
+				advice:
+					"Ensanchar {$street} le deja llevar más autos. Una calle paralela reparte la carga, una línea de colectivo saca autos de ahí, y zonificar trabajos más cerca de las casas acorta los viajes que la llenan.",
+			},
 			repaved: {
 				first: {
 					a: "Las cuadrillas terminaron este mes. Hoy nadie me llamó por las gomas.",

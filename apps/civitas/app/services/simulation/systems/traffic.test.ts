@@ -15,6 +15,7 @@ import type { World } from "../world";
 
 import { HOUR, MONTH, WEEK } from "../calendar";
 import { Simulation } from "../engine";
+import { peakFactor } from "../traffic-model";
 import { EXACT_BELOW, JUNCTION_ABOVE } from "../traffic-run";
 import { freeFlowSkims, segmentMeters, travelSkims } from "../zones";
 
@@ -95,7 +96,7 @@ describe("traffic", () => {
 		let month = (peakKm: number) => (peakKm / PEAK_HOUR_SHARE) * 2 * COMMUTING_DAYS_PER_MONTH;
 		let carKm = sim.world.data.stats.commuteCarKm ?? 0;
 		expect(carKm).toBeGreaterThan(0);
-		expect(carKm).toBeGreaterThanOrEqual(month(busier));
+		expect(carKm).toBeGreaterThanOrEqual(month(busier) / peakFactor(sim.world));
 	});
 
 	test("a one-district town's commutes load its own streets, not only the highway", () => {

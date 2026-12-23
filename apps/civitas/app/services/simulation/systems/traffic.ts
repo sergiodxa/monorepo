@@ -15,13 +15,15 @@ import type { Building, TrafficRun, TrafficState } from "../types";
 import type { World } from "../world";
 
 import { busFlowOn, carFactors } from "../buses";
-import { HOUR, WEEK } from "../calendar";
+import { DAY, HOUR, WEEK } from "../calendar";
+import { congestion } from "../congestion";
 import { rectEdgeNeighbors, tileKey } from "../geometry";
 import { compareIds } from "../graph";
 import { assignOrigins, indexedNetwork } from "../road-assignment";
 import { potholesOf } from "../road-wear";
 import { directionCapacity, ROAD_DESIGNS } from "../roads";
 import { ASSIGNMENT_ITERATIONS, distribute } from "../traffic";
+import { calibrated, carShareAt, peakFactor, queueSlope } from "../traffic-model";
 import { advanceRun, EXACT_BELOW, gravityColumns, JUNCTION_ABOVE, runUnits } from "../traffic-run";
 import { districtOf, freeFlowSkims, isClosed, segmentMeters, segmentMinutes } from "../zones";
 
@@ -52,9 +54,15 @@ export const traffic: System = {
 	interval: HOUR,
 	owns: ["roads.segments.*.flow", "stats.commuteCarKm", "traffic"],
 	phases: {
-		/** Routes this hour's share, or at a week's start publishes the last week and begins one. */
+		/**
+		 * Routes this hour's share, or at a week's start publishes the last week and begins one;
+		 * each morning under the calibrated traffic it names the stretch that queues the most.
+		 */
 		allocate(ctx) {
 			advanceTraffic(ctx.world);
+			if (ctx.world.data.time % DAY === 0 && calibrated(ctx.world)) {
+				ctx.world.report("traffic", { worst: congestion(ctx.world).worst });
+			}
 		},
 	},
 };
@@ -109,7 +117,7 @@ function runContext(world: World) {
 	return {
 		minutes: freeFlowSkims(world).minutes,
 		beta: COMMUTE_DETERRENCE,
-		drivers: (from: number) => carFactors(world, from),
+		drivers: (from: number) => driverFactors(world, from),
 	};
 }
 
@@ -134,7 +142,7 @@ function publishRun(world: World, state: TrafficState, run: TrafficRun) {
 		segment.flow = flow;
 		world.touchRoadSegment(segment);
 	});
-	world.data.stats.commuteCarKm = carKmOf(run.drove / 1000);
+	world.data.stats.commuteCarKm = carKmOf(run.drove / 1000 / peakFactor(world));
 	world.data.traffic = {
 		method: "junction",
 		flows,
@@ -143,6 +151,22 @@ function publishRun(world: World, state: TrafficState, run: TrafficRun) {
 		run: null,
 	};
 	state.run = null;
+}
+
+/**
+ * The share of district `from`'s commuters to each district who drive, over the fixed share the
+ * hour's demand already counts: what the bus leaves in the car, and when calibrated, more drivers
+ * on longer trips; null keeps the fixed share for every trip.
+ */
+function driverFactors(world: World, from: number): Float64Array | null {
+	let bus = carFactors(world, from);
+	if (!calibrated(world)) return bus;
+	let km = freeFlowSkims(world).km[from];
+	if (km === undefined) return bus;
+	return Float64Array.from(km, (distance, to) => {
+		let share = carShareAt(world, to === from ? 0 : distance) / CAR_SHARE;
+		return share * (bus?.[to] ?? 1);
+	});
 }
 
 /** The month's commuting car-km from the peak hour's vehicle-km. */
@@ -252,14 +276,15 @@ export function assignPeakHour(world: World) {
 	let { count, homeNodes, jobNodes, homeShare, jobShare, sink, indexOf, segments } = inputs;
 	let trips = distributeAmong(inputs.productions, inputs.attractions, inputs.minutes);
 	let network = indexedNetwork(inputs.ids.length, inputs.links);
-	let hour = CAR_SHARE * PEAK_HOUR_SHARE;
+	network.queueSlope = queueSlope(world);
+	let hour = CAR_SHARE * PEAK_HOUR_SHARE * peakFactor(world);
 	let pulls = jobNodes.map((nodes) => pullsOf(nodes, indexOf));
 	let none = new Float64Array(count);
 	let rows = homeNodes.map((nodes, district) => {
 		let weight = sumOf(nodes);
 		if (weight <= 0 || trips[district] === undefined) return none;
 		let row = new Float64Array(count);
-		let drivers = carFactors(world, district);
+		let drivers = driverFactors(world, district);
 		for (let to = 0; to < count; to++) {
 			row[to] = ((trips[district]?.[to] ?? 0) * hour * (drivers?.[to] ?? 1)) / weight;
 		}
@@ -306,7 +331,7 @@ export function assignPeakHour(world: World) {
 		segment.flow = flow;
 		world.touchRoadSegment(segment);
 	}
-	world.data.stats.commuteCarKm = carKmOf(peakKm);
+	world.data.stats.commuteCarKm = carKmOf(peakKm / peakFactor(world));
 	world.data.traffic = { method: "exact", flows: kept, rounds: ASSIGNMENT_ITERATIONS, run: null };
 }
 
@@ -328,7 +353,7 @@ function startJunctionWeek(world: World) {
 	let previous = world.data.traffic;
 	let inputs = peakInputs(world);
 	let { indexOf, homeNodes, jobNodes, segments } = inputs;
-	let hour = CAR_SHARE * PEAK_HOUR_SHARE;
+	let hour = CAR_SHARE * PEAK_HOUR_SHARE * peakFactor(world);
 	let homes: number[] = [];
 	homeNodes.forEach((nodes, district) => {
 		let weight = sumOf(nodes);
@@ -378,6 +403,7 @@ function startJunctionWeek(world: World) {
 		driven: [0, 0, 0, 0],
 		drove: 0,
 		samples: previous?.samples ?? [0, 0],
+		...(calibrated(world) ? { queueSlope: queueSlope(world) } : {}),
 	};
 	world.data.traffic = {
 		method: "junction",

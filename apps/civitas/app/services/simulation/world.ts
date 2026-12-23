@@ -115,6 +115,7 @@ import type {
 	WorldStateV72,
 	WorldStateV73,
 	WorldStateV74,
+	WorldStateV75,
 } from "./types";
 import type {
 	Utilities,
@@ -421,7 +422,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 71) return migrateState(migrateV71(state));
 	if (state.version === 72) return migrateState(migrateV72(state));
 	if (state.version === 73) return migrateState(migrateV73(state));
-	if (state.version === 74) return migrateV74(state);
+	if (state.version === 74) return migrateState(migrateV74(state));
+	if (state.version === 75) return migrateV75(state);
 	return state;
 }
 
@@ -1208,9 +1210,15 @@ function migrateV73(state: WorldStateV73): WorldStateV74 {
 }
 
 /** Moves a version-74 save forward: it keeps playing without street litter. */
-function migrateV74(state: WorldStateV74): WorldState {
+function migrateV74(state: WorldStateV74): WorldStateV75 {
 	let settings = { ...state.config.settings, streetLitter: "off" as const };
 	return { ...state, version: 75, config: { ...state.config, settings } };
+}
+
+/** Version 75's peak hour held commutes alone on the BPR curve: the migrated game keeps it. */
+function migrateV75(state: WorldStateV75): WorldState {
+	let settings = { ...state.config.settings, traffic: "light" as const };
+	return { ...state, version: 76, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1742,7 +1750,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 75,
+				version: 76,
 				config,
 				content,
 				time: 0,

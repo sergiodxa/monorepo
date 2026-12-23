@@ -186,6 +186,7 @@ export const MESSAGES = {
 	"reliability.road-failed": { segment: "name", cost: "centavos" },
 	"reliability.potholes": { segments: "count", broken: "count", carDamage: "centavos" },
 	"reliability.truck-wear": { street: "name", passes: "count", built: "count" },
+	"traffic.worst-stretch": { street: "name", cars: "count", capacity: "count", minutes: "number" },
 	"reliability.road-works": { patched: "count", resurfaced: "count", cost: "centavos" },
 	"renewal.worth-it": { building: "building", cost: "centavos", saving: "centavos", days: "count" },
 	"command.unknown-actor": { actor: "name" },

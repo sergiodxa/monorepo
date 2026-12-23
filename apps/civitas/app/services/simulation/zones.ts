@@ -18,7 +18,8 @@ import { growTree, indexedNetwork, shortestTree } from "./road-assignment";
 import { branchDistance, chainsOf, growChainedTree } from "./road-chains";
 import { pavementCondition, potholesOf } from "./road-wear";
 import { directionCapacity, freeFlowMinutes, ROAD_DESIGNS } from "./roads";
-import { bprMinutes } from "./traffic";
+import { BPR_ALPHA, BPR_BETA, bprMinutes } from "./traffic";
+import { queueSlope } from "./traffic-model";
 
 /** One district: a chunk of the map and the road node trips enter and leave it through. */
 export interface District {
@@ -357,10 +358,31 @@ function skimsOf(world: World, snapshot: TravelSnapshot): TravelSkims {
 
 /** Minutes to cross a segment of `meters`, slowed by its last peak-hour flow when `congested`. */
 function segmentCost(world: World, segment: RoadSegment, meters: number, congested: boolean) {
+	let { free, peak } = segmentTimes(world, segment, segment.flow, meters);
+	return congested ? peak : free;
+}
+
+/**
+ * A segment's free-flow minutes and its minutes carrying `flow` cars an hour one way, with its
+ * potholes' slower speed and lost capacity; both Infinity while it is closed or unknown.
+ */
+export function segmentTimes(
+	world: World,
+	segment: RoadSegment,
+	flow: number,
+	meters = segmentMeters(world, segment),
+): { free: number; peak: number; capacity: number } {
 	let design = ROAD_DESIGNS[segment.design];
-	if (design === undefined || isClosed(world, segment)) return Infinity;
+	if (design === undefined || isClosed(world, segment)) {
+		return { free: Infinity, peak: Infinity, capacity: 0 };
+	}
 	let potholes = potholesOf(world, segment);
 	let free = freeFlowMinutes(design, meters, 1 - potholes.speedLoss);
-	if (!congested) return free;
-	return bprMinutes(free, segment.flow, directionCapacity(design, 1 - potholes.capacityLoss));
+	let capacity = directionCapacity(design, 1 - potholes.capacityLoss);
+	let peak = bprMinutes(free, flow, capacity, {
+		alpha: BPR_ALPHA,
+		beta: BPR_BETA,
+		slope: queueSlope(world),
+	});
+	return { free, peak, capacity };
 }

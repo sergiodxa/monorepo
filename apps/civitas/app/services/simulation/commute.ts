@@ -21,7 +21,9 @@ import {
 	weekCarPerKm,
 	weekService,
 } from "./buses";
-import { CAR_SHARE, COMMUTE_DETERRENCE } from "./systems/traffic";
+import { congestion } from "./congestion";
+import { COMMUTE_DETERRENCE } from "./systems/traffic";
+import { calibrated, carShareAt } from "./traffic-model";
 import { districtOf, districts, travelSkims } from "./zones";
 
 /** A car's pace on the streets of a trip within one district, in km/h. */
@@ -75,6 +77,8 @@ interface Tally {
 	busMinutes: number;
 	walkMinutes: number;
 	jammed: number;
+	/** Drivers' minutes on empty roads, over which the city's delay is spread when calibrated. */
+	carFree: number;
 	noBus: number;
 }
 
@@ -88,7 +92,7 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 	let residents = residentsByDistrict(world);
 	let localKm = withinDistrictKm(world);
 	let count = demand.productions.length;
-	let commutes: DistrictCommute[] = [];
+	let tallies: Array<{ district: number; tally: Tally }> = [];
 	for (let from = 0; from < count; from++) {
 		let production = demand.productions[from] ?? 0;
 		if (production <= 0) continue;
@@ -107,6 +111,7 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			busMinutes: 0,
 			walkMinutes: 0,
 			jammed: 0,
+			carFree: 0,
 			noBus: 0,
 		};
 		for (let to = 0; to < count; to++) {
@@ -122,13 +127,15 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			let carried = service[line]?.carried ?? 1;
 			let share = to === from ? 0 : carried * busShare(riding, driving, km, perKm);
 			if (to !== from && line < 0) tally.noBus += trips;
-			let drivers = trips * CAR_SHARE * (1 - share);
+			let carShare = carShareAt(world, km);
+			let drivers = trips * carShare * (1 - share);
 			tally.car += drivers;
 			tally.carMinutes += drivers * (driving + CAR_TERMINAL_MINUTES);
 			tally.jammed += drivers * Math.max(0, driving - free);
-			let riders = trips * CAR_SHARE * share;
+			tally.carFree += drivers * free;
+			let riders = trips * carShare * share;
 			for (let pace of ACTIVE_PACES) {
-				let people = trips * (1 - CAR_SHARE) * pace.share;
+				let people = trips * (1 - carShare) * pace.share;
 				let boarding = to === from ? 0 : everyone * carried * walkerShare(riding, km, pace.kmh);
 				riders += people * boarding;
 				tally.walk += people * (1 - boarding);
@@ -137,6 +144,11 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 			tally.bus += riders;
 			tally.busMinutes += riders > 0 ? riders * (bus?.real[from * count + to] ?? 0) : 0;
 		}
+		tallies.push({ district: from, tally });
+	}
+	if (calibrated(world)) spreadDelay(tallies, congestion(world).ratio);
+	let commutes: DistrictCommute[] = [];
+	for (let { district: from, tally } of tallies) {
 		let total = tally.car + tally.bus + tally.walk;
 		if (total <= 0) continue;
 		commutes.push({
@@ -154,6 +166,25 @@ function measureCommutes(world: World, demand: CommuteDemand): DistrictCommute[]
 		});
 	}
 	return commutes;
+}
+
+/**
+ * Replaces each district's jam minutes with its part of the delay the peak's flows put on every
+ * driver, `ratio` minutes driven per free minute: half by its minutes on empty roads, half by its
+ * jams on its best routes, so the commute figure adds up to what the roads carry.
+ */
+function spreadDelay(tallies: ReadonlyArray<{ tally: Tally }>, ratio: number) {
+	let free = tallies.reduce((sum, { tally }) => sum + tally.carFree, 0);
+	let skimmed = tallies.reduce((sum, { tally }) => sum + tally.jammed, 0);
+	if (free <= 0) return;
+	let delay = Math.max(0, ratio - 1) * free;
+	for (let { tally } of tallies) {
+		let byFree = tally.carFree / free;
+		let byJams = skimmed > 0 ? tally.jammed / skimmed : byFree;
+		let jammed = (delay * (byFree + byJams)) / 2;
+		tally.carMinutes += jammed - tally.jammed;
+		tally.jammed = jammed;
+	}
 }
 
 /** Residents per district, by where their homes stand. */

@@ -72,6 +72,11 @@ export interface GameSettings {
 	 * only drivers, as games saved before people without a car rode played.
 	 */
 	transitRiders: "everyone" | "drivers";
+	/**
+	 * What the morning peak holds and how roads slow under it: commutes, errands and vans, with
+	 * queues past capacity and more drivers on longer trips; `light` keeps older saves' commutes alone.
+	 */
+	traffic: "calibrated" | "light";
 	weather: "normal" | "steady";
 	climateTrend: "none" | "warming";
 	hazards: "on" | "off";
@@ -314,6 +319,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("truckWear", "infrastructure", "ADR-057", ["on", "off"]),
 	choice("busOperation", "transport", "ADR-021", ["public", "contracted"]),
 	choice("transitRiders", "transport", "ADR-062", ["everyone", "drivers"]),
+	choice("traffic", "transport", "ADR-066", ["calibrated", "light"]),
 	choice("weather", "environment", "ADR-036", ["normal", "steady"]),
 	choice("climateTrend", "environment", "ADR-036", ["none", "warming"]),
 	choice("hazards", "environment", "ADR-038", ["on", "off"]),
@@ -383,6 +389,7 @@ const REALISTIC: GameSettings = {
 	truckWear: "on",
 	busOperation: "public",
 	transitRiders: "everyone",
+	traffic: "calibrated",
 	weather: "normal",
 	climateTrend: "none",
 	hazards: "on",

@@ -245,6 +245,7 @@ function prepared(run: TrafficRun): Prepared {
 		})),
 	);
 	network.chains = chainsOf(network, [...run.junctions, run.sink]);
+	network.queueSlope = run.queueSlope ?? 0;
 	let work: Prepared = {
 		network,
 		groups: groupsOf(run),

@@ -17,7 +17,8 @@ import { toCentavos } from "./money";
 import { policyFor } from "./policies";
 import { IndexHeap } from "./road-assignment";
 import { directionCapacity, ROAD_DESIGNS } from "./roads";
-import { bprMinutes } from "./traffic";
+import { BPR_ALPHA, BPR_BETA, bprMinutes } from "./traffic";
+import { queueSlope } from "./traffic-model";
 import {
 	cycleMinutes,
 	DWELL_MINUTES,
@@ -312,7 +313,11 @@ function congestedMinutes(world: World, segment: RoadSegment): number {
 	let design = ROAD_DESIGNS[segment.design];
 	if (design === undefined || isClosed(world, segment)) return Infinity;
 	let free = segmentMinutes(world, segment);
-	return bprMinutes(free, segment.flow + busFlowOn(world, segment.id), directionCapacity(design));
+	return bprMinutes(free, segment.flow + busFlowOn(world, segment.id), directionCapacity(design), {
+		alpha: BPR_ALPHA,
+		beta: BPR_BETA,
+		slope: queueSlope(world),
+	});
 }
 
 /** The fare per ride the city charges today, in currency units: the policy's, or the default. */
