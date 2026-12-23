@@ -228,18 +228,18 @@ const SWORD: Grid = [
 	".ooo...ooo....",
 ];
 
-/** A return stone: smooth, with a blue rune. */
+/** A return stone: smooth and violet, with the rune of light it has in the shop. */
 const STONE: Grid = [
 	"....oooooo....",
 	"..oowwwaaaoo..",
-	".owwwaacaaaao.",
-	".owwaacccaaAo.",
-	"owwacacacaaaAo",
-	"owaaaacaacaaAo",
-	"oaaaaacccaaaAo",
-	"oaaacacaaaaAAo",
-	".oaaaacaaaAAo.",
-	".oaaaaaaaAAAo.",
+	".owwaaccaaaAo.",
+	".owaaccccaaAo.",
+	"owaaccaaccaaAo",
+	"owaccaaaaccaAo",
+	"oaaaaaccaaaAAo",
+	"oaaaaccccaaAAo",
+	".oaaccaaccaAo.",
+	".oaccaaaaccAo.",
 	"..ooAAAAAAoo..",
 	"....oooooo....",
 ];
@@ -303,10 +303,10 @@ const EMPTY: Palette = {
 };
 const STONE_PAINT: Palette = {
 	o: "#1a1624",
-	w: "#e4e0f4",
-	a: "#a49ec4",
-	A: "#6e6890",
-	c: "#58c8ff",
+	w: "#b898f0",
+	a: "#7c58c8",
+	A: "#4c3490",
+	c: "#c8fff0",
 };
 const COIN_PAINT: Palette = { o: "#1a1624", w: "#fff4c0", y: "#f4c44c", Y: "#b87c28" };
 const POTION_PAINT: Palette = {

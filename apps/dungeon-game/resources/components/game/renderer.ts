@@ -1018,7 +1018,7 @@ export class Renderer {
 		let { action } = hero;
 		if (action.kind === "drink") this.#drawWait(hero, action.time / POTION.time, "#60d880");
 		if (action.kind === "recall") {
-			this.#drawWait(hero, action.time / STONE.time, "#58c8ff");
+			this.#drawWait(hero, action.time / STONE.time, "#b898f0");
 			this.#drawRunes(hero, action.time);
 		}
 	}
@@ -1042,7 +1042,7 @@ export class Renderer {
 			let x = snap(hero.x + Math.cos(turn) * 10);
 			let y = snap(hero.y + Math.sin(turn) * 3 - climb * 26);
 			context.globalAlpha = 1 - climb;
-			context.fillStyle = spark % 3 === 0 ? "#ffffff" : "#58c8ff";
+			context.fillStyle = spark % 3 === 0 ? "#c8fff0" : "#b898f0";
 			context.fillRect(x, y, 1, 2);
 		}
 		context.globalAlpha = 1;
