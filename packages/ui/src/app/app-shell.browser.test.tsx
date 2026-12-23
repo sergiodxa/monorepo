@@ -25,6 +25,7 @@ import { Menu } from "../components/menu.js";
 
 import { AppShellToggle } from "./app-shell-toggle.js";
 import { APP_SHELL_COOKIE, AppShell, readAppShellCookie } from "./app-shell.js";
+import { DetailSheet } from "./detail-sheet.js";
 
 let mounted: RenderResult | undefined;
 
@@ -633,6 +634,43 @@ describe("AppShell", () => {
 		expect(location.hash).toBe("");
 
 		(document.activeElement as HTMLElement).blur();
+		await userEvent.keyboard("{Escape}");
+		expect(location.hash).toBe("#overview");
+	});
+
+	test("Esc closes a detail sheet opened after the shell before following the back row", async () => {
+		mountShell({ nav: <AppShell.Back href="#overview" label="Settings" /> });
+		let frame = document.createElement("div");
+		document.body.appendChild(frame);
+		let sheet = render(
+			<DetailSheet id="member">
+				<DetailSheet.Header>
+					<DetailSheet.Title>Ada</DetailSheet.Title>
+					<DetailSheet.Actions>
+						<DetailSheet.Controls
+							closeHref="#members"
+							labels={{
+								close: "Close",
+								copyLink: "Copy link",
+								linkCopied: "Link copied",
+								previous: "Previous",
+								next: "Next",
+								position: "Member",
+							}}
+						/>
+					</DetailSheet.Actions>
+				</DetailSheet.Header>
+			</DetailSheet>,
+			{ container: frame },
+		);
+
+		try {
+			await userEvent.keyboard("{Escape}");
+			expect(location.hash).toBe("#members");
+		} finally {
+			sheet.cleanup();
+		}
+
 		await userEvent.keyboard("{Escape}");
 		expect(location.hash).toBe("#overview");
 	});

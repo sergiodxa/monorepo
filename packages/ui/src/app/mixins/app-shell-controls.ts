@@ -87,7 +87,11 @@ export const appShellControls: MixinFactory<
 	};
 });
 
-/** Attaches every listener the shell needs to `host`'s document until `signal` aborts. */
+/**
+ * Attaches every listener the shell needs to `host`'s page until `signal` aborts. Esc is read
+ * on the window, so whatever answers it on the document (a detail sheet closing) claims it
+ * before the back row, even when it mounts after the shell.
+ */
 function enhance(
 	host: HTMLInputElement,
 	readOptions: () => AppShellControlsOptions | undefined,
@@ -114,13 +118,18 @@ function enhance(
 		"keydown",
 		(event) => {
 			if (event.defaultPrevented || event.repeat) return;
-			if (matchesKeyCombo(event, APP_SHELL_SHORTCUT)) {
-				if (isEditing(event.target)) return;
-				event.preventDefault();
-				toggle(host, sidebar());
-				return;
-			}
-			if (event.key === "Escape") followBackRow(event, sidebar());
+			if (!matchesKeyCombo(event, APP_SHELL_SHORTCUT) || isEditing(event.target)) return;
+			event.preventDefault();
+			toggle(host, sidebar());
+		},
+		{ signal },
+	);
+
+	doc.defaultView?.addEventListener(
+		"keydown",
+		(event) => {
+			if (event.defaultPrevented || event.repeat || event.key !== "Escape") return;
+			followBackRow(event, sidebar());
 		},
 		{ signal },
 	);
