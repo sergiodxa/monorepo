@@ -299,7 +299,7 @@ describe("wellRows", () => {
 });
 
 describe("riverRows", () => {
-	test("names the grade and organic matter of the river's stretch, and nothing on land", () => {
+	test("names the grade, organic matter and rubbish of the river's stretch, and nothing on land", () => {
 		let view = viewWithHouse();
 		let river = { x: 20, y: 20 };
 		view.layers.terrain.set(river, TERRAIN.water);
@@ -308,13 +308,14 @@ describe("riverRows", () => {
 			...view.diagnostics,
 			riverQuality: {
 				profile: { start: 10, bod: [] },
-				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor", rubbish: 0 }],
+				reaches: [{ from: 10, to: 29, bod: 8.6, grade: "poor", rubbish: 1_240 }],
 				intakes: {},
 			},
 		};
 
 		expect(riverRows(localeFor("es"), view, river)).toEqual([
 			["Agua del río", "malo: 9 mg/L de materia orgánica"],
+			["Basura en las orillas", "llenas de basura (1.240 kg)"],
 		]);
 		expect(riverRows(ENGLISH, view, { x: 2, y: 2 })).toEqual([]);
 	});

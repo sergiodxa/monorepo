@@ -12,6 +12,7 @@ import type { PlantReport } from "~/app/services/simulation/waste";
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
 import { groundwaterYieldAt } from "~/app/services/simulation/groundwater";
 import { toUnits } from "~/app/services/simulation/money";
+import { rubbishLevel } from "~/app/services/simulation/river-rubbish";
 
 import type { Locale } from "./language";
 import type { WorldView } from "./view";
@@ -246,6 +247,13 @@ export function riverRows(
 			t("inspector.riverWaterValue", {
 				grade: t(`inspector.riverGrades.${reach.grade}`),
 				bod: locale.integer(Math.round(reach.bod)),
+			}),
+		]);
+		rows.push([
+			t("inspector.riverRubbish"),
+			t("inspector.riverRubbishValue", {
+				level: t(`inspector.rubbishLevels.${rubbishLevel(reach.rubbish)}`),
+				kg: locale.integer(Math.round(reach.rubbish)),
 			}),
 		]);
 	}
