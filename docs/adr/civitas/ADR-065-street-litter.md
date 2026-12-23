@@ -50,7 +50,7 @@ uncollected waste.
   street, with the cause: sweeping short of what is dropped, too few bins, a worn habit, or
   crowds dropping more than the crews clear.
 - **Setting.** `streetLitter: "simulated" | "off"`. New games simulate litter; saves from before
-  version 74 play without it.
+  version 75 play without it.
 
 ## Consequences
 
