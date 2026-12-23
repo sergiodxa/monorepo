@@ -6,8 +6,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 import type { Point } from "~/app/services/simulation/geometry";
+import type { PlantReport } from "~/app/services/simulation/waste";
 
 import { ROAD, TERRAIN, VEGETATION, ZONE } from "~/app/services/simulation/catalog";
+import { toUnits } from "~/app/services/simulation/money";
 
 import type { Locale } from "./language";
 import type { WorldView } from "./view";
@@ -16,6 +18,7 @@ import { capacityOf } from "./capacity";
 import { depthToWater, waterTable } from "./groundwater";
 import { holderOf } from "./limits";
 import { buildingName } from "./names";
+import { powerText } from "./rail";
 import { elevationAt, isSea } from "./relief";
 import { reachAt } from "./sewerage-view";
 import { buildingAt } from "./view";
@@ -95,13 +98,60 @@ export function wasteRows(
 					? t("waste.siteIdle")
 					: t("waste.siteYears", { years: Math.max(1, Math.round(site.yearsLeft)) }),
 			],
+			[t("waste.received"), t("waste.receivedSite", { tonnes: tonnes(locale, site.received) })],
+			[t("waste.monthly"), t("waste.perMonth", { amount: locale.money(toUnits(site.monthly)) })],
 		];
 	}
 	let plant = report.plants.find((each) => each.building === building);
-	if (plant !== undefined) return [[t("waste.plantUse"), locale.percent(plant.use)]];
+	if (plant !== undefined) return plantRows(locale, plant);
 	let depot = report.depots.find((each) => each.building === building);
 	if (depot !== undefined) return [[t("waste.depotUse"), locale.percent(depot.use)]];
 	return [];
+}
+
+/** Tonnes to one decimal, so a small plant's intake never reads as zero. */
+function tonnes(locale: Locale, value: number): string {
+	return new Intl.NumberFormat(locale.tag, { maximumFractionDigits: 1 }).format(value);
+}
+
+/**
+ * A sorting plant's or incinerator's month at the last day's pace: what it took against what it
+ * can, its cost, what it keeps out of the landfill, and what it sells or burns into power and
+ * smoke. An incinerator ends with when it pays, since its saving is landfill room.
+ */
+function plantRows(locale: Locale, plant: PlantReport): Array<readonly [string, string]> {
+	let { t } = locale;
+	let rows: Array<readonly [string, string]> = [
+		[
+			t("waste.received"),
+			t("waste.receivedPlant", {
+				tonnes: tonnes(locale, plant.received),
+				capacity: tonnes(locale, plant.capacity),
+			}),
+		],
+		[t("waste.monthly"), t("waste.perMonth", { amount: locale.money(toUnits(plant.monthly)) })],
+	];
+	if (plant.earned !== undefined) {
+		rows.push([
+			t("waste.earned"),
+			t("waste.perMonth", { amount: locale.money(toUnits(plant.earned)) }),
+		]);
+	}
+	rows.push([t("waste.diverted"), t("waste.perDay", { tonnes: tonnes(locale, plant.diverted) })]);
+	if (plant.electricity !== undefined) {
+		rows.push([t("waste.electricity"), powerText(locale, plant.electricity)]);
+	}
+	if (plant.smoke !== undefined) {
+		rows.push([
+			t("waste.smoke"),
+			t("waste.smokeKg", {
+				pm25: tonnes(locale, plant.smoke.pm25),
+				nox: tonnes(locale, plant.smoke.nox),
+			}),
+		]);
+		rows.push([t("waste.pays"), t("waste.incineratorPays")]);
+	}
+	return rows;
 }
 
 /**

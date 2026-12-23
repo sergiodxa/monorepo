@@ -146,7 +146,7 @@ describe("wasteRows", () => {
 					fill: 0.25,
 					yearsLeft: 6.4,
 					received: 40,
-					monthly: 0,
+					monthly: 3_500_000,
 				},
 				{
 					building: "b-dump",
@@ -166,9 +166,19 @@ describe("wasteRows", () => {
 					use: 0.4,
 					received: 80,
 					capacity: 200,
-					monthly: 0,
+					monthly: 9_000_000,
 					diverted: 24,
-					earned: 0,
+					earned: 2_500_000,
+				},
+				{
+					building: "b-burn",
+					use: 0.5,
+					received: 150,
+					capacity: 300,
+					monthly: 30_000_000,
+					diverted: 120,
+					smoke: { pm25: 4.5, nox: 210 },
+					electricity: 4_600,
 				},
 			],
 			sorted: 0,
@@ -181,13 +191,36 @@ describe("wasteRows", () => {
 	test("tells how full a landfill is and how many years of room it has left", () => {
 		let view = viewWithHouse();
 		view.diagnostics = { ...view.diagnostics, waste: report() };
-		expect(wasteRows(ENGLISH, view, "b-fill")).toEqual([
+		expect(wasteRows(ENGLISH, view, "b-fill").slice(0, 2)).toEqual([
 			["Filled", "25%"],
 			["Room left", "Full in 6 years at this rate"],
 		]);
 		expect(wasteRows(ENGLISH, view, "b-dump")[1]).toEqual(["Room left", "Takes no waste"]);
 		expect(wasteRows(ENGLISH, view, "b-depot")).toEqual([["Trucks in use", "75%"]]);
-		expect(wasteRows(ENGLISH, view, "b-plant")).toEqual([["Sorting in use", "40%"]]);
+	});
+
+	test("says what each waste building takes in and costs this month", () => {
+		let view = viewWithHouse();
+		view.diagnostics = { ...view.diagnostics, waste: report() };
+		let site = new Map(wasteRows(ENGLISH, view, "b-fill"));
+		expect(site.get("Takes in")).toBe("40 t a day");
+		expect(site.get("Costs")).toMatch(/35,000 a month$/);
+		let plant = new Map(wasteRows(ENGLISH, view, "b-plant"));
+		expect(plant.get("Takes in")).toBe("80 of 200 t a day");
+		expect(plant.get("Sells materials")).toMatch(/25,000 a month$/);
+		expect(plant.get("Kept out of landfill")).toBe("24 t a day");
+		expect(plant.has("Smoke")).toBe(false);
+	});
+
+	test("weighs an incinerator's landfill saved against its smoke, and says when it pays", () => {
+		let view = viewWithHouse();
+		view.diagnostics = { ...view.diagnostics, waste: report() };
+		let burner = new Map(wasteRows(ENGLISH, view, "b-burn"));
+		expect(burner.get("Kept out of landfill")).toBe("120 t a day");
+		expect(burner.get("Electricity")).toBe("5 MW");
+		expect(burner.get("Smoke")).toBe("4.5 kg of particulates and 210 kg of nitrogen oxides a day");
+		expect(burner.get("When it pays")).toContain("large city short of landfill space");
+		expect(burner.has("Sells materials")).toBe(false);
 	});
 
 	test("adds nothing for other buildings or a game without waste", () => {
