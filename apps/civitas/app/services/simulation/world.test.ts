@@ -81,6 +81,7 @@ import type {
 	WorldStateV71,
 	WorldStateV72,
 	WorldStateV73,
+	WorldStateV74,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -125,6 +126,7 @@ const WASTELESS: GameSettings = {
 	wageLevel: "city",
 	landIncome: "spendable",
 	wasteTolerance: "everyone",
+	streetLitter: "off",
 };
 
 /** A fresh small world playing as every save from before waste restores. */
@@ -267,6 +269,7 @@ const LOCAL_TAXES: GameSettings = {
 	truckWear: "off",
 	wageLevel: "city",
 	wasteTolerance: "everyone",
+	streetLitter: "off",
 };
 
 /**
@@ -467,10 +470,13 @@ describe("migrateState", () => {
 	}
 
 	test("a version-73 save levies no property tax and values land on list rent", () => {
-		let fresh = createSmallWorld().snapshot();
+		let fresh = createSmallWorld({
+			settings: { ...DEFAULT_SETTINGS, streetLitter: "off" },
+		}).snapshot();
 		let {
 			propertyTax: _propertyTax,
 			landValuation: _landValuation,
+			streetLitter: _litter,
 			...settings
 		} = fresh.config.settings;
 		let governments = Object.fromEntries(
@@ -498,7 +504,7 @@ describe("migrateState", () => {
 
 	test("a version-71 save keeps the City of Buenos Aires' pay", () => {
 		let fresh = createSmallWorld({
-			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone", streetLitter: "off" },
 		}).snapshot();
 		let { wageLevel: _wageLevel, wasteTolerance: _tolerance, ...settings } = fresh.config.settings;
 		let save: WorldStateV71 = { ...fresh, version: 71, config: { ...fresh.config, settings } };
@@ -507,19 +513,38 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, wageLevel: "city", wasteTolerance: "everyone" },
+				settings: {
+					...settings,
+					wageLevel: "city",
+					wasteTolerance: "everyone",
+					streetLitter: "off",
+				},
 			},
 		});
 	});
 
 	test("a version-72 save keeps everyone putting up with uncollected waste alike", () => {
 		let fresh = createSmallWorld().snapshot();
-		let { wasteTolerance: _tolerance, ...settings } = fresh.config.settings;
+		let { wasteTolerance: _tolerance, streetLitter: _litter, ...settings } = fresh.config.settings;
 		let save: WorldStateV72 = { ...fresh, version: 72, config: { ...fresh.config, settings } };
 
 		expect(migrateState(save)).toEqual({
 			...fresh,
-			config: { ...fresh.config, settings: { ...settings, wasteTolerance: "everyone" } },
+			config: {
+				...fresh.config,
+				settings: { ...settings, wasteTolerance: "everyone", streetLitter: "off" },
+			},
+		});
+	});
+
+	test("a version-74 save keeps playing without street litter", () => {
+		let fresh = createSmallWorld().snapshot();
+		let { streetLitter: _litter, ...settings } = fresh.config.settings;
+		let save: WorldStateV74 = { ...fresh, version: 74, config: { ...fresh.config, settings } };
+
+		expect(migrateState(save)).toEqual({
+			...fresh,
+			config: { ...fresh.config, settings: { ...settings, streetLitter: "off" } },
 		});
 	});
 
@@ -608,7 +633,7 @@ describe("migrateState", () => {
 
 	test("a version 67 save keeps spending its land premiums on anything, with empty funds opened", () => {
 		let fresh = createSmallWorld({
-			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone", streetLitter: "off" },
 		}).snapshot();
 		let { landIncome: _landIncome, ...settings } = fresh.config.settings;
 		let accounts = Object.fromEntries(
@@ -631,6 +656,7 @@ describe("migrateState", () => {
 					truckWear: "off",
 					wageLevel: "city",
 					wasteTolerance: "everyone",
+					streetLitter: "off",
 				},
 			},
 		});
@@ -638,7 +664,7 @@ describe("migrateState", () => {
 
 	test("a version 68 save keeps its roads wearing without the waste trucks", () => {
 		let fresh = createSmallWorld({
-			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone" },
+			settings: { ...DEFAULT_SETTINGS, wasteTolerance: "everyone", streetLitter: "off" },
 		}).snapshot();
 		let { truckWear: _truckWear, ...settings } = fresh.config.settings;
 		let save: WorldStateV68 = { ...fresh, version: 68, config: { ...fresh.config, settings } };
@@ -647,7 +673,13 @@ describe("migrateState", () => {
 			...fresh,
 			config: {
 				...fresh.config,
-				settings: { ...settings, truckWear: "off", wageLevel: "city", wasteTolerance: "everyone" },
+				settings: {
+					...settings,
+					truckWear: "off",
+					wageLevel: "city",
+					wasteTolerance: "everyone",
+					streetLitter: "off",
+				},
 			},
 		});
 	});
@@ -984,6 +1016,7 @@ describe("migrateState", () => {
 				wasteTolerance: "everyone",
 				propertyTax: "none",
 				landValuation: "list-rent",
+				streetLitter: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1065,6 +1098,7 @@ describe("migrateState", () => {
 				wasteTolerance: "everyone",
 				propertyTax: "none",
 				landValuation: "list-rent",
+				streetLitter: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1130,6 +1164,7 @@ describe("migrateState", () => {
 				wasteTolerance: "everyone",
 				propertyTax: "none",
 				landValuation: "list-rent",
+				streetLitter: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},
@@ -1190,6 +1225,7 @@ describe("migrateState", () => {
 				wasteTolerance: "everyone",
 				propertyTax: "none",
 				landValuation: "list-rent",
+				streetLitter: "off",
 				landPurchase: "full",
 				mapSize: "classic",
 			},

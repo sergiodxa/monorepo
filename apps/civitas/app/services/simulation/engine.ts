@@ -70,6 +70,7 @@ import { history } from "./systems/history";
 import { hydrology } from "./systems/hydrology";
 import { leasing } from "./systems/leasing";
 import { legislature } from "./systems/legislature";
+import { litter } from "./systems/litter";
 import { migration } from "./systems/migration";
 import { neighbourhoods } from "./systems/neighbourhoods";
 import { opinion } from "./systems/opinion";
@@ -116,6 +117,7 @@ export const SYSTEMS: ReadonlyArray<System> = [
 	extraction,
 	environment,
 	sanitation,
+	litter,
 	neighbourhoods,
 	legislature,
 	governance,

@@ -25,7 +25,10 @@ export type MechanismKey =
 	| "scholarships"
 	| "school-transport"
 	| "fuel-pricing"
-	| "transit-fares";
+	| "transit-fares"
+	| "street-sweeping"
+	| "litter-bins"
+	| "litter-campaign";
 
 /** How a policy becomes law once institutions apply; every kind takes effect at once today. */
 export type Enactment = "decree" | "law" | "constitutional";
@@ -147,6 +150,78 @@ export const POLICIES: Readonly<Record<string, PolicyDefinition>> = {
 				concern: { component: "affordability", relief: "lower" },
 			},
 		},
+	},
+	/** Nobody sweeps the streets; what people drop stays until the wind takes it. */
+	"street-sweeping/none": {
+		id: "street-sweeping/none",
+		key: "street-sweeping",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Crews sweep the busiest streets a few times a week and clear half of what is dropped. */
+	"street-sweeping/basic": {
+		id: "street-sweeping/basic",
+		key: "street-sweeping",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Crews sweep every street people walk, often enough to clear what an untaught city drops. */
+	"street-sweeping/standard": {
+		id: "street-sweeping/standard",
+		key: "street-sweeping",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Crews sweep daily and twice where crowds pass, clearing more than an untaught city drops. */
+	"street-sweeping/intensive": {
+		id: "street-sweeping/intensive",
+		key: "street-sweeping",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Half the bins foot traffic calls for, so more litter reaches the street. */
+	"litter-bins/few": {
+		id: "litter-bins/few",
+		key: "litter-bins",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** A bin for about every 150 people walking a district. */
+	"litter-bins/enough": {
+		id: "litter-bins/enough",
+		key: "litter-bins",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Half again as many bins as foot traffic calls for, so less reaches the street. */
+	"litter-bins/many": {
+		id: "litter-bins/many",
+		key: "litter-bins",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** Lessons in schools and campaigns in the street teach residents to keep litter off it, over years. */
+	"litter-campaign/on": {
+		id: "litter-campaign/on",
+		key: "litter-campaign",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
+	},
+	/** No campaign; residents keep the habit they have, worn down by the litter they live among. */
+	"litter-campaign/off": {
+		id: "litter-campaign/off",
+		key: "litter-campaign",
+		power: "urban-services",
+		enactment: "decree",
+		parameters: {},
 	},
 	/** Rides cost nothing; the operator pays every line's running cost from its own account. */
 	"transit-fares/free": {

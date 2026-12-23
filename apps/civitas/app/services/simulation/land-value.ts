@@ -62,6 +62,26 @@ export interface LandEffect {
 /** Share of its effect a full landfill or dump keeps on land value once it takes no more. */
 const CLOSED_SITE_STRENGTH = 0.5;
 
+/** How much of uncollected waste's toll on land value a fully littered street takes. */
+export const LITTER_LAND_SHARE = 1 / 3;
+
+/**
+ * Each district's dirt as land value feels it: uncollected waste, or litter at a third of its
+ * weight where that is worse, so a street both littered and buried counts once.
+ */
+function streetDirt(world: World): Map<string, number> {
+	let dirt = new Map<string, number>();
+	if (wasteCollected(world)) {
+		for (let [district, value] of Object.entries(world.data.waste?.dirt ?? {})) {
+			dirt.set(district, value);
+		}
+	}
+	for (let [district, value] of Object.entries(world.data.litter?.dirt ?? {})) {
+		dirt.set(district, Math.max(dirt.get(district) ?? 0, value * LITTER_LAND_SHARE));
+	}
+	return dirt;
+}
+
 /** Steps a district's dirt is rounded to before it lowers land value, so a day's drift restamps nothing. */
 const DIRT_STEPS = 10;
 
@@ -654,14 +674,12 @@ function fixedSources(world: World): Map<string, Found> {
 			rect(kind, building, building.id, full ? CLOSED_SITE_STRENGTH : 1);
 		}
 	}
-	if (wasteCollected(world)) {
-		for (let [district, dirt] of Object.entries(world.data.waste?.dirt ?? {})) {
-			let strength = Math.round(dirt * DIRT_STEPS) / DIRT_STEPS;
-			if (strength <= 0) continue;
-			let area = districtRect(world, Number(district));
-			let key = sourceKey("dirty", `d${district}`, strength, area, area.width * area.height);
-			sources.set(key, { kind: "dirty", strength, tiles: () => rectPoints(area) });
-		}
+	for (let [district, dirt] of streetDirt(world)) {
+		let strength = Math.round(dirt * DIRT_STEPS) / DIRT_STEPS;
+		if (strength <= 0) continue;
+		let area = districtRect(world, Number(district));
+		let key = sourceKey("dirty", `d${district}`, strength, area, area.width * area.height);
+		sources.set(key, { kind: "dirty", strength, tiles: () => rectPoints(area) });
 	}
 	for (let [id, share] of Object.entries(world.data.sanitationOverflow?.buildings ?? {})) {
 		let building = world.data.buildings[id];

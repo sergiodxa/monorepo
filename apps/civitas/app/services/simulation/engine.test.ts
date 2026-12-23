@@ -121,6 +121,7 @@ describe("time", () => {
 			"governance",
 			"fuel",
 			"sanitation",
+			"litter",
 			"history",
 		]);
 	});

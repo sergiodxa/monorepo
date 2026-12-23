@@ -206,6 +206,11 @@ export interface GameSettings {
 	 * beside their rent; saves from before it levy none.
 	 */
 	propertyTax: "levied" | "none";
+	/**
+	 * Whether people drop litter where they walk, which sweeping, bins and a taught habit keep off
+	 * the streets; saves from before it play without it.
+	 */
+	streetLitter: "simulated" | "off";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -346,6 +351,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("wasteTolerance", "government", "ADR-057", ["by-class", "everyone"]),
 	choice("landValuation", "land", "ADR-015", ["rent-paid", "list-rent"]),
 	choice("propertyTax", "government", "ADR-031", ["levied", "none"]),
+	choice("streetLitter", "government", "ADR-065", ["simulated", "off"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -414,6 +420,7 @@ const REALISTIC: GameSettings = {
 	wasteTolerance: "by-class",
 	landValuation: "rent-paid",
 	propertyTax: "levied",
+	streetLitter: "simulated",
 };
 
 /**

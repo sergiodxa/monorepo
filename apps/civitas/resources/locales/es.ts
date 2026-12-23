@@ -1001,6 +1001,7 @@ export default {
 		propertyTax: "Impuesto inmobiliario",
 		waste: "Recolección de residuos",
 		commuteOpinion: "Los vecinos juzgan su viaje al trabajo",
+		streetLitter: "Basura en la calle",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -1139,6 +1140,10 @@ export default {
 		waste: {
 			collected: "La ciudad la recoge y la dispone",
 			off: "No hay que pensar en eso",
+		},
+		streetLitter: {
+			simulated: "La gente la tira donde camina; barrido, cestos y costumbre la sacan",
+			off: "Las calles se mantienen limpias solas",
 		},
 		commuteOpinion: {
 			judged: "Por los minutos que tardan en llegar al trabajo",
@@ -1340,8 +1345,59 @@ export default {
 			"school-transport": "Transporte escolar",
 			"fuel-pricing": "Impuesto o subsidio al combustible",
 			"transit-fares": "Boleto de colectivo",
+			"street-sweeping": "Barrido de calles",
+			"litter-bins": "Cestos de basura",
+			"litter-campaign": "Campaña de limpieza",
 		},
 		catalog: {
+			"street-sweeping": {
+				none: {
+					name: "Sin barrido",
+					description: "Nadie barre las calles, y lo que la gente tira queda ahí.",
+				},
+				basic: {
+					name: "Barrido básico",
+					description:
+						"Las cuadrillas barren las calles más transitadas algunas veces por semana y sacan cerca de la mitad de lo que se tira.",
+				},
+				standard: {
+					name: "Barrido normal",
+					description:
+						"Las cuadrillas barren toda calle por la que se camina, lo bastante seguido para una ciudad sin costumbre.",
+				},
+				intensive: {
+					name: "Barrido intensivo",
+					description:
+						"Las cuadrillas barren a diario, dos veces donde pasa mucha gente, y sacan más de lo que tira una ciudad sin costumbre.",
+				},
+			},
+			"litter-bins": {
+				few: {
+					name: "Pocos cestos",
+					description:
+						"La mitad de los cestos que pide la gente que camina, así que más basura termina en la calle.",
+				},
+				enough: {
+					name: "Cestos suficientes",
+					description: "Un cesto cada unas 150 personas que caminan un distrito.",
+				},
+				many: {
+					name: "Muchos cestos",
+					description: "La mitad más de los cestos que pide la gente que camina.",
+				},
+			},
+			"litter-campaign": {
+				on: {
+					name: "Campaña por calles limpias",
+					description:
+						"Clases en las escuelas y campañas en la calle enseñan a no tirar basura. Lleva años, y se paga con el barrido que una ciudad grande ya no necesita.",
+				},
+				off: {
+					name: "Sin campaña",
+					description:
+						"Los vecinos mantienen la costumbre que tienen, que se desgasta con la basura entre la que viven.",
+				},
+			},
 			"transit-fares": {
 				flat: {
 					name: "Boleto único",
@@ -1731,6 +1787,7 @@ export default {
 			streets: "Calles",
 			waste: "Recolección de residuos",
 			commute: "Viaje al trabajo",
+			litter: "Basura en la calle",
 			vetoes: "Vetos",
 		},
 		notice: {
@@ -1876,6 +1933,10 @@ export default {
 			far: ".input {$districts :number}\n.match $districts\none {{Los vecinos de un distrito ({$people} personas) tardan {$minutes} min en llegar al trabajo aun con las calles vacías, más de los {$expected} que esperan.}}\n* {{Los vecinos de {$districts} distritos ({$people} personas) tardan hasta {$minutes} min en llegar al trabajo aun con las calles vacías, más de los {$expected} que esperan.}}",
 			jammed:
 				".input {$districts :number}\n.match $districts\none {{Los atascos llevan el viaje al trabajo de un distrito ({$people} personas) a {$minutes} min, {$jammed} de ellos parados en el tránsito, más de los {$expected} que esperan.}}\n* {{Los atascos llevan el viaje al trabajo de {$districts} distritos ({$people} personas) a hasta {$minutes} min, {$jammed} de ellos parados en el tránsito, más de los {$expected} que esperan.}}",
+		},
+		litter: {
+			"dirty-street":
+				".input {$cause :string}\n.match $cause\nunder-swept {{{$street} es la calle más sucia ({$dirt}): los barrenderos no dan abasto.}}\nno-bins {{{$street} es la calle más sucia ({$dirt}): faltan cestos.}}\nhabit {{{$street} es la calle más sucia ({$dirt}): los vecinos tiran más que antes.}}\n* {{{$street} es la calle más sucia ({$dirt}): la gente que pasa tira más de lo que las cuadrillas levantan.}}",
 		},
 		waste: {
 			backlog:
@@ -2145,6 +2206,9 @@ export default {
 			"generation-gas": "gas para generar electricidad",
 			"commuting-fuel": "combustible de viajes al trabajo",
 			"transit-fares": "boletos de colectivo",
+			"street-sweeping": "barrido de calles",
+			"litter-bins": "cestos de basura",
+			"litter-campaign": "campaña de limpieza",
 			"transit-wages": "choferes de colectivo",
 			"transit-maintenance": "mantenimiento y gastos de colectivos",
 			"transit-fuel": "combustible de colectivos",

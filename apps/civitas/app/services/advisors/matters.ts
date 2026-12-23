@@ -348,6 +348,12 @@ export const MATTERS = {
 		levels: OPEN_AND_LASTING,
 		params: { people: "count", dirty: "share" },
 	},
+	"planning.litter": {
+		advisor: "planning",
+		tone: "warning",
+		levels: ALL_LEVELS,
+		params: { street: "name", cause: "name", dirt: "share" },
+	},
 	"planning.waste-uncollected": {
 		advisor: "planning",
 		tone: "warning",
@@ -823,6 +829,7 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"renewal.worth-it": ["treasury.renovation-pays"],
 	"finance.running-cost": ["treasury.running-cost"],
 	"waste.backlog": ["planning.waste-uncollected"],
+	"litter.dirty-street": ["planning.litter"],
 	"commute.far": [],
 	"commute.jammed": [],
 	"migration.left.waste-uncollected": ["planning.leaving-waste"],
@@ -833,6 +840,9 @@ export const MESSAGE_MATTERS: Readonly<Record<ReportId, ReadonlyArray<MatterId>>
 	"transit.line-empty": ["streets.bus-empty"],
 	"transit.line-late": ["streets.bus-late"],
 };
+
+/** Litter at which the dirtiest street's matter turns severe. */
+const SEVERE_LITTER = 0.4;
 
 /** A matter an engine report raises, with the figures its lines quote. */
 export interface Raised {
@@ -1096,6 +1106,8 @@ function raisedByUtilities(report: Message): ReadonlyArray<Raised> | null {
 			let { districts, days } = report.params;
 			return [raise("planning.waste-uncollected", days > WASTE_BURNING_DAYS, { districts, days })];
 		}
+		case "litter.dirty-street":
+			return [raise("planning.litter", report.params.dirt >= SEVERE_LITTER, { ...report.params })];
 		case "migration.left.waste-uncollected":
 			return [raise("planning.leaving-waste", false, { ...report.params })];
 		case "waste.site-filling": {

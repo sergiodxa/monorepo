@@ -114,6 +114,7 @@ import type {
 	WorldStateV71,
 	WorldStateV72,
 	WorldStateV73,
+	WorldStateV74,
 } from "./types";
 import type {
 	Utilities,
@@ -419,7 +420,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 70) return migrateState(migrateV70(state));
 	if (state.version === 71) return migrateState(migrateV71(state));
 	if (state.version === 72) return migrateState(migrateV72(state));
-	if (state.version === 73) return migrateV73(state);
+	if (state.version === 73) return migrateState(migrateV73(state));
+	if (state.version === 74) return migrateV74(state);
 	return state;
 }
 
@@ -483,6 +485,7 @@ const FIELD_REPAIRS: {
 	parcels: "optional",
 	travel: "optional",
 	waste: "optional",
+	litter: "optional",
 	sanitationGrace: "optional",
 	riverDredging: "optional",
 	riverBasin: "optional",
@@ -1177,7 +1180,7 @@ function migrateV72(state: WorldStateV72): WorldStateV73 {
  * Moves a version-73 save forward: no government levies a property tax, and land keeps its value
  * on every home renting at list price, as it did.
  */
-function migrateV73(state: WorldStateV73): WorldState {
+function migrateV73(state: WorldStateV73): WorldStateV74 {
 	let settings = {
 		...state.config.settings,
 		propertyTax: "none" as const,
@@ -1200,6 +1203,12 @@ function migrateV73(state: WorldStateV73): WorldState {
 		]),
 	);
 	return { ...state, version: 74, governments, config: { ...state.config, settings } };
+}
+
+/** Moves a version-74 save forward: it keeps playing without street litter. */
+function migrateV74(state: WorldStateV74): WorldState {
+	let settings = { ...state.config.settings, streetLitter: "off" as const };
+	return { ...state, version: 75, config: { ...state.config, settings } };
 }
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
@@ -1731,7 +1740,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 74,
+				version: 75,
 				config,
 				content,
 				time: 0,

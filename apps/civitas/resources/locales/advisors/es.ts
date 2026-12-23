@@ -1028,6 +1028,23 @@ export default {
 				advice:
 					"Los que se quedan piden que vuelvan los camiones; las familias vuelven cuando las calles están limpias.",
 			},
+			litter: {
+				first: {
+					a: "Los vecinos de {$street} dicen que la basura en la calle empeora cada semana. El barrido básico alcanzaba cuando éramos un pueblo.",
+					b: "{$street} es la calle más sucia del pueblo: envoltorios, latas, de todo.",
+					c: "En {$street} los envoltorios y las latas se juntan más rápido de lo que las cuadrillas los levantan.",
+				},
+				lasting: {
+					a: "{$street} sigue siendo la calle más sucia del pueblo.",
+					b: "Hace meses que nadie barre bien {$street}, dicen los comerciantes.",
+				},
+				severe: {
+					a: "{$street} está tapada de basura. La gente se cruza a la otra vereda.",
+					b: "Los comerciantes de {$street} ya barren su propia puerta; el resto no lo toca nadie.",
+				},
+				advice:
+					".input {$cause :string}\n.match $cause\nunder-swept {{Las cuadrillas piden más barrido donde camina la gente; una campaña por calles limpias haría, en unos años, que hiciera falta menos.}}\nno-bins {{Las cuadrillas piden más cestos: la gente tira donde no tiene dónde tirar.}}\nhabit {{Barrer más ayudaría hoy; la costumbre solo la cambian las escuelas y una campaña, y lleva años.}}\n* {{La gente que pasa tira más de lo que las cuadrillas levantan: más barrido en esa calle, o cestos a lo largo.}}",
+			},
 			"waste-uncollected": {
 				first: {
 					a: ".input {$districts :number}\n.match $districts\none {{En un distrito las bolsas están en la esquina hace {$days} días. Los vecinos quieren saber cuándo pasa el camión.}}\n* {{En {$districts} distritos se juntan bolsas en las esquinas; en el peor hay {$days} días de basura esperando.}}",

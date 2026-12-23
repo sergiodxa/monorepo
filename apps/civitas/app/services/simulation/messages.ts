@@ -81,6 +81,7 @@ export const MESSAGES = {
 	"migration.arrived": { people: "count", kept: "currency", region: "currency" },
 	"finance.running-cost": { building: "building", cost: "currency", surplus: "currency" },
 	"waste.backlog": { districts: "count", tonnes: "number", days: "number" },
+	"litter.dirty-street": { street: "name", cause: "name", dirt: "share" },
 	"commute.far": { districts: "count", people: "count", minutes: "number", expected: "number" },
 	"commute.jammed": {
 		districts: "count",

@@ -492,6 +492,26 @@ day and a month's running cost at that intake, and each sorting plant and incine
 against capacity, monthly cost and the tonnes a day it keeps out of the landfill, with a plant's
 monthly material sales and an incinerator's smoke and power.
 
+## Street litter (monthly, [ADR-065](../../../docs/adr/civitas/ADR-065-street-litter.md))
+
+Under `streetLitter: simulated`, each district's foot traffic (residents, half its workers, twice
+the riders boarding at its stops) drops litter, settling towards how crowded it is (people over
+people plus 8,000). Sweeping (`street-sweeping/none|basic|standard|intensive`) clears 0, ½, 1 or
+1.4 of what an untaught city drops; bins (`litter-bins/few|enough|many`) change what is dropped
+by 1.3, 1 or 0.85, and litter already there draws up to half again as much. Each month a
+district moves 40% of the way to its level. Residents' habit cuts what they drop by up to 60%
+or adds up to 60%; it moves halfway to its target in 5 years rising and 8 falling. The target is
+one half, rising towards 0.85 with `litter-campaign/on` in proportion to children enrolled in
+staffed schools, and lowered by up to 0.3 by the litter residents live among. Urban services pays
+`street-sweeping` (a basic wage plus a fifth for every 1,500 people walking the city,
+by level), `litter-bins` (400 a bin, one per 150 people walking, renewed every ten years) and
+`litter-campaign` (4 per resident a year). Land value counts a third of a district's litter as
+dirt where that is worse than its uncollected waste; approval judges the litter above uncollected
+waste at a fifth of the streets' share. The report gives the costs, the habit and its target, and
+the month the campaign will have saved more sweeping than it cost, what every level would cost, each district's crews and bins against what it needs, and each road segment's litter. From 15% litter, Why? names
+the busiest street of the dirtiest district and its cause (`litter.dirty-street`) and the
+planning advisor raises `planning.litter`, severe from 40%.
+
 ## Hazards (daily)
 
 The `hazards` system runs daily in the settle phase and draws storms and surges on each month's

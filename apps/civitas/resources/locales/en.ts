@@ -983,6 +983,7 @@ export default {
 		propertyTax: "Property tax",
 		waste: "Waste collection",
 		commuteOpinion: "Residents judge their commute",
+		streetLitter: "Street litter",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -1103,6 +1104,10 @@ export default {
 		waste: {
 			collected: "The city collects and disposes of it",
 			off: "Nobody has to think about it",
+		},
+		streetLitter: {
+			simulated: "People drop it where they walk; sweeping, bins and habit keep it off",
+			off: "Streets stay clean on their own",
 		},
 		commuteOpinion: {
 			judged: "By the minutes it takes them to get to work",
@@ -1304,8 +1309,58 @@ export default {
 			"school-transport": "School transport",
 			"fuel-pricing": "Fuel tax or subsidy",
 			"transit-fares": "Bus fares",
+			"street-sweeping": "Street sweeping",
+			"litter-bins": "Litter bins",
+			"litter-campaign": "Litter campaign",
 		},
 		catalog: {
+			"street-sweeping": {
+				none: {
+					name: "No sweeping",
+					description: "Nobody sweeps the streets, and what people drop stays.",
+				},
+				basic: {
+					name: "Basic sweeping",
+					description:
+						"Crews sweep the busiest streets a few times a week and clear about half of what is dropped.",
+				},
+				standard: {
+					name: "Standard sweeping",
+					description: "Crews sweep every street people walk, often enough for an untaught city.",
+				},
+				intensive: {
+					name: "Intensive sweeping",
+					description:
+						"Crews sweep daily, twice where crowds pass, clearing more than an untaught city drops.",
+				},
+			},
+			"litter-bins": {
+				few: {
+					name: "Few bins",
+					description:
+						"Half the bins foot traffic calls for, so more litter ends up on the street.",
+				},
+				enough: {
+					name: "Enough bins",
+					description: "A bin for about every 150 people walking a district.",
+				},
+				many: {
+					name: "Many bins",
+					description: "Half again as many bins as foot traffic calls for.",
+				},
+			},
+			"litter-campaign": {
+				on: {
+					name: "Clean-streets campaign",
+					description:
+						"Lessons in schools and campaigns in the street teach residents to keep litter off it. It takes years, and pays back in sweeping a big city no longer needs.",
+				},
+				off: {
+					name: "No campaign",
+					description:
+						"Residents keep the habit they have, worn down by the litter they live among.",
+				},
+			},
 			"transit-fares": {
 				flat: {
 					name: "Flat fare",
@@ -1694,6 +1749,7 @@ export default {
 			streets: "Streets",
 			waste: "Waste collection",
 			commute: "Commute",
+			litter: "Street litter",
 			vetoes: "Vetoes",
 		},
 		notice: {
@@ -1835,6 +1891,10 @@ export default {
 			far: ".input {$districts :number}\n.match $districts\none {{Residents of one district ({$people} people) take {$minutes} min to get to work even on empty roads, beyond the {$expected} they expect.}}\n* {{Residents of {$districts} districts ({$people} people) take up to {$minutes} min to get to work even on empty roads, beyond the {$expected} they expect.}}",
 			jammed:
 				".input {$districts :number}\n.match $districts\none {{Jams make one district's commute ({$people} people) {$minutes} min, {$jammed} of them stuck in traffic, beyond the {$expected} they expect.}}\n* {{Jams make {$districts} districts' commutes ({$people} people) up to {$minutes} min, {$jammed} of them stuck in traffic, beyond the {$expected} they expect.}}",
+		},
+		litter: {
+			"dirty-street":
+				".input {$cause :string}\n.match $cause\nunder-swept {{{$street} is the most littered street ({$dirt}): the sweepers can't keep up.}}\nno-bins {{{$street} is the most littered street ({$dirt}): too few bins.}}\nhabit {{{$street} is the most littered street ({$dirt}): residents drop more than they used to.}}\n* {{{$street} is the most littered street ({$dirt}): the crowds there drop more than the crews clear.}}",
 		},
 		waste: {
 			backlog:
@@ -2099,6 +2159,9 @@ export default {
 			"generation-gas": "generation gas",
 			"commuting-fuel": "commuting fuel",
 			"transit-fares": "bus fares",
+			"street-sweeping": "street sweeping",
+			"litter-bins": "litter bins",
+			"litter-campaign": "litter campaign",
 			"transit-wages": "bus crews",
 			"transit-maintenance": "bus upkeep and overheads",
 			"transit-fuel": "bus fuel",

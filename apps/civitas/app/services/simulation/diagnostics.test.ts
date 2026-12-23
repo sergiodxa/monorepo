@@ -321,6 +321,7 @@ describe("diagnostics as observers", () => {
 		expect(changes.map((change) => change.key).sort()).toEqual([
 			"coast",
 			"development",
+			"litter",
 			"migration",
 			"riverQuality",
 			"utilities",

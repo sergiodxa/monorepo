@@ -1023,6 +1023,23 @@ export default {
 				advice:
 					"Those who stay ask for the trucks to come back; families come back once the streets are clean.",
 			},
+			litter: {
+				first: {
+					a: "Neighbours on {$street} say the litter there gets worse each week. Basic sweeping was enough while we were a village.",
+					b: "{$street} is the dirtiest street in town these days: wrappers, cans, the lot.",
+					c: "Wrappers and cans pile up along {$street} faster than the crews take them away.",
+				},
+				lasting: {
+					a: "{$street} is still the most littered street in town.",
+					b: "Nobody has swept {$street} properly in months, the shopkeepers say.",
+				},
+				severe: {
+					a: "{$street} is buried in litter. People cross to the other pavement.",
+					b: "The shopkeepers on {$street} sweep their own doorways now; the rest of it nobody touches.",
+				},
+				advice:
+					".input {$cause :string}\n.match $cause\nunder-swept {{The crews ask for more sweeping where people walk; a clean-streets campaign would, in years, make them need less.}}\nno-bins {{The crews ask for more bins: people drop what they have nowhere to throw.}}\nhabit {{Sweeping more would help today; only schools and a campaign change the habit, and that takes years.}}\n* {{The crowds there drop more than the crews clear: more sweeping on that street, or bins along it.}}",
+			},
 			"waste-uncollected": {
 				first: {
 					a: ".input {$districts :number}\n.match $districts\none {{In one district the bags have sat at the corners for {$days} days. The neighbours want to know when the truck is coming.}}\n* {{In {$districts} districts the bags are piling up at the corners; the worst has {$days} days of rubbish waiting.}}",

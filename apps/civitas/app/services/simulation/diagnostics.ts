@@ -15,6 +15,7 @@ import type { WellQuality } from "./groundwater";
 import type { HouseholdBudget } from "./households";
 import type { NitrateSources } from "./hydrology";
 import type { InlandCoast } from "./limits";
+import type { LitterReport } from "./litter";
 import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
 import type { CommuteOpinionReport, DistrictCommuteOpinion } from "./opinion";
@@ -26,6 +27,7 @@ import type { WasteReport } from "./waste";
 import { explainTransit } from "./bus-advice";
 import { message } from "./messages";
 import { CARE_WEIGHT, REPUTE_NOTICED, SCHOOL_WEIGHT, WASTE_WEIGHT } from "./service-pull";
+import { streetLabel } from "./streets";
 
 /** Why a zoned lot stays empty, checked in this order: the first that applies is its reason. */
 export type LotBlock = "no-road" | "site" | "no-demand" | "electricity" | "water" | "funds";
@@ -317,6 +319,8 @@ export interface Diagnostics {
 	waste: WasteReport | null;
 	/** The bus lines' last week and the corridor proposed for a line; null in a city without. */
 	transit: TransitReport | null;
+	/** The month's street litter; null in a game without it, until its first month. */
+	litter: LitterReport | null;
 	/** Residents' last judgement of their commute; null in a game that leaves it out. */
 	commute: CommuteOpinionReport | null;
 	/** The river's water at the day's noon; null without sanitation or a river. */
@@ -388,6 +392,7 @@ export function emptyDiagnostics(): Diagnostics {
 		fuel: null,
 		openings: [],
 		waste: null,
+		litter: null,
 		commute: null,
 		transit: null,
 		riverQuality: null,
@@ -428,6 +433,16 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		messages.push(message("finance.running-cost", { ...opening }));
 	}
 	if (diagnostics.waste != null) messages.push(...explainWaste(diagnostics.waste));
+	let dirtiest = diagnostics.litter?.dirtiest;
+	if (dirtiest != null) {
+		messages.push(
+			message("litter.dirty-street", {
+				street: streetLabel(dirtiest),
+				cause: dirtiest.cause,
+				dirt: dirtiest.dirt,
+			}),
+		);
+	}
 	if (diagnostics.commute != null) messages.push(...explainCommute(diagnostics.commute));
 	if (diagnostics.transit != null) messages.push(...explainTransit(diagnostics.transit));
 	for (let candidate of diagnostics.renewal) {

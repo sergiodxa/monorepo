@@ -16,6 +16,7 @@ import { careAccess } from "./care-kinds";
 import { commuteMinutes } from "./commute";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
+import { litterShare } from "./litter";
 import { BROKEN_CONDITION, POTHOLE_CONDITION } from "./reliability";
 import { monthlyVehicleKm, pavementCondition } from "./road-wear";
 import { TAX_REASONS } from "./taxes";
@@ -32,7 +33,8 @@ export type ComponentId =
 	| "clinics"
 	| "streets"
 	| "waste"
-	| "commute";
+	| "commute"
+	| "litter";
 
 /** One judged outcome: this month's value, what residents expected, and how satisfied they are. */
 export interface Component {
@@ -86,6 +88,7 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
 	streets: 0.05,
 	waste: 0.05,
 	commute: 0.05,
+	litter: 0.05,
 };
 
 /**
@@ -93,7 +96,7 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
  * streets to whoever owns them.
  */
 export const COMPONENT_POWER: Readonly<
-	Record<Exclude<ComponentId, "income" | "streets" | "waste" | "commute">, Power>
+	Record<Exclude<ComponentId, "income" | "streets" | "waste" | "commute" | "litter">, Power>
 > = {
 	employment: "urban-planning",
 	affordability: "urban-planning",
@@ -119,6 +122,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		streets: 1,
 		waste: 1,
 		commute: 1,
+		litter: 1,
 	},
 	{
 		income: 1,
@@ -131,6 +135,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		streets: 1,
 		waste: 1,
 		commute: 1,
+		litter: 1,
 	},
 	{
 		income: 1,
@@ -143,6 +148,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		streets: 1,
 		waste: 1,
 		commute: 1,
+		litter: 1,
 	},
 	{
 		income: 1,
@@ -155,6 +161,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		streets: 0.7,
 		waste: 1,
 		commute: 0.3,
+		litter: 1,
 	},
 	{
 		income: 1,
@@ -167,6 +174,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		streets: 0.4,
 		waste: 1,
 		commute: 0.1,
+		litter: 1,
 	},
 ];
 
@@ -313,7 +321,9 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 
 /** Satisfaction with an outcome against its expectation: a logistic of the scaled gap. */
 export function satisfaction(id: ComponentId, outcome: number, expectation: number): number {
-	if (id === "streets" || id === "waste") return streetsSatisfaction(outcome, expectation);
+	if (id === "streets" || id === "waste" || id === "litter") {
+		return streetsSatisfaction(outcome, expectation);
+	}
 	if (id === "commute") return commuteSatisfaction(outcome, expectation);
 	let gap =
 		id === "income"
@@ -371,7 +381,7 @@ function attribution(world: World, ids: ComponentId[]): Map<string, Map<Componen
 			for (let [government, weight] of incomeShares(world)) add(government, id, weight);
 			continue;
 		}
-		if (id === "streets" || id === "waste" || id === "commute") continue;
+		if (id === "streets" || id === "waste" || id === "commute" || id === "litter") continue;
 		let holder = holderOf(world.data, world.municipality, COMPONENT_POWER[id]);
 		if (holder !== null) add(holder.id, id, 1);
 	}
@@ -403,7 +413,12 @@ function judgeStreets(world: World): Map<string, { component: Component; share: 
 }
 
 /** Components judged against perfect service, each taking its own share of approval. */
-const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste", "commute"];
+const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = [
+	"streets",
+	"waste",
+	"commute",
+	"litter",
+];
 
 /** Share of the streets' share of approval a city's waste collection takes. */
 export const WASTE_SHARE_OF_STREETS = 0.6;
@@ -447,6 +462,32 @@ function judgeWaste(
 	let sorted = world.data.waste.sorted ?? 0;
 	let pleased = Math.min(1, satisfaction("waste", now, 1) + RECYCLING_PRAISE * sorted);
 	let component = { outcome: now, expectation: 1, satisfaction: pleased };
+	return { government: holder.id, component, share };
+}
+
+/** Share of the streets' share of approval street litter takes: a third of waste's. */
+export const LITTER_SHARE_OF_STREETS = 0.2;
+
+/**
+ * Street litter as residents live with it, judged against clean streets for the government
+ * holding urban services: only the litter above any uncollected waste counts, so a street both
+ * littered and buried is judged once, as waste; none in a game without litter.
+ */
+function judgeLitter(
+	world: World,
+): { government: string; component: Component; share: number } | null {
+	let litter = world.data.litter;
+	if (litter === undefined) return null;
+	let holder = holderOf(world.data, world.municipality, "urban-services");
+	let share = LITTER_SHARE_OF_STREETS * streetsShare(world.data.stats.population);
+	if (holder === null || share <= 0) return null;
+	let buried = wasteCollected(world) ? (world.data.waste?.dirt ?? {}) : {};
+	let above: Record<string, number> = {};
+	for (let [district, dirt] of Object.entries(litter.dirt)) {
+		above[district] = Math.max(0, dirt - (buried[district] ?? 0));
+	}
+	let outcome = 1 - litterShare(world, above);
+	let component = { outcome, expectation: 1, satisfaction: satisfaction("litter", outcome, 1) };
 	return { government: holder.id, component, share };
 }
 
@@ -660,6 +701,12 @@ export function updateOpinion(world: World): void {
 		components.set("commute", commute.share);
 		attributed.set(commute.government, components);
 	}
+	let litter = judgeLitter(world);
+	if (litter !== null) {
+		let components = attributed.get(litter.government) ?? new Map<ComponentId, number>();
+		components.set("litter", litter.share);
+		attributed.set(litter.government, components);
+	}
 	for (let [government, components] of [...attributed].sort(([a], [b]) => a.localeCompare(b))) {
 		let own = streets.get(government);
 		let judgedHere = own === undefined ? { ...judged } : { ...judged, streets: own.component };
@@ -667,6 +714,7 @@ export function updateOpinion(world: World): void {
 		if (commute !== null && commute.government === government) {
 			judgedHere.commute = commute.component;
 		}
+		if (litter !== null && litter.government === government) judgedHere.litter = litter.component;
 		let approval = approvalOf(cohorts, components, judgedHere);
 		if (approval === null) continue;
 		let penalty = vetoPenalty(world, government);

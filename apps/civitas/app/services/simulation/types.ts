@@ -26,6 +26,7 @@ import type { Aquifer, RiverMonth } from "./hydrology";
 import type { Parcel } from "./land";
 import type { LayerData } from "./layer";
 import type { Bill, Chamber } from "./legislature";
+import type { LitterState } from "./litter";
 import type { Neighbourhood } from "./neighbourhoods";
 import type { ComponentId, Opinion } from "./opinion";
 import type { PolicySet } from "./policies";
@@ -89,7 +90,10 @@ type SettingsBeforeWageLevel = Omit<SettingsBeforeWasteTolerance, "wageLevel">;
 type SettingsBeforeWasteTolerance = Omit<SettingsBeforePropertyTax, "wasteTolerance">;
 
 /** The settings of a save from before the property tax and land valued on the rent paid. */
-type SettingsBeforePropertyTax = Omit<GameSettings, "propertyTax" | "landValuation">;
+type SettingsBeforePropertyTax = Omit<SettingsBeforeLitter, "propertyTax" | "landValuation">;
+
+/** The settings of a save from before street litter. */
+type SettingsBeforeLitter = Omit<GameSettings, "streetLitter">;
 
 /** The settings of a save from before waste trucks wore the roads. */
 type SettingsBeforeTruckWear = Omit<SettingsBeforeWageLevel, "truckWear">;
@@ -703,7 +707,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 74;
+	version: 75;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -730,6 +734,8 @@ export interface WorldState {
 	agreements: Record<string, Agreement>;
 	/** The city's waste, from the day it starts collecting; absent in a game without waste. */
 	waste?: WasteState;
+	/** Street litter and residents' habit; absent until the first month a game simulates it. */
+	litter?: LitterState;
 	/**
 	 * The minute a city that took up sanitation mid-game stops being spared its costs: until then
 	 * no lot waits for a sewer and overflow calls for no extra care. Absent in every other game.
@@ -2199,7 +2205,10 @@ export interface WorldStateV69 extends Omit<WorldState, "version" | "config"> {
 }
 
 /** A save from before the property tax: no government holds a property rate. */
-export interface WorldStateV73 extends Omit<WorldState, "version" | "config" | "governments"> {
+export interface WorldStateV73 extends Omit<
+	WorldState,
+	"version" | "config" | "governments" | "litter"
+> {
 	version: 73;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforePropertyTax };
 	governments: Record<
@@ -2212,6 +2221,12 @@ export interface WorldStateV73 extends Omit<WorldState, "version" | "config" | "
 export interface WorldStateV71 extends Omit<WorldState, "version" | "config"> {
 	version: 71;
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeWageLevel };
+}
+
+/** A save from before street litter: no litter state, and its settings lack the switch. */
+export interface WorldStateV74 extends Omit<WorldState, "version" | "config" | "litter"> {
+	version: 74;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeLitter };
 }
 
 /** A save from before waste was tolerated by class: everyone put up with it alike. */
@@ -2230,6 +2245,7 @@ export interface WorldStateV70 extends Omit<WorldState, "version" | "roads" | "c
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV74
 	| WorldStateV73
 	| WorldStateV72
 	| WorldStateV71
