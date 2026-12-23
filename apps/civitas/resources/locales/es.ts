@@ -394,6 +394,8 @@ export default {
 			"Trata lo que llevan las cloacas de la ciudad antes de que llegue al agua. Los barrios densos son los primeros en necesitarlo.",
 	},
 	sewerage: {
+		works:
+			".input {$count :number}\n.match $count\none {{Tratamiento · {$count} opción}}\n* {{Tratamiento · {$count} opciones}}",
 		lifts:
 			".input {$count :number}\n.match $count\none {{Bombeo cloacal · {$count} barrio}}\n* {{Bombeo cloacal · {$count} barrios}}",
 		river: "Río",
@@ -437,6 +439,12 @@ export default {
 		siteLabel: "Lugar que queda",
 	},
 	sewers: {
+		worksWhy:
+			"Dónde tratar las cloacas: junto a la descarga o más lejos de las casas, con el caño hasta ahí incluido.",
+		worksCheapest: "La más barata a diez años",
+		worksWhere: "A {$km} km de la descarga · trata {$capacity} m³ por día",
+		worksPrice: "Cuesta {$cost} · {$tenYears} en diez años",
+		worksParts: "Obra {$construction} · terreno {$land} · caño {$main} · {$monthly} por mes",
 		liftsWhy:
 			"Estas casas quedan más bajas que la descarga: sus cloacas solo llegan con una estación de bombeo.",
 		liftHomes:

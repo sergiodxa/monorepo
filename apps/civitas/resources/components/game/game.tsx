@@ -1519,8 +1519,8 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		event.preventDefault();
 		if (view === null) return;
 		let form = event.target as HTMLFormElement;
-		let lift = liftCommand(view, form);
-		if (lift !== null) return execute(lift);
+		let placement = placeCommand(view, form);
+		if (placement !== null) return execute(placement);
 		if (form.dataset.action === "place-outfall") {
 			form.closest<HTMLElement>("[popover]")?.hidePopover();
 			return choose("build:sewageOutfall");
@@ -1534,14 +1534,20 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		});
 	}
 
-	/** The lift station a lift offer's form places at its site; null for any other form. */
-	function liftCommand(world: WorldView, form: HTMLFormElement | null): Command | null {
-		if (form?.dataset.lift === undefined) return null;
+	/**
+	 * The building a lift or treatment offer's form places at its site, laying its connection
+	 * when the form asks; null for any other form, or an offer with no site.
+	 */
+	function placeCommand(world: WorldView, form: HTMLFormElement | null): Command | null {
+		if (form?.dataset.place === undefined) return null;
 		let data = new FormData(form);
+		let building = data.get("building");
 		let x = Number(data.get("x"));
 		let y = Number(data.get("y"));
-		if (data.get("x") === null || !Number.isFinite(x) || !Number.isFinite(y)) return null;
-		return { type: "place-building", actor: world.player, building: "liftStation", x, y };
+		if (typeof building !== "string" || data.get("x") === null) return null;
+		if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+		let connect = data.get("connect") === "true" ? { connect: true } : {};
+		return { type: "place-building", actor: world.player, building, x, y, ...connect };
 	}
 
 	/**
@@ -1550,7 +1556,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 */
 	function showSewerRun(event: Event) {
 		if (view === null || !(event.target instanceof Element)) return;
-		let lift = liftCommand(view, event.target.closest<HTMLFormElement>("form[data-lift]"));
+		let lift = placeCommand(view, event.target.closest<HTMLFormElement>("form[data-place]"));
 		let row = event.target.closest<HTMLElement>("[data-sewer-offer]");
 		let neighbourhood = row?.dataset.sewerOffer;
 		if (lift === null && neighbourhood === undefined) return;

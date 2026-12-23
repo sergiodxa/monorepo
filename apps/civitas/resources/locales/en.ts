@@ -384,6 +384,8 @@ export default {
 			"Treats what the city's sewers carry before it reaches the water. Dense neighbourhoods are the first to need it.",
 	},
 	sewerage: {
+		works:
+			".input {$count :number}\n.match $count\none {{Treatment · {$count} option}}\n* {{Treatment · {$count} options}}",
 		lifts:
 			".input {$count :number}\n.match $count\none {{Sewage lifting · {$count} neighbourhood}}\n* {{Sewage lifting · {$count} neighbourhoods}}",
 		river: "River",
@@ -426,6 +428,12 @@ export default {
 		siteLabel: "Room left",
 	},
 	sewers: {
+		worksWhy:
+			"Where to treat the sewage: beside the outfall or farther from homes, with the main to it included.",
+		worksCheapest: "Cheapest over ten years",
+		worksWhere: "{$km} km from the outfall · treats {$capacity} m³ a day",
+		worksPrice: "Costs {$cost} · {$tenYears} over ten years",
+		worksParts: "Works {$construction} · land {$land} · main {$main} · {$monthly} a month",
 		liftsWhy:
 			"These homes sit lower than the outfall: their sewers only reach it through a lift station.",
 		liftHomes:

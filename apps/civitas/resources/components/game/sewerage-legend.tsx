@@ -18,7 +18,13 @@ import type { Locale } from "./language";
 import type { SewageFate } from "./sewerage-view";
 
 import { hudSurface } from "./hud";
-import { LiftOffersPanel, OutfallFirst, SewerOffersPanel, namedOffers } from "./sewer-offers";
+import {
+	LiftOffersPanel,
+	OutfallFirst,
+	SewerOffersPanel,
+	WorksOffersPanel,
+	namedOffers,
+} from "./sewer-offers";
 import { RIVER_GRADES, RIVER_GRADE_COLORS, SEWAGE_COLORS, sewageCounts } from "./sewerage-view";
 
 /** The fates the legend lists, those of buildings that make sewage. */
@@ -120,6 +126,17 @@ export function SewerageLegend(
 							</span>
 						))}
 					</div>
+				)}
+				{offers?.works === undefined || offers.works.length === 0 ? null : (
+					<details
+						data-works
+						mix={css({ "& > summary": { cursor: "pointer", fontWeight: "700" } })}
+					>
+						<summary>{t("sewerage.works", { count: offers.works.length })}</summary>
+						<div mix={css({ paddingBlockStart: "0.375rem" })}>
+							<WorksOffersPanel locale={locale} offers={offers} />
+						</div>
+					</details>
 				)}
 				{offers?.outfall !== true || offers.lifts === undefined ? null : (
 					<details

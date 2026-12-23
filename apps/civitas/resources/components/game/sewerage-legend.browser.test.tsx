@@ -151,3 +151,51 @@ test("offers a lift station for homes below the outfall, and counts them under e
 		result.container.querySelector('[data-sewer-offer="nb-1"] [data-sewer-below]')!.textContent,
 	).toBe("12 casas quedan más bajas que la descarga");
 });
+
+test("compares the treatment works, cheapest over ten years first, each placing at its site", () => {
+	/** A works option at `distance` metres, with its price and ten-year total in centavos. */
+	function option(building: string, distance: number, cost: number, tenYears: number) {
+		return {
+			building,
+			site: { x: distance / 100, y: 3 },
+			distance,
+			capacity: 1500,
+			construction: cost - 100,
+			land: 60,
+			main: 40,
+			cost,
+			monthly: 1_000_00,
+			tenYears,
+		};
+	}
+	result = render(
+		<SewerageLegend
+			locale={SPANISH}
+			sewerage={SEWERAGE}
+			offers={{
+				neighbourhoods: {},
+				city: { length: 0, cost: 0, joined: true, waiting: 0 },
+				works: [
+					option("treatmentPlant", 0, 90_000_000, 210_000_000),
+					option("sewageLagoons", 2000, 40_000_000, 160_000_000),
+				],
+				outfall: true,
+			}}
+			names={{}}
+		/>,
+	);
+	let works = result.container.querySelector<HTMLDetailsElement>("[data-works]")!;
+	expect(works.querySelector("summary")!.textContent).toBe("Tratamiento · 2 opciones");
+	let rows = [...works.querySelectorAll<HTMLFormElement>("form[data-works]")];
+	expect(rows.map((row) => row.dataset.works)).toEqual(["sewageLagoons", "treatmentPlant"]);
+	expect(rows[0]!.querySelector("[data-works-cheapest]")).not.toBeNull();
+	expect(rows[1]!.querySelector("[data-works-cheapest]")).toBeNull();
+	expect(rows[0]!.textContent).toContain("A 2 km de la descarga");
+	let form = new FormData(rows[0]!);
+	expect([form.get("building"), form.get("x"), form.get("y"), form.get("connect")]).toEqual([
+		"sewageLagoons",
+		"20",
+		"3",
+		"true",
+	]);
+});
