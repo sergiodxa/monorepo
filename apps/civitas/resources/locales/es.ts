@@ -439,6 +439,9 @@ export default {
 		siteLabel: "Lugar que queda",
 	},
 	sewers: {
+		start: "Empezar a ocuparse de las cloacas",
+		startWhy:
+			"En esta partida todavía nadie lleva la cuenta de adónde van las cloacas. Si empezás, los pozos ciegos pueden desbordar y hacen falta cloacas y una planta, pero la ciudad tiene un año antes de que eso le cueste.",
 		worksWhy:
 			"Dónde tratar las cloacas: junto a la descarga o más lejos de las casas, con el caño hasta ahí incluido.",
 		worksCheapest: "La más barata a diez años",

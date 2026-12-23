@@ -428,6 +428,9 @@ export default {
 		siteLabel: "Room left",
 	},
 	sewers: {
+		start: "Start looking after the sewage",
+		startWhy:
+			"This game doesn't track where the sewage goes yet. Once you start, cesspits can overflow and the city needs sewers and treatment, but it has a year before any of that costs it.",
 		worksWhy:
 			"Where to treat the sewage: beside the outfall or farther from homes, with the main to it included.",
 		worksCheapest: "Cheapest over ten years",

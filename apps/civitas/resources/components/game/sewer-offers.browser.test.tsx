@@ -15,7 +15,7 @@ import { afterEach, expect, test } from "vitest";
 import type { SewerOffers } from "~/app/services/simulation/commands";
 
 import { localeFor } from "./language";
-import { SewerOffersPanel, namedOffers } from "./sewer-offers";
+import { SanitationStart, SewerOffersPanel, namedOffers } from "./sewer-offers";
 
 import "@sdxc/ui/reset.css";
 import "~/resources/css/colors.css";
@@ -116,4 +116,14 @@ test("leaves out a neighbourhood with no street left to sewer", () => {
 		},
 	};
 	expect(namedOffers(offers, NAMES).map((offer) => offer.neighbourhood)).not.toContain("nb-3");
+});
+
+test("offers an older game the start of sanitation, saying the city has a year before it costs", () => {
+	result = render(<SanitationStart locale={localeFor("es")} />);
+
+	let form = result.container.querySelector<HTMLFormElement>("form[data-sanitation-start]")!;
+	expect(form.textContent).toContain("un año");
+	expect(form.querySelector<HTMLButtonElement>("button[type=submit]")!.textContent).toBe(
+		"Empezar a ocuparse de las cloacas",
+	);
 });

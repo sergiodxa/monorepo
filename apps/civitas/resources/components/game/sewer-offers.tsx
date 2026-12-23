@@ -257,6 +257,34 @@ function WorksRow(handle: Handle<{ locale: Locale; option: WorksOption; cheapest
 }
 
 /**
+ * The offer to take up sanitation in a game that started without it: what changes and the year
+ * the city is spared what it costs, with a button the page sends as `start-sanitation`.
+ */
+export function SanitationStart(handle: Handle<{ locale: Locale }>) {
+	return () => {
+		let { t } = handle.props.locale;
+		return (
+			<form
+				data-sanitation-start
+				mix={css({
+					display: "grid",
+					gap: "0.375rem",
+					justifyItems: "start",
+					margin: "0",
+					fontSize: "0.75rem",
+					maxInlineSize: "22rem",
+				})}
+			>
+				<span>{t("sewers.startWhy")}</span>
+				<Button type="submit" size="sm">
+					{t("sewers.start")}
+				</Button>
+			</form>
+		);
+	};
+}
+
+/**
  * The line that comes first while the city has no outfall, with a button that picks the outfall
  * tool; the form carries `data-action="place-outfall"` so the page tells it from an offer.
  */

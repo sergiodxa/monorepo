@@ -217,7 +217,7 @@ import {
 	savedFromBytes,
 	savedFromFile,
 } from "./save-store";
-import { SewerOffersPanel } from "./sewer-offers";
+import { SanitationStart, SewerOffersPanel } from "./sewer-offers";
 import { SewerageLegend } from "./sewerage-legend";
 import { dayTurned } from "./sewerage-view";
 import { ShapePanel } from "./shape-panel";
@@ -1608,6 +1608,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		execute({ type: "start-waste-collection", actor: view.player });
 	}
 
+	/** Takes up sanitation in a game that started without it, from the sewer section's offer. */
+	function startSanitation(event: SubmitEvent) {
+		event.preventDefault();
+		if (view === null) return;
+		execute({ type: "start-sanitation", actor: view.player });
+	}
+
 	/** Lays sewers under the unsewered streets of the neighbourhood the offer names, or the city's. */
 	function sewerNeighbourhood(event: SubmitEvent) {
 		event.preventDefault();
@@ -2948,6 +2955,18 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 															offers={sewerOffers}
 															names={view.neighbourhoods}
 														/>
+													</div>
+												)}
+												{network.id !== "sewer" ||
+												view === null ||
+												view.settings.sanitation === "modelled" ? null : (
+													<div
+														mix={[
+															css({ display: "contents" }),
+															on("submit", (event) => startSanitation(event)),
+														]}
+													>
+														<SanitationStart locale={locale} />
 													</div>
 												)}
 												{network.designs.map((design) => (
