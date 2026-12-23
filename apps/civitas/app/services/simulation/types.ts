@@ -753,6 +753,11 @@ export interface WorldState {
 	/** Canals dug on the map, each with its mouths and since when its water is still; absent before any. */
 	canals?: Canal[];
 	/**
+	 * Retaining walls by tile as `y × width + x`: a mask of the sides they stand on, north 1, east
+	 * 2, south 4, west 8. Absent before any, since natural ground steep enough has none.
+	 */
+	walls?: Record<string, number>;
+	/**
 	 * The buildings whose cesspit overflowed at the day's noon reading, each with the share of its
 	 * sewage it spilled in tenths, so land beside them is priced alike in a running and a loaded game.
 	 */

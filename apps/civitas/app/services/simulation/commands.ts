@@ -52,7 +52,7 @@ import { elevationAt, isSea, isWater, levelFor, MAX_ELEVATION_LEVEL, SEA_LEVEL }
 import { orthogonalPath, rectEdgeNeighbors, rectInside, rectTiles } from "./geometry";
 import { fiscalState, RECOVERY_MONTHS } from "./governance";
 import { compareIds } from "./graph";
-import { planShape } from "./ground-shaping";
+import { buildWalls, planShape, settleWalls } from "./ground-shaping";
 import { housingCapacity, population } from "./indicators";
 import { platZoned } from "./land";
 import { parcelOnOffer, siteLandPrice } from "./land-sales";
@@ -3281,6 +3281,7 @@ function planGrading(
 				world.setTile("elevation", tile, level);
 				world.setTile("vegetation", tile, VEGETATION.none);
 			}
+			settleWalls(world, tiles);
 		},
 	});
 }
@@ -3369,6 +3370,11 @@ function planShaping(
 				world.setTile("elevation", tile, level);
 				world.setTile("vegetation", tile, VEGETATION.none);
 			}
+			settleWalls(
+				world,
+				changes.map(({ tile }) => tile),
+			);
+			if (edge === "wall") buildWalls(world, command.area);
 		},
 	});
 }

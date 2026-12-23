@@ -13,7 +13,7 @@ import type { World } from "./world";
 import { DAY } from "./calendar";
 import { ROAD, TERRAIN, VEGETATION } from "./catalog";
 import { elevationAt, isSea, isWater, levelFor, SEA_LEVEL } from "./elevation";
-import { HAULAGE_FACTOR } from "./ground-shaping";
+import { HAULAGE_FACTOR, settleWalls } from "./ground-shaping";
 import { segmentTiles } from "./road-graph";
 import { streetLabel } from "./streets";
 
@@ -162,6 +162,7 @@ export function digCanal(world: World, plan: CanalPlan) {
 		world.setTile("elevation", tile, plan.level);
 		world.setTile("vegetation", tile, VEGETATION.none);
 	}
+	settleWalls(world, plan.tiles);
 	let canals = world.data.canals ?? [];
 	let joined = canals.filter((canal) => plan.joins.includes(canal.id));
 	let rest = canals.filter((canal) => !plan.joins.includes(canal.id));

@@ -106,6 +106,11 @@ export type WorldChange =
 	| { type: "settings"; settings: GameSettings }
 	/** The river's dredges under way, sent whole when one is ordered or done. */
 	| { type: "river-dredging"; dredges: DredgeUnderWay[] }
+	/**
+	 * Every retaining wall, sent whole when one is built or taken down: by tile as `y × width + x`,
+	 * a mask of the sides it stands on, north 1, east 2, south 4, west 8.
+	 */
+	| { type: "walls"; walls: Record<string, number> }
 	| DiagnosticsChange;
 
 /**

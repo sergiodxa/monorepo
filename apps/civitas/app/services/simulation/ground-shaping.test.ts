@@ -247,4 +247,33 @@ describe("shaping ground", () => {
 		if (isFailure(sloped)) throw new Error(JSON.stringify(sloped.error));
 		expect(sloped.data.shape?.wall).toBeUndefined();
 	});
+
+	test("a wall is recorded on each side of the area it stands on, and taken down when levelled", () => {
+		let sim = flatGround(3);
+		expect(sim.world.data.walls).toBeUndefined();
+		expect(isSuccess(sim.execute({ ...shape(sim, "level", 12), edge: "wall" } as Command))).toBe(
+			true,
+		);
+		let { width } = sim.world.data.config;
+		let walls = sim.world.data.walls ?? {};
+		let at = (x: number, y: number) => walls[String(y * width + x)];
+		expect(Object.keys(walls)).toHaveLength(12);
+		expect(at(8, 8)).toBe(1 | 8);
+		expect(at(9, 8)).toBe(1);
+		expect(at(11, 11)).toBe(2 | 4);
+		expect(at(9, 9)).toBeUndefined();
+		let bits = Object.values(walls).reduce((sum, mask) => sum + popcount(mask), 0);
+		expect(bits).toBe(16);
+		expect(sim.takeChanges()).toContainEqual({ type: "walls", walls });
+
+		expect(isSuccess(sim.execute(shape(sim, "level", 6)))).toBe(true);
+		expect(sim.world.data.walls).toBeUndefined();
+	});
 });
+
+/** The number of bits set in a wall mask. */
+function popcount(mask: number): number {
+	let count = 0;
+	for (let bit = mask; bit > 0; bit >>= 1) count += bit & 1;
+	return count;
+}

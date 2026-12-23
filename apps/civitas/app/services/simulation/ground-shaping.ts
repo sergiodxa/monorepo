@@ -31,6 +31,85 @@ export const WALL_PRICE_PER_M2 = 400;
 /** Steps of height between neighbouring tiles from which a retaining wall stands between them. */
 export const WALL_STEPS = 2;
 
+/** The bit each side of a tile takes in a wall mask: north, east, south and west. */
+export const WALL_SIDES: ReadonlyArray<{ bit: number; x: number; y: number }> = [
+	{ bit: 1, x: 0, y: -1 },
+	{ bit: 2, x: 1, y: 0 },
+	{ bit: 4, x: 0, y: 1 },
+	{ bit: 8, x: -1, y: 0 },
+];
+
+/**
+ * Records a retaining wall on every side of `area`'s tiles that faces ground outside it standing
+ * `WALL_STEPS` or more apart, as the area now stands, and tells the page.
+ */
+export function buildWalls(world: World, area: Rect) {
+	let { width, elevationStep } = world.data.config;
+	let walls = { ...world.data.walls };
+	let inside = (tile: Point) =>
+		tile.x >= area.x &&
+		tile.y >= area.y &&
+		tile.x < area.x + area.width &&
+		tile.y < area.y + area.height;
+	for (let tile of rectTiles(area)) {
+		let level = levelFor(elevationAt(world, tile), elevationStep);
+		for (let side of WALL_SIDES) {
+			let beyond = { x: tile.x + side.x, y: tile.y + side.y };
+			if (inside(beyond) || !world.layers.elevation.inBounds(beyond)) continue;
+			let there = levelFor(elevationAt(world, beyond), elevationStep);
+			if (Math.abs(level - there) < WALL_STEPS) continue;
+			let key = String(tile.y * width + tile.x);
+			walls[key] = (walls[key] ?? 0) | side.bit;
+		}
+	}
+	setWalls(world, walls);
+}
+
+/**
+ * Takes down the walls on and facing `tiles` whose two sides now stand less than `WALL_STEPS`
+ * apart, or where either side is water, after their ground changed.
+ */
+export function settleWalls(world: World, tiles: ReadonlyArray<Point>) {
+	let current = world.data.walls;
+	if (current === undefined) return;
+	let { width, elevationStep } = world.data.config;
+	let walls = { ...current };
+	let level = (tile: Point) => levelFor(elevationAt(world, tile), elevationStep);
+	let check = (tile: Point) => {
+		let key = String(tile.y * width + tile.x);
+		let mask = walls[key];
+		if (mask === undefined) return;
+		for (let side of WALL_SIDES) {
+			if ((mask & side.bit) === 0) continue;
+			let beyond = { x: tile.x + side.x, y: tile.y + side.y };
+			let standing =
+				!isWater(world, tile) &&
+				!isWater(world, beyond) &&
+				Math.abs(level(tile) - level(beyond)) >= WALL_STEPS;
+			if (!standing) mask &= ~side.bit;
+		}
+		if (mask === 0) delete walls[key];
+		else walls[key] = mask;
+	};
+	for (let tile of tiles) {
+		check(tile);
+		for (let side of WALL_SIDES) check({ x: tile.x + side.x, y: tile.y + side.y });
+	}
+	setWalls(world, walls);
+}
+
+/** Stores `walls`, none as absent, and tells the page when they changed. */
+function setWalls(world: World, walls: Record<string, number>) {
+	let before = world.data.walls ?? {};
+	let same =
+		Object.keys(walls).length === Object.keys(before).length &&
+		Object.entries(walls).every(([key, mask]) => before[key] === mask);
+	if (same) return;
+	if (Object.keys(walls).length === 0) delete world.data.walls;
+	else world.data.walls = walls;
+	world.changes.push({ type: "walls", walls: world.data.walls ?? {} });
+}
+
 /**
  * Why a tile keeps its height or stops short of it: something stands on it, it is water, the
  * city does not govern it, or digging deeper would reach the water table or let the river in.

@@ -89,6 +89,7 @@ const FIELD_SHAPES: { [Field in keyof Required<WorldState>]: s.Schema<unknown, u
 	riverDredging: s.optional(
 		s.array(s.object({ from: s.number(), to: s.number(), done: s.number() })),
 	),
+	walls: s.optional(s.record(s.string(), s.number())),
 	canals: s.optional(
 		s.array(
 			s.object({
