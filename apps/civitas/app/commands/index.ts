@@ -231,4 +231,16 @@ export default commands({
 			examples: ["scenario capture --from ./save.json > town.json"],
 		}),
 	}),
+	saves: commands({
+		write: command({
+			description:
+				"Write a small game saved by this version's code, which every later version must load and run past a year",
+			flags: {
+				out: flag.string("out", {
+					description: "The folder to write v<version>.json.gz into (default app/test/saves)",
+				}),
+			},
+			examples: ["saves write"],
+		}),
+	}),
 });

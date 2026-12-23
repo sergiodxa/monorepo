@@ -80,3 +80,7 @@ cli.map(
 	commandset.scenario.capture,
 	lazy(() => import("~/app/commands/scenario/capture")),
 );
+cli.map(
+	commandset.saves.write,
+	lazy(() => import("~/app/commands/saves/write")),
+);
