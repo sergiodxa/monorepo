@@ -1,0 +1,154 @@
+/**
+ * What makes a hit feel like one: a short freeze, a shake of the screen, sparks and bits that fly off.
+ * Everything here is only for the eye, and the rules never read it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { GameEvent } from "~/app/services/game/types";
+
+/** A small square flying off something. */
+interface Bit {
+	x: number;
+	y: number;
+	vx: number;
+	vy: number;
+	/** How fast it falls. */
+	weight: number;
+	time: number;
+	paint: string;
+}
+
+/** A ring that grows and fades. */
+interface Ring {
+	x: number;
+	y: number;
+	time: number;
+	paint: string;
+}
+
+/** How long a ring lasts. */
+export const RING_TIME = 0.28;
+
+/** What each event does to the eye. */
+interface Burst {
+	bits?: { count: number; paints: string[]; speed: number; weight?: number };
+	ring?: string;
+	/** Seconds the fight stands still. */
+	freeze?: number;
+	/** How many pixels the screen shakes. */
+	shake?: number;
+}
+
+const BONE = ["#ece3cd", "#b3a48f", "#ffffff"];
+/** What a guard's shield falls apart into: rusted iron, and the skull that was on it. */
+const SHARDS = ["#a9a59c", "#77716e", "#4d4750", "#a85a34", "#ece3cd"];
+const SPARK = ["#fff6c0", "#ffd35a", "#ffffff"];
+const BLOOD = ["#e04838", "#982838", "#f08070"];
+const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
+const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
+const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
+
+const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
+	hit: { bits: { count: 9, paints: BONE, speed: 130 }, freeze: 0.06, shake: 1 },
+	stopped: { bits: { count: 6, paints: SPARK, speed: 110 }, freeze: 0.035 },
+	blocked: { bits: { count: 5, paints: SPARK, speed: 90 }, freeze: 0.04, shake: 1 },
+	parried: {
+		bits: { count: 14, paints: SPARK, speed: 170 },
+		ring: "#fff6c0",
+		freeze: 0.13,
+		shake: 2,
+	},
+	broken: { bits: { count: 12, paints: SPARK, speed: 140 }, freeze: 0.08, shake: 3 },
+	shattered: {
+		bits: { count: 28, paints: SHARDS, speed: 150 },
+		ring: "#fff6c0",
+		freeze: 0.12,
+		shake: 3,
+	},
+	wounded: { bits: { count: 10, paints: BLOOD, speed: 120 }, freeze: 0.1, shake: 4 },
+	fell: { bits: { count: 18, paints: BONE, speed: 150 }, freeze: 0.05, shake: 2 },
+	crystal: { bits: { count: 6, paints: LIGHT, speed: 60, weight: 60 } },
+	drank: { bits: { count: 8, paints: ["#90f0a0", "#e0ffe0"], speed: 40, weight: -60 } },
+	prayed: {
+		bits: { count: 26, paints: ["#fff6c0", "#f8d050"], speed: 50, weight: -90 },
+		ring: "#f8e8a0",
+	},
+	opened: {
+		bits: { count: 20, paints: DUST, speed: 90, weight: 150 },
+		ring: "#b8b4d0",
+		shake: 2,
+	},
+	rested: {
+		bits: { count: 16, paints: WARMTH, speed: 38, weight: -70 },
+		ring: "#ffc03c",
+	},
+	charged: { ring: "#d6f0ff" },
+	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
+};
+
+/** The effects on screen. */
+export class Effects {
+	bits: Bit[] = [];
+	rings: Ring[] = [];
+	/** Seconds the fight still has to stand still. */
+	freeze = 0;
+	/** Pixels the screen shakes right now. */
+	shake = 0;
+	/** Time left with the stamina bar in red, after trying to act without any. */
+	tired = 0;
+	/** Whether the player's system asks for less motion, which leaves out shakes and freezes. */
+	calm = false;
+
+	/** Starts the effects of what just happened. */
+	react(events: GameEvent[]): void {
+		for (let event of events) {
+			if (event.kind === "tired") this.tired = 0.4;
+			let burst = BURSTS[event.kind];
+			if (burst === undefined) continue;
+			if (!this.calm) {
+				this.freeze = Math.max(this.freeze, burst.freeze ?? 0);
+				this.shake = Math.max(this.shake, burst.shake ?? 0);
+			}
+			let y = event.y - 9;
+			if (burst.ring !== undefined) {
+				this.rings.push({ x: event.x, y, time: 0, paint: burst.ring });
+			}
+			let { count, paints, speed, weight = 260 } = burst.bits ?? { count: 0, paints: [], speed: 0 };
+			for (let index = 0; index < count; index++) {
+				let angle = Math.random() * Math.PI * 2;
+				let pace = speed * (0.3 + Math.random() * 0.7);
+				this.bits.push({
+					x: event.x,
+					y,
+					vx: Math.cos(angle) * pace,
+					vy: Math.sin(angle) * pace - speed * 0.3,
+					weight,
+					time: 0.25 + Math.random() * 0.3,
+					paint: paints[index % paints.length]!,
+				});
+			}
+		}
+	}
+
+	/** Moves everything, and forgets what has ended. Effects never cross into another room. */
+	step(game: Game, seconds: number): void {
+		if (game.travel !== null) {
+			this.bits = [];
+			this.rings = [];
+		}
+		this.shake = Math.max(0, this.shake - seconds * 18);
+		this.tired = Math.max(0, this.tired - seconds);
+		for (let bit of this.bits) {
+			bit.time -= seconds;
+			bit.x += bit.vx * seconds;
+			bit.y += bit.vy * seconds;
+			bit.vy += bit.weight * seconds;
+		}
+		this.bits = this.bits.filter((bit) => bit.time > 0);
+		for (let ring of this.rings) ring.time += seconds;
+		this.rings = this.rings.filter((ring) => ring.time < RING_TIME);
+	}
+}
