@@ -300,6 +300,10 @@ with rates by social class like SimCity's $ to $$$$$:
   Each family pays its band's rate on its share of its home's rental value. A band's rate weighs
   only on its classes, so pushing one too far prices those families out.
 - **Defaults rise with the band**: 3%, 5%, 7%, 9% and 12% a month of rental value.
+  Most families sit in $$, so a young city collects about 4.6% of rental value on average,
+  rising as richer families arrive.
+- **A town starts paying at 1,000 residents** and pays the full rates from 3,000, evenly in
+  between (`propertyPhase`), so a new town's first years grow as they did before the tax.
 - **The general control** is `set-tax-rate` with `tax: "property"`. It moves the bands' mean to
   the rate and keeps their spread, as one bill. A band moves alone with its own kind.
 - **Occupants pay it** each month from the households' account, booked per band as
