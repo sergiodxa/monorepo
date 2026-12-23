@@ -597,6 +597,7 @@ export default {
 		terms:
 			"The province pays the rest, and agrees if the city pays at least {$minimum} and already treats its own sewage.",
 		ask: "Ask the province",
+		after: "With the works built, the river would come in with {$bod} mg/L ({$grade}).",
 		awaiting: "Waiting for the province's answer.",
 		held: "The province is cleaning the basin: the city pays {$share}, {$monthly} a month for {$years} years.",
 		shareShort: "The province declines: the city has to pay at least {$minimum} of the works.",

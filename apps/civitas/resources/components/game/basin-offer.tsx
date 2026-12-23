@@ -126,6 +126,12 @@ export function BasinOffer(
 					held={heldBasin(locale, agreement)}
 					answer={refusal == null ? basinAnswer(locale, agreement) : { ok: false, text: refusal }}
 				>
+					<strong data-basin-after>
+						{t("basin.after", {
+							bod: locale.integer(Math.round(upstream.agreedBod)),
+							grade: t(`inspector.riverGrades.${riverGrade(upstream.agreedBod)}`),
+						})}
+					</strong>
 					<fieldset data-basin-share mix={group}>
 						<legend mix={css({ fontWeight: "700" })}>
 							{t("basin.share", { cost: locale.money(upstream.cost) })}

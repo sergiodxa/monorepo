@@ -78,6 +78,9 @@ test("reads the river coming in and offers each share of the works with its cost
 
 	expect(offer.textContent).toContain("Entra con 12 mg/L de materia orgánica");
 	expect(offer.textContent).toContain("40.000 vecinos aguas arriba");
+	expect(offer.querySelector("[data-basin-after]")!.textContent).toBe(
+		"Con las obras, el río entraría con 3 mg/L (limpio).",
+	);
 	let shares = [...offer.querySelectorAll("[data-basin-share] label")].map((label) =>
 		label.textContent?.replace(/\s+/g, " ").trim(),
 	);

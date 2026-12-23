@@ -607,6 +607,7 @@ export default {
 		terms:
 			"La provincia pone el resto y acepta si la ciudad pone al menos el {$minimum} y ya trata sus propias cloacas.",
 		ask: "Pedirle a la provincia",
+		after: "Con las obras, el río entraría con {$bod} mg/L ({$grade}).",
 		awaiting: "Esperando la respuesta de la provincia.",
 		held: "La provincia está limpiando la cuenca: la ciudad paga el {$share}, {$monthly} por mes durante {$years} años.",
 		shareShort:
