@@ -337,7 +337,7 @@ describe("diagnostics as observers", () => {
 			now: () => 0,
 			schedule: () => () => {},
 		});
-		host.handle({ type: "init", config: { seed: "host-diagnostics" } });
+		host.handle({ type: "init", config: { seed: "host-diagnostics", width: 128, height: 96 } });
 		host.handle({ type: "step", ticks: WEEK / HOUR });
 		host.handle({ type: "diagnostics", id: 7 });
 
