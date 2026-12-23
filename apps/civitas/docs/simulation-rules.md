@@ -200,9 +200,15 @@ Water producers draw from a source, `waterSource` on the type
   before the climate draws the new month: it recharges them from rain on open ground, weighted by
   its soil's infiltration (sand 0.30, loess 0.12, wet clay 0.03), and
   leaking mains (25% of the water delivered), drains them to the river and the estuary, and
-  draws the deep one down by what wells pumped.
+  draws the deep one down by what wells pumped. In new games the Puelche also refills from beyond
+  the map, at 500 m² a day of transmissivity over the 5 km to where its level holds, so sustained
+  pumping settles at a lower level rather than running dry; saved games keep their aquifers as
+  they were.
 - **Wells** pump from the deep aquifer, need more power as its head falls, and yield nothing
-  once it is drawn down to their screen.
+  once it is drawn down to their screen: a well gives 80 m³ a day, and a well field (`wellField`:
+  4×4, 250,000 over 120 days, 3,000 a month, 2 staff, 25 kW) gives 1,000 m³ a day and stands
+  anywhere. The groundwater view and the inspector's water-table row show the depth to the
+  aquifer wells pump, with a faint band for water 20–40 m down.
 - **Intakes** (the water pump): beside the sea one draws from the estuary without limit; beside
   the river, intakes share 30% of the river's flow (`world.data.river`), which follows the last
   month's rain.
