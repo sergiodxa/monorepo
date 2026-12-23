@@ -1,0 +1,115 @@
+/**
+ * The character standing in a window, drawn from the same pictures the game walks around with and
+ * several times larger. It can turn, so the player sees its back and its sides.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import { css, ref } from "remix/component";
+
+import type { HeroPictures } from "./artwork";
+
+import { px } from "./pixel-icon";
+
+/** The place it stands in, in pixels of the drawings, with its feet where the tallest hair still fits. */
+const STAND = { width: 40, height: 56, feet: 50 } as const;
+
+/** What it shows as it turns, with the seconds each view lasts. The front is the one to look at. */
+const TURNS = [
+	{ view: "down", mirrored: false, time: 3 },
+	{ view: "side", mirrored: false, time: 0.9 },
+	{ view: "up", mirrored: false, time: 1.2 },
+	{ view: "side", mirrored: true, time: 0.9 },
+] as const;
+
+/** The colors of the stone it stands on, from the edge in. */
+const STONE = ["#0a0818", "#2c3270", "#3c4690"] as const;
+
+namespace Figure {
+	export interface Props {
+		pictures: HeroPictures;
+		/** How many pixels of the letters each of the drawing's takes. */
+		scale: number;
+		turns?: boolean;
+	}
+}
+
+/** Draws the round stone, one row at a time so its edge stays made of pixels. */
+function drawStone(context: CanvasRenderingContext2D): void {
+	for (let [index, color] of STONE.entries()) {
+		let [wide, tall] = [17 - index * 1.5, 4.5 - index];
+		context.fillStyle = color;
+		for (let y = Math.ceil(-tall); y <= tall; y++) {
+			let half = Math.round(wide * Math.sqrt(1 - (y / tall) ** 2));
+			if (half > 0) context.fillRect(STAND.width / 2 - half, STAND.feet - 2 + y, half * 2, 1);
+		}
+	}
+}
+
+/** Shows the character. */
+export function Figure(handle: Handle<Figure.Props>) {
+	let canvas: HTMLCanvasElement | null = null;
+	let turn = 0;
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	/** Draws the view of this moment. */
+	function paint(): void {
+		let context = canvas?.getContext("2d");
+		if (context === undefined || context === null) return;
+		let { mirrored, view } = TURNS[turn]!;
+		let picture = handle.props.pictures.walk[view][0]!;
+		context.setTransform(1, 0, 0, 1, 0, 0);
+		context.clearRect(0, 0, STAND.width, STAND.height);
+		drawStone(context);
+		if (mirrored) context.setTransform(-1, 0, 0, 1, STAND.width, 0);
+		context.drawImage(
+			picture,
+			Math.round((STAND.width - picture.width) / 2),
+			STAND.feet - picture.height,
+		);
+	}
+
+	/** Waits for this view's time and shows the next one, while the character is on the page. */
+	function spin(): void {
+		clearTimeout(timer);
+		if (handle.props.turns !== true || handle.signal.aborted) return;
+		timer = setTimeout(() => {
+			turn = (turn + 1) % TURNS.length;
+			paint();
+			spin();
+		}, TURNS[turn]!.time * 1000);
+	}
+
+	handle.signal.addEventListener("abort", () => clearTimeout(timer));
+
+	let shown: HeroPictures | null = null;
+	return () => {
+		let { pictures, scale } = handle.props;
+		handle.queueTask(() => {
+			if (shown !== pictures) {
+				turn = 0;
+				spin();
+			}
+			shown = pictures;
+			paint();
+		});
+		return (
+			<canvas
+				width={STAND.width}
+				height={STAND.height}
+				aria-hidden="true"
+				style={{ inlineSize: px(STAND.width * scale), blockSize: px(STAND.height * scale) }}
+				mix={[
+					css({ display: "block", flex: "none", imageRendering: "pixelated" }),
+					ref((node: HTMLCanvasElement) => {
+						canvas = node;
+						paint();
+					}),
+				]}
+			/>
+		);
+	};
+}
