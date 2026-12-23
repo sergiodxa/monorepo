@@ -218,6 +218,7 @@ describe("the map", () => {
 	test("stops the character at its edges from every reachable tile", () => {
 		let game = goOut();
 		game.people = [];
+		game.room.fixtures = [];
 		let reached = reachable();
 		for (let place of reached) {
 			let [x, y] = place.split(",").map(Number) as [number, number];
@@ -507,6 +508,53 @@ describe("doors", () => {
 	);
 });
 
+describe("walking into a door", () => {
+	const DOWN = { x: 0, y: 1 };
+	const UP = { x: 0, y: -1 };
+
+	test("takes it once, from either side, and holding on never comes back", () => {
+		let game = new Game(3, newProgress());
+		walkTo(game, { x: 152, y: 140 });
+		expect(hold(game, { move: DOWN }, 0.5)).toContain("door");
+		expect(game.place).toBe("town");
+
+		Object.assign(game.hero, doorstep(game, "home"));
+		game.people = [];
+		hold(game, {}, 0.02);
+		expect(hold(game, { move: UP }, 1).filter((kind) => kind === "door")).toHaveLength(1);
+		expect(game.place).toBe("home");
+	});
+
+	test("goes into the ones that trade, back out, and down to the dungeon", () => {
+		let game = goOut();
+		game.people = [];
+		walkTo(game, doorstep(game, "smith"));
+		hold(game, { move: UP }, 0.3);
+		expect(game).toMatchObject({ place: "interior", building: "smith" });
+		hold(game, {}, 0.02);
+		hold(game, { move: DOWN }, 0.4);
+		expect(game.place).toBe("town");
+
+		game.people = [];
+		walkTo(game, entrance(game));
+		hold(game, { move: UP }, 0.3);
+		expect(game).toMatchObject({ place: "floor", floor: 1 });
+	});
+
+	test("a closed one stays quiet, and walking along a front goes past an open one", () => {
+		let game = goOut();
+		game.people = [];
+		Object.assign(game.hero, doorstep(game, "church"));
+		expect(hold(game, { move: UP }, 1)).not.toContain("closed");
+
+		let door = doorstep(game, "smith");
+		Object.assign(game.hero, { x: door.x - 24, y: door.y - 4 });
+		hold(game, { move: { x: Math.SQRT1_2, y: -Math.SQRT1_2 } }, 0.8);
+		expect(game.hero.x).toBeGreaterThan(door.x + 11);
+		expect(game.place).toBe("town");
+	});
+});
+
 test("a door is heard once the character is on its other side", () => {
 	let game = new Game(3, newProgress());
 	walkTo(game, { x: 160, y: 150 });
@@ -600,6 +648,7 @@ describe("the streets", () => {
 	test("the edge of the town stops the character on every side", () => {
 		for (let step of Object.values(STEPS)) {
 			let game = goOut();
+			game.room.fixtures = [];
 			hold(game, { move: step, run: true }, 14);
 			let { x, y } = game.hero;
 			expect(x > 2 * TILE && x < 60 * TILE && y > TILE && y < 39 * TILE).toBe(true);

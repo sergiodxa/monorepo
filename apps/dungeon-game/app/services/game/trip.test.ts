@@ -17,7 +17,7 @@ import type { Controls, Fixture, GameEvent, Room, Side, Vector } from "./types";
 
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
 import { newProgress, NO_CONTROLS } from "./engine";
-import { createFloor, isSolid, SCREEN } from "./floor";
+import { createFloor, createFoe, isSolid, SCREEN } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
@@ -99,6 +99,52 @@ function fall(game: Game): void {
 	}
 	expect(hold(game, {}, 2.5)).toContain("rescued");
 }
+
+describe("walking onto the stairs", () => {
+	test("goes down once, and up again after letting go", () => {
+		let game = reach(1);
+		crossFloor(game, "stairs-down");
+		walkTo(game, { x: 240, y: 78 }, 3);
+		hold(game, { move: { x: 1, y: 0 } }, 1);
+		expect(game.floor).toBe(2);
+
+		game.room.foes = [];
+		Object.assign(game.hero, { x: 80, y: 78 });
+		hold(game, {}, 0.02);
+		hold(game, { move: { x: -1, y: 0 } }, 0.4);
+		expect(game.floor).toBe(1);
+	});
+
+	test("a direction still held on arriving never takes the stairs beside the character", () => {
+		let game = reach(2);
+		let up = game.room.fixtures.find(({ kind }) => kind === "stairs-up")!;
+		game.room.foes = [];
+		Object.assign(game.hero, { x: up.x - 24, y: up.y });
+		hold(game, {}, 0.02);
+		hold(game, { move: { x: 1, y: 0 } }, 1);
+
+		expect(game.floor).toBe(1);
+	});
+
+	test("waits for the character to step on again when a fight ends on them", () => {
+		let game = reach(1);
+		crossFloor(game, "stairs-down");
+		let down = game.room.fixtures.find(({ kind }) => kind === "stairs-down")!;
+		let foe = createFoe(1, "bat", { x: 60, y: 150 });
+		game.room.foes = [foe];
+		game.alert();
+		Object.assign(game.hero, { x: down.x, y: down.y });
+		hold(game, {}, 0.05);
+		expect(game.floor).toBe(1);
+
+		game.room.foes = [];
+		hold(game, {}, 0.5);
+		expect(game.floor).toBe(1);
+		hold(game, { move: { x: -1, y: 0 } }, 0.4);
+		hold(game, { move: { x: 1, y: 0 } }, 0.5);
+		expect(game.floor).toBe(2);
+	});
+});
 
 describe("stairs", () => {
 	test.each([1, 2, 3, 4, 5])("seed %i can be walked down to floor 12", (seed) => {

@@ -125,6 +125,7 @@ On a touch screen:
 - The player chooses which hand holds each thing, so either side can carry the main weapon.
 - A two-handed weapon uses both buttons: R1 for quick hits and L1 for heavy ones.
 - Cross interacts only next to something usable and with no enemy nearby. Otherwise it dodges.
+- Walking into an open door, the stairs or a passage takes it, with no button, once no enemy is awake.
 - Holding up a shield keeps the character facing the same way while moving, so they can back away
   from an enemy without turning.
 - A chanted spell is cast by holding its button until the chant ends. Letting go cancels it, and

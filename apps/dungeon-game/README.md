@@ -41,6 +41,8 @@ browser. The whole list is in the options.
 
 In the whole screen, most browsers keep Escape for leaving it, so Q is the key for the menu there.
 
+Doors, stairs and passages are also taken by walking into them, once no foe is awake.
+
 ## Features
 
 - A chain of three hits, a charged turn, a roll and a shield that returns a well-timed hit

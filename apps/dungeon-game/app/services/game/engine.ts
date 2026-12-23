@@ -89,6 +89,14 @@ const HOME_SPOT = {
 	door: { x: HOME_DOOR.x, y: HOME_DOOR.y - 10 },
 } as const;
 
+/** Half the size of what the character's feet have to touch to take each way out on foot. */
+const WAYS = {
+	exit: { x: 18, y: 3 },
+	door: { x: 11, y: 9 },
+	dungeon: { x: 15, y: 9 },
+	floor: { x: 11, y: 10 },
+} as const;
+
 /** The buildings with a counter. */
 const TRADES: ReadonlySet<BuildingId | undefined> = new Set<TradeId>(["guild", "smith", "shop"]);
 
@@ -196,6 +204,13 @@ export class Game {
 	#strolls: SeededRandom;
 	/** How many times each person has spoken, which picks their next line. */
 	#spoken = new Map<PersonId, number>();
+	/** The way out the character's feet touch, so each time they step on one takes it once. */
+	#touched: Fixture | null = null;
+	/**
+	 * Where the character came out of the last way, until they let go of the direction or move on. It
+	 * keeps a direction still held from taking them straight back.
+	 */
+	#arrival: Vector | null = null;
 
 	/** Opens a playthrough at home, rested. */
 	constructor(seed: number, progress: Progress = newProgress()) {
@@ -257,6 +272,7 @@ export class Game {
 		if (presses.dodge && (this.#talk() || this.#use())) return;
 		if (this.weaponsAway) {
 			this.#walkUnarmed(controls, presses.dodge);
+			this.#walkOut(controls.move);
 			return;
 		}
 		stepHero(this, controls, presses, FIXED_STEP);
@@ -266,7 +282,7 @@ export class Game {
 		}
 		if (this.hero.action.kind === "fallen") return;
 		this.#collect();
-		this.#leaveRoom();
+		if (!this.#walkOut(controls.move)) this.#leaveRoom();
 	}
 
 	/**
@@ -570,6 +586,51 @@ export class Game {
 	#use(): boolean {
 		let fixture = this.nearby();
 		if (fixture === null) return false;
+		this.#apply(fixture);
+		return true;
+	}
+
+	/**
+	 * Takes the door, the stairs or the passage the character has just walked into, answering whether
+	 * there was one. Foes awake close every way, and one reached during a fight waits to be stepped on
+	 * again, so the last blow never takes the character away from what the foes drop.
+	 */
+	#walkOut(move: Vector): boolean {
+		let { hero } = this;
+		let from = this.#arrival;
+		let isStill = move.x === 0 && move.y === 0;
+		if (
+			from !== null &&
+			(isStill || Math.hypot(hero.x - from.x, hero.y - from.y) > REACH.fixture)
+		) {
+			this.#arrival = null;
+		}
+		let before = this.#touched;
+		let way = this.room.fixtures.find((fixture) => this.#touches(fixture, move)) ?? null;
+		this.#touched = way;
+		if (way === null || way === before || this.#arrival !== null) return false;
+		if (hero.action.kind !== "free" || this.room.foes.some(isAwake)) return false;
+		this.#apply(way);
+		return true;
+	}
+
+	/** Whether the character walks against an open door, or has their feet on stairs or a passage. */
+	#touches({ building, kind, x, y }: Fixture, move: Vector): boolean {
+		let across = Math.abs(this.hero.x - x);
+		let along = Math.abs(this.hero.y - y);
+		if (kind === "stairs-down" || kind === "stairs-up" || kind === "passage") {
+			return across <= WAYS.floor.x && along <= WAYS.floor.y;
+		}
+		if (kind !== "door" && kind !== "dungeon") return false;
+		let isInside = this.place !== "town";
+		if (!isInside && building !== undefined && !this.opens(building)) return false;
+		let towards = isInside ? move.y : -move.y;
+		let { x: width, y: depth } = isInside ? WAYS.exit : WAYS[kind];
+		return towards > Math.abs(move.x) && across <= width && along <= depth;
+	}
+
+	/** Does what a fixture is for. */
+	#apply(fixture: Fixture): void {
 		switch (fixture.kind) {
 			case "bed":
 				this.#sleep();
@@ -610,7 +671,8 @@ export class Game {
 				this.#recoverBag(fixture);
 				break;
 		}
-		return true;
+		this.#touched = null;
+		this.#arrival = { x: this.hero.x, y: this.hero.y };
 	}
 
 	/** Goes through a door, from either side, or finds the building closed. */
