@@ -1,0 +1,312 @@
+/**
+ * Whole trips through the dungeon played with its buttons: stairs that go down without end, floors
+ * that stay as they were left, camps, the passage between both stairs, and bags that remember where
+ * they fell.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { goDown, goHome, startGame } from "../../test/game";
+
+import type { Game } from "./engine";
+import type { Controls, Fixture, GameEvent, Room, Side, Vector } from "./types";
+
+import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
+import { newProgress, NO_CONTROLS } from "./engine";
+import { createFloor, isSolid, SCREEN } from "./floor";
+import { DEFAULT_LOOK } from "./look";
+import { wayTo } from "./movement";
+import { readSave, SAVE_VERSION } from "./save";
+
+/** Runs the game for some seconds with the same buttons held, and answers what happened. */
+function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEvent["kind"][] {
+	for (let time = 0; time < seconds; time += FIXED_STEP) game.step({ ...NO_CONTROLS, ...controls });
+	return game.takeEvents().map((event) => event.kind);
+}
+
+/** Walks to a point of the room, around whatever stands between. */
+function walkTo(game: Game, to: Vector, near: number): void {
+	for (let i = 0; i < 1200 && Math.hypot(to.x - game.hero.x, to.y - game.hero.y) > near; i++) {
+		game.step({ ...NO_CONTROLS, move: wayTo(game.room, game.hero, to) });
+	}
+	expect(Math.hypot(to.x - game.hero.x, to.y - game.hero.y)).toBeLessThanOrEqual(near);
+}
+
+/** Walks to something in the room and uses it, answering what happened. */
+function use(game: Game, kind: Fixture["kind"]): GameEvent["kind"][] {
+	let fixture = game.room.fixtures.find((one) => one.kind === kind);
+	expect(fixture, `a ${kind} in the room`).toBeDefined();
+	walkTo(game, fixture!, 22);
+	hold(game, {}, 0.05);
+	expect(game.nearby()?.kind).toBe(kind);
+	return [...hold(game, { dodge: true }, 0.03), ...hold(game, {}, 0.05)];
+}
+
+/** Walks through a door until the next room is on the screen. */
+function cross(game: Game, side: Side): void {
+	let doors = {
+		up: { x: 160, y: 4 },
+		down: { x: 160, y: 191 },
+		left: { x: 3, y: 116 },
+		right: { x: SCREEN.width - 3, y: 116 },
+	};
+	let from = game.room;
+	for (let i = 0; i < 1200 && game.room === from; i++) {
+		game.step({ ...NO_CONTROLS, move: wayTo(game.room, game.hero, doors[side]) });
+	}
+	expect(game.room.id).toBe(from.doors[side]);
+	hold(game, {}, 0.4);
+}
+
+/** The doors that lead from a room to the one that holds something. */
+function wayThrough(rooms: Room[], from: number, kind: Fixture["kind"]): Side[] {
+	let ways = new Map<number, Side[]>([[from, []]]);
+	for (let [id, way] of ways) {
+		if (rooms[id]!.fixtures.some((one) => one.kind === kind)) return way;
+		for (let [side, next] of Object.entries(rooms[id]!.doors) as [Side, number][]) {
+			if (!ways.has(next)) ways.set(next, [...way, side]);
+		}
+	}
+	return [];
+}
+
+/** Crosses the floor, emptied of foes, to the room that holds something. */
+function crossFloor(game: Game, kind: Fixture["kind"]): void {
+	for (let room of game.rooms) room.foes = [];
+	for (let side of wayThrough(game.rooms, game.room.id, kind)) cross(game, side);
+}
+
+/** A trip that has just reached a floor, with the ones above emptied of foes. */
+function reach(floor: number, seed = 3, progress = newProgress()): Game {
+	let game = startGame(seed, progress);
+	goDown(game);
+	while (game.floor < floor) {
+		crossFloor(game, "stairs-down");
+		use(game, "stairs-down");
+	}
+	return game;
+}
+
+/** Wounds the character until they fall, and waits for the rescue. */
+function fall(game: Game): void {
+	for (let i = 0; i < WOUNDS; i++) {
+		game.hero.safe = 0;
+		game.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
+	}
+	expect(hold(game, {}, 2.5)).toContain("rescued");
+}
+
+describe("stairs", () => {
+	test.each([1, 2, 3, 4, 5])("seed %i can be walked down to floor 12", (seed) => {
+		let game = reach(12, seed);
+
+		expect(game.floor).toBe(12);
+		expect(game.progress.deepest).toBe(12);
+		expect(game.room.id).toBe(0);
+	});
+
+	test("lead up beside the previous floor's way down, and home from floor 1", () => {
+		let game = reach(2);
+		use(game, "stairs-up");
+
+		expect(game.floor).toBe(1);
+		expect(game.nearby()?.kind).toBe("stairs-down");
+		crossFloor(game, "stairs-up");
+		expect(use(game, "stairs-up")).toContain("travelled");
+		goHome(game);
+		expect(game.progress.deepest).toBe(2);
+	});
+
+	test("a floor stays as it was left, and its foes return after going home", () => {
+		let game = startGame(3);
+		goDown(game);
+		let before = createFloor(3, { floor: 1 }).map((room) => room.foes.length);
+		crossFloor(game, "stairs-down");
+		let left = game.rooms;
+		game.room.crystals.push({ x: 160, y: 150, size: 0, time: 0 });
+		use(game, "stairs-down");
+		use(game, "stairs-up");
+
+		expect(game.rooms).toBe(left);
+		expect(game.rooms.every((room) => room.foes.length === 0)).toBe(true);
+		expect(game.room.crystals).toHaveLength(1);
+
+		crossFloor(game, "stairs-up");
+		use(game, "stairs-up");
+		goHome(game);
+		goDown(game);
+		expect(game.rooms.map((room) => room.foes.length)).toEqual(before);
+	});
+
+	test("are out of reach while a foe is awake", () => {
+		let game = reach(2);
+		crossFloor(game, "stairs-down");
+		game.room.foes = createFloor(3, { floor: 1 })[1]!.foes;
+		game.alert();
+		Object.assign(game.hero, { x: 250, y: 84 });
+		hold(game, { dodge: true }, 0.03);
+
+		expect(game.floor).toBe(2);
+	});
+});
+
+describe("camps", () => {
+	test("open every third floor", () => {
+		for (let floor = 1; floor <= 12; floor++) {
+			let kinds = createFloor(5, { floor })[0]!.fixtures.map((fixture) => fixture.kind);
+			expect(kinds.includes("campfire")).toBe(floor % 3 === 0);
+		}
+	});
+
+	test("one rest a trip treats a wound and mends part of the armor and the shield", () => {
+		let game = reach(3);
+		Object.assign(game.hero, { wounds: 2, stamina: 10 });
+		let { armor, shield } = game.progress.gear;
+		armor!.condition = 0.1;
+		shield!.condition = 0.2;
+
+		expect(use(game, "campfire")).toContain("rested");
+		expect(game.hero).toMatchObject({ wounds: 2 - CAMP.wounds, shield: 0.2 + CAMP.mended });
+		expect(game.hero.armor.condition).toBeCloseTo(0.1 + CAMP.mended);
+		expect(game.hero.stamina).toBe(100);
+
+		expect(game.nearby()).toBeNull();
+		crossFloor(game, "stairs-down");
+		use(game, "stairs-down");
+		use(game, "stairs-up");
+		crossFloor(game, "stairs-up");
+		expect(game.room.fixtures.map((fixture) => fixture.kind)).toEqual(["stairs-up", "embers"]);
+	});
+
+	test("burn again on the next trip, and never mend past whole", () => {
+		let progress = newProgress();
+		let game = reach(3, 3, progress);
+		use(game, "campfire");
+		expect(game.hero).toMatchObject({ wounds: 0, shield: 1, armor: { condition: 1 } });
+		fall(game);
+
+		expect(use(reach(3, 3, progress), "campfire")).toContain("rested");
+	});
+});
+
+describe("the passage", () => {
+	test("opens from the far side, joins both stairs and stays open", () => {
+		let progress = newProgress();
+		let game = reach(1, 3, progress);
+		expect(game.room.fixtures.some((fixture) => fixture.kind === "passage")).toBe(false);
+		crossFloor(game, "passage");
+		let end = game.room;
+
+		expect(use(game, "passage")).toContain("opened");
+		expect(game.room.id).toBe(0);
+		expect(progress.passages).toEqual([1]);
+
+		expect(use(game, "passage")).not.toContain("opened");
+		expect(game.room).toBe(end);
+		expect(use(game, "passage")).not.toContain("opened");
+		expect(progress.passages).toEqual([1]);
+
+		use(game, "stairs-up");
+		goDown(game);
+		use(game, "passage");
+		expect(game.room.fixtures.some((fixture) => fixture.kind === "stairs-down")).toBe(true);
+		expect(game.room.fixtures.filter((fixture) => fixture.kind === "passage")).toHaveLength(1);
+	});
+
+	test("opens only on its own floor", () => {
+		let game = reach(2, 3, { ...newProgress(), passages: [1] });
+
+		expect(game.room.fixtures.some((fixture) => fixture.kind === "passage")).toBe(false);
+	});
+});
+
+describe("dropped bags", () => {
+	test("wait on the floor where the character fell", () => {
+		let game = reach(2);
+		game.carried = 10;
+		fall(game);
+		expect(game.progress.bags).toMatchObject([{ floor: 2, room: 0, crystals: 6 }]);
+
+		goDown(game);
+		expect(game.rooms.some((room) => room.fixtures.some((one) => one.kind === "bag"))).toBe(false);
+		crossFloor(game, "stairs-down");
+		use(game, "stairs-down");
+		expect(use(game, "bag")).toContain("bag");
+		expect(game.carried).toBe(6);
+		expect(game.progress.bags).toEqual([]);
+	});
+
+	test("two on the same spot are taken together", () => {
+		let bag = { floor: 1, room: 0, x: 160, y: 120, crystals: 5 };
+		let game = reach(1, 3, { ...newProgress(), bags: [{ ...bag }, { ...bag, crystals: 2 }] });
+		use(game, "bag");
+
+		expect(game.carried).toBe(7);
+		expect(game.room.fixtures.some((fixture) => fixture.kind === "bag")).toBe(false);
+	});
+
+	test("one whose room or doorway is gone can still be reached", () => {
+		let bags = [
+			{ floor: 1, room: 40, x: 160, y: 120, crystals: 5 },
+			{ floor: 1, room: 0, x: 160, y: 190, crystals: 3 },
+		];
+		let game = reach(1, 3, { ...newProgress(), bags });
+		use(game, "bag");
+		crossFloor(game, "stairs-down");
+		use(game, "bag");
+
+		expect(game.carried).toBe(8);
+		expect(game.progress.bags).toEqual([]);
+	});
+});
+
+test("a save written before floors existed goes on, with its bag on floor 1", async () => {
+	let { deepest: _, passages: __, ...progress } = newProgress();
+	let stored = JSON.stringify({
+		version: SAVE_VERSION,
+		seed: 12,
+		look: DEFAULT_LOOK,
+		progress: { ...progress, day: 4, bags: [{ room: 2, x: 200, y: 120, crystals: 9 }] },
+	});
+	let read = await readSave(stored);
+	if (!isSuccess(read)) throw read.error;
+	let game = reach(1, read.data.seed, read.data.progress);
+	for (let room of game.rooms) room.foes = [];
+	for (let side of wayThrough(game.rooms, 0, "bag")) cross(game, side);
+
+	expect(game.room.id).toBe(2);
+	use(game, "bag");
+	expect(game.carried).toBe(9);
+	crossFloor(game, "passage");
+	use(game, "passage");
+	expect(game.progress).toMatchObject({ day: 4, deepest: 1, passages: [1], bags: [] });
+});
+
+test.each(Array.from({ length: 12 }, (_, index) => index + 1))(
+	"nobody on floor %i ends inside a wall while they fight",
+	(floor) => {
+		for (let seed = 1; seed <= 8; seed++) {
+			let game = startGame(seed);
+			goDown(game);
+			for (let room of createFloor(seed, { floor }).slice(1)) {
+				game.rooms = [room];
+				Object.assign(game.hero, { x: 160, y: 120, wounds: 0 });
+				game.alert();
+				for (let time = 0; time < 3; time += FIXED_STEP) {
+					game.hero.safe = 1;
+					game.step(NO_CONTROLS);
+					for (let { x, y } of [game.hero, ...room.foes]) {
+						let corners = [x - 5, x + 5].flatMap((side) => [y - 6, y].map((end) => [side, end]));
+						if (corners.some(([side, end]) => isSolid(room, side!, end!))) {
+							expect.fail(`seed ${seed}, room ${room.id}: someone stands in a wall at ${x}, ${y}`);
+						}
+					}
+				}
+			}
+		}
+	},
+);
