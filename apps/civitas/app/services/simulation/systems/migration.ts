@@ -81,11 +81,8 @@ export const migration: System = {
 			if (byClass) services = { ...services, clean };
 			let arrivalMix =
 				world.data.config.settings.arrivals === "open-posts" && offer !== null
-					? withinReach(world, arrivalClasses(world, offer.size))
+					? arrivingMix(world, offer.size, byClass ? avoidedDirt(world, clean) : 0)
 					: null;
-			if (byClass && arrivalMix !== null) {
-				arrivalMix = wasteArrivals(arrivalMix, avoidedDirt(world, clean));
-			}
 			let reach = arrivalMix === null ? 1 : arrivalMix.reduce((sum, share) => sum + share, 0);
 			let expected =
 				offer === null
@@ -109,51 +106,18 @@ export const migration: System = {
 			let regionLead = home === null ? 0 : regionIncome - home.value;
 			let savings = homes === 0 ? 0 : toUnits(world.balance(households)) / homes;
 			let living = home === null ? 0 : home.rent + home.bills + home.schooling + home.healthcare;
-			let cause: DepartureCause = null;
-			let leaving = 0;
 			let priced = pricedOut(world);
-			let pricedPeople = priced.reduce((sum, count) => sum + count, 0);
-			let classes: number[] | undefined;
-			if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
-				cause = "savings-exhausted";
-				leaving = stats.unemployed / (stats.laborForce / homes);
-			} else if (homes > 0 && pricedPeople > 0 && (home?.size ?? 0) > 0) {
-				cause = "priced-out";
-				leaving = pricedPeople / (home?.size ?? 1);
-				classes = priced;
-			} else if (homes > 0 && services.leaving > 0) {
-				cause = "services-missing";
-				leaving = homes * services.leaving;
-			}
-			let lured = homes * regionDepartureShare(regionLead, rules.paybackMonths, rules.movingCost);
-			if (lured > 0 && lured >= leaving) {
-				cause = "region-pays-better";
-				leaving = lured;
-				classes = undefined;
-			}
-			if (felt === "felt" && cause !== null && cause !== "services-missing" && homes > 0) {
-				let families = homes * services.leaving;
-				if (families > leaving) {
-					cause = "services-missing";
-					classes = undefined;
-				}
-				leaving += families;
-			}
-			if (byClass && homes > 0 && clean < 1) {
-				let leavers = wasteLeavers(
-					world.data.population[world.municipality]?.classes ?? [],
-					1 - clean,
-				);
-				let families = leavers.reduce((sum, count) => sum + count, 0) / (home?.size ?? 1);
-				if (families > leaving) {
-					cause = "waste-uncollected";
-					classes = leavers;
-				}
-				leaving += families;
-			}
-			if (cause === "services-missing" && world.data.config.settings.wageLevel === "town") {
-				classes = serviceLeavers(world.data.population[world.municipality]?.classes ?? []);
-			}
+			let { cause, leaving, classes } = departureCause(world, {
+				homes,
+				home,
+				savings,
+				living,
+				priced,
+				regionLead,
+				servicesLeaving: services.leaving,
+				felt: felt === "felt",
+				dirt: byClass ? 1 - clean : 0,
+			});
 			let residents = totalPopulation(cohorts);
 			let departures = Math.min(
 				departureLimit(world, residents),
@@ -209,6 +173,86 @@ export const migration: System = {
 		},
 	},
 };
+
+/** The classes arriving families come in, within reach of a home, minus those the dirt repels. */
+function arrivingMix(world: World, size: number, dirt: number): number[] | null {
+	let mix = withinReach(world, arrivalClasses(world, size));
+	return mix !== null && dirt > 0 ? wasteArrivals(mix, dirt) : mix;
+}
+
+/** What a month's departure decision weighs, beyond the world itself. */
+interface Leaving {
+	homes: number;
+	home: ReturnType<typeof residentHousehold>;
+	/** Each household's savings and monthly cost of living, in currency units. */
+	savings: number;
+	living: number;
+	/** Residents of each class no home in the city fits. */
+	priced: number[];
+	/** How much more a household earns elsewhere in the region, in currency units a month. */
+	regionLead: number;
+	/** Weekly share of households leaving over missing services. */
+	servicesLeaving: number;
+	felt: boolean;
+	/** The dirt the classes judge by their own tolerance; 0 when every class judges it alike. */
+	dirt: number;
+}
+
+/**
+ * Households leaving this month and the cause that weighs most: the first of savings run out,
+ * being priced out or missing services, unless the region's better pay lures more; felt services
+ * and uncollected waste add their own leavers, and name the cause when they are the larger share.
+ */
+function departureCause(
+	world: World,
+	{ homes, home, savings, living, priced, regionLead, servicesLeaving, felt, dirt }: Leaving,
+): { cause: DepartureCause; leaving: number; classes: number[] | undefined } {
+	let { stats } = world.data;
+	let rules = world.data.config.migration;
+	let cause: DepartureCause = null;
+	let leaving = 0;
+	let classes: number[] | undefined;
+	let pricedPeople = priced.reduce((sum, count) => sum + count, 0);
+	if (homes > 0 && savings < living && stats.laborForce > 0 && stats.unemployed > 0) {
+		cause = "savings-exhausted";
+		leaving = stats.unemployed / (stats.laborForce / homes);
+	} else if (homes > 0 && pricedPeople > 0 && (home?.size ?? 0) > 0) {
+		cause = "priced-out";
+		leaving = pricedPeople / (home?.size ?? 1);
+		classes = priced;
+	} else if (homes > 0 && servicesLeaving > 0) {
+		cause = "services-missing";
+		leaving = homes * servicesLeaving;
+	}
+	let lured = homes * regionDepartureShare(regionLead, rules.paybackMonths, rules.movingCost);
+	if (lured > 0 && lured >= leaving) {
+		cause = "region-pays-better";
+		leaving = lured;
+		classes = undefined;
+	}
+	if (felt && cause !== null && cause !== "services-missing" && homes > 0) {
+		let families = homes * servicesLeaving;
+		if (families > leaving) {
+			cause = "services-missing";
+			classes = undefined;
+		}
+		leaving += families;
+	}
+	let residents = world.data.population[world.municipality]?.classes ?? [];
+	if (dirt > 0 && homes > 0) {
+		let leavers = wasteLeavers(residents, dirt);
+		let families = leavers.reduce((sum, count) => sum + count, 0) / (home?.size ?? 1);
+		if (families > leaving) {
+			cause = "waste-uncollected";
+			classes = leavers;
+		}
+		leaving += families;
+	}
+	if (cause === "services-missing" && world.data.config.settings.wageLevel === "town") {
+		classes = serviceLeavers(residents);
+	}
+	return { cause, leaving, classes };
+}
 
 /**
  * How dirty families choosing the city believe it to be: what they see today, or what residents
