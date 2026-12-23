@@ -23,6 +23,7 @@ import {
 	parseStreet,
 	STREET_NAME_LENGTH,
 	streetKindOf,
+	streetNamesFor,
 	streetNamesOf,
 	streetStretch,
 	suggestStreetName,
@@ -200,5 +201,9 @@ describe("street names", () => {
 		expect(suggestStreetName(roads, list, "street")).toBe("Tala");
 		expect(suggestStreetName(roads, list, streetKindOf("street-2"), 2)).toBe("9 de Julio");
 		expect(streetNamesOf(sim.world)).toBe(STREET_NAMES_AR);
+		let state = sim.snapshot();
+		let municipality = state.governments[state.player.government]?.jurisdiction ?? "";
+		expect(streetNamesFor(state.territories, municipality)).toBe(STREET_NAMES_AR);
+		expect(streetNamesFor(state.territories, "nowhere")).toBeNull();
 	});
 });

@@ -10,6 +10,7 @@
 import type { Point } from "./geometry";
 import type { RoadNode, RoadSegment, Roads } from "./road-graph";
 import type { StreetKind, StreetNameList } from "./street-names/types";
+import type { Territory } from "./types";
 import type { World } from "./world";
 
 import { compareIds } from "./graph";
@@ -89,8 +90,18 @@ export function streetStretch(roads: Roads, id: string): string[] {
  * territories; null where that country has no list, so the game offers no suggestion there.
  */
 export function streetNamesOf(world: World): StreetNameList | null {
-	let territories = world.data.territories;
-	let territory = territories[world.municipality];
+	return streetNamesFor(world.data.territories, world.municipality);
+}
+
+/**
+ * The country's street names for the territory `municipality`, read from a saved world's
+ * `territories`, so a page holding only a snapshot finds the same list the engine does.
+ */
+export function streetNamesFor(
+	territories: Readonly<Record<string, Territory>>,
+	municipality: string,
+): StreetNameList | null {
+	let territory = territories[municipality];
 	while (territory !== undefined && territory.kind !== "country") {
 		territory = territory.parent === null ? undefined : territories[territory.parent];
 	}
