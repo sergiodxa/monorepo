@@ -136,11 +136,11 @@ describe("arrivals", () => {
 		expect(free).toBeGreaterThan(costly);
 	});
 
-	test("a park settles more households only through what they would pay for open space", () => {
+	test("a park settles more households only through what they would pay for open space, never through its dearer rents", () => {
 		let park = (sim: Simulation) => placeOnSpareLot(sim, "park");
 
 		expect(BUILDING_TYPES.park?.capabilities.recreation).toBeGreaterThan(0);
-		expect(settled({ prices: { recreationValue: 0 } }, park)).toBe(
+		expect(settled({ prices: { recreationValue: 0 } }, park)).toBeLessThanOrEqual(
 			settled({ prices: { recreationValue: 0 } }),
 		);
 		expect(settled({ prices: { recreationValue: 200 } }, park)).toBeGreaterThan(

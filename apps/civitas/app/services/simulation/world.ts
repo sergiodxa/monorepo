@@ -109,6 +109,7 @@ import type {
 	WorldStateV66,
 	WorldStateV67,
 	WorldStateV68,
+	WorldStateV69,
 } from "./types";
 import type {
 	Utilities,
@@ -134,6 +135,7 @@ import { aquifersFor, BUENOS_AIRES_AQUIFERS, BUENOS_AIRES_RIVER, riverMonth } fr
 import { TileLayer } from "./layer";
 import { nextSession } from "./legislature";
 import { layNeighbourBands, START_AREA_TILES, startArea, surroundingTerritory } from "./limits";
+import { encodeYard, settleLots, yardIndexes } from "./lots";
 import { toCentavos } from "./money";
 import { NEIGHBOURHOOD_BLOCK_TILES } from "./neighbourhoods";
 import { enactAtFounding } from "./policies";
@@ -158,6 +160,16 @@ import {
 	UTILITY_NETWORKS,
 } from "./utility-networks";
 import { beginWaste } from "./waste";
+
+/**
+ * Whether writing `value` to `layer` takes the tile out of any yard: a road, water or a change of
+ * zone, since a lot holds only its zone's open land.
+ */
+function takesYard(layer: LayerName, value: number): boolean {
+	if (layer === "transport") return value !== ROAD.none;
+	if (layer === "terrain") return value === TERRAIN.water;
+	return layer === "zoning";
+}
 
 /** Every layer a save holds, in the order they are generated and saved. */
 /** The layers whose writes change the ground itself. */
@@ -386,7 +398,8 @@ function migrateLater(state: Exclude<SavedWorldState, { version: EarlyVersion }>
 	if (state.version === 65) return migrateState(migrateV65(state));
 	if (state.version === 66) return migrateState(migrateV66(state));
 	if (state.version === 67) return migrateState(migrateV67(state));
-	if (state.version === 68) return migrateV68(state);
+	if (state.version === 68) return migrateState(migrateV68(state));
+	if (state.version === 69) return migrateV69(state);
 	return state;
 }
 
@@ -1096,10 +1109,21 @@ function migrateV67(state: WorldStateV67): WorldStateV68 {
 }
 
 /** Version 68's roads wore without the waste trucks: the migrated game keeps that wear. */
-function migrateV68(state: WorldStateV68): WorldState {
+function migrateV68(state: WorldStateV68): WorldStateV69 {
 	let settings = { ...state.config.settings, truckWear: "off" as const };
 	return { ...state, version: 69, config: { ...state.config, settings } };
 }
+
+/**
+ * Version 69 had no lots: its buildings stay where they stand, and on loading the zoned land no
+ * building could use joins the lots beside it, as `World.fromJSON` settles.
+ */
+function migrateV69(state: WorldStateV69): WorldState {
+	return { ...state, version: 70 };
+}
+
+/** The first save version whose buildings hold lots; an older one settles them on loading. */
+const LOTS_VERSION = 70;
 
 /** `content` with every core water type it lacks, so a save can build what the game now offers. */
 function withCoreWaterTypes<Content extends WorldState["content"]>(content: Content): Content {
@@ -1441,6 +1465,8 @@ export class World {
 	#random = new Map<string, SeededRandom>();
 	/** Building ids by row-major tile index, for map reads at every tile of a large city. */
 	#occupancy = new Map<number, string>();
+	/** Building ids by the row-major index of each yard tile, built on first use. Runtime only. */
+	#yards: Map<number, string> | null = null;
 	#network: RoadGraph | null = null;
 	#utilityLayers = new Map<UtilityNetwork, TileLayer>();
 	#utilityGraphs = new Map<UtilityNetwork, UtilityGraph>();
@@ -1450,6 +1476,7 @@ export class World {
 	#vegetationRevision = 0;
 	#planRevision = 0;
 	#workforceRevision = 0;
+	#buildingCount: number | null = null;
 
 	private constructor(
 		data: Omit<WorldState, "layers" | "random">,
@@ -1616,7 +1643,7 @@ export class World {
 		let roadTile = { x: 0, y: highwayRow };
 		let world = new World(
 			{
-				version: 69,
+				version: 70,
 				config,
 				content,
 				time: 0,
@@ -1735,7 +1762,12 @@ export class World {
 			Object.entries(copy.random).map(([name, saved]) => [name, restoreRandom(saved)]),
 		);
 		let { layers: _layers, random: _random, ...data } = copy;
-		return new World(data, layers, random);
+		let world = new World(data, layers, random);
+		if (state.version < LOTS_VERSION) {
+			settleLots(world);
+			world.changes.flush();
+		}
+		return world;
 	}
 
 	/** The world as plain JSON, a deep copy that later mutations leave untouched. */
@@ -1785,6 +1817,35 @@ export class World {
 	buildingAt(point: Point): Building | undefined {
 		let id = this.#occupancy.get(this.#tileIndex(point));
 		return id === undefined ? undefined : this.data.buildings[id];
+	}
+
+	/** The building whose yard holds `point`, if any. */
+	yardAt(point: Point): Building | undefined {
+		let id = this.#yardIndex().get(this.#tileIndex(point));
+		return id === undefined ? undefined : this.data.buildings[id];
+	}
+
+	/** How many buildings stand, under construction or not. */
+	buildingCount(): number {
+		return (this.#buildingCount ??= Object.keys(this.data.buildings).length);
+	}
+
+	/**
+	 * Replaces `building`'s yard with `tiles`, row-major indexes, packed into rectangles; an empty
+	 * list leaves the lot as the footprint. Keeps the yard index current and reports the building.
+	 */
+	setYard(building: Building, tiles: Iterable<number>) {
+		let width = this.data.config.width;
+		let yards = this.#yardIndex();
+		for (let index of yardIndexes(building, width)) {
+			if (yards.get(index) === building.id) yards.delete(index);
+		}
+		let yard = encodeYard(tiles, width);
+		if (yard.length === 0) delete building.yard;
+		else building.yard = yard;
+		for (let index of yardIndexes(building, width)) yards.set(index, building.id);
+		this.#revision += 1;
+		this.touchBuilding(building);
 	}
 
 	/** Whether no building stands on any tile of `rect`. */
@@ -1966,8 +2027,14 @@ export class World {
 	/** Places a building and clears the vegetation under it. */
 	addBuilding(building: Building) {
 		this.#revision += 1;
+		this.#buildingCount = null;
+		this.#trimYards(rectTiles(building));
 		this.data.buildings[building.id] = building;
 		this.#index(building);
+		if (this.#yards !== null) {
+			for (let index of yardIndexes(building, this.data.config.width))
+				this.#yards.set(index, building.id);
+		}
 		for (let tile of rectTiles(building)) this.setTile("vegetation", tile, 0);
 		this.changes.push({ type: "building", building: structuredClone(building) });
 	}
@@ -1982,7 +2049,13 @@ export class World {
 		let building = this.data.buildings[id];
 		if (building === undefined) return;
 		this.#revision += 1;
+		this.#buildingCount = null;
 		for (let tile of rectTiles(building)) this.#occupancy.delete(this.#tileIndex(tile));
+		if (this.#yards !== null) {
+			for (let index of yardIndexes(building, this.data.config.width)) {
+				if (this.#yards.get(index) === id) this.#yards.delete(index);
+			}
+		}
 		delete this.data.buildings[id];
 		this.changes.push({ type: "building-removed", id });
 	}
@@ -2003,6 +2076,7 @@ export class World {
 		if (layer === "zoning" || layer === "density") this.#planRevision += 1;
 		target.set(point, value);
 		if (layer === "transport") this.#retraceRoads();
+		if (takesYard(layer, value)) this.#trimYards([point]);
 		this.changes.push({ type: "tiles", layer, tiles: [{ x: point.x, y: point.y, value }] });
 	}
 
@@ -2021,6 +2095,7 @@ export class World {
 		if (written.length === 0) return;
 		this.#revision += 1;
 		this.#retraceRoads();
+		if (takesYard("transport", road)) this.#trimYards(written);
 		this.changes.push({ type: "tiles", layer: "transport", tiles: written });
 	}
 
@@ -2040,6 +2115,7 @@ export class World {
 		this.#revision += 1;
 		if (GROUND_LAYERS.has(layer)) this.#groundRevision += 1;
 		if (layer === "territory") this.#territoryRevision += 1;
+		if (takesYard(layer, value)) this.#trimYards(written);
 		this.changes.push({ type: "tiles", layer, tiles: written });
 	}
 
@@ -2155,6 +2231,46 @@ export class World {
 			if (event !== undefined) due.push(event);
 		}
 		return due;
+	}
+
+	/** Every yard's tiles by building id, read from the buildings on first use. */
+	#yardIndex(): Map<number, string> {
+		if (this.#yards !== null) return this.#yards;
+		let width = this.data.config.width;
+		let yards = new Map<number, string>();
+		for (let building of Object.values(this.data.buildings)) {
+			if (building.yard === undefined) continue;
+			for (let index of yardIndexes(building, width)) yards.set(index, building.id);
+		}
+		this.#yards = yards;
+		return yards;
+	}
+
+	/**
+	 * Takes `points` out of whatever yards hold them, for land a road, water, a new zone or a
+	 * building has just taken, so a lot only ever holds its own zone's open land.
+	 */
+	#trimYards(points: Iterable<Point>) {
+		let lost = new Map<string, Set<number>>();
+		let yards = this.#yardIndex();
+		if (yards.size === 0) return;
+		for (let point of points) {
+			let index = this.#tileIndex(point);
+			let id = yards.get(index);
+			if (id === undefined) continue;
+			let tiles = lost.get(id) ?? new Set<number>();
+			tiles.add(index);
+			lost.set(id, tiles);
+		}
+		let width = this.data.config.width;
+		for (let [id, tiles] of lost) {
+			let building = this.data.buildings[id];
+			if (building === undefined) continue;
+			this.setYard(
+				building,
+				yardIndexes(building, width).filter((index) => !tiles.has(index)),
+			);
+		}
 	}
 
 	#index(building: Building) {

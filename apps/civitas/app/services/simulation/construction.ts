@@ -30,6 +30,7 @@ import {
 	renovateBuilding,
 	startConstruction,
 } from "./commands";
+import { rectIndexes, yardIndexes } from "./lots";
 import { message } from "./messages";
 import { toCentavos } from "./money";
 import { constructionFigures, renovationFigures } from "./technology";
@@ -48,10 +49,11 @@ export type ConstructionRequest =
 	/** Renovates a standing building to today's technologies, paid for by its owner. */
 	| { kind: "renovate"; building: string }
 	/**
-	 * Replaces a standing building with a new one of `type` on the same footprint, paid for by its
-	 * owner: the old one comes down, and households it housed beyond what the city still holds leave.
+	 * Replaces a standing building with a new one of `type` on `footprint` within its lot, its own
+	 * footprint by default, paid for by its owner: the old one comes down, households it housed
+	 * beyond what the city still holds leave, and the new one keeps the rest of the lot as its yard.
 	 */
-	| { kind: "redevelop"; building: string; type: string };
+	| { kind: "redevelop"; building: string; type: string; footprint?: Rect };
 
 /**
  * The building a placement started, null for a site check that passed, or why either was
@@ -78,7 +80,8 @@ export const construction: Owner<ConstructionRequest, ConstructionAnswer> = {
 			return isFailure(ground) ? ground : success(null);
 		}
 		if (request.kind === "renovate") return renovate(world, request.building);
-		if (request.kind === "redevelop") return redevelop(world, request.building, request.type);
+		if (request.kind === "redevelop")
+			return redevelop(world, request.building, request.type, request.footprint);
 		let type = world.content.buildings[request.type];
 		if (type === undefined) {
 			return refuse(
@@ -158,7 +161,7 @@ function renovate(world: World, id: string): ConstructionAnswer {
  * that footprint, the ground carries it and the owner can pay; refused, changing nothing,
  * otherwise.
  */
-function redevelop(world: World, id: string, typeId: string): ConstructionAnswer {
+function redevelop(world: World, id: string, typeId: string, within?: Rect): ConstructionAnswer {
 	let building = world.data.buildings[id];
 	if (building === undefined || building.status !== "operating") {
 		return refuse("unknown-building", message("command.building-not-found", { building: id }));
@@ -170,8 +173,16 @@ function redevelop(world: World, id: string, typeId: string): ConstructionAnswer
 			message("command.unknown-building-type", { building: typeId }),
 		);
 	}
-	let footprint = { x: building.x, y: building.y, width: building.width, height: building.height };
-	if (type.width !== footprint.width || type.height !== footprint.height) {
+	let width = world.data.config.width;
+	let lot = new Set([...rectIndexes(building, width), ...yardIndexes(building, width)]);
+	let footprint = within ?? {
+		x: building.x,
+		y: building.y,
+		width: building.width,
+		height: building.height,
+	};
+	let inLot = rectIndexes(footprint, width).every((index) => lot.has(index));
+	if (type.width !== footprint.width || type.height !== footprint.height || !inLot) {
 		return refuse(
 			"invalid-parameter",
 			message("command.redevelop-footprint", { building: type.id }),
@@ -200,7 +211,10 @@ function redevelop(world: World, id: string, typeId: string): ConstructionAnswer
 	let owner = building.owner;
 	demolishBuilding(world, building);
 	payForBuilding(world, owner, world.data.city.external, cost, "construction");
-	return success(startConstruction(world, type, footprint, owner, construction.technology));
+	let raised = startConstruction(world, type, footprint, owner, construction.technology);
+	for (let index of rectIndexes(footprint, width)) lot.delete(index);
+	if (lot.size > 0) world.setYard(raised, lot);
+	return success(raised);
 }
 
 /** A refused request with its reason. */

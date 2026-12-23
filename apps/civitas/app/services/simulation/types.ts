@@ -318,6 +318,12 @@ export interface Building {
 	completesAt?: number;
 	/** The type it is growing into while it keeps working as it stands, until `completesAt`. */
 	expanding?: string;
+	/**
+	 * The lot's land beyond the footprint, as rectangles of x, y, width and height laid end to
+	 * end: a garden, car park or loading yard by the type's category. None when the lot is the
+	 * footprint, as for every building the player places.
+	 */
+	yard?: number[];
 	/** The road component it reaches, or null with no adjacent road. */
 	network: number | null;
 	/** Whether its road reaches the regional highway, and with it the rest of the world. */
@@ -604,7 +610,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 69;
+	version: 70;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -2081,9 +2087,18 @@ export interface WorldStateV68 extends Omit<WorldState, "version" | "config"> {
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeTruckWear };
 }
 
+/**
+ * A save from before building lots: buildings stood on their footprints alone, and the zoned
+ * strips between them belonged to no lot.
+ */
+export interface WorldStateV69 extends Omit<WorldState, "version"> {
+	version: 69;
+}
+
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV69
 	| WorldStateV68
 	| WorldStateV67
 	| WorldStateV66

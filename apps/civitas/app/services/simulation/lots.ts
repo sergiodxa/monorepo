@@ -1,0 +1,495 @@
+/**
+ * Building lots: a zoned building holds its footprint and a yard, the zoned land around it no
+ * building could use. Yards take only such dead land, within a reach of the footprint, so a
+ * block's zoned land is all used while every tile a building could stand on stays free.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { BuildingType, Zone } from "./catalog";
+import type { Rect } from "./geometry";
+import type { Building } from "./types";
+import type { World } from "./world";
+
+import { ROAD, TERRAIN, typesForZone, ZONE } from "./catalog";
+import { compareIds } from "./graph";
+import { UTILITY_NETWORKS } from "./utility-networks";
+
+/** What a yard is used for, by the category of the building it serves. */
+export type YardKind = "garden" | "parking" | "loading";
+
+/** Homes keep a garden, shops a car park and industry a loading yard. */
+export function yardKind(type: Pick<BuildingType, "category">): YardKind {
+	if (type.category === "commercial") return "parking";
+	if (type.category === "industrial") return "loading";
+	return "garden";
+}
+
+/** The yard's rectangles, none when the lot is the footprint. */
+export function yardRects(building: Pick<Building, "yard">): Rect[] {
+	let yard = building.yard ?? [];
+	let rects: Rect[] = [];
+	for (let index = 0; index + 3 < yard.length; index += 4) {
+		rects.push({
+			x: yard[index] ?? 0,
+			y: yard[index + 1] ?? 0,
+			width: yard[index + 2] ?? 0,
+			height: yard[index + 3] ?? 0,
+		});
+	}
+	return rects;
+}
+
+/** The lot's tiles, footprint and yard together. */
+export function lotTiles(building: Pick<Building, "width" | "height" | "yard">): number {
+	let tiles = building.width * building.height;
+	for (let rect of yardRects(building)) tiles += rect.width * rect.height;
+	return tiles;
+}
+
+/**
+ * The lot's area in square metres for tiles `tileSize` metres across: the ground a cesspit soaks
+ * into and a garden drains, footprint and yard together.
+ */
+export function lotArea(
+	building: Pick<Building, "width" | "height" | "yard">,
+	tileSize: number,
+): number {
+	return lotTiles(building) * tileSize ** 2;
+}
+
+/** The yard's tiles as row-major indexes on a map `width` tiles across. */
+export function yardIndexes(building: Pick<Building, "yard">, width: number): number[] {
+	let indexes: number[] = [];
+	for (let rect of yardRects(building)) {
+		for (let y = rect.y; y < rect.y + rect.height; y++) {
+			for (let x = rect.x; x < rect.x + rect.width; x++) indexes.push(y * width + x);
+		}
+	}
+	return indexes;
+}
+
+/**
+ * Packs row-major tile indexes into yard rectangles: runs along each row, stacked while the next
+ * row repeats the same run. The same tiles always pack the same way, in row order.
+ */
+export function encodeYard(indexes: Iterable<number>, width: number): number[] {
+	let sorted = [...new Set(indexes)].sort((a, b) => a - b);
+	let open = new Map<string, Rect>();
+	let done: Rect[] = [];
+	let row = -1;
+	let runs: Rect[] = [];
+	let closeRow = () => {
+		let next = new Map<string, Rect>();
+		for (let run of runs) {
+			let key = `${run.x}:${run.width}`;
+			let above = open.get(key);
+			if (above !== undefined && above.y + above.height === run.y) {
+				above.height += 1;
+				next.set(key, above);
+				open.delete(key);
+			} else next.set(key, run);
+		}
+		done.push(...open.values());
+		open = next;
+		runs = [];
+	};
+	for (let index of sorted) {
+		let x = index % width;
+		let y = Math.floor(index / width);
+		if (y !== row) {
+			closeRow();
+			row = y;
+		}
+		let last = runs.at(-1);
+		if (last !== undefined && last.x + last.width === x) last.width += 1;
+		else runs.push({ x, y, width: 1, height: 1 });
+	}
+	closeRow();
+	done.push(...open.values());
+	done.sort((a, b) => a.y - b.y || a.x - b.x);
+	return done.flatMap((rect) => [rect.x, rect.y, rect.width, rect.height]);
+}
+
+/** How far a yard may reach past its footprint: one footprint side. */
+export function yardReach(footprint: Pick<Rect, "width" | "height">): number {
+	return Math.max(footprint.width, footprint.height);
+}
+
+/** The most tiles a yard may hold: twice the footprint, so a lot stays at most three times it. */
+export function yardCap(footprint: Pick<Rect, "width" | "height">): number {
+	return 2 * footprint.width * footprint.height;
+}
+
+/** Whether `type` is raised by developers on zoned land, the only buildings with yards. */
+export function keepsYard(type: BuildingType | undefined): type is BuildingType {
+	return type !== undefined && type.developer === "zone" && (type.zones?.length ?? 0) > 0;
+}
+
+/** The yard tiles each building gains, by building. */
+export type Claims = Map<Building, number[]>;
+
+/**
+ * Gives the dead zoned land in `area` to the lots beside it: tiles of `zone`, free of roads,
+ * water, lines, buildings and yards, that no footprint of the zone's types with a street beside
+ * it could cover. Each goes to the nearest lot within its reach and cap, `first` winning ties.
+ */
+export function claimYards(world: World, zone: Zone, area: Rect, first: Building | null): Claims {
+	let claims: Claims = new Map();
+	let land = deadLand(world, zone, area);
+	if (land === null) return claims;
+	let { inner, outer, grid, dead } = land;
+	let bounds = world.bounds;
+	let mapWidth = bounds.width;
+	let local = (x: number, y: number) => (y - outer.y) * grid.width + (x - outer.x);
+	let owners = ownersAround(world, zone, inner, first, grid.yardOwners);
+	if (owners.length === 0) return claims;
+	interface Owner {
+		building: Building;
+		box: Rect;
+		room: number;
+	}
+	let states: Owner[] = owners.map((building) => ({
+		building,
+		box: grow(building, yardReach(building)),
+		room: yardCap(building) - (lotTiles(building) - building.width * building.height),
+	}));
+	let queue: Array<[number, number]> = [];
+	let around = clip(grow(inner, 1), bounds);
+	for (let [order, state] of states.entries()) {
+		let { building } = state;
+		let tiles = [...rectIndexes(building, mapWidth), ...yardIndexes(building, mapWidth)].filter(
+			(index) => contains(around, index % mapWidth, Math.floor(index / mapWidth)),
+		);
+		for (let index of tiles) queue.push([index, order]);
+	}
+	let claimed = new Uint8Array(grid.width * grid.height);
+	for (let head = 0; head < queue.length; head++) {
+		let [index, order] = queue[head] ?? [0, 0];
+		let state = states[order];
+		if (state === undefined) continue;
+		let x = index % mapWidth;
+		let y = Math.floor(index / mapWidth);
+		for (let [dx, dy] of STEPS) {
+			let nx = x + dx;
+			let ny = y + dy;
+			if (!contains(inner, nx, ny) || state.room <= 0 || !contains(state.box, nx, ny)) continue;
+			let near = local(nx, ny);
+			if (dead[near] !== 1 || claimed[near] === 1) continue;
+			claimed[near] = 1;
+			state.room -= 1;
+			let next = ny * mapWidth + nx;
+			let list = claims.get(state.building) ?? [];
+			list.push(next);
+			claims.set(state.building, list);
+			queue.push([next, order]);
+		}
+	}
+	return claims;
+}
+
+/** A window's dead land: 1 on each free tile of the zone no footprint could cover. */
+interface DeadLand {
+	/** The window asked about, on the map. */
+	inner: Rect;
+	/** The window read, wide enough to weigh every footprint over `inner`. */
+	outer: Rect;
+	grid: Grid;
+	/** Over `outer`, set only inside `inner`. */
+	dead: Uint8Array;
+}
+
+/**
+ * The tiles of `zone` in `area` that are free of roads, water, lines, buildings and yards and
+ * that no footprint of the zone's types could cover with a street beside it. Null for a zone no
+ * type builds on.
+ */
+function deadLand(world: World, zone: Zone, area: Rect): DeadLand | null {
+	let shapes = footprintShapes(zone, world.content.buildings);
+	if (shapes.length === 0) return null;
+	let inner = clip(area, world.bounds);
+	let margin = Math.max(...shapes.map((shape) => Math.max(shape.width, shape.height)));
+	let outer = clip(grow(inner, margin), world.bounds);
+	let grid = readGrid(world, zone, outer);
+	let buildable = coverable(grid, shapes);
+	let dead = new Uint8Array(grid.width * grid.height);
+	for (let y = inner.y; y < inner.y + inner.height; y++) {
+		for (let x = inner.x; x < inner.x + inner.width; x++) {
+			let index = (y - outer.y) * grid.width + (x - outer.x);
+			if (grid.free[index] === 1 && buildable[index] === 0) dead[index] = 1;
+		}
+	}
+	return { inner, outer, grid, dead };
+}
+
+/**
+ * The zoned tiles in `area` no building could ever use and no lot holds, by zone: land a yard
+ * could still take once a lot comes within reach. Reads the world only.
+ */
+export function unusedLand(world: World, area: Rect = world.bounds): Map<Zone, number> {
+	let counts = new Map<Zone, number>();
+	for (let zone of Object.values(ZONE)) {
+		if (zone === ZONE.none) continue;
+		let land = deadLand(world, zone, area);
+		if (land === null) continue;
+		let count = land.dead.reduce((sum, value) => sum + value, 0);
+		if (count > 0) counts.set(zone, count);
+	}
+	return counts;
+}
+
+/** The four neighbours of a tile, in a fixed order so claims replay alike. */
+const STEPS: ReadonlyArray<readonly [number, number]> = [
+	[0, -1],
+	[-1, 0],
+	[1, 0],
+	[0, 1],
+];
+
+/**
+ * Settles every zone's dead land into the lots beside it, across the whole map: what a save from
+ * before lots gets on loading. Buildings stay where they stand; only land none could use moves.
+ */
+export function settleLots(world: World) {
+	for (let zone of Object.values(ZONE)) {
+		if (zone === ZONE.none) continue;
+		applyClaims(world, claimYards(world, zone, world.bounds, null));
+	}
+}
+
+/** Adds each building's claimed tiles to its yard. */
+export function applyClaims(world: World, claims: Claims) {
+	let width = world.data.config.width;
+	for (let [building, tiles] of claims) {
+		world.setYard(building, [...yardIndexes(building, width), ...tiles]);
+	}
+}
+
+/** A zoned footprint's width and height. */
+interface Shape {
+	width: number;
+	height: number;
+}
+
+/** The distinct footprints the zone's types stand on. */
+function footprintShapes(zone: Zone, content: Readonly<Record<string, BuildingType>>): Shape[] {
+	let shapes = new Map<string, Shape>();
+	for (let type of typesForZone(zone, content)) {
+		if (!keepsYard(type)) continue;
+		shapes.set(`${type.width}x${type.height}`, { width: type.width, height: type.height });
+	}
+	return [...shapes.values()];
+}
+
+/** What `claimYards` reads of the ground in a window: free land of the zone, and streets. */
+interface Grid {
+	width: number;
+	height: number;
+	free: Uint8Array;
+	road: Uint8Array;
+	/** Each yard tile's building in the window, by its map index. */
+	yardOwners: Map<number, Building>;
+}
+
+/**
+ * Reads the window's tiles. A small window asks the world tile by tile; a large one walks the
+ * buildings and lines instead, so settling a whole map costs its buildings rather than lookups.
+ */
+function readGrid(world: World, zone: Zone, rect: Rect): Grid {
+	let { width, height } = rect;
+	let free = new Uint8Array(width * height);
+	let road = new Uint8Array(width * height);
+	let { zoning, transport, terrain } = world.layers;
+	let mapWidth = world.data.config.width;
+	for (let y = rect.y; y < rect.y + height; y++) {
+		for (let x = rect.x; x < rect.x + width; x++) {
+			let index = (y - rect.y) * width + (x - rect.x);
+			let point = { x, y };
+			if (transport.get(point) !== ROAD.none) {
+				road[index] = 1;
+				continue;
+			}
+			if (zoning.get(point) === zone && terrain.get(point) !== TERRAIN.water) free[index] = 1;
+		}
+	}
+	let block = (x: number, y: number) => {
+		if (contains(rect, x, y)) free[(y - rect.y) * width + (x - rect.x)] = 0;
+	};
+	let yardOwners = new Map<number, Building>();
+	let large = width * height > 4 * world.buildingCount();
+	if (large) {
+		for (let building of world.buildings()) {
+			if (!overlapsRect(grow(building, 1), rect)) continue;
+			for (let index of rectIndexes(building, mapWidth)) {
+				block(index % mapWidth, Math.floor(index / mapWidth));
+			}
+			for (let index of yardIndexes(building, mapWidth)) {
+				let x = index % mapWidth;
+				let y = Math.floor(index / mapWidth);
+				block(x, y);
+				if (contains(rect, x, y)) yardOwners.set(index, building);
+			}
+		}
+		for (let network of UTILITY_NETWORKS) {
+			world.utilityLayer(network).eachNonFill((x, y) => block(x, y));
+		}
+	} else {
+		for (let y = rect.y; y < rect.y + height; y++) {
+			for (let x = rect.x; x < rect.x + width; x++) {
+				let point = { x, y };
+				if (free[(y - rect.y) * width + (x - rect.x)] === 0) continue;
+				let yard = world.yardAt(point);
+				if (yard !== undefined) yardOwners.set(y * mapWidth + x, yard);
+				if (world.buildingAt(point) !== undefined || yard !== undefined || world.hasLine(point))
+					block(x, y);
+			}
+		}
+	}
+	return { width, height, free, road, yardOwners };
+}
+
+/**
+ * Marks every tile of the grid some footprint shape could cover while standing wholly on free
+ * land with a street along one side. Prefix sums make each placement a constant-time check.
+ */
+function coverable(grid: Grid, shapes: ReadonlyArray<Shape>): Uint8Array {
+	let { width, height } = grid;
+	let free = prefixSums(grid.free, width, height);
+	let road = prefixSums(grid.road, width, height);
+	let stride = width + 1;
+	let sum = (table: Int32Array, x: number, y: number, w: number, h: number) => {
+		if (w <= 0 || h <= 0) return 0;
+		let x0 = Math.max(0, x);
+		let y0 = Math.max(0, y);
+		let x1 = Math.min(width, x + w);
+		let y1 = Math.min(height, y + h);
+		if (x0 >= x1 || y0 >= y1) return 0;
+		return (
+			(table[y1 * stride + x1] ?? 0) -
+			(table[y0 * stride + x1] ?? 0) -
+			(table[y1 * stride + x0] ?? 0) +
+			(table[y0 * stride + x0] ?? 0)
+		);
+	};
+	let marks = new Int32Array(stride * (height + 1));
+	for (let shape of shapes) {
+		for (let y = 0; y + shape.height <= height; y++) {
+			for (let x = 0; x + shape.width <= width; x++) {
+				if (sum(free, x, y, shape.width, shape.height) !== shape.width * shape.height) continue;
+				let street =
+					sum(road, x, y - 1, shape.width, 1) +
+					sum(road, x, y + shape.height, shape.width, 1) +
+					sum(road, x - 1, y, 1, shape.height) +
+					sum(road, x + shape.width, y, 1, shape.height);
+				if (street === 0) continue;
+				marks[y * stride + x] = (marks[y * stride + x] ?? 0) + 1;
+				marks[y * stride + x + shape.width] = (marks[y * stride + x + shape.width] ?? 0) - 1;
+				let below = (y + shape.height) * stride;
+				marks[below + x] = (marks[below + x] ?? 0) - 1;
+				marks[below + x + shape.width] = (marks[below + x + shape.width] ?? 0) + 1;
+			}
+		}
+	}
+	let covered = new Uint8Array(width * height);
+	let row = new Int32Array(stride);
+	for (let y = 0; y < height; y++) {
+		let running = 0;
+		for (let x = 0; x < width; x++) {
+			running += marks[y * stride + x] ?? 0;
+			row[x] = (row[x] ?? 0) + running;
+			if ((row[x] ?? 0) > 0) covered[y * width + x] = 1;
+		}
+	}
+	return covered;
+}
+
+/** A summed-area table over `cells`, one row and column wider, so any rectangle sums in four reads. */
+function prefixSums(cells: Uint8Array, width: number, height: number): Int32Array {
+	let stride = width + 1;
+	let table = new Int32Array(stride * (height + 1));
+	for (let y = 0; y < height; y++) {
+		let running = 0;
+		for (let x = 0; x < width; x++) {
+			running += cells[y * width + x] ?? 0;
+			table[(y + 1) * stride + x + 1] = (table[y * stride + x + 1] ?? 0) + running;
+		}
+	}
+	return table;
+}
+
+/**
+ * The zone's developer buildings whose lot touches `area` or the ring around it, `first` ahead
+ * of the rest, the rest by id, so ties between lots always fall the same way.
+ */
+function ownersAround(
+	world: World,
+	zone: Zone,
+	area: Rect,
+	first: Building | null,
+	yardOwners: ReadonlyMap<number, Building>,
+): Building[] {
+	let content = world.content.buildings;
+	let found = new Set<Building>();
+	let ring = clip(grow(area, 1), world.bounds);
+	let large = ring.width * ring.height > 4 * world.buildingCount();
+	if (large) {
+		for (let building of world.buildings()) {
+			if (overlapsRect(building, ring)) found.add(building);
+			else if (yardRects(building).some((rect) => overlapsRect(rect, ring))) found.add(building);
+		}
+	} else {
+		for (let y = ring.y; y < ring.y + ring.height; y++) {
+			for (let x = ring.x; x < ring.x + ring.width; x++) {
+				let building = world.buildingAt({ x, y }) ?? world.yardAt({ x, y });
+				if (building !== undefined) found.add(building);
+			}
+		}
+	}
+	for (let building of yardOwners.values()) found.add(building);
+	let owners = [...found].filter((building) => {
+		let type = content[building.type];
+		return keepsYard(type) && (type.zones ?? []).includes(zone);
+	});
+	owners.sort((a, b) => compareIds(a.id, b.id));
+	if (first === null || !owners.includes(first)) return owners;
+	return [first, ...owners.filter((building) => building !== first)];
+}
+
+/** The row-major indexes of `rect`'s tiles on a map `width` tiles across. */
+export function rectIndexes(rect: Rect, width: number): number[] {
+	let indexes: number[] = [];
+	for (let y = rect.y; y < rect.y + rect.height; y++) {
+		for (let x = rect.x; x < rect.x + rect.width; x++) indexes.push(y * width + x);
+	}
+	return indexes;
+}
+
+/** `rect` grown by `by` tiles on every side. */
+function grow(rect: Rect, by: number): Rect {
+	return {
+		x: rect.x - by,
+		y: rect.y - by,
+		width: rect.width + 2 * by,
+		height: rect.height + 2 * by,
+	};
+}
+
+/** The part of `rect` inside `bounds`, empty when they miss. */
+function clip(rect: Rect, bounds: Rect): Rect {
+	let x = Math.max(rect.x, bounds.x);
+	let y = Math.max(rect.y, bounds.y);
+	let right = Math.min(rect.x + rect.width, bounds.x + bounds.width);
+	let bottom = Math.min(rect.y + rect.height, bounds.y + bounds.height);
+	return { x, y, width: Math.max(0, right - x), height: Math.max(0, bottom - y) };
+}
+
+/** Whether the tile at `x`, `y` lies in `rect`. */
+function contains(rect: Rect, x: number, y: number): boolean {
+	return x >= rect.x && y >= rect.y && x < rect.x + rect.width && y < rect.y + rect.height;
+}
+
+/** Whether two rectangles share a tile. */
+function overlapsRect(a: Rect, b: Rect): boolean {
+	return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}

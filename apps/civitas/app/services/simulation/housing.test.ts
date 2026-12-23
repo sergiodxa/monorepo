@@ -12,12 +12,15 @@ import { describe, expect, test } from "vitest";
 
 import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
+import type { GameSettings } from "./settings";
+
 import { DAY, MONTH } from "./calendar";
 import { EMIGRANT_PROFILE } from "./demography";
 import { householdBudget } from "./households";
 import { homeRent, householdsMap, pricedOut, rentBurden } from "./housing";
 import { HOME_AREA } from "./land-value";
 import { population as populationOwner } from "./population";
+import { DEFAULT_SETTINGS } from "./settings";
 import {
 	easedScarcity,
 	HOUSING_PRESSURE,
@@ -27,8 +30,11 @@ import {
 import { constructionFigures } from "./technology";
 
 /** A starter city `months` in, with homes, jobs and residents of every class. */
-function city(months = 6) {
-	let sim = createSmallWorld({}, { trackChanges: false });
+function city(months = 6, settings: Partial<GameSettings> = {}) {
+	let sim = createSmallWorld(
+		{ settings: { ...DEFAULT_SETTINGS, ...settings } },
+		{ trackChanges: false },
+	);
 	layoutStarterCity(sim);
 	sim.advanceTo(months * MONTH);
 	return sim;
@@ -129,8 +135,7 @@ describe("housing by social class", () => {
 
 	test("an emptied city's rents fall only in games where empty homes lower them", () => {
 		let falls = city();
-		let held = city();
-		held.world.data.config.settings = { ...held.world.data.config.settings, vacancyRents: "hold" };
+		let held = city(6, { vacancyRents: "hold" });
 		for (let sim of [falls, held]) {
 			let count = Math.floor(sim.world.data.stats.population / 2);
 			let request = { count, profile: EMIGRANT_PROFILE, flow: "departures" } as const;

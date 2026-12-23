@@ -793,10 +793,27 @@ commercial, industry for industrial):
    `max(demand, smallest candidate)`; nothing is built when demand is under half the smallest.
 2. A type is drawn from the qualifying ones, if the developers' account can pay its
    construction cost.
-3. A site is drawn among every footprint wholly inside the zone, buildable, on ground that meets
-   the type's site requirements, and beside the regional component, scanned in row order.
+3. A site is drawn among every footprint wholly inside the zone, free of buildings and lots,
+   on ground that meets the type's site requirements, and beside the regional component,
+   scanned in row order. Only the sites whose edge is most closed in are drawn from: each tile
+   along the four sides counts when it is off the map, a road, line, building, lot, water or
+   another zone, so a block fills from its corners along its streets.
 4. The developers pay the external market, the building starts construction for
-   `constructionDays`, and its load is subtracted from the headroom.
+   `constructionDays`, they lease its footprint, and its load is subtracted from the headroom.
+
+**Lots**: a zoned building holds a lot, its footprint and a yard (`Building.yard`, rectangles as
+`x, y, width, height` in turn): a garden for homes and mixed use, a car park for shops and
+offices, a loading yard for industry. After each start, the zone's free tiles around the new
+building that no footprint of the zone's types could cover with a street beside it are dead
+land, and each goes to the nearest lot beside it, the new building winning ties, so a strip
+between two houses is shared between them. A yard reaches at most one footprint side past its
+building and adds at most twice the footprint's area; a block core beyond that reach stays open.
+Yards take only land no building could use, so a half-built block keeps every buildable tile
+free. A road, water or another zone laid on a yard tile takes it out of the lot, and a building
+the player places there takes it too; parks and public buildings have no yard. The yard belongs
+to its building under the footprint's lease, at no premium of its own: it passes with the
+building when that lease ends, and it becomes free land when the building is demolished. A save from before lots keeps its buildings
+where they stand and settles its dead land into the lots beside them on loading.
 
 **Height**: a type taller than the lowest tier goes up only where the lot's tier allows its
 floors, the market absorbs what it holds, the networks have room for its load, the developers
@@ -809,11 +826,13 @@ and the first thing missing: `demand`, `electricity`, `water`, `funds`, `lot`, `
 which a centre reaches at about 100,000 to 300,000 residents.
 
 **Rebuilding taller**: where a zone has no free lot and its tier allows more, developers replace
-one of their buildings on the same footprint with a taller type that the lot's lowest tier
-allows, holds at least twice as much, and that the market, networks, land and their funds
-support. The old building comes down first (a `redevelop` request paid by its owner, refused as
-`invalid-parameter` for a different footprint); households it housed beyond what the city still
-holds leave. Lowering a tier demolishes nothing, and land at the lowest tier is never rebuilt.
+one of their buildings with a taller type that the lowest tier under its new footprint allows,
+holds at least twice as much, and that the market, networks, land and their funds support. The
+new footprint may stand anywhere on the old lot, the first spot in row order wholly on it, in
+the zone and beside the same street, so a house's lot can take apartments. The old building
+comes down first (a `redevelop` request paid by its owner, refused as `invalid-parameter` for a
+footprint off the lot); the rest of the lot stays the new building's yard, and households it
+housed beyond what the city still holds leave. Lowering a tier demolishes nothing, and land at the lowest tier is never rebuilt.
 Developers scan the map once per building type a day.
 
 Draws come from the `development` stream, so a seed picks the same types and sites.

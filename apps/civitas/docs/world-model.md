@@ -182,6 +182,10 @@ A `Building` is one physical structure:
   construction time, upkeep, builder and capabilities.
 - **`x`, `y`, `width`, `height`**: the footprint, anchored at its north-west tile. No two
   footprints share a tile, and none covers water or a road.
+- **`yard`**: a zoned building's lot beyond its footprint, as rectangles of `x, y, width,
+  height` in turn: a garden for homes and mixed use, a car park for shops and offices, a loading
+  yard for industry. Lots never share a tile and hold only their zone's land, off roads and
+  water; a building the player places has none.
 - **`owner`**: the account that paid for it and pays its wages, upkeep and utility bills.
 - **`status`**: `construction` until `completesAt`, then `operating`.
 - **`network`**, **`connected`**: the road component beside it, and whether that component
@@ -537,7 +541,7 @@ recorded and take effect as their systems land.
 
 ## Saves and versions
 
-`WorldState.version` is 68. `World.fromJSON` passes every save through `migrateState`
+`WorldState.version` is 70. `World.fromJSON` passes every save through `migrateState`
 (`world.ts`), which brings an older shape up to the current one, one version at a time, before
 anything reads it. Each saved version is its own flat type, one level from the current
 `WorldState` ([ADR-053](../../../docs/adr/civitas/ADR-053-saved-world-versions-are-flat-types.md)): a new version writes
@@ -556,6 +560,8 @@ anything reads it. Each saved version is its own flat type, one level from the c
   were until the player switches diesel to bought.
 - **Version 41 → 42**: a save that wore keeps `wear: original`, the road rules it was played with,
   and a save with wear off keeps it off; the player may switch either.
+- **Version 69 → 70**: buildings stay where they stand; on loading, the zoned land no building
+  could use joins the lots beside it, as development leaves it after each start.
 - **Version 67 → 68**: older saves play at `landIncome: spendable` and may switch; each
   government's treasury gains an empty capital fund.
 - **Version 66 → 67**: older saves play at `commuteOpinion: ignored`.

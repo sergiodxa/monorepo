@@ -12,6 +12,7 @@ import type { Random } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 import { isFailure } from "@sdxc/result";
 
+import type { Zone } from "./catalog";
 import type { Command } from "./commands";
 import type { Point } from "./geometry";
 import type { Network } from "./road-graph";
@@ -19,10 +20,12 @@ import type { PopulationLedger, WorldConfig, WorldState } from "./types";
 import type { World } from "./world";
 
 import { MONTH } from "./calendar";
-import { BUILDING_TYPES, ZONE } from "./catalog";
+import { BUILDING_TYPES, ROAD, TERRAIN, ZONE } from "./catalog";
 import { SYSTEMS, Simulation } from "./engine";
+import { rectTiles } from "./geometry";
 import { population } from "./indicators";
 import { buildStarterUtilities, layoutStarterCity } from "./layouts";
+import { yardRects } from "./lots";
 import { POLICIES } from "./policies";
 import { segmentTiles } from "./road-graph";
 import { ROAD_DESIGNS } from "./roads";
@@ -161,6 +164,41 @@ export const ENGINE_INVARIANTS: ReadonlyArray<Invariant> = [
 				}
 				return found;
 			}),
+	},
+	{
+		name: "lots-disjoint",
+		watch: () => (world) => {
+			let found: string[] = [];
+			let { width } = world.data.config;
+			let holder = new Map<number, string>();
+			for (let building of world.buildings()) {
+				for (let tile of rectTiles(building)) holder.set(tile.y * width + tile.x, building.id);
+			}
+			for (let building of world.buildings()) {
+				if (building.yard === undefined) continue;
+				let zones = world.content.buildings[building.type]?.zones ?? [];
+				if (zones.length === 0) found.push(`${building.id} keeps a yard`);
+				for (let rect of yardRects(building)) {
+					for (let tile of rectTiles(rect)) {
+						let at = `${building.id} yard at ${tile.x},${tile.y}`;
+						let index = tile.y * width + tile.x;
+						let other = holder.get(index);
+						if (other !== undefined) found.push(`${at} is also ${other}'s lot`);
+						holder.set(index, building.id);
+						if (!world.layers.zoning.inBounds(tile)) {
+							found.push(`${at} is off the map`);
+							continue;
+						}
+						if (world.layers.transport.get(tile) !== ROAD.none) found.push(`${at} is a road`);
+						if (world.layers.terrain.get(tile) === TERRAIN.water) found.push(`${at} is water`);
+						if (!zones.includes(world.layers.zoning.get(tile) as Zone))
+							found.push(`${at} lies outside its zone`);
+						if (world.yardAt(tile) !== building) found.push(`${at} is missing from the index`);
+					}
+				}
+			}
+			return found;
+		},
 	},
 	{
 		name: "population-housed",

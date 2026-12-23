@@ -15,6 +15,7 @@ import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/ap
 import type { GameSettings } from "../settings";
 
 import { DAY, HOUR, MONTH } from "../calendar";
+import { toCentavos } from "../money";
 import { conditionAt, FULL_CONDITION } from "../reliability";
 import { potholesOf } from "../road-wear";
 import { DEFAULT_SETTINGS } from "../settings";
@@ -123,6 +124,8 @@ describe("reliability", () => {
 			{ trackChanges: false },
 		);
 		buildStarterUtilities(sim, layoutStarterCity(sim));
+		let { businesses, external } = sim.world.data.city;
+		sim.world.transfer(external, businesses, toCentavos(1_000_000), "investment");
 		let failures = 0;
 		for (let month = 1; month <= 24; month++) {
 			sim.advanceTo(month * MONTH);

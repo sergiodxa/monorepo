@@ -62,7 +62,7 @@ describe("water rationing", () => {
 
 		shortOfWater(world, 0.5);
 		ration(world, 1);
-		expect(openJobs(world)).toBeGreaterThanOrEqual(Math.floor(before * 0.98));
+		expect(openJobs(world)).toBeGreaterThanOrEqual(before - workplaces(world).length);
 
 		ration(world, 59);
 		let twoMonths = openJobs(world);

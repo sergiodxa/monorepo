@@ -56,7 +56,7 @@ describe("development", () => {
 		expect(sim.world.balance(nation)).toBeGreaterThan(start);
 	});
 
-	test("the survey settles a footprint as occupied exactly when the site check refuses it so", () => {
+	test("the survey settles a footprint as occupied exactly when the site check refuses it so or a yard holds it", () => {
 		let sim = createSmallWorld({}, { trackChanges: false });
 		buildStarterUtilities(sim, layoutStarterCity(sim));
 		let { world } = sim;
@@ -69,7 +69,11 @@ describe("development", () => {
 			for (let x = 0; x + 2 <= width; x++) {
 				let rect = { x, y, width: 2, height: 2 };
 				let site = checkSite(world, null, rect);
-				let refused = isFailure(site) && site.error.code === "occupied";
+				let yard = [...rectTiles(rect)].some((tile) => world.yardAt(tile) !== undefined);
+				let water = [...rectTiles(rect)].some(
+					(tile) => world.layers.terrain.get(tile) === TERRAIN.water,
+				);
+				let refused = (isFailure(site) && site.error.code === "occupied") || (yard && !water);
 				expect(occupied(world, rect), `${x},${y}`).toBe(refused);
 				if (refused) settled += 1;
 			}

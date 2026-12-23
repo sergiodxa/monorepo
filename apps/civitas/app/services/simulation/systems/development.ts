@@ -42,6 +42,15 @@ import { LAND_DISCOUNT_RATE } from "../land";
 import { locationRent } from "../land-value";
 import { leasePolicyOf, leaseTerm } from "../leases";
 import { inlandCoast } from "../limits";
+import {
+	applyClaims,
+	claimYards,
+	encodeYard,
+	rectIndexes,
+	yardIndexes,
+	yardReach,
+	yardRects,
+} from "../lots";
 import { toCentavos } from "../money";
 import { neighbourhoodAt } from "../neighbourhoods";
 import { mayNeedSewer, needsSewer } from "../sewerage";
@@ -381,7 +390,10 @@ function lotGeometry(
 	return geometry;
 }
 
-/** What stands on each tile, row-major: `BLOCKED` for a road, line or building, `WATER` for water. */
+/**
+ * What stands on each tile, row-major: `BLOCKED` for a road, line, building or yard, `WATER` for
+ * water.
+ */
 interface Ground {
 	revision: number;
 	width: number;
@@ -416,6 +428,11 @@ function groundOf(world: World): Ground {
 		for (let y = building.y; y < building.y + building.height; y++) {
 			for (let x = building.x; x < building.x + building.width; x++) block(x, y);
 		}
+		for (let yard of yardRects(building)) {
+			for (let y = yard.y; y < yard.y + yard.height; y++) {
+				for (let x = yard.x; x < yard.x + yard.width; x++) block(x, y);
+			}
+		}
 	}
 	world.layers.terrain.eachNonFill((x, y, value) => {
 		if (value === TERRAIN.water) tiles[y * width + x] = (tiles[y * width + x] ?? 0) | WATER;
@@ -426,9 +443,9 @@ function groundOf(world: World): Ground {
 }
 
 /**
- * Whether the site check would refuse `rect` as occupied: a road, line or building stands on it
- * and no tile is water, which the check reports first. Most footprints in a built city are
- * occupied, so the survey settles them here without building a refusal for each.
+ * Whether developers find `rect` taken: a road, line, building or another lot's yard stands on it
+ * and no tile is water, which the site check reports first. Most footprints in a built city are
+ * taken, so the survey settles them here without building a refusal for each.
  */
 export function occupied(world: World, rect: Rect): boolean {
 	return refusesAsOccupied(groundOf(world), rect);
@@ -512,8 +529,8 @@ function* footprints(world: World, zone: Zone, type: BuildingType): Generator<Re
 
 /**
  * Raises one building for `demand` on `zone`, or returns null when no type fits the demand, no
- * site qualifies or the developers cannot pay. The site is drawn at random among the valid
- * ones, which are listed in row order, so the same seed picks the same site.
+ * site qualifies or the developers cannot pay. The site is drawn at random among the most
+ * closed-in valid ones, listed in row order, so the same seed picks the same site.
  */
 function develop(
 	world: World,
@@ -559,9 +576,9 @@ function develop(
 }
 
 /**
- * Starts `type` on a random site that pays for it, when the developers can fund it; whether it
- * started. A tier's type that cannot start leaves development to try the tier below, and lots it
- * passed over for want of a sewer are counted in `unsewered` the first time it surveys them.
+ * Starts `type` on a closed-in site that pays for it, when the developers can fund it, leasing
+ * its lot; whether it started. A tier's type that cannot start leaves the tier below to try, and
+ * lots passed over for want of a sewer are counted in `unsewered` the first time it surveys them.
  */
 function placeType(
 	world: World,
@@ -579,26 +596,123 @@ function placeType(
 	if (found === undefined) {
 		let survey = surveySites(world, builder, zone, type, regional);
 		for (let [id, lots] of survey.unsewered) unsewered.set(id, (unsewered.get(id) ?? 0) + lots);
-		found = paying(world, survey.sites, type, zone);
+		let ground = groundOf(world);
+		let closed = (x: number, y: number) => closedOnGround(world, ground, zone, x, y);
+		found = paying(world, survey.sites, type, zone).map((rect) => ({
+			rect,
+			contact: contactOf(rect, closed),
+		}));
 		cache.set(type.id, found);
 	}
 	if (found.length === 0) return false;
-	let site = random.pick(found);
+	let site = random.pick(snuggest(found)).rect;
 	let lent = borrowFor(world, outlay(world, type));
-	if (isFailure(builder.place(type, site, businesses))) {
+	let placed = builder.place(type, site, businesses);
+	if (isFailure(placed)) {
 		repayUnspent(world, lent);
 		return false;
-	}
-	for (let [id, rects] of cache) {
-		cache.set(
-			id,
-			rects.filter((rect) => !rectsOverlap(rect, site)),
-		);
 	}
 	let use = USE_FOR_ZONE[zone];
 	if (use !== null)
 		builder.lease(site, use, businesses, landPremium(world, type, locationRent(world, site, zone)));
+	let taken = [site];
+	if (placed.data !== null) {
+		let claims = claimYards(world, zone, grow(site, yardReach(site)), placed.data);
+		applyClaims(world, claims);
+		for (let tiles of claims.values()) {
+			taken.push(...yardRects({ yard: encodeYard(tiles, world.data.config.width) }));
+		}
+	}
+	let closed = (x: number, y: number) => closedInWorld(world, zone, x, y);
+	for (let [id, sites] of cache) cache.set(id, afterTaking(sites, taken, closed));
 	return true;
+}
+
+/** A free site and how much of its edge is already closed by streets, lots or other land. */
+interface Site {
+	rect: Rect;
+	contact: number;
+}
+
+/**
+ * The sites whose edge is most closed in: a corner on two streets first, then beside a lot
+ * already built, so a block fills from its corners along its streets and leaves no strips.
+ */
+function snuggest(sites: ReadonlyArray<Site>): Site[] {
+	let best = -1;
+	let found: Site[] = [];
+	for (let site of sites) {
+		if (site.contact > best) {
+			best = site.contact;
+			found = [site];
+		} else if (site.contact === best) found.push(site);
+	}
+	return found;
+}
+
+/**
+ * Drops the sites that overlap land just taken and scores again those beside it, since their
+ * edges are now closed there; every other site keeps its score.
+ */
+function afterTaking(
+	sites: ReadonlyArray<Site>,
+	taken: ReadonlyArray<Rect>,
+	closed: (x: number, y: number) => boolean,
+): Site[] {
+	let near = taken.map((rect) => grow(rect, 1));
+	let kept: Site[] = [];
+	for (let site of sites) {
+		if (taken.some((rect) => rectsOverlap(rect, site.rect))) continue;
+		if (near.some((rect) => rectsOverlap(rect, site.rect)))
+			kept.push({ rect: site.rect, contact: contactOf(site.rect, closed) });
+		else kept.push(site);
+	}
+	return kept;
+}
+
+/** How many tiles along `rect`'s four sides are closed, corners left out. */
+function contactOf(rect: Rect, closed: (x: number, y: number) => boolean): number {
+	let count = 0;
+	for (let x = rect.x; x < rect.x + rect.width; x++) {
+		if (closed(x, rect.y - 1)) count += 1;
+		if (closed(x, rect.y + rect.height)) count += 1;
+	}
+	for (let y = rect.y; y < rect.y + rect.height; y++) {
+		if (closed(rect.x - 1, y)) count += 1;
+		if (closed(rect.x + rect.width, y)) count += 1;
+	}
+	return count;
+}
+
+/** Whether a tile closes a site's edge, read from a ground already measured: off the map, built, water or another zone. */
+function closedOnGround(world: World, ground: Ground, zone: Zone, x: number, y: number): boolean {
+	if (x < 0 || y < 0 || x >= ground.width || y >= ground.height) return true;
+	if ((ground.tiles[y * ground.width + x] ?? 0) !== 0) return true;
+	return world.layers.zoning.get({ x, y }) !== zone;
+}
+
+/** `closedOnGround` read from the live world, for the few tiles beside land just taken. */
+function closedInWorld(world: World, zone: Zone, x: number, y: number): boolean {
+	let point = { x, y };
+	if (!world.layers.zoning.inBounds(point)) return true;
+	if (world.layers.zoning.get(point) !== zone) return true;
+	if (world.layers.transport.get(point) !== ROAD.none) return true;
+	if (world.layers.terrain.get(point) === TERRAIN.water) return true;
+	return (
+		world.buildingAt(point) !== undefined ||
+		world.yardAt(point) !== undefined ||
+		world.hasLine(point)
+	);
+}
+
+/** `rect` grown by `by` tiles on every side. */
+function grow(rect: Rect, by: number): Rect {
+	return {
+		x: rect.x - by,
+		y: rect.y - by,
+		width: rect.width + 2 * by,
+		height: rect.height + 2 * by,
+	};
 }
 
 /**
@@ -618,19 +732,23 @@ function redevelop(
 	if ((highestTiers(world).get(zone) ?? 0) === 0 || demand <= 0) return null;
 	let tiers = world.content.densities;
 	let { businesses } = world.data.city;
-	let options: Array<{ building: Building; type: BuildingType; gain: number }> = [];
+	let options: Array<{ building: Building; type: BuildingType; gain: number; site: Rect }> = [];
 	let sewers = world.utilityNetwork("sewer");
 	for (let building of world.buildings()) {
 		if (building.owner !== businesses || building.status !== "operating") continue;
 		let old = world.content.buildings[building.type];
 		if (old === undefined || old.developer !== "zone" || !(old.zones ?? []).includes(zone))
 			continue;
-		let tier = lowestTierUnder(world, building);
+		let lot: LotShape | null = null;
 		for (let type of typesForZone(zone, world.content.buildings)) {
-			if (type.width !== building.width || type.height !== building.height) continue;
+			let gain = capacityOf(type) - capacityOf(old);
+			if (gain < capacityOf(old) || demand < gain / 2) continue;
+			lot ??= lotShape(world, building);
+			let site = siteInLot(world, lot, building, type, zone);
+			if (site === null) continue;
+			let tier = lowestTierUnder(world, site);
 			let required = requiredTier(tiers, type.floors ?? 1);
 			if (required < 0 || required > tier) continue;
-			let gain = capacityOf(type) - capacityOf(old);
 			if (gain < capacityOf(old) || demand < gain / 2) continue;
 			let power =
 				(type.capabilities.electricityDemand ?? 0) - (old.capabilities.electricityDemand ?? 0);
@@ -638,22 +756,22 @@ function redevelop(
 			if (power > headroom.electricity || water > headroom.water) continue;
 			let needed = tiers[required]?.minLocationRent ?? 0;
 			if (needed > 0) {
-				if (locationRent(world, building, zone) < needed) continue;
+				if (locationRent(world, site, zone) < needed) continue;
 			}
 			if (!canFund(world, outlay(world, type))) continue;
 			let replacing = old.capabilities.housing ?? 0;
-			if (needsSewer(world, type, building, replacing) && sewers.accessOf(building) === null) {
+			if (needsSewer(world, type, site, replacing) && sewers.accessOf(site) === null) {
 				continue;
 			}
-			options.push({ building, type, gain });
+			options.push({ building, type, gain, site });
 		}
 	}
 	if (options.length === 0) return null;
 	let choice = random.pick(options);
-	let { building, type, gain } = choice;
+	let { building, type, gain, site } = choice;
 	let old = world.content.buildings[building.type];
 	let lent = borrowFor(world, outlay(world, type));
-	if (isFailure(builder.redevelop(building.id, type))) {
+	if (isFailure(builder.redevelop(building.id, type, site))) {
 		repayUnspent(world, lent);
 		return null;
 	}
@@ -661,6 +779,61 @@ function redevelop(
 		(type.capabilities.electricityDemand ?? 0) - (old?.capabilities.electricityDemand ?? 0);
 	headroom.water -= (type.capabilities.waterDemand ?? 0) - (old?.capabilities.waterDemand ?? 0);
 	return { type, gain };
+}
+
+/** A lot's tiles, footprint and yard, with the rectangle that bounds them. */
+interface LotShape {
+	bounds: Rect;
+	tiles: Set<number>;
+}
+
+/** The tiles `building`'s lot holds and their bounds. */
+function lotShape(world: World, building: Building): LotShape {
+	let width = world.data.config.width;
+	let bounds = { x: building.x, y: building.y, width: building.width, height: building.height };
+	let right = building.x + building.width;
+	let bottom = building.y + building.height;
+	for (let rect of yardRects(building)) {
+		bounds.x = Math.min(bounds.x, rect.x);
+		bounds.y = Math.min(bounds.y, rect.y);
+		right = Math.max(right, rect.x + rect.width);
+		bottom = Math.max(bottom, rect.y + rect.height);
+	}
+	bounds.width = right - bounds.x;
+	bounds.height = bottom - bounds.y;
+	let tiles = new Set([...rectIndexes(building, width), ...yardIndexes(building, width)]);
+	return { bounds, tiles };
+}
+
+/**
+ * Where `type` could replace `building` within its lot: its own footprint when the type fits it,
+ * otherwise the first spot in row order wholly on the lot and zoned `zone` with the building's
+ * street beside it. Null when the lot holds no such spot.
+ */
+function siteInLot(
+	world: World,
+	lot: LotShape,
+	building: Building,
+	type: BuildingType,
+	zone: Zone,
+): Rect | null {
+	if (type.width === building.width && type.height === building.height) {
+		return { x: building.x, y: building.y, width: building.width, height: building.height };
+	}
+	if (lot.tiles.size < type.width * type.height) return null;
+	let width = world.data.config.width;
+	let network = world.network();
+	let { bounds } = lot;
+	for (let y = bounds.y; y + type.height <= bounds.y + bounds.height; y++) {
+		for (let x = bounds.x; x + type.width <= bounds.x + bounds.width; x++) {
+			let rect = { x, y, width: type.width, height: type.height };
+			if (!rectIndexes(rect, width).every((index) => lot.tiles.has(index))) continue;
+			if (!wholly(world, rect, zone, type)) continue;
+			if (network.accessOf(rect) !== building.network) continue;
+			return rect;
+		}
+	}
+	return null;
 }
 
 /** The lowest density tier on any tile under `rect`, which caps what may replace what stands there. */
@@ -753,9 +926,9 @@ function surveySites(
 
 /**
  * The sites found today for each type id, so a day of many starts scans the map once per type.
- * Placing a building only takes land, so dropping the sites it overlaps keeps the rest valid.
+ * Placing a building only takes land, so dropping the sites its lot overlaps keeps the rest valid.
  */
-type SiteCache = Map<string, Rect[]>;
+type SiteCache = Map<string, Site[]>;
 
 /** Lots passed over today for want of a sewer, by neighbourhood id; `""` for unnamed land. */
 type SewerTally = Map<string, number>;
@@ -792,8 +965,8 @@ interface Builder {
 	checkGround(rect: Rect, type: BuildingType): ConstructionAnswer;
 	/** Pays for and starts `type` on `rect` from `account`. */
 	place(type: BuildingType, rect: Rect, account: string): ConstructionAnswer;
-	/** Replaces the standing building `id` with a new one of `type` on its footprint. */
-	redevelop(id: string, type: BuildingType): ConstructionAnswer;
+	/** Replaces the standing building `id` with a new one of `type` on `site`, within its lot. */
+	redevelop(id: string, type: BuildingType, site: Rect): ConstructionAnswer;
 	/** Leases `rect` to `account` for `use` at `premium` centavos. */
 	lease(rect: Rect, use: LeaseUse, account: string, premium: number): void;
 }
@@ -816,8 +989,13 @@ function builderFor(ctx: SystemContext): Builder {
 				actor: account,
 			});
 		},
-		redevelop(id, type) {
-			return ctx.request("construction", { kind: "redevelop", building: id, type: type.id });
+		redevelop(id, type, site) {
+			return ctx.request("construction", {
+				kind: "redevelop",
+				building: id,
+				type: type.id,
+				footprint: site,
+			});
 		},
 		lease(rect, use, account, premium) {
 			ctx.request("land", { kind: "lease-site", footprint: rect, use, holder: account, premium });
