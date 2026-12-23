@@ -11,6 +11,7 @@
 
 import type { EconomyReport, Flow } from "../diagnostics";
 import type { System } from "../system";
+import type { PropertyBand } from "../types";
 import type { World } from "../world";
 
 import { MONTH } from "../calendar";
@@ -28,7 +29,7 @@ import { pension, retirees } from "../pensions";
 import { utilityTariff } from "../policies";
 import { intakeTreatment } from "../river-quality";
 import { localShare } from "../shopping";
-import { collectTax } from "../taxes";
+import { CLASS_BAND, collectTax, PROPERTY_BANDS } from "../taxes";
 import { buildingCashShare } from "../tenure";
 import { nextLevel, regionalLevel, START_LEVEL, targetLevel, workdaysLost } from "../wage-level";
 import { basicWage, typeWage, wageRates } from "../wages";
@@ -84,7 +85,9 @@ export const economy: System = {
 			revenue += rentPaid;
 			world.data.stats.paidRentShare = listed > 0 ? owed / listed : undefined;
 			let taxPaid = collectTax(world, households, wages, "income");
-			taxPaid += collectTax(world, households, toCentavos(rentalValue), "property");
+			for (let band of PROPERTY_BANDS) {
+				taxPaid += collectTax(world, households, toCentavos(rentalValue[band]), band);
+			}
 			let before = world.balance(households);
 			bill(world, municipality);
 			let billsPaid = before - world.balance(households);
@@ -133,16 +136,26 @@ export const economy: System = {
 /**
  * The month's rents in units: `listed`, what the developers' occupied homes would rent for at
  * list price; `owed`, the cash their households pay, which owners and households sharing a home
- * keep below list; and `rentalValue`, every occupied home at list price, the property tax's base.
+ * keep below list; and `rentalValue`, every occupied home at list price split by its families'
+ * property tax bands, each band's base.
  */
-function rentRoll(world: World): { listed: number; owed: number; rentalValue: number } {
+function rentRoll(world: World): {
+	listed: number;
+	owed: number;
+	rentalValue: Record<PropertyBand, number>;
+} {
 	let { businesses } = world.data.city;
 	let listed = 0;
 	let owed = 0;
-	let rentalValue = 0;
+	let rentalValue = { property1: 0, property2: 0, property3: 0, property4: 0, property5: 0 };
 	for (let building of world.buildings()) {
 		let rent = monthlyRent(building, dwellingRentPerSquareMeter(world, building), world.content);
-		rentalValue += rent;
+		if (rent > 0 && building.residents > 0) {
+			for (let [index, count] of (building.classes ?? []).entries()) {
+				let band = CLASS_BAND[index] ?? "property3";
+				rentalValue[band] += (rent * count) / building.residents;
+			}
+		}
 		if (building.owner !== businesses) continue;
 		listed += rent;
 		owed += rent * buildingCashShare(world, building.classes);

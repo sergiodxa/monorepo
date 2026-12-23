@@ -16,6 +16,7 @@ import { toUnits } from "~/app/services/simulation/money";
 import { VETO_PENALTY } from "~/app/services/simulation/opinion";
 import { OVERRIDE_MAJORITY } from "~/app/services/simulation/opposition";
 import { POLICIES } from "~/app/services/simulation/policies";
+import { taxRateOf } from "~/app/services/simulation/taxes";
 
 import type { Facts } from "./inspector";
 import type { Locale } from "./language";
@@ -88,7 +89,8 @@ export function blocName(locale: Locale, id: string): string {
 export function billTitle(locale: Locale, view: WorldView, command: Command): string {
 	let { t } = locale;
 	if (command.type === "set-tax-rate") {
-		let from = view.governments[command.actor]?.taxRates[command.tax];
+		let rates = view.governments[command.actor]?.taxRates;
+		let from = rates === undefined ? undefined : taxRateOf(rates, command.tax);
 		return t("bills.title.tax", {
 			tax: t(`bills.taxes.${command.tax}`),
 			from: from === undefined ? "—" : locale.rate(from),

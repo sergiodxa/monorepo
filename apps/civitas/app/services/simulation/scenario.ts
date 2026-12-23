@@ -13,6 +13,8 @@ import type { ScenarioAggregate } from "./region";
 import type { RevenueSharingRule } from "./sharing";
 import type { Power, SavedWorldState, TaxKind, TaxRates } from "./types";
 
+import { DEFAULT_PROPERTY_RATES, PROPERTY_BANDS } from "./taxes";
+
 /** A territory in the scenario; `playable` marks the one the map covers in detail. */
 export interface ScenarioTerritory {
 	id: string;
@@ -192,7 +194,15 @@ export const ARGENTINA: Scenario = {
 				"policing",
 				"ports",
 			],
-			taxRates: { income: 0.05, business: 0.05, property: 0 },
+			taxRates: {
+				income: 0.05,
+				business: 0.05,
+				property1: 0,
+				property2: 0,
+				property3: 0,
+				property4: 0,
+				property5: 0,
+			},
 			levies: ["income"],
 			funder: true,
 		},
@@ -210,7 +220,15 @@ export const ARGENTINA: Scenario = {
 				"public-spending",
 				"regulation",
 			],
-			taxRates: { income: 0.03, business: 0.04, property: 0 },
+			taxRates: {
+				income: 0.03,
+				business: 0.04,
+				property1: 0,
+				property2: 0,
+				property3: 0,
+				property4: 0,
+				property5: 0,
+			},
 			levies: ["business"],
 		},
 		{
@@ -228,8 +246,8 @@ export const ARGENTINA: Scenario = {
 				"regulation",
 				"urban-services",
 			],
-			taxRates: { income: 0.04, business: 0.05, property: 0.06 },
-			levies: ["business", "property"],
+			taxRates: { income: 0.04, business: 0.05, ...DEFAULT_PROPERTY_RATES },
+			levies: ["business", ...PROPERTY_BANDS],
 			player: true,
 		},
 		{
@@ -237,7 +255,15 @@ export const ARGENTINA: Scenario = {
 			name: "Autoridad Metropolitana de Transporte Ferroviario",
 			jurisdiction: "t-ar-amba",
 			powers: ["commuter-rail"],
-			taxRates: { income: 0, business: 0, property: 0 },
+			taxRates: {
+				income: 0,
+				business: 0,
+				property1: 0,
+				property2: 0,
+				property3: 0,
+				property4: 0,
+				property5: 0,
+			},
 			levies: [],
 			members: ["g-ar-caba", "g-ar-ba"],
 		},

@@ -13,7 +13,7 @@ import type { DemandService } from "./demands";
 import type { HouseholdBudget } from "./households";
 import type { Bill, BlocVote, Chamber } from "./legislature";
 import type { ComponentId } from "./opinion";
-import type { Government, TaxKind } from "./types";
+import type { Government, PropertyBand, TaxKind } from "./types";
 import type { World } from "./world";
 
 import { MONTH, YEAR } from "./calendar";
@@ -36,7 +36,7 @@ import { RATE_STEP } from "./governance";
 import { residentHousehold } from "./households";
 import { fiscalEmergency, nextSession, UNJUDGED_APPROVAL } from "./legislature";
 import { POLICIES, reliefStep } from "./policies";
-import { MAX_TAX_RATE, TAX_REASONS } from "./taxes";
+import { CLASS_BAND, isPropertyBand, MAX_TAX_RATE, PROPERTY_BANDS, TAX_REASONS } from "./taxes";
 
 /** What moves a bloc to propose: the city's accounts, or an unpopular government. */
 export type TriggerKind = "deficit" | "unpopular";
@@ -154,18 +154,27 @@ function effectOf(
 	let revenue = from > 0 ? Math.round((receipts * (to - from)) / from) : 0;
 	let household = residentHousehold(world);
 	let disposableIncome =
-		household === null ? 0 : -Math.round(taxBase(household, tax, from) * (to - from));
+		household === null ? 0 : -Math.round(taxBase(world, household, tax) * (to - from));
 	return { revenue, disposableIncome };
 }
 
 /**
- * What a resident household pays `tax` on a month: its wages for income tax, its home's rental
- * value for property tax, read back from the tax at rate `rate`; businesses pay the rest.
+ * What a resident household pays `tax` on a month, on average: its wages for income tax, its
+ * home's rental value for a property tax band, weighted by the families in that band; businesses
+ * pay the rest.
  */
-function taxBase(household: HouseholdBudget, tax: TaxKind, rate: number): number {
+function taxBase(world: World, household: HouseholdBudget, tax: TaxKind): number {
 	if (tax === "income") return household.wages;
-	if (tax === "property" && rate > 0) return household.propertyTax / rate;
-	return 0;
+	if (!isPropertyBand(tax)) return 0;
+	return household.rentalValue * bandShare(world, tax);
+}
+
+/** The share of the city's families whose class pays in `band`. */
+function bandShare(world: World, band: PropertyBand): number {
+	let classes = world.data.population[world.municipality]?.classes ?? [];
+	let total = classes.reduce((sum, count) => sum + count, 0);
+	if (total === 0) return 0;
+	return classes.reduce((sum, count, i) => sum + (CLASS_BAND[i] === band ? count : 0), 0) / total;
 }
 
 /**
@@ -354,7 +363,8 @@ function nextTax(government: Government, bills: ReadonlyArray<Bill>): TaxKind | 
 	let last = new Map<TaxKind, number>();
 	for (let bill of bills) {
 		if (bill.command.type !== "set-tax-rate") continue;
-		last.set(bill.command.tax, Math.max(last.get(bill.command.tax) ?? -Infinity, bill.submittedAt));
+		let kinds = bill.command.tax === "property" ? PROPERTY_BANDS : [bill.command.tax];
+		for (let kind of kinds) last.set(kind, Math.max(last.get(kind) ?? -Infinity, bill.submittedAt));
 	}
 	let pick: TaxKind | undefined;
 	for (let tax of government.levies) {

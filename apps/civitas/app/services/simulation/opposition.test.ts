@@ -473,7 +473,7 @@ describe("cooldown", () => {
 });
 
 describe("the city's taxes in turn", () => {
-	test("after a bill on business tax, the next one changes the property tax, then business again", () => {
+	test("after a bill on business tax, the next ones change the property tax's bands one at a time", () => {
 		let sim = inTheRed(0.7);
 		let taxes: string[] = [];
 		for (let round = 0; round < 3; round++) {
@@ -485,7 +485,7 @@ describe("the city's taxes in turn", () => {
 			sitAt(sim, bill.votesAt);
 			if (bill.command.type === "set-tax-rate") taxes.push(bill.command.tax);
 		}
-		expect(taxes).toEqual(["business", "property", "business"]);
+		expect(taxes).toEqual(["business", "property1", "property2"]);
 	});
 });
 

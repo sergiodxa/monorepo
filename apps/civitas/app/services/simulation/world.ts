@@ -159,6 +159,7 @@ import { noExams } from "./school-roll";
 import { DEFAULT_SETTINGS, MAP_SIZES, PRESETS } from "./settings";
 import { generateSoil } from "./soil";
 import { numberStreets } from "./streets";
+import { isPropertyBand, PROPERTY_BANDS } from "./taxes";
 import { coastalStripTiles, generateTerrain } from "./terrain";
 import {
 	designCode,
@@ -1183,7 +1184,17 @@ function migrateV73(state: WorldStateV73): WorldState {
 	let governments = Object.fromEntries(
 		Object.entries(state.governments).map(([id, government]) => [
 			id,
-			{ ...government, taxRates: { ...government.taxRates, property: 0 } },
+			{
+				...government,
+				taxRates: {
+					...government.taxRates,
+					property1: 0,
+					property2: 0,
+					property3: 0,
+					property4: 0,
+					property5: 0,
+				},
+			},
 		]),
 	);
 	return { ...state, version: 74, governments, config: { ...state.config, settings } };
@@ -1201,10 +1212,15 @@ function withCoreWaterTypes<Content extends WorldState["content"]>(content: Cont
 
 /** `rates` with every kind the government does not levy at zero, so no rate stands unused. */
 function leviedRates(rates: TaxRates, levies: ReadonlyArray<TaxKind>): TaxRates {
+	let rate = (kind: TaxKind) => (levies.includes(kind) ? rates[kind] : 0);
 	return {
-		income: levies.includes("income") ? rates.income : 0,
-		business: levies.includes("business") ? rates.business : 0,
-		property: levies.includes("property") ? rates.property : 0,
+		income: rate("income"),
+		business: rate("business"),
+		property1: rate("property1"),
+		property2: rate("property2"),
+		property3: rate("property3"),
+		property4: rate("property4"),
+		property5: rate("property5"),
 	};
 }
 
@@ -1630,10 +1646,11 @@ export class World {
 		let shared = config.settings.taxAssignment === "shared";
 		let levies = (government: Scenario["governments"][number]): TaxKind[] => {
 			let kinds: TaxKind[] = [...government.levies];
-			if (!shared) kinds = government.player === true ? ["income", "business", "property"] : [];
+			if (!shared)
+				kinds = government.player === true ? ["income", "business", ...PROPERTY_BANDS] : [];
 			return config.settings.propertyTax === "levied"
 				? kinds
-				: kinds.filter((kind) => kind !== "property");
+				: kinds.filter((kind) => !isPropertyBand(kind));
 		};
 		let governments = Object.fromEntries(
 			scenario.governments.map((government) => {

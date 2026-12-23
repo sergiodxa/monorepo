@@ -19,7 +19,7 @@ import { homeRent, rentBurden } from "./housing";
 import { efficiency, households } from "./indicators";
 import { dwellingRentPerSquareMeter } from "./land-value";
 import { AFFORDABLE_BURDEN, classIncome } from "./social-classes";
-import { levyRate } from "./taxes";
+import { levyRate, propertyRate } from "./taxes";
 import { capabilitiesOf } from "./technology";
 import { burdenRentShare } from "./tenure";
 import { basicWage, wageRates } from "./wages";
@@ -35,7 +35,9 @@ export interface HouseholdBudget {
 	wages: number;
 	rent: number;
 	incomeTax: number;
-	/** The city's property tax on the home's rental value, which every occupant pays, owners included. */
+	/** The home's list rent, whether or not the household pays it: the property tax's base. */
+	rentalValue: number;
+	/** The city's property tax on the home's rental value, at its band's rate, owners included. */
 	propertyTax: number;
 	/** Electricity and water billed to the household itself; a landlord's bills are in the rent. */
 	bills: number;
@@ -107,6 +109,7 @@ export function householdBudget(
 		employment,
 		arriving,
 		burdenRentShare(world, index),
+		propertyRate(world, index),
 	);
 	if (shared === null) return null;
 	let rate = levyRate(world.data, world.municipality, "income");
@@ -174,6 +177,7 @@ function budget(
 	employment: number,
 	joining: boolean,
 	rentShare = 1,
+	taxRate = propertyRate(world),
 ): HouseholdBudget | null {
 	let { prices } = world.data.config;
 	let dwellings = 0;
@@ -196,8 +200,8 @@ function budget(
 	size /= dwellings;
 	rent /= dwellings;
 	bills /= dwellings;
-	let propertyTax =
-		(rentalValue / dwellings) * levyRate(world.data, world.municipality, "property");
+	rentalValue /= dwellings;
+	let propertyTax = rentalValue * taxRate;
 
 	let workers = size * participation(mix);
 	let wages = workers * employment * basicWage(world) * wageRates(world).average;
@@ -223,6 +227,7 @@ function budget(
 		wages,
 		rent,
 		incomeTax,
+		rentalValue,
 		propertyTax,
 		bills,
 		schooling,

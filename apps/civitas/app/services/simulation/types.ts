@@ -282,12 +282,23 @@ export interface TaxRates {
 	income: number;
 	/** On revenue, paid by businesses. */
 	business: number;
-	/** On homes' rental value, paid by occupants. */
-	property: number;
+	/** On homes' rental value, paid by occupants of the first band ($): the two poorest classes. */
+	property1: number;
+	/** On homes' rental value, paid by occupants of the second band ($$): working and lower middle. */
+	property2: number;
+	/** On homes' rental value, paid by occupants of the third band ($$$): the middle class. */
+	property3: number;
+	/** On homes' rental value, paid by occupants of the fourth band ($$$$): the upper middle class. */
+	property4: number;
+	/** On homes' rental value, paid by occupants of the fifth band ($$$$$): the new rich and old money. */
+	property5: number;
 }
 
 /** A kind of tax, named by the base it applies to. */
 export type TaxKind = keyof TaxRates;
+
+/** A band of the property tax, from $ to $$$$$. */
+export type PropertyBand = "property1" | "property2" | "property3" | "property4" | "property5";
 
 /** An actor with authority over a territory, player-controlled or simulated alike. */
 export interface Government {
@@ -2173,7 +2184,7 @@ export interface WorldStateV73 extends Omit<WorldState, "version" | "config" | "
 	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforePropertyTax };
 	governments: Record<
 		string,
-		Omit<Government, "taxRates"> & { taxRates: Omit<TaxRates, "property"> }
+		Omit<Government, "taxRates"> & { taxRates: Omit<TaxRates, PropertyBand> }
 	>;
 }
 

@@ -14,6 +14,8 @@ import { css } from "remix/component";
 
 import type { Bill, Chamber } from "~/app/services/simulation/legislature";
 
+import { taxRateOf } from "~/app/services/simulation/taxes";
+
 import type { EffectChip } from "./bills";
 import type { Locale } from "./language";
 import type { WorldView } from "./view";
@@ -303,7 +305,8 @@ function Chips(handle: Handle<{ chips: ReadonlyArray<EffectChip> }>) {
 function currentRate(view: WorldView, bill: Bill): number {
 	let { command } = bill;
 	if (command.type !== "set-tax-rate") return 0;
-	return view.governments[command.actor]?.taxRates[command.tax] ?? 0;
+	let rates = view.governments[command.actor]?.taxRates;
+	return rates === undefined ? 0 : taxRateOf(rates, command.tax);
 }
 
 /** A section heading inside the legislature, set like the window's other small headings. */

@@ -86,7 +86,7 @@ import {
 import { receivesSharing } from "./sharing";
 import { carryingLimit, foundationSurcharge, SOIL } from "./soil";
 import { STREET_NAME_LENGTH } from "./streets";
-import { MAX_TAX_RATE } from "./taxes";
+import { MAX_TAX_RATE, PROPERTY_BANDS, propertyRatesAt } from "./taxes";
 import { applyTechnologies, constructionFigures, renovationFigures } from "./technology";
 import { TRANSIT_VEHICLES } from "./transit";
 import { NETWORKS, networkKind, networkOn, UTILITY_NETWORKS } from "./utility-networks";
@@ -205,7 +205,7 @@ export type Command =
 	| { type: "renovate"; actor: string; building: string }
 	/** Rebuilds a standing building as a costlier type of the same category and footprint. */
 	| { type: "upgrade-building"; actor: string; building: string; to: string }
-	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates; rate: number }
+	| { type: "set-tax-rate"; actor: string; tax: keyof TaxRates | "property"; rate: number }
 	| { type: "enact-policy"; actor: string; policy: string; parameters?: Record<string, number> }
 	| { type: "repeal-policy"; actor: string; key: MechanismKey }
 	| {
@@ -1975,10 +1975,11 @@ function planTaxRate(
 			message("command.lacks-power", { government: government.id, power: "taxation" }),
 		);
 	}
-	if (!Object.hasOwn(government.taxRates, command.tax)) {
+	if (command.tax !== "property" && !Object.hasOwn(government.taxRates, command.tax)) {
 		return reject("invalid-rate", message("command.unknown-tax", { tax: command.tax }));
 	}
-	if (!government.levies.includes(command.tax)) {
+	let kinds = command.tax === "property" ? PROPERTY_BANDS : [command.tax];
+	if (!kinds.every((kind) => government.levies.includes(kind))) {
 		return reject(
 			"not-levied",
 			message("command.tax-not-levied", { government: government.id, tax: command.tax }),
@@ -1991,7 +1992,11 @@ function planTaxRate(
 		cost: 0,
 		tiles: [],
 		apply: () => {
-			government.taxRates[command.tax] = command.rate;
+			if (command.tax === "property") {
+				Object.assign(government.taxRates, propertyRatesAt(government.taxRates, command.rate));
+			} else {
+				government.taxRates[command.tax] = command.rate;
+			}
 			world.changes.push({ type: "government", government: structuredClone(government) });
 		},
 	});

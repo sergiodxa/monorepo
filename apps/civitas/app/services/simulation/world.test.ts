@@ -475,7 +475,14 @@ describe("migrateState", () => {
 		} = fresh.config.settings;
 		let governments = Object.fromEntries(
 			Object.entries(fresh.governments).map(([id, government]) => {
-				let { property: _property, ...taxRates } = government.taxRates;
+				let {
+					property1: _1,
+					property2: _2,
+					property3: _3,
+					property4: _4,
+					property5: _5,
+					...taxRates
+				} = government.taxRates;
 				return [id, { ...government, taxRates }];
 			}),
 		);

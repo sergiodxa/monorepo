@@ -41,9 +41,16 @@ const ZONE_NAMES = [
 ] as const satisfies ReadonlyArray<ZoneName>;
 
 /** The taxes a `set-tax-rate` command accepts. */
-const TAX_NAMES = ["income", "business", "property"] as const satisfies ReadonlyArray<
-	keyof TaxRates
->;
+const TAX_NAMES = [
+	"income",
+	"business",
+	"property1",
+	"property2",
+	"property3",
+	"property4",
+	"property5",
+	"property",
+] as const satisfies ReadonlyArray<keyof TaxRates | "property">;
 
 /** An opening step in JSON: any command or built-in layout, each told apart by its `type`. */
 export const OPENING_STEP = s.variant("type", {

@@ -30,7 +30,7 @@ import {
 	SOCIAL_CLASSES,
 	splitByClass,
 } from "./social-classes";
-import { levyRate } from "./taxes";
+import { propertyRate } from "./taxes";
 import { capabilitiesOf } from "./technology";
 import { burdenRentShare } from "./tenure";
 import { districtOf, travelSkims } from "./zones";
@@ -156,7 +156,7 @@ export function homeRent(world: World, building: Building): number {
 export function rentBurden(world: World, rent: number, index: number): number {
 	let income = classIncome(world.data.config.prices.wage, index);
 	if (income <= 0) return Infinity;
-	let tax = levyRate(world.data, world.municipality, "property");
+	let tax = propertyRate(world, index);
 	return (rent * (burdenRentShare(world, index) + tax)) / income;
 }
 
