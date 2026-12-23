@@ -28,7 +28,7 @@ import type {
 } from "~/app/services/simulation/commands";
 import type { FloodRisk } from "~/app/services/simulation/flood-risk";
 import type { Point, Rect } from "~/app/services/simulation/geometry";
-import type { ShapeMode } from "~/app/services/simulation/ground-shaping";
+import type { ShapeEdge, ShapeMode } from "~/app/services/simulation/ground-shaping";
 import type { ParcelOffer } from "~/app/services/simulation/land-sales";
 import type { LandUse, LandValue, LandValueMap } from "~/app/services/simulation/land-value";
 import type { Message } from "~/app/services/simulation/messages";
@@ -388,10 +388,19 @@ interface ShapeQuote {
 	warnings: string[];
 }
 
-/** The command shaping `grading`'s area in `mode`; only levelling takes its height. */
-function shapeCommand(actor: string, grading: Grading, mode: ShapeMode): Command {
-	if (mode === "level") return { type: "shape-ground", actor, mode, ...grading };
-	return { type: "shape-ground", actor, mode, area: grading.area };
+/**
+ * The command shaping `grading`'s area in `mode` and meeting its surroundings at `edge`; only
+ * levelling takes its height, and a slope, the engine's default, goes unnamed.
+ */
+function shapeCommand(
+	actor: string,
+	grading: Grading,
+	mode: ShapeMode,
+	edge: ShapeEdge = "slope",
+): Command {
+	let walled = edge === "wall" ? { edge } : {};
+	if (mode === "level") return { type: "shape-ground", actor, mode, ...grading, ...walled };
+	return { type: "shape-ground", actor, mode, area: grading.area, ...walled };
 }
 
 /** Props of the game island. */
@@ -476,6 +485,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	let grading: Grading | null = null;
 	/** How the ground tool shapes each area it picks, kept from one area to the next. */
 	let shapeMode: ShapeMode = "level";
+	let shapeEdge: ShapeEdge = "slope";
 	let shaped: ShapeQuote | null = null;
 	let naming: Naming | null = null;
 	/** The firm request whose site the player is picking with the build tool, by agreement id. */
@@ -1168,7 +1178,11 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	): Command | null {
 		if (tool === "buy-land") return null;
 		let command = designed(
-			commandFor(tool, world.player, anchor, current, { mode: shapeMode, elevation }),
+			commandFor(tool, world.player, anchor, current, {
+				mode: shapeMode,
+				elevation,
+				edge: shapeEdge,
+			}),
 		);
 		let request = siting === null ? null : openFirmRequest(world);
 		return request !== null && request.id === siting ? siteAnswer(request, command) : command;
@@ -1221,7 +1235,9 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	 * picked area's height while the player edits it, and to the drag's start tile before that.
 	 */
 	function plannedCommand(world: WorldView, hover: Point): Command | null {
-		if (tool === "grade" && grading !== null) return shapeCommand(world.player, grading, shapeMode);
+		if (tool === "grade" && grading !== null) {
+			return shapeCommand(world.player, grading, shapeMode, shapeEdge);
+		}
 		if (tool === "dredge" && dredging !== null) {
 			return { type: "dredge-river", actor: world.player, from: dredging.from, to: dredging.to };
 		}
@@ -1246,7 +1262,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 	/** Levels the picked area to the chosen height. */
 	function applyGrade() {
 		if (grading === null || view === null) return;
-		let command = shapeCommand(view.player, grading, shapeMode);
+		let command = shapeCommand(view.player, grading, shapeMode, shapeEdge);
 		grading = null;
 		shaped = null;
 		execute(command);
@@ -1260,6 +1276,13 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 		let mode = button.getAttribute("data-shape-mode");
 		if (mode === "level" || mode === "raise" || mode === "lower" || mode === "flatten") {
 			shapeMode = mode;
+			previewKey = "";
+			preview();
+			return void handle.update();
+		}
+		let edge = button.getAttribute("data-shape-edge");
+		if (edge === "slope" || edge === "wall") {
+			shapeEdge = edge;
 			previewKey = "";
 			preview();
 			return void handle.update();
@@ -2567,6 +2590,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 					<ShapePanel
 						locale={locale}
 						mode={shapeMode}
+						edge={shapeEdge}
 						area={grading.area}
 						elevation={grading.elevation}
 						step={view.elevationStep}

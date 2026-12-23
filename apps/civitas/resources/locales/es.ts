@@ -202,6 +202,17 @@ export default {
 		volume: "{$amount} m³",
 		length: "{$amount} m",
 		slope: "Talud alrededor",
+		edges: "Cómo termina el borde",
+		edge: {
+			slope: "Talud",
+			wall: "Muro de contención",
+			slopeHow:
+				"Baja en pendiente hasta el terreno vecino, un escalón por parcela, y lo mueve también.",
+			wallHow:
+				"Un muro en el borde sostiene la diferencia y deja el terreno vecino como está. Cuesta {$price} por m² de cara.",
+		},
+		wall: "Muro de contención",
+		wallSize: "{$length} m · {$face} m² de cara",
 		tiles: ".input {$count :number}\n.match $count\none {{1 parcela}}\n* {{{$count} parcelas}}",
 		blocked:
 			".input {$count :number}\n.match $count\none {{1 parcela queda como está:}}\n* {{{$count} parcelas quedan como están:}}",

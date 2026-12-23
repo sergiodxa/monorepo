@@ -10,7 +10,7 @@
 import type { DensityTier, ZoneName } from "~/app/services/simulation/catalog";
 import type { Command, ShapeSummary } from "~/app/services/simulation/commands";
 import type { Point } from "~/app/services/simulation/geometry";
-import type { ShapeMode } from "~/app/services/simulation/ground-shaping";
+import type { ShapeEdge, ShapeMode } from "~/app/services/simulation/ground-shaping";
 
 import { BUILDING_TYPES, RESERVOIR_TYPE, ZONE } from "~/app/services/simulation/catalog";
 import { orthogonalPath, rectFromCorners, rectTiles } from "~/app/services/simulation/geometry";
@@ -76,13 +76,26 @@ export function commandFor(
 	actor: string,
 	anchor: Point,
 	current: Point,
-	shaping: { mode: ShapeMode; elevation: number } = { mode: "level", elevation: 0 },
+	shaping: { mode: ShapeMode; elevation: number; edge?: ShapeEdge } = {
+		mode: "level",
+		elevation: 0,
+	},
 ): Command | null {
 	if (tool === "road") return { type: "build-road", actor, from: anchor, to: current };
 	if (tool === "grade") {
 		let area = rectFromCorners(anchor, current);
-		if (shaping.mode !== "level") return { type: "shape-ground", actor, area, mode: shaping.mode };
-		return { type: "shape-ground", actor, area, mode: "level", elevation: shaping.elevation };
+		let edge = shaping.edge === "wall" ? { edge: "wall" as const } : {};
+		if (shaping.mode !== "level") {
+			return { type: "shape-ground", actor, area, mode: shaping.mode, ...edge };
+		}
+		return {
+			type: "shape-ground",
+			actor,
+			area,
+			mode: "level",
+			elevation: shaping.elevation,
+			...edge,
+		};
 	}
 	if (tool === "demolish") return { type: "demolish", actor, ...current };
 	if (tool === "dredge") return { type: "dredge-river", actor, from: anchor.x, to: current.x };

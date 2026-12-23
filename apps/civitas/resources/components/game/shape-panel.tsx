@@ -1,7 +1,8 @@
 /**
  * The panel beside the ground tool once an area is picked: the four ways to shape it, the
- * engine's own figures for the earth it moves and the tiles it leaves as they stand, and the
- * price on the button, so the player sees what a change costs before paying for it.
+ * edge it meets its surroundings with, a slope or a retaining wall, the engine's own figures for
+ * the earth it moves, the wall it raises and the tiles it leaves as they stand, and the price on
+ * the button, so the player sees what a change costs before paying for it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,17 +16,24 @@ import { css } from "remix/component";
 
 import type { ShapeSummary } from "~/app/services/simulation/commands";
 import type { Rect } from "~/app/services/simulation/geometry";
-import type { ShapeBlock, ShapeMode } from "~/app/services/simulation/ground-shaping";
+import type { ShapeBlock, ShapeEdge, ShapeMode } from "~/app/services/simulation/ground-shaping";
+
+import { WALL_PRICE_PER_M2 } from "~/app/services/simulation/ground-shaping";
 
 import type { Locale } from "./language";
 
 /** The modes in the order the panel offers them. */
 export const SHAPE_MODES: ReadonlyArray<ShapeMode> = ["level", "raise", "lower", "flatten"];
 
+/** The edges in the order the panel offers them, the engine's default first. */
+export const SHAPE_EDGES: ReadonlyArray<ShapeEdge> = ["slope", "wall"];
+
 /** Props of {@link ShapePanel}. */
 export interface ShapePanelProps {
 	locale: Locale;
 	mode: ShapeMode;
+	/** How the area meets the ground round it. */
+	edge?: ShapeEdge;
 	area: Rect;
 	/** Metres the area levels to, edited in `level` mode. */
 	elevation: number;
@@ -44,7 +52,8 @@ export interface ShapePanelProps {
 }
 
 /**
- * The shaping panel. Mode buttons carry `data-shape-mode`, the height input `data-grade-height`,
+ * The shaping panel. Mode buttons carry `data-shape-mode`, edge buttons `data-shape-edge`, the
+ * height input `data-grade-height`,
  * and the actions `data-shape-apply` and `data-shape-cancel`, for the page to handle as they
  * bubble. The apply button names the price, in red and disabled while the city cannot pay it.
  */
@@ -53,6 +62,7 @@ export function ShapePanel(handle: Handle<ShapePanelProps>) {
 		let { area, balance, elevation, locale, mode, price, refusal, step, summary } = handle.props;
 		let { money, t } = locale;
 		let warnings = handle.props.warnings ?? [];
+		let edge = handle.props.edge ?? "slope";
 		let short = balance !== undefined;
 		let figure = css({ display: "flex", justifyContent: "space-between", gap: "1rem" });
 		return (
@@ -83,6 +93,26 @@ export function ShapePanel(handle: Handle<ShapePanelProps>) {
 					))}
 				</ToggleButtonGroup>
 				<span mix={css({ color: "var(--hud-muted)" })}>{t(`shape.${mode}How`, { step })}</span>
+				<ToggleButtonGroup
+					aria-label={t("shape.edges")}
+					mix={css({ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))" })}
+				>
+					{SHAPE_EDGES.map((each) => (
+						<ToggleButton
+							key={each}
+							type="button"
+							size="sm"
+							variant="outline"
+							aria-pressed={each === edge ? "true" : "false"}
+							data-shape-edge={each}
+						>
+							{t(`shape.edge.${each}`)}
+						</ToggleButton>
+					))}
+				</ToggleButtonGroup>
+				<span mix={css({ color: "var(--hud-muted)" })}>
+					{t(`shape.edge.${edge}How`, { price: money(WALL_PRICE_PER_M2) })}
+				</span>
 				{mode === "level" ? (
 					<label mix={css({ display: "flex", alignItems: "center", gap: "0.375rem" })}>
 						{t("shape.height")}
@@ -120,6 +150,17 @@ export function ShapePanel(handle: Handle<ShapePanelProps>) {
 								<dd>{t("shape.tiles", { count: summary.slope.length })}</dd>
 							</div>
 						) : null}
+						{summary.wall === undefined || summary.wall.length === 0 ? null : (
+							<div mix={figure} data-shape-wall>
+								<dt>{t("shape.wall")}</dt>
+								<dd>
+									{t("shape.wallSize", {
+										length: locale.integer(summary.wall.length),
+										face: locale.integer(summary.wall.face),
+									})}
+								</dd>
+							</div>
+						)}
 						{summary.relaid > 0 ? (
 							<div mix={figure}>
 								<dt>{t("shape.relaid")}</dt>

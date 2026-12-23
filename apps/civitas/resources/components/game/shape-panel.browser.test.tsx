@@ -120,3 +120,38 @@ test("says a refusal in words and offers no price to pay", () => {
 	expect(one<HTMLButtonElement>("[data-shape-apply]").disabled).toBe(true);
 	expect(one("[data-shape-apply]").textContent).toBe("Aplanar");
 });
+
+test("offers a slope or a retaining wall, and gives the wall's length and face", () => {
+	result = render(
+		<ShapePanel
+			locale={SPANISH}
+			mode="raise"
+			edge="wall"
+			area={AREA}
+			elevation={14}
+			step={2}
+			summary={{ ...SUMMARY, slope: [], wall: { length: 56, face: 224 } }}
+			price={146_000}
+		/>,
+	);
+	expect(one('[data-shape-edge="wall"]').getAttribute("aria-pressed")).toBe("true");
+	expect(one('[data-shape-edge="slope"]').getAttribute("aria-pressed")).toBe("false");
+	expect(one("[data-shape-panel]").textContent).toMatch(/Cuesta \$\s400 por m² de cara\./);
+	expect(one("[data-shape-wall]").textContent).toBe("Muro de contención56 m · 224 m² de cara");
+	expect(one("[data-shape-figures]").textContent).not.toContain("Talud alrededor");
+});
+
+test("leaves the wall out while the edge slopes", () => {
+	result = render(
+		<ShapePanel
+			locale={SPANISH}
+			mode="raise"
+			area={AREA}
+			elevation={14}
+			step={2}
+			summary={SUMMARY}
+		/>,
+	);
+	expect(one('[data-shape-edge="slope"]').getAttribute("aria-pressed")).toBe("true");
+	expect(result.container.querySelector("[data-shape-wall]")).toBeNull();
+});

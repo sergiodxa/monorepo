@@ -86,6 +86,21 @@ describe("commandFor", () => {
 		});
 	});
 
+	test("the ground tool names a retaining wall, and leaves the engine's slope unnamed", () => {
+		let walled = { mode: "raise", elevation: 14, edge: "wall" } as const;
+		expect(commandFor("grade", "g", { x: 2, y: 4 }, { x: 2, y: 4 }, walled)).toEqual({
+			type: "shape-ground",
+			actor: "g",
+			area: { x: 2, y: 4, width: 1, height: 1 },
+			mode: "raise",
+			edge: "wall",
+		});
+		let sloped = { mode: "raise", elevation: 14, edge: "slope" } as const;
+		expect(commandFor("grade", "g", { x: 2, y: 4 }, { x: 2, y: 4 }, sloped)).not.toHaveProperty(
+			"edge",
+		);
+	});
+
 	test("an unknown building type makes no command", () => {
 		expect(commandFor("build:castle", "g", { x: 0, y: 0 }, { x: 1, y: 1 })).toBeNull();
 	});

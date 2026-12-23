@@ -196,6 +196,16 @@ export default {
 		volume: "{$amount} m³",
 		length: "{$amount} m",
 		slope: "Slope around it",
+		edges: "How the edge ends",
+		edge: {
+			slope: "Slope",
+			wall: "Retaining wall",
+			slopeHow: "Slopes down to the neighbouring ground, a step a tile, and moves that ground too.",
+			wallHow:
+				"A wall at the edge holds the difference and leaves the neighbouring ground as it stands. It costs {$price} per m² of face.",
+		},
+		wall: "Retaining wall",
+		wallSize: "{$length} m · {$face} m² of face",
 		tiles: ".input {$count :number}\n.match $count\none {{1 tile}}\n* {{{$count} tiles}}",
 		blocked:
 			".input {$count :number}\n.match $count\none {{1 tile stays as it is:}}\n* {{{$count} tiles stay as they are:}}",
