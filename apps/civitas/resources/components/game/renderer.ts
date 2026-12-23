@@ -50,6 +50,7 @@ import {
 } from "./building-art";
 import { drawBusLines } from "./bus-route";
 import { visibleTiles, worldToScreen } from "./camera";
+import { drawCategoryIcon } from "./category-icons";
 import { countrysidePixels } from "./countryside";
 import { depthToWater, waterTable } from "./groundwater";
 import { drawCityOutline, drawOffers } from "./land";
@@ -793,34 +794,42 @@ function drawBuildings(context: CanvasRenderingContext2D, scene: Scene, area: Re
 
 		let lettered = !drawn || overlays.zoning || building.status === "construction";
 		if (type !== undefined && camera.zoom >= 8 && lettered) {
-			let fontSize = Math.min(18, Math.max(8, camera.zoom * 0.6));
-			context.font = `600 ${fontSize}px system-ui, sans-serif`;
-			context.textAlign = "center";
-			context.textBaseline = "middle";
+			let size = Math.min(22, Math.max(10, camera.zoom * 0.75));
 			let centre = { x: x + width / 2, y: y + height / 2 };
-			if (drawn && building.status !== "construction") {
-				let badge = Math.min(width, context.measureText(type.label).width + fontSize * 0.8);
-				context.fillStyle = "rgba(20, 28, 34, 0.78)";
-				context.beginPath();
-				context.roundRect(
-					centre.x - badge / 2,
-					centre.y - fontSize * 0.7,
-					badge,
-					fontSize * 1.4,
-					4,
-				);
-				context.fill();
-				context.fillStyle = "#ffffff";
-			} else {
-				context.fillStyle =
-					building.status === "construction" ? "#1d2a33" : (LABEL_COLORS[category] ?? "#fff");
-			}
-			context.fillText(type.label, centre.x, centre.y, width);
+			let color = iife(() => {
+				if (building.status === "construction") return "#1d2a33";
+				if (drawn) return "#ffffff";
+				return LABEL_COLORS[category] ?? "#fff";
+			});
+			let badged = drawn && building.status !== "construction";
+			drawMarker(context, category, centre, Math.min(size, width * 0.8), badged, color);
 		}
 
 		visible.push(building);
 	}
 	drawAttention(context, attentionMarkers(camera, visible));
+}
+
+/**
+ * What a building is, as its category's icon `size` pixels across at `centre`: on a dark rounded
+ * badge over drawn buildings, so it reads on any roof, and bare in `color` over flat blocks.
+ */
+function drawMarker(
+	context: CanvasRenderingContext2D,
+	category: BuildingCategory,
+	centre: Point,
+	size: number,
+	badged: boolean,
+	color: string,
+) {
+	if (badged) {
+		let side = size * 1.5;
+		context.fillStyle = "rgba(20, 28, 34, 0.78)";
+		context.beginPath();
+		context.roundRect(centre.x - side / 2, centre.y - side / 2, side, side, side * 0.25);
+		context.fill();
+	}
+	drawCategoryIcon(context, category, centre.x, centre.y, size, color);
 }
 
 /**
