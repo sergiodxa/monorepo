@@ -13,6 +13,7 @@ import type { World } from "./world";
 
 import { YEAR } from "./calendar";
 import { careAccess } from "./care-kinds";
+import { commuteMinutes } from "./commute";
 import { holderOf } from "./control";
 import { residentHousehold } from "./households";
 import { BROKEN_CONDITION, POTHOLE_CONDITION } from "./reliability";
@@ -30,7 +31,8 @@ export type ComponentId =
 	| "schools"
 	| "clinics"
 	| "streets"
-	| "waste";
+	| "waste"
+	| "commute";
 
 /** One judged outcome: this month's value, what residents expected, and how satisfied they are. */
 export interface Component {
@@ -83,6 +85,7 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
 	clinics: 0.05,
 	streets: 0.05,
 	waste: 0.05,
+	commute: 0.05,
 };
 
 /**
@@ -90,7 +93,7 @@ export const SENSITIVITY: Readonly<Record<ComponentId, number>> = {
  * streets to whoever owns them.
  */
 export const COMPONENT_POWER: Readonly<
-	Record<Exclude<ComponentId, "income" | "streets" | "waste">, Power>
+	Record<Exclude<ComponentId, "income" | "streets" | "waste" | "commute">, Power>
 > = {
 	employment: "urban-planning",
 	affordability: "urban-planning",
@@ -115,6 +118,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		clinics: 0.5,
 		streets: 1,
 		waste: 1,
+		commute: 1,
 	},
 	{
 		income: 1,
@@ -126,6 +130,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		clinics: 1,
 		streets: 1,
 		waste: 1,
+		commute: 1,
 	},
 	{
 		income: 1,
@@ -137,6 +142,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		clinics: 1,
 		streets: 1,
 		waste: 1,
+		commute: 1,
 	},
 	{
 		income: 1,
@@ -148,6 +154,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		clinics: 2,
 		streets: 0.7,
 		waste: 1,
+		commute: 0.3,
 	},
 	{
 		income: 1,
@@ -159,6 +166,7 @@ export const BAND_WEIGHTS: ReadonlyArray<Readonly<Record<ComponentId, number>>> 
 		clinics: 3,
 		streets: 0.4,
 		waste: 1,
+		commute: 0.1,
 	},
 ];
 
@@ -301,6 +309,7 @@ export function outcomes(world: World): Partial<Record<ComponentId, number>> {
 /** Satisfaction with an outcome against its expectation: a logistic of the scaled gap. */
 export function satisfaction(id: ComponentId, outcome: number, expectation: number): number {
 	if (id === "streets" || id === "waste") return streetsSatisfaction(outcome, expectation);
+	if (id === "commute") return commuteSatisfaction(outcome, expectation);
 	let gap =
 		id === "income"
 			? (outcome - expectation) / Math.max(1, Math.abs(expectation))
@@ -357,7 +366,7 @@ function attribution(world: World, ids: ComponentId[]): Map<string, Map<Componen
 			for (let [government, weight] of incomeShares(world)) add(government, id, weight);
 			continue;
 		}
-		if (id === "streets" || id === "waste") continue;
+		if (id === "streets" || id === "waste" || id === "commute") continue;
 		let holder = holderOf(world.data, world.municipality, COMPONENT_POWER[id]);
 		if (holder !== null) add(holder.id, id, 1);
 	}
@@ -389,7 +398,7 @@ function judgeStreets(world: World): Map<string, { component: Component; share: 
 }
 
 /** Components judged against perfect service, each taking its own share of approval. */
-const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste"];
+const JUDGED_AGAINST_PERFECT: ReadonlyArray<ComponentId> = ["streets", "waste", "commute"];
 
 /** Share of the streets' share of approval a city's waste collection takes. */
 export const WASTE_SHARE_OF_STREETS = 0.6;
@@ -425,6 +434,138 @@ function judgeWaste(
 	let sorted = world.data.waste.sorted ?? 0;
 	let pleased = Math.min(1, satisfaction("waste", now, 1) + RECYCLING_PRAISE * sorted);
 	let component = { outcome: now, expectation: 1, satisfaction: pleased };
+	return { government: holder.id, component, share };
+}
+
+/**
+ * The commute residents expect one way, door to door, by the city's size: 8 minutes in a town,
+ * 10 at 100,000 and 25 at ten million, growing with the log of residents in between.
+ */
+export const COMMUTE_EXPECTATION: ReadonlyArray<readonly [number, number]> = [
+	[10_000, 8],
+	[100_000, 10],
+	[10_000_000, 25],
+];
+
+/** Share of the streets' share of approval the commute takes. */
+export const COMMUTE_SHARE_OF_STREETS = 0.5;
+
+/** Months for what a district has lived with to move halfway to its commute as it is now. */
+export const COMMUTE_MEMORY_MONTHS = 3;
+
+/** Share of the gap to a district's commute as it is now that its memory closes each month. */
+const COMMUTE_MEMORY = 1 - 0.5 ** (1 / COMMUTE_MEMORY_MONTHS);
+
+/** Minutes residents expect to get to work in a city of `residents`. */
+export function expectedCommute(residents: number): number {
+	let [first] = COMMUTE_EXPECTATION;
+	let last = COMMUTE_EXPECTATION[COMMUTE_EXPECTATION.length - 1];
+	if (first === undefined || last === undefined) return 0;
+	if (residents <= first[0]) return first[1];
+	if (residents >= last[0]) return last[1];
+	let previous = first;
+	for (let point of COMMUTE_EXPECTATION) {
+		if (residents <= point[0]) {
+			let at = Math.log10(residents / previous[0]) / Math.log10(point[0] / previous[0]);
+			return previous[1] + at * (point[1] - previous[1]);
+		}
+		previous = point;
+	}
+	return last[1];
+}
+
+/**
+ * Satisfaction with a commute of `minutes` against the `expectation`: one half while it is met,
+ * falling as it runs over in proportion, as streets do with their share of bad driving.
+ */
+export function commuteSatisfaction(minutes: number, expectation: number): number {
+	if (minutes <= 0) return 0.5;
+	return streetsSatisfaction(Math.min(1, expectation / minutes), 1);
+}
+
+/** Why a district is unhappy with its commute: too far even on empty roads, or the jams. */
+export type CommuteComplaint = "distance" | "jams";
+
+/** A district's commute as its residents judge it. */
+export interface DistrictCommuteOpinion {
+	district: number;
+	residents: number;
+	/** Door to door, one way, as measured now. */
+	minutes: number;
+	/** Of those, the ones jams add. */
+	jammed: number;
+	/** What residents have lived with lately, jam minutes counted twice. */
+	lived: number;
+	satisfaction: number;
+	/** Null while the commute meets what residents expect. */
+	complaint: CommuteComplaint | null;
+}
+
+/** The commute as the city's residents judge it, district by district. */
+export interface CommuteOpinionReport {
+	expectation: number;
+	districts: DistrictCommuteOpinion[];
+}
+
+/**
+ * Why a district's commute disappoints: `distance` when what it has lived with on empty roads
+ * alone exceeds the expectation, `jams` otherwise; null while residents are content.
+ */
+export function commuteComplaint(
+	free: number,
+	satisfaction: number,
+	expectation: number,
+): CommuteComplaint | null {
+	if (satisfaction >= 0.5) return null;
+	return free > expectation ? "distance" : "jams";
+}
+
+/**
+ * Each district's commute as its residents have lived with it lately, jam minutes counted twice,
+ * judged against what a city of this size expects, for the government holding transportation,
+ * weighted by residents; none unless the game judges commutes.
+ */
+function judgeCommute(
+	world: World,
+): { government: string; component: Component; share: number } | null {
+	if (world.data.config.settings.commuteOpinion !== "judged") return null;
+	let holder = holderOf(world.data, world.municipality, "transportation");
+	let share = COMMUTE_SHARE_OF_STREETS * streetsShare(world.data.stats.population);
+	if (holder === null || share <= 0) return null;
+	let expectation = expectedCommute(world.data.stats.population);
+	let memory = world.data.opinion.commute ?? {};
+	let lived: Record<string, { felt: number; free: number }> = {};
+	let districts: DistrictCommuteOpinion[] = [];
+	for (let row of commuteMinutes(world)) {
+		let today = { felt: row.minutes + row.jammed, free: row.minutes - row.jammed };
+		let before = memory[row.district] ?? today;
+		let now = {
+			felt: before.felt + COMMUTE_MEMORY * (today.felt - before.felt),
+			free: before.free + COMMUTE_MEMORY * (today.free - before.free),
+		};
+		lived[row.district] = now;
+		let pleased = commuteSatisfaction(now.felt, expectation);
+		districts.push({
+			district: row.district,
+			residents: row.residents,
+			minutes: row.minutes,
+			jammed: row.jammed,
+			lived: now.felt,
+			satisfaction: pleased,
+			complaint: commuteComplaint(now.free, pleased, expectation),
+		});
+	}
+	world.data.opinion.commute = lived;
+	world.report("commute", { expectation, districts });
+	let residents = districts.reduce((sum, district) => sum + district.residents, 0);
+	if (residents <= 0) return null;
+	let weigh = (value: (district: DistrictCommuteOpinion) => number) =>
+		districts.reduce((sum, district) => sum + district.residents * value(district), 0) / residents;
+	let component = {
+		outcome: weigh((district) => district.lived),
+		expectation,
+		satisfaction: weigh((district) => district.satisfaction),
+	};
 	return { government: holder.id, component, share };
 }
 
@@ -500,10 +641,19 @@ export function updateOpinion(world: World): void {
 		components.set("waste", waste.share);
 		attributed.set(waste.government, components);
 	}
+	let commute = judgeCommute(world);
+	if (commute !== null) {
+		let components = attributed.get(commute.government) ?? new Map<ComponentId, number>();
+		components.set("commute", commute.share);
+		attributed.set(commute.government, components);
+	}
 	for (let [government, components] of [...attributed].sort(([a], [b]) => a.localeCompare(b))) {
 		let own = streets.get(government);
 		let judgedHere = own === undefined ? { ...judged } : { ...judged, streets: own.component };
 		if (waste !== null && waste.government === government) judgedHere.waste = waste.component;
+		if (commute !== null && commute.government === government) {
+			judgedHere.commute = commute.component;
+		}
 		let approval = approvalOf(cohorts, components, judgedHere);
 		if (approval === null) continue;
 		let penalty = vetoPenalty(world, government);

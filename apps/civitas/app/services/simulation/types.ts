@@ -74,8 +74,11 @@ export interface CityLimits {
 /** The settings of a save from before residents had children at today's rates. */
 type SettingsBeforeFertility = Omit<SettingsBeforeShopping, "fertility">;
 
+/** The settings of a save from before residents judged their commute. */
+type SettingsBeforeCommute = Omit<GameSettings, "commuteOpinion">;
+
 /** The settings of a save from before waste collection. */
-type SettingsBeforeWaste = Omit<GameSettings, "waste" | "transitRiders">;
+type SettingsBeforeWaste = Omit<SettingsBeforeCommute, "waste" | "transitRiders">;
 
 /** The settings of a save from before sanitation. */
 type SettingsBeforeSanitation = Omit<SettingsBeforeWaste, "sanitation">;
@@ -595,7 +598,7 @@ export type TickLength = (typeof TICK_LENGTHS)[number];
 
 /** A complete world, as saved and restored. */
 export interface WorldState {
-	version: 66;
+	version: 67;
 	config: WorldConfig;
 	/**
 	 * The merged content this world was founded with, kept in the save so a game plays by the
@@ -645,6 +648,11 @@ export interface WorldState {
 		streets?: Record<string, number>;
 		/** The city's freedom from waste as residents have lived with it lately; none before it is judged. */
 		waste?: number;
+		/**
+		 * Each district's commute as its residents have lived with it lately, by district: `felt`
+		 * with jam minutes counted twice, `free` the part empty roads take; none before it is judged.
+		 */
+		commute?: Record<string, { felt: number; free: number }>;
 		governments: Record<string, Opinion>;
 	};
 	governments: Record<string, Government>;
@@ -880,7 +888,15 @@ export interface WorldStateV64 extends Omit<WorldStateV65, "version"> {
 /** A save from before people without a car rode the buses: only drivers weighed them. */
 export interface WorldStateV65 extends Omit<WorldState, "version" | "config"> {
 	version: 65;
-	config: Omit<WorldConfig, "settings"> & { settings: Omit<GameSettings, "transitRiders"> };
+	config: Omit<WorldConfig, "settings"> & {
+		settings: Omit<SettingsBeforeCommute, "transitRiders">;
+	};
+}
+
+/** A save from before residents judged their commute. */
+export interface WorldStateV66 extends Omit<WorldState, "version" | "config"> {
+	version: 66;
+	config: Omit<WorldConfig, "settings"> & { settings: SettingsBeforeCommute };
 }
 
 /** A save from before business ownership: residents owned four fifths of every business. */
@@ -2050,6 +2066,7 @@ export interface WorldStateV62 extends Omit<WorldState, "version" | "config"> {
 /** Any save the engine can resume; older shapes are migrated forward on restore. */
 export type SavedWorldState =
 	| WorldState
+	| WorldStateV66
 	| WorldStateV65
 	| WorldStateV64
 	| WorldStateV63

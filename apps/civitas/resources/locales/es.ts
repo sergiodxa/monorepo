@@ -834,6 +834,7 @@ export default {
 		ownership: "Quién es dueño de las empresas de la ciudad",
 		arrivals: "Quién se muda a la ciudad",
 		waste: "Recolección de residuos",
+		commuteOpinion: "Los vecinos juzgan su viaje al trabajo",
 		growthPace: "Crecimiento de la ciudad",
 		taxAssignment: "Impuestos",
 		legislature: "Impuestos, leyes y préstamos",
@@ -951,6 +952,10 @@ export default {
 		waste: {
 			collected: "La ciudad la recoge y la dispone",
 			off: "No hay que pensar en eso",
+		},
+		commuteOpinion: {
+			judged: "Por los minutos que tardan en llegar al trabajo",
+			ignored: "Para nada",
 		},
 		growthPace: {
 			fixed: "Fijo: la demanda de afuera no cambia",
@@ -1522,6 +1527,7 @@ export default {
 			clinics: "Salud",
 			streets: "Calles",
 			waste: "Recolección de residuos",
+			commute: "Viaje al trabajo",
 			vetoes: "Vetos",
 		},
 		notice: {
@@ -1660,6 +1666,11 @@ export default {
 		finance: {
 			"running-cost":
 				"Abrió {$building}: cuesta {$cost} por mes con su personal, más que los {$surplus} que sobraron el mes pasado.",
+		},
+		commute: {
+			far: ".input {$districts :number}\n.match $districts\none {{Los vecinos de un distrito ({$people} personas) tardan {$minutes} min en llegar al trabajo aun con las calles vacías, más de los {$expected} que esperan.}}\n* {{Los vecinos de {$districts} distritos ({$people} personas) tardan hasta {$minutes} min en llegar al trabajo aun con las calles vacías, más de los {$expected} que esperan.}}",
+			jammed:
+				".input {$districts :number}\n.match $districts\none {{Los atascos llevan el viaje al trabajo de un distrito ({$people} personas) a {$minutes} min, {$jammed} de ellos parados en el tránsito, más de los {$expected} que esperan.}}\n* {{Los atascos llevan el viaje al trabajo de {$districts} distritos ({$people} personas) a hasta {$minutes} min, {$jammed} de ellos parados en el tránsito, más de los {$expected} que esperan.}}",
 		},
 		waste: {
 			backlog:

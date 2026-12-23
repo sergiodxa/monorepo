@@ -20,7 +20,7 @@ import type { WorkerMessage } from "./protocol";
 
 import { DAY, HOUR, MONTH, WEEK } from "./calendar";
 import { TERRAIN } from "./catalog";
-import { emptyDiagnostics, explain } from "./diagnostics";
+import { emptyDiagnostics, explain, explainCommute } from "./diagnostics";
 import { Simulation } from "./engine";
 import { rectEdgeNeighbors, rectTiles } from "./geometry";
 import { SimulationHost } from "./host";
@@ -555,5 +555,41 @@ describe("school reach", () => {
 		expect(week(12, false)).toContain("migration.services.no-school-in-reach");
 		expect(week(12, true)).toContain("migration.services.no-school-by-bus");
 		expect(week(0, false)).not.toContain("migration.services.no-school-in-reach");
+	});
+});
+
+describe("explainCommute", () => {
+	test("names those too far from work and those the jams make late apart, with each one's worst district", () => {
+		let district = (
+			id: number,
+			lived: number,
+			jammed: number,
+			complaint: "distance" | "jams" | null,
+		) => ({
+			district: id,
+			residents: 1_000,
+			minutes: lived - jammed,
+			jammed,
+			lived,
+			satisfaction: complaint === null ? 0.5 : 0.2,
+			complaint,
+		});
+		let messages = explainCommute({
+			expectation: 10,
+			districts: [
+				district(0, 8, 1, null),
+				district(1, 14, 0, "distance"),
+				district(2, 18, 4, "jams"),
+				district(3, 22, 6, "jams"),
+			],
+		});
+
+		expect(messages).toEqual([
+			{ id: "commute.far", params: { districts: 1, people: 1_000, minutes: 14, expected: 10 } },
+			{
+				id: "commute.jammed",
+				params: { districts: 2, people: 2_000, minutes: 16, jammed: 6, expected: 10 },
+			},
+		]);
 	});
 });

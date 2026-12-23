@@ -15,6 +15,7 @@ import type { HouseholdBudget } from "./households";
 import type { InlandCoast } from "./limits";
 import type { Message } from "./messages";
 import type { OilShockKind } from "./oil";
+import type { CommuteOpinionReport, DistrictCommuteOpinion } from "./opinion";
 import type { RenewalCandidate } from "./renewal";
 import type { ServiceAccess } from "./service-pull";
 import type { WasteReport } from "./waste";
@@ -307,6 +308,8 @@ export interface Diagnostics {
 	waste: WasteReport | null;
 	/** The bus lines' last week and the corridor proposed for a line; null in a city without. */
 	transit: TransitReport | null;
+	/** Residents' last judgement of their commute; null in a game that leaves it out. */
+	commute: CommuteOpinionReport | null;
 }
 
 /** A building that opened costing more a month than the last month's running surplus, in currency. */
@@ -347,6 +350,7 @@ export function emptyDiagnostics(): Diagnostics {
 		fuel: null,
 		openings: [],
 		waste: null,
+		commute: null,
 		transit: null,
 	};
 }
@@ -384,6 +388,7 @@ export function explain(diagnostics: Diagnostics): Message[] {
 		messages.push(message("finance.running-cost", { ...opening }));
 	}
 	if (diagnostics.waste != null) messages.push(...explainWaste(diagnostics.waste));
+	if (diagnostics.commute != null) messages.push(...explainCommute(diagnostics.commute));
 	if (diagnostics.transit != null) messages.push(...explainTransit(diagnostics.transit));
 	for (let candidate of diagnostics.renewal) {
 		messages.push(
@@ -814,6 +819,35 @@ function servicesDeparture(people: number, services: ServiceAccess): Message {
 
 /** Years of room left at which the city hears a landfill or dump is filling. */
 const SITE_WARNING_YEARS = 1;
+
+/**
+ * The districts unhappy with their commute, one line for those too far from work even on empty
+ * roads and one for those the jams make late, each naming its worst district's minutes.
+ */
+export function explainCommute(report: CommuteOpinionReport): Message[] {
+	let messages: Message[] = [];
+	let round = (minutes: number) => Math.round(minutes * 10) / 10;
+	for (let complaint of ["distance", "jams"] as const) {
+		let unhappy = report.districts.filter((district) => district.complaint === complaint);
+		let worst = unhappy.reduce<DistrictCommuteOpinion | undefined>(
+			(found, district) => (found === undefined || district.lived > found.lived ? district : found),
+			undefined,
+		);
+		if (worst === undefined) continue;
+		let counts = {
+			districts: unhappy.length,
+			people: unhappy.reduce((sum, district) => sum + district.residents, 0),
+			minutes: round(worst.minutes),
+			expected: round(report.expectation),
+		};
+		messages.push(
+			complaint === "distance"
+				? message("commute.far", counts)
+				: message("commute.jammed", { ...counts, jammed: round(worst.jammed) }),
+		);
+	}
+	return messages;
+}
 
 /**
  * The waste service's day in sentences: districts whose waste waits, with the worst district's

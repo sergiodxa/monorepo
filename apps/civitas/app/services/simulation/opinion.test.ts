@@ -9,12 +9,20 @@
 
 import { describe, expect, test } from "vitest";
 
-import { createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
+import { buildStarterUtilities, createSmallWorld, layoutStarterCity } from "~/app/test/simulation";
 
 import type { Simulation } from "./engine";
 
 import { MONTH } from "./calendar";
-import { satisfaction, streetsOutcome, updateOpinion } from "./opinion";
+import {
+	commuteComplaint,
+	commuteSatisfaction,
+	expectedCommute,
+	satisfaction,
+	streetsOutcome,
+	updateOpinion,
+} from "./opinion";
+import { DEFAULT_SETTINGS, PRESETS } from "./settings";
 
 const CITY = "g-ar-caba";
 
@@ -202,5 +210,63 @@ describe("streets", () => {
 		expect(nation?.outcome).toBeLessThan(0.9);
 		expect(city?.outcome).toBe(1);
 		expect(sim.world.data.opinion.streets).toMatchObject({ "g-ar": expect.any(Number), [CITY]: 1 });
+	});
+});
+
+describe("commute", () => {
+	test("residents expect 8 minutes in a town, 10 at 100,000 and 25 at ten million", () => {
+		expect(expectedCommute(2_000)).toBe(8);
+		expect(expectedCommute(100_000)).toBeCloseTo(10);
+		expect(expectedCommute(1_000_000)).toBeCloseTo(17.5);
+		expect(expectedCommute(10_000_000)).toBeCloseTo(25);
+		expect(expectedCommute(40_000_000)).toBe(25);
+	});
+
+	test("a commute within what residents expect pleases them by one half, and one running over less", () => {
+		expect(commuteSatisfaction(6, 10)).toBe(0.5);
+		expect(commuteSatisfaction(10, 10)).toBe(0.5);
+		expect(commuteSatisfaction(14, 10)).toBeLessThan(0.4);
+		expect(commuteSatisfaction(25, 10)).toBeLessThan(commuteSatisfaction(14, 10));
+	});
+
+	test("a disappointing commute is blamed on distance when empty roads alone run over, otherwise on jams", () => {
+		expect(commuteComplaint(5, 0.5, 10)).toBeNull();
+		expect(commuteComplaint(12, 0.3, 10)).toBe("distance");
+		expect(commuteComplaint(7, 0.3, 10)).toBe("jams");
+	});
+
+	test("no game judges commutes until residents without a car can ride the buses", () => {
+		expect(DEFAULT_SETTINGS.commuteOpinion).toBe("ignored");
+		for (let preset of Object.values(PRESETS)) expect(preset.commuteOpinion).toBe("ignored");
+
+		let sim = createSmallWorld({}, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(2 * MONTH);
+
+		expect(sim.world.data.opinion.governments[CITY]?.components.commute).toBeUndefined();
+		expect(sim.diagnostics().commute).toBeNull();
+	});
+
+	test("judged, a short commute meets expectations, and a remembered long one is unhappy and explained", () => {
+		let settings = { ...DEFAULT_SETTINGS, commuteOpinion: "judged" as const };
+		let sim = createSmallWorld({ settings }, { trackChanges: false });
+		buildStarterUtilities(sim, layoutStarterCity(sim));
+		sim.advanceTo(3 * MONTH);
+		let content = sim.world.data.opinion.governments[CITY]?.components.commute;
+		let report = sim.diagnostics().commute;
+		let districts = report?.districts ?? [];
+
+		for (let district of districts) {
+			sim.world.data.opinion.commute![district.district] = { felt: 60, free: 40 };
+		}
+		updateOpinion(sim.world);
+		let unhappy = sim.world.data.opinion.governments[CITY]?.components.commute;
+		let explained = sim.diagnostics().commute?.districts ?? [];
+
+		expect(districts.length).toBeGreaterThan(0);
+		expect(content?.satisfaction).toBe(0.5);
+		expect(content?.expectation).toBe(8);
+		expect(unhappy?.satisfaction).toBeLessThan(0.1);
+		expect(explained.every((district) => district.complaint === "distance")).toBe(true);
 	});
 });

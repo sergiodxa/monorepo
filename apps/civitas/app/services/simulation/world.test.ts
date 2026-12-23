@@ -76,6 +76,7 @@ import type {
 	WorldStateV62,
 	WorldStateV63,
 	WorldStateV64,
+	WorldStateV66,
 } from "./types";
 
 import { DAY, MONTH, YEAR } from "./calendar";
@@ -478,6 +479,17 @@ describe("migrateState", () => {
 		expect(migrated.content.buildings.recyclingPlant).toEqual(
 			fresh.content.buildings.recyclingPlant,
 		);
+	});
+
+	test("saves from before commutes were judged keep playing without them", () => {
+		let fresh = wastelessWorld();
+		let { commuteOpinion: _commuteOpinion, ...settings } = fresh.config.settings;
+		let save: WorldStateV66 = { ...fresh, version: 66, config: { ...fresh.config, settings } };
+
+		let migrated = migrateState(save);
+
+		expect(migrated.version).toBe(CURRENT_VERSION);
+		expect(migrated.config.settings.commuteOpinion).toBe("ignored");
 	});
 
 	test("saves from before business ownership pay residents four fifths of dividends", () => {

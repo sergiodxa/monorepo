@@ -815,6 +815,7 @@ export default {
 		ownership: "Who owns the city's businesses",
 		arrivals: "Who moves to the city",
 		waste: "Waste collection",
+		commuteOpinion: "Residents judge their commute",
 		growthPace: "City growth",
 		taxAssignment: "Taxes",
 		legislature: "Tax rates, laws and borrowing",
@@ -917,6 +918,10 @@ export default {
 		waste: {
 			collected: "The city collects and disposes of it",
 			off: "Nobody has to think about it",
+		},
+		commuteOpinion: {
+			judged: "By the minutes it takes them to get to work",
+			ignored: "Not at all",
 		},
 		growthPace: {
 			fixed: "Fixed: outside demand stays the same",
@@ -1487,6 +1492,7 @@ export default {
 			clinics: "Health care",
 			streets: "Streets",
 			waste: "Waste collection",
+			commute: "Commute",
 			vetoes: "Vetoes",
 		},
 		notice: {
@@ -1621,6 +1627,11 @@ export default {
 		finance: {
 			"running-cost":
 				"{$building} opened: it costs {$cost} a month to run, staff included, more than last month's surplus of {$surplus}.",
+		},
+		commute: {
+			far: ".input {$districts :number}\n.match $districts\none {{Residents of one district ({$people} people) take {$minutes} min to get to work even on empty roads, beyond the {$expected} they expect.}}\n* {{Residents of {$districts} districts ({$people} people) take up to {$minutes} min to get to work even on empty roads, beyond the {$expected} they expect.}}",
+			jammed:
+				".input {$districts :number}\n.match $districts\none {{Jams make one district's commute ({$people} people) {$minutes} min, {$jammed} of them stuck in traffic, beyond the {$expected} they expect.}}\n* {{Jams make {$districts} districts' commutes ({$people} people) up to {$minutes} min, {$jammed} of them stuck in traffic, beyond the {$expected} they expect.}}",
 		},
 		waste: {
 			backlog:

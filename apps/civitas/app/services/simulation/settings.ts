@@ -171,6 +171,11 @@ export interface GameSettings {
 	 * before waste and as saves from before it play until their player turns it on.
 	 */
 	waste: "collected" | "off";
+	/**
+	 * Whether residents judge how long they take to get to work; saves from before it leave it
+	 * out, and new games too until residents without a car can ride the buses.
+	 */
+	commuteOpinion: "judged" | "ignored";
 }
 
 /** The maps a new game may be founded on, by tiles of 10 m along each side. */
@@ -304,6 +309,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
 	choice("ownership", "economy", "ADR-051", ["mostly-outside", "residents"]),
 	choice("arrivals", "economy", "ADR-051", ["open-posts", "city-mix"]),
 	choice("waste", "services", "ADR-057", ["collected", "off"]),
+	choice("commuteOpinion", "government", "ADR-063", ["judged", "ignored"]),
 ];
 
 /** Each record's own defaults: the game as the decision records describe it. */
@@ -365,6 +371,7 @@ const REALISTIC: GameSettings = {
 	ownership: "mostly-outside",
 	arrivals: "open-posts",
 	waste: "collected",
+	commuteOpinion: "ignored",
 };
 
 /**
