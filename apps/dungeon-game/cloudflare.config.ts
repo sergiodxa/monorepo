@@ -15,7 +15,9 @@ export default defineConfig({
 		compatibilityDate: "2026-09-02",
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "./bootstrap/worker.ts",
-		workersDev: true,
+		/** A playthrough is kept by its address, so the game answers at this one only. */
+		workersDev: false,
+		domains: ["rpg.games.sergiodxa.com"],
 		observability: { enabled: true },
 	},
 });
