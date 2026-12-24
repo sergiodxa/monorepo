@@ -117,10 +117,11 @@ function gravesOf(fixtures: ReadonlyArray<WorldFixture>): Stand[] {
 		});
 }
 
-/** Who attends each service of a safe zone. */
+/** Who attends each service of a safe zone or a city, and where they stand beside it in a safe zone. */
 const ATTENDANTS = [
 	{ kind: "merchant", id: "neighbor-5", step: { x: -32, y: 1 } },
 	{ kind: "repairer", id: "neighbor-3", step: { x: 34, y: 8 } },
+	{ kind: "banker", id: "banker", step: { x: 0, y: -29 } },
 	{ kind: "carrier", id: "adventurer-3", step: { x: -32, y: 1 } },
 	{ kind: "shelter", id: "neighbor-6", step: { x: 32, y: 3 } },
 ] as const satisfies ReadonlyArray<{

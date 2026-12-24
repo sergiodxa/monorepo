@@ -64,7 +64,13 @@ export class Visit {
 		if (this.current === null) return [];
 		let { drafts, place, step } = this.current;
 		let { engine, t } = this.#play;
-		let visitor = { t, seed: engine.seed, patron: engine.progress };
+		let visitor = {
+			t,
+			seed: engine.seed,
+			patron: engine.progress,
+			bank: engine.bank,
+			priceRate: engine.priceRate,
+		};
 		return place === "bank" ? bankDesks(visitor) : workshopDesks(visitor, drafts, step);
 	}
 
@@ -72,6 +78,13 @@ export class Visit {
 	get keeper(): EconomyKeeper {
 		let section = this.current?.section;
 		return ARTISANS.find((artisan) => artisan === section) ?? "bank";
+	}
+
+	/** The name of whoever attends; below ground, of the place. */
+	get name(): string {
+		let { engine, t } = this.#play;
+		if (engine.bank !== "town") return t(`economy.below.${engine.bank}.name`);
+		return t(`economy.keepers.${this.keeper}.name`);
 	}
 
 	/** What is asked before the deal waiting for an answer. */
@@ -151,7 +164,9 @@ export class Visit {
 
 	/** What whoever attends says first. */
 	#greeting(): string {
-		return this.#play.t(`economy.keepers.${this.keeper}.greeting`);
+		let { engine, t } = this.#play;
+		if (engine.bank !== "town") return t(`economy.below.${engine.bank}.greeting`);
+		return t(`economy.keepers.${this.keeper}.greeting`);
 	}
 
 	/** The offer with an id in the part that is open. */

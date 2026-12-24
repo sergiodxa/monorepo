@@ -168,6 +168,10 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			game.trading = fixture.kind === "merchant" ? "shop" : "smith";
 			game.emit("counter", fixture);
 			break;
+		case "banker":
+			game.visiting = "bank";
+			game.emit("counter", fixture);
+			break;
 		case "shelter":
 			hero.wounds = 0;
 			hero.stamina = game.effects.stamina;

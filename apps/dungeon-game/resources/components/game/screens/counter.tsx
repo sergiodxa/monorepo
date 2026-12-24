@@ -34,7 +34,7 @@ export function CounterView(handle: Handle<ScreenProps>) {
 					<TradeMenu
 						id={id}
 						t={t}
-						keeper={t(`economy.keepers.${visit.keeper}.name`)}
+						keeper={visit.name}
 						says={current.says()}
 						standing={t("economy.bank.saved", { coins: economy.savings })}
 						coins={coins}

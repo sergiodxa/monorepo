@@ -280,6 +280,15 @@ describe("whoever is met below", () => {
 		expect(game.trading).toBe("smith");
 	});
 
+	test("in a safe zone a banker keeps savings, for a fee the town does not ask", () => {
+		let game = goTo(5);
+		expect(visit(game, "banker")).toContain("counter");
+		expect(game).toMatchObject({ visiting: "bank", bank: "zone", isPaused: true });
+		game.closeVisit();
+		game.travelTo(0);
+		expect(game.bank).toBe("town");
+	});
+
 	test("mending costs more in a safe zone than in the town", () => {
 		let game = goTo(5);
 		visit(game, "repairer");

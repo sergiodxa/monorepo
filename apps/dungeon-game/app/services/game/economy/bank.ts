@@ -12,28 +12,65 @@ import type { Item } from "../types";
 import { isWanted, pricesOf } from "../prices";
 import { standingOf } from "../reputation";
 
-import type { Account, EconomyProgress, HomeStage, Loan, LoanPurpose, Outcome } from "./state";
+import type {
+	Account,
+	BankId,
+	EconomyProgress,
+	HomeStage,
+	Loan,
+	LoanPurpose,
+	Outcome,
+} from "./state";
 
-import { GUILD_KEEPS, HEAVIEST_INSTALLMENT, HOMES, LOAN, LOAN_LIMITS, WEEK } from "./balance";
+import {
+	BANKS,
+	GUILD_KEEPS,
+	HEAVIEST_INSTALLMENT,
+	HOMES,
+	LOAN,
+	LOAN_LIMITS,
+	WEEK,
+} from "./balance";
 import { expeditions, tripEarnings } from "./expedition";
 import { fundsOf, refuse, settle, spend, withEconomy } from "./state";
 
-/** Leaves carried coins in the bank. Fails with `nothing` for no coins, and `no-coins` for more than carried. */
-export function deposit<A extends Account>(account: A, coins: number): Outcome<A> {
+/** What a bank keeps of some coins that are left in it or taken out. */
+export function feeOf(bank: BankId, coins: number): number {
+	return Math.ceil(Math.floor(coins) * BANKS[bank].fee);
+}
+
+/**
+ * Leaves carried coins in a bank, which keeps its fee; the savings are the same in every bank. Fails with
+ * `nothing` when no coins would be saved, and `no-coins` for more than carried.
+ */
+export function deposit<A extends Account>(
+	account: A,
+	coins: number,
+	bank: BankId = "town",
+): Outcome<A> {
 	let amount = Math.floor(coins);
-	if (!(amount > 0)) return refuse("nothing");
+	let kept = amount - feeOf(bank, amount);
+	if (!(kept > 0)) return refuse("nothing");
 	if (account.coins < amount) return refuse("no-coins");
-	let savings = account.economy.savings + amount;
+	let savings = account.economy.savings + kept;
 	return settle({ ...withEconomy(account, { savings }), coins: account.coins - amount }, amount);
 }
 
-/** Takes coins out of the bank. Fails with `nothing` for no coins, and `no-coins` for more than saved. */
-export function withdraw<A extends Account>(account: A, coins: number): Outcome<A> {
+/**
+ * Takes coins out of the savings, less the fee of the bank. Fails with `nothing` when no coins would be
+ * left to take, and `no-coins` for more than saved.
+ */
+export function withdraw<A extends Account>(
+	account: A,
+	coins: number,
+	bank: BankId = "town",
+): Outcome<A> {
 	let amount = Math.floor(coins);
-	if (!(amount > 0)) return refuse("nothing");
+	let taken = amount - feeOf(bank, amount);
+	if (!(taken > 0)) return refuse("nothing");
 	if (account.economy.savings < amount) return refuse("no-coins");
 	let savings = account.economy.savings - amount;
-	return settle({ ...withEconomy(account, { savings }), coins: account.coins + amount }, amount);
+	return settle({ ...withEconomy(account, { savings }), coins: account.coins + taken }, taken);
 }
 
 /** Pays for an item handed to the bank, which the caller takes away. Fails with `nothing` for a gift. */
@@ -48,10 +85,14 @@ export function equipmentLimit({ deepest, reputation }: Account): number {
 	return expeditions(LOAN_LIMITS[standingOf(reputation)].equipment, deepest);
 }
 
-/** The most the bank lends for a home: a share of its price, within what the character can pay back. */
-export function homeLimit({ deepest, reputation }: Account, stage: HomeStage): number {
+/** The most a bank lends for a home: a share of its price, within what the character can pay back. */
+export function homeLimit(
+	{ deepest, reputation }: Account,
+	stage: HomeStage,
+	bank: BankId = "town",
+): number {
 	let share = Math.floor(HOMES[stage].price * LOAN_LIMITS[standingOf(reputation)].home);
-	let payable = (HEAVIEST_INSTALLMENT * LOAN.weeks * tripEarnings(deepest)) / LOAN.cost;
+	let payable = (HEAVIEST_INSTALLMENT * LOAN.weeks * tripEarnings(deepest)) / BANKS[bank].cost;
 	return Math.min(share, Math.floor(payable));
 }
 
@@ -66,8 +107,8 @@ export interface LoanTerms {
 }
 
 /** What paying back an amount takes: as many weeks as keep each payment within the reach of a few trips. */
-export function loanTerms({ deepest }: Account, lent: number): LoanTerms {
-	let total = Math.ceil(lent * LOAN.cost);
+export function loanTerms({ deepest }: Account, lent: number, bank: BankId = "town"): LoanTerms {
+	let total = Math.ceil(lent * BANKS[bank].cost);
 	let pace = LOAN.pace * tripEarnings(deepest);
 	let installment = Math.ceil(total / Math.min(LOAN.weeks, Math.max(1, Math.round(total / pace))));
 	return { total, weeks: Math.ceil(total / installment), installment };
@@ -89,7 +130,12 @@ export function isBehind({ loans }: EconomyProgress): boolean {
  */
 export function lend<A extends Account>(
 	account: A,
-	{ coins, limit, purpose }: { coins: number; limit: number; purpose: LoanPurpose },
+	{
+		bank = "town",
+		coins,
+		limit,
+		purpose,
+	}: { bank?: BankId; coins: number; limit: number; purpose: LoanPurpose },
 ): Outcome<A> {
 	let { day, economy } = account;
 	let lent = Math.floor(coins);
@@ -97,14 +143,15 @@ export function lend<A extends Account>(
 	if (loanFor(economy, purpose.kind) !== null) return refuse("busy");
 	if (isBehind(economy)) return refuse("behind");
 	if (lent > limit) return refuse("limit");
-	let { installment, total } = loanTerms(account, lent);
+	let { installment, total } = loanTerms(account, lent, bank);
 	let loan: Loan = { purpose, owed: total, installment, next: day + WEEK, late: 0, missed: 0 };
 	let next = withEconomy(account, { loans: [...economy.loans, loan] });
 	return settle({ ...next, coins: account.coins + lent }, lent);
 }
 
-/** An item bought with a loan: its id, its price, and how much of the price is lent. */
+/** An item bought with a loan: its id, its price, how much of the price is lent, and the bank that lends it. */
 export interface FinancedItem {
+	bank?: BankId;
 	item: string;
 	price: number;
 	lent: number;
@@ -117,11 +164,11 @@ export interface FinancedItem {
  */
 export function borrowForItem<A extends Account>(
 	account: A,
-	{ item, lent, price }: FinancedItem,
+	{ bank, item, lent, price }: FinancedItem,
 ): Outcome<A> {
 	if (lent <= price && fundsOf(account) + lent < price) return refuse("no-coins");
 	let limit = Math.min(price, equipmentLimit(account));
-	return lend(account, { coins: lent, limit, purpose: { kind: "equipment", item } });
+	return lend(account, { bank, coins: lent, limit, purpose: { kind: "equipment", item } });
 }
 
 /** The loans once some coins go to one of them: first to what is late, and gone once all is paid. */

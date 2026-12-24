@@ -104,6 +104,31 @@ describe("the bank", () => {
 		}
 	});
 
+	test("in a safe zone keeps savings and lends, says its fee, and takes what it says", () => {
+		let patron = busyProgress();
+		let desks = bankDesks({ t: translatorFor("en"), seed: SEED, patron, bank: "zone" });
+		expect(desks.map(({ id }) => id)).toEqual(["savings", "debts"]);
+		let offer = desks[0]!.offers[0]!;
+		expect(offer.note).toContain("90");
+		expect(offer.note).toContain("810");
+		expect(run(offer, patron)).toBeNull();
+		expect([patron.coins, patron.economy.savings]).toEqual([0, 1210]);
+	});
+
+	test("in a city does all it does in town, and says why its loans cost more", () => {
+		let patron = progressWith({ coins: 40, deepest: 12 });
+		let [town, city] = (["town", "city"] as const).map((where) =>
+			bankDesks({ t: translatorFor("en"), seed: SEED, patron, bank: where }),
+		);
+		expect(city!.map(({ id }) => id)).toEqual(town!.map(({ id }) => id));
+		let terms = (desks: Desk[]) =>
+			desks.flatMap(({ offers }) => offers).find(({ id }) => id.startsWith("borrow:"))!.action as {
+				ask?: { note: string };
+			};
+		expect(terms(city!).ask?.note).toContain("danger");
+		expect(terms(town!).ask?.note).not.toContain("danger");
+	});
+
 	test("asks for what is late before the next week", () => {
 		let progress = busyProgress();
 		progress.economy.loans[0]!.late = 200;

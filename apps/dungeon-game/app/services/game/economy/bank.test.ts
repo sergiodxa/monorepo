@@ -73,6 +73,22 @@ describe("savings", () => {
 		expect(reasonOf(withdraw(account, coins))).toBe("nothing");
 	});
 
+	test("lose the fee of a safe zone on each way, and nothing in a city", () => {
+		let account = accountWith({ coins: 100 });
+		expect(done(deposit(account, 100, "city")).account.economy.savings).toBe(100);
+		let saved = done(deposit(account, 100, "zone")).account;
+		expect([saved.coins, saved.economy.savings]).toEqual([0, 90]);
+		let back = done(withdraw(saved, 90, "zone")).account;
+		expect([back.coins, back.economy.savings]).toEqual([81, 0]);
+		expect(done(withdraw(saved, 90)).account.coins).toBe(90);
+	});
+
+	test("refuse a coin the fee would take whole", () => {
+		let account = accountWith({ coins: 10, economy: { savings: 10 } });
+		expect(reasonOf(deposit(account, 1, "zone"))).toBe("nothing");
+		expect(reasonOf(withdraw(account, 1, "zone"))).toBe("nothing");
+	});
+
 	test("refuse more than there is", () => {
 		expect(reasonOf(deposit(accountWith({ coins: 5 }), 6))).toBe("no-coins");
 		expect(reasonOf(withdraw(accountWith({ coins: 5 }), 1))).toBe("no-coins");
@@ -125,6 +141,21 @@ describe("loans", () => {
 		expect(weeks).toBe(4);
 		expect(installment).toBeLessThanOrEqual(1.6 * tripEarnings(5));
 		expect(installment * weeks).toBeGreaterThanOrEqual(total);
+	});
+
+	test("cost more the more dangerous the place of the bank is", () => {
+		let account = accountWith({ deepest: 5 });
+		let totals = (["town", "city", "zone"] as const).map(
+			(bank) => loanTerms(account, 1000, bank).total,
+		);
+		expect(totals).toEqual([1200, 1300, 1400]);
+		let lent = lend(account, {
+			bank: "zone",
+			coins: 100,
+			limit: 1000,
+			purpose: { kind: "equipment", item: "sword-1" },
+		});
+		expect(done(lent).account.economy.loans[0]!.owed).toBe(140);
 	});
 
 	test("lend part of an item's price, which answers for it", () => {

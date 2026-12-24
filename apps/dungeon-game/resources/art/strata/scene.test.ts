@@ -64,7 +64,7 @@ describe("the rooms of the world", () => {
 	test("light up everybody who waits in a safe zone", () => {
 		let room = roomsOf(5).find(({ world }) => world.kind === "safe")!;
 		let { lamps, residents } = layWorld(room, { floor: 5, place: "floor", seed: SEED });
-		expect(residents).toHaveLength(4);
+		expect(residents).toHaveLength(5);
 		for (let { x } of residents) expect(lamps.some((lamp) => lamp.x === x)).toBe(true);
 	});
 

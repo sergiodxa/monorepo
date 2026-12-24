@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { standingText } from "~/app/services/play/trade-offers";
+import { keeperName, standingText } from "~/app/services/play/trade-offers";
 
 import { Question } from "../game-dialog";
 import { TradeMenu } from "../trade-menu";
@@ -28,14 +28,14 @@ export function TradeView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let { bargain, engine, overlay, t } = play;
 		let { counters, question, trade } = bargain;
-		let { progress } = engine;
+		let { priceRate, progress } = engine;
 		return (
 			<>
 				{trade === null ? null : (
 					<TradeMenu
 						id={id}
 						t={t}
-						keeper={t(`trade.keepers.${trade.building}.name`)}
+						keeper={keeperName(t, trade.building, priceRate)}
 						says={trade.says()}
 						standing={standingText(t, trade.building, progress)}
 						coins={progress.coins}

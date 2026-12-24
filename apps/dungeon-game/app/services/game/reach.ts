@@ -21,6 +21,7 @@ export type Usable = Fixture | WorldFixture;
 const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"merchant",
 	"repairer",
+	"banker",
 	"carrier",
 	"shelter",
 	"fallen",

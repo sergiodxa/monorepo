@@ -57,6 +57,20 @@ export default {
 			refused: "It shines. You can't afford the shine.",
 		},
 	},
+	/** The banks below ground, which lend dearer the more dangerous their place is. */
+	below: {
+		city: {
+			name: "The city's bank",
+			greeting: "The same savings as in town. Loans cost a little more: this is a dungeon.",
+			interest: "More than in town, because of the danger.",
+		},
+		zone: {
+			name: "The banker",
+			greeting:
+				"I keep a part of what comes in and what goes out. Look around you, and tell me it's unfair.",
+			interest: "More than in any other bank: nobody lends in a place as dangerous as this.",
+		},
+	},
 	bank: {
 		tabs: {
 			savings: "Savings",
@@ -71,13 +85,15 @@ export default {
 		withdrawHalf: "Take out half",
 		depositNote: "What is in the bank stays safe, even if you fall.",
 		withdrawNote: "From your savings to your pocket. If you fall, what you carry stays below.",
+		depositFee: "Keeping it here costs {$fee}. {$left} go to your savings.",
+		withdrawFee: "Taking it out here costs {$fee}. {$left} go to your pocket.",
 		sellNote: "The bank buys anything, for less than a shop.",
 		nothingToSell: "Your bag has nothing to sell.",
 		askSell: "Sell it to the bank?",
 		askSellNote: "{$name}, for {$price} coins. The bank doesn't sell anything back.",
 		sell: "Sell it",
 		noLoans:
-			"You don't owe anything. If you ever fall short for a piece on sale in town, the bank can lend you the rest.",
+			"You don't owe anything. If you ever fall short for a piece on sale, the bank can lend you the rest.",
 		borrow: "Loan: {$name}",
 		borrowNote: "You put in {$own} and the bank lends {$lent}.",
 		terms:

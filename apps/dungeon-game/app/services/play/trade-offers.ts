@@ -565,7 +565,7 @@ function marketCounters(customer: Customer, building: TradeId): Counter[] {
 		{
 			id: "sale",
 			name: t("trade.tabs.sale"),
-			offers: saleOffers(customer, building),
+			offers: [...saleOffers(customer, building)],
 			empty: t(`trade.offers.${building === "smith" ? "noneSmith" : "noneShop"}`),
 		},
 	];
@@ -655,6 +655,12 @@ export function refusalOf(t: I18n["t"], building: TradeId, reason: TradeReason):
 	return reason === "no-coins" && building !== "guild"
 		? t(`trade.keepers.${building}.refused`)
 		: reasonText(t, reason);
+}
+
+/** The name of a keeper; below ground, where other people trade, the one of their stall. */
+export function keeperName(t: I18n["t"], building: TradeId, priceRate = 1): string {
+	if (priceRate > 1 && building !== "guild") return t(`trade.below.names.${building}`);
+	return t(`trade.keepers.${building}.name`);
 }
 
 /** What a keeper says first about a part of their work; below ground, that everything costs more there. */

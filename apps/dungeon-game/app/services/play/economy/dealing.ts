@@ -12,7 +12,12 @@ import type { Result } from "@sdxc/result";
 
 import { isFailure } from "@sdxc/result";
 
-import type { Account, EconomyError, EconomyReason } from "~/app/services/game/economy/state";
+import type {
+	Account,
+	BankId,
+	EconomyError,
+	EconomyReason,
+} from "~/app/services/game/economy/state";
 import type { CommissionRequest } from "~/app/services/game/economy/state";
 import type { Progress } from "~/app/services/game/types";
 
@@ -65,6 +70,10 @@ export interface Visitor {
 	/** The seed of the playthrough, which decides what is on sale and what the artisans make. */
 	seed: number;
 	patron: Progress;
+	/** The bank that attends; the town's without it. */
+	bank?: BankId;
+	/** What a piece on sale costs here for each coin it costs in the town; the same without it. */
+	priceRate?: number;
 }
 
 /** Why something cannot be done, in words. */

@@ -21,7 +21,7 @@ import type { Counter, Deal } from "./trade-offers";
 
 import { iconFor } from "./items";
 import { translatorFor } from "./language";
-import { countersOf, greetingOf, refusalOf, standingText } from "./trade-offers";
+import { countersOf, greetingOf, keeperName, refusalOf, standingText } from "./trade-offers";
 
 const t = translatorFor("en");
 
@@ -279,6 +279,12 @@ describe("below ground", () => {
 			}
 		},
 	);
+
+	test("the keepers have the names of their places", () => {
+		let names = (["shop", "smith"] as const).map((id) => keeperName(t, id, 1.5));
+		expect(names).toEqual(["The stall", "The forge"]);
+		expect(keeperName(t, "smith")).toBe("Bruno");
+	});
 
 	test("the keeper says so first, and that they pay the same", () => {
 		expect(greetingOf(t, "shop", "shop", 1.5)).toMatch(/costs more/);

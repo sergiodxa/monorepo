@@ -219,6 +219,9 @@ export function withEconomy<A extends Account>(account: A, change: Partial<Econo
 	return { ...account, economy: { ...account.economy, ...change } };
 }
 
+/** A bank by where it is: the town, a floor city or a safe zone. All of them keep the same savings. */
+export type BankId = "town" | "city" | "zone";
+
 /** The coins the character can pay with here: those carried and those in the bank, which honors its drafts. */
 export function fundsOf({ coins, economy }: Account): number {
 	return coins + economy.savings;

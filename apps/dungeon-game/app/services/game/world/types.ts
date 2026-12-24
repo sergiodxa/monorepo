@@ -37,7 +37,7 @@ export type RoomKind =
 	| "entrance"
 	/** An entrance with a fire to rest by. */
 	| "camp"
-	/** An entrance with a merchant, someone who repairs, and the trips. */
+	/** An entrance with a merchant, someone who repairs, a banker, and the trips. */
 	| "safe"
 	/** A whole floor without foes. */
 	| "city"
@@ -74,6 +74,8 @@ export interface WorldFixture extends Vector {
 	kind:
 		| "merchant"
 		| "repairer"
+		/** Keeps the character's savings, as the bank of the town does. */
+		| "banker"
 		/** Sells the trip home and the transport to cities already visited. */
 		| "carrier"
 		/** Where every wound is treated, as often as wanted. */
@@ -110,7 +112,7 @@ export interface BossPost extends Vector {
 
 /** A building of a floor city, as solid ground the art draws a house on. */
 export interface CityBuilding {
-	id: "church" | "inn" | "store" | "forge" | "house";
+	id: "church" | "inn" | "store" | "forge" | "bank";
 	column: number;
 	row: number;
 	columns: number;

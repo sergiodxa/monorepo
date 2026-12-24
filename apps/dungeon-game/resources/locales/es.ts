@@ -242,6 +242,7 @@ export default {
 			shop: "Acá abajo todo sale más caro. Bajarlo por la escalera no es gratis.",
 			smith: "Acá abajo todo sale más caro. El carbón baja por la escalera, igual que vos.",
 			sale: "Por lo tuyo pago lo mismo que en el pueblo. Tengo corazón. Chiquito.",
+			names: { shop: "El puesto", smith: "La forja" },
 		},
 		sell: "Vender",
 		askBuyNote: "{$name} por {$price} monedas. Va a tu bolsa.",

@@ -57,6 +57,21 @@ export default {
 			refused: "Brilla. Y el brillo no te alcanza.",
 		},
 	},
+	/** The banks below ground, which lend dearer the more dangerous their place is. */
+	below: {
+		city: {
+			name: "El banco de la ciudad",
+			greeting:
+				"Son los mismos ahorros que en el pueblo. Los préstamos salen un poco más: esto es una mazmorra.",
+			interest: "Es más que en el pueblo, por el peligro.",
+		},
+		zone: {
+			name: "El banquero",
+			greeting:
+				"Me quedo con una parte de lo que entra y de lo que sale. Mirá dónde estamos y decime si es injusto.",
+			interest: "Es más que en cualquier otro banco: nadie presta en un lugar tan peligroso.",
+		},
+	},
 	bank: {
 		tabs: {
 			savings: "Ahorros",
@@ -71,13 +86,15 @@ export default {
 		withdrawHalf: "Sacar la mitad",
 		depositNote: "Lo que está en el banco no se pierde, ni aunque te caigas.",
 		withdrawNote: "De tus ahorros al bolsillo. Si te caés, lo que llevás queda allá abajo.",
+		depositFee: "Guardarlo acá cuesta {$fee}. Van {$left} a tus ahorros.",
+		withdrawFee: "Sacarlo acá cuesta {$fee}. Van {$left} a tu bolsillo.",
 		sellNote: "El banco compra cualquier cosa, por menos que una tienda.",
 		nothingToSell: "En tu bolsa no hay nada para vender.",
 		askSell: "¿Venderlo al banco?",
 		askSellNote: "{$name}, por {$price} monedas. El banco no devuelve nada.",
 		sell: "Venderlo",
 		noLoans:
-			"No debés nada. Si algún día no te alcanza para una pieza que esté en venta en el pueblo, el banco te presta lo que falta.",
+			"No debés nada. Si algún día no te alcanza para una pieza que esté en venta, el banco te presta lo que falta.",
 		borrow: "Préstamo: {$name}",
 		borrowNote: "Vos ponés {$own} y el banco te presta {$lent}.",
 		terms:

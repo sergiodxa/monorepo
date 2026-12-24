@@ -20,6 +20,7 @@ import type { Use } from "./touch-view";
 export const WORLD_USES: Readonly<Record<WorldFixture["kind"], Use>> = {
 	merchant: "talk",
 	repairer: "talk",
+	banker: "talk",
 	carrier: "talk",
 	shelter: "sleep",
 	shrine: "pray",

@@ -41,6 +41,7 @@ export default {
 	prompts: {
 		merchant: "Ver qué vende",
 		repairer: "Reparar tu equipo",
+		banker: "Ver tus ahorros",
 		carrier: "Preguntar por un viaje",
 		shelter: "Descansar y curarte",
 		shrine: "Dejarle una ofrenda a {$god}",

@@ -21,6 +21,7 @@ export const SAFE_SPOTS = {
 	repairer: { x: 112, y: 142 },
 	carrier: { x: 216, y: 142 },
 	shelter: { x: 264, y: 142 },
+	banker: { x: 112, y: 84 },
 	shrine: { x: 200, y: 76 },
 } as const satisfies Record<string, Vector>;
 
@@ -30,20 +31,24 @@ const SAFE_BASES: ReadonlyArray<readonly [first: number, last: number]> = [
 	[12, 17],
 ];
 
+/** The columns under the counter of the banker, against the far wall, on the row before their feet. */
+const DESK = { first: 6, last: 7, row: Math.floor(SAFE_SPOTS.banker.y / TILE) - 1 } as const;
+
 /** The tiles of a safe zone: those of its room, with solid ground under each service. */
 export function furnishSafeZone(tiles: ReadonlyArray<string>): string[] {
 	let base = Math.floor(SAFE_SPOTS.merchant.y / TILE);
 	return tiles.map((row, y) =>
 		Array.from(row, (sign, x) => {
 			let isUnder = y === base && SAFE_BASES.some(([first, last]) => x >= first && x <= last);
-			return isUnder ? "x" : sign;
+			let isDesk = y === DESK.row && x >= DESK.first && x <= DESK.last;
+			return isUnder || isDesk ? "x" : sign;
 		}).join(""),
 	);
 }
 
 /** Where the people with a memory to tell stand in a one-screen room, in sight around the stalls. */
 export const SAFE_TELLERS: ReadonlyArray<Vector> = [
-	{ x: 120, y: 76 },
+	{ x: 236, y: 174 },
 	{ x: 248, y: 84 },
 	{ x: 84, y: 174 },
 ];
@@ -54,10 +59,11 @@ export function safeFixtures(
 	floor: number,
 	{ hasShrine, world }: { hasShrine: boolean; world: Pick<WorldProgress, "gods"> },
 ): WorldFixture[] {
-	let { carrier, merchant, repairer, shelter, shrine } = SAFE_SPOTS;
+	let { banker, carrier, merchant, repairer, shelter, shrine } = SAFE_SPOTS;
 	let fixtures: WorldFixture[] = [
 		{ kind: "merchant", ...merchant },
 		{ kind: "repairer", ...repairer },
+		{ kind: "banker", ...banker },
 		{ kind: "carrier", ...carrier },
 		{ kind: "shelter", ...shelter },
 	];
@@ -92,7 +98,7 @@ const BUILDINGS: ReadonlyArray<CityBuilding> = [
 	{ id: "store", column: 6, row: 9, columns: 6, rows: 3 },
 	{ id: "forge", column: 28, row: 9, columns: 6, rows: 3 },
 	{ id: "inn", column: 6, row: 16, columns: 6, rows: 3 },
-	{ id: "house", column: 28, row: 16, columns: 6, rows: 3 },
+	{ id: "bank", column: 28, row: 16, columns: 6, rows: 3 },
 ];
 
 /** What is offered in front of each building. */
@@ -101,8 +107,8 @@ const SERVICES = {
 	store: "merchant",
 	forge: "repairer",
 	inn: "shelter",
-	house: null,
-} as const satisfies Record<CityBuilding["id"], WorldFixture["kind"] | null>;
+	bank: "banker",
+} as const satisfies Record<CityBuilding["id"], WorldFixture["kind"]>;
 
 /** Where the people with a memory to tell stand in a city. */
 export const CITY_TELLERS: ReadonlyArray<Vector> = [
@@ -140,7 +146,6 @@ export function createCity(
 	let fixtures: WorldFixture[] = [{ kind: "carrier", x: 320, y: 296 }];
 	for (let { column, columns: width, id, row, rows: depth } of buildings) {
 		let kind = SERVICES[id];
-		if (kind === null) continue;
 		let door = { x: (column + width / 2) * TILE, y: (row + depth) * TILE + 12 };
 		if (kind === "shrine") fixtures.push({ kind, god: godOfCity(seed, floor, world), ...door });
 		else fixtures.push({ kind, ...door });

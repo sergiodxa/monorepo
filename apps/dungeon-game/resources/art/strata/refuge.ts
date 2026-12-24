@@ -87,7 +87,7 @@ function drawKerb(side: keyof typeof SIDES): Grid {
 
 /** The pieces of the town, of its buildings' insides and of these places that are used below. */
 const USED =
-	/^(lit-)?(wall-(timber|stone|white)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e)(-|$)/;
+	/^(lit-)?(wall-(timber|stone|white)|gable|lip|back|roof|brace|window|dormer|door|portal|stained|rose|chimney|banner|sign|awning|forge|cobbles|lamp|crate|barrel|bench|stall|notice-board|brazier|flame|anvil|sack|tent|bedroll|lift|shade-e|counter-guild|tray|scale|column-0)(-|$)/;
 
 /** The town's tiles that the places below use, with the kerbs of their streets. */
 const REFUGE_TILES: TileSet = {
@@ -127,24 +127,40 @@ function light(ground: Placement[], veins: Placement[], stands: Stand[]): Refuge
 }
 
 /** Where each service of a safe zone stands, by its feet. */
-export type SafeSpots = Readonly<Record<"merchant" | "repairer" | "carrier" | "shelter", Vector>>;
+export type SafeSpots = Readonly<
+	Record<"banker" | "merchant" | "repairer" | "carrier" | "shelter", Vector>
+>;
 
 /**
  * Lays out what a safe zone has at each of its spots: the merchant's stall, a forge with its anvil, the
- * stall that sells trips and the tent with beds. Each one ends on the row of its spot, 3 rows high.
+ * stall that sells trips and the tent with beds, each one 3 rows high and ending on the row of its spot,
+ * and the counter of the banker, which ends on the row before.
  */
-export function laySafeZone({ carrier, merchant, repairer, shelter }: SafeSpots): RefugeLayout {
+export function laySafeZone({
+	banker,
+	carrier,
+	merchant,
+	repairer,
+	shelter,
+}: SafeSpots): RefugeLayout {
 	let at = ({ y }: Vector) => new Stack(Math.floor(y / UNITS));
 	let place = (name: string, spot: Vector) => {
 		let stack = at(spot);
 		return stack.piece(name, spot.x / UNITS - 1.5, stack.row - 2, 3, 3).stand();
 	};
+	let desk = new Stack(Math.floor(banker.y / UNITS) - 1);
+	let middle = banker.x / UNITS;
+	desk
+		.piece("counter-guild", middle - 1, desk.row - 1, 1, 2)
+		.piece("counter-guild", middle, desk.row - 1, 1, 2)
+		.put("tray", middle - 0.9, desk.row - 1.2);
 	let forge = at(repairer);
 	let left = repairer.x / UNITS - 1.75;
 	return light(
 		[],
 		[],
 		[
+			desk.stand(),
 			place("stall", merchant),
 			forge
 				.piece("forge", left, forge.row - 1, 2, 2)
@@ -162,7 +178,7 @@ const STYLES: Readonly<Record<CityBuilding["id"], Style>> = {
 	inn: { wall: "stone", upper: "timber", roof: "red", front: "slope", height: 2 },
 	store: { wall: "timber", roof: "green", front: "slope", height: 2 },
 	forge: { wall: "stone", roof: "slate", front: "slope", height: 2 },
-	house: { wall: "timber", roof: "blue", front: "gable", height: 2 },
+	bank: { wall: "white", roof: "slate", front: "gable", height: 2 },
 };
 
 /** Puts what tells a building of the city from the rest. The door is in the middle of its front. */
@@ -198,9 +214,12 @@ function decorate(stack: Stack, { column, columns, id }: CityBuilding, foot: num
 			stack.put("sign-inn", door - 1.05, foot - 1);
 			lamp(door + 1.1);
 			return;
-		default:
-			windows("flowers", 1, 4);
-			stack.put("window-plain", door, foot - 2.7);
+		case "bank":
+			windows("plain", 1, 4);
+			for (let place of [0, columns - 1]) {
+				stack.piece("column-0", column + place, foot - 2, 1, 3);
+			}
+			stack.put("sign-bank", door, foot - 2.7);
 	}
 }
 
@@ -211,7 +230,8 @@ function layCityBuilding(building: CityBuilding): Stand {
 	let foot = row + rows - 1;
 	let stack = new Stack(foot);
 	let front: Front = { column, columns, foot, height: style.height };
-	if (id === "church") {
+	let isGrand = id === "church";
+	if (isGrand) {
 		layWall(stack, front, style, true);
 		laySlope(stack, front, style.roof, 2);
 		let nave = { ...front, column: column + 1, columns: columns - 2 };
@@ -226,7 +246,7 @@ function layCityBuilding(building: CityBuilding): Stand {
 		laySlope(stack, front, style.roof, 3);
 		layChimney(stack, column + columns - 1.7, foot - 4.6);
 	}
-	if (id !== "church") layDoor(stack, { door: column + columns / 2 - 0.5 }, foot, style.wall);
+	if (!isGrand) layDoor(stack, { door: column + columns / 2 - 0.5 }, foot, style.wall);
 	decorate(stack, building, foot);
 	return stack.stand();
 }

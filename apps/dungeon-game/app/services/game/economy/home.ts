@@ -9,7 +9,7 @@
 
 import { createRandom } from "@sdxc/random";
 
-import type { Account, BlessingId, EconomyProgress, HomeStage, Outcome } from "./state";
+import type { Account, BankId, BlessingId, EconomyProgress, HomeStage, Outcome } from "./state";
 
 import { HOMES, REST_MINUTES } from "./balance";
 import { homeLimit, lend } from "./bank";
@@ -26,17 +26,22 @@ export function homePrice(stage: HomeStage): number {
 }
 
 /**
- * Moves to the next home, with part of its price lent by the bank or none. Fails with `owned` in the best
+ * Moves to the next home, with part of its price lent by a bank or none. Fails with `owned` in the best
  * home, with the bank's own reasons for a loan, and `no-coins` when the rest cannot be paid.
  */
-export function buyHome<A extends Account>(account: A, lent = 0): Outcome<A> {
+export function buyHome<A extends Account>(
+	account: A,
+	lent = 0,
+	bank: BankId = "town",
+): Outcome<A> {
 	let stage = nextHome(account.economy);
 	if (stage === null) return refuse("owned");
 	let buyer = account;
 	if (lent > 0) {
 		let loan = lend(account, {
+			bank,
 			coins: lent,
-			limit: homeLimit(account, stage),
+			limit: homeLimit(account, stage, bank),
 			purpose: { kind: "home" },
 		});
 		if (loan.status === "failure") return loan;

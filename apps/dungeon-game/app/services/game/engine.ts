@@ -15,6 +15,7 @@ import { createRandom } from "@sdxc/random";
 import type { Errand, Gift, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
+import type { BankId } from "./economy/state";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
 import type { Gate, Prayer } from "./growth/prayer";
@@ -291,6 +292,12 @@ export class Game {
 	 */
 	get weaponsAway(): boolean {
 		return this.place !== "floor" && this.practice === null;
+	}
+
+	/** Which bank attends here: the fees and the interest of a loan change with it. */
+	get bank(): BankId {
+		if (this.place !== "floor") return "town";
+		return this.room.world?.kind === "city" ? "city" : "zone";
 	}
 
 	/** What anything sold or mended costs here for each coin it costs in the town: more below ground. */

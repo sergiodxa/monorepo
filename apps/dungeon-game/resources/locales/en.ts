@@ -244,6 +244,7 @@ export default {
 			shop: "Down here everything costs more. Carrying it down those stairs isn't free.",
 			smith: "Down here everything costs more. The coal comes by the stairs, like you.",
 			sale: "For what you sell I pay the same as in town. I have a heart. A small one.",
+			names: { shop: "The stall", smith: "The forge" },
 		},
 		sell: "Sell",
 		askBuyNote: "{$name} for {$price} coins. It goes in your bag.",

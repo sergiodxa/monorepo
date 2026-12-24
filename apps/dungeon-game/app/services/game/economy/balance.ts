@@ -26,6 +26,17 @@ export const BANK_PAYS = 0.2;
  */
 export const LOAN = { cost: 1.2, pace: 1.5, weeks: 30, patience: 3, missed: -6 } as const;
 
+/**
+ * The banks: the one in town, those of the floor cities, and the bankers of the safe zones. `fee` is the
+ * share each keeps of the coins left or taken out, and `cost` what is paid back for each coin it lends,
+ * which grows with the danger of the place.
+ */
+export const BANKS = {
+	town: { fee: 0, cost: LOAN.cost },
+	city: { fee: 0, cost: 1.3 },
+	zone: { fee: 0.1, cost: 1.4 },
+} as const;
+
 /** What the bank lends by standing: expeditions for equipment, and the share of the price of a home. */
 export const LOAN_LIMITS = {
 	bad: { equipment: 5, home: 0.5 },

@@ -308,7 +308,7 @@ describe("floors charted as caves", () => {
 	test("a city that was caves offers its services at the entrance", () => {
 		let kinds = build(4, 15, charted(20))[0]!.world.fixtures.map(({ kind }) => kind);
 
-		expect(kinds).toEqual(["merchant", "repairer", "carrier", "shelter", "shrine"]);
+		expect(kinds).toEqual(["merchant", "repairer", "banker", "carrier", "shelter", "shrine"]);
 	});
 
 	test("the first floor below them has the rooms of a new playthrough", () => {
@@ -350,7 +350,7 @@ describe("rooms", () => {
 			expect(sizeOf(rooms[0]!)).toEqual({ columns: 40, rows: 24 });
 			expect(rooms[0]!.foes).toEqual([]);
 			expect(kinds).toEqual(
-				expect.arrayContaining(["merchant", "repairer", "shelter", "shrine", "carrier"]),
+				expect.arrayContaining(["merchant", "repairer", "banker", "shelter", "shrine", "carrier"]),
 			);
 		}
 	});
@@ -482,6 +482,26 @@ describe("solid things", () => {
 				}
 			}
 		}
+	});
+
+	test("nothing of a safe zone is in the way of a door", () => {
+		let row = `.${".".repeat(18)}.`;
+		let tiles = furnishSafeZone(Array.from({ length: 13 }, () => row));
+		for (let middle of [9, 10]) {
+			for (let y of [2, 3, 4, 5, 9, 10, 11]) expect(tiles[y]![middle]).toBe(".");
+		}
+		expect(signAt(tiles, { ...SAFE_SPOTS.banker, y: SAFE_SPOTS.banker.y - TILE })).toBe("x");
+		expect(signAt(tiles, SAFE_SPOTS.banker)).toBe(".");
+	});
+
+	test("nothing of a safe zone is in the way of a door", () => {
+		let tiles = furnishSafeZone(Array.from({ length: 13 }, () => ".".repeat(20)));
+		for (let middle of [9, 10]) {
+			expect(tiles.map((row) => row[middle]).join("")).toBe(".".repeat(13));
+		}
+		let { x, y } = SAFE_SPOTS.banker;
+		expect(signAt(tiles, { x, y: y - TILE })).toBe("x");
+		expect(signAt(tiles, { x, y })).toBe(".");
 	});
 
 	test("the lift and the four lamps of a city are solid in both of its shapes", () => {
