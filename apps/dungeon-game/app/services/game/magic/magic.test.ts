@@ -316,6 +316,19 @@ describe("aiming", () => {
 		expect(aside.magic.direction).toEqual(UP);
 	});
 
+	test("reaches a foe halfway between two sides, and prefers the one in front", () => {
+		let { x, y } = new Arena("shard").hero;
+		let halfway = new Arena("shard", { foes: [dummy(1, x + 40, y - 40)] });
+		halfway.cast();
+		halfway.run(1);
+		let both = new Arena("shard", { foes: [dummy(1, x + 38, y - 40), dummy(2, x, y - 62)] });
+		both.cast();
+		both.run(1);
+
+		expect(halfway.struck).toEqual([1]);
+		expect(both.struck).toEqual([2]);
+	});
+
 	test("the right stick decides, and still does a moment after it is let go", () => {
 		let foes = [dummy(1, 160, 90), dummy(2, 240, 150)];
 		let arena = new Arena("shard", { foes });

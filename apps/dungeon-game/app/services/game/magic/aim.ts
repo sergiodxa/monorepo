@@ -48,7 +48,7 @@ export interface Target {
 
 /**
  * Aims from a point: at the nearest foe within range and close to the direction, with nothing solid
- * between, or straight ahead without one.
+ * between, or straight ahead without one. A foe to a side counts as further, so the one in front wins.
  */
 export function aimAt(
 	{ foes, from, room }: { room: Room; from: Vector; foes: ReadonlyArray<Foe> },
@@ -57,13 +57,14 @@ export function aimAt(
 	let direction = stick ?? unit(front) ?? { x: 0, y: 1 };
 	let widest = Math.cos(stick === null ? AIM_ASSIST.front : AIM_ASSIST.stick);
 	let found: Foe | null = null;
-	let closest = range;
+	let closest = Infinity;
 	for (let foe of foes) {
 		let distance = Math.hypot(foe.x - from.x, foe.y - from.y);
 		let way = directionTo(from, foe);
-		if (distance > closest || way.x * direction.x + way.y * direction.y < widest) continue;
+		let ahead = way.x * direction.x + way.y * direction.y;
+		if (distance > range || ahead < widest || distance / ahead >= closest) continue;
 		if (!isClear(room, from, foe)) continue;
-		[found, closest] = [foe, distance];
+		[found, closest] = [foe, distance / ahead];
 	}
 	return { direction: found === null ? direction : directionTo(from, found), foe: found };
 }

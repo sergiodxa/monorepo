@@ -88,9 +88,12 @@ function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burs
 	return isWide ? play("explosion") : play("impact");
 }
 
-/** Shows what magic told: its bursts, and the lines of lightning with a burst at their end. */
+/** Shows what magic told: its bursts, each bolt of a storm as it lands, and the lines of lightning. */
 function show(memory: Memory, time: number): void {
 	for (let event of memory.told) {
+		if (event.kind === "explosion" && event.spell === "storm") {
+			memory.bursts.push({ name: "storm/flight", x: event.x, y: event.y, since: time, size: 1 });
+		}
 		let burst = burstOf(event, time);
 		if (burst !== null) memory.bursts.push(burst);
 		if (event.kind !== "bolt" || event.to === undefined) continue;

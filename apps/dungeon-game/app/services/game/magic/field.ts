@@ -73,6 +73,8 @@ export interface SpellEvent extends Vector {
 	to?: Vector;
 	/** How far an explosion reaches. */
 	radius?: number;
+	/** How much of a chant had passed when it was cut, from 0 to 1. */
+	share?: number;
 	/** The level a spell has just reached. */
 	level?: number;
 	/** The effect that level gave, when it gave one. */

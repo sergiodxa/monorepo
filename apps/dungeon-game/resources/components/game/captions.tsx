@@ -39,6 +39,7 @@ const LESSON_ACTIONS = {
 	block: "block",
 	dodge: "dodge",
 	aim: "aim",
+	read: "pause",
 } as const satisfies Record<Exclude<Lesson, "cast" | "chant">, Action>;
 
 namespace LessonHint {
@@ -67,7 +68,9 @@ function LessonHint(handle: Handle<LessonHint.Props>) {
 		let stick = t(lesson === "aim" ? "magic.controls.stick" : "controls.stick");
 		return (
 			<Hint action={LESSON_ACTIONS[lesson]} device={device} stick={stick}>
-				{lesson === "aim" ? t("magic.lessons.aim") : t(`lessons.${lesson}`)}
+				{lesson === "aim" || lesson === "read"
+					? t(`magic.lessons.${lesson}`)
+					: t(`lessons.${lesson}`)}
 			</Hint>
 		);
 	};

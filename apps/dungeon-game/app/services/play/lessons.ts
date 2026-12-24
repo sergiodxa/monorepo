@@ -1,7 +1,7 @@
 /**
  * Teaches each control the first time it is needed: walking at home, fighting in the dungeon, and the
- * belt when there is something to do with it. Doing it is what ends a lesson, seen or not, and a
- * lesson learned stays learned in every later playthrough.
+ * belt or a grimoire when there is something to do with it. Doing it is what ends a lesson, seen or
+ * not, and a lesson learned stays learned in every later playthrough.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,8 +11,9 @@ import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { GameEvent } from "~/app/services/game/types";
+import type { GameEvent, Progress } from "~/app/services/game/types";
 
+import { knownSpell } from "~/app/services/game/magic/progress";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 
 import type { Device } from "./input";
@@ -30,6 +31,7 @@ export const LESSONS = [
 	"chant",
 	"cast",
 	"aim",
+	"read",
 ] as const;
 
 /** A control the game teaches. */
@@ -60,6 +62,13 @@ export function spellTaught({ progress }: Magic, lesson: "cast" | "chant"): Taug
 	return null;
 }
 
+/** Whether the bag has a grimoire of a spell the character has yet to learn. */
+function hasBookToRead({ bag, magic }: Progress): boolean {
+	return bag.items.some(
+		(item) => item.type === "grimoire" && knownSpell(magic, item.spell) === null,
+	);
+}
+
 /** Whether a lesson would help right now. */
 function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 	let { hero, magic, place, progress, weaponsAway } = game;
@@ -77,6 +86,8 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
 		case "aim":
 			return !weaponsAway && device === "gamepad" && hasSpells(magic.progress);
+		case "read":
+			return hasBookToRead(progress);
 		default:
 			return !weaponsAway;
 	}
@@ -105,7 +116,7 @@ export class Teacher {
 
 	/** Notes what the player just did. Answers whether it taught them something new. */
 	watch(
-		{ aim, hero }: Game,
+		{ aim, hero, reading }: Game,
 		events: ReadonlyArray<GameEvent>,
 		spells: ReadonlyArray<SpellEvent> = [],
 	): boolean {
@@ -123,6 +134,7 @@ export class Teacher {
 			if (kind === "cast") this.#learn(SPELLBOOK[spell].rank === "superior" ? "chant" : "cast");
 		}
 		if (aim.stick !== null) this.#learn("aim");
+		if (reading !== null) this.#learn("read");
 		return this.#learned.size > before;
 	}
 

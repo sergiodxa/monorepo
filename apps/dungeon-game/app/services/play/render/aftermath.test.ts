@@ -108,3 +108,12 @@ test("magic shows its bursts, and its lines of lightning for an instant", () => 
 	expect(lines).toEqual([{ from: { x: 10, y: 20 }, to: { x: 60, y: 20 }, since: 2 }]);
 	expect(aftermathOf({ game, time: 2.01 + LINE_TIME }).lines).toEqual([]);
 });
+
+test("a bolt of a storm comes down where it bursts, for an instant", () => {
+	let { game } = facing("wolf");
+	noteSpells(game, [{ kind: "explosion", spell: "storm", radius: 14, x: 10, y: 20 }]);
+	let names = (time: number) => aftermathOf({ game, time }).bursts.map(({ name }) => name);
+
+	expect(names(2)).toEqual(["storm/flight", "storm/impact"]);
+	expect(names(2.21)).toEqual([]);
+});

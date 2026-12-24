@@ -130,6 +130,9 @@ const CHANT_COLORS: Readonly<Record<SpellElement, string>> = {
 	lightning: "#fff078",
 };
 
+/** The color the bar of a chant stays in for a moment after it is cut. */
+const CUT_COLOR = "#ff5a48";
+
 /** A bar over the character for something that takes a while and can be interrupted. */
 function drawWait(brush: Brush, hero: Hero, share: number, color: string): void {
 	let { context } = brush;
@@ -156,7 +159,7 @@ function drawRunes(brush: Brush, hero: Hero, time: number): void {
 }
 
 /** Writes the combo and the progress of a drink or of a return stone over the character. */
-export function drawHeroSigns(brush: Brush, { game }: Scene): void {
+export function drawHeroSigns(brush: Brush, { game, signs }: Scene): void {
 	let { context } = brush;
 	let { hero } = game;
 	if (hero.combo.hits > 1) {
@@ -169,7 +172,7 @@ export function drawHeroSigns(brush: Brush, { game }: Scene): void {
 	if (chant !== null) {
 		let color = CHANT_COLORS[SPELLBOOK[chant.spell].element];
 		drawWait(brush, hero, chant.time / chant.length, color);
-	}
+	} else if (signs.cut !== null) drawWait(brush, hero, signs.cut.share, CUT_COLOR);
 	if (action.kind === "recall") {
 		drawWait(brush, hero, action.time / STONE.time, "#b898f0");
 		drawRunes(brush, hero, action.time);

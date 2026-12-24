@@ -36,10 +36,10 @@ export const SPELL_BUFFER = 0.18;
 export const AIM_LINGER = 0.7;
 
 /**
- * Half of the angle, in radians, where the aim finds a foe: wider when it follows the character's
- * front, and narrow with the right stick, where the player already chose.
+ * Half of the angle, in radians, where the aim finds a foe: narrow with the right stick, where the
+ * player already chose, and wide enough with the character's front for its four sides to meet.
  */
-export const AIM_ASSIST = { front: 0.6, stick: 0.18 } as const;
+export const AIM_ASSIST = { front: 0.8, stick: 0.18 } as const;
 
 /** The casts that reach a foe a spell needs to leave a level: a base, and more for each level it has. */
 export const PRACTICE: Readonly<Record<SpellRank, { base: number; perLevel: number }>> = {

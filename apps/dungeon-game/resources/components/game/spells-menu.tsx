@@ -43,6 +43,7 @@ export function SpellsMenu(handle: Handle<SpellsMenu.Props>) {
 				<Panel>
 					<div mix={css({ inlineSize: atMost(270) })}>
 						<Heading id={`${id}-title`}>{t("magic.title")}</Heading>
+						<p mix={css({ margin: `${px(4)} 0 0`, color: INK.quiet })}>{t("magic.training")}</p>
 						<ol
 							mix={css({
 								display: "grid",

@@ -220,7 +220,9 @@ export class Magic {
 		let known = this.progress.slots[chant.slot] ?? null;
 		if (!input.free || input.spells[chant.slot] !== true || known?.spell !== chant.spell) {
 			this.chant = null;
-			world.emit({ kind: "cancelled", spell: chant.spell, x: world.hero.x, y: world.hero.y });
+			let { x, y } = world.hero;
+			let share = chant.time / chant.length;
+			world.emit({ kind: "cancelled", spell: chant.spell, x, y, share });
 			return;
 		}
 		chant.time += seconds;

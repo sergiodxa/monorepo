@@ -20,6 +20,9 @@ import { hasSpells } from "./magic-view";
 /** Seconds a refused spell shows it: the mana in red, or the slot shaking. */
 const REFUSAL = 0.4;
 
+/** Seconds the bar of a chant stays after it is cut, which outlasts the white of the hit that cut it. */
+const CUT = 0.7;
+
 /** Where the bar goes across, and how long it is by the mana it holds, in units. */
 const BAR = { x: 4, each: 0.7, shortest: 28, longest: 56 } as const;
 
@@ -29,16 +32,20 @@ const SLOT = { gap: 4, above: 1, size: 12, step: 14 } as const;
 /** The colors of the mana, light and dark, and the ones it takes when it is not enough. */
 const MANA_PAINT = { full: ["#90c8ff", "#4070d8"], short: ["#ff9080", "#c84838"] } as const;
 
-/** The refusals on the screen. */
+/** The refusals on the screen, and the chants cut before their end. */
 export class MagicSigns {
 	/** Time left with the mana in red. */
 	short = 0;
 	/** The spell that was pressed too soon, and the time left of its slot shaking. */
 	early: { spell: SpellId; time: number } | null = null;
+	/** How far the last chant got before it was cut, and the time its bar stays. */
+	cut: { share: number; time: number } | null = null;
 
 	/** Starts showing each spell refused in the last steps. */
 	react(events: ReadonlyArray<SpellEvent>): void {
-		for (let { kind, spell } of events) {
+		for (let { kind, share = 0, spell } of events) {
+			if (kind === "chanting") this.cut = null;
+			if (kind === "cancelled") this.cut = { share, time: CUT };
 			if (kind === "no-mana") this.short = REFUSAL;
 			if (kind === "cooling") this.early = { spell, time: REFUSAL };
 		}
@@ -47,6 +54,7 @@ export class MagicSigns {
 	/** Counts down what is shown. */
 	step(seconds: number): void {
 		this.short = Math.max(0, this.short - seconds);
+		if (this.cut !== null && (this.cut.time -= seconds) <= 0) this.cut = null;
 		if (this.early !== null && (this.early.time -= seconds) <= 0) this.early = null;
 	}
 }

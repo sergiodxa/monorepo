@@ -182,3 +182,23 @@ describe("with spells", () => {
 		expect(teacher.next(game, "gamepad")).toBe("aim");
 	});
 });
+
+test("teaches where a grimoire is read, until one is opened", () => {
+	let game = new Game(7);
+	let teacher = new Teacher(["walk"]);
+	expect(teacher.next(game)).toBeNull();
+
+	game.progress.bag.items.push({ type: "grimoire", id: "book", spell: "spark" });
+	expect(teacher.next(game)).toBe("read");
+	game.read("book");
+	teacher.watch(game, []);
+	expect(teacher.learned).toContain("read");
+});
+
+test("leaves alone the grimoire of a spell the character knows", () => {
+	let game = new Game(7);
+	learnSpell(game.progress.magic, "spark");
+	game.progress.bag.items.push({ type: "grimoire", id: "book", spell: "spark" });
+
+	expect(new Teacher(["walk"]).next(game)).toBeNull();
+});
