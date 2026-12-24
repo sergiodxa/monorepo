@@ -11,9 +11,10 @@ import { describe, expect, test } from "vitest";
 import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
 
 import { ADVENTURERS } from "~/app/services/game/economy/state";
+import { newProgress } from "~/app/services/game/start";
 import { GODS } from "~/app/services/game/types";
 
-import { newsText, prayingText } from "./growth-words";
+import { missionHere, newsText, prayingText } from "./growth-words";
 import { LANGUAGES, translatorFor } from "./language";
 
 const LOSSES: ReadonlyArray<MissionLoss> = ["fallen", "fled", "weapon", "escaped", "left"];
@@ -35,6 +36,15 @@ describe.each(LANGUAGES)("the news in %s", (language) => {
 		let moved = [1, 0].map((left) => newsText(t, { kind: "prey-moved", left }));
 
 		expect(moved[0]).not.toBe(moved[1]);
+	});
+
+	test.each(GODS)("of the mission of %s remind of it only on its floor", (god) => {
+		let progress = { ...newProgress(), god };
+		expect(missionHere(t, progress, 4)).toBeNull();
+		progress.growth.mission = { state: "taken", tries: 0, god, floor: 4 };
+
+		expect(missionHere(t, progress, 4)).not.toMatch(/^growth\./);
+		expect(missionHere(t, progress, 3)).toBeNull();
 	});
 
 	test.each(ADVENTURERS)("of %s praying are two short lines", (person) => {

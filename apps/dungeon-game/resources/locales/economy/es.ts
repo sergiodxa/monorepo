@@ -92,7 +92,7 @@ export default {
 		payLate: "{$loan}: ponerte al día",
 		payAll: "{$loan}: pagar todo",
 		owed: "Debés {$owed}. El próximo pago, de {$coins}, es el día {$day}.",
-		late: "Tenés {$coins} atrasadas. El Gremio las cobra de tus cristales.",
+		late: "Tenés {$coins} atrasadas. Pagalas acá, o el Gremio las cobra de tus cristales.",
 		askPay: "¿Pagarlo?",
 		askPayNote: "{$price} monedas. Llevás {$coins} y tenés {$savings} ahorradas.",
 		pay: "Pagar",
@@ -176,14 +176,15 @@ export default {
 		from: "{$name}, día {$day}",
 		unread: "Nueva",
 		close: "Guardarlas",
-		outbreak: "El piso {$floor} está lleno de {$many}. Pensé que te iba a interesar.",
-		rare: ".input {$gender :string}\n.match $gender\nf {{En el piso {$floor} hay una {$one} de otro color. Te la dejé a vos.}}\n* {{En el piso {$floor} hay un {$one} de otro color. Te lo dejé a vos.}}",
+		outbreak:
+			"El piso {$floor} está lleno de {$many}, más que nunca. Preguntá en el Gremio: puede que te paguen por limpiarlo.",
+		rare: ".input {$gender :string}\n.match $gender\nf {{En el piso {$floor} hay una {$one} de otro color. Siempre dejan una parte y un buen cristal. Te la dejé a vos.}}\n* {{En el piso {$floor} hay un {$one} de otro color. Siempre dejan una parte y un buen cristal. Te lo dejé a vos.}}",
 	},
 	/** What an adventurer says about a floor they know. */
 	news: {
 		outbreak:
-			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. ¿Cuánto va a durar? Eso no lo sabe nadie.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. ¿Cuánto va a durar? Eso no lo sabe nadie.}}",
-		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Sigue ahí, seguro.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Sigue ahí, seguro.}}",
+			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}",
+		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}",
 	},
 	travel: {
 		home: "Volver a casa sin peligro",
@@ -192,15 +193,20 @@ export default {
 		ask: "¿Salir ahora por {$price} monedas?",
 	},
 	notices: {
-		rescuePaid: "El Gremio te cobró {$coins} monedas por el rescate.",
-		rescueOwed: "Le debés {$owed} monedas al Gremio por el rescate.",
+		rescuePaid: "El Gremio cobró el rescate de tus ahorros: {$coins} monedas.",
+		rescueOwed:
+			"Le debés {$owed} monedas al Gremio por traerte. Se queda con parte de lo que te paguen por los cristales.",
 		paid: "El banco cobró las {$coins} monedas de la semana. Te quedan {$left}.",
-		settled: "El banco cobró el último pago. No debés nada.",
-		missed: "No pudiste pagarle al banco. Ahora debés {$coins}, y se fían menos de vos.",
-		seized: "El banco se llevó lo que pagaste con el préstamo. La deuda terminó.",
-		ready: "{$name} terminó tu encargo.",
-		letter: "Tenés una carta de {$name}.",
-		contained: "El piso volvió a estar tranquilo.",
+		settled: "El banco cobró el último pago. Ese préstamo está pagado.",
+		missed:
+			"No pudiste pagarle al banco, y se fían menos de vos. Tenés {$coins} monedas atrasadas: pagalas en el banco.",
+		lastChance:
+			"Otra vez no pudiste pagarle al banco. Llevale las {$coins} monedas atrasadas: si no pagás una vez más, se lleva tu pieza.",
+		seized:
+			"No pagaste tres veces, y el banco se llevó la pieza que compraste con el préstamo. Ese préstamo terminó.",
+		ready: "{$name} terminó tu encargo. Pasá a buscarlo por el taller.",
+		letter: "{$name} te escribió. La carta está en tu casa.",
+		contained: "Terminaste con el brote. Este piso volvió a estar tranquilo.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */
 	species: {

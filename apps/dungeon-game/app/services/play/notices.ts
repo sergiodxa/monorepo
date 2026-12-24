@@ -8,6 +8,7 @@
 
 import type { I18n } from "@sdxc/i18n";
 
+import type { DayNews } from "~/app/services/game/economy/day";
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item } from "~/app/services/game/types";
@@ -16,8 +17,8 @@ import { isEquipment } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
-import { noticeText } from "./economy/news";
-import { newsText } from "./growth-words";
+import { noticeText, rescueText } from "./economy/news";
+import { missionHere, newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
@@ -34,6 +35,9 @@ const JOB_NEWS: ReadonlyArray<GameEvent["kind"]> = ["job-ready", "job-failed"];
 
 /** How long a notice stays, in seconds. */
 const NOTICE_TIME = 5;
+
+/** Letters of a notice somebody reads in a second while they look around, which keeps a long one longer. */
+const READS = 16;
 
 /** How long a notice keeps the place of the prompt from another one, in seconds. */
 const NOTICE_LEAST = 1.5;
@@ -54,13 +58,27 @@ function closed(text: string): string {
 	return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
+/**
+ * The news of the morning to tell here; at home a letter opens by itself. A payment missed right before
+ * the bank takes the piece back goes untold, since the loan ends there and nothing is owed for it.
+ */
+function morningsOf(events: ReadonlyArray<GameEvent>, isHome: boolean): DayNews[] {
+	let news = events.flatMap(({ morning }) => morning ?? []);
+	return news.filter(({ kind }, index) => {
+		let isOver = kind === "missed" && news[index + 1]?.kind === "seized";
+		return !(kind === "letter" && isHome) && !isOver;
+	});
+}
+
 /** The notices of one page, one at a time. */
 export class Notices {
 	/** The one on the page. Its text is written each time it is shown, so it follows a change of language. */
-	current: { text: () => string; left: number; prompt: string | null } | null = null;
+	current: { text: () => string; left: number; age: number; prompt: string | null } | null = null;
 	/** Where the character was when the last events were read. */
 	#whereabouts = "";
 	#hadBag = false;
+	/** Whether the fall that ends this trip also lost the mission. */
+	#lostMission = false;
 	/** Whether a new character was already told what the town is. */
 	#knowsTown = false;
 	#play: Play;
@@ -80,7 +98,8 @@ export class Notices {
 	/** Shows a notice for a few seconds, in the place of the prompt the player is reading. */
 	say(text: () => string): void {
 		let { engine, t } = this.#play;
-		this.current = { text, left: NOTICE_TIME, prompt: promptText(t, engine) };
+		let left = Math.max(NOTICE_TIME, text().length / READS);
+		this.current = { text, left, age: 0, prompt: promptText(t, engine) };
 		void this.#play.update();
 	}
 
@@ -118,8 +137,9 @@ export class Notices {
 		if (this.current === null) return;
 		let { engine, t } = this.#play;
 		this.current.left -= seconds;
+		this.current.age += seconds;
 		let prompt = engine.place === "floor" ? null : promptText(t, engine);
-		let isOld = this.current.left < NOTICE_TIME - NOTICE_LEAST;
+		let isOld = this.current.age > NOTICE_LEAST;
 		let isElsewhere = isOld && prompt !== null && prompt !== this.current.prompt;
 		if (this.current.left > 0 && !isElsewhere) return;
 		this.clear();
@@ -132,9 +152,7 @@ export class Notices {
 	 */
 	#tell(events: ReadonlyArray<GameEvent>): void {
 		let told: Record<"main" | "job", () => string> = { main: () => "", job: () => "" };
-		let mornings = events.flatMap(({ morning }) =>
-			morning === undefined || morning.kind === "letter" ? [] : [morning],
-		);
+		let mornings = morningsOf(events, this.#play.engine.place === "home");
 		let found = events.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []));
 		if (found.length > 0) told.main = () => lootText(this.#play.t, found);
 		for (let event of events) {
@@ -153,6 +171,16 @@ export class Notices {
 	#textOf({ bill, item, kind, news, piece }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
+		if (kind === "arrived") {
+			let { floor, progress, room } = engine;
+			let hasFire = room.fixtures.some((fixture) => fixture.kind === "campfire");
+			let key = hasFire ? ("notices.camp" as const) : ("notices.floor" as const);
+			return () => {
+				let mission = missionHere(t, progress, floor);
+				let place = ofWorld === null ? t(key, { floor }) : ofWorld(t);
+				return mission === null ? place : `${closed(place)} ${mission}`;
+			};
+		}
 		if (ofWorld !== null) return () => ofWorld(t);
 		switch (kind) {
 			case "worn":
@@ -196,11 +224,6 @@ export class Notices {
 				return () => t("notices.opened");
 			case "rested":
 				return () => t("notices.rested");
-			case "arrived": {
-				let { floor, room } = engine;
-				let hasFire = room.fixtures.some((fixture) => fixture.kind === "campfire");
-				return () => t(hasFire ? "notices.camp" : "notices.floor", { floor });
-			}
 			case "closed":
 				return () => t("closed");
 			case "door":
@@ -209,19 +232,19 @@ export class Notices {
 				return () => t("notices.town");
 			case "rescued": {
 				let key = this.#hadBag ? ("notices.rescuedBag" as const) : ("notices.rescued" as const);
-				let { coins = 0, owed = 0 } = bill ?? {};
+				let paid = bill?.coins ?? 0;
+				let debt = engine.progress.economy.guildDebt;
+				let lostMission = this.#lostMission;
+				this.#lostMission = false;
 				return () =>
-					[
-						t(key),
-						coins > 0 ? t("economy.notices.rescuePaid", { coins }) : "",
-						owed > 0 ? t("economy.notices.rescueOwed", { owed }) : "",
-					]
+					[t(key), rescueText(t, { debt, paid }), lostMission ? t("growth.mission.again") : ""]
 						.filter((text) => text !== "")
 						.join(" ");
 			}
 			case "contained":
 				return () => t("economy.notices.contained");
 			case "growth":
+				this.#lostMission ||= news?.kind === "mission-lost" && news.reason === "fallen";
 				if (news === undefined || newsText(t, news) === null) return null;
 				return () => newsText(this.#play.t, news) ?? "";
 			case "saved":

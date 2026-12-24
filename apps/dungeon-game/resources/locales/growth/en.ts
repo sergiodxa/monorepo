@@ -53,6 +53,7 @@ export default {
 		kagutsuchi: "Kagutsuchi has seen your fire.",
 	},
 	mission: {
+		again: "The mission is lost too. Pray to try it again.",
 		accept: "I accept",
 		later: "Not yet",
 		tyr: {
@@ -62,6 +63,7 @@ export default {
 			rules: "Beat the champion. If you walk out of the duel, you lose it.",
 			later: "A promise made in a hurry is worth little. Come back when you mean it.",
 			accepted: "Then it is promised. The champion waits for you on floor {$floor}.",
+			here: "The champion is on this floor.",
 			began: "The champion salutes you. The duel begins.",
 			won: "The champion falls. Pray at home: Týr has something to write.",
 			lost: {
@@ -78,6 +80,7 @@ export default {
 				"Follow its tracks from the entrance and beat it. It can get away twice. If you leave the floor, the trail goes cold.",
 			later: "I am in no hurry. The one who hurries is the prey.",
 			accepted: "Go slowly. The first tracks are at the entrance of floor {$floor}.",
+			here: "Follow the prey's tracks.",
 			began: "You are on its trail.",
 			track: "Fresh tracks. They lead that way.",
 			moved:
@@ -97,6 +100,7 @@ export default {
 			rules: "Beat all of them with spells and fire. If a weapon of yours hits one, you lose.",
 			later: "Oh. Well, I will be here. Burning, as always.",
 			accepted: "Yes! Floor {$floor}. Leave the steel asleep and wake the fire!",
+			here: "The trial is on this floor. Magic only.",
 			began: "The trial begins. Only magic counts.",
 			won: "Nothing but ashes. Pray at home: Kagutsuchi has something to write.",
 			lost: {

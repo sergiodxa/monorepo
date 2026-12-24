@@ -60,6 +60,16 @@ export const NEWS_SOUNDS: Readonly<Record<GrowthNews["kind"], readonly [SoundNam
 	stirred: ["prayer", 0.35],
 };
 
+/** What the mission asks on the floor where it waits, or null on any other. */
+export function missionHere(
+	t: I18n["t"],
+	{ god, growth: { mission } }: Progress,
+	floor: number,
+): string | null {
+	if (god === null || mission.state !== "taken" || mission.floor !== floor) return null;
+	return t(`growth.mission.${god}.here`);
+}
+
 /** What an adventurer says while they pray in the church, one line and then the other. */
 export function prayingText(t: I18n["t"], { line, person }: Speech): string {
 	return t(`growth.praying.${person as AdventurerId}.${line % 2 === 0 ? "first" : "second"}`);

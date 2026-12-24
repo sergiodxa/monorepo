@@ -10,6 +10,8 @@ import type { I18n } from "@sdxc/i18n";
 import type { DayNews } from "~/app/services/game/economy/day";
 import type { Letter, Stirring } from "~/app/services/game/economy/state";
 
+import { LOAN } from "~/app/services/game/economy/balance";
+
 /** What an adventurer says about something stirring on a floor. It never tells how long it will last. */
 export function newsText(t: I18n["t"], { floor, kind, species }: Stirring): string {
 	return t(`economy.news.${kind}`, { floor, ...wordsOf(t, species) });
@@ -27,8 +29,10 @@ export function noticeText(t: I18n["t"], news: DayNews): string {
 			return news.left === 0
 				? t("economy.notices.settled")
 				: t("economy.notices.paid", { coins: news.coins, left: news.left });
-		case "missed":
-			return t("economy.notices.missed", { coins: news.coins });
+		case "missed": {
+			let isLast = news.loan === "equipment" && news.missed === LOAN.patience - 1;
+			return t(`economy.notices.${isLast ? "lastChance" : "missed"}`, { coins: news.coins });
+		}
 		case "seized":
 			return t("economy.notices.seized");
 		case "ready":
@@ -36,6 +40,16 @@ export function noticeText(t: I18n["t"], news: DayNews): string {
 		case "letter":
 			return t("economy.notices.letter", { name: t(`people.${news.letter.from}.name`) });
 	}
+}
+
+/** What a rescue cost: the coins taken from the savings, and all that is owed for this one and any before. */
+export function rescueText(t: I18n["t"], { debt, paid }: { debt: number; paid: number }): string {
+	return [
+		paid > 0 ? t("economy.notices.rescuePaid", { coins: paid }) : "",
+		debt > 0 ? t("economy.notices.rescueOwed", { owed: debt }) : "",
+	]
+		.filter((text) => text !== "")
+		.join(" ");
 }
 
 /** The name of a species as a sentence needs it. */

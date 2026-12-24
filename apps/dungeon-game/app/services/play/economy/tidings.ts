@@ -59,16 +59,20 @@ export class Tidings {
 		return newsText(this.#play.t, told.stirring);
 	}
 
-	/** Follows what happened: whoever starts to talk may have news, a night may bring letters, and a prayer a blessing. */
+	/**
+	 * Follows what happened: whoever starts to talk may have news, and a prayer may bring a blessing. New
+	 * letters wait at home, so one that came on a trip or in the street opens on the way in.
+	 */
 	react(events: ReadonlyArray<GameEvent>): void {
-		let { economy } = this.#play.engine.progress;
+		let { place, progress } = this.#play.engine;
+		let { economy } = progress;
 		for (let { kind } of events) {
 			if (kind === "talked") this.#listen();
-			let isMorning = kind === "slept" || kind === "rescued";
-			if (isMorning && economy.letters.some(({ isRead }) => !isRead)) this.calls = "letters";
 			let isPrayer = kind === "prayed" || kind === "unmoved" || kind === "heard";
 			if (isPrayer && economy.blessing === null) this.calls = "blessing";
 		}
+		let hasMail = place === "home" && economy.letters.some(({ isRead }) => !isRead);
+		if (hasMail) this.calls ??= "letters";
 	}
 
 	/** Marks every letter as read, once they are put away. */

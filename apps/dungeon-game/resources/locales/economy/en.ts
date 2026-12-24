@@ -92,7 +92,7 @@ export default {
 		payLate: "{$loan}: catch up",
 		payAll: "{$loan}: pay it all",
 		owed: "You owe {$owed}. The next payment, {$coins}, is on day {$day}.",
-		late: "{$coins} are late. The Guild takes it from your crystals.",
+		late: "{$coins} are late. Pay here, or the Guild takes it from your crystals.",
 		askPay: "Pay it?",
 		askPayNote: "{$price} coins. You carry {$coins} and have {$savings} saved.",
 		pay: "Pay",
@@ -176,14 +176,15 @@ export default {
 		from: "{$name}, day {$day}",
 		unread: "New",
 		close: "Put them away",
-		outbreak: "Floor {$floor} is full of {$many}. I thought you'd want to know.",
-		rare: "There's one {$one} of another color on floor {$floor}. I left it for you.",
+		outbreak:
+			"Floor {$floor} is full of {$many}, many more than usual. Ask at the Guild: they may pay you to clear it.",
+		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal. I left it for you.",
 	},
 	/** What an adventurer says about a floor they know. */
 	news: {
 		outbreak:
-			"I saw {$many} on floor {$floor}. Too many of them. How long will it last? Nobody can tell.",
-		rare: "There's one {$one} of another color on floor {$floor}. It's still there, I'm sure.",
+			"I saw {$many} on floor {$floor}. Too many of them. The Guild may pay you to clear it, but hurry: nobody knows how long it will last.",
+		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal.",
 	},
 	travel: {
 		home: "Go home safely",
@@ -192,15 +193,20 @@ export default {
 		ask: "Leave now for {$price} coins?",
 	},
 	notices: {
-		rescuePaid: "The Guild charged you {$coins} coins for the rescue.",
-		rescueOwed: "You owe the Guild {$owed} coins for the rescue.",
+		rescuePaid: "The Guild took {$coins} coins from your savings for the rescue.",
+		rescueOwed:
+			"You owe the Guild {$owed} coins for bringing you back. It keeps part of what your crystals pay.",
 		paid: "The bank collected this week's {$coins} coins. You still owe {$left}.",
-		settled: "The bank collected the last payment. You owe nothing.",
-		missed: "You couldn't pay the bank. Now you owe {$coins}, and they trust you less.",
-		seized: "The bank took back what the loan paid for. The loan is over.",
-		ready: "{$name} finished your commission.",
-		letter: "You have a letter from {$name}.",
-		contained: "The floor is quiet again.",
+		settled: "The bank collected the last payment. That loan is paid.",
+		missed:
+			"You couldn't pay the bank, and people trust you less. You are {$coins} coins late: pay them at the bank.",
+		lastChance:
+			"You couldn't pay the bank again. Take it the {$coins} coins that are late: if you miss one more payment, it takes your piece back.",
+		seized:
+			"You missed three payments, and the bank took back the piece you bought with its loan. That loan is over.",
+		ready: "{$name} finished your commission. Pick it up at the workshop.",
+		letter: "{$name} wrote to you. The letter is at home.",
+		contained: "You ended the outbreak. This floor is quiet again.",
 	},
 	/** The name of every species, alone and in a group, with its gender where the language has one. */
 	species: {

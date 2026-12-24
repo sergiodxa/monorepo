@@ -1,0 +1,70 @@
+/**
+ * What the page says at the moments of a mission: reaching its floor reminds of it, and waking up at
+ * home after losing it tells how to try again.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { beforeEach, expect, test } from "vitest";
+
+import type { GameEvent } from "~/app/services/game/types";
+
+import { Game, newProgress } from "~/app/services/game/engine";
+
+import type { Play } from "./play";
+
+import { translatorFor } from "./language";
+import { Notices } from "./notices";
+
+let engine: Game;
+let notices: Notices;
+
+/** Something that just happened, in the middle of the room. */
+function event(kind: GameEvent["kind"], more: Partial<GameEvent> = {}): GameEvent {
+	return { kind, x: 160, y: 100, ...more };
+}
+
+beforeEach(() => {
+	let progress = { ...newProgress(), god: "tyr" as const };
+	progress.growth.mission = { state: "taken", tries: 0, god: "tyr", floor: 1 };
+	engine = new Game(3, progress);
+	let page = { engine, t: translatorFor("es"), update: () => Promise.resolve() };
+	notices = new Notices(page as Partial<Play> as Play);
+});
+
+test("reaching the floor of the mission reminds of it, and any other floor only says its number", () => {
+	engine.floor = 1;
+	notices.react([event("arrived")]);
+	expect(notices.current!.text()).toMatch(/1.*El campeón está en este piso\./);
+
+	engine.floor = 2;
+	notices.react([event("arrived")]);
+	expect(notices.current!.text()).not.toContain("campeón");
+});
+
+test("falling in the mission says, once at home, that it can be tried again", () => {
+	let news = { kind: "mission-lost", god: "tyr", reason: "fallen" } as const;
+	notices.react([event("growth", { news })]);
+	notices.react([event("rescued")]);
+	expect(notices.current!.text()).toContain("Rezá para volver a intentarla.");
+
+	notices.react([event("rescued")]);
+	expect(notices.current!.text()).not.toContain("intentarla");
+});
+
+test("losing a piece to the bank says the loan is over, and only another loan's debt with it", () => {
+	let missed = { kind: "missed", loan: "equipment", coins: 1800, missed: 3 } as const;
+	let home = { kind: "missed", loan: "home", coins: 500, missed: 1 } as const;
+	let seized = { kind: "seized", item: "sword" } as const;
+	let tell = (...news: Array<NonNullable<GameEvent["morning"]>>): string => {
+		notices.react([...news.map((morning) => event("morning", { morning })), event("slept")]);
+		return notices.current!.text();
+	};
+
+	expect(tell(missed)).toContain("1800");
+	let last = tell(home, missed, seized);
+	expect(last).toContain("500");
+	expect(last).toContain("Ese préstamo terminó.");
+	expect(last).not.toContain("1800");
+});

@@ -45,6 +45,7 @@ export default {
 		kagutsuchi: "Kagutsuchi vio tu fuego.",
 	},
 	mission: {
+		again: "La misión también se perdió. Rezá para volver a intentarla.",
 		accept: "Acepto",
 		later: "Todavía no",
 		tyr: {
@@ -54,6 +55,7 @@ export default {
 			rules: "Vencé al campeón. Si te vas del duelo, lo perdés.",
 			later: "Una promesa hecha a las apuradas vale poco. Volvé cuando la hagas en serio.",
 			accepted: "Entonces está prometido. El campeón te espera en el piso {$floor}.",
+			here: "El campeón está en este piso.",
 			began: "El campeón te saluda. Empieza el duelo.",
 			won: "Cayó el campeón. Rezá en tu casa: Týr tiene algo para escribir.",
 			lost: {
@@ -70,6 +72,7 @@ export default {
 				"Seguí sus huellas desde la entrada y vencela. Se te puede escapar dos veces. Si te vas del piso, perdés el rastro.",
 			later: "No tengo apuro. La que se apura es la presa.",
 			accepted: "Andá despacio. Las primeras huellas están en la entrada del piso {$floor}.",
+			here: "Seguí las huellas de la presa.",
 			began: "Encontraste su rastro.",
 			track: "Huellas frescas. Van para allá.",
 			moved:
@@ -89,6 +92,7 @@ export default {
 			rules: "Vencelos a todos con hechizos y fuego. Si le pegás a uno con un arma, perdés.",
 			later: "Ah. Bueno, acá voy a estar. Ardiendo, como siempre.",
 			accepted: "¡Sí! Piso {$floor}. ¡Dejá dormir el acero y despertá el fuego!",
+			here: "La prueba está en este piso. Solo magia.",
 			began: "Empieza la prueba. Solo vale la magia.",
 			won: "No quedaron más que cenizas. Rezá en tu casa: Kagutsuchi tiene algo para escribir.",
 			lost: {
