@@ -24,6 +24,7 @@ import { render } from "remix/middleware/render";
 import { createRouter } from "remix/router";
 
 import { operationRateLimit } from "~/app/http/middleware/operation-rate-limit";
+import { readBodyBeforePayment } from "~/app/http/middleware/read-body-before-payment";
 import { requireMcpToolPayment } from "~/app/http/middleware/require-mcp-tool-payment";
 import { requireOperationPayment } from "~/app/http/middleware/require-operation-payment";
 import { assetResolver } from "~/app/initializers/assets";
@@ -57,7 +58,7 @@ export function createWebRouter() {
 			log(logger),
 			trace(),
 			getClientIP(),
-			/** Ahead of the payment, so a request declared too large is never charged. */
+			/** Ahead of the payment, so a request over the limit is never charged. */
 			bodyLimit({
 				maxBytes: MAX_BODY_BYTES,
 				refuse: () => Response.json({ error: "too_large" }, { status: 413 }),
@@ -98,14 +99,14 @@ export function createWebRouter() {
 		lazy(
 			() =>
 				import("~/app/initializers/mcp").then((it) => (ctx: AppContext) => it.default.fetch(ctx)),
-			[operationRateLimit(), requireMcpToolPayment],
+			[operationRateLimit(), readBodyBeforePayment, requireMcpToolPayment],
 		),
 	);
 	router.map(
 		routes.operation,
 		lazy(
 			() => import("~/app/http/controllers/operation"),
-			[operationRateLimit(), requireOperationPayment],
+			[operationRateLimit(), readBodyBeforePayment, requireOperationPayment],
 		),
 	);
 

@@ -92,6 +92,8 @@ See `config/catalog.ts`. Current set:
 Priced routes are rate-limited to 60 requests/minute per payer (when
 `PAYMENT-SIGNATURE` is present) or per connecting address.
 
+A body over 8 MiB answers 413 before any payment is collected.
+
 ## Soft-launch secrets (no wallet yet)
 
 `bindings.secret()` requires every declared secret before deploy. Ship placeholders
