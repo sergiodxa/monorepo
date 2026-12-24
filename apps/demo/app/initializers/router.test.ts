@@ -222,3 +222,13 @@ test("links the stylesheet the asset manifest names on every page", async () => 
 		expect(html).toContain(`<link rel="stylesheet" href="${STYLESHEET_HREF}"`);
 	}
 });
+
+test("refuses a submission whose body is over the limit", async () => {
+	let response = await fetchApp(db, "/", {
+		method: "POST",
+		headers: { "content-type": "application/x-www-form-urlencoded" },
+		body: submission({ description: "a".repeat(64 * 1024) }).toString(),
+	});
+
+	expect(response.status).toBe(413);
+});

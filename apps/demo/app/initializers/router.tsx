@@ -16,6 +16,7 @@ import { captcha } from "@sdxc/captcha/middleware";
 import { models } from "@sdxc/data-model/router";
 import { database } from "@sdxc/database-middleware";
 import getClientIP from "@sdxc/get-client-ip/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import i18n from "@sdxc/i18n/middleware";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -43,6 +44,9 @@ const SUBMIT_LIMIT = 5;
 
 /** Calls one agent may make to the MCP endpoint per minute. */
 const MCP_LIMIT = 60;
+
+/** Room for a submission or an MCP message, both of which are a few short fields. */
+const MAX_BODY_BYTES = 64 * 1024;
 
 /** The context a handler sees once the global middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -80,6 +84,7 @@ export function createWebRouter(
 				stylesheets: () => assetResolver.getStylesheets("resources/layouts/document.tsx"),
 			}),
 			jobs(openDb),
+			bodyLimit({ maxBytes: MAX_BODY_BYTES }),
 			formData(),
 			cop(),
 			i18n({
