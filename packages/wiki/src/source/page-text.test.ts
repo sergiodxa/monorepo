@@ -34,6 +34,10 @@ describe("readPageText links", () => {
 		['<spell-card level={2} note="a > b">[[Fire]]</spell-card>', ["Fire"]],
 		["<spoiler>[[Lich]]</spoiler>", ["Lich"]],
 		['Drops <item page="Iron sword" />.', ["Iron sword"]],
+		['<cards pages={["Caves", "The king\'s hall"]} />', ["Caves", "The king's hall"]],
+		['<map src="/a.png" alt="A" markers={[{ page: "Caves", x: 1, y: 2 }]} />', ["Caves"]],
+		['<spoiler>\n<cards pages={["Lich"]} />\n</spoiler>', ["Lich"]],
+		['<page-list category="Caves" />', []],
 		['<infobox groups={[{ rows: [{ value: "[[Caves]]" }] }]} />', ["Caves"]],
 		["`[[Caves]]`\n\n```md\n[[Lich]]\n```", []],
 	])("finds those of %s", (body, expected) => {

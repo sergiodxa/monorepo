@@ -15,7 +15,7 @@ import type { Page } from "../types.js";
 
 /** What {@link readPageText} finds. */
 export interface PageText {
-	/** The targets of the page's links as written, those inside spoilers and the infobox included. */
+	/** The targets of the page's links as written, those of cards, maps, spoilers and the infobox included. */
 	links: string[];
 	/** The body as one line of plain text with spoilers left out; empty for a page that is a spoiler. */
 	text: string;
@@ -105,6 +105,7 @@ function withoutTags(markdown: string): Untagged {
 		links.push(...findLinks(attributes).map((link) => link.target));
 		let tag = name.toLowerCase();
 		if (tag === "item") keep(itemLink(attributes));
+		if (tag === "cards" || tag === "map") links.push(...pagesNamed(tag, attributes));
 		if (tag === "spoiler" && !attributes.endsWith("/")) {
 			keep(" ");
 			depth = close ? Math.max(0, depth - 1) : depth + 1;
@@ -120,6 +121,21 @@ function itemLink(attributes: string): string {
 	let match = /\spage=(?:"(?<double>[^"]*)"|'(?<single>[^']*)')/u.exec(attributes);
 	let target = match?.groups?.double ?? match?.groups?.single;
 	return target ? `[[${target}]]` : "";
+}
+
+/** The list of pages of each tag that links to several. */
+const PAGE_LISTS = {
+	/** `pages={["Skeleton", "Hydra"]}` */
+	cards: /\spages=\{\s*\[([^\]]*)\]\s*\}/u,
+	/** `markers={[{ page: "Caves", x: 1, y: 2 }]}` */
+	map: /\smarkers=\{\s*\[([^\]]*)\]\s*\}/u,
+} as const;
+
+/** The pages a tag names without a link in brackets, which it draws as links all the same. */
+function pagesNamed(tag: keyof typeof PAGE_LISTS, attributes: string): string[] {
+	let list = PAGE_LISTS[tag].exec(attributes)?.[1] ?? "";
+	let name = tag === "cards" ? /("[^"]*"|'[^']*')/gu : /["']?page["']?\s*:\s*("[^"]*"|'[^']*')/gu;
+	return Array.from(list.matchAll(name), (match) => match[1]!.slice(1, -1)).filter(Boolean);
 }
 
 /**
