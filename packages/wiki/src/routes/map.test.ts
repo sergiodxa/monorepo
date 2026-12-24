@@ -6,8 +6,9 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { RequestContext } from "@remix-run/fetch-router";
+import type { Middleware, RequestContext } from "@remix-run/fetch-router";
 
+import { csp } from "@remix-run/csp-middleware";
 import { createRouter } from "@remix-run/fetch-router";
 import { createLogger } from "@sdxc/logger";
 import { log } from "@sdxc/logger/middleware";
@@ -28,12 +29,16 @@ import { mapRoutes } from "./map.js";
 const SECRET = "table pages is locked";
 
 /** Everything a test reads after a request. */
-function setup(options: Partial<WikiOptions> = {}, replaced: Partial<Renderers> = {}) {
+function setup(
+	options: Partial<WikiOptions> = {},
+	replaced: Partial<Renderers> = {},
+	middleware: Middleware<any>[] = [],
+) {
 	let screens: Screen[] = [];
 	let documents: WikiDocument[] = [];
 	let records: Record<string, unknown>[] = [];
 	let logger = createLogger({ service: "test", sink: (record) => void records.push(record) });
-	let router = createRouter({ middleware: [log(logger)] });
+	let router = createRouter({ middleware: [log(logger), ...middleware] });
 
 	function map(): void {
 		mapRoutes(
@@ -201,6 +206,30 @@ describe("caching", () => {
 		expect(second.status).toBe(304);
 		expect(second.headers.get("ETag")).toBe(tag);
 		expect(documents).toHaveLength(1);
+	});
+
+	test("answers a 304 with no policy behind a middleware that sends a nonce", async () => {
+		let policy = csp({ policy: ({ nonce }) => ({ scriptSrc: [`'nonce-${nonce}'`] }) });
+		let { map, get } = setup(
+			{
+				render: (_context, document, init) => {
+					let headers = new Headers(init.headers);
+					headers.set("Content-Type", "text/html; charset=utf-8");
+					return new Response(document.title, { ...init, headers });
+				},
+			},
+			{},
+			[policy],
+		);
+		map();
+		let first = await get("/wiki/caves");
+		let second = await get("/wiki/caves", {
+			headers: { "If-None-Match": first.headers.get("ETag") ?? "" },
+		});
+
+		expect(first.headers.get("Content-Security-Policy")).toContain("'nonce-");
+		expect(second.status).toBe(304);
+		expect(second.headers.has("Content-Security-Policy")).toBe(false);
 	});
 
 	test("gives another build and another language their own validators", async () => {
