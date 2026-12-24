@@ -1,5 +1,5 @@
 /**
- * The way in and out of a playthrough: the title with the saved one getting ready behind it, the
+ * The way in and out of a playthrough: the title with the one played last getting ready behind it, the
  * character created for a new one, and going back to the title.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -17,9 +17,15 @@ import { newProgress } from "~/app/services/game/start";
 import { createWardrobe } from "~/resources/art/artwork";
 
 import type { Play } from "./play";
+import type { Slot } from "./slots";
 
+import { GAMES_ID } from "./games";
 import { LESSONS } from "./lessons";
 import { ARRIVAL_ID, TITLE_ID } from "./screen";
+import { lastSlot, rememberSlot } from "./slots";
+
+/** The dialog that creates a character. */
+export const CREATION_ID = "character-creation";
 
 /** The entrance of one page. */
 export class Entrance {
@@ -32,24 +38,35 @@ export class Entrance {
 		this.#play = play;
 	}
 
-	/** Shows the title, with the saved playthrough as it was when it was saved behind it. */
+	/** Shows the title, with the playthrough played last as it was when it was saved behind it. */
 	async showTitle(): Promise<void> {
-		await this.#load();
+		await this.reload();
 		await this.#play.update();
 		this.#play.screens.show(TITLE_ID);
 	}
 
-	/** Leaves the title for the game, which makes this build the one played last. */
+	/** Plays the game of a place, answering whether there still is one in it. */
+	async resume(slot: Slot): Promise<boolean> {
+		await this.#play.games.refresh();
+		if (!this.#open(slot)) return false;
+		this.enter();
+		return true;
+	}
+
+	/** Leaves the title for the game, which makes it and this build the ones played last. */
 	enter(): void {
-		let { notices, screens, settings, sounds, version } = this.#play;
+		let { notices, playthrough, run, screens, settings, sounds, version } = this.#play;
 		version.play();
+		rememberSlot(playthrough.slot);
+		run.last = playthrough.engine.seed;
+		screens.close(GAMES_ID);
 		screens.close(TITLE_ID);
 		if (sounds.blocked && !settings.isSilenced) notices.say(() => this.#play.silentText);
 	}
 
 	/**
 	 * Draws a character to begin with, answering whether there is a new one to show. The saved
-	 * playthrough stays until the player begins.
+	 * playthroughs stay until the player begins.
 	 */
 	async prepare(): Promise<boolean> {
 		if (this.draft !== null) return false;
@@ -76,14 +93,24 @@ export class Entrance {
 		void this.#play.update();
 	}
 
-	/** Begins with the character just created, which takes the place of the saved playthrough. */
+	/**
+	 * Begins with the character just created, in the place chosen for them. When other tabs filled every
+	 * place meanwhile, it asks which game to replace.
+	 */
 	async begin(): Promise<void> {
 		if (this.draft === null) return;
 		let { look } = this.draft;
 		this.draft = null;
-		let { playthrough, run, screens, settings } = this.#play;
+		let { games, playthrough, run, screens, settings } = this.#play;
+		let slot = await games.claim();
+		if (slot === null) {
+			run.forget();
+			await games.startNew();
+			return;
+		}
 		let { seed, skips, world } = await run.create();
 		settings.remember(skips ? LESSONS : settings.teacher.learned);
+		playthrough.slot = slot;
 		this.#play.openPlaythrough(new Game(seed, newProgress({ world })), look);
 		playthrough.save();
 		this.enter();
@@ -96,16 +123,31 @@ export class Entrance {
 		void this.showTitle();
 	}
 
-	/** Opens the saved playthrough. A player past their first day already knows the controls. */
-	async #load(): Promise<void> {
-		let { playthrough, settings } = this.#play;
-		let saved = await playthrough.stored();
-		if (saved === null) return;
+	/** Gets the playthrough to continue ready, or leaves none when no place has one. */
+	async reload(): Promise<void> {
+		let { games, playthrough } = this.#play;
+		await games.refresh();
+		let next = games.nextFrom(playthrough.hasSave ? playthrough.slot : lastSlot());
+		if (next === null) playthrough.hasSave = false;
+		else this.#open(next);
+	}
+
+	/**
+	 * Opens the playthrough of a place, answering whether it has one. The one already open that the browser
+	 * could not keep goes on as it is, and a player past their first day already knows the controls.
+	 */
+	#open(slot: Slot): boolean {
+		let { games, playthrough, settings } = this.#play;
+		let saved = games.at(slot);
+		if (saved === null || saved === "broken") return false;
+		if (saved.progress === playthrough.engine.progress) return true;
+		playthrough.slot = slot;
 		playthrough.hasSave = true;
 		playthrough.hasTrip = saved.trip !== null;
 		if (settings.options.learned === undefined && saved.progress.day > 1)
 			settings.remember(LESSONS);
 		let { look, progress, seed, trip } = saved;
 		this.#play.openPlaythrough(new Game(seed, progress, { trip }), look);
+		return true;
 	}
 }

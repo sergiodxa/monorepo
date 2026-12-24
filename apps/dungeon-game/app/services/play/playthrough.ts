@@ -6,22 +6,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { isFailure, isSuccess, wrap } from "@sdxc/result";
+import { isFailure, wrap } from "@sdxc/result";
 
 import type { Look } from "~/app/services/game/look";
-import type { Save } from "~/app/services/game/save";
 import type { Artwork, HeroPictures, Wardrobe } from "~/resources/art/artwork";
 
 import { Game } from "~/app/services/game/engine";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
-import { readSave, SAVE_VERSION } from "~/app/services/game/save";
+import { SAVE_VERSION } from "~/app/services/game/save";
 import { createArtwork, createWardrobe } from "~/resources/art/artwork";
+
+import type { KeptGame, Slot } from "./slots";
 
 import { isAlive } from "./graveyard";
 import { outfitOf } from "./outfit";
-
-/** Where the browser keeps the playthrough. */
-const SAVE_KEY = "dungeon-game:save";
+import { eraseSlot, readSlot, writeSlot } from "./slots";
 
 /** The part of the page it needs: to render, and to know when it is gone. */
 export interface Page {
@@ -36,7 +35,9 @@ export class Playthrough {
 	artwork: Artwork | null = null;
 	wardrobe: Wardrobe | null = null;
 	status: "loading" | "playing" | "failed" = "loading";
-	/** Whether the browser keeps a playthrough to continue. */
+	/** The place it is saved in, which nothing else writes while it is open. */
+	slot: Slot = 1;
+	/** Whether there is a playthrough to continue. */
 	hasSave = false;
 	/** Whether the last save was made in the middle of a trip, which leaving the game goes back to. */
 	hasTrip = false;
@@ -117,24 +118,33 @@ export class Playthrough {
 		if (engine.unsavable !== null || !isAlive(progress.world)) return false;
 		let trip = engine.describeTrip();
 		let stored = JSON.stringify({ version: SAVE_VERSION, seed, look, progress, trip });
-		let isKept = isSuccess(wrap(() => localStorage.setItem(SAVE_KEY, stored)));
+		let isKept = writeSlot(this.slot, stored);
 		this.hasSave = true;
 		if (isKept) this.hasTrip = trip !== null;
 		return isKept;
 	}
 
-	/** Erases the playthrough the browser keeps. */
+	/**
+	 * The playthrough open on this page as a save, for a browser that keeps nothing or lost it, or null
+	 * when there is none to go on with.
+	 */
+	get unkept(): KeptGame | null {
+		let { engine, hasSave, look } = this;
+		let { progress, seed } = engine;
+		if (!hasSave || !isAlive(progress.world)) return null;
+		return { seed, look, progress, trip: null };
+	}
+
+	/** Erases the playthrough from its place, leaving the others as they are. */
 	erase(): void {
-		wrap(() => localStorage.removeItem(SAVE_KEY));
+		eraseSlot(this.slot);
 		this.hasSave = false;
 		this.hasTrip = false;
 	}
 
-	/** The playthrough the browser keeps, or null when there is none it can read or its only life ended. */
-	async stored(): Promise<Save | null> {
-		let kept = wrap(() => localStorage.getItem(SAVE_KEY));
-		if (isFailure(kept) || kept.data === null) return null;
-		let saved = await readSave(kept.data);
-		return isSuccess(saved) && isAlive(saved.data.progress.world) ? saved.data : null;
+	/** The playthrough its place keeps, or null when there is none it can read or its only life ended. */
+	async stored(): Promise<KeptGame | null> {
+		let kept = await readSlot(this.slot);
+		return kept === "broken" ? null : kept;
 	}
 }

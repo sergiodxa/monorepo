@@ -33,6 +33,7 @@ import { Encounters } from "./encounters";
 import { Entrance } from "./entrance";
 import { frontMenu, MenuPad } from "./focus";
 import { switchFullScreen } from "./full-screen";
+import { Games } from "./games";
 import { Input } from "./input";
 import { listen } from "./listeners";
 import { MagicSigns } from "./magic-hud";
@@ -93,6 +94,7 @@ export class Play {
 	readonly overlay = new Overlay(this);
 	readonly stage = new Stage(this);
 	readonly entrance = new Entrance(this);
+	readonly games = new Games(this);
 	readonly bargain = new Bargain(this);
 	readonly belongings = new Belongings(this);
 	readonly stash = new Stash(this);

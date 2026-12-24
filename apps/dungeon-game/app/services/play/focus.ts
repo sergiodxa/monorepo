@@ -212,6 +212,19 @@ export function pointAt(id: string | null): void {
 	offer?.scrollIntoView({ block: "nearest" });
 }
 
+/**
+ * Puts the pointer back in the menu in front after what it was on went away: on the control that matches,
+ * or on the first one. A pointer still in the menu stays.
+ */
+export function settleFocus(selector: string): void {
+	let menu = frontMenu();
+	let current = document.activeElement;
+	if (menu === null || (current !== menu && menu.contains(current))) return;
+	let next = menu.querySelector<HTMLElement>(selector);
+	if (next === null) moveFocus(menu, 0);
+	else next.focus({ focusVisible: true });
+}
+
 /** Applies the gamepad buttons that just went down to a menu. */
 export function steerMenu(root: HTMLElement, pressed: ReadonlySet<number>): void {
 	let direction = DIRECTIONS.find((one) => pressed.has(one));

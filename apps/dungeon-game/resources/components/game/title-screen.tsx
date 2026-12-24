@@ -288,8 +288,8 @@ namespace TitleScreen {
 		hasSave: boolean;
 		/** The id of the options, which open over this screen. */
 		optionsId: string;
-		/** The id of the question asked before a new game when there is already one. */
-		eraseId: string;
+		/** Whether any place for games is taken, which gives the menu their list. */
+		hasGames: boolean;
 		/** How to turn the sound on while the browser keeps it off, or null once it is on. */
 		silent: string | null;
 		/** The name of the build, or null when there is none to show. */
@@ -394,7 +394,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 		if (figure !== handle.props.figure) handle.queueTask(refresh);
 		figure = handle.props.figure;
 		let {
-			eraseId,
+			hasGames,
 			hasSave,
 			id,
 			isBehind,
@@ -418,13 +418,10 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						{t("title.continue")}
 					</Choice>
 				) : null}
-				{hasSave ? (
-					<Choice opens={eraseId}>{t("title.new")}</Choice>
-				) : (
-					<Choice intent="new" autofocus>
-						{t("title.new")}
-					</Choice>
-				)}
+				<Choice intent="new" autofocus={!hasSave}>
+					{t("title.new")}
+				</Choice>
+				{hasGames ? <Choice intent="games">{t("title.games")}</Choice> : null}
 				<Choice opens={optionsId}>
 					{t("title.options")}
 					{muted === true ? <Muted label={t("options.muted")} /> : null}

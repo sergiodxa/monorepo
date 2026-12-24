@@ -1,5 +1,5 @@
 /**
- * The screen where a new character is made. Nothing is lost by leaving it: the saved playthrough goes
+ * The screen where a new character is made. Nothing is lost by leaving it: a game it replaces goes
  * only when the player begins.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,13 +10,11 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { CREATION_ID } from "~/app/services/play/entrance";
 import { RUN_ID } from "~/app/services/play/run";
 
 import { CharacterCreation } from "../character-creation";
 import { pickLook } from "../look-editor";
-
-/** The dialog that creates a character. */
-export const CREATION_ID = "character-creation";
 
 /** Shows the character being created, while there is one. */
 export function CreationView(handle: Handle<ScreenProps>) {

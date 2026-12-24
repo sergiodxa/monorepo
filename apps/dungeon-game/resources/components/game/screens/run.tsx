@@ -11,13 +11,12 @@ import type { Handle } from "remix/component";
 import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { CREATION_ID } from "~/app/services/play/entrance";
 import { RUN_ID } from "~/app/services/play/run";
 
 import { Question } from "../game-dialog";
 import { RunOver } from "../run-over";
 import { RunSetup } from "../run-setup";
-
-import { CREATION_ID } from "./creation";
 
 /** The question before a playthrough with only one life. */
 const ASK_ID = "one-life";
@@ -97,11 +96,11 @@ export const OVER_SCREEN: Screen = {
 		entrance.leave();
 	},
 	intents: {
-		again: async ({ entrance, run, screens }) => {
+		again: async ({ entrance, games, run, screens }) => {
 			screens.close(OVER_ID);
 			run.close();
 			await entrance.showTitle();
-			if (await entrance.prepare()) await screens.open(CREATION_ID);
+			await games.startNew();
 		},
 	},
 };

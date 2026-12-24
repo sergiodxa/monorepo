@@ -29,6 +29,7 @@ import { CHEST_SCREEN } from "./screens/chest";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
+import { GAMES_SCREEN } from "./screens/games";
 import { GATE_SCREEN } from "./screens/gate";
 import { GIFT_SCREEN } from "./screens/gift";
 import { GOD_SCREEN } from "./screens/god";
@@ -55,6 +56,7 @@ import { TouchControls } from "./touch-controls";
 /** Every screen, in the order they can cover each other: one that opens over another goes after it. */
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
+	GAMES_SCREEN,
 	PAUSE_SCREEN,
 	CHEATS_SCREEN,
 	GROWTH_SCREEN,

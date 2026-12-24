@@ -111,7 +111,7 @@ export function isOver({ hero, progress }: Game): boolean {
 export class Run {
 	/** What the player is choosing for a new playthrough, or null while they are not. */
 	choice: RunChoice | null = null;
-	/** The dungeon of the playthrough before, which the next one can go back to. */
+	/** The dungeon of the playthrough played last, which the next one can go back to. */
 	last: number | null = null;
 	/** The life that ended, while the page tells it. */
 	ending: Ending | null = null;
@@ -125,12 +125,12 @@ export class Run {
 	}
 
 	/**
-	 * Starts choosing, offering the dungeon of the saved playthrough or of the last one that ended, which
-	 * its grave still knows after the page is opened again.
+	 * Starts choosing, offering the dungeon of the playthrough played last, which a grave still knows after
+	 * its only life ended and the page is opened again.
 	 */
 	choose(): void {
 		let { engine, playthrough } = this.#play;
-		if (playthrough.hasSave) this.last = engine.seed;
+		if (playthrough.hasSave) this.last ??= engine.seed;
 		this.choice = UNTOUCHED;
 		this.isAsked = false;
 		if (this.last === null) void this.#recall();

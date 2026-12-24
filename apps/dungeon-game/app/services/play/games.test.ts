@@ -1,0 +1,305 @@
+/**
+ * Three games side by side: the one from before there were places is the first, each is saved, lost and
+ * deleted on its own, and a new one never takes the place of another without a yes.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import { Game } from "~/app/services/game/engine";
+import { DEFAULT_LOOK } from "~/app/services/game/look";
+import { SAVE_VERSION } from "~/app/services/game/save";
+import { newWorld } from "~/app/services/game/world/memory";
+import { readyProgress } from "~/app/test/game";
+import { BEFORE_ITEMS } from "~/app/test/old-save";
+
+import type { Play } from "./play";
+
+import { CREATION_ID, Entrance } from "./entrance";
+import { DELETE_ID, Games, GAMES_ID, REPLACE_ID } from "./games";
+import { Playthrough } from "./playthrough";
+import { Run } from "./run";
+
+vi.mock("~/resources/art/artwork", () => ({
+	createArtwork: async () => ({ stratumOf: () => null }),
+	createWardrobe: async () => ({
+		armored: { walk: { down: [] } },
+		bare: { walk: { down: [] } },
+	}),
+}));
+
+/** Where the browser keeps each game, the first one under the name it always had. */
+const KEYS = ["dungeon-game:save", "dungeon-game:save-2", "dungeon-game:save-3"] as const;
+
+beforeEach(() => {
+	let kept = new Map<string, string>();
+	vi.stubGlobal("localStorage", {
+		getItem: (key: string) => kept.get(key) ?? null,
+		setItem: (key: string, value: string) => void kept.set(key, value),
+		removeItem: (key: string) => void kept.delete(key),
+	});
+	vi.stubGlobal("document", { querySelectorAll: () => [], activeElement: null });
+});
+
+/** A game as the browser keeps it, in the dungeon with that number. */
+function savedGame(seed: number, { hardcore = false } = {}): string {
+	let world = newWorld({ seed, run: `run-${seed}`, hardcore });
+	let progress = { ...readyProgress({ world }), god: "tyr" };
+	return JSON.stringify({ version: SAVE_VERSION, seed, look: DEFAULT_LOOK, progress, trip: null });
+}
+
+/** Leaves these games in their places, in order. */
+function keep(...games: ReadonlyArray<string | null>): void {
+	for (let [index, game] of games.entries()) {
+		if (game !== null) localStorage.setItem(KEYS[index]!, game);
+	}
+}
+
+/** Has the character fall where they are. */
+function fall(engine: Game): void {
+	for (let hit = 0; hit < 20 && engine.hero.action.kind !== "fallen"; hit++) {
+		engine.hero.safe = 0;
+		engine.strikeHero({ power: 999, direction: { x: 1, y: 0 } });
+	}
+	expect(engine.hero.action.kind).toBe("fallen");
+}
+
+/** What each place has now. */
+function stored(): Array<string | null> {
+	return KEYS.map((key) => localStorage.getItem(key));
+}
+
+/** The number of the dungeon of a place, or null when it is free. */
+function seedAt(place: number): number | null {
+	let game = localStorage.getItem(KEYS[place - 1]!);
+	return game === null ? null : (JSON.parse(game) as { seed: number }).seed;
+}
+
+/** A page of the game with its title on it. */
+async function openPage() {
+	let screens = { open: vi.fn(async () => {}), show: vi.fn(), close: vi.fn() };
+	let page = {
+		screens,
+		playthrough: new Playthrough({
+			signal: new AbortController().signal,
+			update: async () => {},
+		}),
+		notices: { say: vi.fn(), clear: vi.fn(), follow: vi.fn() },
+		settings: { options: { learned: [] }, teacher: { learned: [] }, remember: vi.fn(), t: String },
+		sounds: { blocked: false },
+		version: { play: vi.fn() },
+		update: async () => {},
+		get engine() {
+			return page.playthrough.engine;
+		},
+		openPlaythrough: (next: Game, look: typeof DEFAULT_LOOK) =>
+			void page.playthrough.open(next, look),
+	} as unknown as Play;
+	let entrance = new Entrance(page);
+	let games = new Games(page);
+	let run = new Run(page);
+	Object.assign(page, { entrance, games, run });
+	await entrance.showTitle();
+	return { entrance, games, page, playthrough: page.playthrough, run, screens };
+}
+
+/** Makes the character of a new game and begins, in a dungeon with a number when there is one. */
+async function begin({ entrance, run }: Awaited<ReturnType<typeof openPage>>, seed: number) {
+	run.choose();
+	run.change("number", String(seed));
+	await entrance.begin();
+}
+
+describe("the game to continue", () => {
+	test("is the one kept before there were places, which is game 1 and stays whole", async () => {
+		keep(BEFORE_ITEMS);
+		let { entrance, games, playthrough } = await openPage();
+
+		expect(playthrough.hasSave).toBe(true);
+		expect(playthrough.engine.progress).toMatchObject({ day: 19, deepest: 7, coins: 1600 });
+		expect(games.places.map(({ kept }) => kept !== null)).toEqual([true, false, false]);
+
+		entrance.enter();
+		playthrough.save();
+		expect(seedAt(1)).toBe(481_516);
+		expect(stored().slice(1)).toEqual([null, null]);
+	});
+
+	test("is the last one played, after the page is opened again", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let first = await openPage();
+		expect(first.playthrough.engine.seed).toBe(1);
+		await first.games.pick(3);
+		expect(first.playthrough.engine.seed).toBe(3);
+
+		expect((await openPage()).playthrough.engine.seed).toBe(3);
+	});
+
+	test("is another one when the last one played is gone", async () => {
+		keep(null, savedGame(2));
+		localStorage.setItem("dungeon-game:slot", "3");
+
+		expect((await openPage()).playthrough.engine.seed).toBe(2);
+	});
+
+	test("is none on a first visit", async () => {
+		let { games, playthrough } = await openPage();
+
+		expect(playthrough.hasSave).toBe(false);
+		expect(games.hasAny).toBe(false);
+	});
+
+	test("goes on in this page when the browser keeps nothing", async () => {
+		let page = await openPage();
+		vi.stubGlobal("localStorage", {
+			getItem: () => null,
+			setItem: () => {
+				throw new Error("full");
+			},
+		});
+		await page.games.startNew();
+		await begin(page, 5);
+		let { engine } = page.playthrough;
+		await page.entrance.showTitle();
+
+		expect(page.playthrough.engine).toBe(engine);
+		expect(page.playthrough.hasSave).toBe(true);
+	});
+});
+
+describe("saving", () => {
+	test("writes the game being played, and leaves the others as they were", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let before = stored();
+		let { games, playthrough } = await openPage();
+		await games.pick(2);
+		playthrough.engine.progress.coins = 777;
+		expect(playthrough.save()).toBe(true);
+
+		expect(stored()).toEqual([before[0], expect.stringContaining('"coins":777'), before[2]]);
+	});
+
+	test("a fall with one life erases only its own game, and the title goes on with another", async () => {
+		keep(savedGame(1), savedGame(2, { hardcore: true }), savedGame(3));
+		let before = stored();
+		let { entrance, games, playthrough, run } = await openPage();
+		await games.pick(2);
+		fall(playthrough.engine);
+		await run.end();
+		expect(stored()).toEqual([before[0], null, before[2]]);
+
+		await entrance.showTitle();
+		expect(playthrough.engine.seed).toBe(1);
+		expect(stored()).toEqual([before[0], null, before[2]]);
+	});
+});
+
+describe("a new game", () => {
+	test("goes to the first free place", async () => {
+		keep(savedGame(1), null, savedGame(3));
+		let before = stored();
+		let page = await openPage();
+		await page.games.startNew();
+		expect(page.screens.open).toHaveBeenLastCalledWith(CREATION_ID);
+		await begin(page, 22);
+
+		expect(seedAt(2)).toBe(22);
+		expect([stored()[0], stored()[2]]).toEqual([before[0], before[2]]);
+		expect((await openPage()).playthrough.engine.seed).toBe(22);
+	});
+
+	test("asks which one to replace when every place is taken, and only then replaces it", async () => {
+		keep(savedGame(1), savedGame(2), savedGame(3));
+		let before = stored();
+		let page = await openPage();
+		await page.games.startNew();
+		expect(page.games.isReplacing).toBe(true);
+		expect(page.screens.open).toHaveBeenLastCalledWith(GAMES_ID);
+
+		await page.games.pick(3);
+		expect(page.screens.show).toHaveBeenLastCalledWith(REPLACE_ID);
+		expect(page.entrance.draft).toBeNull();
+
+		await page.games.replace();
+		expect(page.entrance.draft).not.toBeNull();
+		expect(stored()).toEqual(before);
+
+		await begin(page, 33);
+		expect(seedAt(3)).toBe(33);
+		expect(stored().slice(0, 2)).toEqual(before.slice(0, 2));
+	});
+
+	test("leaves alone a game that another tab began in its place", async () => {
+		keep(savedGame(1));
+		let page = await openPage();
+		await page.games.startNew();
+		keep(null, savedGame(2));
+		await begin(page, 33);
+
+		expect([1, 2, 3].map(seedAt)).toEqual([1, 2, 33]);
+	});
+
+	test("asks again when other tabs filled every place meanwhile", async () => {
+		keep(savedGame(1), savedGame(2));
+		let page = await openPage();
+		await page.games.startNew();
+		keep(null, null, savedGame(3));
+		await begin(page, 33);
+
+		expect([1, 2, 3].map(seedAt)).toEqual([1, 2, 3]);
+		expect(page.games.isReplacing).toBe(true);
+		expect(page.screens.open).toHaveBeenLastCalledWith(GAMES_ID);
+	});
+
+	test("asks before taking the place of something it cannot read", async () => {
+		keep("{broken");
+		let page = await openPage();
+		expect(page.playthrough.hasSave).toBe(false);
+		await page.games.pick(1);
+		expect(page.screens.show).toHaveBeenLastCalledWith(REPLACE_ID);
+
+		await page.games.startNew();
+		await begin(page, 22);
+		expect(stored()[0]).toBe("{broken");
+		expect(seedAt(2)).toBe(22);
+	});
+});
+
+describe("deleting a game", () => {
+	test("asks first, and leaves the others", async () => {
+		keep(savedGame(1), savedGame(2));
+		let before = stored();
+		let { games, playthrough, screens } = await openPage();
+		await games.askDelete(1);
+		expect(screens.show).toHaveBeenLastCalledWith(DELETE_ID);
+		expect(stored()).toEqual(before);
+
+		await games.delete();
+		expect(stored()).toEqual([null, before[1], null]);
+		expect(playthrough.engine.seed).toBe(2);
+		expect(screens.close).not.toHaveBeenCalledWith(GAMES_ID);
+	});
+
+	test("the last one closes the list and leaves nothing to continue", async () => {
+		keep(savedGame(1));
+		let { games, playthrough, screens } = await openPage();
+		await games.askDelete(1);
+		await games.delete();
+
+		expect(stored()).toEqual([null, null, null]);
+		expect(playthrough.hasSave).toBe(false);
+		expect(screens.close).toHaveBeenLastCalledWith(GAMES_ID);
+	});
+
+	test("spares the game another tab began there while the question was open", async () => {
+		keep(savedGame(1), savedGame(2));
+		let { games } = await openPage();
+		await games.askDelete(2);
+		keep(null, savedGame(9));
+		await games.delete();
+
+		expect(seedAt(2)).toBe(9);
+	});
+});

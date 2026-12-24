@@ -1,6 +1,6 @@
 /**
- * The first screen of the game: continue, begin again or change the options. The saved playthrough gets
- * ready behind it, and a new one is asked about first, since it takes that one's place.
+ * The first screen of the game: continue, begin another game, see them all or change the options. The
+ * playthrough played last gets ready behind it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -15,14 +15,9 @@ import { loadAgain } from "~/app/services/play/page";
 import { TITLE_ID } from "~/app/services/play/screen";
 import { updatesHref } from "~/app/services/play/version";
 
-import { Question } from "../game-dialog";
 import { TitleScreen } from "../title-screen";
 
-import { CREATION_ID } from "./creation";
 import { OPTIONS_ID } from "./options";
-
-/** The question before a new game takes the place of the saved one. */
-const ERASE_ID = "erase-game";
 
 /** What the title says under its menu: where the cheats just found are, or how to turn the sound on. */
 function newsOf({ desk, overlay, silentText, t }: Play): string | null {
@@ -30,38 +25,28 @@ function newsOf({ desk, overlay, silentText, t }: Play): string | null {
 	return overlay.shown.silent ? silentText : null;
 }
 
-/** Shows the title of the game in progress, with its question. */
+/** Shows the title of the game in progress. */
 export function TitleView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { overlay, playthrough, settings, t, version } = play;
+		let { games, overlay, playthrough, settings, t, version } = play;
 		let { device } = overlay.shown;
 		return (
-			<>
-				<TitleScreen
-					id={id}
-					t={t}
-					figure={playthrough.pictures?.walk.up[0] ?? null}
-					hasSave={playthrough.hasSave}
-					optionsId={OPTIONS_ID}
-					eraseId={ERASE_ID}
-					silent={newsOf(play)}
-					version={version.name}
-					isUpdated={version.isNews(playthrough.hasSave)}
-					isBehind={version.isBehind}
-					updatesHref={updatesHref(settings.language)}
-					isTouch={device === "touch"}
-					muted={settings.isSilenced}
-				/>
-				<Question
-					id={ERASE_ID}
-					title={t("title.erase")}
-					note={t("title.eraseNote")}
-					cancel={t("title.cancel")}
-					confirm={t("title.eraseConfirm")}
-					intent="new"
-				/>
-			</>
+			<TitleScreen
+				id={id}
+				t={t}
+				figure={playthrough.hasSave ? (playthrough.pictures?.walk.up[0] ?? null) : null}
+				hasSave={playthrough.hasSave}
+				optionsId={OPTIONS_ID}
+				hasGames={games.hasAny}
+				silent={newsOf(play)}
+				version={version.name}
+				isUpdated={version.isNews(playthrough.hasSave)}
+				isBehind={version.isBehind}
+				updatesHref={updatesHref(settings.language)}
+				isTouch={device === "touch"}
+				muted={settings.isSilenced}
+			/>
 		);
 	};
 }
@@ -74,10 +59,7 @@ export const TITLE_SCREEN: Screen = {
 	intents: {
 		continue: ({ entrance }) => entrance.enter(),
 		update: () => loadAgain(),
-		new: async ({ entrance, screens }) => {
-			if (!(await entrance.prepare())) return;
-			screens.close(ERASE_ID);
-			await screens.open(CREATION_ID);
-		},
+		new: ({ games }) => void games.startNew(),
+		games: ({ games }) => void games.see(),
 	},
 };
