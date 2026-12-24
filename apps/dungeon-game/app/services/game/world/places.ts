@@ -94,7 +94,8 @@ const CITY_BASES: ReadonlyArray<{ column: number; row: number; columns: number }
 
 /** The buildings of a city, before the seed mirrors them. */
 const BUILDINGS: ReadonlyArray<CityBuilding> = [
-	{ id: "church", column: 16, row: 3, columns: 8, rows: 4 },
+	{ id: "church", column: 11, row: 3, columns: 8, rows: 4 },
+	{ id: "guild", column: 21, row: 3, columns: 8, rows: 4 },
 	{ id: "store", column: 6, row: 9, columns: 6, rows: 3 },
 	{ id: "forge", column: 28, row: 9, columns: 6, rows: 3 },
 	{ id: "inn", column: 6, row: 16, columns: 6, rows: 3 },
@@ -108,6 +109,7 @@ const SERVICES = {
 	forge: "repairer",
 	inn: "shelter",
 	bank: "banker",
+	guild: "clerk",
 } as const satisfies Record<CityBuilding["id"], WorldFixture["kind"]>;
 
 /** Where the people with a memory to tell stand in a city. */

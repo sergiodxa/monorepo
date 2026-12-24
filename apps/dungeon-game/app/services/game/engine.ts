@@ -300,6 +300,15 @@ export class Game {
 		return this.room.world?.kind === "city" ? "city" : "zone";
 	}
 
+	/** Hands the crystals of the pouch to the Guild, which counts them as brought out of the dungeon. */
+	entrustCrystals(): void {
+		let { carried } = this;
+		this.emptyPouch();
+		if (carried === 0) return;
+		this.progress.crystals += carried;
+		this.note({ kind: "crystals", count: carried });
+	}
+
 	/** Leaves the pouch without crystals, once somebody bought them. */
 	emptyPouch(): void {
 		this.carried = 0;

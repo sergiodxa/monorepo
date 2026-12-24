@@ -302,8 +302,8 @@ describe("below ground", () => {
 	});
 
 	test("the keepers have the names of their places", () => {
-		let names = (["shop", "smith"] as const).map((id) => keeperName(t, id, 1.5));
-		expect(names).toEqual(["The stall", "The forge"]);
+		let names = (["guild", "shop", "smith"] as const).map((id) => keeperName(t, id, 1.5));
+		expect(names).toEqual(["The Guild", "The stall", "The forge"]);
 		expect(keeperName(t, "smith")).toBe("Bruno");
 	});
 

@@ -42,6 +42,7 @@ export default {
 		merchant: "See what they sell",
 		repairer: "Have your gear repaired",
 		banker: "See to your savings",
+		clerk: "Go to the Guild's counter",
 		carrier: "Ask about a trip",
 		shelter: "Rest and treat your wounds",
 		shrine: "Leave an offering for {$god}",

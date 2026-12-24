@@ -350,7 +350,15 @@ describe("rooms", () => {
 			expect(sizeOf(rooms[0]!)).toEqual({ columns: 40, rows: 24 });
 			expect(rooms[0]!.foes).toEqual([]);
 			expect(kinds).toEqual(
-				expect.arrayContaining(["merchant", "repairer", "banker", "shelter", "shrine", "carrier"]),
+				expect.arrayContaining([
+					"merchant",
+					"repairer",
+					"banker",
+					"clerk",
+					"shelter",
+					"shrine",
+					"carrier",
+				]),
 			);
 		}
 	});

@@ -18,6 +18,7 @@ import { FIXED_STEP, PRICES_BELOW, WOUNDS } from "./balance";
 import { NO_CONTROLS } from "./engine";
 import { createFoe, endOf, isShut, isSolid } from "./floor";
 import { isBoss } from "./foes/bosses";
+import { handIn } from "./jobs";
 import { newWorld, visitCity } from "./world/memory";
 import { fragmentsOn } from "./world/story";
 import { spikesAt } from "./world/traps";
@@ -287,6 +288,22 @@ describe("whoever is met below", () => {
 		game.closeVisit();
 		game.travelTo(0);
 		expect(game.bank).toBe("town");
+	});
+
+	test("the Guild of a city takes the crystals carried, which count for the job at once", () => {
+		let game = goTo(15);
+		let goal = { kind: "crystals", count: 30 } as const;
+		game.progress.jobs.taken = { id: "job", goal, pay: 100, due: 9, done: 0 };
+		game.progress.crystals = 5;
+		game.carried = 40;
+		game.shards = 8;
+
+		expect(visit(game, "clerk")).toContain("counter");
+		expect(game).toMatchObject({ bank: "city", carried: 0, shards: 0, trading: "guild" });
+		expect(game.progress.crystals).toBe(45);
+		expect(game.progress.jobs.taken).toMatchObject({ done: 30 });
+		expect(handIn(game.progress).status).toBe("success");
+		expect(game).toMatchObject({ floor: 15, place: "floor" });
 	});
 
 	test("mending costs more in a safe zone than in the town", () => {

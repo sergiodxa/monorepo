@@ -76,6 +76,8 @@ export interface WorldFixture extends Vector {
 		| "repairer"
 		/** Keeps the character's savings, as the bank of the town does. */
 		| "banker"
+		/** The Guild of a city, where crystals are handed over and jobs are taken and handed in. */
+		| "clerk"
 		/** Sells the trip home and the transport to cities already visited. */
 		| "carrier"
 		/** Where every wound is treated, as often as wanted. */
@@ -112,7 +114,7 @@ export interface BossPost extends Vector {
 
 /** A building of a floor city, as solid ground the art draws a house on. */
 export interface CityBuilding {
-	id: "church" | "inn" | "store" | "forge" | "bank";
+	id: "church" | "inn" | "store" | "forge" | "bank" | "guild";
 	column: number;
 	row: number;
 	columns: number;

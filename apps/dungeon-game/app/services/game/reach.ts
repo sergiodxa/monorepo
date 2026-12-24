@@ -22,6 +22,7 @@ const SERVICES: ReadonlySet<Usable["kind"]> = new Set<WorldFixture["kind"]>([
 	"merchant",
 	"repairer",
 	"banker",
+	"clerk",
 	"carrier",
 	"shelter",
 	"fallen",

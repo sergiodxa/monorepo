@@ -697,7 +697,7 @@ export function refusalOf(t: I18n["t"], building: TradeId, reason: TradeReason):
 
 /** The name of a keeper; below ground, where other people trade, the one of their stall. */
 export function keeperName(t: I18n["t"], building: TradeId, priceRate = 1): string {
-	if (priceRate > 1 && building !== "guild") return t(`trade.below.names.${building}`);
+	if (priceRate > 1) return t(`trade.below.names.${building}`);
 	return t(`trade.keepers.${building}.name`);
 }
 
@@ -708,7 +708,7 @@ export function greetingOf(
 	section: string,
 	priceRate = 1,
 ): string {
-	if (priceRate > 1 && building !== "guild") {
+	if (priceRate > 1 && section !== "jobs") {
 		return t(`trade.below.${section === "sale" ? "sale" : building}`);
 	}
 	return t(section === "jobs" ? "trade.keepers.guild.jobs" : `trade.keepers.${building}.greeting`);

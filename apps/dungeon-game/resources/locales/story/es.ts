@@ -42,6 +42,7 @@ export default {
 		merchant: "Ver qué vende",
 		repairer: "Reparar tu equipo",
 		banker: "Ver tus ahorros",
+		clerk: "Ir al mostrador del Gremio",
 		carrier: "Preguntar por un viaje",
 		shelter: "Descansar y curarte",
 		shrine: "Dejarle una ofrenda a {$god}",

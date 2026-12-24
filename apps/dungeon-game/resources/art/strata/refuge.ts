@@ -179,6 +179,7 @@ const STYLES: Readonly<Record<CityBuilding["id"], Style>> = {
 	store: { wall: "timber", roof: "green", front: "slope", height: 2 },
 	forge: { wall: "stone", roof: "slate", front: "slope", height: 2 },
 	bank: { wall: "white", roof: "slate", front: "gable", height: 2 },
+	guild: { wall: "stone", roof: "red", front: "gable", height: 2 },
 };
 
 /** Puts what tells a building of the city from the rest. The door is in the middle of its front. */
@@ -195,6 +196,12 @@ function decorate(stack: Stack, { column, columns, id }: CityBuilding, foot: num
 				stack.piece("stained", column + place, foot - 1.6, 1, 2);
 			}
 			stack.put("rose", door, foot - 3);
+			return;
+		case "guild":
+			stack.piece("portal", door - 1, foot - 2, 3, 3);
+			for (let place of [1.4, columns - 2.4]) {
+				stack.piece("banner", column + place, foot - 2.05, 1, 2);
+			}
 			return;
 		case "store":
 			windows("plain", 0.6);
@@ -230,7 +237,7 @@ function layCityBuilding(building: CityBuilding): Stand {
 	let foot = row + rows - 1;
 	let stack = new Stack(foot);
 	let front: Front = { column, columns, foot, height: style.height };
-	let isGrand = id === "church";
+	let isGrand = id === "church" || id === "guild";
 	if (isGrand) {
 		layWall(stack, front, style, true);
 		laySlope(stack, front, style.roof, 2);
