@@ -1,0 +1,28 @@
+---
+title: The town
+aliases:
+  - Town
+icon: /images/items/coin.png
+---
+
+The dungeon opens beside a small town that lives from it. Nothing can hurt you here, and your weapons stay in their place.
+
+## Where to go
+
+- [[The Guild]]: sell crystals, take a job, buy a larger bag.
+- [[Bruno's smithy]]: mend, buy arms and armor.
+- [[Nina's shop]]: potions, grimoires, rings, and coins for what you do not want.
+- [[Workshop]]: pieces made to order.
+- [[The bank]]: savings and loans.
+- [[The church]]: choose your god.
+- [[Home]]: sleep, pray and keep your things.
+
+## What to do between trips
+
+1. Pray at your statue, before anything else.
+2. Sell your crystals at the Guild and hand in your job.
+3. Mend everything.
+4. Buy potions and leave your savings in the bank.
+5. Sleep, if you are wounded. The night heals you.
+
+Then talk to someone on the way to the stairs. The [[People of the town]] often know what is happening below.
