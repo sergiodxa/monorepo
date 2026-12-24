@@ -36,7 +36,6 @@ export default {
 			name: "The Abyss",
 			rule: "Two dreams at once, and nobody has drawn a map.",
 		},
-		next: "After floor {$floor} comes something else: {$name}. {$rule}",
 	},
 	/** What the button does beside each thing of the dungeon. */
 	prompts: {
@@ -89,7 +88,7 @@ export default {
 		seedNote: "The same number gives the same dungeon, with the same graves.",
 		grave:
 			"Somebody with only one life fell here, on day {$day}. You feel you know the way they walked.",
-		graveItem: "They left {$item}. You take it, and say thank you.",
+		graveItem: "What they left: {$item}. You take it, and say thank you.",
 	},
 	/** The story, fragment by fragment, by who tells it or where it is found. */
 	fragments: {

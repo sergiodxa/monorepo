@@ -12,6 +12,8 @@ import type { Game } from "~/app/services/game/engine";
 import type { Fixture, GameEvent, Speech } from "~/app/services/game/types";
 import type { WorldFixture } from "~/app/services/game/world/types";
 
+import { stratumOf } from "~/app/services/game/world/strata";
+
 import type { Use } from "./touch-view";
 
 /** What each thing of the dungeon looks like on the button that uses it. */
@@ -42,14 +44,29 @@ export function worldPrompt(t: I18n["t"], { god, kind }: WorldFixture): string {
 	return t("story.prompts.shrine", { god: god === undefined ? "" : t(`gods.${god}.name`) });
 }
 
-/** What reaching a floor says: people, a city, or a stratum where it begins. Null for one like the last. */
-function arrivalText({ floor, room }: Game): ((t: I18n["t"]) => string) | null {
+/** Whether a floor is the first one of a stratum the character had never gone past. */
+function isNewStratum({ floor, progress, seed }: Game): boolean {
+	if (progress.deepest > floor) return false;
+	let { from, id } = stratumOf(seed, floor, progress.world);
+	return from === floor || stratumOf(seed, floor - 1, progress.world).id !== id;
+}
+
+/**
+ * What reaching a floor says: people, a city, or the stratum it is in, with its rule the first time that
+ * stratum is seen. Null for a camp, whose fire has words of its own.
+ */
+function arrivalText(engine: Game): ((t: I18n["t"]) => string) | null {
+	let { floor, room } = engine;
 	if (room.world === undefined) return null;
 	let { kind, stratum } = room.world;
 	if (kind === "city") return (t) => t("story.notices.city", { floor });
 	if (kind === "safe") return (t) => t("story.notices.safe", { floor });
 	if (kind === "camp") return null;
-	return (t) => t("story.notices.stratum", { floor, name: t(`story.strata.${stratum}.name`) });
+	let isNew = isNewStratum(engine);
+	return (t) => {
+		let said = t("story.notices.stratum", { floor, name: t(`story.strata.${stratum}.name`) });
+		return isNew ? `${said} ${t(`story.strata.${stratum}.rule`)}` : said;
+	};
 }
 
 /** The words for an event of the dungeon, or null for the ones told elsewhere or by themselves. */
@@ -62,10 +79,12 @@ export function worldNotice(
 			return arrivalText(engine);
 		case "shut":
 		case "unshut":
-		case "boss":
 		case "sheltered":
 		case "unblessed":
 			return (t) => t(`story.notices.${kind}`);
+		case "boss":
+			if (engine.room.world?.kind === "threshold") return null;
+			return (t) => t("story.notices.boss");
 		case "guarded":
 			return (t) => t("world.notices.guarded");
 		case "boss-gone":

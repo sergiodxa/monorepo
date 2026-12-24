@@ -189,7 +189,7 @@ describe("the texts", () => {
 	test("there is one for each fragment, truth, stratum and line of a scene", () => {
 		expect(Object.keys(en.fragments).sort()).toEqual([...FRAGMENTS].sort());
 		expect(Object.keys(en.truths)).toEqual([...TRUTHS]);
-		expect(Object.keys(en.strata)).toEqual([...STRATA, "abyss", "next"]);
+		expect(Object.keys(en.strata)).toEqual([...STRATA, "abyss"]);
 		expect(Object.keys(en.scenes)).toEqual(Object.keys(SCENES));
 		for (let [name, lines] of Object.entries(SCENES)) {
 			let texts = en.scenes[name as keyof typeof SCENES];

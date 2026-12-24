@@ -11,6 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal } from "~/app/services/play/journal";
 
 import { atMost, SAFE } from "~/app/services/play/page";
@@ -74,12 +75,13 @@ function Page(handle: Handle<Page.Props>) {
 namespace Chapter {
 	export interface Props {
 		title: string;
-		count: string;
+		/** How much of it is known, for a part that has an end. */
+		count?: string;
 		children: RemixNode;
 	}
 }
 
-/** One of the two parts, with how much of it is known. */
+/** One of the parts, with how much of it is known. */
 function Chapter(handle: Handle<Chapter.Props>) {
 	return () => (
 		<section mix={css({ marginBlockEnd: px(6) })}>
@@ -104,6 +106,8 @@ namespace JournalMenu {
 		id: string;
 		t: I18n["t"];
 		journal: Journal;
+		/** The strata to be ready for, from the nearest one. */
+		ahead: ReadonlyArray<Stratum>;
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
 		isHardcore: boolean;
@@ -113,9 +117,8 @@ namespace JournalMenu {
 /** Shows the journal, with its pages in a list that scrolls when there are many. */
 export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 	return () => {
-		let { id, isHardcore, journal, seed, t } = handle.props;
+		let { ahead, id, isHardcore, journal, seed, t } = handle.props;
 		let { all, found, told } = journal;
-		let isEmpty = found.length + told.length === 0;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -144,29 +147,41 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 								touchAction: "pan-y",
 							})}
 						>
-							{isEmpty ? (
-								<p mix={css({ margin: `0 ${px(4)} ${px(6)}` })}>{t("world.journal.empty")}</p>
-							) : null}
-							{found.length === 0 ? null : (
-								<Chapter
-									title={t("world.journal.found")}
-									count={t("world.journal.count", { count: found.length, all: all.found })}
-								>
-									{found.map(({ floor, id: page }) => (
+							{ahead.length === 0 ? null : (
+								<Chapter title={t("world.journal.ahead")}>
+									{ahead.map(({ from, id: stratum, rules, to }) => (
 										<Page
-											key={page}
-											from={t(`story.fragments.${page}.from`)}
-											place={
-												floor === null
-													? t("world.journal.town")
-													: t("world.journal.floor", { floor })
-											}
+											key={from}
+											from={t(`story.strata.${stratum}.name`)}
+											place={t("world.journal.floors", { from, to })}
 										>
-											{t(`story.fragments.${page}.text`)}
+											{t(`story.strata.${stratum}.rule`)}
+											{stratum === "abyss"
+												? rules.map((rule) => ` ${t(`story.strata.${rule}.rule`)}`)
+												: null}
 										</Page>
 									))}
 								</Chapter>
 							)}
+							<Chapter
+								title={t("world.journal.found")}
+								count={t("world.journal.count", { count: found.length, all: all.found })}
+							>
+								{found.length === 0 ? (
+									<p mix={css({ margin: `0 ${px(4)}` })}>{t("world.journal.empty")}</p>
+								) : null}
+								{found.map(({ floor, id: page }) => (
+									<Page
+										key={page}
+										from={t(`story.fragments.${page}.from`)}
+										place={
+											floor === null ? t("world.journal.town") : t("world.journal.floor", { floor })
+										}
+									>
+										{t(`story.fragments.${page}.text`)}
+									</Page>
+								))}
+							</Chapter>
 							{told.length === 0 ? null : (
 								<Chapter
 									title={t("world.journal.told")}

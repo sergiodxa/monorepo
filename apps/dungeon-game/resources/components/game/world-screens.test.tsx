@@ -11,6 +11,7 @@ import type { RemixNode } from "remix/component";
 import { renderToString } from "remix/component/server";
 import { describe, expect, test } from "vitest";
 
+import type { Progress } from "~/app/services/game/types";
 import type { SceneId } from "~/app/services/game/world/story";
 import type { RunChoice } from "~/app/services/play/run";
 
@@ -18,7 +19,7 @@ import { newWorld } from "~/app/services/game/world/memory";
 import { SCENES, VISITS } from "~/app/services/game/world/story";
 import { FRAGMENTS, TRUTHS } from "~/app/services/game/world/types";
 import { sceneText, visitText } from "~/app/services/play/encounters";
-import { journalOf } from "~/app/services/play/journal";
+import { journalOf, strataAhead } from "~/app/services/play/journal";
 import { LANGUAGES, translatorFor } from "~/app/services/play/language";
 
 import { Conversation } from "./conversation";
@@ -34,6 +35,9 @@ async function buttonsOf(node: RemixNode): Promise<string[]> {
 }
 
 const CHOICE: RunChoice = { isHardcore: false, dungeon: "any", number: "", skips: false };
+
+/** The strata told to a character who has been in the first one of the Abyss. */
+const AHEAD = strataAhead(7, { deepest: 76, world: newWorld({ seed: 7, run: "a" }) } as Progress);
 
 describe.each(LANGUAGES)("in %s", (language) => {
 	let t = translatorFor(language);
@@ -54,13 +58,14 @@ describe.each(LANGUAGES)("in %s", (language) => {
 			<JournalMenu
 				id="j"
 				t={t}
+				ahead={AHEAD}
 				journal={journalOf({ ...world, story: known })}
 				seed={7}
 				isHardcore
 			/>,
 		);
 
-		expect(html.match(/<details/g)).toHaveLength(FRAGMENTS.length + TRUTHS.length);
+		expect(html.match(/<details/g)).toHaveLength(AHEAD.length + FRAGMENTS.length + TRUTHS.length);
 		expect(html).not.toMatch(/(story|world)\.[a-z]+\./);
 	});
 

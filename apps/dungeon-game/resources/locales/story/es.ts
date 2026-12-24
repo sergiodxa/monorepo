@@ -36,7 +36,6 @@ export default {
 			name: "El Abismo",
 			rule: "Dos sueños a la vez, y nadie hizo un mapa.",
 		},
-		next: "Después del piso {$floor} viene otra cosa: {$name}. {$rule}",
 	},
 	/** What the button does beside each thing of the dungeon. */
 	prompts: {

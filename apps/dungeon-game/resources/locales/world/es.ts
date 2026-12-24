@@ -59,6 +59,8 @@ export default {
 	journal: {
 		title: "Diario",
 		open: "Diario",
+		ahead: "El camino hacia abajo",
+		floors: "Pisos {$from} a {$to}",
 		found: "Quien llegó antes",
 		told: "Lo que te contó el Gremio",
 		count: "{$count} de {$all}",

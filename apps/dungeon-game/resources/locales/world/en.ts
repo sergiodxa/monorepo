@@ -59,6 +59,8 @@ export default {
 	journal: {
 		title: "Journal",
 		open: "Journal",
+		ahead: "The way down",
+		floors: "Floors {$from} to {$to}",
 		found: "The one who went before",
 		told: "What the Guild told you",
 		count: "{$count} of {$all}",

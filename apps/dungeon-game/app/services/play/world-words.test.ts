@@ -20,7 +20,8 @@ function gameIn(kind: RoomKind): Game {
 	return {
 		floor: 16,
 		room: { world: { kind, stratum: "forest" } },
-		progress: { god: "tyr", world: { blessing: { god: "tyr" } } },
+		seed: 4242,
+		progress: { deepest: 20, god: "tyr", world: { blessing: { god: "tyr" } } },
 	} as unknown as Game;
 }
 
@@ -63,6 +64,29 @@ test("arriving says what kind of place it is, and leaves a camp to its own words
 	expect(said("city")).toContain("city");
 	expect(said("safe")).toContain("people");
 	expect(said("camp")).toBeNull();
+});
+
+test("a boss is announced as a beast, and the one who guards the door only speaks", () => {
+	let t = translatorFor("en");
+
+	expect(worldNotice(gameIn("boss"), { kind: "boss" })?.(t)).toBe(t("story.notices.boss"));
+	expect(worldNotice(gameIn("threshold"), { kind: "boss" })).toBeNull();
+});
+
+test("a stratum tells its rule on its first floor, until the character has gone past it", () => {
+	let t = translatorFor("en");
+	let said = (floor: number, deepest: number, charted = 0) => {
+		let engine = gameIn("entrance");
+		Object.assign(engine, { floor, progress: { deepest, world: { charted } } });
+		return worldNotice(engine, { kind: "arrived" })?.(t);
+	};
+	let rule = t("story.strata.forest.rule");
+
+	expect(said(16, 16)).toBe(`Floor 16. The buried forest. ${rule}`);
+	expect(said(1, 1)).toContain(rule);
+	expect(said(16, 20)).toBe("Floor 16. The buried forest.");
+	expect(said(17, 17)).toBe("Floor 17. The buried forest.");
+	expect(said(23, 23, 22)).toContain(rule);
 });
 
 test("the town tells a story only when there is one to tell", () => {

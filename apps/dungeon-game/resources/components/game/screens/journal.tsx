@@ -9,7 +9,7 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
-import { journalOf } from "~/app/services/play/journal";
+import { journalOf, strataAhead } from "~/app/services/play/journal";
 
 import { JournalMenu } from "../journal-menu";
 
@@ -26,6 +26,7 @@ export function JournalView(handle: Handle<ScreenProps>) {
 				id={id}
 				t={play.t}
 				journal={journalOf(progress.world)}
+				ahead={strataAhead(seed, progress)}
 				seed={seed}
 				isHardcore={progress.world?.hardcore === true}
 			/>
