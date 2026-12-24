@@ -403,6 +403,48 @@ describe("BillingWebhook", () => {
 		expect(response.status).toBe(200);
 	});
 
+	test("stops reading an unsigned body at the cap and answers 413", async () => {
+		let billing = new MemoryBilling({ catalog: CATALOG });
+		let store = new MemoryWebhookStore();
+		let sent = 0;
+		let canceled = false;
+		let endless = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				sent += 64 * 1024;
+				controller.enqueue(new Uint8Array(64 * 1024));
+			},
+			cancel() {
+				canceled = true;
+			},
+		});
+		let request = new Request("https://example.com/webhooks/billing", {
+			method: "POST",
+			body: endless,
+			duplex: "half",
+		} as RequestInit);
+
+		let endpoint = new BillingWebhook(billing, {}, { store });
+		let { response, record } = await recorded(async () => await endpoint.handler(context(request)));
+
+		expect(response.status).toBe(413);
+		expect(canceled).toBe(true);
+		expect(sent).toBeLessThan(2 * 1024 * 1024);
+		expect(noteNames(record)).toContain("billing.webhook.unread_body");
+	});
+
+	test("caps the body at maxBodyBytes", async () => {
+		let billing = new MemoryBilling({ catalog: CATALOG });
+		let { order } = await buy(billing);
+		let delivery = await unwrap(billing.webhooks.emit({ type: "order.paid", order }));
+		let size = (await delivery.request.clone().arrayBuffer()).byteLength;
+
+		let exact = new BillingWebhook(billing, {}, { maxBodyBytes: size });
+		let short = new BillingWebhook(billing, {}, { maxBodyBytes: size - 1 });
+
+		expect((await short.handler(context(delivery.request.clone()))).status).toBe(413);
+		expect((await exact.handler(context(delivery.request))).status).toBe(200);
+	});
+
 	test("mounts as a route action", async () => {
 		let billing = new MemoryBilling({ catalog: CATALOG });
 		let { order } = await buy(billing);

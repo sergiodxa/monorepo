@@ -231,6 +231,9 @@ typed; it defaults to `RequestContext`). With `options.store`, a delivery
 already processed answers `200` without running anything, and every delivery is recorded with its
 `valid` verdict before it is trusted.
 
+The body is read up to `options.maxBodyBytes` (1 MiB by default). A larger one answers `413` before
+its signature is checked, and nothing is recorded.
+
 An unverified delivery answers `401`. Everything else answers `200`, except a handler returning a
 `Failure` (or throwing) whose error `options.retry(error, event)` accepts, which answers `503` so the platform redelivers;
 `retry` defaults to a `BillingError` marked `retryable`. Only a delivery whose handler completed

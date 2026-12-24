@@ -23,6 +23,7 @@
 		"@sdxc/dates": "workspace:*",
 		"@sdxc/iife": "workspace:*",
 		"@sdxc/logger": "workspace:*",
+		"@sdxc/outbound": "workspace:*",
 		"@sdxc/result": "workspace:*",
 		"@sdxc/uuid": "workspace:*",
 		"@sdxc/webhooks": "workspace:*"

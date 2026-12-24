@@ -11,6 +11,7 @@ import type { RequestContext, RequestHandler } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
 
 import { currentLog } from "@sdxc/logger";
+import { readText } from "@sdxc/outbound";
 import { isFailure } from "@sdxc/result";
 
 import type { Billing } from "../core/contract.js";
@@ -144,13 +145,27 @@ export interface BillingWebhookOptions {
 	 * other failure would repeat verbatim.
 	 */
 	retry?: (error: unknown, event: BillingEvent) => boolean;
+	/**
+	 * The most bytes a delivery's body may carry; one more and the endpoint stops
+	 * reading and answers `413`. Defaults to 1 MiB, far above what a platform sends.
+	 */
+	maxBodyBytes?: number;
 }
 
-/** Acknowledgement, which is the answer to everything except a forged delivery. */
+/** How large a body may be when `maxBodyBytes` is omitted: 1 MiB. */
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+
+/** Acknowledgement, which is the answer to every authentic delivery that needs no retry. */
 const OK = 200;
 
-/** A forged delivery, and the only closed door here. */
+/** A body that broke off before it was read whole. */
+const BAD_REQUEST = 400;
+
+/** A forged delivery. */
 const UNAUTHORIZED = 401;
+
+/** A body past the cap, refused before its signature is checked. */
+const CONTENT_TOO_LARGE = 413;
 
 /** Asks the platform to deliver again, for a failure a retry can resolve. */
 const RETRY_LATER = 503;
@@ -259,13 +274,15 @@ export class BillingWebhook<Context extends AnyRequestContext = RequestContext> 
 
 	#retry: (error: unknown, event: BillingEvent) => boolean;
 
+	#maxBodyBytes: number;
+
 	/**
 	 * Creates the endpoint at module scope, so a misconfigured store surfaces at
 	 * boot rather than on the first delivery.
 	 *
 	 * @param provider - The configured platform, which answers whether a delivery is authentic.
 	 * @param handlers - What to do per delivery name; see {@link BillingWebhookHandlers}.
-	 * @param options - Store and retry policy; see {@link BillingWebhookOptions}.
+	 * @param options - Store, retry policy and body cap; see {@link BillingWebhookOptions}.
 	 */
 	constructor(
 		provider: Billing,
@@ -276,19 +293,30 @@ export class BillingWebhook<Context extends AnyRequestContext = RequestContext> 
 		this.#handlers = handlers;
 		this.#store = options.store ?? null;
 		this.#retry = options.retry ?? retryableFailure;
+		this.#maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
 		this.handler = (context) => this.#respond(context);
 	}
 
 	/**
 	 * Reads the body once, since the signature covers the exact bytes received
-	 * and a second read of a consumed request yields nothing. The invocation's
+	 * and a second read of a consumed request yields nothing. Anyone can post here,
+	 * so the read is capped before the signature is known. The invocation's
 	 * log gets the delivery, the provider, and the verdict as fields, so a query
 	 * finds every replay or forged delivery a connection received.
 	 */
 	async #respond(context: Context): Promise<Response> {
 		let log = currentLog();
-		let rawBody = await context.request.text();
+		let body = await readText(context.request, { maxBytes: this.#maxBodyBytes });
+
+		if (isFailure(body)) {
+			log?.warn("billing.webhook.unread_body", { error: body.error.message });
+
+			let status = body.error.code === "too-large" ? CONTENT_TOO_LARGE : BAD_REQUEST;
+			return new Response(null, { status });
+		}
+
+		let rawBody = body.data.text;
 
 		let reference = this.#provider.webhooks.reference(context.request, rawBody);
 		let valid = await this.#provider.webhooks.verify(context.request, rawBody);
