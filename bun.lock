@@ -246,6 +246,7 @@
         "@sdxc/iife": "workspace:*",
         "@sdxc/lazy-route": "workspace:*",
         "@sdxc/logger": "workspace:*",
+        "@sdxc/png": "workspace:*",
         "@sdxc/random": "workspace:*",
         "@sdxc/raster": "workspace:*",
         "@sdxc/result": "workspace:*",
@@ -254,6 +255,7 @@
         "@sdxc/trace-context": "workspace:*",
         "@sdxc/ui": "workspace:*",
         "@sdxc/validate": "workspace:*",
+        "@sdxc/wiki": "workspace:*",
         "remix": "3.5.0",
       },
       "devDependencies": {
