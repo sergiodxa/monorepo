@@ -12,6 +12,7 @@ import type { Liquid } from "@sdxc/liquid";
 import type { LiquidComponentDefinition } from "@sdxc/liquid/remix";
 
 import type {
+	Article,
 	ArticleFact,
 	LanguageLink,
 	Screen,
@@ -34,6 +35,14 @@ export interface TemplateWiki {
 	home: string;
 	/** The address of the image shown in place of the name, or `null`. */
 	logo: string | null;
+	/** The address of the search, which reads `q`. */
+	search: string;
+	/** The address of the list of every page. */
+	index: string;
+	/** An address that leads to any page. */
+	random: string;
+	/** The license of the text, or `null`. */
+	license: { name: string; href: string } | null;
 	/** The main menu, empty for a wiki that configures none. */
 	menu: TemplateLink[];
 }
@@ -90,8 +99,10 @@ export interface TemplatePage {
 	language: string;
 	/** The template's variant, such as `boss`, or `null`. */
 	template: string | null;
-	/** Named as in the fallback language. */
-	categories: string[];
+	/** The categories it is in, titled in the interface's language. */
+	categories: TemplateLink[];
+	/** The address of the pages that link to it. */
+	links_here: string;
 	/** The address of a small image, or `null`. */
 	icon: string | null;
 	/** The first picture of its infobox, or `null`. */
@@ -107,6 +118,8 @@ export interface TemplatePage {
 	infobox: boolean;
 	/** Whether `<wiki-see />` has something to show. */
 	see: boolean;
+	/** Whether `<wiki-nav-boxes />` has something to show. */
+	nav_boxes: boolean;
 	/** The first paragraph as plain text. */
 	description: string;
 	/** The day it last changed, written in the interface's language, or `null`. */
@@ -133,12 +146,56 @@ export interface TemplateLanguage {
 	current: boolean;
 }
 
+/** A page in a list. */
+export interface TemplateEntry {
+	label: string;
+	href: string;
+	/** The address of a small image, or `null`. */
+	icon: string | null;
+	/** The code of the language its label is in. */
+	language: string;
+	/** Whether it is listed in the fallback language because the interface's has none. */
+	untranslated: boolean;
+	/** Plain text around what a search found, or `null`. */
+	excerpt: string | null;
+}
+
+/** Entries under a heading. */
+export interface TemplateGroup {
+	/** Such as the letter they start with, or `null` for a list with no headings. */
+	title: string | null;
+	entries: TemplateEntry[];
+}
+
+/** A category of the index. */
+export interface TemplateCategory {
+	label: string;
+	href: string;
+	count: number;
+}
+
+/** What `category`, `index`, `search` and `links` list. */
+export interface TemplateList {
+	title: string;
+	/** Whether `<wiki-content />` has the text of the category's own page. */
+	described: boolean;
+	/** What was searched, empty before searching, or `null` on other screens. */
+	query: string | null;
+	/** The page the others link to, or `null` on other screens. */
+	subject: TemplateLink | null;
+	groups: TemplateGroup[];
+	/** Every category, on the index. */
+	categories: TemplateCategory[];
+	/** The address of the rest of the list, or `null` at its end. */
+	next: string | null;
+}
+
 /**
  * The variables of every template, `layout.liquid` included. All of them exist on every screen, empty
  * or `null` where they do not apply, because reading one that does not exist is reported as an error.
  */
 export interface TemplateVariables {
-	/** `article`, `home` or `not-found`. */
+	/** `article`, `home`, `category`, `index`, `search`, `links` or `not-found`. */
 	screen: Screen["template"];
 	wiki: TemplateWiki;
 	/** The code of the interface's language. */
@@ -147,8 +204,10 @@ export interface TemplateVariables {
 	language_name: string;
 	/** The screen in every language it can be read in, the current one included. */
 	languages: TemplateLanguage[];
-	/** `null` when `screen` is `not-found`. */
+	/** `null` unless `screen` is `article` or `home`. */
 	page: TemplatePage | null;
+	/** `null` on a page and on `not-found`. */
+	list: TemplateList | null;
 	contents: TemplateContents[];
 	/** The neighbors of the page, or `null` for one in no group. */
 	siblings: TemplateSiblings | null;
@@ -164,7 +223,9 @@ export type TemplateElement =
 	| "wiki-infobox"
 	/** The "for other uses" line, or nothing for a page without one. */
 	| "wiki-see"
-	/** The button that shows or hides every spoiler, visible once the document runs `SpoilerScript`. */
+	/** The boxes of related pages, or nothing for a page without one. */
+	| "wiki-nav-boxes"
+	/** The button that shows or hides every spoiler, visible once the document runs `WikiScript`. */
 	| "wiki-spoilers"
 	/** The screen's own template, which only `layout.liquid` places. */
 	| "wiki-screen";
@@ -223,14 +284,15 @@ function hasMessage(key: string): boolean {
 
 /** What a template is told of the page a screen shows. */
 function templatePage(screen: Screen): TemplatePage | null {
-	if (screen.template === "not-found") return null;
+	if (!("page" in screen)) return null;
 	let { article, language, page } = screen;
 	return {
 		title: page.title,
 		slug: page.slug,
 		language: page.language,
 		template: page.template ?? null,
-		categories: page.categories,
+		categories: screen.categories.map(templateLink),
+		links_here: screen.linksHere,
 		icon: page.icon ?? null,
 		image: templateImage(page),
 		color: safeColor(page.color) ?? null,
@@ -239,6 +301,7 @@ function templatePage(screen: Screen): TemplatePage | null {
 		untranslated: page.language !== language,
 		infobox: article.infobox !== null,
 		see: article.see !== null,
+		nav_boxes: article.navBoxes !== null,
 		description: article.description,
 		updated: page.updatedAt
 			? new Intl.DateTimeFormat(language, { dateStyle: "long", timeZone: "UTC" }).format(
@@ -247,6 +310,35 @@ function templatePage(screen: Screen): TemplatePage | null {
 			: null,
 		updated_at: page.updatedAt?.toISOString() ?? null,
 	};
+}
+
+/** What a template is told of the pages a screen lists. */
+function templateList(screen: Screen): TemplateList | null {
+	if (!("groups" in screen)) return null;
+	return {
+		title: screen.title,
+		described: screen.article !== null,
+		query: screen.query,
+		subject: screen.subject === null ? null : templateLink(screen.subject),
+		groups: screen.groups.map(({ title, entries }) => ({
+			title,
+			entries: entries.map(({ label, href, icon, language, excerpt }) => ({
+				label,
+				href,
+				icon: icon === null ? null : (safeURL(icon) ?? null),
+				language,
+				untranslated: language !== screen.language,
+				excerpt,
+			})),
+		})),
+		categories: screen.categories.map(({ label, href, count }) => ({ label, href, count })),
+		next: screen.next,
+	};
+}
+
+/** The text a screen shows, which only a page and a category somebody described have. */
+function articleOf(screen: Screen): Article | null {
+	return "article" in screen ? screen.article : null;
 }
 
 /**
@@ -262,18 +354,21 @@ export function templateVariables(screen: Screen, settings: ThemeSettings): Temp
 			name: screen.name,
 			home: screen.home,
 			logo: settings.logo ?? null,
+			search: screen.tools.search,
+			index: screen.tools.index,
+			random: screen.tools.random,
+			license: screen.license && { name: screen.license.name, href: screen.license.href },
 			menu: screen.menu.map(templateLink),
 		},
 		language: screen.language,
 		language_name: names.of(screen.language) ?? screen.language,
 		languages: screen.languages.map(templateLanguage),
 		page: templatePage(screen),
-		contents: screen.template === "not-found" ? [] : screen.article.contents,
+		list: templateList(screen),
+		contents: articleOf(screen)?.contents ?? [],
 		siblings:
-			screen.template === "not-found" || screen.siblings === null
-				? null
-				: templateSiblings(screen.siblings),
-		available: screen.template === "not-found" ? screen.available.map(templateLanguage) : [],
+			"siblings" in screen && screen.siblings !== null ? templateSiblings(screen.siblings) : null,
+		available: "available" in screen ? screen.available.map(templateLanguage) : [],
 	};
 }
 
@@ -312,11 +407,12 @@ export function templateElements(
 	screen: Screen,
 	content: RemixNode,
 ): Record<TemplateElement, LiquidComponentDefinition> {
-	let article = screen.template === "not-found" ? null : screen.article;
+	let article = articleOf(screen);
 	return {
 		"wiki-content": place(article?.content ?? null),
 		"wiki-infobox": place(article?.infobox ?? null),
 		"wiki-see": place(article?.see ?? null),
+		"wiki-nav-boxes": place(article?.navBoxes ?? null),
 		"wiki-spoilers": place(<SpoilerToggle translate={screen.translate} class="wiki-spoilers" />),
 		"wiki-screen": place(content),
 	};

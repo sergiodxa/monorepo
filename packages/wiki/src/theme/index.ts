@@ -10,12 +10,16 @@ export { stylesheet } from "./stylesheet.js";
 export { defineTheme } from "./theme.js";
 
 export type {
+	TemplateCategory,
 	TemplateContents,
 	TemplateElement,
+	TemplateEntry,
 	TemplateFact,
+	TemplateGroup,
 	TemplateImage,
 	TemplateLanguage,
 	TemplateLink,
+	TemplateList,
 	TemplatePage,
 	TemplateSibling,
 	TemplateSiblings,

@@ -33,6 +33,7 @@ import type { Page } from "../types.js";
 
 import { createAddresses } from "../addresses.js";
 import { wikiTranslate } from "../localization/define.js";
+import { categoryTitles } from "../source/category-titles.js";
 import { classic } from "../theme/classic.js";
 import { stylesheet } from "../theme/stylesheet.js";
 
@@ -156,6 +157,22 @@ export function createResponder(
 		});
 	}
 
+	/** The categories of a page, whose names are the same in every language and whose titles are not. */
+	async function categoriesOf(
+		{ categories }: Page,
+		language: string,
+	): Promise<Result<ScreenLink[], WikiSourceError>> {
+		let titles = await categoryTitles(source, categories, language);
+		if (isFailure(titles)) return titles;
+		return success(
+			categories.map((name) => ({
+				label: titles.data.get(name) ?? name,
+				href: addresses.category(name, language),
+				current: false,
+			})),
+		);
+	}
+
 	function frameOf(language: string, languages: LanguageLink[], links: ScreenLink[]): ScreenFrame {
 		return {
 			name: options.name,
@@ -163,6 +180,12 @@ export function createResponder(
 			menu: links,
 			language,
 			languages,
+			tools: {
+				search: addresses.search(language),
+				index: addresses.index(language),
+				random: addresses.random(language),
+			},
+			license: options.license ?? null,
 			translate: translatorFor(language),
 		};
 	}
@@ -173,19 +196,22 @@ export function createResponder(
 	 */
 	async function preparePage(found: PageFound): Promise<Result<Prepared, ScreenError>> {
 		let { page, language, translations } = found;
-		let [links, siblings, article] = await Promise.all([
+		let [links, siblings, categories, article] = await Promise.all([
 			menuOf(language, page.slug),
 			siblingsOf(page, language),
+			categoriesOf(page, language),
 			renderers.renderArticle(page, {
 				source,
 				addresses,
 				language,
 				translate: translatorFor(language),
 				tags: options.tags ?? {},
+				navBoxes: options.navBoxes ?? {},
 			}),
 		]);
 		if (isFailure(links)) return links;
 		if (isFailure(siblings)) return siblings;
+		if (isFailure(categories)) return categories;
 		if (isFailure(article)) return article;
 
 		let frame = frameOf(
@@ -201,6 +227,8 @@ export function createResponder(
 				page,
 				article: article.data,
 				siblings: siblings.data,
+				categories: categories.data,
+				linksHere: addresses.links(page.slug, language),
 			},
 			about: {
 				title: page.title,
@@ -256,7 +284,7 @@ export function createResponder(
 		let body = renderers.renderScreen(screen, theme, options.components ?? {});
 		if (isFailure(body)) return await fail(body.error, context.url.pathname);
 
-		let styles = stylesheet(theme, screen.template === "not-found" ? undefined : screen.page.color);
+		let styles = stylesheet(theme, "page" in screen ? screen.page.color : undefined);
 		return await options.render(
 			context,
 			{ ...about, language: screen.language, stylesheet: styles, body: body.data },

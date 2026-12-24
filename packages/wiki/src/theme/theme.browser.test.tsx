@@ -66,6 +66,8 @@ function screen(): ArticleScreen {
 			{ label: "English", href: "/skeleton", current: true, language: "en" },
 			{ label: "Español", href: "/es/skeleton", current: false, language: "es" },
 		],
+		tools: { search: "/-/search", index: "/-/index", random: "/-/random" },
+		license: null,
 		translate: wikiTranslate(en),
 		template: "article",
 		page: {
@@ -97,10 +99,13 @@ function screen(): ArticleScreen {
 			],
 			infobox: <div style={{ blockSize: "300px" }}>Facts</div>,
 			see: null,
+			navBoxes: null,
 			facts: [{ id: "life", label: "Life", value: "3" }],
 			contents: SECTIONS.map((name): ContentsEntry => ({ id: name, text: name, children: [] })),
 			description: "",
 		},
+		categories: [],
+		linksHere: "/-/links/skeleton",
 		siblings: {
 			title: "Caves",
 			href: "/Caves",

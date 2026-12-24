@@ -14,7 +14,20 @@ export interface Addresses {
 	home(language: string): string;
 	/** A page in a language, whether it exists or not. */
 	page(slug: string, language: string): string;
+	/** The search, which reads the words to look for from `q`. */
+	search(language: string): string;
+	/** Every page in order. */
+	index(language: string): string;
+	/** A category by its name in the fallback language. */
+	category(name: string, language: string): string;
+	/** The pages that link to one. */
+	links(slug: string, language: string): string;
+	/** Leads to any page. */
+	random(language: string): string;
 }
+
+/** The first segment of the wiki's own screens, so that a page may be called "Search". */
+export const TOOLS_SEGMENT = "-";
 
 /** What {@link createAddresses} reads. */
 export interface AddressesOptions {
@@ -36,6 +49,10 @@ export function createAddresses(options: AddressesOptions): Addresses {
 		return language === options.fallback ? base : `${base}/${encodeURIComponent(language)}`;
 	}
 
+	function tool(path: string, language: string): string {
+		return `${root(language)}/${TOOLS_SEGMENT}/${path}`;
+	}
+
 	return {
 		base,
 		home(language) {
@@ -43,7 +60,17 @@ export function createAddresses(options: AddressesOptions): Addresses {
 		},
 		page(slug, language) {
 			if (slug === "home") return root(language) || "/";
-			return `${root(language)}/${slug.split("/").map(encodeURIComponent).join("/")}`;
+			return `${root(language)}/${encodePath(slug)}`;
 		},
+		search: (language) => tool("search", language),
+		index: (language) => tool("index", language),
+		category: (name, language) => tool(`category/${encodePath(name)}`, language),
+		links: (slug, language) => tool(`links/${encodePath(slug)}`, language),
+		random: (language) => tool("random", language),
 	};
+}
+
+/** Encodes each segment of a path, keeping its slashes. */
+function encodePath(path: string): string {
+	return path.split("/").map(encodeURIComponent).join("/");
 }

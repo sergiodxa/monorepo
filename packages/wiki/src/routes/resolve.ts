@@ -14,11 +14,10 @@ import type { Addresses } from "../addresses.js";
 import type { WikiSourceError } from "../errors.js";
 import type { Page, WikiSource } from "../types.js";
 
+import { TOOLS_SEGMENT } from "../addresses.js";
+
 /** The page a wiki opens with, whose address is the wiki's own. */
 export const HOME_SLUG = "home";
-
-/** The first segment kept for the wiki's tools, so that a page may be called "Search". */
-const RESERVED_SEGMENT = "-";
 
 /** A language subtag, with any script or region after it. */
 const LANGUAGE_TAG = /^([a-z]{2,3})(-[a-z0-9]{2,8})*$/i;
@@ -126,7 +125,7 @@ async function dropLanguage(
 	options: ResolveOptions,
 ): Promise<Result<string | null, WikiSourceError>> {
 	let [first, ...rest] = segments;
-	if (first === undefined || !namesLanguage(first) || rest[0] === RESERVED_SEGMENT) {
+	if (first === undefined || !namesLanguage(first) || rest[0] === TOOLS_SEGMENT) {
 		return success(null);
 	}
 
@@ -174,7 +173,7 @@ export async function resolve(
 
 	let language = prefix ?? fallback;
 	let below = prefix === undefined ? segments : segments.slice(1);
-	if (below[0] === RESERVED_SEGMENT) {
+	if (below[0] === TOOLS_SEGMENT) {
 		return success({ kind: "missing", slug: null, language, translations: [] });
 	}
 

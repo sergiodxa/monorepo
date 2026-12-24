@@ -14,13 +14,10 @@ import { unwrap } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page } from "vitest/browser";
 
+import { WIKI_SCRIPT_HASH, WikiScript } from "../script/wiki-script.js";
+
 import { renderArticle } from "./render-article.js";
-import {
-	SPOILER_SCRIPT_HASH,
-	SPOILER_STORAGE_KEY,
-	SpoilerScript,
-	SpoilerToggle,
-} from "./spoiler-setting.js";
+import { SPOILER_STORAGE_KEY, SpoilerToggle } from "./spoiler-setting.js";
 import { stubPage, stubWiki } from "./stub.js";
 
 import "@sdxc/ui/reset.css";
@@ -57,11 +54,11 @@ async function open(body: string, options: { scripts?: "nonce" | "hash" } = {}):
 				{options.scripts ? (
 					<meta
 						http-equiv="Content-Security-Policy"
-						content={`script-src '${options.scripts === "hash" ? SPOILER_SCRIPT_HASH : `nonce-${NONCE}`}'`}
+						content={`script-src '${options.scripts === "hash" ? WIKI_SCRIPT_HASH : `nonce-${NONCE}`}'`}
 					/>
 				) : null}
 				{options.scripts ? (
-					<SpoilerScript nonce={options.scripts === "nonce" ? NONCE : undefined} />
+					<WikiScript nonce={options.scripts === "nonce" ? NONCE : undefined} />
 				) : null}
 			</head>
 			<body>

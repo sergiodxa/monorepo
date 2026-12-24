@@ -90,6 +90,7 @@ export function stubWiki(overrides: Partial<ArticleContext> = {}): StubWiki {
 			language,
 			translate: wikiTranslate(language === "es" ? es : en),
 			tags: {},
+			navBoxes: {},
 			...overrides,
 		},
 	};

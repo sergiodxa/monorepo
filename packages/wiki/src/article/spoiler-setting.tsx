@@ -9,7 +9,6 @@
 
 import type { Handle, Props as TagProps } from "@remix-run/component";
 
-import { unsafeHTML } from "@remix-run/component";
 import { raw } from "@sdxc/u/general";
 import { hidden } from "@sdxc/u/layout";
 import { when } from "@sdxc/u/state";
@@ -29,11 +28,8 @@ const STATE_ATTRIBUTE = "data-wiki-spoilers";
 /** The `localStorage` key the choice is kept under. */
 export const SPOILER_STORAGE_KEY = "sdxc-wiki-spoilers";
 
-/**
- * The script's source. It is text rather than a function turned into text, so what a bundler does to
- * this module never reaches the page and its hash stays the same for a CSP that lists hashes.
- */
-const SOURCE = `(() => {
+/** Its part of the script every page runs. */
+export const SPOILER_SOURCE = `(() => {
 	let root = document.documentElement;
 	if (root.hasAttribute("${STATE_ATTRIBUTE}")) return;
 
@@ -80,32 +76,6 @@ const SOURCE = `(() => {
 	setAll(saved === "shown");
 })();`;
 
-/**
- * What a Content Security Policy lists to allow the script without a nonce. A page a browser
- * revalidates keeps the nonce it was first sent with, so a wiki whose pages are cached lists this.
- *
- * @example { scriptSrc: ["self", SPOILER_SCRIPT_HASH] }
- */
-export const SPOILER_SCRIPT_HASH = "sha256-834QFNBvvS57L3oCopyF0/AG5wMOM5qhrx5lvfDpsGo=";
-
-/** Types of {@link SpoilerScript}. */
-export namespace SpoilerScript {
-	/** What lets the script run under the document's Content Security Policy. */
-	export interface Props {
-		nonce?: string;
-	}
-}
-
-/**
- * Applies the reader's choice. It goes in the document's `<head>`, so spoilers open before the page
- * is painted; without it every spoiler still opens on its own.
- *
- * @example <head><SpoilerScript nonce={nonce} /></head>
- */
-export function SpoilerScript(handle: Handle<SpoilerScript.Props>) {
-	return () => <script nonce={handle.props.nonce} innerHTML={unsafeHTML(SOURCE)} />;
-}
-
 /** Types of {@link SpoilerToggle}. */
 export namespace SpoilerToggle {
 	/** Native `<button>` attributes, with `translate` taking the interface's messages. */
@@ -114,7 +84,7 @@ export namespace SpoilerToggle {
 
 /**
  * The button that shows every spoiler, on this page and the next ones, or hides them again. It appears
- * once {@link SpoilerScript} runs, so a reader without script never meets a button that does nothing.
+ * once `WikiScript` runs, so a reader without script never meets a button that does nothing.
  */
 export function SpoilerToggle(handle: Handle<SpoilerToggle.Props>) {
 	return () => {

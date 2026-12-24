@@ -104,6 +104,7 @@ export const renderArticle: RenderArticle = async (page, context) => {
 			typeof value === "number" ? numbers.format(value) : plainText(values.get(value) ?? []),
 		),
 		contents,
+		navBoxes: null,
 		description,
 	});
 };

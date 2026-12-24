@@ -32,6 +32,7 @@ const PAGE_ELEMENTS: TemplateElement[] = [
 	"wiki-content",
 	"wiki-infobox",
 	"wiki-see",
+	"wiki-nav-boxes",
 	"wiki-spoilers",
 ];
 

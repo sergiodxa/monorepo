@@ -207,11 +207,11 @@ Pages may use these tags beside Markdown. An attribute a tag does not know is an
 | `<collapsible title>`             | A section that starts closed                                       |
 | `<item page label />`             | A link to a page beside its icon                                   |
 
-### `SpoilerScript`
+### `WikiScript`
 
 A component for the document's `<head>`. It adds a button that shows or hides every spoiler and remembers the choice in the browser. Without it, each spoiler still opens on its own.
 
-### `SPOILER_SCRIPT_HASH`
+### `WIKI_SCRIPT_HASH`
 
 The hash of that script, for a Content Security Policy that lists it instead of a nonce.
 
@@ -382,17 +382,17 @@ export let wiki = new Wiki({
 A shared cache repeats a CSP nonce to every reader, so give these pages a policy without one. The hash allows the only script the wiki needs:
 
 ```typescript
-import { SPOILER_SCRIPT_HASH } from "@sdxc/wiki";
+import { WIKI_SCRIPT_HASH } from "@sdxc/wiki";
 
 let policy = [
 	"default-src 'self'",
-	`script-src 'self' '${SPOILER_SCRIPT_HASH}'`,
+	`script-src 'self' '${WIKI_SCRIPT_HASH}'`,
 	"style-src 'self' 'unsafe-inline'",
 	"img-src 'self' data:",
 ].join("; ");
 ```
 
-Render `<SpoilerScript />` in the document's `<head>` to use it.
+Render `<WikiScript />` in the document's `<head>` to use it.
 
 ## Pattern: Change one template of a theme
 

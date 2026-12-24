@@ -51,6 +51,8 @@ function frame(): ScreenFrame {
 			{ label: "English", href: "/wiki/skeleton", current: true, language: "en" },
 			{ label: "Español", href: "/wiki/es/skeleton", current: false, language: "es" },
 		],
+		tools: { search: "/wiki/-/search", index: "/wiki/-/index", random: "/wiki/-/random" },
+		license: null,
 		translate: wikiTranslate(en),
 	};
 }
@@ -77,6 +79,7 @@ function article(
 			content: <p id="text">It guards the caves.</p>,
 			infobox: <dl id="facts" />,
 			see: <p id="other">See also Bones.</p>,
+			navBoxes: null,
 			facts: [{ id: "life", label: "Life", value: "3" }],
 			contents: [
 				{ id: "combat", text: "Combat", children: [{ id: "drops", text: "Drops", children: [] }] },
@@ -84,6 +87,8 @@ function article(
 			],
 			description: "It guards the caves.",
 		},
+		categories: [{ label: "Enemies", href: "/wiki/-/category/Enemies", current: false }],
+		linksHere: "/wiki/-/links/skeleton",
 		siblings: {
 			title: "The caves",
 			href: "/wiki/caves",

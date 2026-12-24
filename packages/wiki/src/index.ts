@@ -7,8 +7,9 @@
  */
 
 export { createAddresses } from "./addresses.js";
-export { SPOILER_SCRIPT_HASH, SpoilerScript, SpoilerToggle } from "./article/spoiler-setting.js";
+export { SpoilerToggle } from "./article/spoiler-setting.js";
 export { WikiContentError, WikiSourceError, WikiThemeError } from "./errors.js";
+export { WIKI_SCRIPT_HASH, WikiScript } from "./script/wiki-script.js";
 export { files } from "./source/files.js";
 export { fromPages } from "./source/from-pages.js";
 export { parsePage } from "./source/parse-page.js";
@@ -16,18 +17,30 @@ export { defineTheme } from "./theme/index.js";
 export { Wiki } from "./wiki.js";
 
 export type { Addresses, AddressesOptions } from "./addresses.js";
-export type { Theme, ThemeSettings, WikiDocument, WikiOptions, WikiTag } from "./contracts.js";
+export type {
+	NavBox,
+	Theme,
+	ThemeSettings,
+	WikiDocument,
+	WikiLicense,
+	WikiOptions,
+	WikiTag,
+} from "./contracts.js";
 export type { WikiRouter } from "./routes/map.js";
 export type { FilesOptions, WikiFiles } from "./source/files.js";
 export type { FromPagesOptions, LoadedPages } from "./source/from-pages.js";
 export type { PageAddress } from "./source/parse-page.js";
 export type {
+	TemplateCategory,
 	TemplateContents,
 	TemplateElement,
+	TemplateEntry,
 	TemplateFact,
+	TemplateGroup,
 	TemplateImage,
 	TemplateLanguage,
 	TemplateLink,
+	TemplateList,
 	TemplatePage,
 	TemplateSibling,
 	TemplateSiblings,
