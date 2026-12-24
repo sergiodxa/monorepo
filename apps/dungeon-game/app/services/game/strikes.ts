@@ -351,6 +351,7 @@ export function hurt(
 		with: harm,
 		near: nearHero(game) + (surprise ? 1 : 0),
 		isMission: foe.isMission === true,
+		isUnseen: surprise,
 	});
 	if (hit.effects !== undefined) leave(foe, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);

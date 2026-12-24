@@ -67,7 +67,7 @@ describe("the record", () => {
 			{ kind: "arrived", floor: 3 },
 			FIGHT,
 			{ kind: "struck", with: "melee", near: 3, isMission: false },
-			{ kind: "struck", with: "bow", near: 1, isMission: false },
+			{ kind: "struck", with: "bow", near: 1, isMission: false, isUnseen: true },
 			{ kind: "struck", with: "fire", near: 5, isMission: false },
 			{ kind: "cast", isBasic: true },
 			{ kind: "attacked", result: "wounded" },
@@ -97,6 +97,25 @@ describe("the record", () => {
 			fled: 1,
 			isWhole: true,
 		});
+	});
+
+	test("counts for Neith the hit that surprises a foe, whether or not it falls to it", () => {
+		let surprise: Happening = {
+			kind: "struck",
+			with: "melee",
+			near: 1,
+			isMission: false,
+			isUnseen: true,
+		};
+		let { growth } = tell(newGrowth(), [
+			surprise,
+			felled(),
+			surprise,
+			felled({ isUnseen: true }),
+			{ ...surprise, isUnseen: false },
+		]);
+		expect(growth.record.feats.neith).toBe(2);
+		expect(growth.record.deeds.unseen).toBe(1);
 	});
 
 	test("ignores foes far below the character", () => {

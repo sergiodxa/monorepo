@@ -105,8 +105,8 @@ export type Happening =
 	| { kind: "arrived"; floor: number }
 	/** The foes of a room noticed the character; `isMission` when they are the mission's. */
 	| { kind: "fight"; isMission: boolean }
-	/** A hit of the character's reached a foe. */
-	| { kind: "struck"; with: Harm; near: number; isMission: boolean }
+	/** A hit of the character's reached a foe. `isUnseen` when it had not noticed them. */
+	| { kind: "struck"; with: Harm; near: number; isMission: boolean; isUnseen?: boolean }
 	/** A spell was cast. */
 	| { kind: "cast"; isBasic: boolean }
 	/** An attack reached the character; one roll that several pass through counts once. */

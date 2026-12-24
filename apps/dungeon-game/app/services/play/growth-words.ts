@@ -80,6 +80,7 @@ export function needsOf(t: I18n["t"], { attributes, god, growth }: Progress): Ne
 	if (mission.state === "taken") {
 		return [{ text: t("growth.needs.taken", { floor: mission.floor }), isDone: false }];
 	}
+	if (hasScore && feats >= needed) return [{ text: t("growth.needs.ready"), isDone: false }];
 	let count = { done: feats, count: needed };
 	return [
 		{ text: t("growth.needs.score"), isDone: hasScore },

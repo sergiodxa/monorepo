@@ -38,11 +38,12 @@ export default {
 	needs: {
 		title: "Your god's mission",
 		score: "Take one attribute to a D",
-		tyr: "Return attacks with a well-timed block: {$done} of {$count}",
-		neith: "Beat foes that never saw you: {$done} of {$count}",
+		tyr: "Return attacks just in time, with a shield or a short weapon in your other hand: {$done} of {$count}",
+		neith: "Hit foes that have not seen you: {$done} of {$count}",
 		kagutsuchi: "Beat foes with fire or spells: {$done} of {$count}",
 		godless: "Choose a god in the church",
 		taken: "It waits on floor {$floor}",
+		ready: "Pray at your statue: your god wants to ask you something",
 		won: "Done. Pray at your statue to go up a level",
 	},
 	/** The first time the feat is done. */

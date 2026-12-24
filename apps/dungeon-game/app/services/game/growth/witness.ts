@@ -76,11 +76,9 @@ function deedsIn(happening: Happening): Deed[] {
 /** The gods whose feat something is. */
 function featsIn(happening: Happening): GodId[] {
 	if (happening.kind === "attacked") return happening.result === "parried" ? ["tyr"] : [];
+	if (happening.kind === "struck") return happening.isUnseen === true ? ["neith"] : [];
 	if (happening.kind !== "felled") return [];
-	let feats: GodId[] = [];
-	if (happening.isUnseen) feats.push("neith");
-	if (happening.with === "spell" || happening.with === "fire") feats.push("kagutsuchi");
-	return feats;
+	return happening.with === "spell" || happening.with === "fire" ? ["kagutsuchi"] : [];
 }
 
 /** The record after something the character did; foes far below their level leave it as it was. */

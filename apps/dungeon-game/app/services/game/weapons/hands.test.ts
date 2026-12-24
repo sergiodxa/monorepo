@@ -11,9 +11,12 @@ import { describe, expect, test } from "vitest";
 import type { Gear } from "../types";
 
 import { arena, CENTER, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
-import { COMBO, DODGE, OFF_HAND_PARRY, WEAPONS } from "../balance";
+import { COMBO, DODGE, FIXED_STEP, OFF_HAND_PARRY, WEAPONS } from "../balance";
+import { createFoe } from "../foes/create";
+import { isAwake } from "../foes/state";
 import { plainArmor, plainShield } from "../gear";
 
+import { MOVES } from "./moves";
 import { noiseOf } from "./noise";
 
 /** An attack that comes from the right, where the character of an arena looks. */
@@ -111,6 +114,30 @@ describe("a combo", () => {
 		game.hero.combo = { hits: 3, time: COMBO.window };
 		game.strikeHero({ ...HIT, power: 9 });
 		expect(game.hero.combo.hits).toBe(0);
+	});
+});
+
+describe("a surprise", () => {
+	/** Charges out of a foe's hearing, walks up to it from behind, and lets go once in reach. */
+	let sneak = (kind: "dagger" | "spear", run = false) => {
+		let foe = createFoe(1, "skeleton", { x: CENTER.x + 90, y: CENTER.y });
+		foe.facing = "right";
+		let game = arena({ main: weapon(kind) }, [foe]);
+		let { hold: full, reach } = MOVES[kind].charged;
+		for (let step = 0; step < 400 && foe.life > 0 && !isAwake(foe); step++) {
+			let { action, x } = game.hero;
+			let isReady = action.kind === "charge" && action.time >= full && foe.x - x < reach;
+			hold(game, { move: { x: 1, y: 0 }, run, attack: !run && !isReady }, FIXED_STEP);
+		}
+		return foe;
+	};
+
+	test.each(["dagger", "spear"] as const)("from behind with a %s ends a foe at once", (kind) => {
+		expect(sneak(kind).life).toBeLessThanOrEqual(0);
+	});
+
+	test("fails for whoever runs up to the foe", () => {
+		expect(isAwake(sneak("dagger", true))).toBe(true);
 	});
 });
 

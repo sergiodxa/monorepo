@@ -31,11 +31,12 @@ export default {
 	needs: {
 		title: "La misión de tu dios",
 		score: "Llevar un atributo a D",
-		tyr: "Devolver ataques con un bloqueo justo a tiempo: {$done} de {$count}",
-		neith: "Vencer enemigos que no te vieron: {$done} de {$count}",
+		tyr: "Devolver ataques justo a tiempo, con un escudo o un arma corta en la otra mano: {$done} de {$count}",
+		neith: "Golpear enemigos que todavía no te vieron: {$done} de {$count}",
 		kagutsuchi: "Vencer enemigos con fuego o hechizos: {$done} de {$count}",
 		godless: "Elegir un dios en la iglesia",
 		taken: "Te espera en el piso {$floor}",
+		ready: "Rezá en tu estatua: tu dios quiere pedirte algo",
 		won: "Cumplida. Rezá en tu estatua para subir de nivel",
 	},
 	feat: {
