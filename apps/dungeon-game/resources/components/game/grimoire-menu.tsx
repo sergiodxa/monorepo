@@ -17,7 +17,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { spellName } from "~/app/services/play/magic-texts";
-import { atMost } from "~/app/services/play/page";
+import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
 import { GameDialog, Question } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -60,42 +60,72 @@ export function GrimoireMenu(handle: Handle<GrimoireMenu.Props>) {
 		let forgetting = standing === "full" ? known : [];
 		return (
 			<>
-				<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
+				<GameDialog
+					id={id}
+					labelledby={`${id}-title`}
+					describedby={standing === "free" ? `${id}-about` : `${id}-about ${id}-standing`}
+				>
 					<Panel>
-						<div mix={css({ inlineSize: atMost(250) })}>
-							<Heading id={`${id}-title`}>{t("magic.grimoire")}</Heading>
+						<div
+							mix={css({
+								inlineSize: atMost(250),
+								[SIDEWAYS]: {
+									display: "grid",
+									gridTemplateColumns: "minmax(0, 1fr) max-content",
+									columnGap: px(14),
+									inlineSize: atMost(420),
+								},
+							})}
+						>
+							<div>
+								<Heading id={`${id}-title`}>{t("magic.grimoire")}</Heading>
+								<div
+									id={`${id}-about`}
+									mix={css({ display: "grid", gap: px(5), marginBlockStart: px(5) })}
+								>
+									<SpellCard t={t} spell={spell}>
+										<SpellFacts t={t} spell={spell} level={1} />
+									</SpellCard>
+									<p mix={css({ margin: "0" })}>
+										{t(`magic.spells.${spell}.about`)}
+										{SPELLBOOK[spell].rank === "superior" ? ` ${t("magic.chant")}` : null}
+									</p>
+									<SpellEffects t={t} spell={spell} />
+								</div>
+							</div>
 							<div
-								id={`${id}-about`}
-								mix={css({ display: "grid", gap: px(5), margin: `${px(5)} 0 ${px(6)}` })}
+								mix={css({
+									marginBlockStart: px(6),
+									[SIDEWAYS]: { alignSelf: "center", margin: "0" },
+								})}
 							>
-								<SpellCard t={t} spell={spell}>
-									<SpellFacts t={t} spell={spell} level={1} />
-								</SpellCard>
-								<p mix={css({ margin: "0" })}>
-									{t(`magic.spells.${spell}.about`)}
-									{SPELLBOOK[spell].rank === "superior" ? ` ${t("magic.chant")}` : null}
-								</p>
-								<SpellEffects t={t} spell={spell} />
 								{standing === "free" ? null : (
-									<p mix={css({ margin: "0", color: INK.gold })}>
+									<p
+										id={`${id}-standing`}
+										mix={css({
+											margin: `${px(-1)} 0 ${px(6)}`,
+											contain: "inline-size",
+											color: INK.gold,
+										})}
+									>
 										{t(`magic.${standing}`, { spell: name })}
 									</p>
 								)}
-							</div>
-							<div mix={css({ marginInline: px(-4) })}>
-								<Menu>
-									<Choice intent="close-book" autofocus>
-										{t("magic.back")}
-									</Choice>
-									{standing === "free" ? (
-										<Choice intent="learn">{t("magic.learn", { spell: name })}</Choice>
-									) : null}
-									{forgetting.map(({ index, level, spell: old }) => (
-										<Choice key={old} opens={`${id}-${FORGET_INTENTS[index]!}`}>
-											{t("magic.forget", { spell: spellName(t, old), level })}
+								<div mix={css({ marginInline: px(-4) })}>
+									<Menu>
+										<Choice intent="close-book" autofocus>
+											{t("magic.back")}
 										</Choice>
-									))}
-								</Menu>
+										{standing === "free" ? (
+											<Choice intent="learn">{t("magic.learn", { spell: name })}</Choice>
+										) : null}
+										{forgetting.map(({ index, level, spell: old }) => (
+											<Choice key={old} opens={`${id}-${FORGET_INTENTS[index]!}`}>
+												{t("magic.forget", { spell: spellName(t, old), level })}
+											</Choice>
+										))}
+									</Menu>
+								</div>
 							</div>
 						</div>
 					</Panel>

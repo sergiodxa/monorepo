@@ -22,6 +22,12 @@ const NARROW_WIDTH = 500;
 /** The styles of a page that narrow. */
 export const NARROW = `@media (width < ${NARROW_WIDTH}px)`;
 
+/** The tallest page that counts as a phone held sideways, which has more room beside than below. */
+const SHORT_HEIGHT = 480;
+
+/** The styles of a page that short, where a tall menu goes in columns. */
+export const SIDEWAYS = `@media (width >= ${NARROW_WIDTH}px) and (height < ${SHORT_HEIGHT}px)`;
+
 /** The room the menus are laid out for, in pixels of the game. A finger scrolls what is taller. */
 const ROOMS = {
 	wide: { width: 320, height: 240 },
@@ -32,8 +38,8 @@ const ROOMS = {
 /** The largest a pixel of the menus gets under a finger, which keeps room for tall rows. */
 const LARGEST = 2.5;
 
-/** The least height of a row and of a color for a finger, in CSS pixels. */
-const FINGER = { row: 44, swatch: 38 } as const;
+/** The least height of a row and of a color for a finger, in CSS pixels. A color answers a bit around it. */
+const FINGER = { row: 44, swatch: 41 } as const;
 
 /** How large a pixel of the menus is, in CSS pixels: always whole pixels of the device, so it is sharp. */
 export function pixelOf(

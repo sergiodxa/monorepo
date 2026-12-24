@@ -31,7 +31,10 @@ const STONE = ["#0a0818", "#2c3270", "#3c4690"] as const;
 namespace Figure {
 	export interface Props {
 		pictures: HeroPictures;
-		/** How many pixels of the letters each of the drawing's takes. */
+		/**
+		 * How many pixels of the letters each of the drawing's takes. A page with less room draws it
+		 * smaller with `--figure-scale`.
+		 */
 		scale: number;
 		turns?: boolean;
 	}
@@ -101,9 +104,15 @@ export function Figure(handle: Handle<Figure.Props>) {
 				width={STAND.width}
 				height={STAND.height}
 				aria-hidden="true"
-				style={{ inlineSize: px(STAND.width * scale), blockSize: px(STAND.height * scale) }}
+				style={{ "--scale": scale }}
 				mix={[
-					css({ display: "block", flex: "none", imageRendering: "pixelated" }),
+					css({
+						display: "block",
+						flex: "none",
+						inlineSize: `calc(${px(STAND.width)} * var(--figure-scale, var(--scale)))`,
+						blockSize: `calc(${px(STAND.height)} * var(--figure-scale, var(--scale)))`,
+						imageRendering: "pixelated",
+					}),
 					ref((node: HTMLCanvasElement) => {
 						canvas = node;
 						paint();

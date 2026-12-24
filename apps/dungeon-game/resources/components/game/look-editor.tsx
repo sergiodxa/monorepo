@@ -15,6 +15,7 @@ import type { Dye, Hairstyle, Look } from "~/app/services/game/look";
 import type { Outfit } from "~/resources/art/hero";
 
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "~/app/services/game/look";
+import { NARROW, SIDEWAYS } from "~/app/services/play/page";
 import { DYE_TONES, heroFrames, heroPalette, SWATCHES } from "~/resources/art/hero";
 
 import { Pointer, POINTER_WIDTH } from "./menu";
@@ -36,16 +37,22 @@ namespace Choice {
 		value: string;
 		/** Whether the screen opens with the focus here, on the value picked. */
 		autofocus?: boolean;
+		/** Whether its name goes beside the list on a phone held sideways. */
+		isBeside?: boolean;
 	}
 }
+
+/** How wide the names are beside their lists, with the pointer. */
+const BESIDE = 86;
 
 /** One list of choices. Its change event bubbles with the field's name and the value picked. */
 function Choice(handle: Handle<Choice.Props>) {
 	return () => {
-		let { autofocus = false, label, name, options, value } = handle.props;
+		let { autofocus = false, isBeside = false, label, name, options, value } = handle.props;
 		return (
 			<fieldset
 				aria-label={label}
+				data-beside={isBeside ? "" : undefined}
 				mix={css({
 					minInlineSize: "0",
 					margin: "0",
@@ -54,12 +61,39 @@ function Choice(handle: Handle<Choice.Props>) {
 					color: INK.quiet,
 					"&:focus-within": { color: "#ffffff", background: INK.row },
 					"&:focus-within [data-pointer]": { visibility: "visible" },
+					[NARROW]: { paddingBlockEnd: px(1) },
+					[SIDEWAYS]: { "&[data-beside]": { display: "flex", paddingBlock: px(1) } },
 				})}
 			>
-				<div aria-hidden="true" mix={css({ display: "flex" })}>
+				<div
+					aria-hidden="true"
+					mix={css({
+						display: "flex",
+						[SIDEWAYS]: {
+							"[data-beside] > &": {
+								flex: "none",
+								flexWrap: "wrap",
+								alignContent: "center",
+								inlineSize: px(BESIDE),
+								"& > [data-pointer]": { blockSize: "0" },
+							},
+						},
+					})}
+				>
 					<Pointer />
 					<span mix={css({ flex: "1" })}>{label}</span>
-					<span mix={css({ color: INK.gold })}>
+					<span
+						mix={css({
+							color: INK.gold,
+							[SIDEWAYS]: {
+								"[data-beside] &": {
+									boxSizing: "border-box",
+									inlineSize: "100%",
+									paddingInlineStart: px(POINTER_WIDTH),
+								},
+							},
+						})}
+					>
 						{options.find((option) => option.value === value)?.name}
 					</span>
 				</div>
@@ -70,6 +104,7 @@ function Choice(handle: Handle<Choice.Props>) {
 						gap: px(2),
 						marginBlockStart: px(1),
 						marginInlineStart: px(POINTER_WIDTH),
+						[SIDEWAYS]: { "[data-beside] > &": { flex: "1", alignSelf: "center", margin: "0" } },
 					})}
 				>
 					{options.map((option) => (
@@ -78,6 +113,8 @@ function Choice(handle: Handle<Choice.Props>) {
 							title={option.name}
 							mix={css({
 								position: "relative",
+								alignContent: "center",
+								minBlockSize: "var(--swatch, 0px)",
 								background: INK.well,
 								cursor: "pointer",
 								outline: `${px(1)} solid ${INK.seam}`,
@@ -93,9 +130,9 @@ function Choice(handle: Handle<Choice.Props>) {
 								aria-label={option.name}
 								mix={css({
 									position: "absolute",
-									inset: "0",
-									inlineSize: "100%",
-									blockSize: "100%",
+									inset: px(-1),
+									inlineSize: `calc(100% + ${px(2)})`,
+									blockSize: `calc(100% + ${px(2)})`,
 									margin: "0",
 									opacity: "0",
 									cursor: "pointer",
@@ -255,6 +292,7 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 			<div mix={css({ display: "grid" })}>
 				<Choice
 					name="hair"
+					isBeside
 					autofocus
 					label={t("look.hair")}
 					value={look.hair}
@@ -266,6 +304,7 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 				/>
 				<Choice
 					name="hairColor"
+					isBeside
 					label={t("look.hairColor")}
 					value={look.hairColor}
 					options={HAIR_COLORS.map((color) => ({
@@ -276,6 +315,7 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 				/>
 				<Choice
 					name="skin"
+					isBeside
 					label={t("look.skin")}
 					value={look.skin}
 					options={SKINS.map((skin) => ({
@@ -286,6 +326,7 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 				/>
 				<Choice
 					name="eyes"
+					isBeside
 					label={t("look.eyes")}
 					value={look.eyes}
 					options={EYES.map((eyes) => ({
@@ -296,6 +337,7 @@ export function LookEditor(handle: Handle<LookEditor.Props>) {
 				/>
 				<Choice
 					name="cloth"
+					isBeside
 					label={t("look.cloth")}
 					value={look.cloth}
 					options={DYES.map((dye) => ({

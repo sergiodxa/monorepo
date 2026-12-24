@@ -17,7 +17,7 @@ import type { Options } from "~/app/services/play/options";
 
 import { LANGUAGE_NAMES, LANGUAGES } from "~/app/services/play/language";
 import { LOUDEST } from "~/app/services/play/options";
-import { atMost, NARROW } from "~/app/services/play/page";
+import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 
 import { GameDialog } from "./game-dialog";
 import { ACTIONS, Button, isOnDevice } from "./hint";
@@ -43,6 +43,9 @@ const WIDTHS = { keyboard: 222, gamepad: 340, touch: 290 } as const satisfies Re
 
 /** The space between the rows of the list of controls, by how tall the buttons of each device are. */
 const ROW_GAPS = { keyboard: 0, gamepad: 3, touch: 10 } as const satisfies Record<Device, number>;
+
+/** The columns of a phone held sideways: the options with the way out under them, and the controls. */
+const SIDEWAYS_COLUMNS = `${px(190)} minmax(0, 1fr)`;
 
 /** The size of a step of the volume, with the gap after it. */
 const STEP = { width: 7, gap: 2, height: 10 } as const;
@@ -151,18 +154,29 @@ function Volume(handle: Handle<Volume.Props>) {
 	};
 }
 
-namespace LanguageRow {
+/** One of the choices of a row. */
+interface RowChoice {
+	value: string;
+	text: string;
+	/** The language of its text, when it is another than the page's. */
+	lang?: Language;
+}
+
+namespace ChoiceRow {
 	export interface Props {
 		label: string;
-		/** The language in use, picked by the player or by the browser. */
-		value: Language;
+		/** The option it changes. */
+		name: "language";
+		/** The choice in use. */
+		value: string;
+		choices: ReadonlyArray<RowChoice>;
 	}
 }
 
-/** The languages side by side, each in its own words. Left and right move between them. */
-function LanguageRow(handle: Handle<LanguageRow.Props>) {
+/** A few choices side by side, with the one in use lit. Left and right move between them. */
+function ChoiceRow(handle: Handle<ChoiceRow.Props>) {
 	return () => {
-		let { label, value } = handle.props;
+		let { choices, label, name, value } = handle.props;
 		return (
 			<fieldset
 				aria-label={label}
@@ -183,10 +197,10 @@ function LanguageRow(handle: Handle<LanguageRow.Props>) {
 					{label}
 				</span>
 				<span mix={css({ display: "flex", gap: px(4) })}>
-					{LANGUAGES.map((language) => (
+					{choices.map((choice) => (
 						<label
-							key={language}
-							lang={language}
+							key={choice.value}
+							lang={choice.lang}
 							mix={css({
 								position: "relative",
 								alignContent: "center",
@@ -200,9 +214,9 @@ function LanguageRow(handle: Handle<LanguageRow.Props>) {
 						>
 							<input
 								type="radio"
-								name="language"
-								value={language}
-								checked={language === value}
+								name={name}
+								value={choice.value}
+								checked={choice.value === value}
 								mix={css({
 									position: "absolute",
 									inset: "0",
@@ -213,7 +227,7 @@ function LanguageRow(handle: Handle<LanguageRow.Props>) {
 									cursor: "pointer",
 								})}
 							/>
-							{LANGUAGE_NAMES[language]}
+							{choice.text}
 						</label>
 					))}
 				</span>
@@ -244,66 +258,96 @@ namespace OptionsMenu {
 /** Shows the options. The page listens to their bubbling `input` and `change` events. */
 export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 	return () => {
-		let { device, fullScreenWay, id, installId, isFullScreen, isRefused, language, options, t } =
+		let { device, fullScreenWay, id, installId, isFullScreen, isRefused, options, t } =
 			handle.props;
+		let { language } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div style={{ inlineSize: atMost(WIDTHS[device]) }}>
-						<Heading id={`${id}-title`}>{t("options.title")}</Heading>
-						<div mix={css({ marginBlock: `${px(3)} ${px(5)}` })}>
-							<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
-							<Volume name="music" label={t("options.music")} value={options.music} />
-							<LanguageRow label={t("options.language")} value={language} />
-							{fullScreenWay === null ? null : (
-								<div mix={css({ marginInline: px(-4) })}>
-									<Menu>
-										{fullScreenWay === "install" ? (
-											<Choice opens={installId}>{t("options.fullScreen")}</Choice>
-										) : (
-											<Choice intent="full-screen">
-												{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
-											</Choice>
-										)}
-									</Menu>
-								</div>
-							)}
-							{isRefused ? (
-								<p role="status" mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
-									{t("options.fullScreenRefused")}
-								</p>
-							) : null}
-						</div>
-						<Heading>{t("controls.title")}</Heading>
-						<dl
-							style={{
-								gridTemplateColumns: COLUMNS[device],
-								rowGap: px(ROW_GAPS[device]),
-							}}
-							mix={css({
+					<div
+						style={{ "--width": atMost(WIDTHS[device]) }}
+						mix={css({
+							inlineSize: "var(--width)",
+							[SIDEWAYS]: {
 								display: "grid",
-								margin: `${px(2)} 0 ${px(3)}`,
-								[NARROW]: { gridTemplateColumns: `${px(44)} 1fr !important` },
-							})}
-						>
-							{ACTIONS.filter((action) => isOnDevice(action, device)).map((action) => (
-								<div key={action} mix={css({ display: "contents" })}>
-									<dt mix={css({ display: "flex", blockSize: px(13) })}>
-										<Button
-											action={action}
-											device={device}
-											stick={t(action === "aim" ? "magic.controls.stick" : "controls.stick")}
-										/>
-									</dt>
-									<dd mix={css({ margin: "0", color: INK.quiet })}>
-										{action === "spells" || action === "aim"
-											? t(`magic.controls.${action}`)
-											: t(`controls.${action}`)}
-									</dd>
-								</div>
-							))}
-						</dl>
-						<div mix={css({ marginInline: px(-4) })}>
+								gridTemplate: `"options controls" 1fr "leave controls" auto / ${SIDEWAYS_COLUMNS}`,
+								columnGap: px(14),
+								inlineSize: atMost(400),
+							},
+						})}
+					>
+						<div mix={css({ gridArea: "options" })}>
+							<Heading id={`${id}-title`}>{t("options.title")}</Heading>
+							<div mix={css({ marginBlock: `${px(3)} ${px(5)}` })}>
+								<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
+								<Volume name="music" label={t("options.music")} value={options.music} />
+								<ChoiceRow
+									name="language"
+									label={t("options.language")}
+									value={language}
+									choices={LANGUAGES.map((lang) => ({
+										value: lang,
+										text: LANGUAGE_NAMES[lang],
+										lang,
+									}))}
+								/>
+								{fullScreenWay === null ? null : (
+									<div mix={css({ marginInline: px(-4) })}>
+										<Menu>
+											{fullScreenWay === "install" ? (
+												<Choice opens={installId}>{t("options.fullScreen")}</Choice>
+											) : (
+												<Choice intent="full-screen">
+													{t(isFullScreen ? "options.leaveFullScreen" : "options.fullScreen")}
+												</Choice>
+											)}
+										</Menu>
+									</div>
+								)}
+								{isRefused ? (
+									<p role="status" mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
+										{t("options.fullScreenRefused")}
+									</p>
+								) : null}
+							</div>
+						</div>
+						<div mix={css({ gridArea: "controls" })}>
+							<Heading>{t("controls.title")}</Heading>
+							<dl
+								style={{ "--columns": COLUMNS[device], "--gap": px(ROW_GAPS[device]) }}
+								mix={css({
+									display: "grid",
+									gridTemplateColumns: "var(--columns)",
+									rowGap: "var(--gap)",
+									margin: `${px(2)} 0 ${px(3)}`,
+									[NARROW]: { gridTemplateColumns: `${px(44)} 1fr`, rowGap: px(3) },
+									[SIDEWAYS]: {
+										gridTemplateColumns: "max-content 1fr",
+										columnGap: px(8),
+										rowGap: px(2),
+										marginBlockEnd: "0",
+									},
+								})}
+							>
+								{ACTIONS.filter((action) => isOnDevice(action, device)).map((action) => (
+									<div key={action} mix={css({ display: "contents" })}>
+										<dt mix={css({ display: "flex", blockSize: px(13) })}>
+											<Button
+												action={action}
+												device={device}
+												stick={t(action === "aim" ? "magic.controls.stick" : "controls.stick")}
+											/>
+										</dt>
+										<dd mix={css({ margin: "0", color: INK.quiet })}>
+											{action === "spells" || action === "aim"
+												? t(`magic.controls.${action}`)
+												: t(`controls.${action}`)}
+										</dd>
+									</div>
+								))}
+							</dl>
+						</div>
+						<div mix={css({ gridArea: "leave", marginInline: px(-4) })}>
 							<Menu>
 								<Choice closes={id}>{t("options.back")}</Choice>
 							</Menu>

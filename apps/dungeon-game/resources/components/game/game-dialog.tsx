@@ -13,6 +13,7 @@ import { css, on } from "remix/component";
 import { atMost, SAFE } from "~/app/services/play/page";
 
 import { Choice, Menu } from "./menu";
+import { More } from "./more";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
 
@@ -30,7 +31,7 @@ namespace GameDialog {
 
 /**
  * Shows the dialog in the middle of the page, on a whole pixel so no letter is blurred. One taller than
- * the page scrolls.
+ * the page scrolls, with a sign over its edge while there is more below.
  */
 export function GameDialog(handle: Handle<GameDialog.Props>) {
 	return () => {
@@ -67,6 +68,7 @@ export function GameDialog(handle: Handle<GameDialog.Props>) {
 				]}
 			>
 				{children}
+				<More />
 			</dialog>
 		);
 	};
