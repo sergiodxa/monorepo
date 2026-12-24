@@ -53,7 +53,7 @@ When a number has to be worked out, or a page needs another table, add it to the
 - Rioplatense Spanish uses `vos` and is written, not translated: the same facts in the same order, in sentences a person from Buenos Aires would say. Use the game's own words, from `resources/locales/es.ts`.
 - Check every claim in the code. `docs/simulation-rules.md` and `docs/world-model.md` say how each system works, and the code wins when they disagree.
 
-The useful tags here are `<notice kind="tip">`, `<cards pages={[…]} />`, `<page-list category="Homes" columns={["cost"]} />`, `<collapsible>` and `<tabs>`. A table cell keeps a link with other words by writing `\|` for its bar.
+The useful tags here are `<notice kind="tip">`, `<cards pages={[…]} />`, `<page-list category="Homes" columns={["cost"]} />`, `<sortable>` around a table, `<collapsible>` and `<tabs>`. A table cell keeps a link with other words by writing `\|` for its bar.
 
 ## Check it
 

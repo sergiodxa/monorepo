@@ -18,7 +18,6 @@ const MENU = [
 	"guides/first-city",
 	"city/buildings",
 	"city/development",
-	"services/water",
 	"people/population",
 	"economy/companies",
 	"government/governments",
