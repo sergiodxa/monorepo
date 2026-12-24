@@ -11,7 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Errand } from "~/app/services/game/beginning";
+import type { Goal } from "~/app/services/game/beginning";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal } from "~/app/services/play/journal";
 
@@ -115,7 +115,7 @@ namespace JournalMenu {
 		/** Whether a cheat was ever used in the playthrough. */
 		hasCheated?: boolean;
 		/** What a new character has to do next. */
-		errand?: Errand | null;
+		errand?: Goal | null;
 	}
 }
 

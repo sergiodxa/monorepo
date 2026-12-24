@@ -22,6 +22,7 @@ import { ErrandLine } from "./errand";
 import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
+import { ARRIVAL_SCREEN } from "./screens/arrival";
 import { BLESSING_SCREEN } from "./screens/blessing";
 import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
@@ -66,6 +67,7 @@ const SCREENS: ReadonlyArray<Screen> = [
 	ENCOUNTER_SCREEN,
 	TRADE_SCREEN,
 	CHEST_SCREEN,
+	ARRIVAL_SCREEN,
 	GOD_SCREEN,
 	GIFT_SCREEN,
 	WELCOME_SCREEN,

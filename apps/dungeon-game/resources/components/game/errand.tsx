@@ -11,7 +11,7 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Errand } from "~/app/services/game/beginning";
+import type { Goal } from "~/app/services/game/beginning";
 
 import { SAFE, SIDEWAYS } from "~/app/services/play/page";
 
@@ -22,7 +22,7 @@ namespace ErrandLine {
 	export interface Props {
 		t: I18n["t"];
 		/** What is still to be done, or null to show nothing. */
-		errand: Errand | null;
+		errand: Goal | null;
 	}
 }
 

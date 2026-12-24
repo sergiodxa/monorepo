@@ -12,7 +12,7 @@ import type { Result } from "@sdxc/result";
 
 import { createRandom } from "@sdxc/random";
 
-import type { Errand, Gift, Welcome } from "./beginning";
+import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
 import type { BankId } from "./economy/state";
@@ -58,7 +58,7 @@ import type { Practice } from "./yard";
 
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
-import { errandOf, giveGift } from "./beginning";
+import { errandOf, giveGift, goalOf } from "./beginning";
 import {
 	answer,
 	clockOf,
@@ -551,6 +551,11 @@ export class Game {
 	/** What a new character has to do before anything else, or null once they are registered. */
 	get errand(): Errand | null {
 		return errandOf(this.progress);
+	}
+
+	/** What the player is pointed at next, or null down in the dungeon and once they know their way. */
+	get goal(): Goal | null {
+		return this.place === "floor" ? null : goalOf(this.progress);
 	}
 
 	/** Ends the scene of the god's gift, and lets the game go on. */

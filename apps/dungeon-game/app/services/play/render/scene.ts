@@ -24,6 +24,8 @@ export interface Scene {
 	effects: Effects;
 	/** The spells refused a moment ago. */
 	signs: MagicSigns;
+	/** The name on the door of each place of the town, in the player's language. */
+	names: Readonly<Record<string, string>>;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

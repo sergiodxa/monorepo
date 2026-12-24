@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Errand } from "~/app/services/game/beginning";
+import type { Goal } from "~/app/services/game/beginning";
 import type { Speech } from "~/app/services/game/types";
 
 import type { Corner } from "./clearing";
@@ -45,7 +45,7 @@ export interface Moment {
 	raised: boolean;
 	device: Device;
 	/** What a new character has to do next, while nobody talks and no screen is open. */
-	errand: Errand | null;
+	errand: Goal | null;
 	/** The control being taught. */
 	lesson: Lesson | null;
 	/** The corner for the line at the bottom; null while something moves through both. */
@@ -130,8 +130,7 @@ export class Overlay {
 			speech,
 			raised: speech !== null && (this.shown.speech === null ? isLow : this.shown.raised),
 			device: input.device,
-			errand:
-				status === "playing" && speech === null && frontMenu() === null ? engine.errand : null,
+			errand: status === "playing" && speech === null && frontMenu() === null ? engine.goal : null,
 			lesson,
 			corner: this.#cornerNow(),
 			silent: sounds.blocked && !settings.isSilenced,

@@ -30,7 +30,7 @@ export function JournalView(handle: Handle<ScreenProps>) {
 				seed={seed}
 				isHardcore={progress.world?.hardcore === true}
 				hasCheated={progress.cheats.used}
-				errand={play.engine.errand}
+				errand={play.engine.goal}
 			/>
 		);
 	};

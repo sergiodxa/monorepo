@@ -20,6 +20,9 @@ export const TITLE_ID = "title-screen";
 /** The screen that stops the game, which also opens when the player goes to another window. */
 export const PAUSE_ID = "pause-menu";
 
+/** The window that tells a new character what their first day is made of. */
+export const ARRIVAL_ID = "arrival-window";
+
 /** What the component of a screen receives. It renders the dialog with that id, or nothing. */
 export interface ScreenProps {
 	id: string;

@@ -19,7 +19,7 @@ import { createWardrobe } from "~/resources/art/artwork";
 import type { Play } from "./play";
 
 import { LESSONS } from "./lessons";
-import { TITLE_ID } from "./screen";
+import { ARRIVAL_ID, TITLE_ID } from "./screen";
 
 /** The entrance of one page. */
 export class Entrance {
@@ -81,13 +81,13 @@ export class Entrance {
 		if (this.draft === null) return;
 		let { look } = this.draft;
 		this.draft = null;
-		let { notices, playthrough, run, settings } = this.#play;
+		let { playthrough, run, screens, settings } = this.#play;
 		let { seed, skips, world } = await run.create();
 		settings.remember(skips ? LESSONS : settings.teacher.learned);
 		this.#play.openPlaythrough(new Game(seed, newProgress({ world })), look);
 		playthrough.save();
 		this.enter();
-		notices.say(() => settings.t("notices.altars"));
+		void screens.open(ARRIVAL_ID);
 	}
 
 	/** Leaves the playthrough, which goes back to how it was saved, for the title. */

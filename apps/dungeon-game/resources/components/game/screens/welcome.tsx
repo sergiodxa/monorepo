@@ -13,6 +13,7 @@ import { css } from "remix/component";
 
 import type { Welcome } from "~/app/services/game/beginning";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
+import type { Drawing } from "~/resources/art/item";
 
 import { BAGS } from "~/app/services/game/balance";
 import { atMost, SIDEWAYS } from "~/app/services/play/page";
@@ -27,6 +28,29 @@ import { Token } from "../item-icon";
 import { LateChoice } from "../late-choice";
 import { Heading, INK, Panel } from "../panel";
 import { px } from "../pixel-icon";
+
+/** The key of the character's home, as tall and wide as the other icons. */
+const HOME_KEY: Drawing = {
+	palette: { o: "#241410", y: "#ffd35a", w: "#fff6cc", d: "#c08030" },
+	grid: [
+		"................",
+		"..ooooo.........",
+		".owyyyyo........",
+		"owyooodyo.......",
+		"oyo...oyo.......",
+		"oyo...oyo.......",
+		"oyyooodyo.......",
+		".oyyyydyyo......",
+		"..oooooyydo.....",
+		".......oyydo....",
+		"........oyydo...",
+		".........oyydo..",
+		"........oydyydo.",
+		".........oo.odyo",
+		".............oo.",
+		"................",
+	],
+};
 
 /** The dialog of the welcome. */
 const WELCOME_ID = "welcome-window";
@@ -91,12 +115,15 @@ export function WelcomeWindow(handle: Handle<WelcomeWindow.Props>) {
 										<span>{t("jobs.due", { day: job.due })}</span>
 									</span>
 								</Given>
+								<Given icon={HOME_KEY} name={t("beginning.welcome.key")} order={3} isWide>
+									{t("beginning.welcome.home")}
+								</Given>
 							</ul>
 							<p mix={css({ margin: `0 0 ${px(5)}`, color: INK.gold })}>
 								{t("beginning.welcome.job")}
 							</p>
 						</div>
-						<LateChoice wait={4 * GIVEN_STEP}>{t("beginning.welcome.leave")}</LateChoice>
+						<LateChoice wait={5 * GIVEN_STEP}>{t("beginning.welcome.leave")}</LateChoice>
 					</div>
 				</Panel>
 			</GameDialog>

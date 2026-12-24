@@ -28,6 +28,7 @@ import { drawAimed } from "./aim";
 import { drawPrimed, drawPrizeGlint, drawSights, drawWard, drawWoven, prizeOf } from "./favors";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
 import { curveOf, Greens, HUD_CURVE } from "./greens";
+import { drawBoards, drawGuide } from "./guide";
 import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
 import { drawCrystals } from "./loot";
@@ -184,6 +185,7 @@ export class Renderer {
 		if (game.place === "floor") drawDark(brush, scene, origin, sights);
 		else drawDaylight(brush, scene, origin);
 		context.translate(origin.x, origin.y);
+		drawBoards(brush, scene, origin);
 		drawTrailGlint(brush, scene);
 		drawSights(brush, scene);
 		drawPrizeGlint(brush, scene);
@@ -193,6 +195,7 @@ export class Renderer {
 		drawAimed(brush, scene);
 		drawHeroSigns(brush, scene);
 		context.translate(-origin.x, -origin.y);
+		drawGuide(brush, scene, origin);
 		drawNotices(brush, scene, origin, this.#panelsOf(game));
 	}
 

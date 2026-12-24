@@ -14,6 +14,7 @@ import { readyProgress } from "../../test/game";
 import type { BuildingId, GodId, Progress } from "./types";
 
 import { BAGS, BELT } from "./balance";
+import { goalOf } from "./beginning";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { speciesOn } from "./foes/parties";
 import { GIFTS } from "./gifts";
@@ -261,4 +262,19 @@ test("a playthrough saved between the god and the Guild goes on from there", asy
 
 	expect(game).toMatchObject({ place: "home", errand: "guild" });
 	expect(game.progress.gear.right).toMatchObject({ type: "weapon", weapon: "hammer" });
+});
+
+test("the player is pointed at the god, the Guild, the dungeon and their home, in that order", () => {
+	let progress = newProgress();
+	expect(goalOf(progress)).toBe("god");
+	progress.god = "tyr";
+	expect(goalOf(progress)).toBe("guild");
+	progress.registered = true;
+	expect(goalOf(progress)).toBe("dungeon");
+	progress.deepest = 1;
+	expect(goalOf(progress)).toBeNull();
+	progress.pending.strength = 4;
+	expect(goalOf(progress)).toBe("home");
+	progress.attributes.strength = 4;
+	expect(goalOf(progress)).toBeNull();
 });

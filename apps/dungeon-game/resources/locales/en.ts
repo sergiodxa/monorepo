@@ -65,6 +65,17 @@ export default {
 		open: "Open the game from its new icon.",
 		note: "It opens without Safari's bars. The game you have here stays in Safari, and the app starts a new one.",
 	},
+	/** The names on the doors of the town. */
+	places: {
+		home: "Your home",
+		guild: "Guild",
+		church: "Church",
+		smith: "Smithy",
+		shop: "Shop",
+		bank: "Bank",
+		workshop: "Workshop",
+		dungeon: "Dungeon",
+	},
 	prompts: {
 		bed: "Sleep until tomorrow",
 		statue: "Pray to {$god}",
@@ -408,12 +419,35 @@ export default {
 				".input {$count :number}\n.match $count\none {{{$count} potion}}\n* {{{$count} potions}}",
 			belt: "Already on your belt.",
 			job: "Your first job, already accepted. Hand it in here, at this counter.",
+			key: "The key to your home",
+			home: "Across the square, to the south. It is where you sleep, pray and keep your things.",
 			leave: "Done",
+		},
+		/** What a new character reads before anything else. */
+		arrival: {
+			title: "Your first day",
+			god: {
+				name: "Choose a god",
+				about:
+					"Right here, in the church. Each altar belongs to one, who gives you something to fight with.",
+			},
+			guild: {
+				name: "Register at the Guild",
+				about: "It is next to the dungeon. Nobody goes down without it.",
+			},
+			dungeon: {
+				name: "Go down to the dungeon",
+				about: "Gather crystals, come back to sell them and rest at your home.",
+			},
+			home: "The golden arrow shows what comes next.",
+			go: "Got it",
 		},
 		/** What a new character has to do next. */
 		errands: {
 			god: "Choose a god at one of the altars",
 			guild: "Register at the Guild, next to the dungeon",
+			dungeon: "Go down to the dungeon",
+			home: "Go back home and pray",
 		},
 		next: "What comes next: {$errand}.",
 	},

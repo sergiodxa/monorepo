@@ -64,6 +64,17 @@ export default {
 		open: "Abrí el juego desde su ícono nuevo.",
 		note: "Se abre sin las barras de Safari. La partida que tenés acá queda en Safari, y la app empieza una nueva.",
 	},
+	/** The names on the doors of the town. */
+	places: {
+		home: "Tu casa",
+		guild: "Gremio",
+		church: "Iglesia",
+		smith: "Herrería",
+		shop: "Tienda",
+		bank: "Banco",
+		workshop: "Taller",
+		dungeon: "Dungeon",
+	},
 	prompts: {
 		bed: "Dormir hasta mañana",
 		statue: "Rezarle a {$god}",
@@ -410,12 +421,34 @@ export default {
 				".input {$count :number}\n.match $count\none {{{$count} poción}}\n* {{{$count} pociones}}",
 			belt: "Ya en tu cinturón.",
 			job: "Tu primer trabajo, ya aceptado. Se entrega acá, en este mostrador.",
+			key: "La llave de tu casa",
+			home: "Cruzando la plaza, hacia el sur. Ahí dormís, rezás y guardás tus cosas.",
 			leave: "Listo",
+		},
+		/** What a new character reads before anything else. */
+		arrival: {
+			title: "Tu primer día",
+			god: {
+				name: "Elegí un dios",
+				about: "Acá mismo, en la iglesia. Cada altar es de uno, y te da con qué pelear.",
+			},
+			guild: {
+				name: "Registrate en el Gremio",
+				about: "Está al lado del dungeon. Sin eso, nadie baja.",
+			},
+			dungeon: {
+				name: "Bajá al dungeon",
+				about: "Juntá cristales, volvé a venderlos y descansá en tu casa.",
+			},
+			home: "La flecha dorada te marca lo próximo.",
+			go: "Entendido",
 		},
 		/** What a new character has to do next. */
 		errands: {
 			god: "Elegí un dios en uno de los altares",
 			guild: "Registrate en el Gremio, al lado del dungeon",
+			dungeon: "Bajá al dungeon",
+			home: "Volvé a tu casa y rezá",
 		},
 		next: "Lo próximo: {$errand}.",
 	},

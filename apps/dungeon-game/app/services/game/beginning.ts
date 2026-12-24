@@ -19,10 +19,27 @@ import { beltRoom } from "./trade";
 /** What a new character has to do next: choose a god, or register at the Guild. */
 export type Errand = "god" | "guild";
 
+/** What the game points at next: the errands, the first way down, and the home to rest and pray in. */
+export type Goal = Errand | "dungeon" | "home";
+
 /** What a character has to do before anything else, or null for whoever has already begun. */
-export function errandOf({ god, registered }: Progress): Errand | null {
+export function errandOf({ god, registered }: Pick<Progress, "god" | "registered">): Errand | null {
 	if (registered) return null;
 	return god === null ? "god" : "guild";
+}
+
+/**
+ * What the player is pointed at, until the character has prayed for the first time: from then on they
+ * know the whole round of a day, and there is nothing to point at.
+ */
+export function goalOf(
+	progress: Pick<Progress, "attributes" | "deepest" | "god" | "pending" | "registered">,
+): Goal | null {
+	let errand = errandOf(progress);
+	if (errand !== null) return errand;
+	if (Object.values(progress.attributes).some((points) => points > 0)) return null;
+	if (progress.deepest === 0) return "dungeon";
+	return Object.values(progress.pending).some((points) => points > 0) ? "home" : null;
 }
 
 /** One piece of a gift, and where the character finds it. */

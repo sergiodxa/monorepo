@@ -24,6 +24,7 @@ import { jobName } from "~/app/services/play/trade-offers";
 
 import { ErrandLine } from "../errand";
 
+import { ArrivalWindow } from "./arrival";
 import { GiftWindow } from "./gift";
 import { WelcomeWindow } from "./welcome";
 
@@ -69,15 +70,26 @@ describe.each(LANGUAGES)("in %s", (language) => {
 		expect(words).toContain(translate("beginning.welcome.potions", { count: 2 }));
 		expect(words).toContain(jobName(translate, WELCOME.job.goal));
 		expect(words).toContain("60");
+		expect(words).toContain(translate("beginning.welcome.key"));
 		expect(words).toContain(translate("jobs.due", { day: 4 }));
 		expect(words).not.toMatch(/[a-z]\.[a-z]|\{\$/);
 	});
 
-	test.each(["god", "guild"] as const)("the errand of the %s is written", async (errand) => {
-		expect(await read(<ErrandLine t={translate} errand={errand} />)).toContain(
-			translate(`beginning.errands.${errand}`),
-		);
+	test("the first window tells the steps of the day", async () => {
+		let words = await read(<ArrivalWindow id="w" t={translate} />);
+		for (let step of ["god", "guild", "dungeon"] as const)
+			expect(words).toContain(translate(`beginning.arrival.${step}.name`));
+		expect(words).not.toMatch(/[a-z]\.[a-z]|\{\$/);
 	});
+
+	test.each(["god", "guild", "dungeon", "home"] as const)(
+		"the errand of the %s is written",
+		async (errand) => {
+			expect(await read(<ErrandLine t={translate} errand={errand} />)).toContain(
+				translate(`beginning.errands.${errand}`),
+			);
+		},
+	);
 });
 
 test("a piece says which hand has it, or where it was put away", async () => {

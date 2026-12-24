@@ -42,6 +42,7 @@ import { Notices } from "./notices";
 import { wantsVibration } from "./options";
 import { Overlay } from "./overlay";
 import { fitPage, holdStill } from "./page";
+import { placeNames } from "./place-names";
 import { Playthrough } from "./playthrough";
 import { noteSpells } from "./render/aftermath";
 import { Renderer } from "./render/frame";
@@ -315,6 +316,17 @@ export class Play {
 			settings: { tricks },
 			signs,
 		} = this;
-		renderer?.draw({ game: engine, artwork, wardrobe, effects, signs, isTouch, tricks, time });
+		let names = placeNames(this.t);
+		renderer?.draw({
+			game: engine,
+			artwork,
+			wardrobe,
+			effects,
+			signs,
+			names,
+			isTouch,
+			tricks,
+			time,
+		});
 	}
 }
