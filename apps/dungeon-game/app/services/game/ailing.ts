@@ -41,3 +41,8 @@ export function ail(hero: Ailing, seconds: number): { burnt: number; poisoned: n
 	hero.slowed = Math.max(0, hero.slowed - seconds);
 	return { burnt, poisoned };
 }
+
+/** Clears everything a hit left on the character, as happens once they are out of the dungeon. */
+export function cure(hero: Ailing): void {
+	Object.assign(hero, { burning: 0, poisoned: 0, slowed: 0, venom: 0 });
+}

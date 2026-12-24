@@ -269,6 +269,23 @@ describe("a trip", () => {
 	});
 });
 
+test.each([
+	["on a paid trip", (game: Game) => game.travelTo(0)],
+	["with a return stone", (game: Game) => game.recall()],
+])("poison, fire and cold stay below when the character leaves %s", (_, leave) => {
+	let progress = progressWith();
+	progress.belt.stones = 1;
+	let game = new Game(3, progress);
+	goDown(game);
+	let healthy = game.effects.speed;
+	Object.assign(game.hero, { burning: 2, poisoned: 3, slowed: 2, venom: 5 });
+	leave(game);
+
+	expect(game.place).toBe("town");
+	expect(game.hero).toMatchObject({ burning: 0, poisoned: 0, slowed: 0, venom: 0 });
+	expect(game.effects.speed).toBeCloseTo(healthy, 5);
+});
+
 describe("what stirs below", () => {
 	test("an outbreak fills the rooms with one species, and ends with its last foe", () => {
 		let progress = progressWith({}, { stirrings: [stirring({})] });

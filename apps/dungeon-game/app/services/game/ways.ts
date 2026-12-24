@@ -11,6 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 import type { Game } from "./engine";
 import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
+import { cure } from "./ailing";
 import { FIXED_STEP } from "./balance";
 import { enterRoom } from "./below";
 import { restedFor } from "./days";
@@ -275,6 +276,7 @@ export class Ways {
 		game.arrows = [];
 		game.magic.leave();
 		game.travel = null;
+		cure(game.hero);
 		let { carried } = game;
 		game.progress.crystals += carried;
 		game.carried = 0;
