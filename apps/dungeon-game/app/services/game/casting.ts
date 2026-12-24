@@ -39,7 +39,7 @@ export function magicOf(
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */
 function strike(game: Game, foe: Foe, blow: Blow): boolean {
 	if (foe.isDummy === true) {
-		hitDummy(game, foe);
+		hitDummy(game, foe, blow.push);
 		return true;
 	}
 	let { bite, hit, push, spell, stagger } = blow;

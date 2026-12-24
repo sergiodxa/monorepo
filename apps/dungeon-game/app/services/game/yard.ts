@@ -14,6 +14,7 @@ import type { Controls, Foe, Room, Vector } from "./types";
 
 import { FIXED_STEP, YARD } from "./balance";
 import { stepMagic } from "./casting";
+import { directionTo } from "./combat";
 import { TILE } from "./floor";
 import { stepArrows } from "./foes";
 import { createFoe } from "./foes/create";
@@ -22,8 +23,8 @@ import { stageOf } from "./homes";
 import { stepPeople } from "./people";
 import { dummySpot, yardAt } from "./town";
 
-/** Seconds since each dummy was last hit. */
-const HIT = new WeakMap<Foe, number>();
+/** The last hit of each dummy: the seconds since it landed, and the way it pushed. */
+const HIT = new WeakMap<Foe, { time: number; push: Vector }>();
 
 /** What the character had when they came into the yard, to give it back. */
 export interface Practice {
@@ -75,21 +76,35 @@ export function stepPractice(
 	stepArrows(game, FIXED_STEP);
 	stepPeople(game, strolls, FIXED_STEP);
 	for (let foe of game.room.foes) {
-		let time = HIT.get(foe);
-		if (time !== undefined) HIT.set(foe, time + FIXED_STEP);
+		let hit = HIT.get(foe);
+		if (hit !== undefined) hit.time += FIXED_STEP;
 	}
 }
 
-/** Lands a hit on the dummy, which sways and stays where it is. */
-export function hitDummy(game: Game, dummy: Foe): void {
-	HIT.set(dummy, 0);
+/**
+ * Lands a hit on the dummy, which sways and stays where it is. One that comes from every side at once
+ * pushes it away from the character.
+ */
+export function hitDummy(game: Game, dummy: Foe, { x, y }: Vector): void {
+	let push = x === 0 && y === 0 ? directionTo(game.hero, dummy) : { x, y };
+	HIT.set(dummy, { time: 0, push });
 	game.emit("dummy", dummy);
 }
 
-/** How the dummy stands: 0 still, 1 just hit, and 2 coming back. */
-export function dummyMoment({ room }: Pick<Game, "room">): 0 | 1 | 2 {
+/** The last hit of the dummy of a room, or undefined before any. */
+function lastHit({ room }: Pick<Game, "room">): { time: number; push: Vector } | undefined {
 	let dummy = room.foes.find(({ isDummy }) => isDummy === true);
-	let time = dummy === undefined ? Infinity : (HIT.get(dummy) ?? Infinity);
+	return dummy === undefined ? undefined : HIT.get(dummy);
+}
+
+/** The way the last hit pushed the dummy, of any length, or null before any. */
+export function dummyPush(game: Pick<Game, "room">): Vector | null {
+	return lastHit(game)?.push ?? null;
+}
+
+/** How the dummy stands: 0 still, 1 just hit, and 2 coming back. */
+export function dummyMoment(game: Pick<Game, "room">): 0 | 1 | 2 {
+	let time = lastHit(game)?.time ?? Infinity;
 	if (time < YARD.sways) return 1;
 	return time < YARD.sways + YARD.returns ? 2 : 0;
 }

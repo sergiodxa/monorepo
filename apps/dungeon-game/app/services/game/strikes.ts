@@ -178,7 +178,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
  */
 export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (foe.isDummy === true) {
-		hitDummy(game, foe);
+		hitDummy(game, foe, hit.direction);
 		return;
 	}
 	if (isBeaten(foe)) return;

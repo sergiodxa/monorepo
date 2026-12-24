@@ -146,7 +146,7 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	let isOutside = arrow.x < 0 || arrow.y < 0 || arrow.x > columns * TILE || arrow.y > rows * TILE;
 	let dummy = dummyAt(game.room, arrow.x, arrow.y);
 	if (dummy !== undefined) {
-		game.strikeFoe(dummy, { power: arrow.power, direction: directionTo(arrow, dummy) });
+		game.strikeFoe(dummy, { power: arrow.power, direction: arrow.velocity });
 		return false;
 	}
 	if (shot.range <= 0 || isOutside || isWall(game.room, arrow.x, arrow.y)) return false;

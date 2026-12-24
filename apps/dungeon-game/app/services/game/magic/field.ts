@@ -324,7 +324,7 @@ export class SpellField {
 			bolt.x < 0 || bolt.y < 0 || bolt.x > columns * TILE || bolt.y > rows * TILE || bolt.left <= 0;
 		if (outside) return false;
 		let dummy = dummyAt(world.room, bolt.x, bolt.y);
-		if (dummy !== undefined) this.strike(world, cast, dummy);
+		if (dummy !== undefined) this.strike(world, cast, dummy, { away: velocity });
 		if (isSolid(world.room, bolt.x, bolt.y)) {
 			this.#impact(world, bolt);
 			return false;

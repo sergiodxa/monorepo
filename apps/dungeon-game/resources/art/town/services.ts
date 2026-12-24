@@ -200,11 +200,30 @@ function drawLift(): Sketch {
 	return ground(outline(sketch), 48, 117, 46, 7);
 }
 
-/** How far the dummy leans in each of its moments: still, hit, and coming back. */
-const DUMMY_LEANS = [0, 7, -3] as const;
+/**
+ * How far to the right the dummy leans in each of its drawings: still, hit toward the right and coming
+ * back from there, and the same two toward the left. Each side is drawn, so its light stays in place.
+ */
+const DUMMY_LEANS = [0, 7, -3, -7, 3] as const;
 
-/** How many moments the dummy has. */
+/** How many drawings the dummy has. */
 export const DUMMY_FRAMES = DUMMY_LEANS.length;
+
+/** The drawings of the dummy when it is hit and when it comes back, by where the blow pushes it. */
+const SWAYS = { right: [1, 2], left: [3, 4], along: [4, 2] } as const;
+
+/**
+ * The drawing of the dummy at a moment: 0 still, 1 just hit and 2 coming back. It leans away from a blow
+ * from the side, and only shakes with one from above or below.
+ */
+export function dummyFrame(moment: 0 | 1 | 2, push: { x: number; y: number } | null): number {
+	if (moment === 0) return 0;
+	let sway: keyof typeof SWAYS = "along";
+	if (push !== null && Math.abs(push.x) >= Math.abs(push.y) && push.x !== 0) {
+		sway = push.x > 0 ? "right" : "left";
+	}
+	return SWAYS[sway][moment - 1]!;
+}
 
 /** A dummy of sacks and straw on a post, with a target on its chest. */
 function drawDummy(lean: number): Sketch {

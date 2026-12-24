@@ -31,7 +31,7 @@ export interface StandPicture extends Pick<Stand, "foot" | "from" | "to"> {
 	picture: Picture;
 	/** What is drawn over it while its lamps and windows are lit. */
 	lit: ReadonlyArray<LitTile>;
-	/** The dummy of the yard at each of its moments: still, hit and coming back. */
+	/** Every drawing of the dummy of the yard, for `dummyFrame` to choose from. */
 	moments?: ReadonlyArray<Picture>;
 }
 

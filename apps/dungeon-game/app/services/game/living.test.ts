@@ -29,7 +29,7 @@ import { stageOf } from "./homes";
 import { readSave } from "./save";
 import { dummySpot } from "./town";
 import { sellCrystals } from "./trade";
-import { dummyMoment } from "./yard";
+import { dummyMoment, dummyPush } from "./yard";
 
 /** A playthrough with something changed, and part of its economy. */
 function progressWith(
@@ -389,6 +389,28 @@ describe("the yard", () => {
 
 		goIn(game, "guild");
 		expect(game.magic.mana).toBe(mana);
+	});
+
+	test.each([
+		["a blow", "long-sword", { attack: true }],
+		["an arrow", "bow", { attack: true }],
+		["a spell", "long-sword", { spells: [true] }],
+	] as const)("pushes the dummy away from %s, from either side", (_, weapon, buttons) => {
+		for (let side of [-1, 1]) {
+			let game = practice("mansion", weapon);
+			let dummy = dummySpot("mansion")!;
+			let facing = side === -1 ? ("right" as const) : ("left" as const);
+			Object.assign(game.hero, { x: dummy.x + side * (TILE + 2), y: dummy.y - 6, facing });
+			expect(isWall(game.room, game.hero.x, game.hero.y)).toBe(false);
+			hold(game, {});
+			expect(dummyPush(game)).toBeNull();
+			hold(game, { ...buttons, spells: "spells" in buttons ? [true] : [] }, 0.8);
+			hold(game, {}, 0.6);
+
+			let push = dummyPush(game)!;
+			expect(Math.sign(push.x)).toBe(-side);
+			expect(Math.abs(push.x)).toBeGreaterThan(Math.abs(push.y));
+		}
 	});
 
 	test("puts the weapons away in the street", () => {

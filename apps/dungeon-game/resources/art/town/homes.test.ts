@@ -16,7 +16,7 @@ import type { LotId } from "./homes";
 
 import { layLot, layYard } from "./homes";
 import { TOWN_PALETTE } from "./palette";
-import { DUMMY_FRAMES, SERVICE_TILES } from "./services";
+import { DUMMY_FRAMES, dummyFrame, SERVICE_TILES } from "./services";
 import { TOWN_TILES } from "./tiles";
 
 const TILES = TOWN_TILES;
@@ -62,4 +62,15 @@ test.each([
 	expect(missing).toEqual([]);
 	expect(stand.to.y).toBeLessThanOrEqual((building.row + building.rows) * TILE);
 	expect(stand.to.x).toBeLessThanOrEqual((building.column + building.columns + 1) * TILE);
+});
+
+test("the dummy leans away from a blow from the side, and shakes with one from above or below", () => {
+	let sway = (x: number, y: number) => [dummyFrame(1, { x, y }), dummyFrame(2, { x, y })];
+
+	expect(dummyFrame(0, { x: 1, y: 0 })).toBe(0);
+	expect(sway(1, 0.4)).toEqual([1, 2]);
+	expect(sway(-1, 0.4)).toEqual([3, 4]);
+	expect(sway(0.3, 1)).toEqual([4, 2]);
+	expect(sway(0.3, -1)).toEqual([4, 2]);
+	expect(dummyFrame(1, null)).toBe(4);
 });
