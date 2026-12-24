@@ -16,6 +16,11 @@ export const STRATUM_IDS = ["caves", "forest", "ruins", "forge", "frozen"] as co
 /** A stratum. */
 export type StratumId = (typeof STRATUM_IDS)[number];
 
+/** The stratum with a name that comes from outside, or null when the dungeon has none called that. */
+export function stratumNamed(name: unknown): StratumId | null {
+	return STRATUM_IDS.find((id) => id === name) ?? null;
+}
+
 /** A light that something of a stratum gives. */
 export interface Glow {
 	/** What it opens in the dark, by the units from its middle. */

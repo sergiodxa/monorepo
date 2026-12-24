@@ -22,6 +22,7 @@ import {
 	renderLoop,
 	renderTheme,
 	scores,
+	themeNamed,
 	THEMES,
 } from "./music";
 
@@ -233,4 +234,9 @@ test.each([
 	["dungeon", "fight", 2],
 ] as const)("%s and %s keep the same time", (one, other, turns) => {
 	expect(secondsOf(one)).toBeCloseTo(secondsOf(other) * turns, 9);
+});
+
+test("only a theme of the game is found by its name", () => {
+	expect(THEMES.map(themeNamed)).toEqual([...THEMES]);
+	expect(["polka", "toString", "__proto__", null].map(themeNamed)).toEqual(Array(4).fill(null));
 });

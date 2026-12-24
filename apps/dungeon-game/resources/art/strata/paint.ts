@@ -21,6 +21,8 @@ import { stamp, toPixels } from "../sprite";
 import type { Glow, StratumId, StratumLight } from "./stratum";
 import type { Ways } from "./ways";
 
+import { stratumNamed } from "./stratum";
+
 import { createAbyss, createRefuge, createStratum } from "./index";
 
 /** How many floors of the caves share a set of colors before the next one. */
@@ -46,6 +48,13 @@ export function lookOf(
 	}
 	let colors = stratum === "caves" ? Math.floor((floor - 1) / FLOORS_PER_COLORS) % 3 : 0;
 	return { walls: stratum, floor: stratum, isAbyss: false, colors };
+}
+
+/** The look asked for from outside, or null when one of its strata is unknown. */
+export function knownLook({ colors, floor, isAbyss, walls }: StratumLook): StratumLook | null {
+	let [around, under] = [stratumNamed(walls), stratumNamed(floor)];
+	if (around === null || under === null) return null;
+	return { walls: around, floor: under, isAbyss, colors };
 }
 
 /** A light as numbers: what it opens in the dark, and the color it leaves. */

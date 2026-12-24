@@ -8,7 +8,7 @@
 
 import type { Theme } from "./music";
 
-import { renderTheme } from "./music";
+import { renderTheme, themeNamed } from "./music";
 
 /** A theme once it is ready to play. */
 export interface Rendered {
@@ -16,7 +16,9 @@ export interface Rendered {
 	samples: Float32Array<ArrayBuffer>;
 }
 
-addEventListener("message", ({ data: theme }: MessageEvent<Theme>) => {
+addEventListener("message", ({ data }: MessageEvent<Theme>) => {
+	let theme = themeNamed(data);
+	if (theme === null) return;
 	let samples = new Float32Array(renderTheme(theme));
 	postMessage({ theme, samples } satisfies Rendered, { transfer: [samples.buffer] });
 });

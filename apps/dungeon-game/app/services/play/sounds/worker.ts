@@ -8,7 +8,7 @@
 
 import type { SoundName } from "../sounds";
 
-import { renderSound } from "../sounds";
+import { renderSound, soundNamed } from "../sounds";
 
 /** A variant of a sound to render. */
 export interface Wanted {
@@ -21,7 +21,10 @@ export interface Ready extends Wanted {
 	samples: Float32Array<ArrayBuffer>;
 }
 
-addEventListener("message", ({ data: { name, variant } }: MessageEvent<Wanted>) => {
+addEventListener("message", ({ data }: MessageEvent<Wanted>) => {
+	let { variant } = data;
+	let name = soundNamed(data.name);
+	if (name === null) return;
 	let samples = new Float32Array(renderSound(name, variant));
 	postMessage({ name, variant, samples } satisfies Ready, { transfer: [samples.buffer] });
 });

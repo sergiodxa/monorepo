@@ -10,7 +10,15 @@ import { describe, expect, test } from "vitest";
 
 import type { SoundName } from "./sounds";
 
-import { loudnessOf, renderSound, SAMPLE_RATE, SOUND_NAMES, SOUND_SETS, VARIANTS } from "./sounds";
+import {
+	loudnessOf,
+	renderSound,
+	SAMPLE_RATE,
+	SOUND_NAMES,
+	SOUND_SETS,
+	soundNamed,
+	VARIANTS,
+} from "./sounds";
 
 /** Every sound of the game. */
 const ALL: SoundName[] = [...SOUND_NAMES, ...Object.values(SOUND_SETS).flat()];
@@ -162,4 +170,9 @@ test("rarer loot is louder and longer", () => {
 		expect(decibels(`loot-${rank}`)).toBeGreaterThan(decibels(`loot-${before}`) + 0.5);
 		expect(samplesOf(`loot-${rank}`).length).toBeGreaterThan(samplesOf(`loot-${before}`).length);
 	}
+});
+
+test("only a sound of the game is found by its name", () => {
+	expect(ALL.map(soundNamed)).toEqual(ALL);
+	expect(["moo", "toString", "__proto__", null].map(soundNamed)).toEqual(Array(4).fill(null));
 });

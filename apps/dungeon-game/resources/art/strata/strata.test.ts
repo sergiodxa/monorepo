@@ -14,6 +14,7 @@ import { layRoom } from "../layout";
 import { TILE as CELL } from "../sketch";
 
 import { lightnessOf } from "./kit";
+import { knownLook } from "./paint";
 
 import type { StratumId, WholeStratum } from "./index";
 
@@ -142,4 +143,12 @@ test("a lake of lava is lit by a few lights, far from each other", () => {
 
 	expect(lights.length).toBeGreaterThan(3);
 	expect(lights.length).toBeLessThan(20);
+});
+
+test("only a look made of strata of the dungeon is painted", () => {
+	let look = { walls: "forest", floor: "forge", isAbyss: true, colors: 0 } as const;
+
+	expect(knownLook(look)).toEqual(look);
+	expect(knownLook({ ...look, walls: "toString" as StratumId })).toBeNull();
+	expect(knownLook({ ...look, floor: "__proto__" as StratumId })).toBeNull();
 });

@@ -8,7 +8,7 @@
 
 import type { PaintedStratum, StratumLook } from "./paint";
 
-import { paintStratum } from "./paint";
+import { knownLook, paintStratum } from "./paint";
 
 /** What the page asks for, with the name it knows the stratum by. */
 export interface Order {
@@ -22,7 +22,10 @@ export interface Delivery {
 	painted: PaintedStratum;
 }
 
-addEventListener("message", async ({ data: { look, name } }: MessageEvent<Order>) => {
+addEventListener("message", async ({ data }: MessageEvent<Order>) => {
+	let { name } = data;
+	let look = knownLook(data.look);
+	if (look === null) return;
 	let painted = await paintStratum(look);
 	let { floor, sheet, vein, ways } = painted;
 	let glows = floor === null ? [vein] : [vein, floor];

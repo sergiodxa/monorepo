@@ -41,6 +41,11 @@ const recipes = { ...everyday, ...weapons, ...spells, ...foes, ...bosses, ...wor
 /** The name of a sound. */
 export type SoundName = keyof typeof recipes;
 
+/** The sound with a name that comes from outside, or null when the game has none called that. */
+export function soundNamed(name: unknown): SoundName | null {
+	return namesOf(recipes).find((known) => known === name) ?? null;
+}
+
 /** The names of some recipes, in the order they are written. */
 function namesOf<Name extends SoundName>(group: Record<Name, unknown>): Name[] {
 	return Object.keys(group) as Name[];

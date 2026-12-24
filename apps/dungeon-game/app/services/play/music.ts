@@ -64,6 +64,11 @@ export const THEMES = [
 /** A theme of the game. */
 export type Theme = (typeof THEMES)[number];
 
+/** The theme with a name that comes from outside, or null when the game has none called that. */
+export function themeNamed(name: unknown): Theme | null {
+	return THEMES.find((theme) => theme === name) ?? null;
+}
+
 /**
  * How loud each theme is on average, in decibels under full scale. They stay under the sounds, so a
  * hit or a warning is always heard over them.
