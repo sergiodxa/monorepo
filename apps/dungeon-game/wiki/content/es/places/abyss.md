@@ -12,13 +12,22 @@ Desde ese día los [[Brotes|brotes]] llegan {{world.STIRRED.outbreaks}} veces m�
 
 El Abismo no tiene una regla propia. Toma dos de los estratos de arriba, y las cambia cada {{world.DEPTHS.stratum}} pisos, nunca por el mismo par dos veces seguidas. Te puede tocar la oscuridad de [[Las cuevas]] con la lava de [[La forja de lo profundo]], o el frío de [[El inframundo helado]] sobre el agua de [[Las ruinas inundadas]].
 
-Cada piso es un poco más duro que el anterior. [[El Gremio]] te dice cuáles son las dos que siguen.
+Los enemigos de las dos viven juntos, y algunos grupos los mezclan. Cada piso es un poco más duro que el anterior, hasta que las reglas son un {{gain world.HARSHNESS.most}} más fuertes que en el piso {{world.DEPTHS.last}}. [[El Gremio]] te dice cuáles son las dos que siguen.
+
+## Qué hay ahí
+
+- Todo sigue en su lugar: campamentos, zonas seguras, un jefe al final de cada {{world.DEPTHS.stratum}} pisos y una ciudad debajo, con su iglesia.
+- **Los jefes** son los que ya conocés, de una de las dos reglas del estrato, en una versión más fuerte.
+- **El [[Niveles|nivel]]** sigue contando: cada uno abre {{growth.FLOORS_PER_LEVEL}} pisos más, y no hay un último.
+- **El piso {{world.DEPTHS.last}}** ahora es una zona segura, y el [[Viajar|transportista]] te lleva hasta ahí.
+
+Quién cuida la puerta y qué pasa después está en [[El final]].
 
 ## Cómo prepararte
 
 - Llevá armadura para las dos reglas. Si una es el calor de la forja, que sea liviana.
-- Seguí apoyándote en los campamentos y las zonas seguras, que acá abajo continúan.
-- Aprendé los enemigos de todos los estratos, porque los de las dos reglas viven juntos.
+- Andá de ciudad en ciudad: los campamentos y las zonas seguras siguen acá abajo.
+- Aprendé los enemigos de todos los estratos, porque te puede tocar cualquiera.
 - Volvé con media bolsa. Lo que encontrás vale mucho más que en cualquier otro lado.
 
 </spoiler>

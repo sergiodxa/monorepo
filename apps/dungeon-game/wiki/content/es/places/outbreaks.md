@@ -6,7 +6,7 @@ aliases:
 icon: /images/items/crystal.png
 ---
 
-Desde el día {{economy.STIRRINGS.first}} empiezan a moverse cosas en la mazmorra, siempre cerca del piso más profundo al que llegaste.
+Desde el día {{economy.STIRRINGS.first}} empiezan a moverse cosas en la mazmorra, siempre cerca del piso más profundo al que llegaste: desde {{economy.STIRRINGS.above}} pisos más arriba hasta {{economy.STIRRINGS.below}} más abajo. Nunca pasa en una ciudad ni en el piso de un jefe.
 
 ## Brotes
 
@@ -14,13 +14,15 @@ Un piso entero se llena de un solo tipo de enemigo, en grupos más grandes que l
 
 - Dura al menos {{economy.STIRRINGS.least}} días, y después puede terminar cualquier mañana.
 - [[El Gremio]] publica un trabajo en su contra: vencer {{economy.CONTAINMENT.count}} o más en {{economy.CONTAINMENT.days}} días. Si lo aceptás, el brote te espera hasta el último día.
-- Si limpiás todo el piso, se termina.
+- Si limpiás todo el piso, se termina. Eso incluye a su campeón, si tiene.
+- Empieza uno el {{percent economy.STIRRINGS.outbreak.begins}} de los días, y nunca hay más de {{economy.STIRRINGS.atOnce}} a la vez.
+- Los campeones y las salas tranquilas siguen como estaban.
 
 Como ya sabés quién te espera, preparate solo para ese enemigo: leé su página y llevá el arma que peor le cae. También es la mejor manera de juntar un tipo de parte: mirá [[Partes de monstruo]].
 
 ## Enemigos de otro color
 
-Cada tanto alguien ve un enemigo raro en un piso. Siempre deja una parte y un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
+El {{percent economy.STIRRINGS.rare.begins}} de los días alguien ve un enemigo raro en un piso. Siempre deja una parte y un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
 
 ## Quién te avisa
 

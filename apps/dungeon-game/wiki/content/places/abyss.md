@@ -12,13 +12,22 @@ From that day [[Outbreaks]] come {{world.STIRRED.outbreaks}} times as often, and
 
 The Abyss has no rule of its own. It takes two from the strata above, and changes them every {{world.DEPTHS.stratum}} floors, never to the same pair twice in a row. You can meet the dark of [[The caves]] with the lava of [[The forge of the deep]], or the cold of [[The frozen underworld]] over the water of [[The flooded ruins]].
 
-Every floor is a little harsher than the one before. [[The Guild]] tells you which two come next.
+The enemies of both live together, and some groups mix them. Every floor is a little harsher than the one before, until the rules are {{gain world.HARSHNESS.most}} stronger than on floor {{world.DEPTHS.last}}. [[The Guild]] tells you which two come next.
+
+## What is there
+
+- Everything keeps its place: camps, safe zones, a boss at the end of every {{world.DEPTHS.stratum}} floors and a city under it, with its church.
+- **The bosses** are the ones you know, from one of the two rules of the stratum, in a stronger version.
+- **The [[Levels|level]]** still counts: each one opens {{growth.FLOORS_PER_LEVEL}} floors more, with no last one.
+- **Floor {{world.DEPTHS.last}}** is a safe zone now, and the [[Travelling|carrier]] takes you there.
+
+Who guards the door and what follows is in [[The ending]].
 
 ## How to prepare
 
 - Bring armor for both rules. If one of them is the heat of the forge, it should be light.
 - Keep going from city to city: the camps and safe zones go on down here.
-- Learn the enemies of every stratum, since those of both rules live together.
+- Learn the enemies of every stratum, since you can meet any of them.
 - Leave with half a bag. What you find is worth much more than anywhere else.
 
 </spoiler>

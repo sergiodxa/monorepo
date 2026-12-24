@@ -6,7 +6,7 @@ aliases:
 icon: /images/items/crystal.png
 ---
 
-From day {{economy.STIRRINGS.first}} on, things start to move in the dungeon, always near the deepest floor you have reached.
+From day {{economy.STIRRINGS.first}} on, things start to move in the dungeon, always near the deepest floor you have reached: from {{economy.STIRRINGS.above}} floors above it to {{economy.STIRRINGS.below}} below. It never happens in a city or on a boss's floor.
 
 ## Outbreaks
 
@@ -14,13 +14,15 @@ A whole floor fills with a single kind of enemy, in larger groups than usual, up
 
 - It lasts at least {{economy.STIRRINGS.least}} days, and then it can end any morning.
 - [[The Guild]] posts a job against it: beat {{economy.CONTAINMENT.count}} or more within {{economy.CONTAINMENT.days}} days. If you take it, the outbreak waits for you until the last day.
-- If you clear the whole floor, it is over.
+- If you clear the whole floor, it is over. That includes its champion, if it has one.
+- One begins {{percent economy.STIRRINGS.outbreak.begins}} of the days, and there are never more than {{economy.STIRRINGS.atOnce}} at once.
+- Champions and quiet rooms stay as they are.
 
 Since you know who is waiting, prepare for that enemy alone: read its page and take the weapon it hates. It is also the best way to gather one kind of part: see [[Monster parts]].
 
 ## Enemies of another color
 
-Now and then somebody sees a rare enemy on a floor. It always leaves a part and a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
+{{percent economy.STIRRINGS.rare.begins}} of the days somebody sees a rare enemy on a floor. It always leaves a part and a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
 
 ## Who tells you
 

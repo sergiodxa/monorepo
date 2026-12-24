@@ -10,24 +10,26 @@ aliases:
 icon: /images/items/open-chest.png
 ---
 
-La mayoría de las salas son una pelea común. Estas son las otras, y qué hacer en cada una.
+La mayoría de las salas son una pelea común, y en el primer piso lo son todas. Estas son las otras, y qué hacer en cada una. Una sala sirve para lo mismo toda la partida, así que podés aprender dónde está cada cosa.
 
 ## Salas con trampas
 
-Desde el piso {{world.ROOMS.hazard.from}}.
+Desde el piso {{world.ROOMS.hazard.from}}, más o menos una de cada {{world.ROOMS.hazard.every}} salas.
 
-- **Los pinchos** muestran las puntas {{world.SPIKES.warning}} segundos antes de salir, y se quedan arriba {{world.SPIKES.up}}. Cruzá justo cuando bajan. No se pueden bloquear.
+- **Los pinchos** muestran las puntas {{world.SPIKES.warning}} segundos antes de salir, y se quedan arriba {{world.SPIKES.up}}. Cruzá justo cuando bajan. No se pueden bloquear, pero rodando los pasás por encima, si no terminás ahí.
 - **Las saeteras** tiran cada {{world.SLITS.every}} segundos desde dos paredes, por turnos, mientras haya enemigos en la sala. Un [[Escudo]] frena las flechas.
 
-Las trampas también lastiman a los enemigos. Hacé que te sigan por encima de los pinchos, aunque de un enemigo que mata una trampa no aprendés nada.
+Cuanto más profundo el piso, más fuerte pegan. El camino entre las puertas siempre está libre de pinchos.
+
+Las trampas también lastiman a los enemigos, menos a los que pasan volando sobre los pinchos. Hacé que te sigan por encima de los pinchos, aunque de un enemigo que mata una trampa no aprendés nada.
 
 ## Salas tranquilas
 
-Desde el piso {{world.ROOMS.quiet.from}}. No hay nadie, salvo alguien que no llegó a volver. Revisalo: siempre tiene una pieza de equipo.
+Desde el piso {{world.ROOMS.quiet.from}}, más o menos una de cada {{world.ROOMS.quiet.every}} salas. No hay nadie, salvo alguien que no llegó a volver. Fijate qué llevaba: siempre hay una pieza de equipo. Mirá [[Tumbas y caídos]].
 
 ## Nidos
 
-Desde el piso {{world.ROOMS.nest.from}}. Las puertas se cierran detrás de vos y adentro hay hasta {{world.ROOMS.nest.most}} enemigos. También hay un cofre.
+Desde el piso {{world.ROOMS.nest.from}}, en el {{percent world.ROOMS.nest.chance}} de los pisos, y nunca más de uno. Las puertas se cierran detrás de vos y adentro hay de {{world.ROOMS.nest.foes}} a {{world.ROOMS.nest.most}} enemigos. También hay siempre un cofre.
 
 - Entrá con el [[Aguante|aguante]] lleno y una poción lista.
 - Buscá una esquina enseguida, para que no te rodeen.
@@ -35,12 +37,24 @@ Desde el piso {{world.ROOMS.nest.from}}. Las puertas se cierran detrás de vos y
 
 ## Campeones
 
-Desde el piso {{world.ROOMS.champion.from}}. Un solo enemigo, más fuerte que cualquiera de los fuertes, que siempre deja una pieza de equipo. Aprendé antes sus ataques con uno común.
+Desde el piso {{world.ROOMS.champion.from}}, en el {{percent world.ROOMS.champion.chance}} de los pisos. Un solo enemigo, más fuerte que cualquiera de los fuertes, que siempre deja una pieza de equipo. Aprendé antes sus ataques con uno común.
 
 ## Salas cerradas
 
-Desde el piso {{world.ROOMS.shut.from}}, algunas salas comunes también se cierran hasta que cae el último enemigo. No entres en una sala que no miraste cuando te estás escapando.
+Desde el piso {{world.ROOMS.shut.from}}, el {{percent world.ROOMS.shut.chance}} de las salas comunes también se cierra hasta que cae el último enemigo. No entres en una sala que no miraste cuando te estás escapando.
+
+## Salas de jefe
+
+En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante de la escalera con un par de ayudantes, y hay cuatro pilares para poner entre los dos.
+
+- La escalera sigue cerrada hasta que cae, pero la puerta por la que entraste no. Podés salir a tomar una poción o a descansar.
+- Siempre deja una pieza de equipo nueva, y la primera vez una mucho mejor.
+- Vuelve después de {{world.BOSS.away}} días. Hasta entonces ocupa su lugar un grupo común con alguien fuerte al frente.
 
 ## Cofres
 
-Se llenan de nuevo cada día. Lo que tienen adentro está en [[Cómo conseguir botín]].
+Cada nido tiene uno. El {{percent world.ROOMS.chest.chance}} de las veces hay otro en el piso, en una sala común o con trampas. Todos los días cambia de lugar y se vuelve a llenar. Lo que tienen adentro está en [[items/chests|Cofres]].
+
+## Vetas de cristal
+
+Desde el piso {{world.VEINS.from}}, algunas paredes tienen vetas que brillan despacio, todas juntas. No se les puede sacar nada. Tienen que ver con [[La historia]].

@@ -10,24 +10,26 @@ aliases:
 icon: /images/items/open-chest.png
 ---
 
-Most rooms are a plain fight. These are the others, and what to do in each.
+Most rooms are a plain fight, and on the first floor all of them are. These are the others, and what to do in each. A room is for the same thing for the whole game, so you can learn where each one is.
 
 ## Rooms with traps
 
-From floor {{world.ROOMS.hazard.from}}.
+From floor {{world.ROOMS.hazard.from}}, about one in every {{world.ROOMS.hazard.every}} rooms.
 
-- **Spikes** show their points {{world.SPIKES.warning}} seconds before they rise, and stay up for {{world.SPIKES.up}}. Cross right after they go down. You cannot block them.
+- **Spikes** show their points {{world.SPIKES.warning}} seconds before they rise, and stay up for {{world.SPIKES.up}}. Cross right after they go down. You cannot block them, but a roll passes over them if it does not end there.
 - **Arrow slits** shoot every {{world.SLITS.every}} seconds from two walls, taking turns, for as long as there are enemies in the room. A [[Shield]] stops the arrows.
 
-Traps hurt enemies too. Make them follow you over the spikes, though you learn nothing from an enemy a trap kills.
+The deeper the floor, the harder they hit. The way between the doors is always free of spikes.
+
+Traps hurt enemies too, all but the ones that fly over the spikes. Make them follow you over the spikes, though you learn nothing from an enemy a trap kills.
 
 ## Quiet rooms
 
-From floor {{world.ROOMS.quiet.from}}. Nobody is there, except someone who did not make it back. Search them: they always have a piece of equipment.
+From floor {{world.ROOMS.quiet.from}}, about one in every {{world.ROOMS.quiet.every}} rooms. Nobody is there, except someone who did not make it back. Search them: they always have a piece of equipment. See [[Graves and the fallen]].
 
 ## Nests
 
-From floor {{world.ROOMS.nest.from}}. The doors close behind you and there are up to {{world.ROOMS.nest.most}} enemies inside. There is a chest too.
+From floor {{world.ROOMS.nest.from}}, on {{percent world.ROOMS.nest.chance}} of the floors, and never more than one. The doors close behind you and there are {{world.ROOMS.nest.foes}} to {{world.ROOMS.nest.most}} enemies inside. There is always a chest too.
 
 - Go in with your [[Stamina]] full and a potion ready.
 - Take a corner at once, so they cannot surround you.
@@ -35,12 +37,24 @@ From floor {{world.ROOMS.nest.from}}. The doors close behind you and there are u
 
 ## Champions
 
-From floor {{world.ROOMS.champion.from}}. A single enemy, stronger than any strong one, that always leaves a piece of equipment. Learn its attacks on a common one first.
+From floor {{world.ROOMS.champion.from}}, on {{percent world.ROOMS.champion.chance}} of the floors. A single enemy, stronger than any strong one, that always leaves a piece of equipment. Learn its attacks on a common one first.
 
 ## Shut rooms
 
-From floor {{world.ROOMS.shut.from}}, some common rooms also close until the last enemy falls. Do not enter a room you have not looked into when you are running away.
+From floor {{world.ROOMS.shut.from}}, {{percent world.ROOMS.shut.chance}} of the common rooms also close until the last enemy falls. Do not enter a room you have not looked into when you are running away.
+
+## Boss rooms
+
+On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.
+
+- The stairs stay closed until it falls, but the door behind you does not. You can go out to drink a potion or rest.
+- It always leaves a new piece of equipment, and the first time a much better one.
+- It comes back after {{world.BOSS.away}} days. Until then a common group with a strong leader keeps its place.
 
 ## Chests
 
-They fill up again every day. What is inside is in [[Finding loot]].
+Each nest has one. {{percent world.ROOMS.chest.chance}} of the time there is one more on the floor, in a plain room or one with traps. It changes places, and it fills up again, every day. What is inside is in [[items/chests|Chests]].
+
+## Veins of crystal
+
+From floor {{world.VEINS.from}}, some walls have veins that glow slowly, all at once. You cannot take anything from them. They have to do with [[The story]].
