@@ -48,3 +48,7 @@ cli.map(
 	commandset.typegen,
 	lazy(() => import("~/app/commands/typegen")),
 );
+cli.map(
+	commandset.wiki.check,
+	lazy(() => import("~/app/commands/wiki/check")),
+);

@@ -8,6 +8,7 @@
  */
 
 import { command, commands, flag } from "@sdxc/cli";
+import { checkCommand } from "@sdxc/wiki/commands";
 
 /** The app's commands; `sdxc make command <name>` declares one here and maps its handler. */
 export default commands({
@@ -26,5 +27,8 @@ export default commands({
 	}),
 	typegen: command({
 		description: "Write the Worker's env types from cloudflare.config.ts",
+	}),
+	wiki: commands({
+		check: checkCommand,
 	}),
 });
