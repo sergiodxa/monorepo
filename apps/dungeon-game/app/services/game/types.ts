@@ -830,6 +830,7 @@ export interface GameEvent extends Vector {
 		| "dummy"
 		| "barred"
 		| "beheld"
+		| "alms"
 		| "warded"
 		| "thundered"
 		| "primed"

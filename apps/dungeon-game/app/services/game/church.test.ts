@@ -12,11 +12,12 @@ import { readyProgress } from "../../test/game";
 
 import type { GodId } from "./types";
 
-import { FIXED_STEP } from "./balance";
+import { ALMS, CRYSTAL_PRICE, FIXED_STEP } from "./balance";
 import { CHURCH_DOOR, createChurch, DAIS, FAR_ALTAR, PAIRS, statueSpot } from "./church";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, ROOM, TILE } from "./floor";
 import { fixtureNear } from "./reach";
+import { itemPrice } from "./trade";
 import { GODS } from "./types";
 
 /** The altars of the gods. */
@@ -145,5 +146,67 @@ describe("the altar at the far end", () => {
 		expect(game.takeEvents().map(({ kind }) => kind)).toContain("beheld");
 		expect(game).toMatchObject({ choosing: null, prayer: null, isPaused: false });
 		expect(game.progress.god).toBe(god);
+	});
+});
+
+describe("the potions of the far altar", () => {
+	/** A game before the far altar, with an empty belt and not a coin. */
+	function broke(): Game {
+		let game = inside("tyr");
+		Object.assign(game.hero, { x: CHURCH_DOOR.x, y: (FAR_ALTAR.row + 1) * TILE + 12 });
+		game.progress.belt.potions = 0;
+		Object.assign(game.progress, { coins: 0, crystals: 0 });
+		game.progress.economy.savings = 0;
+		return game;
+	}
+
+	/** Uses the altar and answers what it did. */
+	function useAltar(game: Game): "alms" | "beheld" | undefined {
+		use(game);
+		let kinds = game.takeEvents().map(({ kind }) => kind);
+		return (["alms", "beheld"] as const).find((kind) => kinds.includes(kind));
+	}
+
+	test("go to whoever has none and is a coin short of one, once until they are used", () => {
+		let game = broke();
+		game.progress.coins = itemPrice("potion", game.progress) - 1;
+		let { coins } = game.progress;
+
+		expect(useAltar(game)).toBe("alms");
+		expect(game.progress.belt.potions).toBe(ALMS);
+		expect(game.progress.coins).toBe(coins);
+		expect(useAltar(game)).toBe("beheld");
+		expect(game.progress.belt.potions).toBe(ALMS);
+
+		game.progress.belt.potions = 0;
+		expect(useAltar(game)).toBe("alms");
+	});
+
+	test("stay there for whoever has one left", () => {
+		let game = broke();
+		game.progress.belt.potions = 1;
+		expect(useAltar(game)).toBe("beheld");
+		expect(game.progress.belt.potions).toBe(1);
+	});
+
+	test.each(["coins", "savings", "crystals"] as const)(
+		"stay there for who can pay with %s",
+		(kind) => {
+			let game = broke();
+			let price = itemPrice("potion", game.progress);
+			if (kind === "coins") game.progress.coins = price;
+			else if (kind === "savings") game.progress.economy.savings = price;
+			else game.progress.crystals = Math.ceil(price / CRYSTAL_PRICE);
+
+			expect(useAltar(game)).toBe("beheld");
+			expect(game.progress.belt.potions).toBe(0);
+		},
+	);
+
+	test("wait until the Guild has registered the character, which gives its own", () => {
+		let game = broke();
+		game.progress.registered = false;
+		expect(useAltar(game)).toBe("beheld");
+		expect(game.progress.belt.potions).toBe(0);
 	});
 });

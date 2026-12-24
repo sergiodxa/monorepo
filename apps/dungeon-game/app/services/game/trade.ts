@@ -26,10 +26,10 @@ import type {
 	WeaponItem,
 } from "./types";
 
-import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, POTION_SHARE, USED } from "./balance";
+import { ALMS, BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, POTION_SHARE, USED } from "./balance";
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
-import { keep } from "./economy/state";
+import { fundsOf, keep } from "./economy/state";
 import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
@@ -305,4 +305,21 @@ export function buyItem(progress: Progress, item: BeltItem, rate = 1): Trade {
 	let trade = charge(progress, itemPrice(item, progress, rate));
 	if (trade.status === "success") progress.belt[slot]++;
 	return trade;
+}
+
+/**
+ * Whether the church has potions for the character: registered, with none on the belt, and without enough
+ * for one between their coins, their savings and the crystals they could sell.
+ */
+export function needsAlms(progress: Progress): boolean {
+	let { belt, registered } = progress;
+	if (!registered || belt.potions > 0) return false;
+	return fundsOf(progress) + crystalsWorth(progress) < itemPrice("potion", progress);
+}
+
+/** Puts the church's potions on the belt of whoever needs them, answering whether it gave any. */
+export function takeAlms(progress: Progress): boolean {
+	if (!needsAlms(progress)) return false;
+	progress.belt.potions = Math.min(ALMS, beltRoom(progress, "potion"));
+	return true;
 }

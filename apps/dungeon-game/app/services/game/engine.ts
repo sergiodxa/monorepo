@@ -97,6 +97,7 @@ import { createHero, newProgress, NO_CONTROLS } from "./start";
 import { ailHero, alert, returnHit, stepSign, strikeFoe, strikeHero, suffer } from "./strikes";
 import { endFarTalk, hush, speakTo } from "./talk";
 import { passTime } from "./time";
+import { takeAlms } from "./trade";
 import { isInterior, Ways } from "./ways";
 import { AILMENTS } from "./weapons/effects";
 import { skillOf, strongestOf } from "./weapons/hands";
@@ -659,7 +660,7 @@ export class Game {
 				this.choosing = fixture.god ?? null;
 				break;
 			case "high-altar":
-				this.emit("beheld", fixture);
+				this.emit(takeAlms(this.progress) ? "alms" : "beheld", fixture);
 				break;
 			case "passage":
 				this.#ways.cross();

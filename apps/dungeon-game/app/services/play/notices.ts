@@ -13,6 +13,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item } from "~/app/services/game/types";
 
+import { ALMS } from "~/app/services/game/balance";
 import { isEquipment } from "~/app/services/game/items";
 
 import type { Play } from "./play";
@@ -241,6 +242,8 @@ export class Notices {
 				return () => t("notices.rested");
 			case "barred":
 				return () => t("beginning.barred");
+			case "alms":
+				return () => t("beginning.farAltar.alms", { count: ALMS });
 			case "beheld": {
 				let key = engine.progress.god === null ? ("before" as const) : ("after" as const);
 				return () => t(`beginning.farAltar.${key}`);

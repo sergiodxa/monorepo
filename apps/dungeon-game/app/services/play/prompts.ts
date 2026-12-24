@@ -9,6 +9,8 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 
+import { needsAlms } from "~/app/services/game/trade";
+
 import { isOfWorld, worldPrompt } from "./world-words";
 
 /** The prompt where the character is, or null when there is nothing to use. */
@@ -37,6 +39,7 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 			? null
 			: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });
 	}
+	if (kind === "high-altar" && needsAlms(engine.progress)) return t("prompts.alms");
 	if (kind === "statue" || kind === "altar") {
 		let god = kind === "altar" ? near.god : engine.progress.god;
 		if (god === undefined || god === null) return t("prompts.statueNone");

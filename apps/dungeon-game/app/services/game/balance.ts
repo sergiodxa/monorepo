@@ -100,6 +100,9 @@ export const POTION = { time: 1.5, count: 2 } as const;
 /** The potions and return stones that fit on the belt, and the potions a new character has. */
 export const BELT = { potions: 4, stones: 1, start: POTION.count } as const;
 
+/** The potions the church leaves for whoever has none and cannot pay for one. */
+export const ALMS = 2;
+
 /** How long the character stands still for the return stone to take them out of the dungeon. */
 export const STONE = { time: 3 } as const;
 

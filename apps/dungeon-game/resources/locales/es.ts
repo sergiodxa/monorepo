@@ -66,6 +66,7 @@ export default {
 		statueNone: "Rezar",
 		altar: "Arrodillarte ante {$god}",
 		"high-altar": "Mirar el altar",
+		alms: "Agarrar las pociones",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",
 		deeper: "Bajar al piso {$floor}",
@@ -149,7 +150,8 @@ export default {
 			first: "¡Qué cara, por favor! Dormí una noche entera y te levantás sin un rasguño.",
 			second:
 				"Antes de bajar, dormí. Entrar con la herida de ayer es hacerles la mitad del trabajo.",
-			third: "A los que se caen allá abajo los traen a su cama. Con las botas puestas. Un asco.",
+			third:
+				"¿No te queda ni para una poción? En el altar del fondo de la iglesia dejan algunas. Limpiate las botas antes.",
 		},
 		"neighbor-6": {
 			name: "Flora",
@@ -331,7 +333,9 @@ export default {
 		barred: "La puerta no se abre hasta que elijas un dios.",
 		farAltar: {
 			before: "Un altar sin nombre. Los que escuchan están a los costados.",
-			after: "Un altar sin nombre. Las velas son de todos.",
+			after:
+				"Un altar sin nombre. Las velas son de todos. Las pociones, de quien no tiene ninguna ni con qué pagarla.",
+			alms: "Alguien dejó {$count} pociones. Son para quien no tiene ninguna ni con qué pagarla. Hoy te toca.",
 		},
 		gate: "Nadie baja sin estar en el registro. El Gremio es la casa de acá al lado, a la derecha.",
 		/** What each god says with the gift, and how they send a new character to the Guild. */

@@ -777,6 +777,9 @@ champions from floor 5.
 - The Guild registers a new character at its counter, and gives them the basic bag, two potions and a
   first job, already accepted, that floors 1 to 3 are enough for. Until then the dungeon is closed to
   them, and nothing else in the city is.
+- The altar at the far end of the church gives two potions to a registered character who has none and
+  cannot pay for one with their coins, savings and unsold crystals. It gives them again whenever that
+  is so.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
   crystals out, or reach a floor. They fit the deepest floor reached, and one is always basic. A job
   to contain an outbreak is added to them.

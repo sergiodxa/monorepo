@@ -80,3 +80,11 @@ test("the way to the dungeon is told on leaving the Guild, once the character ca
 	notices.react([event("door")]);
 	expect(notices.current!.text()).toContain("La entrada del dungeon");
 });
+
+test("the far altar says who its potions are for, and how many it gave", () => {
+	notices.react([event("beheld")]);
+	expect(notices.current!.text()).toContain("de quien no tiene ninguna");
+
+	notices.react([event("alms")]);
+	expect(notices.current!.text()).toContain("2 pociones");
+});

@@ -67,6 +67,7 @@ export default {
 		statueNone: "Pray",
 		altar: "Kneel before {$god}",
 		"high-altar": "Look at the altar",
+		alms: "Take the potions",
 		"stairs-down": "Go down to the dungeon",
 		"stairs-up": "Leave the dungeon",
 		deeper: "Go down to floor {$floor}",
@@ -151,7 +152,7 @@ export default {
 			second:
 				"Sleep before you go down. Going in with yesterday's wound does half their work for them.",
 			third:
-				"The ones who fall down there get carried home to bed. With their boots on. Disgusting.",
+				"Fell, and not a coin left for potions? They leave some on the altar at the back of the church. Wipe your boots first.",
 		},
 		"neighbor-6": {
 			name: "Flora",
@@ -327,7 +328,9 @@ export default {
 		barred: "The door stays shut until you choose a god.",
 		farAltar: {
 			before: "An altar with no name. The ones who listen stand along the sides.",
-			after: "An altar with no name. Its candles belong to everyone.",
+			after:
+				"An altar with no name. Its candles belong to everyone. Its potions, to whoever has none and can't pay.",
+			alms: "Somebody left {$count} potions here. They're for whoever has none and can't pay. Today, that's you.",
 		},
 		gate: "Nobody goes down until their name is in the book. The Guild is the house right next door, to the right.",
 		/** What each god says with the gift, and how they send a new character to the Guild. */
