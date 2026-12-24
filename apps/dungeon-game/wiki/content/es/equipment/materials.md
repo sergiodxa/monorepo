@@ -11,7 +11,11 @@ icon: /images/items/armor-orichalcum.png
 
 De qué está hecha una pieza decide cuán fuerte pega, cuánto frena y cuánto dura.
 
+<sortable>
+
 {{table materials}}
+
+</sortable>
 
 - **La madera** es solo para escudos y arcos, y **el cuero** solo para armaduras y el cesto.
 - **El hierro** es barato de comprar y de reparar. Como armadura es pesado.

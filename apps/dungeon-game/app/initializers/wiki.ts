@@ -10,6 +10,8 @@ import { fromPages, Wiki } from "@sdxc/wiki";
 import { en, es } from "@sdxc/wiki/localization";
 import { bestiary } from "@sdxc/wiki/theme/bestiary";
 
+import { STRATA } from "~/app/services/game/world/types";
+import { ENEMIES, stratumCategory } from "~/app/services/wiki/families";
 import { WIKI_BASE, WIKI_NAME } from "~/config/constants";
 import { renderWiki } from "~/resources/layouts/wiki-document";
 import routes from "~/routes/web";
@@ -34,6 +36,7 @@ export const wiki = new Wiki({
 		language: en.code,
 	}),
 	menu: MENU,
+	navBoxes: { [ENEMIES]: { groups: STRATA.map(stratumCategory) } },
 	version: typeof __BUILD_ID__ === "undefined" ? undefined : __BUILD_ID__,
 	theme: bestiary({ accent: "#e9b44c", logo: routes.wikiLogo.href(), pixelated: true }),
 	render: renderWiki,

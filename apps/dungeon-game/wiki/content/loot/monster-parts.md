@@ -13,7 +13,11 @@ icon: /images/items/bone.png
 
 Pieces of the enemies you beat. [[Nina's shop|Nina]] buys them, but they are worth more at the [[Workshop]], where the artisans need them for every order.
 
+<sortable>
+
 {{table parts}}
+
+</sortable>
 
 Parts of the same kind go together and take one place in your [[Bags|bag]].
 

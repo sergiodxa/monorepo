@@ -13,7 +13,11 @@ icon: /images/items/bone.png
 
 Pedazos de los enemigos que vencés. [[La tienda de Nina|Nina]] los compra, pero valen más en [[El taller]], donde los artesanos los necesitan para cada encargo.
 
+<sortable>
+
 {{table parts}}
+
+</sortable>
 
 Las partes iguales van juntas y ocupan un solo lugar en tu [[Bolsas|bolsa]].
 

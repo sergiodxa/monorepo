@@ -7,7 +7,11 @@ icon: /images/items/stone.png
 
 Each time you go up a [[Levels|level]] you gain a skill, and you keep it for the whole game. You do not choose it from a list: it comes from what you did most during the level.
 
+<sortable>
+
 {{table skills}}
+
+</sortable>
 
 ## How to get the one you want
 

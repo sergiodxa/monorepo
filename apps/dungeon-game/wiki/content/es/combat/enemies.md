@@ -9,7 +9,11 @@ icon: /images/enemies/skeleton/rest.png
 
 Todos los que viven en la mazmorra, según el estrato donde los encontrás. Cada página cuenta cómo pelea uno, cómo vencerlo y qué deja.
 
+<sortable>
+
 {{table enemies}}
+
+</sortable>
 
 Son los números de uno común en el primer piso. Los de más abajo pegan más fuerte y aguantan más, los fuertes también, y cada página dice cuánto.
 

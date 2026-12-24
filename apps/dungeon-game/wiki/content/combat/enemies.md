@@ -9,7 +9,11 @@ icon: /images/enemies/skeleton/rest.png
 
 Everyone who lives in the dungeon, by the stratum where you find them. Each page tells how one of them fights, how to beat it, and what it leaves.
 
+<sortable>
+
 {{table enemies}}
+
+</sortable>
 
 These are the numbers of a plain one on the first floor. Deeper ones hit harder and resist more, strong ones too, and each page says how much.
 

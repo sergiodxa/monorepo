@@ -59,7 +59,7 @@ function ruleOn(place: PlaceId, floor: number): string | number {
 }
 
 /**
- * The page of a stratum, with its rule in numbers and a card for each enemy. It also answers to the name
+ * The page of a stratum, with its rule in numbers and its enemies in cards and side by side. It also answers to the name
  * its enemies are grouped by, which is the same in every language.
  */
 export function placePage(place: PlaceId, language: Language, text: string): Page {
@@ -69,6 +69,7 @@ export function placePage(place: PlaceId, language: Language, text: string): Pag
 	let group = stratumCategory(place);
 	let dwellers = dwellersOf(place);
 	let pages = JSON.stringify(dwellers.map(slugOf));
+	let table = `<page-list category="${group}" columns={["role", "life", "protection", "power"]} />`;
 	let rule: InfoboxRow[] = TOLD_FLOORS.map((floor) => ({
 		id: `rule-${floor}`,
 		label: `${places.onFloor} ${floor}`,
@@ -79,7 +80,7 @@ export function placePage(place: PlaceId, language: Language, text: string): Pag
 		slug: placeSlugOf(place),
 		language,
 		title,
-		body: `${text}\n\n## ${places.enemies}\n\n<cards pages={${pages}} />\n`,
+		body: `${text}\n\n## ${places.enemies}\n\n<cards pages={${pages}} />\n\n${table}\n`,
 		categories: [CATEGORIES.places],
 		aliases: title === group ? [] : [group],
 		color: PLACE_COLORS[place],

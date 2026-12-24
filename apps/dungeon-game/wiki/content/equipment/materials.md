@@ -11,7 +11,11 @@ icon: /images/items/armor-orichalcum.png
 
 What a piece is made of decides how hard it hits, how much it stops and how long it lasts.
 
+<sortable>
+
 {{table materials}}
+
+</sortable>
 
 - **Wood** is only for shields and bows, and **leather** only for armor and the cestus.
 - **Iron** is cheap to buy and to mend. It is heavy as armor.

@@ -9,7 +9,11 @@ icon: /images/items/fireball.png
 
 Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}} hechizos a la vez, cada uno con su botón.
 
+<sortable>
+
 {{table spells}}
+
+</sortable>
 
 ## Maná
 

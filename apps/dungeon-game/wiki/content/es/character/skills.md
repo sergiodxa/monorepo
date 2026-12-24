@@ -7,7 +7,11 @@ icon: /images/items/stone.png
 
 Cada vez que subís de [[Niveles|nivel]] ganás una habilidad, y te queda para toda la partida. No la elegís de una lista: sale de lo que más hiciste durante el nivel.
 
+<sortable>
+
 {{table skills}}
+
+</sortable>
 
 ## Cómo conseguir la que querés
 

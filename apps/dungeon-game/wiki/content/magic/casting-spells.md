@@ -9,7 +9,11 @@ icon: /images/items/fireball.png
 
 Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a time, each with its own button.
 
+<sortable>
+
 {{table spells}}
+
+</sortable>
 
 ## Mana
 
