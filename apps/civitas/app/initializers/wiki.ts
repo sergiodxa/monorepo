@@ -14,7 +14,15 @@ import { WIKI_BASE, WIKI_NAME } from "~/config/constants";
 import { renderWiki } from "~/resources/layouts/wiki-document";
 
 /** The page that opens each part of the wiki, in the order a player asks for them. */
-const MENU = ["city/buildings"];
+const MENU = [
+	"guides/first-city",
+	"city/buildings",
+	"city/development",
+	"services/water",
+	"people/population",
+	"economy/companies",
+	"government/governments",
+];
 
 /** The wiki the router maps. */
 export const wiki = new Wiki({

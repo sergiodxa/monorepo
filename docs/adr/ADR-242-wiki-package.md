@@ -577,9 +577,9 @@ simplicity for wikis held in memory.
 
 ## Current Progress
 
-- [ ] Phase 1: Reading, in `dungeon-game`
-- [ ] Phase 2: A complete reading wiki
-- [ ] Phase 3: `civitas`
+- [x] Phase 1: Reading, in `dungeon-game`
+- [x] Phase 2: A complete reading wiki
+- [x] Phase 3: `civitas`
 - [ ] Phase 4: Writing, in `civitas`
 - [ ] Phase 5: Release
 

@@ -5,7 +5,7 @@ aliases: [Presets]
 
 The three sets of rules the screen _{{name newCity.title}}_ offers. Pick the one closest to what you want, then open **{{name newCity.advanced}}** and change any rule you like.
 
-- **{{name presets.realistic.name}}** is the whole game: a council that votes, land to buy, things that break, and families who care about schools, rents and waste.
+- **{{name presets.realistic.name}}** is the whole game: a legislature that votes, land to buy, things that break, and families who care about schools, rents and waste.
 - **{{name presets.relaxed.name}}** keeps every system and takes away the surprises. You decide taxes and laws on your own, wear is slower, and the weather and the price of oil stay put.
 - **{{name presets.sandbox.name}}** is for building. Nothing breaks, the whole map is yours, and there is no sewage or waste to look after. Money still counts: you start with the same {{money world.DEFAULT_CONFIG.startingFunds}} as in the other two.
 

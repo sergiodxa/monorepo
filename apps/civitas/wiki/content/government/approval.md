@@ -3,7 +3,7 @@ title: Public approval
 aliases: [Approval]
 ---
 
-Approval is the share of adults who are happy with how you govern. It decides which of your bills [[The council|the council]] passes and how many seats you win in the [[Elections|elections]].
+Approval is the share of adults who are happy with how you govern. It decides which of your bills [[The legislature|the legislature]] passes and how many seats you win in the [[Elections|elections]].
 
 A new city starts at one half, and residents judge it again every month.
 

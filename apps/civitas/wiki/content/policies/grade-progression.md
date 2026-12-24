@@ -12,6 +12,6 @@ An easier rule gives more pupils their secondary title, and sooner. They fill th
 
 The change shows at the end of the next school year, and in the workforce over the years after, as each class graduates.
 
-Before you go to the council for this, look at your teachers. With half of them missing, only {{percent government.school.reachStrictHalfTaught}} of pupils reach the mark in every subject.
+Before you go to the legislature for this, look at your teachers. With half of them missing, only {{percent government.school.reachStrictHalfTaught}} of pupils reach the mark in every subject.
 
 A pass mark between two tens, such as 75, works in every subject like the next ten.

@@ -8,4 +8,4 @@ Residents fill the tanks of their cars, and shops those of their vans. You can t
 
 Fuel for generators pays no tax and gets no subsidy. [[Fuel and cars]] explains where the price before tax comes from.
 
-If residents are very unhappy with the cost of living, [[The opposition|the opposition]] may ask the council to lower the tax.
+If residents are very unhappy with the cost of living, [[The opposition|the opposition]] may ask the legislature to lower the tax.

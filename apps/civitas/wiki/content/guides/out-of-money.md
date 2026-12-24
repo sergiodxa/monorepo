@@ -19,7 +19,7 @@ In a small city it is almost always the same: schools and health buildings opene
 
 ## Bring in more
 
-- **Raise a tax**, in **{{name captions.policies}}**. See [[Taxes]]. Property tax only begins at {{taxes.PROPERTY_TAX_START}} residents. If your rules ask for a vote, it waits for the weekly session of [[The council]].
+- **Raise a tax**, in **{{name captions.policies}}**. See [[Taxes]]. Property tax only begins at {{taxes.PROPERTY_TAX_START}} residents. If your rules ask for a vote, it waits for the weekly session of [[The legislature]].
 - **Raise what you charge for power and water**, with the law [[Utility tariffs]].
 - **Zone shops and industry**: the more companies sell, the more business tax they pay.
 - **Borrow**, in **{{name captions.debt}}**, only for something that brings the city income. A loan to pay wages is followed by an instalment on top of them. See [[Debt]].
@@ -32,4 +32,4 @@ Borrow before you are at zero. If you miss an instalment you can't borrow again 
 
 ## Fiscal emergency
 
-When the treasury holds less than {{governance.EMERGENCY_RESERVE_MONTHS}} months of what it spends, the city is in an emergency. It ends when it holds {{governance.RECOVERED_RESERVE_MONTHS}}, or once a year's surplus is on course to rebuild it. Meanwhile some parties of [[The council]] back taxes and loans they would otherwise reject, so it is the moment to propose them.
+When the treasury holds less than {{governance.EMERGENCY_RESERVE_MONTHS}} months of what it spends, the city is in an emergency. It ends when it holds {{governance.RECOVERED_RESERVE_MONTHS}}, or once a year's surplus is on course to rebuild it. Meanwhile some parties of [[The legislature]] back taxes and loans they would otherwise reject, so it is the moment to propose them.

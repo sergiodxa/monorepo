@@ -14,7 +14,7 @@ Podés zonificar, trazar calles y poner edificios con el reloj parado. Lo que co
 
 ## Qué pasa y cuándo
 
-- **Cada semana** [[El Concejo|la Legislatura]] vota los proyectos que están esperando.
+- **Cada semana** [[La Legislatura|la Legislatura]] vota los proyectos que están esperando.
 - **Cada mes** cierran las cuentas de la ciudad, así que _{{name city.groups.treasury}}_ muestra siempre un mes entero, y la partida [[Guardar la ciudad|se guarda sola]].
 - **Con los años** llegan tecnologías nuevas. Mirá [[Épocas]].
 

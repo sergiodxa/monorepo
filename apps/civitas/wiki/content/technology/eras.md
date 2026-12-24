@@ -20,4 +20,4 @@ The rules of [[Rules: technology]] change the starting year and whether anything
 
 ## The technologies
 
-<page-list category="technology" />
+<page-list category="Technology" />

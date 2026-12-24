@@ -2,7 +2,7 @@
 title: Elecciones
 ---
 
-Cada {{government.council.everyYears}} años, en octubre de los años impares, la ciudad elige la mitad de [[El Concejo|el Concejo]]: {{government.council.renewed}} de sus {{government.council.seats}} bancas. Cada banca dura {{government.council.termYears}} años.
+Cada {{government.council.everyYears}} años, en octubre de los años impares, la ciudad elige la mitad de [[La Legislatura|la Legislatura]]: {{government.council.renewed}} de sus {{government.council.seats}} bancas. Cada banca dura {{government.council.termYears}} años.
 
 A vos nunca te sacan. Lo que está en juego es cuántos votos vas a tener para tus proyectos.
 
@@ -18,6 +18,6 @@ Tu bloque pone en juego cada vez la mitad de sus bancas, {{government.council.go
 
 ## Qué hacer
 
-El panel Leyes muestra cómo quedaría el Concejo si se votara hoy. Conviene mirarlo un año antes, porque la aprobación se mueve despacio: una escuela o una calle arreglada unos meses antes de votar cuentan, y una semana antes casi no.
+El panel Leyes muestra cómo quedaría la Legislatura si se votara hoy. Conviene mirarlo un año antes, porque la aprobación se mueve despacio: una escuela o una calle arreglada unos meses antes de votar cuentan, y una semana antes casi no.
 
 Una mala elección dura. Esas bancas no se vuelven a votar por {{government.council.termYears}} años, y con menos bancas quizás necesites también a la oposición dura. Una partida que empieza en un año impar vota por primera vez ese mismo octubre.

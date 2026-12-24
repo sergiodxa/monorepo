@@ -31,6 +31,6 @@ Around the city live {{government.neighbours.people}} people, in towns the map d
 
 People come from there when you have homes and jobs to offer, and some who work in the city keep living there. The nearest towns are the ones that matter most from day to day. [[Why people come and go]] and [[Trade with the region]] tell the rest.
 
-## The council
+## The legislature
 
-In {{name presets.realistic.name}} you govern with [[The council|a council]] where your bloc doesn't have a majority, and there is an [[Elections|election]] in October of every odd year. Whoever wants to build without politics can choose {{name presets.relaxed.name}} when starting the game.
+In {{name presets.realistic.name}} you govern with [[The legislature|a legislature]] where your bloc doesn't have a majority, and there is an [[Elections|election]] in October of every odd year. Whoever wants to build without politics can choose {{name presets.relaxed.name}} when starting the game.

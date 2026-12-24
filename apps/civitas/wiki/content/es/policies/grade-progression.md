@@ -12,6 +12,6 @@ Con una regla más blanda, más chicos terminan el secundario, y antes. Ocupan l
 
 El cambio se ve al cierre del año escolar, y en los trabajadores de la ciudad durante los años siguientes, a medida que se recibe cada camada.
 
-Antes de llevar esto al Concejo, mirá los docentes. Si falta la mitad, solo el {{percent government.school.reachStrictHalfTaught}} de los alumnos llega a la nota en todas las materias.
+Antes de llevar esto a la Legislatura, mirá los docentes. Si falta la mitad, solo el {{percent government.school.reachStrictHalfTaught}} de los alumnos llega a la nota en todas las materias.
 
 Una nota entre dos decenas, como 75, funciona en cada materia igual que la decena siguiente.

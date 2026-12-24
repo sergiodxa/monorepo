@@ -1,9 +1,9 @@
 ---
-title: El Concejo
-aliases: [Concejo, Legislatura]
+title: La Legislatura
+aliases: [Legislatura, Concejo]
 ---
 
-El Concejo vota tus impuestos, tus préstamos y tus leyes. En los paneles del juego se llama Legislatura.
+La Legislatura vota tus impuestos, tus préstamos y tus leyes.
 
 Tiene {{government.council.seats}} bancas repartidas en tres bloques. Al empezar una partida son estas:
 

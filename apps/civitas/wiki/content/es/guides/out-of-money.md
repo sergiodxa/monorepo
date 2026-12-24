@@ -19,7 +19,7 @@ En una ciudad chica casi siempre es lo mismo: escuelas y edificios de salud que 
 
 ## Hacé entrar más
 
-- **Subí un impuesto**, en **{{name captions.policies}}**. Mirá [[Impuestos]]. El ABL recién empieza con {{taxes.PROPERTY_TAX_START}} habitantes. Si tus reglas piden votación, espera la sesión semanal de [[El Concejo|la Legislatura]].
+- **Subí un impuesto**, en **{{name captions.policies}}**. Mirá [[Impuestos]]. El ABL recién empieza con {{taxes.PROPERTY_TAX_START}} habitantes. Si tus reglas piden votación, espera la sesión semanal de [[La Legislatura|la Legislatura]].
 - **Subí lo que cobrás por la electricidad y el agua**, con la ley [[Tarifas de servicios]].
 - **Zonificá comercios e industria**: cuanto más venden las empresas, más ingresos brutos pagan.
 - **Pedí prestado**, en **{{name captions.debt}}**, solo para algo que le haga entrar plata a la ciudad. Si el préstamo es para sueldos, después tenés los sueldos y además la cuota. Mirá [[Deuda]].
@@ -32,4 +32,4 @@ Pedí prestado antes de llegar a cero. Si no pagás una cuota, no podés volver 
 
 ## Emergencia fiscal
 
-Cuando el tesoro tiene menos de {{governance.EMERGENCY_RESERVE_MONTHS}} meses de lo que gasta, la ciudad está en emergencia. Termina cuando tiene {{governance.RECOVERED_RESERVE_MONTHS}}, o cuando con lo que sobra alcanza para recuperarla en un año. Mientras tanto, algunos partidos de [[El Concejo|la Legislatura]] apoyan impuestos y préstamos que en otro momento rechazarían, así que conviene proponerlos ahí.
+Cuando el tesoro tiene menos de {{governance.EMERGENCY_RESERVE_MONTHS}} meses de lo que gasta, la ciudad está en emergencia. Termina cuando tiene {{governance.RECOVERED_RESERVE_MONTHS}}, o cuando con lo que sobra alcanza para recuperarla en un año. Mientras tanto, algunos partidos de [[La Legislatura|la Legislatura]] apoyan impuestos y préstamos que en otro momento rechazarían, así que conviene proponerlos ahí.

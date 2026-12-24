@@ -1,6 +1,5 @@
 ---
 title: Qualifications
-aliases: [Degrees]
 ---
 
 A qualification is what a person finished studying. It lets them take the jobs that ask for it, and those jobs pay more.

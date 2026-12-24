@@ -1,9 +1,9 @@
 ---
-title: The council
-aliases: [Council, Legislature]
+title: The legislature
+aliases: [Legislature, Council]
 ---
 
-The council votes on your taxes, your loans and your laws. In the game's panels it is called the legislature.
+The legislature votes on your taxes, your loans and your laws.
 
 It has {{government.council.seats}} seats in three blocs. When a game starts, they are split like this:
 

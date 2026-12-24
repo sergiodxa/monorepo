@@ -33,7 +33,7 @@ Streets, zones and ground are drawn by dragging. Buildings are placed with a cli
 ## The tools
 
 - **{{name rail.build}}** holds what you put on the map: {{lower captions.land}}, {{lower captions.zones}}, {{lower captions.transport}}, {{lower captions.networks}} and {{lower captions.services}}. Each card shows a price and, when there is one, what it costs a month.
-- **{{name rail.city}}** holds what you decide and read: [[The advisors|{{lower captions.why}}]], [[The council|{{lower captions.policies}}]], [[Debt|{{lower captions.debt}}]], {{lower captions.trends}} and the city's figures.
+- **{{name rail.city}}** holds what you decide and read: [[The advisors|{{lower captions.why}}]], [[The legislature|{{lower captions.policies}}]], [[Debt|{{lower captions.debt}}]], {{lower captions.trends}} and the city's figures.
 - **{{name captions.views}}** colours the map to show one thing at a time. See [[Reading the map]].
 
 Two windows can stay open at once; a third one closes the oldest.

@@ -14,7 +14,7 @@ You can zone, lay streets and place buildings with the clock stopped. You pay fo
 
 ## What happens when
 
-- **Every week** [[The council]] votes on the bills that are waiting.
+- **Every week** [[The legislature]] votes on the bills that are waiting.
 - **Every month** the city's accounts close, so _{{name city.groups.treasury}}_ always shows a whole month, and the game [[Saving the city|saves itself]].
 - **Over the years** new technologies arrive. See [[Eras]].
 

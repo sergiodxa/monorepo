@@ -3,7 +3,7 @@ title: Convenios con la región
 aliases: [Convenios]
 ---
 
-Hay cosas que la ciudad no puede hacer sola. Se las pedís a la provincia, que gobierna todo lo que te rodea, y te contesta en el momento con reglas que podés conocer de antemano. Los convenios no pasan por el Concejo.
+Hay cosas que la ciudad no puede hacer sola. Se las pedís a la provincia, que gobierna todo lo que te rodea, y te contesta en el momento con reglas que podés conocer de antemano. Los convenios no pasan por la Legislatura.
 
 ## Residuos
 

@@ -16,7 +16,7 @@ Quién decide, qué tan rápido, y qué te reprochan los vecinos. Estas reglas s
 
 **{{name settings.legislature}}**: cuándo empieza a regir una tasa nueva, una ley o un préstamo.
 
-- _{{name options.legislature.bills}}_: espera la sesión semanal de [[El Concejo|la Legislatura]].
+- _{{name options.legislature.bills}}_: espera la sesión semanal de [[La Legislatura|la Legislatura]].
 - _{{name options.legislature.decree}}_: se aplica apenas lo pedís.
 
 **{{name settings.opposition}}**: si los otros partidos mandan sus propios proyectos de impuestos. Hace falta que haya votación, así que no cambia nada si las leyes rigen de inmediato.

@@ -33,7 +33,7 @@ Las calles, las zonas y el terreno se dibujan arrastrando. Los edificios se pone
 ## Las herramientas
 
 - **{{name rail.build}}** tiene lo que ponés en el mapa: {{lower captions.land}}, {{lower captions.zones}}, {{lower captions.transport}}, {{lower captions.networks}} y {{lower captions.services}}. Cada tarjeta muestra un precio y, si lo tiene, cuánto cuesta por mes.
-- **{{name rail.city}}** tiene lo que decidís y lo que leés: [[Los asesores|{{lower captions.why}}]], [[El Concejo|{{lower captions.policies}}]], [[Deuda|{{lower captions.debt}}]], {{lower captions.trends}} y las cifras de la ciudad.
+- **{{name rail.city}}** tiene lo que decidís y lo que leés: [[Los asesores|{{lower captions.why}}]], [[La Legislatura|{{lower captions.policies}}]], [[Deuda|{{lower captions.debt}}]], {{lower captions.trends}} y las cifras de la ciudad.
 - **{{name captions.views}}** colorea el mapa para mostrar una cosa a la vez. Mirá [[Leer el mapa]].
 
 Puede haber dos ventanas abiertas a la vez; la tercera cierra la más vieja.

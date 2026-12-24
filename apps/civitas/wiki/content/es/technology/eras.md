@@ -20,4 +20,4 @@ En [[Reglas: tecnología]] están las reglas que cambian el año de comienzo y s
 
 ## Las tecnologías
 
-<page-list category="technology" />
+<page-list category="Technology" />

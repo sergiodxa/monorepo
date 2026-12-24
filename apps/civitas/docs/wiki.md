@@ -16,7 +16,7 @@ Each page is a Markdown file: `wiki/content/<folder>/<name>.md` in English and `
 | `environment` | Weather, river, groundwater, pollution, noise, hazards               |
 | `people`      | Population, migration, classes, qualifications, approval of the city |
 | `economy`     | Work, wages, rents, shops, companies, resources, fuel                |
-| `government`  | Governments, council, taxes, budget, debt, agreements, scenarios     |
+| `government`  | Governments, legislature, taxes, budget, debt, agreements, scenarios |
 | `policies`    | One page for each subject of `POLICIES`, named as its key            |
 | `technology`  | One page for each of `TECHNOLOGIES`, named as its id                 |
 | `settings`    | One page for each group of `SETTINGS`, and the presets               |
@@ -53,7 +53,7 @@ When a number has to be worked out, or a page needs another table, add it to the
 - Rioplatense Spanish uses `vos` and is written, not translated: the same facts in the same order, in sentences a person from Buenos Aires would say. Use the game's own words, from `resources/locales/es.ts`.
 - Check every claim in the code. `docs/simulation-rules.md` and `docs/world-model.md` say how each system works, and the code wins when they disagree.
 
-The tags of the wiki are listed in its [guide](https://sdxc.dev): `<notice kind="tip">`, `<cards pages={[…]} />`, `<page-list category="Homes" columns={["cost"]} />`, `<collapsible>` and `<tabs>` are the useful ones here.
+The useful tags here are `<notice kind="tip">`, `<cards pages={[…]} />`, `<page-list category="Homes" columns={["cost"]} />`, `<collapsible>` and `<tabs>`. A table cell keeps a link with other words by writing `\|` for its bar.
 
 ## Check it
 

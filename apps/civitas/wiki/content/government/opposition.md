@@ -3,7 +3,7 @@ title: The opposition
 aliases: [Opposition bills, Veto]
 ---
 
-[[The council|The council]]'s two opposition blocs send bills of their own when the city gives them a reason. They announce them at least {{government.opposition.noticeDays}} days before the vote, one at a time.
+[[The legislature|The legislature]]'s two opposition blocs send bills of their own when the city gives them a reason. They announce them at least {{government.opposition.noticeDays}} days before the vote, one at a time.
 
 ## What they ask for
 
@@ -26,7 +26,7 @@ Your bloc votes against. The other opposition bloc votes in favour only while yo
 - **Remove the reason.** If the city is back in surplus, or the seats exist, the bill is withdrawn.
 - **Send your own.** If they want to touch a tax, propose the rate you prefer. Theirs is withdrawn and yours goes to the vote.
 - **Let it pass.** Sometimes they are right, and it cost you no approval.
-- **Veto it**, in the week between the vote and the day it takes effect. It costs {{government.points.veto}} points of approval. The council can insist with {{government.council.override}} votes, and at the start the whole opposition has {{government.council.opposition}}, so your veto stands until your bloc is down to {{government.council.vetoHolds}} seats.
+- **Veto it**, in the week between the vote and the day it takes effect. It costs {{government.points.veto}} points of approval. The legislature can insist with {{government.council.override}} votes, and at the start the whole opposition has {{government.council.opposition}}, so your veto stands until your bloc is down to {{government.council.vetoHolds}} seats.
 
 ## If they win a building
 
@@ -34,4 +34,4 @@ The money is set aside from the treasury, and you have {{government.opposition.g
 
 Full maintenance passed by law can't be lowered on your own for {{government.opposition.fixedMonths}} months: until then it takes another vote.
 
-In games without a council, or where the opposition keeps quiet, none of this happens.
+In games without a legislature, or where the opposition keeps quiet, none of this happens.

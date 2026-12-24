@@ -3,7 +3,7 @@ title: Imagen pública
 aliases: [Aprobación]
 ---
 
-La aprobación es la parte de los adultos que está conforme con cómo gobernás. De ella depende qué proyectos te aprueba [[El Concejo|el Concejo]] y cuántas bancas ganás en las [[Elecciones|elecciones]].
+La aprobación es la parte de los adultos que está conforme con cómo gobernás. De ella depende qué proyectos te aprueba [[La Legislatura|la Legislatura]] y cuántas bancas ganás en las [[Elecciones|elecciones]].
 
 Una ciudad nueva empieza en la mitad, y los vecinos vuelven a juzgarla todos los meses.
 

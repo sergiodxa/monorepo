@@ -8,4 +8,4 @@ Residents compare the bus with the car: time, fare, fuel and parking. A higher f
 
 A fare rarely pays for a line on its own. What fills a bus is where it goes and how often: before raising the fare on an empty line, change its route. [[Bus lines]] explains how. A free line that is already full gains nothing.
 
-If residents are very unhappy with the cost of living, [[The opposition|the opposition]] may ask the council to lower the fare.
+If residents are very unhappy with the cost of living, [[The opposition|the opposition]] may ask the legislature to lower the fare.

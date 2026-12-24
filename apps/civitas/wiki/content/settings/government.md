@@ -16,10 +16,10 @@ Who decides, how fast, and what residents hold against you. You choose these rul
 
 **{{name settings.legislature}}**: when a new tax rate, a law or a loan takes effect.
 
-- _{{name options.legislature.bills}}_: it waits for the weekly session of [[The council]].
+- _{{name options.legislature.bills}}_: it waits for the weekly session of [[The legislature]].
 - _{{name options.legislature.decree}}_: it applies the moment you ask for it.
 
-**{{name settings.opposition}}**: whether the other parties send tax bills of their own. It needs a council that votes, so it does nothing when laws take effect at once.
+**{{name settings.opposition}}**: whether the other parties send tax bills of their own. It needs a legislature that votes, so it does nothing when laws take effect at once.
 
 - _{{name options.opposition.proposes}}_: they do.
 - _{{name options.opposition.silent}}_: they only vote on yours.

@@ -31,6 +31,6 @@ Alrededor de la ciudad viven {{government.neighbours.people}} personas, en local
 
 De ahí viene la gente cuando ofrecés casas y trabajo, y algunos trabajan en la ciudad y siguen viviendo allá. En el día a día, las que más cuentan son las más cercanas. El resto está en [[Por qué la gente llega y se va]] y [[Comercio con la región]].
 
-## El Concejo
+## La Legislatura
 
-En {{name presets.realistic.name}} gobernás con [[El Concejo|un Concejo]] donde tu bloque no tiene mayoría, y hay [[Elecciones|elecciones]] en octubre de cada año impar. Si querés construir sin política, elegí {{name presets.relaxed.name}} al empezar la partida.
+En {{name presets.realistic.name}} gobernás con [[La Legislatura|una Legislatura]] donde tu bloque no tiene mayoría, y hay [[Elecciones|elecciones]] en octubre de cada año impar. Si querés construir sin política, elegí {{name presets.relaxed.name}} al empezar la partida.

@@ -19,7 +19,7 @@ Si no se levanta nada, abrí Zonas en la ventana Ciudad: dice cuántos lotes vac
 
 Cobran los alquileres, lo que compran los vecinos y lo que la industria vende afuera. Cada trabajador de la industria vende una cantidad fija por mes:
 
-<page-list category="Industria" columns={["exportsPerWorker", "jobs", "cost"]} />
+<page-list category="Industry" columns={["exportsPerWorker", "jobs", "cost"]} />
 
 Pagan sueldos, mantenimiento, tarifas, combustible e [[Impuestos|ingresos brutos]]. Todas las empresas de la ciudad comparten una sola caja, que arranca con {{money world.DEFAULT_CONFIG.startingInvestment}}. Cuando queda poco, construyen menos y los lotes esperan fondos.
 
