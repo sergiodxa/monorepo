@@ -151,6 +151,12 @@ export interface WikiOptions {
 	language: WikiLocalization;
 	translations?: WikiLocalization[];
 	source: WikiSource;
+	/**
+	 * Names the build the pages come from, such as a commit. With it pages are cached, by shared
+	 * caches too, and an unchanged one answers 304; without it a browser asks for the page every
+	 * time. A shared cache replays a CSP nonce to every reader, so cached pages need a policy without one.
+	 */
+	version?: string;
 	theme?: Theme;
 	tags?: Record<string, WikiTag>;
 	/** Components templates may use, by element name. */

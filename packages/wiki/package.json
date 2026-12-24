@@ -16,6 +16,7 @@
 		"@sdxc/http": "workspace:*",
 		"@sdxc/i18n": "workspace:*",
 		"@sdxc/liquid": "workspace:*",
+		"@sdxc/logger": "workspace:*",
 		"@sdxc/markdown": "workspace:*",
 		"@sdxc/messageformat": "workspace:*",
 		"@sdxc/result": "workspace:*",
