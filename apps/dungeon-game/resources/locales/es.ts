@@ -379,6 +379,7 @@ export default {
 		stick: "Stick izquierdo",
 	},
 	map: {
+		open: "Mapa",
 		title: "Mapa del piso {$floor}",
 		explored:
 			".input {$count :number}\n.match $count\none {{{$count} sala explorada}}\n* {{{$count} salas exploradas}}",

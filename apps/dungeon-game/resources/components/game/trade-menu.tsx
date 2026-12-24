@@ -34,8 +34,11 @@ const WIDTH = 288;
 /** The height of an offer, and how many the list leaves room for. */
 const ROW = { height: 17, most: 5 } as const;
 
-/** What the window takes besides its list: the frame, the keeper, the parts and the note. */
-const AROUND = 130;
+/** What the window takes besides its list and its note: the frame, the keeper and the parts. */
+const AROUND = 96;
+
+/** The room for the note about an offer: three lines, or four where the window is narrower. */
+const NOTE = { wide: 36, touch: 48 } as const;
 
 /** The room the way out takes beside the note. */
 const BESIDE = 62;
@@ -44,7 +47,7 @@ const BESIDE = 62;
 const ROW_HEIGHT = `max(${px(ROW.height)}, var(--finger, 0px))`;
 
 /** How tall the list can be before it scrolls, so the note about an offer is always in sight. */
-const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--finger, 0px))`;
+const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--note) - var(--finger, 0px))`;
 
 namespace Purse {
 	export interface Props {
@@ -196,7 +199,7 @@ function Row(handle: Handle<Row.Props>) {
 							position: "absolute",
 							insetInline: `${px(POINTER_WIDTH + 4)} var(--beside, 0px)`,
 							insetBlockEnd: "0",
-							blockSize: px(36),
+							blockSize: "var(--note)",
 							visibility: "hidden",
 							color: INK.text,
 							whiteSpace: "normal",
@@ -335,11 +338,14 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
 					<div
-						style={{ "--touch-beside": isTouch ? px(BESIDE) : "0px" }}
+						style={{
+							"--touch-beside": isTouch ? px(BESIDE) : "0px",
+							"--note": px(isTouch ? NOTE.touch : NOTE.wide),
+						}}
 						mix={css({
 							position: "relative",
 							inlineSize: atMost(WIDTH),
-							paddingBlockEnd: px(40),
+							paddingBlockEnd: `calc(var(--note) + ${px(4)})`,
 							"--beside": "var(--touch-beside)",
 							[NARROW]: { "--beside": "0px" },
 						})}
@@ -443,7 +449,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 							mix={css({
 								position: "absolute",
 								insetInline: "0",
-								insetBlockEnd: px(39),
+								insetBlockEnd: `calc(var(--note) + ${px(3)})`,
 								blockSize: px(1),
 								background: INK.row,
 							})}

@@ -382,6 +382,7 @@ export default {
 		stick: "Left stick",
 	},
 	map: {
+		open: "Map",
 		title: "Map of floor {$floor}",
 		explored:
 			".input {$count :number}\n.match $count\none {{{$count} room explored}}\n* {{{$count} rooms explored}}",

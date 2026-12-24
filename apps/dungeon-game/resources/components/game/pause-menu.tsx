@@ -207,6 +207,8 @@ namespace PauseMenu {
 		optionsId: string;
 		/** The id of the journal, which opens over this menu too. */
 		journalId: string;
+		/** Whether the character is on a floor, whose map opens over this menu. */
+		hasMap: boolean;
 		/** The id of the spells, which open over this menu, or null while none is known. */
 		spellsId?: string | null;
 		/** The id of the letters, which open over this menu, or null while there are none. */
@@ -216,11 +218,16 @@ namespace PauseMenu {
 	}
 }
 
-/** Shows the menu. The page listens to its bubbling `click` events. */
+/**
+ * Shows the menu. Its choices keep one order: the character, the world, the options and the way out.
+ * One with nothing to show leaves the rest as they were. The page listens to its bubbling
+ * `click` events.
+ */
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
 		let {
 			growthId,
+			hasMap,
 			id,
 			isTouch,
 			journalId,
@@ -307,14 +314,15 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 											<Choice opens={spellsId}>{t("magic.title")}</Choice>
 										)}
 										<Choice opens={growthId}>{t("growth.sheet")}</Choice>
+										{hasMap ? <Choice intent="map">{t("map.open")}</Choice> : null}
 										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
+										{lettersId === null ? null : (
+											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
+										)}
 										<Choice opens={optionsId}>
 											{t("options.title")}
 											{muted ? <Muted label={t("options.muted")} /> : null}
 										</Choice>
-										{lettersId === null ? null : (
-											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
-										)}
 										{leaveId === null ? (
 											<Choice intent="leave">{t("menu.leave")}</Choice>
 										) : (
@@ -325,7 +333,15 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 							</div>
 						</Panel>
 						<Panel>
-							<dl mix={css({ margin: "0" })}>
+							<dl
+								style={{ "--columns": isTouch ? "auto auto" : "auto" }}
+								mix={css({
+									display: "grid",
+									gridTemplateColumns: "var(--columns)",
+									columnGap: px(12),
+									margin: "0",
+								})}
+							>
 								<Tally icon={SUN} name={t("menu.day")} value={progress.day} />
 								<Tally icon={COIN} name={t("trade.coins")} value={progress.coins} />
 								<Tally icon={CRYSTAL} name={t("menu.crystals")} value={progress.crystals} />

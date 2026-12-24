@@ -124,13 +124,15 @@ namespace MapMenu {
 		t: I18n["t"];
 		floor: number;
 		map: FloorMap;
+		/** Whether going back leads to the pause, which opened it, instead of the game. */
+		isOverPause?: boolean;
 	}
 }
 
 /** Shows the map. Its only choice goes back to the game. */
 export function MapMenu(handle: Handle<MapMenu.Props>) {
 	return () => {
-		let { floor, id, map, t } = handle.props;
+		let { floor, id, isOverPause = false, map, t } = handle.props;
 		let marks = MARKS.filter((mark) => map.rooms.some((room) => room.marks.includes(mark)));
 		let count = map.rooms.filter(({ state }) => state !== "seen").length;
 		return (
@@ -176,7 +178,7 @@ export function MapMenu(handle: Handle<MapMenu.Props>) {
 						<div mix={css({ marginInline: px(-4) })}>
 							<Menu>
 								<Choice intent="back" autofocus>
-									{t("map.back")}
+									{t(isOverPause ? "options.back" : "map.back")}
 								</Choice>
 							</Menu>
 						</div>

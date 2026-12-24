@@ -13,6 +13,7 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 import { mapFloor } from "~/app/services/play/floor-map";
 import { PAD } from "~/app/services/play/input";
 import { menuSpace } from "~/app/services/play/page";
+import { PAUSE_ID } from "~/app/services/play/screen";
 
 import { MapMenu } from "../map-menu";
 
@@ -26,11 +27,19 @@ const AROUND = { width: 40, height: 100 } as const;
 export function MapView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { engine, overlay, t } = play;
+		let { engine, overlay, screens, t } = play;
 		if (engine.place !== "floor") return null;
 		let { height, width } = menuSpace(overlay.shown.device === "touch");
 		let space = { width: width - AROUND.width, height: height - AROUND.height };
-		return <MapMenu id={id} t={t} floor={engine.floor} map={mapFloor(engine, space)} />;
+		return (
+			<MapMenu
+				id={id}
+				t={t}
+				floor={engine.floor}
+				map={mapFloor(engine, space)}
+				isOverPause={screens.isOpen(PAUSE_ID)}
+			/>
+		);
 	};
 }
 
@@ -41,4 +50,5 @@ export const MAP_SCREEN: Screen = {
 	button: { keys: ["Tab"], pad: PAD.touchpad, touch: "map" },
 	canOpen: ({ engine }) => engine.place === "floor",
 	isPause: true,
+	intents: { map: ({ screens }) => void screens.open(MAP_ID) },
 };

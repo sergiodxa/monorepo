@@ -251,7 +251,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 				<Panel>
 					<div style={{ inlineSize: atMost(WIDTHS[device]) }}>
 						<Heading id={`${id}-title`}>{t("options.title")}</Heading>
-						<div mix={css({ marginBlock: `${px(5)} ${px(9)}` })}>
+						<div mix={css({ marginBlock: `${px(3)} ${px(5)}` })}>
 							<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
 							<Volume name="music" label={t("options.music")} value={options.music} />
 							<LanguageRow label={t("options.language")} value={language} />
@@ -282,7 +282,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 							}}
 							mix={css({
 								display: "grid",
-								margin: `${px(5)} 0 ${px(7)}`,
+								margin: `${px(2)} 0 ${px(3)}`,
 								[NARROW]: { gridTemplateColumns: `${px(44)} 1fr !important` },
 							})}
 						>
