@@ -4,7 +4,7 @@ Response builders, content negotiation, and HTTP caching for the Fetch API.
 
 Each concern is its own entry point — status codes, content types, response builders,
 `Accept` negotiation, `Cache-Control` and validators, deprecation notices, `Retry-After`,
-and `HEAD` middleware — so a handler imports only the surface it uses.
+and `HEAD` and body-limit middleware — so a handler imports only the surface it uses.
 
 ## Installation
 
@@ -18,7 +18,8 @@ It installs alongside [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/resul
 [`@sdxc/crypto`](https://www.npmjs.com/package/@sdxc/crypto),
 [`@sdxc/structured-fields`](https://www.npmjs.com/package/@sdxc/structured-fields),
 [`@sdxc/link-header`](https://www.npmjs.com/package/@sdxc/link-header) (deprecation notices),
-[`@sdxc/location`](https://www.npmjs.com/package/@sdxc/location) and
+[`@sdxc/location`](https://www.npmjs.com/package/@sdxc/location),
+[`@sdxc/outbound`](https://www.npmjs.com/package/@sdxc/outbound) (body limits) and
 [`remix`](https://www.npmjs.com/package/remix) (typed headers and the router).
 
 ## Usage
@@ -114,6 +115,20 @@ router.get("/page", () => html(renderPage()));
 
 A `HEAD` to `/page` gets the `GET`'s status and headers with no body, through the same
 middleware chain.
+
+### Limit the size of request bodies
+
+```typescript
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
+import { formData } from "remix/middleware/form-data";
+import { createRouter } from "remix/router";
+
+let router = createRouter({
+	middleware: [bodyLimit({ maxBytes: 1024 * 1024 }), formData()],
+});
+```
+
+A body over 1 MiB is answered `413`, whether it declares its length or streams without one.
 
 ## API
 
@@ -354,6 +369,20 @@ mutating and returning `headers`. Each name multiplies the variants a shared cac
 
 `CacheVisibility`, `PolicyOptions`, `PrivatePolicyOptions`, `EtagOptions` and
 `PreconditionOptions`.
+
+### `@sdxc/http/middleware/body-limit`
+
+#### `bodyLimit(options: BodyLimitOptions): Middleware`
+
+Router middleware that answers `413` to a body over `maxBytes`: before the handler when
+`Content-Length` says so, otherwise once the bytes read cross the limit, whatever the handler
+answered. Place it ahead of everything that reads the body.
+
+- `maxBytes` — a number, or `(context) => number` to decide per request.
+- `refuse` — `(context) => Response` replacing the plain text answer.
+
+Limits nest and the smallest wins: `bodyLimit()` on a route lowers the router's, and a `maxBytes`
+function on the router raises a route's.
 
 ### `@sdxc/http/middleware/head-requests`
 
