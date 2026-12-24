@@ -26,6 +26,7 @@ import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { giveItem, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
+import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
 import { SPIKES } from "./world/balance";
 import { conditionsAt, poisonDrain } from "./world/conditions";
@@ -125,6 +126,7 @@ export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
 
 /** What follows the fall of a foe: a boss opens its stairs, and the last foe of a room its doors. */
 export function noteFall(game: Game, foe: Foe): void {
+	noteStirring(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	if (isBoss(foe.species)) {
@@ -202,6 +204,10 @@ function search(game: Game, fixture: WorldFixture): void {
 export function openCounter(game: Game): void {
 	let { building, progress } = game;
 	if (building === null || building === "church") return;
+	if (building === "bank" || building === "workshop") {
+		game.visiting = building;
+		return;
+	}
 	let truth = building === "guild" ? nextTruth(progress.world, progress) : null;
 	if (truth === null) game.trading = building;
 	else game.encounter = { kind: "truth", truth };

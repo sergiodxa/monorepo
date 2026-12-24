@@ -77,6 +77,7 @@ export default {
 		dungeon: "Enter the dungeon",
 		talk: "Talk",
 		counter: "Talk to {$name}",
+		artisans: "Talk to the artisans",
 	},
 	notices: {
 		slept: "You slept. Day {$day}.",

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Room, Side, Vector } from "../types";
+import type { Foe, Room, Side, Vector } from "../types";
 
 import { isBeaten } from "../foes/state";
 
@@ -116,6 +116,14 @@ export function isWall(room: MaybeWorld, x: number, y: number): boolean {
 	if (isOutside && isShut(room)) return true;
 	let { column, row } = tileUnder(room, x, y);
 	return room.tiles[row]![column] !== ".";
+}
+
+/** The dummy whose own solid tile holds a point, which an arrow or a spell hits instead of a wall. */
+export function dummyAt({ foes }: Pick<Room, "foes">, x: number, y: number): Foe | undefined {
+	return foes.find(
+		(foe) =>
+			foe.isDummy === true && Math.abs(x - foe.x) <= TILE / 2 && y <= foe.y && y > foe.y - TILE,
+	);
 }
 
 /** Whether nobody can stand on a point: a wall, a pillar, deep water or lava. */

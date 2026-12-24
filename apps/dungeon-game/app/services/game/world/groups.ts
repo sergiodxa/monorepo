@@ -216,7 +216,7 @@ function isDry(ground: string): boolean {
 const ROOMY = 12;
 
 /** Whether a masked room has enough free tiles away from its walls to look for a spot in them. */
-function hasSpots(tiles: ReadonlyArray<string>): boolean {
+export function hasSpots(tiles: ReadonlyArray<string>): boolean {
 	let inner = tiles.slice(4, ROOM.rows - 2).map((row) => row.slice(3, ROOM.columns - 3));
 	return inner.join("").replaceAll("x", "").length >= ROOMY;
 }

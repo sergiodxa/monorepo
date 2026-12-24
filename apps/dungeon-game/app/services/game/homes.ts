@@ -10,6 +10,8 @@ import type { HomeStage } from "./economy/state";
 import type { Room, Vector } from "./types";
 
 import { createHome, HOME_DOOR, ROOM } from "./floor";
+import { standingOn } from "./movement";
+import { HOME_SPOT } from "./start";
 
 /** The buildings of the town with a counter and a screen of their own. */
 export type VisitId = "bank" | "workshop";
@@ -148,6 +150,26 @@ export function createHomeOf(stage: HomeStage): Room {
 		{ kind: "chest", ...chest },
 	];
 	return { ...roomWith(rows, "home", fixtures), home: stage };
+}
+
+/** How far apart two points are. */
+function between(one: Vector, other: Vector): number {
+	return Math.hypot(one.x - other.x, one.y - other.y);
+}
+
+/** Where the character wakes up in a home: on the free floor nearest to its bed. */
+export function bedsideOf(home: Room): Vector {
+	let bed = home.fixtures.find(({ kind }) => kind === "bed");
+	if (bed === undefined || stageOf(home) === "room") return { ...HOME_SPOT.bed };
+	let nearest: Vector | null = null;
+	for (let row = 4; row < ROOM.rows - 2; row++) {
+		for (let column = 1; column < ROOM.columns - 1; column++) {
+			let spot = standingOn(column, row);
+			if (home.tiles[row]![column] !== ".") continue;
+			if (nearest === null || between(spot, bed) < between(nearest, bed)) nearest = spot;
+		}
+	}
+	return nearest ?? { ...HOME_SPOT.door };
 }
 
 /** The inside of the bank or of the workshop: its counter, and the door back to the street. */

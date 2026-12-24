@@ -68,6 +68,7 @@ import { ATTRIBUTES } from "./progress";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
 import { defenseOf } from "./weapons/hands";
+import { hitDummy } from "./yard";
 
 /** What became of an attack on the character: `missed` while they are still safe from the last one. */
 export type Landed = Outcome["result"] | "missed";
@@ -176,6 +177,10 @@ export function strikeHero(game: Game, hit: Hit): Landed {
  * wears it. What is worn adds its properties to those the hit already carries.
  */
 export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
+	if (foe.isDummy === true) {
+		hitDummy(game, foe);
+		return;
+	}
 	if (isBeaten(foe)) return;
 	let { hero, progress } = game;
 	let { gear } = progress;

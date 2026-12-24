@@ -26,6 +26,8 @@ import type {
 } from "./types";
 
 import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, USED } from "./balance";
+import { receiveForCrystals } from "./economy/bank";
+import { keep } from "./economy/state";
 import { MATERIALS, plainArmor, plainShield, plainWeapon, SLOT_OF } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { findItem } from "./inventory";
@@ -72,13 +74,17 @@ export function crystalsWorth({ crystals }: Progress): number {
 	return crystals * CRYSTAL_PRICE;
 }
 
-/** Sells every crystal to the Guild. Fails with `nothing` when there are none. */
+/**
+ * Sells every crystal to the Guild, which keeps its part from whoever owes, and answers the coins the
+ * character receives. Fails with `nothing` when there are none.
+ */
 export function sellCrystals(progress: Progress): Trade {
 	let paid = crystalsWorth(progress);
 	if (paid === 0) return failure(new TradeError("nothing"));
+	let { account, coins } = receiveForCrystals(progress, paid);
 	progress.crystals = 0;
-	progress.coins += paid;
-	return success(paid);
+	keep(progress, account);
+	return success(coins);
 }
 
 /** The coins to mend an item: zero for one that is whole. */

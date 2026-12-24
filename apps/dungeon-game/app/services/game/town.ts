@@ -233,6 +233,16 @@ export function yardCorner({ building, yard }: Lot): { column: number; row: numb
 	return { column: column + columns, row: row + rows - (yard?.rows ?? rows) };
 }
 
+/** The tiles a home's yard takes up in the town, or null when the home has none. */
+export function yardAt(
+	stage: HomeStage,
+): { column: number; row: number; columns: number; rows: number } | null {
+	let lot = HOME_LOTS[stage];
+	if (lot.yard === undefined || lot.yard === null) return null;
+	let { columns, rows } = lot.yard;
+	return { ...yardCorner(lot), columns, rows };
+}
+
 /** Whether the fence of a yard goes through one of its tiles. */
 export function isYardFence({ columns, rows }: Yard, { x, y }: Vector): boolean {
 	if (x < 0 || y < 0 || x >= columns || y >= rows) return false;

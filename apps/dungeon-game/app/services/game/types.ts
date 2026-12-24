@@ -6,9 +6,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
+import type { VisitId } from "./homes";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
@@ -215,6 +217,8 @@ export interface Foe extends Vector {
 	walked: number;
 	/** Whether it belongs to the mission of the character's god. */
 	isMission?: boolean;
+	/** Whether it is the dummy of the yard, which is hit without being hurt. */
+	isDummy?: boolean;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -298,7 +302,7 @@ export type BuildingId =
 export type TradeId = "guild" | "smith" | "shop";
 
 /** The buildings of the town the character can go inside of, besides their home. */
-export type InteriorId = TradeId | "church";
+export type InteriorId = TradeId | VisitId | "church";
 
 /** The keeper of a building that trades, who stays behind the counter and faces down. */
 export interface Keeper extends Vector {
@@ -769,11 +773,18 @@ export interface GameEvent extends Vector {
 		| "ended"
 		| "growth"
 		| "saved"
-		| "heard";
+		| "heard"
+		| "morning"
+		| "contained"
+		| "dummy";
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */
 	isCritical?: boolean;
+	/** What the economy brought with a new day, for `morning`. */
+	morning?: DayNews;
+	/** What the Guild charged for a rescue, and what is still owed for it, for `rescued`. */
+	bill?: { coins: number; owed: number };
 	/** What the player should hear about their growth, for `growth`. */
 	news?: GrowthNews;
 	/** The species of a foe that falls, notices the character or yields. */

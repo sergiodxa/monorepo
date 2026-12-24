@@ -191,8 +191,8 @@ export default {
 		ask: "¿Salir ahora por {$price} monedas?",
 	},
 	notices: {
-		rescuePaid: "El Gremio te trajo a casa. Costó {$coins} monedas.",
-		rescueOwed: "El Gremio te trajo a casa. Le debés {$owed} monedas.",
+		rescuePaid: "El Gremio te cobró {$coins} monedas por el rescate.",
+		rescueOwed: "Le debés {$owed} monedas al Gremio por el rescate.",
 		paid: "El banco cobró las {$coins} monedas de la semana. Te quedan {$left}.",
 		settled: "El banco cobró el último pago. No debés nada.",
 		missed: "No pudiste pagarle al banco. Ahora debés {$coins}, y se fían menos de vos.",

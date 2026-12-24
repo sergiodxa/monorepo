@@ -12,7 +12,7 @@ import type { Foe, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
 import { directionTo } from "../combat";
-import { isSolid, sizeOf, TILE } from "../floor";
+import { dummyAt, isSolid, sizeOf, TILE } from "../floor";
 
 import type { SpellEffect, SpellId } from "./spells";
 
@@ -242,7 +242,7 @@ export class SpellField {
 		let force = effects.has("push") ? SPELL_PUSH.strong : SPELL_PUSH.plain;
 		let stun = effects.has("stun") ? STUN[spell] : undefined;
 		let isGear = cast.isGear === true;
-		if (!isGear && !cast.reached.has(foe.id)) {
+		if (!isGear && foe.isDummy !== true && !cast.reached.has(foe.id)) {
 			cast.reached.add(foe.id);
 			this.#listener.reached(world, cast);
 		}
@@ -321,6 +321,8 @@ export class SpellField {
 		let outside =
 			bolt.x < 0 || bolt.y < 0 || bolt.x > columns * TILE || bolt.y > rows * TILE || bolt.left <= 0;
 		if (outside) return false;
+		let dummy = dummyAt(world.room, bolt.x, bolt.y);
+		if (dummy !== undefined) this.strike(world, cast, dummy);
 		if (isSolid(world.room, bolt.x, bolt.y)) {
 			this.#impact(world, bolt);
 			return false;

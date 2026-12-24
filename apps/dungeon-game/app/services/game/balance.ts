@@ -412,6 +412,9 @@ export const PRICE_SHARE = { head: 0.35, body: 1, feet: 0.3, level: 0.02 } as co
 /** Coins for a common accessory made for floor 1, before its rarity and level. */
 export const ACCESSORY_PRICE = 200;
 
+/** The dummy of the yard: the seconds it leans after a hit, and the ones it takes to come back. */
+export const YARD = { sways: 0.12, returns: 0.14 } as const;
+
 /** Grimoires: the coins each rank costs, and the deepest floor reached from which the shop has one. */
 export const GRIMOIRES = {
 	prices: { basic: 300, advanced: 1500, superior: 5000 },

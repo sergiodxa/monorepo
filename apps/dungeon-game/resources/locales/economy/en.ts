@@ -191,8 +191,8 @@ export default {
 		ask: "Leave now for {$price} coins?",
 	},
 	notices: {
-		rescuePaid: "The Guild brought you home. It cost {$coins} coins.",
-		rescueOwed: "The Guild brought you home. You owe it {$owed} coins.",
+		rescuePaid: "The Guild charged you {$coins} coins for the rescue.",
+		rescueOwed: "You owe the Guild {$owed} coins for the rescue.",
 		paid: "The bank collected this week's {$coins} coins. You still owe {$left}.",
 		settled: "The bank collected the last payment. You owe nothing.",
 		missed: "You couldn't pay the bank. Now you owe {$coins}, and they trust you less.",

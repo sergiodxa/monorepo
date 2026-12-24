@@ -166,6 +166,12 @@ export class Magic {
 		this.restore(resting ? this.#stats.recovery * seconds : 0);
 	}
 
+	/** Fits the mana to a full bar that has just changed size. */
+	fit(stats: MagicStats): void {
+		this.#stats = stats;
+		this.mana = Math.min(stats.mana, this.mana);
+	}
+
 	/** Gives mana back up to the full bar, as some equipment does with each hit. */
 	restore(mana: number): void {
 		this.mana = Math.min(this.#stats.mana, this.mana + mana);

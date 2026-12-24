@@ -99,7 +99,9 @@ const POP = { height: 5, time: 0.18 } as const;
 
 /** The foes in sight: one that waits in the undergrowth shows only once it wakes. */
 export function foesInSight({ room }: Pick<Scene["game"], "room">): Foe[] {
-	return room.foes.filter((foe) => foe.action.kind !== "idle" || !isCovered(room, foe));
+	return room.foes.filter(
+		(foe) => foe.isDummy !== true && (foe.action.kind !== "idle" || !isCovered(room, foe)),
+	);
 }
 
 /** Draws a foe with the marks of what it suffers, and the flames that wrap it, which shrink as they go out. */

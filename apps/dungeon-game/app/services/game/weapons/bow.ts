@@ -10,7 +10,7 @@ import type { Game } from "../engine";
 import type { Arrow, Controls, Foe, Hand, Property, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
-import { isInSight, isWall, sizeOf, TILE } from "../floor";
+import { dummyAt, isInSight, isWall, sizeOf, TILE } from "../floor";
 import { isBeaten, isHiding } from "../foes/state";
 import { aimAt } from "../magic/aim";
 
@@ -144,6 +144,11 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 	shot.range -= Math.hypot(arrow.velocity.x, arrow.velocity.y) * seconds;
 	let { columns, rows } = sizeOf(game.room);
 	let isOutside = arrow.x < 0 || arrow.y < 0 || arrow.x > columns * TILE || arrow.y > rows * TILE;
+	let dummy = dummyAt(game.room, arrow.x, arrow.y);
+	if (dummy !== undefined) {
+		game.strikeFoe(dummy, { power: arrow.power, direction: directionTo(arrow, dummy) });
+		return false;
+	}
 	if (shot.range <= 0 || isOutside || isWall(game.room, arrow.x, arrow.y)) return false;
 	let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
 	for (let foe of game.room.foes) {

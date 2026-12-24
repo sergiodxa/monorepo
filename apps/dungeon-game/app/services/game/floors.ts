@@ -11,6 +11,7 @@ import type { DroppedBag, Progress, Room } from "./types";
 import { createFloor, createFoe, endOf, LANDINGS, sizeOf, TILE } from "./floor";
 import { BOSS_OF } from "./foes/bosses";
 import { CAST } from "./foes/parties";
+import { stir } from "./stirring";
 
 /** What names a room among the ones already searched or opened today. */
 export function keyOf(floor: number, room: number): string {
@@ -44,6 +45,7 @@ function settleBag(bag: DroppedBag, rooms: Room[]): void {
 export function furnishFloor(seed: number, progress: Progress, floor: number): Room[] {
 	let { bags, opened, passages } = progress;
 	let rooms = bareFloor(seed, progress, floor);
+	stir(seed, progress, { floor, rooms });
 	for (let { fixtures, id, world } of rooms) {
 		let isSpent = opened.includes(keyOf(floor, id));
 		for (let fixture of fixtures) if (fixture.kind === "chest") fixture.isOpen = isSpent;

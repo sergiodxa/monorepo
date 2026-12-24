@@ -29,6 +29,10 @@ export function promptText(t: I18n["t"], engine: Game): string | null {
 	}
 	if (kind === "counter") {
 		let { building } = engine;
+		if (building === "bank") {
+			return t("prompts.counter", { name: t("economy.keepers.bank.name") });
+		}
+		if (building === "workshop") return t("prompts.artisans");
 		return building === null || building === "church"
 			? null
 			: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });

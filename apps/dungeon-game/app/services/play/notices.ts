@@ -16,6 +16,7 @@ import { isEquipment } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
+import { noticeText } from "./economy/news";
 import { newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
@@ -46,6 +47,11 @@ function lootText(t: I18n["t"], items: ReadonlyArray<Item>): string {
 		return t("belongings.notices.found", { item: name, rarity });
 	});
 	return t("belongings.notices.looted", { list: list.join(", ") });
+}
+
+/** A text that ends as a sentence, so another can follow it. */
+function closed(text: string): string {
+	return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
 /** The notices of one page, one at a time. */
@@ -121,28 +127,30 @@ export class Notices {
 	}
 
 	/**
-	 * Shows the last thing worth telling, with the news about the Guild's job after it: both often come
-	 * in the same moment, as when a night ends the job's last day.
+	 * Shows the last thing worth telling, with the news of the bank, the artisans and the Guild's job after
+	 * it: they often come in the same moment, as when a night ends the job's last day. A letter opens by itself.
 	 */
 	#tell(events: ReadonlyArray<GameEvent>): void {
-		let told: { main: () => string; job: () => string } = { main: () => "", job: () => "" };
+		let told: Record<"main" | "job", () => string> = { main: () => "", job: () => "" };
+		let mornings = events.flatMap(({ morning }) =>
+			morning === undefined || morning.kind === "letter" ? [] : [morning],
+		);
 		let found = events.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []));
 		if (found.length > 0) told.main = () => lootText(this.#play.t, found);
 		for (let event of events) {
 			let text = this.#textOf(event);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
-		if (told.main() === "" && told.job() === "") return;
-		this.say(() => {
-			let main = told.main();
-			let job = told.job();
-			if (main === "" || job === "") return main + job;
-			return `${main.replace(/\.$/, "")}. ${job}`;
-		});
+		let sayAll = () => {
+			let bank = mornings.map((news) => noticeText(this.#play.t, news));
+			let texts = [told.main(), ...bank, told.job()].filter((text) => text !== "");
+			return texts.map((text, at) => (at < texts.length - 1 ? closed(text) : text)).join(" ");
+		};
+		if (sayAll() !== "") this.say(sayAll);
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ item, kind, news, piece }: GameEvent): (() => string) | null {
+	#textOf({ bill, item, kind, news, piece }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (ofWorld !== null) return () => ofWorld(t);
@@ -201,8 +209,18 @@ export class Notices {
 				return () => t("notices.town");
 			case "rescued": {
 				let key = this.#hadBag ? ("notices.rescuedBag" as const) : ("notices.rescued" as const);
-				return () => t(key);
+				let { coins = 0, owed = 0 } = bill ?? {};
+				return () =>
+					[
+						t(key),
+						coins > 0 ? t("economy.notices.rescuePaid", { coins }) : "",
+						owed > 0 ? t("economy.notices.rescueOwed", { owed }) : "",
+					]
+						.filter((text) => text !== "")
+						.join(" ");
 			}
+			case "contained":
+				return () => t("economy.notices.contained");
 			case "growth":
 				if (news === undefined || newsText(t, news) === null) return null;
 				return () => newsText(this.#play.t, news) ?? "";

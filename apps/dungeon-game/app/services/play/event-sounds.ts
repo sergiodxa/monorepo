@@ -219,6 +219,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "swing":
 			return swingAt(event, game);
 		case "hit":
+		case "dummy":
 			return hitOf(game);
 		case "spin":
 			return spinOf(game);

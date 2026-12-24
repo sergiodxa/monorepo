@@ -21,6 +21,7 @@ import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { hurt } from "./strikes";
 import { shockedWith } from "./world/conditions";
+import { hitDummy } from "./yard";
 
 /**
  * What the character's magic is capable of: its power comes from every point ever earned, and its mana
@@ -37,6 +38,10 @@ export function magicOf(
 
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */
 function strike(game: Game, foe: Foe, blow: Blow): boolean {
+	if (foe.isDummy === true) {
+		hitDummy(game, foe);
+		return true;
+	}
 	let { bite, hit, push, spell, stagger } = blow;
 	let isGear = blow.isGear === true;
 	let skill = isGear
@@ -72,7 +77,7 @@ export function createSpellWorld(
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);
-			if (event.kind !== "cast") return;
+			if (event.kind !== "cast" || game.practice !== null) return;
 			tell(game, { kind: "cast", isBasic: SPELLBOOK[event.spell].rank === "basic" });
 		},
 	};
