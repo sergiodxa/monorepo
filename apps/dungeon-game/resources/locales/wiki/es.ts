@@ -59,6 +59,22 @@ export default {
 		powerAt: "Poder en el piso",
 		protectionAt: "Armadura en el piso",
 	},
+	/** The pages of the strata. */
+	places: {
+		enemies: "Enemigos",
+		boss: "Jefe",
+		bossFloor: "Jefe en (piso del estrato)",
+		floors: "Pisos",
+		/** What a stratum's rule takes from the character, which heads its numbers by floor. */
+		rules: {
+			caves: "Luz que perdés",
+			forest: "Aguante que quita el veneno por segundo (de 100)",
+			ruins: "Velocidad que perdés en el agua",
+			forge: "Costo extra de las acciones con armadura pesada",
+			frozen: "Recuperación de aguante que perdés",
+		},
+		onFloor: "En el piso",
+	},
 	/** The rows of each attack. */
 	attack: {
 		power: "Poder",

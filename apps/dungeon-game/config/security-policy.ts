@@ -9,6 +9,10 @@
 
 import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
 
+import { SPOILER_SCRIPT_HASH } from "@sdxc/wiki";
+
+import { WIKI_BASE } from "./constants";
+
 /** Every resource comes from this origin; inline scripts run only with the request's nonce. */
 export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	defaultSrc: ["self"],
@@ -22,6 +26,21 @@ export const CONTENT_SECURITY_POLICY: CSP.Directives = {
 	baseUri: ["none"],
 	objectSrc: ["none"],
 };
+
+/**
+ * The policy of the wiki, whose pages are cached for everyone: a nonce in one would be repeated to every
+ * reader, so its only inline script is allowed by hash.
+ */
+const WIKI_POLICY: CSP.Directives = {
+	...CONTENT_SECURITY_POLICY,
+	scriptSrc: ["self", SPOILER_SCRIPT_HASH],
+};
+
+/** The policy of an address: the wiki's below its base, the game's everywhere else. */
+export function policyFor(pathname: string): CSP.Directives {
+	let isWiki = pathname === WIKI_BASE || pathname.startsWith(`${WIKI_BASE}/`);
+	return isWiki ? WIKI_POLICY : CONTENT_SECURITY_POLICY;
+}
 
 /** HSTS, referrer, opener isolation, framing and a permissions policy that grants nothing. */
 export const SECURITY_POLICY: SecurityHeaders.Policy = {

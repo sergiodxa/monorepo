@@ -174,7 +174,11 @@ function double(grid: Grid): string[] {
 }
 
 /** A word as one drawing, its letters a number of pixels apart. */
-function write(word: string, gap: number, grow: (grid: Grid) => Grid = (grid) => grid): Grid {
+export function write(
+	word: string,
+	gap: number,
+	grow: (grid: Grid) => Grid = (grid) => grid,
+): Grid {
 	let letters = Array.from(word).map((letter) => grow(LOGO_LETTERS[letter]!));
 	return letters[0]!.map((_, row) => letters.map((letter) => letter[row]!).join(".".repeat(gap)));
 }
@@ -188,17 +192,24 @@ function pick(
 }
 
 /** Fills one pixel. */
-type Dot = (x: number, y: number, paint: string) => void;
+export type Dot = (x: number, y: number, paint: string) => void;
 
 /** Paints a word in metal: light from above, a dark edge all around and a deep shadow under it. */
-function engrave(dot: Dot, grid: Grid, left: number, top: number, metal: readonly string[]): void {
+export function engrave(
+	dot: Dot,
+	grid: Grid,
+	left: number,
+	top: number,
+	metal: readonly string[],
+	shadow = 3,
+): void {
 	let solid = (x: number, y: number) => grid[y]?.[x] === "#";
 	let each = (visit: (x: number, y: number) => void) =>
 		grid.forEach((row, y) =>
 			Array.from(row).forEach((key, x) => key === "#" && visit(left + x, top + y)),
 		);
 	each((x, y) => {
-		for (let depth = 1; depth <= 3; depth++) {
+		for (let depth = 1; depth <= shadow; depth++) {
 			for (let side = -1; side <= 1; side++) dot(x + side, y + depth + 1, "#3a1030");
 		}
 	});
@@ -217,7 +228,8 @@ function engrave(dot: Dot, grid: Grid, left: number, top: number, metal: readonl
 	});
 }
 
-const GOLD = ["#fffbd8", "#ffdf6a", "#f4a93a", "#d8702c", "#9c4424"] as const;
+/** The metal of the first word of the name, from its shine to its edge. */
+export const GOLD = ["#fffbd8", "#ffdf6a", "#f4a93a", "#d8702c", "#9c4424"] as const;
 const SILVER = ["#ffffff", "#d3e2f4", "#a4b8d8", "#7488b4", "#4c5c8c"] as const;
 
 /** The sword behind the name, point down, one row for each pixel from its pommel to its point. */

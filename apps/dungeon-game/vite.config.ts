@@ -11,8 +11,17 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { remix } from "@pitlane/vite-plugin-remix";
 import { defineConfig } from "vite-plus";
 
-export default defineConfig({
+/**
+ * Names each build, which is how a cached page of the wiki is known to be current: every text and number
+ * ships inside the bundle, so one build is one version of every page.
+ */
+const BUILD_ID = Date.now().toString(36);
+
+export default defineConfig(({ command }) => ({
 	server: { port: 3014 },
+
+	/** The dev server reloads code under one process, so it names no build and nothing is reused. */
+	define: { __BUILD_ID__: command === "build" ? JSON.stringify(BUILD_ID) : "undefined" },
 
 	resolve: { tsconfigPaths: true },
 
@@ -24,4 +33,4 @@ export default defineConfig({
 		}),
 		cloudflare({ viteEnvironment: { name: "ssr" } }),
 	],
-});
+}));

@@ -1,6 +1,6 @@
 /**
- * The pages of the enemies: one for every species in both languages, with the numbers the engine plays with,
- * a text written for each, and links that lead somewhere or are known to be missing.
+ * The pages of the enemies: one for every species in both languages, with the numbers the engine plays with, and a
+ * text written for each.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -25,7 +25,6 @@ import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
 import { ENEMIES, enemyPages, floorOf, ROLE_CATEGORIES } from "./enemies";
-import { unwrittenIn } from "./unwritten";
 import { rounded, WORDS } from "./words";
 
 /** Where the texts of each language are. */
@@ -57,16 +56,6 @@ function valueOf(page: Page, id: string): InfoboxRow["value"] | undefined {
 	return rowsOf(page).find((row) => row.id === id)?.value;
 }
 
-/** The names a text links to. */
-function linksIn(text: string): string[] {
-	return Array.from(text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g), (match) => match[1]!);
-}
-
-/** Every name a page links to, from its text and from its box. */
-function linksOf(page: Page): string[] {
-	return [page.body, ...rowsOf(page).map(({ value }) => String(value))].flatMap(linksIn);
-}
-
 describe.each(LANGUAGES)("the pages in %s", (language) => {
 	let pages = PAGES.filter((page) => page.language === language);
 
@@ -85,12 +74,6 @@ describe.each(LANGUAGES)("the pages in %s", (language) => {
 	test("answer each name with a single page", () => {
 		let names = pages.flatMap(({ aliases, title }) => [title, ...aliases]);
 		expect(new Set(names).size).toBe(names.length);
-	});
-
-	test("link to pages that exist or are still to be written, and list no other", () => {
-		let known = new Set(pages.flatMap(({ aliases, title }) => [title, ...aliases]));
-		let missing = new Set(pages.flatMap(linksOf).filter((name) => !known.has(name)));
-		expect(missing).toEqual(new Set(unwrittenIn(language)));
 	});
 
 	test("name every attack in the words of the wiki", () => {

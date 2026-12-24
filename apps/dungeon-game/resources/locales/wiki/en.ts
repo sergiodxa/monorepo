@@ -57,6 +57,22 @@ export default {
 		powerAt: "Power on floor",
 		protectionAt: "Armor on floor",
 	},
+	/** The pages of the strata. */
+	places: {
+		enemies: "Enemies",
+		boss: "Boss",
+		bossFloor: "Boss on (floor of the stratum)",
+		floors: "Floors",
+		/** What a stratum's rule takes from the character, which heads its numbers by floor. */
+		rules: {
+			caves: "Light lost",
+			forest: "Stamina poison takes each second (of 100)",
+			ruins: "Speed lost in the water",
+			forge: "Extra cost of actions in heavy armor",
+			frozen: "Stamina recovery lost",
+		},
+		onFloor: "On floor",
+	},
 	/** The rows of each attack. */
 	attack: {
 		power: "Power",

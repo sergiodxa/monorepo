@@ -31,6 +31,7 @@ import routes from "~/routes/web";
 import type { Words } from "./words";
 
 import { nameOf, rowsOfAttack } from "./attacks";
+import { PLACE_COLORS } from "./place-colors";
 import { posturesOf } from "./portraits";
 import { linkTo, pluralOf, rounded, titleOf, WORDS } from "./words";
 
@@ -52,7 +53,7 @@ export const ROLE_CATEGORIES = {
 const FLOORS = Array.from({ length: DEPTHS.stratum }, (_, index) => index + 1);
 
 /** The floor of a stratum where its boss waits. */
-const BOSS_FLOOR = FLOORS.find(hasBoss)!;
+export const BOSS_FLOOR = FLOORS.find(hasBoss)!;
 
 /** The floors the page tells the strength of: where a boss can wait in the first, third and last strata. */
 const DEEPER = [0, 2, 4].map((strata) => BOSS_FLOOR + strata * DEPTHS.stratum);
@@ -83,12 +84,16 @@ function protectionOf(foe: Foe): number {
 	return foe.armor.protection * toughnessOf(foe);
 }
 
+/** The rows that say at a glance what an enemy is like, which a theme may show large. */
+const HIGHLIGHTS = new Set<string>(["role", "life", "protection", "power", "speed", "sight"]);
+
 /** A row whose label is one of the wiki's. */
 function row(words: Words, id: keyof Words["wiki"]["rows"], value: string | number): InfoboxRow {
 	return {
 		id,
 		label: words.wiki.rows[id],
 		value: typeof value === "number" ? rounded(value) : value,
+		...(HIGHLIGHTS.has(id) ? { highlight: true } : {}),
 	};
 }
 
@@ -319,6 +324,7 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 	let words = WORDS[language];
 	let title = titleOf(words, species);
 	let plural = pluralOf(words, species);
+	let stratum = stratumOf(species);
 	return {
 		slug: slugOf(species),
 		language,
@@ -328,7 +334,10 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 		aliases: plural === title ? [] : [plural],
 		...(isBoss(species) ? { template: "boss" } : {}),
 		icon: routes.enemyPicture.href({ species, posture: "rest" }),
-		spoiler: stratumOf(species) === null,
+		...(stratum === null
+			? {}
+			: { color: PLACE_COLORS[stratum], group: WORDS.en.game.story.strata[stratum].name }),
+		spoiler: stratum === null,
 		infobox: infoboxOf(species, language),
 	};
 }
