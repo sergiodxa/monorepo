@@ -1,0 +1,33 @@
+/**
+ * Spanish for the wiki's interface.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { WikiLocalization } from "./define.js";
+
+import { localization } from "./define.js";
+
+/** The wiki's interface in Spanish. */
+export const es: WikiLocalization = localization("es", {
+	page: {
+		contents: "Contenido",
+		languages: "Idiomas",
+		untranslated: "Esta página todavía no está disponible en {$language}.",
+		updated: "Última actualización: {$date}",
+	},
+	infobox: { images: "Imágenes" },
+	spoiler: {
+		label: "Spoiler",
+		reveal: "Mostrar spoiler",
+		revealAll: "Mostrar todos los spoilers",
+		hideAll: "Ocultar todos los spoilers",
+	},
+	missing: {
+		title: "Página no encontrada",
+		text: "Esta wiki no tiene ninguna página en esta dirección.",
+		elsewhere: "Leerla en otro idioma:",
+		home: "Ir a la página de inicio",
+	},
+});

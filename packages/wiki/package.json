@@ -1,0 +1,37 @@
+{
+	"name": "@sdxc/wiki",
+	"version": "0.0.1",
+	"private": true,
+	"description": "A wiki an app installs: Markdown pages with links by name, infoboxes, spoilers, languages and Liquid themes",
+	"license": "MIT",
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./localization": "./src/localization/index.ts"
+	},
+	"scripts": {
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@sdxc/http": "workspace:*",
+		"@sdxc/i18n": "workspace:*",
+		"@sdxc/liquid": "workspace:*",
+		"@sdxc/markdown": "workspace:*",
+		"@sdxc/messageformat": "workspace:*",
+		"@sdxc/result": "workspace:*",
+		"@sdxc/u": "workspace:*",
+		"@sdxc/ui": "workspace:*",
+		"@standard-schema/spec": "^1.1.0"
+	},
+	"devDependencies": {
+		"@remix-run/component": "1.5.0",
+		"@remix-run/data-schema": "1.0.2",
+		"@remix-run/fetch-router": "1.1.1",
+		"@sdxc/html": "workspace:*"
+	},
+	"peerDependencies": {
+		"@remix-run/component": "^1.5.0",
+		"@remix-run/data-schema": "^1.0.2",
+		"@remix-run/fetch-router": "^1.1.1"
+	}
+}

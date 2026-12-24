@@ -3554,6 +3554,32 @@
         "@sdxc/http",
       ],
     },
+    "packages/wiki": {
+      "name": "@sdxc/wiki",
+      "version": "0.0.1",
+      "dependencies": {
+        "@sdxc/http": "workspace:*",
+        "@sdxc/i18n": "workspace:*",
+        "@sdxc/liquid": "workspace:*",
+        "@sdxc/markdown": "workspace:*",
+        "@sdxc/messageformat": "workspace:*",
+        "@sdxc/result": "workspace:*",
+        "@sdxc/u": "workspace:*",
+        "@sdxc/ui": "workspace:*",
+        "@standard-schema/spec": "^1.1.0",
+      },
+      "devDependencies": {
+        "@remix-run/component": "1.5.0",
+        "@remix-run/data-schema": "1.0.2",
+        "@remix-run/fetch-router": "1.1.1",
+        "@sdxc/html": "workspace:*",
+      },
+      "peerDependencies": {
+        "@remix-run/component": "^1.5.0",
+        "@remix-run/data-schema": "^1.0.2",
+        "@remix-run/fetch-router": "^1.1.1",
+      },
+    },
     "packages/workers-cache": {
       "name": "@sdxc/workers-cache",
       "version": "0.0.1",
@@ -4846,6 +4872,8 @@
     "@sdxc/websub": ["@sdxc/websub@workspace:packages/websub"],
 
     "@sdxc/well-known": ["@sdxc/well-known@workspace:packages/well-known"],
+
+    "@sdxc/wiki": ["@sdxc/wiki@workspace:packages/wiki"],
 
     "@sdxc/workers-cache": ["@sdxc/workers-cache@workspace:packages/workers-cache"],
 
