@@ -4,9 +4,9 @@ Instructions for working in this app. The root `AGENTS.md` still applies.
 
 ## What this app is
 
-The first prototype of the action RPG designed in `docs/proposals/dungeon-game.md` at the repository
+The action RPG designed in `docs/proposals/dungeon-game.md` at the repository
 root. Read that document before adding a mechanic: **Agreed** sections are decisions, **Proposed**
-ones are open.
+ones say how the game does it today, which playtesting may still change.
 
 ## How it fits together
 

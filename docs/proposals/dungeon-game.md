@@ -5,13 +5,16 @@ comes back with loot and pending experience, grows stronger at home and goes dee
 References: Is It Wrong to Try to Pick Up Girls in a Dungeon? (DanMachi), Diablo 1,
 Torchlight 1 and The Legend of Zelda: A Link to the Past.
 
-"Dungeon Game" is a working title, and `apps/dungeon-game` is the planned app directory.
+"Dungeon Game" is a working title. The game lives in `apps/dungeon-game`.
 
 Every section separates two kinds of statement:
 
 - **Agreed**: decided with Sergio.
-- **Proposed**: a suggestion that has not been confirmed, or a detail that playtesting settles.
-  Every number in this document is proposed unless it says otherwise.
+- **Proposed**: how the game does it today, which playtesting may still change. Every number is of
+  this kind unless it says otherwise.
+
+The numbers live in the `balance.ts` files of `app/services/game/`, and those win over this document.
+What the design asks for and the game does not have is in [Not in the game yet](#not-in-the-game-yet).
 
 ## Principles
 
@@ -79,14 +82,14 @@ Every section separates two kinds of statement:
   repeated hits do not sound the same.
 - Each stratum has its own music, with more tracks joining in when a fight starts. The slow rhythm
   of the dungeon is heard in it more clearly on deeper floors.
-- Dialogue portraits are the hardest part to draw from code. They wait until the rest works.
 
 ### Controls
 
 **Agreed**
 
 - L1 and R1 are the character's hands. Each one attacks or defends with what that hand holds.
-- The main weapon goes on R1 and the shield on L1, because the left thumb is busy moving.
+- The character has no dominant hand. The player chooses the hand each time they equip a weapon or a
+  shield, and that hand's button uses it: L1 for the left one and R1 for the right one.
 - The right stick aims bows and spells. It never moves the character.
 - Square, Triangle and Circle cast the three spells, and Cross dodges.
 - On a keyboard the right hand moves with the arrows, and the left hand attacks, defends, dodges and
@@ -98,14 +101,14 @@ Every section separates two kinds of statement:
 | Action                          | PlayStation              | Keyboard    |
 | ------------------------------- | ------------------------ | ----------- |
 | Move                            | Left stick               | Arrows      |
-| Main hand (right)               | R1                       | S           |
-| Off hand (left)                 | L1                       | A           |
+| Right hand                      | R1                       | S           |
+| Left hand                       | L1                       | A           |
 | Charged attack                  | Hold that hand's button  | Hold S or A |
-| Spells 1, 2 and 3               | Square, Triangle, Circle | Q, W, E     |
+| Spells 1, 2 and 3               | Square, Triangle, Circle | W, E, R     |
 | Dodge, or interact when at rest | Cross                    | D           |
 | Run                             | Hold L2                  | Hold Shift  |
 | Use the selected item           | R2                       | F           |
-| Change the selected item        | D-pad left/right         | R           |
+| Change the selected item        | D-pad left/right         | G           |
 | Map                             | Touchpad                 | Tab         |
 | Pause and inventory             | Options                  | Q or Escape |
 
@@ -120,9 +123,11 @@ On a touch screen:
 - Buttons are only there while they do something, so the town shows no attack and no shield.
 - Held sideways, the controls lie over the lower corners of the game. Held upright, the game takes
   the upper part and the controls have the lower one to themselves.
-- Connecting a gamepad or a keyboard hides them, and touching the screen brings them back.
+- Pressing a key or a gamepad button hides them, and touching the screen brings them back.
 
-- The player chooses which hand holds each thing, so either side can carry the main weapon.
+Rules for every device:
+
+- Any weapon for one hand, and any shield, can go in either hand, and works the same in both.
 - A two-handed weapon uses both buttons: R1 for quick hits and L1 for heavy ones.
 - Cross interacts only next to something usable and with no enemy nearby. Otherwise it dodges.
 - Walking into an open door, the stairs or a passage takes it, with no button, once no enemy is awake.
@@ -131,8 +136,9 @@ On a touch screen:
 - A chanted spell is cast by holding its button until the chant ends. Letting go cancels it, and
   the character moves slowly meanwhile.
 - A press made just before an action ends is remembered, so combos and dodges feel responsive.
-- The gamepad vibrates on a wound and on a well-timed block, where the browser supports it.
-- Every button can be changed, and on-screen prompts follow the last device used.
+- The gamepad vibrates on a wound and, more lightly, on a well-timed block, where the browser
+  supports it. An option turns it off.
+- On-screen prompts follow the last device used.
 
 ## Stamina, defense and wounds
 
@@ -164,10 +170,14 @@ A hit resolves in order:
 4. **Wound**: any other hit moves the character one step toward fallen.
 
 - Wounds do not heal by themselves. A potion treats one and takes a few seconds to drink; a bed or
-  a safe zone treats all of them. They show on the character and their portrait.
-- Enemies follow the same rules. Common ones fall to one clean hit. Bosses take several wounds and
-  get tired too, which opens the moment to strike.
-- A hit from behind on an enemy that has not noticed the character cannot be blocked or dodged.
+  a safe zone treats all of them. The hearts at the top of the screen show them.
+- Enemies follow the same rules. Common ones fall to one clean hit, stronger ones to two and bosses to
+  three. They get tired too, which opens the moment to strike.
+- At most two enemies prepare an attack at the same time, and only one beside a boss, so a group can
+  be read.
+- Each floor makes enemies hit harder and resist more. From floor 16 on, their resistance grows at the
+  pace of the character's levels.
+- A hit on an enemy that has not noticed the character cannot be blocked, and armor does not stop it.
 
 ## The god
 
@@ -179,33 +189,27 @@ A hit resolves in order:
 - The god is who the player worships, present as a statue in the player's home. The player has
   no guild of their own.
 - The choice is fixed for the whole playthrough.
-- A church in the city holds the statues of every god.
+- A church in the city holds the statues of the gods.
 - Each floor city has a church to a single god, who may not be the player's. Two
   floor cities in a row never share a god.
 
 **Proposed**
 
-- A playthrough opens in the church, where the player chooses by praying to a statue, and takes a
-  small one home.
+- A playthrough opens in the church, where the player chooses at an altar. The statue at home is of
+  that god. Choosing can wait: the church is always open.
 - The seed decides which god each floor city's church belongs to. An offering there grants a
-  blessing from that god until the player returns home, and a stronger one when it is the
-  player's own god. Pending experience is still applied only at home.
+  blessing from that god until the player returns home, and strengthens the player's own when it is
+  the same god. It costs 0.1 expeditions. Pending experience is still applied only at home.
 - The god speaks only through short messages, when experience is applied or a mission begins.
-- A god gives an **affinity** (one attribute grows faster), a starting weapon or spell, a fixed
-  **blessing**, and its own style of level-up mission.
-- The first version ships Týr, Neith and Kagutsuchi.
+- A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
+  of level-up mission. Every character starts with the same equipment.
+- The gods of the game are Týr, Neith and Kagutsuchi:
 
-| God        | Mythology | Style            | Blessing                          | Level-up mission                   |
-| ---------- | --------- | ---------------- | --------------------------------- | ---------------------------------- |
-| Týr        | Norse     | Swords           | A well-timed block returns damage | Duel a champion                    |
-| Athena     | Greek     | Spear and shield | More defense while holding ground | Survive waves                      |
-| Neith      | Egyptian  | Bows             | More damage at range              | Track a unique prey                |
-| Thor       | Norse     | Hammers          | Heavy hits stun                   | Bring down a giant                 |
-| Hermes     | Greek     | Daggers          | Dodging strengthens the next hit  | Steal something unseen             |
-| Pollux     | Greek     | Fists            | Long combos recover stamina       | Win a fight unarmed                |
-| Kagutsuchi | Japanese  | Fire magic       | Fire spreads between enemies      | Win using only magic               |
-| Skadi      | Norse     | Ice magic        | More damage to slowed enemies     | Cross a floor without being caught |
-| Illapa     | Inca      | Lightning magic  | Lightning jumps between enemies   | Defeat a group with a single spell |
+| God        | Mythology | Affinity  | Blessing                                                                                          | Level-up mission                              |
+| ---------- | --------- | --------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Týr        | Norse     | Strength  | A well-timed block returns more damage                                                            | Duel a champion                               |
+| Neith      | Egyptian  | Dexterity | Hits on a foe that has not noticed the character are stronger, and grow with dexterity            | Track a unique prey, which can get away twice |
+| Kagutsuchi | Japanese  | Magic     | Charged attacks set foes on fire, fire spreads between foes, and Fireball is known from the start | Beat a group using only magic                 |
 
 ## Character progress
 
@@ -248,7 +252,10 @@ A hit resolves in order:
 
 - Each layer is worth twice the previous one, and leveling up grants a fixed bonus so a higher
   level almost always wins.
-- The mission unlocks with one attribute at D (500) and a feat, and it can be postponed.
+- The mission unlocks with one attribute at D (500) and a feat of the god: 8 well-timed blocks for Týr,
+  8 hits on foes that have not noticed for Neith, or 12 foes beaten with fire or spells for
+  Kagutsuchi. It can be postponed, and tried again after losing it.
+- Each level learns more slowly than the one before.
 
 ### Skills
 
@@ -263,25 +270,29 @@ A hit resolves in order:
 
 - Skills never repeat on a character, and the result is saved at once so it cannot be rerolled.
 - The god explains which behavior earned the skill.
+- There are 31 normal skills, each earned by one way of playing. The table has some of them.
 - Unique skills have secret conditions. Meeting one guarantees a unique skill at the next level;
   meeting several picks one at random. The god gives vague hints.
 
 | During the level the character… | Possible skill                             |
 | ------------------------------- | ------------------------------------------ |
 | Used a lot of magic             | More mana, or faster mana recovery         |
-| Used a sword a lot              | Faster swings, or a critical after a combo |
+| Fought hand to hand a lot       | Faster swings, or a stronger end to combos |
+| Used a bow a lot                | A bow that is drawn faster                 |
 | Took a lot of damage            | Actions cost less stamina while wounded    |
 | Fought surrounded               | More damage per nearby enemy               |
 | Dodged a lot                    | A counterattack after a well-timed dodge   |
+| Blocked a lot                   | More time for a well-timed block           |
+| Attacked without being noticed  | Less noise                                 |
 | Went very deep                  | Camps treat a second wound                 |
 | Beat stronger opponents         | More damage against stronger enemies       |
 
-| Unique skill | Secret condition                     | Effect                                       |
-| ------------ | ------------------------------------ | -------------------------------------------- |
-| Last Flame   | Beat a boss while badly wounded      | Survive one fatal wound per expedition       |
-| Oath         | Gain a level without fleeing a fight | Charge a hit that grows while standing still |
-| Void Step    | Beat a boss without being touched    | Dodge through enemies                        |
-| Echo         | Beat a boss using only a basic spell | Spells sometimes cast twice                  |
+| Unique skill | Secret condition                     | Effect                                        |
+| ------------ | ------------------------------------ | --------------------------------------------- |
+| Last Flame   | Beat a boss while badly wounded      | Survive one fatal wound per expedition        |
+| Oath         | Gain a level without fleeing a fight | A charged hit that grows while standing still |
+| Void Step    | Beat a boss without being touched    | Dodge through enemies                         |
+| Echo         | Beat a boss using only a basic spell | Spells sometimes cast twice                   |
 
 ## Weapons and armor
 
@@ -291,19 +302,20 @@ A hit resolves in order:
 
 - Weapons have no proficiency levels. Growth comes from attributes and from better equipment.
 - Swords come as short swords, long swords and heavy two-handed swords.
-- A one-handed weapon leaves the other hand for a shield or a short weapon such as a dagger. Two
-  long swords cannot be used together.
+- A one-handed weapon leaves the other hand, whichever it is, for a shield or a short weapon such as a
+  dagger. Two long swords cannot be used together.
 - There is a weapon for fighting hand to hand, worn on the fists.
 
 **Proposed**
 
-- Each weapon type is complete from the first day and feels different to use.
+- Each weapon type is complete from the first day and feels different to use. All of them have a
+  charged attack: the bow draws, the heavy ones strike the ground, and the rest turn or lunge.
 
 | Weapon      | Hands | Handling                                    | Attribute              |
 | ----------- | ----- | ------------------------------------------- | ---------------------- |
 | Dagger      | One   | Very fast, short reach                      | Dexterity              |
 | Short sword | One   | Fast, cheap in stamina                      | Strength and dexterity |
-| Long sword  | One   | Balanced, with a charged spinning attack    | Strength               |
+| Long sword  | One   | Balanced, with a charged turn all around    | Strength               |
 | Heavy sword | Two   | Slow, wide swings that hit several          | Strength               |
 | Hammer      | Two   | Slow, stuns                                 | Strength               |
 | Spear       | One   | Long reach in a line                        | Strength and dexterity |
@@ -314,14 +326,17 @@ A hit resolves in order:
   fights with bare fists, which use the same moves with much less damage.
 - The other hand's button uses whatever that hand holds:
 
-| Off hand     | What it does                                          |
-| ------------ | ----------------------------------------------------- |
-| Shield       | Blocks for as long as it is held up                   |
-| Short weapon | Adds quick strikes, and parries only with good timing |
-| Nothing      | Two-handed weapons rely on dodging and reach          |
+| Other hand   | What it does                                              |
+| ------------ | --------------------------------------------------------- |
+| Shield       | Blocks for as long as it is held up                       |
+| Short weapon | Adds quick strikes, and parries only with good timing     |
+| Nothing      | A two-handed weapon gives heavy hits, slower and stronger |
 
-- Short weapons, meaning daggers and short swords, can fill either hand, so two of them can be used
-  together.
+- Short weapons are daggers and short swords. Two weapons can be used together when at least one of them
+  is short.
+- One weapon hits at full power in either hand. With two at once, each hit has 10% less power and costs
+  20% less stamina, whichever hand it comes from, and one hand can strike before the other one's cut
+  ends. A pair does more damage than one weapon, and pays for it with no shield.
 
 ### Combos
 
@@ -350,20 +365,20 @@ A hit resolves in order:
 | Cestus      | 6    | An uppercut that pushes        |
 | Bow         | 3    | A piercing arrow               |
 
-- A short weapon in the off hand adds its strikes to the chain, making it longer.
+- A short weapon beside another weapon adds its strikes to the chain, making it longer.
 
 ### Equipment slots
 
 **Agreed**
 
-| Slot      | Holds                                   | Visible |
-| --------- | --------------------------------------- | ------- |
-| Main hand | A weapon                                | Yes     |
-| Off hand  | A shield or a short weapon              | Yes     |
-| Head      | A helmet                                | Yes     |
-| Body      | Body armor                              | Yes     |
-| Feet      | Boots                                   | Yes     |
-| Accessory | One ring or amulet, with a magic effect | No      |
+| Slot       | Holds                                   | Visible |
+| ---------- | --------------------------------------- | ------- |
+| Left hand  | A weapon or a shield                    | Yes     |
+| Right hand | A weapon or a shield                    | Yes     |
+| Head       | A helmet                                | Yes     |
+| Body       | Body armor                              | Yes     |
+| Feet       | Boots                                   | Yes     |
+| Accessory  | One ring or amulet, with a magic effect | No      |
 
 - A two-handed weapon fills both hands.
 - The three armor pieces add their protection together. Body armor gives most of it. Each one wears
@@ -386,16 +401,16 @@ A hit resolves in order:
 **Proposed**
 
 - Weight also changes the dodge: a long roll in light armor, a short step in heavy armor.
-- The smith paints armor for a few coins, in the same colors as clothes. Paint never changes its
+- The smith paints armor for 25 coins, in the same colors as clothes. Paint never changes its
   protection.
 - The material sets weight and protection:
 
-| Material   | Weight | Protection | Found                |
-| ---------- | ------ | ---------- | -------------------- |
-| Leather    | Light  | Low        | From the start       |
-| Iron       | Heavy  | Medium     | From the start       |
-| Steel      | Heavy  | High       | Deeper floors        |
-| Orichalcum | Light  | High       | Rare, on deep floors |
+| Material   | Weight | Protection | Found               |
+| ---------- | ------ | ---------- | ------------------- |
+| Leather    | Light  | 3          | From the start      |
+| Iron       | Heavy  | 4.6        | From the start      |
+| Steel      | Heavy  | 7          | From floor 5        |
+| Orichalcum | Light  | 7.5        | Rare, from floor 12 |
 
 ## Magic
 
@@ -411,7 +426,7 @@ A hit resolves in order:
 
 **Proposed**
 
-- Nine spells to start:
+- There are nine spells:
 
 | Element   | Basic    | Advanced        | Superior   |
 | --------- | -------- | --------------- | ---------- |
@@ -419,7 +434,9 @@ A hit resolves in order:
 | Ice       | Shard    | Blizzard        | Ice Prison |
 | Lightning | Spark    | Chain Lightning | Storm      |
 
-- An example list for fire:
+- The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
+  and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
+- The list for fire:
 
 | Level | Fireball           | Wall of Flames          | Meteor                   |
 | ----- | ------------------ | ----------------------- | ------------------------ |
@@ -440,8 +457,7 @@ A hit resolves in order:
 
 - One seed per playthrough generates every floor. The same seed gives the same floors, and floors
   stay the same between expeditions.
-- Some floors hold a safe zone for resting, with merchants and possibly someone who repairs
-  equipment. Everything there costs more than in the city.
+- Some floors hold a safe zone for resting, with merchants and someone who repairs equipment.
 - Less often, a whole floor is safe, like a small city. A boss with minions guards the stairs on
   the floor before it.
 - Floors require a character level, so progress stops for a character who never levels up.
@@ -453,17 +469,19 @@ A hit resolves in order:
 - A passage joins the two stairs of a floor. It opens the first time from the far side, and stays
   open for the rest of the playthrough.
 - The seed fixes the rooms of a floor for good, and the day changes who waits in them.
+- Repairs in safe zones and floor cities cost half as much again as in town. Goods cost the same.
 
-| Floor                                | Contents                               |
-| ------------------------------------ | -------------------------------------- |
-| Multiple of 3                        | Empty camp: limited rest, no merchants |
-| Multiple of 5                        | Safe zone with merchants and repairs   |
-| Multiple of 15                       | Floor city                             |
-| The one before a floor city (14, 29) | Boss and minions guarding the stairs   |
+| Floor                           | Contents                               |
+| ------------------------------- | -------------------------------------- |
+| Multiple of 3                   | Empty camp: limited rest, no merchants |
+| Multiple of 5 that is not of 15 | Safe zone with merchants and repairs   |
+| 15, 30, 45 and 60               | Floor city                             |
+| 14, 29, 44, 59 and 74           | Boss and minions guarding the stairs   |
+| 75                              | The one who went before, and the door  |
 
 - A stratum is 15 floors, with its own enemies and rules. Level 1 reaches the city on floor 15,
   level 2 the one on floor 30, and so on.
-- Monsters and bosses return after some days. Loot uses randomness separate from the floor seed.
+- Monsters are back on every trip, and bosses after 5 days. A new day fills the chests again. Loot uses randomness separate from the floor seed.
 
 ### Strata
 
@@ -479,16 +497,17 @@ Each stratum changes how the player fights, through one rule of its own:
 | ----------------- | -------------------------------------------------------- | -------- |
 | Caves             | Darkness: the character sees only what is near           | Minotaur |
 | Buried forest     | Enemies hide, and poison drains stamina                  | Arachne  |
-| Flooded ruins     | Water slows movement and spreads lightning               | Hydra    |
+| Flooded ruins     | Shallow water slows movement and spreads lightning       | Hydra    |
 | Forge of the deep | Heat makes heavy armor cost more stamina                 | Talos    |
 | Frozen underworld | Cold slows stamina recovery, and fallen adventurers walk | Fenrir   |
 
 - All five appear once before any repeats, across floors 1–75.
+- Deep water and lava stop the character and the enemies, while arrows and spells fly over them.
 - Depth sets how strong enemies are and how harsh the rule is, so any stratum can come first. On
   floors 1–15 the rule is barely felt.
 - From floor 76 on comes the Abyss, where the seed mixes two rules in each stratum and bosses return
   as variants.
-- The Guild tells the player which stratum comes next, so they can prepare.
+- The journal in the pause menu tells the player which stratum comes next, so they can prepare.
 
 ### Rooms
 
@@ -500,7 +519,7 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-- A floor has 12 to 20 connected rooms, with the stairs down far from the stairs up.
+- Floor 1 has 12 rooms, and deeper floors have up to 20. The stairs down are far from the stairs up.
 
 | Room     | What it holds                                                   |
 | -------- | --------------------------------------------------------------- |
@@ -510,8 +529,8 @@ Each stratum changes how the player fights, through one rule of its own:
 | Champion | One strong enemy that carries good equipment                    |
 | Quiet    | No enemies: a pause, sometimes a fallen adventurer to search    |
 
-- Each floor has a shortcut near the entrance that opens only from the far side and stays open for
-  the rest of the playthrough, so known floors are quick to cross.
+Hazard rooms and quiet rooms appear from floor 2, shut doors from floor 3, nests from floor 4 and
+champions from floor 5.
 
 ### Enemies
 
@@ -535,16 +554,27 @@ Each stratum changes how the player fights, through one rule of its own:
   good, and that enemy can then be attacked from the front.
 - Enemies notice by sight and noise. Running and heavy armor make more noise, so going slowly in
   light armor allows attacks from behind.
-- Four or five species per stratum, plus stronger versions with another color and size. Those of the
+- Each stratum has its own species, plus stronger versions with another color and size. Those of the
   caves:
 
-| Species       | Role    | Behavior                                             | Part or drop          |
-| ------------- | ------- | ---------------------------------------------------- | --------------------- |
-| Bat           | Swarm   | Erratic flight, comes in groups                      | Wing                  |
-| Wolf          | Rusher  | Circles in a pack and attacks from behind            | Fang, hide            |
-| Goblin        | Caller  | Flees when alone and comes back with others          | Ear, what it carries  |
-| Goblin archer | Shooter | Backs away while firing                              | Ear, its bow          |
-| Skeleton      | Armored | Blocks from the front with a shield and turns slowly | Bone, what it carries |
+| Species       | Role    | Behavior                                        | Part or drop          |
+| ------------- | ------- | ----------------------------------------------- | --------------------- |
+| Skeleton      | Rusher  | Charges in a straight line                      | Bone, what it carries |
+| Archer        | Shooter | Keeps its distance and shoots                   | Bone, what it carries |
+| Guard         | Armored | Blocks from the front and turns slowly          | Bone, what it carries |
+| Bat           | Swarm   | Erratic flight, comes in groups                 | Wing                  |
+| Wolf          | Rusher  | Circles in a pack and attacks from behind       | Hide                  |
+| Goblin        | Caller  | Flees when alone and comes back with two others | Ear, what it carries  |
+| Goblin archer | Shooter | Backs away while firing                         | Ear, its bow          |
+
+- Those of the other strata:
+
+| Stratum           | Species                                                |
+| ----------------- | ------------------------------------------------------ |
+| Buried forest     | Wasp, spider, hunter, treant, sprite                   |
+| Flooded ruins     | Crab, jellyfish, eel, drowned, siren                   |
+| Forge of the deep | Imp, salamander, turret, golem, smith's shade          |
+| Frozen underworld | Wisp, ice wolf, frost archer, wight, fallen adventurer |
 
 ### Bosses
 
@@ -553,7 +583,7 @@ Each stratum changes how the player fights, through one rule of its own:
 - Each wound changes how a boss fights, so its wounds are its phases.
 - The Minotaur has three: it charges, and hitting a wall leaves it stunned; then it
   breaks the room's pillars; then it swings its axe without rest until it tires.
-- Bosses return after some days, and their first defeat gives the best reward.
+- Bosses return after 5 days, and their first defeat gives the best reward.
 
 ### Travel
 
@@ -564,7 +594,9 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-- The return item takes a few seconds and is interrupted by a hit.
+- The return item takes 3 seconds and is interrupted by a hit.
+- Transport is sold in safe zones, floor cities and at the dungeon's entrance in town. It also goes to
+  floor 75 once the door is open.
 
 ### Outbreaks
 
@@ -579,8 +611,10 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-- An outbreak ends after some days or when the floor is cleared, and its groups are larger than
-  usual. Its randomness is separate from the floor seed.
+- An outbreak lasts at least two days, and then ends on any day or when the floor is cleared. One with
+  an accepted job lasts until the job's last day. Its groups are larger than usual, and its
+  randomness is separate from the floor seed.
+- They begin from day 3, near the deepest floor reached, with two at most at the same time.
 - Good reputation brings warnings by letter to the base. Each adventurer knows certain floors.
 - The Guild can post jobs to contain an outbreak.
 
@@ -601,20 +635,21 @@ Each stratum changes how the player fights, through one rule of its own:
 
 - Weapons wear when they hit, and shields and armor when they stop a hit. The game warns well before a break.
 - A fully worn mythic item loses part of its power until it is repaired.
-- City artisans repair equipment, and safe zones do it at a higher price.
+- The town's smith repairs equipment, and safe zones and floor cities do it at a higher price.
 - An armed monster drops what it visibly carries.
 - Parts are used in commissions and jobs, or sold.
 - Rarity sets how many properties an item has, and depth sets its base power:
 
 | Rarity    | Properties                        | Sources                  |
 | --------- | --------------------------------- | ------------------------ |
-| Common    | None                              | Shops, artisans, dungeon |
+| Common    | None                              | Shops, dungeon           |
 | Uncommon  | 1                                 | Shops, artisans, dungeon |
 | Rare      | 2 or 3                            | Good artisans, dungeon   |
 | Epic      | 4 or 5                            | Master artisans, dungeon |
 | Legendary | 4 and a unique effect             | Dungeon, mostly bosses   |
 | Mythic    | 5 and an effect that changes play | Dungeon, extremely rare  |
 
+- Legendary and mythic items appear from floor 6 on.
 - Legendary and mythic items, and bosses, draw on mythology: Mjölnir, Gungnir, Fenrir.
 
 ## Carrying things
@@ -625,8 +660,7 @@ Each stratum changes how the player fights, through one rule of its own:
   the bag, an object they carry, and never to the character.
 - When the character falls, the bag drops and stays on that floor. The character can go back for it,
   and every day that passes other adventurers find it and take things.
-- What they take stays in the world: an item can turn up for sale in the city, and an adventurer who
-  thinks well of the player may give one back.
+- What they take stays in the world: an item can turn up for sale in the city.
 - Crystals are small, like shards, so a bag holds many. They still have a limit, so sometimes money
   stays on the floor.
 - Armor can be changed only with no enemies nearby.
@@ -642,18 +676,18 @@ Each stratum changes how the player fights, through one rule of its own:
   adventurers reach deep floors, so a bag lasts longer there.
 - Each dropped bag empties on its own, so falling again leaves the first one where it was.
 - Money carried on an expedition goes in the bag too.
-- A belt holds four quick items, such as potions and the return item. It is worn, so it stays with
+- A belt holds up to four potions and one return item. It is worn, so it stays with
   the character when the bag drops.
 - The bank's unlimited storage is for money. Items go in the chest.
-- The Guild makes the bags out of magic crystals, which is why it buys them. It gives a basic bag for
-  free and sells larger ones:
+- The Guild makes the bags out of magic crystals, which is why it buys them. Everybody starts with a
+  basic one, and it sells larger ones:
 
-| Bag    | Item slots | Crystals |
-| ------ | ---------- | -------- |
-| Basic  | 12         | 200      |
-| Good   | 18         | 400      |
-| Fine   | 24         | 700      |
-| Master | 32         | 1,200    |
+| Bag    | Item slots | Crystals | Coins |
+| ------ | ---------- | -------- | ----- |
+| Basic  | 12         | 200      | Free  |
+| Good   | 18         | 400      | 1,000 |
+| Fine   | 24         | 700      | 4,000 |
+| Master | 32         | 1,200    | 7,500 |
 
 - Opening the inventory pauses the game.
 
@@ -668,15 +702,15 @@ Each stratum changes how the player fights, through one rule of its own:
 - The town is composed from a tilesheet of its own, like the dungeon and the home.
 - It fills its whole map like one big room. The top side is a mountain, with the dungeon's entrance
   in it, and the other three sides are the town's stone wall.
-- It is built in three steps: first the streets, the buildings, the people and the dungeon's
-  entrance; then money, with the Guild, the smith and the shop; then the church and the jobs.
 
 **Proposed**
 
 - A small town on a single map, larger than the screen, which follows the character. An old paved
   forecourt and the main square lie in front of the dungeon's entrance, with the Guild beside it. The
-  smith, the shop, the church, the character's home and other houses are around them.
-- It has no foes. The character keeps their weapon away and can walk, run and roll.
+  smith, the shop, the church, the bank, the artisans' workshop, the character's home and other houses
+  are around them.
+- It has no foes. The character keeps their weapon away, except in the yard of their home, and can
+  walk, run and roll.
 - Neighbors and adventurers walk its streets and say something when spoken to.
 - Coming back to the town makes a trip safe: its crystals are kept and the game is saved.
 
@@ -692,26 +726,17 @@ Each stratum changes how the player fights, through one rule of its own:
 - Crystal prices ignore reputation and basic jobs are always available, so a player with a bad
   reputation can recover.
 
-### Church and jobs: the first version
+### The church and the jobs
 
 **Proposed**
 
 - A new playthrough opens inside the church, in front of the altars. Using one shows the god and asks
-  before choosing. A playthrough from before the church has no god until the character visits it.
-- Bows and magic come later. Until then every god fights with the sword, and its blessing changes that:
-
-| God        | Grows faster | Blessing for now                                                         |
-| ---------- | ------------ | ------------------------------------------------------------------------ |
-| Týr        | Strength     | A well-timed block returns more damage                                   |
-| Neith      | Dexterity    | Hits on a foe that has not noticed her hunter are stronger, by dexterity |
-| Kagutsuchi | Magic        | The charged turn sets foes on fire, which earns magic and burns by magic |
-
+  before choosing.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
-  crystals out, or reach a floor. They fit the deepest floor reached, and one is always basic.
+  crystals out, or reach a floor. They fit the deepest floor reached, and one is always basic. A job
+  to contain an outbreak is added to them.
 - The character takes one at a time and hands it in at the counter before its last day. A missed one
   lowers reputation, and so does giving one up, by less.
-- Today's prices are those of a neutral reputation; the others move from there in the proportions of
-  the table below. The best goods wait for a good one.
 
 ### Reputation
 
@@ -723,12 +748,14 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-| Reputation | Price of an item worth 100 | Goods offered     |
-| ---------- | -------------------------- | ----------------- |
-| Bad        | 160                        | What nobody wants |
-| Neutral    | 130                        | Common stock      |
-| Good       | 110                        | Rare items        |
-| Excellent  | 100                        | The best stock    |
+| Reputation | From | Price of an item worth 100 | Best goods offered |
+| ---------- | ---- | -------------------------- | ------------------ |
+| Bad        | 0    | 160                        | Common             |
+| Neutral    | 20   | 130                        | Uncommon           |
+| Good       | 60   | 110                        | Rare               |
+| Excellent  | 85   | 100                        | Epic               |
+
+- A new character starts at 30. The prices in this document are those of a neutral reputation.
 
 ### Shops, artisans and the bank
 
@@ -741,8 +768,12 @@ Each stratum changes how the player fights, through one rule of its own:
 
 **Proposed**
 
-- A commission takes days and lets the player choose the item type and some properties, using
-  materials from the dungeon.
+- A commission takes at least two days and lets the player choose the item type and up to two
+  properties, using parts from the dungeon.
+- Three artisans take commissions: the smith makes weapons, the armorer shields and armor, and the
+  jeweler accessories. Each makes better pieces after more commissions, up to five properties, and
+  charges 3% less each time, down to 20% less.
+- Each day the smith has four pieces for sale, and the shop two accessories and its grimoires.
 
 ### Other adventurers
 
@@ -764,36 +795,50 @@ Coins are worked out from that, so the balance holds however deep the player goe
 
 ### Income
 
-| Source           | Share of income | Character                              |
-| ---------------- | --------------- | -------------------------------------- |
-| Crystals         | About half      | Steady, at a fixed price               |
-| Guild jobs       | About a quarter | Known in advance, with a deadline      |
-| Equipment, parts | About a quarter | Uneven: a rare find can pay for a week |
+| Source           | Share of income                     | Character                              |
+| ---------------- | ----------------------------------- | -------------------------------------- |
+| Equipment, parts | From 55% to 75% deeper than floor 9 | Uneven: a rare find can pay for a week |
+| Crystals         | Most of the rest                    | Steady, at a fixed price               |
+| Guild jobs       | From 5% to 10%                      | Known in advance, with a deadline      |
 
+- The shares are those that the scripted players measure.
+- An expedition is 75 coins on floor 1. It grows with depth, faster down to floor 15.
+- The Guild pays 10 coins for each point of a crystal.
 - A shop pays 50% to 70% of an item's real price depending on reputation, and only buys what it
   trades in. The bank pays 40% for anything.
 
 ### Costs
 
-| Cost                      | In expeditions |
-| ------------------------- | -------------- |
-| Potion                    | 0.05           |
-| Repairs after a trip      | 0.15           |
-| Return item               | 0.15           |
-| Paid trip home            | 0.3            |
-| Rescue after falling      | 0.5            |
-| A good weapon from a shop | 1 to 2         |
-| Commission                | 3 to 4         |
-| Next magic bag            | 3              |
-| Cottage                   | 10             |
-| House                     | 25             |
-| Large house               | 50             |
-| Mansion                   | 100            |
+What follows the depth is priced in expeditions of the deepest floor reached:
 
-- Upkeep takes around 25% of what a careful trip earns at first, so a bad trip never traps anybody,
-  and grows towards 40% deeper down.
+| Cost                     | In expeditions                       |
+| ------------------------ | ------------------------------------ |
+| Potion                   | 0.07, and never less than 25 coins   |
+| Offering in a floor city | 0.1                                  |
+| Paid trip down           | 0.25                                 |
+| Paid trip home           | 0.3                                  |
+| Rescue after falling     | 0.5                                  |
+| Commission               | 3 or more, and 0.2 for each property |
+
+What has a price of its own is in coins:
+
+| Cost                  | Coins     |
+| --------------------- | --------- |
+| Return item           | 40        |
+| Steel body armor      | 4,000     |
+| Steel long sword      | 4,000     |
+| Orichalcum long sword | 12,000    |
+| Orichalcum body armor | 14,000    |
+| Cottage               | 7,000     |
+| House                 | 83,000    |
+| Large house           | 330,000   |
+| Mansion               | 1,300,000 |
+
+- The homes cost about 10, 25, 50 and 100 expeditions to floors 5, 15, 30 and 60.
+- Repairs cost more for better materials, rarities and levels. Upkeep takes about a third of what the
+  first trip earns, and from 7% to 13% once the character is established.
 - Whoever lacks a sword, armor or shield can take a used starting one from the smith for free.
-- Until there is an inventory, buying a better piece hands the old one in for part of the price.
+- A piece made to order takes the worn one in for part of the price.
 - The home has no rent or upkeep.
 
 ### Loans
@@ -807,8 +852,8 @@ Coins are worked out from that, so the balance holds however deep the player goe
 **Proposed**
 
 - The bank lends up to five expeditions' worth for equipment, and up to half the price of a home
-  improvement. Good reputation raises both.
-- A loan is paid in weekly installments and costs 20% more in total.
+  improvement. Good reputation raises them to nine expeditions and 70%.
+- A loan is paid in weekly installments, for up to 30 weeks, and costs 20% more in total.
 
 ## The base
 
@@ -820,10 +865,10 @@ Coins are worked out from that, so the balance holds however deep the player goe
 **Proposed**
 
 - **Rest**: a better home gives a temporary stamina and mana bonus at the start of an expedition.
-- **Chest**: more storage.
+- **Chest**: more storage, from 24 slots to 120.
 - **Statue**: applies pending experience, and offers a blessing for the next expedition. A better
   statue offers more and stronger ones.
-- **Yard**: a dummy for testing weapons and spells.
+- **Yard**: a dummy for testing weapons and spells, from the cottage on.
 - Stages: borrowed room, cottage, house, large house, mansion.
 
 ## Time
@@ -835,8 +880,8 @@ Coins are worked out from that, so the balance holds however deep the player goe
 
 **Proposed**
 
-- A day starts out lasting 24 minutes, one for each hour, and is tuned in playtesting. Time stops in menus and while the game is closed,
-  and sleeping moves to the next day.
+- A day lasts 24 minutes, one for each hour. Time stops in menus and while the game is closed, and
+  sleeping moves to the next day.
 
 ## Death
 
@@ -855,7 +900,7 @@ The mode is chosen when a playthrough starts.
 
 - An unaffordable rescue fee becomes debt.
 - The rescue takes one day, so there is time to go back for the bag.
-- The game saves by itself and offers no earlier saves to load.
+- The game saves by itself, at home and on reaching the town, and offers no earlier saves to load.
 - A new playthrough on the same seed can hold the grave of a hardcore character, with one of
   their items.
 
@@ -898,7 +943,7 @@ The mode is chosen when a playthrough starts.
 
 | Rule                                   | Why                                                 |
 | -------------------------------------- | --------------------------------------------------- |
-| Monsters return after some days        | It makes new defenders                              |
+| Monsters return on every trip          | It makes new defenders                              |
 | Stronger monsters have larger crystals | A stronger defender needs a larger heart            |
 | Deeper floors are more dangerous       | It protects what matters most                       |
 | Each stratum is so different           | Each one is a dream of the sleeping dungeon         |
@@ -912,10 +957,9 @@ The mode is chosen when a playthrough starts.
 - The Guild suspects the truth without being sure. Its ranks and floor limits exist to keep people
   safe and to disturb the dungeon as little as possible, and it tells the player what it knows once
   they have earned that trust.
-- Opening the door has a visible effect: outbreaks become more frequent and reach any floor, and the
-  one who went before helps the player face them.
-- When beaten they yield instead of dying, hand over their mythic weapon and return to the city,
-  where they can be visited.
+- Opening the door has a visible effect: outbreaks become more frequent and reach any floor.
+- Their name is Noa. When beaten they yield instead of dying, hand over their mythic weapon and return
+  to the city, where they can be visited.
 
 ## The first half hour
 
@@ -923,18 +967,19 @@ The mode is chosen when a playthrough starts.
 
 The game teaches by doing, with short prompts and no separate tutorial.
 
-| Minute | What happens                                                  | What it teaches               |
-| ------ | ------------------------------------------------------------- | ----------------------------- |
-| 0      | The player walks among the church's statues and prays to one  | Moving, choosing a god        |
-| 3      | The Guild registers them and hands over a bag and a first job | Jobs, the bag                 |
-| 5      | Floor 1: one enemy, then two, then one with a shield          | Attack, dodge, block, stamina |
-| 12     | Floors 2 and 3, with the first chest and the first camp       | Loot, wounds, resting         |
-| 20     | The bag and the wounds suggest going back                     | Deciding when to return       |
-| 22     | Crystals are sold and the job is paid                         | Money, reputation             |
-| 25     | In the borrowed room, the statue applies the experience       | Attributes and their letters  |
-| 28     | Going down again, clearly stronger, with a shortcut to open   | The loop of the whole game    |
+| Minute | What happens                                                 | What it teaches               |
+| ------ | ------------------------------------------------------------ | ----------------------------- |
+| 0      | The player walks among the church's statues and prays to one | Moving, choosing a god        |
+| 3      | The Guild's board has a basic job                            | Jobs                          |
+| 5      | Floor 1: a few enemies in each room                          | Attack, dodge, block, stamina |
+| 12     | Floors 2 and 3, with the first chest and the first camp      | Loot, wounds, resting         |
+| 20     | The bag and the wounds suggest going back                    | Deciding when to return       |
+| 22     | Crystals are sold and the job is paid                        | Money, reputation             |
+| 25     | In the borrowed room, the statue applies the experience      | Attributes and their letters  |
+| 28     | Going down again, clearly stronger, with a shortcut to open  | The loop of the whole game    |
 
-- The Guild lends the first room. The character starts with their god's weapon and leather armor.
+- The Guild lends the first room. The character starts with an iron long sword, a wooden shield,
+  leather armor, a basic bag and two potions.
 - Other systems appear when they become useful: the artisan with the first monster part, the bank
   when something costs more than the player has, outbreaks after a few days, the level-up mission
   when its conditions are met.
@@ -944,36 +989,39 @@ The game teaches by doing, with short prompts and no separate tutorial.
 
 **Proposed**
 
-- An app of its own, with a deterministic engine separate from rendering, so scripted players can
+- An app of its own, with a deterministic engine separate from rendering, so scripted players
   run many expeditions to balance combat, loot and the economy.
 - Separate random streams for floors, loot and outbreaks.
 - The RPG engine in [ADR-202](../adr/ADR-202-rpg-engine-editor-and-player.md) targets hand-made
   maps and events, so this game does not build on it.
 
-## First prototype
+## Not in the game yet
 
-**Proposed**
+The design asks for these, and the game does not have them:
 
-The prototype answers one question: is fighting fun?
+- Changing the buttons.
+- A starting weapon for each god.
+- Six more gods:
 
-It lives in `apps/dungeon-game`, with skeletons as both enemies.
+| God    | Mythology | Style            | Blessing                          | Level-up mission                   |
+| ------ | --------- | ---------------- | --------------------------------- | ---------------------------------- |
+| Athena | Greek     | Spear and shield | More defense while holding ground | Survive waves                      |
+| Thor   | Norse     | Hammers          | Heavy hits stun                   | Bring down a giant                 |
+| Hermes | Greek     | Daggers          | Dodging strengthens the next hit  | Steal something unseen             |
+| Pollux | Greek     | Fists            | Long combos recover stamina       | Win a fight unarmed                |
+| Skadi  | Norse     | Ice magic        | More damage to slowed enemies     | Cross a floor without being caught |
+| Illapa | Inca      | Lightning magic  | Lightning jumps between enemies   | Defeat a group with a single spell |
 
-- One floor made of a few connected rooms, with a few simple sprites and sounds made from code.
-- Týr, one long sword with its combo, a charged attack and a dodge.
-- Stamina, a shield, armor and wounds, for the player and for enemies.
-- Gamepad and keyboard from the start.
-- Two enemies: one that rushes and one that attacks from range.
-- Crystals, pending experience, and a room with a bed and a statue to apply it.
-- Death in normal mode.
-
-The answer was yes, so the town comes next. Spells, god choice, reputation, bosses and outbreaks
-follow it.
+- The Guild registering the character, with a bag and a first job.
+- Goods that cost more in safe zones than in the city. Repairs already do.
+- An adventurer who thinks well of the player giving back something taken from a lost bag.
+- The one who went before helping the player in outbreaks. They only talk about them.
 
 ## Open questions
 
 - The game's name.
-- How character portraits are made.
-- Which floors have safe zones, and how often.
+- How portraits of the people are made.
+- Whether shops should pay less for what the character finds, since finds are most of the income.
 
 ## Set aside
 
