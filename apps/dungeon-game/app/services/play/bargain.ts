@@ -12,7 +12,6 @@ import type { Dye } from "~/app/services/game/look";
 import type { TradeId } from "~/app/services/game/types";
 import type { HeroPictures } from "~/resources/art/artwork";
 
-import { gearShown } from "~/app/services/game/gear";
 import { isDone } from "~/app/services/game/jobs";
 
 import type { Play } from "./play";
@@ -140,7 +139,7 @@ export class Bargain {
 		if (this.trade === null) return;
 		let { dresser, engine, playthrough, sounds } = this.#play;
 		let { building } = this.trade;
-		let worn = gearShown(engine.progress.gear).armor?.material;
+		let worn = engine.progress.gear.body?.material;
 		let done = deal.run(engine.progress);
 		if (isFailure(done)) {
 			let { reason } = done.error;
@@ -151,8 +150,7 @@ export class Bargain {
 		}
 		sounds.play(deal.sound, 0.6);
 		this.trade.says = () => deal.thanks;
-		let isDressed =
-			done.data === playthrough.look && worn === gearShown(engine.progress.gear).armor?.material;
+		let isDressed = done.data === playthrough.look && worn === engine.progress.gear.body?.material;
 		playthrough.look = done.data;
 		playthrough.save();
 		void this.#play.update().then(keepOffer);

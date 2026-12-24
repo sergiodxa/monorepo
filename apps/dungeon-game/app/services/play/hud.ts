@@ -7,17 +7,18 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { GearKind, GearPiece, Vector } from "~/app/services/game/types";
+import type { Slot, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { WOUNDS } from "~/app/services/game/balance";
-import { gearShown, isWorn } from "~/app/services/game/gear";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
 import type { HudLayout } from "./hud-layout";
 
 import { BELT, CELL, knownRooms, mapArea, mapWindow } from "./hud-layout";
+import { iconFor } from "./items";
+import { WORN, wornView } from "./worn-view";
 
 /** Digits and the sign before a combo, three units wide. */
 const GLYPHS: Readonly<Record<string, Grid>> = {
@@ -456,24 +457,8 @@ function drawBacking(
 	context.fillRect(x + 1, y + height, width - 2, 1);
 }
 
-/** The colors of a piece's icon by its material. */
-const MATERIALS: Readonly<Record<GearPiece["material"], Palette>> = {
-	leather: { ...FULL, w: "#e8b078", a: "#b07840", A: "#7c4e2c" },
-	wood: { ...FULL, w: "#e8c088", a: "#b88850", A: "#805630" },
-	iron: { ...FULL, w: "#dce0ea", a: "#a0a6b8", A: "#666c84" },
-	steel: { ...FULL, w: "#ffffff", a: "#bcd0f0", A: "#6c8cc4" },
-	orichalcum: { ...FULL, w: "#fff4c0", a: "#f0c050", A: "#b87c28" },
-};
-
-/** The icon and the bar of each piece of gear, in the order the panel shows them. */
-const PIECES: ReadonlyArray<readonly [kind: GearKind, icon: Grid]> = [
-	["sword", SWORD],
-	["armor", ARMOR],
-	["shield", SHIELD],
-];
-
-/** How far each piece of gear is from the next one, and how long its bar is. */
-const GEAR = { step: 26, bar: 15 } as const;
+/** The dark shape in the place of what the character does not have. */
+const LOST: Readonly<Partial<Record<Slot, Grid>>> = { main: SWORD, body: ARMOR, off: SHIELD };
 
 /** Whether something that blinks shows itself at a moment: longer on than off. */
 function isBlinkOn(time: number): boolean {
@@ -487,14 +472,17 @@ function drawGear(
 	at: Vector,
 	time: number,
 ): void {
-	let shown = gearShown(progress.gear);
-	for (let [index, [kind, icon]] of PIECES.entries()) {
-		let piece = shown[kind];
-		let x = at.x + index * GEAR.step;
-		let isShown = piece !== null && (!isWorn(piece.condition) || isBlinkOn(time));
-		paint(context, icon, isShown ? MATERIALS[piece!.material] : EMPTY, x, at.y);
-		let condition = piece?.condition ?? 0;
-		drawBar(context, { x: x + 8, y: at.y + 1, width: GEAR.bar }, condition, wearPaint(condition));
+	for (let { bar, isAtRisk, item, slot, x } of wornView(progress.gear)) {
+		let left = at.x + x;
+		if (item === null) paint(context, LOST[slot] ?? ARMOR, EMPTY, left, at.y);
+		else if (!isAtRisk || isBlinkOn(time)) {
+			let { grid, palette } = iconFor(item);
+			paint(context, grid, palette, left, at.y - 1);
+		}
+		if (bar === 0) continue;
+		let condition = item?.condition ?? 0;
+		let place = { x: left + WORN.icon, y: at.y + 1, width: bar };
+		drawBar(context, place, condition, wearPaint(condition));
 	}
 }
 

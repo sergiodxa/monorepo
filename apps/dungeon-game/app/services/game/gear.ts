@@ -15,7 +15,6 @@ import type {
 	Gear,
 	GearKind,
 	GearMaterials,
-	GearPiece,
 	Material,
 	Property,
 	Protection,
@@ -200,25 +199,5 @@ export function weigh<E extends Effects>(effects: E, gear: Gear): E {
 		speed: effects.speed * WEIGHT.speed,
 		cost: effects.cost * WEIGHT.cost,
 		roll: effects.roll * WEIGHT.roll,
-	};
-}
-
-/** The closest material a piece the smith makes to order comes in, for one made of something else. */
-const DRAWN_AS: { [K in GearKind]: Readonly<Record<Material, GearMaterials[K]>> } = {
-	sword: { wood: "iron", leather: "iron", iron: "iron", steel: "steel", orichalcum: "orichalcum" },
-	armor: { wood: "leather", leather: "leather", iron: "iron", steel: "steel", orichalcum: "steel" },
-	shield: { wood: "wood", leather: "wood", iron: "iron", steel: "steel", orichalcum: "steel" },
-};
-
-/**
- * The weapon, the body armor and the shield as the sword, armor and shield there are drawings and names
- * for, whatever they are; null for an empty slot or an off hand without a shield.
- */
-export function gearShown({ body, main, off }: Gear): { [K in GearKind]: GearPiece<K> | null } {
-	let shield = off?.type === "shield" ? off : null;
-	return {
-		sword: main && { material: DRAWN_AS.sword[main.material], condition: main.condition },
-		armor: body && { material: DRAWN_AS.armor[body.material], condition: body.condition },
-		shield: shield && { material: DRAWN_AS.shield[shield.material], condition: shield.condition },
 	};
 }

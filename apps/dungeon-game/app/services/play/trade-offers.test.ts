@@ -18,6 +18,7 @@ import { DEFAULT_LOOK } from "~/app/services/game/look";
 
 import type { Counter, Deal } from "./trade-offers";
 
+import { iconFor } from "./items";
 import { translatorFor } from "./language";
 import { countersOf, refusalOf, standingText } from "./trade-offers";
 
@@ -175,10 +176,9 @@ test("the smith shows the armor in the color tried before painting", () => {
 	let progress = progressWith({ coins: 500 });
 	let look = { ...DEFAULT_LOOK, paint: "red" } as const;
 	let counters = countersOf("smith", { t, seed: 7, progress, look, color: "pink" });
-	let dyesOf = (id: string) =>
-		counters.find((counter) => counter.id === id)!.offers.map(({ dye }) => dye);
+	let [painting] = counters.find(({ id }) => id === "paint")!.offers;
 
-	expect(dyesOf("paint")).toEqual(["pink"]);
+	expect(painting!.drawing).toEqual(iconFor(progress.gear.body!, "pink"));
 });
 
 describe("the Guild's jobs", () => {

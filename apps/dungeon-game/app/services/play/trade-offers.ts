@@ -38,7 +38,7 @@ import {
 } from "~/app/services/game/economy/outbreaks";
 import { fundsOf, keep } from "~/app/services/game/economy/state";
 import { speciesOn } from "~/app/services/game/foes/parties";
-import { GEAR_KINDS, gearShown, MATERIALS } from "~/app/services/game/gear";
+import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
 import { isDurable } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
 import {
@@ -68,7 +68,7 @@ import {
 } from "~/app/services/game/trade";
 import { SLOTS } from "~/app/services/game/types";
 import { stratumOf } from "~/app/services/game/world/strata";
-import { LOOT_ICONS } from "~/resources/art/loot-icons";
+import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import { noteOf, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
@@ -571,12 +571,12 @@ function bagOffers(customer: Customer): Deal[] {
 /** What the smith offers, one part for each kind of work. */
 function smithCounters(customer: Customer): Counter[] {
 	let { color, look, progress, t } = customer;
+	let { body } = progress.gear;
 	let painting = deal(
 		customer,
 		{
 			id: "paint",
-			icon: iconOf("armor", gearShown(progress.gear).armor?.material ?? "leather"),
-			dye: color,
+			drawing: body === null ? wearIcon("body", "leather", color) : iconFor(body, color),
 			name: t("trade.offers.paint"),
 			price: paintPrice(progress),
 			note: t("trade.offers.paintNote"),

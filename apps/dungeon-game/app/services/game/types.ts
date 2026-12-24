@@ -611,13 +611,6 @@ export interface GearMaterials {
 	shield: "wood" | "iron" | "steel";
 }
 
-/** One of those pieces as it is drawn. */
-export interface GearPiece<K extends GearKind = GearKind> {
-	material: GearMaterials[K];
-	/** From 1, whole, down to 0, when it breaks and is lost. */
-	condition: number;
-}
-
 /** Something the belt holds, used with the item button once chosen. */
 export type BeltItem = "potion" | "stone";
 
