@@ -14,7 +14,6 @@ Every section separates two kinds of statement:
   this kind unless it says otherwise.
 
 The numbers live in the `balance.ts` files of `app/services/game/`, and those win over this document.
-What the design asks for and the game does not have is in [Not in the game yet](#not-in-the-game-yet).
 
 ## Principles
 
@@ -35,8 +34,10 @@ What the design asks for and the game does not have is in [Not in the game yet](
 
 **Proposed**
 
-- Without the right stick, and on a keyboard, bows and spells fire in the facing direction, with
-  light aim assist toward the nearest enemy.
+- A tap of a spell's button, or of the bow's, fires in the facing direction, with light aim assist
+  toward the nearest enemy the character can see.
+- Holding the button aims, with a dotted line to the target and the edge of the area, and letting go
+  fires. A roll, a wound or opening a screen cancels it without spending mana.
 - The aim stays for a moment after letting go of the right stick, so the same thumb can press the
   button of a spell.
 - Floors are built from hand-designed rooms that the seed connects.
@@ -91,6 +92,7 @@ What the design asks for and the game does not have is in [Not in the game yet](
 - The character has no dominant hand. The player chooses the hand each time they equip a weapon or a
   shield, and that hand's button uses it: L1 for the left one and R1 for the right one.
 - The right stick aims bows and spells. It never moves the character.
+- Holding a spell's button aims it and letting go casts it. A tap casts it straight ahead.
 - Square, Triangle and Circle cast the three spells, and Cross dodges.
 - On a keyboard the right hand moves with the arrows, and the left hand attacks, defends, dodges and
   casts with keys that sit together.
@@ -133,8 +135,10 @@ Rules for every device:
 - Walking into an open door, the stairs or a passage takes it, with no button, once no enemy is awake.
 - Holding up a shield keeps the character facing the same way while moving, so they can back away
   from an enemy without turning.
-- A chanted spell is cast by holding its button until the chant ends. Letting go cancels it, and
-  the character moves slowly meanwhile.
+- While a spell or a bow is held, the left stick or the arrows aim and the character stands still. The
+  right stick aims while they walk slowly, and on a touch screen the finger drags from the button.
+- A chant starts with the press and ends by itself, even if the button is let go early. Held past its
+  end, the spell waits to be let go.
 - A press made just before an action ends is remembered, so combos and dodges feel responsive.
 - The gamepad vibrates on a wound and, more lightly, on a well-timed block, where the browser
   supports it. An option turns it off.
@@ -189,27 +193,59 @@ A hit resolves in order:
 - The god is who the player worships, present as a statue in the player's home. The player has
   no guild of their own.
 - The choice is fixed for the whole playthrough.
-- A church in the city holds the statues of the gods.
+- A playthrough starts in the church, with leather armor and nothing in the hands. The door stays shut
+  until the player chooses a god, who gives the first weapon, already in hand, and says to register at
+  the Guild.
+- A church in the city holds the statues of the gods, along both sides and looking toward the center.
 - Each floor city has a church to a single god, who may not be the player's. Two
   floor cities in a row never share a god.
 
 **Proposed**
 
 - A playthrough opens in the church, where the player chooses at an altar. The statue at home is of
-  that god. Choosing can wait: the church is always open.
+  that god. A playthrough saved before the church kept its door shut can still choose there, and finds
+  the weapon in the bag or the chest.
 - The seed decides which god each floor city's church belongs to. An offering there grants a
   blessing from that god until the player returns home, and strengthens the player's own when it is
   the same god. It costs 0.1 expeditions. Pending experience is still applied only at home.
 - The god speaks only through short messages, when experience is applied or a mission begins.
 - A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
-  of level-up mission. Every character starts with the same equipment.
-- The gods of the game are Týr, Neith and Kagutsuchi:
+  of level-up mission.
+- A god also gives the **starting weapon**, which nobody buys. All are iron, except Neith's wooden bow
+  and Pollux's leather cestus, and the shields are wooden:
 
-| God        | Mythology | Affinity  | Blessing                                                                                          | Level-up mission                              |
-| ---------- | --------- | --------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Týr        | Norse     | Strength  | A well-timed block returns more damage                                                            | Duel a champion                               |
-| Neith      | Egyptian  | Dexterity | Hits on a foe that has not noticed the character are stronger, and grow with dexterity            | Track a unique prey, which can get away twice |
-| Kagutsuchi | Japanese  | Magic     | Charged attacks set foes on fire, fire spreads between foes, and Fireball is known from the start | Beat a group using only magic                 |
+| God        | Right hand  | Left hand |
+| ---------- | ----------- | --------- |
+| Týr        | Long sword  | Shield    |
+| Neith      | Bow         |           |
+| Kagutsuchi | Short sword | Shield    |
+| Athena     | Spear       | Shield    |
+| Thor       | Hammer      |           |
+| Hermes     | Dagger      | Dagger    |
+| Pollux     | Cestus      |           |
+| Skadi      | Dagger      |           |
+| Illapa     | Short sword |           |
+| Hecate     |             |           |
+
+- Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
+  and Spark. Hecate gives no weapon and teaches all three, which fills the three slots; the character
+  can equip any weapon found or bought later.
+- A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
+  the city holds every altar in all of them.
+- The gods of the game are ten:
+
+| God        | Mythology | Style            | Affinity  | Blessing                                                                               | Level-up mission                              |
+| ---------- | --------- | ---------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Týr        | Norse     | Sword and shield | Strength  | A well-timed block returns more damage                                                 | Duel a champion                               |
+| Neith      | Egyptian  | Bow              | Dexterity | Hits on a foe that has not noticed the character are stronger, and grow with dexterity | Track a unique prey, which can get away twice |
+| Kagutsuchi | Japanese  | Fire magic       | Magic     | Charged attacks set foes on fire, and fire spreads between foes                        | Beat a group using only magic                 |
+| Athena     | Greek     | Spear and shield | Endurance | Armor stops more while the character stands still, and so does the shield              | Survive three waves of foes                   |
+| Thor       | Norse     | Hammers          | Strength  | The heavy hits of a weapon stun                                                        | Bring down a giant                            |
+| Hermes     | Greek     | Daggers          | Agility   | A dodge makes the next hit stronger                                                    | Steal something with no guard noticing        |
+| Pollux     | Greek     | Fists            | Endurance | From the third hit on, a combo gives stamina back                                      | Win a fight with nothing but fists            |
+| Skadi      | Norse     | Ice magic        | Agility   | Slowed foes take more damage, and stay slowed for longer                               | Cross a floor without being hit               |
+| Illapa     | Inca      | Lightning magic  | Magic     | Lightning jumps between foes                                                           | Beat a group with a single spell              |
+| Hecate     | Greek     | Only spells      | Magic     | A spell different from the last one cast is stronger and costs less mana               | Beat a group with three different spells      |
 
 ## Character progress
 
@@ -252,9 +288,13 @@ A hit resolves in order:
 
 - Each layer is worth twice the previous one, and leveling up grants a fixed bonus so a higher
   level almost always wins.
-- The mission unlocks with one attribute at D (500) and a feat of the god: 8 well-timed blocks for Týr,
-  8 hits on foes that have not noticed for Neith, or 12 foes beaten with fire or spells for
-  Kagutsuchi. It can be postponed, and tried again after losing it.
+- The mission unlocks with one attribute at D (500) and a feat of the god, done several times
+  in the level. It can be postponed, and tried again after losing it. The feats are 8 well-timed
+  blocks, or attacks dodged with a two-handed weapon, for Týr, 8 hits on foes that have not noticed
+  for Neith, 12 foes beaten with fire or spells for Kagutsuchi, 12 attacks held off while standing
+  firm for Athena, 25 heavy hits for Thor, 6 hits right after a dodge for Hermes, 12 hits of a long
+  combo for Pollux, 12 slowed foes beaten for Skadi, 12 jumps of lightning for Illapa, and 15 hits
+  of a spell different from the last one for Hecate.
 - Each level learns more slowly than the one before.
 
 ### Skills
@@ -469,7 +509,8 @@ A hit resolves in order:
 - A passage joins the two stairs of a floor. It opens the first time from the far side, and stays
   open for the rest of the playthrough.
 - The seed fixes the rooms of a floor for good, and the day changes who waits in them.
-- Repairs in safe zones and floor cities cost half as much again as in town. Goods cost the same.
+- Repairs in safe zones and floor cities cost half as much again as in town, and so do
+  goods. What the character sells is paid as in town.
 
 | Floor                           | Contents                               |
 | ------------------------------- | -------------------------------------- |
@@ -661,6 +702,7 @@ champions from floor 5.
 - When the character falls, the bag drops and stays on that floor. The character can go back for it,
   and every day that passes other adventurers find it and take things.
 - What they take stays in the world: an item can turn up for sale in the city.
+- An adventurer who thinks well of the player gives back something taken from a lost bag.
 - Crystals are small, like shards, so a bag holds many. They still have a limit, so sometimes money
   stays on the floor.
 - Armor can be changed only with no enemies nearby.
@@ -679,8 +721,8 @@ champions from floor 5.
 - A belt holds up to four potions and one return item. It is worn, so it stays with
   the character when the bag drops.
 - The bank's unlimited storage is for money. Items go in the chest.
-- The Guild makes the bags out of magic crystals, which is why it buys them. Everybody starts with a
-  basic one, and it sells larger ones:
+- The Guild makes the bags out of magic crystals, which is why it buys them. It gives a basic
+  one to whoever registers, and sells larger ones:
 
 | Bag    | Item slots | Crystals | Coins |
 | ------ | ---------- | -------- | ----- |
@@ -732,6 +774,9 @@ champions from floor 5.
 
 - A new playthrough opens inside the church, in front of the altars. Using one shows the god and asks
   before choosing.
+- The Guild registers a new character at its counter, and gives them the basic bag, two potions and a
+  first job, already accepted, that floors 1 to 3 are enough for. Until then the dungeon is closed to
+  them, and nothing else in the city is.
 - The Guild's board has three jobs each day, decided by the seed and the day: hunt a species, bring
   crystals out, or reach a floor. They fit the deepest floor reached, and one is always basic. A job
   to contain an outbreak is added to them.
@@ -786,6 +831,17 @@ champions from floor 5.
 
 - Each one worships a god of their own, and can be met praying in the church.
 
+## Cheats
+
+**Agreed**
+
+- A sequence on the title screen unlocks a menu of cheats, from then on in the pause menu: up, up, down,
+  down, left, right, left, right, B, A. A gamepad ends it with its right and lower buttons, and a touch
+  screen takes swipes and two taps.
+- Going to any floor, coins and crystals, attributes and level, changing god, learning any spell, endless
+  life, endless mana and only rare foes mark the playthrough for good. Hardcore does not allow them.
+- Giant heads and Game Boy colors only change how the game looks, and mark nothing.
+
 ## Economy
 
 **Proposed**
@@ -797,15 +853,15 @@ Coins are worked out from that, so the balance holds however deep the player goe
 
 | Source           | Share of income                     | Character                              |
 | ---------------- | ----------------------------------- | -------------------------------------- |
-| Equipment, parts | From 55% to 75% deeper than floor 9 | Uneven: a rare find can pay for a week |
+| Equipment, parts | From 35% to 50% deeper than floor 9 | Uneven: a rare find can pay for a week |
 | Crystals         | Most of the rest                    | Steady, at a fixed price               |
 | Guild jobs       | From 5% to 10%                      | Known in advance, with a deadline      |
 
 - The shares are those that the scripted players measure.
 - An expedition is 75 coins on floor 1. It grows with depth, faster down to floor 15.
 - The Guild pays 10 coins for each point of a crystal.
-- A shop pays 50% to 70% of an item's real price depending on reputation, and only buys what it
-  trades in. The bank pays 40% for anything.
+- A shop pays 25% to 35% of an item's real price depending on reputation, and only buys what it
+  trades in. The bank pays 20% for anything.
 
 ### Costs
 
@@ -836,7 +892,7 @@ What has a price of its own is in coins:
 
 - The homes cost about 10, 25, 50 and 100 expeditions to floors 5, 15, 30 and 60.
 - Repairs cost more for better materials, rarities and levels. Upkeep takes about a third of what the
-  first trip earns, and from 7% to 13% once the character is established.
+  first trip earns, and from 8% to 20% once the character is established.
 - Whoever lacks a sword, armor or shield can take a used starting one from the smith for free.
 - A piece made to order takes the worn one in for part of the price.
 - The home has no rent or upkeep.
@@ -970,7 +1026,7 @@ The game teaches by doing, with short prompts and no separate tutorial.
 | Minute | What happens                                                 | What it teaches               |
 | ------ | ------------------------------------------------------------ | ----------------------------- |
 | 0      | The player walks among the church's statues and prays to one | Moving, choosing a god        |
-| 3      | The Guild's board has a basic job                            | Jobs                          |
+| 3      | The Guild registers the character                            | Jobs                          |
 | 5      | Floor 1: a few enemies in each room                          | Attack, dodge, block, stamina |
 | 12     | Floors 2 and 3, with the first chest and the first camp      | Loot, wounds, resting         |
 | 20     | The bag and the wounds suggest going back                    | Deciding when to return       |
@@ -978,8 +1034,8 @@ The game teaches by doing, with short prompts and no separate tutorial.
 | 25     | In the borrowed room, the statue applies the experience      | Attributes and their letters  |
 | 28     | Going down again, clearly stronger, with a shortcut to open  | The loop of the whole game    |
 
-- The Guild lends the first room. The character starts with an iron long sword, a wooden shield,
-  leather armor, a basic bag and two potions.
+- The Guild lends the first room. The character starts with leather armor, gets the first weapon
+  from their god, and the basic bag and two potions from the Guild.
 - Other systems appear when they become useful: the artisan with the first monster part, the bank
   when something costs more than the player has, outbreaks after a few days, the level-up mission
   when its conditions are met.
@@ -995,34 +1051,13 @@ The game teaches by doing, with short prompts and no separate tutorial.
 - The RPG engine in [ADR-202](../adr/ADR-202-rpg-engine-editor-and-player.md) targets hand-made
   maps and events, so this game does not build on it.
 
-## Not in the game yet
-
-The design asks for these, and the game does not have them:
-
-- Changing the buttons.
-- A starting weapon for each god.
-- Six more gods:
-
-| God    | Mythology | Style            | Blessing                          | Level-up mission                   |
-| ------ | --------- | ---------------- | --------------------------------- | ---------------------------------- |
-| Athena | Greek     | Spear and shield | More defense while holding ground | Survive waves                      |
-| Thor   | Norse     | Hammers          | Heavy hits stun                   | Bring down a giant                 |
-| Hermes | Greek     | Daggers          | Dodging strengthens the next hit  | Steal something unseen             |
-| Pollux | Greek     | Fists            | Long combos recover stamina       | Win a fight unarmed                |
-| Skadi  | Norse     | Ice magic        | More damage to slowed enemies     | Cross a floor without being caught |
-| Illapa | Inca      | Lightning magic  | Lightning jumps between enemies   | Defeat a group with a single spell |
-
-- The Guild registering the character, with a bag and a first job.
-- Goods that cost more in safe zones than in the city. Repairs already do.
-- An adventurer who thinks well of the player giving back something taken from a lost bag.
-- The one who went before helping the player in outbreaks. They only talk about them.
-
 ## Open questions
 
 - The game's name.
 - How portraits of the people are made.
-- Whether shops should pay less for what the character finds, since finds are most of the income.
 
 ## Set aside
 
+- Changing the buttons.
+- Noa helping the player in outbreaks. They only talk about them.
 - A guild management tycoon, as a separate game that could share this world.
