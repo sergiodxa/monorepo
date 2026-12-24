@@ -264,5 +264,6 @@ A save keeps playing on the engine it started with
 
 The Worker (`bootstrap/worker.ts`) runs the router in `app/initializers/router.tsx`: logging,
 tracing, cross-origin protection, CSP with a nonce, security headers, the assets resolver and
-HTML rendering. `routes/web.ts` declares `/` (the game) and `/health`. There is no session,
+HTML rendering. `routes/web.ts` declares `/` (the game), `/health` and the pictures of the wiki,
+whose pages (`docs/wiki.md`) are under `/wiki` and cached for every reader. There is no session,
 database or form parsing: the game's state stays in the visitor's browser.

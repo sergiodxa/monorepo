@@ -84,3 +84,7 @@ cli.map(
 	commandset.saves.write,
 	lazy(() => import("~/app/commands/saves/write")),
 );
+cli.map(
+	commandset.wiki.check,
+	lazy(() => import("~/app/commands/wiki/check")),
+);

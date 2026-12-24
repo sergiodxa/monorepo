@@ -23,7 +23,8 @@ import { createRouter } from "remix/router";
 
 import { assetResolver } from "~/app/initializers/assets";
 import { logger } from "~/app/initializers/logger";
-import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
+import { wiki } from "~/app/initializers/wiki";
+import { policyFor, SECURITY_POLICY } from "~/config/security-policy";
 import routes from "~/routes/web";
 
 /** The context a controller sees once the router's middleware has run. */
@@ -47,7 +48,9 @@ export function createWebRouter() {
 			log(logger),
 			trace(),
 			cop(),
-			csp({ policy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce) }),
+			csp({
+				policy: ({ context, nonce }) => remixCsp(policyFor(context.url.pathname), nonce),
+			}),
 			securityHeaders(SECURITY_POLICY),
 
 			/**
@@ -71,6 +74,12 @@ export function createWebRouter() {
 		routes.health,
 		lazy(() => import("~/app/http/controllers/health")),
 	);
+	router.map(
+		routes.buildingPicture,
+		lazy(() => import("~/app/http/controllers/building-picture")),
+	);
+
+	wiki.map(router);
 
 	return router;
 }

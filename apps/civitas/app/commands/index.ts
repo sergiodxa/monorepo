@@ -8,6 +8,7 @@
  */
 
 import { argument, command, commands, flag } from "@sdxc/cli";
+import { checkCommand } from "@sdxc/wiki/commands";
 import * as s from "remix/data-schema";
 
 import { BENCH_WORKLOADS, isBenchWorkload } from "~/app/services/experiments/benchmark";
@@ -231,6 +232,7 @@ export default commands({
 			examples: ["scenario capture --from ./save.json > town.json"],
 		}),
 	}),
+	wiki: commands({ check: checkCommand }),
 	saves: commands({
 		write: command({
 			description:

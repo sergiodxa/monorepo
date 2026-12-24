@@ -184,6 +184,7 @@
         "@sdxc/trace-context": "workspace:*",
         "@sdxc/ui": "workspace:*",
         "@sdxc/validate": "workspace:*",
+        "@sdxc/wiki": "workspace:*",
         "remix": "3.5.0",
       },
       "devDependencies": {

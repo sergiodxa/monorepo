@@ -1,0 +1,32 @@
+/**
+ * The game's wiki, at `/wiki`: its name, its languages, where its pages come from and how it looks. The pages
+ * load with the first one a reader opens, so the game's own page never carries them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { fromPages, Wiki } from "@sdxc/wiki";
+import { en, es } from "@sdxc/wiki/localization";
+import { classic } from "@sdxc/wiki/theme/classic";
+
+import { WIKI_BASE, WIKI_NAME } from "~/config/constants";
+import { renderWiki } from "~/resources/layouts/wiki-document";
+
+/** The page that opens each part of the wiki, in the order a player asks for them. */
+const MENU = ["city/buildings"];
+
+/** The wiki the router maps. */
+export const wiki = new Wiki({
+	name: WIKI_NAME,
+	base: WIKI_BASE,
+	language: en,
+	translations: [es],
+	source: fromPages(async () => (await import("~/app/services/wiki/pages")).wikiPages(), {
+		language: en.code,
+	}),
+	menu: MENU,
+	version: typeof __BUILD_ID__ === "undefined" ? undefined : __BUILD_ID__,
+	theme: classic({ accent: "#0f766e", logo: "/images/wiki-logo.svg" }),
+	render: renderWiki,
+});

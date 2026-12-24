@@ -100,10 +100,12 @@ live in the visitor's browser. Observability is enabled.
 
 ## Routes
 
-| Route     | Methods | Purpose                                           |
-| --------- | ------- | ------------------------------------------------- |
-| `/`       | GET     | The game: the page, the renderer and the worker   |
-| `/health` | GET     | `application/health+json` report for uptime pings |
+| Route                             | Methods | Purpose                                                 |
+| --------------------------------- | ------- | ------------------------------------------------------- |
+| `/`                               | GET     | The game: the page, the renderer and the worker         |
+| `/health`                         | GET     | `application/health+json` report for uptime pings       |
+| `/wiki`                           | GET     | The wiki of the game, in English; `/wiki/es` in Spanish |
+| `/images/buildings/:building.svg` | GET     | A building as the map draws it, for the wiki            |
 
 ## Folder map
 
@@ -180,6 +182,7 @@ The app has no database, so there is no migration step.
 - [`docs/simulation-rules.md`](./docs/simulation-rules.md) – every system, its formulas and units
 - [`docs/world-model.md`](./docs/world-model.md) – territories, governments, accounts, buildings
   and layers
+- [`docs/wiki.md`](./docs/wiki.md) – where the pages of the wiki are and how to write one
 - [`docs/roadmap.md`](./docs/roadmap.md) – the staged plan, per system, against the design
 - [`docs/design/`](./docs/design/) – the design specifications
 - [`docs/decisions.md`](./docs/decisions.md) – what is confirmed, implemented, simplified,
