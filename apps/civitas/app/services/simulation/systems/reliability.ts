@@ -71,10 +71,10 @@ const WEAR_PACE: Readonly<Record<GameSettings["wear"], number>> = {
 };
 
 /** Years a quiet, fully maintained street takes to wear from new pavement to its first potholes. */
-const ROAD_YEARS_TO_POTHOLES = 15;
+export const ROAD_YEARS_TO_POTHOLES = 15;
 
 /** How many times faster pavement wears with no maintenance than with it fully funded. */
-const UNMAINTAINED_WEAR = 10;
+export const UNMAINTAINED_WEAR = 10;
 
 /** Extra wear at design traffic, over a quiet street's weather and age. */
 const TRAFFIC_WEAR = 1.5;
@@ -95,7 +95,7 @@ function roadWearRate(utilisation: number, coverage: number, heavy = 0): number 
 }
 
 /** Maintenance an asset needs a year, as a share of what replacing it costs. */
-const MAINTENANCE_RATE = 0.015;
+export const MAINTENANCE_RATE = 0.015;
 
 /** How much fully funded maintenance slows wear. */
 const PREVENTIVE_EFFECT = 0.5;
@@ -119,10 +119,10 @@ const REPAIR_DAYS = 3;
 const PATCH_RESTORES = 200;
 
 /** Patching's cost as a share of replacing the condition it restores: cheap, and partial. */
-const PATCH_SHARE = 0.15;
+export const PATCH_SHARE = 0.15;
 
 /** Resurfacing's cost as a share of replacing the condition it restores. */
-const RESURFACE_SHARE = 0.4;
+export const RESURFACE_SHARE = 0.4;
 
 /**
  * Rebuilding a broken segment's cost as a share of replacing the condition it restores: its base
