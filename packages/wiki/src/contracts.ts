@@ -128,9 +128,9 @@ export interface ScreenSibling extends ScreenLink {
 
 /** The neighbors of a page, in the order its group lists them. */
 export interface ScreenSiblings {
-	/** The group's name, or the title of the page about it. */
+	/** The title of the page about the group, or the category's when nobody has written one. */
 	title: string;
-	/** The page about the group; `null` when nobody has written one. */
+	/** The page about the group, or the category's screen; `null` when neither can be read. */
 	href: string | null;
 	/** The page being read included, when it is one of them. */
 	items: ScreenSibling[];
@@ -202,6 +202,8 @@ export interface ListScreen extends ScreenFrame {
 	title: string;
 	/** The text of a category's own page; `null` for one nobody has written, and on other screens. */
 	article: Article | null;
+	/** The code of the language the text and its title are in; `null` without a text. */
+	articleLanguage: string | null;
 	/** What was searched, empty before searching; `null` on other screens. */
 	query: string | null;
 	/** The page the others link to; `null` on other screens. */

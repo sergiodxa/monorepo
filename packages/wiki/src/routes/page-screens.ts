@@ -14,7 +14,7 @@ import type { ScreenLink, ScreenSiblings } from "../contracts.js";
 import type { WikiSourceError } from "../errors.js";
 import type { Page } from "../types.js";
 
-import { categoryTitles } from "../source/category-titles.js";
+import { categoryPages, categoryTitles } from "../source/category-titles.js";
 
 import type { Prepared, ScreenContext, ScreenError } from "./frame.js";
 import type { PageFound, PageMissing } from "./lookup.js";
@@ -24,7 +24,10 @@ import { HOME_SLUG } from "./lookup.js";
 /** How many neighbors of a page are listed, enough for a whole family of enemies or items. */
 const SIBLINGS_LIMIT = 100;
 
-/** The page about a group is found by the group's name, as a link to it in a text would be. */
+/**
+ * The page about a group is found by the group's name, as a link to it in a text would be. Without one the
+ * category's own screen stands in, unless opening it would tell a reader of a spoiler.
+ */
 async function siblingsOf(
 	{ options, addresses }: ScreenContext,
 	page: Page,
@@ -33,17 +36,22 @@ async function siblingsOf(
 	let { source } = options;
 	let { group } = page;
 	if (group === undefined) return success(null);
-	let [about, pages] = await Promise.all([
+	let [about, described, pages] = await Promise.all([
 		source.pages.existing([group], language),
+		categoryPages(source, [group], language),
 		source.categories.pages([group], { language, limit: SIBLINGS_LIMIT }),
 	]);
 	if (isFailure(about)) return about;
+	if (isFailure(described)) return described;
 	if (isFailure(pages)) return pages;
 
 	let owner = about.data.get(group);
+	let category = described.data.get(group);
+	let isListed = !category?.spoiler && pages.data.items.some((item) => !item.spoiler);
+	let listed = isListed ? addresses.category(group, language) : null;
 	return success({
-		title: owner?.title ?? group,
-		href: owner === undefined ? null : addresses.page(owner.slug, language),
+		title: owner?.title ?? (isListed ? category?.title : undefined) ?? group,
+		href: owner === undefined ? listed : addresses.page(owner.slug, language),
 		items: pages.data.items
 			.filter((item) => !item.spoiler || item.slug === page.slug)
 			.map((item) => ({

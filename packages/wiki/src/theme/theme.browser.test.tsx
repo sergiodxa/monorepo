@@ -186,6 +186,7 @@ function index(): ListScreen {
 		template: "index",
 		title: "All pages",
 		article: null,
+		articleLanguage: null,
 		query: null,
 		subject: null,
 		groups: Array.from("ABCDEFGH", (title) => ({

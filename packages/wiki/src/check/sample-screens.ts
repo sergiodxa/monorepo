@@ -73,6 +73,7 @@ export const SAMPLE_SCREENS: [Screen, ...Screen[]] = [
 		template: "index",
 		title: "List",
 		article: ARTICLE,
+		articleLanguage: "en",
 		query: "words",
 		subject: LINK,
 		groups: [

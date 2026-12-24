@@ -232,6 +232,7 @@ describe("category", () => {
 			template: "category",
 			title: "Enemies",
 			article: { content: "They bite." },
+			articleLanguage: "en",
 			categories: [],
 			next: null,
 		});
@@ -248,7 +249,11 @@ describe("category", () => {
 		let { get, screens, documents } = wiki();
 		await get("/wiki/es/-/category/Enemies");
 
-		expect(screens[0]).toMatchObject({ title: "Criaturas", article: { content: "Muerden." } });
+		expect(screens[0]).toMatchObject({
+			title: "Criaturas",
+			article: { content: "Muerden." },
+			articleLanguage: "es",
+		});
 		expect(screens[0]?.languages.map((link) => link.href)).toEqual([
 			"/wiki/-/category/Enemies",
 			"/wiki/es/-/category/Enemies",
@@ -261,7 +266,7 @@ describe("category", () => {
 		await get("/wiki/es/-/category/Items");
 		await get("/wiki/-/category/Maps");
 
-		expect(screens[0]).toMatchObject({ title: "Items", article: null });
+		expect(screens[0]).toMatchObject({ title: "Items", article: null, articleLanguage: null });
 		expect(documents[0]?.description).toBe("Items");
 		expect(list(screens[1]).groups).toEqual([]);
 	});

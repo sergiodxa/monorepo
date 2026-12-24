@@ -83,7 +83,7 @@ function empty(message: string): string {
 
 /** The title, under the page the list is about. */
 function header(above = ""): string {
-	return `<header class="wiki-header">${above}<h1 class="wiki-title">{{ list.title }}</h1></header>`;
+	return `<header class="wiki-header">${above}<h1 class="wiki-title" lang="{{ list.language }}">{{ list.title }}</h1></header>`;
 }
 
 /** The text somebody wrote about a category, then its pages. */
@@ -92,7 +92,7 @@ const CATEGORY = `${COUNT}
 	${header(`<p class="wiki-group"><a href="{{ wiki.index }}#wiki-categories">{{ "page.categories" | t }}</a></p>`)}
 	<div class="wiki-body">
 		{% if list.described %}
-			<div class="wiki-content"><wiki-content /></div>
+			<div class="wiki-content" lang="{{ list.language }}"><wiki-content /></div>
 		{% endif %}
 		{% if shown > 0 %}
 			<h2 class="{% if list.described %}wiki-list-title{% else %}wiki-hidden{% endif %}">{{ "list.pages" | t }}</h2>

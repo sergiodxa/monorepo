@@ -122,6 +122,7 @@ function list(template: ListScreen["template"], changes: Partial<ListScreen> = {
 		template,
 		title: "A list",
 		article: null,
+		articleLanguage: null,
 		query: null,
 		subject: null,
 		groups: [

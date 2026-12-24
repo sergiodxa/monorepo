@@ -178,6 +178,8 @@ export interface TemplateCategory {
 /** What `category`, `index`, `search` and `links` list. */
 export interface TemplateList {
 	title: string;
+	/** The code of the language the title and the text are in. */
+	language: string;
 	/** Whether `<wiki-content />` has the text of the category's own page. */
 	described: boolean;
 	/** What was searched, empty before searching, or `null` on other screens. */
@@ -320,6 +322,7 @@ function templateList(screen: Screen): TemplateList | null {
 	if (!("groups" in screen)) return null;
 	return {
 		title: screen.title,
+		language: screen.articleLanguage ?? screen.language,
 		described: screen.article !== null,
 		query: screen.query,
 		subject: screen.subject === null ? null : templateLink(screen.subject),

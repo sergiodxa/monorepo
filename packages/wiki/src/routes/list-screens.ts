@@ -34,7 +34,7 @@ const SEARCH_LIMIT = 20;
 export type ListFound = IndexFound | CategoryFound | SearchFound | LinksFound;
 
 /** What a list's screen has when it needs none of the parts that belong to one kind of list. */
-const EMPTY = { article: null, query: null, subject: null, categories: [] };
+const EMPTY = { article: null, articleLanguage: null, query: null, subject: null, categories: [] };
 
 /**
  * @param context - What screens are prepared from
@@ -129,6 +129,7 @@ async function prepareCategory(
 			template: "category",
 			title,
 			article: article.data,
+			articleLanguage: page?.language ?? null,
 			groups: lettersOf(context, pages.data.items, language),
 			next: nextOf(address(language), query, pages.data.cursor),
 		},
