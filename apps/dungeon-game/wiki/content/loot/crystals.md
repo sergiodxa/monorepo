@@ -1,0 +1,17 @@
+---
+title: Crystals
+aliases:
+  - Crystal
+icon: /images/items/crystal.png
+---
+
+Every enemy leaves one. Take them to [[The Guild]], which pays {{fight.CRYSTAL_PRICE}} coins for each point of value, always the same price, whatever people think of you.
+
+{{table crystals}}
+
+- Strong enemies and those of another color leave larger ones.
+- From floor {{fight.LARGER_CRYSTALS_FROM}} down, any enemy can leave a larger one.
+- They go in their own pocket of the bag, so they do not take the place of your things.
+- They are the first thing others take from a bag you left below.
+
+If you owe the Guild for a rescue, or have a late payment at [[The bank]], it keeps up to {{percent economy.GUILD_KEEPS}} of what your crystals pay until you are even.

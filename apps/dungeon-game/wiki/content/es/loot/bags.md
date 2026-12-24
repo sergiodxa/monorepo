@@ -1,0 +1,17 @@
+---
+title: Bolsas
+aliases:
+  - Bolsa
+icon: /images/items/bag-good.png
+---
+
+Tu bolsa guarda lo que encontrás: las cosas por un lado y los cristales por otro. [[El Gremio]] vende más grandes, un tamaño por vez.
+
+{{table bags}}
+
+- Lo que llevás puesto y lo del [[Cinturón|cinturón]] no ocupan lugar.
+- Las partes iguales comparten un solo lugar.
+- Todo lo que llevás pasa solo a la bolsa nueva.
+- Cuando está llena podés tirar algo, o dejarlo en el piso de la mazmorra mientras estés ahí.
+
+Si te [[Caer|caés]], todo lo que tiene queda donde caíste, y también las monedas que llevabas. La bolsa con la que te despertás es tan grande como la anterior.
