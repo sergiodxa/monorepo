@@ -57,6 +57,7 @@ export function oldWorld(): WorldProgress {
 		hardcore: false,
 		over: false,
 		gods: FIRST_GODS,
+		maps: [],
 		cities: [],
 		blessing: null,
 		bosses: [],
@@ -77,6 +78,19 @@ export function settleWorld(world: WorldProgress, deepest: number): WorldProgres
 export function visitCity(world: WorldProgress, floor: number): WorldProgress {
 	if (world.cities.includes(floor)) return world;
 	return { ...world, cities: [...world.cities, floor].sort((one, other) => one - other) };
+}
+
+/** Adds the rooms walked on a floor to what the map remembers of it. */
+export function chartRooms(
+	world: WorldProgress,
+	floor: number,
+	walked: ReadonlyArray<number>,
+): WorldProgress {
+	let before = world.maps.find((map) => map.floor === floor)?.rooms ?? [];
+	let rooms = [...new Set([...before, ...walked])].sort((one, other) => one - other);
+	if (rooms.length === before.length) return world;
+	let others = world.maps.filter((map) => map.floor !== floor);
+	return { ...world, maps: [...others, { floor, rooms }] };
 }
 
 /** Whether someone in this room sells the trips, home and down. */

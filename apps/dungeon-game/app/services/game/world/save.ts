@@ -53,6 +53,7 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 			hardcore: s.boolean(),
 			over: s.boolean(),
 			gods: s.defaulted(s.number(), FIRST_GODS),
+			maps: s.defaulted(s.array(s.object({ floor: s.number(), rooms: s.array(s.number()) })), []),
 			cities: s.array(s.number()),
 			blessing: s.nullable(s.object({ god: s.enum_(GODS) })),
 			bosses: s.array(s.object({ floor: s.number(), day: s.number() })),

@@ -17,7 +17,7 @@ import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 import type { Effects } from "./effects";
 import type { HudLayout } from "./hud-layout";
 
-import { BAR, BELT, CELL, knownRooms, mapArea, mapWindow } from "./hud-layout";
+import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
 import { iconFor } from "./items";
 import { WORN, wornView } from "./worn-view";
 
@@ -403,6 +403,7 @@ const MAP = {
 	here: "#ffe48a",
 	stairs: "#1a1624",
 	stairsHere: "#a04a28",
+	exit: "#a0f070",
 } as const;
 
 /** Draws the map of the floor in its place, as much of it as fits there. */
@@ -426,23 +427,35 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 	}
 	for (let { height, room, width, x, y } of boxes) {
 		let isHere = room === game.room;
-		context.fillStyle = room.visited ? MAP.visited : MAP.seen;
-		if (room.visited && room.doors.right !== undefined) context.fillRect(x + width, y + 2, 1, 1);
-		if (room.visited && room.doors.left !== undefined) context.fillRect(x - 1, y + 2, 1, 1);
-		if (room.visited && room.doors.down !== undefined) context.fillRect(x + 3, y + height, 1, 1);
-		if (room.visited && room.doors.up !== undefined) context.fillRect(x + 3, y - 1, 1, 1);
+		let walked = isWalked(room);
+		context.fillStyle = walked ? MAP.visited : MAP.seen;
+		if (walked && room.doors.right !== undefined) context.fillRect(x + width, y + 2, 1, 1);
+		if (walked && room.doors.left !== undefined) context.fillRect(x - 1, y + 2, 1, 1);
+		if (walked && room.doors.down !== undefined) context.fillRect(x + 3, y + height, 1, 1);
+		if (walked && room.doors.up !== undefined) context.fillRect(x + 3, y - 1, 1, 1);
 		if (isHere) context.fillStyle = MAP.here;
 		context.fillRect(x, y, width, height);
-		context.fillStyle = room.visited ? "#c0bbe0" : "#5c567e";
+		context.fillStyle = walked ? "#c0bbe0" : "#5c567e";
 		if (isHere) context.fillStyle = "#fff6cc";
 		context.fillRect(x, y, width, 0.5);
-		let hasStairs = room.fixtures.some(({ kind }) => kind === "stairs-down");
-		if (!room.visited || !hasStairs) continue;
-		context.fillStyle = isHere ? MAP.stairsHere : MAP.stairs;
-		for (let step = 0; step < 5; step++) {
-			context.fillRect(x + 1 + step / 2, y + 1 + step / 2, 5 - step, 0.5);
+		if (!walked) continue;
+		if (room.fixtures.some(({ kind }) => kind === "stairs-down")) {
+			context.fillStyle = isHere ? MAP.stairsHere : MAP.stairs;
+			for (let step = 0; step < 5; step++) {
+				context.fillRect(x + 1 + step / 2, y + 1 + step / 2, 5 - step, 0.5);
+			}
 		}
+		if (room.fixtures.some(({ kind }) => kind === "stairs-up")) drawExit(context, x, y);
 	}
+}
+
+/** Marks the room of the stairs up: an opening full of daylight, as the way out looks from inside. */
+function drawExit(context: CanvasRenderingContext2D, x: number, y: number): void {
+	context.fillStyle = MAP.stairs;
+	context.fillRect(x + 2, y + 0.5, 3, 4);
+	context.fillStyle = MAP.exit;
+	context.fillRect(x + 3, y + 1, 1, 0.5);
+	context.fillRect(x + 2.5, y + 1.5, 2, 3);
 }
 
 /** Darkens the place of the panel, so it reads over the bright streets of the town. */

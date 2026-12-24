@@ -424,6 +424,8 @@ export interface Room {
 	fixtures: Fixture[];
 	crystals: Crystal[];
 	visited: boolean;
+	/** Whether an earlier trip walked it, so the map shows it from the start. */
+	known?: boolean;
 	/** What its stratum puts in it; missing in the town and on floors made without a world. */
 	world?: RoomWorld;
 }
@@ -470,9 +472,9 @@ export const WEAPON_KINDS = [
 	"spear",
 	"bow",
 	"cestus",
+	"staff",
 ] as const;
 
-	"staff",
 /** A kind of weapon. */
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
 

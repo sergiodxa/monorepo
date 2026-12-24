@@ -11,7 +11,7 @@ import type { Fixture, Side } from "~/app/services/game/types";
 
 import { STEPS } from "~/app/services/game/floor";
 
-import { knownRooms } from "./hud-layout";
+import { isWalked, knownRooms } from "./hud-layout";
 
 /**
  * What the map marks in a room, the first ones over the others where only one fits. An
@@ -93,17 +93,17 @@ export function mapFloor(
 		rooms: known.map((room): MapRoom => {
 			let marks = MARKS.filter((mark) =>
 				room.fixtures.some(({ isOpen, kind }) => kind === mark && isOpen !== true),
-			);
+			).filter((mark) => mark !== "chest" || room.visited);
 			let walked: MapRoom["state"] = room === here ? "here" : "visited";
 			return {
 				...boxOf(room.at),
 				id: room.id,
-				state: room.visited ? walked : "seen",
-				marks: room.visited ? marks.slice(0, cell.marks) : [],
+				state: isWalked(room) ? walked : "seen",
+				marks: isWalked(room) ? marks.slice(0, cell.marks) : [],
 			};
 		}),
 		ways: known
-			.filter(({ visited }) => visited)
+			.filter(isWalked)
 			.flatMap(({ at, doors }) =>
 				(Object.keys(doors) as Side[]).map((side) => wayFrom(boxOf(at), side, cell.gap)),
 			),

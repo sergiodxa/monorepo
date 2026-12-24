@@ -53,6 +53,8 @@ export function furnishFloor(seed: number, progress: Progress, floor: number): R
 			if (fixture.kind === "fallen") fixture.used = isSpent;
 	}
 	if (passages.includes(floor)) openPassage(rooms);
+	let map = progress.world.maps.find((one) => one.floor === floor);
+	for (let id of map?.rooms ?? []) if (rooms[id] !== undefined) rooms[id].known = true;
 	for (let bag of bags) {
 		if (bag.floor !== floor) continue;
 		settleBag(bag, rooms);

@@ -43,7 +43,7 @@ import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
 import { createTown } from "./town";
 import { describeTrip, rebuildFloors } from "./trip/changes";
-import { comeHome, visitCity } from "./world/memory";
+import { comeHome, chartRooms, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
 import { createWorshippers, strollersOn } from "./worshippers";
 import { endPractice, raiseDummy } from "./yard";
@@ -330,6 +330,10 @@ export class Ways {
 		if (game.floor > 0) game.progress.economy = endTrip(game.progress.economy);
 		this.elapsed = Infinity;
 		game.floor = 0;
+		for (let [floor, { rooms }] of this.#floors) {
+			let walked = rooms.filter(({ visited }) => visited).map(({ id }) => id);
+			game.progress.world = chartRooms(game.progress.world, floor, walked);
+		}
 		this.#floors.clear();
 		game.rooms = [room];
 		game.current = 0;

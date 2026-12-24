@@ -213,6 +213,8 @@ export interface WorldProgress {
 	 * playthrough began, so no church changes its god.
 	 */
 	gods: number;
+	/** The rooms walked on every trip so far, by floor, which the map goes on showing. */
+	maps: { floor: number; rooms: number[] }[];
 	/** The floor cities visited. */
 	cities: number[];
 	blessing: Blessing | null;

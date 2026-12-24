@@ -293,3 +293,14 @@ describe("the moment to save", () => {
 		expect(game.unsavable).toBe("busy");
 	});
 });
+
+test("the rooms walked on a trip are known on the next one, and the rest are still to be found", () => {
+	let game = goTo(2);
+	for (let room of game.rooms.slice(0, 3)) room.visited = true;
+	game.recall();
+	expect(game.progress.world.maps).toEqual([{ floor: 2, rooms: [0, 1, 2] }]);
+
+	game.travelTo(2);
+	expect(game.rooms.map(({ known = false }) => known)).toEqual(game.rooms.map(({ id }) => id < 3));
+	expect(game.rooms[1]!.visited).toBe(false);
+});

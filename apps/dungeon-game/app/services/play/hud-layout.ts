@@ -100,10 +100,17 @@ export function layHud(shape: HudShape, width: number): HudLayout {
 	};
 }
 
-/** The rooms of a floor the player knows about: the visited ones and those behind their doors. */
+/** Whether the character has been in a room, on this trip or on another. */
+export function isWalked({ known, visited }: Room): boolean {
+	return visited || known === true;
+}
+
+/** The rooms of a floor the player knows about: the ones walked and those behind their doors. */
 export function knownRooms(rooms: ReadonlyArray<Room>): Room[] {
 	return rooms.filter(
-		(room) => room.visited || Object.values(room.doors).some((id) => rooms[id]?.visited),
+		(room) =>
+			isWalked(room) ||
+			Object.values(room.doors).some((id) => rooms[id] !== undefined && isWalked(rooms[id])),
 	);
 }
 
