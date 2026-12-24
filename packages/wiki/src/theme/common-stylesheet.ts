@@ -565,8 +565,8 @@ export const COMMON_STYLESHEET = `@layer base, wiki, rmx;
 
 	/* Paper is white whatever was chosen, and browsers leave backgrounds out. */
 	@media print {
-		:root:has(.wiki), :root:has(.wiki) :is(body, .wiki) { color-scheme: light !important; }
-		.wiki { min-block-size: 0; background: none !important; }
+		:root:has(.wiki), :root:has(.wiki) :is(body, .wiki) { background: none !important; color-scheme: light !important; }
+		.wiki { min-block-size: 0; }
 		.wiki :is(.wiki-bar, .wiki-name, .wiki-header, .wiki-facts, .wiki-facts dt, .wiki-subtitle) { background: none !important; color: var(--wiki-ink) !important; }
 		.wiki :is(.wiki-menu, .wiki-tools, .wiki-find, .wiki-siblings, .wiki-pager, .wiki-contents, .wiki-contents-button, .wiki-listing .wiki-search, .wiki-letters, .wiki-ways, .wiki-next, .wiki-categories, .wiki-about a) { display: none !important; }
 	}
