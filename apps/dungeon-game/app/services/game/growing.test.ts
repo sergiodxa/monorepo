@@ -112,6 +112,33 @@ describe("the statue", () => {
 });
 
 describe("the Guild's gate", () => {
+	test("opens once for each time the character steps on the closed stairs", () => {
+		let game = new Game(3, { ...newProgress(), deepest: 15 });
+		game.travelTo(15);
+		let floor = game.rooms.findIndex(({ fixtures }) =>
+			fixtures.some(({ kind }) => kind === "stairs-down"),
+		);
+		game.current = floor;
+		game.room.foes = [];
+		let stairs = game.room.fixtures.find(({ kind }) => kind === "stairs-down")!;
+		let away = { x: stairs.x, y: stairs.y + 30 };
+		let stepOn = (): void => {
+			Object.assign(game.hero, away);
+			run(game, 0.1);
+			Object.assign(game.hero, { x: stairs.x, y: stairs.y });
+			run(game, 0.1);
+		};
+		stepOn();
+		expect(game.gate).not.toBeNull();
+
+		game.closeGate();
+		run(game, 0.5);
+		expect(game.gate).toBeNull();
+
+		stepOn();
+		expect(game.gate).not.toBeNull();
+	});
+
 	/** Takes the stairs down from a floor. */
 	function descend(progress: Progress, floor: number): Game {
 		let game = new Game(5, { ...progress, deepest: floor });

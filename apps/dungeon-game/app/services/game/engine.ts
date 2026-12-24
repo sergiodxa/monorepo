@@ -58,7 +58,6 @@ import {
 	answer,
 	clockOf,
 	conditionsOf,
-	enterRoom,
 	openCounter,
 	servicesOf,
 	stepPlace,
@@ -66,41 +65,19 @@ import {
 	useService,
 } from "./below";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
-import { helped, passMorning, payForRescue, restedFor } from "./days";
-import { endTrip, rest } from "./economy/home";
-import {
-	arrivalOn,
-	createChurch,
-	createInterior,
-	createKeeper,
-	endOf,
-	isShut,
-	OPPOSITE,
-	sizeOf,
-	STEPS,
-	TILE,
-	BESIDE,
-} from "./floor";
-import { furnishFloor, openPassage } from "./floors";
+import { helped, passMorning, payForRescue } from "./days";
+import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { weigh } from "./gear";
 import { favored } from "./gods";
-import {
-	nearHero,
-	placeMission,
-	rollThrough,
-	stepMission,
-	tell,
-	tellFlight,
-	tracksOn,
-} from "./growing";
+import { nearHero, rollThrough, stepMission, tracksOn } from "./growing";
 import { CALM, effectsOf } from "./growth/effects";
 import { learned, worthOf } from "./growth/layers";
-import { answerPrayer, beginPrayer, gateAt } from "./growth/prayer";
+import { answerPrayer, beginPrayer } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { stepHero } from "./hero";
-import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
 import { skillWith } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
@@ -108,48 +85,29 @@ import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
 import { forgetSpell, giveFirstSpell, knownSpell, learnSpell } from "./magic/progress";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
-import { createPeople, stepPeople } from "./people";
+import { stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
-import { fixtureNear, hasGuard, isOnWay, isService, listenerNear, REACH } from "./reach";
+import { fixtureNear, hasGuard, isService, listenerNear } from "./reach";
 import { moveReputation } from "./reputation";
-import { createHero, HOME_SPOT, newProgress, NO_CONTROLS } from "./start";
+import { createHero, newProgress, NO_CONTROLS } from "./start";
 import { ailHero, alert, returnHit, stepSign, strikeFoe, strikeHero, suffer } from "./strikes";
 import { endFarTalk, hush, speakTo } from "./talk";
 import { passTime } from "./time";
-import { createTown } from "./town";
+import { isInterior, Ways } from "./ways";
 import { AILMENTS } from "./weapons/effects";
-import { comeHome, settleWorld, visitCity } from "./world/memory";
-import { isCity } from "./world/strata";
-import { endPractice, raiseDummy, stepPractice, watchYard } from "./yard";
+import { settleWorld } from "./world/memory";
+import { stepPractice, watchYard } from "./yard";
 
 export { newProgress, NO_CONTROLS };
 
 /** How long the screen takes to move to the next room; the fight waits meanwhile. */
 export const TRAVEL_TIME = 0.32;
 
-/** The buildings with a counter. */
-const INTERIORS: ReadonlySet<BuildingId | undefined> = new Set<BuildingId>([
-	"guild",
-	"smith",
-	"shop",
-	"church",
-	"bank",
-	"workshop",
-]);
-
-/** Whether the character can go inside a building of the town, besides their home. */
-function isInterior(building: BuildingId | undefined): building is InteriorId {
-	return INTERIORS.has(building);
-}
-
 /** How a playthrough opens. */
 export interface GameOptions {
 	/** Where the character is: rested by their bed, or before the altars to choose a god. */
 	from?: "bed" | "church";
 }
-
-/** How far in front of a door of the town the character comes out. */
-const DOORSTEP = 11;
 
 /** One playthrough, from the character's room down to the floor and back. */
 export class Game {
@@ -206,28 +164,17 @@ export class Game {
 	trip: Trip = newTrip();
 	/** What the character stopped for in the world below; the game waits for {@link answerEncounter}. */
 	encounter: Encounter | null = null;
-	/** The floors walked on this trip, as they were left. */
-	#floors = new Map<number, Room[]>();
-	/** Seconds of this trip, which a good rest wears off with. */
-	#elapsed = Infinity;
 	#events: GameEvent[] = [];
 	/** What the spells see of the room and touch in it. */
 	readonly #spells: SpellWorld;
 	#spellEvents: SpellEvent[] = [];
 	#held: Controls = NO_CONTROLS;
-	/** The streets and who is in them, which go on from where they were on every visit. */
-	#town: { room: Room; people: Person[] } | null = null;
 	/** Decides where the people of the town walk. */
 	#strolls: SeededRandom;
 	/** How many times each person has spoken, which picks their next line. */
 	#spoken: Spoken = new Map();
-	/** The way out the character's feet touch, so each time they step on one takes it once. */
-	#touched: Fixture | null = null;
-	/**
-	 * Where the character came out of the last way, until they let go of the direction or move on. It
-	 * keeps a direction still held from taking them straight back.
-	 */
-	#arrival: Vector | null = null;
+	/** Every move between places. */
+	readonly #ways: Ways;
 
 	/** Opens a playthrough, at home unless it is told otherwise. */
 	constructor(
@@ -240,6 +187,7 @@ export class Game {
 		giveFirstSpell(progress.magic, progress.god);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
+		this.#ways = new Ways(this, this.#strolls);
 		this.rooms = [createHomeOf(progress.economy.home)];
 		this.progress = progress;
 		this.magic = new Magic(progress.magic, magicOf(progress, this.#fitnessIn(CALM)));
@@ -249,7 +197,7 @@ export class Game {
 			random: () => echoes.next(),
 		});
 		this.hero = createHero(bedsideOf(this.room), progress, this.#fitnessIn(CALM));
-		if (from === "church") this.#goInside("church");
+		if (from === "church") this.#ways.goInside("church");
 	}
 
 	/** What the attributes, the weight of the armor, a foe's slowness and the place change right now. */
@@ -315,12 +263,12 @@ export class Game {
 		let skilled = effects.power / powerFrom(worth.strength);
 		let power = skillWith(gear.main?.weapon ?? "long-sword", worth) * skilled;
 		let whole = weigh({ ...effects, power }, gear);
-		return this.floor === 0 ? whole : helped(whole, this.progress, this.#elapsed);
+		return this.floor === 0 ? whole : helped(whole, this.progress, this.#ways.elapsed);
 	}
 
 	/**
-	 * Whether the weapons, the shield and the belt stay away here: everywhere but in the dungeon and the yard. The one
-	 * place that says so, for whoever draws the character or offers its buttons.
+	 * Whether the weapons, the shield and the belt stay away here: everywhere but in the dungeon and the
+	 * yard. The one place that says so, for whoever draws the character or offers its buttons.
 	 */
 	get weaponsAway(): boolean {
 		return this.place !== "floor" && this.practice === null;
@@ -431,7 +379,7 @@ export class Game {
 			this.#walkOut(controls.move);
 			return;
 		}
-		this.#tire();
+		this.#ways.tire();
 		ailHero(this);
 		this.aim.step(controls.aim, FIXED_STEP);
 		stepHero(this, controls, presses, FIXED_STEP);
@@ -447,7 +395,7 @@ export class Game {
 		}
 		if (this.hero.action.kind === "fallen") return;
 		collect(this);
-		if (!this.#walkOut(controls.move)) this.#leaveRoom();
+		if (!this.#walkOut(controls.move)) this.#ways.leaveRoom();
 	}
 
 	/** What the character could use right now, with no foe awake, nobody speaking and no one closer to talk to. */
@@ -493,10 +441,10 @@ export class Game {
 	/** Takes the character to a city below, or out to the dungeon's entrance with 0, with their bag. */
 	travelTo(floor: number): void {
 		if (floor > 0) {
-			this.#descend(floor);
+			this.#ways.descend(floor);
 			return;
 		}
-		this.#goToTown("dungeon");
+		this.#ways.goToTown("dungeon");
 		this.emit("travelled", this.hero);
 	}
 
@@ -506,7 +454,7 @@ export class Game {
 		belt.stones--;
 		if (belt.stones === 0) belt.selected = "potion";
 		this.hero.action = { kind: "free" };
-		this.#goToTown("dungeon");
+		this.#ways.goToTown("dungeon");
 		this.emit("recalled", this.hero);
 	}
 
@@ -579,7 +527,7 @@ export class Game {
 		this.progress.pending = noAttributes();
 		let bill = payForRescue(this);
 		this.#sleep();
-		this.#goHome("bed");
+		this.#ways.goHome("bed");
 		this.emit("rescued", this.hero, { bill });
 	}
 
@@ -613,34 +561,6 @@ export class Game {
 		return dropped;
 	}
 
-	/** Moves to the next room once the character walks past the edge of this one. */
-	#leaveRoom(): void {
-		let { hero, room } = this;
-		let { columns, rows } = sizeOf(room);
-		let [width, height] = [columns * TILE, rows * TILE];
-		let side: Side | null = null;
-		if (hero.y < 8) side = "up";
-		else if (hero.y > height - 3) side = "down";
-		else if (hero.x < 7) side = "left";
-		else if (hero.x > width - 7) side = "right";
-		if (side === null) return;
-		let next = room.doors[side];
-		if (next === undefined || isShut(room)) return;
-
-		tellFlight(this);
-		this.travel = { from: this.current, side, time: 0 };
-		this.current = next;
-		this.arrows = [];
-		this.magic.leave();
-		let step = STEPS[side];
-		if (step.x !== 0)
-			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(this.room).columns * TILE - 14;
-		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(this.room).rows * TILE - 8;
-		this.room.visited = true;
-		this.emit("travelled", hero);
-		enterRoom(this);
-	}
-
 	/** Uses what is nearby, answering whether there was anything. */
 	#use(): boolean {
 		let usable = this.nearby();
@@ -650,33 +570,10 @@ export class Game {
 		return true;
 	}
 
-	/**
-	 * Takes the way the character has just walked into, answering whether there was one. Foes awake and
-	 * a crystal beside it close it, and one reached during a fight waits to be stepped on again, so
-	 * nobody is taken away from what the foes drop.
-	 */
+	/** Takes the way the character has just walked into, answering whether there was one. */
 	#walkOut(move: Vector): boolean {
-		let { hero } = this;
-		let from = this.#arrival;
-		let isStill = move.x === 0 && move.y === 0;
-		if (
-			from !== null &&
-			(isStill || Math.hypot(hero.x - from.x, hero.y - from.y) > REACH.fixture)
-		) {
-			this.#arrival = null;
-		}
-		let before = this.#touched;
-		let way = this.room.fixtures.find((fixture) => isOnWay(this, fixture, move)) ?? null;
-		this.#touched = way;
-		if (way === null || way === before || this.#arrival !== null) return false;
-		if (way.kind === "stairs-down" && this.isGuarded) {
-			this.emit("guarded", way);
-			return false;
-		}
-		if (hero.action.kind !== "free" || this.room.foes.some(isAwake)) return false;
-		if (this.room.crystals.some(({ x, y }) => Math.hypot(x - way.x, y - way.y) < REACH.fixture)) {
-			return false;
-		}
+		let way = this.#ways.steppedOn(move);
+		if (way === null) return false;
 		this.#apply(way);
 		return true;
 	}
@@ -694,21 +591,21 @@ export class Game {
 				this.#pray(fixture);
 				break;
 			case "stairs-down":
-				this.#descend(this.floor + 1);
+				this.#ways.descend(this.floor + 1);
 				break;
 			case "stairs-up":
 				if (this.floor > 1) {
-					this.#enter(this.floor - 1, "end");
+					this.#ways.enter(this.floor - 1, "end");
 					break;
 				}
-				this.#goToTown("dungeon");
+				this.#ways.goToTown("dungeon");
 				this.emit("travelled", this.hero);
 				break;
 			case "dungeon":
-				this.#descend(1);
+				this.#ways.descend(1);
 				break;
 			case "door":
-				this.#open(fixture);
+				this.#ways.open(fixture);
 				break;
 			case "counter":
 				openCounter(this);
@@ -718,7 +615,7 @@ export class Game {
 				this.choosing = fixture.god ?? null;
 				break;
 			case "passage":
-				this.#cross();
+				this.#ways.cross();
 				break;
 			case "campfire":
 				this.#rest(fixture);
@@ -731,21 +628,7 @@ export class Game {
 				else unlock(this, fixture);
 				break;
 		}
-		this.#touched = null;
-		this.#arrival = { x: this.hero.x, y: this.hero.y };
-	}
-
-	/** Goes through a door, from either side, or finds the building closed. */
-	#open(door: Fixture): void {
-		let { building } = door;
-		if (this.place !== "town") this.#goToTown(building!);
-		else if (building === "home") this.#goHome("door");
-		else if (isInterior(building)) this.#goInside(building);
-		else {
-			this.emit("closed", door);
-			return;
-		}
-		this.emit("door", this.hero);
+		this.#ways.settle();
 	}
 
 	/** Ends the talk, or starts one with whoever is near. Answers whether there was anyone. */
@@ -785,88 +668,6 @@ export class Game {
 		else this.emit(this.prayer === null ? "unmoved" : "heard", statue);
 	}
 
-	/** A floor as this trip left it, or with its foes back and any dropped bag where it fell. */
-	#floorAt(floor: number): Room[] {
-		let known = this.#floors.get(floor);
-		if (known !== undefined) return known;
-		let rooms = furnishFloor(this.seed, this.progress, floor);
-		placeMission(this.seed, this.progress, { floor, rooms });
-		this.#floors.set(floor, rooms);
-		return rooms;
-	}
-
-	/** Goes down to the entrance of a floor, unless the Guild keeps it closed to the character's level. */
-	#descend(floor: number): void {
-		let { deepest, growth } = this.progress;
-		this.gate = gateAt(floor, growth, deepest);
-		if (this.gate === null) this.#enter(floor, "entrance");
-	}
-
-	/** Comes out of the stairs of a floor: at its entrance, or beside its way down from below. */
-	#enter(floor: number, at: "entrance" | "end"): void {
-		let { progress } = this;
-		let isLeaving = this.floor === 0;
-		let mana = this.magicStats.mana;
-		if (isLeaving) this.trip = newTrip();
-		else tellFlight(this);
-		tell(this, { kind: "arrived", floor });
-		this.place = "floor";
-		this.#leaveTown();
-		this.floor = floor;
-		if (isLeaving) this.#setOut(mana);
-		this.rooms = this.#floorAt(floor);
-		progress.deepest = Math.max(progress.deepest, floor);
-		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
-		let { room, ...spot } = arrivalOn(this.rooms, at === "entrance" ? "above" : "below");
-		this.#stand(room, spot);
-		this.emit("arrived", this.hero);
-		this.note({ kind: "depth", floor });
-	}
-
-	/** Begins a trip with whatever the bed and the blessing add to the full bars. */
-	#setOut(mana: number): void {
-		this.#elapsed = 0;
-		this.hero.stamina = this.effects.stamina;
-		this.magic.mana *= this.magicStats.mana / mana;
-	}
-
-	/** Counts the trip's time, and takes back what the bed gave once a good rest wears off. */
-	#tire(): void {
-		let before = this.#elapsed;
-		this.#elapsed += FIXED_STEP;
-		let end = restedFor(this.progress);
-		if (before >= end || this.#elapsed < end) return;
-		this.hero.stamina = Math.min(this.hero.stamina, this.effects.stamina);
-		this.magic.fit(this.magicStats);
-	}
-
-	/** Puts the character at a point of a room, facing whoever plays. */
-	#stand(room: number, { x, y }: Vector): void {
-		this.current = room;
-		this.room.visited = true;
-		this.arrows = [];
-		this.magic.leave();
-		Object.assign(this.hero, { x, y, facing: "down" });
-		this.emit("travelled", this.hero);
-		enterRoom(this);
-	}
-
-	/** Takes the passage between a floor's two stairs, which stays open once used from the far side. */
-	#cross(): void {
-		let { floor, progress, rooms } = this;
-		if (this.current === 0) {
-			this.#stand(endOf(rooms), BESIDE.left);
-			return;
-		}
-		let isNew = !progress.passages.includes(floor);
-		if (isNew) {
-			progress.passages.push(floor);
-			openPassage(rooms);
-		}
-		this.#stand(0, BESIDE.right);
-		if (isNew) this.emit("opened", this.hero);
-	}
-
 	/** Rests by a camp's fire, which burns out: one rest for each trip. */
 	#rest(fire: Fixture): void {
 		let { hero } = this;
@@ -879,91 +680,6 @@ export class Game {
 		this.magic.restore(Infinity);
 		fire.kind = "embers";
 		this.emit("rested", hero);
-	}
-
-	/** Ends a trip: the crystals in the bag are safe, and the dungeon fills with foes again. */
-	#leaveDungeon(room: Room): void {
-		if (this.floor > 0 && this.hero.action.kind !== "fallen") {
-			tellFlight(this);
-			tell(this, { kind: "left" });
-		}
-		if (this.floor > 0) this.progress.economy = endTrip(this.progress.economy);
-		this.#elapsed = Infinity;
-		this.floor = 0;
-		this.#floors.clear();
-		this.rooms = [room];
-		this.current = 0;
-		this.arrows = [];
-		this.magic.leave();
-		this.travel = null;
-		let { carried } = this;
-		this.progress.crystals += carried;
-		this.carried = 0;
-		this.shards = 0;
-		this.refused = null;
-		if (carried > 0) this.note({ kind: "crystals", count: carried });
-	}
-
-	/** Leaves the streets, and whoever was speaking there. */
-	#leaveTown(): void {
-		endPractice(this);
-		hush(this);
-		this.people = [];
-	}
-
-	/** The streets as they were left, or built again around a home the character has just moved to. */
-	#streets(): { room: Room; people: Person[] } {
-		let { home } = this.progress.economy;
-		if (this.#town !== null && stageOf(this.#town.room) === home) return this.#town;
-		let room = createTown(home);
-		raiseDummy(room);
-		this.#town = { room, people: createPeople(this.#strolls) };
-		return this.#town;
-	}
-
-	/** Comes out to the town, in front of a building's door or of the way down to the dungeon. */
-	#goToTown(from: BuildingId | "dungeon"): void {
-		let { people, room } = this.#streets();
-		this.place = "town";
-		this.building = null;
-		this.keeper = null;
-		this.#leaveDungeon(room);
-		this.people = people;
-		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
-		Object.assign(this.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
-	}
-
-	/** Goes into a building of the town, up to the inner side of its door. */
-	#goInside(building: InteriorId): void {
-		this.place = "interior";
-		this.building = building;
-		this.keeper = null;
-		this.#leaveTown();
-		if (building === "church") this.#leaveDungeon(createChurch());
-		else if (building === "bank" || building === "workshop") {
-			this.#leaveDungeon(createVisitRoom(building));
-		} else {
-			this.keeper = createKeeper(building);
-			this.#leaveDungeon(createInterior(building));
-		}
-		Object.assign(this.hero, HOME_SPOT.door, { facing: "up", buffer: null });
-	}
-
-	/** Returns home, with whatever was in the bag kept in the chest. */
-	#goHome(spot: "bed" | "door"): void {
-		let { hero } = this;
-		let fallen = hero.action.kind === "fallen";
-		this.place = "home";
-		this.#leaveTown();
-		this.#leaveDungeon(createHomeOf(this.progress.economy.home));
-		let at = spot === "bed" ? bedsideOf(this.room) : HOME_SPOT.door;
-		if (this.progress.world.blessing !== null) this.emit("unblessed", at);
-		this.progress.world = comeHome(this.progress.world);
-		if (fallen) this.hero = createHero(at, this.progress, this.effects);
-		else {
-			let facing = spot === "door" ? "up" : "down";
-			Object.assign(hero, { x: at.x, y: at.y, facing, buffer: null });
-		}
 	}
 
 	/**

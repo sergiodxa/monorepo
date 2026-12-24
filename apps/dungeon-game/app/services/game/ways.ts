@@ -1,0 +1,352 @@
+/**
+ * How the character moves between places: through the doors of the town, down and up the floors of the
+ * dungeon, from room to room, and home. It keeps each floor of a trip as it was left, and the streets.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import type { Game } from "./engine";
+import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
+
+import { FIXED_STEP } from "./balance";
+import { enterRoom } from "./below";
+import { restedFor } from "./days";
+import { endTrip } from "./economy/home";
+import {
+	arrivalOn,
+	BESIDE,
+	createChurch,
+	createInterior,
+	createKeeper,
+	endOf,
+	isShut,
+	OPPOSITE,
+	sizeOf,
+	STEPS,
+	TILE,
+} from "./floor";
+import { furnishFloor, openPassage } from "./floors";
+import { isAwake } from "./foes";
+import { placeMission, tell, tellFlight } from "./growing";
+import { gateAt } from "./growth/prayer";
+import { newTrip } from "./growth/witness";
+import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
+import { createPeople } from "./people";
+import { isOnWay, REACH } from "./reach";
+import { createHero, HOME_SPOT } from "./start";
+import { hush } from "./talk";
+import { createTown } from "./town";
+import { comeHome, visitCity } from "./world/memory";
+import { isCity } from "./world/strata";
+import { endPractice, raiseDummy } from "./yard";
+
+/** The buildings with a counter. */
+const INTERIORS: ReadonlySet<BuildingId | undefined> = new Set<BuildingId>([
+	"guild",
+	"smith",
+	"shop",
+	"church",
+	"bank",
+	"workshop",
+]);
+
+/** Whether the character can go inside a building of the town, besides their home. */
+export function isInterior(building: BuildingId | undefined): building is InteriorId {
+	return INTERIORS.has(building);
+}
+
+/** How far in front of a door of the town the character comes out. */
+const DOORSTEP = 11;
+
+/** The moves of one playthrough. */
+export class Ways {
+	readonly #game: Game;
+	/** Decides where the people of the town start from. */
+	readonly #strolls: SeededRandom;
+	/** The floors walked on this trip, as they were left. */
+	#floors = new Map<number, Room[]>();
+	/** Seconds of this trip, which a good rest wears off with. */
+	elapsed = Infinity;
+	/** The streets and who is in them, which go on from where they were on every visit. */
+	#town: { room: Room; people: Person[] } | null = null;
+	/** The way out the character's feet touch, so each time they step on one takes it once. */
+	#touched: Fixture | null = null;
+	/**
+	 * Where the character came out of the last way, until they let go of the direction or move on. It
+	 * keeps a direction still held from taking them straight back.
+	 */
+	#arrival: Vector | null = null;
+
+	/** Moves the character of a game, whose streets fill with people by a stream of chance. */
+	constructor(game: Game, strolls: SeededRandom) {
+		this.#game = game;
+		this.#strolls = strolls;
+	}
+
+	/** Moves to the next room once the character walks past the edge of this one. */
+	leaveRoom(): void {
+		let game = this.#game;
+		let { hero, room } = game;
+		let { columns, rows } = sizeOf(room);
+		let [width, height] = [columns * TILE, rows * TILE];
+		let side: Side | null = null;
+		if (hero.y < 8) side = "up";
+		else if (hero.y > height - 3) side = "down";
+		else if (hero.x < 7) side = "left";
+		else if (hero.x > width - 7) side = "right";
+		if (side === null) return;
+		let next = room.doors[side];
+		if (next === undefined || isShut(room)) return;
+
+		tellFlight(game);
+		game.travel = { from: game.current, side, time: 0 };
+		game.current = next;
+		game.arrows = [];
+		game.magic.leave();
+		let step = STEPS[side];
+		if (step.x !== 0)
+			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(game.room).columns * TILE - 14;
+		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
+		game.room.visited = true;
+		game.emit("travelled", hero);
+		enterRoom(game);
+	}
+
+	/**
+	 * The way out the character has just walked into, or null without one to take. Foes awake and
+	 * a crystal beside it close it, and one reached during a fight waits to be stepped on again, so
+	 * nobody is taken away from what the foes drop.
+	 */
+	steppedOn(move: Vector): Fixture | null {
+		let game = this.#game;
+		let { hero } = game;
+		let from = this.#arrival;
+		let isStill = move.x === 0 && move.y === 0;
+		if (
+			from !== null &&
+			(isStill || Math.hypot(hero.x - from.x, hero.y - from.y) > REACH.fixture)
+		) {
+			this.#arrival = null;
+		}
+		let before = this.#touched;
+		let way = game.room.fixtures.find((fixture) => isOnWay(game, fixture, move)) ?? null;
+		this.#touched = way;
+		if (way === null || way === before || this.#arrival !== null) return null;
+		if (way.kind === "stairs-down" && game.isGuarded) {
+			game.emit("guarded", way);
+			return null;
+		}
+		if (hero.action.kind !== "free" || game.room.foes.some(isAwake)) return null;
+		if (game.room.crystals.some(({ x, y }) => Math.hypot(x - way.x, y - way.y) < REACH.fixture)) {
+			return null;
+		}
+		return way;
+	}
+
+	/** Has the character stand still after using something, so the way under their feet waits for a new step. */
+	settle(): void {
+		let game = this.#game;
+		let { x, y } = game.hero;
+		let still = { x: 0, y: 0 };
+		this.#touched = game.room.fixtures.find((fixture) => isOnWay(game, fixture, still)) ?? null;
+		this.#arrival = { x, y };
+	}
+
+	/** Goes through a door, from either side, or finds the building closed. */
+	open(door: Fixture): void {
+		let game = this.#game;
+		let { building } = door;
+		if (game.place !== "town") this.goToTown(building!);
+		else if (building === "home") this.goHome("door");
+		else if (isInterior(building)) this.goInside(building);
+		else {
+			game.emit("closed", door);
+			return;
+		}
+		game.emit("door", game.hero);
+	}
+
+	/** A floor as this trip left it, or with its foes back and any dropped bag where it fell. */
+	#floorAt(floor: number): Room[] {
+		let game = this.#game;
+		let known = this.#floors.get(floor);
+		if (known !== undefined) return known;
+		let rooms = furnishFloor(game.seed, game.progress, floor);
+		placeMission(game.seed, game.progress, { floor, rooms });
+		this.#floors.set(floor, rooms);
+		return rooms;
+	}
+
+	/** Goes down to the entrance of a floor, unless the Guild keeps it closed to the character's level. */
+	descend(floor: number): void {
+		let game = this.#game;
+		let { deepest, growth } = game.progress;
+		game.gate = gateAt(floor, growth, deepest);
+		if (game.gate === null) this.enter(floor, "entrance");
+	}
+
+	/** Comes out of the stairs of a floor: at its entrance, or beside its way down from below. */
+	enter(floor: number, at: "entrance" | "end"): void {
+		let game = this.#game;
+		let { progress } = game;
+		let isLeaving = game.floor === 0;
+		let mana = game.magicStats.mana;
+		if (isLeaving) game.trip = newTrip();
+		else tellFlight(game);
+		tell(game, { kind: "arrived", floor });
+		game.place = "floor";
+		this.#leaveTown();
+		game.floor = floor;
+		if (isLeaving) this.#setOut(mana);
+		game.rooms = this.#floorAt(floor);
+		progress.deepest = Math.max(progress.deepest, floor);
+		if (isCity(floor)) progress.world = visitCity(progress.world, floor);
+		let { room, ...spot } = arrivalOn(game.rooms, at === "entrance" ? "above" : "below");
+		this.#stand(room, spot);
+		game.emit("arrived", game.hero);
+		game.note({ kind: "depth", floor });
+	}
+
+	/** Begins a trip with whatever the bed and the blessing add to the full bars. */
+	#setOut(mana: number): void {
+		let game = this.#game;
+		this.elapsed = 0;
+		game.hero.stamina = game.effects.stamina;
+		game.magic.mana *= game.magicStats.mana / mana;
+	}
+
+	/** Counts the trip's time, and takes back what the bed gave once a good rest wears off. */
+	tire(): void {
+		let game = this.#game;
+		let before = this.elapsed;
+		this.elapsed += FIXED_STEP;
+		let end = restedFor(game.progress);
+		if (before >= end || this.elapsed < end) return;
+		game.hero.stamina = Math.min(game.hero.stamina, game.effects.stamina);
+		game.magic.fit(game.magicStats);
+	}
+
+	/** Puts the character at a point of a room, facing whoever plays. */
+	#stand(room: number, { x, y }: Vector): void {
+		let game = this.#game;
+		game.current = room;
+		game.room.visited = true;
+		game.arrows = [];
+		game.magic.leave();
+		Object.assign(game.hero, { x, y, facing: "down" });
+		game.emit("travelled", game.hero);
+		enterRoom(game);
+	}
+
+	/** Takes the passage between a floor's two stairs, which stays open once used from the far side. */
+	cross(): void {
+		let game = this.#game;
+		let { floor, progress, rooms } = game;
+		if (game.current === 0) {
+			this.#stand(endOf(rooms), BESIDE.left);
+			return;
+		}
+		let isNew = !progress.passages.includes(floor);
+		if (isNew) {
+			progress.passages.push(floor);
+			openPassage(rooms);
+		}
+		this.#stand(0, BESIDE.right);
+		if (isNew) game.emit("opened", game.hero);
+	}
+
+	/** Ends a trip: the crystals in the bag are safe, what ailed the character is over, and foes come back. */
+	#leaveDungeon(room: Room): void {
+		let game = this.#game;
+		if (game.floor > 0 && game.hero.action.kind !== "fallen") {
+			tellFlight(game);
+			tell(game, { kind: "left" });
+		}
+		if (game.floor > 0) game.progress.economy = endTrip(game.progress.economy);
+		this.elapsed = Infinity;
+		game.floor = 0;
+		this.#floors.clear();
+		game.rooms = [room];
+		game.current = 0;
+		game.arrows = [];
+		game.magic.leave();
+		game.travel = null;
+		let { carried } = game;
+		game.progress.crystals += carried;
+		game.carried = 0;
+		game.shards = 0;
+		game.refused = null;
+		if (carried > 0) game.note({ kind: "crystals", count: carried });
+	}
+
+	/** Leaves the streets, and whoever was speaking there. */
+	#leaveTown(): void {
+		let game = this.#game;
+		endPractice(game);
+		hush(game);
+		game.people = [];
+	}
+
+	/** The streets as they were left, or built again around a home the character has just moved to. */
+	#streets(): { room: Room; people: Person[] } {
+		let game = this.#game;
+		let { home } = game.progress.economy;
+		if (this.#town !== null && stageOf(this.#town.room) === home) return this.#town;
+		let room = createTown(home);
+		raiseDummy(room);
+		this.#town = { room, people: createPeople(this.#strolls) };
+		return this.#town;
+	}
+
+	/** Comes out to the town, in front of a building's door or of the way down to the dungeon. */
+	goToTown(from: BuildingId | "dungeon"): void {
+		let game = this.#game;
+		let { people, room } = this.#streets();
+		game.place = "town";
+		game.building = null;
+		game.keeper = null;
+		this.#leaveDungeon(room);
+		game.people = people;
+		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
+		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
+	}
+
+	/** Goes into a building of the town, up to the inner side of its door. */
+	goInside(building: InteriorId): void {
+		let game = this.#game;
+		game.place = "interior";
+		game.building = building;
+		game.keeper = null;
+		this.#leaveTown();
+		if (building === "church") {
+			this.#leaveDungeon(createChurch());
+		} else if (building === "bank" || building === "workshop") {
+			this.#leaveDungeon(createVisitRoom(building));
+		} else {
+			game.keeper = createKeeper(building);
+			this.#leaveDungeon(createInterior(building));
+		}
+		Object.assign(game.hero, HOME_SPOT.door, { facing: "up", buffer: null });
+	}
+
+	/** Returns home, with whatever was in the bag kept in the chest. */
+	goHome(spot: "bed" | "door"): void {
+		let game = this.#game;
+		let { hero } = game;
+		let fallen = hero.action.kind === "fallen";
+		game.place = "home";
+		this.#leaveTown();
+		this.#leaveDungeon(createHomeOf(game.progress.economy.home));
+		let at = spot === "bed" ? bedsideOf(game.room) : HOME_SPOT.door;
+		if (game.progress.world.blessing !== null) game.emit("unblessed", at);
+		game.progress.world = comeHome(game.progress.world);
+		if (fallen) game.hero = createHero(at, game.progress, game.effects);
+		else {
+			let facing = spot === "door" ? "up" : "down";
+			Object.assign(hero, { x: at.x, y: at.y, facing, buffer: null });
+		}
+	}
+}
