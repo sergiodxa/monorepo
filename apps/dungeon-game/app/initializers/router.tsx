@@ -71,6 +71,10 @@ export function createWebRouter() {
 		routes.health,
 		lazy(() => import("~/app/http/controllers/health")),
 	);
+	router.map(
+		routes.enemyPicture,
+		lazy(() => import("~/app/http/controllers/enemy-picture")),
+	);
 
 	return router;
 }
