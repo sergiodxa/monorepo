@@ -3,22 +3,28 @@ title: Workshop
 aliases:
   - The workshop
   - Artisans
-  - Celina
-  - Anselmo
   - Commission
 icon: /images/items/ring.png
 ---
 
-Three artisans make a piece the way you ask for it: Bruno the weapons, Celina the shields and the armor, and Anselmo the rings and the amulets.
+Three artisans make a piece the way you ask for it: [[people/bruno|Bruno]] the weapons, [[people/celina|Celina]] the shields and the armor, and [[people/anselmo|Anselmo]] the rings and the amulets.
 
 ## How to order
 
 1. Choose the piece, its [[Materials|material]] and the floor it is for, up to the deepest you have reached.
 2. Choose how many [[Properties]] it has, and pick up to {{economy.COMMISSION.chosen}} of them. The artisan chooses the rest.
-3. Pay, and hand over the [[Monster parts]].
+3. Pay, from what you carry and your savings, and hand over the [[Monster parts]].
 4. Come back when it is ready: {{economy.COMMISSION.days.base}} days, and one more for each property.
 
-Each artisan takes one order at a time.
+Each artisan takes one order at a time. The piece comes out new, never has a name of its own, and waits for you as long as you need.
+
+## The parts it takes
+
+| Part                                                                           | How many                        |
+| ------------------------------------------------------------------------------ | ------------------------------- |
+| Bones for a weapon, hides for a shield or armor, wings for a ring or an amulet | {{economy.PARTS_NEEDED.base}}   |
+| More of the same, for each property the artisan chooses                        | {{economy.PARTS_NEEDED.open}}   |
+| The part of each property you choose, which is in [[Properties]]               | {{economy.PARTS_NEEDED.chosen}} |
 
 ## They learn with you
 

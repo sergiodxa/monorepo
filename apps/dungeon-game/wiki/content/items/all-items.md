@@ -1,0 +1,91 @@
+---
+title: All items
+aliases:
+  - Items
+  - Item
+icon: /images/items/bag-good.png
+---
+
+Everything you can own, by kind, with what it is for.
+
+## What you hold
+
+| Item            | What it is for                                            |
+| --------------- | --------------------------------------------------------- |
+| [[Dagger]]      | Quick hits from very close, and one more for each opening |
+| [[Short sword]] | A light weapon that goes well in a pair                   |
+| [[Long sword]]  | A bit of everything, with a hand free for a shield        |
+| [[Heavy sword]] | Both hands, to reach everyone in front of you             |
+| [[Hammer]]      | Slow and hard, and it stuns                               |
+| [[Spear]]       | Hitting from further away                                 |
+| [[Bow]]         | Hitting before they arrive                                |
+| [[Cestus]]      | Hits without a pause, from as close as it gets            |
+| [[Shield]]      | Stopping what comes from the front                        |
+
+How they compare is in [[Choosing a weapon]].
+
+## What you wear
+
+| Item                                  | What it is for                                |
+| ------------------------------------- | --------------------------------------------- |
+| [[Armor\|Body armor]]                 | Most of what stands between you and a wound   |
+| [[Armor\|Headband and boots]]         | A little more protection each                 |
+| [[Rings and amulets\|Ring or amulet]] | Its [[Properties]], since it does not protect |
+
+What a piece is made of is in [[Materials]], and how good it can be in [[Rarity]]. To change its color, see [[Paint]].
+
+## Pieces with a name
+
+| Item              | What it is                      |
+| ----------------- | ------------------------------- |
+| [[Gram]]          | A long sword that wounds deeper |
+| [[Fenrir's fang]] | A dagger that gives you stamina |
+| [[Svalinn]]       | A shield that never tires you   |
+| [[Tarnhelm]]      | A headband that hushes you      |
+
+There are others, even harder to find.
+
+<spoiler title="Mythic pieces">
+
+| Item        | What it is                       |
+| ----------- | -------------------------------- |
+| [[Mjolnir]] | A hammer whose hits explode      |
+| [[Gungnir]] | A spear no shield stops          |
+| [[Aegis]]   | A shield that stuns a whole room |
+| [[Talaria]] | Boots that make rolling free     |
+
+</spoiler>
+
+## What you use
+
+| Item                    | What it is for                           | Where it goes |
+| ----------------------- | ---------------------------------------- | ------------- |
+| [[Potion]]              | Treating a wound in the middle of a trip | [[Belt]]      |
+| [[Return stone]]        | Leaving the dungeon from anywhere        | Belt          |
+| [[Grimoires\|Grimoire]] | Learning a spell. Reading it spends it   | [[Bags\|Bag]] |
+
+## What you bring home
+
+| Item              | What it is for       | Who wants it                         |
+| ----------------- | -------------------- | ------------------------------------ |
+| [[Crystals]]      | Coins, and some jobs | [[The Guild]]                        |
+| [[Monster parts]] | Orders               | The [[Workshop]], or [[Nina's shop]] |
+| Coins             | Everything else      | Everybody                            |
+
+Parts come in five kinds: bones, hides, fangs, wings and ears.
+
+## What you own
+
+- **A bag**, which you change for a larger one: see [[Bags]].
+- **A home**, with a chest where nothing is lost: see [[Home]].
+
+## Who buys what
+
+|                    | Buys                                |
+| ------------------ | ----------------------------------- |
+| [[The Guild]]      | Crystals                            |
+| [[Bruno's smithy]] | Weapons, shields and armor          |
+| [[Nina's shop]]    | Rings, amulets, grimoires and parts |
+| [[The bank]]       | All of it except crystals, for less |
+
+What your god and Bruno gave you for free cannot be sold to anybody.

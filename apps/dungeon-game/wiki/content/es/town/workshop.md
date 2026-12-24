@@ -3,22 +3,28 @@ title: El taller
 aliases:
   - Taller
   - Artesanos
-  - Celina
-  - Anselmo
   - Encargo
 icon: /images/items/ring.png
 ---
 
-Tres artesanos hacen una pieza como se la pidas: Bruno las armas, Celina los escudos y las armaduras, y Anselmo los anillos y los amuletos.
+Tres artesanos hacen una pieza como se la pidas: [[people/bruno|Bruno]] las armas, [[people/celina|Celina]] los escudos y las armaduras, y [[people/anselmo|Anselmo]] los anillos y los amuletos.
 
 ## Cómo encargar
 
 1. Elegí la pieza, su [[Materiales|material]] y el piso para el que es, hasta el más profundo al que llegaste.
 2. Elegí cuántas [[Propiedades|propiedades]] tiene, y hasta {{economy.COMMISSION.chosen}} de ellas. El resto las elige el artesano.
-3. Pagá y entregá las [[Partes de monstruo|partes de monstruo]].
+3. Pagá, con lo que llevás y con tus ahorros, y entregá las [[Partes de monstruo|partes de monstruo]].
 4. Volvé cuando esté lista: {{economy.COMMISSION.days.base}} días, y uno más por cada propiedad.
 
-Cada artesano toma un encargo por vez.
+Cada artesano toma un encargo por vez. La pieza sale nueva, nunca tiene nombre propio, y te espera todo el tiempo que necesites.
+
+## Las partes que lleva
+
+| Parte                                                                                       | Cuántas                         |
+| ------------------------------------------------------------------------------------------- | ------------------------------- |
+| Huesos para un arma, pieles para un escudo o una armadura, alas para un anillo o un amuleto | {{economy.PARTS_NEEDED.base}}   |
+| Más de las mismas, por cada propiedad que elige el artesano                                 | {{economy.PARTS_NEEDED.open}}   |
+| La parte de cada propiedad que elegís vos, que está en [[Propiedades]]                      | {{economy.PARTS_NEEDED.chosen}} |
 
 ## Aprenden con vos
 

@@ -1,0 +1,25 @@
+---
+title: Cofres
+aliases:
+  - Cofre
+icon: /images/items/chest.png
+---
+
+Algunas salas de la mazmorra tienen un cofre. Lo puede abrir cualquiera, y de adentro no salta nada raro.
+
+## Qué tienen
+
+- Siempre algunas monedas: de {{fight.DROPS.chest.coins.from}} a {{fight.DROPS.chest.coins.to}} en el primer piso, y más en cada piso de abajo.
+- De {{fight.DROPS.chest.parts.from}} a {{fight.DROPS.chest.parts.to}} [[Partes de monstruo|partes]] de un mismo tipo.
+- O, el {{percent fight.DROPS.chest.equipment}} de las veces, una pieza de equipo hecha para ese piso en lugar de las partes. Es un poco más probable que sea [[Rareza|rara]] que una que deja un enemigo.
+
+Las monedas van a tu bolsa con el resto, así que también las perdés si te [[Caer|caés]]. Lo que no entra se queda en el piso hasta que te vayas.
+
+## Dónde están
+
+- Todos los nidos tienen uno: mirá [[Salas y trampas]].
+- El {{percent world.ROOMS.chest.chance}} de las veces hay otro en el piso, en una sala común o en una con trampas.
+
+El [[Controles|mapa]] marca los de las salas que conocés. Cada cofre se abre una vez por día: a la mañana siguiente están llenos de nuevo, y no siempre en la misma sala.
+
+El cofre donde guardás tus cosas es otro: mirá [[Casa]].

@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-Empezás en una pieza prestada y podés terminar en una mansión. Leonor, en [[El banco]], vende la siguiente casa y te puede prestar una parte.
+Empezás en una pieza prestada y podés terminar en una mansión. [[people/leonor|Leonor]], en [[El banco]], vende la siguiente casa y te puede prestar una parte.
 
 {{table homes}}
 

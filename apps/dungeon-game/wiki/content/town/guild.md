@@ -2,22 +2,19 @@
 title: The Guild
 aliases:
   - Guild
-  - Job
-  - Jobs
-  - Board
 icon: /images/items/bag-good.png
 ---
 
-Evaristo runs the Guild, which looks after everyone who goes down.
+[[people/evaristo|Evaristo]] runs the Guild, which looks after everyone who goes down.
 
 ## Your first visit
 
-The way down stays closed until you register here. Evaristo writes your name down and gives you your first bag, {{fight.BELT.start}} potions and your first job.
+The way down stays closed until you register here. Evaristo writes your name down and gives you your first bag, {{fight.BELT.start}} potions and your [[Jobs and favors|first job]].
 
 ## What it does for you
 
 - Buys your [[Crystals]], always at the same price.
-- Posts jobs.
+- Posts [[Jobs|jobs]].
 - Sells larger [[Bags]].
 - Tells you which stratum comes next: see [[Floors]].
 - Brings you back when you [[Falling|fall]], and charges for it.
@@ -25,17 +22,10 @@ The way down stays closed until you register here. Evaristo writes your name dow
 
 ## Jobs
 
-Every day there are new ones on the board, and the first is always an easy one. There are three kinds: hunt some enemies of one species, bring out crystals, or reach a floor. During an [[Outbreaks|outbreak]] there is one more.
+Every day the board has three new jobs, and the first is always an easy one. They ask you to hunt some enemies, bring out crystals or reach a floor, and they pay in coins and in [[Reputation]]. During an [[Outbreaks|outbreak]], or when an adventurer needs a favor, there is one more.
 
-- You can have only one at a time.
-- You have {{fight.BOARD.days.from}} to {{fight.BOARD.days.to}} days, and you have to hand it in at the Guild before the last one ends.
-- Crystals count when you leave the dungeon with them, and you can still sell them.
+You can have only one at a time and you hand it in here, so take one before every trip. How each kind works, and what it costs to miss one, is in [[Jobs and favors]].
 
-| What you do         | [[Reputation]]               |
-| ------------------- | ---------------------------- |
-| Hand in a job       | +{{fight.REPUTATION.job}}    |
-| Hand in an easy one | +{{fight.REPUTATION.basic}}  |
-| Give one up         | {{fight.REPUTATION.givenUp}} |
-| Miss one            | {{fight.REPUTATION.missed}}  |
+## What it knows
 
-Take one before every trip that asks for something you were going to do anyway. If you see you will not make it, give it up: it costs less than missing it.
+The Guild tells some things about the dungeon only to those it trusts. See [[What the Guild knows]].

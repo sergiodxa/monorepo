@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/bag-good.png
 ---
 
-Tu bolsa guarda lo que encontrás: las cosas por un lado y los cristales por otro. [[El Gremio]] vende más grandes, un tamaño por vez.
+Tu bolsa guarda lo que encontrás: las cosas por un lado y los cristales por otro. [[El Gremio]] vende más grandes, un tamaño por vez, y las cobra de las monedas que llevás encima.
 
 {{table bags}}
 

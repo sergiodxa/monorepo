@@ -3,23 +3,23 @@ title: La herrería de Bruno
 aliases:
   - Herrero
   - Herrería
-  - Bruno
 icon: /images/items/armor-iron.png
 ---
 
-Bruno trabaja el metal y no habla mucho.
+[[people/bruno|Bruno]] trabaja el metal y no habla mucho.
 
 ## Qué hace
 
-- **Repara** todo lo que se gasta: mirá [[Desgaste y reparaciones]].
-- **Vende** espadas largas, armaduras para el cuerpo y escudos, comunes y nuevos. El oricalco es solo para quienes tienen una buena [[Reputación|reputación]].
-- **Muestra** otras {{fight.STOCK.smith}} piezas cada día, con [[Propiedades]]. Cuanto mejor es tu nombre, más raras pueden ser.
-- **Recibe** lo que llevás puesto como parte del pago, por el {{percent fight.USED.value}} de su precio y menos si está gastado.
+- **Repara** todo lo que se gasta, lo lleves puesto o en la bolsa: mirá [[Desgaste y reparaciones]].
+- **Vende** {{fight.STOCK.smith}} armas, escudos o piezas de armadura, nuevas y distintas cada día, hechas para el piso más profundo al que llegaste. Cuanto mejor es tu [[Reputación|reputación]], más raras pueden ser.
+- **Compra** las armas, los escudos y las armaduras que tengas en la bolsa, por entre el {{percent fight.SHOP_PAYS.bad}} y el {{percent fight.SHOP_PAYS.excellent}} de su precio según tu reputación, y por menos si están gastadas. Lo que te dieron gratis no vale nada.
 - **Regala** una espada, una armadura o un escudo usados a quien no tiene.
-- **Pinta** tu armadura por {{fight.PAINT_PRICE}} monedas. Solo cambia el color.
+- **Pinta** tu armadura por {{fight.PAINT_PRICE}} monedas: mirá [[Pintura]].
+- **Hace** armas por encargo en [[El taller]].
 
 ## Consejos
 
-- Repará una pieza antes de entregarla solo si la ibas a volver a usar: lo que te dan es menos que lo que pagás.
-- Mirá sus piezas cada mañana, porque cambian con el día.
+- Llevá monedas encima: la herrería no cobra de tus ahorros.
+- No repares una pieza para venderla: lo que te dan es menos que lo que pagás.
+- Mirá el mostrador cada mañana, porque cambia con el día. Si necesitás un tipo de pieza, encargala en el taller.
 - Las piezas de una bolsa que perdiste pueden aparecer acá en venta.

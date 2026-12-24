@@ -2,23 +2,22 @@
 title: La tienda de Nina
 aliases:
   - Tienda
-  - Nina
   - Mercader
 icon: /images/items/potion.png
 ---
 
-Nina vende un poco de todo, y también lo compra.
+[[people/nina|Nina]] vende un poco de todo, y también lo compra.
 
 ## Qué vende
 
-- Pociones y piedras de retorno: mirá [[Cinturón]].
+- Pociones y piedras de retorno: mirá [[Poción]] y [[Piedra de retorno]].
 - Un [[Grimorios|grimorio]] de cada rango al que llegaste.
 - {{fight.STOCK.shop}} [[Anillos y amuletos|anillos o amuletos]], distintos cada día.
 
 ## Qué compra
 
-Equipo, [[Partes de monstruo|partes de monstruo]] y grimorios, por entre el {{percent fight.SHOP_PAYS.bad}} y el {{percent fight.SHOP_PAYS.excellent}} de su precio, según tu [[Reputación|reputación]]. Las partes y el equipo de pisos más profundos valen más. Lo gastado vale menos.
+Anillos, amuletos, [[Partes de monstruo|partes de monstruo]] y grimorios, por entre el {{percent fight.SHOP_PAYS.bad}} y el {{percent fight.SHOP_PAYS.excellent}} de su precio, según tu [[Reputación|reputación]]. Los anillos y los amuletos de pisos más profundos valen más. Una parte vale lo mismo venga de donde venga.
 
-Los cristales no los compra. Esos van a [[El Gremio]].
+Las armas, los escudos y las armaduras van a [[La herrería de Bruno]], y los cristales a [[El Gremio]].
 
-El precio de la poción sigue al piso más profundo al que llegaste, y cambia solo de noche. Antes de ir por un récord nuevo, comprá las tuyas al precio de hoy.
+El precio de la poción sigue al piso más profundo al que llegaste, y cambia solo de noche. Antes de ir por un récord nuevo, comprá las tuyas al precio de hoy. La tienda solo acepta las monedas que llevás encima, así que si las tenés en [[El banco]] pasá primero por ahí.

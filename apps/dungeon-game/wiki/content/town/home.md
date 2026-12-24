@@ -7,7 +7,7 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-You start in a borrowed room and can end in a mansion. Leonor, at [[The bank]], sells the next home and can lend you part of it.
+You start in a borrowed room and can end in a mansion. [[people/leonor|Leonor]], at [[The bank]], sells the next home and can lend you part of it.
 
 {{table homes}}
 

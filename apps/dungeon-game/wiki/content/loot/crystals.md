@@ -11,6 +11,7 @@ Every enemy leaves one. Take them to [[The Guild]], which pays {{fight.CRYSTAL_P
 
 - Strong enemies and those of another color leave larger ones.
 - From floor {{fight.LARGER_CRYSTALS_FROM}} down, any enemy can leave a larger one.
+- Some [[Jobs|jobs]] ask you to bring a number of them out alive, and you can sell them all the same.
 - They go in their own pocket of the bag, so they do not take the place of your things.
 - They are the first thing others take from a bag you left below.
 

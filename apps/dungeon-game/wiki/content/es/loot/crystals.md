@@ -11,6 +11,7 @@ Todos los enemigos dejan uno. Llevalos a [[El Gremio]], que paga {{fight.CRYSTAL
 
 - Los enemigos fuertes y los de otro color dejan cristales más grandes.
 - Desde el piso {{fight.LARGER_CRYSTALS_FROM}}, cualquier enemigo puede dejar uno más grande.
+- Algunos [[Trabajos|trabajos]] te piden salir con una cantidad, y después los podés vender igual.
 - Van en su propio bolsillo de la bolsa, así que no ocupan el lugar de tus cosas.
 - Son lo primero que se llevan de una bolsa que quedó abajo.
 

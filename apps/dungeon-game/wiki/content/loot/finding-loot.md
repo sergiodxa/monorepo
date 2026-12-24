@@ -1,8 +1,7 @@
 ---
 title: Finding loot
 aliases:
-  - Chest
-  - Chests
+  - Loot
 icon: /images/items/open-chest.png
 ---
 
@@ -13,7 +12,8 @@ Everything you find goes in your [[Bags|bag]] and stays at risk until you walk o
 - **Every enemy** leaves a crystal, worth more if the enemy is bigger. See [[Crystals]].
 - **Its body** leaves a part about {{percent fight.DROPS.part}} of the time. See [[Monster parts]].
 - **What it fights with** can fall too, but almost never: {{percent fight.DROPS.arms}} of the time.
-- **Chests** hold {{fight.DROPS.chest.parts.from}} to {{fight.DROPS.chest.parts.to}} parts or, {{percent fight.DROPS.chest.equipment}} of the time, a piece of equipment, always with some coins. They fill up again every day.
+- **[[Chests]]** hold some coins with parts or, now and then, a piece of equipment. They fill up again every day.
+- **Those who did not make it back** always have a piece on them: see the quiet rooms of [[Rooms and traps]].
 - **Champions and bosses** always leave a piece.
 
 ## The ones worth chasing
@@ -21,6 +21,7 @@ Everything you find goes in your [[Bags|bag]] and stays at risk until you walk o
 - **Strong enemies** leave parts and equipment {{fight.DROPS.strong}} times as often.
 - **Enemies of another color** always leave a part, and a piece of equipment {{fight.DROPS.rare}} times as often.
 - **A boss you beat for the first time** gives the best piece you can hope for.
+- **The enemies of an [[Outbreaks|outbreak]]** are the quickest way to gather one kind of part.
 
 ## Tips
 

@@ -5,7 +5,7 @@ aliases:
 icon: /images/items/bag-good.png
 ---
 
-Your bag holds what you find: items in one part, crystals in the other. [[The Guild]] sells larger ones, one size at a time.
+Your bag holds what you find: items in one part, crystals in the other. [[The Guild]] sells larger ones, one size at a time, for coins you have with you.
 
 {{table bags}}
 

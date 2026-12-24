@@ -1,0 +1,91 @@
+---
+title: Todos los objetos
+aliases:
+  - Objetos
+  - Objeto
+icon: /images/items/bag-good.png
+---
+
+Todo lo que podés tener, por tipo, y para qué sirve.
+
+## Lo que va en las manos
+
+| Objeto           | Para qué sirve                                                |
+| ---------------- | ------------------------------------------------------------- |
+| [[Daga]]         | Golpes rápidos desde muy cerca, y uno más en cada oportunidad |
+| [[Espada corta]] | Un arma liviana que va bien de a dos                          |
+| [[Espada larga]] | Un poco de todo, con una mano libre para un escudo            |
+| [[Mandoble]]     | Las dos manos, para alcanzar a todos los que tenés adelante   |
+| [[Martillo]]     | Lento y fuerte, y aturde                                      |
+| [[Lanza]]        | Pegar desde más lejos                                         |
+| [[Arco]]         | Pegar antes de que lleguen                                    |
+| [[Cesto]]        | Golpes sin pausa, desde lo más cerca que se puede             |
+| [[Escudo]]       | Frenar lo que viene de frente                                 |
+
+Cómo se comparan está en [[Elegir un arma]].
+
+## Lo que llevás puesto
+
+| Objeto                                   | Para qué sirve                              |
+| ---------------------------------------- | ------------------------------------------- |
+| [[Armadura\|Armadura del cuerpo]]        | Casi todo lo que hay entre vos y una herida |
+| [[Armadura\|Vincha y botas]]             | Un poco más de protección cada una          |
+| [[Anillos y amuletos\|Anillo o amuleto]] | Sus [[Propiedades]], porque no protege      |
+
+De qué está hecha una pieza está en [[Materiales]], y qué tan buena puede ser, en [[Rareza]]. Para cambiarle el color, mirá [[Pintura]].
+
+## Piezas con nombre
+
+| Objeto                 | Qué es                          |
+| ---------------------- | ------------------------------- |
+| [[Gram]]               | Una espada larga que hiere más  |
+| [[Colmillo de Fenrir]] | Una daga que te da aguante      |
+| [[Svalinn]]            | Un escudo que no te cansa nunca |
+| [[Tarnhelm]]           | Una vincha que apaga tu ruido   |
+
+Hay otras, todavía más difíciles de encontrar.
+
+<spoiler title="Piezas míticas">
+
+| Objeto      | Qué es                               |
+| ----------- | ------------------------------------ |
+| [[Mjolnir]] | Un martillo cuyos golpes explotan    |
+| [[Gungnir]] | Una lanza que ningún escudo frena    |
+| [[Égida]]   | Un escudo que aturde a toda una sala |
+| [[Talaria]] | Botas con las que rodar es gratis    |
+
+</spoiler>
+
+## Lo que usás
+
+| Objeto                  | Para qué sirve                            | Dónde va          |
+| ----------------------- | ----------------------------------------- | ----------------- |
+| [[Poción]]              | Curar una herida en medio de un viaje     | [[Cinturón]]      |
+| [[Piedra de retorno]]   | Salir de la mazmorra desde cualquier lado | Cinturón          |
+| [[Grimorios\|Grimorio]] | Aprender un hechizo. Leerlo lo gasta      | [[Bolsas\|Bolsa]] |
+
+## Lo que traés a casa
+
+| Objeto                 | Para qué sirve              | Quién lo quiere                        |
+| ---------------------- | --------------------------- | -------------------------------------- |
+| [[Cristales]]          | Monedas, y algunos trabajos | [[El Gremio]]                          |
+| [[Partes de monstruo]] | Los encargos                | [[El taller]], o [[La tienda de Nina]] |
+| Monedas                | Todo lo demás               | Todos                                  |
+
+Las partes son de cinco tipos: huesos, pieles, colmillos, alas y orejas.
+
+## Lo que es tuyo
+
+- **Una bolsa**, que cambiás por una más grande: mirá [[Bolsas]].
+- **Una casa**, con un cofre donde nada se pierde: mirá [[Casa]].
+
+## Quién compra qué
+
+|                          | Compra                                |
+| ------------------------ | ------------------------------------- |
+| [[El Gremio]]            | Cristales                             |
+| [[La herrería de Bruno]] | Armas, escudos y armaduras            |
+| [[La tienda de Nina]]    | Anillos, amuletos, grimorios y partes |
+| [[El banco]]             | Todo menos los cristales, por menos   |
+
+Lo que te dieron gratis tu dios y Bruno no se lo podés vender a nadie.

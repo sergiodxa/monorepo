@@ -17,6 +17,6 @@ You can wear one ring or one amulet. It does not protect you by itself: what mat
 
 - In the dungeon, though it is the piece you will find least often.
 - In [[Nina's shop]], which has a couple on show every day.
-- From Anselmo, at the [[Workshop]], who makes it with the properties you ask for.
+- From [[people/anselmo|Anselmo]], at the [[Workshop]], who makes it with the properties you ask for.
 
 [[Nina's shop|Nina]] buys the ones you do not want.

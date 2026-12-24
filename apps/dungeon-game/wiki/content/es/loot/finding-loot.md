@@ -1,8 +1,7 @@
 ---
 title: Cómo conseguir botín
 aliases:
-  - Cofre
-  - Cofres
+  - Botín
 icon: /images/items/open-chest.png
 ---
 
@@ -13,7 +12,8 @@ Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas
 - **Cada enemigo** deja un cristal, que vale más si el enemigo es más grande. Mirá [[Cristales]].
 - **Su cuerpo** deja una parte más o menos el {{percent fight.DROPS.part}} de las veces. Mirá [[Partes de monstruo]].
 - **Lo que usa para pelear** también puede caer, pero casi nunca: el {{percent fight.DROPS.arms}} de las veces.
-- **Los cofres** tienen de {{fight.DROPS.chest.parts.from}} a {{fight.DROPS.chest.parts.to}} partes o, el {{percent fight.DROPS.chest.equipment}} de las veces, una pieza de equipo, siempre con algunas monedas. Se llenan de nuevo cada día.
+- **Los [[Cofres|cofres]]** tienen algunas monedas y partes o, cada tanto, una pieza de equipo. Se llenan de nuevo cada día.
+- **Quienes no llegaron a volver** siempre tienen una pieza: mirá las salas tranquilas en [[Salas y trampas]].
 - **Los campeones y los jefes** siempre dejan una pieza.
 
 ## A quiénes vale la pena perseguir
@@ -21,6 +21,7 @@ Todo lo que encontrás va a tu [[Bolsas|bolsa]] y corre peligro hasta que salgas
 - **Los enemigos fuertes** dejan partes y equipo {{fight.DROPS.strong}} veces más seguido.
 - **Los enemigos de otro color** siempre dejan una parte, y equipo {{fight.DROPS.rare}} veces más seguido.
 - **Un jefe que vencés por primera vez** da la mejor pieza a la que podés aspirar.
+- **Los enemigos de un [[Brotes|brote]]** son la manera más rápida de juntar un tipo de parte.
 
 ## Consejos
 

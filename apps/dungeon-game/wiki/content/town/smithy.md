@@ -3,23 +3,23 @@ title: Bruno's smithy
 aliases:
   - Smith
   - Smithy
-  - Bruno
 icon: /images/items/armor-iron.png
 ---
 
-Bruno works with metal and does not talk much.
+[[people/bruno|Bruno]] works with metal and does not talk much.
 
 ## What he does
 
-- **Mends** everything that wears out: see [[Wear and repairs]].
-- **Sells** long swords, body armor and shields, plain and new. Orichalcum is only for those with a good [[Reputation]].
-- **Shows** {{fight.STOCK.smith}} other pieces every day, with [[Properties]]. The better your name, the rarer they can be.
-- **Takes** what you wear as part of the payment, for {{percent fight.USED.value}} of its price and less if it is worn.
+- **Mends** everything that wears out, whether you wear it or have it in the bag: see [[Wear and repairs]].
+- **Sells** {{fight.STOCK.smith}} weapons, shields or pieces of armor, new and different every day, made for the deepest floor you have reached. The better your [[Reputation]], the rarer they can be.
+- **Buys** the weapons, shields and armor in your bag, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price depending on your reputation, and less if they are worn. What somebody gave you for free is worth nothing.
 - **Gives** a used sword, armor or shield to whoever has none, for free.
-- **Paints** your armor for {{fight.PAINT_PRICE}} coins. It only changes the color.
+- **Paints** your armor for {{fight.PAINT_PRICE}} coins: see [[Paint]].
+- **Makes** weapons to order at the [[Workshop]].
 
 ## Tips
 
-- Mend a piece before you hand it in only if you were going to use it again: what you get back is less than what you pay.
-- Look at his pieces every morning, because they change with the day.
+- Bring coins with you: the smithy does not charge your savings.
+- Do not mend a piece to sell it: what you get for it is less than what you pay.
+- Look at the counter every morning, because it changes with the day. If you need one kind of piece, order it at the workshop.
 - Pieces from a bag you lost can turn up here for sale.

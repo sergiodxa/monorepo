@@ -11,7 +11,7 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 
 ## Cómo subirla
 
-- Entregá trabajos de [[El Gremio]]: +{{fight.REPUTATION.job}}, o +{{fight.REPUTATION.basic}} por uno fácil.
+- Entregá [[Trabajos y favores|trabajos y favores]]: +{{fight.REPUTATION.job}}, o +{{fight.REPUTATION.basic}} por uno fácil.
 - Subí de [[Niveles|nivel]]: +{{growth.LEVEL_REPUTATION}}.
 
 ## Cómo se pierde
@@ -21,8 +21,9 @@ Lo que el pueblo piensa de vos, de 0 a 100. El juego nunca muestra el número, s
 
 ## Qué abre un buen nombre
 
-- Mejores precios en todos lados, y piezas más raras en venta.
-- El oricalco en [[La herrería de Bruno]].
+- Mejores precios en todos lados, y piezas más raras en venta en [[La herrería de Bruno]] y en [[La tienda de Nina]].
+- Más monedas por lo que vendés, menos por los cristales, que valen siempre lo mismo.
+- Alguna de las piezas que perdiste, gratis, cada tanto: mirá [[Caer]].
 - Préstamos más grandes.
 - Cartas y favores de otros aventureros.
-- Cosas que el Gremio solo les cuenta a quienes les tiene confianza.
+- Cosas que el Gremio solo les cuenta a quienes les tiene confianza: mirá [[Lo que sabe el Gremio]].
