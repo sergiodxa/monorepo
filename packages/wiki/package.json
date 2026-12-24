@@ -7,7 +7,10 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
-		"./localization": "./src/localization/index.ts"
+		"./localization": "./src/localization/index.ts",
+		"./theme/banner": "./src/theme/banner.ts",
+		"./theme/bestiary": "./src/theme/bestiary.ts",
+		"./theme/classic": "./src/theme/classic.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc --noEmit"

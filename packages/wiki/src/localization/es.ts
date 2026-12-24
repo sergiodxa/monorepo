@@ -14,6 +14,9 @@ export const es: WikiLocalization = localization("es", {
 	page: {
 		see: "Otros usos:",
 		contents: "Contenido",
+		menu: "Menú principal",
+		previous: "Anterior: {$title}",
+		next: "Siguiente: {$title}",
 		languages: "Idiomas",
 		untranslated: "Esta página todavía no está disponible en {$language}.",
 		updated: "Última actualización: {$date}",

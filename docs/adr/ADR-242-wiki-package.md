@@ -81,8 +81,9 @@ screens, links, search, languages and editor.
 Everything is configured in one module, `app/initializers/wiki.ts` in our apps:
 
 ```ts
-import { files, theme, Wiki } from "@sdxc/wiki";
+import { files, Wiki } from "@sdxc/wiki";
 import { en, es } from "@sdxc/wiki/localization";
+import { bestiary } from "@sdxc/wiki/theme/bestiary";
 
 export const wiki = new Wiki({
 	name: "Dungeon Game Wiki",
@@ -91,17 +92,25 @@ export const wiki = new Wiki({
 	translations: [es],
 	source: files(
 		import.meta.glob("../../wiki/content/**/*.md", { query: "?raw", import: "default" }),
+		{ language: "en", translations: ["es"] },
 	),
-	theme: theme(import.meta.glob("../../wiki/theme/*", { query: "?raw", import: "default" }), {
-		accent: "#b45309",
-		width: "wide",
-	}),
+	menu: ["Caves", "Forest", "Ruins"],
+	theme: bestiary(
+		{ accent: "#b45309", logo: "/images/wiki/logo.png" },
+		import.meta.glob("../../wiki/theme/*", { query: "?raw", import: "default", eager: true }),
+	),
 	tags: { "spell-card": { attributes: SPELL_CARD, component: SpellCard } },
+	render: renderWiki,
 });
 ```
 
 The app's router then calls `wiki.map(router)`. There is no separate configuration file, because the
 initializer would have to import it.
+
+- **`render(context, page, init)`** puts a screen in the app's own HTML document. It receives the title,
+  description, language, canonical address, alternates, styles and body. The wiki's styles go before the app's,
+  because they declare the order of the cascade layers.
+- **`menu`** names the pages every screen links to. A page nobody has written is left out.
 
 Content and theme live in one folder at the app's root, so a wiki moves between apps as a unit:
 
@@ -153,6 +162,10 @@ The first enemy most adventurers meet. It guards the [[Caves]].
 ```
 
 - **The file path is the address.** The title is separate, and each alias redirects to the page.
+- **`color`** is the page's own accent, so the pages of a place look like that place.
+- **`group`** names the category whose pages are its neighbors. A theme shows them as a list, or as links to the
+  previous and the next one.
+- **`highlight: true`** on an infobox row marks a fact a theme may show large, unless the row is a spoiler.
 - **`sort`** overrides the title in alphabetical lists, for languages such as Japanese whose
   characters do not show their reading.
 - **An infobox may come from code.** The wiki reads finished pages from its source and never knows
@@ -181,6 +194,7 @@ renderer, the editor and the check command read the same registry.
 | `item`        | A link to a page with its icon: `<item page="Iron sword" />`         |
 | `sound`       | A player with a title                                                |
 | `sortable`    | The Markdown table inside it, with columns the reader can sort       |
+| `cards`       | Links to chosen pages, each with its icon and color                  |
 | `page-list`   | Pages chosen by category, as a list, or as a table of infobox values |
 | `nav-box`     | A grid of related pages by group, with the current page marked       |
 | `map`         | An image with markers that link to pages                             |
@@ -247,7 +261,7 @@ infobox values, which is what `item`, `page-list` and `nav-box` draw from. The p
 | Implementation         | Is a         | For                                                                     |
 | ---------------------- | ------------ | ----------------------------------------------------------------------- |
 | `fromPages(load)`      | `WikiSource` | Pages built in code; answers every method from memory                   |
-| `files(modules)`       | `WikiSource` | Markdown files; `fromPages` over what they parse to                     |
+| `files(modules, …)`    | `WikiSource` | Markdown files; `fromPages` over what they parse to                     |
 | `new DataTableStore()` | `WikiStore`  | A `remix/data-table` database, with table definitions and migration SQL |
 
 The app owns and runs the migration, as it does for the `@sdxc/idempotency` store. `source` also
@@ -354,13 +368,20 @@ control what is inside `<body>`.
 | `search.liquid`    | Search results                    |
 | `not-found.liquid` | A missing page, with similar ones |
 
-- **Fallback:** a page with `template: boss` uses `article.boss.liquid`, then `article.liquid`, then the
-  package's default.
+- **Fallback:** a page with `template: boss` uses `article.boss.liquid`, then `article.liquid`. A theme always has
+  every template, so an app's files replace only the ones they name.
 - **Tools:** history, compare, recent changes and the editor use the layout and colors of the theme, and
   their insides are fixed, so a theme cannot break editing.
 - **Three levels:** settings (colors, fonts, logo, width) set CSS custom properties, templates replace
   markup, and `components` registers Remix components the templates can use.
-- **The default theme is written in Liquid**, so it exercises what themes are given and can be copied.
+- **Three themes ship with the package**, each at its own address so an app bundles only the one it uses:
+  `@sdxc/wiki/theme/classic` (the default, a sheet with contents and an infobox beside the text), `/theme/banner`
+  (a wide band in the page's color with its picture and main facts) and `/theme/bestiary` (the neighbors, the facts
+  and the text in three columns). All have a phone layout and light and dark colors, and are written in Liquid,
+  so they exercise what themes are given. `defineTheme(files)` makes another one.
+- **What a template is given:** `wiki` (with its `menu`), `page` (with `color`, `image` and the highlighted `facts`),
+  `siblings`, `languages`, and the elements `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />` and
+  `<wiki-spoilers />`, which the package draws. They take no attributes.
 - **Articles are never evaluated as Liquid.** They are Markdown, which uses `{% %}` for its own tags.
 - **Reading settings:** light, dark or the system's, and standard or wide pages. Like spoilers, they are kept in
   `localStorage` and applied in the browser before the first paint, so the cached page is the same for everyone.
@@ -371,7 +392,7 @@ control what is inside `<body>`.
 ```liquid
 <main>
 	<h1>{{ page.title }}</h1>
-	{% if page.infobox %}<wiki-infobox entries={{ page.infobox }} />{% endif %}
+	{% if page.infobox %}<wiki-infobox />{% endif %}
 	<wiki-content />
 </main>
 ```
@@ -481,7 +502,7 @@ Planned after the first release, each needing no change to the page format:
 
 ### Phase 1: Reading, in `dungeon-game`
 
-Routes, `fromPages`, `files`, links, infoboxes, the default theme, the tags `spoiler`, `infobox`, `gallery`,
+Routes, `fromPages`, `files`, links, infoboxes, the three themes, the tags `cards`, `spoiler`, `infobox`, `gallery`,
 `tabs`, `notice`, `collapsible` and `item`, both localizations and the
 language rules. The content is the enemies, with infoboxes from the game's species. The first step
 checks that the game's drawings, made with `@sdxc/raster`, can be produced as images on the server.
@@ -489,7 +510,7 @@ checks that the game's drawings, made with `@sdxc/raster`, can be produced as im
 ### Phase 2: A complete reading wiki
 
 Search, categories, index, random page, what links here, disambiguation, the end of the page, the tags
-`page-list`, `nav-box`, `sortable`, `sound` and `map`, reading settings, themes from files, `wiki check`, and the
+`page-list`, `nav-box`, `sortable`, `sound` and `map`, reading settings, `wiki check`, and the
 rest of the game's content.
 
 ### Phase 3: `civitas`

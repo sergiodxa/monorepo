@@ -41,6 +41,13 @@ export interface ContentsEntry {
 	children: ContentsEntry[];
 }
 
+/** A highlighted row of the infobox as plain text, for a theme that shows it large. */
+export interface ArticleFact {
+	id: string;
+	label: string;
+	value: string;
+}
+
 /** A page's text, ready for a template to place. */
 export interface Article {
 	content: RemixNode;
@@ -48,6 +55,8 @@ export interface Article {
 	infobox: RemixNode | null;
 	/** The "for other uses" line; `null` for a page without one. */
 	see: RemixNode | null;
+	/** The highlighted rows of the infobox, with spoilers left out. */
+	facts: ArticleFact[];
 	contents: ContentsEntry[];
 	/** The first paragraph as plain text, with spoilers left out. */
 	description: string;
@@ -67,13 +76,15 @@ export interface ThemeSettings {
 	width?: "standard" | "wide";
 	/** The address of an image shown in place of the wiki's name. */
 	logo?: string;
+	/** Whether pictures are pixel art, which grows to fill its place with its pixels sharp. */
+	pixelated?: boolean;
 }
 
-/** Templates and styles that replace the package's own, file by file. */
+/** How a wiki looks: every template and all of its styles, the app's own files included. */
 export interface Theme {
 	/** Liquid text by file name, such as `article.boss.liquid`. */
 	templates: Record<string, string>;
-	/** The theme's `theme.css`, applied after the package's styles; empty when it has none. */
+	/** Everything the screens need styled, with what the settings change. */
 	stylesheet: string;
 	settings: ThemeSettings;
 }
@@ -90,11 +101,29 @@ export interface LanguageLink extends ScreenLink {
 	language: string;
 }
 
+/** A page of the same group as the one being read. */
+export interface ScreenSibling extends ScreenLink {
+	icon: string | null;
+	/** The code of the language its title is in. */
+	language: string;
+}
+
+/** The neighbors of a page, in the order its group lists them. */
+export interface ScreenSiblings {
+	/** The group's name, or the title of the page about it. */
+	title: string;
+	/** The page about the group; `null` when nobody has written one. */
+	href: string | null;
+	/** The page being read included, when it is one of them. */
+	items: ScreenSibling[];
+}
+
 /** What every screen has around it. */
 export interface ScreenFrame {
 	/** The wiki's name. */
 	name: string;
 	home: string;
+	menu: ScreenLink[];
 	/** The code of the interface's language. */
 	language: string;
 	languages: LanguageLink[];
@@ -106,6 +135,8 @@ export interface ArticleScreen extends ScreenFrame {
 	template: "article" | "home";
 	page: Page;
 	article: Article;
+	/** `null` for a page with no group. */
+	siblings: ScreenSiblings | null;
 }
 
 /** The screen for an address with no page. */
@@ -152,11 +183,17 @@ export interface WikiOptions {
 	translations?: WikiLocalization[];
 	source: WikiSource;
 	/**
+	 * The pages of the main menu, by title or address, in order. One with no page yet is left out, so
+	 * the menu grows as pages are written.
+	 */
+	menu?: string[];
+	/**
 	 * Names the build the pages come from, such as a commit. With it pages are cached, by shared
 	 * caches too, and an unchanged one answers 304; without it a browser asks for the page every
 	 * time. A shared cache replays a CSP nonce to every reader, so cached pages need a policy without one.
 	 */
 	version?: string;
+	/** @default classic() */
 	theme?: Theme;
 	tags?: Record<string, WikiTag>;
 	/** Components templates may use, by element name. */

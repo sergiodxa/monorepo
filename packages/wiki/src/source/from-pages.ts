@@ -323,6 +323,7 @@ function summaryOf(page: Page): PageSummary {
 		title: page.title,
 		sort: page.sort,
 		icon: page.icon,
+		color: page.color,
 		spoiler: page.spoiler,
 		infobox: page.infobox,
 	};

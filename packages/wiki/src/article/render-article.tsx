@@ -11,10 +11,12 @@ import type { RemixNode } from "@remix-run/component";
 import type { Markdown } from "@sdxc/markdown";
 import type { MarkdownComponent } from "@sdxc/markdown/remix";
 
+import { Markdown as MarkdownTree } from "@sdxc/markdown";
+import { toPlainText } from "@sdxc/markdown/plain";
 import { toRemix } from "@sdxc/markdown/remix";
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { ArticleContext, RenderArticle, WikiTag } from "../contracts.js";
+import type { ArticleContext, ArticleFact, RenderArticle, WikiTag } from "../contracts.js";
 import type { Page, PageSummary } from "../types.js";
 
 import { WikiContentError } from "../errors.js";
@@ -98,10 +100,40 @@ export const renderArticle: RenderArticle = async (page, context) => {
 				</div>
 			</ArticleScope>
 		) : null,
+		facts: factsOf(page, (value) =>
+			typeof value === "number" ? numbers.format(value) : plainText(values.get(value) ?? []),
+		),
 		contents,
 		description,
 	});
 };
+
+/** The highlighted rows no spoiler covers. */
+function factsOf(page: Page, print: (value: string | number) => string): ArticleFact[] {
+	let groups = page.infobox?.groups.filter((group) => !group.spoiler) ?? [];
+	return groups
+		.flatMap((group) => group.rows)
+		.filter((row) => row.highlight && !row.spoiler)
+		.map((row) => ({ id: row.id, label: row.label, value: print(row.value) }));
+}
+
+/** A value as a reader hears it, each wiki link as its label and anything inside a spoiler left out. */
+function plainText(nodes: Markdown.Inline[]): string {
+	return nodes
+		.map((node) => {
+			let told = MarkdownTree.walk(node, {
+				crossReference({ fields, position }) {
+					return { type: "text", value: String(fields.label), position };
+				},
+				tag({ name }) {
+					return name === "spoiler" ? null : undefined;
+				},
+			});
+			return isFailure(told) ? "" : toPlainText(told.data);
+		})
+		.join("")
+		.trim();
+}
 
 /** Asks the source for the pages links name, which a page with no links has no need for. */
 async function linkedPages(

@@ -26,6 +26,8 @@ export interface InfoboxRow {
 	/** Inline Markdown, so it may hold wiki links and tags; a number prints in the page's language. */
 	value: string | number;
 	spoiler?: boolean;
+	/** Whether a theme may also show it large, away from the box; a spoiler never is. */
+	highlight?: boolean;
 }
 
 /** Rows shown together. */
@@ -62,6 +64,10 @@ export interface Page {
 	sort?: string;
 	/** A small image shown beside links to the page. */
 	icon?: string;
+	/** The page's color where the theme uses one: a hex, a name, or a function such as `oklch()`. */
+	color?: string;
+	/** The category whose pages are its neighbors: listed beside it, with the previous and the next. */
+	group?: string;
 	/** Whether the page's existence gives something away, which keeps it out of automatic lists. */
 	spoiler: boolean;
 	infobox?: Infobox;
@@ -75,7 +81,7 @@ export interface Page {
 /** What links and lists show of a page, which a source answers without loading its text. */
 export interface PageSummary extends Pick<
 	Page,
-	"slug" | "language" | "title" | "sort" | "icon" | "spoiler" | "infobox"
+	"slug" | "language" | "title" | "sort" | "icon" | "color" | "spoiler" | "infobox"
 > {}
 
 /** A page found by a search. */

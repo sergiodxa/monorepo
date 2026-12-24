@@ -42,6 +42,7 @@ export function createAddresses(options: AddressesOptions): Addresses {
 			return root(language) || "/";
 		},
 		page(slug, language) {
+			if (slug === "home") return root(language) || "/";
 			return `${root(language)}/${slug.split("/").map(encodeURIComponent).join("/")}`;
 		},
 	};

@@ -13,6 +13,7 @@ import * as s from "@remix-run/data-schema";
 
 import type { WikiTag } from "../../contracts.js";
 
+import { Cards } from "./cards.js";
 import { Collapsible } from "./collapsible.js";
 import { Gallery } from "./gallery.js";
 import { InfoboxTag } from "./infobox.js";
@@ -76,6 +77,11 @@ export const ARTICLE_TAGS = {
 			{ unknownKeys: "error" },
 		),
 		component: InfoboxTag,
+	},
+	cards: {
+		content: "none",
+		attributes: s.object({ pages: s.array(s.string()) }, { unknownKeys: "error" }),
+		component: Cards,
 	},
 	gallery: { attributes: NO_ATTRIBUTES, component: Gallery },
 	tabs: { attributes: NO_ATTRIBUTES, component: standalone(Tabs) },

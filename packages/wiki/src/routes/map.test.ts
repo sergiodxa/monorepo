@@ -62,6 +62,7 @@ function setup(
 						content: page.body,
 						infobox: null,
 						see: null,
+						facts: [],
 						contents: [],
 						description: `About ${page.title}`,
 					}),

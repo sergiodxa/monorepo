@@ -13,19 +13,39 @@ import { parseDocument } from "@sdxc/html/document";
 import { isFailure, unwrap } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { ArticleScreen, NotFoundScreen, Screen, ScreenFrame, Theme } from "../contracts.js";
+import type {
+	ArticleScreen,
+	NotFoundScreen,
+	Screen,
+	ScreenFrame,
+	Theme,
+	ThemeSettings,
+} from "../contracts.js";
 
 import { WikiThemeError } from "../errors.js";
 import { wikiTranslate } from "../localization/define.js";
 import { en, es } from "../localization/index.js";
 
-import { renderScreen, theme } from "./index.js";
+import { banner } from "./banner.js";
+import { bestiary } from "./bestiary.js";
+import { classic } from "./classic.js";
+
+import { renderScreen } from "./index.js";
+
+/** The looks of the package, which show the same parts of a page. */
+const LOOKS = { classic, banner, bestiary };
+
+/** The default look with some files of an app. */
+function theme(files: Record<string, string> = {}, settings: ThemeSettings = {}): Theme {
+	return classic(settings, files);
+}
 
 /** What surrounds the screens under test, in English. */
 function frame(): ScreenFrame {
 	return {
 		name: "Dungeon Wiki",
 		home: "/wiki",
+		menu: [{ label: "The caves", href: "/wiki/caves", current: false }],
 		language: "en",
 		languages: [
 			{ label: "English", href: "/wiki/skeleton", current: true, language: "en" },
@@ -57,11 +77,23 @@ function article(
 			content: <p id="text">It guards the caves.</p>,
 			infobox: <dl id="facts" />,
 			see: <p id="other">See also Bones.</p>,
+			facts: [{ id: "life", label: "Life", value: "3" }],
 			contents: [
 				{ id: "combat", text: "Combat", children: [{ id: "drops", text: "Drops", children: [] }] },
 				{ id: "history", text: "History", children: [] },
 			],
 			description: "It guards the caves.",
+		},
+		siblings: {
+			title: "The caves",
+			href: "/wiki/caves",
+			items: ["Archer", "Skeleton", "Wolf"].map((label) => ({
+				label,
+				href: `/wiki/${label.toLowerCase()}`,
+				current: label === "Skeleton",
+				icon: `/images/${label.toLowerCase()}.png`,
+				language: "en",
+			})),
 		},
 		...changes,
 	};
@@ -98,6 +130,52 @@ function problem(
 	expect(result.error).toBeInstanceOf(WikiThemeError);
 	return result.error.message;
 }
+
+describe.each(Object.entries(LOOKS))("the %s look", (_name, look) => {
+	test("draws every screen with its menu, its neighbors and what the page has", async () => {
+		let document = await draw(article(), look());
+
+		expect(document.querySelectorAll("h1")).toHaveLength(1);
+		expect(document.querySelectorAll("main")).toHaveLength(1);
+		expect(document.querySelector('.wiki-menu a[href="/wiki/caves"]')).not.toBeNull();
+		expect(document.querySelector(".wiki-siblings [aria-current]")?.textContent).toBe("Skeleton");
+		expect(document.querySelector(".wiki-siblings img")?.getAttribute("src")).toContain("archer");
+		expect(document.querySelector(".wiki-infobox #facts")).not.toBeNull();
+		expect(document.querySelector(".wiki-content #text")).not.toBeNull();
+		expect(document.querySelector("[data-wiki-spoiler-toggle]")).not.toBeNull();
+
+		for (let screen of [article({}, { template: "home" }), missing()]) {
+			expect((await draw(screen, look())).querySelectorAll("h1")).toHaveLength(1);
+		}
+	});
+
+	test("draws a page with nothing around it", async () => {
+		let screen = article({}, { menu: [], siblings: null });
+		screen.article = { ...screen.article, infobox: null, see: null, facts: [], contents: [] };
+		let document = await draw(screen, look());
+
+		expect(
+			document.querySelector(".wiki-menu, .wiki-siblings, .wiki-facts, .wiki-pager"),
+		).toBeNull();
+		expect(document.querySelector(".wiki-content #text")).not.toBeNull();
+	});
+});
+
+test("the banner shows the facts and the picture large", async () => {
+	let infobox = { images: [{ src: "/skeleton.png" }], groups: [] };
+	let document = await draw(article({ infobox }), banner());
+
+	expect(document.querySelector(".wiki-facts dt")?.textContent).toBe("Life");
+	expect(document.querySelector(".wiki-facts dd")?.textContent).toBe("3");
+	expect(document.querySelector(".wiki-picture")?.getAttribute("src")).toBe("/skeleton.png");
+});
+
+test("the classic look links the pages before and after", async () => {
+	let document = await draw(article());
+
+	expect(document.querySelector('[rel="prev"]')?.getAttribute("href")).toBe("/wiki/archer");
+	expect(document.querySelector('[rel="next"]')?.getAttribute("aria-label")).toBe("Next: Wolf");
+});
 
 describe("the package's templates", () => {
 	test("place every part of an article", async () => {
@@ -136,7 +214,7 @@ describe("the package's templates", () => {
 		let document = await draw(missing());
 
 		expect(document.querySelector("h1")?.textContent).toBe("Page not found");
-		expect(document.querySelector('a[hreflang="es"]')?.getAttribute("href")).toBe(
+		expect(document.querySelector('.wiki-elsewhere a[hreflang="es"]')?.getAttribute("href")).toBe(
 			"/wiki/es/cuevas",
 		);
 		expect(document.querySelector(".wiki-action")?.getAttribute("href")).toBe("/wiki");
@@ -205,7 +283,7 @@ describe("text from pages", () => {
 
 		expect(document.querySelector("h1")?.textContent).toBe(hostile);
 		expect(document.querySelector('.wiki-contents a[href="#combat"]')?.textContent).toBe(hostile);
-		expect(document.querySelector("script, img")).toBeNull();
+		expect(document.querySelector("script, [onerror]")).toBeNull();
 	});
 
 	test("keeps a hostile title inside an attribute", async () => {

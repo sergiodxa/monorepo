@@ -6,21 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { failure } from "@sdxc/result";
-
 import type { WikiOptions } from "./contracts.js";
 import type { WikiRouter } from "./routes/map.js";
-import type { Renderers } from "./routes/respond.js";
 
-import { WikiContentError, WikiThemeError } from "./errors.js";
+import { renderArticle } from "./article/render-article.js";
 import { mapRoutes } from "./routes/map.js";
 import { checkOptions } from "./routes/options.js";
-
-/** What every wiki renders with: the article renderer and the theme, chosen here alone. */
-const RENDERERS: Renderers = {
-	renderArticle: async () => failure(new WikiContentError("The article renderer is not connected")),
-	renderScreen: () => failure(new WikiThemeError("The theme is not connected")),
-};
+import { renderScreen } from "./theme/index.js";
 
 /**
  * A wiki, configured once when the app starts.
@@ -47,6 +39,6 @@ export class Wiki {
 	 * @example wiki.map(router);
 	 */
 	map(router: WikiRouter): void {
-		mapRoutes(router, this.#options, RENDERERS);
+		mapRoutes(router, this.#options, { renderArticle, renderScreen });
 	}
 }

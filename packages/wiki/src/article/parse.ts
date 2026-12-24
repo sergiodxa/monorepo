@@ -199,6 +199,11 @@ function prepare(
 				return { ...node, attributes: { ...node.attributes, paragraph: true } };
 			}
 
+			if (node.name === "cards" && isPackageTag(tags, "cards")) {
+				for (let page of node.attributes.pages as string[]) targets.add(page);
+				return undefined;
+			}
+
 			if (node.name === "gallery" && isPackageTag(tags, "gallery")) {
 				let images = galleryImages(node) as unknown as Markdown.AttributeValue;
 				return { ...node, attributes: { images }, children: [] };

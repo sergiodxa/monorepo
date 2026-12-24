@@ -11,6 +11,9 @@ export const ENGLISH = {
 	page: {
 		see: "Other uses:",
 		contents: "Contents",
+		menu: "Main menu",
+		previous: "Previous: {$title}",
+		next: "Next: {$title}",
 		languages: "Languages",
 		untranslated: "This page is not available in {$language} yet.",
 		updated: "Last updated {$date}",

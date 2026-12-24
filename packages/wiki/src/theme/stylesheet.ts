@@ -1,33 +1,22 @@
 /**
- * Puts together the styles a wiki sends: the package's, what the settings change, and the theme's own
- * `theme.css` last, so each may override the one before.
+ * Puts together the styles one screen sends: its theme's, and the color of the page being read, which
+ * gives every link, mark and heading of that page its own look.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Theme, ThemeSettings } from "../contracts.js";
+import type { Theme } from "../contracts.js";
 
-import { DEFAULT_STYLESHEET } from "./default-stylesheet.js";
-
-/** The width of the text for each `width` setting: about 68 and 80 characters a line. */
-const MEASURES: Record<NonNullable<ThemeSettings["width"]>, string> = {
-	standard: "42rem",
-	wide: "50rem",
-};
+import { safeColor } from "./color.js";
 
 /**
- * @param theme - The theme to read the settings and `theme.css` of
+ * @param theme - The theme the screen is drawn with
+ * @param color - The page's color, which replaces the theme's accent on this screen
  * @returns CSS for a `<style>` in the document's head, which nothing in it can close early
  */
-export function stylesheet(theme: Theme): string {
-	let { accent, width } = theme.settings;
-	let changes: string[] = [];
-	if (accent) changes.push(`--wiki-accent: ${accent};`);
-	if (width) changes.push(`--wiki-measure: ${MEASURES[width]};`);
-	let settings = changes.length > 0 ? `@layer wiki { :root { ${changes.join(" ")} } }` : "";
-	return [DEFAULT_STYLESHEET, settings, theme.stylesheet]
-		.filter((part) => part !== "")
-		.join("\n")
-		.replace(/<\/(?=style)/gi, "<\\/");
+export function stylesheet(theme: Theme, color?: string): string {
+	let accent = safeColor(color);
+	let page = accent ? `\n:root { --wiki-accent: ${accent}; }` : "";
+	return (theme.stylesheet + page).replace(/<\/(?=style)/gi, "<\\/");
 }

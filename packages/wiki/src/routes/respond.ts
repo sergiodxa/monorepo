@@ -22,15 +22,19 @@ import type {
 	RenderScreen,
 	Screen,
 	ScreenFrame,
-	Theme,
+	ScreenLink,
+	ScreenSiblings,
 	WikiDocument,
 	WikiOptions,
 } from "../contracts.js";
 import type { WikiContentError, WikiSourceError, WikiThemeError } from "../errors.js";
 import type { WikiTranslate } from "../localization/index.js";
+import type { Page } from "../types.js";
 
 import { createAddresses } from "../addresses.js";
 import { wikiTranslate } from "../localization/define.js";
+import { classic } from "../theme/classic.js";
+import { stylesheet } from "../theme/stylesheet.js";
 
 import type { PageFound, PageMissing } from "./resolve.js";
 
@@ -52,8 +56,8 @@ interface Prepared {
 	about: Pick<WikiDocument, "title" | "description" | "canonical" | "alternates" | "index">;
 }
 
-/** The theme of a wiki that configures none: the package's templates and styles alone. */
-const DEFAULT_THEME: Theme = { templates: {}, stylesheet: "", settings: {} };
+/** How many neighbors of a page are listed, enough for a whole family of enemies or items. */
+const SIBLINGS_LIMIT = 100;
 
 /** A language's name in that language, capitalized as the start of a menu entry is. */
 function nameOf(code: string): string {
@@ -72,7 +76,7 @@ export function createResponder(
 	options: WikiOptions,
 	renderers: Renderers,
 ): (context: RequestContext) => Promise<Response> {
-	let { source, version, theme = DEFAULT_THEME } = options;
+	let { source, version, menu = [], theme = classic() } = options;
 	let localizations = [options.language, ...(options.translations ?? [])];
 	let codes = localizations.map((localization) => localization.code);
 	let fallback = options.language.code;
@@ -100,10 +104,63 @@ export function createResponder(
 		}));
 	}
 
-	function frameOf(language: string, languages: LanguageLink[]): ScreenFrame {
+	/** A page's address in the interface's language, whatever language its text is in. */
+	function pageAddress(slug: string, language: string): string {
+		return addressOf(addresses, slug, language);
+	}
+
+	async function menuOf(
+		language: string,
+		current: string | null,
+	): Promise<Result<ScreenLink[], WikiSourceError>> {
+		if (menu.length === 0) return success([]);
+		let pages = await source.pages.existing(menu, language);
+		if (isFailure(pages)) return pages;
+		return success(
+			menu.flatMap((name) => {
+				let page = pages.data.get(name);
+				if (page === undefined) return [];
+				let href = pageAddress(page.slug, language);
+				return [{ label: page.title, href, current: page.slug === current }];
+			}),
+		);
+	}
+
+	/** The page about a group is found by the group's name, as a link to it in a text would be. */
+	async function siblingsOf(
+		page: Page,
+		language: string,
+	): Promise<Result<ScreenSiblings | null, WikiSourceError>> {
+		let { group } = page;
+		if (group === undefined) return success(null);
+		let [about, pages] = await Promise.all([
+			source.pages.existing([group], language),
+			source.categories.pages([group], { language, limit: SIBLINGS_LIMIT }),
+		]);
+		if (isFailure(about)) return about;
+		if (isFailure(pages)) return pages;
+
+		let owner = about.data.get(group);
+		return success({
+			title: owner?.title ?? group,
+			href: owner === undefined ? null : pageAddress(owner.slug, language),
+			items: pages.data.items
+				.filter((item) => !item.spoiler || item.slug === page.slug)
+				.map((item) => ({
+					label: item.title,
+					href: pageAddress(item.slug, language),
+					current: item.slug === page.slug,
+					icon: item.icon ?? null,
+					language: item.language,
+				})),
+		});
+	}
+
+	function frameOf(language: string, languages: LanguageLink[], links: ScreenLink[]): ScreenFrame {
 		return {
 			name: options.name,
 			home: addresses.home(language),
+			menu: links,
 			language,
 			languages,
 			translate: translatorFor(language),
@@ -116,18 +173,26 @@ export function createResponder(
 	 */
 	async function preparePage(found: PageFound): Promise<Result<Prepared, ScreenError>> {
 		let { page, language, translations } = found;
+		let [links, siblings, article] = await Promise.all([
+			menuOf(language, page.slug),
+			siblingsOf(page, language),
+			renderers.renderArticle(page, {
+				source,
+				addresses,
+				language,
+				translate: translatorFor(language),
+				tags: options.tags ?? {},
+			}),
+		]);
+		if (isFailure(links)) return links;
+		if (isFailure(siblings)) return siblings;
+		if (isFailure(article)) return article;
+
 		let frame = frameOf(
 			language,
 			linksTo(page.slug, translations.includes(fallback) ? codes : translations, language),
+			links.data,
 		);
-		let article = await renderers.renderArticle(page, {
-			source,
-			addresses,
-			language,
-			translate: frame.translate,
-			tags: options.tags ?? {},
-		});
-		if (isFailure(article)) return article;
 
 		return success({
 			screen: {
@@ -135,6 +200,7 @@ export function createResponder(
 				template: page.slug === HOME_SLUG ? "home" : "article",
 				page,
 				article: article.data,
+				siblings: siblings.data,
 			},
 			about: {
 				title: page.title,
@@ -150,10 +216,15 @@ export function createResponder(
 	}
 
 	/** Links languages to their home pages, since the missing page is missing in most of them. */
-	function prepareMissing(missing: PageMissing, pathname: string): Prepared {
+	async function prepareMissing(
+		missing: PageMissing,
+		pathname: string,
+	): Promise<Result<Prepared, ScreenError>> {
 		let { language, slug, translations } = missing;
-		let frame = frameOf(language, linksTo(HOME_SLUG, codes, language));
-		return {
+		let links = await menuOf(language, null);
+		if (isFailure(links)) return links;
+		let frame = frameOf(language, linksTo(HOME_SLUG, codes, language), links.data);
+		return success({
 			screen: {
 				...frame,
 				template: "not-found",
@@ -166,7 +237,7 @@ export function createResponder(
 				alternates: [],
 				index: false,
 			},
-		};
+		});
 	}
 
 	async function fail(error: ScreenError, pathname: string): Promise<Response> {
@@ -185,9 +256,10 @@ export function createResponder(
 		let body = renderers.renderScreen(screen, theme, options.components ?? {});
 		if (isFailure(body)) return await fail(body.error, context.url.pathname);
 
+		let styles = stylesheet(theme, screen.template === "not-found" ? undefined : screen.page.color);
 		return await options.render(
 			context,
-			{ ...about, language: screen.language, stylesheet: theme.stylesheet, body: body.data },
+			{ ...about, language: screen.language, stylesheet: styles, body: body.data },
 			init,
 		);
 	}
@@ -211,7 +283,9 @@ export function createResponder(
 		}
 
 		if (resolution.kind === "missing") {
-			return await draw(context, prepareMissing(resolution, pathname), {
+			let missing = await prepareMissing(resolution, pathname);
+			if (isFailure(missing)) return await fail(missing.error, pathname);
+			return await draw(context, missing.data, {
 				...NotFound,
 				headers: await cacheHeaders("missing", pathname, version),
 			});

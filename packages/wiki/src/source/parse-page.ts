@@ -34,6 +34,7 @@ const ROW = s
 			label: s.string(),
 			value: VALUE,
 			spoiler: s.optional(s.boolean()),
+			highlight: s.optional(s.boolean()),
 		},
 		STRICT,
 	)
@@ -75,6 +76,8 @@ const FRONTMATTER = s.object(
 		template: s.optional(s.string()),
 		sort: s.optional(s.string()),
 		icon: s.optional(s.string()),
+		color: s.optional(s.string()),
+		group: s.optional(s.string()),
 		spoiler: s.optional(s.boolean()),
 		infobox: s.optional(INFOBOX),
 		disambiguation: s.optional(s.boolean()),

@@ -14,12 +14,20 @@ import { unwrap } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import type { ArticleScreen, ContentsEntry, ThemeSettings } from "../contracts.js";
+import type { ArticleScreen, NotFoundScreen, ContentsEntry, ThemeSettings } from "../contracts.js";
 
 import { wikiTranslate } from "../localization/define.js";
 import { en } from "../localization/index.js";
 
-import { renderScreen, stylesheet, theme } from "./index.js";
+import type { ThemeFactory } from "./theme.js";
+
+import { banner } from "./banner.js";
+import { bestiary } from "./bestiary.js";
+import { classic } from "./classic.js";
+
+import { renderScreen, stylesheet } from "./index.js";
+
+const LOOKS = { classic, banner, bestiary };
 
 const PHONE: [number, number] = [320, 700];
 const TABLET: [number, number] = [820, 1000];
@@ -48,6 +56,11 @@ function screen(): ArticleScreen {
 	return {
 		name: "Dungeon Wiki",
 		home: "/",
+		menu: ["Caves", "Forest", "Ruins", "Forge", "Underworld"].map((label) => ({
+			label,
+			href: `/${label}`,
+			current: false,
+		})),
 		language: "en",
 		languages: [
 			{ label: "English", href: "/skeleton", current: true, language: "en" },
@@ -84,20 +97,36 @@ function screen(): ArticleScreen {
 			],
 			infobox: <div style={{ blockSize: "300px" }}>Facts</div>,
 			see: null,
+			facts: [{ id: "life", label: "Life", value: "3" }],
 			contents: SECTIONS.map((name): ContentsEntry => ({ id: name, text: name, children: [] })),
 			description: "",
+		},
+		siblings: {
+			title: "Caves",
+			href: "/Caves",
+			items: Array.from({ length: 9 }, (_, index) => ({
+				label: `Creature ${index}`,
+				href: `/${index}`,
+				current: index === 3,
+				icon: null,
+				language: "en",
+			})),
 		},
 	};
 }
 
 /** Shows the article at a size. */
-async function show(size: [number, number], settings: ThemeSettings = {}): Promise<void> {
+async function show(
+	size: [number, number],
+	settings: ThemeSettings = {},
+	look: ThemeFactory = classic,
+): Promise<void> {
 	await page.viewport(...size);
-	let look = theme({}, settings);
-	style.textContent = stylesheet(look);
+	let theme = look(settings);
+	style.textContent = stylesheet(theme);
 	let host = document.createElement("div");
 	document.body.append(host);
-	mounted = render(unwrap(renderScreen(screen(), look, {})), { container: host });
+	mounted = render(unwrap(renderScreen(screen(), theme, {})), { container: host });
 }
 
 /** Finds one element of the page. */
@@ -138,6 +167,24 @@ function contrast(text: string, surface: string): number {
 	return (light + 0.05) / (dark + 0.05);
 }
 
+describe("an address with no page", () => {
+	test.each(Object.entries(LOOKS))(
+		"leaves room over its button in the %s look",
+		async (_, look) => {
+			await page.viewport(...PHONE);
+			let theme = look();
+			style.textContent = stylesheet(theme);
+			let host = document.createElement("div");
+			document.body.append(host);
+			let missing: NotFoundScreen = { ...screen(), template: "not-found", available: [] };
+			mounted = render(unwrap(renderScreen(missing, theme, {})), { container: host });
+
+			let text = box(".wiki-missing p");
+			expect(box(".wiki-action").top - text.bottom).toBeGreaterThanOrEqual(20);
+		},
+	);
+});
+
 describe("on a phone", () => {
 	beforeEach(() => show(PHONE));
 
@@ -175,7 +222,7 @@ describe("on a phone", () => {
 test("on a tablet, puts the infobox beside the text and keeps the contents button", async () => {
 	await show(TABLET);
 
-	expect(box(".wiki-infobox").left).toBeGreaterThan(box(".wiki-text").right);
+	expect(box(".wiki-infobox").left).toBeGreaterThan(box(".wiki-content > p").left + 400);
 	expect(box(".wiki-contents-button").height).toBeGreaterThan(0);
 	expect(document.documentElement.scrollWidth).toBe(TABLET[0]);
 });
@@ -183,13 +230,10 @@ test("on a tablet, puts the infobox beside the text and keeps the contents butto
 describe("on a desktop", () => {
 	beforeEach(() => show(DESKTOP));
 
-	test("puts the contents, the text and the infobox side by side", () => {
-		let text = box(".wiki-text");
-		expect(box(".wiki-contents").right).toBeLessThan(text.left);
-		expect(box(".wiki-infobox").left).toBeGreaterThan(text.right);
-		expect(box(".wiki-infobox").top).toBe(text.top);
-		expect(box(".wiki-title").left).toBe(text.left);
-		expect(text.width).toBeLessThanOrEqual(42 * 16);
+	test("puts the contents beside the sheet and the infobox beside the text", () => {
+		expect(box(".wiki-contents").right).toBeLessThan(box(".wiki-sheet").left);
+		expect(box(".wiki-infobox").left).toBeGreaterThan(box(".wiki-content > p").left + 400);
+		expect(box(".wiki-title").left).toBe(box(".wiki-content > p").left);
 	});
 
 	test("keeps the contents in view to the last section", () => {
@@ -201,18 +245,63 @@ describe("on a desktop", () => {
 	});
 });
 
-describe("colors", () => {
+describe.each(Object.entries(LOOKS))("the %s look", (name, look) => {
+	test("keeps a wide logo clear of the tools on a phone", async () => {
+		let wide =
+			"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='336' height='112'/>";
+		await show(PHONE, { logo: wide }, look);
+		await (find(".wiki-logo") as HTMLImageElement).decode();
+
+		let [logo, tools] = [box(".wiki-logo"), box(".wiki-tools")];
+		expect(logo.width).toBeGreaterThan(100);
+		expect(logo.right <= tools.left || logo.bottom <= tools.top).toBe(true);
+		for (let tool of find(".wiki-tools").children) {
+			let { left, right, width } = tool.getBoundingClientRect();
+			if (width === 0) continue;
+			expect(left >= logo.right || logo.bottom <= tools.top).toBe(true);
+			expect(right).toBeLessThanOrEqual(PHONE[0]);
+		}
+	});
+
+	test("shows the title first on a phone, and its menus as wide as the screen", async () => {
+		await show(PHONE, {}, look);
+
+		expect(box(".wiki-title").bottom).toBeLessThanOrEqual(box(".wiki-infobox").top);
+		expect(box(".wiki-menu").width).toBeGreaterThan(260);
+	});
+
+	for (let size of [PHONE, TABLET, DESKTOP]) {
+		test(`scrolls nothing sideways at ${size[0]} pixels`, async () => {
+			await show(size, {}, look);
+
+			expect(document.documentElement.scrollWidth).toBe(size[0]);
+		});
+	}
+
+	test("gives every link and button of its menus a size to press on a phone", async () => {
+		await show(PHONE, {}, look);
+
+		for (let target of document.querySelectorAll(
+			".wiki-menu a, .wiki-siblings li a, .wiki-language",
+		)) {
+			expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		}
+	});
+
 	for (let accent of ["#1d7a68", "#ffe600", "#0000ff", "#ff0044", "#ffffff", "#000000"]) {
 		for (let scheme of ["light", "dark"]) {
-			test(`are readable in ${scheme} with the accent ${accent}`, async () => {
-				await show(DESKTOP, { accent });
+			test(`is readable in ${scheme} with the accent ${accent}`, async () => {
+				await show(DESKTOP, { accent }, look);
 				document.documentElement.style.colorScheme = scheme;
 
+				let surfaces = ["--wiki-page", "--wiki-panel"];
+				if (name === "bestiary") surfaces.push("--wiki-column", "--wiki-stage");
 				for (let text of ["--wiki-ink", "--wiki-muted", "--wiki-link", "--wiki-missing"]) {
-					for (let surface of ["--wiki-page", "--wiki-panel"]) {
+					for (let surface of surfaces) {
 						expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
 					}
 				}
+				expect(contrast("--wiki-on-fill", "--wiki-fill")).toBeGreaterThanOrEqual(4.5);
 			});
 		}
 	}

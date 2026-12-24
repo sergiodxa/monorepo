@@ -1,5 +1,5 @@
 /**
- * Draws a screen: picks its template from the theme or the package, evaluates it and surrounds it with
+ * Draws a screen: picks its template from the theme, evaluates it and surrounds it with
  * the layout. Anything a template gets wrong is returned as an error an author can act on, so a
  * mistake is found on the first request instead of shown to readers.
  *
@@ -22,14 +22,18 @@ import { WikiThemeError } from "../errors.js";
 
 import type { TemplateElement, TemplateVariables } from "./template-data.js";
 
-import { DEFAULT_TEMPLATES } from "./default-templates.js";
 import { templateElements, templateFilters, templateVariables } from "./template-data.js";
 
 /** The template around every screen. */
 const LAYOUT = "layout.liquid";
 
 /** The elements any template may place. */
-const PAGE_ELEMENTS: TemplateElement[] = ["wiki-content", "wiki-infobox", "wiki-see"];
+const PAGE_ELEMENTS: TemplateElement[] = [
+	"wiki-content",
+	"wiki-infobox",
+	"wiki-see",
+	"wiki-spoilers",
+];
 
 /** The elements the layout may place. */
 const LAYOUT_ELEMENTS: TemplateElement[] = ["wiki-screen", ...PAGE_ELEMENTS];
@@ -145,15 +149,13 @@ function candidates(screen: Screen): string[] {
 	return [`article.${screen.page.template}.liquid`, file];
 }
 
-/** Finds the first file the theme has, then the first the package has. */
+/** Finds the first of the files the theme has. */
 function find(theme: Theme, files: string[]): { file: string; parsed: Parsed } {
-	for (let templates of [theme.templates, DEFAULT_TEMPLATES]) {
-		for (let file of files) {
-			if (Object.hasOwn(templates, file)) return { file, parsed: load(templates, file) };
-		}
+	for (let file of files) {
+		if (Object.hasOwn(theme.templates, file)) return { file, parsed: load(theme.templates, file) };
 	}
 	let file = files.at(-1)!;
-	return { file, parsed: failure(new WikiThemeError(`${file}: The template does not exist`)) };
+	return { file, parsed: failure(new WikiThemeError(`${file}: The theme has no such template`)) };
 }
 
 /** Runs a template into nodes, with every mistake Liquid tolerates treated as a failure. */
@@ -196,7 +198,7 @@ function checkOptions(
  * print as text, so a page's title is shown as written whatever it holds.
  *
  * @param screen - What to draw
- * @param theme - Where templates are looked for before the package's own
+ * @param theme - The templates and settings to draw it with
  * @param components - The app's components, by the element name templates write
  * @returns What goes inside `<body>`, or an error naming the file and what to correct
  */
