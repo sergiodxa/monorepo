@@ -134,6 +134,8 @@ export interface Customer {
 	/** The seed of the playthrough, which decides the board of jobs. */
 	seed: number;
 	progress: Progress;
+	/** What a repair costs here for each coin it costs in the town; the same without it. */
+	repairRate?: number;
 	look: Look;
 	/** The color being tried on the armor. */
 	color: Dye | null;
@@ -398,7 +400,7 @@ function shopOffers(customer: Customer): Deal[] {
 
 /** Mending a piece, worn or in the bag. */
 function repairOffer(customer: Customer, item: Durable): Deal {
-	let { look, progress, t } = customer;
+	let { look, progress, repairRate, t } = customer;
 	let isWorn = Object.values(progress.gear).includes(item);
 	let place = t(isWorn ? "trade.offers.worn" : "trade.offers.inBag");
 	return deal(
@@ -407,13 +409,13 @@ function repairOffer(customer: Customer, item: Durable): Deal {
 			id: `repair:${item.id}`,
 			drawing: iconFor(item, isWorn ? look.paint : null),
 			name: itemName(t, item),
-			price: mendingPrice(progress, item) || null,
+			price: mendingPrice(progress, item, repairRate) || null,
 			condition: item.condition,
 			note: item.condition < 1 ? `${place} ${t("trade.offers.repairNote")}` : place,
 			thanks: t("trade.keepers.smith.repaired"),
 			sound: "repair",
 		},
-		(from) => repairItem(from, item.id),
+		(from) => repairItem(from, item.id, repairRate),
 	);
 }
 
@@ -440,7 +442,7 @@ function usedOffers(customer: Customer): Deal[] {
 
 /** Everything the character has that can be mended: what is worn, and what the bag has damaged. */
 function repairOffers(customer: Customer): Deal[] {
-	let { progress, t } = customer;
+	let { progress, repairRate, t } = customer;
 	let worn = SLOTS.flatMap((slot) => progress.gear[slot] ?? []).filter(isDurable);
 	let carried = progress.bag.items.filter(isDurable).filter(({ condition }) => condition < 1);
 	let all = deal(
@@ -449,12 +451,12 @@ function repairOffers(customer: Customer): Deal[] {
 			id: "repair:all",
 			icon: "hammer",
 			name: t("trade.offers.all"),
-			price: repairPrice(progress, "all") || null,
+			price: repairPrice(progress, "all", repairRate) || null,
 			note: t("trade.offers.allNote"),
 			thanks: t("trade.keepers.smith.repaired"),
 			sound: "repair",
 		},
-		(from) => repair(from, "all"),
+		(from) => repair(from, "all", repairRate),
 	);
 	let pieces = [...worn, ...carried].map((item) => repairOffer(customer, item));
 	return [...usedOffers(customer), all, ...pieces];

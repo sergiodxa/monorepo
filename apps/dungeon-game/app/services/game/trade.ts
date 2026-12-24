@@ -87,9 +87,9 @@ export function sellCrystals(progress: Progress): Trade {
 	return success(coins);
 }
 
-/** The coins to mend an item: zero for one that is whole. */
-export function mendingPrice(progress: Progress, item: Durable): number {
-	return Math.ceil(mendPrice(item) * surchargeOf(progress) * (1 - item.condition));
+/** The coins to mend an item, at the rate of the place: zero for one that is whole. */
+export function mendingPrice(progress: Progress, item: Durable, rate = 1): number {
+	return Math.ceil(mendPrice(item) * surchargeOf(progress) * rate * (1 - item.condition));
 }
 
 /** What is worn in a slot, or in all of them, that wears down. */
@@ -102,13 +102,16 @@ function wornIn({ gear }: Progress, what: Slot | "all"): Durable[] {
 }
 
 /** The coins to mend what a slot holds, or all that is worn: zero for one that is whole or missing. */
-export function repairPrice(progress: Progress, what: Slot | "all"): number {
-	return wornIn(progress, what).reduce((total, item) => total + mendingPrice(progress, item), 0);
+export function repairPrice(progress: Progress, what: Slot | "all", rate = 1): number {
+	return wornIn(progress, what).reduce(
+		(total, item) => total + mendingPrice(progress, item, rate),
+		0,
+	);
 }
 
 /** Mends some items for their price, or says that all of them are whole. */
-function mend(progress: Progress, items: Durable[]): Trade {
-	let price = items.reduce((total, item) => total + mendingPrice(progress, item), 0);
+function mend(progress: Progress, items: Durable[], rate: number): Trade {
+	let price = items.reduce((total, item) => total + mendingPrice(progress, item, rate), 0);
 	if (price === 0) return failure(new TradeError("whole"));
 	let trade = charge(progress, price);
 	if (trade.status === "success") for (let item of items) item.condition = 1;
@@ -119,17 +122,17 @@ function mend(progress: Progress, items: Durable[]): Trade {
  * Mends what a slot holds, or all that is worn, back to whole. Fails with `nothing` when the slot is
  * empty, `whole` when there is nothing to mend, and `no-coins`.
  */
-export function repair(progress: Progress, what: Slot | "all"): Trade {
+export function repair(progress: Progress, what: Slot | "all", rate = 1): Trade {
 	let items = wornIn(progress, what);
 	if (items.length === 0) return failure(new TradeError("nothing"));
-	return mend(progress, items);
+	return mend(progress, items, rate);
 }
 
 /** Mends one item, worn, in the bag or in the chest. Fails like {@link repair}. */
-export function repairItem(progress: Progress, id: string): Trade {
+export function repairItem(progress: Progress, id: string, rate = 1): Trade {
 	let item = findItem(progress, id)?.item;
 	if (item === undefined || !isDurable(item)) return failure(new TradeError("nothing"));
-	return mend(progress, [item]);
+	return mend(progress, [item], rate);
 }
 
 /** What the smith takes off a price for the piece handed in, which is less the more it is worn. */

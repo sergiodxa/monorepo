@@ -53,7 +53,7 @@ import type { WorldFixture } from "./world/types";
 import type { Practice } from "./yard";
 
 import { robBags } from "./bags";
-import { CAMP, DAY, EXPERIENCE, FIXED_STEP } from "./balance";
+import { CAMP, DAY, EXPERIENCE, FIXED_STEP, REPAIR_BELOW } from "./balance";
 import {
 	answer,
 	clockOf,
@@ -272,6 +272,11 @@ export class Game {
 	 */
 	get weaponsAway(): boolean {
 		return this.place !== "floor" && this.practice === null;
+	}
+
+	/** What a repair costs here for each coin it costs in the town: more from whoever mends below ground. */
+	get repairRate(): number {
+		return this.place === "floor" ? REPAIR_BELOW : 1;
 	}
 
 	/** Whether no foe is awake, which armor waits for to be changed. */

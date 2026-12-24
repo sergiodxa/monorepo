@@ -48,8 +48,9 @@ export class Bargain {
 		if (this.trade === null) return [];
 		let { building, color } = this.trade;
 		let { engine, playthrough, t } = this.#play;
-		let { progress, seed } = engine;
-		return countersOf(building, { t, seed, progress, look: playthrough.look, color });
+		let { progress, repairRate, seed } = engine;
+		let { look } = playthrough;
+		return countersOf(building, { t, seed, progress, look, color, repairRate });
 	}
 
 	/** What is asked before the purchase waiting for an answer. */

@@ -653,6 +653,9 @@ export const SURCHARGE = {
 	excellent: 100 / 130,
 } as const;
 
+/** What a repair below ground costs for each coin it costs in the town. */
+export const REPAIR_BELOW = 1.5;
+
 /**
  * The Guild's board: the days after today a job lasts, a basic one always the shortest. A
  * basic one is for this level at most, whatever the character has reached.

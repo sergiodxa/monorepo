@@ -71,6 +71,26 @@ describe.each(["guild", "smith", "shop"] as const)("the counter of the %s", (bui
 	});
 });
 
+test.each(["repair:all", "repair:start-body"])(
+	"%s shows and charges the rate of the place",
+	(id) => {
+		let progress = progressWith({ coins: 5000 });
+		progress.gear.body!.condition = 0.2;
+		let priceAt = (repairRate?: number) =>
+			countersOf("smith", { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink", repairRate })
+				.flatMap(({ offers }) => offers)
+				.find((offer) => offer.id === id)!;
+		let town = priceAt().price!;
+		let below = priceAt(3);
+		expect(below.price).toBeGreaterThan(town * 2);
+		expect(below.price).toBeLessThanOrEqual(town * 3);
+
+		expect(isSuccess(below.run(progress))).toBe(true);
+		expect(progress.coins).toBe(5000 - below.price!);
+		expect(progress.gear.body!.condition).toBe(1);
+	},
+);
+
 test("the smith gives a used piece in the place of one that is gone, even without coins", () => {
 	let progress = progressWith({ coins: 0 });
 	progress.gear.off = null;

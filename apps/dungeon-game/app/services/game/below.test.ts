@@ -13,7 +13,7 @@ import { goHome, startGame, growthAt } from "../../test/game";
 import type { Controls, Foe, GameEvent, Progress, Vector } from "./types";
 import type { RoomWorld, WorldFixture } from "./world/types";
 
-import { FIXED_STEP, WOUNDS } from "./balance";
+import { FIXED_STEP, REPAIR_BELOW, WOUNDS } from "./balance";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe, endOf, isShut, isSolid } from "./floor";
 import { isBoss } from "./foes/bosses";
@@ -277,6 +277,16 @@ describe("whoever is met below", () => {
 		game.closeTrade();
 		visit(game, "repairer");
 		expect(game.trading).toBe("smith");
+	});
+
+	test("mending costs more in a safe zone than in the town", () => {
+		let game = goTo(5);
+		visit(game, "repairer");
+		expect(game.repairRate).toBe(REPAIR_BELOW);
+		game.closeTrade();
+		game.travelTo(0);
+
+		expect(game).toMatchObject({ place: "town", repairRate: 1 });
 	});
 
 	test("a trip home is paid and keeps the bag, and the town then sells the way down", () => {
