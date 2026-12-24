@@ -140,6 +140,7 @@ Configures a wiki once, when the app starts. It throws a `TypeError` for a `base
 - `render`: puts a screen in your document. Its response carries the status and headers of `init`.
 - `menu`: the pages of the main menu, by title or address. One nobody has written is left out.
 - `theme`: how it looks; `classic()` by default.
+- `navBoxes`: boxes of related pages by category, such as `{ Enemies: { groups: ["Caves"] } }`. Every page of the category ends with its box.
 - `tags`: tags of your own that pages may use.
 - `components`: components of your own that a theme's templates may use.
 - `version`: names the build the pages come from, which turns caching on.
@@ -196,20 +197,27 @@ A page in one language. `slug`, `language`, `title`, `body`, `categories`, `alia
 
 Pages may use these tags beside Markdown. An attribute a tag does not know is an error.
 
-| Tag                               | Shows                                                              |
-| --------------------------------- | ------------------------------------------------------------------ |
-| `<spoiler title>`                 | Text hidden until the reader opens it, as a block or inside a line |
-| `<infobox title images groups />` | An infobox inside the text                                         |
-| `<cards pages={[…]} />`           | Cards that link to pages, with their icons and colors              |
-| `<gallery>`                       | The Markdown images inside it, opened larger                       |
-| `<tabs>` with `<tab title>`       | Views of the same thing                                            |
-| `<notice kind title>`             | A framed message; `kind` is `note`, `tip`, `warning` or `danger`   |
-| `<collapsible title>`             | A section that starts closed                                       |
-| `<item page label />`             | A link to a page beside its icon                                   |
+| Tag                                 | Shows                                                              |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `<spoiler title>`                   | Text hidden until the reader opens it, as a block or inside a line |
+| `<infobox title images groups />`   | An infobox inside the text                                         |
+| `<cards pages={[…]} />`             | Cards that link to pages, with their icons and colors              |
+| `<gallery>`                         | The Markdown images inside it, opened larger                       |
+| `<tabs>` with `<tab title>`         | Views of the same thing                                            |
+| `<notice kind title>`               | A framed message; `kind` is `note`, `tip`, `warning` or `danger`   |
+| `<collapsible title>`               | A section that starts closed                                       |
+| `<item page label />`               | A link to a page beside its icon                                   |
+| `<page-list category columns />`    | The pages of a category, or a table of their infobox rows          |
+| `<nav-box category groups title />` | A box of related pages, with a row per group                       |
+| `<sortable>`                        | The table inside it, sorted by pressing a heading                  |
+| `<sound src title />`               | A labeled player, as a block or inside a line                      |
+| `<map src alt markers={[…]} />`     | A picture with numbered markers that link to pages                 |
+
+`page-list` and `nav-box` name a category as pages write it, and leave out pages and values marked as spoilers. `page-list` also takes several categories, for the pages in all of them. A marker of a map is `{ page, x, y }`, with `x` and `y` in percent of the picture.
 
 ### `WikiScript`
 
-A component for the document's `<head>`. It adds a button that shows or hides every spoiler and remembers the choice in the browser. Without it, each spoiler still opens on its own.
+A component for the document's `<head>`. It adds a button that shows or hides every spoiler and remembers the choice in the browser, and the buttons of `<sortable>` tables. Without it, each spoiler still opens on its own and a table keeps its order.
 
 ### `WIKI_SCRIPT_HASH`
 

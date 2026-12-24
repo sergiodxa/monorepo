@@ -16,6 +16,7 @@ import { WikiSourceError } from "../errors.js";
 import { wikiTranslate } from "../localization/define.js";
 import { en } from "../localization/en.js";
 import { es } from "../localization/es.js";
+import { fromPages } from "../source/from-pages.js";
 
 /** The pages the stub knows. */
 const PAGES: (PageSummary & { aliases: string[] })[] = [
@@ -114,5 +115,39 @@ export function stubPage(body: string, page: Partial<Page> = {}): Page {
 		aliases: [],
 		spoiler: false,
 		...page,
+	};
+}
+
+/** A wiki of a test's own pages, and the lists asked of it, each by its categories. */
+export interface ListedWiki {
+	context: ArticleContext;
+	/** The names of every question for the pages of categories, one per part of a list. */
+	asked: string[][];
+}
+
+/**
+ * @param pages - Every page of the wiki
+ * @param overrides - The language, tags or anything else a test changes
+ * @returns A context over them that counts what is asked
+ */
+export function listedWiki(pages: Page[], overrides: Partial<ArticleContext> = {}): ListedWiki {
+	let asked: string[][] = [];
+	let source = fromPages(() => pages, { language: "en" });
+	let { context } = stubWiki(overrides);
+	return {
+		asked,
+		context: {
+			...context,
+			source: {
+				...source,
+				categories: {
+					...source.categories,
+					pages(names, options) {
+						asked.push(names);
+						return source.categories.pages(names, options);
+					},
+				},
+			},
+		},
 	};
 }

@@ -10,6 +10,7 @@ import type { Handle } from "@remix-run/component";
 
 import { unsafeHTML } from "@remix-run/component";
 
+import { SORTABLE_SOURCE } from "../article/sortable-source.js";
 import { SPOILER_SOURCE } from "../article/spoiler-setting.js";
 import { READING_SOURCE } from "../theme/reading-settings.js";
 
@@ -17,7 +18,7 @@ import { READING_SOURCE } from "../theme/reading-settings.js";
  * The parts of the script. Each is text rather than a function turned into text, so what a bundler does to
  * these modules never reaches the page and the hash stays the same for a CSP that lists it.
  */
-const SOURCE = [SPOILER_SOURCE, READING_SOURCE].join("\n");
+const SOURCE = [SPOILER_SOURCE, READING_SOURCE, SORTABLE_SOURCE].join("\n");
 
 /**
  * What a Content Security Policy lists to allow the script without a nonce. A page a browser
@@ -25,7 +26,7 @@ const SOURCE = [SPOILER_SOURCE, READING_SOURCE].join("\n");
  *
  * @example { scriptSrc: ["self", WIKI_SCRIPT_HASH] }
  */
-export const WIKI_SCRIPT_HASH = "sha256-IYNkugC/UtHa+H7mU4DqIEsTUnubKhhFRAWyhJBZMk8=";
+export const WIKI_SCRIPT_HASH = "sha256-ykvNTk7ris1zoVwhOdhgbOXwAELbZ3k+wmu7aEVbnnQ=";
 
 /** Types of {@link WikiScript}. */
 export namespace WikiScript {
@@ -37,7 +38,7 @@ export namespace WikiScript {
 
 /**
  * Applies the reader's choices. It goes in the document's `<head>`, before the page is painted; without
- * it every spoiler still opens on its own and the page follows the device's colors.
+ * it every spoiler still opens on its own, a sortable table keeps its order and the page follows the device's colors.
  *
  * @example <head><WikiScript nonce={nonce} /></head>
  */

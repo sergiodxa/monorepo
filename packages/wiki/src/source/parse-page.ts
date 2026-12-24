@@ -107,7 +107,7 @@ export function parsePage(text: string, address: PageAddress): Result<Page, Wiki
 	let parsed = Markdown.frontmatter(source, { frontmatter: FRONTMATTER });
 	if (isFailure(parsed)) {
 		let message = `The page "${address.slug}" (${address.language}) ${explain(parsed.error)}`;
-		return failure(new WikiContentError(message, { cause: parsed.error }));
+		return failure(new WikiContentError(message, { cause: parsed.error, page: { ...address } }));
 	}
 
 	let { frontmatter } = parsed.data;

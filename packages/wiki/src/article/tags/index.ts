@@ -18,7 +18,12 @@ import { Collapsible } from "./collapsible.js";
 import { Gallery } from "./gallery.js";
 import { InfoboxTag } from "./infobox.js";
 import { Item } from "./links.js";
+import { WikiMap } from "./map.js";
+import { NavBox } from "./nav-box.js";
 import { Notice, NOTICE_KINDS } from "./notice.js";
+import { PageList } from "./page-list.js";
+import { Sortable } from "./sortable.js";
+import { Sound } from "./sound.js";
 import { Spoiler } from "./spoiler.js";
 import { Tab, Tabs } from "./tabs.js";
 
@@ -58,6 +63,16 @@ const GROUP = s.object({
 			.transform((row) => ({ ...row, id: row.id ?? row.label })),
 	),
 });
+
+/** One category or several, but never none, which would list every page. */
+const CATEGORIES = s
+	.union([s.string(), s.array(s.string())])
+	.refine((category) => category.length > 0, "Name a category");
+
+/** A percent of a side of a map. */
+const PERCENT = s
+	.number()
+	.refine((value) => value >= 0 && value <= 100, "Expected a percent, 0 to 100");
 
 /** The tags of the package. */
 export const ARTICLE_TAGS = {
@@ -107,6 +122,47 @@ export const ARTICLE_TAGS = {
 			{ unknownKeys: "error" },
 		),
 		component: Item,
+	},
+	sound: {
+		content: "none",
+		attributes: s.object({ src: s.string(), title: s.string() }, { unknownKeys: "error" }),
+		component: Sound,
+	},
+	sortable: { attributes: NO_ATTRIBUTES, component: Sortable },
+	"page-list": {
+		content: "none",
+		attributes: s.object(
+			{ category: CATEGORIES, columns: s.optional(s.array(s.string())) },
+			{ unknownKeys: "error" },
+		),
+		component: PageList,
+	},
+	"nav-box": {
+		content: "none",
+		attributes: s.object(
+			{
+				category: s.string(),
+				title: s.optional(s.string()),
+				groups: s.optional(s.array(s.string())),
+			},
+			{ unknownKeys: "error" },
+		),
+		component: NavBox,
+	},
+	map: {
+		content: "none",
+		attributes: s.object(
+			{
+				src: s.string(),
+				alt: s.string(),
+				markers: s.defaulted(
+					s.array(s.object({ page: s.string(), x: PERCENT, y: PERCENT }, { unknownKeys: "error" })),
+					[],
+				),
+			},
+			{ unknownKeys: "error" },
+		),
+		component: WikiMap,
 	},
 } satisfies Record<string, WikiTag>;
 

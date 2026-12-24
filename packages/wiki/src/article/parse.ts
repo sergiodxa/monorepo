@@ -16,6 +16,11 @@ import { isFailure, success } from "@sdxc/result";
 import type { WikiTag } from "../contracts.js";
 import type { InfoboxImage } from "../types.js";
 
+import type { ListRequest } from "./lists.js";
+import type { ReadOptions } from "./read-article.js";
+import type { ArticleTagName } from "./tags/index.js";
+
+import { categoryNames } from "./lists.js";
 import { isPackageTag } from "./tags/index.js";
 import { safeURL } from "./urls.js";
 
@@ -76,11 +81,19 @@ const BLOCK_PARENTS = new Set([
 /** The package's tags whose children are blocks. */
 const BLOCK_TAGS = ["tab", "notice", "collapsible"] as const;
 
+/**
+ * The package's tags that take the width of the text. Written over several lines one arrives in a
+ * paragraph, which cannot hold it.
+ */
+const BOX_TAGS = ["infobox", "page-list", "nav-box", "map"] as const;
+
 /** A tree ready to draw, and the pages it names. */
 export interface ParsedText<Node> {
 	node: Node;
-	/** The targets of its wiki links and `item` tags, as written. */
+	/** The pages its wiki links and tags name, as written. */
 	targets: string[];
+	/** What its `page-list` and `nav-box` tags show. */
+	lists: ListRequest[];
 	/** The infobox values found in `infobox` tags, which hold inline Markdown of their own. */
 	values: string[];
 }
@@ -88,21 +101,24 @@ export interface ParsedText<Node> {
 /**
  * @param source - A page's Markdown
  * @param tags - Every tag a page may use
+ * @param options - Words for the parts a script completes
  * @returns The document, or the error naming what its author has to correct
  */
 export function parseText(
 	source: string,
 	tags: Record<string, WikiTag>,
+	words: ReadOptions = {},
 ): Result<ParsedText<Markdown.Document>, ReadError> {
 	let options = { tags, html: HTML, crossReferences: WIKI_LINKS };
 	let parsed = Markdown.parse(withoutFrontmatter(source), options);
 	if (isFailure(parsed)) return parsed;
-	return prepare(parsed.data.document, tags);
+	return prepare(parsed.data.document, tags, words);
 }
 
 /**
  * Reads a value that stands in a line, such as an infobox's, so `- 5` and `1.` are text rather than
- * lists. Only tags that fit in a line are read; any other shows as it was written.
+ * lists. Only tags that fit in a line are read; a list, a navigation box or a map is refused, and any other tag
+ * shows as it was written.
  *
  * @param source - Inline Markdown
  * @param tags - Every tag a page may use
@@ -121,6 +137,9 @@ export function parseInline(
 	let options = { tags: Object.fromEntries(inline), html: HTML, crossReferences: WIKI_LINKS };
 	let parsed = Markdown.parse(line, options);
 	if (isFailure(parsed)) return parsed;
+
+	let refused = refuseBoxes(parsed.data.document, tags);
+	if (isFailure(refused)) return refused;
 
 	let prepared = prepare(parsed.data.document, tags);
 	if (isFailure(prepared)) return prepared;
@@ -143,23 +162,49 @@ function withoutFrontmatter(source: string): string {
 	return source.startsWith("---") ? `\n${source}` : source;
 }
 
+/** Reports a tag as wide as the text written where only a line fits. */
+function refuseBoxes(
+	document: Markdown.Document,
+	tags: Record<string, WikiTag>,
+): Result<Markdown.Document, Markdown.WalkError> {
+	return Markdown.walk(document, {
+		tag({ name }) {
+			if (!isBox(name, tags)) return undefined;
+			throw new Error(
+				`The <${name}> tag goes between the paragraphs of the text; an infobox value or any other line cannot hold it`,
+			);
+		},
+	});
+}
+
+/** Whether a tag is one of the package's that take the width of the text. */
+function isBox(name: string, tags: Record<string, WikiTag>): boolean {
+	return BOX_TAGS.some((box) => box === name && isPackageTag(tags, box));
+}
+
 /** Checks a parsed tree and gives the package's tags what their components draw from. */
 function prepare(
 	document: Markdown.Document,
 	tags: Record<string, WikiTag>,
+	{ sortLabel = "" }: ReadOptions = {},
 ): Result<ParsedText<Markdown.Document>, ReadError> {
 	let targets = new Set<string>();
 	let values = new Set<string>();
+	let lists: ListRequest[] = [];
+
+	/** Whether a tag is the package's own of that name. */
+	function is(node: Markdown.Tag, name: ArticleTagName): boolean {
+		return node.name === name && isPackageTag(tags, name);
+	}
 
 	let lifted = Markdown.walk(document, {
-		/** An `infobox` written over several lines arrives in a paragraph, which cannot hold a box. */
 		paragraph(node) {
-			if (!isPackageTag(tags, "infobox")) return undefined;
 			let content = node.children.filter((child) => !isBlank(child));
-			let boxes = content.filter((child) => child.type === "tag" && child.name === "infobox");
-			if (boxes.length === 0) return undefined;
+			let boxes = content.filter((child) => child.type === "tag" && isBox(child.name, tags));
+			let [first] = boxes as Markdown.Tag[];
+			if (first === undefined) return undefined;
 			if (boxes.length === content.length) return boxes as Markdown.Tag[];
-			throw new Error("The <infobox> tag stands alone, with a blank line around it");
+			throw new Error(`The <${first.name}> tag stands alone, with a blank line around it`);
 		},
 	});
 	if (isFailure(lifted)) return lifted;
@@ -188,30 +233,59 @@ function prepare(
 
 			if (node.name === "spoiler") return coverFootnotes(node);
 
-			if (node.name === "infobox" && isPackageTag(tags, "infobox")) {
+			if (is(node, "infobox")) {
 				for (let value of infoboxValues(node.attributes)) values.add(value);
 				return undefined;
 			}
 
-			if (node.name === "item" && isPackageTag(tags, "item")) {
-				if (typeof node.attributes.page === "string") targets.add(node.attributes.page);
+			if (is(node, "item") || is(node, "sound")) {
+				if (is(node, "item")) targets.add(node.attributes.page as string);
 				if (!standsAmongBlocks(parent, tags)) return undefined;
 				return { ...node, attributes: { ...node.attributes, paragraph: true } };
 			}
 
-			if (node.name === "cards" && isPackageTag(tags, "cards")) {
+			if (is(node, "cards")) {
 				for (let page of node.attributes.pages as string[]) targets.add(page);
 				return undefined;
 			}
 
-			if (node.name === "gallery" && isPackageTag(tags, "gallery")) {
+			if (is(node, "map")) {
+				let markers = node.attributes.markers as unknown as { page: string }[];
+				for (let { page } of markers) targets.add(page);
+				return undefined;
+			}
+
+			if (is(node, "page-list")) {
+				let { category, columns = [] } = node.attributes;
+				let categories = categoryNames(category as string | string[]);
+				lists.push({ tag: "page-list", categories, columns: columns as string[] });
+				return undefined;
+			}
+
+			if (is(node, "nav-box")) {
+				let { category, title, groups } = node.attributes;
+				lists.push({
+					tag: "nav-box",
+					category: category as string,
+					title: title as string | undefined,
+					groups: groups as string[] | undefined,
+				});
+				return undefined;
+			}
+
+			if (is(node, "sortable")) {
+				refuseUnsortable(node, tags);
+				return { ...node, attributes: { label: sortLabel } };
+			}
+
+			if (is(node, "gallery")) {
 				let images = galleryImages(node) as unknown as Markdown.AttributeValue;
 				return { ...node, attributes: { images }, children: [] };
 			}
 
-			if (node.name === "tabs" && isPackageTag(tags, "tabs")) return selectFirstTab(node);
+			if (is(node, "tabs")) return selectFirstTab(node);
 
-			if (node.name === "tab" && isPackageTag(tags, "tab")) {
+			if (is(node, "tab")) {
 				if (parent?.type === "tag" && parent.name === "tabs") return undefined;
 				throw new Error("A <tab> tag goes directly inside <tabs>");
 			}
@@ -229,7 +303,26 @@ function prepare(
 	});
 	if (isFailure(safe)) return safe;
 
-	return success({ node: safe.data, targets: [...targets], values: [...values] });
+	return success({ node: safe.data, targets: [...targets], lists, values: [...values] });
+}
+
+/**
+ * Checks that a `sortable` tag holds something to sort.
+ *
+ * @throws When it holds anything but tables
+ */
+function refuseUnsortable(sortable: Markdown.Tag, tags: Record<string, WikiTag>): void {
+	let content = sortable.children.filter((child) => !isBlank(child));
+	let tables = content.filter(
+		(child) =>
+			child.type === "table" ||
+			(child.type === "tag" &&
+				child.name === "page-list" &&
+				isPackageTag(tags, "page-list") &&
+				child.attributes.columns !== undefined),
+	);
+	if (tables.length > 0 && tables.length === content.length) return;
+	throw new Error("A <sortable> tag holds only a table, or a <page-list> with columns");
 }
 
 /** Whether a node draws nothing, so what stands beside it is alone in its paragraph. */
