@@ -21,7 +21,6 @@ import { LANGUAGES } from "~/app/services/play/language";
 import { CATALOG } from "./catalog";
 import { ITEM_PICTURES } from "./item-pictures";
 import { wikiPages } from "./pages";
-import { leftIn } from "./placeholders";
 import { fileOf, textOf, writtenFiles } from "./texts";
 import { WORDS } from "./words";
 
@@ -65,7 +64,6 @@ describe.each(LANGUAGES)("the wiki in %s", (language) => {
 
 	test("asks the engine only for numbers it has", () => {
 		for (let { body, slug } of pages) {
-			expect(leftIn(textOf(slug, language)), slug).toEqual([]);
 			expect(body, slug).not.toMatch(/undefined|NaN|\{\{/);
 		}
 	});

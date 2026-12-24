@@ -8,6 +8,8 @@
 
 import type { InfoboxGroup, Page } from "@sdxc/wiki";
 
+import { markdownTable } from "@sdxc/wiki";
+
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GodId, WeaponKind } from "~/app/services/game/types";
 import type { HitEffects } from "~/app/services/game/weapons/effects";
@@ -33,7 +35,6 @@ import routes from "~/routes/web";
 
 import type { Writing } from "./words";
 
-import { tableOf } from "./markdown";
 import { capitalized, linkTo, rounded, written } from "./words";
 
 /** What the catalog adds to a page. */
@@ -125,7 +126,7 @@ function hitsTable(fighting: Fighting, writing: Writing): string {
 				cost: draw.cost,
 				effects: draw.effects,
 			}));
-		return tableOf(head, [
+		return markdownTable(head, [
 			...rowsOfChain(shots(BOW.chain), { each: weapon.arrow, last: weapon.lastArrow }, rowOf),
 			...rowsOfChain(
 				shots(BOW.heavy),
@@ -135,7 +136,7 @@ function hitsTable(fighting: Fighting, writing: Writing): string {
 		]);
 	}
 	let moves = MOVES[fighting];
-	return tableOf(head, [
+	return markdownTable(head, [
 		...rowsOfChain(moves.chain, chain, rowOf),
 		...rowsOfChain(moves.heavy ?? [], heavy, rowOf),
 		rowOf(weapon.charged, moves.charged),
@@ -212,7 +213,7 @@ function spellEntry(id: SpellId, { language, words }: Writing): Entry {
 	let levels = [{ level: 1, gains: spell.start }].concat(
 		improvements.map(({ effect, level }) => ({ level, gains: effects[effect] ?? effect })),
 	);
-	let table = tableOf(
+	let table = markdownTable(
 		[columns.level, columns.gains, columns.power, columns.mana, columns.wait, columns.practice],
 		levels.map(({ gains, level }) => {
 			let { cooldown, mana, power } = statsAt(id, level);

@@ -13,9 +13,9 @@ La armadura frena cualquier golpe cuya potencia no pase de lo que aguanta. Un go
 
 | Pieza                     | Parte de la protección de su material |
 | ------------------------- | ------------------------------------- |
-| {{Name items.kinds.body}} | {{percent fight.ARMOR_SHARE.body}}    |
-| {{Name items.kinds.head}} | {{percent fight.ARMOR_SHARE.head}}    |
-| {{Name items.kinds.feet}} | {{percent fight.ARMOR_SHARE.feet}}    |
+| {{upper items.kinds.body}} | {{percent fight.ARMOR_SHARE.body}}    |
+| {{upper items.kinds.head}} | {{percent fight.ARMOR_SHARE.head}}    |
+| {{upper items.kinds.feet}} | {{percent fight.ARMOR_SHARE.feet}}    |
 
 Lo que frenan se suma. En [[Materiales]] está cuánto da cada material.
 

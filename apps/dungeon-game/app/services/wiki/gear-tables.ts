@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { markdownTable } from "@sdxc/wiki";
+
 import type { EffectId, PartKind } from "~/app/services/game/types";
 
 import {
@@ -54,7 +56,6 @@ import { isCity } from "~/app/services/game/world/strata";
 import type { Writing } from "./words";
 
 import { stratumOf } from "./enemies";
-import { tableOf } from "./markdown";
 import { capitalized, linkTo, written } from "./words";
 
 /** The floors the prices that follow the depth are told for: the first one, and each city. */
@@ -70,7 +71,7 @@ const WEARERS = {
 /** Every weapon beside the others: what tells them apart before reading their pages. */
 export function weaponsTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.weapon, columns.hands, columns.hits, columns.power, columns.reach, columns.stamina],
 		WEAPON_KINDS.map((kind) => {
 			let { chain, hands, stamina } = WEAPONS[kind];
@@ -90,7 +91,7 @@ export function materialsTable({ language, words }: Writing): string {
 	let { columns, yes } = words.wiki;
 	let number = (value: number | undefined) =>
 		value === undefined ? "—" : written(value, language);
-	return tableOf(
+	return markdownTable(
 		[
 			columns.material,
 			columns.sinceFound,
@@ -123,7 +124,7 @@ export function repairsTable({ language, words }: Writing): string {
 		["body", GEAR_PRICES.armor],
 		["shield", GEAR_PRICES.shield],
 	] as const;
-	return tableOf(
+	return markdownTable(
 		[columns.piece, columns.material, columns.newPrice, columns.mend],
 		pieces.flatMap(([kind, prices]) =>
 			Object.entries(prices).map(([material, { buy, mend }]) => [
@@ -140,7 +141,7 @@ export function repairsTable({ language, words }: Writing): string {
 export function raritiesTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
 	let all = RARITIES.reduce((sum, rarity) => sum + RARITY[rarity].weight, 0);
-	return tableOf(
+	return markdownTable(
 		[columns.rarity, columns.properties, columns.price, columns.chance],
 		RARITIES.map((rarity) => {
 			let { price, properties, weight } = RARITY[rarity];
@@ -192,7 +193,7 @@ function wearersOf(effect: EffectId, { words }: Writing): string {
 export function propertiesTable(writing: Writing): string {
 	let { columns } = writing.words.wiki;
 	let { about, effects, parts } = writing.words.game.items;
-	return tableOf(
+	return markdownTable(
 		[columns.property, columns.does, columns.amount, columns.found, columns.part],
 		EFFECTS.map((effect) => [
 			effects[effect],
@@ -208,7 +209,7 @@ export function propertiesTable(writing: Writing): string {
 function namedTable(rarity: "legendary" | "mythic", { words }: Writing): string {
 	let { columns } = words.wiki;
 	let { kinds, uniques } = words.game.items;
-	return tableOf(
+	return markdownTable(
 		[columns.name, columns.piece, columns.does],
 		UNIQUES.filter((id) => UNIQUE_PIECES[id].rarity === rarity).map((id) => {
 			let piece = UNIQUE_PIECES[id];
@@ -235,7 +236,7 @@ export function mythicTable(writing: Writing): string {
 /** The bags the Guild sells. */
 export function bagsTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.bag, columns.items, columns.crystals, columns.coins],
 		BAG_SIZES.map((size) => {
 			let { crystals, price, slots } = BAGS[size];
@@ -250,7 +251,7 @@ export function bagsTable({ language, words }: Writing): string {
 /** The sizes of crystal and what the Guild pays for each. */
 export function crystalsTable({ language, words }: Writing): string {
 	let { columns, crystals } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.crystal, columns.coins],
 		CRYSTAL_VALUES.map((value, size) => [
 			crystals[size]!,
@@ -275,7 +276,7 @@ function leftBy(part: PartKind, { words }: Writing): string {
 export function partsTable(writing: Writing): string {
 	let { language, words } = writing;
 	let { columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.part, columns.worth, columns.leftBy],
 		PARTS.map((part) => [
 			words.game.items.parts[part],
@@ -288,7 +289,7 @@ export function partsTable(writing: Writing): string {
 /** The grimoires the shop sells, by rank. */
 export function grimoiresTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.rank, columns.coins, columns.sinceFloor],
 		SPELL_RANKS.map((rank) => [
 			words.game.magic.ranks[rank],
@@ -302,7 +303,7 @@ export function grimoiresTable({ language, words }: Writing): string {
 export function standingsTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
 	let { rarities } = words.game.items;
-	return tableOf(
+	return markdownTable(
 		[columns.standing, columns.from, columns.prices, columns.pays, columns.best],
 		STANDING_ORDER.map((standing) => [
 			words.game.standing[standing],
@@ -317,7 +318,7 @@ export function standingsTable({ language, words }: Writing): string {
 /** The homes and what each gives. */
 export function homesTable({ language, words }: Writing): string {
 	let { columns, yes } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.home, columns.coins, columns.chest, columns.rest, columns.blessings, columns.yard],
 		HOME_STAGES.map((stage) => {
 			let { blessings, chest, price, rest, strength, yard } = HOMES[stage];
@@ -336,7 +337,7 @@ export function homesTable({ language, words }: Writing): string {
 /** The prices that follow the depth, for a character whom the town barely knows. */
 export function depthPricesTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[
 			columns.floor,
 			columns.trip,

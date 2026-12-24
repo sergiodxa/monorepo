@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { markdownTable } from "@sdxc/wiki";
+
 import type { Knobs } from "~/app/services/game/growth/effects";
 import type { SkillId } from "~/app/services/game/growth/skills";
 
@@ -41,7 +43,6 @@ import {
 	standingsTable,
 	weaponsTable,
 } from "./gear-tables";
-import { tableOf } from "./markdown";
 import { linkTo, written } from "./words";
 
 /** What a skill about certain blows multiplies their power by, which its entry in the engine leaves out. */
@@ -79,7 +80,7 @@ function changeOf(skill: SkillId, { language }: Writing): string {
 function skillsTable(writing: Writing): string {
 	let { columns, deeds } = writing.words.wiki;
 	let { names } = writing.words.game.growth;
-	return tableOf(
+	return markdownTable(
 		[columns.skill, columns.does, columns.amount, columns.earnedBy],
 		SKILL_IDS.map((id) => [
 			names[id].name,
@@ -94,7 +95,7 @@ function skillsTable(writing: Writing): string {
 function secretsTable({ words }: Writing): string {
 	let { columns, secrets } = words.wiki;
 	let { names } = words.game.growth;
-	return tableOf(
+	return markdownTable(
 		[columns.skill, columns.does, columns.earnedBy],
 		UNIQUE_SKILLS.map((id) => [names[id].name, names[id].effect, secrets[id]]),
 	);
@@ -104,7 +105,7 @@ function secretsTable({ words }: Writing): string {
 function spellsTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
 	let { elements, ranks, spells } = words.game.magic;
-	return tableOf(
+	return markdownTable(
 		[columns.spell, columns.element, columns.rank, columns.mana, columns.wait, columns.power],
 		SPELLS.map((id) => {
 			let { element, rank } = SPELLBOOK[id];
@@ -122,7 +123,7 @@ function spellsTable({ language, words }: Writing): string {
 /** The attributes, with what each does and what teaches it. */
 function attributesTable({ words }: Writing): string {
 	let { attributes, columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.attribute, columns.gives, columns.growsWith],
 		ATTRIBUTES.map((id) => [
 			words.game.attributes[id],
@@ -135,7 +136,7 @@ function attributesTable({ words }: Writing): string {
 /** The blessings the statue at home can offer. */
 function blessingsTable({ words }: Writing): string {
 	let { blessings, columns } = words.wiki;
-	return tableOf(
+	return markdownTable(
 		[columns.blessing, columns.does],
 		BLESSINGS.map((id) => [words.game.economy.blessings[id], blessings[id]]),
 	);
@@ -154,7 +155,7 @@ function noiseTable({ language, words }: Writing): string {
 		let name = weapon === "fists" ? fists : words.game.items.kinds[weapon as "bow"];
 		return [`${noise.hit}: ${name.toLowerCase()}`, written(reach, language), "—"];
 	});
-	return tableOf([columns.action, columns.heardFrom, columns.inHeavy], [...moving, ...hits]);
+	return markdownTable([columns.action, columns.heardFrom, columns.inHeavy], [...moving, ...hits]);
 }
 
 /** Every enemy beside the others, on the first floor and without the one whose name is a spoiler. */
@@ -163,7 +164,7 @@ function enemiesTable({ language, words }: Writing): string {
 	let { strata } = words.game.story;
 	let known = SPECIES.map((species) => ({ species, stratum: stratumOf(species) }));
 	let byStratum = STRATA.flatMap((stratum) => known.filter((one) => one.stratum === stratum));
-	return tableOf(
+	return markdownTable(
 		[columns.enemy, columns.stratum, columns.role, columns.life, columns.power, columns.stops],
 		byStratum.map(({ species, stratum }) => {
 			let foe = createFoe(1, species, { x: 0, y: 0 }, { floor: 1 });

@@ -13,9 +13,9 @@ Armor stops any hit whose power is not above what it can take. A hit it stops do
 
 | Piece                     | Share of its material's protection |
 | ------------------------- | ---------------------------------- |
-| {{Name items.kinds.body}} | {{percent fight.ARMOR_SHARE.body}} |
-| {{Name items.kinds.head}} | {{percent fight.ARMOR_SHARE.head}} |
-| {{Name items.kinds.feet}} | {{percent fight.ARMOR_SHARE.feet}} |
+| {{upper items.kinds.body}} | {{percent fight.ARMOR_SHARE.body}} |
+| {{upper items.kinds.head}} | {{percent fight.ARMOR_SHARE.head}} |
+| {{upper items.kinds.feet}} | {{percent fight.ARMOR_SHARE.feet}} |
 
 What they stop adds up. [[Materials]] says how much each material gives.
 
