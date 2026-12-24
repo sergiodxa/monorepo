@@ -9,6 +9,8 @@
 import type { SeededRandom } from "@sdxc/random";
 
 import type { Game } from "./engine";
+import type { WalkedFloor } from "./trip/changes";
+import type { SavedTrip } from "./trip/save";
 import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
 import { cure } from "./ailing";
@@ -40,6 +42,7 @@ import { isOnWay, REACH } from "./reach";
 import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
 import { createTown } from "./town";
+import { describeTrip, rebuildFloors } from "./trip/changes";
 import { comeHome, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
 import { createWorshippers, strollersOn } from "./worshippers";
@@ -66,13 +69,18 @@ const DOORSTEP = 11;
 /** How far from the foot of a door the character stands once inside, in pixels. */
 const DOORMAT = 10;
 
+/** Whether something on the floor is close enough for the character to pick up. */
+function isAtFeet(hero: Vector, { x, y }: Vector): boolean {
+	return Math.hypot(x - hero.x, y - hero.y) <= REACH.crystal;
+}
+
 /** The moves of one playthrough. */
 export class Ways {
 	readonly #game: Game;
 	/** Decides where the people of the town start from. */
 	readonly #strolls: SeededRandom;
 	/** The floors walked on this trip, as they were left. */
-	#floors = new Map<number, Room[]>();
+	#floors = new Map<number, WalkedFloor>();
 	/** Seconds of this trip, which a good rest wears off with. */
 	elapsed = Infinity;
 	/** The streets and who is in them, which go on from where they were on every visit. */
@@ -185,11 +193,51 @@ export class Ways {
 	#floorAt(floor: number): Room[] {
 		let game = this.#game;
 		let known = this.#floors.get(floor);
-		if (known !== undefined) return known;
+		if (known !== undefined) return known.rooms;
 		let rooms = furnishFloor(game.seed, game.progress, floor);
 		placeMission(game.seed, game.progress, { floor, rooms });
-		this.#floors.set(floor, rooms);
+		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;
+	}
+
+	/** The trip in progress as a save keeps it. */
+	describe(): SavedTrip {
+		return describeTrip(this.#game, this.#floors, this.elapsed);
+	}
+
+	/**
+	 * Goes on with a saved trip where it was left, with its foes back at their posts. Answers whether it
+	 * could; one that is not possible leaves the character at home, back from it with nothing it carried.
+	 */
+	resume(trip: SavedTrip): boolean {
+		let game = this.#game;
+		let { hero, progress, seed } = game;
+		let floors = rebuildFloors(seed, progress, trip);
+		if (floors === null) {
+			progress.economy = endTrip(progress.economy);
+			progress.world = comeHome(progress.world);
+			return false;
+		}
+		let { burning, carried, elapsed, facing, floor, memory, poisoned, room, shards } = trip;
+		let { slowed, stamina, venom, wounds, x, y } = trip;
+		this.#floors = floors;
+		this.elapsed = elapsed;
+		game.place = "floor";
+		game.floor = floor;
+		game.current = room;
+		game.trip = memory;
+		game.carried = carried;
+		game.shards = shards;
+		game.rooms = floors.get(floor)!.rooms;
+		Object.assign(hero, { x, y, facing, wounds, burning, slowed, poisoned, venom });
+		hero.stamina = Math.min(stamina, game.effects.stamina);
+		game.magic.mana = trip.mana;
+		game.magic.fit(game.magicStats);
+		game.refused =
+			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
+		this.settle();
+		game.emit("arrived", hero);
+		return true;
 	}
 
 	/** Goes down to the entrance of a floor, unless the Guild stops the character: unregistered, or below its level. */

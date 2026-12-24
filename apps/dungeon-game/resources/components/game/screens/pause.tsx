@@ -1,6 +1,6 @@
 /**
- * The screen that stops the game and shows the character. Leaving a trip halfway loses it, so that is
- * asked about first.
+ * The screen that stops the game, shows the character and saves the playthrough. Leaving a trip halfway
+ * loses what came after its last save, so that is asked about first.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -31,7 +31,7 @@ const LEAVE_ID = "leave-trip";
 export function PauseView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { engine, overlay, playthrough, settings, t } = play;
+		let { engine, overlay, playthrough, saving, settings, t } = play;
 		return (
 			<>
 				<PauseMenu
@@ -42,6 +42,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					muted={settings.isSilenced}
 					pictures={playthrough.pictures}
 					arms={playthrough.artwork?.arms}
+					saved={saving.said}
 					hasMap={engine.place === "floor"}
 					spellsId={hasSpells(engine.progress.magic) ? SPELLS_ID : null}
 					growthId={GROWTH_ID}
@@ -54,7 +55,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 				<Question
 					id={LEAVE_ID}
 					title={t("menu.leaveTitle")}
-					note={t("menu.leaveNote")}
+					note={t(playthrough.hasTrip ? "menu.leaveSaved" : "menu.leaveNote")}
 					cancel={t("menu.resume")}
 					confirm={t("menu.leave")}
 					intent="leave"
@@ -70,7 +71,9 @@ export const PAUSE_SCREEN: Screen = {
 	View: PauseView,
 	button: { keys: ["Escape", "KeyQ"], pad: PAD.options, touch: "pause" },
 	isPause: true,
+	opened: ({ saving }) => saving.forget(),
 	intents: {
+		save: ({ saving }) => void saving.ask(),
 		pause: ({ screens }) => screens.pause(),
 		leave: ({ entrance, screens }) => {
 			screens.close(LEAVE_ID);

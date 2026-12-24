@@ -1,0 +1,232 @@
+/**
+ * Turns the floors of a trip into what they differ in from new ones, and builds them again from it. The
+ * same new floor is on both sides of the comparison, so whatever happened on the trip comes back as it was.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isFailure, wrap } from "@sdxc/result";
+
+import type { Game } from "../engine";
+import type { Trip } from "../growth/types";
+import type { Foe, Progress, Room, Vector } from "../types";
+
+import { arrivalOn, sizeOf, TILE } from "../floor";
+import { furnishFloor } from "../floors";
+import { isBoss } from "../foes/bosses";
+import { createFoe } from "../foes/create";
+import { mindOf } from "../foes/mind";
+import { fullLifeOf } from "../foes/state";
+import { placeMission } from "../growing";
+import { fits } from "../movement";
+import { isOutbreakHere, leaveQuiet } from "../stirring";
+
+import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
+
+/** A floor walked on a trip, and the day it was first walked. */
+export interface WalkedFloor {
+	day: number;
+	rooms: Room[];
+}
+
+/** Seconds a crystal has already lain on the floor when its trip goes on, past its fall. */
+const LAIN = 1;
+
+/** A floor as the trip would find it if nothing had happened there, with the mission as far as it has gone. */
+function newFloor(
+	{ memory, progress, seed }: { memory: Trip; progress: Progress; seed: number },
+	{ day, floor }: Pick<SavedFloor, "day" | "floor">,
+): Room[] {
+	let rooms = furnishFloor(seed, { ...progress, day }, floor);
+	placeMission(seed, progress, { floor, rooms }, memory.attempt?.escapes);
+	return rooms;
+}
+
+/** What tells a foe from the others of its room, on the same floor. */
+function nameOf({ id, isMission = false, rare, species, strong }: Foe): string {
+	return [id, species, strong, rare, isMission].join(" ");
+}
+
+/** A foe as a save keeps it, whole again whatever it has been through. */
+function describeFoe(foe: Foe): SavedFoe {
+	let { id, isGiant, isMission, might, rare, species, strong, x, y } = foe;
+	return {
+		id,
+		species,
+		x,
+		y,
+		strong,
+		rare,
+		might,
+		protection: isBoss(species) ? mindOf(foe).protection : foe.armor.protection,
+		life: Math.max(foe.life, fullLifeOf(foe)),
+		...(isMission === true ? { isMission } : {}),
+		...(isGiant === true ? { isGiant } : {}),
+		...(foe.shield === null ? { isBare: true } : {}),
+	};
+}
+
+/** The foe a save kept. */
+function raiseFoe(saved: SavedFoe, floor: number): Foe {
+	let { id, isBare, isGiant, isMission, life, might, protection, rare, species, strong } = saved;
+	let foe = createFoe(id, species, saved, { floor, rare, strong });
+	Object.assign(foe, { life, might });
+	foe.armor.protection = protection;
+	Object.assign(mindOf(foe), { life, protection });
+	if (isMission === true) foe.isMission = true;
+	if (isGiant === true) foe.isGiant = true;
+	if (isBare === true) foe.shield = null;
+	return foe;
+}
+
+/**
+ * What happened to the foes of a room: the ones that fell, or all that are left when some came later. The
+ * one who guards the Abyss goes back to their post, which the room itself remembers.
+ */
+function foesOf(room: Room, fresh: Room): Pick<RoomChanges, "gone" | "foes"> {
+	let left = room.foes.filter(({ species }) => species !== "forerunner");
+	let names = new Set(left.map(nameOf));
+	let known = new Set(fresh.foes.map(nameOf));
+	if (left.some((foe) => !known.has(nameOf(foe)))) return { foes: left.map(describeFoe) };
+	let gone = fresh.foes.filter((foe) => !names.has(nameOf(foe))).map(({ id }) => id);
+	return gone.length > 0 ? { gone } : {};
+}
+
+/** Whether a room has something of a kind, and whether it was already used; null without one. */
+function stateOf(room: Room, kind: "chest" | "fallen"): boolean | null {
+	if (kind === "chest") {
+		let chest = room.fixtures.find((fixture) => fixture.kind === kind);
+		return chest === undefined ? null : chest.isOpen === true;
+	}
+	let fallen = room.world?.fixtures.find((fixture) => fixture.kind === kind);
+	return fallen === undefined ? null : fallen.used === true;
+}
+
+/** What a room differs in from the same one of a new floor, or null when it is just like it. */
+function describeRoom(room: Room, fresh: Room): RoomChanges | null {
+	let crystals = room.crystals.map(({ size, x, y }) => ({ size, x, y }));
+	let loot = room.fixtures.flatMap(({ item, kind, x, y }) =>
+		kind === "loot" && item !== undefined ? [{ x, y, item }] : [],
+	);
+	let [isOpen, isSearched] = [stateOf(room, "chest"), stateOf(room, "fallen")];
+	let changes: Omit<RoomChanges, "id"> = {
+		...foesOf(room, fresh),
+		...(room.visited ? { isVisited: true } : {}),
+		...(crystals.length > 0 ? { crystals } : {}),
+		...(loot.length > 0 ? { loot } : {}),
+		...(room.fixtures.some(({ kind }) => kind === "embers") ? { isBurnt: true } : {}),
+		...(isOpen !== null && isOpen !== stateOf(fresh, "chest") ? { isOpen } : {}),
+		...(isSearched !== null && isSearched !== stateOf(fresh, "fallen") ? { isSearched } : {}),
+	};
+	return Object.keys(changes).length === 0 ? null : { id: room.id, ...changes };
+}
+
+/** Leaves a room of a new floor as the trip did. */
+function change(room: Room, changes: RoomChanges, floor: number): void {
+	let {
+		crystals = [],
+		foes,
+		gone = [],
+		isBurnt,
+		isOpen,
+		isSearched,
+		isVisited,
+		loot = [],
+	} = changes;
+	room.foes = foes?.map((foe) => raiseFoe(foe, floor)) ?? room.foes;
+	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
+	room.visited = isVisited === true;
+	room.crystals = crystals.map((crystal) => ({ ...crystal, time: LAIN }));
+	for (let fixture of room.fixtures) {
+		if (fixture.kind === "campfire" && isBurnt === true) fixture.kind = "embers";
+		if (fixture.kind === "chest") fixture.isOpen = isOpen ?? fixture.isOpen === true;
+	}
+	for (let fixture of room.world?.fixtures ?? []) {
+		if (fixture.kind === "fallen") fixture.used = isSearched ?? fixture.used === true;
+	}
+	room.fixtures.push(...loot.map((lying) => ({ kind: "loot" as const, ...lying })));
+}
+
+/** Whether a point is inside a room, over whatever ground. */
+function isInside(room: Room, { x, y }: Vector): boolean {
+	let { columns, rows } = sizeOf(room);
+	return x >= 0 && y >= 0 && x <= columns * TILE && y <= rows * TILE;
+}
+
+/** Whether what a save says of a room can be true. */
+function isPossible(room: Room | undefined, { crystals, foes, loot }: RoomChanges): boolean {
+	if (room === undefined) return false;
+	return [crystals, foes, loot].every((all) => all?.every((at) => isInside(room, at)) ?? true);
+}
+
+/** The trip in progress as a save keeps it, with every floor it walked. */
+export function describeTrip(
+	game: Game,
+	walked: ReadonlyMap<number, WalkedFloor>,
+	elapsed: number,
+): SavedTrip {
+	let { carried, current, floor, hero, progress, seed, shards, trip: memory } = game;
+	let { burning, facing, poisoned, slowed, stamina, venom, wounds } = hero;
+	let at: Vector & { room: number } = { room: current, x: hero.x, y: hero.y };
+	let floors = [...walked].map(([number, { day, rooms }]): SavedFloor => {
+		let fresh = newFloor({ memory, progress, seed }, { day, floor: number });
+		if (number === floor && !fits(fresh[current]!, hero)) at = arrivalOn(fresh, "above");
+		let isQuiet = isOutbreakHere(fresh) && !isOutbreakHere(rooms);
+		let changed = rooms.flatMap((room, id) => describeRoom(room, fresh[id]!) ?? []);
+		return { floor: number, day, ...(isQuiet ? { isQuiet } : {}), rooms: changed };
+	});
+	return {
+		floor,
+		...at,
+		facing,
+		wounds,
+		stamina,
+		mana: game.magic.mana,
+		burning,
+		slowed,
+		poisoned,
+		venom,
+		carried,
+		shards,
+		elapsed,
+		memory,
+		floors,
+	};
+}
+
+/** Builds the floors of a trip, or null as soon as one of them cannot be as the save says. */
+function build(
+	seed: number,
+	progress: Progress,
+	{ floor: here, floors, memory, room, ...hero }: SavedTrip,
+): Map<number, WalkedFloor> | null {
+	let walked = new Map<number, WalkedFloor>();
+	for (let saved of floors) {
+		let { day, floor } = saved;
+		if (floor < 1 || floor > progress.deepest || day > progress.day) return null;
+		let rooms = newFloor({ memory, progress, seed }, saved);
+		if (saved.isQuiet === true) leaveQuiet(rooms);
+		for (let changes of saved.rooms) {
+			if (!isPossible(rooms[changes.id], changes)) return null;
+			change(rooms[changes.id]!, changes, floor);
+		}
+		walked.set(floor, { day, rooms });
+	}
+	let around = walked.get(here)?.rooms[room];
+	if (around === undefined || !isInside(around, hero) || !fits(around, hero)) return null;
+	return walked;
+}
+
+/**
+ * The floors of a saved trip as it left them, or null when the character could never be there: a floor
+ * nobody has reached, a room it does not have, or a place inside a wall.
+ */
+export function rebuildFloors(
+	seed: number,
+	progress: Progress,
+	trip: SavedTrip,
+): Map<number, WalkedFloor> | null {
+	let built = wrap(() => build(seed, progress, trip));
+	return isFailure(built) ? null : built.data;
+}

@@ -31,6 +31,16 @@ const KEPT: ReadonlySet<string | undefined> = new Set(["champion", "boss"]);
 /** The outbreak each floor was filled with, which clearing the floor ends. */
 const FILLED = new WeakMap<ReadonlyArray<Room>, string>();
 
+/** Whether a floor was filled by the outbreak that clearing it ends. */
+export function isOutbreakHere(rooms: ReadonlyArray<Room>): boolean {
+	return FILLED.has(rooms);
+}
+
+/** Leaves a floor out of its outbreak, as one walked before the outbreak came. */
+export function leaveQuiet(rooms: ReadonlyArray<Room>): void {
+	FILLED.delete(rooms);
+}
+
 /** The common species that can wait on a floor of this playthrough. */
 export function speciesIn(
 	seed: number,

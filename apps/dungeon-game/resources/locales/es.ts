@@ -557,10 +557,19 @@ export default {
 	menu: {
 		title: "Pausa",
 		resume: "Seguir jugando",
+		save: "Guardar partida",
+		saved: {
+			done: "Partida guardada.",
+			fight: "Terminá la pelea.",
+			busy: "Esperá un momento.",
+			failed: "El navegador no dejó.",
+		},
 		leave: "Volver al título",
 		leaveTitle: "¿Dejar este viaje?",
 		leaveNote:
-			"La partida se guarda cuando salís del dungeon. Vas a perder lo que encontraste y aprendiste en este viaje.",
+			"Todavía no guardaste en este viaje. Si te vas ahora, vas a perder lo que encontraste y aprendiste.",
+		leaveSaved:
+			"Vas a volver a la última vez que guardaste en este viaje. Lo que vino después se pierde.",
 		day: "Día",
 		deepest: "Piso máximo",
 		crystals: "Cristales",

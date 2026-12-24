@@ -38,6 +38,8 @@ export class Playthrough {
 	status: "loading" | "playing" | "failed" = "loading";
 	/** Whether the browser keeps a playthrough to continue. */
 	hasSave = false;
+	/** Whether the last save was made in the middle of a trip, which leaving the game goes back to. */
+	hasTrip = false;
 	/** What the character was last drawn wearing. */
 	#worn = "";
 	#page: Page;
@@ -94,26 +96,38 @@ export class Playthrough {
 			[this.artwork, this.wardrobe] = drawn.data;
 			this.#worn = JSON.stringify(outfitOf(next.progress.gear));
 			this.status = "playing";
+			this.#paintAhead();
 		}
 		void this.#page.update();
 	}
 
+	/** Asks for the stratum of a trip that goes on, so its floor is painted by the time the title is left. */
+	#paintAhead(): void {
+		let { floor, room } = this.engine;
+		if (room.world !== undefined) this.artwork?.stratumOf(room.world, floor);
+	}
+
 	/**
-	 * Writes the playthrough. A browser that keeps nothing leaves it lasting as long as the page, and
-	 * one whose only life ended, here or in another tab, stays erased.
+	 * Writes the playthrough, with the trip in progress on a floor, answering whether the browser kept it.
+	 * One that cannot be saved now leaves the save before it, and one whose only life ended stays erased.
 	 */
-	save(): void {
-		let { progress, seed } = this.engine;
-		if (!isAlive(progress.world)) return;
-		let stored = JSON.stringify({ version: SAVE_VERSION, seed, look: this.look, progress });
-		wrap(() => localStorage.setItem(SAVE_KEY, stored));
+	save(): boolean {
+		let { engine, look } = this;
+		let { progress, seed } = engine;
+		if (engine.unsavable !== null || !isAlive(progress.world)) return false;
+		let trip = engine.describeTrip();
+		let stored = JSON.stringify({ version: SAVE_VERSION, seed, look, progress, trip });
+		let isKept = isSuccess(wrap(() => localStorage.setItem(SAVE_KEY, stored)));
 		this.hasSave = true;
+		if (isKept) this.hasTrip = trip !== null;
+		return isKept;
 	}
 
 	/** Erases the playthrough the browser keeps. */
 	erase(): void {
 		wrap(() => localStorage.removeItem(SAVE_KEY));
 		this.hasSave = false;
+		this.hasTrip = false;
 	}
 
 	/** The playthrough the browser keeps, or null when there is none it can read or its only life ended. */

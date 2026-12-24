@@ -12,6 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Progress } from "~/app/services/game/types";
+import type { Saved } from "~/app/services/play/saving";
 import type { Arms, HeroPictures } from "~/resources/art/artwork";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
@@ -214,6 +215,8 @@ namespace PauseMenu {
 		optionsId: string;
 		/** The id of the journal, which opens over this menu too. */
 		journalId: string;
+		/** How the save the player asked for went, or null before they ask. */
+		saved?: Saved | null;
 		/** Whether the character is on a floor, whose map opens over this menu. */
 		hasMap: boolean;
 		/** The id of the spells, which open over this menu, or null while none is known. */
@@ -228,7 +231,7 @@ namespace PauseMenu {
 }
 
 /**
- * Shows the menu. Its choices keep one order: the character, the world, the options and the way out.
+ * Shows the menu. Its choices keep one order: the character, the world, the save, the options and the way out.
  * One with nothing to show leaves the rest as they were. The page listens to its bubbling
  * `click` events.
  */
@@ -248,6 +251,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 			arms,
 			pictures,
 			progress,
+			saved = null,
 			spellsId = null,
 			t,
 		} = handle.props;
@@ -336,6 +340,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										{lettersId === null ? null : (
 											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
 										)}
+										<Choice intent="save">{t("menu.save")}</Choice>
 										<Choice opens={optionsId}>
 											{t("options.title")}
 											{muted ? <Muted label={t("options.muted")} /> : null}
@@ -350,6 +355,20 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										)}
 									</Menu>
 								</div>
+								<p
+									role="status"
+									mix={css({
+										inlineSize: "0",
+										minInlineSize: "100%",
+										minBlockSize: "1lh",
+										boxSizing: "border-box",
+										margin: `${px(2)} 0 0`,
+										paddingInline: px(4),
+										color: INK.gold,
+									})}
+								>
+									{saved === null ? null : t(`menu.saved.${saved}`)}
+								</p>
 							</div>
 						</Panel>
 						<Panel>

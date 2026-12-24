@@ -164,13 +164,15 @@ function stagesOn(
 	return planMission(mission, { rooms, seed, species })?.stages ?? [];
 }
 
-/** Puts the first foes of the mission on its floor, when this is the one. */
+/** Puts the foes of the mission on its floor, when this is the one: the first, or the prey after some escapes. */
 export function placeMission(
 	seed: number,
 	progress: Progress,
 	at: { floor: number; rooms: Room[] },
+	escapes = 0,
 ): void {
-	let [stage] = stagesOn(seed, progress, at);
+	let stages = stagesOn(seed, progress, at);
+	let stage = stages[escapes % Math.max(1, stages.length)];
 	if (stage !== undefined) place(at.rooms, stage, at.floor);
 	let { mission } = progress.growth;
 	if (mission.state !== "taken" || mission.god !== "skadi" || mission.floor !== at.floor) return;

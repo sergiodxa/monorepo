@@ -8,9 +8,11 @@
 
 import type { Result } from "@sdxc/result";
 
-import { isFailure, wrap } from "@sdxc/result";
+import { isFailure, success, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
+
+import type { SavedTrip } from "./trip/save";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
@@ -25,6 +27,7 @@ import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
 import { SPELLS } from "./magic/spells";
 import { newMarket } from "./market";
+import { tripSchema } from "./trip/save";
 import { BAG_SIZES, EFFECTS, GODS, PARTS, RARITIES, SPECIES, UNIQUES, WEAPON_KINDS } from "./types";
 import { worldSchema } from "./world/save";
 
@@ -214,8 +217,14 @@ const SAVE = s.object({
 	}),
 });
 
+/** The trip in progress, for a playthrough saved on a floor. */
+const TRIP = s.object({ trip: s.defaulted(s.nullable(tripSchema(ITEM)), null) });
+
 /** A playthrough as it is saved. */
-export type Save = s.InferOutput<typeof SAVE>;
+export interface Save extends s.InferOutput<typeof SAVE> {
+	/** The trip in progress, or null when the character was out of the dungeon. */
+	trip: SavedTrip | null;
+}
 
 /** Any object of a save that has not been checked yet. */
 type Loose = Record<string, unknown>;
@@ -265,9 +274,15 @@ function modernizeGear(gear: unknown): unknown {
 	};
 }
 
-/** Reads a save the browser kept, which a person or another version may have changed. */
+/**
+ * Reads a save the browser kept, which a person or another version may have changed. A trip that cannot
+ * be read is left out, and the rest of the playthrough opens without it.
+ */
 export async function readSave(stored: string): Promise<Result<Save, Error>> {
 	let parsed = wrap(() => modernize(JSON.parse(stored)) as Loose);
 	if (isFailure(parsed)) return parsed;
-	return await validate(parsed.data, SAVE);
+	let read = await validate(parsed.data, SAVE);
+	if (isFailure(read)) return read;
+	let trip = await validate({ trip: parsed.data.trip } as Loose, TRIP);
+	return success({ ...read.data, trip: isFailure(trip) ? null : trip.data.trip });
 }

@@ -1,0 +1,170 @@
+/**
+ * What a save keeps of a trip in progress, and how it is validated: where the character is and how they
+ * are, and what each floor walked differs in from a new one, which the seed builds again when it is read.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import * as s from "remix/data-schema";
+
+import type { Trip } from "../growth/types";
+import type { Facing, FoeSpecies, Item, Vector } from "../types";
+
+import { CRYSTAL_VALUES } from "../balance";
+import { SPELLS } from "../magic/spells";
+import { SPECIES } from "../types";
+
+/** A foe that a new floor would not have where it is. It wakes up healthy, standing where it was. */
+export interface SavedFoe extends Vector {
+	id: number;
+	species: FoeSpecies;
+	strong: boolean;
+	rare: boolean;
+	might: number;
+	protection: number;
+	life: number;
+	isMission?: boolean | undefined;
+	isGiant?: boolean | undefined;
+	/** Whether it carries no shield, for a species that has one. */
+	isBare?: boolean | undefined;
+}
+
+/** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
+export interface RoomChanges {
+	id: number;
+	isVisited?: boolean | undefined;
+	/** The foes that fell, by their number, when the ones left are all of a new floor. */
+	gone?: number[] | undefined;
+	/** Every foe left, when some of them are not the ones of a new floor. */
+	foes?: SavedFoe[] | undefined;
+	crystals?: (Vector & { size: number })[] | undefined;
+	/** The items on the floor. */
+	loot?: (Vector & { item: Item })[] | undefined;
+	/** Whether its campfire was already used. */
+	isBurnt?: boolean | undefined;
+	/** Whether its chest is open, and whoever fell there searched. */
+	isOpen?: boolean | undefined;
+	isSearched?: boolean | undefined;
+}
+
+/** A floor walked on the trip, as it was left. */
+export interface SavedFloor {
+	floor: number;
+	/** The day it was first walked, which decides who waited in it. */
+	day: number;
+	/** Whether the outbreak of today came after it was walked, so clearing it ends nothing. */
+	isQuiet?: boolean | undefined;
+	rooms: RoomChanges[];
+}
+
+/** A trip in progress. */
+export interface SavedTrip extends Vector {
+	floor: number;
+	room: number;
+	facing: Facing;
+	wounds: number;
+	stamina: number;
+	mana: number;
+	/** Seconds left of each ailment, and the stamina the poison takes each second. */
+	burning: number;
+	slowed: number;
+	poisoned: number;
+	venom: number;
+	/** The value of the crystals in the bag, and how many they are. */
+	carried: number;
+	shards: number;
+	/** Seconds since it began. */
+	elapsed: number;
+	/** What the growth remembers of it. */
+	memory: Trip;
+	floors: SavedFloor[];
+}
+
+/** A number that counts something, from 0 up. */
+const AMOUNT = s.number().refine((value) => value >= 0, "Never less than nothing");
+
+/** A number of a room, a floor or a day. */
+const WHOLE = AMOUNT.refine(Number.isInteger, "Always whole");
+
+/** A flag that is only written when it is needed. */
+const FLAG = s.optional(s.boolean());
+
+const FOE = s.object({
+	id: WHOLE,
+	species: s.enum_(SPECIES),
+	x: s.number(),
+	y: s.number(),
+	strong: s.boolean(),
+	rare: s.boolean(),
+	might: AMOUNT,
+	protection: AMOUNT,
+	life: AMOUNT,
+	isMission: FLAG,
+	isGiant: FLAG,
+	isBare: FLAG,
+});
+
+const CRYSTAL = s.object({
+	x: s.number(),
+	y: s.number(),
+	size: WHOLE.refine((size) => size < CRYSTAL_VALUES.length, "Not the size of a crystal"),
+});
+
+const MEMORY = s.object({
+	floor: WHOLE,
+	fight: s.nullable(
+		s.object({ isTouched: s.boolean(), basics: s.number(), usedMore: s.boolean() }),
+	),
+	attempt: s.nullable(
+		s
+			.object({
+				left: WHOLE,
+				escapes: WHOLE,
+				spells: s.optional(s.array(s.enum_(SPELLS))),
+				cast: s.optional(s.number()),
+			})
+			.transform(({ cast, escapes, left, spells }) => ({
+				left,
+				escapes,
+				...(spells === undefined ? {} : { spells }),
+				...(cast === undefined ? {} : { cast }),
+			})),
+	),
+	isFlameSpent: s.boolean(),
+});
+
+/** A trip in a save, with items in the shape the rest of the save gives them. */
+export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, SavedTrip> {
+	let loot = s.object({ x: s.number(), y: s.number(), item });
+	let room = s.object({
+		id: WHOLE,
+		isVisited: FLAG,
+		gone: s.optional(s.array(s.number())),
+		foes: s.optional(s.array(FOE)),
+		crystals: s.optional(s.array(CRYSTAL)),
+		loot: s.optional(s.array(loot)),
+		isBurnt: FLAG,
+		isOpen: FLAG,
+		isSearched: FLAG,
+	});
+	return s.object({
+		floor: WHOLE,
+		room: WHOLE,
+		x: s.number(),
+		y: s.number(),
+		facing: s.enum_(["down", "up", "left", "right"] as const),
+		wounds: AMOUNT,
+		stamina: AMOUNT,
+		mana: AMOUNT,
+		burning: AMOUNT,
+		slowed: AMOUNT,
+		poisoned: AMOUNT,
+		venom: AMOUNT,
+		carried: AMOUNT,
+		shards: WHOLE,
+		elapsed: AMOUNT,
+		memory: MEMORY,
+		floors: s.array(s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, rooms: s.array(room) })),
+	});
+}

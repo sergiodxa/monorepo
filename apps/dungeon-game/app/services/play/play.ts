@@ -48,6 +48,7 @@ import { Renderer } from "./render/frame";
 import { follow } from "./render/settle";
 import { Rumble } from "./rumble";
 import { Run } from "./run";
+import { Saving } from "./saving";
 import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
 import { Settings } from "./settings";
@@ -95,6 +96,7 @@ export class Play {
 	readonly belongings = new Belongings(this);
 	readonly stash = new Stash(this);
 	readonly run = new Run(this);
+	readonly saving = new Saving(this);
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);
 	readonly tidings = new Tidings(this);

@@ -102,8 +102,10 @@ export class Entrance {
 		let saved = await playthrough.stored();
 		if (saved === null) return;
 		playthrough.hasSave = true;
+		playthrough.hasTrip = saved.trip !== null;
 		if (settings.options.learned === undefined && saved.progress.day > 1)
 			settings.remember(LESSONS);
-		this.#play.openPlaythrough(new Game(saved.seed, saved.progress), saved.look);
+		let { look, progress, seed, trip } = saved;
+		this.#play.openPlaythrough(new Game(seed, progress, { trip }), look);
 	}
 }

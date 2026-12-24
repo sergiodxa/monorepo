@@ -28,6 +28,11 @@ function isBlocked(room: Room, x: number, y: number, foe: boolean): boolean {
 	);
 }
 
+/** Whether the character's whole feet fit at a point of a room. */
+export function fits(room: Room, { x, y }: Vector): boolean {
+	return !isBlocked(room, x, y, false);
+}
+
 /**
  * Moves a figure by a distance, one axis at a time so it slides along what it touches. Answers
  * whether it met something solid.

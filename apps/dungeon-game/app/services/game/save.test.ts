@@ -24,6 +24,7 @@ import { readSave, SAVE_VERSION } from "./save";
 
 const SAVE: Save = {
 	version: SAVE_VERSION,
+	trip: null,
 	seed: 12,
 	look: { ...DEFAULT_LOOK, paint: "scarlet-gold" },
 	progress: {

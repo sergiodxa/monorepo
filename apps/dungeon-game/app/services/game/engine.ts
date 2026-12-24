@@ -30,6 +30,7 @@ import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
 import type { Landed } from "./strikes";
 import type { Spoken } from "./talk";
+import type { SavedTrip } from "./trip/save";
 import type {
 	Arrow,
 	BuildingId,
@@ -110,10 +111,15 @@ export { newProgress, NO_CONTROLS };
 /** How long the screen takes to move to the next room; the fight waits meanwhile. */
 export const TRAVEL_TIME = 0.32;
 
+/** What keeps a playthrough from being saved: a foe awake, or the character in the middle of something. */
+export type Unsavable = "fight" | "busy";
+
 /** How a playthrough opens. */
 export interface GameOptions {
 	/** Where the character is: rested by their bed, or before the altars to choose a god. */
 	from?: "bed" | "church";
+	/** The trip in progress when it was saved, which goes on. One that is not possible is over, and they wake at home. */
+	trip?: SavedTrip | null;
 }
 
 /** One playthrough, from the character's room down to the floor and back. */
@@ -191,7 +197,7 @@ export class Game {
 	constructor(
 		seed: number,
 		progress: Progress = newProgress(),
-		{ from = "bed" }: GameOptions = {},
+		{ from = "bed", trip = null }: GameOptions = {},
 	) {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
@@ -209,6 +215,19 @@ export class Game {
 		});
 		this.hero = createHero(bedsideOf(this.room), progress, this.#fitnessIn(CALM));
 		if (from === "church" || this.errand === "god") this.#ways.goInside("church");
+		else if (trip !== null) this.#ways.resume(trip);
+	}
+
+	/** Why the playthrough cannot be saved at this moment, or null when it can: nobody saves in mid-blow. */
+	get unsavable(): Unsavable | null {
+		if (this.place !== "floor") return null;
+		if (!this.isCalm) return "fight";
+		return this.hero.action.kind === "free" && this.encounter === null ? null : "busy";
+	}
+
+	/** The trip in progress as a save keeps it, or null outside the dungeon. */
+	describeTrip(): SavedTrip | null {
+		return this.place === "floor" ? this.#ways.describe() : null;
 	}
 
 	/** What the attributes, the weight of the armor, a foe's slowness and the place change right now. */

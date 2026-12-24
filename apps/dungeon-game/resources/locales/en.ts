@@ -554,10 +554,18 @@ export default {
 	menu: {
 		title: "Paused",
 		resume: "Keep playing",
+		save: "Save game",
+		saved: {
+			done: "Game saved.",
+			fight: "Finish the fight.",
+			busy: "Wait a moment.",
+			failed: "The browser refused.",
+		},
 		leave: "Back to the title",
 		leaveTitle: "Leave this trip?",
 		leaveNote:
-			"Your game is saved when you leave the dungeon. What you found and learned on this trip will be lost.",
+			"You have not saved on this trip yet. If you leave now, you lose what you found and learned.",
+		leaveSaved: "You will go back to your last save on this trip. What came after it is lost.",
 		day: "Day",
 		deepest: "Best floor",
 		crystals: "Crystals",

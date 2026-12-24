@@ -1,0 +1,295 @@
+/**
+ * A trip that is saved goes on as it was: the same place and the same things carried, foes that fell stay
+ * down and nothing used comes back. One that no longer makes sense ends at home.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import type { Progress, Room } from "../types";
+
+import { growthAt, readyProgress } from "../../../test/game";
+import { Game, NO_CONTROLS } from "../engine";
+import { createFoe } from "../floor";
+import { isAwake } from "../foes";
+import { plainArmor } from "../gear";
+import { tell } from "../growing";
+import { DEFAULT_LOOK } from "../look";
+import { readSave, SAVE_VERSION } from "../save";
+import { isOutbreakHere } from "../stirring";
+
+import type { SavedTrip } from "./save";
+
+/** A game whose character has just come down to a floor. */
+function goTo(floor: number, change: Partial<Progress> = {}, seed = 3): Game {
+	let game = new Game(seed, { ...readyProgress(), god: "tyr", growth: growthAt(9), ...change });
+	game.travelTo(floor);
+	return game;
+}
+
+/** What is written for a game, with its trip changed when a test asks for it. */
+function write(game: Game, change: (trip: SavedTrip) => unknown = (trip) => trip): string {
+	let { progress, seed } = game;
+	let trip = change(structuredClone(game.describeTrip()!));
+	return JSON.stringify({ version: SAVE_VERSION, seed, look: DEFAULT_LOOK, progress, trip });
+}
+
+/** The game that opens from what was written. */
+async function open(stored: string): Promise<Game> {
+	let read = await readSave(stored);
+	if (!isSuccess(read)) throw read.error;
+	let { progress, seed, trip } = read.data;
+	return new Game(seed, progress, { trip });
+}
+
+/** What the player can tell apart in the rooms of a floor. */
+function seen(rooms: Room[]) {
+	return rooms.map(({ crystals, fixtures, foes, visited, world }) => ({
+		visited,
+		foes: foes.map(({ id, isMission = false, rare, species, strong }) => ({
+			id,
+			species,
+			strong,
+			rare,
+			isMission,
+		})),
+		crystals: crystals.map(({ size, x, y }) => ({ size, x, y })),
+		fixtures: fixtures.map(({ isOpen = false, item = null, kind, x, y }) => ({
+			kind,
+			x,
+			y,
+			isOpen,
+			item,
+		})),
+		services: world?.fixtures.map(({ kind, used = false }) => ({ kind, used })),
+	}));
+}
+
+/** Puts the character on some free ground of a room, with nobody awake. */
+function standIn(game: Game, room: number): void {
+	game.current = room;
+	game.room.visited = true;
+	Object.assign(game.hero, { x: 160, y: 120 });
+}
+
+describe("a trip that goes on", () => {
+	test("keeps the place, the wounds, the bag and the time", async () => {
+		let game = goTo(3);
+		Object.assign(game.hero, { x: 100, y: 100, facing: "left", wounds: 1, stamina: 40 });
+		Object.assign(game.hero, { poisoned: 3, venom: 4 });
+		Object.assign(game, { carried: 37, shards: 5 });
+		game.magic.mana = 12;
+		game.trip = { ...game.trip, isFlameSpent: true };
+		let next = await open(write(game));
+
+		expect(next).toMatchObject({ place: "floor", floor: 3, current: 0, carried: 37, shards: 5 });
+		expect(next.hero).toMatchObject({ x: 100, y: 100, facing: "left", wounds: 1, stamina: 40 });
+		expect(next.hero).toMatchObject({ poisoned: 3, venom: 4 });
+		expect(next.magic.mana).toBe(12);
+		expect(next.trip).toEqual(game.trip);
+		expect(next.takeEvents().map(({ kind }) => kind)).toEqual(["arrived"]);
+	});
+
+	test.each([1, 3, 5, 9, 15, 16, 31, 45, 50, 75])("floor %i is as it was left", async (floor) => {
+		for (let seed = 1; seed <= 4; seed++) {
+			let game = goTo(floor, {}, seed);
+			for (let [index, room] of game.rooms.entries()) {
+				if (index % 2 === 1) room.foes = room.foes.slice(1);
+				if (index % 3 === 0) room.crystals.push({ x: 90, y: 100, size: 1, time: 3 });
+				room.visited = index < 3;
+				for (let one of room.fixtures) if (one.kind === "campfire") one.kind = "embers";
+				for (let one of room.fixtures) if (one.kind === "chest") one.isOpen = true;
+				for (let one of room.world?.fixtures ?? []) if (one.kind === "fallen") one.used = true;
+			}
+			game.room.visited = true;
+			let next = await open(write(game));
+
+			expect(next.place).toBe("floor");
+			expect(seen(next.rooms)).toEqual(seen(game.rooms));
+			expect(next.describeTrip()).toEqual(game.describeTrip());
+		}
+	});
+
+	test("remembers the floors above, and they start over on the next trip", async () => {
+		let game = goTo(1);
+		let foes = game.rooms.flatMap((room) => room.foes).length;
+		for (let room of game.rooms) room.foes = [];
+		game.travelTo(2);
+		let next = await open(write(game));
+		next.travelTo(1);
+		expect(next.rooms.flatMap((room) => room.foes)).toEqual([]);
+
+		next.travelTo(0);
+		expect(next.describeTrip()).toBeNull();
+		next.travelTo(1);
+		expect(next.rooms.flatMap((room) => room.foes)).toHaveLength(foes);
+	});
+
+	test("what was dropped waits at the character's feet until they walk away", async () => {
+		let game = goTo(1);
+		let boots = plainArmor("boots", "iron", "feet");
+		game.progress.bag.items = [boots];
+		game.dropItem("boots");
+		let next = await open(write(game));
+		for (let step = 0; step < 30; step++) next.step(NO_CONTROLS);
+
+		expect(next.progress.bag.items).toEqual([]);
+		expect(next.room.fixtures.find(({ kind }) => kind === "loot")?.item).toEqual(boots);
+	});
+
+	test("foes that were awake in another room are back at their posts, whole", async () => {
+		let game = goTo(1);
+		let index = game.rooms.findIndex((room) => room.foes.length > 0);
+		let posts = structuredClone(
+			game.rooms[index]!.foes.map(({ id, life, x, y }) => ({ id, life, x, y })),
+		);
+		for (let foe of game.rooms[index]!.foes) {
+			Object.assign(foe, { x: 90, y: 90, life: 0.5, action: { kind: "hunt", time: 1 } });
+		}
+		let next = await open(write(game));
+
+		expect(next.rooms[index]!.foes).toMatchObject(posts);
+		expect(next.rooms[index]!.foes.some(isAwake)).toBe(false);
+	});
+
+	test("a floor walked yesterday keeps its foes and its open chests", async () => {
+		let game = goTo(7);
+		let before = seen(game.rooms);
+		let chest = game.rooms.flatMap((room) => room.fixtures).find(({ kind }) => kind === "chest");
+		if (chest !== undefined) chest.isOpen = true;
+		game.progress.day++;
+		game.progress.opened = [];
+		let next = await open(write(game));
+
+		expect(seen(next.rooms).map(({ foes }) => foes)).toEqual(before.map(({ foes }) => foes));
+		expect(seen(next.rooms)).toEqual(seen(game.rooms));
+	});
+
+	test("an outbreak that came later neither fills the floor nor ends with it", async () => {
+		let game = goTo(4);
+		let stirring = { id: "late", floor: 4, since: 1, isKnown: false, isPosted: false };
+		game.progress.economy.stirrings = [{ ...stirring, kind: "outbreak", species: "bat" }];
+		let next = await open(write(game));
+
+		expect(next.progress.economy.stirrings).toHaveLength(1);
+		expect(seen(next.rooms)).toEqual(seen(game.rooms));
+		expect(isOutbreakHere(next.rooms)).toBe(false);
+	});
+
+	test("the dead stay dead in a small save", () => {
+		let game = goTo(20);
+		for (let room of game.rooms) room.foes = room.foes.slice(1);
+
+		expect(JSON.stringify(game.describeTrip()).length).toBeLessThan(2000);
+	});
+});
+
+describe("a mission halfway", () => {
+	/** A game on the floor of a mission already accepted. */
+	function onMission(god: "neith" | "tyr"): Game {
+		let progress = readyProgress();
+		progress.growth.mission = { state: "taken", tries: 0, god, floor: 4 };
+		return goTo(4, { god, deepest: 4, growth: progress.growth });
+	}
+
+	/** The rooms with somebody of the mission in them. */
+	function dens({ rooms }: Game): number[] {
+		return rooms.flatMap(({ foes, id }) =>
+			foes.some((foe) => foe.isMission === true) ? [id] : [],
+		);
+	}
+
+	test("the prey waits in the hiding place it ran to, at the end of the same tracks", async () => {
+		let game = onMission("neith");
+		let [first] = dens(game);
+		tell(game, { kind: "tracked" });
+		tell(game, { kind: "escaped" });
+		expect(dens(game)).not.toEqual([first]);
+		let next = await open(write(game));
+
+		expect(dens(next)).toEqual(dens(game));
+		expect(next.tracks).toEqual(game.tracks);
+		expect(next.trip.attempt).toEqual({ left: 1, escapes: 1 });
+		expect(seen(next.rooms)).toEqual(seen(game.rooms));
+	});
+
+	test("the champion of a mission that was lost keeps its strength", async () => {
+		let game = onMission("tyr");
+		let champion = game.rooms.flatMap(({ foes }) => foes).find(({ isMission }) => isMission)!;
+		tell(game, { kind: "fight", isMission: true });
+		tell(game, { kind: "fled", isMission: true });
+		expect(game.progress.growth.mission.state).toBe("open");
+		let next = await open(write(game));
+		let [found] = next.rooms
+			.flatMap(({ foes }) => foes)
+			.filter(({ might }) => might === champion.might);
+
+		expect(found).toMatchObject({ species: champion.species, armor: champion.armor });
+	});
+});
+
+describe("a trip that cannot be", () => {
+	test.each<[string, (trip: SavedTrip) => unknown]>([
+		["a room the floor does not have", (trip) => ({ ...trip, room: 99 })],
+		["a floor that was never walked", (trip) => ({ ...trip, floor: 2 })],
+		[
+			"a floor nobody reached",
+			(trip) => ({ ...trip, floor: 9, floors: [{ floor: 9, day: 1, rooms: [] }] }),
+		],
+		["a place inside a wall", (trip) => ({ ...trip, x: 4, y: 4 })],
+		["a place out of the room", (trip) => ({ ...trip, x: -900, y: 116 })],
+		[
+			"loot out of its room",
+			(trip) => ({
+				...trip,
+				floors: [{ floor: 1, day: 1, rooms: [{ id: 0, crystals: [{ x: 9999, y: 0, size: 0 }] }] }],
+			}),
+		],
+		[
+			"a crystal of no size",
+			(trip) => ({
+				...trip,
+				floors: [{ floor: 1, day: 1, rooms: [{ id: 0, crystals: [{ x: 90, y: 90, size: 40 }] }] }],
+			}),
+		],
+		["a trip of another shape", () => ({ floor: "three" })],
+		["words", () => "somewhere"],
+	])("%s: the character wakes at home without what they carried", async (_, change) => {
+		let game = goTo(1, { coins: 40 });
+		game.carried = 50;
+		let next = await open(write(game, change));
+
+		expect(next).toMatchObject({ place: "home", floor: 0, carried: 0 });
+		expect(next.progress.coins).toBe(40);
+		expect(next.hero.action.kind).toBe("free");
+	});
+
+	test("a save from before trips were kept wakes at home", async () => {
+		let next = await open(write(goTo(1), () => undefined));
+
+		expect(next.place).toBe("home");
+	});
+});
+
+describe("the moment to save", () => {
+	test("is any in the town, and on a floor one without foes awake or a blow halfway", () => {
+		let game = new Game(3, { ...readyProgress(), god: "tyr" });
+		expect(game.unsavable).toBeNull();
+		game.travelTo(1);
+		expect(game.unsavable).toBeNull();
+
+		standIn(game, 1);
+		let foe = createFoe(1, "skeleton", { x: 60, y: 120 });
+		game.room.foes = [foe];
+		expect(game.unsavable).toBeNull();
+		game.alert();
+		expect(game.unsavable).toBe("fight");
+
+		game.room.foes = [];
+		game.hero.action = { kind: "drink", time: 0 };
+		expect(game.unsavable).toBe("busy");
+	});
+});
