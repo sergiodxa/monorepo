@@ -295,3 +295,13 @@ describe("HEAD requests", () => {
 		expect(head.headers.get("location")).toBe(get.headers.get("location"));
 	});
 });
+
+describe("request bodies", () => {
+	test("refuses one over the limit, ahead of the form it carries", async () => {
+		let response = await app.fetch(
+			crossOriginPost(routes.oauth.token.href(), { grant_type: "a".repeat(1024 * 1024) }),
+		);
+
+		expect(response.status).toBe(413);
+	});
+});

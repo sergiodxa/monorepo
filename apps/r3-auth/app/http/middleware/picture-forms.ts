@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware } from "remix/router";
+import type { Middleware, RequestContext } from "remix/router";
 
 import {
 	MaxFileSizeExceededError,
@@ -55,16 +55,29 @@ async function readForm(request: Request, field: string): Promise<FormData> {
 	}
 }
 
+/** The picture form a request submits, or nothing when it submits any other or carries no file. */
+function pictureFormOf(ctx: RequestContext) {
+	let isMultipart =
+		ctx.method === "POST" &&
+		ctx.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data");
+	return isMultipart ? PICTURE_FORMS.find(({ page }) => page.match(ctx.url)) : undefined;
+}
+
+/**
+ * Whether {@link pictureForms} reads this request. It stops at a size of its own and gives the
+ * person their form back, so any other limit leaves these to it.
+ */
+export function isPictureForm(ctx: RequestContext): boolean {
+	return pictureFormOf(ctx) !== undefined;
+}
+
 /**
  * Publishes the parsed form of a picture page before `formData()` runs, which then keeps it.
  * Every other request, and a plain form posted to the same pages, is left to that one.
  */
 export function pictureForms(): Middleware {
 	return async (ctx, next) => {
-		let isMultipart =
-			ctx.method === "POST" &&
-			ctx.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data");
-		let form = isMultipart && PICTURE_FORMS.find(({ page }) => page.match(ctx.url));
+		let form = pictureFormOf(ctx);
 
 		if (form) {
 			ctx.set(FormData, await readForm(ctx.request, form.field), { property: "formData" });

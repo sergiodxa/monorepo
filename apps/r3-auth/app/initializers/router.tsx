@@ -18,6 +18,7 @@ import billing from "@sdxc/billing/middleware";
 import { models } from "@sdxc/data-model/router";
 import { database } from "@sdxc/database-middleware";
 import getClientIP from "@sdxc/get-client-ip/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -45,7 +46,7 @@ import defaultHandler from "~/app/http/controllers/default-handler";
 import { audit } from "~/app/http/middleware/audit";
 import i18n from "~/app/http/middleware/i18n";
 import { mediaSafety } from "~/app/http/middleware/media-safety";
-import { pictureForms } from "~/app/http/middleware/picture-forms";
+import { isPictureForm, pictureForms } from "~/app/http/middleware/picture-forms";
 import { rateLimiters } from "~/app/http/middleware/rate-limiters";
 import { createSessionMiddleware } from "~/app/http/middleware/session";
 import { createVisitCookie, visit } from "~/app/http/middleware/visit";
@@ -68,6 +69,9 @@ import routes from "~/routes/web";
  * login at once, except the CSP report endpoint, which only logs what browsers send it.
  */
 const COP_BYPASS_PATTERNS = ["/oauth/{path...}", "/api/{path...}", "/oidc/logout", "/reports/csp"];
+
+/** Room for the longest form or token request here, and for a billing notice. */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -126,6 +130,10 @@ export function createWebRouter(options: WebRouterOptions) {
 			rollingCookie(visitCookie),
 			visit(visitCookie),
 			audit(),
+			/** `pictureForms()` keeps its own limit, which answers with the form instead of a refusal. */
+			bodyLimit({
+				maxBytes: (ctx) => (isPictureForm(ctx) ? Number.POSITIVE_INFINITY : MAX_BODY_BYTES),
+			}),
 			pictureForms(),
 			formData(),
 			methodOverride(),
