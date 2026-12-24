@@ -334,7 +334,7 @@ function blankWorld(kind: RoomKind, room: Room, { harshness, stratum }: Setting)
 /** A floor city: one wide room, with the stairs at both ends of its far wall. */
 function createCityFloor(setting: Setting): WorldRoom[] {
 	let { floor, seed } = setting;
-	let { buildings, fixtures, tiles } = createCity(seed, floor);
+	let { buildings, fixtures, tiles } = createCity(seed, floor, setting.world);
 	let room = { ...bare(0, { x: 0, y: 0, doors: {}, depth: 0 }, OPEN), tiles };
 	room.fixtures.push(
 		{ kind: "stairs-up", ...CITY_LANDINGS.up },
@@ -528,7 +528,7 @@ function furnish(shell: Shell, setting: Setting): WorldRoom[] {
 		own.shut = kind === "nest" || (kind === "combat" && floor >= ROOMS.shut.from && isShutting);
 		if (kind === "boss") own.boss = bossOf(setting);
 		if (kind !== "safe") return { ...room, world: own };
-		own.fixtures = safeFixtures(seed, floor, isCityHere);
+		own.fixtures = safeFixtures(seed, floor, { hasShrine: isCityHere, world });
 		return { ...room, tiles: furnishSafeZone(room.tiles), world: own };
 	});
 	if (isThreshold(floor)) guardDoor(rooms[end]!, world);

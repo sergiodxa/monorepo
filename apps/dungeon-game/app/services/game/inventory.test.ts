@@ -11,12 +11,13 @@ import type { Result } from "@sdxc/result";
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import { readyProgress } from "../../test/game";
+
 import type { ItemError } from "./inventory";
 import type { Item, Progress } from "./types";
 
 import { BAGS } from "./balance";
 import { chestSlots } from "./economy/home";
-import { newProgress } from "./engine";
 import { isBurdened, otherHand, plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import {
 	canEquip,
@@ -32,7 +33,7 @@ import { compareItems, createPart, HANDS } from "./items";
 
 /** A new character with some items in the bag. */
 function carrying(...items: Item[]): Progress {
-	let progress = newProgress();
+	let progress = readyProgress();
 	progress.bag.items = items;
 	return progress;
 }
@@ -218,7 +219,7 @@ describe("wearing", () => {
 
 describe("armor", () => {
 	test("is heavy from the second heavy piece", () => {
-		let { gear } = newProgress();
+		let { gear } = readyProgress();
 		let heavy = (["body", "head", "feet"] as const).map((slot) => {
 			gear[slot] = plainArmor(slot, "steel", slot);
 			return isBurdened(gear);
@@ -228,7 +229,7 @@ describe("armor", () => {
 	});
 
 	test("every piece adds what it stops, and counts for as much of what is left", () => {
-		let { gear } = newProgress();
+		let { gear } = readyProgress();
 		let alone = protectionOf(gear);
 		gear.head = { ...plainArmor("head", "leather", "head"), condition: 0 };
 		let both = protectionOf(gear);

@@ -17,6 +17,8 @@ import { POSES } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { snap } from "~/resources/art/sprite";
 
+import { grownBy } from "../foe-size";
+
 import type { Brush, Scene } from "./scene";
 import type { Tone } from "./studio";
 
@@ -92,8 +94,8 @@ export function toneOf({ action, burning, poisoned, slowed }: Foe): Tone | null 
 }
 
 /** How large a creature is drawn; a boss is already as large as it gets. */
-export function scaleOf({ species, strong }: Foe): number {
-	return strong && !isBoss(species) ? 1.25 : 1;
+export function scaleOf(foe: Foe): number {
+	return isBoss(foe.species) ? 1 : grownBy(foe);
 }
 
 /** Draws a creature with its shadow, trembling while it prepares an attack. */

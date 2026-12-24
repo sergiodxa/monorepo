@@ -9,19 +9,20 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, growthAt } from "../../test/game";
+import { goDown, goHome, growthAt, readyProgress, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { HomeStage, Stirring } from "./economy/state";
 import type { BuildingId, Controls, Progress, WeaponKind } from "./types";
 
 import { YARD } from "./balance";
+import { CHURCH_DOOR } from "./church";
 import { whoPrays } from "./economy/adventurers";
 import { HOMES, REST_MINUTES } from "./economy/balance";
 import { buyHome } from "./economy/home";
 import { HOME_STAGES, keep, newEconomy } from "./economy/state";
 import { rescueFee } from "./economy/travel";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { isWall, TILE } from "./floor";
 import { furnishFloor } from "./floors";
 import { plainWeapon } from "./gear";
@@ -36,7 +37,7 @@ function progressWith(
 	change: Partial<Progress> = {},
 	economy: Partial<Progress["economy"]> = {},
 ): Progress {
-	return { ...newProgress(), ...change, economy: { ...newEconomy(), ...economy } };
+	return { ...readyProgress(), ...change, economy: { ...newEconomy(), ...economy } };
 }
 
 /** The kinds of what happened since the last time. */
@@ -93,7 +94,7 @@ function stirring(change: Partial<Stirring>): Stirring {
 
 describe.each(["bank", "workshop"] as const)("the %s", (building) => {
 	test("opens on foot, holds the game at its counter, and lets the character out", () => {
-		let game = new Game(3);
+		let game = startGame(3);
 		goOut(game);
 		goIn(game, building);
 		expect(game).toMatchObject({ place: "interior", building, keeper: null });
@@ -129,7 +130,7 @@ test("whoever prays today is in the church instead of the streets, and back ther
 	game.people = [];
 	goIn(game, "church");
 	expect(namesIn(game)).toEqual(praying);
-	Object.assign(game.hero, { x: 160, y: 152 });
+	Object.assign(game.hero, { x: CHURCH_DOOR.x, y: CHURCH_DOOR.y - 8 });
 	use(game);
 	expect(game.place).toBe("town");
 	expect(namesIn(game)).toEqual(streets);
@@ -384,9 +385,9 @@ describe("the yard", () => {
 
 		expect(heard(game)).toContain("dummy");
 		expect(game.magic.mana).toBeLessThan(mana);
-		expect(game.progress.pending).toEqual(newProgress().pending);
+		expect(game.progress.pending).toEqual(readyProgress().pending);
 		expect(game.progress.magic.slots[0]!.uses).toBe(0);
-		expect(game.progress.growth.record).toEqual(newProgress().growth.record);
+		expect(game.progress.growth.record).toEqual(readyProgress().growth.record);
 
 		goIn(game, "guild");
 		expect(game.magic.mana).toBe(mana);

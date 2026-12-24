@@ -9,11 +9,11 @@
 import { isFailure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown } from "../../test/game";
+import { goDown, readyProgress } from "../../test/game";
 
 import { chestSlots } from "./economy/home";
 import { HOME_STAGES } from "./economy/state";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createHomeOf } from "./homes";
 import { capacityOf, moveItem } from "./inventory";
 import { createPart } from "./items";
@@ -22,7 +22,7 @@ import { HOME_SPOT } from "./start";
 
 /** A game inside a home, by its door. */
 function inside(stage: (typeof HOME_STAGES)[number]): Game {
-	let progress = newProgress();
+	let progress = readyProgress();
 	progress.economy.home = stage;
 	let game = new Game(3, progress);
 	game.rooms = [createHomeOf(stage)];

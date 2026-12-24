@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SpellId } from "../magic/spells";
 import type { Attributes } from "../progress";
 import type { GodId } from "../types";
 
@@ -86,18 +87,36 @@ export interface FightLog {
 	usedMore: boolean;
 }
 
+/** A mission in progress. */
+export interface Attempt {
+	/** The foes left to fall, or 1 while anything else is still to be done. */
+	left: number;
+	/** The hiding places the prey already left. */
+	escapes: number;
+	/** The different spells that already reached the group, when several have to. */
+	spells?: ReadonlyArray<SpellId>;
+	/** Whether part of the group that has to fall at once already did, and by which cast. */
+	cast?: number;
+}
+
 /** What the growth remembers of a trip, from the dungeon's entrance to the way out. */
 export interface Trip {
 	floor: number;
 	fight: FightLog | null;
-	/** The mission in progress: the foes left, and the hiding places the prey already left. */
-	attempt: { left: number; escapes: number } | null;
+	/** The mission in progress, once it has begun. */
+	attempt: Attempt | null;
 	/** Whether Last Flame already saved the character on this trip. */
 	isFlameSpent: boolean;
 }
 
 /** What a hit was made with. `fire` is what burns afterwards, and `returned` a foe's own attack. */
 export type Harm = "melee" | "bow" | "spell" | "fire" | "returned";
+
+/**
+ * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long
+ * one, and `woven` the spell that was not the same as the one before.
+ */
+export type StrikeMark = "heavy" | "fist" | "swift" | "combo" | "jump" | "woven";
 
 /** Something that happened in the dungeon, told by whoever runs the fight. */
 export type Happening =
@@ -106,11 +125,27 @@ export type Happening =
 	/** The foes of a room noticed the character; `isMission` when they are the mission's. */
 	| { kind: "fight"; isMission: boolean }
 	/** A hit of the character's reached a foe. `isUnseen` when it had not noticed them. */
-	| { kind: "struck"; with: Harm; near: number; isMission: boolean; isUnseen?: boolean }
+	| {
+			kind: "struck";
+			with: Harm;
+			near: number;
+			isMission: boolean;
+			isUnseen?: boolean;
+			marks?: ReadonlyArray<StrikeMark>;
+			/** The spell it was, when it was one. */
+			spell?: SpellId;
+	  }
 	/** A spell was cast. */
 	| { kind: "cast"; isBasic: boolean }
 	/** An attack reached the character; one roll that several pass through counts once. */
-	| { kind: "attacked"; result: "dodged" | "parried" | "blocked" | "stopped" | "wounded" }
+	| {
+			kind: "attacked";
+			result: "dodged" | "parried" | "blocked" | "stopped" | "wounded";
+			/** Whether the blessing of whoever holds their ground was on them. */
+			isFirm?: boolean;
+			/** Whether the weapon in hand fills both, and so can never parry. */
+			isTwoHanded?: boolean;
+	  }
 	/** A foe fell. `isUnseen` when the blow landed before it noticed. */
 	| {
 			kind: "felled";
@@ -119,6 +154,9 @@ export type Happening =
 			isBoss: boolean;
 			isUnseen: boolean;
 			isMission: boolean;
+			isSlowed?: boolean;
+			/** The cast it fell by, when a spell did it. */
+			cast?: number;
 			/** The wounds the character had. */
 			wounds: number;
 	  }
@@ -130,13 +168,26 @@ export type Happening =
 	| { kind: "escaped" }
 	/** The character found the first tracks of the prey. */
 	| { kind: "tracked" }
+	/** The character came into the room of what has to be stolen, or left the way in to cross the floor. */
+	| { kind: "ventured" }
+	/** The character took what had to be stolen, or reached the way down untouched. */
+	| { kind: "achieved" }
 	/** The character fell. */
 	| { kind: "fallen" }
 	/** The character left the dungeon on foot or with the stone. */
 	| { kind: "left" };
 
 /** Why a mission was lost. */
-export type MissionLoss = "fallen" | "fled" | "weapon" | "escaped" | "left";
+export type MissionLoss =
+	| "fallen"
+	| "fled"
+	| "weapon"
+	| "escaped"
+	| "left"
+	| "seen"
+	| "caught"
+	| "apart"
+	| "alike";
 
 /** What the page tells the player after something happened. */
 export type GrowthNews =
@@ -147,5 +198,9 @@ export type GrowthNews =
 	| { kind: "mission-lost"; god: GodId; reason: MissionLoss }
 	/** The prey went to its next hiding place, and has this many left after it. */
 	| { kind: "prey-moved"; left: number }
+	/** A wave fell, and the next one is coming, with this many after it. */
+	| { kind: "wave-fell"; left: number }
+	/** One more spell reached the group that has to meet several, with this many still to come. */
+	| { kind: "spell-met"; left: number }
 	/** A secret condition was met; the page only hints that something changed. */
 	| { kind: "stirred" };

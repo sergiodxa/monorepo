@@ -26,6 +26,7 @@ import { place, snap } from "~/resources/art/sprite";
 import type { Area } from "../hud-layout";
 
 import { BUBBLE, placeBubbles } from "../bubbles";
+import { grownBy } from "../foe-size";
 
 import type { Brush, Scene, Standing } from "./scene";
 
@@ -113,7 +114,7 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	let wrap = (moments: Picture[]) => {
 		if (heat <= 0 || isLarge) return;
 		let isBat = foe.species === "bat";
-		let size = (foe.strong ? 1.25 : 1) * (isBat ? 0.7 : 1) * (0.4 + 0.6 * heat);
+		let size = grownBy(foe) * (isBat ? 0.7 : 1) * (0.4 + 0.6 * heat);
 		let picture = moments[Math.floor(time * 9 + foe.id) % moments.length]!;
 		drawBody(brush, picture, snap(foe.x), snap(foe.y) + (isBat ? -4 : 2), size);
 	};
@@ -162,7 +163,7 @@ function drawFoe(brush: Brush, artwork: Artwork, foe: Foe, time: number): void {
 	let tremble = action.kind === "windup" ? snap(Math.sin(time * 70)) : 0;
 	let x = snap(foe.x) + tremble;
 	let y = snap(foe.y);
-	let size = foe.strong ? 1.25 : 1;
+	let size = grownBy(foe);
 	if (foe.species === "bat") {
 		let beat = Math.floor(time * 10 + foe.id) % 4;
 		castShadow(brush, foe.x, foe.y, size * 0.6);

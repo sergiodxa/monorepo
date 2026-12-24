@@ -7,7 +7,10 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Weave } from "../gods";
 import type { GodId, Vector } from "../types";
+
+import { HECATE } from "../balance";
 
 import type { PointerInput, Pointing } from "./aim";
 import type { Cast, SpellWorld } from "./field";
@@ -76,6 +79,8 @@ export interface SlotStatus {
 	cooling: number;
 	/** Whether there is mana for it. */
 	affordable: boolean;
+	/** Whether Hecate would make it stronger, for being another one than the last. */
+	isWoven: boolean;
 }
 
 /** The magic of one character. */
@@ -92,7 +97,11 @@ export class Magic {
 	readonly field: SpellField;
 	/** The spells known; the same object the playthrough saves. */
 	readonly progress: MagicProgress;
+	/** Seconds the page still shows that Hecate helped a spell. */
+	woven = 0;
 	#stats: MagicStats;
+	/** The spell cast last, which stays from room to room. */
+	#last: SpellId | null = null;
 	#cooldowns = new Map<SpellId, { left: number; length: number }>();
 	/** The spell whose button went down, until it leaves or is cancelled. */
 	#inHand: SpellInHand | null = null;
@@ -102,7 +111,7 @@ export class Magic {
 	#breath = 0;
 	#held: ReadonlyArray<boolean> = [];
 	/** A spell about to repeat by itself, as it was when it was cast. */
-	#echo: { known: KnownSpell; pointing: Pointing; time: number } | null = null;
+	#echo: { known: KnownSpell; pointing: Pointing; time: number; weave: Weave | null } | null = null;
 	/** A press waiting for the character to be free. */
 	#waiting: { slot: number; time: number } | null = null;
 
@@ -128,15 +137,25 @@ export class Magic {
 	status(slot: number): SlotStatus | null {
 		let known = this.progress.slots[slot] ?? null;
 		if (known === null) return null;
-		let { mana } = statsAt(known.spell, known.level);
+		let weave = this.#weaveOf(known.spell);
+		let mana = statsAt(known.spell, known.level).mana * (weave?.mana ?? 1);
 		let cooldown = this.#cooldowns.get(known.spell);
 		return {
 			known,
 			mana,
 			cooling: cooldown === undefined ? 0 : cooldown.left / cooldown.length,
 			affordable: this.mana >= mana,
+			isWoven: weave !== null,
 		};
 	}
+
+	/** What Hecate adds to a spell now: something to any but the last one, once there is a last one. */
+	#weaveOf(spell: SpellId): Weave | null {
+		return this.#last === null || this.#last === spell ? null : (this.#stats.weave ?? null);
+	}
+
+	/** How many spells were cast, which gives each its number. */
+	#casts = 0;
 
 	/** Fills the mana and ends every cooldown, as a night's sleep does. */
 	rest(stats: MagicStats): void {
@@ -171,10 +190,10 @@ export class Magic {
 		this.#stats = stats;
 		this.#recover(seconds);
 		if (this.#echo !== null && (this.#echo.time -= seconds) <= 0) {
-			let { known, pointing } = this.#echo;
+			let { known, pointing, weave } = this.#echo;
 			this.#echo = null;
 			world.emit({ kind: "echo", spell: known.spell, x: world.hero.x, y: world.hero.y });
-			this.#release(world, known, pointing);
+			this.#release(world, { known, weave }, pointing);
 		}
 		let pressed = input.spells.findIndex((held, slot) => held && this.#held[slot] !== true);
 		this.#held = [...input.spells];
@@ -193,6 +212,7 @@ export class Magic {
 		}
 		this.#casting = Math.max(0, this.#casting - seconds);
 		this.#breath = Math.max(0, this.#breath - seconds);
+		this.woven = Math.max(0, this.woven - seconds);
 		let resting = this.#breath === 0 && this.chant === null;
 		this.restore(resting ? this.#stats.recovery * seconds : 0);
 	}
@@ -291,28 +311,39 @@ export class Magic {
 		let { hero } = world;
 		let { level, spell } = known;
 		let { cooldown, mana } = statsAt(spell, level);
-		this.mana = Math.max(0, this.mana - mana);
+		let weave = this.#weaveOf(spell);
+		this.#casts++;
+		this.mana = Math.max(0, this.mana - mana * (weave?.mana ?? 1));
+		this.#last = spell;
+		if (weave !== null) this.woven = HECATE.shows;
 		this.#cooldowns.set(spell, { left: cooldown, length: cooldown });
 		this.#casting = CASTING.time;
 		this.#breath = MANA.delay;
-		world.emit({ kind: "cast", spell, x: hero.x, y: hero.y });
+		let isWoven = weave !== null;
+		world.emit({ kind: "cast", spell, x: hero.x, y: hero.y, ...(isWoven ? { isWoven } : {}) });
 		if (this.#stats.echo > 0 && world.random() < this.#stats.echo) {
-			this.#echo = { known: { ...known }, pointing, time: ECHO_DELAY };
+			this.#echo = { known: { ...known }, pointing, time: ECHO_DELAY, weave };
 		}
-		this.#release(world, known, pointing);
+		this.#release(world, { known, weave }, pointing);
 	}
 
 	/** Lets a spell out where the character aims. */
-	#release(world: SpellWorld, { level, spell }: KnownSpell, pointing: Pointing): void {
+	#release(
+		world: SpellWorld,
+		{ known: { level, spell }, weave }: { known: KnownSpell; weave: Weave | null },
+		pointing: Pointing,
+	): void {
 		let { hero, room } = world;
 		let { range } = SPELL_NUMBERS[spell];
 		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
 		this.direction = target.direction;
 		let cast: Cast = {
 			spell,
-			power: statsAt(spell, level).power * this.#stats.power,
+			power: statsAt(spell, level).power * this.#stats.power * (weave?.power ?? 1),
 			effects: effectsAt(spell, level),
 			reached: new Set(),
+			number: this.#casts,
+			...(weave === null ? {} : { isWoven: true }),
 		};
 		releaseSpell({ field: this.field, world, cast, target }, (amount) => this.restore(amount));
 	}

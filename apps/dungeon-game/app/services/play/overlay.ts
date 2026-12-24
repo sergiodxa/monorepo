@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Errand } from "~/app/services/game/beginning";
 import type { Speech } from "~/app/services/game/types";
 
 import type { Corner } from "./clearing";
@@ -16,6 +17,7 @@ import type { Use } from "./touch-view";
 
 import { clearCorner } from "./clearing";
 import { frontMenu } from "./focus";
+import { missionNow } from "./growth-words";
 import { promptText } from "./prompts";
 import { canShake } from "./rumble";
 import { isUpright, panelHeight } from "./touch";
@@ -36,10 +38,14 @@ export const THUMBS = { left: 150, right: 200 } as const;
 /** One moment of the page. */
 export interface Moment {
 	prompt: string | null;
+	/** What is left of the mission, while the character is in the middle of it. */
+	mission: string | null;
 	speech: Speech | null;
 	/** Whether the speech shows at the top, settled as it opens so it stays put until it closes. */
 	raised: boolean;
 	device: Device;
+	/** What a new character has to do next, while nobody talks and no screen is open. */
+	errand: Errand | null;
 	/** The control being taught. */
 	lesson: Lesson | null;
 	/** The corner for the line at the bottom; null while something moves through both. */
@@ -70,9 +76,11 @@ function isSame({ speech, ...one }: Moment, other: Moment): boolean {
 export class Overlay {
 	shown: Moment = {
 		prompt: null,
+		mission: null,
 		speech: null,
 		raised: false,
 		device: "keyboard",
+		errand: null,
 		lesson: null,
 		corner: "left",
 		silent: false,
@@ -109,7 +117,7 @@ export class Overlay {
 
 	/** Everything as it is now. */
 	#now(lesson: Lesson | null): Moment {
-		let { engine, input, pad, renderer, settings, sounds, t } = this.#play;
+		let { engine, input, pad, renderer, settings, sounds, status, t } = this.#play;
 		let { innerHeight, innerWidth } = window;
 		let isTouch = input.device === "touch";
 		let upright = isUpright(innerWidth, innerHeight);
@@ -118,9 +126,12 @@ export class Overlay {
 		let { speech } = engine;
 		return {
 			prompt: promptText(t, engine),
+			mission: missionNow(t, engine),
 			speech,
 			raised: speech !== null && (this.shown.speech === null ? isLow : this.shown.raised),
 			device: input.device,
+			errand:
+				status === "playing" && speech === null && frontMenu() === null ? engine.errand : null,
 			lesson,
 			corner: this.#cornerNow(),
 			silent: sounds.blocked && !settings.isSilenced,

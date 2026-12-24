@@ -26,6 +26,8 @@ import { GOD_STATUES, UNCARVED } from "./gods";
 import { heroFrames, heroPalette } from "./hero";
 import * as home from "./home";
 import * as items from "./item";
+import { GREAT } from "./nave/figure";
+import { GREAT_STATUES } from "./nave/statues";
 import { flip, ink } from "./sprite";
 
 /** Checks a grid's size and that its palette knows every key. */
@@ -134,10 +136,37 @@ test("every statue is whole and of one size, and each god has an outline of its 
 	expect(new Set(outlines).size).toBe(statues.length);
 });
 
-test("only Kagutsuchi burns", () => {
-	let burning = Object.entries(GOD_STATUES).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
+test("every great statue is twice as tall as the ones at home, whole, and with an outline of its own", () => {
+	let statues = Object.values(GREAT_STATUES);
 
-	expect(burning.map(([god]) => god)).toEqual(["kagutsuchi"]);
+	for (let { detail, grid, palette } of statues) {
+		expect(detail).toBe(2);
+		expectWhole(grid, palette, GREAT);
+	}
+	expect(GREAT.height).toBe(GOD_STATUES.tyr.grid.length * 2);
+	let outlines = statues.map(({ grid }) => grid.join("\n").replaceAll(/[^.\n]/g, "#"));
+	expect(new Set(outlines).size).toBe(statues.length);
+});
+
+test("the pedestal of each great statue has a gilded sign of its own", () => {
+	let signs = Object.values(GREAT_STATUES).map(({ grid }) =>
+		grid
+			.slice(107, 118)
+			.map((row) => row.slice(31, 57))
+			.join("\n"),
+	);
+
+	expect(signs.every((sign) => /[yz]/.test(sign))).toBe(true);
+	expect(new Set(signs).size).toBe(signs.length);
+});
+
+test.each([
+	["at home", GOD_STATUES],
+	["in the church", GREAT_STATUES],
+])("only Kagutsuchi and the torches of Hecate burn %s", (_, statues) => {
+	let burning = Object.entries(statues).filter(([, { grid }]) => /[wfrR]/.test(grid.join("")));
+
+	expect(burning.map(([god]) => god)).toEqual(["kagutsuchi", "hecate"]);
 });
 
 test("the flames of a foe on fire are whole and wide enough to wrap it", () => {

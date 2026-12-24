@@ -12,9 +12,17 @@ import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../services/game/engine";
 import type { SpellId } from "../services/game/magic/spells";
-import type { Controls, Foe, GameEvent, Hand, Vector, WeaponKind } from "../services/game/types";
+import type {
+	Controls,
+	Foe,
+	GameEvent,
+	GodId,
+	Hand,
+	Vector,
+	WeaponKind,
+} from "../services/game/types";
 
-import { FIXED_STEP, STAMINA_COST } from "../services/game/balance";
+import { FIXED_STEP, ILLAPA, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
 import { NO_CONTROLS } from "../services/game/engine";
 import { isClear, isInSight, sizeOf, TILE } from "../services/game/floor";
@@ -112,10 +120,30 @@ export type SkillName = keyof typeof SKILLS;
  */
 const ANSWER = { roll: 0.14, block: 0.2, walks: 0.5 } as const;
 
-/** The share of the attacks answered with a shield, more for whoever follows Tyr. */
-const BLOCKS = { tyr: 0.6, others: 0.3 } as const;
+/** The share of the attacks answered with a shield, for the followers of whoever rewards it or a roll. */
+const BLOCKS: Readonly<Partial<Record<GodId, number>>> = { tyr: 0.6, athena: 0.75, hermes: 0 };
 
-/** Seconds a follower of Kagutsuchi fights from afar before closing in. */
+/** The share of anyone else's. */
+const BLOCKS_OTHERS = 0.3;
+
+/** The gods of magic, whose followers keep away while they have mana. */
+const MAGES: ReadonlySet<GodId | null> = new Set<GodId>([
+	"kagutsuchi",
+	"skadi",
+	"illapa",
+	"hecate",
+]);
+
+/** The gods who reward the blows themselves, whose followers keep their spells for foes out of reach. */
+const BRAWLERS: ReadonlySet<GodId | null> = new Set<GodId>(["thor", "pollux"]);
+
+/** How near a foe has to be for them to prefer a blow, in pixels. */
+const BRAWLS = 60;
+
+/** The missions fought with magic, by their god. */
+const ORDEALS: ReadonlySet<GodId | null> = new Set<GodId>(["kagutsuchi", "illapa", "hecate"]);
+
+/** Seconds a follower of a god of magic fights from afar before closing in. */
 const KITES = 35;
 
 /** The seconds somebody spends trying to surprise the foes of a room. */
@@ -124,8 +152,11 @@ const STALKS = 12;
 /** How far behind a foe counts as out of its sight, as the cosine from its front. */
 const BACK = -0.4;
 
-/** The share of the openings used for a charged attack, more for whoever follows Kagutsuchi. */
-const CHARGES = { kagutsuchi: 0.6, others: 0.15 } as const;
+/** The share of the openings used for a charged attack, for the followers of whoever rewards it. */
+const CHARGES: Readonly<Partial<Record<GodId, number>>> = { kagutsuchi: 0.6, thor: 0.6 };
+
+/** The share of anyone else's. */
+const CHARGES_OTHERS = 0.15;
 
 /** How advanced a spell is, from 0. */
 function rankOf(spell: SpellId): number {
@@ -207,7 +238,7 @@ export class Player {
 	/** When the player stops trying to surprise anyone in this fight. */
 	#patience = 0;
 
-	/** When a follower of Kagutsuchi stops keeping away, and fights with the weapon between spells. */
+	/** When a follower of a god of magic stops keeping away, and fights with the weapon between spells. */
 	#distant = 0;
 
 	/** Seconds between deciding something and doing it. */
@@ -255,34 +286,81 @@ export class Player {
 		return this.#strike(target, distance);
 	}
 
-	/** Whether the foes are the ones Kagutsuchi wants beaten with magic alone. */
+	/** Whether the foes are the ones a god wants beaten with magic alone. */
 	get #isOrdeal(): boolean {
 		let { game } = this;
-		return game.progress.god === "kagutsuchi" && this.foes().some((foe) => foe.isMission === true);
+		return ORDEALS.has(game.progress.god) && this.foes().some((foe) => foe.isMission === true);
+	}
+
+	/** Whether the foes have to be beaten with the fists alone. */
+	get #isBout(): boolean {
+		return this.#isMissionOf("pollux");
+	}
+
+	/** Whether the foes have to fall together, for which only what jumps between them is worth casting. */
+	get #isCluster(): boolean {
+		return this.#isMissionOf("illapa");
+	}
+
+	/** Whether a spell would reach the whole group at once: lightning, with each of them near another. */
+	#isWhole(spell: SpellId): boolean {
+		let foes = this.foes();
+		let isNear = (one: Foe) =>
+			foes.some((other) => {
+				let far = Math.hypot(one.x - other.x, one.y - other.y);
+				return other !== one && far < ILLAPA.reach * 0.8;
+			});
+		return SPELLBOOK[spell].element === "lightning" && (foes.length < 2 || foes.every(isNear));
+	}
+
+	/** Whether Hecate still waits for a spell to reach the group of her mission. */
+	#isAsked(spell: SpellId): boolean {
+		let met = this.game.trip.attempt?.spells ?? [];
+		return this.#isMissionOf("hecate") && !met.includes(spell);
+	}
+
+	/** Whether the foes in sight are the mission of a god. */
+	#isMissionOf(god: GodId): boolean {
+		return this.game.progress.god === god && this.foes().some((foe) => foe.isMission === true);
+	}
+
+	/** What to do right now to avoid an attack on its way, or null while there is none, as it walks past. */
+	protected evade(): Partial<Controls> | null {
+		let danger = dangersOf(this.game).find(({ source }) => this.#answerTo(source) !== null);
+		if (danger === undefined || danger.left >= ANSWER.walks + this.#lag) return null;
+		return this.#avoid(danger, this.#answerTo(danger.source)!);
 	}
 
 	/**
 	 * Casts the most advanced spell that is ready and reaches a foe, holding its button through a chant.
-	 * Followers of Kagutsuchi keep their distance while mana is left; null leaves the turn to the weapon.
+	 * Followers of a god of magic keep their distance while mana is left; null leaves the turn to the weapon.
 	 */
 	#conjure(target: Foe, distance: number): Partial<Controls> | null {
 		let { hero, magic, progress, room } = this.game;
 		let aim = directionTo(hero, target);
 		if (magic.chant !== null) {
-			let { slot } = magic.chant;
-			return { aim, spells: magic.progress.slots.map((_, index) => index === slot) };
+			let { length, slot, time } = magic.chant;
+			let isOver = time >= length;
+			return { aim, spells: magic.progress.slots.map((_, index) => !isOver && index === slot) };
 		}
 		let known = magic.progress.slots.flatMap((_, slot) => {
 			let status = magic.status(slot);
 			return status === null ? [] : [{ slot, ...status }];
 		});
-		if (known.length === 0) return null;
-		let isMage = progress.god === "kagutsuchi";
+		if (known.length === 0 || this.#isBout) return null;
+		if (BRAWLERS.has(progress.god) && distance < BRAWLS) return null;
+		let isMage = MAGES.has(progress.god);
 		let isSeen = isInSight(room, hero, target);
 		let ready = known
 			.filter(({ affordable, cooling }) => affordable && cooling === 0)
 			.filter(({ known: { spell } }) => distance < SPELL_NUMBERS[spell].range * 0.85)
-			.sort((a, b) => rankOf(b.known.spell) - rankOf(a.known.spell));
+			.filter(({ known: { spell } }) => !this.#isCluster || this.#isWhole(spell))
+			.sort(
+				(a, b) =>
+					Number(this.#isAsked(b.known.spell)) - Number(this.#isAsked(a.known.spell)) ||
+					Number(b.isWoven) - Number(a.isWoven) ||
+					rankOf(b.known.spell) - rankOf(a.known.spell),
+			);
 		let [best] = ready;
 		if (best !== undefined && isSeen) {
 			let isDown = this.tick % 8 < 4;
@@ -292,7 +370,9 @@ export class Player {
 		let hasMana = known.some(({ affordable }) => affordable);
 		if (!hasMana && !this.#isOrdeal) return null;
 		if (distance < 80) return { move: this.#wayOut(target), run: hero.stamina > 50 };
-		let near = Math.max(...known.map(({ known: { spell } }) => SPELL_NUMBERS[spell].range * 0.8));
+		let asked = known.filter(({ known: { spell } }) => this.#isAsked(spell));
+		let useful = asked.length > 0 ? asked : known;
+		let near = Math.max(...useful.map(({ known: { spell } }) => SPELL_NUMBERS[spell].range * 0.8));
 		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
 	}
 
@@ -301,7 +381,7 @@ export class Player {
 		let known = this.#answers.get(source);
 		if (known !== undefined) return known;
 		let { god } = this.game.progress;
-		let blocks = this.#random.bool(god === "tyr" ? BLOCKS.tyr : BLOCKS.others);
+		let blocks = this.#random.bool((god === null ? null : BLOCKS[god]) ?? BLOCKS_OTHERS);
 		let kind: Answer["kind"] = blocks && this.#canBlock(source) ? "block" : "roll";
 		let at = Math.max(0.02, ANSWER[kind] + this.#random.float(-this.skill.error, this.skill.error));
 		let answer = this.#random.bool(this.skill.misses) ? null : { kind, at };
@@ -404,7 +484,8 @@ export class Player {
 		if (distance > reach || !isSeen) {
 			if (distance < 100 && this.time > this.#thinks && hero.stamina > 60) {
 				this.#thinks = this.time + 2;
-				let likes = progress.god === "kagutsuchi" ? CHARGES.kagutsuchi : CHARGES.others;
+				let { god } = progress;
+				let likes = (god === null ? null : CHARGES[god]) ?? CHARGES_OTHERS;
 				if (this.#random.bool(likes)) this.#charging = own;
 			}
 			let runs = isAwake(target) && distance > 90 && hero.stamina > 80;
@@ -421,7 +502,10 @@ export class Player {
 		return { move: to, [usesOther ? otherHand(own) : own]: isTap && looks };
 	}
 
-	/** Keeps away from a foe and shoots at it, drawing for as long as it is worth. */
+	/**
+	 * Keeps away from a foe and shoots at it, drawing for as long as it is worth. It walks with the string
+	 * drawn until nothing covers the foe, and out of a doorway unless the foe is already beside it.
+	 */
 	#shoot(target: Foe, distance: number): Partial<Controls> {
 		let { hero } = this.game;
 		let { chain } = hero;
@@ -430,9 +514,11 @@ export class Player {
 		if (hero.action.kind === "charge") {
 			let { full } = (BOW.chain[chain.right] ?? BOW.chain[0]!).time;
 			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : full);
-			return { aim, right: !(isEnough && isSeen) };
+			if (!isSeen) return { aim, move: this.#way(target), right: true };
+			return { aim, right: !isEnough };
 		}
-		if (!isSeen || distance > 170 || this.#isInDoorway) return { move: this.#way(target) };
+		let isLeaving = this.#isInDoorway && distance > 40;
+		if (!isSeen || distance > 170 || isLeaving) return { move: this.#way(target) };
 		if (distance < 50 && !this.#isOpen(target)) {
 			return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		}

@@ -15,6 +15,7 @@ import type { WorldFixture } from "./world/types";
 
 import { sicken } from "./ailing";
 import { DROPS, FIXED_STEP, HURT } from "./balance";
+import { register } from "./beginning";
 import { isShut } from "./floor";
 import { furnishFloor, keyOf } from "./floors";
 import { isBeaten } from "./foes";
@@ -200,12 +201,20 @@ function search(game: Game, fixture: WorldFixture): void {
 	game.emit("searched", fixture, { item });
 }
 
-/** Opens a counter of the town. The Guild first tells what it knows to whoever has earned its trust. */
+/**
+ * Opens a counter of the town. The Guild registers a new character before anything else, and later tells
+ * what it knows to whoever has earned its trust.
+ */
 export function openCounter(game: Game): void {
 	let { building, progress } = game;
 	if (building === null || building === "church") return;
 	if (building === "bank" || building === "workshop") {
 		game.visiting = building;
+		return;
+	}
+	if (building === "guild" && !progress.registered) {
+		game.welcome = register(progress, game.seed);
+		game.emit("registered", game.hero);
 		return;
 	}
 	let truth = building === "guild" ? nextTruth(progress.world, progress) : null;

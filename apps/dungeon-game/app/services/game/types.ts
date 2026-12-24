@@ -135,6 +135,10 @@ export interface Hero extends Vector {
 	held: number;
 	/** Seconds since the last roll something passed through, or null before the first. */
 	evaded: number | null;
+	/** Seconds the character has stood their ground, without walking or rolling. */
+	firm?: number;
+	/** Seconds left for the next hit to be the one Hermes makes stronger. */
+	primed?: number;
 }
 
 /** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
@@ -228,6 +232,8 @@ export interface Foe extends Vector {
 	walked: number;
 	/** Whether it belongs to the mission of the character's god. */
 	isMission?: boolean;
+	/** Whether it is far larger than the rest of its species, as the one Thor asks to be brought down. */
+	isGiant?: boolean;
 	/** Whether it is the dummy of the yard, which is hit without being hurt. */
 	isDummy?: boolean;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
@@ -284,10 +290,13 @@ export interface Fixture extends Vector {
 		| "dungeon"
 		| "counter"
 		| "altar"
+		| "high-altar"
 		| "chest"
 		| "loot";
 	/** The god an altar of the church is for. */
 	god?: GodId;
+	/** The side the statue of an altar looks to, across the aisle. */
+	faces?: "left" | "right";
 	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
 	item?: Item;
 	/** Whether a chest was already opened. */
@@ -653,8 +662,19 @@ export interface Belt {
 	selected: BeltItem;
 }
 
-/** The gods the character can choose from, in the order their altars stand in the church. */
-export const GODS = ["tyr", "neith", "kagutsuchi"] as const;
+/** The gods the character can choose from. New ones go at the end, since older playthroughs know the first ones. */
+export const GODS = [
+	"tyr",
+	"neith",
+	"kagutsuchi",
+	"athena",
+	"thor",
+	"hermes",
+	"pollux",
+	"skadi",
+	"illapa",
+	"hecate",
+] as const;
 
 /** One of the gods. */
 export type GodId = (typeof GODS)[number];
@@ -690,6 +710,8 @@ export interface JobLog {
 export interface Progress {
 	/** The god chosen in the church, for the whole playthrough; null until then. */
 	god: GodId | null;
+	/** Whether the Guild knows the character, which gives them their bag and opens the way down. */
+	registered: boolean;
 	/** How the town sees the character, from 0 to 100. */
 	reputation: number;
 	jobs: JobLog;
@@ -802,7 +824,17 @@ export interface GameEvent extends Vector {
 		| "heard"
 		| "morning"
 		| "contained"
-		| "dummy";
+		| "dummy"
+		| "barred"
+		| "beheld"
+		| "warded"
+		| "thundered"
+		| "primed"
+		| "swift"
+		| "flowed"
+		| "chilled"
+		| "stolen"
+		| "registered";
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */

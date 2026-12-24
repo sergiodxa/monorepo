@@ -7,7 +7,9 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { GameEvent } from "~/app/services/game/types";
+import type { GameEvent, GodId } from "~/app/services/game/types";
+
+import { LIGHTS } from "~/resources/art/ascension";
 
 /** A small square flying off something. */
 interface Bit {
@@ -57,6 +59,11 @@ const PRAYER: Burst = {
 	ring: "#f8e8a0",
 };
 
+/** The color of the favor of each god that shows in a fight. */
+const FAVORS = Object.fromEntries(
+	Object.entries(LIGHTS).map(([god, paints]) => [god, [...paints]]),
+) as Record<GodId, string[]>;
+
 const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	hit: { bits: { count: 9, paints: BONE, speed: 130 }, freeze: 0.06, shake: 1 },
 	stopped: { bits: { count: 6, paints: SPARK, speed: 110 }, freeze: 0.035 },
@@ -90,6 +97,24 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffc03c",
 	},
 	charged: { ring: "#d6f0ff" },
+	warded: { bits: { count: 8, paints: FAVORS.athena, speed: 80 }, ring: LIGHTS.athena[1] },
+	thundered: {
+		bits: { count: 16, paints: FAVORS.thor, speed: 150 },
+		ring: LIGHTS.thor[0],
+		freeze: 0.08,
+		shake: 2,
+	},
+	primed: { bits: { count: 8, paints: FAVORS.hermes, speed: 60, weight: -40 } },
+	swift: { bits: { count: 14, paints: FAVORS.hermes, speed: 160 }, ring: LIGHTS.hermes[1] },
+	flowed: {
+		bits: { count: 10, paints: FAVORS.pollux, speed: 45, weight: -110 },
+		ring: LIGHTS.pollux[1],
+	},
+	chilled: { bits: { count: 10, paints: FAVORS.skadi, speed: 120 } },
+	stolen: {
+		bits: { count: 24, paints: [...SPARK, LIGHTS.hermes[1]], speed: 70, weight: -60 },
+		ring: "#ffd35a",
+	},
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 

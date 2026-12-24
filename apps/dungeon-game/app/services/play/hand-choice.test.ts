@@ -10,8 +10,8 @@ import { expect, test } from "vitest";
 
 import type { Item, Progress } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
 import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
+import { startGame } from "~/app/test/game";
 
 import { handChoices, handOf } from "./hand-choice";
 import { translatorFor } from "./language";
@@ -20,7 +20,7 @@ const t = translatorFor("en");
 
 /** A character with a sword in the right hand and a shield in the left one, and an item in the bag. */
 function withItem(item: Item): Progress {
-	let { progress } = new Game(7);
+	let { progress } = startGame(7);
 	progress.gear.right = plainWeapon("sword", "iron", "long-sword");
 	progress.gear.left = plainShield("shield", "wood");
 	progress.bag.items = [item];

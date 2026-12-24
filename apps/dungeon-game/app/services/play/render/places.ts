@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Game } from "~/app/services/game/engine";
 import type { VisitId } from "~/app/services/game/homes";
 import type { BuildingId, Fixture, Person, Room, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
@@ -17,6 +18,7 @@ import type { Picture } from "~/resources/art/sprite";
 import type { WorldPicture } from "~/resources/art/strata/pictures";
 import type { StandPicture, TownPicture } from "~/resources/art/town/pictures";
 
+import { statueSpot } from "~/app/services/game/church";
 import { SCREEN, TILE } from "~/app/services/game/floor";
 import { createFoe } from "~/app/services/game/foes/create";
 import { keeperSpotOf, stageOf } from "~/app/services/game/homes";
@@ -61,8 +63,22 @@ const NOTHING: Partial<RoomPicture> & Pick<RoomPicture, "pillars"> & { world?: W
 	pillars: [],
 };
 
-/** How solid each thing of the town is now, while it changes. */
-const VEILS = new WeakMap<StandPicture, number>();
+/** How solid each thing that can hide somebody is now, while it changes. */
+const VEILS = new WeakMap<object, number>();
+
+/** How solid something is this frame: it turns see-through little by little while the character is behind it. */
+function veilOf(
+	thing: object,
+	hero: Vector,
+	{ foot, from, to }: Pick<StandPicture, "foot" | "from" | "to">,
+): number {
+	let hides =
+		hero.y < foot && hero.y - VEIL.covers > from.y && hero.x > from.x + 6 && hero.x < to.x - 6;
+	let solid = VEILS.get(thing) ?? 1;
+	solid += ((hides ? VEIL.alpha : 1) - solid) * VEIL.pace;
+	VEILS.set(thing, solid);
+	return solid;
+}
 
 /** A room in sight, and where its upper left corner is on the canvas. */
 export interface Sight extends Vector {
@@ -163,6 +179,13 @@ export function insideOf({ artwork, game }: Scene): Interior | null {
 	return game.place === "home" && stage !== "room" ? rooms[stage] : null;
 }
 
+/** The candles that burn now: the ones of a statue only do for the followers of its god. */
+export function burningCandles(inside: Interior | null, { progress }: Game): Interior["candles"] {
+	return (inside?.candles ?? []).filter(
+		({ god }) => god === undefined || (god !== null && god === progress.god),
+	);
+}
+
 /** The furniture of a building, each piece to be drawn at its turn, with its candles burning. */
 export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
 	let { artwork, game, time } = scene;
@@ -170,7 +193,7 @@ export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
 	if (inside === null) return [];
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
-	let { candles, flat, lanterns, standing, sunbeams } = inside;
+	let { flat, lanterns, standing, sunbeams } = inside;
 	let darkness = darknessAt(game.progress.time);
 	for (let tile of flat) sheet.draw(context, tile);
 	context.globalAlpha = Math.max(0, 1 - darkness * 3);
@@ -178,7 +201,7 @@ export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
 	context.globalAlpha = lampAt(darkness, LANTERN_TURN);
 	for (let at of lanterns) sheet.draw(context, { tile: "lantern-lit", ...at });
 	context.globalAlpha = 1;
-	let flames = candles.map(({ foot, x, y }) => ({
+	let flames = burningCandles(inside, game).map(({ foot, x, y }) => ({
 		y: foot,
 		draw: () => {
 			let tile = `candle-${Math.floor(time * 7 + x * 0.7) % CANDLE_FRAMES}`;
@@ -224,13 +247,9 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 				origin.y + from.y < height + MARGIN,
 		)
 		.map((stand) => {
-			let { foot, from, lit, moments, to } = stand;
+			let { foot, from, lit, moments } = stand;
 			let picture = moments?.[swayed] ?? stand.picture;
-			let hides =
-				hero.y < foot && hero.y - VEIL.covers > from.y && hero.x > from.x + 6 && hero.x < to.x - 6;
-			let solid = VEILS.get(stand) ?? 1;
-			solid += ((hides ? VEIL.alpha : 1) - solid) * VEIL.pace;
-			VEILS.set(stand, solid);
+			let solid = veilOf(stand, hero, stand);
 			return {
 				y: foot,
 				draw: () => {
@@ -323,7 +342,7 @@ function drawFixture(
 	let ways = world?.stratum.ways;
 	let stage = stageOf(game.room);
 	let { kind } = fixture;
-	if (kind === "door" || kind === "dungeon" || kind === "counter") return;
+	if (kind === "door" || kind === "dungeon" || kind === "counter" || kind === "high-altar") return;
 	if (kind === "bed" && stageOf(game.room) !== "room") return;
 	if (kind === "chest" && game.place === "home") return;
 	if (kind === "bag" || kind === "chest" || kind === "loot") {
@@ -334,7 +353,7 @@ function drawFixture(
 	let picture = {
 		bed: items.BED,
 		statue: artwork.homeStatues[stage][game.progress.god ?? "none"],
-		altar: statues[fixture.god ?? "none"],
+		altar: fixture.god === undefined ? statues.none : artwork.sideStatues[fixture.god],
 		"stairs-down": ways?.stairsDown ?? items.STAIRS_DOWN,
 		"stairs-up": ways?.stairsUp ?? items.STAIRS_UP,
 		passage: ways?.passage ?? items.PASSAGE,
@@ -344,7 +363,19 @@ function drawFixture(
 	if (kind === "statue") castShadow(brush, fixture.x, fixture.y);
 	let { height, width } = sizeOf(picture);
 	let lift = FLAT.has(fixture.kind) ? snap(height / 2) : height;
-	place(brush.context, picture, snap(fixture.x - width / 2), fixture.y - lift);
+	let { x, y } = kind === "altar" ? statueSpot(fixture) : fixture;
+	let from = { x: snap(x - width / 2), y: y - lift };
+	let { context } = brush;
+	context.save();
+	if (kind === "altar" && fixture.faces !== undefined) {
+		context.globalAlpha *= veilOf(fixture, game.hero, {
+			foot: y,
+			from,
+			to: { x: from.x + width, y },
+		});
+	}
+	place(context, picture, from.x, from.y);
+	context.restore();
 }
 
 /** The flames of the town's braziers, each over its bowl. */

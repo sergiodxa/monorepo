@@ -9,8 +9,9 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { AdventurerId } from "~/app/services/game/economy/state";
-import type { GrowthNews } from "~/app/services/game/growth/types";
-import type { Progress, Speech } from "~/app/services/game/types";
+import type { Game } from "~/app/services/game/engine";
+import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
+import type { GodId, Progress, Speech } from "~/app/services/game/types";
 
 import { missionStatus } from "~/app/services/game/growth/missions";
 
@@ -27,6 +28,10 @@ export function newsText(t: I18n["t"], news: GrowthNews): string | null {
 			return t(`growth.mission.${news.god}.won`);
 		case "prey-moved":
 			return t("growth.mission.neith.moved", { left: news.left });
+		case "wave-fell":
+			return t("growth.mission.wave", { left: news.left });
+		case "spell-met":
+			return t("growth.mission.hecate.met", { left: news.left });
 		case "mission-lost":
 			return lossText(t, news);
 		case "stirred":
@@ -34,20 +39,42 @@ export function newsText(t: I18n["t"], news: GrowthNews): string | null {
 	}
 }
 
-/** Why the mission was lost. Each god only has words for the ways their own mission can be lost. */
+/** The ways each mission can be lost, which are the ones its god has words for. */
+const LOSSES = {
+	tyr: ["fallen", "fled", "left"],
+	neith: ["fallen", "escaped", "left"],
+	kagutsuchi: ["fallen", "weapon", "fled", "left"],
+	athena: ["fallen", "fled", "left"],
+	thor: ["fallen", "fled", "left"],
+	hermes: ["fallen", "seen", "left"],
+	pollux: ["fallen", "weapon", "fled", "left"],
+	skadi: ["fallen", "caught", "left"],
+	illapa: ["fallen", "apart", "fled", "left"],
+	hecate: ["fallen", "alike", "fled", "left"],
+} as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
+
+/** The key of the words of every god for every way to lose their mission. */
+type LossKey = {
+	[God in GodId]: `growth.mission.${God}.lost.${(typeof LOSSES)[God][number]}`;
+}[GodId];
+
+/** Why the mission was lost, or that the character left it when its god has no words for the reason. */
 function lossText(
 	t: I18n["t"],
 	{ god, reason }: Extract<GrowthNews, { kind: "mission-lost" }>,
 ): string {
-	if (god === "neith") {
-		let known = reason === "escaped" || reason === "left" ? reason : ("fallen" as const);
-		return t(`growth.mission.neith.lost.${known}`);
-	}
-	if (god === "kagutsuchi") {
-		return t(`growth.mission.kagutsuchi.lost.${reason === "escaped" ? "fled" : reason}`);
-	}
-	let known = reason === "fallen" || reason === "left" ? reason : ("fled" as const);
-	return t(`growth.mission.tyr.lost.${known}`);
+	let known: ReadonlyArray<MissionLoss> = LOSSES[god];
+	let key = `growth.mission.${god}.lost.${known.includes(reason) ? reason : "left"}`;
+	return t(key as LossKey);
+}
+
+/** What is left of the mission in progress, for the corner of the screen; null while none has begun. */
+export function missionNow(
+	t: I18n["t"],
+	{ progress: { god }, trip: { attempt } }: Pick<Game, "progress" | "trip">,
+): string | null {
+	if (god === null || attempt === null) return null;
+	return t(`growth.mission.${god}.now`, { left: attempt.left });
 }
 
 /** The sound of each kind of news, with its volume. */
@@ -57,6 +84,8 @@ export const NEWS_SOUNDS: Readonly<Record<GrowthNews["kind"], readonly [SoundNam
 	"mission-won": ["commission", 0.6],
 	"mission-lost": ["refuse", 0.5],
 	"prey-moved": ["swing", 0.4],
+	"wave-fell": ["noticed", 0.6],
+	"spell-met": ["prayer", 0.4],
 	stirred: ["prayer", 0.35],
 };
 

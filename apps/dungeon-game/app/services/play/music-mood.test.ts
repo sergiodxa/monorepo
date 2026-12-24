@@ -8,12 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { Game } from "~/app/services/game/engine";
 import type { Foe, FoeSpecies } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
-import { Game } from "~/app/services/game/engine";
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
+import { startGame } from "~/app/test/game";
 
 import type { Scene } from "./music-mood";
 
@@ -26,7 +27,7 @@ const LAIR = { stratum: "forest", variant: false, x: 100, y: 100 } as const;
 
 /** A game in a place at an hour. */
 function gameIn(place: Game["place"], hour = 12): Game {
-	let game = new Game(7);
+	let game = startGame(7);
 	game.place = place;
 	game.progress.time = hour;
 	return game;

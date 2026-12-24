@@ -168,6 +168,7 @@ const SAVE = s.object({
 	}),
 	progress: s.object({
 		god: s.defaulted(s.nullable(s.enum_(GODS)), null),
+		registered: s.defaulted(s.boolean(), true),
 		reputation: s.defaulted(s.number(), REPUTATION.start),
 		jobs: s.defaulted(JOBS, noJobs),
 		day: s.number(),

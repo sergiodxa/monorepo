@@ -13,7 +13,7 @@ import type { FoeSpecies } from "../types";
 
 import { createFight } from "../../../test/foes";
 import { ScriptedPlayer } from "../../../test/scripted-player";
-import { SPECIES as NAMES } from "../types";
+import { GODS, SPECIES as NAMES } from "../types";
 
 import { BOSS_OF, isBoss } from "./bosses";
 import { bossPartyOf } from "./parties";
@@ -69,7 +69,7 @@ describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
 	});
 });
 
-test.each([null, "tyr", "neith", "kagutsuchi"])(
+test.each([null, ...GODS])(
 	"the one who went before can be beaten, and is the hardest, with %s as the god",
 	(god) => {
 		let last = play(["forerunner"], 75, god);

@@ -7,12 +7,19 @@
 
 import { describe, expect, it } from "vitest";
 
-import { newProgress } from "~/app/services/game/engine";
 import { plainArmor, plainWeapon } from "~/app/services/game/gear";
+import { readyProgress } from "~/app/test/game";
 
 import { metalOf, outfitOf } from "./outfit";
 
-const BARE = { ...newProgress().gear, head: null, body: null, feet: null, right: null, left: null };
+const BARE = {
+	...readyProgress().gear,
+	head: null,
+	body: null,
+	feet: null,
+	right: null,
+	left: null,
+};
 
 describe(outfitOf, () => {
 	it("leaves every slot without a piece bare", () => {

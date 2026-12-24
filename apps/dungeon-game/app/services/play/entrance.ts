@@ -83,7 +83,7 @@ export class Entrance {
 		let { notices, playthrough, run, settings } = this.#play;
 		let { seed, skips, world } = await run.create();
 		settings.remember(skips ? LESSONS : settings.teacher.learned);
-		this.#play.openPlaythrough(new Game(seed, newProgress({ world }), { from: "church" }), look);
+		this.#play.openPlaythrough(new Game(seed, newProgress({ world })), look);
 		playthrough.save();
 		this.enter();
 		notices.say(() => settings.t("notices.altars"));

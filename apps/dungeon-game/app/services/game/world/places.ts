@@ -10,7 +10,7 @@ import { createRandom } from "@sdxc/random";
 
 import type { Vector } from "../types";
 
-import type { CityBuilding, WorldFixture } from "./types";
+import type { CityBuilding, WorldFixture, WorldProgress } from "./types";
 
 import { LANDINGS, TILE } from "./geometry";
 import { godOfCity } from "./strata";
@@ -49,7 +49,11 @@ export const SAFE_TELLERS: ReadonlyArray<Vector> = [
 ];
 
 /** What a safe zone offers; a city seen while the dungeon was only caves offers its shrine there too. */
-export function safeFixtures(seed: number, floor: number, hasShrine: boolean): WorldFixture[] {
+export function safeFixtures(
+	seed: number,
+	floor: number,
+	{ hasShrine, world }: { hasShrine: boolean; world: Pick<WorldProgress, "gods"> },
+): WorldFixture[] {
 	let { carrier, merchant, repairer, shelter, shrine } = SAFE_SPOTS;
 	let fixtures: WorldFixture[] = [
 		{ kind: "merchant", ...merchant },
@@ -57,7 +61,7 @@ export function safeFixtures(seed: number, floor: number, hasShrine: boolean): W
 		{ kind: "carrier", ...carrier },
 		{ kind: "shelter", ...shelter },
 	];
-	if (hasShrine) fixtures.push({ kind: "shrine", god: godOfCity(seed, floor), ...shrine });
+	if (hasShrine) fixtures.push({ kind: "shrine", god: godOfCity(seed, floor, world), ...shrine });
 	return fixtures;
 }
 
@@ -111,6 +115,7 @@ export const CITY_TELLERS: ReadonlyArray<Vector> = [
 export function createCity(
 	seed: number,
 	floor: number,
+	world: Pick<WorldProgress, "gods">,
 ): { buildings: CityBuilding[]; fixtures: WorldFixture[]; tiles: string[] } {
 	let isMirrored = createRandom(seed).derive(`city-${floor}`).bool();
 	let { columns, rows } = CITY;
@@ -137,7 +142,7 @@ export function createCity(
 		let kind = SERVICES[id];
 		if (kind === null) continue;
 		let door = { x: (column + width / 2) * TILE, y: (row + depth) * TILE + 12 };
-		if (kind === "shrine") fixtures.push({ kind, god: godOfCity(seed, floor), ...door });
+		if (kind === "shrine") fixtures.push({ kind, god: godOfCity(seed, floor, world), ...door });
 		else fixtures.push({ kind, ...door });
 	}
 	return { buildings, fixtures, tiles };

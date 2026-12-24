@@ -25,6 +25,7 @@ import { follow, middleOf } from "../view";
 import type { Brush, Scene } from "./scene";
 
 import { drawAimed } from "./aim";
+import { drawPrimed, drawPrizeGlint, drawSights, drawWard, drawWoven, prizeOf } from "./favors";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
 import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
@@ -177,7 +178,11 @@ export class Renderer {
 		else drawDaylight(brush, scene, origin);
 		context.translate(origin.x, origin.y);
 		drawTrailGlint(brush, scene);
+		drawSights(brush, scene);
+		drawPrizeGlint(brush, scene);
 		drawFoeSigns(brush, scene);
+		drawPrimed(brush, scene);
+		drawWoven(brush, scene);
 		drawAimed(brush, scene);
 		drawHeroSigns(brush, scene);
 		context.translate(-origin.x, -origin.y);
@@ -239,8 +244,9 @@ export class Renderer {
 		if (inTown) standing.push(...flamesOf(brush, scene));
 		standing.push(...peopleOf(brush, scene), ...fixturesOf(brush, scene));
 		drawTrail(brush, scene);
+		drawWard(brush, scene);
 		drawCrystals(brush, scene);
-		standing.push(...foesOf(brush, scene), ...spellsOf(brush, scene));
+		standing.push(...foesOf(brush, scene), ...spellsOf(brush, scene), ...prizeOf(brush, scene));
 		standing.push({ y: game.hero.y, draw: () => drawHero(brush, scene) });
 		for (let { draw } of standing.sort((a, b) => a.y - b.y)) draw();
 		if (inTown) drawSmoke(brush, artwork.town(stageOf(game.room)), time);

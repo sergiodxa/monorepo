@@ -225,6 +225,7 @@ export class Soundscape {
 				this.#hush?.();
 				this.#hush = kind === "chanting" ? this.#player.play("chant", 0.5) : null;
 			}
+			if (event.isWoven === true) this.#play(["ready", 0.4]);
 			let sound = spellSound(event);
 			if (sound === null) continue;
 			let [name, volume] = sound;

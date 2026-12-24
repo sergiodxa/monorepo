@@ -13,8 +13,8 @@ import { css } from "remix/component";
 
 import type { GodId } from "~/app/services/game/types";
 
-import { GOD_ATTRIBUTES } from "~/app/services/game/gods";
-import { atMost } from "~/app/services/play/page";
+import { GOD_ATTRIBUTES, hardStartOf } from "~/app/services/game/gods";
+import { atMost, SIDEWAYS } from "~/app/services/play/page";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -53,10 +53,16 @@ namespace GodMenu {
 export function GodMenu(handle: Handle<GodMenu.Props>) {
 	return () => {
 		let { chosen, god, id, t } = handle.props;
+		let hard = chosen === null ? hardStartOf(god) : null;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`} describedby={`${id}-about`}>
 				<Panel>
-					<div mix={css({ inlineSize: atMost(236) })}>
+					<div
+						mix={css({
+							inlineSize: atMost(236),
+							[SIDEWAYS]: { inlineSize: atMost(360), "--columns": "1fr 1fr" },
+						})}
+					>
 						<Heading id={`${id}-title`}>{t(`gods.${god}.name`)}</Heading>
 						<div id={`${id}-about`}>
 							<p mix={css({ margin: `${px(2)} 0 ${px(6)}` })}>{t(`gods.${god}.who`)}</p>
@@ -64,6 +70,9 @@ export function GodMenu(handle: Handle<GodMenu.Props>) {
 								<Gift name={t("gods.grows")}>{t(`attributes.${GOD_ATTRIBUTES[god]}`)}</Gift>
 								<Gift name={t("gods.blessing")}>{t(`gods.${god}.blessing`)}</Gift>
 							</dl>
+							{hard === null ? null : (
+								<p mix={css({ margin: `${px(8)} 0 0` })}>{t(`gods.hard.${hard}`)}</p>
+							)}
 							<p mix={css({ margin: `${px(8)} 0 ${px(6)}`, color: INK.gold })}>
 								{chosen === null
 									? t("gods.forever")

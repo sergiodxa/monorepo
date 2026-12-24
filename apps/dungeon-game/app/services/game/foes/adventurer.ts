@@ -63,7 +63,12 @@ export const FALLEN: Species = {
 };
 
 /** The weapons the one who went before can master, each with its chain or its shots. */
-const WEAPON_MOVES: Partial<Record<WeaponKind, ReadonlyArray<Move>>> = {
+const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> = {
+	fists: chain(
+		2,
+		{ reach: 22, arc: 0.9, windup: 0.42, quick: 0.3, cost: 9, step: 120 },
+		{ power: 1.3, arc: 0.9, windup: 0.42 },
+	),
 	"long-sword": SWORD_CHAIN,
 	spear: chain(
 		3,
@@ -82,8 +87,8 @@ const WEAPON_MOVES: Partial<Record<WeaponKind, ReadonlyArray<Move>>> = {
 	),
 	hammer: chain(
 		2,
-		{ reach: 34, arc: 1.3, windup: 0.62, quick: 0.5, cost: 24, step: 90 },
-		{ power: 1.5, arc: Math.PI, windup: 0.66 },
+		{ reach: 36, arc: 1.3, windup: 0.54, quick: 0.42, cost: 20, step: 110 },
+		{ power: 1.5, arc: Math.PI, windup: 0.56 },
 	),
 	bow: [
 		{
@@ -210,27 +215,29 @@ const WHIRL: Move = {
 
 /** What someone who mastered the style of a god fights with. */
 interface Style {
-	weapon: WeaponKind;
-	element: keyof typeof SPELLS;
+	weapon: WeaponKind | "fists";
+	/** The elements they cast, the first one with its advanced spell before the others. */
+	elements: ReadonlyArray<keyof typeof SPELLS>;
 	/** Whether they carry a shield, which the ones who hold a weapon in both hands do not. */
 	shield: boolean;
 }
 
 /** The style of each god; one who worshipped none fights with the sword. */
 const STYLES: Readonly<Record<string, Style>> = {
-	tyr: { weapon: "long-sword", element: "lightning", shield: true },
-	athena: { weapon: "spear", element: "lightning", shield: true },
-	neith: { weapon: "bow", element: "ice", shield: false },
-	thor: { weapon: "hammer", element: "lightning", shield: false },
-	hermes: { weapon: "dagger", element: "lightning", shield: false },
-	pollux: { weapon: "cestus", element: "fire", shield: false },
-	kagutsuchi: { weapon: "long-sword", element: "fire", shield: false },
-	skadi: { weapon: "long-sword", element: "ice", shield: false },
-	illapa: { weapon: "long-sword", element: "lightning", shield: false },
+	tyr: { weapon: "long-sword", elements: ["lightning"], shield: true },
+	athena: { weapon: "spear", elements: ["lightning"], shield: true },
+	neith: { weapon: "bow", elements: ["ice"], shield: false },
+	thor: { weapon: "hammer", elements: ["lightning"], shield: false },
+	hermes: { weapon: "dagger", elements: ["lightning"], shield: false },
+	pollux: { weapon: "cestus", elements: ["fire"], shield: false },
+	kagutsuchi: { weapon: "long-sword", elements: ["fire"], shield: false },
+	skadi: { weapon: "long-sword", elements: ["ice"], shield: false },
+	illapa: { weapon: "long-sword", elements: ["lightning"], shield: false },
+	hecate: { weapon: "fists", elements: ["lightning", "ice", "fire"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */
-const CASTERS: ReadonlySet<string> = new Set(["kagutsuchi", "skadi", "illapa"]);
+const CASTERS: ReadonlySet<string> = new Set(["kagutsuchi", "skadi", "illapa", "hecate"]);
 
 /** How the one who went before fights, by the god the character chose. */
 export function styleOf(god: string | null): Style {
@@ -242,12 +249,17 @@ export function styleOf(god: string | null): Style {
  * know. A follower of a god of magic is one phase ahead in spells.
  */
 export function phasesOf(god: string | null): ReadonlyArray<Phase> {
-	let { element, weapon } = styleOf(god);
+	let { elements, weapon } = styleOf(god);
 	let hits = WEAPON_MOVES[weapon] ?? SWORD_CHAIN;
-	let [basic, advanced] = SPELLS[element];
+	let known = [0, 1].flatMap((rank) =>
+		elements.map((element, index): Move => {
+			let spell = SPELLS[element][rank]!;
+			return index === 0 ? spell : { ...spell, id: `${spell.id}-${element}` };
+		}),
+	);
 	let ahead = CASTERS.has(god ?? "") ? 1 : 0;
 	return [0, 1, 2].map((phase) => {
-		let spells = [basic, advanced].slice(0, phase + ahead);
+		let spells = known.slice(0, (phase + ahead) * elements.length);
 		let whirl = phase === 2 ? [WHIRL] : [];
 		return { manner: "duel", speed: 66 + phase * 5, moves: [...hits, ...spells, ...whirl] };
 	});

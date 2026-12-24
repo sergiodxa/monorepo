@@ -722,3 +722,39 @@ export const KAGUTSUCHI = {
 	perHundred: 0.2,
 	earns: 3,
 } as const;
+
+/**
+ * Athena's blessing on whoever holds their ground: the seconds without walking or rolling it takes, how
+ * much more the armor stops, the share of the stamina a block still costs, and the endurance each earns.
+ */
+export const ATHENA = { after: 0.35, armor: 1.4, guard: 0.6, earns: 8 } as const;
+
+/** Thor's blessing on a heavy hit: the seconds it leaves a foe stunned, and the strength it earns. */
+export const THOR = { stun: 1.5, earns: 14 } as const;
+
+/**
+ * Hermes's blessing on the first hit after rolling through an attack: the seconds there are to land it,
+ * and the power and the life it adds.
+ */
+export const HERMES = { time: 2.5, power: 0.7, bite: 0.6 } as const;
+
+/** Pollux's blessing on a long combo: the hits it takes, and the stamina and the endurance of each one after. */
+export const POLLUX = { from: 3, stamina: 9, earns: 8 } as const;
+
+/**
+ * Skadi's blessing against slowed foes: the power and the life each hit adds, and the seconds the ice of
+ * her followers slows a foe before the spell learns to do it for longer.
+ */
+export const SKADI = { power: 0.35, bite: 0.25, slow: 1.6 } as const;
+
+/**
+ * Illapa's blessing on lightning: the foes it jumps to from the one it strikes, how far, and the share of
+ * the power and of the life it keeps.
+ */
+export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;
+
+/**
+ * Hecate's blessing on a spell that is not the one cast before it: what it adds to its power, the share of
+ * its mana it saves, and the seconds the page shows it for.
+ */
+export const HECATE = { power: 0.35, saves: 0.15, shows: 0.7 } as const;

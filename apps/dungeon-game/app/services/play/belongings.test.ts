@@ -11,9 +11,9 @@ import { describe, expect, test, vi } from "vitest";
 
 import type { Item, Progress } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
 import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
+import { startGame } from "~/app/test/game";
 
 import type { Play } from "./play";
 
@@ -26,7 +26,7 @@ const { Stash } = await import("./stash");
 
 /** A page with only what these two need, and a character with some things in the bag. */
 function pageWith(items: Item[], engine: { place?: string; isCalm?: boolean } = {}) {
-	let progress: Progress = new Game(7).progress;
+	let progress: Progress = startGame(7).progress;
 	progress.bag.items = items;
 	let saved = vi.fn<() => void>();
 	let page = {

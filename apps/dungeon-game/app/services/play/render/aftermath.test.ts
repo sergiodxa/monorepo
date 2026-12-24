@@ -11,15 +11,15 @@ import { expect, test } from "vitest";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { FoeSpecies } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
 import { createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
+import { startGame } from "~/app/test/game";
 
 import { aftermathOf, BODY, LINE_TIME, noteSpells } from "./aftermath";
 
 /** A game with one foe in the room, already seen once. */
 function facing(species: FoeSpecies) {
-	let game = new Game(1);
+	let game = startGame(1);
 	let foe = createFoe(1, species, { x: 100, y: 100 });
 	game.room.foes = [foe];
 	aftermathOf({ game, time: 0 });

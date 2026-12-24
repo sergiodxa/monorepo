@@ -77,14 +77,17 @@ export function createHero(at: Vector, progress: Progress, effects: Effects): He
 }
 
 /**
- * What a new playthrough has: nothing yet. Its `world` says which dungeon it goes into and whether the
- * character has one life; without it, it is a normal one that nobody fell in before.
+ * What a new playthrough has: the armor worn, until a god and the Guild give the rest. Its `world` says
+ * which dungeon it goes into and whether the character has one life; without it, it is a normal one that
+ * nobody fell in before.
  */
 export function newProgress({
 	world = newWorld({ seed: 0, run: "" }),
 }: { world?: WorldProgress } = {}): Progress {
+	let worn = startingGear();
 	return {
 		god: null,
+		registered: false,
 		reputation: REPUTATION.start,
 		jobs: noJobs(),
 		day: 1,
@@ -93,8 +96,8 @@ export function newProgress({
 		pending: noAttributes(),
 		crystals: 0,
 		coins: 0,
-		gear: startingGear(),
-		belt: startingBelt(),
+		gear: { ...worn, right: null, left: null, body: { ...worn.body!, isGift: true } },
+		belt: { ...startingBelt(), potions: 0 },
 		bag: newBag(),
 		chest: newChest(),
 		bags: [],

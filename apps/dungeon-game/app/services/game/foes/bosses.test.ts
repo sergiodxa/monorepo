@@ -12,10 +12,11 @@ import type { Game } from "../engine";
 import type { Foe } from "../types";
 
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
+import { GODS } from "../types";
 
 import type { BossSpecies } from "./bosses";
 
-import { phasesOf } from "./adventurer";
+import { phasesOf, styleOf } from "./adventurer";
 import { BOSS_OF, BOSSES, isBoss } from "./bosses";
 import { mindOf } from "./mind";
 import { isBeaten, isTired, movesOf, phaseOf, signalOf } from "./state";
@@ -213,9 +214,9 @@ describe("the one who went before", () => {
 	});
 
 	test("fights in the style of the god the character chose", () => {
-		let last = ["tyr", "neith", "kagutsuchi"].map((god) => JSON.stringify(phasesOf(god)[2]));
+		let styles = GODS.map((god) => JSON.stringify([styleOf(god).shield, phasesOf(god)]));
 
-		expect(new Set(last).size).toBe(3);
+		expect(new Set(styles).size).toBe(GODS.length);
 	});
 });
 

@@ -10,7 +10,7 @@ import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { createFight, firstFoe, run, wound } from "../../test/foes";
-import { goDown } from "../../test/game";
+import { goDown, readyProgress, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { SkillId } from "./growth/skills";
@@ -18,7 +18,8 @@ import type { GrowthNews, UniqueSkill } from "./growth/types";
 import type { FoeSpecies, GodId, Progress } from "./types";
 
 import { EXPERIENCE, WOUNDS } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
+import { plainWeapon } from "./gear";
 import { FEATS, MISSION_SCORE, PREY } from "./growth/balance";
 import { newGrowth } from "./growth/layers";
 import { DEFAULT_LOOK } from "./look";
@@ -27,7 +28,7 @@ import { beltRoom } from "./trade";
 
 /** A playthrough whose god is ready to offer the mission. */
 function believer(god: GodId, deepest = 4): Progress {
-	let progress = { ...newProgress(), god, deepest, day: 1 };
+	let progress = { ...readyProgress(), god, deepest, day: 1 };
 	progress.attributes.strength = MISSION_SCORE;
 	progress.growth.record.feats[god] = FEATS[god];
 	return progress;
@@ -50,7 +51,7 @@ function newsOf(game: Game): GrowthNews["kind"][] {
 
 /** A game on the floor of a mission already accepted. */
 function onMission(god: GodId, floor = 4): Game {
-	let progress = { ...newProgress(), god, deepest: floor, visited: [floor] };
+	let progress = { ...readyProgress(), god, deepest: floor, visited: [floor] };
 	progress.growth.mission = { state: "taken", tries: 0, god, floor };
 	let game = new Game(11, progress);
 	goDown(game);
@@ -68,6 +69,26 @@ function skilled(
 	game.progress.growth.skills = skills.map((skill) => ({ skill, level: 2, deed: "secret" }));
 	return game;
 }
+
+describe("the feat of Týr", () => {
+	test.each([
+		["hammer", 1],
+		["cestus", 1],
+		["long-sword", 0],
+	] as const)("a blow dodged with a %s in hand adds %d", (weapon, count) => {
+		let game = createFight(["skeleton"], { awake: true });
+		if (weapon !== "long-sword") {
+			game.progress.gear.left = null;
+			game.progress.gear.right = plainWeapon("held", "steel", weapon);
+		}
+		game.step({ ...NO_CONTROLS, dodge: true, move: { x: 1, y: 0 } });
+		game.step({ ...NO_CONTROLS, move: { x: 1, y: 0 } });
+		let blow = { power: 10, direction: { x: -1, y: 0 } };
+		expect(game.strikeHero(blow)).toBe("dodged");
+		expect(game.strikeHero(blow)).toBe("dodged");
+		expect(game.progress.growth.record.feats.tyr).toBe(count);
+	});
+});
 
 describe("the statue", () => {
 	test("offers the mission after writing, and the game waits for the answer", () => {
@@ -104,7 +125,7 @@ describe("the statue", () => {
 	});
 
 	test("has nothing to say to who learned nothing", () => {
-		let game = new Game(3, { ...newProgress(), day: 1 });
+		let game = new Game(3, { ...readyProgress(), day: 1 });
 
 		expect(pray(game)).toContain("unmoved");
 		expect(game.prayer).toBeNull();
@@ -113,7 +134,7 @@ describe("the statue", () => {
 
 describe("the Guild's gate", () => {
 	test("opens once for each time the character steps on the closed stairs", () => {
-		let game = new Game(3, { ...newProgress(), deepest: 15 });
+		let game = new Game(3, { ...readyProgress(), deepest: 15 });
 		game.travelTo(15);
 		let floor = game.rooms.findIndex(({ fixtures }) =>
 			fixtures.some(({ kind }) => kind === "stairs-down"),
@@ -157,16 +178,16 @@ describe("the Guild's gate", () => {
 	}
 
 	test("keeps the second stratum closed to the first level", () => {
-		let game = descend(newProgress(), 15);
+		let game = descend(readyProgress(), 15);
 
 		expect(game.floor).toBe(15);
-		expect(game.gate).toEqual({ floor: 16, level: 2 });
+		expect(game.gate).toEqual({ kind: "level", floor: 16, level: 2 });
 		game.closeGate();
 		expect(game.isPaused).toBe(false);
 	});
 
 	test("opens it to the second level", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.growth.layers.push({ ...progress.attributes });
 		let game = descend(progress, 15);
 
@@ -273,7 +294,7 @@ describe("the skills", () => {
 	});
 
 	test("Spare Loop makes room for one more potion in the belt", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		let room = beltRoom(progress, "potion");
 		progress.growth.skills = [{ skill: "spare-loop", level: 2, deed: "fought" }];
 
@@ -282,7 +303,7 @@ describe("the skills", () => {
 });
 
 test("all experience goes through one factor", () => {
-	let game = new Game(1);
+	let game = startGame(1);
 	let { share } = EXPERIENCE;
 	try {
 		EXPERIENCE.share = 1;
@@ -302,8 +323,8 @@ test("a save from before growth starts at the first level, and a kept one reads 
 	expect(read.data.progress.growth).toMatchObject({ layers: [], skills: [] });
 
 	let progress = {
-		...newProgress(),
-		growth: { ...newGrowth(), layers: [newProgress().attributes] },
+		...readyProgress(),
+		growth: { ...newGrowth(), layers: [readyProgress().attributes] },
 	};
 	progress.growth.skills = [{ skill: "oath", level: 2, deed: "secret" }];
 	let stored = JSON.stringify({ version: SAVE_VERSION, seed: 9, look: DEFAULT_LOOK, progress });

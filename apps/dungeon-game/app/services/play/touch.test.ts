@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { Game } from "~/app/services/game/engine";
+import { startGame } from "~/app/test/game";
 
 import type { Spot, TouchControl } from "./touch";
 
@@ -34,7 +34,7 @@ function statusAt(width: number, height: number, density: number) {
 	let box = { width, height: height - (hold === "upright" ? panelHeight(width, height) : 0) };
 	let { hud } = fitGame(box, { density, hasFingers: true, phone: hold });
 	let rooms = Array.from({ length: 20 }, (_, id) => ({
-		...new Game(7).room,
+		...startGame(7).room,
 		id,
 		at: { x: id % 5, y: Math.floor(id / 5) },
 	}));
@@ -49,10 +49,11 @@ function layoutOf(
 	peaceful = false,
 	spells = [true, true, true],
 	density = 3,
+	hasBow = false,
 ) {
 	let status = statusAt(width, height, density);
 	let upright = isUpright(width, height);
-	return layTouch({ width, height, upright, peaceful, status, spells });
+	return layTouch({ width, height, upright, peaceful, status, spells, hasBow });
 }
 
 /** Fingers on a phone held sideways, with everything in its place. */
@@ -155,6 +156,63 @@ test("a finger holds a spell for as long as its chant needs", () => {
 	expect(pad.controls.spells).toEqual([false, true, false]);
 	pad.lift(1);
 	expect(pad.controls.spells).toEqual([false, false, false]);
+});
+
+describe("dragging from a button that aims", () => {
+	test("points away from it, however far and over any other button", () => {
+		let { at, pad } = phone();
+		let { x, y } = at("spell-2");
+		pad.press(1, at("spell-2"));
+		pad.consume();
+		expect(pad.controls).toMatchObject({ aim: { x: 0, y: 0 }, cancel: false });
+		pad.move(1, { x: x - 90, y });
+		expect(pad.controls).toMatchObject({
+			aim: { x: -1, y: 0 },
+			cancel: false,
+			spells: [false, true, false],
+		});
+		pad.move(1, at("dodge"));
+		expect(pad.controls).toMatchObject({ dodge: false, spells: [false, true, false] });
+		pad.lift(1);
+		expect(pad.controls).toMatchObject({ cancel: false, spells: [false, false, false] });
+	});
+
+	test("back on it cancels, until the next step has seen it", () => {
+		let { at, pad } = phone();
+		let { x, y } = at("spell-1");
+		pad.press(1, at("spell-1"));
+		pad.move(1, { x, y: y - 80 });
+		pad.move(1, { x, y: y - 4 });
+		pad.consume();
+		expect(pad.controls).toMatchObject({ aim: { x: 0, y: 0 }, cancel: true });
+		pad.lift(1);
+		expect(pad.controls).toMatchObject({ cancel: true, spells: [false, false, false] });
+		pad.consume();
+		expect(pad.controls.cancel).toBe(false);
+	});
+
+	test("a finger that trembles on the button is still a tap", () => {
+		let { at, pad } = phone();
+		let { radius, x, y } = at("spell-1");
+		pad.press(1, at("spell-1"));
+		pad.move(1, { x: x + radius + 4, y });
+		pad.move(1, { x, y });
+		expect(pad.controls).toMatchObject({ aim: { x: 0, y: 0 }, cancel: false });
+	});
+
+	test("aims the bow from the buttons of both hands, and nothing with another weapon", () => {
+		let aimed = (hasBow: boolean) => {
+			let layout = layoutOf(667, 375, false, undefined, 3, hasBow);
+			let pad = new TouchPad();
+			pad.arrange(layout);
+			let { x, y } = layout.buttons.get("attack")!;
+			pad.press(1, { x, y });
+			pad.move(1, { x: x - 200, y });
+			return pad.controls;
+		};
+		expect(aimed(true)).toMatchObject({ right: true, aim: { x: -1, y: 0 } });
+		expect(aimed(false).aim).toEqual({ x: 0, y: 0 });
+	});
 });
 
 test("a spell keeps its place when the ones before it are free", () => {

@@ -14,7 +14,7 @@ import { GODS } from "../types";
 
 import type { Grave, WorldProgress } from "./types";
 
-import { oldWorld } from "./memory";
+import { FIRST_GODS, oldWorld } from "./memory";
 import { FRAGMENTS, TRUTHS } from "./types";
 
 /** A grave, with an item in the shape the rest of the save gives it. */
@@ -52,6 +52,7 @@ export function worldSchema(item: s.Schema<unknown, Equipment>): s.Schema<unknow
 			run: s.string(),
 			hardcore: s.boolean(),
 			over: s.boolean(),
+			gods: s.defaulted(s.number(), FIRST_GODS),
 			cities: s.array(s.number()),
 			blessing: s.nullable(s.object({ god: s.enum_(GODS) })),
 			bosses: s.array(s.object({ floor: s.number(), day: s.number() })),

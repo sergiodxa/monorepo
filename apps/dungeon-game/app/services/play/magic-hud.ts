@@ -81,15 +81,19 @@ function shakeOf({ early }: MagicSigns, spell: SpellId): number {
 	return early?.spell === spell ? Math.round(Math.sin(early.time * 60)) : 0;
 }
 
+/** The edge of a slot being recited, of one that Hecate would make stronger, and of any other. */
+const EDGES = { chanting: "#ffe48a", woven: "#d88cf0", plain: "#1a1624" } as const;
+
 /** Draws a slot. Its wait is a shade that goes away from the top, and a chant lights its edge. */
 function drawSlot(
 	context: CanvasRenderingContext2D,
-	{ affordable, cooling, known }: SlotStatus,
+	{ affordable, cooling, isWoven, known }: SlotStatus,
 	{ isChanting, x, y }: { isChanting: boolean; x: number; y: number },
 ): void {
 	let { grid, palette } = SPELL_ICONS[known.spell];
 	let { size } = SLOT;
-	context.fillStyle = isChanting ? "#ffe48a" : "#1a1624";
+	let edge = isWoven && affordable && cooling === 0 ? EDGES.woven : EDGES.plain;
+	context.fillStyle = isChanting ? EDGES.chanting : edge;
 	context.fillRect(x, y, size, size);
 	context.fillStyle = "#2a2540";
 	context.fillRect(x + 1, y + 1, size - 2, size - 2);

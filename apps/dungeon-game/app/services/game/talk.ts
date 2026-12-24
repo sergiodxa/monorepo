@@ -26,7 +26,8 @@ const TELLERS: Readonly<Partial<Record<FragmentId, PersonId>>> = {
 /** What each person has said so far, which picks their next line. */
 export type Spoken = Map<PersonId, number>;
 
-/** Starts a talk: both look at each other, and the person says a legend or their next line. */
+/** Starts a talk: both look at each other, and the person says a legend, what they
+ * bring back or their next line. */
 export function speakTo(game: Game, person: Person, spoken: Spoken): void {
 	let { hero, progress } = game;
 	person.talking = true;

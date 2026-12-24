@@ -1,0 +1,63 @@
+/**
+ * What each god gives whoever chooses them: the weapon a playthrough begins with, and the spells of the
+ * ones who teach them. It is one table, so a god's whole gift is read and changed in one place.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SpellId } from "./magic/spells";
+import type { GodId, ShieldItem, WeaponItem } from "./types";
+
+import { plainShield, plainWeapon } from "./gear";
+
+/** The gift of a god. A weapon for both hands goes in the right one and leaves the left empty, and a god of spells may leave both. */
+export interface GodGift {
+	right: WeaponItem | ShieldItem | null;
+	left: WeaponItem | ShieldItem | null;
+	/** The first spells of the playthrough, in the order of the slots; none from a god who teaches none. */
+	spells: ReadonlyArray<SpellId>;
+}
+
+/** A piece given for free, which nobody buys, so choosing a god is never worth coins. */
+function gift<Piece extends ShieldItem | WeaponItem>(piece: Piece): Piece {
+	return { ...piece, isGift: true };
+}
+
+/** The gift of every god. The ids are the same for all, since a character only ever receives one gift. */
+export const GIFTS: Readonly<Record<GodId, GodGift>> = {
+	tyr: {
+		right: gift(plainWeapon("gift-right", "iron", "long-sword")),
+		left: gift(plainShield("gift-left", "wood")),
+		spells: [],
+	},
+	neith: { right: gift(plainWeapon("gift-right", "wood", "bow")), left: null, spells: [] },
+	kagutsuchi: {
+		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
+		left: gift(plainShield("gift-left", "wood")),
+		spells: ["fireball"],
+	},
+	athena: {
+		right: gift(plainWeapon("gift-right", "iron", "spear")),
+		left: gift(plainShield("gift-left", "wood")),
+		spells: [],
+	},
+	thor: { right: gift(plainWeapon("gift-right", "iron", "hammer")), left: null, spells: [] },
+	hermes: {
+		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		left: gift(plainWeapon("gift-left", "iron", "dagger")),
+		spells: [],
+	},
+	pollux: { right: gift(plainWeapon("gift-right", "leather", "cestus")), left: null, spells: [] },
+	skadi: {
+		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		left: null,
+		spells: ["shard"],
+	},
+	illapa: {
+		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
+		left: null,
+		spells: ["spark"],
+	},
+	hecate: { right: null, left: null, spells: ["fireball", "shard", "spark"] },
+};

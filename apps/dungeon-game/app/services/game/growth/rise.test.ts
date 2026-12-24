@@ -92,7 +92,18 @@ describe("the record", () => {
 				stronger: 1,
 				fought: 2,
 			},
-			feats: { tyr: 1, neith: 1, kagutsuchi: 1 },
+			feats: {
+				tyr: 1,
+				neith: 1,
+				kagutsuchi: 1,
+				athena: 0,
+				thor: 0,
+				hermes: 0,
+				pollux: 0,
+				skadi: 0,
+				illapa: 0,
+				hecate: 0,
+			},
 			fights: 1,
 			fled: 1,
 			isWhole: true,
@@ -137,6 +148,16 @@ describe("the record", () => {
 		}));
 		expect(tell(newGrowth(), parries, "tyr").news).toEqual([{ kind: "feat", god: "tyr" }]);
 		expect(tell(newGrowth(), parries, "neith").news).toEqual([]);
+	});
+
+	test("adds dodges with a two-handed weapon to the parries a playthrough already had", () => {
+		let growth = newGrowth();
+		growth.record.feats.tyr = FEATS.tyr - 2;
+		let parry: Happening = { kind: "attacked", result: "parried" };
+		let dodge: Happening = { kind: "attacked", result: "dodged", isTwoHanded: true };
+		let after = tell(growth, [parry, dodge], "tyr");
+		expect(after.growth.record.feats.tyr).toBe(FEATS.tyr);
+		expect(after.news).toEqual([{ kind: "feat", god: "tyr" }]);
 	});
 });
 

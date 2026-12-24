@@ -15,6 +15,8 @@ import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { aimedShot } from "~/app/services/game/weapons/bow";
 import { sizeOf, snap } from "~/resources/art/sprite";
 
+import { grownBy } from "../foe-size";
+
 import type { Brush, Scene } from "./scene";
 
 /** What is behind every light dot. */
@@ -100,7 +102,7 @@ function wallEdge({ half, radius, x, y }: NonNullable<AimedSpell["wall"]>): Vect
 
 /** Draws the corners around a foe, which close on it and open again. */
 function markFoe({ context }: Brush, foe: Foe, light: string, time: number): void {
-	let size = foe.strong ? 1.25 : 1;
+	let size = grownBy(foe);
 	let breath = Math.floor(time * 4) % 2;
 	let [half, height] = [CORNERS.half * size + breath, CORNERS.height * size + breath];
 	let { arm } = CORNERS;

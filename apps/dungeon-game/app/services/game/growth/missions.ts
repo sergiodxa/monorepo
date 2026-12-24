@@ -19,7 +19,20 @@ import { ATTRIBUTES } from "../progress";
 
 import type { GrowthProgress, MissionState } from "./types";
 
-import { CHAMPION, FEATS, MISSION_FLOORS, MISSION_SCORE, ORDEAL, PREY } from "./balance";
+import {
+	BOUT,
+	CHAMPION,
+	CLUSTER,
+	CROSSROADS,
+	FEATS,
+	GIANT,
+	MISSION_FLOORS,
+	MISSION_SCORE,
+	ORDEAL,
+	PREY,
+	SIEGE,
+	THEFT,
+} from "./balance";
 import { firstFloorOf, levelOf } from "./layers";
 
 /** Why something about a level could not be done. */
@@ -43,16 +56,30 @@ export const MISSIONS = {
 	tyr: "champion",
 	neith: "prey",
 	kagutsuchi: "ordeal",
+	athena: "siege",
+	thor: "giant",
+	hermes: "theft",
+	pollux: "bout",
+	skadi: "crossing",
+	illapa: "cluster",
+	hecate: "crossroads",
 } as const satisfies Record<GodId, string>;
 
 /** A kind of mission. */
 export type MissionKind = (typeof MISSIONS)[GodId];
 
-/** How many foes have to fall to win each kind. */
+/** How many foes have to fall to win each kind; 1 for the ones won some other way. */
 export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	champion: 1,
 	prey: 1,
 	ordeal: ORDEAL.foes,
+	siege: SIEGE.waves.reduce((sum, foes) => sum + foes, 0),
+	giant: 1,
+	theft: 1,
+	bout: BOUT.foes,
+	crossing: 1,
+	cluster: CLUSTER.foes,
+	crossroads: CROSSROADS.foes,
 };
 
 /** Where the character stands with their god's mission, for the statue and the menus. */
@@ -119,6 +146,10 @@ export interface MissionFoe extends Vector {
 	isStrong: boolean;
 	/** Drawn in the colors of a rare one, so the prey can be told apart. */
 	isRare: boolean;
+	/** Whether it is drawn far larger than any other. */
+	isGiant?: boolean;
+	/** Whether it carries no shield, for a group that one bolt has to fell. */
+	isBare?: boolean;
 	/** What multiplies the power, the protection and the life the floor gives it. */
 	might: number;
 	protection: number;
@@ -137,38 +168,61 @@ export interface MissionStage {
 	foes: MissionFoe[];
 	/** Empty for any mission but the prey's. */
 	tracks: Track[];
+	/** What has to be stolen from the foes, and where it lies. */
+	prize?: Vector;
 }
 
 /** Everything a mission puts on its floor. */
 export interface MissionPlan {
 	kind: MissionKind;
 	floor: number;
-	/** Where it happens; the prey has another one for each time it gets away. */
+	/**
+	 * Where it happens, one after another: the prey has one for each time it gets away, and a siege one for
+	 * each wave. A crossing has none, since it happens on the whole floor.
+	 */
 	stages: MissionStage[];
 }
+
+/** Species that walk, hide nowhere and carry no shield, from every stratum. */
+const UPRIGHT = [
+	"skeleton",
+	"goblin",
+	"drowned",
+	"imp",
+	"wight",
+	"ice-wolf",
+	"wolf",
+	"hunter",
+] as const;
 
 /**
  * The species that make a good duel or a good hunt, from every stratum. They are plain names, matched
  * against the ones that live on the floor, so a mission works with whoever is there.
  */
-const CASTING: Readonly<Record<"champion" | "prey", ReadonlyArray<string>>> = {
+const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
+	giant: ["golem", "treant", "wight", "crab", "guard", "drowned", "skeleton"],
+	theft: [...UPRIGHT],
+	cluster: [...UPRIGHT],
+	crossroads: [...UPRIGHT],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
 };
 
-/** The species of a mission's foe: a fitting one, or for an ordeal each of the floor's in turn. */
+/** The species of a mission's foe: a fitting one, or each of the floor's in turn when any will do. */
 function cast(kind: MissionKind, species: ReadonlyArray<FoeSpecies>, index: number): FoeSpecies {
 	let any = species[index % species.length] ?? "skeleton";
-	if (kind === "ordeal") return any;
-	let fitting = CASTING[kind].find((name) => species.some((one) => one === name));
+	let fitting = CASTING[kind]?.find((name) => species.some((one) => one === name));
 	return species.find((one) => one === fitting) ?? any;
 }
+
+/** The space that leaves every free tile of a room a spot, in pixels. */
+const TILE_GAP = 1;
 
 /** The size of a tile, and the space between two foes that wait together, in pixels. */
 const GRID = { tile: 16, space: 40 } as const;
 
 /** Free spots around the middle of a room, the closest first, each with space around it. */
-function spotsIn({ tiles }: Room, count: number): Vector[] {
+function spotsIn({ tiles }: Room, count: number, apart: number = GRID.space): Vector[] {
 	let middle = { x: (tiles[0]!.length * GRID.tile) / 2, y: (tiles.length * GRID.tile) / 2 + 20 };
 	let free = tiles.flatMap((row, y) =>
 		row.split("").flatMap((tile, x) => {
@@ -179,14 +233,34 @@ function spotsIn({ tiles }: Room, count: number): Vector[] {
 	);
 	let distance = (spot: Vector) => Math.hypot(spot.x - middle.x, spot.y - middle.y);
 	free.sort((a, b) => distance(a) - distance(b));
-	for (let space = GRID.space; ; space -= 4) {
+	for (let space = apart; ; space -= 4) {
 		let taken: Vector[] = [];
 		for (let spot of free) {
 			let isCrowded = taken.some((one) => Math.hypot(one.x - spot.x, one.y - spot.y) < space);
 			if (taken.length < count && !isCrowded) taken.push(spot);
 		}
-		if (taken.length === count || space <= 0) return taken;
+		if (taken.length === count || count === Infinity || space <= 0) return taken;
 	}
+}
+
+/** How far from the character a new wave comes in, in pixels. */
+const FAR = 76;
+
+/** Spots of a room for some foes to come in at, away from the character; the furthest ones when none is far. */
+export function spotsAwayFrom(room: Room, { x, y }: Vector, count: number): Vector[] {
+	let away = (spot: Vector) => Math.hypot(spot.x - x, spot.y - y);
+	let free = spotsIn(room, Infinity, TILE_GAP).sort((a, b) => away(a) - away(b));
+	let far = free.filter((spot) => away(spot) >= FAR);
+	let from = far.length >= count ? far : free.slice(-count * 3);
+	let chosen: Vector[] = [];
+	for (let space = GRID.space; chosen.length < count && space >= 0; space -= 8) {
+		chosen = [];
+		for (let spot of from) {
+			let isApart = chosen.every((one) => Math.hypot(one.x - spot.x, one.y - spot.y) >= space);
+			if (chosen.length < count && isApart) chosen.push(spot);
+		}
+	}
+	return chosen;
 }
 
 /**
@@ -216,19 +290,81 @@ export function tracksBetween(rooms: ReadonlyArray<Room>, from: number, to: numb
 	return [];
 }
 
-/** The foes of a mission in one of its rooms. */
-function foesOf(kind: MissionKind, room: Room, species: ReadonlyArray<FoeSpecies>): MissionFoe[] {
-	let stats = { champion: CHAMPION, prey: PREY, ordeal: ORDEAL }[kind];
-	let { life, might, protection } = stats;
-	return spotsIn(room, MISSION_FOES[kind]).map((spot, index) => ({
+/** What the foes of each mission multiply. */
+const STATS: Readonly<
+	Record<
+		Exclude<MissionKind, "crossing">,
+		{ readonly life: number; readonly might: number; readonly protection: number }
+	>
+> = {
+	champion: CHAMPION,
+	prey: PREY,
+	ordeal: ORDEAL,
+	siege: SIEGE,
+	giant: GIANT,
+	theft: THEFT,
+	bout: BOUT,
+	cluster: CLUSTER,
+	crossroads: CROSSROADS,
+};
+
+/** The missions whose first foe is a strong one. */
+const STRONG_FIRST: ReadonlySet<MissionKind> = new Set<MissionKind>([
+	"champion",
+	"prey",
+	"ordeal",
+	"giant",
+	"bout",
+]);
+
+/** The foes of a mission at some places of a room. */
+function foesAt(
+	kind: Exclude<MissionKind, "crossing">,
+	spots: ReadonlyArray<Vector>,
+	species: ReadonlyArray<FoeSpecies>,
+): MissionFoe[] {
+	let { life, might, protection } = STATS[kind];
+	return spots.map((spot, index) => ({
 		...spot,
 		species: cast(kind, species, index),
-		isStrong: index === 0,
+		isStrong: index === 0 && STRONG_FIRST.has(kind),
 		isRare: kind === "prey",
+		...(kind === "giant" ? { isGiant: true } : {}),
+		...(kind === "cluster" ? { isBare: true } : {}),
 		might,
 		protection,
 		life,
 	}));
+}
+
+/** The waves of a siege, each of them all over the room, and the last one behind a strong foe. */
+function wavesIn(room: Room, species: ReadonlyArray<FoeSpecies>): MissionStage[] {
+	let spots = spotsIn(room, Math.max(...SIEGE.waves), GRID.space * 2);
+	return SIEGE.waves.map((count, wave) => {
+		let foes = foesAt("siege", spots.slice(0, count), species);
+		let isLast = wave === SIEGE.waves.length - 1;
+		return {
+			room: room.id,
+			tracks: [],
+			foes: foes.map((foe, index) => ({ ...foe, isStrong: isLast && index === 0 })),
+		};
+	});
+}
+
+/** The prize in the middle of a room, and its guards around it. */
+function guardedIn(room: Room, species: ReadonlyArray<FoeSpecies>): MissionStage {
+	let [prize] = spotsIn(room, 1);
+	let away = (spot: Vector) => Math.hypot(spot.x - prize!.x, spot.y - prize!.y);
+	let around = spotsIn(room, Infinity, TILE_GAP).filter((spot) => away(spot) >= THEFT.around);
+	let spots: Vector[] = [];
+	for (let space = THEFT.around * 1.5; spots.length < THEFT.guards && space > 0; space -= 4) {
+		spots = [];
+		for (let spot of around) {
+			let isApart = spots.every(({ x, y }) => Math.hypot(x - spot.x, y - spot.y) >= space);
+			if (spots.length < THEFT.guards && isApart) spots.push(spot);
+		}
+	}
+	return { room: room.id, foes: foesAt("theft", spots, species), tracks: [], prize: prize! };
 }
 
 /**
@@ -248,12 +384,17 @@ export function planMission(
 	let { floor, god, tries } = mission;
 	let kind = MISSIONS[god];
 	let random = createRandom(seed).derive(`mission-${floor}-${tries}`);
+	if (kind === "crossing") return { kind, floor, stages: [] };
 	let places = hidingPlaces(rooms, random).slice(0, kind === "prey" ? PREY.dens : 1);
+	if (kind === "siege") return { kind, floor, stages: wavesIn(places[0]!, species) };
+	if (kind === "theft") return { kind, floor, stages: [guardedIn(places[0]!, species)] };
+	let apart = kind === "cluster" ? CLUSTER.space : GRID.space;
 	let from = 0;
 	let stages = places.map((room): MissionStage => {
 		let tracks = kind === "prey" ? tracksBetween(rooms, from, room.id) : [];
 		from = room.id;
-		return { room: room.id, foes: foesOf(kind, room, species), tracks };
+		let spots = spotsIn(room, MISSION_FOES[kind], apart);
+		return { room: room.id, foes: foesAt(kind, spots, species), tracks };
 	});
 	return { kind, floor, stages };
 }

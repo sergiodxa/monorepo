@@ -26,10 +26,17 @@ export const REVEALED = 2.1;
 export const STILL = 6;
 
 /** The light of each god, from its heart to its edge. */
-const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> = {
+export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> = {
 	tyr: ["#fff8dc", "#ffd86a", "#a86c28"],
 	neith: ["#f0f8ff", "#88c4ff", "#3c58b8"],
 	kagutsuchi: ["#fff0b8", "#ff9a48", "#a83830"],
+	athena: ["#f8ffe8", "#a8dc88", "#3f7f6a"],
+	thor: ["#f4f4ff", "#a8a4ff", "#4c3c9c"],
+	hermes: ["#f0fffa", "#6ae0cc", "#247c88"],
+	pollux: ["#fff0e8", "#ff9c88", "#a03c50"],
+	skadi: ["#ffffff", "#b4ecff", "#5c88b4"],
+	illapa: ["#ffffe0", "#ffee58", "#8c5cb8"],
+	hecate: ["#fff0ff", "#d88cf0", "#5c2c88"],
 };
 
 /** The night the scene comes out of. */

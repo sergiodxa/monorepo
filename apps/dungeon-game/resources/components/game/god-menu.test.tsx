@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import type { GodId } from "~/app/services/game/types";
 
+import { HARD_STARTS } from "~/app/services/game/gods";
 import { GODS } from "~/app/services/game/types";
 import { translatorFor } from "~/app/services/play/language";
 
@@ -44,10 +45,26 @@ describe.each(GODS)("the altar of %s", (god) => {
 		expect(buttonsOf(html)).toHaveLength(1);
 		expect(html).toContain("You worship Týr");
 	});
+});
 
-	test("promises nothing the game does not have yet", async () => {
-		let html = (await altarOf(god, null)) + (await altarOf(god, null, "es"));
+describe("the notice of a hard start", () => {
+	test.each([
+		["en", "A hard start: you fight from afar, with no shield."],
+		["es", "Un comienzo difícil: peleás de lejos y sin escudo."],
+	] as const)(
+		"is told at the altar of Neith while there is a choice, in %s",
+		async (language, notice) => {
+			expect(await altarOf("neith", null, language)).toContain(notice);
+			expect(await altarOf("neith", "tyr", language)).not.toContain(notice);
+			expect(await altarOf("neith", "neith", language)).not.toContain(notice);
+		},
+	);
 
-		expect(html).not.toMatch(/\b(bow|spell|arco|hechizo)s?\b/i);
+	test("is only at the altars of the gods who have one", async () => {
+		let told = await Promise.all(
+			GODS.map(async (god) => ((await altarOf(god, null)).includes("A hard start") ? [god] : [])),
+		);
+
+		expect(told.flat()).toEqual([...HARD_STARTS]);
 	});
 });

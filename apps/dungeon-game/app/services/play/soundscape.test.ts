@@ -8,16 +8,18 @@
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Foe, FoeSpecies } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
-import { Game, NO_CONTROLS } from "~/app/services/game/engine";
+import { NO_CONTROLS } from "~/app/services/game/engine";
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { BOSS_OF } from "~/app/services/game/foes/bosses";
 import { CAST } from "~/app/services/game/foes/parties";
 import { SPIKES } from "~/app/services/game/world/balance";
 import { newWorld, oldWorld } from "~/app/services/game/world/memory";
+import { startGame } from "~/app/test/game";
 
 import type { SoundName } from "./sounds";
 import type { Spellcraft } from "./soundscape";
@@ -58,7 +60,7 @@ function ears(): Soundscape {
 
 /** A game on a floor with the character in an empty room. */
 function gameBelow(): Game {
-	let game = new Game(7);
+	let game = startGame(7);
 	game.place = "floor";
 	game.floor = 1;
 	game.rooms = createFloor(7, { floor: 1 });

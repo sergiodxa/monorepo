@@ -224,7 +224,8 @@ export class Notices {
 			}
 			case "chosen": {
 				let { god } = engine.progress;
-				return god === null ? null : () => t("notices.chosen", { god: t(`gods.${god}.name`) });
+				if (god === null || engine.errand !== null) return null;
+				return () => t("notices.chosen", { god: t(`gods.${god}.name`) });
 			}
 			case "job-ready": {
 				let day = engine.progress.jobs.taken?.due;
@@ -238,10 +239,16 @@ export class Notices {
 				return () => t("notices.opened");
 			case "rested":
 				return () => t("notices.rested");
+			case "barred":
+				return () => t("beginning.barred");
+			case "beheld": {
+				let key = engine.progress.god === null ? ("before" as const) : ("after" as const);
+				return () => t(`beginning.farAltar.${key}`);
+			}
 			case "closed":
 				return () => t("closed");
 			case "door":
-				if (this.#knowsTown || engine.place !== "town") return null;
+				if (this.#knowsTown || engine.place !== "town" || engine.errand !== null) return null;
 				this.#knowsTown = true;
 				return () => t("notices.town");
 			case "rescued": {

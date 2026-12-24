@@ -63,6 +63,7 @@ export default {
 		statue: "Rezarle a {$god}",
 		statueNone: "Rezar",
 		altar: "Arrodillarte ante {$god}",
+		"high-altar": "Mirar el altar",
 		"stairs-down": "Bajar al dungeon",
 		"stairs-up": "Salir del dungeon",
 		deeper: "Bajar al piso {$floor}",
@@ -85,7 +86,7 @@ export default {
 		slept: "Dormiste. Día {$day}.",
 		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",
 		godless: "No hay nada nuevo para escribir. En la iglesia podés elegir un dios.",
-		altars: "Elegí tu dios en uno de los altares. Si querés pensarlo, la puerta está abierta.",
+		altars: "Cada altar es de un dios. Acercate y mirá los que quieras antes de elegir.",
 		chosen: "Ahora le rezás a {$god}. Rezá en tu casa y va a quedar escrito lo que aprendiste.",
 		jobReady: "Terminaste el trabajo del Gremio. Entregalo hasta el día {$day}.",
 		jobFailed: "Se venció el trabajo del Gremio. Ahora se fían menos de vos.",
@@ -323,8 +324,92 @@ export default {
 		confirm: "Comprar",
 		cancel: "Mejor no",
 	},
+	/** How a playthrough begins: the church, and then the Guild. */
+	beginning: {
+		barred: "La puerta no se abre hasta que elijas un dios.",
+		farAltar: {
+			before: "Un altar sin nombre. Los que escuchan están a los costados.",
+			after: "Un altar sin nombre. Las velas son de todos.",
+		},
+		gate: "Nadie baja sin estar en el registro. El Gremio es la casa de acá al lado, a la derecha.",
+		/** What each god says with the gift, and how they send a new character to the Guild. */
+		gods: {
+			tyr: {
+				gives: "Una promesa se sostiene con las dos manos. Yo tengo una sola, así que tomá.",
+				sends: "Primero, el Gremio. Que tu nombre quede escrito: eso también es dar tu palabra.",
+			},
+			neith: {
+				gives: "Lo preparé mientras te esperaba. No hace ruido.",
+				sends: "Andá al Gremio y registrate. Sin apuro, pero sin desvíos.",
+			},
+			kagutsuchi: {
+				gives: "¡Tomá, todavía está caliente! Y ahora llevás una chispa mía adentro.",
+				sends: "Andá a registrarte al Gremio. Y no toques los papeles, ¿eh? Son de papel.",
+			},
+			athena: {
+				gives: "Lo elegí pensando en vos. Pensar antes también es pelear.",
+				sends: "Registrate en el Gremio antes que nada. Quien baja sin plan, no sube.",
+			},
+			thor: {
+				gives: "¡JA! ¡Agarrá fuerte! Pesa, sí. ¡Para eso está!",
+				sends: "¡Ahora al Gremio! Te registrás, ¡y después a romper cosas!",
+			},
+			hermes: {
+				gives: "Liviano, rápido y... digamos que era de alguien.",
+				sends: "Pasá por el Gremio y registrate. Ya les avisé que ibas. Bueno, casi.",
+			},
+			pollux: {
+				gives: "Esto es para tus manos. El resto ya lo traés.",
+				sends:
+					"Andá al Gremio y registrate. Decí tu nombre con la frente alta, como antes de una pelea.",
+			},
+			skadi: {
+				gives: "Viene de mi montaña. Está frío. Te vas a acostumbrar.",
+				sends: "Andá al Gremio. Registrate. Después, abajo.",
+			},
+			illapa: {
+				gives: "Primero la luz, después el trueno. Ahora tenés un poco de los dos.",
+				sends: "Registrate en el Gremio antes de que llueva. Y va a llover.",
+			},
+			hecate: {
+				gives: "Tres caminos, y ninguno es el correcto. Por eso te doy los tres.",
+				sends: "En la próxima esquina está el Gremio. Registrate. Las otras esquinas son mías.",
+			},
+		},
+		gift: {
+			title: "El regalo de {$god}",
+			right: "En tu mano derecha.",
+			left: "En tu mano izquierda.",
+			both: "En tus dos manos.",
+			bag: "En tu bolsa.",
+			chest: "En el cofre de tu casa: la bolsa está llena.",
+			spell: "Ya sabés lanzarlo.",
+			go: "Ir al Gremio",
+			thanks: "Dar las gracias",
+		},
+		welcome: {
+			writes: "¿Tu nombre? Bien. Con tinta, así que ya estás en el registro. Esto te corresponde.",
+			bag: "Entran {$count} cosas.",
+			potions:
+				".input {$count :number}\n.match $count\none {{{$count} poción}}\n* {{{$count} pociones}}",
+			belt: "Ya en tu cinturón.",
+			job: "Tu primer trabajo, ya aceptado. Se entrega acá, en este mostrador.",
+			leave: "Listo",
+		},
+		/** What a new character has to do next. */
+		errands: {
+			god: "Elegí un dios en uno de los altares",
+			guild: "Registrate en el Gremio, al lado del dungeon",
+		},
+		next: "Lo próximo: {$errand}.",
+	},
 	/** The gods of the church. What each blessing says is what it does in a fight today. */
 	gods: {
+		/** What makes the start with some gods a hard one. */
+		hard: {
+			neith: "Un comienzo difícil: peleás de lejos y sin escudo.",
+			thor: "Un comienzo difícil: pegás fuerte pero lento y sin escudo.",
+		},
 		tyr: {
 			name: "Týr",
 			who: "El dios de la guerra y de las promesas. Dio la mano derecha por cumplir una.",
@@ -340,6 +425,47 @@ export default {
 			who: "El dios del fuego. Nació ardiendo.",
 			blessing:
 				"Empezás con Bola de fuego, y tu ataque cargado prende fuego a los enemigos. El fuego pasa a los que están cerca, y con magia quema más.",
+		},
+		athena: {
+			name: "Atenea",
+			who: "La diosa de la guerra pensada. Gana antes de pelear.",
+			blessing:
+				"Si te plantás sin caminar ni rodar, tu armadura frena más y bloquear te cuesta menos aguante.",
+		},
+		thor: {
+			name: "Thor",
+			who: "El dios del trueno. Donde pega el martillo, suena la tormenta.",
+			blessing:
+				"Tus golpes pesados aturden: los cargados, los de un arma grande lenta y el último de cada combo.",
+		},
+		hermes: {
+			name: "Hermes",
+			who: "El dios de los caminos, los mensajes y los ladrones. Nunca está quieto.",
+			blessing:
+				"Si rodás a través de un ataque, tu próximo golpe es más fuerte. Tenés que darlo enseguida.",
+		},
+		pollux: {
+			name: "Pólux",
+			who: "El dios de los puños. Comparte la vida eterna con su hermano Cástor, día por medio.",
+			blessing: "Desde el tercer golpe seguido, cada golpe te devuelve aguante.",
+		},
+		skadi: {
+			name: "Skadi",
+			who: "La diosa del invierno. Vive sola en la montaña, y le gusta.",
+			blessing:
+				"Empezás con Esquirla. Tu hielo frena a los enemigos, y pegás más fuerte a los que van lentos.",
+		},
+		illapa: {
+			name: "Illapa",
+			who: "El dios del rayo y de la lluvia. Su honda parte el cielo.",
+			blessing:
+				"Empezás con Chispa, y tus rayos saltan a los enemigos que estén cerca del primero.",
+		},
+		hecate: {
+			name: "Hécate",
+			who: "La diosa de la magia y de los cruces de caminos. Tiene tres caras y las llaves de todo.",
+			blessing:
+				"Empezás con tres hechizos y sin arma. Un hechizo distinto del anterior pega más fuerte y cuesta menos maná.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

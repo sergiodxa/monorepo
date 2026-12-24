@@ -6,20 +6,28 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Hit } from "./combat";
 import type { Game } from "./engine";
+import type { Edge } from "./gods";
 import type { GrowthEffects } from "./growth/effects";
+import type { StrikeMark } from "./growth/types";
 import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
-import type { Controls, Foe, Progress, Property } from "./types";
+import type { SpellId } from "./magic/spells";
+import type { Strike } from "./strikes";
+import type { Controls, Foe, Progress, Property, Vector } from "./types";
 
-import { FIXED_STEP } from "./balance";
-import { FACINGS, facingOf } from "./combat";
+import { FIXED_STEP, ILLAPA } from "./balance";
+import { directionTo, FACINGS, facingOf } from "./combat";
+import { isClear } from "./floor";
+import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { amountOf } from "./gear";
+import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
-import { hurt } from "./strikes";
+import { hurt, showEdge } from "./strikes";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
 
@@ -28,36 +36,103 @@ import { hitDummy } from "./yard";
  * from the ones that count for mastery, like the rest of what a level is worth.
  */
 export function magicOf(
-	{ attributes, growth }: Pick<Progress, "attributes" | "growth">,
+	progress: Pick<Progress, "attributes" | "god" | "growth" | "world">,
 	effects: GrowthEffects,
 ): MagicStats {
+	let { attributes, growth } = progress;
 	let { chant, echo, power } = magicStatsOf(worthOf(growth, attributes).magic, effects);
 	let { mana, recovery } = magicStatsOf(masteryOf(growth, attributes).magic, effects);
-	return { chant, echo, mana, power, recovery };
+	return { chant, echo, mana, power, recovery, weave: weaveOf(progress) };
 }
 
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */
-function strike(game: Game, foe: Foe, blow: Blow): boolean {
+function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => void): boolean {
 	if (foe.isDummy === true) {
 		hitDummy(game, foe, blow.push);
 		return true;
 	}
-	let { bite, hit, push, spell, stagger } = blow;
+	let { cast, hit, push, spell, stagger } = blow;
+	let { element } = SPELLBOOK[spell];
 	let isGear = blow.isGear === true;
 	let skill = isGear
 		? { isCritical: false, power: 1 }
 		: skilledBlow(game, foe, { with: "spell", isFinisher: false });
+	let edge = isGear ? NO_EDGE : edgeOf(game.progress, game.hero, foe);
+	let isHolding = blow.bite === 0;
+	let marks: StrikeMark[] = [];
+	if (edge.isSwift) marks.push("swift");
+	if (blow.isWoven === true) marks.push("woven");
+	let woven = blow.isWoven === true ? (weaveOf(game.progress)?.power ?? 1) : 1;
+	let bite = isHolding ? 0 : blow.bite * woven + edge.bite;
 	let about = {
 		bite,
 		harm: isGear ? ("returned" as const) : ("spell" as const),
 		isCritical: skill.isCritical,
+		marks,
+		...(isGear ? {} : { spell }),
+		...(cast === undefined ? {} : { cast }),
 	};
-	let landing = { ...hit, power: hit.power * skill.power };
-	let others =
-		SPELLBOOK[spell].element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
+	let landing = { ...hit, power: hit.power * skill.power * edge.power };
+	if (element === "ice" && !isGear) {
+		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
+		if (slow > 0) landing.effects = { ...hit.effects, slow };
+	}
+	let others = element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
+	let from = { x: foe.x, y: foe.y };
 	let landed = hurt(game, foe, landing, stagger, { ...about, push });
-	if (landed) for (let other of others) hurt(game, other, landing, stagger, about);
-	return landed;
+	if (!landed) return false;
+	if (!isHolding) showEdge(game, foe, edge);
+	for (let other of others) hurt(game, other, landing, stagger, about);
+	if (element === "lightning" && !isGear && !JUMPERS.has(spell)) {
+		leap(
+			game,
+			{ from, hit: landing, stagger, struck: [foe, ...others] },
+			{ ...about, spell },
+			note,
+		);
+	}
+	return true;
+}
+
+/** What lands without the favor of any god. */
+const NO_EDGE: Readonly<Edge> = { power: 1, bite: 0, isSwift: false, isChilled: false };
+
+/** The lightning that already reaches many foes by itself, which Illapa leaves as it is. */
+const JUMPERS: ReadonlySet<SpellId> = new Set<SpellId>(["chain-lightning", "storm"]);
+
+/** Illapa's blessing: lightning jumps from the foe it strikes to the nearest ones, one after another. */
+function leap(
+	game: Game,
+	{ from: first, hit, stagger, struck }: { from: Vector; hit: Hit; stagger: number; struck: Foe[] },
+	{ spell, ...about }: Strike & { bite: number; spell: SpellId },
+	note: (event: SpellEvent) => void,
+): void {
+	let { count, kept } = jumpsOf(game.progress);
+	let from = first;
+	for (let jump = 0; jump < count; jump++) {
+		let distanceTo = ({ x, y }: Vector) => Math.hypot(x - from.x, y - from.y);
+		let [next] = game.room.foes
+			.filter((foe) => !struck.includes(foe) && !isBeaten(foe) && !isDodging(foe) && !isHiding(foe))
+			.filter((foe) => distanceTo(foe) <= ILLAPA.reach && isClear(game.room, from, foe))
+			.sort((a, b) => distanceTo(a) - distanceTo(b));
+		if (next === undefined) return;
+		struck.push(next);
+		let to = { x: next.x, y: next.y };
+		note({ kind: "bolt", spell, ...from, to });
+		hurt(
+			game,
+			next,
+			{ ...hit, power: hit.power * kept, direction: directionTo(from, to) },
+			stagger,
+			{
+				...about,
+				spell,
+				bite: about.bite * kept,
+				marks: ["jump"],
+			},
+		);
+		from = to;
+	}
 }
 
 /** What the spells of a game see and touch. It follows the character from room to room. */
@@ -73,7 +148,7 @@ export function createSpellWorld(
 			return game.hero;
 		},
 		random,
-		strike: (foe, blow) => strike(game, foe, blow),
+		strike: (foe, blow) => strike(game, foe, blow, note),
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);

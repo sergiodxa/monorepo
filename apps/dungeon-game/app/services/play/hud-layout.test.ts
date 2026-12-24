@@ -10,13 +10,13 @@ import { describe, expect, test } from "vitest";
 
 import type { Room } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
+import { startGame } from "~/app/test/game";
 
 import { BELT, layHud, mapArea, mapWindow, panelsOf, statusOf } from "./hud-layout";
 
 /** A floor with a row of rooms and a column of them, and the character in one. */
 function floorWith(columns: number, rows: number, here = 0) {
-	let { room } = new Game(7);
+	let { room } = startGame(7);
 	let rooms = Array.from({ length: columns * rows }, (_, id): Room => {
 		return { ...room, id, at: { x: (id % columns) - 2, y: Math.floor(id / columns) - 1 } };
 	});

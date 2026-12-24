@@ -39,8 +39,8 @@ export function isService(one: Usable): one is WorldFixture {
 	return SERVICES.has(one.kind);
 }
 
-/** How close the character has to be to use something, or to pick up what lies on the floor. */
-export const REACH = { fixture: 28, crystal: 14 } as const;
+/** How close the character has to be to use something, an altar from the aisle, or to pick up what lies on the floor. */
+export const REACH = { fixture: 28, altar: 42, crystal: 14 } as const;
 
 /** Half the size of what the character's feet have to touch to take each way out on foot. */
 const WAYS = {
@@ -77,11 +77,13 @@ function closestFixture(game: Game): Usable | null {
 	let { hero, room, services } = game;
 	if (hero.action.kind !== "free" || room.foes.some(isAwake)) return null;
 	let found: Usable | null = null;
-	let closest: number = REACH.fixture;
+	let closest = Infinity;
 	for (let fixtures of [room.fixtures, services]) {
 		for (let fixture of fixtures) {
 			let distance = Math.hypot(fixture.x - hero.x, fixture.y - hero.y);
-			if (distance < closest && !isIdle(game, fixture)) [found, closest] = [fixture, distance];
+			let reach = fixture.kind === "altar" ? REACH.altar : REACH.fixture;
+			if (distance >= Math.min(closest, reach) || isIdle(game, fixture)) continue;
+			[found, closest] = [fixture, distance];
 		}
 	}
 	return found;

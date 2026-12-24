@@ -14,6 +14,9 @@ import { growthOfOldSave } from "./layers";
 import { SKILL_IDS } from "./skills";
 import { DEEDS, UNIQUE_SKILLS } from "./types";
 
+/** The feat of a god who came after the first playthroughs, which have none of it. */
+const LATER_FEAT = s.defaulted(s.number(), 0);
+
 /** A layer of the five attributes. */
 const LAYER = s.object({
 	strength: s.number(),
@@ -38,7 +41,18 @@ const RECORD = s.object({
 		stronger: s.number(),
 		fought: s.number(),
 	}),
-	feats: s.object({ tyr: s.number(), neith: s.number(), kagutsuchi: s.number() }),
+	feats: s.object({
+		tyr: s.number(),
+		neith: s.number(),
+		kagutsuchi: s.number(),
+		athena: LATER_FEAT,
+		thor: LATER_FEAT,
+		hermes: LATER_FEAT,
+		pollux: LATER_FEAT,
+		skadi: LATER_FEAT,
+		illapa: LATER_FEAT,
+		hecate: LATER_FEAT,
+	}),
 	fights: s.number(),
 	fled: s.number(),
 	isWhole: s.boolean(),

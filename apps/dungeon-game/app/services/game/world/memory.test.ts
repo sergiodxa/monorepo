@@ -13,6 +13,8 @@ import { describe, expect, test } from "vitest";
 
 import type { Equipment } from "../types";
 
+import { GODS } from "../types";
+
 import type { Remains } from "./cemetery";
 import type { WorldProgress, WorldRoom } from "./types";
 
@@ -71,6 +73,13 @@ async function read(value: unknown): Promise<WorldProgress> {
 describe("the save", () => {
 	test("one without a memory of the dungeon reads as an old playthrough", async () => {
 		expect(await read(undefined)).toEqual(oldWorld());
+	});
+
+	test("the number of gods a playthrough began with stays, whatever the game has now", async () => {
+		let begun = newWorld({ seed: 42, run: "b" });
+
+		expect(begun.gods).toBe(GODS.length);
+		for (let gods of [3, 9]) expect(await read({ ...begun, gods })).toMatchObject({ gods });
 	});
 
 	test("a full memory comes back the same", async () => {

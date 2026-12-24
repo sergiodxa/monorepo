@@ -118,7 +118,9 @@ test("the new level holds its words and its button until the scene is over", asy
 });
 
 test("the gate says where the way down ends and what opens it", async () => {
-	let { buttons, words } = await read(<GateWindow id="w" t={t} gate={{ floor: 16, level: 2 }} />);
+	let { buttons, words } = await read(
+		<GateWindow id="w" t={t} gate={{ kind: "level", floor: 16, level: 2 }} />,
+	);
 
 	expect(words).toContain("From floor 16 on, you need to be level 2.");
 	expect(buttons).toEqual([">back"]);

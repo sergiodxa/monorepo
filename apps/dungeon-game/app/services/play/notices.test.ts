@@ -10,7 +10,8 @@ import { beforeEach, expect, test } from "vitest";
 
 import type { GameEvent } from "~/app/services/game/types";
 
-import { Game, newProgress } from "~/app/services/game/engine";
+import { Game } from "~/app/services/game/engine";
+import { readyProgress } from "~/app/test/game";
 
 import type { Play } from "./play";
 
@@ -26,7 +27,7 @@ function event(kind: GameEvent["kind"], more: Partial<GameEvent> = {}): GameEven
 }
 
 beforeEach(() => {
-	let progress = { ...newProgress(), god: "tyr" as const };
+	let progress = { ...readyProgress(), god: "tyr" as const };
 	progress.growth.mission = { state: "taken", tries: 0, god: "tyr", floor: 1 };
 	engine = new Game(3, progress);
 	let page = { engine, t: translatorFor("es"), update: () => Promise.resolve() };
@@ -67,4 +68,15 @@ test("losing a piece to the bank says the loan is over, and only another loan's 
 	expect(last).toContain("500");
 	expect(last).toContain("Ese préstamo terminó.");
 	expect(last).not.toContain("1800");
+});
+
+test("the way to the dungeon is told on leaving the Guild, once the character can take it", () => {
+	engine.place = "town";
+	engine.progress.registered = false;
+	notices.react([event("door")]);
+	expect(notices.current).toBeNull();
+
+	engine.progress.registered = true;
+	notices.react([event("door")]);
+	expect(notices.current!.text()).toContain("La entrada del dungeon");
 });

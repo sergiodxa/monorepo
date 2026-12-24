@@ -20,7 +20,7 @@ import {
 	STRATUM_IDS,
 } from "./index";
 
-const RULES = createCity(5, 15);
+const RULES = createCity(5, 15, { gods: 9 });
 const PLAN = {
 	...RULES,
 	stops: [CITY_LANDINGS.up, CITY_LANDINGS.down, ...RULES.fixtures],

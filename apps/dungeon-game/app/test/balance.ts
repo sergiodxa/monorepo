@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods|starts]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -17,6 +17,7 @@ import type { GodId, WeaponKind } from "../services/game/types";
 import * as BALANCE from "../services/game/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
+import { GIFTS } from "../services/game/gifts";
 import * as GROWTH from "../services/game/growth/balance";
 import * as MAGIC from "../services/game/magic/balance";
 import * as NOISE from "../services/game/weapons/noise";
@@ -36,6 +37,8 @@ interface Batch {
 	changes: string[];
 	/** Multiplies the experience of every deed. */
 	learns: number;
+	/** The floor where the first trip turns back; without one, the plan of a first trip decides. */
+	until?: number;
 }
 
 /** What a batch answers: the trips of each playthrough. */
@@ -45,7 +48,7 @@ type Played = TripRecord[][];
 const PEOPLE: ReadonlyArray<SkillName> = ["careful", "average", "clumsy"];
 
 /** The gods. */
-const GODS: ReadonlyArray<GodId> = ["tyr", "neith", "kagutsuchi"];
+const GODS: ReadonlyArray<GodId> = Object.keys(GIFTS) as GodId[];
 
 /** The weapons, the one the others are measured against first. */
 const WEAPONS: ReadonlyArray<WeaponKind> = [
@@ -117,7 +120,15 @@ function change(changes: ReadonlyArray<string>): void {
 }
 
 /** Plays a batch from start to end. The players load after the numbers have changed. */
-async function play({ changes, learns, person, score, seeds, trips }: Batch): Promise<Played> {
+async function play({
+	changes,
+	learns,
+	person,
+	score,
+	seeds,
+	trips,
+	until,
+}: Batch): Promise<Played> {
 	change(changes);
 	let { FIRST, FREELY, Traveler, TRIAL } = await import("./traveler");
 	return seeds.map((seed) => {
@@ -126,6 +137,7 @@ async function play({ changes, learns, person, score, seeds, trips }: Batch): Pr
 		let train = game.train.bind(game);
 		game.train = (attribute, amount) => train(attribute, amount * learns);
 		let { attributes } = traveler.game.progress;
+		if (until !== undefined) return [traveler.trip({ seconds: Infinity, floor: until })];
 		if (score !== undefined) {
 			for (let name of Object.keys(attributes)) attributes[name as keyof typeof attributes] = score;
 			return [traveler.trip(TRIAL)];
@@ -328,8 +340,8 @@ interface Options {
 	jobs: number;
 	changes: string[];
 	learns: number;
-	/** The weapon of the playthroughs; the report of weapons plays them all. */
-	weapon: WeaponKind;
+	/** The weapon of the playthroughs; the report of gods gives each god's own without one. */
+	weapon: WeaponKind | undefined;
 	/** The people and the gods that play, of the ones each report asks for. */
 	people: ReadonlyArray<SkillName>;
 	gods: ReadonlyArray<GodId>;
@@ -343,7 +355,7 @@ async function reportTrips({
 	learns,
 	seeds,
 	trips,
-	weapon,
+	weapon = "long-sword",
 }: Options): Promise<void> {
 	let groups = people.map((skill) => ({
 		person: { skill, weapon, god: "tyr" } as const,
@@ -437,6 +449,15 @@ async function compare(
 	}
 }
 
+/** What a god gives, from the right hand to the left and then the spells. */
+function giftOf(god: GodId): string {
+	let { left, right, spells } = GIFTS[god];
+	let pieces = [right, left].flatMap((piece) =>
+		piece?.type === "weapon" ? piece.weapon : (piece?.type ?? []),
+	);
+	return [...pieces, ...spells].join(" + ");
+}
+
 /** Whole playthroughs with each god, for the trip that opens the mission of each. */
 async function reportGods({
 	gods,
@@ -448,18 +469,62 @@ async function reportGods({
 	weapon,
 }: Options): Promise<void> {
 	let groups = gods.map((god) => ({
-		person: { skill: "average", weapon, god } as const,
+		person: { skill: "average", god, ...(weapon && { weapon }) } as const,
 		trips,
 		changes,
 		learns,
 	}));
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
-		say(`\n== average, ${weapon}, ${gods[index]}, ${played.length} playthroughs`);
+		let god = gods[index]!;
+		say(`\n== average, ${weapon ?? giftOf(god)}, ${god}, ${played.length} playthroughs`);
 		await sayTrips(played);
 		sayGrowth(played);
 		sayStuck(played);
 	}
+}
+
+/** The deepest floor of the first steps, which a character plays with little more than the gift. */
+const FIRST_STEPS = 3;
+
+/** One descent of a new character of each god, with what the god gives, through the first floors. */
+async function reportStarts({
+	changes,
+	gods,
+	jobs,
+	learns,
+	seeds,
+	weapon,
+}: Options): Promise<void> {
+	let groups = gods.map((god) => ({
+		person: { skill: "average", god, ...(weapon && { weapon }) } as const,
+		trips: 1,
+		until: FIRST_STEPS + 1,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	say(`\n== average, first ${FIRST_STEPS} floors with the gift of each god, ${seeds} characters`);
+	table(
+		["god", "gift", "past them", "falls a floor", "wounds a floor", "seconds a floor", "deepest"],
+		all.map((played, index) => {
+			let runs = played.flat();
+			let floors = runs.flatMap((run) => run.floors.filter(({ floor }) => floor <= FIRST_STEPS));
+			let whole = floors.filter(({ falls }) => falls === 0);
+			let past = runs.filter(({ deepest }) => deepest > FIRST_STEPS).length / runs.length;
+			let god = gods[index]!;
+			return [
+				god,
+				weapon ?? giftOf(god),
+				`${Math.round(100 * past)}%`,
+				mean(floors.map(({ falls }) => falls)).toFixed(2),
+				mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+				mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+				mean(runs.map(({ deepest }) => deepest)).toFixed(1),
+			];
+		}),
+	);
+	sayStuck(all.flat());
 }
 
 /** The reports, by the word that asks for each. */
@@ -468,6 +533,7 @@ const REPORTS = {
 	weapons: reportWeapons,
 	hands: reportHands,
 	gods: reportGods,
+	starts: reportStarts,
 } as const;
 
 /** Reads everything written to this process. */
@@ -486,7 +552,7 @@ async function main(): Promise<void> {
 			trips: { type: "string", default: "15" },
 			jobs: { type: "string", default: "6" },
 			learns: { type: "string", default: "1" },
-			weapon: { type: "string", default: "long-sword" },
+			weapon: { type: "string" },
 			only: { type: "string" },
 			set: { type: "string", multiple: true, default: [] },
 		},
@@ -498,7 +564,8 @@ async function main(): Promise<void> {
 	}
 	if (!Object.hasOwn(REPORTS, report)) throw new TypeError(`There is no report of ${report}`);
 	let weapon = WEAPONS.find((one) => one === values.weapon);
-	if (weapon === undefined) throw new TypeError(`There is no weapon called ${values.weapon}`);
+	if (values.weapon !== undefined && weapon === undefined)
+		throw new TypeError(`There is no weapon called ${values.weapon}`);
 	change(values.set);
 	await REPORTS[report as keyof typeof REPORTS]({
 		seeds: Number(values.seeds),

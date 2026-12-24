@@ -8,12 +8,12 @@
 
 import { describe, expect, test } from "vitest";
 
-import { goDown } from "../../test/game";
+import { goDown, readyProgress, startGame } from "../../test/game";
 
 import type { Controls, Foe, FoeSpecies, GameEvent, GodId, Progress } from "./types";
 
 import { AFFINITY, EXPERIENCE, FIXED_STEP, KAGUTSUCHI, SPIN } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 import { GOD_ATTRIBUTES } from "./gods";
 import { ATTRIBUTES, noAttributes } from "./progress";
@@ -42,7 +42,7 @@ function fight(
 	god: GodId | null,
 	{ species = "skeleton" as FoeSpecies, strong = false, change = {} as Partial<Progress> } = {},
 ): { game: Game; foe: Foe } {
-	let game = new Game(3, { ...newProgress(), god, ...change });
+	let game = new Game(3, { ...readyProgress(), god, ...change });
 	goDown(game);
 	let foe = createFoe(1, species, { x: 160, y: 100 }, { strong });
 	foe.facing = "up";
@@ -61,16 +61,16 @@ function trained(attribute: "dexterity" | "magic", score: number): Partial<Progr
 
 describe("choosing a god", () => {
 	test("a new playthrough can open in the church, with nobody behind a counter", () => {
-		let game = new Game(3, newProgress(), { from: "church" });
+		let game = new Game(3, readyProgress(), { from: "church" });
 
 		expect(game).toMatchObject({ place: "interior", building: "church", keeper: null });
 		expect(game.weaponsAway).toBe(true);
 		expect(hold(game, { right: true }, 0.5)).not.toContain("swing");
-		expect(new Game(3).place).toBe("home");
+		expect(startGame(3).place).toBe("home");
 	});
 
 	test.each(GODS)("the altar of %s asks first, and the game waits", (god) => {
-		let game = new Game(3, newProgress(), { from: "church" });
+		let game = new Game(3, readyProgress(), { from: "church" });
 		face(game, god);
 		press(game);
 		expect(game.choosing).toBe(god);
@@ -88,7 +88,7 @@ describe("choosing a god", () => {
 	});
 
 	test("the first choice is for good: another altar only shows its god", () => {
-		let game = new Game(3, { ...newProgress(), god: "tyr" }, { from: "church" });
+		let game = new Game(3, { ...readyProgress(), god: "tyr" }, { from: "church" });
 		face(game, "neith");
 		press(game);
 		expect(game.choosing).toBe("neith");
@@ -99,7 +99,7 @@ describe("choosing a god", () => {
 	});
 
 	test("walking into the door leaves the church, without a god too", () => {
-		let game = new Game(3, newProgress(), { from: "church" });
+		let game = new Game(3, readyProgress(), { from: "church" });
 		hold(game, { move: { x: 0, y: 1 } }, 0.5);
 
 		expect(game).toMatchObject({ place: "town", building: null, progress: { god: null } });
@@ -109,7 +109,7 @@ describe("choosing a god", () => {
 describe("the prayer", () => {
 	test.each([null, ...GODS])("with %s only its own attribute grows faster", (god) => {
 		let pending = { strength: 50, endurance: 50, dexterity: 50, agility: 50, magic: 50 };
-		let game = new Game(3, { ...newProgress(), god, pending });
+		let game = new Game(3, { ...readyProgress(), god, pending });
 		let statue = game.room.fixtures.find(({ kind }) => kind === "statue")!;
 		Object.assign(game.hero, { x: statue.x, y: statue.y + 14 });
 		press(game);

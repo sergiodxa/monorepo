@@ -42,7 +42,9 @@ export function GateWindow(handle: Handle<GateWindow.Props>) {
 					<div mix={css({ inlineSize: atMost(212) })}>
 						<Heading id={`${id}-title`}>{t("growth.gate.title")}</Heading>
 						<p id={`${id}-about`} mix={css({ margin: `${px(5)} 0 ${px(7)}` })}>
-							{t("growth.gate.note", { floor: gate.floor, level: gate.level })}
+							{gate.kind === "guild"
+								? t("beginning.gate")
+								: t("growth.gate.note", { floor: gate.floor, level: gate.level })}
 						</p>
 						<Menu>
 							<Choice intent="back" autofocus>

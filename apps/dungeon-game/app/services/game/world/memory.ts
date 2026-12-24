@@ -8,10 +8,15 @@
 
 import type { GodId } from "../types";
 
+import { GODS } from "../types";
+
 import type { MaybeWorld } from "./geometry";
 import type { Cemetery, StoryProgress, WorldProgress } from "./types";
 
 import { FAVOR } from "./balance";
+
+/** How many gods there were while a playthrough said nothing of them. */
+export const FIRST_GODS = 3;
 
 /** The story before a word of it is heard. */
 export function noStory(): StoryProgress {
@@ -31,7 +36,14 @@ export interface NewWorld {
 /** The memory of a playthrough that starts now, with the grave its seed holds. */
 export function newWorld({ cemetery, hardcore = false, run, seed }: NewWorld): WorldProgress {
 	let grave = cemetery?.graves.find((one) => one.seed === seed) ?? null;
-	return { ...oldWorld(), charted: 0, run, hardcore, grave: structuredClone(grave) };
+	return {
+		...oldWorld(),
+		charted: 0,
+		gods: GODS.length,
+		run,
+		hardcore,
+		grave: structuredClone(grave),
+	};
 }
 
 /**
@@ -44,6 +56,7 @@ export function oldWorld(): WorldProgress {
 		run: "",
 		hardcore: false,
 		over: false,
+		gods: FIRST_GODS,
 		cities: [],
 		blessing: null,
 		bosses: [],

@@ -11,7 +11,7 @@ import { unwrap } from "@sdxc/result";
 
 import type { Room, Vector } from "~/app/services/game/types";
 
-import { ROOM, SCREEN, TILE } from "~/app/services/game/floor";
+import { ROOM, SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 
 import type { Place, Placement } from "./layout";
 import type { Palette, Picture, Pixels } from "./sprite";
@@ -98,11 +98,15 @@ export interface RoomPicture {
 	veins: ReadonlyArray<Vector>;
 }
 
-/** Puts tiles together in a picture the size of a room. */
-function assemble(sheet: Tilesheet, tiles: ReadonlyArray<Placement>, over?: Picture): Picture {
+/** Puts tiles together in a picture the size of a room, which is a screen unless it is told otherwise. */
+function assemble(
+	sheet: Tilesheet,
+	tiles: ReadonlyArray<Placement>,
+	{ over, size = SCREEN }: { over?: Picture; size?: { width: number; height: number } } = {},
+): Picture {
 	let picture = document.createElement("canvas");
-	picture.width = SCREEN.width * DETAIL;
-	picture.height = SCREEN.height * DETAIL;
+	picture.width = size.width * DETAIL;
+	picture.height = size.height * DETAIL;
 	let context = picture.getContext("2d")!;
 	context.imageSmoothingEnabled = false;
 	context.scale(DETAIL, DETAIL);
@@ -119,9 +123,13 @@ export function assembleRoom(
 	furniture?: Picture,
 ): RoomPicture {
 	let { ground, pillars, veins } = layRoom(room, place);
+	let { columns, rows } = extentOf(room);
 	return {
 		sheet,
-		ground: assemble(sheet, ground, furniture),
+		ground: assemble(sheet, ground, {
+			over: furniture,
+			size: { width: columns * TILE, height: rows * TILE },
+		}),
 		pillars,
 		veins: veins.map(({ x, y }) => ({ x: x + TILE / 2, y: y + TILE / 2 })),
 	};

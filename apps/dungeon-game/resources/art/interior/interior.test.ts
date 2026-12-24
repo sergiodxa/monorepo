@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { createChurch, isSolid, SCREEN, TILE } from "~/app/services/game/floor";
 
+import { layRoom } from "../layout";
 import { TILE as CELL } from "../sketch";
 import { DUNGEON_TILES, HOME_TILES } from "../tiles";
 import { TOWN_PALETTE } from "../town/palette";
@@ -76,7 +77,20 @@ describe("the church", () => {
 		expect(uncolored(DUNGEON_TILES, CHURCH_PALETTE)).toEqual([]);
 	});
 
+	test("its walls and its floor are whole from side to side", () => {
+		let { ground } = layRoom(createChurch(), {
+			building: "church",
+			place: "interior",
+			seed: 1,
+			floor: 0,
+		});
+
+		expect(ground.filter(({ tile }) => DUNGEON_TILES[tile] === undefined)).toEqual([]);
+	});
+
 	test("only names tiles that exist, inside of the room", () => {
+		let { tiles: rows } = createChurch();
+		let [width, whole] = [rows[0]!.length * TILE, rows.length * TILE];
 		let { flat, standing, sunbeams } = layChurch();
 		let tiles = [...flat, ...sunbeams, ...standing.flatMap((piece) => piece.tiles)];
 
@@ -84,9 +98,9 @@ describe("the church", () => {
 		for (let { tile, x, y } of tiles) {
 			expect(INTERIOR_TILES, tile).toHaveProperty(tile);
 			expect(x).toBeGreaterThanOrEqual(0);
-			expect(x + TILE).toBeLessThanOrEqual(SCREEN.width);
+			expect(x + TILE).toBeLessThanOrEqual(width);
 			expect(y).toBeGreaterThanOrEqual(0);
-			expect(y + TILE).toBeLessThanOrEqual(SCREEN.height);
+			expect(y + TILE).toBeLessThanOrEqual(whole);
 		}
 	});
 

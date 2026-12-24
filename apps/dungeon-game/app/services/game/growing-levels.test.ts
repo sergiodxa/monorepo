@@ -9,12 +9,14 @@
 import { describe, expect, test } from "vitest";
 
 import { wound } from "../../test/foes";
-import { goDown, goHome } from "../../test/game";
+import { goDown, goHome, growthAt, readyProgress } from "../../test/game";
+import { landingBy, paceOf, planHeist } from "../../test/heist";
 
 import type { GrowthNews } from "./growth/types";
-import type { Foe, GodId } from "./types";
+import type { Foe, GodId, Side } from "./types";
 
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { FIXED_STEP } from "./balance";
+import { Game, NO_CONTROLS } from "./engine";
 import { FEATS, MISSION_SCORE } from "./growth/balance";
 import { gateAt } from "./growth/prayer";
 import { hurt } from "./strikes";
@@ -27,9 +29,43 @@ const FLOOR = 4;
 const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 	tyr: wound,
 	neith: wound,
-	kagutsuchi: (game, foe) =>
-		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, { harm: "spell" }),
+	kagutsuchi: burn,
+	athena: wound,
+	thor: wound,
+	hermes: (game) => {
+		let { hero, prize, room } = game;
+		Object.assign(hero, landingBy(room, Object.keys(room.doors)[0] as Side));
+		let way = planHeist(room, hero, { guards: room.foes, prize: prize! })!;
+		for (let time = 0; time < 30 && game.prize !== null; time += FIXED_STEP) {
+			game.step({ ...NO_CONTROLS, move: paceOf(way, hero, time) });
+		}
+	},
+	pollux: (game, foe) => {
+		Object.assign(game.progress.gear, { left: null, right: null });
+		wound(game, foe);
+	},
+	skadi: (game) => {
+		let { id, fixtures } = game.rooms.find((room) =>
+			room.fixtures.some(({ kind }) => kind === "stairs-down"),
+		)!;
+		let { x, y } = fixtures.find(({ kind }) => kind === "stairs-down")!;
+		game.current = id;
+		Object.assign(game.hero, { x, y: y + 20 });
+		game.step(NO_CONTROLS);
+	},
+	illapa: burn,
+	hecate: (game, foe) => {
+		for (let spell of ["fireball", "shard", "spark"] as const) {
+			hurt(game, foe, { power: 0.01, direction: { x: 0, y: -1 } }, 0, { harm: "spell", spell });
+		}
+		wound(game, foe);
+	},
 };
+
+/** Takes a foe down with a spell, the same one for all of them. */
+function burn(game: Game, foe: Foe): void {
+	hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, { harm: "spell", cast: 1 });
+}
 
 /** Uses a fixture of the room with the button. */
 function use(game: Game, kind: "statue" | "stairs-up"): void {
@@ -51,7 +87,7 @@ function pray(game: Game): string[] {
 
 /** A character at home whose god is about to offer the first mission. */
 function believer(god: GodId, seed: number): Game {
-	let progress = { ...newProgress(), god, day: 1, deepest: FLOOR, visited: [1, FLOOR] };
+	let progress = { ...readyProgress(), god, day: 1, deepest: FLOOR, visited: [1, FLOOR] };
 	progress.attributes.strength = MISSION_SCORE - 1;
 	progress.pending.strength = 30;
 	progress.growth.record.feats[god] = FEATS[god];
@@ -63,9 +99,31 @@ function believer(god: GodId, seed: number): Game {
 function findMission(game: Game): Foe[] {
 	goDown(game);
 	game.travelTo(FLOOR);
-	let den = game.rooms.find(({ foes }) => foes.some(({ isMission }) => isMission))!;
+	game.step(NO_CONTROLS);
+	let den = game.rooms.find(({ foes }) => foes.some(({ isMission }) => isMission));
+	if (den === undefined) return [];
 	game.current = den.id;
 	return den.foes.filter(({ isMission }) => isMission);
+}
+
+/** Does what the god asks for, foe by foe and wave by wave. */
+function fulfill(game: Game, god: GodId): void {
+	for (let blow = 0; blow < 60 && game.progress.growth.mission.state === "taken"; blow++) {
+		let foe = game.room.foes.find(({ isMission }) => isMission === true) ?? game.room.foes[0];
+		BLOWS[god](game, foe!);
+	}
+}
+
+/** Begins the mission, and leaves it there. */
+function begin(game: Game, god: GodId): void {
+	if (god === "hermes") {
+		Object.assign(game.hero, landingBy(game.room, Object.keys(game.room.doors)[0] as Side));
+	}
+	if (god === "hermes" || god === "skadi") {
+		if (god === "skadi") game.current = game.room.doors[Object.keys(game.room.doors)[0] as "up"]!;
+		game.room.foes = god === "skadi" ? [] : game.room.foes;
+		game.step(NO_CONTROLS);
+	} else game.alert();
 }
 
 /** The news of growth since the last time. */
@@ -87,10 +145,8 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(game.progress.growth.mission).toMatchObject({ state: "taken", god, floor: FLOOR });
 		let written = { ...game.progress.attributes };
 
-		let foes = findMission(game);
-		for (let foe of foes) {
-			for (let blow = 0; blow < 20 && game.room.foes.includes(foe); blow++) BLOWS[god](game, foe);
-		}
+		findMission(game);
+		fulfill(game, god);
 		expect(newsOf(game)).toEqual(expect.arrayContaining(["mission-began", "mission-won"]));
 
 		walkHome(game);
@@ -109,7 +165,7 @@ describe.each(GODS)("the mission of %s", (god) => {
 		let game = believer(god, 11);
 		pray(game);
 		findMission(game);
-		game.alert();
+		begin(game, god);
 		expect(newsOf(game)).toContain("mission-began");
 
 		game.current = 0;
@@ -117,6 +173,42 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(newsOf(game)).toContain("mission-lost");
 		expect(pray(game)).toContain("offer");
 		expect(game.progress.growth.mission.state).toBe("taken");
-		expect(findMission(game).length).toBeGreaterThan(0);
+		expect(findMission(game).length > 0).toBe(god !== "skadi");
+	});
+});
+
+describe("the group of Illapa", () => {
+	/** A follower of Illapa with the spell they were given, beside the group of a floor. */
+	function besideGroup(floor: number, seed: number): Game {
+		let magic = { ...readyProgress().magic };
+		let progress = {
+			...readyProgress(),
+			god: "illapa" as const,
+			deepest: floor,
+			visited: [1, floor],
+		};
+		progress.growth = growthAt(Math.ceil(floor / 15));
+		for (let layer of progress.growth.layers) layer.magic = MISSION_SCORE;
+		progress.attributes.magic = MISSION_SCORE;
+		progress.magic = { ...magic, slots: [{ spell: "spark", level: 1, uses: 0 }, null, null] };
+		progress.growth.mission = { state: "taken", tries: 0, god: "illapa", floor };
+		let game = new Game(seed, progress);
+		goDown(game);
+		game.travelTo(floor);
+		game.current = game.rooms.find(({ foes }) => foes.some(({ isMission }) => isMission))!.id;
+		return game;
+	}
+
+	test.each([13, 28, 43, 58, 63, 73])("falls to one bolt on floor %i", (floor) => {
+		for (let seed = 1; seed <= 8; seed++) {
+			let game = besideGroup(floor, seed);
+			let [first] = game.room.foes;
+			Object.assign(game.hero, { x: first!.x - 24, y: first!.y });
+			game.takeEvents();
+			let aim = { x: 1, y: 0 };
+			game.step({ ...NO_CONTROLS, aim, spells: [true, false, false] });
+			for (let step = 0; step < 30; step++) game.step({ ...NO_CONTROLS, aim });
+			expect(newsOf(game), `seed ${seed}`).toContain("mission-won");
+		}
 	});
 });

@@ -486,7 +486,7 @@ describe("solid things", () => {
 
 	test("the lift and the four lamps of a city are solid in both of its shapes", () => {
 		for (let seed of SEEDS) {
-			let { tiles } = createCity(seed, 15);
+			let { tiles } = createCity(seed, 15, { gods: 9 });
 
 			expect(signAt(tiles, { x: CITY_LIFT.x, y: CITY_LIFT.y - 1 })).toBe("x");
 			for (let row of [9, 18]) expect([tiles[row]![13], tiles[row]![26]]).toEqual(["x", "x"]);

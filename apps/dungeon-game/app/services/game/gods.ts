@@ -8,9 +8,23 @@
  */
 
 import type { Attribute, Attributes } from "./progress";
-import type { GodId, Progress } from "./types";
+import type { Foe, GodId, Hero, Progress } from "./types";
 
-import { AFFINITY, HURT, KAGUTSUCHI, NEITH, PARRY, TYR } from "./balance";
+import {
+	AFFINITY,
+	ATHENA,
+	HECATE,
+	HERMES,
+	HURT,
+	ILLAPA,
+	KAGUTSUCHI,
+	NEITH,
+	PARRY,
+	POLLUX,
+	SKADI,
+	THOR,
+	TYR,
+} from "./balance";
 import { masteryOf } from "./growth/layers";
 import { favorOf } from "./world/memory";
 
@@ -22,7 +36,22 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	tyr: "strength",
 	neith: "dexterity",
 	kagutsuchi: "magic",
+	athena: "endurance",
+	thor: "strength",
+	hermes: "agility",
+	pollux: "endurance",
+	skadi: "agility",
+	illapa: "magic",
+	hecate: "magic",
 };
+
+/** The gods whose start is harder than most, so whoever chooses one is told before the choice is made. */
+export const HARD_STARTS = ["neith", "thor"] as const satisfies ReadonlyArray<GodId>;
+
+/** The god again when their start is a hard one, which is the name of the text that tells why; null otherwise. */
+export function hardStartOf(god: GodId): (typeof HARD_STARTS)[number] | null {
+	return HARD_STARTS.find((hard) => hard === god) ?? null;
+}
 
 /** The experience the prayer applies, with more of the attribute the god favors. */
 export function favored(pending: Attributes, god: GodId | null): Attributes {
@@ -71,4 +100,84 @@ export function flameOf({ god, world }: Progress): number {
 export function burnOf({ attributes, growth }: Progress): { life: number; armor: number } {
 	let grown = 1 + (KAGUTSUCHI.perHundred * masteryOf(growth, attributes).magic) / 100;
 	return { life: KAGUTSUCHI.life * grown, armor: KAGUTSUCHI.armor * grown };
+}
+
+/** What holding their ground adds to the character's defense: what the armor stops, and what a block costs. */
+export interface Ward {
+	armor: number;
+	guard: number;
+}
+
+/** The defense of whoever stands their ground with the favor of Athena, or null while nothing is added. */
+export function wardOf({ god, world }: Progress, { firm = 0 }: Pick<Hero, "firm">): Ward | null {
+	let favor = favorOf(world, god, "athena");
+	if (favor === 0 || firm < ATHENA.after) return null;
+	return {
+		armor: 1 + (ATHENA.armor - 1) * favor,
+		guard: Math.max(0.1, 1 - (1 - ATHENA.guard) * favor),
+	};
+}
+
+/** Seconds a heavy hit leaves a foe stunned, zero without the favor of Thor. */
+export function thunderOf({ god, world }: Progress): number {
+	return THOR.stun * favorOf(world, god, "thor");
+}
+
+/** Seconds a roll through an attack leaves the next hit stronger, zero without the favor of Hermes. */
+export function primeOf({ god, world }: Progress): number {
+	return favorOf(world, god, "hermes") > 0 ? HERMES.time : 0;
+}
+
+/** What a hit gains from Hermes and from Skadi: a power to multiply by, and life to add. */
+export interface Edge {
+	power: number;
+	bite: number;
+	/** Whether each of the two had a part in it, for the page to show. */
+	isSwift: boolean;
+	isChilled: boolean;
+}
+
+/** What the gods add to a hit of any kind, by the last roll of the character and the ice on the foe. */
+export function edgeOf(
+	{ god, world }: Progress,
+	{ primed = 0 }: Pick<Hero, "primed">,
+	{ slowed }: Pick<Foe, "slowed">,
+): Edge {
+	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
+	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
+	return {
+		power: (1 + HERMES.power * swift) * (1 + SKADI.power * cold),
+		bite: HERMES.bite * swift + SKADI.bite * cold,
+		isSwift: swift > 0,
+		isChilled: cold > 0,
+	};
+}
+
+/** Seconds the ice of a spell slows a foe, zero without the favor of Skadi. */
+export function frostOf({ god, world }: Progress): number {
+	return SKADI.slow * favorOf(world, god, "skadi");
+}
+
+/** The stamina a hit returns after some others in a row, zero without the favor of Pollux. */
+export function breathOf({ god, world }: Progress, hits: number): number {
+	return hits < POLLUX.from ? 0 : POLLUX.stamina * favorOf(world, god, "pollux");
+}
+
+/** How many foes lightning jumps to with the favor of Illapa, and the share of itself it keeps. */
+export function jumpsOf({ god, world }: Progress): { count: number; kept: number } {
+	let favor = favorOf(world, god, "illapa");
+	return { count: Math.ceil(ILLAPA.jumps * favor), kept: Math.min(1, ILLAPA.kept * favor) };
+}
+
+/** What a spell different from the one before it multiplies. */
+export interface Weave {
+	power: number;
+	mana: number;
+}
+
+/** What changing spells is worth with the favor of Hecate, or null without it. */
+export function weaveOf({ god, world }: Pick<Progress, "god" | "world">): Weave | null {
+	let favor = favorOf(world, god, "hecate");
+	if (favor === 0) return null;
+	return { power: 1 + HECATE.power * favor, mana: Math.max(0.1, 1 - HECATE.saves * favor) };
 }

@@ -10,7 +10,7 @@ import { expect, test } from "vitest";
 import { Game } from "~/app/services/game/engine";
 import { createFoe } from "~/app/services/game/floor";
 import { furnishFloor } from "~/app/services/game/floors";
-import { newProgress } from "~/app/services/game/start";
+import { readyProgress } from "~/app/test/game";
 
 import type { Scene } from "./scene";
 
@@ -19,7 +19,7 @@ import { lightsOf } from "./spells";
 
 /** A game in a forest room whose left half is undergrowth. */
 function inThicket(): Game {
-	let game = new Game(7, newProgress());
+	let game = new Game(7, readyProgress());
 	game.rooms = furnishFloor(game.seed, game.progress, 12);
 	game.current = 0;
 	game.place = "floor";

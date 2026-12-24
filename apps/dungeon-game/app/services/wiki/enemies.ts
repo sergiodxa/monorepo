@@ -245,10 +245,10 @@ function phaseOf(foe: Foe, phase: Phase, index: number, words: Words): InfoboxGr
 function stylesOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
 	let foe = meet(species);
 	return GODS.map((god) => {
-		let { element, shield, weapon } = styleOf(god);
+		let { elements, shield, weapon } = styleOf(god);
 		let carries = [
-			words.game.items.kinds[weapon],
-			words.game.magic.elements[element],
+			...(weapon === "fists" ? [] : [words.game.items.kinds[weapon]]),
+			...elements.map((element) => words.game.magic.elements[element]),
 			...(shield ? [words.game.items.kinds.shield] : []),
 		];
 		return {

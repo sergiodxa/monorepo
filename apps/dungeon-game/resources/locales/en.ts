@@ -64,6 +64,7 @@ export default {
 		statue: "Pray to {$god}",
 		statueNone: "Pray",
 		altar: "Kneel before {$god}",
+		"high-altar": "Look at the altar",
 		"stairs-down": "Go down to the dungeon",
 		"stairs-up": "Leave the dungeon",
 		deeper: "Go down to floor {$floor}",
@@ -86,7 +87,7 @@ export default {
 		slept: "You slept. Day {$day}.",
 		unmoved: "{$god} has nothing new to write. Fight, then come back.",
 		godless: "There is nothing new to write. You can choose a god in the church.",
-		altars: "Choose your god at one of the altars. The door is open if you need to think.",
+		altars: "Each altar belongs to a god. Look at as many as you like before you choose.",
 		chosen: "You worship {$god} now. Pray at home, and what you learned will be written down.",
 		jobReady: "You finished the Guild's job. Hand it in by day {$day}.",
 		jobFailed: "The Guild's job ran out of days. They think less of you now.",
@@ -319,8 +320,95 @@ export default {
 		confirm: "Buy it",
 		cancel: "Better not",
 	},
+	/** How a playthrough begins: the church, and then the Guild. */
+	beginning: {
+		barred: "The door stays shut until you choose a god.",
+		farAltar: {
+			before: "An altar with no name. The ones who listen stand along the sides.",
+			after: "An altar with no name. Its candles belong to everyone.",
+		},
+		gate: "Nobody goes down until their name is in the book. The Guild is the house right next door, to the right.",
+		/** What each god says with the gift, and how they send a new character to the Guild. */
+		gods: {
+			tyr: {
+				gives: "A promise takes two hands to hold. I only have one, so take this.",
+				sends:
+					"The Guild comes first. Let your name be written there: that is giving your word too.",
+			},
+			neith: {
+				gives: "I made it ready while I waited for you. It makes no noise.",
+				sends: "Go to the Guild and register. No hurry, but no detours.",
+			},
+			kagutsuchi: {
+				gives: "Here, it's still warm! And now you carry a spark of mine inside.",
+				sends:
+					"Go and register at the Guild. And don't touch the papers, all right? They're paper.",
+			},
+			athena: {
+				gives: "I chose it with you in mind. Thinking first is fighting too.",
+				sends:
+					"Register at the Guild before anything else. Those who go down without a plan don't come up.",
+			},
+			thor: {
+				gives: "HA! Hold on tight! Yes, it's heavy. That's the point!",
+				sends: "Now, to the Guild! You register, and then we break things!",
+			},
+			hermes: {
+				gives: "Light, fast and... let's say it belonged to somebody.",
+				sends: "Drop by the Guild and register. I told them you were coming. Well, almost.",
+			},
+			pollux: {
+				gives: "This is for your hands. The rest you already have.",
+				sends:
+					"Go to the Guild and register. Say your name with your head up, like before a fight.",
+			},
+			skadi: {
+				gives: "It comes from my mountain. It's cold. You'll get used to it.",
+				sends: "Go to the Guild. Register. Then, down.",
+			},
+			illapa: {
+				gives: "First the light, then the thunder. Now you have a little of both.",
+				sends: "Register at the Guild before it rains. And it will rain.",
+			},
+			hecate: {
+				gives: "Three roads, and none of them is the right one. So I give you all three.",
+				sends: "At the next corner is the Guild. Register. The other corners are mine.",
+			},
+		},
+		gift: {
+			title: "The gift of {$god}",
+			right: "In your right hand.",
+			left: "In your left hand.",
+			both: "In both your hands.",
+			bag: "In your bag.",
+			chest: "In the chest at home: your bag is full.",
+			spell: "You can already cast it.",
+			go: "Go to the Guild",
+			thanks: "Give thanks",
+		},
+		welcome: {
+			writes: "Your name? Good. In ink, so you are in the book now. This is yours.",
+			bag: "It holds {$count} things.",
+			potions:
+				".input {$count :number}\n.match $count\none {{{$count} potion}}\n* {{{$count} potions}}",
+			belt: "Already on your belt.",
+			job: "Your first job, already accepted. Hand it in here, at this counter.",
+			leave: "Done",
+		},
+		/** What a new character has to do next. */
+		errands: {
+			god: "Choose a god at one of the altars",
+			guild: "Register at the Guild, next to the dungeon",
+		},
+		next: "What comes next: {$errand}.",
+	},
 	/** The gods of the church. What each blessing says is what it does in a fight today. */
 	gods: {
+		/** What makes the start with some gods a hard one. */
+		hard: {
+			neith: "A hard start: you fight from afar, with no shield.",
+			thor: "A hard start: you hit hard but slowly, with no shield.",
+		},
 		tyr: {
 			name: "Týr",
 			who: "The god of war and of promises. He gave his right hand to keep one.",
@@ -337,6 +425,45 @@ export default {
 			who: "The god of fire. He was already burning when he was born.",
 			blessing:
 				"You start with Fireball, and your charged attack sets foes on fire. Fire spreads to foes close by, and burns more with magic.",
+		},
+		athena: {
+			name: "Athena",
+			who: "The goddess of war with a plan. She wins before the fight.",
+			blessing:
+				"Hold your ground without walking or rolling: your armor stops more, and blocking costs less stamina.",
+		},
+		thor: {
+			name: "Thor",
+			who: "The god of thunder. Where his hammer lands, the storm answers.",
+			blessing:
+				"Your heavy hits stun: charged ones, the slow ones of a big weapon and the last of each combo.",
+		},
+		hermes: {
+			name: "Hermes",
+			who: "The god of roads, messages and thieves. He never stands still.",
+			blessing:
+				"Roll through an attack and your next hit is stronger. You have to land it right away.",
+		},
+		pollux: {
+			name: "Pollux",
+			who: "The god of fists. He shares eternal life with his brother Castor, every other day.",
+			blessing: "From the third hit in a row on, every hit gives you stamina back.",
+		},
+		skadi: {
+			name: "Skadi",
+			who: "The goddess of winter. She lives alone on her mountain, and likes it.",
+			blessing: "You start with Shard. Your ice slows foes, and you hit slowed foes harder.",
+		},
+		illapa: {
+			name: "Illapa",
+			who: "The god of lightning and rain. His sling splits the sky.",
+			blessing: "You start with Spark, and your lightning jumps to the foes near the first one.",
+		},
+		hecate: {
+			name: "Hecate",
+			who: "The goddess of magic and of crossroads. She has three faces and the keys to everything.",
+			blessing:
+				"You start with three spells and no weapon. A spell different from the last one hits harder and costs less mana.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

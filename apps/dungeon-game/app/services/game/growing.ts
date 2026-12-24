@@ -9,19 +9,21 @@
 import type { Hit } from "./combat";
 import type { Game } from "./engine";
 import type { Blow } from "./growth/effects";
-import type { MissionStage, Track } from "./growth/missions";
+import type { MissionFoe, MissionStage, Track } from "./growth/missions";
 import type { GrowthNews, Happening } from "./growth/types";
-import type { Foe, Progress, Room } from "./types";
+import type { Foe, Progress, Room, Vector } from "./types";
+import type { RoomWorld } from "./world/types";
 
-import { FIXED_STEP } from "./balance";
+import { FIXED_STEP, NOTICE_TIME } from "./balance";
+import { directionTo, facingOf } from "./combat";
 import { isAwake, isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { speciesOn } from "./foes/parties";
-import { isStronger } from "./foes/state";
-import { PREY, SURROUNDED } from "./growth/balance";
+import { fullLifeOf, isStronger } from "./foes/state";
+import { PREY, SURROUNDED, THEFT } from "./growth/balance";
 import { strikeOf } from "./growth/effects";
-import { planMission } from "./growth/missions";
+import { planMission, spotsAwayFrom } from "./growth/missions";
 import { witness } from "./growth/witness";
 import { alert } from "./strikes";
 import { stun } from "./weapons/effects";
@@ -29,6 +31,10 @@ import { stratumOf } from "./world/strata";
 
 /** How close the character's feet have to pass to the first tracks to find them, in pixels. */
 const FINDS = 20;
+
+/** How close the character has to come to take the prize, and to the stairs to have crossed a floor, in pixels. */
+const TAKES = 13;
+const ARRIVES = 26;
 
 /** How close a roll passes to a foe to go through it, in pixels. */
 const THROUGH = 15;
@@ -39,6 +45,14 @@ const OPENS_BOSS = 1;
 /** The tracks on each floor of this trip. */
 const TRACKS = new WeakMap<Room[], Track[]>();
 
+/** Something to steal, and its room. */
+export interface Prize extends Vector {
+	room: number;
+}
+
+/** What has to be stolen on each floor of this trip. */
+const PRIZES = new WeakMap<Room[], Prize>();
+
 /** Seconds each prey has been awake. */
 const CHASED = new WeakMap<Foe, number>();
 
@@ -47,10 +61,23 @@ export function tracksOn(rooms: Room[]): ReadonlyArray<Track> {
 	return TRACKS.get(rooms) ?? [];
 }
 
+/** What Hermes wants stolen on a floor, or null when it is not there, or not any more. */
+export function prizeOn(rooms: Room[]): Prize | null {
+	return PRIZES.get(rooms) ?? null;
+}
+
 /** Tells the growth something that happened, and follows what comes of it. */
 export function tell(game: Game, happening: Happening): void {
 	let { progress, trip } = game;
-	let after = witness({ growth: progress.growth, trip, god: progress.god }, happening);
+	let after = witness(
+		{
+			growth: progress.growth,
+			trip,
+			god: progress.god,
+			known: progress.magic.slots.filter((slot) => slot !== null).length,
+		},
+		happening,
+	);
 	progress.growth = after.growth;
 	game.trip = after.trip;
 	for (let news of after.news) {
@@ -76,10 +103,48 @@ function followMission(game: Game, news: GrowthNews): void {
 		if (stage !== undefined) place(rooms, stage, game.floor);
 		return;
 	}
+	if (news.kind === "wave-fell") {
+		bringWave(game, news.left);
+		return;
+	}
 	if (news.kind !== "mission-lost" && news.kind !== "mission-won") return;
 	TRACKS.delete(rooms);
+	PRIZES.delete(rooms);
+	if (news.god === "hermes" || news.god === "illapa") settleFoes(rooms);
 	if (news.kind === "mission-lost" && news.reason === "escaped") removePrey(rooms);
 	for (let { foes } of rooms) for (let foe of foes) foe.isMission = false;
+}
+
+/** Seconds a new wave takes to come at the character, with its sign over it. */
+const COMES_IN = 1.1;
+
+/** Brings the next wave of a siege into the room, away from the character and awake. */
+function bringWave(game: Game, left: number): void {
+	let stages = stagesOn(game.seed, game.progress, { floor: game.floor, rooms: game.rooms });
+	let wave = stages.length - 1 - left;
+	let stage = stages[wave];
+	if (stage === undefined) return;
+	let { hero, room } = game;
+	let spots = spotsAwayFrom(room, hero, stage.foes.length);
+	let foes = stage.foes.map((planned, index) => {
+		let foe = raise({ ...planned, ...spots[index] }, wave * WAVE_IDS + index + 1, game.floor);
+		foe.action = { kind: "rest", time: 0, length: COMES_IN };
+		foe.facing = facingOf(directionTo(foe, hero));
+		foe.noticed = NOTICE_TIME;
+		return foe;
+	});
+	room.foes = [...room.foes, ...foes];
+}
+
+/** What sets the ids of each wave apart from those of the ones before. */
+const WAVE_IDS = 10;
+
+/** Gives back their whole life to the ones left of a group that did not fall at once, which are common foes now. */
+function settleFoes(rooms: ReadonlyArray<Room>): void {
+	for (let { foes } of rooms) {
+		for (let foe of foes)
+			if (foe.isMission === true) foe.life = Math.max(foe.life, fullLifeOf(foe));
+	}
 }
 
 /** Takes the prey away from wherever it was. */
@@ -107,22 +172,101 @@ export function placeMission(
 ): void {
 	let [stage] = stagesOn(seed, progress, at);
 	if (stage !== undefined) place(at.rooms, stage, at.floor);
+	let { mission } = progress.growth;
+	if (mission.state !== "taken" || mission.god !== "skadi" || mission.floor !== at.floor) return;
+	for (let { world } of at.rooms) if (world !== undefined) world.shut = false;
+}
+
+/** A foe of the mission as it was planned. */
+function raise(planned: MissionFoe, id: number, floor: number): Foe {
+	let { isRare: rare, isStrong: strong, life, might, protection, species } = planned;
+	let foe = createFoe(id, species, planned, { floor, rare, strong });
+	foe.might *= might;
+	foe.armor.protection *= protection;
+	foe.life *= life;
+	foe.isMission = true;
+	if (planned.isGiant === true) foe.isGiant = true;
+	if (planned.isBare === true) foe.shield = null;
+	return foe;
 }
 
 /** Puts the foes of a stage in the place of its room's own, with its tracks and its doors open. */
-function place(rooms: Room[], { foes, room: id, tracks }: MissionStage, floor: number): void {
+function place(
+	rooms: Room[],
+	{ foes, prize, room: id, tracks }: MissionStage,
+	floor: number,
+): void {
 	let room = rooms[id]!;
 	if (room.world !== undefined) room.world.shut = false;
-	room.foes = foes.map((planned, index) => {
-		let { isRare: rare, isStrong: strong, life, might, protection, species } = planned;
-		let foe = createFoe(index + 1, species, planned, { floor, rare, strong });
-		foe.might *= might;
-		foe.armor.protection *= protection;
-		foe.life *= life;
-		foe.isMission = true;
-		return foe;
-	});
+	room.foes = foes.map((planned, index) => raise(planned, index + 1, floor));
 	TRACKS.set(rooms, tracks);
+	if (prize === undefined) return;
+	PRIZES.set(rooms, { room: id, ...prize });
+	if (room.world !== undefined) disarm(room.world);
+	for (let foe of room.foes) foe.facing = lookOf(foe);
+}
+
+/** Takes the arrows and the spikes out of a room, which would wake its guards with nobody there. */
+function disarm(world: RoomWorld): void {
+	world.slits = [];
+	world.ground = world.ground.map((row) => row.replaceAll("^", "."));
+}
+
+/** Which way each guard of the prize looks, one after another, starting each at a different one. */
+export const ROUNDS = ["down", "left", "up", "right"] as const;
+
+/** Which way a guard looks by how long it has stood there. */
+function lookOf({ action, id }: Foe): Foe["facing"] {
+	return ROUNDS[(Math.floor(action.time / THEFT.turns) + id) % ROUNDS.length]!;
+}
+
+/** Turns the guards of the prize, all of them at the same time, so there is always a way behind them. */
+function turnGuards({ room }: Game): void {
+	for (let foe of room.foes) {
+		if (foe.isMission === true && foe.action.kind === "idle") foe.facing = lookOf(foe);
+	}
+}
+
+/** Whether a foe guards something to be stolen, which sees only what is right ahead of it. */
+export function isSentry({ progress }: Pick<Game, "progress">, foe: Foe): boolean {
+	let { mission } = progress.growth;
+	return foe.isMission === true && mission.state === "taken" && mission.god === "hermes";
+}
+
+/** Runs the theft: it begins at the room of the prize, and it is done once the character touches it. */
+function stepTheft(game: Game): void {
+	let prize = prizeOn(game.rooms);
+	if (prize === null || prize.room !== game.current) return;
+	if (game.trip.attempt === null) tell(game, { kind: "ventured" });
+	turnGuards(game);
+	let { hero } = game;
+	if (Math.hypot(prize.x - hero.x, prize.y - hero.y) > TAKES) return;
+	game.emit("stolen", prize);
+	tell(game, { kind: "achieved" });
+}
+
+/** The room the character was in a step before, on each floor somebody has to cross. */
+const CROSSED = new WeakMap<Room[], number>();
+
+/** Forgets the crossing of a floor, for whoever goes from one of its stairs to the other by the passage. */
+export function skipCrossing(game: Game): void {
+	CROSSED.set(game.rooms, game.current);
+	let { mission } = game.progress.growth;
+	if (mission.state !== "taken" || mission.god !== "skadi") return;
+	if (game.trip.attempt !== null) game.trip = { ...game.trip, attempt: null };
+}
+
+/** Runs the crossing: it begins through a door of the first room, and it is done at the stairs down. */
+function stepCrossing(game: Game): void {
+	let { current, hero, room, rooms, trip } = game;
+	let before = CROSSED.get(rooms) ?? current;
+	CROSSED.set(rooms, current);
+	if (before === 0 && current !== 0 && trip.attempt === null) tell(game, { kind: "ventured" });
+	if (game.trip.attempt === null) return;
+	let isThere = room.fixtures.some(
+		({ kind, x, y }) => kind === "stairs-down" && Math.hypot(x - hero.x, y - hero.y) < ARRIVES,
+	);
+	if (isThere) tell(game, { kind: "achieved" });
 }
 
 /** Runs the hunt for a step: its first tracks are found by walking on them, and the prey tires of being chased. */
@@ -134,6 +278,8 @@ export function stepMission(game: Game): void {
 		(track) => track.room === current && Math.hypot(track.x - hero.x, track.y - hero.y) < FINDS,
 	);
 	if (isFound && trip.attempt === null) tell(game, { kind: "tracked" });
+	if (mission.god === "hermes") stepTheft(game);
+	if (mission.god === "skadi") stepCrossing(game);
 	if (mission.god !== "neith") return;
 	let prey = room.foes.find((foe) => foe.isMission === true && isAwake(foe));
 	if (prey === undefined) return;

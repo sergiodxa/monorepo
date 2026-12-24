@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CommissionRequest } from "../services/game/economy/state";
 import type { MissionStatus } from "../services/game/growth/missions";
 import type { Attributes } from "../services/game/progress";
 import type { Usable } from "../services/game/reach";
@@ -19,22 +20,35 @@ import type {
 	Item,
 	Gear,
 	Hand,
+	ShieldItem,
 	Side,
 	Slot,
 	TradeId,
 	Vector,
+	WeaponItem,
 	WeaponKind,
 } from "../services/game/types";
 
 import { BELT, CRYSTAL_VALUES, GEAR_PRICES, WEAPONS } from "../services/game/balance";
+import {
+	collectOrder,
+	commission,
+	commissionPrice,
+	makeOrder,
+	masteryOf,
+	partsNeeded,
+} from "../services/game/economy/artisans";
+import { RARE_METAL } from "../services/game/economy/balance";
+import { keep } from "../services/game/economy/state";
 import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import { MATERIALS, otherHand, plainShield, plainWeapon, weaponsOf } from "../services/game/gear";
+import { GIFTS } from "../services/game/gifts";
 import { levelOf } from "../services/game/growth/layers";
 import { missionStatus } from "../services/game/growth/missions";
 import { gateAt } from "../services/game/growth/prayer";
-import { equip, roomIn } from "../services/game/inventory";
+import { equip, putItem, roomIn, takeItem } from "../services/game/inventory";
 import {
 	HANDS,
 	isDurable,
@@ -42,6 +56,7 @@ import {
 	needsHand,
 	powerOf,
 	protectionOfItem,
+	WEAPON_MATERIALS,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
 import { buyBag, buyOffer, nextBag, sellItem, stockToday } from "../services/game/market";
@@ -59,13 +74,15 @@ import {
 
 import type { SkillName } from "./player";
 
+import { paceOf, planHeist } from "./heist";
 import { carefulWay } from "./paths";
 import { Player } from "./player";
 
 /** Who plays, with what and for whom. */
 export interface Person {
 	skill: SkillName;
-	weapon: WeaponKind;
+	/** The weapon they bring; without one, they keep and look for what their god gives. */
+	weapon?: WeaponKind;
 	god: GodId;
 	/** What goes in the other hand, a shield unless told another; null, or a two-handed weapon, for nothing. */
 	other?: WeaponKind | "shield" | null;
@@ -73,8 +90,15 @@ export interface Person {
 	isSwapped?: boolean;
 }
 
+/** What a piece of a hand is, as a plan names it. */
+function kindOf(piece: ShieldItem | WeaponItem): WeaponKind | "shield" {
+	return piece.type === "weapon" ? piece.weapon : "shield";
+}
+
 /** What a player holds the first day, whole and of the first material. */
-function firstHands({ isSwapped, other = "shield", weapon }: Person): Pick<Gear, Hand> {
+function firstHands({ god, isSwapped, other = "shield", weapon }: Person): Pick<Gear, Hand> {
+	if (weapon === undefined)
+		return structuredClone({ right: GIFTS[god].right, left: GIFTS[god].left });
 	let own = plainWeapon("first", materialOf(weapon), weapon);
 	if (WEAPONS[weapon].hands === 2) return { right: own, left: null };
 	if (other === null) return isSwapped ? { right: null, left: own } : { right: own, left: null };
@@ -169,6 +193,12 @@ export const TRIAL: Readonly<Plan> = { seconds: Infinity, floor: Infinity, isTri
 /** The coins kept aside when buying something better, against a bad trip. */
 const SAVINGS = 1.25;
 
+/** How much better than the one in hand a weapon made to order has to be. */
+const UPGRADE = 1.25;
+
+/** The bones kept from sale, enough for a weapon with a few properties. */
+const BONES = 8;
+
 /** A trip with nothing earned or paid. */
 function noCoins(): Ledger {
 	return {
@@ -199,14 +229,18 @@ export class Traveler extends Player {
 	/** Whether a fight ended somewhere else than it began, so the player has to look around again. */
 	#isLost = false;
 
-	/** Opens a new playthrough in the church, chooses the god there and takes the weapon in hand. */
+	/**
+	 * Opens a new playthrough in the church, chooses the god there, takes the weapon in hand instead of the
+	 * gift, and registers at the Guild.
+	 */
 	constructor(person: Person, seed: number) {
-		let progress = newProgress();
-		progress.gear = { ...progress.gear, ...firstHands(person) };
-		super(new Game(seed, progress, { from: "church" }), person.skill, seed);
+		super(new Game(seed, newProgress()), person.skill, seed);
 		this.person = person;
 		this.onEvent = (event) => this.#note(event);
 		this.#choose(person.god);
+		let { progress } = this.game;
+		progress.gear = { ...progress.gear, ...firstHands(person) };
+		this.#register();
 	}
 
 	/** Goes down, comes back by foot, by stone or carried, and gets ready for the next trip. */
@@ -219,7 +253,10 @@ export class Traveler extends Player {
 		let fell = false;
 		let { mission } = this.game.progress.growth;
 		let goal = mission.state === "taken" ? mission.floor : Infinity;
-		let city = Math.max(0, ...this.game.progress.world.cities.filter((one) => one <= goal));
+		let { deepest, world } = this.game.progress;
+		let isOpen = (one: number) =>
+			one <= goal && gateAt(one + 1, this.game.progress.growth, deepest) === null;
+		let city = Math.max(0, ...world.cities.filter(isOpen));
 		if (this.#descend(city)) {
 			this.#left = this.time;
 			this.#explore(plan);
@@ -339,16 +376,25 @@ export class Traveler extends Player {
 		for (let steps = 0; this.time < ends; steps++) {
 			if (this.isFallen) return false;
 			if (isOver()) return true;
-			if (game.room !== from) return false;
+			if (game.room !== from) {
+				this.#isLost = true;
+				return false;
+			}
 			let { hero, room } = game;
-			if (game.place === "floor" && room.foes.some((foe) => isAwake(foe) && !isBeaten(foe))) {
+			if (
+				!this.#isCrossing &&
+				game.place === "floor" &&
+				room.foes.some((foe) => isAwake(foe) && !isBeaten(foe))
+			) {
 				if (!this.fight()) return this.isFallen ? false : this.#fail("a fight without end");
 				continue;
 			}
 			if (Math.hypot(to.x - hero.x, to.y - hero.y) <= near) return true;
 			if (steps % 5 === 0) way = carefulWay(room, hero, to);
 			let isFar = Math.hypot(to.x - hero.x, to.y - hero.y) > 60;
-			this.step({ move: way, run: isFar && game.place === "town" && hero.stamina > 30 });
+			let runs = game.place === "town" || this.#isCrossing;
+			let escape = this.#isCrossing ? this.evade() : null;
+			this.step(escape ?? { move: way, run: isFar && runs && hero.stamina > 30 });
 		}
 		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
 	}
@@ -449,6 +495,15 @@ export class Traveler extends Player {
 	#choose(god: GodId): void {
 		let altar = this.game.room.fixtures.find((one) => one.god === god)!;
 		if (this.#use(altar)) this.game.chooseGod();
+		this.game.closeGift();
+	}
+
+	/** Has the Guild write down the name of a new character, with the bag and the first job. */
+	#register(): void {
+		if (this.game.errand !== "guild") return;
+		if (!this.#goTo("guild") || !this.#use(this.#find("counter")!)) return;
+		if (this.game.welcome === null) this.#fail("nobody to register with");
+		this.game.closeWelcome();
 	}
 
 	/** Goes down floor by floor, until the plan or the body says to turn back, and comes back. */
@@ -456,6 +511,7 @@ export class Traveler extends Player {
 		let { game } = this;
 		let start = this.time;
 		this.#worst = { ...this.#conditions() };
+		this.#isLost = false;
 		let isDone = () => {
 			if (plan.isTrial === true) return false;
 			let hasWon = game.progress.growth.mission.state === "won";
@@ -489,14 +545,14 @@ export class Traveler extends Player {
 		if (isShort && this.#find("passage") !== undefined && !hasDown(game.room)) {
 			if (!this.#take("passage") || !this.#clear()) return false;
 		}
-		let isNew = game.floor >= game.progress.deepest;
+		let isNew = game.floor >= game.progress.deepest && !this.#isCrossing;
 		let wants = isNew ? Math.ceil(game.rooms.length * this.skill.explores) : 0;
 		while (game.rooms.filter(({ visited }) => visited).length < wants) {
 			if (isDone()) return false;
 			if (!this.#cross((room) => !room.visited)) return false;
 		}
 		let { tries } = game.progress.growth.mission;
-		while (this.#isHunting && game.progress.growth.mission.tries === tries) {
+		while (this.#isHunting && !this.#isCrossing && game.progress.growth.mission.tries === tries) {
 			if (isDone()) return false;
 			if (game.rooms.every(({ visited }) => visited)) break;
 			if (!this.#cross((room) => !room.visited)) return false;
@@ -506,6 +562,7 @@ export class Traveler extends Player {
 			let known = game.rooms.some((room) => room.visited && hasDown(room));
 			if (!this.#cross((room) => (known ? hasDown(room) : !room.visited))) return false;
 		}
+		if (this.#isCrossing && !this.#walk(this.#find("stairs-down")!, 14)) return false;
 		if (!game.progress.passages.includes(game.floor) && this.#find("passage") !== undefined) {
 			if (!this.#take("passage")) return false;
 			if (!isLast && !isDone() && !this.#take("passage")) return false;
@@ -519,6 +576,12 @@ export class Traveler extends Player {
 		let { floor, progress } = this.game;
 		let { mission } = progress.growth;
 		return mission.state === "taken" && mission.floor === floor;
+	}
+
+	/** Whether the mission is to go straight from one end of this floor to the other. */
+	get #isCrossing(): boolean {
+		let { mission } = this.game.progress.growth;
+		return this.#isHunting && mission.state === "taken" && mission.god === "skadi";
 	}
 
 	/** Whether the Guild keeps the next floor shut until the next level. */
@@ -625,7 +688,8 @@ export class Traveler extends Player {
 			if (!this.#walk(door, 3, () => game.room !== room)) return false;
 			for (let i = 0; i < 90 && game.room === room; i++) {
 				let isHeld = isShut(room) && this.foes().length > 0;
-				if ((isHeld || this.foes().some(isAwake)) && !this.fight()) return false;
+				let isFight = isHeld || (!this.#isCrossing && this.foes().some(isAwake));
+				if (isFight && !this.fight()) return false;
 				this.step({ move: step });
 			}
 			if (game.room !== room) break;
@@ -645,6 +709,8 @@ export class Traveler extends Player {
 	#clear(): boolean {
 		let { game } = this;
 		let { room } = game;
+		if (this.#isCrossing) return !this.isFallen;
+		if (game.prize !== null) this.#steal(game.prize);
 		if (this.foes().length > 0 && !this.fight()) {
 			return this.isFallen ? false : this.#fail("a fight without end");
 		}
@@ -677,6 +743,20 @@ export class Traveler extends Player {
 			if (!this.#use(fire)) return false;
 		}
 		return this.#treat();
+	}
+
+	/** Takes what a god wants stolen, waiting behind the turns of its guards as it watched them make. */
+	#steal(prize: Vector): void {
+		let { game } = this;
+		let { hero, room } = game;
+		let since = room.foes[0]?.action.time ?? 0;
+		let way = planHeist(room, hero, { guards: room.foes, prize, since });
+		if (way === null) return;
+		let from = this.time;
+		let isQuiet = () => room.foes.every((foe) => !isAwake(foe));
+		while (game.prize !== null && isQuiet() && this.time - from < way.length) {
+			this.step({ move: paceOf(way, hero, this.time - from) });
+		}
 	}
 
 	/** Walks under whoever hides in a shut room until they come out, since its doors wait for them. */
@@ -760,7 +840,11 @@ export class Traveler extends Player {
 
 	/** What the player means to hold in each hand. */
 	get #plan(): Record<Hand, WeaponKind | "shield" | null> {
-		let { isSwapped, other = "shield", weapon } = this.person;
+		let { god, isSwapped, other = "shield", weapon } = this.person;
+		if (weapon === undefined) {
+			let { left, right } = GIFTS[god];
+			return { right: right && kindOf(right), left: left && kindOf(left) };
+		}
 		let beside = WEAPONS[weapon].hands === 2 ? null : other;
 		return isSwapped ? { right: beside, left: weapon } : { right: weapon, left: beside };
 	}
@@ -804,6 +888,7 @@ export class Traveler extends Player {
 		this.#hasFallen = false;
 		let visits = [
 			() => this.#at("guild", () => this.#dealWithGuild()),
+			() => this.#dealWithArtisan(),
 			() => this.#at("smith", () => this.#dealWithSmith()),
 			() => this.#at("shop", () => this.#dealWithShop()),
 		];
@@ -842,6 +927,70 @@ export class Traveler extends Player {
 			.filter(isFit)
 			.sort((a, b) => b.pay - a.pay);
 		if (best !== undefined && progress.jobs.taken === null) takeJob(progress, best);
+	}
+
+	/** Picks up the weapon it ordered and orders a better one, walking to the workshop only for that. */
+	#dealWithArtisan(): boolean {
+		let { game } = this;
+		let { progress, seed } = game;
+		let { order } = progress.economy.artisans.smith;
+		let isReady = order !== null && order.ready <= progress.day && roomIn(progress, "bag") > 0;
+		if (!isReady && this.#wish() === null) return true;
+		if (!this.#goTo("workshop") || !this.#use(this.#find("counter")!)) return false;
+		if (game.visiting !== "workshop") return this.#fail("nobody at the workshop");
+		let made = isReady ? collectOrder(progress, seed, "smith") : null;
+		if (made?.status === "success") {
+			keep(progress, made.data.account);
+			putItem(progress, "bag", made.data.item);
+			this.#dress();
+		}
+		let wish = this.#wish();
+		if (wish !== null) {
+			let ordered = commission(progress, wish, { bone: this.#bones });
+			if (ordered.status === "success") {
+				takeItem(progress, "bag", "part-bone", ordered.data.parts.bone);
+				keep(progress, ordered.data.account);
+				this.#ledger.gear += ordered.data.coins;
+			}
+		}
+		game.closeVisit();
+		return true;
+	}
+
+	/** The bones in the bag. */
+	get #bones(): number {
+		let bones = this.game.progress.bag.items.find((item) => item.id === "part-bone");
+		return bones?.type === "part" ? bones.count : 0;
+	}
+
+	/** The best weapon it could order today for the worse of its hands, or null when none is worth it. */
+	#wish(): CommissionRequest | null {
+		let { progress } = this.game;
+		if (progress.economy.artisans.smith.order !== null) return null;
+		let mastery = masteryOf(progress.economy, "smith");
+		let wishes = HANDS.flatMap((hand) => {
+			let weapon = this.#plan[hand];
+			if (weapon === null || weapon === "shield") return [];
+			let worn = this.#worth(progress.gear[hand]);
+			return WEAPON_MATERIALS[weapon]
+				.filter((material) => material !== RARE_METAL.material || mastery >= RARE_METAL.mastery)
+				.flatMap((material) =>
+					Array.from({ length: mastery + 1 }, (_, properties): CommissionRequest => ({
+						piece: { type: "weapon", weapon },
+						material,
+						level: Math.max(1, progress.deepest),
+						properties,
+						chosen: [],
+					})),
+				)
+				.map((request) => ({ request, gain: this.#worth(makeOrder(0, "", request)) / worn }));
+		});
+		let [best] = wishes
+			.filter(({ gain }) => gain > UPGRADE)
+			.filter(({ request }) => (partsNeeded(request).bone ?? 0) <= this.#bones)
+			.filter(({ request }) => commissionPrice(progress, request) * SAVINGS <= progress.coins)
+			.sort((a, b) => b.gain - a.gain);
+		return best?.request ?? null;
 	}
 
 	/** Sells what it does not use, mends what it wears and buys the next better piece it can afford. */
@@ -885,7 +1034,7 @@ export class Traveler extends Player {
 	/** Has the smith make the next material of whatever is furthest behind, once the coins allow it. */
 	#restock(): void {
 		let { progress } = this.game;
-		let isLong = this.person.weapon === "long-sword";
+		let isLong = Object.values(this.#plan).includes("long-sword");
 		let kinds = isLong ? (["armor", "sword", "shield"] as const) : (["armor", "shield"] as const);
 		for (let kind of kinds) {
 			let hand = kind === "shield" ? otherHand(this.#own) : this.#own;
@@ -928,11 +1077,12 @@ export class Traveler extends Player {
 		}
 	}
 
-	/** Sells everything in the bag a building buys. */
+	/** Sells everything in the bag a building buys, but for the bones the artisan asks for. */
 	#sellAll(building: TradeId): void {
 		let { progress } = this.game;
 		for (let { id } of progress.bag.items) {
-			this.#pay("items", sellItem(progress, building, id));
+			let count = id === "part-bone" ? this.#bones - BONES : Infinity;
+			this.#pay("items", sellItem(progress, building, id, count));
 		}
 	}
 }

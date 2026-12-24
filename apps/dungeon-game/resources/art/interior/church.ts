@@ -1,6 +1,6 @@
 /**
  * The inside of the church: pale stone under a blue roof, a bay with the rose window over the altar in
- * the middle, a blue niche behind each god, colored glass that leaves its light on the floor, pews and
+ * the middle, a blue niche behind each god, colored glass that leaves its light on the floor, and
  * candles. Like every room it is put together from tiles.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -166,7 +166,7 @@ function drawBay(): Sketch {
 	});
 }
 
-/** The step an altar stands on, two tiles wide, with a candle at each side of the statue. */
+/** The step the statue of a home stands on, two tiles wide, with a candle at each side of it. */
 function drawDais(): Sketch {
 	let sketch = new Sketch(TILE, TILE * 2)
 		.fill(0, 6, 64, 25, "0")
@@ -180,6 +180,27 @@ function drawDais(): Sketch {
 	return sketch;
 }
 
+/** The step a great statue stands on, four tiles wide: its top as deep as the ground it takes, and its front. */
+function drawGreatDais(): Sketch {
+	return new Sketch(TILE * 3, TILE * 4)
+		.fill(2, 6, 124, 69, "0")
+		.fill(3, 7, 122, 57, "k")
+		.fill(3, 7, 122, 1, "R")
+		.fill(3, 7, 1, 57, "R")
+		.fill(7, 11, 114, 49, "l")
+		.fill(8, 12, 112, 47, "U")
+		.fill(8, 12, 112, 1, "m")
+		.each((x, y) => {
+			if (x < 8 || x > 119 || y < 13 || y > 58) return null;
+			if ((x + (y > 35 ? 14 : 0)) % 28 === 7 || y === 35) return "l";
+			return grain(x >> 1, y >> 1, 314) < 0.05 ? "k" : null;
+		})
+		.fill(3, 64, 122, 10, "l")
+		.fill(3, 64, 122, 1, "R")
+		.fill(3, 72, 122, 2, "m")
+		.each((x, y) => (y > 64 && y < 74 && x % 31 === 0 && x > 3 && x < 125 ? "n" : null));
+}
+
 /** A candle of wax by its foot. */
 function wax(sketch: Sketch, x: number, foot: number, height: number): Sketch {
 	return sketch
@@ -189,10 +210,123 @@ function wax(sketch: Sketch, x: number, foot: number, height: number): Sketch {
 		.fill(x + 2, foot - height + 2, 1, height - 2, "C");
 }
 
-/** A candle that burns on the step of an altar, at one side of its two tiles. */
+/** The candles on the step of a statue, by their left side, their foot and their height, in pixels. */
+export const OFFERINGS: ReadonlyArray<readonly [x: number, foot: number, height: number]> = [
+	[14, 51, 21],
+	[8, 58, 14],
+	[111, 51, 21],
+	[117, 58, 14],
+];
+
+/** A candle that burns before the statue of a home, at one side of its two tiles. */
 function drawOffering(x: number): Sketch {
 	return wax(new Sketch(), x, 29, 11);
 }
+
+/** The candles that wait on both sides of a statue for whoever follows its god. */
+function drawOfferings(): Sketch {
+	let sketch = new Sketch(TILE * 2, TILE * 4);
+	for (let [x, foot, height] of OFFERINGS) wax(sketch, x, foot, height);
+	return sketch;
+}
+
+/** A column of the nave, one tile wide and three high: a square foot, a ribbed shaft and a gilded head. */
+function drawColumn(): Sketch {
+	return new Sketch(TILE * 3, TILE).each((x, y) => {
+		let across = Math.abs(x - 15.5);
+		let block = (from: number, to: number, half: number) =>
+			y >= from && y <= to && across < half + 1 ? { edge: across > half, from, to } : null;
+		let slab = block(0, 7, 14.5) ?? block(80, 94, 14.5) ?? block(72, 80, 12.5);
+		if (slab !== null) {
+			if (slab.edge || y === slab.from || y === slab.to) return "0";
+			if (y === slab.from + 1) return "R";
+			return band(
+				x,
+				[
+					[7, "U"],
+					[20, "k"],
+					[26, "l"],
+				],
+				"n",
+			);
+		}
+		if (y < 8 || y > 71 || across > 11) return null;
+		if (across > 10) return "0";
+		if (y < 13)
+			return y === 8 || y === 12
+				? "w"
+				: band(
+						x,
+						[
+							[10, "u"],
+							[20, "v"],
+						],
+						"w",
+					);
+		if (y < 16) return "m";
+		if (Math.floor(x) % 5 === 0) return "m";
+		return band(
+			x,
+			[
+				[8, "R"],
+				[14, "U"],
+				[20, "k"],
+				[24, "l"],
+			],
+			"n",
+		);
+	});
+}
+
+/**
+ * The altar at the far end, four tiles wide and nearly three high: a stone table on two steps, under a white
+ * cloth whose blue border hangs before it, with a row of candles and nobody carved over them.
+ */
+function drawFarAltar(): Sketch {
+	let sketch = new Sketch(88, TILE * 4)
+		.fill(0, 72, 128, 16, "0")
+		.fill(1, 73, 126, 7, "k")
+		.fill(1, 73, 126, 1, "R")
+		.fill(1, 80, 126, 7, "l")
+		.fill(1, 80, 126, 1, "R")
+		.fill(8, 62, 112, 12, "0")
+		.fill(9, 63, 110, 5, "U")
+		.fill(9, 63, 110, 1, "R")
+		.fill(9, 68, 110, 5, "l")
+		.fill(18, 24, 92, 40, "0")
+		.fill(19, 25, 90, 38, "l")
+		.fill(19, 25, 3, 38, "k")
+		.fill(106, 25, 3, 38, "n");
+	sketch
+		.fill(14, 18, 100, 16, "0")
+		.fill(15, 19, 98, 14, "A")
+		.fill(15, 19, 98, 1, "g")
+		.fill(15, 32, 98, 1, "C");
+	sketch.each((x, y) => {
+		if (x < 28 || x > 99 || y < 33 || y > 60) return null;
+		let hem = 57 + (Math.floor((x - 28) / 6) % 2 === 0 ? 2 : 0);
+		if (y > hem) return null;
+		if (x === 28 || x === 99 || y === hem) return "0";
+		if (y > 47 && y < 55) {
+			if (y === 48 || y === 54) return "u";
+			let far = Math.abs(((x - 28) % 12) - 6) + Math.abs(y - 51);
+			return far < 2.5 ? "g" : "β";
+		}
+		return (x - 28) % 12 < 2 ? "C" : "A";
+	});
+	for (let [x, height] of FAR_CANDLES) wax(sketch, x, 24, height);
+	return sketch;
+}
+
+/** The candles on the altar at the far end, by the left side of each one and its height, in pixels. */
+export const FAR_CANDLES: ReadonlyArray<readonly [x: number, height: number]> = [
+	[22, 10],
+	[34, 14],
+	[46, 18],
+	[79, 18],
+	[91, 14],
+	[103, 10],
+];
 
 /** A stand of brass with three candles, one tile wide and two high. */
 function drawStand(): Sketch {
@@ -228,41 +362,6 @@ function drawCandleFlame(frame: number): Grid {
 		["...x.", "..xx.", ".xuu.", ".ugu.", ".xgx.", "..x.."],
 	];
 	return new Sketch().stamp(flames[frame]!, 0, 0).tile();
-}
-
-/** A pew seen from behind, five tiles wide and two high: a rail, boards and carved ends. */
-function drawPew(): Sketch {
-	let width = TILE * 5;
-	let sketch = new Sketch(TILE * 2, width);
-	let board = (x: number, y: number) => {
-		let isGrain = grain(x >> 3, y, 315) < 0.16;
-		return isGrain ? "G" : "F";
-	};
-	sketch
-		.fill(4, 25, width - 8, 6, "G")
-		.fill(4, 25, width - 8, 1, "F")
-		.each((x, y) => {
-			if (x < 4 || x > width - 5 || y < 31 || y > 57) return null;
-			if (y < 35) return band(y, [[32, "e"]], "E");
-			if (y === 35) return "H";
-			let along = (x - 4) % 38;
-			let isFrame = along < 4 || y < 39 || y > 52;
-			if (isFrame) return along === 0 || y === 36 ? "E" : board(x, y);
-			if (along === 4 || y === 39) return "H";
-			return along === 37 || y === 52 ? "F" : "G";
-		});
-	for (let left of [0, width - 9]) {
-		sketch
-			.fill(left, 22, 9, 40, "F")
-			.fill(left + 1, 20, 7, 3, "E")
-			.fill(left, 22, 1, 40, "E")
-			.fill(left + 8, 22, 1, 40, "H")
-			.fill(left + 2, 26, 5, 5, "v")
-			.fill(left + 2, 26, 4, 1, "u")
-			.fill(left + 3, 36, 3, 20, "G");
-	}
-	outline(sketch);
-	return sketch.each((x, y) => (y > 57 && y < 63 && x > 8 && x < width - 9 ? "_" : null));
 }
 
 /** The carpet of the aisle, two tiles wide, from the step of the altar to the door. */
@@ -306,10 +405,13 @@ export const CHURCH_TILES: TileSet = {
 	...drawNiche().cut("niche"),
 	...drawBay().cut("bay"),
 	...drawDais().cut("dais"),
+	...drawGreatDais().cut("great-dais"),
 	"offering-w": drawOffering(5).tile(),
 	"offering-e": drawOffering(24).tile(),
+	...drawOfferings().cut("vigil"),
 	...drawStand().cut("candles"),
-	...drawPew().cut("pew"),
+	...drawColumn().cut("column"),
+	...drawFarAltar().cut("far-altar"),
 	...drawAisle("n").cut("aisle-n"),
 	...drawAisle("m").cut("aisle-m"),
 	...drawAisle("s").cut("aisle-s"),

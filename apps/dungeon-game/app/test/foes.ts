@@ -11,9 +11,11 @@ import type { GrowthEffects } from "../services/game/growth/effects";
 import type { Controls, Foe, FoeSpecies, GameEvent, Vector } from "../services/game/types";
 
 import { FIXED_STEP } from "../services/game/balance";
-import { Game, newProgress, NO_CONTROLS } from "../services/game/engine";
+import { Game, NO_CONTROLS } from "../services/game/engine";
 import { createFoe } from "../services/game/foes/create";
 import { plainArmor, plainShield } from "../services/game/gear";
+
+import { readyProgress } from "./game";
 
 /** The room of every fight, as wide as the screen. */
 const ROOM_TILES: ReadonlyArray<string> = [
@@ -74,7 +76,7 @@ export function createFight(
 	fighters: ReadonlyArray<Fighter>,
 	{ at = { x: 160, y: 165 }, awake = false, floor = 1, god = null, seed = 1 }: Setting = {},
 ): Game {
-	let progress = newProgress();
+	let progress = readyProgress();
 	progress.god = god as typeof progress.god;
 	let material = floor < 15 ? ("iron" as const) : ("steel" as const);
 	progress.gear.body = plainArmor("body", material, "body");

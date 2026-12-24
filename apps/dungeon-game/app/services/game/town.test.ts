@@ -9,12 +9,14 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
+import { readyProgress } from "../../test/game";
+
 import type { BuildingId, Controls, GameEvent, Person, Vector } from "./types";
 
 import { DAY, FIXED_STEP, PEOPLE, WOUNDS } from "./balance";
 import { whoPrays } from "./economy/adventurers";
 import { HOME_STAGES } from "./economy/state";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, STEPS, TILE } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { standingOn, wayTo } from "./movement";
@@ -69,7 +71,7 @@ function entrance(game: Game): Vector {
 }
 
 /** A playthrough that has just gone out to the street. */
-function goOut(progress = newProgress()): Game {
+function goOut(progress = readyProgress()): Game {
 	let game = new Game(3, progress);
 	walkTo(game, { x: 160, y: 150 });
 	press(game);
@@ -78,10 +80,10 @@ function goOut(progress = newProgress()): Game {
 }
 
 /** A playthrough on a day when nobody prays in the church, so everyone is in the streets. */
-function quietDay(): ReturnType<typeof newProgress> {
+function quietDay(): ReturnType<typeof readyProgress> {
 	let day = 1;
 	while (whoPrays(3, day).length > 0) day++;
-	return { ...newProgress(), day };
+	return { ...readyProgress(), day };
 }
 
 /** Leaves only one person in the streets, standing still at a point. */
@@ -465,7 +467,7 @@ function clockAfter(game: Game, from: number, seconds: number): number {
 
 describe("the time of day", () => {
 	test("starts at 8 and passes an hour a minute at home, in the town and in the dungeon", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		expect(game.progress).toMatchObject({ day: 1, time: 8 });
 		hold(game, {}, 60);
 		expect(game.progress.time).toBeCloseTo(9, 1);
@@ -490,7 +492,7 @@ describe("the time of day", () => {
 
 	test("a new day begins by itself at 6 in the town, once, and rests nobody", () => {
 		let bag = { floor: 2, room: 0, x: 100, y: 100, crystals: 10, count: 10, coins: 0, items: [] };
-		let game = goOut({ ...newProgress(), bags: [bag] });
+		let game = goOut({ ...readyProgress(), bags: [bag] });
 		game.hero.wounds = 1;
 		game.progress.belt.potions = 0;
 		expect(clockAfter(game, 5.9, 5)).toBeLessThan(6);
@@ -520,7 +522,7 @@ describe("the time of day", () => {
 	});
 
 	test.each([0.5, 5.9, 6.5, 8, 14, 23.9])("sleeping at %d wakes at 7, one day later", (hour) => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		game.hero.wounds = 2;
 		game.progress.time = hour;
 		game.step({ ...NO_CONTROLS, dodge: true });
@@ -560,7 +562,7 @@ describe("the time of day", () => {
 
 describe("doors", () => {
 	test("the home's leads out to the street and back in", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "chest", "door"]);
 		walkTo(game, { x: 160, y: 150 });
 		expect(game.nearby()).toMatchObject({ kind: "door", building: "home" });
@@ -601,7 +603,7 @@ describe("walking into a door", () => {
 	const UP = { x: 0, y: -1 };
 
 	test("takes it once, from either side, and holding on never comes back", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		walkTo(game, { x: 152, y: 140 });
 		expect(hold(game, { move: DOWN }, 0.5)).toContain("door");
 		expect(game.place).toBe("town");
@@ -644,7 +646,7 @@ describe("walking into a door", () => {
 });
 
 test("a door is heard once the character is on its other side", () => {
-	let game = new Game(3, newProgress());
+	let game = new Game(3, readyProgress());
 	walkTo(game, { x: 160, y: 150 });
 	for (let place of ["town", "home"]) {
 		game.step({ ...NO_CONTROLS, dodge: true });
@@ -659,7 +661,7 @@ describe("at home", () => {
 	const ARMED = { right: true, left: true, item: true } as const;
 
 	test("the weapon, the shield and the belt stay away, and the character walks, runs and rolls", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		Object.assign(game.hero, { x: 170, y: 131, wounds: 1 });
 		let events = [...hold(game, ARMED, 1.5), ...hold(game, {}, 0.5)];
 
@@ -682,7 +684,7 @@ describe("at home", () => {
 	});
 
 	test("buttons held from the bed to the dungeon and back start nothing past any door", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		let events: GameEvent["kind"][] = [];
 		let cross = (to: Vector) => {
 			game.people = [];
@@ -896,7 +898,7 @@ describe("a trip from the town", () => {
 });
 
 test("a save from before the town opens at home", async () => {
-	let progress = { ...newProgress(), crystals: 30, deepest: 4, passages: [2] };
+	let progress = { ...readyProgress(), crystals: 30, deepest: 4, passages: [2] };
 	let stored = JSON.stringify({ version: SAVE_VERSION, seed: 9, look: DEFAULT_LOOK, progress });
 	let read = await readSave(stored);
 	if (!isSuccess(read)) throw read.error;
@@ -908,7 +910,7 @@ test("a save from before the town opens at home", async () => {
 });
 
 test("a save from before the hour existed opens at 8 in the morning", async () => {
-	let { time: _, ...progress } = newProgress();
+	let { time: _, ...progress } = readyProgress();
 	let stored = JSON.stringify({ version: SAVE_VERSION, seed: 9, look: DEFAULT_LOOK, progress });
 	let read = await readSave(stored);
 

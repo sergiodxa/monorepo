@@ -1,5 +1,5 @@
 /**
- * The adventurers who pray in the church on some days, each beside their own god's altar. They leave
+ * The adventurers who pray in the church on some days, each before their own god's statue. They leave
  * the altar free for the character, let them through, and go back to their prayer.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -10,13 +10,18 @@ import type { Game } from "./engine";
 import type { Person, Vector } from "./types";
 
 import { PEOPLE } from "./balance";
+import { CHURCH_DOOR, createChurch } from "./church";
 import { facingOf } from "./combat";
 import { whoPrays, WORSHIPS } from "./economy/adventurers";
-import { createChurch } from "./floor";
 import { move, wayTo } from "./movement";
 
-/** Where someone prays, from the altar's foot: a step back and to its left, which keeps its front free. */
-const BESIDE: Readonly<Vector> = { x: -17, y: 14 };
+/** Where someone prays, from the place an altar is used from: two steps into the aisle, short of its carpet and clear of the columns. */
+const BESIDE: Readonly<Vector> = { x: 32, y: 8 };
+
+/** The way somebody faces in their place: to the statues of the side they are on. */
+function devotionOf({ x }: Vector): Person["facing"] {
+	return x < CHURCH_DOOR.x ? "left" : "right";
+}
 
 /** Who is in the church on a day, each in their place and turned to their god. */
 export function createWorshippers(seed: number, day: number): Person[] {
@@ -24,13 +29,14 @@ export function createWorshippers(seed: number, day: number): Person[] {
 	return whoPrays(seed, day).flatMap((id): Person[] => {
 		let altar = fixtures.find(({ god }) => god === WORSHIPS[id]);
 		if (altar === undefined) return [];
-		let post = { x: altar.x + BESIDE.x, y: altar.y + BESIDE.y };
+		let into = altar.faces === "left" ? -BESIDE.x : BESIDE.x;
+		let post = { x: altar.x + into, y: altar.y + BESIDE.y };
 		return [
 			{
 				id,
 				...post,
 				post,
-				facing: "up",
+				facing: devotionOf(post),
 				moving: false,
 				walked: 0,
 				talking: false,
@@ -54,7 +60,7 @@ export function keepPraying(game: Game, person: Person, seconds: number): void {
 	let isHome = Math.hypot(post.x - person.x, post.y - person.y) <= 1;
 	let isTaken = Math.hypot(post.x - hero.x, post.y - hero.y) < PEOPLE.space * 1.5;
 	if (isHome || isTaken) {
-		person.facing = "up";
+		person.facing = devotionOf(post);
 		return;
 	}
 	let way = wayTo(room, person, post);

@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 
 import { createRandom } from "@sdxc/random";
 
+import type { Errand, Gift, Welcome } from "./beginning";
 import type { Hit } from "./combat";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
@@ -54,6 +55,7 @@ import type { Practice } from "./yard";
 
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
+import { errandOf, giveGift } from "./beginning";
 import {
 	answer,
 	clockOf,
@@ -71,7 +73,7 @@ import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { weigh } from "./gear";
 import { favored } from "./gods";
-import { nearHero, rollThrough, stepMission, tracksOn } from "./growing";
+import { nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
 import { CALM, effectsOf } from "./growth/effects";
 import { learned, worthOf } from "./growth/layers";
 import { answerPrayer, beginPrayer } from "./growth/prayer";
@@ -83,7 +85,7 @@ import { mendTo } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
-import { forgetSpell, giveFirstSpell, knownSpell, learnSpell } from "./magic/progress";
+import { forgetSpell, giveFirstSpells, knownSpell, learnSpell } from "./magic/progress";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
@@ -161,6 +163,10 @@ export class Game {
 	prayer: Prayer | null = null;
 	/** Where the Guild has just stopped the character; the game waits until {@link closeGate}. */
 	gate: Gate | null = null;
+	/** What the god has just given; the game waits until {@link closeGift}. */
+	gift: Gift | null = null;
+	/** What the Guild has just given a new character; the game waits until {@link closeWelcome}. */
+	welcome: Welcome | null = null;
 	/** What the growth remembers of this trip. */
 	trip: Trip = newTrip();
 	/** What the character stopped for in the world below; the game waits for {@link answerEncounter}. */
@@ -177,7 +183,7 @@ export class Game {
 	/** Every move between places. */
 	readonly #ways: Ways;
 
-	/** Opens a playthrough, at home unless it is told otherwise. */
+	/** Opens a playthrough, at home unless it is told otherwise. A character yet to choose their first god is in the church. */
 	constructor(
 		seed: number,
 		progress: Progress = newProgress(),
@@ -185,7 +191,7 @@ export class Game {
 	) {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
-		giveFirstSpell(progress.magic, progress.god);
+		giveFirstSpells(progress.magic, progress.god);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.#ways = new Ways(this, this.#strolls);
@@ -198,7 +204,7 @@ export class Game {
 			random: () => echoes.next(),
 		});
 		this.hero = createHero(bedsideOf(this.room), progress, this.#fitnessIn(CALM));
-		if (from === "church") this.#ways.goInside("church");
+		if (from === "church" || this.errand === "god") this.#ways.goInside("church");
 	}
 
 	/** What the attributes, the weight of the armor, a foe's slowness and the place change right now. */
@@ -222,9 +228,12 @@ export class Game {
 
 	/** Whether a menu the character opened holds the game still. */
 	get isPaused(): boolean {
-		let { choosing, gate, prayer, reading, storing, trading, visiting } = this;
+		let { choosing, gate, gift, prayer, reading, storing, trading, visiting, welcome } = this;
 		return (
-			storing || [choosing, gate, prayer, reading, trading, visiting].some((open) => open !== null)
+			storing ||
+			[choosing, gate, gift, prayer, reading, trading, visiting, welcome].some(
+				(open) => open !== null,
+			)
 		);
 	}
 
@@ -251,6 +260,12 @@ export class Game {
 	/** The tracks of the prey on this floor, which each lead to a door; empty without a hunt. */
 	get tracks(): ReadonlyArray<Track> {
 		return tracksOn(this.rooms);
+	}
+
+	/** What the character's god wants stolen in this room, or null. */
+	get prize(): Vector | null {
+		let prize = prizeOn(this.rooms);
+		return prize?.room === this.current ? prize : null;
 	}
 
 	/**
@@ -489,6 +504,21 @@ export class Game {
 		this.gate = null;
 	}
 
+	/** What a new character has to do before anything else, or null once they are registered. */
+	get errand(): Errand | null {
+		return errandOf(this.progress);
+	}
+
+	/** Ends the scene of the god's gift, and lets the game go on. */
+	closeGift(): void {
+		this.gift = null;
+	}
+
+	/** Leaves the clerk who registered the character, and lets the game go on. */
+	closeWelcome(): void {
+		this.welcome = null;
+	}
+
 	/** Closes the chest at home, and lets the game go on. */
 	closeChest(): void {
 		this.storing = false;
@@ -504,12 +534,12 @@ export class Game {
 		this.trading = null;
 	}
 
-	/** Takes the god of the altar, for the whole playthrough, unless one was chosen before. */
+	/** Takes the god of the altar, for the whole playthrough, unless one was chosen before, and their gift. */
 	chooseGod(): void {
 		if (this.choosing === null) return;
 		if (this.progress.god === null) {
 			this.progress.god = this.choosing;
-			giveFirstSpell(this.progress.magic, this.choosing);
+			this.gift = giveGift(this.progress, this.choosing);
 			this.emit("chosen", this.hero);
 		}
 		this.choosing = null;
@@ -619,6 +649,9 @@ export class Game {
 				break;
 			case "altar":
 				this.choosing = fixture.god ?? null;
+				break;
+			case "high-altar":
+				this.emit("beheld", fixture);
 				break;
 			case "passage":
 				this.#ways.cross();

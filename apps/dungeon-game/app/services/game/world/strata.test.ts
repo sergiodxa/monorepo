@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { GODS } from "../types";
+
 import { newWorld, oldWorld, settleWorld } from "./memory";
 import {
 	godOfCity,
@@ -113,16 +115,21 @@ describe("depth", () => {
 		expect(floors.filter(hasSafeZone).slice(0, 6)).toEqual([5, 10, 20, 25, 35, 40]);
 	});
 
-	test("two cities in a row never share a god, and every god has some", () => {
-		let gods = new Set<string>();
-		for (let seed of SEEDS) {
-			let row = [15, 30, 45, 60, 90, 105, 120].map((floor) => godOfCity(seed, floor));
-			for (let [index, god] of row.entries()) {
-				gods.add(god);
-				expect(god).not.toBe(row[index + 1]);
+	test.each([3, 9, 10])(
+		"two cities in a row never share a god, and all of the %i have some",
+		(known) => {
+			let gods = new Set<string>();
+			for (let seed of SEEDS) {
+				let row = [15, 30, 45, 60, 90, 105, 120].map((floor) =>
+					godOfCity(seed, floor, { gods: known }),
+				);
+				for (let [index, god] of row.entries()) {
+					gods.add(god);
+					expect(god).not.toBe(row[index + 1]);
+				}
 			}
-		}
 
-		expect(gods.size).toBe(3);
-	});
+			expect([...gods].sort()).toEqual(GODS.slice(0, known).sort());
+		},
+	);
 });

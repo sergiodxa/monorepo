@@ -68,13 +68,15 @@ enabled.
   shields, stamina, armor that wears down, and three wounds
 - **Magic**: nine spells of fire, ice and lightning, learned from grimoires, three at a time, each
   improving with use
-- **Gods**: Týr, Neith and Kagutsuchi, each with an affinity, a blessing and a mission to level up
+- **Gods**: ten of them, from Týr to Hecate, each with an affinity, a blessing and a mission to level up
 - **Growth**: five attributes that a prayer at home improves, levels that add a new layer to them, and
   a skill with each level
 - **Dungeon**: endless floors decided by a seed, in five strata with their own foes, rule and boss,
   and the Abyss below floor 75
 - **Rests on the way**: camps, safe zones with merchants, and floor cities with a church
 - **Equipment**: six slots, six rarities, properties, and pieces with a name of their own
+- **The start**: a god chosen in the church gives the first weapon, and the Guild gives the bag, the potions
+  and the first job before opening the way down
 - **Town**: the Guild, the smith, the shop, the church, the bank, the artisans' workshop and people to
   talk to, by day and by night
 - **Economy**: jobs, a reputation that moves prices, loans, commissions, outbreaks, and homes from a

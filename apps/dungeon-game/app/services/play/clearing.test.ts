@@ -8,7 +8,9 @@
 
 import { beforeEach, expect, test } from "vitest";
 
-import { Game } from "~/app/services/game/engine";
+import type { Game } from "~/app/services/game/engine";
+
+import { startGame } from "~/app/test/game";
 
 import { clearCorner } from "./clearing";
 
@@ -29,7 +31,7 @@ function shoot(x: number, y: number): void {
 }
 
 beforeEach(() => {
-	game = new Game(7);
+	game = startGame(7);
 	Object.assign(game.hero, { x: 160, y: 80 });
 });
 

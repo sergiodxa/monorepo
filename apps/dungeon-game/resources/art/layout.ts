@@ -42,21 +42,22 @@ export interface Place {
 	building?: string | null;
 }
 
-const LAST = { column: ROOM.columns - 1, row: ROOM.rows - 1 } as const;
-
 /** Answers what is at a place of a room; past its edge, whatever is on the edge goes on. */
 class Plan {
 	#tiles: ReadonlyArray<string>;
+	/** The last column and the last row of the room. */
+	readonly last: { column: number; row: number };
 
 	/** Reads a room's tiles. */
 	constructor(room: Pick<Room, "tiles">) {
 		this.#tiles = room.tiles;
+		this.last = { column: room.tiles[0]!.length - 1, row: room.tiles.length - 1 };
 	}
 
 	/** The tile at a place. */
 	at(column: number, row: number): string {
-		let x = Math.min(LAST.column, Math.max(0, column));
-		let y = Math.min(LAST.row, Math.max(0, row));
+		let x = Math.min(this.last.column, Math.max(0, column));
+		let y = Math.min(this.last.row, Math.max(0, row));
 		return this.#tiles[y]![x]!;
 	}
 
@@ -67,7 +68,7 @@ class Plan {
 
 	/** Whether a place is a doorway: floor on the edge of the room. */
 	isDoorway(column: number, row: number): boolean {
-		let isEdge = column <= 0 || row <= 0 || column >= LAST.column || row >= LAST.row;
+		let isEdge = column <= 0 || row <= 0 || column >= this.last.column || row >= this.last.row;
 		return isEdge && !this.isWall(column, row);
 	}
 
@@ -79,7 +80,7 @@ class Plan {
 
 	/** Whether the far wall meets the floor right under a place, with room above for its face. */
 	#isFoot(column: number, row: number): boolean {
-		let inside = column > 0 && column < LAST.column && row > 0 && row < LAST.row;
+		let inside = column > 0 && column < this.last.column && row > 0 && row < this.last.row;
 		return (
 			inside &&
 			this.isWall(column, row) &&
@@ -105,8 +106,8 @@ function wallAt(plan: Plan, column: number, row: number, random: SeededRandom): 
 	}
 	let opening = (x: number, y: number, along: "x" | "y"): Opening => {
 		if (!plan.isOpen(x, y)) return 0;
-		let isCorridor = along === "x" ? row === 0 || row === LAST.row : false;
-		let isPassage = along === "y" ? column === 0 || column === LAST.column : false;
+		let isCorridor = along === "x" ? row === 0 || row === plan.last.row : false;
+		let isPassage = along === "y" ? column === 0 || column === plan.last.column : false;
 		return isCorridor || isPassage ? 1 : 2;
 	};
 	let sides = [
@@ -134,7 +135,7 @@ const POSTS: Readonly<Record<string, ReadonlyArray<number>>> = {
 	church: [],
 };
 
-/** The far wall of a column: a door's frame, a buttress, a niche, or plain with a few marks. */
+/** The far wall of a column: a door's frame, a buttress, a niche, or plain, as all of it is past a screen. */
 function styleFace(
 	plan: Plan,
 	{ building, place }: Pick<Place, "building" | "place">,
@@ -151,7 +152,7 @@ function styleFace(
 	return (column, row) => {
 		if (!plan.isWall(column + 1, row)) return "jamb-e";
 		if (!plan.isWall(column - 1, row)) return "jamb-w";
-		return styles[column]!;
+		return styles[column] ?? "face-0";
 	};
 }
 
@@ -184,7 +185,7 @@ function stoneFloor(plan: Plan, random: SeededRandom): (column: number, row: num
 			plan.faceAt(column - 1, row) ||
 			plan.faceAt(column + 1, row)
 		) {
-			return column === 0 || column === LAST.column ? "step-h" : "step-v";
+			return column === 0 || column === plan.last.column ? "step-h" : "step-v";
 		}
 		let around = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [column + x, row + y] as const));
 		if (around.some(([x, y]) => plan.isWall(x, y) || plan.isDoorway(x, y))) return "slab-single-1";
@@ -228,8 +229,8 @@ export function layRoom(
 	let face = styleFace(plan, { building, place }, random);
 	let stone = stoneFloor(plan, random);
 	let isWooden = place !== "floor" && building !== "smith" && building !== "church";
-	for (let row = 0; row < ROOM.rows; row++) {
-		for (let column = 0; column < ROOM.columns; column++) {
+	for (let row = 0; row <= plan.last.row; row++) {
+		for (let column = 0; column <= plan.last.column; column++) {
 			let at = { x: column * TILE, y: row * TILE };
 			let put = (tile: string) => layout.ground.push({ tile, ...at });
 			let half = plan.faceAt(column, row);

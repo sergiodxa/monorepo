@@ -10,15 +10,15 @@ import { describe, expect, test } from "vitest";
 
 import type { Game as Engine } from "~/app/services/game/engine";
 
-import { Game, newProgress } from "~/app/services/game/engine";
+import { Game } from "~/app/services/game/engine";
 import { isSolid } from "~/app/services/game/floor";
-import { goDown } from "~/app/test/game";
+import { goDown, readyProgress } from "~/app/test/game";
 
 import { trailIn } from "./trail";
 
 /** A hunt accepted from Neith, on its floor. */
 function hunt(seed: number): Engine {
-	let progress = { ...newProgress(), god: "neith" as const, deepest: 4, visited: [4] };
+	let progress = { ...readyProgress(), god: "neith" as const, deepest: 4, visited: [4] };
 	progress.growth.mission = { state: "taken", tries: 0, god: "neith", floor: 4 };
 	let game = new Game(seed, progress);
 	goDown(game);

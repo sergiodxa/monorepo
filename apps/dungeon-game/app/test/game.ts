@@ -28,7 +28,7 @@ export const PLACE = {
  */
 export function readyProgress(from: Parameters<typeof newProgress>[0] = {}): Progress {
 	let progress = newProgress(from);
-	return { ...progress, gear: startingGear(), belt: startingBelt() };
+	return { ...progress, registered: true, gear: startingGear(), belt: startingBelt() };
 }
 
 /** A playthrough that has just woken up at home. */

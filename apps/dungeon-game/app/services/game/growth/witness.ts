@@ -6,9 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SpellId } from "../magic/spells";
 import type { GodId } from "../types";
 
+import type { MissionKind } from "./missions";
 import type {
+	Attempt,
 	Deed,
 	FightLog,
 	GrowthNews,
@@ -16,10 +19,11 @@ import type {
 	Happening,
 	LevelRecord,
 	MissionLoss,
+	StrikeMark,
 	Trip,
 } from "./types";
 
-import { FEATS, PREY, SURROUNDED } from "./balance";
+import { CROSSROADS, FEATS, PREY, SIEGE, SURROUNDED } from "./balance";
 import { experienceShare, firstFloorOf, levelOf } from "./layers";
 import { MISSION_FOES, MISSIONS } from "./missions";
 import { secretsOf, uniqueOf } from "./uniques";
@@ -34,6 +38,8 @@ export interface Witnessed {
 	growth: GrowthProgress;
 	trip: Trip;
 	god: GodId | null;
+	/** How many spells the character knows, which is the most a god can ask to see. */
+	known?: number;
 }
 
 /** How things are after something happened. */
@@ -73,12 +79,33 @@ function deedsIn(happening: Happening): Deed[] {
 	}
 }
 
+/** The god who looks for each mark of a hit; a blow of the fists alone is nobody's feat. */
+const MARKED: Readonly<Partial<Record<StrikeMark, GodId>>> = {
+	heavy: "thor",
+	swift: "hermes",
+	combo: "pollux",
+	jump: "illapa",
+	woven: "hecate",
+};
+
 /** The gods whose feat something is. */
 function featsIn(happening: Happening): GodId[] {
-	if (happening.kind === "attacked") return happening.result === "parried" ? ["tyr"] : [];
-	if (happening.kind === "struck") return happening.isUnseen === true ? ["neith"] : [];
+	if (happening.kind === "attacked") {
+		let isAnswered =
+			happening.result === "parried" ||
+			(happening.result === "dodged" && happening.isTwoHanded === true);
+		let gods: GodId[] = isAnswered ? ["tyr"] : [];
+		let isHeld = happening.isFirm === true && happening.result !== "wounded";
+		return isHeld ? [...gods, "athena"] : gods;
+	}
+	if (happening.kind === "struck") {
+		let gods = (happening.marks ?? []).flatMap((mark) => MARKED[mark] ?? []);
+		return happening.isUnseen === true ? ["neith", ...gods] : gods;
+	}
 	if (happening.kind !== "felled") return [];
-	return happening.with === "spell" || happening.with === "fire" ? ["kagutsuchi"] : [];
+	let gods: GodId[] = happening.isSlowed === true ? ["skadi"] : [];
+	let isMagic = happening.with === "spell" || happening.with === "fire";
+	return isMagic ? ["kagutsuchi", ...gods] : gods;
 }
 
 /** The record after something the character did; foes far below their level leave it as it was. */
@@ -124,6 +151,8 @@ function follow(fight: FightLog | null, happening: Happening): FightLog | null {
 		case "felled":
 		case "fled":
 		case "tracked":
+		case "ventured":
+		case "achieved":
 			return fight;
 		default:
 			return null;
@@ -136,10 +165,41 @@ function isEscape(happening: Happening, god: GodId): boolean {
 	return happening.kind === "fled" && happening.isMission && MISSIONS[god] === "prey";
 }
 
+/** Whether a hit is made with something the mission leaves out: any weapon in an ordeal, all but fists in a bout. */
+function isForbidden(
+	{ marks = [], with: harm }: Extract<Happening, { kind: "struck" }>,
+	kind: MissionKind,
+): boolean {
+	let isWeapon = harm === "melee" || harm === "bow";
+	if (kind === "ordeal") return isWeapon;
+	return kind === "bout" && (isWeapon || harm === "spell") && !marks.includes("fist");
+}
+
+/**
+ * Whether a group that has to fall to one spell has been split: somebody already fell and it was not the
+ * same cast that took the next, or the character went on to attack again.
+ */
+function isApart(happening: Happening, cast: number | undefined): boolean {
+	if (happening.kind === "felled" && happening.isMission) {
+		return happening.cast === undefined || (cast !== undefined && cast !== happening.cast);
+	}
+	if (cast === undefined) return false;
+	if (happening.kind === "cast") return true;
+	return happening.kind === "struck" && happening.isMission && happening.with !== "spell";
+}
+
 /** The reason something loses a mission already begun, or null when it goes on. */
-function lossIn(happening: Happening, god: GodId, escapes: number): MissionLoss | null {
+function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): MissionLoss | null {
 	if (isEscape(happening, god)) return escapes + 1 >= PREY.dens ? "escaped" : null;
+	let kind: MissionKind = MISSIONS[god];
+	if (kind === "cluster" && isApart(happening, cast)) return "apart";
 	switch (happening.kind) {
+		case "fight":
+			return kind === "theft" && happening.isMission ? "seen" : null;
+		case "attacked": {
+			let isReached = happening.result === "wounded" || happening.result === "stopped";
+			return kind === "crossing" && isReached ? "caught" : null;
+		}
 		case "fallen":
 			return "fallen";
 		case "left":
@@ -148,23 +208,40 @@ function lossIn(happening: Happening, god: GodId, escapes: number): MissionLoss 
 			return "left";
 		case "fled":
 			return happening.isMission ? "fled" : null;
-		case "struck": {
-			let isWeapon = happening.with === "melee" || happening.with === "bow";
-			return MISSIONS[god] === "ordeal" && happening.isMission && isWeapon ? "weapon" : null;
-		}
+		case "struck":
+			return happening.isMission && isForbidden(happening, kind) ? "weapon" : null;
 		default:
 			return null;
 	}
 }
 
-/** Whether something begins the mission: its foes awake or struck, or the first tracks of the prey. */
+/**
+ * The waves still to come with some foes left to fall, or null in the middle of one.
+ */
+function wavesAfter(left: number): number | null {
+	let after = 0;
+	for (let wave = SIEGE.waves.length - 1; wave > 0; wave--) {
+		after += SIEGE.waves[wave]!;
+		if (after === left) return SIEGE.waves.length - 1 - wave;
+	}
+	return null;
+}
+
+/** The spells that reached the group so far, with the one that has just done it. */
+function spellsMet(spells: ReadonlyArray<SpellId>, happening: Happening): ReadonlyArray<SpellId> {
+	if (happening.kind !== "struck" || !happening.isMission) return spells;
+	let { spell } = happening;
+	return spell === undefined || spells.includes(spell) ? spells : [...spells, spell];
+}
+
+/** Whether something begins the mission: its foes awake or struck, the tracks of the prey, or the first step in. */
 function begins(happening: Happening): boolean {
-	if (happening.kind === "tracked") return true;
+	if (happening.kind === "tracked" || happening.kind === "ventured") return true;
 	return "isMission" in happening && happening.isMission;
 }
 
 /** Carries the mission on: it begins, goes on, or is won or lost. */
-function carryOn({ growth, trip }: Aftermath, happening: Happening): Aftermath {
+function carryOn({ growth, trip }: Aftermath, happening: Happening, known: number): Aftermath {
 	let { mission } = growth;
 	if (mission.state !== "taken" || trip.floor !== mission.floor) return { growth, trip, news: [] };
 	let { god, tries } = mission;
@@ -175,7 +252,18 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening): Aftermath {
 		attempt = { left: MISSION_FOES[MISSIONS[god]], escapes: 0 };
 		news.push({ kind: "mission-began", god });
 	}
-	let reason = lossIn(happening, god, attempt.escapes);
+	let reason = lossIn(happening, god, attempt);
+	if (MISSIONS[god] === "crossroads") {
+		let { spells = [] } = attempt;
+		let met = spellsMet(spells, happening);
+		let missing = Math.min(CROSSROADS.spells, known) - met.length;
+		if (met.length > spells.length && missing >= 0) {
+			news.push({ kind: "spell-met", left: missing });
+		}
+		attempt = { ...attempt, spells: met };
+		let isLast = happening.kind === "felled" && happening.isMission && attempt.left === 1;
+		if (isLast && missing > 0) reason ??= "alike";
+	}
 	if (reason !== null) {
 		news.push({ kind: "mission-lost", god, reason });
 		return {
@@ -190,7 +278,11 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening): Aftermath {
 	}
 	if (happening.kind === "felled" && happening.isMission) {
 		attempt = { ...attempt, left: attempt.left - 1 };
+		if (happening.cast !== undefined) attempt.cast = happening.cast;
+		let waves = MISSIONS[god] === "siege" ? wavesAfter(attempt.left) : null;
+		if (waves !== null) news.push({ kind: "wave-fell", left: waves });
 	}
+	if (happening.kind === "achieved") attempt = { ...attempt, left: 0 };
 	if (attempt.left > 0) return { growth, trip: { ...trip, attempt }, news };
 	news.push({ kind: "mission-won", god });
 	return {
@@ -204,7 +296,10 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening): Aftermath {
  * Learns from something that happened in the dungeon. Both arguments stay as they were; keep the growth
  * and the trip it answers, and show the news.
  */
-export function witness({ god, growth, trip }: Witnessed, happening: Happening): Aftermath {
+export function witness(
+	{ god, growth, known = CROSSROADS.spells, trip }: Witnessed,
+	happening: Happening,
+): Aftermath {
 	let level = levelOf(growth);
 	let news: GrowthNews[] = [];
 	let record = note(growth.record, happening, level, trip.floor);
@@ -221,7 +316,7 @@ export function witness({ god, growth, trip }: Witnessed, happening: Happening):
 	if (god !== null && isOpen && !hadFeat && record.feats[god] >= FEATS[god]) {
 		news.push({ kind: "feat", god });
 	}
-	let after = carryOn({ growth: { ...growth, record, secrets }, trip, news }, happening);
+	let after = carryOn({ growth: { ...growth, record, secrets }, trip, news }, happening, known);
 	let floor = happening.kind === "arrived" ? happening.floor : trip.floor;
 	return {
 		growth: after.growth,

@@ -1,5 +1,5 @@
 /**
- * Adventurers pray on some days beside their god's altar, and the altar can be used all the same.
+ * Adventurers pray on some days before their god's statue, and the altar can be used all the same.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,19 +8,25 @@
 import { createRandom } from "@sdxc/random";
 import { expect, test } from "vitest";
 
+import { readyProgress } from "../../test/game";
+
 import { FIXED_STEP } from "./balance";
+import { CHURCH_DOOR } from "./church";
 import { whoPrays, WORSHIPS } from "./economy/adventurers";
-import { Game, newProgress } from "./engine";
+import { Game } from "./engine";
 import { createPeople, stepPeople } from "./people";
 import { fixtureNear, listenerNear } from "./reach";
 import { createWorshippers, strollersOn } from "./worshippers";
 
 const DAYS = Array.from({ length: 300 }, (_, day) => day + 1);
 
+/** A height of the nave where nobody ever prays, by the altar at its far end. */
+const FAR_FROM_ALL = 110;
+
 /** The church on the first day somebody prays in it, with whoever does. */
 function church(): Game {
 	let day = DAYS.find((one) => whoPrays(5, one).length > 0)!;
-	let game = new Game(5, { ...newProgress(), day }, { from: "church" });
+	let game = new Game(5, { ...readyProgress(), day }, { from: "church" });
 	game.people = createWorshippers(5, day);
 	return game;
 }
@@ -59,7 +65,8 @@ test("the altar is used from its front, and they are spoken to from their side",
 
 	Object.assign(game.hero, { x: altar.x + 2, y: altar.y + 12 });
 	expect(fixtureNear(game)).toBe(altar);
-	Object.assign(game.hero, { x: person!.x - 6, y: person!.y + 16 });
+	let into = altar.faces === "right" ? 1 : -1;
+	Object.assign(game.hero, { x: person!.x + 14 * into, y: person!.y + 14 });
 	expect(listenerNear(game)).toBe(person);
 });
 
@@ -71,8 +78,8 @@ test("they let the character through and then go back to pray", () => {
 	for (let i = 0; i < 60; i++) stepPeople(game, random, FIXED_STEP);
 	expect(Math.hypot(person.x - person.post.x, person.y - person.post.y)).toBeGreaterThan(4);
 
-	Object.assign(game.hero, { x: 160, y: 150 });
+	Object.assign(game.hero, { x: 160, y: FAR_FROM_ALL });
 	for (let i = 0; i < 240; i++) stepPeople(game, random, FIXED_STEP);
 	expect(Math.hypot(person.x - person.post.x, person.y - person.post.y)).toBeLessThan(2);
-	expect(person.facing).toBe("up");
+	expect(person.facing).toBe(person.post.x < CHURCH_DOOR.x ? "left" : "right");
 });

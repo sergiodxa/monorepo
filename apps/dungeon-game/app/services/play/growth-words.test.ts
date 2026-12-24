@@ -11,13 +11,23 @@ import { describe, expect, test } from "vitest";
 import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
 
 import { ADVENTURERS } from "~/app/services/game/economy/state";
-import { newProgress } from "~/app/services/game/start";
+import { newTrip } from "~/app/services/game/growth/witness";
 import { GODS } from "~/app/services/game/types";
+import { readyProgress } from "~/app/test/game";
 
-import { missionHere, newsText, prayingText } from "./growth-words";
+import { missionHere, missionNow, newsText, prayingText } from "./growth-words";
 import { LANGUAGES, translatorFor } from "./language";
 
-const LOSSES: ReadonlyArray<MissionLoss> = ["fallen", "fled", "weapon", "escaped", "left"];
+const LOSSES: ReadonlyArray<MissionLoss> = [
+	"fallen",
+	"fled",
+	"weapon",
+	"escaped",
+	"left",
+	"seen",
+	"caught",
+	"apart",
+];
 
 describe.each(LANGUAGES)("the news in %s", (language) => {
 	let t = translatorFor(language);
@@ -39,12 +49,28 @@ describe.each(LANGUAGES)("the news in %s", (language) => {
 	});
 
 	test.each(GODS)("of the mission of %s remind of it only on its floor", (god) => {
-		let progress = { ...newProgress(), god };
+		let progress = { ...readyProgress(), god };
 		expect(missionHere(t, progress, 4)).toBeNull();
 		progress.growth.mission = { state: "taken", tries: 0, god, floor: 4 };
 
 		expect(missionHere(t, progress, 4)).not.toMatch(/^growth\./);
 		expect(missionHere(t, progress, 3)).toBeNull();
+	});
+
+	test.each(GODS)("of the mission of %s say what is left while it goes on", (god) => {
+		let progress = { ...readyProgress(), god };
+		let trip = newTrip();
+		expect(missionNow(t, { progress, trip })).toBeNull();
+		let now = missionNow(t, { progress, trip: { ...trip, attempt: { left: 2, escapes: 0 } } });
+
+		expect(now).not.toMatch(/^growth\.|\$/);
+		expect(now!.length).toBeLessThanOrEqual(60);
+	});
+
+	test("count the waves still to come", () => {
+		let left = [1, 0].map((count) => newsText(t, { kind: "wave-fell", left: count }));
+
+		expect(left[0]).not.toBe(left[1]);
 	});
 
 	test.each(ADVENTURERS)("of %s praying are two short lines", (person) => {

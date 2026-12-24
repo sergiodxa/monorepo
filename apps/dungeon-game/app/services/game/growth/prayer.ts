@@ -109,15 +109,22 @@ export function answerPrayer(
 	};
 }
 
-/** The first floor closed to the character, and the level that opens it. */
-export interface Gate {
+/**
+ * What stops the character on the way down: the Guild, until they are registered, or the first floor closed
+ * to them, with the level that opens it.
+ */
+export type Gate = { kind: "guild" } | LevelGate;
+
+/** The first floor closed to a level. */
+export interface LevelGate {
+	kind: "level";
 	floor: number;
 	level: number;
 }
 
 /** Where the Guild stops the character, or null when a floor is open to them. */
-export function gateAt(floor: number, growth: GrowthProgress, deepest: number): Gate | null {
+export function gateAt(floor: number, growth: GrowthProgress, deepest: number): LevelGate | null {
 	let last = deepestAllowed(levelOf(growth), deepest);
 	if (floor <= last) return null;
-	return { floor: last + 1, level: Math.ceil((last + 1) / FLOORS_PER_LEVEL) };
+	return { kind: "level", floor: last + 1, level: Math.ceil((last + 1) / FLOORS_PER_LEVEL) };
 }

@@ -11,7 +11,7 @@ import type { Result } from "@sdxc/result";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, PLACE } from "../../test/game";
+import { goDown, goHome, PLACE, readyProgress } from "../../test/game";
 
 import type { Standing } from "./reputation";
 import type { TradeError } from "./trade";
@@ -26,7 +26,7 @@ import {
 	REPUTATION,
 	STANDINGS,
 } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 import { speciesOn } from "./foes/parties";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "./jobs";
@@ -64,12 +64,12 @@ function sleep(game: Game): GameEvent["kind"][] {
 
 /** A progress that has reached a floor. */
 function reached(deepest: number, change: Partial<Progress> = {}): Progress {
-	return { ...newProgress(), deepest, ...change };
+	return { ...readyProgress(), deepest, ...change };
 }
 
 /** A playthrough with a job taken, already on an empty floor 1. */
 function working(goal: JobGoal, due = 3): Game {
-	let game = new Game(3, newProgress());
+	let game = new Game(3, readyProgress());
 	takeJob(game.progress, { id: "1-1", goal, pay: 50, due });
 	goDown(game);
 	for (let room of game.rooms) room.foes = [];
@@ -84,7 +84,7 @@ function reasonOf(result: Result<number, TradeError>): string | null {
 
 /** Who lives on a floor of a new playthrough. */
 function speciesOf(seed: number, floor: number): FoeSpecies[] {
-	return speciesOn(stratumOf(seed, floor, newProgress().world), floor);
+	return speciesOn(stratumOf(seed, floor, readyProgress().world), floor);
 }
 
 /** Every board of the first days for a character who has reached a floor. */
@@ -104,7 +104,7 @@ describe("the board", () => {
 	});
 
 	test("going deeper during the day leaves today's jobs as they are", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		let today = jobsToday(3, game.progress);
 		goDown(game);
 		game.progress.deepest = 9;
@@ -194,7 +194,7 @@ describe("doing a job", () => {
 	});
 
 	test("is paid at the counter once it is done, and the town thinks better of the character", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		expect(reasonOf(handIn(progress))).toBe("nothing");
 		let goal = { kind: "hunt", species: "bat", count: 2 } as const;
 		takeJob(progress, { id: "1-1", goal, pay: 50, due: 3 });
@@ -210,7 +210,7 @@ describe("doing a job", () => {
 
 describe("missing a job", () => {
 	test("fails the morning after its last day, and costs more than giving it up", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		let goal = { kind: "depth", floor: 2 } as const;
 		takeJob(game.progress, { id: "1-1", goal, pay: 50, due: 2 });
 		expect(sleep(game)).not.toContain("job-failed");
@@ -219,7 +219,7 @@ describe("missing a job", () => {
 		expect(game.progress.jobs.taken).toBeNull();
 		expect(sleep(game)).not.toContain("job-failed");
 
-		let quitter = newProgress();
+		let quitter = readyProgress();
 		expect(reasonOf(giveUp(quitter))).toBe("nothing");
 		takeJob(quitter, { id: "1-1", goal, pay: 50, due: 2 });
 		giveUp(quitter);
@@ -240,12 +240,12 @@ describe("the standing", () => {
 	test("changes at its own points, from bad to excellent", () => {
 		for (let standing of STANDING_ORDER) expect(standingOf(STANDINGS[standing])).toBe(standing);
 		expect(standingOf(STANDINGS.good - 1)).toBe("neutral");
-		expect(standingOf(newProgress().reputation)).toBe("neutral");
+		expect(standingOf(readyProgress().reputation)).toBe("neutral");
 	});
 
 	test("the reputation stays within 0 and 100", () => {
 		let goal = { kind: "depth", floor: 1 } as const;
-		let progress = newProgress();
+		let progress = readyProgress();
 		for (let i = 0; i < 60; i++) {
 			takeJob(progress, { id: `${i}-1`, goal, pay: 5, due: 9 });
 			progress.jobs.taken!.done = 1;
@@ -265,7 +265,7 @@ describe("the standing", () => {
 		["good", 110],
 		["excellent", 100],
 	] as const)("a %s one pays %i for what is worth 100", (standing: Standing, price) => {
-		let progress = { ...newProgress(), reputation: STANDINGS[standing], crystals: 7 };
+		let progress = { ...readyProgress(), reputation: STANDINGS[standing], crystals: 7 };
 		let share = price / 130;
 		progress.gear.right = null;
 		progress.gear.body!.condition = 0.5;
@@ -282,7 +282,7 @@ describe("the standing", () => {
 	});
 
 	test("orichalcum waits for a good one", () => {
-		let progress = { ...newProgress(), coins: 99_999, reputation: STANDINGS.good - 1 };
+		let progress = { ...readyProgress(), coins: 99_999, reputation: STANDINGS.good - 1 };
 		expect(reasonOf(buyGear(progress, "sword", "orichalcum", "right"))).toBe("standing");
 		expect(progress.coins).toBe(99_999);
 		progress.reputation++;
@@ -290,7 +290,7 @@ describe("the standing", () => {
 	});
 
 	test("the worst one still finds a basic job every day and free pieces, and climbs back", () => {
-		let game = new Game(3, { ...newProgress(), reputation: 0, deepest: 9 });
+		let game = new Game(3, { ...readyProgress(), reputation: 0, deepest: 9 });
 		for (let kind of ["sword", "armor", "shield"] as const) {
 			let { hand, slot } = PLACE[kind];
 			game.progress.gear[slot] = null;

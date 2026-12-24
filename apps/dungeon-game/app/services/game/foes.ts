@@ -20,6 +20,8 @@ import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
 import { hasShield, isTired, movesOf, openingOf, statsOf, isCrowded } from "./foes/state";
+import { isSentry } from "./growing";
+import { THEFT } from "./growth/balance";
 import { move } from "./movement";
 import { flyShot } from "./weapons/bow";
 import { paceOf } from "./weapons/effects";
@@ -68,10 +70,20 @@ function notices(game: Game, foe: Foe): boolean {
 	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
 	if (distance < noiseOf(game)) return true;
+	if (isSentry(game, foe)) return isInView(game, foe);
 	if (distance > statsOf(foe.species).sight) return false;
 	let toHero = directionTo(foe, hero);
 	let front = FACINGS[foe.facing];
 	return toHero.x * front.x + toHero.y * front.y > -0.3 && isInSight(room, foe, hero);
+}
+
+/** Whether the character is in the light a sentry throws ahead, with nothing between. */
+function isInView({ hero, room }: Game, foe: Foe): boolean {
+	let toHero = directionTo(foe, hero);
+	let front = FACINGS[foe.facing];
+	let isAhead = toHero.x * front.x + toHero.y * front.y > THEFT.front;
+	let isNear = Math.hypot(hero.x - foe.x, hero.y - foe.y) < THEFT.sight;
+	return isAhead && isNear && isInSight(room, foe, hero);
 }
 
 /** Keeps foes from standing on top of each other; one fixed to the floor stays where it is. */

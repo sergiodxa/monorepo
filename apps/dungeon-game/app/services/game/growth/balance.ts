@@ -33,7 +33,18 @@ export const CLOSE = 80;
 export const MISSION_SCORE = 500;
 
 /** How many times a feat has to be done during a level before the god offers the mission. */
-export const FEATS = { tyr: 8, neith: 8, kagutsuchi: 12 } as const;
+export const FEATS = {
+	tyr: 8,
+	neith: 8,
+	kagutsuchi: 12,
+	athena: 12,
+	thor: 25,
+	hermes: 6,
+	pollux: 12,
+	skadi: 12,
+	illapa: 12,
+	hecate: 15,
+} as const;
 
 /** The first and the last floors of a stratum a mission can be on, counted from its first floor. */
 export const MISSION_FLOORS = { from: 2, to: 12 } as const;
@@ -46,6 +57,36 @@ export const PREY = { might: 0.8, protection: 1, life: 1.5, dens: 3, patience: 1
 
 /** The foes that Kagutsuchi asks to be beaten with magic alone; the first one is strong. */
 export const ORDEAL = { foes: 4, might: 1, protection: 1, life: 1 } as const;
+
+/** The foes of each wave that Athena asks to be held off, and what they multiply; the last wave has a strong one. */
+export const SIEGE = { waves: [2, 3, 3], might: 0.9, protection: 0.9, life: 1 } as const;
+
+/** The giant that Thor asks to be brought down, against a strong foe of the same floor. */
+export const GIANT = { might: 1.35, protection: 1.2, life: 3.5 } as const;
+
+/**
+ * The guards of what Hermes wants stolen: how many, how far from it they stand, how far they see ahead,
+ * the least cosine of what they see, and the seconds each looks one way before turning.
+ */
+export const THEFT = {
+	guards: 3,
+	around: 50,
+	sight: 60,
+	front: 0.85,
+	turns: 2.2,
+	might: 1,
+	protection: 1,
+	life: 1,
+} as const;
+
+/** The foes that Pollux asks to be beaten with bare fists; the first one is strong. */
+export const BOUT = { foes: 3, might: 1, protection: 0.85, life: 1 } as const;
+
+/** The group that Illapa asks to fall together: how close they wait, and the little life each has. */
+export const CLUSTER = { foes: 3, space: 24, might: 1, protection: 0, life: 0.1 } as const;
+
+/** The group that Hecate asks to be hit by several different spells, and how many of them. */
+export const CROSSROADS = { foes: 3, spells: 3, might: 1, protection: 0.9, life: 1.4 } as const;
 
 /** How many foes near the character count as being surrounded, and how near. */
 export const SURROUNDED = { foes: 3, reach: 64 } as const;

@@ -106,12 +106,17 @@ export function hasBoss(floor: number): boolean {
 	return floor % DEPTHS.stratum === DEPTHS.stratum - 1;
 }
 
-/** The god of a floor city's church, never the one of the city before it. */
-export function godOfCity(seed: number, floor: number): GodId {
+/** The god of a floor city's church, among the ones its playthrough began with, and never the one of the city before it. */
+export function godOfCity(
+	seed: number,
+	floor: number,
+	{ gods }: Pick<WorldProgress, "gods">,
+): GodId {
+	let known = GODS.slice(0, gods);
 	let god: GodId | null = null;
 	for (let city = DEPTHS.stratum; city <= floor; city += DEPTHS.stratum) {
 		if (!isCity(city)) continue;
-		let others = GODS.filter((other) => other !== god);
+		let others = known.filter((other) => other !== god);
 		god = createRandom(seed).derive(`church-${city}`).pick(others);
 	}
 	return god ?? GODS[0];

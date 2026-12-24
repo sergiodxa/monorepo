@@ -9,15 +9,17 @@
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { GodId, Room } from "../types";
+import type { SpellId } from "../magic/spells";
+import type { GodId, Room, Side } from "../types";
 
+import { landingBy, planHeist, vaultOf } from "../../../test/heist";
 import { createFloor, isSolid, speciesAt } from "../floor";
 import { noAttributes } from "../progress";
 import { GODS } from "../types";
 
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
-import { FEATS, ORDEAL, PREY } from "./balance";
+import { BOUT, CLUSTER, CROSSROADS, FEATS, ORDEAL, PREY, SIEGE, THEFT } from "./balance";
 import { newGrowth } from "./layers";
 import { missionFloor, missionStatus, planMission, takeMission } from "./missions";
 import { newTrip, witness } from "./witness";
@@ -107,6 +109,20 @@ describe("the offer", () => {
 	});
 });
 
+/** How many foes wait in each place of a mission, one place after another. */
+const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
+	tyr: [1],
+	neith: Array.from({ length: PREY.dens }, () => 1),
+	kagutsuchi: [ORDEAL.foes],
+	athena: SIEGE.waves,
+	thor: [1],
+	hermes: [THEFT.guards],
+	pollux: [BOUT.foes],
+	skadi: [],
+	illapa: [CLUSTER.foes],
+	hecate: [CROSSROADS.foes],
+};
+
 describe("the plan", () => {
 	/** The plan of a god's mission on a floor of a seed. */
 	function planOf(god: GodId, floor: number, seed: number) {
@@ -122,12 +138,40 @@ describe("the plan", () => {
 		for (let seed = 1; seed <= 25; seed++) {
 			for (let floor = 3; floor <= 13; floor++) {
 				let { plan, rooms } = planOf(god, floor, seed);
-				expect(plan.stages.length).toBeGreaterThan(0);
-				for (let { foes, room } of plan.stages) {
+				expect(plan.stages).toHaveLength(FOES[god].length);
+				for (let [index, { foes, room }] of plan.stages.entries()) {
 					expect(room).not.toBe(0);
-					expect(foes).toHaveLength(god === "kagutsuchi" ? ORDEAL.foes : 1);
+					expect(foes).toHaveLength(FOES[god][index]!);
 					expect(new Set(foes.map(({ x, y }) => `${x},${y}`)).size).toBe(foes.length);
 					for (let foe of foes) expect(isSolid(rooms[room]!, foe.x, foe.y)).toBe(false);
+				}
+			}
+		}
+	});
+
+	test("a thief can reach the prize of Hermes unseen from any door", () => {
+		for (let seed = 1; seed <= 25; seed++) {
+			for (let floor of [3, 6, 9, 12]) {
+				let { plan, rooms } = planOf("hermes", floor, seed);
+				let stage = plan.stages[0]!;
+				let room = rooms[stage.room]!;
+				for (let side of Object.keys(room.doors) as Side[]) {
+					let way = planHeist(room, landingBy(room, side), vaultOf(stage));
+					expect(way, `seed ${seed}, floor ${floor}, ${side}`).not.toBeNull();
+				}
+			}
+		}
+	});
+
+	test("the prize of Hermes is out of the reach of its guards, who carry no shield", () => {
+		for (let seed = 1; seed <= 25; seed++) {
+			for (let floor = 3; floor <= 13; floor++) {
+				let { plan, rooms } = planOf("hermes", floor, seed);
+				let { foes, prize, room } = plan.stages[0]!;
+				expect(isSolid(rooms[room]!, prize!.x, prize!.y)).toBe(false);
+				for (let { species, x, y } of foes) {
+					expect(species).not.toBe("guard");
+					expect(Math.hypot(x - prize!.x, y - prize!.y)).toBeGreaterThanOrEqual(THEFT.around);
 				}
 			}
 		}
@@ -244,5 +288,161 @@ describe("the ordeal of Kagutsuchi", () => {
 		expect(going.growth.mission.state).toBe("taken");
 		let elsewhere = tell("kagutsuchi", accepted("kagutsuchi"), FIGHT, struck("melee", false));
 		expect(elsewhere.growth.mission.state).toBe("taken");
+	});
+});
+
+/** The reason a mission ended in defeat, or null while it goes on or once it is won. */
+function lossOf(god: GodId, ...happenings: Happening[]): string | null {
+	let last = tell(god, accepted(god), ...happenings).news.at(-1);
+	return last?.kind === "mission-lost" ? last.reason : null;
+}
+
+/** A foe of the mission falls to a spell. */
+function burnt(cast: number): Happening {
+	return { ...felled(true), with: "spell", cast } as Happening;
+}
+
+describe("the siege of Athena", () => {
+	test("brings one wave after another, and is won with the last", () => {
+		let all = Array.from({ length: SIEGE.waves.reduce((sum, foes) => sum + foes, 0) }, () =>
+			felled(),
+		);
+		let { growth, news } = tell("athena", accepted("athena"), FIGHT, ...all);
+		expect(news).toEqual([
+			{ kind: "mission-began", god: "athena" },
+			{ kind: "wave-fell", left: 1 },
+			{ kind: "wave-fell", left: 0 },
+			{ kind: "mission-won", god: "athena" },
+		]);
+		expect(growth.mission.state).toBe("won");
+	});
+
+	test("is lost by leaving the room", () => {
+		expect(lossOf("athena", FIGHT, { kind: "fled", isMission: true })).toBe("fled");
+	});
+});
+
+describe("the giant of Thor", () => {
+	test("is won when it falls and lost by running from it", () => {
+		expect(tell("thor", accepted("thor"), FIGHT, felled()).growth.mission.state).toBe("won");
+		expect(lossOf("thor", FIGHT, { kind: "fled", isMission: true })).toBe("fled");
+	});
+});
+
+describe("the theft of Hermes", () => {
+	test("is won by reaching the prize and lost once a guard sees the thief", () => {
+		let taken = tell("hermes", accepted("hermes"), { kind: "ventured" }, { kind: "achieved" });
+		expect(taken.growth.mission.state).toBe("won");
+		expect(lossOf("hermes", { kind: "ventured" }, FIGHT)).toBe("seen");
+		expect(lossOf("hermes", { kind: "ventured" }, { kind: "fight", isMission: false })).toBeNull();
+	});
+});
+
+describe("the bout of Pollux", () => {
+	/** A hit on one of his foes. */
+	function struck(by: "melee" | "spell", marks: ["fist"] | [] = []): Happening {
+		return { kind: "struck", with: by, near: 1, isMission: true, marks };
+	}
+
+	test("is won with the fists alone", () => {
+		let all = Array.from({ length: BOUT.foes }, () => felled());
+		let { growth } = tell("pollux", accepted("pollux"), struck("melee", ["fist"]), ...all);
+		expect(growth.mission.state).toBe("won");
+	});
+
+	test("is lost by a weapon or a spell", () => {
+		expect(lossOf("pollux", FIGHT, struck("melee"))).toBe("weapon");
+		expect(lossOf("pollux", FIGHT, struck("spell"))).toBe("weapon");
+	});
+});
+
+describe("the crossing of Skadi", () => {
+	test("is won at the stairs, and lost by the first attack that lands", () => {
+		let start: Happening = { kind: "ventured" };
+		let won = tell("skadi", accepted("skadi"), start, { kind: "achieved" });
+		expect(won.growth.mission.state).toBe("won");
+		expect(lossOf("skadi", start, { kind: "attacked", result: "wounded" })).toBe("caught");
+		expect(lossOf("skadi", start, { kind: "attacked", result: "stopped" })).toBe("caught");
+	});
+
+	test("goes on after a block, a roll, or running from a room", () => {
+		let start: Happening = { kind: "ventured" };
+		for (let result of ["blocked", "parried", "dodged"] as const) {
+			expect(lossOf("skadi", start, { kind: "attacked", result })).toBeNull();
+		}
+		expect(lossOf("skadi", start, { kind: "fled", isMission: false })).toBeNull();
+	});
+});
+
+describe("the group of Illapa", () => {
+	test("is won when all fall to one spell", () => {
+		let all = Array.from({ length: CLUSTER.foes }, () => burnt(4));
+		expect(tell("illapa", accepted("illapa"), FIGHT, ...all).growth.mission.state).toBe("won");
+	});
+
+	test("is lost when two spells share it, or a weapon takes one", () => {
+		expect(lossOf("illapa", FIGHT, burnt(4), burnt(5))).toBe("apart");
+		expect(lossOf("illapa", FIGHT, burnt(4), { kind: "cast", isBasic: true })).toBe("apart");
+		expect(lossOf("illapa", FIGHT, felled())).toBe("apart");
+	});
+
+	test("can be tried again and again while nobody has fallen", () => {
+		let cast: Happening = { kind: "cast", isBasic: true };
+		expect(lossOf("illapa", FIGHT, cast, cast)).toBeNull();
+	});
+});
+
+describe("the group of Hecate", () => {
+	/** A spell reaches one of the group. */
+	function met(spell: SpellId): Happening {
+		return { kind: "struck", with: "spell", near: 1, isMission: true, spell };
+	}
+
+	/** Everyone in the group falls, by any means. */
+	const FALLS = Array.from({ length: CROSSROADS.foes }, () => felled());
+
+	/** What comes of the mission for someone who knows some spells. */
+	function endOf(known: number, ...happenings: Happening[]) {
+		let growth = accepted("hecate");
+		let trip: Trip = { ...newTrip(), floor: 6 };
+		let news: GrowthNews[] = [];
+		for (let happening of [FIGHT, ...happenings]) {
+			let after = witness({ god: "hecate", growth, trip, known }, happening);
+			({ growth, trip } = after);
+			news.push(...after.news);
+		}
+		return { state: growth.mission.state, news };
+	}
+
+	test("is won once three different spells reached it, whoever they reached and whatever finishes it", () => {
+		let spells = [met("fireball"), met("shard"), met("spark")];
+		expect(endOf(3, ...spells, ...FALLS).state).toBe("won");
+		expect(
+			endOf(3, met("spark"), ...FALLS.slice(1), met("fireball"), met("shard"), felled()),
+		).toMatchObject({
+			state: "won",
+		});
+	});
+
+	test("takes any spells, not only the ones she gave", () => {
+		let spells = [met("storm"), met("ice-prison"), met("spark")];
+		expect(endOf(3, ...spells, ...FALLS).state).toBe("won");
+	});
+
+	test("asks for no more spells than the character knows", () => {
+		expect(endOf(2, met("fireball"), met("shard"), ...FALLS).state).toBe("won");
+		expect(endOf(1, met("fireball"), ...FALLS).state).toBe("won");
+		expect(endOf(0, ...FALLS).state).toBe("won");
+	});
+
+	test("is lost when the last one falls before every spell was seen", () => {
+		let { news, state } = endOf(3, met("fireball"), met("fireball"), met("shard"), ...FALLS);
+		expect(state).toBe("open");
+		expect(news.at(-1)).toEqual({ kind: "mission-lost", god: "hecate", reason: "alike" });
+	});
+
+	test("says how many are missing each time a new one arrives, and only then", () => {
+		let { news } = endOf(3, met("fireball"), met("fireball"), met("shard"), met("spark"));
+		expect(news.flatMap((one) => (one.kind === "spell-met" ? [one.left] : []))).toEqual([2, 1, 0]);
 	});
 });

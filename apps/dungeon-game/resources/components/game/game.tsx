@@ -18,6 +18,8 @@ import { Play } from "~/app/services/play/play";
 import { EM, FONT_FAMILY, LINE } from "~/resources/art/pixel-font";
 
 import { Captions } from "./captions";
+import { ErrandLine } from "./errand";
+import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
 import { BLESSING_SCREEN } from "./screens/blessing";
@@ -26,6 +28,7 @@ import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
 import { GATE_SCREEN } from "./screens/gate";
+import { GIFT_SCREEN } from "./screens/gift";
 import { GOD_SCREEN } from "./screens/god";
 import { GRIMOIRE_SCREEN } from "./screens/grimoire";
 import { GROWTH_SCREEN } from "./screens/growth";
@@ -44,6 +47,7 @@ import { SPELLS_SCREEN } from "./screens/spells";
 import { STATUE_SCREEN } from "./screens/statue";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
+import { WELCOME_SCREEN } from "./screens/welcome";
 import { TouchControls } from "./touch-controls";
 
 /** Every screen, in the order they can cover each other: one that opens over another goes after it. */
@@ -61,6 +65,8 @@ const SCREENS: ReadonlyArray<Screen> = [
 	TRADE_SCREEN,
 	CHEST_SCREEN,
 	GOD_SCREEN,
+	GIFT_SCREEN,
+	WELCOME_SCREEN,
 	STATUE_SCREEN,
 	MISSION_SCREEN,
 	RISE_SCREEN,
@@ -89,7 +95,7 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 
 	return () => {
 		let { hasFont, status, t } = play;
-		let { device, panel } = overlay.shown;
+		let { covered, device, mission, panel } = overlay.shown;
 		return (
 			<div
 				mix={[
@@ -187,6 +193,10 @@ export const Game = clientEntry(import.meta.url, function Game(handle: Handle<Ga
 						</Notice>
 					)}
 				</div>
+				<ErrandLine t={t} errand={overlay.shown.errand} />
+				{mission === null || status !== "playing" ? null : (
+					<MissionLine covered={covered}>{mission}</MissionLine>
+				)}
 				<Captions play={play} />
 				{SCREENS.map(({ id, View }) => (
 					<View key={id} id={id} play={play} />

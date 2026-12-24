@@ -446,6 +446,7 @@ function recover(game: Game, seconds: number): void {
 	hero.breath = Math.max(0, hero.breath - seconds);
 	hero.chain.time = Math.max(0, hero.chain.time - seconds);
 	if (hero.evaded !== null) hero.evaded += seconds;
+	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
 	if (hero.combo.hits > 0) {
 		hero.combo.time -= seconds;
 		if (hero.combo.time <= 0) hero.combo = { hits: 0, time: 0 };
@@ -474,6 +475,12 @@ function remember(game: Game, presses: Presses): void {
 	if (presses.dodge) hero.buffer = { press: "dodge", time: BUFFER };
 }
 
+/** Whether the character holds their ground: an attack keeps it, and a step, a roll or a stagger loses it. */
+function isStanding({ action, moving }: Hero): boolean {
+	if (action.kind === "swing" || action.kind === "spin") return true;
+	return !moving && action.kind !== "dodge" && action.kind !== "stagger";
+}
+
 /** Advances the character by one step. */
 export function stepHero(game: Game, controls: Controls, presses: Presses, seconds: number): void {
 	let { hero } = game;
@@ -487,4 +494,5 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);
+	hero.firm = isStanding(hero) ? (hero.firm ?? 0) + seconds : 0;
 }

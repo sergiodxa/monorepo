@@ -56,6 +56,7 @@ import { layChurch, layInterior } from "./interior/layout";
 import { furnishRoom, statueAt } from "./interior/rooms";
 import * as items from "./item";
 import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
+import { GREAT_STATUES } from "./nave/statues";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
@@ -182,6 +183,8 @@ export interface Artwork {
 	flames: { behind: Picture[]; before: Picture[] };
 	/** The statue of each god, and the stone that waits at home until one is chosen. */
 	statues: Readonly<Record<GodId | "none", Picture>>;
+	/** The statue of each god turned to the aisle of the church. */
+	sideStatues: Readonly<Record<GodId, Picture>>;
 	/** The statue at home, which is made of something better in each home. */
 	homeStatues: Readonly<Record<HomeStage, Readonly<Record<GodId | "none", Picture>>>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
@@ -421,12 +424,13 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		...indoors.walls,
 	};
 	let homeStatues = await renderHomeStatues();
-	let [behind, before, arms, finds, statues] = await Promise.all([
+	let [behind, before, arms, finds, statues, sideStatues] = await Promise.all([
 		renderAll(Object.fromEntries(FLAMES_BEHIND.entries())),
 		renderAll(Object.fromEntries(FLAMES_BEFORE.entries())),
 		renderArms(),
 		renderFinds(),
 		renderAll({ ...GOD_STATUES, none: UNCARVED }),
+		renderAll(GREAT_STATUES),
 	]);
 	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">, stage?: HomeStage) => {
 		if (place === "interior") return trades[building ?? ""] ?? home;
@@ -489,6 +493,7 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		flames: { behind: Object.values(behind), before: Object.values(before) },
 		statues,
+		sideStatues,
 		homeStatues,
 		people,
 		arms,

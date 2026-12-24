@@ -10,14 +10,14 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, growthAt, startGame } from "../../test/game";
+import { goDown, goHome, growthAt, startGame, readyProgress } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { Game } from "./engine";
 import type { Controls, Fixture, GameEvent, Room, ShieldItem, Side, Vector } from "./types";
 
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
-import { newProgress, NO_CONTROLS } from "./engine";
+import { NO_CONTROLS } from "./engine";
 import { createFloor, createFoe, isSolid, SCREEN } from "./floor";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
@@ -82,7 +82,7 @@ function crossFloor(game: Game, kind: Fixture["kind"]): void {
 }
 
 /** A trip that has just reached a floor, with the ones above emptied of foes. */
-function reach(floor: number, seed = 3, progress = newProgress()): Game {
+function reach(floor: number, seed = 3, progress = readyProgress()): Game {
 	let game = startGame(seed, progress);
 	goDown(game);
 	while (game.floor < floor) {
@@ -244,7 +244,7 @@ describe("camps", () => {
 	});
 
 	test("burn again on the next trip, and never mend past whole", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		let game = reach(3, 3, progress);
 		use(game, "campfire");
 		expect(game.hero).toMatchObject({ wounds: 0, shield: 1, armor: { condition: 1 } });
@@ -256,7 +256,7 @@ describe("camps", () => {
 
 describe("the passage", () => {
 	test("opens from the far side, joins both stairs and stays open", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		let game = reach(1, 3, progress);
 		expect(game.room.fixtures.some((fixture) => fixture.kind === "passage")).toBe(false);
 		crossFloor(game, "passage");
@@ -279,7 +279,7 @@ describe("the passage", () => {
 	});
 
 	test("opens only on its own floor", () => {
-		let game = reach(2, 3, { ...newProgress(), passages: [1] });
+		let game = reach(2, 3, { ...readyProgress(), passages: [1] });
 
 		expect(game.room.fixtures.some((fixture) => fixture.kind === "passage")).toBe(false);
 	});
@@ -303,7 +303,7 @@ describe("dropped bags", () => {
 
 	test("two on the same spot are taken together", () => {
 		let bag = { floor: 1, room: 0, x: 160, y: 120, crystals: 5, count: 5, coins: 0, items: [] };
-		let game = reach(1, 3, { ...newProgress(), bags: [{ ...bag }, { ...bag, crystals: 2 }] });
+		let game = reach(1, 3, { ...readyProgress(), bags: [{ ...bag }, { ...bag, crystals: 2 }] });
 		use(game, "bag");
 
 		expect(game.carried).toBe(7);
@@ -315,7 +315,7 @@ describe("dropped bags", () => {
 			{ floor: 1, room: 40, x: 160, y: 120, crystals: 5, count: 5, coins: 0, items: [] },
 			{ floor: 1, room: 0, x: 160, y: 190, crystals: 3, count: 3, coins: 0, items: [] },
 		];
-		let game = reach(1, 3, { ...newProgress(), bags });
+		let game = reach(1, 3, { ...readyProgress(), bags });
 		use(game, "bag");
 		crossFloor(game, "stairs-down");
 		use(game, "bag");
@@ -326,7 +326,7 @@ describe("dropped bags", () => {
 });
 
 test("a save written before floors existed goes on, with its bag on floor 1", async () => {
-	let { deepest: _, passages: __, ...progress } = newProgress();
+	let { deepest: _, passages: __, ...progress } = readyProgress();
 	let stored = JSON.stringify({
 		version: SAVE_VERSION,
 		seed: 12,
@@ -409,7 +409,7 @@ describe("a playthrough from before the strata", () => {
 });
 
 test("a new playthrough is walked through its first city and past it", () => {
-	let game = reach(17, 2, { ...newProgress(), growth: growthAt(2) });
+	let game = reach(17, 2, { ...readyProgress(), growth: growthAt(2) });
 
 	expect(game.progress).toMatchObject({ deepest: 17, world: { cities: [15] } });
 });

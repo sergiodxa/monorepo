@@ -10,6 +10,8 @@ import type { Foe, Vector } from "~/app/services/game/types";
 
 import { HEADS as CREATURE_HEADS } from "~/resources/art/creatures/heads";
 
+import { grownBy } from "./foe-size";
+
 /** The size of a bubble and of its tail, whose first row lies over the edge of the bubble, in units. */
 export const BUBBLE = { width: 11, height: 11, tail: 2 } as const;
 
@@ -24,9 +26,6 @@ const HEADS: Readonly<Partial<Record<Foe["species"], number>>> = {
 	bat: 22,
 	...CREATURE_HEADS,
 };
-
-/** How much larger a strong foe is drawn. */
-const STRONG = 1.25;
 
 /** How far a bubble may go from its place to leave the others in sight, the nearest first, in units. */
 const STEPS: ReadonlyArray<Vector> = [0, -12, -24]
@@ -75,7 +74,7 @@ export function placeBubbles(
 	let awake = foes.filter(({ noticed }) => noticed > 0);
 	for (let foe of awake.sort((a, b) => b.y - a.y)) {
 		let warning = foe.action.kind === "windup" ? 10 : 0;
-		let head = (HEADS[foe.species] ?? HEAD) * (foe.strong ? STRONG : 1) + warning;
+		let head = (HEADS[foe.species] ?? HEAD) * grownBy(foe) + warning;
 		let middle = origin.x + foe.x;
 		let from = {
 			x: Math.round(middle - BUBBLE.width / 2),

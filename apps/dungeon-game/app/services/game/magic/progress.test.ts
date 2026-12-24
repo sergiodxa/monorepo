@@ -14,7 +14,7 @@ import { describe, expect, test } from "vitest";
 import { SLOTS } from "./balance";
 import {
 	forgetSpell,
-	giveFirstSpell,
+	giveFirstSpells,
 	knownSpell,
 	learnSpell,
 	MAGIC_SCHEMA,
@@ -92,10 +92,10 @@ describe("the gods", () => {
 	test("Kagutsuchi gives Fireball once, and one forgotten stays forgotten", () => {
 		let magic = noMagic();
 
-		expect(giveFirstSpell(magic, "kagutsuchi")).toBe("fireball");
-		expect(giveFirstSpell(magic, "kagutsuchi")).toBeNull();
+		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual(["fireball"]);
+		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual([]);
 		forgetSpell(magic, 0);
-		expect(giveFirstSpell(magic, "kagutsuchi")).toBeNull();
+		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual([]);
 		expect(magic.slots).toEqual([null, null, null]);
 	});
 
@@ -103,9 +103,9 @@ describe("the gods", () => {
 		let magic = noMagic();
 		for (let spell of ["spark", "shard", "storm"] as const) learnSpell(magic, spell);
 
-		expect(giveFirstSpell(magic, "kagutsuchi")).toBeNull();
+		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual([]);
 		forgetSpell(magic, 1);
-		expect(giveFirstSpell(magic, "kagutsuchi")).toBe("fireball");
+		expect(giveFirstSpells(magic, "kagutsuchi")).toEqual(["fireball"]);
 	});
 
 	test.each(["tyr", "neith", null] as const)(
@@ -113,7 +113,7 @@ describe("the gods", () => {
 		(god) => {
 			let magic = noMagic();
 
-			expect(giveFirstSpell(magic, god)).toBeNull();
+			expect(giveFirstSpells(magic, god)).toEqual([]);
 			expect(learnSpell(magic, "meteor")).toBe("learned");
 		},
 	);

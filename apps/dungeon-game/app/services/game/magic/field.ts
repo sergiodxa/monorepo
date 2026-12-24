@@ -50,8 +50,12 @@ export interface Blow {
 	stagger: number;
 	/** The speed it is pushed at, in pixels each second. */
 	push: Vector;
+	/** The number of the cast it came from; missing for what a weapon left. */
+	cast?: number;
 	/** Whether a weapon left it there, and no spell was cast. */
 	isGear?: boolean;
+	/** Whether Hecate made its spell stronger, for being another one than the last. */
+	isWoven?: boolean;
 }
 
 /** Something about magic for the page to draw and sound. */
@@ -69,6 +73,8 @@ export interface SpellEvent extends Vector {
 		| "frozen"
 		| "improved";
 	spell: SpellId;
+	/** Whether a cast was stronger and cheaper by the favor of Hecate. */
+	isWoven?: boolean;
 	/** The other end of a bolt of lightning. */
 	to?: Vector;
 	/** How far an explosion reaches. */
@@ -102,8 +108,12 @@ export interface Cast {
 	effects: ReadonlySet<SpellEffect>;
 	/** The foes it has already reached. */
 	reached: Set<number>;
+	/** Counts the casts of a playthrough; an echo shares the number of its spell. */
+	number?: number;
 	/** Whether a weapon left it, which trains no spell. */
 	isGear?: boolean;
+	/** Whether the favor of Hecate is in its power. */
+	isWoven?: boolean;
 }
 
 /** Something that flies in a straight line. */
@@ -255,6 +265,8 @@ export class SpellField {
 			stagger: stagger ?? stun ?? OPENING.plain,
 			push: { x: away.x * force, y: away.y * force },
 			...(isGear ? { isGear } : {}),
+			...(cast.isWoven === true ? { isWoven: true } : {}),
+			...(cast.number === undefined ? {} : { cast: cast.number }),
 		});
 	}
 

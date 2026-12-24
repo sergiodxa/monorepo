@@ -31,7 +31,7 @@ import {
 } from "./floor";
 import { furnishFloor, openPassage } from "./floors";
 import { isAwake } from "./foes";
-import { placeMission, tell, tellFlight } from "./growing";
+import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
@@ -62,6 +62,9 @@ export function isInterior(building: BuildingId | undefined): building is Interi
 
 /** How far in front of a door of the town the character comes out. */
 const DOORSTEP = 11;
+
+/** How far from the foot of a door the character stands once inside, in pixels. */
+const DOORMAT = 10;
 
 /** The moves of one playthrough. */
 export class Ways {
@@ -157,10 +160,17 @@ export class Ways {
 		this.#arrival = { x, y };
 	}
 
-	/** Goes through a door, from either side, or finds the building closed. */
+	/**
+	 * Goes through a door, from either side, or finds the building closed. The church keeps its own shut to a
+	 * new character until they choose a god.
+	 */
 	open(door: Fixture): void {
 		let game = this.#game;
 		let { building } = door;
+		if (game.place === "interior" && building === "church" && game.errand === "god") {
+			game.emit("barred", door);
+			return;
+		}
 		if (game.place !== "town") this.goToTown(building!);
 		else if (building === "home") this.goHome("door");
 		else if (isInterior(building)) this.goInside(building);
@@ -182,11 +192,11 @@ export class Ways {
 		return rooms;
 	}
 
-	/** Goes down to the entrance of a floor, unless the Guild keeps it closed to the character's level. */
+	/** Goes down to the entrance of a floor, unless the Guild stops the character: unregistered, or below its level. */
 	descend(floor: number): void {
 		let game = this.#game;
-		let { deepest, growth } = game.progress;
-		game.gate = gateAt(floor, growth, deepest);
+		let { deepest, growth, registered } = game.progress;
+		game.gate = registered ? gateAt(floor, growth, deepest) : { kind: "guild" };
 		if (game.gate === null) this.enter(floor, "entrance");
 	}
 
@@ -249,6 +259,7 @@ export class Ways {
 		let { floor, progress, rooms } = game;
 		if (game.current === 0) {
 			this.#stand(endOf(rooms), BESIDE.left);
+			skipCrossing(game);
 			return;
 		}
 		let isNew = !progress.passages.includes(floor);
@@ -257,6 +268,7 @@ export class Ways {
 			openPassage(rooms);
 		}
 		this.#stand(0, BESIDE.right);
+		skipCrossing(game);
 		if (isNew) game.emit("opened", game.hero);
 	}
 
@@ -333,7 +345,8 @@ export class Ways {
 			game.keeper = createKeeper(building);
 			this.#leaveDungeon(createInterior(building));
 		}
-		Object.assign(game.hero, HOME_SPOT.door, { facing: "up", buffer: null });
+		let { x, y } = game.room.fixtures.find(({ kind }) => kind === "door")!;
+		Object.assign(game.hero, { x, y: y - DOORMAT, facing: "up", buffer: null });
 	}
 
 	/** Returns home, with whatever was in the bag kept in the chest. */

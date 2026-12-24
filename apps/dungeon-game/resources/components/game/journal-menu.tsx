@@ -11,6 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Errand } from "~/app/services/game/beginning";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal } from "~/app/services/play/journal";
 
@@ -103,6 +104,8 @@ function Chapter(handle: Handle<Chapter.Props>) {
 
 namespace JournalMenu {
 	export interface Props {
+		/** What a new character has to do next. */
+		errand?: Errand | null;
 		id: string;
 		t: I18n["t"];
 		journal: Journal;
@@ -117,7 +120,7 @@ namespace JournalMenu {
 /** Shows the journal, with its pages in a list that scrolls when there are many. */
 export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 	return () => {
-		let { ahead, id, isHardcore, journal, seed, t } = handle.props;
+		let { ahead, errand = null, id, isHardcore, journal, seed, t } = handle.props;
 		let { all, found, told } = journal;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -138,6 +141,11 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 								<span mix={css({ color: "#ffa878" })}>{t("world.journal.oneLife")}</span>
 							) : null}
 						</p>
+						{errand === null ? null : (
+							<p mix={css({ margin: `0 0 ${px(5)}`, color: INK.gold })}>
+								{t("beginning.next", { errand: t(`beginning.errands.${errand}`) })}
+							</p>
+						)}
 						<div
 							mix={css({
 								maxBlockSize: `min(${px(170)}, calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--finger, 0px)))`,

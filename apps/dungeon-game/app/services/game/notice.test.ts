@@ -8,12 +8,12 @@
 
 import { expect, test } from "vitest";
 
-import { goDown } from "../../test/game";
+import { goDown, readyProgress } from "../../test/game";
 
 import type { Controls, Facing, Foe, GameEvent, GodId, Vector } from "./types";
 
 import { FIXED_STEP, NOTICE_TIME } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 
 /** Where a foe waits, and the way it looks. */
@@ -21,7 +21,7 @@ type Post = Vector & { facing: Facing; strong?: boolean };
 
 /** A room of floor 1 with the character in its middle and a skeleton asleep at each post. */
 function room(posts: Post[], god: GodId | null = null): { foes: Foe[]; game: Game } {
-	let game = new Game(3, { ...newProgress(), god });
+	let game = new Game(3, { ...readyProgress(), god });
 	goDown(game);
 	let foes = posts.map(({ facing, strong, x, y }, id) =>
 		Object.assign(createFoe(id + 1, "skeleton", { x, y }, { strong }), { facing }),

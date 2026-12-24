@@ -71,8 +71,8 @@ export interface Moment {
 	phase: number;
 	/** Whether its shield, its bark or its plates are gone. */
 	isBare: boolean;
-	/** The weapon of someone who can have several. */
-	weapon: WeaponKind;
+	/** The weapon of someone who can have several, or their bare hands. */
+	weapon: WeaponKind | "fists";
 }
 
 /** What makes the same creature look another way for a whole fight. */

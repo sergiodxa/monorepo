@@ -102,9 +102,9 @@ test("the Guild opens a stratum for each level, and keeps open what was already 
 	let second = { ...growth, layers: [noAttributes()] };
 
 	expect(gateAt(15, growth, 14)).toBeNull();
-	expect(gateAt(16, growth, 15)).toEqual({ floor: 16, level: 2 });
+	expect(gateAt(16, growth, 15)).toEqual({ kind: "level", floor: 16, level: 2 });
 	expect(gateAt(16, second, 15)).toBeNull();
 	expect(gateAt(20, growth, 20)).toBeNull();
-	expect(gateAt(21, growth, 20)).toEqual({ floor: 21, level: 2 });
-	expect(gateAt(31, growth, 30)).toEqual({ floor: 31, level: 3 });
+	expect(gateAt(21, growth, 20)).toEqual({ kind: "level", floor: 21, level: 2 });
+	expect(gateAt(31, growth, 30)).toEqual({ kind: "level", floor: 31, level: 3 });
 });

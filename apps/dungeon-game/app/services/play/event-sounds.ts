@@ -51,6 +51,9 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	travelled: ["door", 0.6],
 	door: ["house-door", 0.6],
 	closed: ["locked-door", 0.6],
+	barred: ["locked-door", 0.6],
+	beheld: ["talk", 0.4],
+	registered: ["buy", 0.6],
 	talked: ["talk", 0.4],
 	returned: ["crystal", 0.6],
 	counter: ["talk", 0.4],
@@ -82,6 +85,13 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	sheltered: ["rest-camp", 0.6],
 	searched: ["equip", 0.5],
 	blessed: ["prayer", 0.7],
+	warded: ["block", 0.35],
+	thundered: ["spark-impact", 0.6],
+	primed: ["ready", 0.35],
+	swift: ["parry-short", 0.5],
+	flowed: ["drink", 0.3],
+	chilled: ["shard-impact", 0.5],
+	stolen: ["chest", 0.7],
 	refused: ["refuse", 0.5],
 };
 
@@ -110,6 +120,8 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"hid",
 	"slam",
 	"crumbled",
+	"thundered",
+	"chilled",
 ]);
 
 /**

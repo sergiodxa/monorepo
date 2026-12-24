@@ -8,14 +8,14 @@
 
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, startGame } from "../../test/game";
+import { goDown, goHome, startGame, readyProgress } from "../../test/game";
 
 import type { Game } from "./engine";
 import type { Controls, Foe, GameEvent } from "./types";
 
 import { EXPERIENCE, FIXED_STEP, STAMINA_COST } from "./balance";
 import { directionTo } from "./combat";
-import { newProgress, NO_CONTROLS } from "./engine";
+import { NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 import { noAttributes } from "./progress";
 
@@ -287,5 +287,5 @@ test("the same seed and buttons give the same fight", () => {
 	};
 
 	expect(run()).toEqual(run());
-	expect(newProgress().day).toBe(1);
+	expect(readyProgress().day).toBe(1);
 });

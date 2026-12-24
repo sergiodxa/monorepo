@@ -9,13 +9,13 @@ import { describe, expect, test } from "vitest";
 
 import type { Fixture, Room } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
+import { startGame } from "~/app/test/game";
 
 import { mapFloor } from "./floor-map";
 
 /** A row of rooms, each with a door to the next one, of which the first ones were walked. */
 function corridor(length: number, walked: number, fixtures: Record<number, Fixture["kind"]> = {}) {
-	let { room } = new Game(7);
+	let { room } = startGame(7);
 	let rooms = Array.from({ length }, (_, id): Room => {
 		let kind = fixtures[id];
 		return {

@@ -8,12 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { Game } from "~/app/services/game/engine";
 import type { Foe, FoeSpecies, GameEvent, Hero, Item } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
-import { Game } from "~/app/services/game/engine";
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { RARITIES, SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
+import { startGame } from "~/app/test/game";
 
 import { nearness, soundOf } from "./event-sounds";
 import { attackOf, shotOf, soundsOfSpecies, soundsOfWeapon, warningOf } from "./sound-voices";
@@ -24,7 +25,7 @@ const ALL = new Set<string>([...SOUND_NAMES, ...Object.values(SOUND_SETS).flat()
 
 /** A game on a floor with the character in the middle of an empty room. */
 function gameBelow(): Game {
-	let game = new Game(7);
+	let game = startGame(7);
 	game.place = "floor";
 	game.floor = 1;
 	game.rooms = createFloor(7, { floor: 1 });
@@ -61,7 +62,7 @@ function nameOf(event: GameEvent, game: Game): string | undefined {
 }
 
 test("a god is heard the same with something to write and with only something to say", () => {
-	let game = new Game(1);
+	let game = startGame(1);
 	let [written, said] = (["prayed", "heard"] as const).map((kind) =>
 		nameOf({ kind, x: 0, y: 0 }, game),
 	);

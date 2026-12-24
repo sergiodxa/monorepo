@@ -37,6 +37,8 @@ export const GOD_SCREEN: Screen = {
 		choose: (play) => {
 			play.screens.close(GOD_ID);
 			play.engine.chooseGod();
+			play.playthrough.save();
+			play.notices.clear();
 			void play.update();
 		},
 	},

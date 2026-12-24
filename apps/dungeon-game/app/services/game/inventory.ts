@@ -54,9 +54,10 @@ export function newChest(): Chest {
 	return { items: [], coins: 0 };
 }
 
-/** How many items fit in the bag or the chest. */
-export function capacityOf({ bag, economy }: Progress, store: Store): number {
-	return store === "bag" ? BAGS[bag.size].slots : chestSlots(economy);
+/** How many items fit in the bag or the chest. There is no bag until the Guild gives it. */
+export function capacityOf({ bag, economy, registered }: Progress, store: Store): number {
+	if (store === "chest") return chestSlots(economy);
+	return registered ? BAGS[bag.size].slots : 0;
 }
 
 /** The free slots of the bag or the chest. */

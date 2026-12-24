@@ -204,6 +204,11 @@ export interface WorldProgress {
 	hardcore: boolean;
 	/** Whether that life ended. */
 	over: boolean;
+	/**
+	 * How many of the gods, from the first, the churches below choose from: the ones there were when the
+	 * playthrough began, so no church changes its god.
+	 */
+	gods: number;
 	/** The floor cities visited. */
 	cities: number[];
 	blessing: Blessing | null;

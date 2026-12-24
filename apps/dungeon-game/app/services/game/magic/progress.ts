@@ -9,9 +9,11 @@
 import * as s from "remix/data-schema";
 import * as checks from "remix/data-schema/checks";
 
+import type { Weave } from "../gods";
 import type { GrowthEffects } from "../growth/effects";
 import type { GodId } from "../types";
 
+import { GIFTS } from "../gifts";
 import { powerFrom, tapered } from "../progress";
 
 import type { SpellId } from "./spells";
@@ -51,9 +53,6 @@ export const MAGIC_SCHEMA = s.object({
 	gifted: s.boolean(),
 });
 
-/** The first spell each god gives; the rest leave their followers to find a grimoire. */
-export const FIRST_SPELLS: Readonly<Partial<Record<GodId, SpellId>>> = { kagutsuchi: "fireball" };
-
 /** A character who knows no spell, as every playthrough from before magic starts. */
 export function noMagic(): MagicProgress {
 	return { slots: Array.from({ length: SLOTS }, () => null), gifted: false };
@@ -91,17 +90,16 @@ export function swapSpells(magic: MagicProgress, one: number, other: number): vo
 }
 
 /**
- * Gives the first spell of the character's god, once in a playthrough. It is safe to call every time a
- * playthrough opens, which is how one saved before magic receives it.
- * @returns the spell given now, or null.
+ * Gives the first spells of the character's god, once in a playthrough. It is safe to call every time a
+ * playthrough opens, so one saved before magic receives them, and one with no free slot gets them later.
+ * @returns the spells given now.
  */
-export function giveFirstSpell(magic: MagicProgress, god: GodId | null): SpellId | null {
-	let spell = god === null ? undefined : FIRST_SPELLS[god];
-	if (magic.gifted || spell === undefined) return null;
-	let answer = learnSpell(magic, spell);
-	if (answer === "full") return null;
-	magic.gifted = true;
-	return answer === "learned" ? spell : null;
+export function giveFirstSpells(magic: MagicProgress, god: GodId | null): SpellId[] {
+	let spells = god === null ? [] : GIFTS[god].spells;
+	if (magic.gifted || spells.length === 0) return [];
+	let answers = spells.map((spell) => ({ spell, answer: learnSpell(magic, spell) }));
+	magic.gifted = answers.every(({ answer }) => answer !== "full");
+	return answers.flatMap(({ answer, spell }) => (answer === "learned" ? [spell] : []));
 }
 
 /** The casts that reach a foe a spell needs to leave a level. */
@@ -131,6 +129,8 @@ export interface MagicStats {
 	chant: number;
 	/** The chance that a spell is cast twice, from 0 to 1. */
 	echo: number;
+	/** What a spell different from the last one is worth, for whoever has the favor of Hecate. */
+	weave?: Weave | null;
 }
 
 /** The skills that change magic, as the character's growth gives them. */

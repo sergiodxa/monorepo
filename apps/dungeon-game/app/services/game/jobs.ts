@@ -82,6 +82,11 @@ function boardOf(seed: number, { day, deepest, jobs, world }: Progress): Job[] {
 	});
 }
 
+/** The basic job of the day, which the first floors are enough for. */
+export function basicJob(seed: number, progress: Progress): Job {
+	return boardOf(seed, progress)[0]!;
+}
+
 /** What the board still offers today. */
 export function jobsToday(seed: number, progress: Progress): Job[] {
 	return boardOf(seed, progress).filter(({ id }) => !progress.jobs.closed.includes(id));
