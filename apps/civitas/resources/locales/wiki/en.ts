@@ -362,4 +362,18 @@ export default {
 			clay: "In the north, near the middle",
 		},
 	},
+	/** The tables of the guides, the presets and the eras. */
+	guides: {
+		time: { columns: { speed: "Speed", day: "A day", month: "A month", year: "A year" } },
+		eras: {
+			columns: {
+				era: "Era",
+				from: "From",
+				reached: "Date on screen",
+				brings: "Brings",
+				retires: "Retires",
+			},
+			names: { present: "Present", near: "Near future", late: "Late future" },
+		},
+	},
 };

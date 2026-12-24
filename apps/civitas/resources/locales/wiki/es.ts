@@ -377,4 +377,17 @@ export default {
 			clay: "En el norte, cerca del centro",
 		},
 	},
+	guides: {
+		time: { columns: { speed: "Velocidad", day: "Un día", month: "Un mes", year: "Un año" } },
+		eras: {
+			columns: {
+				era: "Época",
+				from: "Desde",
+				reached: "Fecha en pantalla",
+				brings: "Trae",
+				retires: "Retira",
+			},
+			names: { present: "Presente", near: "Futuro cercano", late: "Futuro lejano" },
+		},
+	},
 } satisfies typeof en;
