@@ -1,0 +1,20 @@
+La hidra ocupa la última sala de [[Las ruinas inundadas]], con dos [[Medusa|medusas]] a su lado. Casi no se mueve, y no le hace falta. Aguanta tres heridas, y cada una cambia su manera de pelear.
+
+## Ataques
+
+- **Mordida:** un mordisco largo hacia adelante, con más alcance del que parece.
+- **Escupitajo:** si te alejás, escupe veneno. Te deja con [[Veneno]].
+
+## Cómo vencerla
+
+Es muy lenta, así que la distancia la elegís vos. De cerca solo tiene la mordida: esperala, rodá hacia un costado y pegale desde ahí. De lejos solo gastás aguante esquivando veneno. Derribá primero a las medusas, para que sus descargas no te cierren la salida.
+
+<spoiler>
+
+## Las fases que siguen
+
+**Después de la primera herida** llama hasta a dos [[Anguila|anguilas]], una sola vez. Vienen menos si hay otros en la sala. La mordida se vuelve más amplia y el veneno sale de a tres.
+
+**Después de la segunda herida** suelta un aliento de veneno en línea que queda un momento en el suelo: andá hacia un costado y no lo cruces. De cerca encadena mordidas hasta que se le acaba el [[Aguante]]. Cuando para, cansada, tiene la armadura baja.
+
+</spoiler>

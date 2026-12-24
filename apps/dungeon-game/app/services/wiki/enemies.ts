@@ -1,0 +1,341 @@
+/**
+ * The wiki's page of every enemy, with the numbers the engine plays with: a change of balance reaches the
+ * wiki on the next deploy. The text of each page is written apart and joined here.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Infobox, InfoboxGroup, InfoboxImage, InfoboxRow, Page } from "@sdxc/wiki";
+
+import type { Move } from "~/app/services/game/foes/moves";
+import type { Phase } from "~/app/services/game/foes/species";
+import type { Foe, FoeSpecies } from "~/app/services/game/types";
+import type { StratumId } from "~/app/services/game/world/types";
+import type { Language } from "~/app/services/play/language";
+
+import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
+import { BOSS_OF, isBoss } from "~/app/services/game/foes/bosses";
+import { createFoe } from "~/app/services/game/foes/create";
+import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
+import { SPECIES as STATS } from "~/app/services/game/foes/species";
+import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
+import { spoilsOf } from "~/app/services/game/loot";
+import { newProgress } from "~/app/services/game/start";
+import { GODS, SPECIES } from "~/app/services/game/types";
+import { DEPTHS } from "~/app/services/game/world/balance";
+import { hasBoss } from "~/app/services/game/world/strata";
+import { LANGUAGES } from "~/app/services/play/language";
+import routes from "~/routes/web";
+
+import type { Words } from "./words";
+
+import { nameOf, rowsOfAttack } from "./attacks";
+import { posturesOf } from "./portraits";
+import { linkTo, pluralOf, rounded, titleOf, WORDS } from "./words";
+
+/** The category of every enemy; categories are named in English whatever the page's language. */
+export const ENEMIES = "Enemies";
+
+/** The category of each role. */
+export const ROLE_CATEGORIES = {
+	rusher: "Rushers",
+	shooter: "Shooters",
+	armored: "Armored",
+	swarm: "Swarms",
+	ambusher: "Ambushers",
+	caller: "Callers",
+	boss: "Bosses",
+} as const;
+
+/** The floors of a stratum, counted from its first. */
+const FLOORS = Array.from({ length: DEPTHS.stratum }, (_, index) => index + 1);
+
+/** The floor of a stratum where its boss waits. */
+const BOSS_FLOOR = FLOORS.find(hasBoss)!;
+
+/** The floors the page tells the strength of: where a boss can wait in the first, third and last strata. */
+const DEEPER = [0, 2, 4].map((strata) => BOSS_FLOOR + strata * DEPTHS.stratum);
+
+/** Gives the written text of an enemy's page, in Markdown. */
+export type TextOf = (species: FoeSpecies, language: Language) => string;
+
+/** The address of an enemy's page, the same in every language. */
+export function slugOf(species: FoeSpecies): string {
+	return `enemies/${species}`;
+}
+
+/** The floor the numbers of an enemy are told for: the first, or the last for the one who waits there. */
+export function floorOf(species: FoeSpecies): number {
+	return stratumOf(species) === null ? DEPTHS.last : 1;
+}
+
+/** An enemy as it is met on a floor. */
+function meet(species: FoeSpecies, options: { floor?: number; strong?: boolean } = {}): Foe {
+	return createFoe(1, species, { x: 0, y: 0 }, { floor: floorOf(species), ...options });
+}
+
+/**
+ * The power a hit needs to get through an enemy's armor. Below the first stratum the engine divides every
+ * hit instead of raising the armor, which asks for the same power.
+ */
+function protectionOf(foe: Foe): number {
+	return foe.armor.protection * toughnessOf(foe);
+}
+
+/** A row whose label is one of the wiki's. */
+function row(words: Words, id: keyof Words["wiki"]["rows"], value: string | number): InfoboxRow {
+	return {
+		id,
+		label: words.wiki.rows[id],
+		value: typeof value === "number" ? rounded(value) : value,
+	};
+}
+
+/** A stratum as the generator of floors sees it when it comes first. */
+function firstOf(id: StratumId): Parameters<typeof speciesOn>[0] {
+	return { index: 0, id, rules: [id], from: 1, to: DEPTHS.stratum };
+}
+
+/** The stratum an enemy lives in; null for the one who waits at the end of them all. */
+export function stratumOf(species: FoeSpecies): StratumId | null {
+	let { stratum } = STATS[species];
+	return isBoss(species) && BOSS_OF[stratum] !== species ? null : stratum;
+}
+
+/** The first floor of its stratum an enemy waits on. */
+function firstFloorOf(species: FoeSpecies, stratum: StratumId): number {
+	if (isBoss(species)) return BOSS_FLOOR;
+	return FLOORS.find((floor) => speciesOn(firstOf(stratum), floor).includes(species))!;
+}
+
+/** Who waits with a boss. The company of the others is on the page of their stratum. */
+function companyOf(species: FoeSpecies, stratum: StratumId): FoeSpecies[] {
+	if (!isBoss(species)) return [];
+	return [...new Set(bossPartyOf(stratum).filter((other) => other !== species))];
+}
+
+/** The part of its body an enemy can leave, which a rare one always does; null for one that leaves none. */
+function partOf(species: FoeSpecies, { game }: Words): string | null {
+	let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
+	let part = spoilsOf(1, newProgress(), rare, 1).find((item) => item.type === "part");
+	return part === undefined ? null : game.items.parts[part.part];
+}
+
+/** What an enemy is and where it waits. */
+function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
+	let stratum = stratumOf(species);
+	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
+	if (stratum !== null) {
+		rows.push(
+			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
+			row(words, "floor", firstFloorOf(species, stratum)),
+		);
+		let company = companyOf(species, stratum);
+		if (company.length > 0) {
+			rows.push(row(words, "company", company.map((other) => linkTo(words, other)).join(", ")));
+		}
+	}
+	let part = partOf(species, words);
+	return { rows: part === null ? rows : [...rows, row(words, "part", part)] };
+}
+
+/** What it takes to bring an enemy down. */
+function resistanceOf(species: FoeSpecies, words: Words): InfoboxGroup {
+	let foe = meet(species);
+	let { turn } = STATS[species];
+	let rows = [
+		row(words, "life", foe.life),
+		row(words, "protection", protectionOf(foe)),
+		row(words, "power", powerOf(foe)),
+	];
+	let hasShield = foe.shield !== null;
+	if (hasShield) rows.push(row(words, "shield", toughnessOf(foe) / foe.shieldWear));
+	if (hasShield && turn !== undefined) rows.push(row(words, "turnShielded", turn.shielded));
+	if (turn !== undefined) rows.push(row(words, "turn", turn.bare));
+	return { title: `${words.wiki.groups.resistance} ${floorOf(species)}`, rows };
+}
+
+/** How an enemy moves and from how far it sees. */
+function movementOf(species: FoeSpecies, words: Words): InfoboxGroup {
+	let { keeps, manner, sight, speed } = STATS[species];
+	let rows = [
+		row(words, "manner", words.wiki.manners[manner]),
+		row(words, "speed", speed),
+		row(words, "sight", sight),
+	];
+	if (keeps !== undefined && manner === "distance") {
+		rows.push(row(words, "near", keeps.near), row(words, "far", keeps.far));
+	}
+	return { title: words.wiki.groups.movement, rows };
+}
+
+/** The numbers of the strong version, which no boss has. */
+function strengthOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
+	if (isBoss(species)) return [];
+	let foe = meet(species, { strong: true });
+	let { life, power, protection } = words.wiki.rows;
+	return [
+		{
+			title: words.wiki.groups.strong,
+			collapsed: true,
+			rows: [
+				{ id: "strong-life", label: life, value: rounded(foe.life) },
+				{ id: "strong-protection", label: protection, value: rounded(protectionOf(foe)) },
+				{ id: "strong-power", label: power, value: rounded(powerOf(foe)) },
+			],
+		},
+	];
+}
+
+/** How hard an enemy hits and resists further down, where any stratum can be. */
+function depthOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
+	if (stratumOf(species) === null) return [];
+	let { powerAt, protectionAt } = words.wiki.rows;
+	let rows = DEEPER.flatMap((floor) => {
+		let foe = meet(species, { floor });
+		return [
+			{ id: `power-${floor}`, label: `${powerAt} ${floor}`, value: rounded(powerOf(foe)) },
+			{
+				id: `protection-${floor}`,
+				label: `${protectionAt} ${floor}`,
+				value: rounded(protectionOf(foe)),
+			},
+		];
+	});
+	return [{ title: words.wiki.groups.depth, collapsed: true, rows }];
+}
+
+/** The rows of an attack inside a group that has others, each named after its attack. */
+function rowsInGroup(foe: Foe, move: Move, words: Words, id: string): InfoboxRow[] {
+	return rowsOfAttack(foe, move, words, { id, label: `${nameOf(move, words)}: ` });
+}
+
+/**
+ * A later phase of a boss, in one group so that nothing outside of it says which attacks come. Its ids
+ * carry the phase, since an attack can return with other numbers.
+ */
+function phaseOf(foe: Foe, phase: Phase, index: number, words: Words): InfoboxGroup {
+	let id = `phase-${index + 1}`;
+	return {
+		title: `${words.wiki.groups.phase} ${index + 1}`,
+		collapsed: true,
+		spoiler: true,
+		rows: [
+			{ id: `${id}-speed`, label: words.wiki.rows.speed, value: phase.speed },
+			{
+				id: `${id}-manner`,
+				label: words.wiki.rows.manner,
+				value: words.wiki.manners[phase.manner],
+			},
+			...phase.moves.flatMap((move) => rowsInGroup(foe, move, words, `${id}-`)),
+		],
+	};
+}
+
+/**
+ * What the one who waits at the end fights with, a group for each god the character can have. The last
+ * phase of a style has every attack of the earlier ones.
+ */
+function stylesOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
+	let foe = meet(species);
+	return GODS.map((god) => {
+		let { element, shield, weapon } = styleOf(god);
+		let carries = [
+			words.game.items.kinds[weapon],
+			words.game.magic.elements[element],
+			...(shield ? [words.game.items.kinds.shield] : []),
+		];
+		return {
+			title: words.game.gods[god].name,
+			collapsed: true,
+			spoiler: true,
+			rows: [
+				{
+					id: `${god}-style`,
+					label: words.wiki.rows.style,
+					value: carries.join(", ").toLowerCase(),
+				},
+				...phasesOf(god)
+					.at(-1)!
+					.moves.flatMap((move) => rowsInGroup(foe, move, words, `${god}-`)),
+			],
+		};
+	});
+}
+
+/** The attacks an enemy begins its fight with, each in a group, and then the phases that follow. */
+function attacksOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
+	if (species === "forerunner") return stylesOf(species, words);
+	let foe = meet(species);
+	let { moves, phases = [] } = STATS[species];
+	return [
+		...moves.map((move) => ({
+			title: nameOf(move, words),
+			collapsed: true,
+			rows: rowsOfAttack(foe, move, words),
+		})),
+		...phases.slice(1).map((phase, index) => phaseOf(foe, phase, index + 1, words)),
+	];
+}
+
+/** The pictures of an enemy, as it waits and as it shows an attack. */
+function imagesOf(species: FoeSpecies, words: Words): InfoboxImage[] {
+	return posturesOf(species).map((posture) => ({
+		src: routes.enemyPicture.href({ species, posture }),
+		alt: `${titleOf(words, species)}: ${words.wiki.pictures[posture].toLowerCase()}`,
+		caption: words.wiki.pictures[posture],
+	}));
+}
+
+/** The box of facts of an enemy. */
+export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
+	let words = WORDS[language];
+	return {
+		images: imagesOf(species, words),
+		groups: [
+			identityOf(species, words),
+			resistanceOf(species, words),
+			movementOf(species, words),
+			...attacksOf(species, words),
+			...strengthOf(species, words),
+			...depthOf(species, words),
+		],
+	};
+}
+
+/** The categories of an enemy: all of them, its stratum's and its role's. */
+function categoriesOf(species: FoeSpecies): string[] {
+	let stratum = stratumOf(species);
+	let home = stratum === null ? [] : [WORDS.en.game.story.strata[stratum].name];
+	return [ENEMIES, ...home, ROLE_CATEGORIES[STATS[species].role]];
+}
+
+/**
+ * Joins what the game knows of an enemy with the text written about it. The one who waits at the end of the
+ * story is a spoiler by name, which keeps them out of the lists.
+ */
+export function enemyPage(species: FoeSpecies, language: Language, text: string): Page {
+	let words = WORDS[language];
+	let title = titleOf(words, species);
+	let plural = pluralOf(words, species);
+	return {
+		slug: slugOf(species),
+		language,
+		title,
+		body: text,
+		categories: categoriesOf(species),
+		aliases: plural === title ? [] : [plural],
+		...(isBoss(species) ? { template: "boss" } : {}),
+		icon: routes.enemyPicture.href({ species, posture: "rest" }),
+		spoiler: stratumOf(species) === null,
+		infobox: infoboxOf(species, language),
+	};
+}
+
+/** The page of every enemy in every language of the game. */
+export function enemyPages(textOf: TextOf): Page[] {
+	return LANGUAGES.flatMap((language) =>
+		SPECIES.map((species) => enemyPage(species, language, textOf(species, language))),
+	);
+}

@@ -1,0 +1,27 @@
+<spoiler>
+
+Quien llegó antes es Noa: nadie bajó más que Noa, que fue dejando su nombre tallado en las paredes. Espera delante de la puerta de [[El Abismo]], en el último piso del dungeon.
+
+## Ataques
+
+Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada personaje:
+
+- **Týr:** espada, escudo y rayo.
+- **Neith:** arco y hielo, sin escudo.
+- **Kagutsuchi:** espada y [[Fuego]], sin escudo.
+
+Sin escudo, su armadura es un poco más liviana.
+
+## Fases
+
+Aguanta tres heridas. Al principio usa solo el arma; después de la primera herida suma un hechizo básico, y después de la segunda, uno avanzado. Con Kagutsuchi, los hechizos llegan una fase antes. En la última fase, si te quedás muy cerca, también gira y pega todo alrededor.
+
+## Cómo vencer a Noa
+
+Sigue las mismas reglas que vos: gasta [[Aguante]], se cubre cuando atacás y rueda cuando no puede. Esperá el final de una cadena, respondé una o dos veces y volvé a prepararte. Un [[Bloqueo a tiempo]] sirve contra todos los cortes.
+
+## Después de la pelea
+
+Noa no muere. Con la última herida se rinde, y la primera vez te da un arma mítica.
+
+</spoiler>

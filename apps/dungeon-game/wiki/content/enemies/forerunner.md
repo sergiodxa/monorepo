@@ -1,0 +1,27 @@
+<spoiler>
+
+The forerunner is Noa, the one who went before: whoever got deeper than anybody else, and left a name carved on the walls along the way. They stand before the door of [[The Abyss]], on the last floor of the dungeon.
+
+## Attacks
+
+They fight with the style of your own god, so the fight is different for each character:
+
+- **Týr:** sword, shield and lightning.
+- **Neith:** bow and ice, with no shield.
+- **Kagutsuchi:** sword and [[Fire]], with no shield.
+
+Without a shield, their armor is a little lighter.
+
+## Phases
+
+They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
+
+## How to beat them
+
+They follow the rules you follow: they spend [[Stamina]], cover themselves when you attack, and roll when they cannot. Wait for the end of a chain, answer once or twice and get ready again. A [[Well-timed block]] works on every cut.
+
+## After the fight
+
+Noa does not die. With the last wound they give up, and the first time they hand you a mythic weapon.
+
+</spoiler>

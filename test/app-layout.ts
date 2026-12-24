@@ -33,7 +33,7 @@ export const CONVERTED_APPS = [
 
 /**
  * Folders an app's root may hold, besides dot-folders, installed dependencies and build output.
- * `public/` holds the static files Cloudflare serves as they are.
+ * `public/` holds the static files Cloudflare serves as they are, and `wiki/` the pages of the app's wiki.
  */
 export const APP_ROOT_FOLDERS = new Set([
 	"app",
@@ -46,6 +46,7 @@ export const APP_ROOT_FOLDERS = new Set([
 	"routes",
 	"scripts",
 	"spec",
+	"wiki",
 ]);
 
 /** Folders `app/` may hold, one per kind of code. */

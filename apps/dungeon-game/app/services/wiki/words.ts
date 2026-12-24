@@ -1,0 +1,52 @@
+/**
+ * The words of the generated pages: the game's own names for what it has, with the wiki's labels, and how
+ * a page names and links an enemy.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { FoeSpecies } from "~/app/services/game/types";
+import type { Language } from "~/app/services/play/language";
+
+import en from "~/resources/locales/en";
+import es from "~/resources/locales/es";
+import wikiEn from "~/resources/locales/wiki/en";
+import wikiEs from "~/resources/locales/wiki/es";
+
+/** Everything a page is written with in one language. */
+export interface Words {
+	game: typeof en | typeof es;
+	wiki: typeof wikiEn;
+}
+
+/** The words of each language of the wiki. */
+export const WORDS: Readonly<Record<Language, Words>> = {
+	en: { game: en, wiki: wikiEn },
+	es: { game: es, wiki: wikiEs },
+};
+
+/** Writes a name as a title, since the game's texts have most of them inside a sentence. */
+function capitalized(name: string): string {
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** The title of an enemy's page. */
+export function titleOf({ game }: Words, species: FoeSpecies): string {
+	return capitalized(game.economy.species[species].one);
+}
+
+/** The name of several of them, which links may use too. */
+export function pluralOf({ game }: Words, species: FoeSpecies): string {
+	return capitalized(game.economy.species[species].many);
+}
+
+/** A link to an enemy's page. */
+export function linkTo(words: Words, species: FoeSpecies): string {
+	return `[[${titleOf(words, species)}]]`;
+}
+
+/** A number as a page prints it: two decimals at most, without what floating point leaves behind. */
+export function rounded(value: number): number {
+	return Number(value.toFixed(2));
+}
