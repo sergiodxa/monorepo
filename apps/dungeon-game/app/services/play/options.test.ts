@@ -8,7 +8,7 @@
 
 import { expect, test } from "vitest";
 
-import { DEFAULT_OPTIONS, isSilenced, pickOption, readOptions } from "./options";
+import { DEFAULT_OPTIONS, isSilenced, pickOption, readOptions, wantsVibration } from "./options";
 
 test("reads back what was written", async () => {
 	let options = { volume: 3, music: 7 };
@@ -120,4 +120,19 @@ test("the music has a volume of its own", () => {
 	expect(quieter).toEqual({ ...DEFAULT_OPTIONS, music: 2 });
 	expect(isSilenced({ ...quieter, volume: 0 })).toBe(false);
 	expect(isSilenced({ volume: 0, music: 0 })).toBe(true);
+});
+
+test("the gamepad shakes until the player turns it off, and stays off", async () => {
+	expect(wantsVibration(DEFAULT_OPTIONS)).toBe(true);
+	let off = pickOption(DEFAULT_OPTIONS, { name: "vibration", value: "off" });
+
+	expect(wantsVibration(await readOptions(JSON.stringify(off)))).toBe(false);
+	expect(wantsVibration(pickOption(off, { name: "vibration", value: "on" }))).toBe(true);
+});
+
+test("a damaged vibration costs only itself", async () => {
+	let options = await readOptions('{"volume":3,"music":2,"vibration":"no"}');
+
+	expect(options).toStrictEqual({ volume: 3, music: 2 });
+	expect(wantsVibration(options)).toBe(true);
 });

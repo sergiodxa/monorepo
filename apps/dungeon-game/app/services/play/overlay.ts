@@ -17,6 +17,7 @@ import type { Use } from "./touch-view";
 import { clearCorner } from "./clearing";
 import { frontMenu } from "./focus";
 import { promptText } from "./prompts";
+import { canShake } from "./rumble";
 import { isUpright, panelHeight } from "./touch";
 import { useOf } from "./touch-view";
 
@@ -44,6 +45,8 @@ export interface Moment {
 	/** The corner for the line at the bottom; null while something moves through both. */
 	corner: Corner | null;
 	silent: boolean;
+	/** Whether a gamepad that can shake is connected, which the options ask about. */
+	shakes: boolean;
 	/** What the roll would do, which the prompt draws on a touch screen. */
 	use: Use;
 	/** How tall the area of the controls is below the game, in CSS pixels; 0 when there is none. */
@@ -73,6 +76,7 @@ export class Overlay {
 		lesson: null,
 		corner: "left",
 		silent: false,
+		shakes: false,
 		use: "dodge",
 		panel: 0,
 		covered: false,
@@ -105,7 +109,7 @@ export class Overlay {
 
 	/** Everything as it is now. */
 	#now(lesson: Lesson | null): Moment {
-		let { engine, input, renderer, settings, sounds, t } = this.#play;
+		let { engine, input, pad, renderer, settings, sounds, t } = this.#play;
 		let { innerHeight, innerWidth } = window;
 		let isTouch = input.device === "touch";
 		let upright = isUpright(innerWidth, innerHeight);
@@ -120,6 +124,7 @@ export class Overlay {
 			lesson,
 			corner: this.#cornerNow(),
 			silent: sounds.blocked && !settings.isSilenced,
+			shakes: canShake(pad),
 			use: useOf(engine),
 			panel: isTouch && upright ? panelHeight(innerWidth, innerHeight) : 0,
 			covered,

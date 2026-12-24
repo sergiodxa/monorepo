@@ -38,12 +38,14 @@ import { MagicSigns } from "./magic-hud";
 import { calmAfter, moodOf } from "./music-mood";
 import { MusicPlayer } from "./music-player";
 import { Notices } from "./notices";
+import { wantsVibration } from "./options";
 import { Overlay } from "./overlay";
 import { fitPage, holdStill } from "./page";
 import { Playthrough } from "./playthrough";
 import { noteSpells } from "./render/aftermath";
 import { Renderer } from "./render/frame";
 import { follow } from "./render/settle";
+import { Rumble } from "./rumble";
 import { Run } from "./run";
 import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
@@ -75,6 +77,7 @@ export class Play {
 	readonly music = new MusicPlayer();
 	readonly effects = new Effects();
 	readonly signs = new MagicSigns();
+	readonly rumble = new Rumble();
 	readonly dresser = new Dresser();
 	readonly settings = new Settings(this.sounds, this.music);
 	readonly playthrough: Playthrough;
@@ -90,6 +93,8 @@ export class Play {
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);
 	readonly tidings = new Tidings(this);
+	/** The gamepad in use, as it is in this frame. */
+	pad: Gamepad | null = null;
 	/** Draws the frames, once the page is in a browser. */
 	renderer: Renderer | null = null;
 	/** Whether the game's letters are ready, so no text is ever seen in another font. */
@@ -187,12 +192,14 @@ export class Play {
 	/** One frame: reads the devices, advances the engine by whole steps, and draws. */
 	#frame(seconds: number, time: number): void {
 		let pad = navigator.getGamepads?.().find((one) => one !== null) ?? null;
+		this.pad = pad;
 		let { controls, pressed } = this.input.read(pad);
 		if (pressed.size > 0) this.sounds.unlock(this.#page.signal);
 		let dialog = frontMenu();
 		if (dialog !== null) {
 			this.#late = 0;
 			this.#settling = true;
+			this.rumble.stop();
 			this.screens.steer(dialog, this.#menuPad.read(pad, pressed, seconds));
 			this.overlay.refresh(0);
 		} else if (this.status === "playing") {
@@ -228,11 +235,13 @@ export class Play {
 
 	/** Shows, tells, sounds, keeps and learns from what happened in the last steps. */
 	#react(events: GameEvent[], spells: SpellEvent[]): void {
-		let { effects, engine, notices, playthrough, run, settings } = this;
+		let { effects, engine, input, notices, pad, playthrough, run, settings } = this;
 		let { magic, progress } = engine;
 		let known = progress.magic.slots.flatMap((slot) => slot?.spell ?? []);
 		this.soundscape.react(engine, events, { events: spells, field: magic.field, known });
 		effects.react(events);
+		let isOn = wantsVibration(settings.options);
+		this.rumble.react(events, { device: input.device, isOn, pad });
 		notices.react(events);
 		notices.reactToSpells(spells);
 		noteSpells(engine, spells);

@@ -42,12 +42,17 @@ const CHOSEN = s.object({ language: s.enum_(LANGUAGES) });
 /** Read apart too; the name of a lesson this version does not have costs only the list. */
 const TAUGHT = s.object({ learned: s.array(s.enum_(LESSONS)) });
 
+/** Read apart too, since a browser from before the gamepad shook keeps nothing for it. */
+const SHAKEN = s.object({ vibration: s.boolean() });
+
 /** What the player can set, and what the game remembers about them. */
 export interface Options {
 	/** How loud the sounds are. */
 	volume: number;
 	/** How loud the music is, which starts lower so the sounds are heard over it. */
 	music: number;
+	/** Whether the gamepad shakes; missing until the player says, which is a yes. */
+	vibration?: boolean;
 	/** The language the player picked; until then the game follows the browser's. */
 	language?: Language;
 	/** The controls already taught; missing in a browser from before the game taught them. */
@@ -65,9 +70,10 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	if (stored === null) return DEFAULT_OPTIONS;
 	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
 	if (isFailure(parsed)) return DEFAULT_OPTIONS;
-	let [read, heard, chosen, taught] = await Promise.all([
+	let [read, heard, shaken, chosen, taught] = await Promise.all([
 		validate(parsed.data, OPTIONS),
 		validate(parsed.data, MUSIC),
+		validate(parsed.data, SHAKEN),
 		validate(parsed.data, CHOSEN),
 		validate(parsed.data, TAUGHT),
 	]);
@@ -75,6 +81,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	return {
 		volume,
 		music: isSuccess(heard) ? heard.data.music : Math.min(volume, DEFAULT_OPTIONS.music),
+		...(isSuccess(shaken) && { vibration: shaken.data.vibration }),
 		...(isSuccess(chosen) && { language: chosen.data.language }),
 		...(isSuccess(taught) && { learned: taught.data.learned }),
 	};
@@ -83,6 +90,11 @@ export async function readOptions(stored: string | null): Promise<Options> {
 /** Whether the player turned every sound off. */
 export function isSilenced({ music, volume }: Options): boolean {
 	return volume === 0 && music === 0;
+}
+
+/** Whether the player wants the gamepad to shake. */
+export function wantsVibration({ vibration = true }: Options): boolean {
+	return vibration;
 }
 
 /** The options after a change of one of their controls; a control of something else changes nothing. */
@@ -94,6 +106,7 @@ export function pickOption(
 		let language = LANGUAGES.find((one) => one === field.value);
 		return language === undefined ? options : { ...options, language };
 	}
+	if (field.name === "vibration") return { ...options, vibration: field.value === "on" };
 	if (field.name !== "volume" && field.name !== "music") return options;
 	return { ...options, [field.name]: Math.min(LOUDEST, Math.max(0, Number(field.value) || 0)) };
 }

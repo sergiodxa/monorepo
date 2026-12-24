@@ -166,7 +166,7 @@ namespace ChoiceRow {
 	export interface Props {
 		label: string;
 		/** The option it changes. */
-		name: "language";
+		name: "language" | "vibration";
 		/** The choice in use. */
 		value: string;
 		choices: ReadonlyArray<RowChoice>;
@@ -244,6 +244,8 @@ namespace OptionsMenu {
 		options: Options;
 		/** The language in use, which the options only hold once the player picks one. */
 		language: Language;
+		/** Whether the gamepad shakes, or null while none that can is connected. */
+		vibration: boolean | null;
 		/** How this device gets the whole screen, or null to offer nothing. */
 		fullScreenWay: FullScreenWay;
 		/** Whether the game has the whole screen now. */
@@ -260,7 +262,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 	return () => {
 		let { device, fullScreenWay, id, installId, isFullScreen, isRefused, options, t } =
 			handle.props;
-		let { language } = handle.props;
+		let { language, vibration } = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
@@ -281,6 +283,17 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 							<div mix={css({ marginBlock: `${px(3)} ${px(5)}` })}>
 								<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
 								<Volume name="music" label={t("options.music")} value={options.music} />
+								{vibration === null ? null : (
+									<ChoiceRow
+										name="vibration"
+										label={t("options.vibration")}
+										value={vibration ? "on" : "off"}
+										choices={[
+											{ value: "on", text: t("options.on") },
+											{ value: "off", text: t("options.off") },
+										]}
+									/>
+								)}
 								<ChoiceRow
 									name="language"
 									label={t("options.language")}

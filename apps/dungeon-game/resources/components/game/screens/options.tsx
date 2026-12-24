@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { fullScreenWay, isFullScreen } from "~/app/services/play/full-screen";
+import { wantsVibration } from "~/app/services/play/options";
 
 import { InstallGuide } from "../install-guide";
 import { OptionsMenu } from "../options-menu";
@@ -34,6 +35,7 @@ export function OptionsView(handle: Handle<ScreenProps>) {
 					device={overlay.shown.device}
 					options={settings.options}
 					language={settings.language}
+					vibration={overlay.shown.shakes ? wantsVibration(settings.options) : null}
 					fullScreenWay={renderer === null ? null : fullScreenWay()}
 					isFullScreen={renderer !== null && isFullScreen()}
 					isRefused={isRefused}
