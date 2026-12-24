@@ -283,9 +283,10 @@ describe("the skills", () => {
 
 test("all experience goes through one factor", () => {
 	let game = new Game(1);
-	game.train("strength", 10);
 	let { share } = EXPERIENCE;
 	try {
+		EXPERIENCE.share = 1;
+		game.train("strength", 10);
 		EXPERIENCE.share = 0.5;
 		game.train("magic", 10);
 	} finally {

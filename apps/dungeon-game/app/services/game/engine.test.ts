@@ -13,7 +13,7 @@ import { goDown, goHome, startGame } from "../../test/game";
 import type { Game } from "./engine";
 import type { Controls, Foe, GameEvent } from "./types";
 
-import { FIXED_STEP, STAMINA_COST } from "./balance";
+import { EXPERIENCE, FIXED_STEP, STAMINA_COST } from "./balance";
 import { directionTo } from "./combat";
 import { newProgress, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
@@ -133,7 +133,7 @@ describe("defending", () => {
 
 		expect(game.strikeHero(hit)).toBe("dodged");
 		expect(game.strikeHero(hit)).toBe("dodged");
-		expect(game.progress.pending.agility).toBe(10);
+		expect(game.progress.pending.agility).toBeCloseTo(10 * EXPERIENCE.share, 5);
 		expect(game.hero.wounds).toBe(0);
 	});
 

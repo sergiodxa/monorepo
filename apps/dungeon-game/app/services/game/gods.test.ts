@@ -12,7 +12,7 @@ import { goDown } from "../../test/game";
 
 import type { Controls, Foe, FoeSpecies, GameEvent, GodId, Progress } from "./types";
 
-import { AFFINITY, FIXED_STEP, KAGUTSUCHI, SPIN } from "./balance";
+import { AFFINITY, EXPERIENCE, FIXED_STEP, KAGUTSUCHI, SPIN } from "./balance";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 import { GOD_ATTRIBUTES } from "./gods";
@@ -197,7 +197,10 @@ describe("Kagutsuchi", () => {
 		hold(game, {}, KAGUTSUCHI.time);
 
 		expect(foe.burning).toBe(0);
-		expect(game.progress.pending.magic).toBe(KAGUTSUCHI.time * KAGUTSUCHI.earns);
+		expect(game.progress.pending.magic).toBeCloseTo(
+			KAGUTSUCHI.time * KAGUTSUCHI.earns * EXPERIENCE.share,
+			5,
+		);
 	});
 
 	test.each([null, "tyr", "neith"] as const)("with %s nothing burns", (god) => {

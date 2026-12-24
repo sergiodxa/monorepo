@@ -110,7 +110,7 @@ export const STONE = { time: 3 } as const;
 export const WEAR = { armor: 0.12, through: 0.03, shield: 0.018, sword: 0.004 } as const;
 
 /** The share of all the experience the character earns, whatever teaches it. */
-export const EXPERIENCE = { share: 1 };
+export const EXPERIENCE = { share: 0.5 };
 
 /** From this condition down, a piece is about to break. */
 export const WORN_FROM = 0.25;
