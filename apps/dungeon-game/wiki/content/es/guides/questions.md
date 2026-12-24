@@ -40,7 +40,7 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 **Me caí. ¿Dónde están mis cosas?** En una bolsa donde te caíste, si te apurás: mirá [[Caer]].
 
-**¿Quién compra esto?** Armas, escudos y armaduras, Bruno. Anillos, amuletos, grimorios y partes, Nina. Cristales, el Gremio. El banco se lleva lo demás por menos. Mirá [[Todos los objetos]].
+**¿Quién compra esto?** Armas, escudos y armaduras, Bruno. Anillos, amuletos, grimorios y partes, Nina. Cristales, el Gremio, o el puesto de una zona segura por menos. El banco se lleva lo demás por menos. Mirá [[Todos los objetos]].
 
 **¿Por qué nadie quiere esta pieza?** Te la regaló tu dios o Bruno.
 

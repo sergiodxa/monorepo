@@ -7,6 +7,15 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 25 de diciembre de 2026
+
+**Nuevo**
+
+- Cada [[Ciudades|ciudad]] de la mazmorra tiene un mostrador de [[El Gremio]]: vendé tus cristales, entregá un trabajo y tomá otro sin volver a casa.
+- Hay un banco en cada ciudad y un banquero en cada [[Lugares seguros|zona segura]], con los mismos ahorros que en el pueblo. El banquero se queda con una parte de lo que dejás o sacás, y los préstamos cuestan más cuanto más peligroso es el lugar: mirá [[El banco]].
+- El puesto de una zona segura compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga el Gremio.
+- [[Celina]], [[Anselmo]] y algunas personas que encontrás muy abajo tienen su propio aspecto.
+
 ## 24 de diciembre de 2026, a la noche
 
 **Nuevo**

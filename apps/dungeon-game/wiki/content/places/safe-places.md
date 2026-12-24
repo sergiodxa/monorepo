@@ -26,12 +26,13 @@ Every {{world.DEPTHS.safeEvery}} floors, unless a city is there. They have what 
 - **A tent** that heals every wound and fills your stamina, free and as often as you like. It does not mend your armor or fill your mana, as the fire of a camp does.
 - **A stall** with potions, return stones and what [[Nina's shop|Nina]] has on show that day.
 - **A forge** that repairs, and sells what [[Bruno's smithy|Bruno]] has on show that day.
+- **A banker** who keeps your savings, the same ones as [[The bank|in town]], for {{percent economy.BANKS.zone.fee}} of what you leave or take out.
 - **A carrier** who takes you home for some coins: see [[Travelling]].
 
-Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. [[Crystals]] are only bought by [[The Guild]].
+Buying and mending cost {{gain fight.PRICES_BELOW}} more than in town. Selling pays the same, so a full bag can be emptied here. The stall buys the [[Crystals]] you carry too, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
 
 Who they are is in [[people/merchants-below|Who works below]].
 
 ## Cities
 
-Under each boss there is a whole floor in peace, with everything a safe zone has, a lift and a church that takes offerings. See [[Cities]].
+Under each boss there is a whole floor in peace, with everything a safe zone has, a counter of [[The Guild]], a lift and a church that takes offerings. See [[Cities]].

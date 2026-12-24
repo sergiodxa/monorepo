@@ -40,7 +40,7 @@ Short answers. Each one links to the page with the rest.
 
 **I fell. Where are my things?** In a bag where you fell, if you hurry: see [[Falling]].
 
-**Who buys this?** Weapons, shields and armor, Bruno. Rings, amulets, grimoires and parts, Nina. Crystals, the Guild. The bank takes the rest for less. See [[All items]].
+**Who buys this?** Weapons, shields and armor, Bruno. Rings, amulets, grimoires and parts, Nina. Crystals, the Guild, or the stall of a safe zone for less. The bank takes the rest for less. See [[All items]].
 
 **Why does nobody want this piece?** It was a gift from your god or from Bruno.
 

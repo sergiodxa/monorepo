@@ -16,7 +16,7 @@ The board of [[The Guild]] pays you for things you would do below anyway, and it
 - The board changes every day.
 - You can have one at a time, favors and outbreaks included.
 - It only counts what you do after you take it.
-- You have to hand it in at the Guild before its last day ends. If you did the work but did not come back in time, you missed it.
+- You have to hand it in at the Guild, in town or in a [[Cities|city]] below, before its last day ends. If you did the work but did not get there in time, you missed it.
 - If you give one up, the board does not offer it again that day.
 
 ## The three on the board
@@ -26,7 +26,7 @@ The first is always **the easy one**. It asks for something from the first floor
 | Kind     | What it asks for                                                                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hunt     | Beat {{fight.JOB_GOALS.others}} to {{fight.JOB_GOALS.hunt.skeleton}} enemies of one species, and one more for every {{fight.JOB_GOALS.moreEvery}} floors you have reached |
-| Crystals | Walk out of the dungeon with some [[Crystals]]. A large one counts for more, and you can still sell them all                                                              |
+| Crystals | Walk out of the dungeon with some [[Crystals]], or take them to the Guild of a city. A large one counts for more, and you can still sell them all                         |
 | Depth    | Reach a floor: your deepest one again, or the next                                                                                                                        |
 
 A job pays about {{percent fight.JOB_PAY.share}} of what a trip to that floor earns: see [[Prices by floor]].

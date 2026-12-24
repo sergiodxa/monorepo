@@ -18,6 +18,8 @@ Tiene lo mismo que [[people/nina|Nina]] ese día, {{gain fight.PRICES_BELOW}} m�
 
 > {{name trade.below.sale}}
 
+En una zona segura también se queda con los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
+
 Así que vendé acá para hacer lugar en la bolsa, y comprá solo lo que te haga volver.
 
 ## Quien repara
@@ -25,6 +27,18 @@ Así que vendé acá para hacer lugar en la bolsa, y comprá solo lo que te haga
 > {{name trade.below.smith}}
 
 Hace el mismo trabajo y tiene las mismas piezas que [[people/bruno|Bruno]], {{gain fight.PRICES_BELOW}} más caro. Arreglar un arma acá sale más barato que perderla en el piso siguiente.
+
+## Quien cuida tus ahorros
+
+> {{name economy.below.zone.greeting}}
+
+Está detrás de un mostrador en todas las zonas seguras, con los mismos ahorros que tenés [[El banco|en el pueblo]]. Se queda con el {{percent economy.BANKS.zone.fee}} de cada movimiento, y sus préstamos son los más caros de todos. El banco de una ciudad no cobra comisión.
+
+## Quien atiende el Gremio
+
+> {{name trade.below.guild}}
+
+Está en la puerta del Gremio de cada ciudad. Te compra los cristales al precio del pueblo, y ahí podés tomar y entregar [[Trabajos|trabajos]] sin volver a casa.
 
 ## Quien te lleva
 

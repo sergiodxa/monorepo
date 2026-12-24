@@ -19,11 +19,14 @@ La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.
 | La tienda   | Pociones y piedras de retorno, y las mismas piezas y [[Grimorios\|grimorios]] que tiene ese día [[La tienda de Nina]]. También compra |
 | La forja    | Reparaciones, las mismas piezas que tiene ese día [[La herrería de Bruno]] y pintura. También compra                                  |
 | La posada   | Un descanso que cura todas las heridas y llena tu [[Aguante\|aguante]], gratis y las veces que quieras                                |
+| El Gremio   | Compra tus [[Cristales\|cristales]], tiene [[Trabajos\|trabajos]] para tomar y entregar, y vende [[Bolsas\|bolsas]]                   |
+| El banco    | Los mismos ahorros que en [[El banco]] del pueblo, sin comisión, y préstamos                                                          |
 | La iglesia  | Un altar para dejar ofrendas                                                                                                          |
 | El ascensor | Viajes a casa y a las ciudades de más abajo que ya visitaste: mirá [[Viajar]]                                                         |
 
 - Todo lo que se vende o se repara cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Lo que te pagan por tus cosas es lo mismo.
-- Acá nadie compra [[Cristales|cristales]]: eso es solo de [[El Gremio]].
+- Los cristales que llevás cuentan como si los hubieras sacado de la mazmorra apenas hablás con el Gremio, también para tu trabajo. Paga lo mismo que en el pueblo.
+- Un préstamo cuesta {{gain economy.BANKS.city.cost}} acá, y {{gain economy.BANKS.town.cost}} en el pueblo.
 - No hay una estatua donde rezar para anotar la experiencia, como la de tu [[Casa|casa]].
 
 Repará la armadura acá aunque salga más. Cuesta menos que un rescate.

@@ -24,7 +24,11 @@ La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y 
 
 Cada día hay tres trabajos nuevos en el tablón, y el primero siempre es fácil. Piden cazar enemigos, sacar cristales o llegar a un piso, y pagan en monedas y en [[Reputación|reputación]]. Durante un [[Brotes|brote]], o cuando alguien de los aventureros necesita un favor, hay uno más.
 
-Solo podés tener uno por vez y se entrega acá, así que tomá uno antes de cada viaje. Cómo funciona cada tipo, y qué cuesta no llegar, está en [[Trabajos y favores]].
+Solo podés tener uno por vez y se entrega acá o en el Gremio de una [[Ciudades|ciudad]], así que tomá uno antes de cada viaje. Cómo funciona cada tipo, y qué cuesta no llegar, está en [[Trabajos y favores]].
+
+## En las ciudades
+
+Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con el mismo tablón, el mismo precio para los cristales y las mismas bolsas. Los cristales que llevás cuentan como si los hubieras sacado apenas hablás ahí, así que podés terminar un trabajo, cobrarlo y tomar otro sin subir.
 
 ## Lo que sabe
 

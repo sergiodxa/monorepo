@@ -23,11 +23,12 @@ Las monedas salen de bajar y volver. Lo que deja un viaje normal crece con cada 
 - **Volvé antes de llenar la bolsa.** Una caída cuesta más que lo que entra en los últimos lugares.
 - **Buscá enemigos de otro color** y enemigos fuertes: sus cristales son más grandes.
 - **Comprá una [[Bolsas|bolsa]] más grande** cuando empieces a dejar cosas en el piso.
+- **Pasá por el Gremio de una [[Ciudades|ciudad]]** para entregar tu trabajo y tomar otro mientras estás abajo.
 - **Usá al transportista** para volver desde una zona segura con la bolsa llena. Cuesta el {{percent economy.TRAVEL.home}} de un viaje normal.
 
 ## Perder menos
 
-- **Dejá tus monedas en [[El banco]]** antes de bajar. Las que llevás encima se caen con vos.
+- **Dejá tus monedas en [[El banco]]** antes de bajar. Las que llevás encima se caen con vos. Abajo también hay bancos, y el de una zona segura se queda con el {{percent economy.BANKS.zone.fee}}.
 - **Repará seguido.** Pagás lo que falta, así que esperar no ahorra nada, y una pieza que se rompe se pierde.
 - **No repares para vender.** Reparar cuesta más que lo que le suma al precio.
 - **Usá a tiempo una [[Piedra de retorno|piedra de retorno]].** Cuesta {{fight.ITEM_PRICES.stone}} monedas, y un rescate se lleva el {{percent economy.RESCUE.fee}} de un viaje.

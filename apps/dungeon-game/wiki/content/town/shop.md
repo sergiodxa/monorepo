@@ -18,6 +18,6 @@ icon: /images/items/potion.png
 
 Rings, amulets, [[Monster parts]] and grimoires, for {{percent fight.SHOP_PAYS.bad}} to {{percent fight.SHOP_PAYS.excellent}} of their price, depending on your [[Reputation]]. Rings and amulets from deeper floors are worth more. A part is worth the same wherever it comes from.
 
-Weapons, shields and armor go to [[Bruno's smithy]], and crystals to [[The Guild]].
+Weapons, shields and armor go to [[Bruno's smithy]], and crystals to [[The Guild]]. Below ground, the stall of a [[Safe places|safe zone]] takes them for less.
 
 The price of the potion follows the deepest floor you have reached, and changes only overnight. Before you go for a new record, buy yours at today's price. The shop only takes the coins you carry, so stop at [[The bank]] first if they are there.

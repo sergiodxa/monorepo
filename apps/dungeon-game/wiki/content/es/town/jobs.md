@@ -16,7 +16,7 @@ El tablón de [[El Gremio]] te paga por cosas que igual ibas a hacer abajo, y es
 - El tablón cambia todos los días.
 - Podés tener uno por vez, contando los favores y los brotes.
 - Solo cuenta lo que hacés después de tomarlo.
-- Hay que entregarlo en el Gremio antes de que termine su último día. Si hiciste el trabajo pero no volviste a tiempo, lo perdiste.
+- Hay que entregarlo en el Gremio, en el del pueblo o en el de una [[Ciudades|ciudad]] de abajo, antes de que termine su último día. Si hiciste el trabajo pero no llegaste a tiempo, lo perdiste.
 - Si abandonás uno, el tablón no lo vuelve a ofrecer ese día.
 
 ## Los tres del tablón
@@ -26,7 +26,7 @@ El primero siempre es **el fácil**. Pide algo de los primeros pisos, en {{fight
 | Tipo        | Qué pide                                                                                                                                                                |
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Caza        | Vencer de {{fight.JOB_GOALS.others}} a {{fight.JOB_GOALS.hunt.skeleton}} enemigos de una especie, y uno más cada {{fight.JOB_GOALS.moreEvery}} pisos a los que llegaste |
-| Cristales   | Salir de la mazmorra con algunos [[Cristales]]. Uno grande cuenta más, y después igual los podés vender todos                                                           |
+| Cristales   | Salir de la mazmorra con algunos [[Cristales]], o llevarlos al Gremio de una ciudad. Uno grande cuenta más, y después igual los podés vender todos                      |
 | Profundidad | Llegar a un piso: otra vez al más profundo que alcanzaste, o al siguiente                                                                                               |
 
 Un trabajo paga más o menos el {{percent fight.JOB_PAY.share}} de lo que deja un viaje a ese piso: mirá [[Precios por piso]].

@@ -18,6 +18,8 @@ The same things [[people/nina|Nina]] has that day, {{gain fight.PRICES_BELOW}} d
 
 > {{name trade.below.sale}}
 
+In a safe zone they also take the [[Crystals]] you carry, for {{percent fight.CRYSTALS_BELOW}} of what [[The Guild]] pays.
+
 So sell here to make room in your bag, and buy only what gets you home alive.
 
 ## Whoever repairs
@@ -25,6 +27,18 @@ So sell here to make room in your bag, and buy only what gets you home alive.
 > {{name trade.below.smith}}
 
 The same work and the same pieces as [[people/bruno|Bruno]], {{gain fight.PRICES_BELOW}} dearer. Having a weapon mended here is cheaper than losing it on the next floor.
+
+## The banker
+
+> {{name economy.below.zone.greeting}}
+
+Behind a counter in every safe zone, with the same savings you have [[The bank|in town]]. They keep {{percent economy.BANKS.zone.fee}} of each movement, and their loans are the dearest of all. The bank of a city asks for no fee.
+
+## The Guild's clerk
+
+> {{name trade.below.guild}}
+
+In front of the Guild of every city. They buy your crystals at the price of the town, and you can take and hand in [[Jobs]] with them without going home.
 
 ## The carrier
 

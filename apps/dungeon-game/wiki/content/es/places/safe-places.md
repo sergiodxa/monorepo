@@ -26,12 +26,13 @@ Cada {{world.DEPTHS.safeEvery}} pisos, si ahí no hay una ciudad. Tienen lo que 
 - **Una carpa** que cura todas las heridas y llena tu aguante, gratis y las veces que quieras. No repara tu armadura ni llena tu maná, como sí hace el fuego de un campamento.
 - **Un puesto** con pociones, piedras de retorno y lo que ese día tiene a la vista [[La tienda de Nina|Nina]].
 - **Una forja** que repara, y vende lo que ese día tiene a la vista [[La herrería de Bruno|Bruno]].
+- **Un banquero** que cuida tus ahorros, los mismos que tenés [[El banco|en el pueblo]], por el {{percent economy.BANKS.zone.fee}} de lo que dejás o sacás.
 - **Un transporte** que te lleva a casa por unas monedas: mirá [[Viajar]].
 
-Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. Los [[Cristales|cristales]] solo los compra [[El Gremio]].
+Comprar y reparar cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Por lo que vendés te pagan lo mismo, así que acá podés vaciar una bolsa llena. El puesto también compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga [[El Gremio]].
 
 Quiénes son está en [[people/merchants-below|Quienes trabajan abajo]].
 
 ## Ciudades
 
-Debajo de cada jefe hay un piso entero en paz, con todo lo de una zona segura, un ascensor y una iglesia que recibe ofrendas. Mirá [[Ciudades]].
+Debajo de cada jefe hay un piso entero en paz, con todo lo de una zona segura, un mostrador de [[El Gremio]], un ascensor y una iglesia que recibe ofrendas. Mirá [[Ciudades]].

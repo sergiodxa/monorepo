@@ -22,11 +22,12 @@ Coins come from going down and coming back. How much a normal trip earns grows w
 - **Leave before the bag is full.** One fall costs more than what fits in the last places.
 - **Look for enemies of another color** and strong ones: their crystals are larger.
 - **Buy a larger [[Bags|bag]]** when you start leaving things on the floor.
+- **Stop at the Guild of a [[Cities|city]]** to hand in your job and take another while you are down there.
 - **Use the carrier** to come home from a safe zone with a full bag. It costs {{percent economy.TRAVEL.home}} of a normal trip.
 
 ## Lose less
 
-- **Leave your coins in [[The bank]]** before you go down. The ones you carry fall with you.
+- **Leave your coins in [[The bank]]** before you go down. The ones you carry fall with you. There are banks below too, and the one of a safe zone keeps {{percent economy.BANKS.zone.fee}}.
 - **Mend often.** You pay for what is missing, so waiting saves nothing, and a piece that breaks is gone.
 - **Do not mend to sell.** The mending costs more than what it adds to the price.
 - **Use a [[Return stone]] in time.** It costs {{fight.ITEM_PRICES.stone}} coins, and a rescue takes {{percent economy.RESCUE.fee}} of a trip.

@@ -7,6 +7,15 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 25 December 2026
+
+**New**
+
+- Every [[Cities|city]] of the dungeon has a counter of [[The Guild]]: sell your crystals, hand in a job and take another without going home.
+- There is a bank in every city, and a banker in every [[Safe places|safe zone]], with the same savings as in town. The banker keeps a part of what you leave or take out, and loans cost more the more dangerous the place: see [[The bank]].
+- The stall of a safe zone buys the [[Crystals]] you carry, for {{percent fight.CRYSTALS_BELOW}} of what the Guild pays.
+- [[Celina]], [[Anselmo]] and some people you meet far below have their own look.
+
 ## 24 December 2026, at night
 
 **New**

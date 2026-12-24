@@ -19,11 +19,14 @@ The first is on floor {{facts.firstCity}}, and there is another every {{world.DE
 | The shop   | Potions and return stones, and the same pieces and [[Grimoires]] that [[Nina's shop]] has that day. It also buys |
 | The forge  | Repairs, the same pieces that [[Bruno's smithy]] has that day, and paint. It also buys                           |
 | The inn    | A rest that heals every wound and fills your [[Stamina]], free and as often as you like                          |
+| The Guild  | Buys your [[Crystals]], has [[Jobs]] to take and hand in, and sells [[Bags]]                                     |
+| The bank   | The savings of [[The bank]] in town, without a fee, and loans                                                    |
 | The church | An altar for offerings                                                                                           |
 | The lift   | Trips home and to the cities further down that you have visited: see [[Travelling]]                              |
 
 - Everything sold or mended costs {{gain fight.PRICES_BELOW}} more than in town. What they pay you for your things is the same.
-- Nobody buys [[Crystals]] here: that is only for [[The Guild]].
+- The crystals you carry count as brought out of the dungeon as soon as you talk to the Guild, for your job too. It pays the same as in town.
+- A loan costs {{gain economy.BANKS.city.cost}} here, and {{gain economy.BANKS.town.cost}} in town.
 - There is no statue to pray to for experience, as the one at [[Home]].
 
 Mend your armor here even at that price. It costs less than a rescue.
