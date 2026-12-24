@@ -104,8 +104,6 @@ function Chapter(handle: Handle<Chapter.Props>) {
 
 namespace JournalMenu {
 	export interface Props {
-		/** What a new character has to do next. */
-		errand?: Errand | null;
 		id: string;
 		t: I18n["t"];
 		journal: Journal;
@@ -114,13 +112,26 @@ namespace JournalMenu {
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
 		isHardcore: boolean;
+		/** Whether a cheat was ever used in the playthrough. */
+		hasCheated?: boolean;
+		/** What a new character has to do next. */
+		errand?: Errand | null;
 	}
 }
 
 /** Shows the journal, with its pages in a list that scrolls when there are many. */
 export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 	return () => {
-		let { ahead, errand = null, id, isHardcore, journal, seed, t } = handle.props;
+		let {
+			ahead,
+			errand = null,
+			hasCheated = false,
+			id,
+			isHardcore,
+			journal,
+			seed,
+			t,
+		} = handle.props;
 		let { all, found, told } = journal;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -140,6 +151,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 							{isHardcore ? (
 								<span mix={css({ color: "#ffa878" })}>{t("world.journal.oneLife")}</span>
 							) : null}
+							{hasCheated ? <span mix={css({ color: "#ffa878" })}>{t("cheats.mark")}</span> : null}
 						</p>
 						{errand === null ? null : (
 							<p mix={css({ margin: `0 0 ${px(5)}`, color: INK.gold })}>

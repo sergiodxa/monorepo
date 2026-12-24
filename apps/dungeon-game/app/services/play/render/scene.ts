@@ -14,6 +14,7 @@ import { ROOM } from "~/app/services/game/floor";
 
 import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
+import type { Tricks } from "../options";
 
 /** What a frame is drawn from. */
 export interface Scene {
@@ -25,6 +26,8 @@ export interface Scene {
 	signs: MagicSigns;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
+	/** The cheats of the look, or null while nobody found them on this device. */
+	tricks: Tricks | null;
 	/** Seconds since the page opened, which pace what moves on its own. */
 	time: number;
 }
@@ -36,6 +39,8 @@ export interface Brush {
 	night: CanvasRenderingContext2D;
 	/** `visible` is the width that shows whole, and `pixel` how wide a drawn pixel is on the page. */
 	size: { width: number; height: number; visible: number; pixel: number };
+	/** Whether heads are giant. */
+	isGiant: boolean;
 }
 
 /** Something that stands, drawn at its turn: whatever has its foot further down covers it. */

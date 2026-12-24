@@ -9,7 +9,7 @@
 import type { Vector } from "~/app/services/game/types";
 import type { Picture } from "~/resources/art/sprite";
 
-import { place, sizeOf, snap } from "~/resources/art/sprite";
+import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Brush } from "./scene";
 
@@ -64,10 +64,44 @@ export function castShadow(brush: Brush, x: number, y: number, size = 1): void {
 	context.fillRect(snap(x) - half + 2, snap(y) - 3, half * 2 - 4, 5);
 }
 
-/** Draws a figure by its feet, larger when it is a strong one. */
-export function drawBody(brush: Brush, picture: Picture, x: number, y: number, size: number): void {
+/** How many times its size the head of a figure is when heads are giant, which keeps its pixels even. */
+const GIANT_HEAD = 1.5;
+
+/**
+ * Draws a figure by its feet, larger when it is a strong one. One whose neck is known, counted in units
+ * from the top of its picture, has its head grow from there when heads are giant.
+ */
+export function drawBody(
+	{ context, isGiant }: Pick<Brush, "context" | "isGiant">,
+	picture: Picture,
+	x: number,
+	y: number,
+	size: number,
+	neck = 0,
+): void {
 	let whole = sizeOf(picture);
 	let width = snap(whole.width * size);
 	let height = snap(whole.height * size);
-	brush.context.drawImage(picture, x - snap(width / 2), y - height, width, height);
+	let left = x - snap(width / 2);
+	if (!isGiant || neck === 0) {
+		context.drawImage(picture, left, y - height, width, height);
+		return;
+	}
+	let cut = neck * DETAIL;
+	let shoulders = y - height + snap(neck * size);
+	let below = y - shoulders;
+	context.drawImage(
+		picture,
+		0,
+		cut,
+		picture.width,
+		picture.height - cut,
+		left,
+		shoulders,
+		width,
+		below,
+	);
+	let [wide, tall] = [snap(width * GIANT_HEAD), snap(neck * size * GIANT_HEAD)];
+	let top = shoulders - tall;
+	context.drawImage(picture, 0, 0, picture.width, cut, x - snap(wide / 2), top, wide, tall);
 }

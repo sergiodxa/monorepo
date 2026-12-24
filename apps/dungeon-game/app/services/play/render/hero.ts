@@ -23,9 +23,18 @@ import type { Brush, Scene } from "./scene";
 
 import { drawArms } from "./arms";
 import { drawFlash, drawGlint, drawRing, drawTrail } from "./blows";
-import { castShadow } from "./brush";
+import { castShadow, drawBody } from "./brush";
 import { settle } from "./settle";
 import { stanceFor } from "./stance";
+
+/** How far the neck of the character is from the top of its pictures, in units. */
+const NECK = 13;
+
+/** How many times its size the character is curled up in a roll with a giant head. */
+const TUMBLE = 1.25;
+
+/** How much higher what is written over the character goes over a giant head, in units. */
+const OVER_GIANT = 7;
 
 /** Draws the body of a character on its feet, tumbling through a roll or lying where it fell. */
 function drawFigure(brush: Brush, scene: Scene, stance: Stance): void {
@@ -45,13 +54,14 @@ function drawFigure(brush: Brush, scene: Scene, stance: Stance): void {
 		context.translate(0, -9);
 		if (stance.view === "side") context.rotate((turn * Math.PI) / 2);
 		else if (turn === 1 || turn === 2) context.scale(1, -1);
+		if (brush.isGiant) context.scale(TUMBLE, TUMBLE);
 		place(context, picture, -8, -15);
 	} else if (action.kind === "fallen") {
 		context.translate(0, -6);
 		context.rotate(-Math.PI / 2);
-		place(context, picture, -8, -12);
+		drawBody(brush, picture, 0, 12, 1, NECK);
 	} else {
-		place(context, picture, -8, -24);
+		drawBody(brush, picture, 0, 0, 1, NECK);
 	}
 	context.restore();
 }
@@ -104,10 +114,11 @@ const CUT_COLOR = "#ff5a48";
 /** A bar over the character for something that takes a while and can be interrupted. */
 function drawWait(brush: Brush, hero: Hero, share: number, color: string): void {
 	let { context } = brush;
+	let top = snap(hero.y) - 31 - (brush.isGiant ? OVER_GIANT : 0);
 	context.fillStyle = "#1a1624";
-	context.fillRect(snap(hero.x) - 8, snap(hero.y) - 31, 16, 4);
+	context.fillRect(snap(hero.x) - 8, top, 16, 4);
 	context.fillStyle = color;
-	context.fillRect(snap(hero.x) - 7, snap(hero.y) - 30, snap(14 * Math.min(1, share)), 2);
+	context.fillRect(snap(hero.x) - 7, top + 1, snap(14 * Math.min(1, share)), 2);
 }
 
 /** The light of a return stone: sparks that climb around the character, more as it is about to work. */
@@ -132,7 +143,8 @@ export function drawHeroSigns(brush: Brush, { game, signs }: Scene): void {
 	let { hero } = game;
 	if (hero.combo.hits > 1) {
 		let color = hero.combo.hits >= 5 ? "#ffd35a" : "#ffffff";
-		drawNumber(context, `x${hero.combo.hits}`, snap(hero.x) + 9, snap(hero.y) - 30, color);
+		let side = brush.isGiant ? 13 : 9;
+		drawNumber(context, `x${hero.combo.hits}`, snap(hero.x) + side, snap(hero.y) - 30, color);
 	}
 	let { action } = hero;
 	if (action.kind === "drink") drawWait(brush, hero, action.time / POTION.time, "#60d880");

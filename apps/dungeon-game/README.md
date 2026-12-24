@@ -83,6 +83,7 @@ enabled.
   borrowed room to a mansion
 - **Falling**: the bag stays below to be recovered, or the playthrough ends in the mode with one life
 - **Story**: told in fragments on the way down, with an ending on floor 75
+- **Cheats**: a menu that a code on the title screen unlocks; those that help mark the playthrough
 - **Character**: hair, skin, eyes and clothes chosen at the start
 - **Made from code**: every drawing with `@sdxc/raster`, and every sound and song with `@sdxc/synth`
 - **Languages**: English and Spanish, following the browser until the player chooses

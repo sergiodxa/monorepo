@@ -38,6 +38,15 @@ import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 
+/** The row where the head of a skeleton ends. */
+const NECK = 13;
+
+/** How much a bat, which is little more than its head, grows with giant heads. */
+const ALL_HEAD = 1.25;
+
+/** How much higher the signs go over a giant head, in units of the game. */
+const OVER_GIANT = 7;
+
 /** The angle a skeleton lets its blade hang at, by where it faces. */
 const REST: Readonly<Record<Foe["facing"], number>> = {
 	down: 0.9,
@@ -167,7 +176,13 @@ function drawFoe(brush: Brush, artwork: Artwork, foe: Foe, time: number): void {
 	if (foe.species === "bat") {
 		let beat = Math.floor(time * 10 + foe.id) % 4;
 		castShadow(brush, foe.x, foe.y, size * 0.6);
-		drawBody(brush, toned(artwork.bats[coat][beat]!, tint), x, y - 7, size);
+		drawBody(
+			brush,
+			toned(artwork.bats[coat][beat]!, tint),
+			x,
+			y - 7,
+			size * (brush.isGiant ? ALL_HEAD : 1),
+		);
 		return;
 	}
 	let aim = iife(() => {
@@ -205,7 +220,7 @@ function drawFoe(brush: Brush, artwork: Artwork, foe: Foe, time: number): void {
 	if (shielded && isBehind) drawBoneShield(brush, artwork, foe, { x, y }, size);
 	let frame = action.kind === "idle" ? 0 : stride(foe.walked);
 	let bodies = isOut ? artwork.guards[SHIELD_ARM[foe.facing]] : artwork.skeletons;
-	drawBody(brush, toned(bodies[coat][frame]!, tint), x, y, size);
+	drawBody(brush, toned(bodies[coat][frame]!, tint), x, y, size, NECK);
 	if (aim.y >= 0) arm();
 	if (shielded && !isBehind) drawBoneShield(brush, artwork, foe, { x, y }, size);
 }
@@ -308,7 +323,7 @@ export function ailmentsOf(brush: Brush, { artwork, game, time }: Scene): Standi
  */
 export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	let { game, time } = scene;
-	prepareCast(game);
+	prepareCast(game, brush.isGiant);
 	let { bodies, bursts } = aftermathOf(scene);
 	return [
 		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawSuffering(brush, scene, foe) })),
@@ -328,12 +343,11 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 }
 
 /** How high over the feet of a foe its signs go. */
-function signHeight({ species, strong }: Foe): number {
-	if (isCreature(species)) {
-		let grown = strong && !isBoss(species) ? 1.25 : 1;
-		return HEADS[species] * grown + SIGNS.over;
-	}
-	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (strong ? 6 : 0);
+function signHeight(foe: Foe, isGiant: boolean): number {
+	let { species } = foe;
+	let over = isGiant ? OVER_GIANT : 0;
+	if (isCreature(species)) return HEADS[species] * scaleOf(foe) + SIGNS.over + over;
+	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (grownBy(foe) - 1) * 24 + over;
 }
 
 /** The way each shot a foe prepares will go, spread around its aim; empty for any other attack. */
@@ -358,7 +372,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 	drawWarnings(brush, scene);
 	for (let foe of foesInSight(game)) {
 		if (foe.mind?.hidden === true) continue;
-		let tall = signHeight(foe);
+		let tall = signHeight(foe, brush.isGiant);
 		let top = snap(foe.y - tall);
 		let x = snap(foe.x);
 		if (foe.action.kind === "windup") {

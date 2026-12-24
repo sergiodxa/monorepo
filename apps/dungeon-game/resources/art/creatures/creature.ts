@@ -15,7 +15,7 @@ import type { Palette } from "../sprite";
 
 import type { Figure, Point, Rest } from "./figure";
 
-import { lay, MARGIN } from "./figure";
+import { lay, marginOf } from "./figure";
 
 /** What every creature can be drawn doing. */
 export type CommonPose = "idle" | "walk" | "signal" | "attack" | "stagger" | "tired" | "fall";
@@ -173,24 +173,26 @@ export interface CreatureDrawing {
 }
 
 /** The size of every picture of a creature, in units of the game. */
-export function sizeOfCreature({ height, width }: CreatureDrawing): {
-	width: number;
-	height: number;
-} {
-	return { width: width + MARGIN * 2, height: height + MARGIN * 2 };
+export function sizeOfCreature(
+	{ height, width }: CreatureDrawing,
+	isGiant = false,
+): { width: number; height: number } {
+	let margin = marginOf(isGiant);
+	return { width: width + margin * 2, height: height + margin * 2 };
 }
 
 /** The point of a creature's pictures that goes on its place in the room, in units of the game. */
-export function feetOf({ feet }: CreatureDrawing): Point {
-	return [feet[0] + MARGIN, feet[1] + MARGIN];
+export function feetOf({ feet }: CreatureDrawing, isGiant = false): Point {
+	let margin = marginOf(isGiant);
+	return [feet[0] + margin, feet[1] + margin];
 }
 
-/** Draws one frame of a creature. */
-export function drawMoment(creature: CreatureDrawing, moment: Moment): string[] {
-	let grid = creature.draw(moment).grid();
+/** Draws one frame of a creature, with its own head or a giant one. */
+export function drawMoment(creature: CreatureDrawing, moment: Moment, isGiant = false): string[] {
+	let grid = creature.draw(moment).grid(isGiant);
 	let isDown = moment.pose === "fall" && moment.frame === 1;
 	if (!isDown || creature.rest === null) return grid;
-	return lay(grid, creature.rest, feetOf(creature));
+	return lay(grid, creature.rest, feetOf(creature, isGiant));
 }
 
 /** One frame of a creature in one of its coats, ready to render. */

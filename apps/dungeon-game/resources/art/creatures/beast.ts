@@ -80,58 +80,60 @@ function drawSide(figure: Figure, moment: Moment, isIcy: boolean): void {
 	figure.mark(ball(28, back + 3, 3.4, 2.6, "d"));
 	legs(13, step, false, "abc");
 	legs(26, -step, true, "abc");
-	let isOpen = leap > 0;
-	figure.draw(
-		flat(
-			[
-				[headX - 4, headY - 3],
-				[headX - 4 - crouch * 3, headY - 10 + crouch * 2],
-				[headX + 1, headY - 4],
-			],
-			"b",
-		),
-	);
-	figure.draw(
-		ball(headX, headY, 6, 5.2, "abc"),
-		limb(
-			[
-				[headX + 3, headY + 1],
-				[headX + 7, headY + 1.5],
-			],
-			2.6,
-			1.9,
-			"ab",
-		),
-		...(isOpen
-			? [
-					limb(
-						[
-							[headX + 2, headY + 4],
-							[headX + 6, headY + 5.5],
-						],
-						1.6,
-						1,
-						"d",
-					),
-				]
-			: []),
-	);
-	figure.draw(
-		flat(
-			[
-				[headX - 2, headY - 3],
-				[headX - 1 - crouch * 4, headY - 11 + crouch * 3],
-				[headX + 4, headY - 3],
-			],
-			"a",
-		),
-	);
-	figure.mark(ball(headX + 5.5, headY + 2.8, 3, 1.1, "d"));
-	if (isOpen) figure.mark(pixels(["wow", "rrr"], Math.floor(headX + 4), Math.floor(headY + 3)));
-	figure.mark(
-		pixels(["oo", "oo"], Math.round(headX + 7), Math.round(headY - 1)),
-		pixels(eyeOf(moment), Math.round(headX), Math.round(headY - 2)),
-	);
+	figure.head([headX - 5, headY + 4], () => {
+		let isOpen = leap > 0;
+		figure.draw(
+			flat(
+				[
+					[headX - 4, headY - 3],
+					[headX - 4 - crouch * 3, headY - 10 + crouch * 2],
+					[headX + 1, headY - 4],
+				],
+				"b",
+			),
+		);
+		figure.draw(
+			ball(headX, headY, 6, 5.2, "abc"),
+			limb(
+				[
+					[headX + 3, headY + 1],
+					[headX + 7, headY + 1.5],
+				],
+				2.6,
+				1.9,
+				"ab",
+			),
+			...(isOpen
+				? [
+						limb(
+							[
+								[headX + 2, headY + 4],
+								[headX + 6, headY + 5.5],
+							],
+							1.6,
+							1,
+							"d",
+						),
+					]
+				: []),
+		);
+		figure.draw(
+			flat(
+				[
+					[headX - 2, headY - 3],
+					[headX - 1 - crouch * 4, headY - 11 + crouch * 3],
+					[headX + 4, headY - 3],
+				],
+				"a",
+			),
+		);
+		figure.mark(ball(headX + 5.5, headY + 2.8, 3, 1.1, "d"));
+		if (isOpen) figure.mark(pixels(["wow", "rrr"], Math.floor(headX + 4), Math.floor(headY + 3)));
+		figure.mark(
+			pixels(["oo", "oo"], Math.round(headX + 7), Math.round(headY - 1)),
+			pixels(eyeOf(moment), Math.round(headX), Math.round(headY - 2)),
+		);
+	});
 }
 
 /** The wolf from the front, its head low before its body. */
@@ -176,40 +178,42 @@ function drawDown(figure: Figure, moment: Moment, isIcy: boolean): void {
 			ball(foot[0], foot[1], 2.4, 1.4, "d"),
 		);
 	}
-	for (let side of [-1, 1]) {
-		figure.draw(
-			flat(
-				[
-					[22 + side * 2, headY - 3],
-					[22 + side * (6.5 + crouch * 3), headY - 11 + crouch * 4],
-					[22 + side * 7, headY - 1],
-				],
-				"a",
-			),
-			flat(
-				[
-					[22 + side * 4, headY - 3],
-					[22 + side * (6 + crouch * 2.6), headY - 8 + crouch * 3],
-					[22 + side * 6, headY - 2],
-				],
-				"c",
+	figure.head([22, headY + 5], () => {
+		for (let side of [-1, 1]) {
+			figure.draw(
+				flat(
+					[
+						[22 + side * 2, headY - 3],
+						[22 + side * (6.5 + crouch * 3), headY - 11 + crouch * 4],
+						[22 + side * 7, headY - 1],
+					],
+					"a",
+				),
+				flat(
+					[
+						[22 + side * 4, headY - 3],
+						[22 + side * (6 + crouch * 2.6), headY - 8 + crouch * 3],
+						[22 + side * 6, headY - 2],
+					],
+					"c",
+				),
+			);
+		}
+		figure.draw(ball(22, headY, 7.5, 5.8, "abc"), ball(22, headY + 3.5, 3.8, 3.4 + leap, "db"));
+		figure.mark(pixels([".oo.", "oooo", ".oo."].slice(0, 2), 20, Math.round(headY + 1)));
+		if (leap > 0) figure.mark(pixels(["oooooo", "wrrrrw", ".rrrr."], 19, Math.round(headY + 4)));
+		else figure.mark(pixels(["o..o", ".oo."], 20, Math.round(headY + 4)));
+		let eye = isHurt ? ["o.o", ".o.", "o.o"] : ["o..", "xo.", "xxo"];
+		let y = Math.round(headY - 3);
+		figure.mark(
+			pixels(eye, 16, y),
+			pixels(
+				eye.map((row) => Array.from(row).reverse().join("")),
+				25,
+				y,
 			),
 		);
-	}
-	figure.draw(ball(22, headY, 7.5, 5.8, "abc"), ball(22, headY + 3.5, 3.8, 3.4 + leap, "db"));
-	figure.mark(pixels([".oo.", "oooo", ".oo."].slice(0, 2), 20, Math.round(headY + 1)));
-	if (leap > 0) figure.mark(pixels(["oooooo", "wrrrrw", ".rrrr."], 19, Math.round(headY + 4)));
-	else figure.mark(pixels(["o..o", ".oo."], 20, Math.round(headY + 4)));
-	let eye = isHurt ? ["o.o", ".o.", "o.o"] : ["o..", "xo.", "xxo"];
-	let y = Math.round(headY - 3);
-	figure.mark(
-		pixels(eye, 16, y),
-		pixels(
-			eye.map((row) => Array.from(row).reverse().join("")),
-			25,
-			y,
-		),
-	);
+	});
 }
 
 /** The wolf from behind, its tail before everything. */
@@ -218,19 +222,21 @@ function drawUp(figure: Figure, moment: Moment, isIcy: boolean): void {
 	let leap = Math.max(0, thrust);
 	let crouch = Math.max(0, -thrust);
 	let headY = 11 + sink + crouch * 3 - leap * 3;
-	for (let side of [-1, 1]) {
-		figure.draw(
-			flat(
-				[
-					[22 + side * 2, headY - 3],
-					[22 + side * (6 + crouch * 3), headY - 10 + crouch * 3],
-					[22 + side * 7, headY],
-				],
-				"b",
-			),
-		);
-	}
-	figure.draw(ball(22, headY, 7, 5.5, "abc"));
+	figure.head([22, headY + 6], () => {
+		for (let side of [-1, 1]) {
+			figure.draw(
+				flat(
+					[
+						[22 + side * 2, headY - 3],
+						[22 + side * (6 + crouch * 3), headY - 10 + crouch * 3],
+						[22 + side * 7, headY],
+					],
+					"b",
+				),
+			);
+		}
+		figure.draw(ball(22, headY, 7, 5.5, "abc"));
+	});
 	for (let side of [-1, 1]) {
 		let lifted = Math.max(0, step * side) * 2;
 		figure.draw(

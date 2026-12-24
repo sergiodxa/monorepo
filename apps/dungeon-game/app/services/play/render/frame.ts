@@ -27,6 +27,7 @@ import type { Brush, Scene } from "./scene";
 import { drawAimed } from "./aim";
 import { drawPrimed, drawPrizeGlint, drawSights, drawWard, drawWoven, prizeOf } from "./favors";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
+import { curveOf, Greens, HUD_CURVE } from "./greens";
 import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
 import { drawCrystals } from "./loot";
@@ -58,6 +59,8 @@ export class Renderer {
 	#context: CanvasRenderingContext2D;
 	#status: CanvasRenderingContext2D;
 	#night = document.createElement("canvas").getContext("2d")!;
+	/** Turns the picture into the colors of the first portable consoles, for whoever asks for them. */
+	readonly #greens = new Greens();
 	/** What the canvas shows from the next frame on. */
 	#size: Fit = {
 		...SCREEN,
@@ -128,9 +131,10 @@ export class Renderer {
 	/** Draws a whole frame. */
 	draw(scene: Scene): void {
 		this.#fit();
-		let { artwork, effects, game, time } = scene;
+		let { artwork, effects, game, time, tricks } = scene;
 		let context = this.#context;
-		let brush: Brush = { context, night: this.#night, size: this.#size };
+		let isGiant = tricks?.heads === true;
+		let brush: Brush = { context, night: this.#night, size: this.#size, isGiant };
 		let origin = this.originOf(game);
 		context.save();
 		context.scale(DETAIL, DETAIL);
@@ -140,12 +144,15 @@ export class Renderer {
 			snap(Math.cos(time * 77) * effects.shake),
 		);
 		paintAhead(artwork, game);
-		prepareCast(game);
+		prepareCast(game, isGiant);
 		if (isPainted(scene)) this.#drawPlace(brush, scene, origin);
 		else drawNight(brush);
 		context.restore();
 		context.restore();
 		this.#drawStatus(scene);
+		if (tricks?.greens !== true) return;
+		this.#greens.paint(context, curveOf(game));
+		this.#greens.paint(this.#status, HUD_CURVE);
 	}
 
 	/** Draws the status on its own canvas, whose units have a size of their own. */

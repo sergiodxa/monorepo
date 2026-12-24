@@ -183,20 +183,26 @@ function Frame(handle: Handle<Frame.Props>) {
 
 namespace Quiet {
 	export interface Props {
+		/** Whether it goes over the menu and as wide as it, on a phone with little room under it. */
+		isAbove?: boolean;
 		children: RemixNode;
 	}
 }
 
-/** The line that says how to turn the sound on, over the menu's side so it never moves it. */
+/** The line that says how to turn the sound on, beside the menu so it never moves it. */
 function Quiet(handle: Handle<Quiet.Props>) {
 	return () => (
 		<p
 			role="status"
+			style={
+				handle.props.isAbove === true
+					? { insetBlockEnd: `calc(100% + ${px(3)})`, inlineSize: "100%" }
+					: { insetBlockStart: `calc(100% + ${px(3)})`, inlineSize: "max-content" }
+			}
 			mix={css({
 				position: "absolute",
 				insetInlineStart: "0",
-				insetBlockStart: `calc(100% + ${px(3)})`,
-				inlineSize: "max-content",
+				boxSizing: "border-box",
 				margin: "0",
 				paddingInline: px(4),
 				background: INK.window,
@@ -354,6 +360,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						border: "0",
 						overflow: "hidden",
 						background: "#0b0a26",
+						touchAction: "none",
 						color: "#f0ecff",
 						"&::backdrop": { background: "#0b0a26" },
 					}),
@@ -418,7 +425,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						})}
 					>
 						<Frame>{choices}</Frame>
-						<Quiet>{silent}</Quiet>
+						<Quiet isAbove>{silent}</Quiet>
 					</div>
 				) : null}
 			</dialog>

@@ -102,20 +102,22 @@ function drawSpider(moment: Moment): Figure {
 		figure.draw(ball(x - 6, 15 + sink, 9, 7.4, "abc"));
 		mark(Math.round(x - 7), 15 + sink);
 		drawSpiderLegs(figure, { ...legs, at: [x, 21 + sink] }, moment, 1);
-		figure.draw(ball(x + 7, 19 + sink, 5.4, 4.8, "abc"));
-		figure.draw(
-			limb(
-				[
-					[x + 11, 21 + sink],
-					[x + 12, 24.5 + sink],
-				],
-				1,
-				0.6,
-				"w",
-			),
-		);
-		if (isHurt) figure.mark(pixels(["o.o", ".o.", "o.o"], x + 7, 17 + sink));
-		else figure.mark(pixels(["ox.o", "xx.x", "...."], x + 7, 17 + sink));
+		figure.head([x + 3, 21 + sink], () => {
+			figure.draw(ball(x + 7, 19 + sink, 5.4, 4.8, "abc"));
+			figure.draw(
+				limb(
+					[
+						[x + 11, 21 + sink],
+						[x + 12, 24.5 + sink],
+					],
+					1,
+					0.6,
+					"w",
+				),
+			);
+			if (isHurt) figure.mark(pixels(["o.o", ".o.", "o.o"], x + 7, 17 + sink));
+			else figure.mark(pixels(["ox.o", "xx.x", "...."], x + 7, 17 + sink));
+		});
 		return figure;
 	}
 	let isUp = view === "up";
@@ -154,10 +156,11 @@ function drawSpider(moment: Moment): Figure {
 			);
 		}
 	};
-	if (isUp) drawFace();
+	let neck: Point = [22, head[1] + (isUp ? 5 : -3)];
+	if (isUp) figure.head(neck, drawFace);
 	figure.draw(ball(belly[0], belly[1], 9, 8.4, "abc"));
 	mark(22, Math.round(belly[1]));
-	if (!isUp) drawFace();
+	if (!isUp) figure.head(neck, drawFace);
 	return figure;
 }
 
@@ -499,21 +502,23 @@ function drawWasp(moment: Moment): Figure {
 			);
 		}
 		figure.draw(ball(x + 2, y + 1, 5, 4.4, "def"));
-		figure.draw(ball(x + 8, y + 1, 4.8, 4.8, "abc"));
-		figure.draw(
-			limb(
-				[
-					[x + 9, y - 3],
-					[x + 11, y - 7],
-					[x + 14, y - 7],
-				],
-				0.5,
-				0.5,
-				"e",
-			),
-		);
-		figure.draw(ball(x + 9.5, y, 2.4, 3, isHurt ? "f" : "x"));
-		figure.mark(pixels(["w"], Math.round(x + 8), Math.round(y - 2)));
+		figure.head([x + 4, y + 3], () => {
+			figure.draw(ball(x + 8, y + 1, 4.8, 4.8, "abc"));
+			figure.draw(
+				limb(
+					[
+						[x + 9, y - 3],
+						[x + 11, y - 7],
+						[x + 14, y - 7],
+					],
+					0.5,
+					0.5,
+					"e",
+				),
+			);
+			figure.draw(ball(x + 9.5, y, 2.4, 3, isHurt ? "f" : "x"));
+			figure.mark(pixels(["w"], Math.round(x + 8), Math.round(y - 2)));
+		});
 		let tip: Point = isRaised ? [x - 6, y - 10] : [x - 11, y - 3];
 		figure.draw(limb([[x + 1, y - 2], tip], 1.4, 3.6, "wzZ"));
 		return figure;
@@ -537,29 +542,31 @@ function drawWasp(moment: Moment): Figure {
 	figure.draw(ball(20, y + 1, 5.4, 4.6, "def"));
 	if (isUp) wings();
 	let head = isUp ? y - 4 - stab * 2 : y - 1 + curl;
-	for (let side of [-1, 1]) {
-		figure.draw(
-			limb(
-				[
-					[20 + side * 2, head - 3],
-					[20 + side * 4, head - 8],
-					[20 + side * 6, head - 8],
-				],
-				0.5,
-				0.5,
-				"e",
-			),
-		);
-	}
-	figure.draw(ball(20, head, 5.6, 4.8, "abc"));
-	if (!isUp) {
-		figure.draw(
-			ball(16.4, head, 2.3, 3, isHurt ? "f" : "x"),
-			ball(23.6, head, 2.3, 3, isHurt ? "f" : "x"),
-		);
-		figure.mark(pixels(["w"], 15, Math.round(head - 2)), pixels(["w"], 22, Math.round(head - 2)));
-		figure.mark(pixels(["o..o", ".oo."], 18, Math.round(head + 3)));
-	}
+	figure.head([20, head + 4], () => {
+		for (let side of [-1, 1]) {
+			figure.draw(
+				limb(
+					[
+						[20 + side * 2, head - 3],
+						[20 + side * 4, head - 8],
+						[20 + side * 6, head - 8],
+					],
+					0.5,
+					0.5,
+					"e",
+				),
+			);
+		}
+		figure.draw(ball(20, head, 5.6, 4.8, "abc"));
+		if (!isUp) {
+			figure.draw(
+				ball(16.4, head, 2.3, 3, isHurt ? "f" : "x"),
+				ball(23.6, head, 2.3, 3, isHurt ? "f" : "x"),
+			);
+			figure.mark(pixels(["w"], 15, Math.round(head - 2)), pixels(["w"], 22, Math.round(head - 2)));
+			figure.mark(pixels(["o..o", ".oo."], 18, Math.round(head + 3)));
+		}
+	});
 	return figure;
 }
 

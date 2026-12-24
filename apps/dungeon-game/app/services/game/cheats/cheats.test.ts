@@ -1,0 +1,310 @@
+/**
+ * What each cheat does to a playthrough, the mark it leaves, who cannot use them, and that the game goes on
+ * from there: the way back, the jobs, the missions and the saved game.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { unwrap } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { goHome, growthAt, readyProgress, startGame } from "~/app/test/game";
+
+import type { Game } from "../engine";
+import type { GodId } from "../types";
+
+import { newProgress, NO_CONTROLS } from "../engine";
+import { isBoss } from "../foes/bosses";
+import { levelOf } from "../growth/layers";
+import { DEFAULT_LOOK } from "../look";
+import { readSave, SAVE_VERSION } from "../save";
+import { strikeHero } from "../strikes";
+import { GODS } from "../types";
+import { newWorld } from "../world/memory";
+import { isDoorOpen } from "../world/story";
+
+import type { Cheat } from "./cheats";
+
+import { DEEPEST, PURSES } from "./balance";
+import { refusalOf } from "./cheats";
+import { noCheats } from "./state";
+
+/** One of each kind, for what holds for all of them. */
+const EVERY: ReadonlyArray<Cheat> = [
+	{ kind: "floor", floor: 9 },
+	{ kind: "purse", of: "coins" },
+	{ kind: "attribute", attribute: "strength" },
+	{ kind: "level" },
+	{ kind: "god", god: "athena" },
+	{ kind: "spell", spell: "storm", slot: 0, level: 4 },
+	{ kind: "lasting", cheat: "life", isOn: true },
+];
+
+/** A playthrough at home whose god is chosen. */
+function play(change: Partial<ReturnType<typeof readyProgress>> = {}): Game {
+	return startGame(5, { ...readyProgress(), god: "tyr", ...change });
+}
+
+/** The mission of a god waiting on a floor, for a character who may go that deep. */
+function taken(god: (typeof GODS)[number], floor: number) {
+	let growth = growthAt(2);
+	return { god, growth: { ...growth, mission: { state: "taken", tries: 1, god, floor } as const } };
+}
+
+/** Lets some steps go by with nothing pressed. */
+function wait(game: Game, steps = 1): void {
+	for (let step = 0; step < steps; step++) game.step(NO_CONTROLS);
+}
+
+/** Reads a playthrough again after keeping it. */
+async function keep({ progress, seed }: Game) {
+	let text = JSON.stringify({ version: SAVE_VERSION, seed, look: DEFAULT_LOOK, progress });
+	return unwrap(await readSave(text)).progress;
+}
+
+describe("the mark", () => {
+	test.each(EVERY)("$kind marks the playthrough, and the mark is saved", async (cheat) => {
+		let game = play();
+		expect(game.progress.cheats.used).toBe(false);
+		expect(game.cheat(cheat)).toBeNull();
+		game.travelTo(0);
+		expect((await keep(game)).cheats.used).toBe(true);
+	});
+
+	test("it stays once every cheat is off again", () => {
+		let game = play();
+		game.cheat({ kind: "lasting", cheat: "mana", isOn: true });
+		game.cheat({ kind: "lasting", cheat: "mana", isOn: false });
+		expect(game.progress.cheats).toEqual({ ...noCheats(), used: true });
+	});
+
+	test("a game saved before the cheats never used one", async () => {
+		let { cheats: _, ...old } = readyProgress();
+		let text = JSON.stringify({
+			version: SAVE_VERSION,
+			seed: 1,
+			look: DEFAULT_LOOK,
+			progress: old,
+		});
+		expect(unwrap(await readSave(text)).progress.cheats).toEqual(noCheats());
+	});
+});
+
+describe("who cannot use them", () => {
+	test.each(EVERY)("$kind does nothing to a character with one life", (cheat) => {
+		let world = newWorld({ seed: 5, run: "one", hardcore: true });
+		let game = play({ world });
+		let before = structuredClone(game.progress);
+		expect(game.cheat(cheat)).toBe("hardcore");
+		expect(game.progress).toEqual(before);
+		expect(game.place).toBe("home");
+	});
+
+	test("floors and gods wait until a new character is registered", () => {
+		let game = startGame(5, newProgress());
+		expect(EVERY.map(({ kind }) => refusalOf(game, kind))).toEqual([
+			"errand",
+			null,
+			null,
+			null,
+			"errand",
+			null,
+			null,
+		]);
+	});
+});
+
+describe("going to a floor", () => {
+	test.each([1, 7, 15, 74, 75, 76, 120, DEEPEST])("arrives at floor %i and plays on", (floor) => {
+		let game = play();
+		game.cheat({ kind: "floor", floor });
+		expect(game).toMatchObject({ place: "floor", floor, gate: null, current: 0 });
+		expect(game.progress.deepest).toBe(floor);
+		wait(game, 120);
+		expect(game.floor).toBe(floor);
+	});
+
+	test("the Abyss opens, and its guardian leaves their weapon and goes to the city", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 76 });
+		expect(isDoorOpen(game.progress.world)).toBe(true);
+		expect(game.progress.world.story.guardian).toBe("home");
+		expect(game.room.fixtures.some(({ kind }) => kind === "loot")).toBe(true);
+	});
+
+	test("floor 75 keeps its guardian and the door shut", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 75 });
+		expect(isDoorOpen(game.progress.world)).toBe(false);
+	});
+
+	test("the way back, the day and the job go on, and the game can be kept", async () => {
+		let game = play();
+		let { day } = game.progress;
+		let jobs = structuredClone(game.progress.jobs);
+		game.cheat({ kind: "floor", floor: 20 });
+		wait(game, 10);
+		game.travelTo(0);
+		expect(game.place).toBe("town");
+		expect(game.progress.day).toBe(day);
+		expect(game.progress.jobs.taken).toEqual(jobs.taken);
+		goHome(game);
+		let kept = await keep(game);
+		expect(startGame(5, kept).progress.deepest).toBe(20);
+	});
+
+	test("goes from one floor to another, and from inside a building", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 12 });
+		game.cheat({ kind: "floor", floor: 3 });
+		expect(game).toMatchObject({ place: "floor", floor: 3 });
+		expect(game.progress.deepest).toBe(12);
+	});
+
+	test("the mission waiting on that floor is there", () => {
+		let game = play(taken("tyr", 8));
+		game.cheat({ kind: "floor", floor: 8 });
+		expect(game.rooms.flatMap(({ foes }) => foes).some(({ isMission }) => isMission)).toBe(true);
+	});
+});
+
+describe("coins, attributes and level", () => {
+	test("gives coins and crystals", () => {
+		let game = play();
+		game.cheat({ kind: "purse", of: "coins" });
+		game.cheat({ kind: "purse", of: "crystals" });
+		expect(game.progress).toMatchObject(PURSES);
+	});
+
+	test("raises an attribute one letter, up to the last", () => {
+		let game = play();
+		game.cheat({ kind: "attribute", attribute: "magic" });
+		expect(game.progress.attributes.magic).toBe(100);
+		for (let time = 0; time < 12; time++) game.cheat({ kind: "attribute", attribute: "magic" });
+		expect(game.progress.attributes.magic).toBe(999);
+	});
+
+	test("goes up a level with its skill, and the next mission is open", () => {
+		let game = play();
+		game.cheat({ kind: "level" });
+		expect(levelOf(game.progress.growth)).toBe(2);
+		expect(game.progress.growth.skills.length).toBeLessThanOrEqual(1);
+		expect(game.progress.growth.mission.state).toBe("open");
+	});
+
+	test("goes up many levels, and the game can still be kept", async () => {
+		let game = play();
+		for (let level = 0; level < 30; level++) game.cheat({ kind: "level" });
+		expect(levelOf((await keep(game)).growth)).toBe(31);
+	});
+});
+
+describe("changing god", () => {
+	test.each(GODS)("worships %s, and plays on", (god) => {
+		let game = play({ god: god === "tyr" ? "neith" : "tyr" });
+		game.cheat({ kind: "god", god });
+		expect(game.progress.god).toBe(god);
+		game.cheat({ kind: "floor", floor: 2 });
+		wait(game, 30);
+		expect(game.floor).toBe(2);
+	});
+
+	test.each(GODS)("in the middle of the mission of %s, leaves none of it behind", (god) => {
+		let game = play(taken(god, 8));
+		game.cheat({ kind: "floor", floor: 8 });
+		wait(game, 5);
+		let next: GodId = god === "tyr" ? "neith" : "tyr";
+		game.cheat({ kind: "god", god: next });
+		expect(game).toMatchObject({ place: "floor", floor: 8, trip: { attempt: null } });
+		expect(game.progress.god).toBe(next);
+		expect(game.progress.growth.mission).toEqual({ state: "open", tries: 1 });
+		let foes = game.rooms.flatMap((room) => room.foes);
+		expect(foes.some(({ isGiant, isMission }) => isMission === true || isGiant === true)).toBe(
+			false,
+		);
+		wait(game, 30);
+	});
+
+	test("a character without a god chooses one, with their gift", () => {
+		let game = play({ god: null });
+		game.cheat({ kind: "god", god: "athena" });
+		expect(game.progress.god).toBe("athena");
+		expect(game.gift?.god).toBe("athena");
+	});
+});
+
+describe("spells", () => {
+	test("learns any spell at any level, in the place asked", () => {
+		let game = play();
+		game.cheat({ kind: "spell", spell: "meteor", slot: 2, level: 17 });
+		expect(game.progress.magic.slots[2]).toEqual({ spell: "meteor", level: 17, uses: 0 });
+		expect(game.magic.progress.slots[2]?.spell).toBe("meteor");
+	});
+
+	test("a spell already known moves there, and never takes two places", () => {
+		let game = play();
+		game.cheat({ kind: "spell", spell: "meteor", slot: 0, level: 1 });
+		game.cheat({ kind: "spell", spell: "spark", slot: 1, level: 1 });
+		game.cheat({ kind: "spell", spell: "meteor", slot: 1, level: 9 });
+		let known = game.progress.magic.slots.map((slot) => slot?.spell ?? null);
+		expect(known).toEqual(["spark", "meteor", null]);
+	});
+});
+
+describe("the ones that last", () => {
+	test("endless life closes every wound, so no blow is the last", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 1 });
+		game.cheat({ kind: "lasting", cheat: "life", isOn: true });
+		for (let blow = 0; blow < 12; blow++) {
+			game.hero.safe = 0;
+			strikeHero(game, { power: 9999, direction: { x: 0, y: -1 } });
+			wait(game);
+		}
+		expect(game.hero.action.kind).not.toBe("fallen");
+		expect(game.hero.wounds).toBe(0);
+	});
+
+	test("endless mana fills the bar at every step", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 1 });
+		game.cheat({ kind: "lasting", cheat: "mana", isOn: true });
+		game.magic.mana = 0;
+		wait(game);
+		expect(game.magic.mana).toBe(game.magicStats.mana);
+	});
+
+	test("every foe is rare on this floor and on the next ones, bosses aside", () => {
+		let game = play();
+		game.cheat({ kind: "floor", floor: 4 });
+		game.cheat({ kind: "lasting", cheat: "rare", isOn: true });
+		for (let floor of [4, 6, 8]) {
+			game.cheat({ kind: "floor", floor });
+			wait(game);
+			let foes = game.rooms.flatMap((room) => room.foes);
+			expect(foes).not.toHaveLength(0);
+			expect(foes.every(({ rare }) => rare)).toBe(true);
+		}
+	});
+
+	test("a boss stays the only one of its kind", () => {
+		let game = play();
+		game.cheat({ kind: "lasting", cheat: "rare", isOn: true });
+		game.cheat({ kind: "floor", floor: 14 });
+		wait(game);
+		let bosses = [14, 15].flatMap((floor) => {
+			game.cheat({ kind: "floor", floor });
+			wait(game);
+			return game.rooms.flatMap(({ foes }) => foes).filter(({ species }) => isBoss(species));
+		});
+		expect(bosses).not.toHaveLength(0);
+		expect(bosses.some(({ rare }) => rare)).toBe(false);
+	});
+
+	test("they go on after the game is kept", async () => {
+		let game = play();
+		game.cheat({ kind: "lasting", cheat: "life", isOn: true });
+		expect((await keep(game)).cheats).toEqual({ ...noCheats(), used: true, life: true });
+	});
+});

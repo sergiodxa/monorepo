@@ -8,6 +8,7 @@
 
 import type { Handle } from "remix/component";
 
+import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { TITLE_ID } from "~/app/services/play/screen";
@@ -21,12 +22,18 @@ import { OPTIONS_ID } from "./options";
 /** The question before a new game takes the place of the saved one. */
 const ERASE_ID = "erase-game";
 
+/** What the title says under its menu: where the cheats just found are, or how to turn the sound on. */
+function newsOf({ desk, overlay, silentText, t }: Play): string | null {
+	if (desk.isNews) return t("cheats.unlocked");
+	return overlay.shown.silent ? silentText : null;
+}
+
 /** Shows the title of the game in progress, with its question. */
 export function TitleView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
 		let { overlay, playthrough, settings, t } = play;
-		let { device, silent } = overlay.shown;
+		let { device } = overlay.shown;
 		return (
 			<>
 				<TitleScreen
@@ -36,7 +43,7 @@ export function TitleView(handle: Handle<ScreenProps>) {
 					hasSave={playthrough.hasSave}
 					optionsId={OPTIONS_ID}
 					eraseId={ERASE_ID}
-					silent={silent ? play.silentText : null}
+					silent={newsOf(play)}
 					isTouch={device === "touch"}
 					muted={settings.isSilenced}
 				/>

@@ -1,0 +1,193 @@
+/**
+ * The cheats that change a playthrough. Each one leaves it as the game itself could have, so the day, the
+ * jobs, the story and the missions go on from there, and marks it for good.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isFailure } from "@sdxc/result";
+
+import type { Game } from "../engine";
+import type { SpellId } from "../magic/spells";
+import type { Attribute } from "../progress";
+import type { Foe, GodId } from "../types";
+
+import { isBoss } from "../foes/bosses";
+import { createFoe } from "../foes/create";
+import { rise } from "../growth/rise";
+import { findMythic } from "../loot";
+import { swapSpells } from "../magic/progress";
+import { leaveItem } from "../pack";
+import { MAX_SCORE } from "../progress";
+import { DEPTHS } from "../world/balance";
+import { beatGuardian, isDoorOpen } from "../world/story";
+
+import type { LastingCheat } from "./state";
+
+import { DEEPEST, LETTER, PURSES, SPELL_LEVEL } from "./balance";
+
+/** A change to the playthrough, with what it needs to know. */
+export type Cheat =
+	/** Goes to the entrance of a floor. */
+	| { kind: "floor"; floor: number }
+	| { kind: "purse"; of: keyof typeof PURSES }
+	/** Raises an attribute of the current level by a letter. */
+	| { kind: "attribute"; attribute: Attribute }
+	/** Goes up a level, as the god grants it after a mission. */
+	| { kind: "level" }
+	| { kind: "god"; god: GodId }
+	/** Puts a spell in a slot, at a level. */
+	| { kind: "spell"; spell: SpellId; slot: number; level: number }
+	/** Turns one that lasts on or off. */
+	| { kind: "lasting"; cheat: LastingCheat; isOn: boolean };
+
+/**
+ * Why a cheat cannot be used now: the only life of the playthrough forbids all of them, and some wait for
+ * a character who has begun, or who is on their feet.
+ */
+export type Refusal = "hardcore" | "errand" | "fallen";
+
+/** Why a kind of cheat cannot be used now, or null when it can. */
+export function refusalOf(game: Game, kind: Cheat["kind"]): Refusal | null {
+	if (game.progress.world.hardcore) return "hardcore";
+	if (game.hero.action.kind === "fallen") return "fallen";
+	let isEarly = game.errand !== null && (kind === "floor" || kind === "god");
+	return isEarly ? "errand" : null;
+}
+
+/** Uses a cheat and marks the playthrough, answering why not when it cannot be used. */
+export function useCheat(game: Game, cheat: Cheat): Refusal | null {
+	let refusal = refusalOf(game, cheat.kind);
+	if (refusal !== null) return refusal;
+	game.progress.cheats = { ...game.progress.cheats, used: true };
+	apply(game, cheat);
+	game.magic.fit(game.magicStats);
+	return null;
+}
+
+/** Does what a cheat is for. */
+function apply(game: Game, cheat: Cheat): void {
+	let { progress } = game;
+	switch (cheat.kind) {
+		case "floor":
+			goTo(game, between(cheat.floor, 1, DEEPEST));
+			break;
+		case "purse":
+			progress[cheat.of] += PURSES[cheat.of];
+			break;
+		case "attribute": {
+			let { attribute } = cheat;
+			let score = Math.min(MAX_SCORE, progress.attributes[attribute] + LETTER);
+			progress.attributes = { ...progress.attributes, [attribute]: score };
+			break;
+		}
+		case "level":
+			withoutMission(game, () => levelUp(game));
+			game.hero.stamina = game.effects.stamina;
+			break;
+		case "god":
+			worship(game, cheat.god);
+			break;
+		case "spell":
+			teach(game, cheat);
+			break;
+		case "lasting":
+			progress.cheats = { ...progress.cheats, [cheat.cheat]: cheat.isOn };
+			stepCheats(game);
+			break;
+	}
+}
+
+/** The whole number closest to one inside two ends. */
+function between(value: number, least: number, most: number): number {
+	return Math.min(most, Math.max(least, Math.round(value) || least));
+}
+
+/**
+ * Takes the character to a floor, by the town when they are inside a building. The Guild lets through whoever
+ * has already been as deep, and the Abyss opens as it does when its guardian yields, who leaves their weapon.
+ */
+function goTo(game: Game, floor: number): void {
+	let { hero, progress, seed } = game;
+	if (game.place !== "floor") game.travelTo(0);
+	hero.action = { kind: "free" };
+	game.travel = null;
+	let opens = floor > DEPTHS.last && !isDoorOpen(progress.world);
+	if (opens) progress.world = beatGuardian(progress.world, progress.day).world;
+	progress.deepest = Math.max(progress.deepest, floor);
+	game.travelTo(floor);
+	if (opens) leaveItem(game, findMythic(seed, progress, DEPTHS.last), game.hero);
+}
+
+/**
+ * Makes a change that leaves the mission taken behind. The floor of a trip may hold its prey or its prize,
+ * so the character begins the floor again, as if they had gone up to the town and come back.
+ */
+function withoutMission(game: Game, change: () => void): void {
+	let { progress } = game;
+	let { mission } = progress.growth;
+	let below = mission.state === "taken" ? game.floor : 0;
+	if (below > 0) {
+		game.travel = null;
+		game.travelTo(0);
+	}
+	if (mission.state !== "open")
+		progress.growth = { ...progress.growth, mission: { state: "open", tries: mission.tries } };
+	change();
+	if (below > 0) game.travelTo(below);
+}
+
+/** Finishes the level in progress as it is, as winning a mission does. */
+function levelUp(game: Game): void {
+	let { progress, seed } = game;
+	let { growth } = progress;
+	let won = { state: "won", god: progress.god ?? "tyr", tries: growth.mission.tries } as const;
+	let risen = rise({ ...growth, mission: won }, { attributes: progress.attributes, seed });
+	if (isFailure(risen)) return;
+	progress.attributes = risen.data.attributes;
+	progress.growth = risen.data.growth;
+}
+
+/** Changes who the character worships, whose own mission then waits to be earned. */
+function worship(game: Game, god: GodId): void {
+	let { progress } = game;
+	if (progress.god === god) return;
+	if (progress.god !== null) {
+		withoutMission(game, () => (progress.god = god));
+		return;
+	}
+	game.choosing = god;
+	game.chooseGod();
+}
+
+/** Puts a spell in a slot at a level. One already in another slot changes places with what this one had. */
+function teach(game: Game, { level, slot, spell }: Extract<Cheat, { kind: "spell" }>): void {
+	let { magic } = game.progress;
+	let { slots } = magic;
+	if (slots[slot] === undefined) return;
+	let known = slots.findIndex((one) => one?.spell === spell);
+	if (known !== -1 && known !== slot) swapSpells(magic, known, slot);
+	slots[slot] = { spell, level: between(level, 1, SPELL_LEVEL), uses: 0 };
+}
+
+/** Keeps the lasting cheats working for a step: wounds close, the mana is full and every foe is rare. */
+export function stepCheats(game: Game): void {
+	let { life, mana, rare } = game.progress.cheats;
+	if (life && game.hero.action.kind !== "fallen") game.hero.wounds = 0;
+	if (mana) game.magic.restore(Infinity);
+	if (!rare || game.place !== "floor") return;
+	for (let { foes } of game.rooms) for (let foe of foes) makeRare(foe, game.floor);
+}
+
+/** Turns a foe into the rare one of its species; a boss is one of a kind already. */
+function makeRare(foe: Foe, floor: number): void {
+	if (foe.rare || foe.isDummy === true || isBoss(foe.species)) return;
+	foe.rare = true;
+	let { shieldWear } = createFoe(foe.id, foe.species, foe, {
+		floor,
+		rare: true,
+		strong: foe.strong,
+	});
+	foe.shieldWear = shieldWear;
+}

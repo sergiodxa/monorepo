@@ -13,6 +13,7 @@ import type { Result } from "@sdxc/result";
 import { createRandom } from "@sdxc/random";
 
 import type { Errand, Gift, Welcome } from "./beginning";
+import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
@@ -67,6 +68,7 @@ import {
 	useService,
 } from "./below";
 import { createSpellWorld, magicOf, stepMagic } from "./casting";
+import { stepCheats, useCheat } from "./cheats/cheats";
 import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
@@ -382,6 +384,7 @@ export class Game {
 		}
 		if (swaps) this.#swap();
 		this.#passTime();
+		stepCheats(this);
 		if (this.travel !== null) {
 			this.travel.time += FIXED_STEP;
 			if (this.travel.time >= TRAVEL_TIME) this.travel = null;
@@ -497,6 +500,11 @@ export class Game {
 		Object.assign(progress, { attributes, growth });
 		moveReputation(progress, reputation);
 		if (prayer?.step === "risen") this.hero.stamina = this.effects.stamina;
+	}
+
+	/** Uses a cheat, which marks the playthrough for good, answering why not when it cannot be used. */
+	cheat(cheat: Cheat): Refusal | null {
+		return useCheat(this, cheat);
 	}
 
 	/** Leaves the closed way down, and lets the game go on. */

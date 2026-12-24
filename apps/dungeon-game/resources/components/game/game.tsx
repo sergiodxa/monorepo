@@ -23,6 +23,7 @@ import { MissionLine } from "./mission-line";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
 import { BLESSING_SCREEN } from "./screens/blessing";
+import { CHEATS_SCREEN } from "./screens/cheats";
 import { CHEST_SCREEN } from "./screens/chest";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
@@ -54,6 +55,7 @@ import { TouchControls } from "./touch-controls";
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
 	PAUSE_SCREEN,
+	CHEATS_SCREEN,
 	GROWTH_SCREEN,
 	INVENTORY_SCREEN,
 	MAP_SCREEN,

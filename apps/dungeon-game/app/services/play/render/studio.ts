@@ -13,7 +13,7 @@ import type { FoeCoat } from "~/resources/art/foe";
 import type { View } from "~/resources/art/hero";
 import type { Picture } from "~/resources/art/sprite";
 import type { Order } from "~/resources/art/studio/orders";
-import type { CreatureId } from "~/resources/art/studio/sheet";
+import type { CreatureId, CreatureLook } from "~/resources/art/studio/sheet";
 import type { Sheet } from "~/resources/art/studio/studio";
 
 import { styleOf } from "~/app/services/game/foes/adventurer";
@@ -70,8 +70,9 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 }
 
 /** What to ask the studio for to draw a foe as it is now. */
-function lookOf(foe: Foe, god: string | null) {
+function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
 	return {
+		isGiant,
 		id: foe.species as CreatureId,
 		coat: coatOf(foe),
 		condition: { phase: phaseOf(foe), isBare: !hasShield(foe), weapon: styleOf(god).weapon },
@@ -98,7 +99,7 @@ function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string
 function foesIn({ foes }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
-		.map((foe) => orderOf(lookOf(foe, god)));
+		.map((foe) => orderOf(lookOf(foe, god, false)));
 	let later = foes.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {
 		let { moves, phases = [] } = statsOf(foe.species);
@@ -125,34 +126,46 @@ function effects(names: ReadonlyArray<string>): Order[] {
 	return names.map((name) => ({ name, kind: "effect" }));
 }
 
+/** Gives giant heads to every creature that is asked for. */
+function grown(orders: ReadonlyArray<Order>): Order[] {
+	return orders.map((order) =>
+		order.kind === "effect" ? order : orderOf({ ...order.look, isGiant: true }),
+	);
+}
+
 /** Where each playthrough was when its orders were last given. */
-const PREPARED = new WeakMap<Game, { room: Room; foes: number; floor: number; spells: string }>();
+const PREPARED = new WeakMap<
+	Game,
+	{ room: Room; foes: number; floor: number; spells: string; isGiant: boolean }
+>();
 
 /**
- * Has painted what the character may meet, each time they change rooms, someone joins the fight or a
- * spell is learned: first this room, then the rest of the floor, then the floors at each end of it.
+ * Has painted what the character may meet, each time they change rooms, someone joins the fight, a
+ * spell is learned or heads change size: first this room, then the rest of the floor, then the floors at each end of it.
  */
-export function prepareCast(game: Game): void {
+export function prepareCast(game: Game, isGiant: boolean): void {
 	let { floor, place, progress, room } = game;
 	let slots = game.magic.progress.slots;
 	let spells = slots.map((slot) => slot?.spell ?? "").join();
 	let last = PREPARED.get(game);
 	let isSame = last?.room === room && last.floor === floor && last.spells === spells;
+	isSame &&= last?.isGiant === isGiant;
 	if (isSame && (last?.foes ?? 0) >= room.foes.length) return;
-	PREPARED.set(game, { room, floor, spells, foes: room.foes.length });
+	PREPARED.set(game, { room, floor, spells, isGiant, foes: room.foes.length });
+	let sized = (orders: Order[]) => (isGiant ? grown(orders) : orders);
 	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {
-		STUDIO.hurry(foesIn(room, progress.god));
+		STUDIO.hurry(sized(foesIn(room, progress.god)));
 		STUDIO.prepare(effects(slots.some((slot) => slot !== null) ? [...known, ...chants] : []));
 		STUDIO.prepare(effects(FOE_EFFECTS));
-		STUDIO.prepare(game.rooms.flatMap((other) => foesIn(other, progress.god)));
-		STUDIO.prepare(foesOn(game, floor + 1));
+		STUDIO.prepare(sized(game.rooms.flatMap((other) => foesIn(other, progress.god))));
+		STUDIO.prepare(sized(foesOn(game, floor + 1)));
 		return;
 	}
 	STUDIO.prepare(effects(FOE_EFFECTS));
 	for (let next of [1, ...progress.passages, ...(progress.world?.cities ?? [])]) {
-		STUDIO.prepare(foesOn(game, next));
+		STUDIO.prepare(sized(foesOn(game, next)));
 	}
 	if (known.length > 0) STUDIO.prepare(effects([...known, ...chants]));
 }
@@ -176,17 +189,17 @@ const VIEW_OF: Readonly<Record<Foe["facing"], View>> = {
 
 /** Draws one frame of a creature by its feet; one with nothing painted yet leaves only its shadow. */
 export function drawCreatureAt(
-	{ context }: Brush,
+	{ context, isGiant }: Brush,
 	foe: Foe,
 	{ x, y }: Vector,
 	{ frame, god, pose, size, tone }: CreatureFrame,
 ): void {
-	let look = lookOf(foe, god);
+	let look = lookOf(foe, god, isGiant);
 	let sheet = STUDIO.creature(look);
 	if (sheet === null) return;
 	let creature: CreatureDrawing = CREATURES[look.id];
-	let { height, width } = sizeOfCreature(creature);
-	let [feetX, feetY] = feetOf(creature);
+	let { height, width } = sizeOfCreature(creature, isGiant);
+	let [feetX, feetY] = feetOf(creature, isGiant);
 	context.save();
 	context.translate(x, y);
 	context.scale(foe.facing === "left" ? -size : size, size);

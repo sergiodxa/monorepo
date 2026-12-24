@@ -29,6 +29,8 @@ export function JournalView(handle: Handle<ScreenProps>) {
 				ahead={strataAhead(seed, progress)}
 				seed={seed}
 				isHardcore={progress.world?.hardcore === true}
+				hasCheated={progress.cheats.used}
+				errand={play.engine.errand}
 			/>
 		);
 	};

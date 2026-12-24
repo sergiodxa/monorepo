@@ -121,34 +121,36 @@ function drawEel(moment: Moment): Figure {
 			),
 		);
 		drawLap(figure, [x, 37], 6);
-		let jaw = bite > 0 || pose === "signal" ? 3 : 0;
-		figure.draw(
-			...(jaw > 0
-				? [
-						limb(
-							[
-								[head[0] + 1, head[1] + 3],
-								[head[0] + 7, head[1] + 3 + jaw],
-							],
-							1.8,
-							1,
-							"d",
-						),
-					]
-				: []),
-			ball(head[0], head[1], 5.4, 4.6, "abc"),
-			limb(
-				[
-					[head[0] + 3, head[1] + 0.5],
-					[head[0] + 8.5, head[1] + 1],
-				],
-				2.8,
-				1.8,
-				"ab",
-			),
-		);
-		if (jaw > 0) figure.mark(pixels(["w.w.w"], head[0] + 4, Math.round(head[1] + 3)));
-		drawEyes(figure, [head[0] + 1, head[1] - 2], moment, [".oo", "oxx"], 1);
+		figure.head([head[0] - 4, head[1] + 2], () => {
+			let jaw = bite > 0 || pose === "signal" ? 3 : 0;
+			figure.draw(
+				...(jaw > 0
+					? [
+							limb(
+								[
+									[head[0] + 1, head[1] + 3],
+									[head[0] + 7, head[1] + 3 + jaw],
+								],
+								1.8,
+								1,
+								"d",
+							),
+						]
+					: []),
+				ball(head[0], head[1], 5.4, 4.6, "abc"),
+				limb(
+					[
+						[head[0] + 3, head[1] + 0.5],
+						[head[0] + 8.5, head[1] + 1],
+					],
+					2.8,
+					1.8,
+					"ab",
+				),
+			);
+			if (jaw > 0) figure.mark(pixels(["w.w.w"], head[0] + 4, Math.round(head[1] + 3)));
+			drawEyes(figure, [head[0] + 1, head[1] - 2], moment, [".oo", "oxx"], 1);
+		});
 		return figure;
 	}
 	let isUp = view === "up";
@@ -189,29 +191,32 @@ function drawEel(moment: Moment): Figure {
 	figure.draw(limb(curve(joints), 5, 4, "abc"));
 	if (!isUp) figure.mark(limb(curve(joints).slice(0, 9), 2, 1.6, "d"));
 	drawLap(figure, [x, 37], 6);
-	fan();
-	figure.draw(ball(head[0], head[1], 5.8, 5.4, "abc"));
-	if (isUp) {
-		figure.mark(
-			limb(
-				[
-					[head[0], head[1] - 4],
-					[head[0], head[1] + 5],
-				],
-				0.9,
-				0.9,
-				"e",
-			),
-		);
-		return figure;
-	}
-	figure.draw(ball(head[0], head[1] + 3, 4.4, 3 + bite, "db"));
-	if (thrust !== 0)
-		figure.mark(
-			pixels(["oooooo", "wrrrrw", ".oooo."], Math.round(head[0] - 3), Math.round(head[1] + 2)),
-		);
-	else figure.mark(pixels(["oooooo", "w....w"], Math.round(head[0] - 3), Math.round(head[1] + 3)));
-	drawEyes(figure, [head[0], head[1] - 3], moment, ["oo.", "xxo", ".x."], 1);
+	figure.head([head[0], head[1] + (isUp ? 5 : 2)], () => {
+		fan();
+		figure.draw(ball(head[0], head[1], 5.8, 5.4, "abc"));
+		if (isUp) {
+			figure.mark(
+				limb(
+					[
+						[head[0], head[1] - 4],
+						[head[0], head[1] + 5],
+					],
+					0.9,
+					0.9,
+					"e",
+				),
+			);
+			return;
+		}
+		figure.draw(ball(head[0], head[1] + 3, 4.4, 3 + bite, "db"));
+		if (thrust !== 0)
+			figure.mark(
+				pixels(["oooooo", "wrrrrw", ".oooo."], Math.round(head[0] - 3), Math.round(head[1] + 2)),
+			);
+		else
+			figure.mark(pixels(["oooooo", "w....w"], Math.round(head[0] - 3), Math.round(head[1] + 3)));
+		drawEyes(figure, [head[0], head[1] - 3], moment, ["oo.", "xxo", ".x."], 1);
+	});
 	return figure;
 }
 

@@ -170,6 +170,12 @@ function drawGlove(figure: Figure, [x, y]: Point, shines: boolean): void {
 	figure.mark(pixels(["6.6"], x - 1.5, y - 1));
 }
 
+/** An open hand, with the light of a spell in it once the last phase begins. */
+function drawPalm(figure: Figure, [x, y]: Point, shines: boolean): void {
+	if (shines) figure.mark(ball(x, y - 2, 4, 4, "8"), ball(x, y - 2, 2, 2, "7"));
+	figure.draw(ball(x, y, 1.6, 1.6, "sS"));
+}
+
 /** Draws whatever weapon the hand holds; its edge shines in the last phase. */
 function drawWeapon(figure: Figure, hand: Point, angle: number, moment: Moment): void {
 	let { phase, thrust, weapon } = moment;
@@ -178,6 +184,7 @@ function drawWeapon(figure: Figure, hand: Point, angle: number, moment: Moment):
 	else if (weapon === "hammer") drawHammer(figure, hand, angle, shines);
 	else if (weapon === "dagger") drawDagger(figure, hand, angle, shines);
 	else if (weapon === "cestus") drawGlove(figure, hand, shines);
+	else if (weapon === "fists") drawPalm(figure, hand, shines);
 	else if (weapon === "bow") {
 		let drawn = thrust < 0 ? -thrust : 0;
 		drawBow(figure, hand, angle, drawn, 9, {
@@ -205,12 +212,32 @@ function drawRoll({ frame, phase, view }: Moment): Figure {
 	let figure = new Figure(52, 52);
 	let curled = framesOf(phase).roll[view][0]!.slice(5);
 	let grid = turned(curled, view === "up" ? (4 - frame) % 4 : frame);
-	figure.stamp(grid, Math.round(FEET[0] - grid[0]!.length / 2), FEET[1] - grid.length + 1);
+	let left = Math.round(FEET[0] - grid[0]!.length / 2);
+	figure.head(FEET, () => figure.stamp(grid, left, FEET[1] - grid.length + 1));
 	return figure;
 }
 
 /** The rows of the character without its shins, for one who kneels. */
 const KNEE = { from: 19, to: 22 } as const;
+
+/** The rows of the character that are their head, and the column of their neck. */
+const HEAD = { rows: 13, neck: 8 } as const;
+
+/** Writes the character and then their head over it, with the eyes shut for one who is hurt. */
+function stampBody(
+	figure: Figure,
+	grid: Grid,
+	[x, y]: Point,
+	{ dip, isShut, view }: { dip: number; isShut: boolean; view: Moment["view"] },
+): void {
+	figure.stamp(grid, x, y);
+	figure.head([x + HEAD.neck, y + HEAD.rows + dip], () => {
+		figure.stamp(grid.slice(0, HEAD.rows + dip), x, y);
+		if (!isShut) return;
+		for (let eye of view === "side" ? [11] : [4, 10])
+			figure.stamp(["ss", "oo"], x + eye, y + 10 + dip);
+	});
+}
 
 /** Draws them on one knee with the weapon on the floor. */
 function drawYield(moment: Moment): Figure {
@@ -223,9 +250,7 @@ function drawYield(moment: Moment): Figure {
 	let floor: Point = view === "side" ? [x + 19, 38] : [x - 1, 39];
 	drawWeapon(figure, floor, view === "side" ? 82 : 98, { ...moment, thrust: 0, phase: 0 });
 	if (view !== "up") drawCape(figure, { ...moment, phase: 2 }, 3);
-	figure.stamp(grid, x, y);
-	if (view !== "up")
-		for (let eye of view === "side" ? [11] : [4, 10]) figure.stamp(["ss", "oo"], x + eye, y + 10);
+	stampBody(figure, grid, [x, y], { dip: 0, isShut: view !== "up", view });
 	if (view === "up") drawCape(figure, { ...moment, phase: 2 }, 3 - frame * 0.5);
 	if (view === "side") drawArm(figure, [x + 8, y + 16], [x + 13, y + 19], moment.phase);
 	return figure;
@@ -343,13 +368,10 @@ function drawForerunner(given: Moment): Figure {
 	if (view !== "up") drawCape(figure, moment, dip);
 	if (view === "up" || isRaised) blade();
 	if (view === "up" && !isBare) drawShield(figure, [x, y + 19 + dip], view);
-	figure.stamp(grid, x, y);
+	let isShut = view !== "up" && (isHurt || isTired);
+	stampBody(figure, grid, [x, y], { dip, isShut, view });
 	if (phase < 2 && view !== "up")
 		figure.mark(pixels(["V..", ".o."], x + 5, y + 16 + dip), pixels(["o"], x + 12, y + 15 + dip));
-	if (view !== "up" && (isHurt || isTired)) {
-		let shut = ["ss", "oo"];
-		for (let eye of view === "side" ? [11] : [4, 10]) figure.stamp(shut, x + eye, y + 10 + dip);
-	}
 	if (view === "up") drawCape(figure, moment, dip);
 	if (isRaised) {
 		let shoulder: Point = [x + { down: 2.5, side: 7, up: 13.5 }[view], y + 16 + dip];

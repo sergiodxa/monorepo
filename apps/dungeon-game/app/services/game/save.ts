@@ -14,6 +14,7 @@ import * as s from "remix/data-schema";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
+import { CHEATS_SCHEMA, noCheats } from "./cheats/state";
 import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
@@ -209,6 +210,7 @@ const SAVE = s.object({
 		economy: s.defaulted(ECONOMY, newEconomy),
 		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
 		growth: GROWTH,
+		cheats: s.defaulted(CHEATS_SCHEMA, noCheats),
 	}),
 });
 

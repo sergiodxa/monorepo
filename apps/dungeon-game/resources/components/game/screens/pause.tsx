@@ -10,6 +10,7 @@ import type { Handle } from "remix/component";
 
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { CHEATS_ID } from "~/app/services/play/cheat-desk";
 import { PAD } from "~/app/services/play/input";
 import { hasSpells } from "~/app/services/play/magic-view";
 import { PAUSE_ID } from "~/app/services/play/screen";
@@ -46,6 +47,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					growthId={GROWTH_ID}
 					optionsId={OPTIONS_ID}
 					journalId={JOURNAL_ID}
+					cheatsId={settings.tricks === null ? null : CHEATS_ID}
 					lettersId={engine.progress.economy.letters.length > 0 ? LETTERS_ID : null}
 					leaveId={engine.place === "floor" ? LEAVE_ID : null}
 				/>

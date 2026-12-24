@@ -136,3 +136,18 @@ test("a damaged vibration costs only itself", async () => {
 	expect(options).toStrictEqual({ volume: 3, music: 2 });
 	expect(wantsVibration(options)).toBe(true);
 });
+
+test("the cheats of the look are kept, and are missing until somebody finds them", async () => {
+	expect((await readOptions(JSON.stringify(DEFAULT_OPTIONS))).tricks).toBeUndefined();
+	let tricks = { heads: true, greens: false };
+	let found = await readOptions(JSON.stringify({ ...DEFAULT_OPTIONS, tricks }));
+
+	expect(found.tricks).toStrictEqual(tricks);
+	expect(pickOption(found, { name: "volume", value: "2" }).tricks).toStrictEqual(tricks);
+});
+
+test("a damaged cheat costs none of the options", async () => {
+	let options = await readOptions('{"volume":3,"music":2,"tricks":"all"}');
+
+	expect(options).toStrictEqual({ volume: 3, music: 2 });
+});

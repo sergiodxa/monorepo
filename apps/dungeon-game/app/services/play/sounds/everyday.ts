@@ -139,6 +139,10 @@ export const everyday = {
 	cursor: (v: number): Recipe => ({ blips: chime([79 + v], 0, 0.05, 0.3) }),
 	accept: (v: number): Recipe => ({ blips: chime([74 + v, 81 + v], 0.07, 0.14, 0.35) }),
 	ready: (v: number): Recipe => ({ blips: chime([79 + v, 86 + v], 0.09, 0.2, 0.4) }),
+	secret: (v: number): Recipe => ({
+		blips: chime([67 + v, 71 + v, 74 + v, 79 + v, 83 + v, 86 + v], 0.09, 0.3, 0.4),
+		effects: [{ type: "reverb", size: 0.4, mix: 0.25 }],
+	}),
 	drink: (v: number): Recipe => ({ blips: chime([67 + v, 72 + v, 76 + v], 0.16, 0.24, 0.45) }),
 	door: (v: number): Recipe => ({
 		blips: [

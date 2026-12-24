@@ -24,6 +24,7 @@ import type { Screen } from "./screen";
 
 import { Bargain } from "./bargain";
 import { Belongings } from "./belongings";
+import { CheatDesk } from "./cheat-desk";
 import { Dresser } from "./dresser";
 import { Tidings } from "./economy/tidings";
 import { Visit } from "./economy/visit";
@@ -95,6 +96,7 @@ export class Play {
 	readonly encounters = new Encounters(this);
 	readonly visit = new Visit(this);
 	readonly tidings = new Tidings(this);
+	readonly desk = new CheatDesk(this);
 	/** The gamepad in use, as it is in this frame. */
 	pad: Gamepad | null = null;
 	/** Draws the frames, once the page is in a browser. */
@@ -202,7 +204,11 @@ export class Play {
 			this.#late = 0;
 			this.#settling = true;
 			this.rumble.stop();
-			this.screens.steer(dialog, this.#menuPad.read(pad, pressed, seconds));
+			this.engine.magic.drop();
+			this.engine.aim.bow.drop();
+			let moves = this.#menuPad.read(pad, pressed, seconds);
+			let isCode = dialog.id === TITLE_ID && this.desk.hearPad(moves);
+			if (!isCode) this.screens.steer(dialog, moves);
 			this.overlay.refresh(0);
 		} else if (this.status === "playing") {
 			this.#menuPad.hush(pad);
@@ -286,6 +292,10 @@ export class Play {
 		if (artwork === null || wardrobe === null || screens.isOpen(TITLE_ID)) return;
 		void playthrough.keepDressed();
 		let isTouch = this.input.device === "touch";
-		renderer?.draw({ game: engine, artwork, wardrobe, effects, signs: this.signs, isTouch, time });
+		let {
+			settings: { tricks },
+			signs,
+		} = this;
+		renderer?.draw({ game: engine, artwork, wardrobe, effects, signs, isTouch, tricks, time });
 	}
 }

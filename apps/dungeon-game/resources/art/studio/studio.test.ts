@@ -63,6 +63,13 @@ describe("a look", () => {
 	});
 });
 
+test("a giant head is a sheet of its own, with larger frames", () => {
+	let look = { id: "wolf", coat: "common", condition: {} } as const;
+	let [own, giant] = [orderOf(look), orderOf({ ...look, isGiant: true })];
+	expect(giant.name).toBe("wolf-giant/common");
+	expect(paintOrder(giant).frame.width).toBeGreaterThan(paintOrder(own).frame.width);
+});
+
 test("the effects of foes and of each spell are there by name", () => {
 	for (let name of FOE_EFFECTS) expect(EFFECTS.has(name)).toBe(true);
 	expect(FOE_EFFECTS).toContain("fireball/flight");

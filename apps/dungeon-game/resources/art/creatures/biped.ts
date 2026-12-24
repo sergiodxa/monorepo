@@ -248,7 +248,7 @@ export function drawBiped(figure: Figure, build: Biped, moment: Moment): Figure 
 	if (isSide && isRaised) strike();
 	if (!isSide && (view === "up" || style !== "shoot")) follow();
 	if (view === "up") build.back?.(figure, middle, moment);
-	build.head(figure, head, moment);
+	figure.head([head[0], shoulder], () => build.head(figure, head, moment));
 	if (!isSide && view === "down" && style === "shoot") {
 		follow();
 		strike();

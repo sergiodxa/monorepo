@@ -185,6 +185,11 @@ function Standing(handle: Handle<Standing.Props>) {
 				</Fact>
 				<Fact name={t("standing.label")}>{t(`standing.${standingOf(progress.reputation)}`)}</Fact>
 				<Fact name={t("menu.job")}>{jobText(t, progress)}</Fact>
+				{progress.cheats.used ? (
+					<div mix={css({ color: "#ffa878" })}>
+						<dt>{t("cheats.mark")}</dt>
+					</div>
+				) : null}
 			</dl>
 		);
 	};
@@ -215,6 +220,8 @@ namespace PauseMenu {
 		spellsId?: string | null;
 		/** The id of the letters, which open over this menu, or null while there are none. */
 		lettersId?: string | null;
+		/** The id of the cheats, which open over this menu, or null until they are found. */
+		cheatsId?: string | null;
 		/** The id of the question asked before leaving, or null when leaving loses nothing. */
 		leaveId: string | null;
 	}
@@ -228,6 +235,7 @@ namespace PauseMenu {
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
 		let {
+			cheatsId = null,
 			growthId,
 			hasMap,
 			id,
@@ -332,6 +340,9 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 											{t("options.title")}
 											{muted ? <Muted label={t("options.muted")} /> : null}
 										</Choice>
+										{cheatsId === null ? null : (
+											<Choice opens={cheatsId}>{t("cheats.title")}</Choice>
+										)}
 										{leaveId === null ? (
 											<Choice intent="leave">{t("menu.leave")}</Choice>
 										) : (

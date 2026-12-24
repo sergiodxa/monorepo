@@ -166,94 +166,96 @@ function drawSide(figure: Figure, moment: Moment): void {
 		]);
 	else figure.draw(ball(69 + leap * 3, back + 8, 2.2, 1.8, "nm"));
 	let [x, y] = head;
-	let ear = (dx: number, tones: string): void => {
+	figure.head([x - 7, y + 5], () => {
+		let ear = (dx: number, tones: string): void => {
+			figure.draw(
+				flat(
+					[
+						[x - 7 + dx, y - 5],
+						[x - 9 + dx - crouch * 6, y - 19 + crouch * 6 + (isTired ? 5 : 0)],
+						[x + 1 + dx, y - 7],
+					],
+					tones,
+				),
+			);
+		};
+		ear(-2, "c");
+		let jaw = choose(0, [leap > 0, 7], [crouch > 0, 3], [isTired, 4]);
+		if (jaw > 0) {
+			figure.draw(
+				limb(
+					[
+						[x + 2, y + 5],
+						[x + 13, y + 5 + jaw],
+					],
+					3,
+					1.8,
+					"bc",
+				),
+			);
+			figure.mark(
+				flat(
+					[
+						[x + 4, y + 3],
+						[x + 15, y + 4],
+						[x + 13, y + 4 + jaw * 0.6],
+					],
+					"r",
+				),
+			);
+		}
 		figure.draw(
-			flat(
+			...locks(
 				[
-					[x - 7 + dx, y - 5],
-					[x - 9 + dx - crouch * 6, y - 19 + crouch * 6 + (isTired ? 5 : 0)],
-					[x + 1 + dx, y - 7],
+					[[x - 6, y + 4], [x - 13, y + 12], 4],
+					[[x - 2, y + 6], [x - 7, y + 14], 4],
 				],
-				tones,
+				fur,
 			),
-		);
-	};
-	ear(-2, "c");
-	let jaw = choose(0, [leap > 0, 7], [crouch > 0, 3], [isTired, 4]);
-	if (jaw > 0) {
-		figure.draw(
+			ball(x, y, 10, 8.6, "abc"),
 			limb(
 				[
-					[x + 2, y + 5],
-					[x + 13, y + 5 + jaw],
+					[x + 5, y + 1],
+					[x + 16, y + 2],
 				],
-				3,
-				1.8,
-				"bc",
+				5,
+				3.2,
+				"abc",
 			),
 		);
-		figure.mark(
-			flat(
-				[
-					[x + 4, y + 3],
-					[x + 15, y + 4],
-					[x + 13, y + 4 + jaw * 0.6],
-				],
-				"r",
-			),
-		);
-	}
-	figure.draw(
-		...locks(
-			[
-				[[x - 6, y + 4], [x - 13, y + 12], 4],
-				[[x - 2, y + 6], [x - 7, y + 14], 4],
-			],
-			fur,
-		),
-		ball(x, y, 10, 8.6, "abc"),
-		limb(
-			[
-				[x + 5, y + 1],
-				[x + 16, y + 2],
-			],
-			5,
-			3.2,
-			"abc",
-		),
-	);
-	figure.mark(
-		limb(
-			[
-				[x + 7, y + 4],
-				[x + 17, y + 4],
-			],
-			1.1,
-			1,
-			"d",
-		),
-		pixels(["ooo", "ooo", ".o."], x + 17, y - 1),
-	);
-	if (jaw > 0)
-		figure.mark(
-			pixels(["w..w..w", "w..w..."], x + 9, y + 5),
-			pixels([".w.w"], x + 9, Math.round(y + 3 + jaw)),
-		);
-	ear(3, "a");
-	drawEyes(figure, [x + 3, y - 4], moment, [".ooo", "oxxx", ".xx."], 1);
-	if (phase === 2 && !isHurt && !isTired)
 		figure.mark(
 			limb(
 				[
-					[x + 3, y - 3],
-					[x - 5, y - 6],
+					[x + 7, y + 4],
+					[x + 17, y + 4],
 				],
+				1.1,
 				1,
-				0.4,
-				"x",
+				"d",
 			),
+			pixels(["ooo", "ooo", ".o."], x + 17, y - 1),
 		);
-	drawSweat(figure, [x - 3, y - 13], moment);
+		if (jaw > 0)
+			figure.mark(
+				pixels(["w..w..w", "w..w..."], x + 9, y + 5),
+				pixels([".w.w"], x + 9, Math.round(y + 3 + jaw)),
+			);
+		ear(3, "a");
+		drawEyes(figure, [x + 3, y - 4], moment, [".ooo", "oxxx", ".xx."], 1);
+		if (phase === 2 && !isHurt && !isTired)
+			figure.mark(
+				limb(
+					[
+						[x + 3, y - 3],
+						[x - 5, y - 6],
+					],
+					1,
+					0.4,
+					"x",
+				),
+			);
+		drawSweat(figure, [x - 3, y - 13], moment);
+	});
 }
 
 /** Fenrir's face from the front, or the back of its head. */
@@ -376,7 +378,8 @@ function drawEnd(figure: Figure, moment: Moment): void {
 		figure.draw(ball(end[0], end[1], 2.6, 3, "d"));
 	};
 	if (!isUp) tail();
-	if (isUp) drawFace(figure, head, moment);
+	let drawIt = (): void => drawFace(figure, head, moment);
+	if (isUp) figure.head([x, head[1] + 9], drawIt);
 	for (let side of [-1, 1]) figure.draw(ball(x + side * 12, 58, 4.6, 8, "cc"));
 	let spikes = [-3, -2, -1, 0, 1, 2, 3].map((index): readonly [Point, Point, number] => [
 		[x + index * 4.4, 26 + low],
@@ -435,7 +438,7 @@ function drawEnd(figure: Figure, moment: Moment): void {
 			[x - 3, head[1] + 24],
 			[x + 5, head[1] + 31],
 		]);
-	drawFace(figure, head, moment);
+	figure.head([x, head[1] + 4], drawIt);
 }
 
 /** The boss of the frozen underworld. */

@@ -215,28 +215,43 @@ export function reach([x, y]: Point, angle: number, distance: number): Point {
 /** The pixels left free around every figure, where a raised weapon or a leap has room to go. */
 export const MARGIN = 6;
 
+/** The pixels left free around a figure with a giant head, which reaches farther than any other pose. */
+const GIANT_MARGIN = 25;
+
+/** How many times its size a giant head is. */
+export const GIANT = 1.6;
+
+/** The free pixels around a figure, whose head may be giant. */
+export function marginOf(isGiant: boolean): number {
+	return isGiant ? GIANT_MARGIN : MARGIN;
+}
+
+/** Shapes drawn together, and the neck they grow from when they are part of a head. */
+interface Layer {
+	shapes: ReadonlyArray<Shape>;
+	edge: string | null;
+	neck: Point | null;
+}
+
 /** A figure in progress. Its places count from inside the margin, so negative ones are still drawn. */
 export class Figure {
-	#keys: string[][];
+	#layers: Layer[] = [];
+	#neck: Point | null = null;
 
 	/** Starts empty. */
 	constructor(
 		readonly width: number,
 		readonly height: number,
-	) {
-		this.#keys = Array.from({ length: height + MARGIN * 2 }, () =>
-			Array.from({ length: width + MARGIN * 2 }, () => "."),
-		);
-	}
+	) {}
 
 	/** Draws shapes as one piece, the later over the earlier, with a single outline around them all. */
 	draw(...shapes: ReadonlyArray<Shape>): this {
-		return this.#paint(shapes, "o");
+		return this.#add(shapes, "o");
 	}
 
 	/** Draws shapes with no outline, for what lies on a surface or shines. */
 	mark(...shapes: ReadonlyArray<Shape>): this {
-		return this.#paint(shapes, null);
+		return this.#add(shapes, null);
 	}
 
 	/** Writes a grid with an outline of its own. */
@@ -244,18 +259,38 @@ export class Figure {
 		return this.mark(pixels(grid, x, y));
 	}
 
-	/** Paints shapes by their places inside the margin. */
-	#paint(shapes: ReadonlyArray<Shape>, edge: string | null): this {
-		paint(this.#keys, shapes, {
-			edge,
-			placeOf: (column, row) => [column + 0.5 - MARGIN, row + 0.5 - MARGIN],
-		});
+	/** Takes everything drawn inside as the head, which grows from its neck when heads are giant. */
+	head(neck: Point, draw: () => void): this {
+		this.#neck = neck;
+		draw();
+		this.#neck = null;
 		return this;
 	}
 
-	/** The whole drawing, with its margin. */
-	grid(): string[] {
-		return this.#keys.map((row) => row.join(""));
+	/** Keeps shapes for the grid, with the neck of the head being drawn. */
+	#add(shapes: ReadonlyArray<Shape>, edge: string | null): this {
+		this.#layers.push({ shapes, edge, neck: this.#neck });
+		return this;
+	}
+
+	/** The whole drawing with its margin, which is wider for a giant head. */
+	grid(isGiant = false): string[] {
+		let margin = marginOf(isGiant);
+		let keys = Array.from({ length: this.height + margin * 2 }, () =>
+			Array.from({ length: this.width + margin * 2 }, () => "."),
+		);
+		for (let { edge, neck, shapes } of this.#layers) {
+			let [neckX, neckY] = neck ?? [0, 0];
+			let size = isGiant && neck !== null ? GIANT : 1;
+			paint(keys, shapes, {
+				edge,
+				placeOf: (column, row) => [
+					neckX + (column + 0.5 - margin - neckX) / size,
+					neckY + (row + 0.5 - margin - neckY) / size,
+				],
+			});
+		}
+		return keys.map((row) => row.join(""));
 	}
 }
 

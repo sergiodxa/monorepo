@@ -33,7 +33,7 @@ import { dummyFrame } from "~/resources/art/town/services";
 
 import type { Brush, Scene, Standing } from "./scene";
 
-import { castShadow, stride } from "./brush";
+import { castShadow, drawBody, stride } from "./brush";
 import { drawCreature } from "./creatures";
 import { drawLoot } from "./loot";
 import { isWide, MARGIN } from "./scene";
@@ -265,6 +265,9 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 		});
 }
 
+/** How far the neck of the people is from the top of their pictures, in units. */
+const NECK = 17;
+
 /** Draws someone of the town by their feet. */
 function drawPerson(
 	brush: Brush,
@@ -276,12 +279,11 @@ function drawPerson(
 	let view: View = person.facing === "up" ? "up" : "down";
 	if (isSide) view = "side";
 	let picture = people[person.id][view][person.moving ? stride(person.walked) : 0]!;
-	let { height, width } = sizeOf(picture);
 	castShadow(brush, person.x, person.y);
 	context.save();
 	context.translate(snap(person.x), snap(person.y));
 	if (person.facing === "left") context.scale(-1, 1);
-	place(context, picture, -width / 2, -height);
+	drawBody(brush, picture, 0, 0, 1, NECK);
 	context.restore();
 }
 

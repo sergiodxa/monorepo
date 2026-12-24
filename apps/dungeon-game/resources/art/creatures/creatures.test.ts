@@ -31,18 +31,25 @@ const BOSSES = ["minotaur", "arachne", "hydra", "talos", "fenrir", "forerunner"]
 /** The creatures whose look changes once their armor breaks. */
 const ARMORED = ["treant", "drowned", "golem", "fallen", "talos", "forerunner"] as const;
 
+/** The creatures without a head to grow. */
+const HEADLESS: ReadonlyArray<string> = ["crab", "jelly", "wisp"];
+
 /** The weapons the one who went before can have. */
 const WEAPONS = ["long-sword", "spear", "bow", "hammer", "dagger", "cestus"] as const;
 
 /** The frames of a creature in every view and pose of a phase, by name. */
-function framesOf(creature: CreatureDrawing, condition: Condition = {}): Map<string, string[]> {
+function framesOf(
+	creature: CreatureDrawing,
+	condition: Condition = {},
+	isGiant = false,
+): Map<string, string[]> {
 	let phase = condition.phase ?? 0;
 	return new Map(
 		VIEWS.flatMap((view) =>
 			posesOf(creature).flatMap((pose) =>
 				Array.from({ length: POSES[pose].frames }, (_, frame): [string, string[]] => [
 					`${phase}/${view}/${pose}/${frame}`,
-					drawMoment(creature, momentOf(pose, frame, view, condition)),
+					drawMoment(creature, momentOf(pose, frame, view, condition), isGiant),
 				]),
 			),
 		),
@@ -91,6 +98,20 @@ describe.each(Object.entries(CREATURES))("%s", (id, creature: CreatureDrawing) =
 	test("has nothing cut by the edge of its picture", () => {
 		expect(cutFrames(frames)).toEqual([]);
 	});
+
+	test("has room for a giant head in every frame, and grows it only when asked to", () => {
+		let giant = new Map(
+			(isBoss ? [0, 2] : [0]).flatMap((phase) => [...framesOf(creature, { phase }, true)]),
+		);
+		let { height, width } = sizeOfCreature(creature, true);
+		for (let grid of giant.values())
+			expect([grid.length, grid[0]!.length]).toEqual([height, width]);
+		expect(cutFrames(giant)).toEqual([]);
+		let painted = (grid: ReadonlyArray<string>) => grid.join("").replaceAll(".", "").length;
+		let [own, grown] = [frames, giant].map((all) => painted(all.get("0/side/idle/0")!));
+		if (HEADLESS.includes(id)) expect(grown).toBe(own);
+		else expect(grown).toBeGreaterThan(own! * 1.1);
+	}, 60_000);
 
 	test("shows a different drawing for each thing it does", () => {
 		for (let view of VIEWS) {

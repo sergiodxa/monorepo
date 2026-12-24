@@ -149,9 +149,11 @@ function drawRoll({ frame, isBare, view }: Moment): Figure {
 		ball(...at(120, 6), 2.6, 2.2, "kK"),
 	);
 	if (!isBare) figure.draw(ball(...at(255, 5), 4.4, 4.4, "dee"));
-	figure.draw(ball(...at(0, 4.4), 6.4, 5.4, "nmM"));
-	for (let side of [-1, 1])
-		figure.draw(limb([at(side * 40, 8), at(side * 28, 13)], 1.5, 0.5, "gG"));
+	figure.head([x, y], () => {
+		figure.draw(ball(...at(0, 4.4), 6.4, 5.4, "nmM"));
+		for (let side of [-1, 1])
+			figure.draw(limb([at(side * 40, 8), at(side * 28, 13)], 1.5, 0.5, "gG"));
+	});
 	figure.mark(
 		limb(
 			[

@@ -212,35 +212,37 @@ function drawSalamander(moment: Moment): Figure {
 		figure.mark(pixels(["f.", "ff"], 17, 23), pixels(["f"], 24, 23));
 		leg([20, 27], [22 - step * 3, 32], "abc");
 		leg([31, 26 - gather], [36 + step * 3 + strike * 3, 32 - strike], "abc");
-		let jaw = strike * 4 + gather * 1;
-		if (jaw > 0) {
+		figure.head([head[0] - 4, head[1] + 3], () => {
+			let jaw = strike * 4 + gather * 1;
+			if (jaw > 0) {
+				figure.draw(
+					limb(
+						[
+							[head[0], head[1] + 3],
+							[head[0] + 6, head[1] + 3 + jaw],
+						],
+						2,
+						1.2,
+						"d",
+					),
+				);
+				figure.mark(ball(head[0] + 6, head[1] + 3, 2, 1 + jaw * 0.35, strike > 0 ? "y" : "r"));
+			}
 			figure.draw(
+				ball(head[0], head[1], 6, 5, "abc"),
 				limb(
 					[
-						[head[0], head[1] + 3],
-						[head[0] + 6, head[1] + 3 + jaw],
+						[head[0] + 3, head[1] + 1],
+						[head[0] + 8, head[1] + 1],
 					],
-					2,
-					1.2,
-					"d",
+					3,
+					2.4,
+					"ab",
 				),
 			);
-			figure.mark(ball(head[0] + 6, head[1] + 3, 2, 1 + jaw * 0.35, strike > 0 ? "y" : "r"));
-		}
-		figure.draw(
-			ball(head[0], head[1], 6, 5, "abc"),
-			limb(
-				[
-					[head[0] + 3, head[1] + 1],
-					[head[0] + 8, head[1] + 1],
-				],
-				3,
-				2.4,
-				"ab",
-			),
-		);
-		figure.mark(pixels(["o"], head[0] + 9, Math.round(head[1])));
-		drawEyes(figure, [head[0], head[1] - 3], moment, ["ooo", "oxo", "oxo"], 1);
+			figure.mark(pixels(["o"], head[0] + 9, Math.round(head[1])));
+			drawEyes(figure, [head[0], head[1] - 3], moment, ["ooo", "oxo", "oxo"], 1);
+		});
 		return figure;
 	}
 	let isUp = view === "up";
@@ -282,26 +284,28 @@ function drawSalamander(moment: Moment): Figure {
 	let flames = [14, 19, 24].filter((y) => (isUp ? y > headY + 3 : y < headY - 4));
 	for (let y of flames) drawFlame(figure, [x, y + sink], 2.2 + gather, flicker);
 	if (isUp) drawFlame(figure, [x - 14 + sway, tailY - 1], 3.4 + gather, flicker * 1.5);
-	figure.draw(ball(x, headY, 7.8, 5.6, "abc"), ball(x, headY + (isUp ? -3 : 3), 5.4, 3.4, "abc"));
-	if (isUp) {
-		figure.mark(pixels(["f..f", ".ff."], x - 2, Math.round(headY - 1)));
-		return figure;
-	}
-	if (strike > 0)
-		figure.mark(
-			ball(x, headY + 4, 3.4, 2.6, "o"),
-			ball(x, headY + 4, 2.6, 1.9, "y"),
-			ball(x, headY + 4, 1.2, 1, "w"),
-		);
-	else
-		figure.mark(
-			pixels(
-				gather > 0 ? ["oooooo", "ryyyyr"] : ["o....o", ".oooo."],
-				x - 3,
-				Math.round(headY + 3),
-			),
-		);
-	drawEyes(figure, [x, headY - 3], moment, ["ooo", "oxo", "oxo"], 2);
+	figure.head([x, headY + (isUp ? 5 : -3)], () => {
+		figure.draw(ball(x, headY, 7.8, 5.6, "abc"), ball(x, headY + (isUp ? -3 : 3), 5.4, 3.4, "abc"));
+		if (isUp) {
+			figure.mark(pixels(["f..f", ".ff."], x - 2, Math.round(headY - 1)));
+			return;
+		}
+		if (strike > 0)
+			figure.mark(
+				ball(x, headY + 4, 3.4, 2.6, "o"),
+				ball(x, headY + 4, 2.6, 1.9, "y"),
+				ball(x, headY + 4, 1.2, 1, "w"),
+			);
+		else
+			figure.mark(
+				pixels(
+					gather > 0 ? ["oooooo", "ryyyyr"] : ["o....o", ".oooo."],
+					x - 3,
+					Math.round(headY + 3),
+				),
+			);
+		drawEyes(figure, [x, headY - 3], moment, ["ooo", "oxo", "oxo"], 2);
+	});
 	return figure;
 }
 
@@ -729,61 +733,64 @@ function drawTurret(moment: Moment): Figure {
 	let isSide = view === "side";
 	let cx = isSide ? x - 1 - kick + (isHurt ? -1 : 0) : x;
 	let cy = view === "up" ? y + kick : y - (isSide ? 0 : kick);
-	let petals = Array.from({ length: 10 }, (_, index) => {
-		let at = reach([cx - (isSide ? 2 : 0), cy], index * 36 + 18, isSide ? 9 : 10);
-		return ball(at[0], at[1], 3.6, 3.6, index % 2 === 0 ? "ef" : "de");
+	figure.head([x, 27], () => {
+		let petals = Array.from({ length: 10 }, (_, index) => {
+			let at = reach([cx - (isSide ? 2 : 0), cy], index * 36 + 18, isSide ? 9 : 10);
+			return ball(at[0], at[1], 3.6, 3.6, index % 2 === 0 ? "ef" : "de");
+		});
+		figure.draw(...petals, ball(cx - (isSide ? 2 : 0), cy, 9, 9.5, "ef"));
+		if (view === "up") {
+			figure.draw(ball(cx, cy, 7, 7, "abc"));
+			figure.mark(ball(cx, cy, 3.4, 3.4, "c"), ball(cx, cy, 2, 2, "b"));
+			if (glow > 0)
+				figure.mark(ball(cx, cy, 2 + glow, 2 + glow, "r"), ball(cx, cy, 1 + glow, 1 + glow, "y"));
+			return;
+		}
+		for (let side of isSide ? [0] : [-1, 1])
+			figure.draw(ball(cx + side * 6, cy - 7, 2.4, 2.4, "ab"));
+		figure.draw(ball(cx, cy, 7.4, 7, "abc"));
+		if (isSide) {
+			figure.draw(
+				limb(
+					[
+						[cx + 3, cy],
+						[cx + 9, cy],
+					],
+					3,
+					2.6,
+					"ab",
+				),
+				limb(
+					[
+						[cx + 3, cy + 6],
+						[cx + 9, cy + 6.6],
+					],
+					1.6,
+					1.4,
+					"bc",
+				),
+			);
+			figure.mark(ball(cx + 7.5, cy + 3.6, 3, 1.6, "o"));
+			if (glow > 0)
+				figure.mark(
+					ball(cx + 7.5, cy + 3.8, 2.4 + glow, 1 + glow * 0.8, "r"),
+					ball(cx + 8, cy + 3.8, 1.4 + glow, 0.6 + glow * 0.6, "y"),
+				);
+			figure.mark(pixels(["oo"], cx + 9, cy - 2));
+		} else {
+			figure.draw(ball(cx, cy + 3, 5, 4.4, "abc"));
+			figure.mark(ball(cx, cy + 4, 3, 2.6, "o"));
+			if (glow > 0)
+				figure.mark(
+					ball(cx, cy + 4, 2 + glow, 1.6 + glow, "r"),
+					ball(cx, cy + 4, 1.2 + glow, 1 + glow, "y"),
+					ball(cx, cy + 4, glow, glow, "w"),
+				);
+			figure.mark(pixels(["oooo", ".oo."], cx - 2, cy - 1));
+		}
+		let eye = thrust === 0 ? ["ooo", ".x."] : ["oo.", "xxo"];
+		drawEyes(figure, [cx + (isSide ? 2 : 0), cy - 4], moment, isSide ? eye : flip(flip(eye)), 1);
 	});
-	figure.draw(...petals, ball(cx - (isSide ? 2 : 0), cy, 9, 9.5, "ef"));
-	if (view === "up") {
-		figure.draw(ball(cx, cy, 7, 7, "abc"));
-		figure.mark(ball(cx, cy, 3.4, 3.4, "c"), ball(cx, cy, 2, 2, "b"));
-		if (glow > 0)
-			figure.mark(ball(cx, cy, 2 + glow, 2 + glow, "r"), ball(cx, cy, 1 + glow, 1 + glow, "y"));
-		return figure;
-	}
-	for (let side of isSide ? [0] : [-1, 1]) figure.draw(ball(cx + side * 6, cy - 7, 2.4, 2.4, "ab"));
-	figure.draw(ball(cx, cy, 7.4, 7, "abc"));
-	if (isSide) {
-		figure.draw(
-			limb(
-				[
-					[cx + 3, cy],
-					[cx + 9, cy],
-				],
-				3,
-				2.6,
-				"ab",
-			),
-			limb(
-				[
-					[cx + 3, cy + 6],
-					[cx + 9, cy + 6.6],
-				],
-				1.6,
-				1.4,
-				"bc",
-			),
-		);
-		figure.mark(ball(cx + 7.5, cy + 3.6, 3, 1.6, "o"));
-		if (glow > 0)
-			figure.mark(
-				ball(cx + 7.5, cy + 3.8, 2.4 + glow, 1 + glow * 0.8, "r"),
-				ball(cx + 8, cy + 3.8, 1.4 + glow, 0.6 + glow * 0.6, "y"),
-			);
-		figure.mark(pixels(["oo"], cx + 9, cy - 2));
-	} else {
-		figure.draw(ball(cx, cy + 3, 5, 4.4, "abc"));
-		figure.mark(ball(cx, cy + 4, 3, 2.6, "o"));
-		if (glow > 0)
-			figure.mark(
-				ball(cx, cy + 4, 2 + glow, 1.6 + glow, "r"),
-				ball(cx, cy + 4, 1.2 + glow, 1 + glow, "y"),
-				ball(cx, cy + 4, glow, glow, "w"),
-			);
-		figure.mark(pixels(["oooo", ".oo."], cx - 2, cy - 1));
-	}
-	let eye = thrust === 0 ? ["ooo", ".x."] : ["oo.", "xxo"];
-	drawEyes(figure, [cx + (isSide ? 2 : 0), cy - 4], moment, isSide ? eye : flip(flip(eye)), 1);
 	return figure;
 }
 

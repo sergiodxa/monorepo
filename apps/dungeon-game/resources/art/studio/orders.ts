@@ -35,15 +35,20 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	forerunner: ["phase", "isBare", "weapon"],
 };
 
+/** What the names of every sheet of a creature begin with, whose frames all share one size. */
+export function familyOf({ id, isGiant = false }: Pick<CreatureLook, "id" | "isGiant">): string {
+	return isGiant ? `${id}-giant` : id;
+}
+
 /** Asks for a creature, keeping only the part of its condition that changes how it looks. */
-export function orderOf({ coat, condition, id }: CreatureLook): Order {
+export function orderOf({ coat, condition, id, isGiant = false }: CreatureLook): Order {
 	let kept = Object.fromEntries(
 		(CHANGES[id] ?? [])
 			.filter((key) => condition[key] !== undefined)
 			.map((key) => [key, condition[key]]),
 	);
-	let name = [id, coat, ...Object.values(kept)].join("/");
-	return { name, kind: "creature", look: { id, coat, condition: kept } };
+	let name = [familyOf({ id, isGiant }), coat, ...Object.values(kept)].join("/");
+	return { name, kind: "creature", look: { id, coat, condition: kept, isGiant } };
 }
 
 /** Paints what was asked for, on any thread. */

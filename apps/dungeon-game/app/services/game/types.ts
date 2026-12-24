@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
@@ -748,6 +749,8 @@ export interface Progress {
 	magic: MagicProgress;
 	/** The levels already finished, their skills, and the god's mission; `attributes` is the layer in progress. */
 	growth: GrowthProgress;
+	/** The cheats in use, and whether any ever was. */
+	cheats: CheatProgress;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */

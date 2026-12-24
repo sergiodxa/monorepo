@@ -6,6 +6,7 @@
  */
 
 import belongings from "./belongings/es";
+import cheats from "./cheats/es";
 import economy from "./economy/es";
 import growth from "./growth/es";
 import items from "./items/es";
@@ -15,6 +16,7 @@ import world from "./world/es";
 
 export default {
 	belongings,
+	cheats,
 	economy,
 	items,
 	magic,

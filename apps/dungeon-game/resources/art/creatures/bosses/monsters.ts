@@ -106,39 +106,43 @@ function drawWoman(figure: Figure, [x, y]: Point, moment: Moment): void {
 	}
 	let head: Point = [x + forward + (isSide ? 1 : 0), chest[1] - 11.4 + slump];
 	if (!isSide && !(view === "up" && strike > 0)) arms(true);
-	if (view === "down") figure.draw(ball(head[0], head[1] + 2, 9, 9.4, "hhH"));
-	drawHead(figure, head, moment, "long");
+	figure.head([head[0], head[1] + 7], () => {
+		if (view === "down") figure.draw(ball(head[0], head[1] + 2, 9, 9.4, "hhH"));
+		drawHead(figure, head, moment, "long");
+	});
 	if (isSide) arms(true);
-	figure.draw(
-		...[-2, -1, 0, 1, 2].map((index) =>
+	figure.head([head[0], head[1] + 7], () => {
+		figure.draw(
+			...[-2, -1, 0, 1, 2].map((index) =>
+				limb(
+					[
+						[head[0] + index * 2.6, head[1] - 5],
+						[head[0] + index * 4, head[1] - 11 + Math.abs(index) * 1.6],
+					],
+					1,
+					0.4,
+					"yK",
+				),
+			),
 			limb(
 				[
-					[head[0] + index * 2.6, head[1] - 5],
-					[head[0] + index * 4, head[1] - 11 + Math.abs(index) * 1.6],
+					[head[0] - 6, head[1] - 4.6],
+					[head[0] + 6, head[1] - 4.6],
 				],
 				1,
-				0.4,
+				1,
 				"yK",
 			),
-		),
-		limb(
-			[
-				[head[0] - 6, head[1] - 4.6],
-				[head[0] + 6, head[1] - 4.6],
-			],
-			1,
-			1,
-			"yK",
-		),
-	);
-	if (view !== "up") {
-		let eyes =
-			isHurt || isTired
-				? []
-				: [pixels(["x"], head[0] - 3, head[1] - 1), pixels(["x"], head[0] + 2, head[1] - 1)];
-		figure.mark(...(isSide ? eyes.slice(1) : eyes));
-	}
-	drawSweat(figure, [head[0] - 9, head[1]], moment);
+		);
+		if (view !== "up") {
+			let eyes =
+				isHurt || isTired
+					? []
+					: [pixels(["x"], head[0] - 3, head[1] - 1), pixels(["x"], head[0] + 2, head[1] - 1)];
+			figure.mark(...(isSide ? eyes.slice(1) : eyes));
+		}
+		drawSweat(figure, [head[0] - 9, head[1]], moment);
+	});
 }
 
 /** The marks of Arachne's abdomen: an hourglass that turns into eyes. */
@@ -578,7 +582,8 @@ function drawHydra(moment: Moment): Figure {
 			);
 		}
 		let way = choose(Math.sign(dx), [isSide, 1], [view === "up" || Math.abs(dx) < 16, 0]);
-		drawSerpent(figure, head, isDown ? { ...moment, isHurt: true } : moment, way, index);
+		let state = isDown ? { ...moment, isHurt: true } : moment;
+		figure.head(head, () => drawSerpent(figure, head, state, way, index));
 	}
 	if (view === "up") body();
 	figure.mark(

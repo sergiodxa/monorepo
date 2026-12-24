@@ -45,6 +45,22 @@ const TAUGHT = s.object({ learned: s.array(s.enum_(LESSONS)) });
 /** Read apart too, since a browser from before the gamepad shook keeps nothing for it. */
 const SHAKEN = s.object({ vibration: s.boolean() });
 
+/** Read apart too, since a browser where nobody found the cheats keeps nothing for them. */
+const TRICKS = s.object({
+	tricks: s.object({
+		heads: s.defaulted(s.boolean(), false),
+		greens: s.defaulted(s.boolean(), false),
+	}),
+});
+
+/** What only changes how the game looks, for whoever found the cheats on this device. */
+export interface Tricks {
+	/** Giant heads. */
+	heads: boolean;
+	/** The four greens of the first Game Boy. */
+	greens: boolean;
+}
+
 /** What the player can set, and what the game remembers about them. */
 export interface Options {
 	/** How loud the sounds are. */
@@ -57,6 +73,8 @@ export interface Options {
 	language?: Language;
 	/** The controls already taught; missing in a browser from before the game taught them. */
 	learned?: ReadonlyArray<Lesson>;
+	/** The cheats of the look; missing until the sequence of the title opens the cheats here. */
+	tricks?: Tricks;
 }
 
 /** The options of a first visit. */
@@ -70,12 +88,13 @@ export async function readOptions(stored: string | null): Promise<Options> {
 	if (stored === null) return DEFAULT_OPTIONS;
 	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
 	if (isFailure(parsed)) return DEFAULT_OPTIONS;
-	let [read, heard, shaken, chosen, taught] = await Promise.all([
+	let [read, heard, shaken, chosen, taught, tricked] = await Promise.all([
 		validate(parsed.data, OPTIONS),
 		validate(parsed.data, MUSIC),
 		validate(parsed.data, SHAKEN),
 		validate(parsed.data, CHOSEN),
 		validate(parsed.data, TAUGHT),
+		validate(parsed.data, TRICKS),
 	]);
 	let { volume } = isSuccess(read) ? read.data : DEFAULT_OPTIONS;
 	return {
@@ -84,6 +103,7 @@ export async function readOptions(stored: string | null): Promise<Options> {
 		...(isSuccess(shaken) && { vibration: shaken.data.vibration }),
 		...(isSuccess(chosen) && { language: chosen.data.language }),
 		...(isSuccess(taught) && { learned: taught.data.learned }),
+		...(isSuccess(tricked) && { tricks: tricked.data.tricks }),
 	};
 }
 

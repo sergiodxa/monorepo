@@ -11,6 +11,7 @@ import type { Controls, Hero, Progress, Vector } from "./types";
 import type { WorldProgress } from "./world/types";
 
 import { DAY, REPUTATION } from "./balance";
+import { noCheats } from "./cheats/state";
 import { newEconomy } from "./economy/state";
 import { HOME_DOOR } from "./floor";
 import { guardOf, protectionOf, startingBelt, startingGear } from "./gear";
@@ -110,5 +111,6 @@ export function newProgress({
 		economy: newEconomy(),
 		magic: noMagic(),
 		growth: newGrowth(),
+		cheats: noCheats(),
 	};
 }

@@ -24,6 +24,8 @@ export interface CreatureLook {
 	id: CreatureId;
 	coat: FoeCoat;
 	condition: Condition;
+	/** Whether its head is giant, which makes every frame larger. */
+	isGiant?: boolean;
 }
 
 /** Frames of one size side by side, in rows. */
@@ -70,13 +72,13 @@ export function paintSheet(drawings: ReadonlyArray<Drawing>): PaintedSheet {
 /** Paints every frame of a creature, in the order {@link placeOf} finds them in. */
 export function paintCreature(
 	creature: CreatureDrawing,
-	{ coat, condition }: Omit<CreatureLook, "id">,
+	{ coat, condition, isGiant }: Omit<CreatureLook, "id">,
 ): PaintedSheet {
 	let palette: Palette = creature.palettes[coat];
 	let drawings = posesOf(creature).flatMap((pose) =>
 		VIEWS.flatMap((view) =>
 			Array.from({ length: POSES[pose].frames }, (_, frame) => ({
-				grid: drawMoment(creature, momentOf(pose, frame, view, condition)),
+				grid: drawMoment(creature, momentOf(pose, frame, view, condition), isGiant),
 				palette,
 			})),
 		),

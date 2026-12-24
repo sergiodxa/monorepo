@@ -16,7 +16,7 @@ import type { Order } from "./orders";
 import type { CreatureLook, PaintedSheet } from "./sheet";
 import type { Delivery } from "./worker";
 
-import { orderOf, paintOrder } from "./orders";
+import { familyOf, orderOf, paintOrder } from "./orders";
 
 /** A sheet ready to draw from. */
 export interface Sheet extends Omit<PaintedSheet, "pixels"> {
@@ -72,8 +72,9 @@ export class Studio {
 		let ready = this.#take(order.name);
 		if (ready !== null) return ready;
 		if (this.#waiting[0]?.name !== order.name) this.hurry([order]);
-		let near = [...this.#ready.keys()].filter((name) => name.startsWith(`${look.id}/`));
-		let best = near.find((name) => name.startsWith(`${look.id}/${look.coat}`)) ?? near[0];
+		let family = familyOf(look);
+		let near = [...this.#ready.keys()].filter((name) => name.startsWith(`${family}/`));
+		let best = near.find((name) => name.startsWith(`${family}/${look.coat}`)) ?? near[0];
 		return best === undefined ? null : this.#ready.get(best)!;
 	}
 

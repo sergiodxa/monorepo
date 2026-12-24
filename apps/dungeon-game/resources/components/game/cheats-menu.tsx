@@ -1,0 +1,129 @@
+/**
+ * The menu of the cheats, over a paused game: the ones that change the playthrough first, and the ones
+ * that only change how it looks after them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+import type { Handle, RemixNode } from "remix/component";
+
+import { css } from "remix/component";
+
+import type { Refusal } from "~/app/services/game/cheats/cheats";
+import type { CheatProgress } from "~/app/services/game/cheats/state";
+import type { Tricks } from "~/app/services/play/options";
+
+import { PURSES } from "~/app/services/game/cheats/balance";
+import { LASTING } from "~/app/services/game/cheats/state";
+import { atMost, NARROW } from "~/app/services/play/page";
+
+import { Switch } from "./cheat-buttons";
+import { GameDialog } from "./game-dialog";
+import { Choice, Menu } from "./menu";
+import { Heading, INK, Panel } from "./panel";
+import { px } from "./pixel-icon";
+
+namespace Group {
+	export interface Props {
+		title: string;
+		children: RemixNode;
+	}
+}
+
+/** Some of the choices under their name, in columns where there is room. */
+function Group(handle: Handle<Group.Props>) {
+	return () => (
+		<section
+			aria-label={handle.props.title}
+			mix={css({
+				marginBlockStart: px(5),
+				"--columns": "repeat(3, auto)",
+				[NARROW]: { "--columns": "auto" },
+			})}
+		>
+			<p aria-hidden="true" mix={css({ margin: `0 0 ${px(1)} ${px(4)}`, color: INK.faint })}>
+				{handle.props.title}
+			</p>
+			<Menu>{handle.props.children}</Menu>
+		</section>
+	);
+}
+
+namespace CheatsMenu {
+	export interface Props {
+		id: string;
+		t: I18n["t"];
+		cheats: CheatProgress;
+		/** The cheats of the look, as they are on this device. */
+		tricks: Tricks;
+		/** Why the playthrough takes no cheat now, or only some of them, or null when it takes all. */
+		refusal: Refusal | null;
+		/** The ids of the windows that open over this one. */
+		windows: Readonly<Record<"floor" | "growth" | "god" | "spells", string>>;
+	}
+}
+
+/** Shows the menu. The page listens to its bubbling `click` events. */
+export function CheatsMenu(handle: Handle<CheatsMenu.Props>) {
+	return () => {
+		let { cheats, id, refusal, t, tricks, windows } = handle.props;
+		let isOpen = refusal === null || refusal === "errand";
+		return (
+			<GameDialog id={id} labelledby={`${id}-title`}>
+				<Panel>
+					<div data-grid mix={css({ inlineSize: atMost(340), marginInline: px(-4) })}>
+						<div mix={css({ paddingInline: px(4) })}>
+							<Heading id={`${id}-title`}>{t("cheats.title")}</Heading>
+							{refusal === null ? null : (
+								<p mix={css({ margin: `${px(4)} 0 0` })}>{t(`cheats.${refusal}`)}</p>
+							)}
+						</div>
+						{isOpen ? (
+							<Group title={t("cheats.playthrough")}>
+								{LASTING.map((cheat, index) => (
+									<Switch
+										key={cheat}
+										intent={`cheat-${cheat}`}
+										isOn={cheats[cheat]}
+										autofocus={index === 0}
+									>
+										{t(`cheats.lasting.${cheat}`)}
+									</Switch>
+								))}
+								<Choice intent="cheat-coins">
+									{t("cheats.coins", { count: `+${PURSES.coins}` })}
+								</Choice>
+								<Choice intent="cheat-crystals">
+									{t("cheats.crystals", { count: `+${PURSES.crystals}` })}
+								</Choice>
+								{refusal === null ? (
+									<Choice opens={windows.floor}>{t("cheats.floor.title")}</Choice>
+								) : null}
+								<Choice opens={windows.growth}>{t("cheats.growth.title")}</Choice>
+								<Choice opens={windows.spells}>{t("cheats.spells.title")}</Choice>
+								{refusal === null ? (
+									<Choice opens={windows.god}>{t("cheats.god.title")}</Choice>
+								) : null}
+							</Group>
+						) : null}
+						<Group title={t("cheats.looks")}>
+							<Switch intent="trick-heads" isOn={tricks.heads} autofocus={!isOpen}>
+								{t("cheats.heads")}
+							</Switch>
+							<Switch intent="trick-greens" isOn={tricks.greens}>
+								{t("cheats.greens")}
+							</Switch>
+						</Group>
+						<div mix={css({ marginBlockStart: px(5) })}>
+							<Menu>
+								<Choice closes={id}>{t("cheats.back")}</Choice>
+							</Menu>
+						</div>
+					</div>
+				</Panel>
+			</GameDialog>
+		);
+	};
+}

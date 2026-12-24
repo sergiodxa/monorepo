@@ -8,8 +8,10 @@
 
 import type { Play } from "./play";
 
+import { pressOfFinger, pressOfKey } from "./cheat-code";
 import { frontMenu, steerMenuWithKey } from "./focus";
 import { isFullScreen, raiseDialogs } from "./full-screen";
+import { TITLE_ID } from "./screen";
 
 /**
  * Whether a key writes in a field, as the keyboard on the screen of a phone does. The device stays the
@@ -29,6 +31,7 @@ function onKeyDown(event: KeyboardEvent, play: Play): void {
 	let dialog = frontMenu();
 	if (dialog !== null) {
 		if (!isWriting(event)) play.useDevice("keyboard");
+		if (dialog.id === TITLE_ID && !event.repeat) play.desk.hear(pressOfKey(event.key));
 		let isBack = screens.isWayBack(dialog, event.code);
 		let isHeld = event.repeat && event.key === "Enter";
 		let isUsed = !isWriting(event) && screens.holdByKey(dialog, event.code, event.repeat);
@@ -38,6 +41,31 @@ function onKeyDown(event: KeyboardEvent, play: Play): void {
 	}
 	if (screens.openByKey(event.code, event.repeat)) event.preventDefault();
 	else if (event.repeat || input.press(event.code)) event.preventDefault();
+}
+
+/**
+ * Hears the fingers on the title, whose swipes and touches over the drawing stand for the buttons a phone
+ * does not have. The ones on its menu are left to the menu.
+ */
+function hearFingers(play: Play, signal: AbortSignal): void {
+	let landed: { id: number; x: number; y: number } | null = null;
+	window.addEventListener(
+		"pointerdown",
+		({ clientX: x, clientY: y, pointerId: id, pointerType, target }) => {
+			let isOnMenu = target instanceof Element && target.closest("button") !== null;
+			let isHeard = pointerType === "touch" && !isOnMenu && frontMenu()?.id === TITLE_ID;
+			landed = isHeard ? { id, x, y } : null;
+		},
+		{ signal },
+	);
+	window.addEventListener(
+		"pointerup",
+		({ clientX: x, clientY: y, pointerId }) => {
+			if (landed?.id === pointerId) play.desk.hear(pressOfFinger(landed, { x, y }));
+			landed = null;
+		},
+		{ signal },
+	);
 }
 
 /** Listens for as long as the page has the game. */
@@ -68,6 +96,7 @@ export function listen(play: Play, signal: AbortSignal): void {
 		},
 		{ signal },
 	);
+	hearFingers(play, signal);
 	window.addEventListener("keyup", (event) => input.release(event.code), { signal });
 	let rest = () => {
 		input.clear();

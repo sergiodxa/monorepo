@@ -13,7 +13,7 @@ import { isSuccess, wrap } from "@sdxc/result";
 import type { Language } from "./language";
 import type { Lesson } from "./lessons";
 import type { MusicPlayer } from "./music-player";
-import type { Options } from "./options";
+import type { Options, Tricks } from "./options";
 import type { SoundPlayer } from "./sound-player";
 
 import { chooseLanguage, translatorFor } from "./language";
@@ -66,6 +66,26 @@ export class Settings {
 		this.apply(next);
 		this.#keep();
 		return true;
+	}
+
+	/** The cheats of the look as they are now, or null while nobody found them on this device. */
+	get tricks(): Tricks | null {
+		return this.options.tricks ?? null;
+	}
+
+	/** Opens the cheats on this device for good, answering whether they were still to be found. */
+	unlockTricks(): boolean {
+		if (this.tricks !== null) return false;
+		this.options = { ...this.options, tricks: { heads: false, greens: false } };
+		this.#keep();
+		return true;
+	}
+
+	/** Turns a cheat of the look on, or off when it was on. */
+	flipTrick(name: keyof Tricks): void {
+		if (this.tricks === null) return;
+		this.options = { ...this.options, tricks: { ...this.tricks, [name]: !this.tricks[name] } };
+		this.#keep();
 	}
 
 	/** Starts a teacher that knows some lessons were learned. */
