@@ -90,14 +90,21 @@ interface TableProps {
 	sortable?: string;
 }
 
+/** Whether a page's infobox has a row of any of the columns, one marked as a spoiler included. */
+function hasRowOf({ infobox }: PageSummary, columns: string[]): boolean {
+	return (infobox?.groups ?? []).some((group) => group.rows.some(({ id }) => columns.includes(id)));
+}
+
 /**
- * The table, plain so it looks like the tables written around it. A column no page has a value for is left
- * out, and one a page lacks, or marks as a spoiler, is an empty cell.
+ * The table, plain so it looks like the tables written around it. A column no page fills is left out, and so
+ * is a page with none of the columns, such as the category's introduction. A spoiler is an empty cell.
  */
 function Table(handle: Handle<TableProps>) {
 	return () => {
 		let { title, pages, columns, sortable } = handle.props;
 		let scope = handle.context.get(ArticleScope);
+		let compared = pages.filter((page) => hasRowOf(page, columns));
+		let listed = compared.length === 0 ? pages : compared;
 		let headed = columns.flatMap((id) => {
 			let label = labelOf(pages, id, scope.language);
 			return label === undefined ? [] : [{ id, label }];
@@ -116,7 +123,7 @@ function Table(handle: Handle<TableProps>) {
 					</tr>
 				</thead>
 				<tbody>
-					{pages.map((page) => (
+					{listed.map((page) => (
 						<tr key={page.slug}>
 							<th
 								scope="row"

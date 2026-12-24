@@ -127,6 +127,18 @@ describe("page-list", () => {
 		expect(ghost?.getAttribute("href")).toBe("/wiki/es/ghost");
 	});
 
+	test("leaves out of a table the pages with none of its columns", async () => {
+		let guide = stubPage("", { slug: "guide", title: "Guide", categories: ["Enemies"] });
+		let { text } = await show('<page-list category="Enemies" columns={["role"]} />', {}, {}, [
+			...PAGES,
+			guide,
+		]);
+		expect(cells(text).map(([name]) => name)).toEqual(["Monsters", "Bat", "Ghost"]);
+
+		let links = await show('<page-list category="Enemies" />', {}, {}, [...PAGES, guide]);
+		expect(links.text.querySelectorAll("li")).toHaveLength(3);
+	});
+
 	test("leaves out a column no page has, and the value of another page that is invalid", async () => {
 		let broken = enemy("slime", { categories: ["Slimes"] }, [
 			{ id: "role", label: "Role", value: '<item name="Wrong" />' },

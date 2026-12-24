@@ -306,6 +306,7 @@ export const COMMON_STYLESHEET = `@layer base, wiki, rmx;
 	.wiki-more:hover { border-color: var(--wiki-link); background: var(--wiki-panel); }
 
 	.wiki [data-wiki-cards] { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 100%), 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+	.wiki [data-wiki-cards]:not(:last-child) { margin-block-end: 1.75rem; }
 	.wiki [data-wiki-cards] > li { display: grid; margin: 0; }
 	.wiki .wiki-content a[data-wiki-card] {
 		--wiki-card-fill: oklch(from var(--wiki-card, var(--wiki-accent)) clamp(0.72, l, 0.86) min(c, 0.15) h);
