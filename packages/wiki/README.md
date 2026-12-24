@@ -77,7 +77,7 @@ let router = createRouter();
 wiki.map(router);
 ```
 
-The page whose slug is `home` answers `/wiki`, and the other one answers `/wiki/raptors/osprey`.
+The page whose slug is `home` answers `/wiki`, and the other one answers `/wiki/raptors/osprey`. The wiki also answers a search, a list of every page, a page per category, what links to each page and a random page, all under `/wiki/-/`.
 
 ### Write pages in Markdown files
 
@@ -141,6 +141,7 @@ Configures a wiki once, when the app starts. It throws a `TypeError` for a `base
 - `menu`: the pages of the main menu, by title or address. One nobody has written is left out.
 - `theme`: how it looks; `classic()` by default.
 - `navBoxes`: boxes of related pages by category, such as `{ Enemies: { groups: ["Caves"] } }`. Every page of the category ends with its box.
+- `license`: the `name` and `href` of the text's license, shown at the end of every page.
 - `tags`: tags of your own that pages may use.
 - `components`: components of your own that a theme's templates may use.
 - `version`: names the build the pages come from, which turns caching on.
@@ -219,7 +220,13 @@ Pages may use these tags beside Markdown. An attribute a tag does not know is an
 
 ### `WikiScript`
 
-A component for the document's `<head>`. It adds a button that shows or hides every spoiler and remembers the choice in the browser, and the buttons of `<sortable>` tables. Without it, each spoiler still opens on its own and a table keeps its order.
+A component for the document's `<head>`. It adds what a reader chooses, and remembers it in the browser:
+
+- a button that shows or hides every spoiler,
+- a button for light or dark colors and for a standard or wide page,
+- and the buttons that sort a `<sortable>` table.
+
+Without it, each spoiler still opens on its own, colors follow the system and a table keeps its order.
 
 ### `WIKI_SCRIPT_HASH`
 
@@ -231,7 +238,7 @@ The button by itself, which the themes place through `<wiki-spoilers />`. It tak
 
 ### `defineTheme(files: Record<string, string>): ThemeFactory`
 
-Makes a theme from Liquid templates and a `theme.css`. It needs `layout.liquid`, `home.liquid`, `article.liquid` and `not-found.liquid`.
+Makes a theme from Liquid templates and a `theme.css`. It needs `layout.liquid`, `home.liquid`, `article.liquid` and `not-found.liquid`. The lists have templates of the package, which `index.liquid`, `category.liquid`, `search.liquid` and `links.liquid` replace.
 
 ### `classic`, `banner` and `bestiary`
 
@@ -264,7 +271,7 @@ The same check as a command, from `@sdxc/wiki/commands`.
 
 ### `createAddresses(options: AddressesOptions): Addresses`
 
-Builds links to the wiki from elsewhere in your app, with `home(language)` and `page(slug, language)`.
+Builds links to the wiki from elsewhere in your app, with `home(language)`, `page(slug, language)`, `index(language)`, `category(name, language)`, `search(language)`, `links(slug, language)` and `random(language)`.
 
 ### Errors
 
@@ -443,8 +450,8 @@ let theme = classic(
 );
 ```
 
-- **Variables:** `wiki`, `page`, `siblings`, `contents`, `languages`, `available`, `language`, `language_name` and `screen`.
-- **Elements:** `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />`, `<wiki-spoilers />` and, in the layout, `<wiki-screen />`.
+- **Variables:** `wiki`, `page`, `list`, `siblings`, `contents`, `languages`, `available`, `language`, `language_name` and `screen`.
+- **Elements:** `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />`, `<wiki-nav-boxes />`, `<wiki-spoilers />`, `<wiki-reading />` and, in the layout, `<wiki-screen />`.
 - **Text of the interface:** `{{ "page.contents" | t }}`, in the reader's language.
 - Reading a variable that does not exist is an error, so a typo is noticed.
 
@@ -473,9 +480,62 @@ export const TAGS: Record<string, WikiTag> = {
 
 Pass it as the `tags` option, and a page writes `<recording src="/sounds/osprey.mp3" />`. A tag with the name of one of the package's replaces it.
 
-## Pattern: Add a search page
+## Pattern: Describe a category
 
-The source also answers questions the wiki has no screen for, such as a search. Ask it from a route of your own.
+A category exists as soon as a page names it. To give it a text and a title in each language, write a page at `-/category/<name>`, with the name the other pages use.
+
+```text
+wiki/content/
+  -/category/Raptors.md
+  es/-/category/Raptors.md
+```
+
+The Spanish one starts with its title:
+
+```md
+---
+title: Rapaces
+---
+
+Las aves que cazan con las garras.
+```
+
+The text goes above the category's pages, and its title is used wherever the wiki names the category.
+
+## Pattern: Link pages that belong together
+
+List a category inside a page, as a table of what its infoboxes say. Each column is the `id` of a row, and a row without one takes it from its label. A page with none of those rows is left out.
+
+```md
+<sortable>
+
+<page-list category="Raptors" columns={["wingspan-cm", "eats"]} />
+
+</sortable>
+```
+
+To end every page of a category with the same box, configure it once. `groups` are categories too, and each makes a row of the pages it shares.
+
+```typescript
+import { Wiki } from "@sdxc/wiki";
+import { en } from "@sdxc/wiki/localization";
+
+import { render } from "./document.js";
+import { source } from "./source.js";
+
+export let wiki = new Wiki({
+	name: "Birds of the coast",
+	base: "/wiki",
+	language: en,
+	source,
+	navBoxes: { Raptors: { groups: ["Coast", "Mountains"] } },
+	render,
+});
+```
+
+## Pattern: Search from your own page
+
+The wiki has its own search. To show results somewhere else in your app, ask the source.
 
 ```typescript
 import { createRouter } from "@remix-run/fetch-router";

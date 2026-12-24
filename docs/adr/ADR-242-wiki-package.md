@@ -366,10 +366,12 @@ control what is inside `<body>`.
 | `category.liquid`  | A category                        |
 | `index.liquid`     | Every page in order               |
 | `search.liquid`    | Search results                    |
+| `links.liquid`     | What links to a page              |
 | `not-found.liquid` | A missing page, with similar ones |
 
-- **Fallback:** a page with `template: boss` uses `article.boss.liquid`, then `article.liquid`. A theme always has
-  every template, so an app's files replace only the ones they name.
+- **Fallback:** a page with `template: boss` uses `article.boss.liquid`, then `article.liquid`. An app's files
+  replace only the ones they name. The package draws the lists of a theme that has no template for them, so a
+  theme written before a list existed still shows it.
 - **Tools:** history, compare, recent changes and the editor use the layout and colors of the theme, and
   their insides are fixed, so a theme cannot break editing.
 - **Three levels:** settings (colors, fonts, logo, width) set CSS custom properties, templates replace
@@ -380,8 +382,8 @@ control what is inside `<body>`.
   and the text in three columns). All have a phone layout and light and dark colors, and are written in Liquid,
   so they exercise what themes are given. `defineTheme(files)` makes another one.
 - **What a template is given:** `wiki` (with its `menu`), `page` (with `color`, `image` and the highlighted `facts`),
-  `siblings`, `languages`, and the elements `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />` and
-  `<wiki-spoilers />`, which the package draws. They take no attributes.
+  `list`, `siblings`, `languages`, and the elements `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />`,
+  `<wiki-nav-boxes />`, `<wiki-spoilers />` and `<wiki-reading />`, which the package draws. They take no attributes.
 - **Articles are never evaluated as Liquid.** They are Markdown, which uses `{% %}` for its own tags.
 - **Reading settings:** light, dark or the system's, and standard or wide pages. Like spoilers, they are kept in
   `localStorage` and applied in the browser before the first paint, so the cached page is the same for everyone.
