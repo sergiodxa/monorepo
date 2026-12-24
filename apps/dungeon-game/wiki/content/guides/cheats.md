@@ -1,0 +1,42 @@
+---
+title: Cheats
+aliases:
+  - Cheat
+  - Cheat code
+---
+
+There is a code for the title screen. When you enter it, the pause menu gets a new part called {{name cheats.title}}, and it stays there on that browser.
+
+<spoiler title="The code">
+
+↑ ↑ ↓ ↓ ← → ← → B A
+
+- **Keyboard:** the arrows, and the B and A keys.
+- **Gamepad:** the D-pad, and then Circle and Cross.
+- **Touch:** swipe in each direction, and tap twice at the end.
+
+</spoiler>
+
+## Just for looks
+
+**{{name cheats.heads}}** and **{{name cheats.greens}}** only change what you see. Any game can use them, and nothing is noted down.
+
+## The ones that change the game
+
+- **{{name cheats.lasting.life}}** heals you all the time, and **{{name cheats.lasting.mana}}** never runs out.
+- **{{name cheats.lasting.rare}}**, with all they leave: see [[Finding loot]].
+- Coins and crystals.
+- **{{name cheats.floor.title}}**, whichever you want.
+- Raise your [[Attributes]] and your [[Levels|level]].
+- Learn any spell, with the level you choose: see [[Casting spells]].
+- Change your god, the only way to do it in a game that has begun.
+
+Going to a floor and changing god wait until you register at [[The Guild]].
+
+<notice kind="warning" title="They leave a mark">
+
+The first of these you use asks you to confirm, and **marks that game for good** as one with cheats, even if you turn it off later. The journal says so. A new game begins without the mark.
+
+</notice>
+
+A character with one life can only use the ones for looks: see [[Ways to play]].

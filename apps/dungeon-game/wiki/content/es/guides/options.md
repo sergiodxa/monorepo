@@ -1,0 +1,42 @@
+---
+title: Opciones
+aliases:
+  - Ajustes
+  - Pantalla completa
+  - Sonido
+  - Idioma
+---
+
+Se abren desde el título o desde el menú de pausa. Se guardan aparte de tu partida, así que una nueva no las cambia.
+
+| Opción                      | Qué hace                                                                                                                               |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| {{name options.volume}}     | El volumen de los golpes, los pasos y los avisos. En cero no hay ninguno                                                               |
+| {{name options.music}}      | El volumen de la música                                                                                                                |
+| {{name options.vibration}}  | El mando vibra cuando te hieren y con cada [[Bloqueo a tiempo\|bloqueo a tiempo]]. Solo ves esta opción con un mando que pueda hacerlo |
+| {{name options.language}}   | Español o inglés. Hasta que elegís, el juego sigue a tu navegador                                                                      |
+| {{name options.fullScreen}} | Esconde el resto del navegador                                                                                                         |
+
+La lista de botones está en [[Controles]].
+
+## Si no hay sonido
+
+El navegador deja en silencio todas las páginas hasta que las tocás. Apretá una tecla, hacé clic o tocá la pantalla, y empieza el sonido. Vale la pena: cada enemigo avisa también con un sonido, y eso ayuda en la oscuridad de [[Las cuevas]].
+
+## Pantalla completa
+
+El navegador puede pedirte Enter o un clic para hacerlo. Para salir, elegí la opción otra vez o apretá Esc. En algunos navegadores hay que mantener Esc, porque el juego usa esa tecla para la pausa.
+
+## En un iPhone
+
+Safari no puede llenar la pantalla con una página, pero desde la pantalla de inicio sí:
+
+1. {{name install.share}}
+2. {{name install.add}}
+3. {{name install.open}}
+
+El juego de la pantalla de inicio empieza una partida propia. La que tenías queda en Safari: mirá [[Guardado y versiones]].
+
+## Menos movimiento
+
+Si tu sistema está configurado para reducir el movimiento, el juego lo respeta: el título se queda quieto, la pantalla no tiembla ni se congela con los golpes, y los efectos alrededor de tu personaje giran menos. En el juego no hay una opción para eso.

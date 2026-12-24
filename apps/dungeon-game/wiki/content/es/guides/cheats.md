@@ -1,0 +1,42 @@
+---
+title: Trucos
+aliases:
+  - Truco
+  - Código de trucos
+---
+
+Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa tiene una parte nueva que se llama {{name cheats.title}}, y se queda ahí en ese navegador.
+
+<spoiler title="El código">
+
+↑ ↑ ↓ ↓ ← → ← → B A
+
+- **Teclado:** las flechas, y las teclas B y A.
+- **Mando:** la cruceta, y después círculo y cruz.
+- **Pantalla táctil:** deslizá el dedo en cada dirección, y tocá dos veces al final.
+
+</spoiler>
+
+## Solo para mirar
+
+**{{name cheats.heads}}** y **{{name cheats.greens}}** solo cambian lo que ves. Cualquier partida los puede usar, y no queda anotado en ningún lado.
+
+## Los que cambian el juego
+
+- **{{name cheats.lasting.life}}** te cura todo el tiempo, y **{{name cheats.lasting.mana}}** no se acaba nunca.
+- **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
+- Monedas y cristales.
+- **{{name cheats.floor.title}}**, el que quieras.
+- Subir tus [[Atributos|atributos]] y tu [[Niveles|nivel]].
+- Aprender cualquier hechizo, con el nivel que elijas: mirá [[Lanzar hechizos]].
+- Cambiar de dios, la única manera de hacerlo en una partida empezada.
+
+Para ir a un piso y para cambiar de dios primero tenés que anotarte en [[El Gremio]].
+
+<notice kind="warning" title="Dejan una marca">
+
+El primero de estos que usás te pide que lo confirmes, y **marca esa partida para siempre** como una con trucos, aunque después lo apagues. El diario lo dice. Una partida nueva empieza sin la marca.
+
+</notice>
+
+Un personaje con una sola vida solo puede usar los que son para mirar: mirá [[Modos de juego]].

@@ -1,0 +1,52 @@
+---
+title: Your first day
+aliases:
+  - First steps
+  - Getting started
+icon: /images/items/tyr.png
+---
+
+From the church to your own bed, step by step.
+
+## 1. Choose a god
+
+You wake up in [[The church]] with leather armor and empty hands. Walk up to the altars at the sides and read as many as you like: nothing happens until you kneel. You choose once for the whole game, and your god gives you your first weapon or spells.
+
+If you do not know which one, take [[Týr]] or [[Athena]]. Both give you a shield, and a shield forgives a lot. The rest are in [[Choosing a god]].
+
+## 2. Register at the Guild
+
+[[The Guild]] is the large house beside the entrance of the dungeon, to the right. The way down stays closed until you go in. There you get a bag, {{fight.BELT.start}} [[Potion|potions]] and your first [[Jobs and favors|job]], already taken. Read what it asks for.
+
+## 3. Go down to floor 1
+
+The game shows you each button the first time you need it, and [[Controls]] has them all. Until the hits come by themselves:
+
+- **Walk.** Running brings everybody. See [[Surprise attacks]].
+- **Look into a room** before you go in, and fight by the door.
+- **Wait for the warning.** Every enemy shows its attack before it lands. Block it or [[Rolling|roll]], and then hit.
+- **Watch your [[Stamina]].** Keep enough for one more roll.
+- **Search.** Each enemy leaves a crystal, and there may be a chest.
+
+You fall with {{fight.WOUNDS}} [[Wounds|wounds]]. With two and no potions, turn back.
+
+## 4. Come back
+
+Nothing you found is yours until you are out. Go back up the stairs, or look for the ones down: a strong enemy guards them, and beside them there is a passage to the entrance. The first time you do not have to clear the floor. Coming back with half a bag is a good day.
+
+## 5. Sell and pray
+
+1. **The Guild:** sell your crystals, and hand in the job if you finished it.
+2. **[[Bruno's smithy]]:** mend what you wear.
+3. **[[Nina's shop]]:** fill your belt with potions.
+4. **[[The bank]]:** leave the coins you have left.
+5. **Your [[Home]]:** pray at the statue. What you learned does not count until you do, and [[Falling|falling]] before that loses it.
+6. **Your bed:** sleep. It treats every wound, and the next morning there are new enemies, chests and jobs.
+
+## If it went badly
+
+If you fell, somebody brought you home and your bag is where you left it. Go back for it soon: see [[Falling]]. If you have no coins for a potion, the church has some for you, and if you have no weapon, Bruno gives you a used sword.
+
+## What comes next
+
+Repeat floor 1 until it feels easy and then try floor 2. [[Making money]] and [[Getting ready for each stratum]] help from there.
