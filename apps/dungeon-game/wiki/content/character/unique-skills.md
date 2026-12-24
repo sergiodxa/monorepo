@@ -3,6 +3,7 @@ title: Unique skills
 aliases:
   - Unique skill
 icon: /images/items/grimoire-lightning.png
+spoiler: true
 ---
 
 <notice kind="warning" title="Spoilers">

@@ -3,6 +3,7 @@ title: Habilidades únicas
 aliases:
   - Habilidad única
 icon: /images/items/grimoire-lightning.png
+spoiler: true
 ---
 
 <notice kind="warning" title="Spoilers">
