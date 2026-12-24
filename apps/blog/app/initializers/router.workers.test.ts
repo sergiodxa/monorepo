@@ -279,3 +279,30 @@ describe("cross-origin protection", () => {
 		},
 	);
 });
+
+describe("request bodies", () => {
+	/** Declares a body of this size, which the limit reads before anything else does. */
+	function declare(path: string, bytes: number) {
+		return fetchPath(path, {
+			method: "POST",
+			headers: { "content-type": "text/plain", "content-length": String(bytes) },
+			body: "a",
+		});
+	}
+
+	test("may be as large as an image on the forms that take one, and there alone", async () => {
+		let form = routes.cms.storyCover.href({ id: "1" });
+		let imageBytes = 10 * 1024 * 1024;
+
+		expect((await declare(form, imageBytes)).status).not.toBe(413);
+		expect((await declare(form, 2 * imageBytes)).status).toBe(413);
+		expect((await declare(routes.webmention.href(), imageBytes)).status).toBe(413);
+	});
+
+	test("are small where the identity provider sends its notices", async () => {
+		let path = routes.securityEvents.href();
+
+		expect((await declare(path, 16 * 1024)).status).not.toBe(413);
+		expect((await declare(path, 16 * 1024 + 1)).status).toBe(413);
+	});
+});

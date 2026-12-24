@@ -17,6 +17,7 @@ import { database } from "@sdxc/database-middleware";
 import getClientIP from "@sdxc/get-client-ip/middleware";
 import { Honeypot } from "@sdxc/honeypot";
 import { honeypot } from "@sdxc/honeypot/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { redirect } from "@sdxc/http/response";
 import { jobEnqueuer } from "@sdxc/jobs/router";
@@ -39,6 +40,7 @@ import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
+import { createMatcher } from "remix/route-pattern/match";
 import { createRouter } from "remix/router";
 
 import access from "~/app/http/middleware/access";
@@ -71,6 +73,7 @@ import { logger } from "~/app/initializers/logger";
 import { mail } from "~/app/initializers/mail";
 import { jobQueue } from "~/app/initializers/queue";
 import registry from "~/app/models";
+import { MAX_IMAGE_BYTES } from "~/app/models/story-images";
 import { PROFILE } from "~/config/profile";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import { securityTxtEntry } from "~/config/security-txt";
@@ -85,6 +88,25 @@ declare module "@remix-run/fetch-router" {
 	interface RouterTypes {
 		context: AppContext;
 	}
+}
+
+/** Room for the longest chapter the CMS saves, with every accent in it percent-encoded. */
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/** The largest image the CMS takes, with room for its form's other fields and framing. */
+const MAX_IMAGE_FORM_BYTES = MAX_IMAGE_BYTES + 1024 * 1024;
+
+/** Enough for any signed notice, which names one person and one event. */
+const MAX_NOTICE_BYTES = 16 * 1024;
+
+/** The CMS forms that carry an image. */
+const IMAGE_FORMS = [routes.cms.storyCover, routes.cms.characterImage, routes.cms.chapterImage].map(
+	(route) => createMatcher(route.pattern),
+);
+
+/** How large a body may be: more on the forms that carry an image than anywhere else. */
+function maxBodyBytes(ctx: RequestContext): number {
+	return IMAGE_FORMS.some((form) => form.match(ctx.url)) ? MAX_IMAGE_FORM_BYTES : MAX_BODY_BYTES;
 }
 
 /**
@@ -249,6 +271,7 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 			 */
 			cop({ insecureBypassPatterns: [...MACHINE_PATHS] }),
 			htmlOnly(session),
+			bodyLimit({ maxBytes: maxBodyBytes }),
 			formData(),
 			methodOverride(),
 			htmlOnly(redirects),
@@ -621,7 +644,10 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 	);
 	router.map(
 		routes.securityEvents,
-		lazy(() => import("~/app/http/controllers/security-events")),
+		lazy(
+			() => import("~/app/http/controllers/security-events"),
+			[bodyLimit({ maxBytes: MAX_NOTICE_BYTES })],
+		),
 	);
 	router.map(
 		routes.auth.login,
