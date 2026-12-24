@@ -32,7 +32,9 @@ export default {
 		new: "New game",
 		options: "Options",
 		silent: "Press a key or click to turn the sound on",
-		updated: "The game was updated since you last played",
+		updated: "Game updated",
+		behind: "There is a new version",
+		update: "Update",
 		version: "Version {$name}",
 		silentTouch: "Tap the screen to turn the sound on",
 		erase: "Start a new game?",
@@ -89,6 +91,7 @@ export default {
 		artisans: "Talk to the artisans",
 	},
 	notices: {
+		update: "There is a new version of the game. You can update from the title screen.",
 		slept: "You slept. Day {$day}.",
 		unmoved: "{$god} has nothing new to write. Fight, then come back.",
 		godless: "There is nothing new to write. You can choose a god in the church.",

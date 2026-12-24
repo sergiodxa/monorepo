@@ -111,3 +111,14 @@ export function holdStill(signal: AbortSignal): void {
 		});
 	}
 }
+
+/**
+ * Loads the page again from the server, code included. It follows a link marked for the browser itself,
+ * since the runtime answers every other way of reloading by only swapping the document's content.
+ */
+export function loadAgain(): void {
+	let link = document.createElement("a");
+	link.href = location.href;
+	link.setAttribute("data-rmx-document", "");
+	link.click();
+}

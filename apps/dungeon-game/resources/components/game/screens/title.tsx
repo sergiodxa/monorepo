@@ -11,6 +11,7 @@ import type { Handle } from "remix/component";
 import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { loadAgain } from "~/app/services/play/page";
 import { TITLE_ID } from "~/app/services/play/screen";
 
 import { Question } from "../game-dialog";
@@ -46,6 +47,7 @@ export function TitleView(handle: Handle<ScreenProps>) {
 					silent={newsOf(play)}
 					version={version.name}
 					isUpdated={version.isNews(playthrough.hasSave)}
+					isBehind={version.isBehind}
 					isTouch={device === "touch"}
 					muted={settings.isSilenced}
 				/>
@@ -69,6 +71,7 @@ export const TITLE_SCREEN: Screen = {
 	isFirst: true,
 	intents: {
 		continue: ({ entrance }) => entrance.enter(),
+		update: () => loadAgain(),
 		new: async ({ entrance, screens }) => {
 			if (!(await entrance.prepare())) return;
 			screens.close(ERASE_ID);

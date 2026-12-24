@@ -9,6 +9,7 @@
 import type { I18n } from "@sdxc/i18n";
 import type { Handle, RemixNode } from "remix/component";
 
+import { iife } from "@sdxc/iife";
 import { isFailure, unwrap, wrap } from "@sdxc/result";
 import { css, on, ref } from "remix/component";
 
@@ -26,7 +27,10 @@ import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "~/resources/art/
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
 import { INK } from "./panel";
-import { px } from "./pixel-icon";
+import { PixelIcon, px } from "./pixel-icon";
+
+/** The spark beside what is new. */
+const SPARK = ["...g...", "...g...", "..gwg..", "ggwwwgg", "..gwg..", "...g...", "...g..."];
 
 /** Everything the screen is drawn with. */
 interface TitlePictures {
@@ -183,13 +187,13 @@ function Frame(handle: Handle<Frame.Props>) {
 
 namespace Quiet {
 	export interface Props {
-		/** Whether it goes over the menu and as wide as it, on a phone with little room under it. */
+		/** Whether it goes over the menu and as wide as it, when there is little room under it. */
 		isAbove?: boolean;
 		children: RemixNode;
 	}
 }
 
-/** The lines about an update or the sound being off, beside the menu so they never move it. */
+/** The line that says how to turn the sound on, beside the menu so it never moves it. */
 function Quiet(handle: Handle<Quiet.Props>) {
 	return () => (
 		<p
@@ -215,6 +219,44 @@ function Quiet(handle: Handle<Quiet.Props>) {
 	);
 }
 
+namespace News {
+	export interface Props {
+		children: RemixNode;
+	}
+}
+
+/** What is new in the game, in a window of its own in the sky, where it covers neither the logo nor the menu. */
+function News(handle: Handle<News.Props>) {
+	return () => (
+		<div
+			role="status"
+			mix={css({
+				position: "absolute",
+				insetInlineEnd: `calc(${SAFE.right} + ${px(6)})`,
+				insetBlockStart: `calc(${SAFE.top} + ${px(6)})`,
+			})}
+		>
+			<Frame>
+				<p
+					mix={css({
+						display: "flex",
+						alignItems: "center",
+						gap: px(5),
+						margin: "0",
+						paddingBlock: px(3),
+						paddingInline: px(6),
+						color: INK.gold,
+						whiteSpace: "nowrap",
+					})}
+				>
+					<PixelIcon grid={SPARK} palette={{ g: INK.gold, w: "#ffffff" }} />
+					{handle.props.children}
+				</p>
+			</Frame>
+		</div>
+	);
+}
+
 namespace TitleScreen {
 	export interface Props {
 		id: string;
@@ -233,6 +275,8 @@ namespace TitleScreen {
 		version: string | null;
 		/** Whether the game changed since the player last played. */
 		isUpdated: boolean;
+		/** Whether the server has a later build, which the menu then offers to load. */
+		isBehind: boolean;
 		/** Whether a finger plays, which needs a taller menu in a place of its own. */
 		isTouch: boolean;
 		/** Whether the player has the volume at zero. */
@@ -326,14 +370,23 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 	return () => {
 		if (figure !== handle.props.figure) handle.queueTask(refresh);
 		figure = handle.props.figure;
-		let { eraseId, hasSave, id, isTouch, isUpdated, muted, optionsId, silent, t, version } =
-			handle.props;
-		let news = [isUpdated ? t("title.updated") : null, silent].filter((line) => line !== null);
-		let lines = news.map((line) => (
-			<span key={line} mix={css({ display: "block" })}>
-				{line}
-			</span>
-		));
+		let {
+			eraseId,
+			hasSave,
+			id,
+			isBehind,
+			isTouch,
+			isUpdated,
+			muted,
+			optionsId,
+			silent,
+			t,
+			version,
+		} = handle.props;
+		let news = iife(() => {
+			if (isBehind) return t("title.behind");
+			return isUpdated ? t("title.updated") : null;
+		});
 		let choices = (
 			<Menu>
 				{hasSave ? (
@@ -352,6 +405,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 					{t("title.options")}
 					{muted === true ? <Muted label={t("options.muted")} /> : null}
 				</Choice>
+				{isBehind ? <Choice intent="update">{t("title.update")}</Choice> : null}
 			</Menu>
 		);
 		return (
@@ -416,7 +470,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 							})}
 						>
 							<Frame>{choices}</Frame>
-							<Quiet>{lines}</Quiet>
+							<Quiet isAbove={isBehind}>{silent}</Quiet>
 						</div>
 					)}
 				</div>
@@ -436,9 +490,10 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						})}
 					>
 						<Frame>{choices}</Frame>
-						<Quiet isAbove>{lines}</Quiet>
+						<Quiet isAbove>{silent}</Quiet>
 					</div>
 				) : null}
+				{news === null ? null : <News>{news}</News>}
 				{version === null ? null : (
 					<p
 						mix={css({

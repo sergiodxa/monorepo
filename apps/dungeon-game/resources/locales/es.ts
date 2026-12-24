@@ -31,7 +31,9 @@ export default {
 		new: "Nueva partida",
 		options: "Opciones",
 		silent: "Tocá una tecla o hacé clic para activar el sonido",
-		updated: "El juego se actualizó desde tu última partida",
+		updated: "Juego actualizado",
+		behind: "Hay una versión nueva",
+		update: "Actualizar",
 		version: "Versión {$name}",
 		silentTouch: "Tocá la pantalla para activar el sonido",
 		erase: "¿Empezar una partida nueva?",
@@ -88,6 +90,7 @@ export default {
 		artisans: "Hablar con los artesanos",
 	},
 	notices: {
+		update: "Hay una versión nueva del juego. Podés actualizar desde la pantalla de título.",
 		slept: "Dormiste. Día {$day}.",
 		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",
 		godless: "No hay nada nuevo para escribir. En la iglesia podés elegir un dios.",

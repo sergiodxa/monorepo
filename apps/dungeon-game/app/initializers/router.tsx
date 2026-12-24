@@ -86,6 +86,10 @@ export function createWebRouter() {
 		routes.itemPicture,
 		lazy(() => import("~/app/http/controllers/item-picture")),
 	);
+	router.map(
+		routes.version,
+		lazy(() => import("~/app/http/controllers/version")),
+	);
 
 	wiki.map(router);
 

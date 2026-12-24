@@ -12,6 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { ImportMap } from "remix/component/server";
 
+import { BUILD } from "~/app/initializers/build";
 import { SITE_DESCRIPTION, SITE_NAME } from "~/config/constants";
 
 import "@sdxc/ui/reset.css";
@@ -36,14 +37,17 @@ namespace DocumentLayout {
 	}
 }
 
-/** Renders the `<html>`, `<head>` and `<body>` shell around a page. */
+/**
+ * Renders the `<html>`, `<head>` and `<body>` shell around a page. The game reads which build it is from
+ * `data-version`, so it always compares the server's own name for it.
+ */
 export default function DocumentLayout(handle: Handle<DocumentLayout.Props>) {
 	return () => {
 		let { assets, children, description, hydrates = false, title } = handle.props;
 		let { script, stylesheets } = assets;
 
 		return (
-			<html lang="en" class="system">
+			<html lang="en" class="system" data-version={BUILD ?? undefined}>
 				<head>
 					<meta charSet="utf-8" data-rmx-key="charset" />
 					<meta

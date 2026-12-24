@@ -113,6 +113,8 @@ export class Play {
 	#calm = Number.POSITIVE_INFINITY;
 	/** Seconds played that no step has counted yet. */
 	#late = 0;
+	/** Whether the player is still to be told of a new version, which waits until they are out of danger. */
+	#hasUpdate = false;
 	/** Whether the button that closed a menu may still be down, which must not reach the game. */
 	#settling = false;
 
@@ -181,6 +183,10 @@ export class Play {
 		listen(this, signal);
 		await this.settings.read();
 		this.version.read();
+		this.version.watch(signal, () => {
+			this.#hasUpdate = true;
+			void this.update();
+		});
 		if (matchMedia(TOUCH_ONLY).matches) this.useDevice("touch");
 		await loadFont();
 		this.hasFont = true;
@@ -218,6 +224,7 @@ export class Play {
 			this.screens.openPressed(pressed);
 			this.#advance(controls, seconds);
 			this.screens.openCalled();
+			this.#tellUpdate();
 			this.effects.step(this.engine, seconds);
 			this.signs.step(seconds);
 			this.overlay.refresh(seconds);
@@ -225,6 +232,13 @@ export class Play {
 		this.#playMusic();
 		this.stage.refresh();
 		this.#draw(time);
+	}
+
+	/** Tells of a new version once, outside the dungeon and after whatever is being told. */
+	#tellUpdate(): void {
+		if (!this.#hasUpdate || this.engine.place === "floor" || this.notices.current !== null) return;
+		this.#hasUpdate = false;
+		this.notices.say(() => this.t("notices.update"));
 	}
 
 	/** Advances the rules by whole steps, and tells everyone what happened in them. */
