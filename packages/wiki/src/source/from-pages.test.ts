@@ -211,6 +211,36 @@ describe("pages.list", () => {
 		expect(second.cursor).toBeNull();
 	});
 
+	test("continues past spoilers with a cursor that does not name them", async () => {
+		let source = sourceOf(
+			page("a", { spoiler: true }),
+			page("b"),
+			page("c", { spoiler: true }),
+			page("d", { spoiler: true }),
+			page("e"),
+		);
+
+		let seen: string[] = [];
+		let cursors: string[] = [];
+		let cursor: string | undefined;
+		do {
+			let part = unwrap(await source.pages.list({ language: "en", limit: 1, cursor }));
+			seen.push(...shown(part));
+			cursor = part.cursor ?? undefined;
+			if (cursor !== undefined) cursors.push(cursor);
+		} while (cursor !== undefined);
+
+		expect(seen).toEqual(["en:a", "en:b", "en:c", "en:d", "en:e"]);
+		expect(cursors).toEqual(["~1", "b", "b~1", "b~2"]);
+	});
+
+	test("skips no page when a spoiler a cursor counted is gone", async () => {
+		let source = sourceOf(page("a"), page("b"), page("c"));
+
+		let part = unwrap(await source.pages.list({ language: "en", cursor: "a~2" }));
+		expect(shown(part)).toEqual(["en:b", "en:c"]);
+	});
+
 	test("ends with no cursor when the last page is full, and restarts on an unknown one", async () => {
 		let source = sourceOf(page("a"), page("b"));
 
@@ -351,6 +381,15 @@ describe("categories", () => {
 			{ name: "Bosses", count: 1 },
 			{ name: "Enemies", count: 2 },
 		]);
+	});
+
+	test("counts no spoiler, nor names a category that only has them", async () => {
+		let hiding = sourceOf(
+			page("lich", { categories: ["Enemies", "Endings"], spoiler: true }),
+			page("rat", { categories: ["Enemies"] }),
+		);
+
+		expect(unwrap(await hiding.categories.list("en"))).toEqual([{ name: "Enemies", count: 1 }]);
 	});
 
 	test("lists the pages in all of them", async () => {

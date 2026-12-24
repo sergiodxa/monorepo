@@ -35,6 +35,9 @@ const DEFAULT_LIMIT = 50;
 /** Addresses under it describe the wiki's own screens, such as a category, and are not articles. */
 const TOOLS = "-/";
 
+/** A cursor whose part ended in spoilers. */
+const HIDDEN_CURSOR = /^(?<slug>.*)~(?<hidden>\d+)$/su;
+
 /** What a load may answer: the pages, or a result for one that can say why it failed. */
 export type LoadedPages = readonly Page[] | Result<readonly Page[], Error>;
 
@@ -269,7 +272,7 @@ function* namesIn(target: string): Generator<string> {
 }
 
 /** Two names are one when they differ only in case, spacing or how their accents are encoded. */
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
 	return name.normalize().trim().replace(/\s+/gu, " ").toLowerCase();
 }
 
@@ -291,10 +294,14 @@ function search(library: Library, query: string, language: string): SearchHit[] 
 		.map((each) => each.hit);
 }
 
-/** Every category the pages name, in the language's order, a page counting once in each. */
+/**
+ * Every category the pages name, in the language's order, a page counting once in each. Spoilers are not
+ * counted, so a category holding nothing else stays as hidden as its pages.
+ */
 function categoriesOf(pages: readonly Page[], language: string): CategorySummary[] {
 	let counts = new Map<string, number>();
 	for (let page of pages) {
+		if (page.spoiler) continue;
 		for (let name of new Set(page.categories)) counts.set(name, (counts.get(name) ?? 0) + 1);
 	}
 	let { compare } = new Intl.Collator(language);
@@ -309,10 +316,39 @@ function categoriesOf(pages: readonly Page[], language: string): CategorySummary
  */
 function cut<Item extends PageSummary>(items: Item[], options: ListOptions): List<Item> {
 	let limit = Math.max(1, Math.trunc(options.limit ?? DEFAULT_LIMIT));
-	let start = items.findIndex((item) => item.slug === options.cursor) + 1;
-	let part = items.slice(start, start + limit);
-	let more = start + limit < items.length;
-	return { items: part, cursor: more ? (part.at(-1)?.slug ?? null) : null };
+	let start = options.cursor === undefined ? 0 : positionOf(items, options.cursor);
+	let end = start + limit;
+	return {
+		items: items.slice(start, end),
+		cursor: end < items.length ? cursorAt(items, end) : null,
+	};
+}
+
+/**
+ * Readers see cursors in addresses, so a part ending in spoilers is named by the page before them and how
+ * many follow it, as `caves~2`; the page is empty when spoilers open the list.
+ */
+function cursorAt(items: readonly PageSummary[], end: number): string {
+	let shown = end;
+	while (items[shown - 1]?.spoiler) shown -= 1;
+	let slug = items[shown - 1]?.slug ?? "";
+	let hidden = end - shown;
+	return hidden === 0 ? slug : `${slug}~${hidden}`;
+}
+
+/** Where the list continues after a cursor, passing over spoilers only, however many it asks for. */
+function positionOf(items: readonly PageSummary[], cursor: string): number {
+	let exact = items.findIndex((item) => item.slug === cursor);
+	if (exact !== -1) return exact + 1;
+
+	let { slug, hidden } = HIDDEN_CURSOR.exec(cursor)?.groups ?? {};
+	if (slug === undefined) return 0;
+
+	let position = items.findIndex((item) => item.slug === slug) + 1;
+	if (position === 0 && slug !== "") return 0;
+	let last = position + Number(hidden);
+	while (position < last && items[position]?.spoiler) position += 1;
+	return position;
 }
 
 /** What lists show of a page. */

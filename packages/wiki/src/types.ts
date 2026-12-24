@@ -90,7 +90,7 @@ export interface SearchHit extends PageSummary {
 	excerpt: string;
 }
 
-/** A category and how many pages it holds. */
+/** A category and how many pages it holds, those marked as spoilers left out. */
 export interface CategorySummary {
 	name: string;
 	count: number;
