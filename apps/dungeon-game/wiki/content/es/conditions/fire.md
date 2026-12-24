@@ -1,0 +1,23 @@
+---
+title: Fuego
+aliases:
+  - Quemadura
+---
+
+Lo que se prende fuego sigue perdiendo algo cada segundo después del golpe, hasta que se apaga.
+
+## En vos
+
+El fuego se come tu [[Armadura|armadura]]: el {{percent fight.SCORCH}} de su estado por segundo. No te hiere, pero una armadura rota no frena nada. Rodá para salir de todo lo que queme y fijate cómo está tu equipo.
+
+## En tus enemigos
+
+El fuego pasa la armadura y les saca vida de a poco: {{fight.KAGUTSUCHI.life}} de una herida por segundo, y el {{percent fight.KAGUTSUCHI.armor}} de su armadura, más si tenés magia. Los jefes sienten la quinta parte.
+
+## Cómo prender fuego
+
+- Con hechizos de fuego desde el nivel 5: [[Bola de fuego]], [[Muro de llamas]] y [[Meteoro]].
+- Con una pieza de equipo que tenga la propiedad fuego. Mirá [[Propiedades]].
+- Con la bendición de [[Kagutsuchi]]: tus ataques cargados queman, y el fuego salta a los enemigos cercanos.
+
+Un efecto nunca dura más de {{weapons.AILMENTS.most}} segundos, y otro golpe no le suma tiempo: cuenta el más largo de los dos. Salir de la mazmorra lo apaga.

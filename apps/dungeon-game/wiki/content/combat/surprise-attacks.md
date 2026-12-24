@@ -1,0 +1,26 @@
+---
+title: Surprise attacks
+aliases:
+  - Stealth
+  - Noise
+---
+
+An enemy that has not noticed you cannot defend itself. No [[Armor]] stops the first hit you land on it, so it always wounds.
+
+## Who notices you
+
+Enemies see in front of them and to the sides, but not behind. They also hear everything within a distance that depends on what you do.
+
+{{table noise}}
+
+The moment one notices you, it warns everyone in the room.
+
+## How to do it
+
+- Walk. Never run in a room you have not cleared.
+- Come from behind, or from behind a pillar.
+- Take off heavy armor if you like to fight this way. Two heavy pieces more than double the noise of your steps.
+- Open with your strongest hit. A charged attack or a heavy hit is worth more here than anywhere else.
+- A [[Bow]] is quiet, so it can start the fight from far away.
+
+[[Neith]] is the goddess of this way of fighting. With her blessing the first hit is at least {{percent fight.NEITH.power.base}} stronger, and grows with your dexterity.

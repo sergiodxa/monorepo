@@ -1,0 +1,24 @@
+---
+title: Lentitud
+aliases:
+  - Lento
+---
+
+Quien queda lento se mueve {{loss weapons.AILMENTS.slow}} más despacio hasta que se le pasa.
+
+## En vos
+
+Caminás y corrés más despacio. Tus golpes y tus volteretas siguen igual de rápidos, así que [[Rodar|rodar]] es la mejor salida. Te lo hacen las telarañas, el hielo y los golpes fríos de [[El inframundo helado]].
+
+El agua de [[Las ruinas inundadas]] te frena a su manera: solo mientras estás parado en ella, y también a tus enemigos.
+
+## En tus enemigos
+
+Caminan más despacio, tardan más en atacar y más en recuperarse, así que cada oportunidad es más larga. Es el efecto más útil contra enemigos rápidos que vienen en grupo.
+
+## Cómo frenarlos
+
+- Con hechizos de hielo desde el nivel 5: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]].
+- Con una pieza de equipo que tenga la propiedad lentitud. Mirá [[Propiedades]].
+
+Dura {{weapons.AILMENTS.most}} segundos como mucho.

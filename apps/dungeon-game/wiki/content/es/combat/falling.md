@@ -1,0 +1,31 @@
+---
+title: Caer
+aliases:
+  - Muerte
+  - Rescate
+icon: /images/items/lost-bag.png
+---
+
+La tercera [[Heridas|herida]] termina el viaje. Alguien de [[El Gremio]] te lleva a tu casa, y te despertás en tu cama a la mañana siguiente.
+
+## Qué perdés
+
+- Toda la experiencia que no habías escrito en tu estatua.
+- Tu bolsa, con sus cosas, cristales y monedas. Queda donde caíste.
+- Monedas por el rescate. Cuanto más abajo caíste, más cuesta: mirá [[Precios por piso]]. Sale de tus ahorros, y lo que falte queda como una deuda que el Gremio cobra de tus cristales.
+
+Lo que llevás puesto, y lo que dejaste en tu cofre o en [[El banco]], sigue siendo tuyo.
+
+## Volver por tu bolsa
+
+El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los cristales, después las monedas y después las cosas, de a una. En el primer piso queda el {{percent fight.BAG_LOSS.kept}} después de un día, y las bolsas más profundas duran más. Algunas de las piezas que se llevan terminan a la venta en el pueblo, donde las podés comprar de nuevo.
+
+## Antes de bajar
+
+- Rezá en tu estatua. Lo que ya está escrito no se pierde.
+- Dejá en el cofre lo que te dolería perder.
+- Llevá una piedra de retorno en el [[Cinturón|cinturón]]. Media bolsa en casa vale más que una llena allá abajo.
+
+## Una sola vida
+
+Cuando empezás una partida podés elegir tener una sola vida. En ese caso, caer la termina para siempre. El próximo personaje en la misma mazmorra puede encontrar tu tumba, con una de tus piezas adentro.

@@ -1,0 +1,22 @@
+---
+title: Aturdimiento
+aliases:
+  - Aturdido
+---
+
+Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento para pegarle.
+
+## Cómo aturdir
+
+- Con un [[Bloqueo a tiempo]]: {{fight.PARRY.stun}} segundos.
+- Con un [[Martillo]], que aturde con cada golpe.
+- Con hechizos de rayo desde el nivel 5: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
+- Rompiendo un escudo: {{fight.SHIELD_BEARER.broken}} segundos.
+- Dejando que un enemigo que embiste se dé contra una pared. Su página dice cuánto se queda ahí.
+- Con una pieza de equipo que tenga la propiedad aturdimiento. Mirá [[Propiedades]].
+
+Un enemigo que ya está atacando, con una armadura que frena tu golpe, no se inmuta por un aturdimiento corto, así que esperá su pausa.
+
+## En vos
+
+Cada golpe que recibís te deja sin control por {{fight.HURT.stagger}} segundos. Si te rompe la guardia, son {{fight.HURT.broken}}.

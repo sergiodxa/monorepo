@@ -1,0 +1,23 @@
+---
+title: Veneno
+aliases:
+  - Envenenado
+---
+
+El veneno hace cosas distintas en vos y en tus enemigos, y es malo para los dos.
+
+## En vos
+
+Te saca [[Aguante|aguante]]. La mordida de un enemigo saca {{weapons.AILMENTS.poison.stamina}} puntos por segundo. Las esporas de [[El bosque enterrado]] sacan hasta {{world.RULES.poison.drain}}, y siguen {{world.RULES.poison.time}} segundos después de que salís de ellas. Si te alcanzan dos venenos, solo cuenta el más fuerte.
+
+El veneno nunca te hiere por sí solo. Te deja sin voltereta en el peor momento, así que alejate, bajá la guardia y esperá.
+
+## En tus enemigos
+
+Pasa la armadura y saca {{weapons.AILMENTS.poison.life}} de una herida por segundo. Es la mejor respuesta a una armadura gruesa. Los jefes sienten la quinta parte.
+
+## Cómo envenenar
+
+Con una pieza de equipo que tenga la propiedad veneno. Mirá [[Propiedades]].
+
+Dura {{weapons.AILMENTS.most}} segundos como mucho, y salir de la mazmorra te cura.

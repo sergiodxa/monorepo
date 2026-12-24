@@ -1,0 +1,24 @@
+---
+title: Slowness
+aliases:
+  - Slowed
+---
+
+Whoever is slowed moves {{loss weapons.AILMENTS.slow}} slower until it passes.
+
+## On you
+
+You walk and run slower. Your hits and your rolls keep their speed, so a [[Rolling|roll]] is the best way out. Webs, ice and the cold hits of [[The frozen underworld]] do this to you.
+
+The water of [[The flooded ruins]] slows you in its own way: only while you stand in it, and your enemies too.
+
+## On your enemies
+
+They walk slower, take longer to attack and longer to recover, so every opening is larger. It is the most useful effect against fast enemies that come in groups.
+
+## How to slow
+
+- With ice spells once they reach level 5: [[Shard]], [[Blizzard]] and [[Ice Prison]].
+- With a piece of equipment that has the slowness property. See [[Properties]].
+
+It lasts {{weapons.AILMENTS.most}} seconds at most.
