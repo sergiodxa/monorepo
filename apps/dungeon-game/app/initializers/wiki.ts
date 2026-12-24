@@ -25,6 +25,10 @@ const MENU = [
 	"character/levels",
 	"places/floors",
 	"town/town",
+	"town/people",
+	"story/story",
+	"guides/first-day",
+	"guides/updates",
 ];
 
 /** The wiki the router maps. */

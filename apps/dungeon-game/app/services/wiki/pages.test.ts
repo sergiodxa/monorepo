@@ -40,7 +40,7 @@ function linksOf(page: Page): string[] {
 	return [
 		...cards.flatMap((list) => JSON.parse(list) as string[]),
 		...[page.body, ...rowsOf(page).map(({ value }) => String(value))].flatMap((text) =>
-			Array.from(text.matchAll(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g), (match) => match[1]!),
+			Array.from(text.matchAll(/\[\[([^\]|\\]+)(?:\\?\|[^\]]+)?\]\]/g), (match) => match[1]!),
 		),
 	];
 }
@@ -99,6 +99,24 @@ test("every weapon, spell and god of the game has a page", () => {
 	];
 	for (let slug of slugs) expect([...CATALOG.keys()]).toContain(slug);
 	for (let slug of slugs) expect(pageAt(slug, "es"), slug).toBeDefined();
+});
+
+test("everybody with a name and every named piece of the game has a page", () => {
+	let titles = new Set(PAGES.filter(({ language }) => language === "es").map(({ title }) => title));
+	let { economy, items, people, story, trade } = WORDS.es.game;
+	let keepers = [...Object.values(trade.keepers), ...Object.values(economy.keepers)];
+	let names = [...Object.values(people), ...keepers].map(({ name }) => name);
+	for (let name of [...names, story.name, ...Object.values(items.uniques)]) {
+		expect(titles, name).toContain(name);
+	}
+});
+
+test("every fragment and every secret of the Guild is told in the wiki", () => {
+	let { fragments, truths } = WORDS.es.game.story;
+	let told = pageAt("story/fragments", "es").body;
+	let secrets = pageAt("story/guild-secrets", "es").body;
+	for (let [id, { text }] of Object.entries(fragments)) expect(told, id).toContain(text);
+	for (let [id, text] of Object.entries(truths)) expect(secrets, id).toContain(text);
 });
 
 test.each(LANGUAGES)("every skill is in the lists of the wiki in %s", (language) => {
