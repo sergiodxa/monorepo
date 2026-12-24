@@ -1,6 +1,6 @@
 /**
- * The one who went before: the character's own figure in the armor of a legend, scratched and patched,
- * with a torn cape and the weapon of their god. The breastplate and half the cape go with the second
+ * The one who went before: the character's own figure with long platinum hair, in a
+ * black robe lined in emerald, with the weapon of their god. The robe and half the cape go with the second
  * wound, while the weapon starts to shine.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -25,17 +25,17 @@ import { drawSip } from "../human";
 const LOOK: Look = {
 	...DEFAULT_LOOK,
 	hair: "long",
-	hairColor: "gray",
-	eyes: "blue",
-	skin: "tan",
-	cloth: "black",
+	hairColor: "blond",
+	eyes: "gray",
+	skin: "pale",
+	cloth: "green-silver",
 	paint: null,
 };
 
 /** What is worn in each phase of the fight. */
 const OUTFITS: ReadonlyArray<Outfit> = [
-	{ head: "orichalcum", body: "orichalcum", feet: "orichalcum" },
-	{ head: "orichalcum", body: "orichalcum", feet: "orichalcum" },
+	{ head: null, body: "orichalcum", feet: "orichalcum" },
+	{ head: null, body: "orichalcum", feet: "orichalcum" },
 	{ head: null, body: null, feet: "orichalcum" },
 ];
 
@@ -53,11 +53,15 @@ function framesOf(phase: number): HeroFrames {
 const CORNER: Point = [18, 14];
 const FEET: Point = [26, 38];
 
-/** A torn cape behind the shoulders. */
+/** The rows of the character that are their head, and the column of their neck. */
+const HEAD = { rows: 13, neck: 8 } as const;
+
+/** A torn cape behind the shoulders, black from behind and emerald where its lining shows. */
 function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: number): void {
 	let [x, y]: Point = [FEET[0], 29 + dip];
 	let wave = (frame % 2) + step;
 	let long = phase === 2 ? 5 : 9;
+	let [light, dark] = view === "up" ? ["x", "X"] : ["2", "3"];
 	if (view === "side") {
 		figure.draw(
 			flat(
@@ -69,7 +73,7 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 					[x - 4 - wave, y + long + 0.4],
 					[x - 1, y + long - 2],
 				],
-				"2",
+				light!,
 			),
 			flat(
 				[
@@ -78,7 +82,7 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 					[x - 5, y + long - 1],
 					[x - 1, y + long - 2],
 				],
-				"3",
+				dark!,
 			),
 		);
 		return;
@@ -93,7 +97,7 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 		[x - 9, y + long - 1 - wave],
 	];
 	figure.draw(
-		flat([[x - 6, y], [x + 6, y], ...hem], "2"),
+		flat([[x - 6, y], [x + 6, y], ...hem], light!),
 		flat(
 			[
 				[x + 2, y],
@@ -102,7 +106,7 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 				[x + 6, y + long - 3],
 				[x + 3, y + long],
 			],
-			"3",
+			dark!,
 		),
 	);
 	if (view === "up") {
@@ -114,14 +118,86 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 				],
 				0.6,
 				0.6,
-				"1",
+				"2",
 			),
 			pixels(["o", "o"], x + 1, y + long - 4),
 		);
 	}
 }
 
-/** The blade, long and gold at its guard, which shines in the last phase. */
+/** The length of the hair behind the shoulders, which swings with each step. */
+function drawHair(figure: Figure, { frame, step, view }: Moment, dip: number): void {
+	let [x, y]: Point = [CORNER[0] + HEAD.neck, CORNER[1] + HEAD.rows + dip];
+	let swing = (frame % 2) + step;
+	if (view === "side") {
+		figure.draw(
+			limb(
+				[
+					[x - 4, y - 3],
+					[x - 6, y + 4],
+					[x - 7 - swing, y + 9],
+				],
+				3,
+				1,
+				"hH",
+			),
+		);
+		return;
+	}
+	if (view === "up") {
+		figure.draw(
+			limb(
+				[
+					[x - 3.4, y - 2],
+					[x - 3.6, y + 9 + swing],
+				],
+				3,
+				1.4,
+				"h",
+			),
+			limb(
+				[
+					[x + 3.4, y - 2],
+					[x + 3.6, y + 10 - swing],
+				],
+				3,
+				1.4,
+				"h",
+			),
+			limb(
+				[
+					[x, y - 2],
+					[x, y + 11],
+				],
+				3.2,
+				1.2,
+				"h",
+			),
+		);
+		figure.mark(pixels(["hhhhhhhhhhh", "hhhhhhhhhhh"], x - 5, y - 6));
+		figure.mark(
+			pixels(["H", "H", "H", "H", "H", "H"], x - 2, y + 2),
+			pixels(["H", "H", "H", "H", "H"], x + 2, y + 1),
+		);
+		return;
+	}
+	for (let side of [-1, 1]) {
+		figure.draw(
+			limb(
+				[
+					[x + side * 6, y - 5],
+					[x + side * 8.4, y + 2],
+					[x + side * 8, y + 9],
+				],
+				2.4,
+				1,
+				"hH",
+			),
+		);
+	}
+}
+
+/** The blade, long and silver at its guard, which shines in the last phase. */
 function drawBlade(figure: Figure, hand: Point, angle: number, phase: number): void {
 	if (phase === 2) figure.mark(rod(hand, angle, 3, 19, 2.8, "8"));
 	figure.draw(rod(hand, angle, 3, 18, 1.4, phase === 2 ? "77" : "667"));
@@ -144,7 +220,7 @@ function drawSpear(figure: Figure, hand: Point, angle: number, shines: boolean):
 	figure.draw(rod(tip, angle + 90, -2.6, 2.6, 0.7, "45"));
 }
 
-/** A war hammer with a gold band around its head. */
+/** A war hammer with a silver band around its head. */
 function drawHammer(figure: Figure, hand: Point, angle: number, shines: boolean): void {
 	let top = reach(hand, angle, 14);
 	if (shines) figure.mark(rod(top, angle + 90, -8, 8, 5.4, "8"));
@@ -220,9 +296,6 @@ function drawRoll({ frame, phase, view }: Moment): Figure {
 /** The rows of the character without its shins, for one who kneels. */
 const KNEE = { from: 19, to: 22 } as const;
 
-/** The rows of the character that are their head, and the column of their neck. */
-const HEAD = { rows: 13, neck: 8 } as const;
-
 /** Writes the character and then their head over it, with the eyes shut for one who is hurt. */
 function stampBody(
 	figure: Figure,
@@ -249,9 +322,12 @@ function drawYield(moment: Moment): Figure {
 	);
 	let floor: Point = view === "side" ? [x + 19, 38] : [x - 1, 39];
 	drawWeapon(figure, floor, view === "side" ? 82 : 98, { ...moment, thrust: 0, phase: 0 });
-	if (view !== "up") drawCape(figure, { ...moment, phase: 2 }, 3);
+	let cape = { ...moment, phase: 2 };
+	if (view !== "up") drawCape(figure, cape, 3);
+	if (view !== "up") drawHair(figure, moment, 3);
 	stampBody(figure, grid, [x, y], { dip: 0, isShut: view !== "up", view });
-	if (view === "up") drawCape(figure, { ...moment, phase: 2 }, 3 - frame * 0.5);
+	if (view === "up") drawCape(figure, cape, 3 - frame * 0.5);
+	if (view === "up") drawHair(figure, moment, 3);
 	if (view === "side") drawArm(figure, [x + 8, y + 16], [x + 13, y + 19], moment.phase);
 	return figure;
 }
@@ -298,7 +374,7 @@ function drawShield(figure: Figure, [x, y]: Point, view: Moment["view"]): void {
 	figure.mark(pixels(["o.", ".o"], x + wide - 2, y - 5), pixels(["o"], x - wide, y));
 }
 
-/** An arm of the armor from the shoulder to a hand of its own, for the poses the character lacks. */
+/** An arm in the sleeve of the robe from the shoulder to a hand of its own, for the poses the character lacks. */
 function drawArm(figure: Figure, from: Point, to: Point, phase: number): void {
 	figure.draw(
 		limb([from, to], 1.6, 1.4, phase === 2 ? "aA" : "vV"),
@@ -365,14 +441,20 @@ function drawForerunner(given: Moment): Figure {
 	let blade = (): void => {
 		if (!isDrinking) drawWeapon(figure, hand, angle, moment);
 	};
-	if (view !== "up") drawCape(figure, moment, dip);
+	if (view !== "up") {
+		drawCape(figure, moment, dip);
+		drawHair(figure, moment, dip);
+	}
 	if (view === "up" || isRaised) blade();
 	if (view === "up" && !isBare) drawShield(figure, [x, y + 19 + dip], view);
 	let isShut = view !== "up" && (isHurt || isTired);
 	stampBody(figure, grid, [x, y], { dip, isShut, view });
 	if (phase < 2 && view !== "up")
 		figure.mark(pixels(["V..", ".o."], x + 5, y + 16 + dip), pixels(["o"], x + 12, y + 15 + dip));
-	if (view === "up") drawCape(figure, moment, dip);
+	if (view === "up") {
+		drawCape(figure, moment, dip);
+		drawHair(figure, moment, dip);
+	}
 	if (isRaised) {
 		let shoulder: Point = [x + { down: 2.5, side: 7, up: 13.5 }[view], y + 16 + dip];
 		drawArm(figure, shoulder, hand, phase);
@@ -401,20 +483,31 @@ function drawForerunner(given: Moment): Figure {
 /** The colors of the figure, its cape and its blade. */
 const PALETTE: Palette = {
 	...heroPalette(LOOK, OUTFITS[0]!),
-	b: "#686878",
-	a: "#444454",
-	A: "#30303c",
-	t: "#d8f4ff",
-	T: "#a87848",
-	u: "#e84858",
-	"1": "#e06070",
-	"2": "#a02840",
-	"3": "#601c34",
-	"4": "#ffe080",
-	"5": "#b07028",
+	l: "#fff8e4",
+	h: "#f0dcb0",
+	H: "#c8a078",
+	b: "#3c9c74",
+	a: "#24785a",
+	A: "#17503e",
+	u: "#5c5468",
+	v: "#3a3444",
+	V: "#25202e",
+	t: "#3cb484",
+	T: "#17503e",
+	z: "#3cb484",
+	Z: "#d8e0ec",
+	j: "#6c5c64",
+	k: "#443840",
+	K: "#2a2228",
+	x: "#3a3444",
+	X: "#25202e",
+	"2": "#24785a",
+	"3": "#17503e",
+	"4": "#d8e0ec",
+	"5": "#7c88a0",
 	"6": "#ffffff",
-	"7": "#b8d0f0",
-	"8": "#70b8f8",
+	"7": "#b8e8d0",
+	"8": "#58d8a0",
 };
 
 /** The one who went before, who is a single person and has one coat. */

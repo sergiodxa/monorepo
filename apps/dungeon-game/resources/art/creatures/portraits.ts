@@ -35,6 +35,10 @@ interface Sitter {
 	front: (figure: Figure, expression: Expression) => void;
 	/** The brow over the left eye, which gives the face its mood. */
 	brow: Grid;
+	/** The left eye open, for one who looks at others in their own way. */
+	eye?: Grid;
+	/** The mouth at rest, for one who smiles. */
+	mouth?: Grid;
 }
 
 /** The middle of the head. */
@@ -53,7 +57,11 @@ function pair(figure: Figure, grid: Grid, apart: number, y: number): void {
 }
 
 /** Draws the skin of a face with its ears, its nose, its eyes and its mouth. */
-function drawFace(figure: Figure, expression: Expression, brow: Grid): void {
+function drawFace(
+	figure: Figure,
+	expression: Expression,
+	{ brow, eye = EYES.open, mouth: closed = ["oooo", ".SS."] }: Sitter,
+): void {
 	let [x, y] = HEAD;
 	for (let side of [-1, 1]) figure.draw(ball(x + side * 11.4, y + 3, 2.6, 3.2, "sS"));
 	figure.draw(ball(x, y, 11.6, 11, "s"), ball(x, y + 3.4, 10.4, 9, "s"));
@@ -64,9 +72,9 @@ function drawFace(figure: Figure, expression: Expression, brow: Grid): void {
 		},
 		pixels(["ss", "SS"], x - 1, y + 5),
 	);
-	pair(figure, expression === "blinks" ? EYES.shut : EYES.open, 2, y + 1);
+	pair(figure, expression === "blinks" ? EYES.shut : eye, 2, y + 1);
 	pair(figure, brow, 1, y - 3);
-	let mouth = expression === "speaks" ? ["oooooo", ".orro.", "..oo.."] : ["oooo", ".SS."];
+	let mouth = expression === "speaks" ? ["oooooo", ".orro.", "..oo.."] : closed;
 	figure.mark(pixels(mouth, x - mouth[0]!.length / 2, y + 8));
 }
 
@@ -107,117 +115,82 @@ function crown(low: number, tones: string): Shape {
 const FORERUNNER: Sitter = {
 	palette: {
 		o: "#1d1626",
-		s: "#dca070",
-		S: "#a86848",
+		s: "#fbdcc8",
+		S: "#dc9c8c",
 		w: "#ffffff",
-		x: "#5898f0",
-		k: "#244890",
+		x: "#b4bec8",
+		k: "#586470",
 		r: "#a83848",
-		h: "#d0d4e0",
-		H: "#9098b0",
-		l: "#ffffff",
-		a: "#ffe898",
-		b: "#e0a038",
-		c: "#8c5424",
-		d: "#c03850",
-		e: "#701c38",
-		g: "#70b8f8",
+		p: "#f4b0a4",
+		h: "#f0dcb0",
+		H: "#c8a078",
+		l: "#fff8e4",
+		a: "#4c4654",
+		b: "#322c3a",
+		c: "#211c28",
+		d: "#2c9468",
+		e: "#175c44",
 	},
 	back: (figure) => {
 		figure.draw(
 			...locks(
 				[
-					[[17, 14], [9, 40], 6],
-					[[31, 14], [39, 40], 6],
-					[[14, 20], [13, 44], 5],
-					[[34, 20], [35, 44], 5],
+					[[17, 14], [6, 45], 7],
+					[[31, 14], [42, 45], 7],
+					[[13, 20], [11, 48], 6],
+					[[35, 20], [37, 48], 6],
 				],
 				"hH",
 			),
 		);
 	},
 	clothes: (figure) => {
-		figure.draw(
+		figure.draw(...shoulders(14, "abc"));
+		figure.mark(
 			flat(
 				[
-					[2, 48],
-					[6, 36],
-					[15, 35],
-					[15, 48],
+					[19, 36],
+					[29, 36],
+					[24, 48],
 				],
-				"d",
-			),
-			flat(
-				[
-					[46, 48],
-					[42, 36],
-					[33, 35],
-					[33, 48],
-				],
-				"e",
+				"w",
 			),
 		);
-		figure.draw(...shoulders(15, "abc"));
-		for (let side of [-1, 1]) figure.draw(ball(24 + side * 14, 42, 6.4, 5.4, "abc"));
-		figure.draw(
-			limb(
-				curve([
-					[16, 37],
-					[20, 41],
-					[24, 42.4],
-					[28, 41],
-					[32, 37],
-				]),
-				1.8,
-				1.8,
-				"ab",
-			),
-		);
-		figure.draw(ball(24, 44, 2.4, 2.4, "g"));
-		figure.mark(pixels(["o..", ".o.", ".oo", "..o"], 12, 41), pixels(["w"], 23, 42));
+		for (let side of [-1, 1]) {
+			figure.draw(
+				flat(
+					[
+						[24 + side * 4, 34],
+						[24 + side * 10, 37],
+						[24 + side * 8, 41],
+						[24 + side * 2, 48],
+						[24 + side * 1.4, 45],
+						[24 + side * 5, 38],
+					],
+					side < 0 ? "d" : "e",
+				),
+			);
+		}
+		figure.mark(pixels([".dd.", "odeo", ".de.", ".de.", "odeo", "odeo", "odeo"], 22, 39));
 	},
 	front: (figure) => {
+		figure.mark(pixels(["ppp"], 13, 27), pixels(["ppp"], 32, 27), pixels(["o"], 31, 28));
 		figure.draw(
-			crown(16, "lhH"),
+			crown(12, "lhH"),
 			...locks(
 				[
-					[[16, 13], [12, 25], 3.6],
-					[[32, 13], [36, 25], 3.6],
-					[[20, 11], [17, 19], 3],
-					[[28, 11], [30, 18], 3],
+					[[17, 11], [11, 36], 3.8],
+					[[32, 11], [37, 36], 3.8],
+					[[22, 9], [14, 20], 3.4],
+					[[23, 9], [34, 20], 3.4],
 				],
-				"hH",
-			),
-		);
-		figure.draw(
-			limb(
-				curve([
-					[12, 15],
-					[18, 13.4],
-					[24, 13],
-					[30, 13.4],
-					[36, 15],
-				]),
-				1.5,
-				1.5,
-				"ab",
-			),
-		);
-		figure.draw(ball(24, 13.4, 2.2, 2.6, "g"));
-		figure.mark(
-			pixels(["w"], 23, 12),
-			limb(
-				[
-					[31, 24],
-					[33, 29],
-				],
-				0.5,
-				0.5,
-				"S",
+				"lhH",
 			),
 		);
 	},
-	brow: ["HH...", ".HHHH"],
+	brow: ["HH...", "..HHH"],
+	eye: ["ooooo.", "oSSSSo", "owxkxo", "..xkx."],
+	mouth: ["....o", "oooo.", ".SS.."],
 };
 
 const GUILD: Sitter = {
@@ -685,7 +658,8 @@ const SITTERS: Readonly<Record<PortraitId, Sitter>> = {
 
 /** The portrait of someone with an expression. */
 export function drawPortrait(id: PortraitId, expression: Expression): Drawing {
-	let { back, brow, clothes, front, palette } = SITTERS[id];
+	let sitter = SITTERS[id];
+	let { back, clothes, front, palette } = sitter;
 	let figure = new Figure(PORTRAIT_SIZE, PORTRAIT_SIZE);
 	back?.(figure);
 	figure.draw(
@@ -700,7 +674,7 @@ export function drawPortrait(id: PortraitId, expression: Expression): Drawing {
 		),
 	);
 	clothes(figure);
-	drawFace(figure, expression, brow);
+	drawFace(figure, expression, sitter);
 	front(figure, expression);
 	let rows = figure.grid().slice(MARGIN, -MARGIN);
 	return { grid: rows.map((row) => row.slice(MARGIN, -MARGIN)), palette };
