@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { trimSlashes } from "./slashes.js";
+
 /** Builds the wiki's links. */
 export interface Addresses {
 	/** The path the wiki is mounted at with no slash at its end: empty when mounted at `/`. */
@@ -43,7 +45,8 @@ export interface AddressesOptions {
  * @example createAddresses({ base: "/wiki", fallback: "en" }).page("caves", "es") // "/wiki/es/caves"
  */
 export function createAddresses(options: AddressesOptions): Addresses {
-	let base = options.base.replace(/^\/*/, "/").replace(/\/+$/, "");
+	let mount = trimSlashes(options.base);
+	let base = mount === "" ? "" : `/${mount}`;
 
 	function root(language: string): string {
 		return language === options.fallback ? base : `${base}/${encodeURIComponent(language)}`;

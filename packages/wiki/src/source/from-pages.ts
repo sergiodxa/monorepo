@@ -22,6 +22,7 @@ import type {
 } from "../types.js";
 
 import { WikiSourceError } from "../errors.js";
+import { trimSlashes } from "../slashes.js";
 
 import type { PageText } from "./page-text.js";
 import type { SearchablePage } from "./search.js";
@@ -272,7 +273,7 @@ function* namesIn(target: string): Generator<string> {
 	let name = target;
 	while (name !== "") {
 		yield nameKey(name);
-		yield nameKey(name.trim().replace(/^\/+|\/+$/gu, ""));
+		yield nameKey(trimSlashes(name.trim()));
 		name = name.slice(0, Math.max(0, name.lastIndexOf("#")));
 	}
 }
