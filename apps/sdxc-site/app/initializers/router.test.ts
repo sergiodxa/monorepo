@@ -9,6 +9,8 @@
 import { createLogger } from "@sdxc/logger";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import routes from "~/routes/web";
+
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const PARENT_ID = "00f067aa0ba902b7";
 
@@ -73,5 +75,17 @@ describe("trailing slashes", () => {
 		let response = await fetchApp("https://sdxc.dev/");
 
 		expect(response.status).toBe(200);
+	});
+});
+
+describe("request bodies", () => {
+	test("refuses one over the limit, ahead of the form it carries", async () => {
+		let response = await fetchApp(routes.docsFeedback.href(), {
+			method: "POST",
+			headers: { "content-type": "application/x-www-form-urlencoded" },
+			body: `comment=${"a".repeat(1024 * 1024)}`,
+		});
+
+		expect(response.status).toBe(413);
 	});
 });

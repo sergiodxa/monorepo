@@ -34,6 +34,7 @@ describes, and every package missing here is listed on the [API reference](/pkg)
 | redirect to one canonical host and path                | [`@sdxc/no-www-middleware`](/pkg/no-www-middleware), [`@sdxc/trailing-slash-middleware`](/pkg/trailing-slash-middleware) | [Canonical URLs, lazy routes and header fields](/docs/building-remix-apps/router-utilities) |
 | read the caller's IP address and classify it           | [`@sdxc/get-client-ip`](/pkg/get-client-ip), [`@sdxc/ip`](/pkg/ip)                                                       | [Client addresses and networks](/docs/identity-and-security/client-addresses)               |
 | fetch a URL someone else chose, within bounds          | [`@sdxc/outbound`](/pkg/outbound)                                                                                        | [Fetch URLs a stranger chose](/docs/identity-and-security/fetch-untrusted-urls)             |
+| refuse a request body that is too large                | [`@sdxc/http`](/pkg/http)                                                                                                | [Limit the size of request bodies](/docs/building-remix-apps/limit-request-bodies)          |
 
 ## Build an API
 

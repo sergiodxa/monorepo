@@ -12,6 +12,7 @@ import type { RouterContext } from "remix/router";
 
 import { assets } from "@sdxc/assets-middleware";
 import { honeypot } from "@sdxc/honeypot/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -42,6 +43,9 @@ import { MAIL_FROM } from "~/config/constants";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import routes from "~/routes/web";
 
+/** Room for the files the demos read and a sponsorship notice. */
+const MAX_BODY_BYTES = 1024 * 1024;
+
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
 
@@ -71,6 +75,7 @@ export function createWebRouter() {
 			frameTransforms(),
 			socialCards((request): Promise<Response> => router.fetch(request)),
 			userAgent(),
+			bodyLimit({ maxBytes: MAX_BODY_BYTES }),
 			formData(),
 			/** The CSP report endpoint takes the browser's own report POSTs and reads no cookie. */
 			cop({ insecureBypassPatterns: [routes.cspReports.href()] }),
