@@ -16,6 +16,7 @@ export type { SignOptions, SignedDelivery } from "./sign.js";
 export type { VerifiedDelivery, VerifiedPayload, VerifyOptions } from "./verify.js";
 
 export {
+	BodyTooLargeError,
 	DuplicateDeliveryError,
 	InvalidDeliveryError,
 	InvalidSecretError,

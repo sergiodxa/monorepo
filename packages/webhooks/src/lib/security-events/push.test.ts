@@ -142,7 +142,7 @@ describe("setReceiver", () => {
 	 *
 	 * @param options - Changes to the recipient's verification options
 	 */
-	function recipient(options: Partial<SecurityEvents.VerifyOptions> = {}) {
+	function recipient(options: Partial<SecurityEvents.ReceiveOptions> = {}) {
 		let router = createRouter();
 		router.post("/Events", {
 			middleware: [setReceiver({ issuers: { [ISSUER]: keys }, audience: AUDIENCE, ...options })],
@@ -201,6 +201,33 @@ describe("setReceiver", () => {
 		let response = await recipient().fetch(push(`\n${await riscSet()}\n`));
 
 		expect(response.status).toBe(202);
+	});
+
+	test("answers invalid_request to a body past the cap", async () => {
+		let set = await riscSet();
+
+		let short = await recipient({ maxBodyBytes: set.length - 1 }).fetch(push(set));
+		let exact = await recipient({ maxBodyBytes: set.length }).fetch(push(set));
+
+		expect(await errorCode(short)).toBe("invalid_request");
+		expect(exact.status).toBe(202);
+	});
+
+	test("stops reading an endless body at the default cap", async () => {
+		let sent = 0;
+		let body = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				sent += 64 * 1024;
+				controller.enqueue(new Uint8Array(64 * 1024));
+			},
+		});
+		let headers = { "Content-Type": "application/secevent+jwt" };
+		let init = { method: "POST", headers, body, duplex: "half" } as RequestInit;
+
+		let response = await recipient().fetch(new Request(ENDPOINT, init));
+
+		expect(await errorCode(response)).toBe("invalid_request");
+		expect(sent).toBeLessThan(2 * 1024 * 1024);
 	});
 
 	test("looks the issuer's keys up through a resolver", async () => {

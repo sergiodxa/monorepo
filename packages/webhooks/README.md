@@ -144,6 +144,7 @@ store and parses the payload. An id reaches the store only once the delivery is 
 - `schema`: Standard Schema the decoded body is parsed with, which types `payload`
 - `store`: `ReplayStore` that rejects already accepted delivery ids
 - `ttl`: how long the store remembers an id; defaults to twice the tolerance
+- `maxBodyBytes`: the most bytes read before giving up; defaults to 1 MiB
 
 ### `sign(payload: unknown, options: SignOptions): Promise<Result<SignedDelivery, WebhookError>>`
 
@@ -182,7 +183,8 @@ Remembers the id for `ttl`, raised to KV's one-minute minimum.
   `invalid_audience`, and unreadable issuer keys are answered `503`
 - `verifySetRequest(request, options)` and `verifySet(token, options)`: the same verification
   as a `Result`. `options` is `{ issuers, audience, algorithms?, token? }`, where `issuers` maps
-  each `iss` to its keys or is a lookup answering `null` for an unknown issuer
+  each `iss` to its keys or is a lookup answering `null` for an unknown issuer. A request also
+  takes `maxBodyBytes?`, 1 MiB by default; a larger body is an `invalid_request`
 - `setAccepted()` and `setRejected(error)`: the `202` and `400` answers
 - `answerPoll(request, { store, stream, timeout?, interval? })`: applies `ack` and `setErrs`,
   then returns up to `maxEvents` pending SETs. Without `returnImmediately` it long polls
@@ -209,6 +211,7 @@ the `webhook-id` the request presented, or `null` before that header is read.
 | `PayloadValidationError`    | Not JSON or not the schema's shape; carries `body`, `timestamp`, `issues` | yes        |
 | `ReplayStoreError`          | The store threw; `operation` is `"seen"` or `"remember"`                  | unknown    |
 | `UnreadableBodyError`       | The request body was already read                                         | unknown    |
+| `BodyTooLargeError`         | The body passed `maxBodyBytes`; answer `413`                              | unknown    |
 | `InvalidDeliveryError`      | `sign()` got an empty id, a bad timestamp, or a non-JSON payload          | n/a        |
 | `SignatureComputationError` | The runtime refused to compute the HMAC                                   | unknown    |
 

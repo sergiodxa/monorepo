@@ -19,6 +19,7 @@ import type { ReplayStore } from "./replay-store.js";
 import type { SignedDelivery } from "./sign.js";
 
 import {
+	BodyTooLargeError,
 	DuplicateDeliveryError,
 	InvalidSecretError,
 	MalformedSignatureError,
@@ -130,6 +131,21 @@ function vectorRequest(): Request {
 	});
 
 	return new Request(ENDPOINT, { method: "POST", headers, body: VECTOR.body });
+}
+
+/** A body that never ends, and what its reader did with it. */
+function endlessBody() {
+	let seen = { sent: 0, canceled: false };
+	let body = new ReadableStream<Uint8Array>({
+		pull(controller) {
+			seen.sent += 64 * 1024;
+			controller.enqueue(new Uint8Array(64 * 1024));
+		},
+		cancel() {
+			seen.canceled = true;
+		},
+	});
+	return { body, seen };
 }
 
 describe("verify", () => {
@@ -369,6 +385,30 @@ describe("verify", () => {
 
 		expect(isFailure(result)).toBe(true);
 		if (isFailure(result)) expect(result.error).toBeInstanceOf(UnreadableBodyError);
+	});
+
+	test("stops reading a body at the cap, before checking the signature", async () => {
+		let { headers, id } = await signed();
+		let { body, seen } = endlessBody();
+		let init = { method: "POST", headers, body, duplex: "half" } as RequestInit;
+
+		let result = await verify(new Request(ENDPOINT, init), { secret: SECRET });
+
+		expect(isFailure(result) && result.error).toBeInstanceOf(BodyTooLargeError);
+		expect(isFailure(result) && result.error.deliveryId).toBe(id);
+		expect(seen.canceled).toBe(true);
+		expect(seen.sent).toBeLessThan(2 * 1024 * 1024);
+	});
+
+	test("caps the body at maxBodyBytes", async () => {
+		let delivery = await signed();
+		let size = new TextEncoder().encode(delivery.body).byteLength;
+
+		let short = await verify(toRequest(delivery), { secret: SECRET, maxBodyBytes: size - 1 });
+		let exact = await verify(toRequest(delivery), { secret: SECRET, maxBodyBytes: size });
+
+		expect(isFailure(short) && short.error).toMatchObject({ maxBodyBytes: size - 1 });
+		expect(isSuccess(exact)).toBe(true);
 	});
 
 	describe("with a schema", () => {

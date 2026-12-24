@@ -13,6 +13,7 @@ import type { Result } from "@sdxc/result";
 
 import * as s from "@remix-run/data-schema";
 import { createContextKey } from "@remix-run/fetch-router";
+import { readText } from "@sdxc/outbound";
 import { failure, isFailure, success } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 
@@ -23,6 +24,9 @@ import { SET_MEDIA_TYPE, verifySet } from "./verify.js";
 
 /** The language every description this package writes is in, per RFC 2277's default. */
 export const DESCRIPTION_LANGUAGE = "en";
+
+/** How large a body may be when `maxBodyBytes` is omitted: 1 MiB. */
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
 /** The `400` body RFC 8935 §2.3 defines; `description` is diagnostic only. */
 const ERROR_BODY = s.object({ err: s.string(), description: s.defaulted(s.string(), "") });
@@ -94,7 +98,7 @@ export async function transmitSet(
 
 /**
  * Reads and verifies the SET an RFC 8935 push carries. A body of another media type, or
- * one that is not a SET, fails with `invalid_request`; the rest follows {@link verifySet}.
+ * one past the cap or that is not a SET, fails with `invalid_request`; the rest follows {@link verifySet}.
  *
  * @param request - The transmitter's POST, its body unread
  * @param options - Known issuers and their keys, the expected audience, the token class
@@ -102,21 +106,34 @@ export async function transmitSet(
  */
 export async function verifySetRequest<T extends SecurityEventToken = SecurityEventToken>(
 	request: Request,
-	options: SecurityEvents.VerifyOptions<T>,
+	options: SecurityEvents.ReceiveOptions<T>,
 ): Promise<Result<T, SecurityEventError | KeysUnavailableError>> {
 	let essence = (request.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase();
 	if (essence !== SET_MEDIA_TYPE) {
 		return failure(new SecurityEventError("invalid_request", `The body must be ${SET_MEDIA_TYPE}`));
 	}
 
-	let body: string;
-	try {
-		body = (await request.text()).trim();
-	} catch {
-		return failure(new SecurityEventError("invalid_request", "The body could not be read"));
-	}
+	let body = await readSet(request, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+	if (isFailure(body)) return body;
 
-	return verifySet(body, options);
+	return verifySet(body.data, options);
+}
+
+/** The SET a push carries, read up to the cap because anyone can send one. */
+async function readSet(
+	request: Request,
+	maxBytes: number,
+): Promise<Result<string, SecurityEventError>> {
+	let unreadable = new SecurityEventError("invalid_request", "The body could not be read");
+	try {
+		let body = await readText(request, { maxBytes });
+		if (!isFailure(body)) return success(body.data.text.trim());
+		if (body.error.code !== "too-large") return failure(unreadable);
+		let description = `The body is larger than ${maxBytes} bytes`;
+		return failure(new SecurityEventError("invalid_request", description));
+	} catch {
+		return failure(unreadable);
+	}
 }
 
 /**
@@ -136,7 +153,7 @@ export async function verifySetRequest<T extends SecurityEventToken = SecurityEv
  * });
  */
 export function setReceiver<T extends SecurityEventToken = SecurityEventToken>(
-	options: SecurityEvents.VerifyOptions<T>,
+	options: SecurityEvents.ReceiveOptions<T>,
 ): Middleware<{ key: typeof SecurityEventKey; value: T; property: "securityEvent" }> {
 	return async (ctx, next) => {
 		let result = await verifySetRequest(ctx.request, options);

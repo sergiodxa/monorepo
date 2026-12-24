@@ -217,6 +217,25 @@ export class UnreadableBodyError extends WebhookError {
 }
 
 /**
+ * The body carries more bytes than `maxBodyBytes`, so reading stopped before the
+ * signature could be checked. Answer `413`.
+ */
+export class BodyTooLargeError extends WebhookError {
+	override name = "BodyTooLargeError";
+
+	/** The cap the body passed. */
+	readonly maxBodyBytes: number;
+
+	/**
+	 * @param maxBodyBytes The cap the body passed.
+	 */
+	constructor(maxBodyBytes: number) {
+		super(`The request body is larger than ${maxBodyBytes} bytes`);
+		this.maxBodyBytes = maxBodyBytes;
+	}
+}
+
+/**
  * The signature verified, but the body is not the shape the caller expected.
  * An unmodelled event type is still a genuine delivery, so the verified
  * `body` and `timestamp` travel on the error to accept, store, or ignore.

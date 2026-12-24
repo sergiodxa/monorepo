@@ -18,6 +18,7 @@ import type { StandardSchemaV1 } from "@standard-schema/spec";
 
 import { timingSafeEqual } from "@sdxc/crypto";
 import { toMs } from "@sdxc/duration";
+import { readText } from "@sdxc/outbound";
 import { failure, isFailure, success } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 
@@ -26,6 +27,7 @@ import type { ReplayStore } from "./replay-store.js";
 import type { SecretOptions } from "./secret.js";
 
 import {
+	BodyTooLargeError,
 	DuplicateDeliveryError,
 	MalformedTimestampError,
 	MissingHeaderError,
@@ -41,6 +43,9 @@ import { computeSignature, parseSignatures, signedContent } from "./signature.js
 
 /** Accepted clock skew when a caller does not choose one, applied in both directions. */
 const DEFAULT_TOLERANCE: DurationInput = "5 minutes";
+
+/** How large a body may be when `maxBodyBytes` is omitted: 1 MiB. */
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
 /** Milliseconds in one second, for turning the header value into a time. */
 const SECOND_MS = 1000;
@@ -90,6 +95,15 @@ export interface VerifyOptions extends SecretOptions {
 	 * @default twice the tolerance, the longest a replay could still be in-window
 	 */
 	ttl?: DurationInput;
+
+	/**
+	 * The most bytes the body may carry; one more and reading stops with a
+	 * `BodyTooLargeError`. Anyone can send a body, so it is capped before the
+	 * signature is checked.
+	 *
+	 * @default 1048576
+	 */
+	maxBodyBytes?: number;
 }
 
 /**
@@ -139,13 +153,19 @@ function fail<E extends WebhookError>(error: E, id: string | null): Failure<E> {
 /**
  * A consumed body cannot be verified at all, since the signature covers the
  * exact bytes and a stream is readable only once, so reading an already-used
- * body surfaces as an `UnreadableBodyError`.
+ * body surfaces as an `UnreadableBodyError`, as does one that breaks off.
  */
-async function readBody(request: Request): Promise<Result<string, UnreadableBodyError>> {
+async function readBody(
+	request: Request,
+	maxBodyBytes: number,
+): Promise<Result<string, UnreadableBodyError | BodyTooLargeError>> {
 	if (request.bodyUsed) return failure(new UnreadableBodyError());
 
 	try {
-		return success(await request.text());
+		let body = await readText(request, { maxBytes: maxBodyBytes });
+		if (!isFailure(body)) return success(body.data.text);
+		if (body.error.code === "too-large") return failure(new BodyTooLargeError(maxBodyBytes));
+		return failure(new UnreadableBodyError(body.error));
 	} catch (error) {
 		return failure(new UnreadableBodyError(error));
 	}
@@ -252,7 +272,7 @@ export async function verify<Options extends VerifyOptions>(
 	let candidates = parseSignatures(signatureHeader);
 	if (isFailure(candidates)) return fail(candidates.error, id);
 
-	let body = await readBody(request);
+	let body = await readBody(request, options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
 	if (isFailure(body)) return fail(body.error, id);
 
 	let content = signedContent(id, Number(timestampHeader), body.data);

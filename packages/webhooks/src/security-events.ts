@@ -54,6 +54,19 @@ export namespace SecurityEvents {
 		token?: TokenClass<T>;
 	}
 
+	/** How a push recipient verifies the SET a request carries. */
+	export interface ReceiveOptions<
+		T extends SecurityEventToken = SecurityEventToken,
+	> extends VerifyOptions<T> {
+		/**
+		 * The most bytes the body may carry; one more and reading stops with
+		 * `invalid_request`.
+		 *
+		 * @default 1048576
+		 */
+		maxBodyBytes?: number;
+	}
+
 	/** Options for `transmitSet`. */
 	export interface TransmitOptions {
 		/** Headers to send besides the content negotiation, such as `Authorization`. */
