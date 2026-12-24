@@ -18,6 +18,8 @@ import * as BALANCE from "../services/game/balance";
 import * as ECONOMY from "../services/game/economy/balance";
 import { tripEarnings } from "../services/game/economy/expedition";
 import * as GROWTH from "../services/game/growth/balance";
+import * as MAGIC from "../services/game/magic/balance";
+import * as NOISE from "../services/game/weapons/noise";
 import * as WORLD from "../services/game/world/balance";
 
 import type { SkillName } from "./player";
@@ -70,6 +72,8 @@ const FILES: Readonly<Record<string, object>> = {
 	main: BALANCE,
 	economy: ECONOMY,
 	growth: GROWTH,
+	magic: MAGIC,
+	noise: NOISE,
 	world: WORLD,
 };
 
@@ -276,6 +280,13 @@ function sayGrowth(played: Played): void {
 		if (level > 2 && !played.flat().some((trip) => trip.level >= level)) break;
 		sayWhen(`level ${level}`, played, (trip) => trip.level >= level);
 	}
+	for (let floor of [15, 30, 45, 60, 75]) {
+		if (floor > 15 && !played.flat().some(({ deepest }) => deepest >= floor)) break;
+		sayWhen(`floor ${floor}`, played, ({ deepest }) => deepest >= floor);
+		sayWhen("the boss before it", played, ({ bosses }) => bosses.includes(floor - 1));
+	}
+	let gifts = played[0]?.[0]?.spells ?? 0;
+	sayWhen("the first grimoire", played, ({ spells }) => spells > gifts);
 	let last = played.flatMap((trips) => trips.at(-1) ?? []);
 	let feats = mean(last.filter(({ level }) => level === 1).map((trip) => trip.feats));
 	let losses = mean(last.map((trip) => trip.losses));
@@ -297,10 +308,14 @@ interface Options {
 	learns: number;
 	/** The weapon of the playthroughs; the report of weapons plays them all. */
 	weapon: WeaponKind;
+	/** The people and the gods that play, of the ones each report asks for. */
+	people: ReadonlyArray<SkillName>;
+	gods: ReadonlyArray<GodId>;
 }
 
 /** Whole playthroughs of each person with the long sword. */
 async function reportTrips({
+	people,
 	changes,
 	jobs,
 	learns,
@@ -308,7 +323,7 @@ async function reportTrips({
 	trips,
 	weapon,
 }: Options): Promise<void> {
-	let groups = PEOPLE.map((skill) => ({
+	let groups = people.map((skill) => ({
 		person: { skill, weapon, god: "tyr" } as const,
 		trips,
 		changes,
@@ -316,10 +331,9 @@ async function reportTrips({
 	}));
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
-		say(`\n== ${PEOPLE[index]}, ${weapon}, Tyr, ${played.length} playthroughs`);
+		say(`\n== ${people[index]}, ${weapon}, Tyr, ${played.length} playthroughs`);
 		await sayTrips(played);
 		sayFloors(played);
-		sayWhen("floor 15", played, ({ deepest }) => deepest >= 15);
 		sayGrowth(played);
 		sayStuck(played);
 	}
@@ -360,8 +374,16 @@ async function reportWeapons({ changes, jobs, learns, seeds }: Options): Promise
 }
 
 /** Whole playthroughs with each god, for the trip that opens the mission of each. */
-async function reportGods({ changes, jobs, learns, seeds, trips, weapon }: Options): Promise<void> {
-	let groups = GODS.map((god) => ({
+async function reportGods({
+	gods,
+	changes,
+	jobs,
+	learns,
+	seeds,
+	trips,
+	weapon,
+}: Options): Promise<void> {
+	let groups = gods.map((god) => ({
 		person: { skill: "average", weapon, god } as const,
 		trips,
 		changes,
@@ -369,7 +391,7 @@ async function reportGods({ changes, jobs, learns, seeds, trips, weapon }: Optio
 	}));
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
-		say(`\n== average, ${weapon}, ${GODS[index]}, ${played.length} playthroughs`);
+		say(`\n== average, ${weapon}, ${gods[index]}, ${played.length} playthroughs`);
 		await sayTrips(played);
 		sayGrowth(played);
 		sayStuck(played);
@@ -396,6 +418,7 @@ async function main(): Promise<void> {
 			jobs: { type: "string", default: "6" },
 			learns: { type: "string", default: "1" },
 			weapon: { type: "string", default: "long-sword" },
+			only: { type: "string" },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -415,6 +438,8 @@ async function main(): Promise<void> {
 		changes: values.set,
 		learns: Number(values.learns),
 		weapon,
+		people: PEOPLE.filter((one) => values.only === undefined || one === values.only),
+		gods: GODS.filter((one) => values.only === undefined || one === values.only),
 	});
 }
 

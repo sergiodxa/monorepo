@@ -93,6 +93,7 @@ export interface Ledger {
 	items: number;
 	chests: number;
 	repairs: number;
+	books: number;
 	potions: number;
 	gear: number;
 	bags: number;
@@ -117,6 +118,10 @@ export interface TripRecord extends Ledger {
 	mission: MissionStatus["state"];
 	/** The times the god's feat was done during the level, up to the ones it takes. */
 	feats: number;
+	/** The spells known. */
+	spells: number;
+	/** The floors whose boss fell at some time. */
+	bosses: number[];
 	/** The attempts at the mission that ended without winning it, during the level. */
 	losses: number;
 	/** The pieces that broke. */
@@ -159,6 +164,7 @@ function noCoins(): Ledger {
 		items: 0,
 		chests: 0,
 		repairs: 0,
+		books: 0,
 		potions: 0,
 		gear: 0,
 		bags: 0,
@@ -227,6 +233,8 @@ export class Traveler extends Player {
 			level: levelOf(growth),
 			mission: state,
 			feats,
+			spells: progress.magic.slots.filter((slot) => slot !== null).length,
+			bosses: progress.world.bosses.map(({ floor }) => floor),
 			losses: growth.mission.tries,
 			broken: this.#broken,
 			weapon: progress.gear.main === null ? "fists" : progress.gear.main.weapon,
@@ -824,9 +832,9 @@ export class Traveler extends Player {
 	/** Mends everything worn, or as much as there are coins for, the weapon first. */
 	#mend(): void {
 		let { progress } = this.game;
-		if (this.#pay("repairs", repair(progress, "all"))) return;
+		if (this.#pay("repairs", repair(progress, "all", this.game.repairRate))) return;
 		for (let slot of ["main", "body", "off"] as const) {
-			this.#pay("repairs", repair(progress, slot));
+			this.#pay("repairs", repair(progress, slot, this.game.repairRate));
 		}
 	}
 
@@ -861,12 +869,26 @@ export class Traveler extends Player {
 		let { progress } = this.game;
 		this.#sellAll("shop");
 		this.#fillBelt();
+		this.#study();
 		let price = itemPrice("stone", progress);
 		if (progress.belt.stones === 0 && progress.coins > price * 4) {
 			this.#pay("potions", buyItem(progress, "stone"));
 		}
 		let bag = nextBag(progress);
 		if (bag !== null && progress.coins > 6000) this.#pay("bags", buyBag(progress, bag));
+	}
+
+	/** Buys a grimoire for a free button, and reads it at once. */
+	#study(): void {
+		let { game } = this;
+		let { progress, seed } = game;
+		for (let { item, price } of stockToday(seed, progress, "shop")) {
+			if (item.type !== "grimoire" || progress.coins < price * SAVINGS) continue;
+			if (!progress.magic.slots.includes(null) || roomIn(progress, "bag") === 0) continue;
+			if (!this.#pay("books", buyOffer(seed, progress, "shop", item.id))) continue;
+			if (game.read(item.id)) game.learn();
+			game.closeReading();
+		}
 	}
 
 	/** Sells everything in the bag a building buys. */

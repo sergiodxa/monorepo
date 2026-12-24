@@ -11,6 +11,7 @@ import type { SeededRandom } from "@sdxc/random";
 import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../services/game/engine";
+import type { SpellId } from "../services/game/magic/spells";
 import type { Controls, Foe, GameEvent, Hand, Vector } from "../services/game/types";
 
 import { FIXED_STEP, STAMINA_COST } from "../services/game/balance";
@@ -25,9 +26,12 @@ import {
 	isHiding,
 	isTired,
 } from "../services/game/foes/state";
+import { SPELL_NUMBERS } from "../services/game/magic/balance";
+import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
 import { canGuard, heldIn } from "../services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
+import { HITS } from "../services/game/weapons/noise";
 
 import type { Danger } from "./dangers";
 
@@ -110,6 +114,9 @@ const ANSWER = { roll: 0.14, block: 0.2, walks: 0.5 } as const;
 /** The share of the attacks answered with a shield, more for whoever follows Tyr. */
 const BLOCKS = { tyr: 0.6, others: 0.3 } as const;
 
+/** Seconds a follower of Kagutsuchi fights from afar before closing in. */
+const KITES = 35;
+
 /** The seconds somebody spends trying to surprise the foes of a room. */
 const STALKS = 12;
 
@@ -118,6 +125,11 @@ const BACK = -0.4;
 
 /** The share of the openings used for a charged attack, more for whoever follows Kagutsuchi. */
 const CHARGES = { kagutsuchi: 0.6, others: 0.15 } as const;
+
+/** How advanced a spell is, from 0. */
+function rankOf(spell: SpellId): number {
+	return SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
+}
 
 /** How somebody has decided to answer an attack. */
 interface Answer {
@@ -174,6 +186,7 @@ export class Player {
 		this.#answers.clear();
 		this.#charging = null;
 		this.#patience = this.time + STALKS;
+		this.#distant = this.time + (this.#isOrdeal ? KITES * 2 : KITES);
 		let waiting = Array.from({ length: this.skill.delay }, (): Partial<Controls> => ({}));
 		while (this.foes().length > 0 && !this.isFallen && this.time < ends) {
 			let now = this.act();
@@ -187,6 +200,9 @@ export class Player {
 
 	/** When the player stops trying to surprise anyone in this fight. */
 	#patience = 0;
+
+	/** When a follower of Kagutsuchi stops keeping away, and fights with the weapon between spells. */
+	#distant = 0;
 
 	/** Seconds between deciding something and doing it. */
 	get #lag(): number {
@@ -215,6 +231,8 @@ export class Player {
 		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
 			return { item: this.tick % 6 === 0 };
 		}
+		let magic = this.#conjure(target, distance);
+		if (magic !== null) return magic;
 		let { reserve } = this.skill;
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
@@ -230,6 +248,47 @@ export class Player {
 			return this.#stalk(target, distance);
 		}
 		return this.#strike(target, distance);
+	}
+
+	/** Whether the foes are the ones Kagutsuchi wants beaten with magic alone. */
+	get #isOrdeal(): boolean {
+		let { game } = this;
+		return game.progress.god === "kagutsuchi" && this.foes().some((foe) => foe.isMission === true);
+	}
+
+	/**
+	 * Casts the most advanced spell that is ready and reaches a foe, holding its button through a chant.
+	 * Followers of Kagutsuchi keep their distance while mana is left; null leaves the turn to the weapon.
+	 */
+	#conjure(target: Foe, distance: number): Partial<Controls> | null {
+		let { hero, magic, progress, room } = this.game;
+		let aim = directionTo(hero, target);
+		if (magic.chant !== null) {
+			let { slot } = magic.chant;
+			return { aim, spells: magic.progress.slots.map((_, index) => index === slot) };
+		}
+		let known = magic.progress.slots.flatMap((_, slot) => {
+			let status = magic.status(slot);
+			return status === null ? [] : [{ slot, ...status }];
+		});
+		if (known.length === 0) return null;
+		let isMage = progress.god === "kagutsuchi";
+		let isSeen = isInSight(room, hero, target);
+		let ready = known
+			.filter(({ affordable, cooling }) => affordable && cooling === 0)
+			.filter(({ known: { spell } }) => distance < SPELL_NUMBERS[spell].range * 0.85)
+			.sort((a, b) => rankOf(b.known.spell) - rankOf(a.known.spell));
+		let [best] = ready;
+		if (best !== undefined && isSeen) {
+			let isDown = this.tick % 8 < 4;
+			return { aim, spells: known.map(({ slot }) => isDown && slot === best.slot) };
+		}
+		if (!isMage || this.time > this.#distant) return null;
+		let hasMana = known.some(({ affordable }) => affordable);
+		if (!hasMana && !this.#isOrdeal) return null;
+		if (distance < 80) return { move: this.#wayOut(target), run: hero.stamina > 50 };
+		let near = Math.max(...known.map(({ known: { spell } }) => SPELL_NUMBERS[spell].range * 0.8));
+		return !hasMana || (isSeen && distance < near) ? {} : { move: this.#way(target) };
 	}
 
 	/** How it answers an attack, decided the first time it sees it; null for one it misses. */
@@ -286,8 +345,16 @@ export class Player {
 		}
 		let isReady = hero.action.kind === "charge" && hero.action.time >= charged.hold;
 		if (isReady && distance < charged.reach + 2) return { move: directionTo(hero, target) };
-		if (distance > 70) return { move: this.#way(target) };
-		return { move: isReady || distance > 45 ? this.#way(target) : { x: 0, y: 0 }, attack: true };
+		if (hero.action.kind === "charge" || hero.action.kind === "swing") {
+			return { move: this.#way(target), attack: true };
+		}
+		let quiet = HITS[main.weapon] + 6;
+		if (distance > quiet + 14) return { move: this.#way(target) };
+		if (distance < quiet) {
+			this.#patience = 0;
+			return this.#strike(target, distance);
+		}
+		return { move: directionTo(hero, target), attack: true };
 	}
 
 	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */
