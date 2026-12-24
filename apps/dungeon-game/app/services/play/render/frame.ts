@@ -154,7 +154,7 @@ export class Renderer {
 		context.save();
 		context.scale(DETAIL, DETAIL);
 		drawHud(context, game, effects, { crystal: artwork.crystals[0]!, layout, time });
-		if (game.place === "floor") {
+		if (!game.weaponsAway) {
 			let full = game.magicStats.mana;
 			drawMagic(context, game.magic, { full, hasSlots: !isTouch, signs, y: layout.mana });
 		}

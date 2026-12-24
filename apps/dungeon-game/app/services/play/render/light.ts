@@ -111,6 +111,13 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 	let { context } = brush;
 	context.globalCompositeOperation = "multiply";
 	place(context, night.canvas, -MARGIN, -MARGIN);
+	context.globalCompositeOperation = "lighter";
+	for (let { glow, size, x, y } of inTown ? lightsOf(scene) : []) {
+		context.globalAlpha = darkness;
+		let picture = glow === "fire" ? artwork.lights.fireGlow : artwork.lights.crystalGlow;
+		drawLight(context, picture, { x: origin.x + x, y: origin.y + y }, size);
+	}
+	context.globalAlpha = 1;
 	context.globalCompositeOperation = "source-over";
 }
 

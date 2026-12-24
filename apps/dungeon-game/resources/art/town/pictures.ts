@@ -23,6 +23,7 @@ import type { LitTile, TownLight } from "./lights";
 import { layTown } from "./layout";
 import { lightsOf, litOver } from "./lights";
 import { TOWN_PALETTE } from "./palette";
+import { DUMMY_FRAMES } from "./services";
 import { TOWN_TILES } from "./tiles";
 
 /** Something that stands in the town, ready to draw. */
@@ -30,6 +31,8 @@ export interface StandPicture extends Pick<Stand, "foot" | "from" | "to"> {
 	picture: Picture;
 	/** What is drawn over it while its lamps and windows are lit. */
 	lit: ReadonlyArray<LitTile>;
+	/** The dummy of the yard at each of its moments: still, hit and coming back. */
+	moments?: ReadonlyArray<Picture>;
 }
 
 /** The town, ready to draw. */
@@ -79,7 +82,16 @@ export function assembleTown(sheet: Tilesheet, seed: number, stage: HomeStage): 
 			let key = tiles.map(({ tile, x, y }) => `${tile}@${x - from.x},${y - from.y}`).join(" ");
 			let picture = known.get(key) ?? gather(sheet, tiles, from, to);
 			known.set(key, picture);
-			return { foot, from, to, picture, lit: litOver(tiles) };
+			let stand = { foot, from, to, picture, lit: litOver(tiles) };
+			if (!tiles[0]?.tile.startsWith("dummy-0")) return stand;
+			let moments = Array.from({ length: DUMMY_FRAMES }, (_, moment) => {
+				let moved = tiles.map(({ tile, ...at }) => ({
+					...at,
+					tile: tile.replace("dummy-0", `dummy-${moment}`),
+				}));
+				return gather(sheet, moved, from, to);
+			});
+			return { ...stand, moments };
 		}),
 	};
 }

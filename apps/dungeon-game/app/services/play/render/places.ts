@@ -22,6 +22,7 @@ import { createFoe } from "~/app/services/game/foes/create";
 import { keeperSpotOf, stageOf } from "~/app/services/game/homes";
 import { darknessAt } from "~/app/services/game/time";
 import { DEPTHS } from "~/app/services/game/world/balance";
+import { dummyMoment } from "~/app/services/game/yard";
 import { lampAt } from "~/resources/art/daylight";
 import { CANDLE_FRAMES } from "~/resources/art/interior/church";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
@@ -211,6 +212,7 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 	let { height, width } = brush.size;
 	let { hero } = scene.game;
 	let { context } = brush;
+	let moment = dummyMoment(scene.game);
 	let { darkness, sheet, stands } = standsOf(scene);
 	return stands
 		.filter(
@@ -221,7 +223,8 @@ export function standsInView(brush: Brush, scene: Scene, origin: Vector): Standi
 				origin.y + from.y < height + MARGIN,
 		)
 		.map((stand) => {
-			let { foot, from, lit, picture, to } = stand;
+			let { foot, from, lit, moments, to } = stand;
+			let picture = moments?.[moment] ?? stand.picture;
 			let hides =
 				hero.y < foot && hero.y - VEIL.covers > from.y && hero.x > from.x + 6 && hero.x < to.x - 6;
 			let solid = VEILS.get(stand) ?? 1;
