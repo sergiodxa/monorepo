@@ -43,6 +43,7 @@ import { fitPage, holdStill } from "./page";
 import { Playthrough } from "./playthrough";
 import { noteSpells } from "./render/aftermath";
 import { Renderer } from "./render/frame";
+import { follow } from "./render/settle";
 import { Run } from "./run";
 import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
@@ -218,6 +219,7 @@ export class Play {
 		if (this.#late >= FIXED_STEP) input.consume();
 		while (this.#late >= FIXED_STEP) {
 			engine.step(settled);
+			follow(engine);
 			this.#late -= FIXED_STEP;
 		}
 		this.#calm = calmAfter(this.#calm, engine, seconds);
