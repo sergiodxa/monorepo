@@ -40,10 +40,13 @@ const LESSON_ACTIONS = {
 	dodge: "dodge",
 	aim: "aim",
 	read: "pause",
-} as const satisfies Record<Exclude<Lesson, "cast" | "chant" | "attack" | "block">, Action>;
+} as const satisfies Record<
+	Exclude<Lesson, "cast" | "chant" | "hold" | "attack" | "block">,
+	Action
+>;
 
 /** The control a lesson shows, which for a weapon and for a guard is the hand that has it now. */
-function actionOf(lesson: Exclude<Lesson, "cast" | "chant">, gear: Gear): Action {
+function actionOf(lesson: Exclude<Lesson, "cast" | "chant" | "hold">, gear: Gear): Action {
 	if (lesson === "block") return HAND_ACTIONS[guardHand(gear) ?? "left"];
 	if (lesson !== "attack") return LESSON_ACTIONS[lesson];
 	let isOnlyLeft = weaponIn(gear, "right") === null && weaponIn(gear, "left") !== null;
@@ -70,6 +73,15 @@ function LessonHint(handle: Handle<LessonHint.Props>) {
 			return (
 				<Hint action={SPELL_ACTIONS[slot]!} device={device} stick="" spell={spell}>
 					{t(`magic.lessons.${lesson}`, { spell: spellName(t, spell) })}
+				</Hint>
+			);
+		}
+		if (lesson === "hold") {
+			let slot = engine.magic.progress.slots.findIndex((known) => known !== null);
+			let spell = engine.magic.progress.slots[slot]?.spell;
+			return (
+				<Hint action={SPELL_ACTIONS[slot] ?? "attack"} device={device} stick="" spell={spell}>
+					{t(device === "touch" ? "magic.lessons.drag" : "magic.lessons.hold")}
 				</Hint>
 			);
 		}

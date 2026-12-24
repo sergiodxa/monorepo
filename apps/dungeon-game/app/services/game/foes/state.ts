@@ -48,6 +48,11 @@ export function isHiding(foe: Foe): boolean {
 	return foe.action.kind === "idle" && foe.mind?.hidden === true;
 }
 
+/** Whether a foe is out of sight: waiting, up on the ceiling, under water or lost in the dark. */
+export function isUnseen(foe: Foe): boolean {
+	return foe.mind?.hidden === true;
+}
+
 /** Whether a foe gave up, so no hit counts on it any more. */
 export function isBeaten(foe: Foe): boolean {
 	return foe.mind?.beaten === true;

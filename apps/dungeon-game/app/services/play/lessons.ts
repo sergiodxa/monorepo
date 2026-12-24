@@ -15,7 +15,7 @@ import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
-import { guardHand } from "~/app/services/game/weapons/hands";
+import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
 
@@ -31,6 +31,7 @@ export const LESSONS = [
 	"dodge",
 	"chant",
 	"cast",
+	"hold",
 	"aim",
 	"read",
 ] as const;
@@ -63,6 +64,11 @@ export function spellTaught({ progress }: Magic, lesson: "cast" | "chant"): Taug
 	return null;
 }
 
+/** Whether the character holds a bow, which aims as the spells do. */
+export function hasBow({ gear }: Progress): boolean {
+	return heldIn(gear, "right")?.weapon === "bow";
+}
+
 /** Whether the bag has a grimoire of a spell the character has yet to learn. */
 function hasBookToRead({ bag, magic }: Progress): boolean {
 	return bag.items.some(
@@ -85,8 +91,10 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
 		case "cast":
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
+		case "hold":
+			return !weaponsAway && (hasSpells(magic.progress) || hasBow(progress));
 		case "aim":
-			return !weaponsAway && device === "gamepad" && hasSpells(magic.progress);
+			return isTimely("hold", game, device) && device === "gamepad";
 		case "block":
 			return !weaponsAway && guardHand(progress.gear) !== null;
 		case "read":
@@ -119,7 +127,7 @@ export class Teacher {
 
 	/** Notes what the player just did. Answers whether it taught them something new. */
 	watch(
-		{ aim, hero, reading }: Game,
+		{ aim, hero, magic, reading }: Game,
 		events: ReadonlyArray<GameEvent>,
 		spells: ReadonlyArray<SpellEvent> = [],
 	): boolean {
@@ -136,6 +144,7 @@ export class Teacher {
 		for (let { kind, spell } of spells) {
 			if (kind === "cast") this.#learn(SPELLBOOK[spell].rank === "superior" ? "chant" : "cast");
 		}
+		if (magic.aimed?.isChosen === true || aim.bow.isChosen) this.#learn("hold");
 		if (aim.stick !== null) this.#learn("aim");
 		if (reading !== null) this.#learn("read");
 		return this.#learned.size > before;

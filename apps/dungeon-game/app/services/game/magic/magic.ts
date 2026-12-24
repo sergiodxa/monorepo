@@ -1,6 +1,7 @@
 /**
- * The character's magic during a trip: the mana, the cooldowns, the chant and the spells in the room. It
- * reads the three buttons and the aim each step, and changes the foes only through the engine's callback.
+ * The character's magic during a trip: the mana, the cooldowns, the chant and the spells in the room. A
+ * spell leaves when its button is let go, so holding it aims. It reads the three buttons and the aim
+ * each step, and changes the foes only through the engine's callback.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,11 +9,13 @@
 
 import type { GodId, Vector } from "../types";
 
+import type { PointerInput, Pointing } from "./aim";
 import type { Cast, SpellWorld } from "./field";
 import type { KnownSpell, MagicProgress, MagicStats } from "./progress";
+import type { Landing } from "./release";
 import type { SpellId } from "./spells";
 
-import { aimAt } from "./aim";
+import { aimAt, Pointer } from "./aim";
 import {
 	CASTING,
 	ECHO_DELAY,
@@ -24,30 +27,44 @@ import {
 } from "./balance";
 import { SpellField } from "./field";
 import { knownSpell, practice } from "./progress";
-import { releaseSpell } from "./release";
+import { landingsOf, releaseSpell } from "./release";
 import { effectsAt, SPELLBOOK, statsAt } from "./spells";
 
 /** What the player and the character are doing in a step. */
-export interface MagicInput {
+export interface MagicInput extends PointerInput {
 	/** Whether each spell's button is held, in the order of the slots. */
 	spells: ReadonlyArray<boolean>;
-	/** Where the right stick points or has just pointed, or null to leave the aim to the front. */
-	stick: Vector | null;
 	/** Where the character looks: the direction held, or the one of their facing while they stand. */
 	front: Vector;
 	/**
-	 * Whether nothing else keeps the character busy. One that becomes false during a chant cancels it,
-	 * which is how a hit, a roll, a swing or a raised shield does.
+	 * Whether nothing else keeps the character busy. One that becomes false before a spell leaves cancels
+	 * it for free, which is how a hit, a roll, a swing or a raised shield does.
 	 */
 	free: boolean;
 }
 
-/** A spell being recited. */
+/** A spell being recited. Once its time is whole it waits for its button to be let go. */
 export interface Chant {
 	slot: number;
 	spell: SpellId;
 	time: number;
 	length: number;
+}
+
+/** Where the spell in hand would go now, for the page to draw. */
+export interface AimedSpell extends Landing {
+	spell: SpellId;
+	/** Whether the player chose the way, which turns the character; until then it follows their front. */
+	isChosen: boolean;
+}
+
+/** A spell from the press of its button until it leaves. */
+interface SpellInHand {
+	slot: number;
+	spell: SpellId;
+	pointer: Pointer;
+	/** Whether the button is still down; without it, the spell leaves as soon as its chant ends. */
+	isHeld: boolean;
 }
 
 /** What the page shows of a slot. */
@@ -67,6 +84,8 @@ export class Magic {
 	mana: number;
 	/** The spell being recited, or null. */
 	chant: Chant | null = null;
+	/** Where the spell in hand would go, while the player aims it. */
+	aimed: AimedSpell | null = null;
 	/** Where the last spell went, which the character faces when it leaves. */
 	direction: Vector = { x: 0, y: 1 };
 	/** What the spells already cast are doing. */
@@ -75,13 +94,15 @@ export class Magic {
 	readonly progress: MagicProgress;
 	#stats: MagicStats;
 	#cooldowns = new Map<SpellId, { left: number; length: number }>();
+	/** The spell whose button went down, until it leaves or is cancelled. */
+	#inHand: SpellInHand | null = null;
 	/** Time left slow after a spell left. */
 	#casting = 0;
 	/** Time left before mana starts to return. */
 	#breath = 0;
 	#held: ReadonlyArray<boolean> = [];
 	/** A spell about to repeat by itself, as it was when it was cast. */
-	#echo: { known: KnownSpell; time: number } | null = null;
+	#echo: { known: KnownSpell; pointing: Pointing; time: number } | null = null;
 	/** A press waiting for the character to be free. */
 	#waiting: { slot: number; time: number } | null = null;
 
@@ -93,10 +114,14 @@ export class Magic {
 		this.field = new SpellField({ reached: (world, cast) => this.#reached(world, cast) });
 	}
 
-	/** The speed the character moves at while chanting or casting, or null when magic leaves it alone. */
+	/**
+	 * The speed the character moves at while aiming, chanting or casting, or null when magic leaves it
+	 * alone. It is zero while what moves them aims instead.
+	 */
 	get speed(): number | null {
+		if (this.#inHand?.isHeld === true && this.#inHand.pointer.isStill) return 0;
 		if (this.chant !== null) return CASTING.chantSpeed;
-		return this.#casting > 0 ? CASTING.speed : null;
+		return this.#casting > 0 || this.aimed !== null ? CASTING.speed : null;
 	}
 
 	/** What a slot holds and whether it can be cast, or null for a free one. */
@@ -121,10 +146,17 @@ export class Magic {
 		this.leave();
 	}
 
+	/** Puts away the spell in hand for free, as when a menu opens over the game. */
+	drop(): void {
+		this.#inHand = null;
+		this.chant = null;
+		this.aimed = null;
+		this.#waiting = null;
+	}
+
 	/** Leaves behind the chant and the spells of a room; mana and cooldowns stay as they are. */
 	leave(): void {
-		this.chant = null;
-		this.#waiting = null;
+		this.drop();
 		this.#echo = null;
 		this.#casting = 0;
 		this.field.clear();
@@ -139,18 +171,17 @@ export class Magic {
 		this.#stats = stats;
 		this.#recover(seconds);
 		if (this.#echo !== null && (this.#echo.time -= seconds) <= 0) {
-			let { known } = this.#echo;
+			let { known, pointing } = this.#echo;
 			this.#echo = null;
 			world.emit({ kind: "echo", spell: known.spell, x: world.hero.x, y: world.hero.y });
-			this.#release(world, known, input);
+			this.#release(world, known, pointing);
 		}
 		let pressed = input.spells.findIndex((held, slot) => held && this.#held[slot] !== true);
 		this.#held = [...input.spells];
-		if (this.chant !== null) this.#recite(world, input, seconds);
-		else {
-			if (pressed !== -1) this.#waiting = { slot: pressed, time: SPELL_BUFFER };
-			this.#begin(world, input, seconds);
-		}
+		if (pressed !== -1) this.#waiting = { slot: pressed, time: SPELL_BUFFER };
+		if (this.#inHand === null) this.#begin(world, input, seconds);
+		else if (this.#waiting !== null && (this.#waiting.time -= seconds) <= 0) this.#waiting = null;
+		if (this.#inHand !== null) this.#hold(world, input, this.#inHand, seconds);
 		this.field.step(world, seconds);
 		if (god === "kagutsuchi") spreadFire(world);
 	}
@@ -177,7 +208,7 @@ export class Magic {
 		this.mana = Math.min(this.#stats.mana, this.mana + mana);
 	}
 
-	/** Starts the spell of the last press as soon as the character can, or says why it cannot be cast. */
+	/** Takes the spell of the last press in hand as soon as the character can, or says why it cannot be cast. */
 	#begin(world: SpellWorld, input: MagicInput, seconds: number): void {
 		let waiting = this.#waiting;
 		if (waiting === null) return;
@@ -204,35 +235,59 @@ export class Magic {
 			world.emit({ kind: "no-mana", spell, x: world.hero.x, y: world.hero.y });
 			return;
 		}
+		let pointer = new Pointer();
+		pointer.step(input, 0);
+		this.#inHand = { slot, spell, pointer, isHeld: true };
 		let length = SPELL_NUMBERS[spell].chant * this.#stats.chant;
-		if (length === 0) {
-			this.#cast(world, status.known, input);
-			return;
-		}
-		if (input.spells[slot] !== true) return;
+		if (length === 0) return;
 		this.chant = { slot, spell, time: 0, length };
 		world.emit({ kind: "chanting", spell, x: world.hero.x, y: world.hero.y });
 	}
 
-	/** Goes on with a chant while its button is held and nothing interrupts it; the mana is spent at its end. */
-	#recite(world: SpellWorld, input: MagicInput, seconds: number): void {
-		let chant = this.chant!;
-		let known = this.progress.slots[chant.slot] ?? null;
-		if (!input.free || input.spells[chant.slot] !== true || known?.spell !== chant.spell) {
+	/**
+	 * Goes on with the spell in hand: aims it while its button is held, and lets it out once the button
+	 * is up and its chant is over, which is when the mana is spent.
+	 */
+	#hold(world: SpellWorld, input: MagicInput, inHand: SpellInHand, seconds: number): void {
+		let { chant } = this;
+		let { pointer, slot, spell } = inHand;
+		let known = this.progress.slots[slot] ?? null;
+		let isUp = input.spells[slot] !== true;
+		let isDropped = inHand.isHeld && isUp && (pointer.isDropped || input.cancel === true);
+		if (!input.free || isDropped || known?.spell !== spell) {
+			this.#inHand = null;
 			this.chant = null;
+			this.aimed = null;
+			if (chant === null) return;
 			let { x, y } = world.hero;
-			let share = chant.time / chant.length;
-			world.emit({ kind: "cancelled", spell: chant.spell, x, y, share });
+			world.emit({ kind: "cancelled", spell, x, y, share: chant.time / chant.length });
 			return;
 		}
-		chant.time += seconds;
-		if (chant.time < chant.length) return;
+		inHand.isHeld &&= !isUp;
+		if (inHand.isHeld) pointer.step(input, seconds);
+		if (chant !== null) chant.time = Math.min(chant.length, chant.time + seconds);
+		let isReady = chant === null || chant.time >= chant.length;
+		let pointing = pointer.pointing(input.front);
+		if (inHand.isHeld || !isReady) {
+			this.aimed = pointer.isAiming ? this.#aim(world, known, pointing) : null;
+			return;
+		}
+		this.#inHand = null;
 		this.chant = null;
-		this.#cast(world, known, input);
+		this.aimed = null;
+		this.#cast(world, known, pointing);
+	}
+
+	/** Where a spell would land if it left now. */
+	#aim({ hero, room }: SpellWorld, { level, spell }: KnownSpell, pointing: Pointing): AimedSpell {
+		let { range } = SPELL_NUMBERS[spell];
+		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
+		let landing = landingsOf({ room, hero, target, spell, effects: effectsAt(spell, level) });
+		return { spell, isChosen: pointing.by !== "front", ...landing };
 	}
 
 	/** Pays for a spell and lets it out, and once more in a moment when it echoes. */
-	#cast(world: SpellWorld, known: KnownSpell, input: MagicInput): void {
+	#cast(world: SpellWorld, known: KnownSpell, pointing: Pointing): void {
 		let { hero } = world;
 		let { level, spell } = known;
 		let { cooldown, mana } = statsAt(spell, level);
@@ -242,16 +297,16 @@ export class Magic {
 		this.#breath = MANA.delay;
 		world.emit({ kind: "cast", spell, x: hero.x, y: hero.y });
 		if (this.#stats.echo > 0 && world.random() < this.#stats.echo) {
-			this.#echo = { known: { ...known }, time: ECHO_DELAY };
+			this.#echo = { known: { ...known }, pointing, time: ECHO_DELAY };
 		}
-		this.#release(world, known, input);
+		this.#release(world, known, pointing);
 	}
 
 	/** Lets a spell out where the character aims. */
-	#release(world: SpellWorld, { level, spell }: KnownSpell, { front, stick }: MagicInput): void {
+	#release(world: SpellWorld, { level, spell }: KnownSpell, pointing: Pointing): void {
 		let { hero, room } = world;
 		let { range } = SPELL_NUMBERS[spell];
-		let target = aimAt({ room, from: hero, foes: room.foes }, { front, range, stick });
+		let target = aimAt({ room, from: hero, foes: room.foes }, { ...pointing, range });
 		this.direction = target.direction;
 		let cast: Cast = {
 			spell,

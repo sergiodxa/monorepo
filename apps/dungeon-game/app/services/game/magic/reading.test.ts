@@ -7,13 +7,14 @@
 
 import { expect, test } from "vitest";
 
-import { Game, newProgress, NO_CONTROLS } from "../engine";
+import { readyProgress } from "../../../test/game";
+import { Game, NO_CONTROLS } from "../engine";
 
 import type { SpellId } from "./spells";
 
 /** A game reading a grimoire, with some spells already known. */
 function reading(spell: SpellId, known: SpellId[] = []): Game {
-	let game = new Game(3, newProgress());
+	let game = new Game(3, readyProgress());
 	for (let [slot, name] of known.entries()) {
 		game.progress.magic.slots[slot] = { spell: name, level: 4, uses: 2 };
 	}

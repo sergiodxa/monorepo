@@ -39,8 +39,10 @@ export interface Controls {
 	item: boolean;
 	/** Chooses the belt's other item. */
 	swap?: boolean;
-	/** Where the right stick points, up to one unit long. */
+	/** Where the right stick or a finger that aims points, up to one unit long. */
 	aim?: Vector;
+	/** Whether a finger is back on the button it aims from, so letting go does nothing. */
+	cancel?: boolean;
 	/** Whether the button of each spell is held, in the order of the slots. */
 	spells?: readonly boolean[];
 }

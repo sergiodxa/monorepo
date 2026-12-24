@@ -32,14 +32,21 @@ export const CASTING = { time: 0.22, speed: 34, chantSpeed: 24 } as const;
 /** How long a press waits for the current action to end. */
 export const SPELL_BUFFER = 0.18;
 
+/** Seconds a button is held before it aims; one let go sooner is a tap, which leaves straight ahead. */
+export const TAP = 0.15;
+
 /** How long the aim stays after the right stick is let go, so the same thumb can press a button. */
-export const AIM_LINGER = 0.7;
+export const AIM_LINGER = 0.4;
+
+/** Seconds one arrow key can stay down after the other of a diagonal, for a thumb that lifts both. */
+export const KEYS_LIFT = 0.08;
 
 /**
- * Half of the angle, in radians, where the aim finds a foe: narrow with the right stick, where the
- * player already chose, and wide enough with the character's front for its four sides to meet.
+ * Half of the angle, in radians, where the aim finds a foe: narrow with the right stick or a finger,
+ * where the player already chose, enough for the eight ways of the arrow keys to meet, and wide with
+ * the character's front, for its four sides to meet.
  */
-export const AIM_ASSIST = { front: 0.8, stick: 0.18 } as const;
+export const AIM_ASSIST = { front: 0.8, move: 0.4, stick: 0.18 } as const;
 
 /** The casts that reach a foe a spell needs to leave a level: a base, and more for each level it has. */
 export const PRACTICE: Readonly<Record<SpellRank, { base: number; perLevel: number }>> = {

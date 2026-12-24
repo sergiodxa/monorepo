@@ -10,16 +10,16 @@ import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { createFight, firstFoe, run } from "../../test/foes";
-import { goDown } from "../../test/game";
+import { goDown, readyProgress, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { SpellId } from "./magic/spells";
 import type { EffectId, FoeSpecies, GodId, Progress } from "./types";
 
 import { GRIMOIRES } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { DEFAULT_LOOK } from "./look";
-import { SPELL_NUMBERS } from "./magic/balance";
+import { SPELL_NUMBERS, TAP } from "./magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "./magic/spells";
 import { buyOffer, stockToday } from "./market";
 import { readSave, SAVE_VERSION } from "./save";
@@ -37,6 +37,12 @@ function mage(spell: SpellId, foes: ReadonlyArray<FoeSpecies> = ["skeleton"], go
 /** The buttons with the first spell held. */
 const CAST = { spells: [true] };
 
+/** Taps the first spell, and lets some seconds go by. */
+function tap(game: Game, seconds: number): void {
+	run(game, 0.05, { controls: CAST });
+	run(game, seconds);
+}
+
 /** The kinds of the spell events since the last time. */
 function heard(game: Game): string[] {
 	return game.takeSpellEvents().map(({ kind }) => kind);
@@ -44,7 +50,7 @@ function heard(game: Game): string[] {
 
 /** The books the shop has on a day of a playthrough. */
 function booksOf(change: Partial<Progress>) {
-	let progress = { ...newProgress(), ...change };
+	let progress = { ...readyProgress(), ...change };
 	return stockToday(3, progress, "shop").flatMap(({ item }) =>
 		item.type === "grimoire" ? [item] : [],
 	);
@@ -55,7 +61,7 @@ describe("a spell", () => {
 		let game = mage("fireball");
 		let foe = firstFoe(game);
 		let before = foe.armor.condition + foe.life;
-		run(game, 0.5, { controls: CAST });
+		tap(game, 0.5);
 
 		expect(heard(game)).toEqual(expect.arrayContaining(["cast", "impact"]));
 		expect(game.magic.mana).toBeLessThan(game.magicStats.mana);
@@ -83,16 +89,16 @@ describe("a spell", () => {
 		expect(game.magic.mana).toBe(game.magicStats.mana);
 	});
 
-	test("with a chant leaves at its end", () => {
+	test("with a chant leaves at its end, even when its button is let go early", () => {
 		let game = mage("meteor", []);
-		run(game, SPELL_NUMBERS.meteor.chant + 0.1, { controls: CAST });
+		tap(game, SPELL_NUMBERS.meteor.chant + 0.1);
 
-		expect(heard(game)).toContain("cast");
+		expect(heard(game)).toEqual(["chanting", "cast"]);
 	});
 
 	test("of lightning reaches everyone in the same water", () => {
 		let game = mage("spark", ["skeleton", "skeleton"]);
-		let below = new Game(3);
+		let below = startGame(3);
 		goDown(below);
 		game.room.world = {
 			...below.room.world!,
@@ -102,17 +108,17 @@ describe("a spell", () => {
 		let [near, far] = game.room.foes;
 		Object.assign(far!, { x: 185, y: 125 });
 		let before = far!.armor.condition;
-		run(game, 0.5, { controls: CAST });
+		tap(game, 0.5);
 
 		expect(near!.armor.condition).toBeLessThan(1);
 		expect(far!.armor.condition).toBeLessThan(before);
 	});
 
 	test("stays behind in the room the character leaves", () => {
-		let game = new Game(3, newProgress());
+		let game = new Game(3, readyProgress());
 		goDown(game);
 		game.progress.magic.slots[0] = { spell: "fireball", level: 1, uses: 0 };
-		for (let i = 0; i < 6; i++) game.step({ ...NO_CONTROLS, ...CAST });
+		tap(game, 0.05);
 		expect(game.magic.field.bolts).toHaveLength(1);
 		game.recall();
 
@@ -124,16 +130,85 @@ describe("a spell", () => {
 		let foe = firstFoe(game);
 		foe.life = 0.01;
 		foe.armor.condition = 0;
-		run(game, 0.6, { controls: CAST });
+		tap(game, 0.6);
 
 		expect(game.room.foes).toEqual([]);
 		expect(game.progress.growth.record.feats.kagutsuchi).toBe(1);
 	});
 });
 
+describe("holding a spell's button", () => {
+	/** The buttons with the first spell held and the arrow keys or the left stick somewhere. */
+	let toward = (x: number, y: number) => ({ ...CAST, move: { x, y } });
+
+	test("aims with what moves the character, who stays in place and lets it go on release", () => {
+		let game = mage("fireball", []);
+		run(game, TAP + 0.05, { controls: CAST });
+		let { x, y } = game.hero;
+		run(game, 0.4, { controls: toward(1, 0) });
+
+		expect(game.hero).toMatchObject({ x, y, facing: "right" });
+		expect(game.magic.aimed).toMatchObject({ spell: "fireball", direction: { x: 1, y: 0 } });
+		expect(game.magic.field.bolts).toEqual([]);
+		game.step(NO_CONTROLS);
+		expect(game.magic.field.bolts[0]!.velocity.x).toBeGreaterThan(0);
+		expect(game.magic.field.bolts[0]!.velocity.y).toBeCloseTo(0);
+		expect(game.magic.aimed).toBeNull();
+	});
+
+	test("walks slowly while the right stick aims", () => {
+		let game = mage("fireball", []);
+		let { x, y } = game.hero;
+		let free = mage("fireball", []);
+		run(free, 0.4, { controls: { move: { x: 1, y: 0 } } });
+		run(game, 0.4, { controls: { ...toward(1, 0), aim: { x: 0, y: -1 } } });
+
+		expect(game.hero.facing).toBe("up");
+		expect(game.hero.y).toBeCloseTo(y);
+		expect(game.hero.x).toBeGreaterThan(x + 2);
+		expect(game.hero.x).toBeLessThan(free.hero.x);
+	});
+
+	test("a tap leaves the character walking, and goes where they walk", () => {
+		let game = mage("fireball", []);
+		let { x } = game.hero;
+		run(game, 0.1, { controls: toward(1, 0) });
+		expect(game.hero.x).toBeGreaterThan(x + 3);
+		run(game, 0.05, { controls: { move: { x: 1, y: 0 } } });
+
+		expect(game.magic.field.bolts[0]!.velocity.x).toBeGreaterThan(0);
+	});
+
+	test.each([
+		["a roll", (game: Game) => run(game, 0.05, { controls: { ...CAST, dodge: true } })],
+		["a wound", (game: Game) => game.strikeHero({ power: 99, direction: { x: 0, y: 1 } })],
+		["a finger back on the button", (game: Game) => game.step({ ...NO_CONTROLS, cancel: true })],
+		["a menu", (game: Game) => game.magic.drop()],
+	])("%s cancels it for free", (_, cancel) => {
+		let game = mage("fireball", []);
+		run(game, 0.4, { controls: toward(1, 0) });
+		cancel(game);
+		run(game, 0.6);
+
+		expect(heard(game)).toEqual([]);
+		expect(game.magic.mana).toBe(game.magicStats.mana);
+		expect(game.magic.status(0)!.cooling).toBe(0);
+	});
+
+	test("without mana it never aims, and says so at once", () => {
+		let game = mage("fireball", []);
+		game.magic.mana = 0;
+		run(game, 0.4, { controls: toward(1, 0) });
+
+		expect(heard(game)).toEqual(["no-mana"]);
+		expect(game.magic.aimed).toBeNull();
+		expect(game.hero.x).toBeGreaterThan(160);
+	});
+});
+
 describe("the mana", () => {
 	test("comes back whole with a night's sleep", () => {
-		let game = new Game(3);
+		let game = startGame(3);
 		game.magic.mana = 0;
 		let bed = game.room.fixtures.find(({ kind }) => kind === "bed")!;
 		Object.assign(game.hero, { x: bed.x, y: bed.y + 14 });
@@ -145,7 +220,7 @@ describe("the mana", () => {
 	});
 
 	test("comes back whole by a camp's fire", () => {
-		let game = new Game(3);
+		let game = startGame(3);
 		goDown(game);
 		game.travelTo(3);
 		game.magic.mana = 0;
@@ -160,7 +235,7 @@ describe("the mana", () => {
 
 describe("Kagutsuchi", () => {
 	test("gives Fireball to a playthrough from before magic, once", () => {
-		let progress = { ...newProgress(), god: "kagutsuchi" as const };
+		let progress = { ...readyProgress(), god: "kagutsuchi" as const };
 		let game = new Game(3, progress);
 		expect(progress.magic.slots[0]).toMatchObject({ spell: "fireball", level: 1 });
 
@@ -179,9 +254,9 @@ describe("grimoires", () => {
 	});
 
 	test("never teach what the character already knows or has a book about", () => {
-		let magic = newProgress().magic;
+		let magic = readyProgress().magic;
 		magic.slots[0] = { spell: "spark", level: 1, uses: 0 };
-		let bag = newProgress().bag;
+		let bag = readyProgress().bag;
 		bag.items.push({ type: "grimoire", id: "old", spell: "shard" });
 		let spells = Array.from({ length: 20 }, (_, day) => booksOf({ magic, bag, day })).flat();
 
@@ -189,7 +264,7 @@ describe("grimoires", () => {
 	});
 
 	test("are bought, kept in the save, read and spent", async () => {
-		let progress = { ...newProgress(), coins: 1000 };
+		let progress = { ...readyProgress(), coins: 1000 };
 		let { item } = stockToday(3, progress, "shop").find((offer) => offer.item.type === "grimoire")!;
 		expect(isSuccess(buyOffer(3, progress, "shop", item.id))).toBe(true);
 		let stored = JSON.stringify({ version: SAVE_VERSION, seed: 3, look: DEFAULT_LOOK, progress });

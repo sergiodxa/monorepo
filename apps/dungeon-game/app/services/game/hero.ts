@@ -173,8 +173,8 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	}
 }
 
-/** The speed the character walks at while doing something, before agility. */
-function speedDuring(hero: Hero, running: boolean): number {
+/** The speed the character walks at while doing something, before agility. It is zero while the arrows aim. */
+function speedDuring({ aim, hero }: Pick<Game, "aim" | "hero">, running: boolean): number {
 	switch (hero.action.kind) {
 		case "free":
 			if (hero.guard !== null) return SPEED.block;
@@ -182,7 +182,7 @@ function speedDuring(hero: Hero, running: boolean): number {
 		case "swing":
 			return SPEED.swing;
 		case "charge":
-			return SPEED.charge;
+			return hero.action.weapon === "bow" && aim.bow.isStill ? 0 : SPEED.charge;
 		case "drink":
 			return SPEED.drink;
 		default:
@@ -202,7 +202,7 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 		hero.guard === null &&
 		hero.stamina > 0 &&
 		limit === null;
-	let base = speedDuring(hero, running);
+	let base = speedDuring(game, running);
 	let speed = (limit === null ? base : Math.min(base, limit)) * game.effects.speed;
 	game.running = running;
 	hero.moving = wants && speed > 0;
@@ -259,7 +259,10 @@ function swing(
 	else hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 }
 
-/** Draws the bow for as long as the button is held, and lets the arrow go after at least a tap. */
+/**
+ * Draws the bow for as long as the button is held, and lets the arrow go after at least a tap. A finger
+ * back on the button it aims from puts the arrow away instead.
+ */
 function draw(
 	game: Game,
 	action: HeroAction & { kind: "charge" },
@@ -269,11 +272,18 @@ function draw(
 	let { hero } = game;
 	let shot = BOW[action.isHeavy ? "heavy" : "chain"][stepOfDraw(hero)]!;
 	hero.breath = Math.max(hero.breath, STAMINA.delay);
-	aimBow(game, controls);
+	let { bow } = game.aim;
+	let isHeld = controls[action.hand];
+	if (action.time <= seconds) bow.begin();
+	if (!isHeld && (bow.isDropped || controls.cancel === true)) {
+		hero.action = { kind: "free" };
+		return;
+	}
+	aimBow(game, controls, isHeld ? seconds : 0);
 	let { least, full } = shot.time;
-	steady(hero, action.time >= full, controls, seconds);
+	steady(hero, action.time >= full, bow.isStill || isAtRest(controls), seconds);
 	if (action.time >= full && action.time - seconds < full) game.emit("charged", hero);
-	if (controls[action.hand] || action.time < least) return;
+	if (isHeld || action.time < least) return;
 	loose(game, action.hand, shot, drawn(shot, action.time));
 	let step = stepOfDraw(hero);
 	hero.action = { ...action, kind: "swing", time: 0, step, struck: new Set() };
@@ -286,9 +296,13 @@ function stepOfDraw(hero: Hero): number {
 	return stepFor({ ...hero.chain, time: 1 }, "right", "bow");
 }
 
+/** Whether nothing asks the character to move. */
+function isAtRest({ move: { x, y } }: Controls): boolean {
+	return x === 0 && y === 0;
+}
+
 /** Counts how long a full charge is held without moving; any step starts it over. */
-function steady(hero: Hero, isFull: boolean, { move: by }: Controls, seconds: number): void {
-	let isStill = by.x === 0 && by.y === 0;
+function steady(hero: Hero, isFull: boolean, isStill: boolean, seconds: number): void {
 	hero.held = isFull && isStill ? hero.held + seconds : 0;
 }
 
@@ -304,7 +318,7 @@ function hold(
 	if (weapon === "bow") return draw(game, action, controls, seconds);
 	let { charged } = MOVES[weapon];
 	let ready = action.time >= charged.hold;
-	steady(hero, ready, controls, seconds);
+	steady(hero, ready, isAtRest(controls), seconds);
 	if (ready && action.time - seconds < charged.hold) game.emit("charged", hero);
 	if (controls[hand]) return;
 	hero.action = { kind: "free" };

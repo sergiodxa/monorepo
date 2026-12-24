@@ -10,14 +10,16 @@ import { describe, expect, test } from "vitest";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
 
-import { Game } from "~/app/services/game/engine";
+import { Game, NO_CONTROLS } from "~/app/services/game/engine";
 import { learnSpell } from "~/app/services/game/magic/progress";
+import { weapon } from "~/app/test/arena";
+import { startGame } from "~/app/test/game";
 
 import { LESSONS, spellTaught, Teacher } from "./lessons";
 
 /** A playthrough on the first floor of the dungeon, with the belt as given. */
 function below(belt: Partial<Game["progress"]["belt"]> = {}): Game {
-	let game = new Game(7);
+	let game = startGame(7);
 	game.place = "floor";
 	Object.assign(game.progress.belt, belt);
 	return game;
@@ -30,7 +32,7 @@ function rest(teacher: Teacher): void {
 
 describe("at home", () => {
 	test("teaches to walk until the player has walked a little", () => {
-		let game = new Game(7);
+		let game = startGame(7);
 		let teacher = new Teacher();
 		teacher.watch(game, []);
 
@@ -52,14 +54,14 @@ describe("at home", () => {
 	});
 
 	test("never teaches to fight or to use the belt", () => {
-		let game = new Game(7);
+		let game = startGame(7);
 		game.hero.wounds = 2;
 
 		expect(new Teacher(["walk"]).next(game)).toBeNull();
 	});
 
 	test("is quiet from the second day on", () => {
-		let game = new Game(7);
+		let game = startGame(7);
 		game.progress.day = 2;
 
 		expect(new Teacher().next(game)).toBeNull();
@@ -138,7 +140,7 @@ test("a player who learned everything is never taught again", () => {
 	game.hero.wounds = 1;
 
 	expect(new Teacher(LESSONS).next(game)).toBeNull();
-	expect(new Teacher(LESSONS).next(new Game(8))).toBeNull();
+	expect(new Teacher(LESSONS).next(startGame(8))).toBeNull();
 });
 
 describe("with spells", () => {
@@ -146,7 +148,7 @@ describe("with spells", () => {
 	function caster(...spells: SpellId[]): { game: Game; teacher: Teacher } {
 		let game = below();
 		for (let spell of spells) learnSpell(game.progress.magic, spell);
-		let known = LESSONS.filter((lesson) => !["cast", "chant", "aim"].includes(lesson));
+		let known = LESSONS.filter((lesson) => !["cast", "chant", "hold", "aim"].includes(lesson));
 		return { game, teacher: new Teacher(known) };
 	}
 
@@ -170,13 +172,31 @@ describe("with spells", () => {
 		teacher.watch(game, [], [{ kind: "cast", spell: "meteor", x: 0, y: 0 }]);
 
 		expect(teacher.next(game)).toBe("cast");
+	});
+
+	test("teaches to hold the button and aim until the player turns the aim", () => {
+		let { game, teacher } = caster("fireball");
 		teacher.watch(game, [], [{ kind: "cast", spell: "fireball", x: 0, y: 0 }]);
+		expect(teacher.next(game)).toBe("hold");
+		for (let step = 0; step < 20; step++) game.step({ ...NO_CONTROLS, spells: [true] });
+		teacher.watch(game, []);
+		expect(teacher.next(game)).toBe("hold");
+		game.step({ ...NO_CONTROLS, spells: [true], move: { x: 1, y: 0 } });
+
+		expect(teacher.watch(game, [])).toBe(true);
 		expect(teacher.next(game)).toBeNull();
+	});
+
+	test("teaches it with a bow and no spells too", () => {
+		let { game, teacher } = caster();
+		game.progress.gear.right = weapon("bow");
+
+		expect(teacher.next(game)).toBe("hold");
 	});
 
 	test("teaches the right stick only with a gamepad", () => {
 		let { game, teacher } = caster("fireball");
-		teacher.watch(game, [], [{ kind: "cast", spell: "fireball", x: 0, y: 0 }]);
+		teacher = new Teacher([...teacher.learned, "cast", "hold"]);
 
 		expect(teacher.next(game, "keyboard")).toBeNull();
 		expect(teacher.next(game, "gamepad")).toBe("aim");
@@ -184,7 +204,7 @@ describe("with spells", () => {
 });
 
 test("teaches where a grimoire is read, until one is opened", () => {
-	let game = new Game(7);
+	let game = startGame(7);
 	let teacher = new Teacher(["walk"]);
 	expect(teacher.next(game)).toBeNull();
 
@@ -196,7 +216,7 @@ test("teaches where a grimoire is read, until one is opened", () => {
 });
 
 test("leaves alone the grimoire of a spell the character knows", () => {
-	let game = new Game(7);
+	let game = startGame(7);
 	learnSpell(game.progress.magic, "spark");
 	game.progress.bag.items.push({ type: "grimoire", id: "book", spell: "spark" });
 

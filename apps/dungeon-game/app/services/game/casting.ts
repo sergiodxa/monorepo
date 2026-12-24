@@ -84,7 +84,11 @@ export function createSpellWorld(
 }
 
 /** Runs the magic for a step, after the character has moved, so a weapon wins over a spell pressed with it. */
-export function stepMagic(game: Game, world: SpellWorld, { move, spells = [] }: Controls): void {
+export function stepMagic(
+	game: Game,
+	world: SpellWorld,
+	{ cancel = false, move, spells = [] }: Controls,
+): void {
 	let { aim, hero, magic, magicStats, progress } = game;
 	let isMoving = move.x !== 0 || move.y !== 0;
 	let before = magic.direction;
@@ -92,13 +96,19 @@ export function stepMagic(game: Game, world: SpellWorld, { move, spells = [] }: 
 		world,
 		{
 			spells,
+			cancel,
+			move,
 			stick: aim.stick,
 			front: isMoving ? move : FACINGS[hero.facing],
 			free: hero.action.kind === "free" && hero.guard === null,
 		},
 		{ god: progress.god, stats: magicStats, seconds: FIXED_STEP },
 	);
-	if (magic.direction !== before) hero.facing = facingOf(magic.direction);
+	if (magic.direction !== before) {
+		hero.facing = facingOf(magic.direction);
+		aim.spend();
+	} else if (magic.aimed?.isChosen === true) hero.facing = facingOf(magic.aimed.direction);
+	if (cancel) aim.spend();
 }
 
 /** What the properties of a hit do with magic: mana back, and a zone on the floor under the foe. */

@@ -25,7 +25,7 @@ of the last one used.
 | Use the belt's item                   | F           | R2                   |
 | Change the belt's item                | G           | Arrows left or right |
 | Cast the first, second or third spell | W, E or R   | □, △ or ○            |
-| Aim a spell or a shot                 |             | Right stick          |
+| Aim, with a spell or the bow held     | Arrows      | Left or right stick  |
 | Run                                   | Shift       | L2                   |
 | See the map of the floor              | Tab         | Touchpad             |
 | Pause, or go back                     | Q or Escape | Options              |
@@ -39,7 +39,13 @@ spell the character knows. Touching the belt at the top changes its item too, an
 opens the whole one. Held upright, the game is above and the buttons have their own area below. A key
 or a gamepad button hides them, and a touch brings them back.
 
-A superior spell is chanted: its button is held until the bar over the character is full.
+A tap of a spell's button casts it ahead. Holding it aims: the arrows or the left stick point the spell
+while the character stands still, the right stick points it while they walk slowly, and on a touch
+screen the finger drags from the button. Letting go casts it. Dragging back onto the button, rolling or
+a wound cancels it for free. A drawn bow aims the same way.
+
+A superior spell is chanted before it leaves, whether its button is held or not. Held past the end of
+the chant, it waits to be let go.
 
 Doors, stairs and passages are also taken by walking into them, once no foe is awake.
 

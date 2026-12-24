@@ -188,6 +188,7 @@ export function TouchControls(handle: Handle<TouchControls.Props>) {
 				upright,
 				status,
 				peaceful: view?.peaceful ?? true,
+				hasBow: view?.hasBow,
 				spells: view?.spells.map((spell) => spell !== null),
 			});
 			pad.arrange(layout);

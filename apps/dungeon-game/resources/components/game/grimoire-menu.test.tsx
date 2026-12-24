@@ -44,7 +44,7 @@ test("opens on closing the book, and teaches in one press with a free place", as
 	expect(buttons).toHaveLength(2);
 	expect(buttons[0]).toMatch(/value="close-book".*autofocus/);
 	expect(buttons[1]).toMatch(/value="learn"/);
-	expect(html).toContain("Hold the button until the chant ends.");
+	expect(html).toContain("It takes time to chant. A roll or a wound cuts it short.");
 	expect(html).toContain("Wait");
 	expect(html).not.toMatch(/\{\$|magic\./);
 });

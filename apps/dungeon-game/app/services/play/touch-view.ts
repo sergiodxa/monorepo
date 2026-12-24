@@ -75,6 +75,8 @@ export interface TouchView {
 	/** What each hand does, or null while it has nothing to do. */
 	right: HandView | null;
 	left: HandView | null;
+	/** Whether they hold a bow, whose arrows a finger aims by dragging from its button. */
+	hasBow: boolean;
 	skin: Look["skin"];
 	item: BeltItem;
 	/** How many of the chosen item are left. */
@@ -104,6 +106,7 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 		use: useOf(game),
 		right: handOf(progress.gear, "right"),
 		left: handOf(progress.gear, "left"),
+		hasBow: heldIn(progress.gear, "right")?.weapon === "bow",
 		skin,
 		item: belt.selected,
 		count: belt.selected === "potion" ? belt.potions : belt.stones,

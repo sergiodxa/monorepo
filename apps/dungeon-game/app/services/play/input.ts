@@ -178,6 +178,7 @@ function join(a: Controls, b: Controls): Controls {
 		swap: a.swap === true || b.swap === true,
 		spells: SPELL_KEYS.map((_, slot) => a.spells?.[slot] === true || b.spells?.[slot] === true),
 		aim: limit(one.x + other.x, one.y + other.y),
+		cancel: a.cancel === true || b.cancel === true,
 	};
 }
 

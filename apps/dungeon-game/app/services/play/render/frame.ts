@@ -24,6 +24,7 @@ import { follow, middleOf } from "../view";
 
 import type { Brush, Scene } from "./scene";
 
+import { drawAimed } from "./aim";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
 import { drawHero, drawHeroSigns } from "./hero";
 import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
@@ -177,6 +178,7 @@ export class Renderer {
 		context.translate(origin.x, origin.y);
 		drawTrailGlint(brush, scene);
 		drawFoeSigns(brush, scene);
+		drawAimed(brush, scene);
 		drawHeroSigns(brush, scene);
 		context.translate(-origin.x, -origin.y);
 		drawNotices(brush, scene, origin, this.#panelsOf(game));

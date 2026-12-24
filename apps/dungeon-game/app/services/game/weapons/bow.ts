@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "../engine";
+import type { Pointing, Target } from "../magic/aim";
 import type { Arrow, Controls, Foe, Hand, Property, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
@@ -85,19 +86,34 @@ function bounce(game: Game, arrow: Arrow): boolean {
 }
 
 /**
- * Points the bow: with the right stick, or without it the way the character moves or looks, pulled a
- * little toward the closest foe near that line.
+ * Points the bow while it is drawn, as a spell in hand: ahead for a tap, and from then on with the right
+ * stick, a finger, or whatever moves the character. With no time to read them, the aim stays as it was.
  */
-export function aimBow(game: Game, controls: Controls): void {
-	let { hero, room } = game;
-	let isMoving = controls.move.x !== 0 || controls.move.y !== 0;
-	let { stick } = game.aim;
-	let front = isMoving ? controls.move : FACINGS[hero.facing];
-	if (stick !== null || isMoving) hero.facing = facingOf(stick ?? front);
-	hero.aim = aimAt(
-		{ foes: room.foes, from: hero, room },
-		{ front, range: SHOT.assist, stick },
-	).direction;
+export function aimBow(game: Game, { cancel, move }: Controls, seconds: number): void {
+	let { aim, hero } = game;
+	if (seconds > 0) aim.bow.step({ cancel, move, stick: aim.stick }, seconds);
+	if (cancel === true) aim.spend();
+	let isMoving = move.x !== 0 || move.y !== 0;
+	let front = isMoving && !aim.bow.isStill ? move : FACINGS[hero.facing];
+	let pointing = aim.bow.pointing(front);
+	let { direction } = targetOf(game, pointing);
+	hero.aim = direction;
+	if (pointing.by !== "front") hero.facing = facingOf(direction);
+	else if (isMoving) hero.facing = facingOf(front);
+}
+
+/** Where an arrow would go from here, and the foe it is for. */
+function targetOf({ hero, room }: Game, pointing: Pointing): Target {
+	return aimAt({ foes: room.foes, from: hero, room }, { ...pointing, range: SHOT.assist });
+}
+
+/** Where the arrow on the string would go, while the player aims it; null at any other time. */
+export function aimedShot(game: Game): Target | null {
+	let { aim, hero } = game;
+	let { action } = hero;
+	let isDrawn = action.kind === "charge" && action.weapon === "bow";
+	if (!isDrawn || !aim.bow.isAiming) return null;
+	return targetOf(game, aim.bow.pointing(FACINGS[hero.facing]));
 }
 
 /** Lets an arrow go toward where the bow points, with weaker ones beside it from a bow that multiplies. */
@@ -105,6 +121,7 @@ export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<type
 	let { hero } = game;
 	let aim = hero.aim ?? FACINGS[hero.facing];
 	hero.aim = null;
+	game.aim.spend();
 	let properties = propertiesOf(game, hand);
 	let { power, spread } = SPECIAL.multiply;
 	for (let index = 0; index <= amountOf(properties, "multiply"); index++) {

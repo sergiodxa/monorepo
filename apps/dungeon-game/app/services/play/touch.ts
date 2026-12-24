@@ -66,6 +66,8 @@ export interface Ground {
 	peaceful: boolean;
 	/** What a finger can touch of the status at the top. */
 	status: Status;
+	/** Whether the character holds a bow, whose buttons aim as those of the spells do. */
+	hasBow?: boolean;
 	/** Which places have a spell, whose buttons are the only ones of magic on the screen. */
 	spells?: ReadonlyArray<boolean>;
 }
@@ -77,6 +79,8 @@ export interface TouchLayout {
 	width: number;
 	height: number;
 	buttons: ReadonlyMap<TouchControl, Spot>;
+	/** The buttons a finger drags from to aim. */
+	aiming: ReadonlySet<TouchTarget>;
 	/** The parts of the status that answer a finger: the belt changes its item, and the map opens. */
 	zones: ReadonlyMap<TouchTarget, Area>;
 	/** Where the stick waits while no thumb is on it. */
@@ -111,6 +115,9 @@ export const EDGE = 16;
 
 /** How much past the edge of a button a finger still presses it, landing and once it is there. */
 const SLIP = { landing: 6, holding: 24 } as const;
+
+/** How far past the edge of its button a finger starts to aim, in CSS pixels. */
+const DRAG = 6;
 
 /** How the stick reads the thumb, as parts of the radius of its ring. */
 const STICK = { still: 0.14, full: 0.6, slowsDown: 0.88, follows: 1.35 } as const;
@@ -162,6 +169,7 @@ function placeSpells(attack: Vector, pixel: number, upright: boolean): Vector[] 
 
 /** Puts every control where the thumbs reach it, off the sides and off the game's status. */
 export function layTouch({
+	hasBow = false,
 	height,
 	peaceful,
 	spells = [],
@@ -208,6 +216,7 @@ export function layTouch({
 		width,
 		height,
 		buttons,
+		aiming: new Set([...SPELL_CONTROLS, ...(hasBow ? (["attack", "block"] as const) : [])]),
 		zones,
 		rest: { x: Math.max(ring + MARGIN.side, width * 0.25), y: height - below - ring - pixel * 6 },
 		ring,
@@ -217,7 +226,8 @@ export function layTouch({
 /** What a finger is doing. One that slid off its button stays on the screen holding nothing. */
 type Finger =
 	| { kind: "stick"; origin: Vector; at: Vector; running: boolean }
-	| { kind: "button"; button: TouchTarget | null };
+	| { kind: "button"; button: TouchTarget | null }
+	| { kind: "aim"; button: TouchControl; way: Vector | null; isBack: boolean };
 
 /** The stick as the thumb has it now. */
 export interface Stick {
@@ -233,13 +243,15 @@ export class TouchPad {
 	#fingers = new Map<number, Finger>();
 	/** Buttons pressed since the last step, so a tap shorter than a frame still counts. */
 	#tapped = new Set<TouchTarget>();
+	/** Whether a finger was lifted back on the button it aimed from since the last step. */
+	#hasCancelled = false;
 
 	/** Where everything is now. A button that is gone lets go of the finger on it. */
 	arrange(layout: TouchLayout): void {
 		this.#layout = layout;
 		for (let finger of this.#fingers.values()) {
-			if (finger.kind !== "button" || finger.button === null) continue;
-			if (!this.#has(finger.button)) finger.button = null;
+			if (finger.kind === "stick" || finger.button === null || this.#has(finger.button)) continue;
+			Object.assign(finger, { kind: "button", button: null });
 		}
 	}
 
@@ -252,7 +264,7 @@ export class TouchPad {
 	get held(): ReadonlySet<TouchTarget> {
 		let held = new Set(this.#tapped);
 		for (let finger of this.#fingers.values()) {
-			if (finger.kind === "button" && finger.button !== null) held.add(finger.button);
+			if (finger.kind !== "stick" && finger.button !== null) held.add(finger.button);
 		}
 		return held;
 	}
@@ -269,14 +281,15 @@ export class TouchPad {
 			this.#fingers.set(id, { kind: "stick", origin: at, at, running: false });
 			return true;
 		}
-		this.#fingers.set(id, { kind: "button", button });
+		this.#hold(id, button);
 		if (button !== null) this.#tapped.add(button);
 		return true;
 	}
 
 	/**
-	 * Notes where a finger is now. The ring follows a thumb that goes well past its edge, and a finger
-	 * that slides onto another button presses it, except for what opens a screen.
+	 * Notes where a finger is now. The ring follows a thumb that goes well past its edge. A finger on
+	 * a button that aims keeps it wherever it goes, and one that slides from any other onto a new one
+	 * presses that, except for what opens a screen.
 	 */
 	move(id: number, at: Vector): void {
 		let finger = this.#fingers.get(id);
@@ -295,10 +308,20 @@ export class TouchPad {
 			};
 			return;
 		}
+		if (finger.kind === "aim") {
+			let { radius, x, y } = layout.buttons.get(finger.button) ?? { ...at, radius: 0 };
+			let away = Math.hypot(at.x - x, at.y - y);
+			let hasAimed = finger.way !== null || finger.isBack;
+			let isOut = away > radius + (finger.way === null ? DRAG : 0);
+			finger.way = isOut ? { x: (at.x - x) / away, y: (at.y - y) / away } : null;
+			finger.isBack = hasAimed && !isOut;
+			return;
+		}
 		let over = this.#buttonAt(at, 0);
 		if (over !== null && !OPENERS.includes(over)) {
-			if (over !== finger.button) this.#tapped.add(over);
-			finger.button = over;
+			if (over === finger.button) return;
+			this.#tapped.add(over);
+			this.#hold(id, over);
 			return;
 		}
 		if (finger.button !== null && !this.#isOn(finger.button, at, SLIP.holding))
@@ -307,18 +330,21 @@ export class TouchPad {
 
 	/** Notes a finger that leaves the screen. */
 	lift(id: number): void {
+		let finger = this.#fingers.get(id);
+		if (finger?.kind === "aim" && finger.isBack) this.#hasCancelled = true;
 		this.#fingers.delete(id);
 	}
 
 	/** Lets go of everything. A finger still on the screen counts again once it lands again. */
 	clear(): void {
 		this.#fingers.clear();
-		this.#tapped.clear();
+		this.consume();
 	}
 
 	/** Forgets the taps once a step of the game has seen them. */
 	consume(): void {
 		this.#tapped.clear();
+		this.#hasCancelled = false;
 	}
 
 	/** Whether a button was pressed since the last time it was asked. */
@@ -329,6 +355,7 @@ export class TouchPad {
 	/** The controls the fingers give. Walking goes from slow to full speed inside of the ring. */
 	get controls(): Controls {
 		let { held, stick } = this;
+		let aiming = [...this.#fingers.values()].filter((finger) => finger.kind === "aim");
 		return {
 			move: stick === null ? { x: 0, y: 0 } : this.#lean(stick),
 			right: held.has("attack"),
@@ -338,7 +365,17 @@ export class TouchPad {
 			item: held.has("item"),
 			swap: held.has("swap"),
 			spells: SPELL_CONTROLS.map((button) => held.has(button)),
+			aim: aiming.find(({ way }) => way !== null)?.way ?? { x: 0, y: 0 },
+			cancel: this.#hasCancelled || aiming.some(({ isBack }) => isBack),
 		};
+	}
+
+	/** Puts a finger on a button, or on nothing. */
+	#hold(id: number, button: TouchTarget | null): void {
+		let isAim = button !== null && this.#layout?.aiming.has(button) === true;
+		if (button === null || button === "map" || !isAim) {
+			this.#fingers.set(id, { kind: "button", button });
+		} else this.#fingers.set(id, { kind: "aim", button, way: null, isBack: false });
 	}
 
 	/** The direction of the stick, at most one unit long. */

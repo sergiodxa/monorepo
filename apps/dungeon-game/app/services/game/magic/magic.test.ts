@@ -125,6 +125,7 @@ class Arena implements SpellWorld {
 				this,
 				{
 					spells: [false, false, false],
+					move: { x: 0, y: 0 },
 					front: UP,
 					free: true,
 					...input,
@@ -143,13 +144,14 @@ class Arena implements SpellWorld {
 		}
 	}
 
-	/** Holds the button through the chant, or presses it once, and lets go. */
+	/** Holds the button through the chant, or taps it, and lets go. */
 	cast(input: Partial<MagicInput> = {}): void {
 		let [slot] = this.magic.progress.slots;
 		this.run(SPELL_NUMBERS[slot!.spell].chant + FIXED_STEP * 2, {
 			spells: [true, false, false],
 			...input,
 		});
+		this.run(FIXED_STEP, { ...input, spells: [false, false, false] });
 	}
 
 	/** The kinds of what has happened. */
@@ -205,9 +207,11 @@ describe("casting", () => {
 		expect(arena.magic.mana).toBe(MANA.full);
 	});
 
-	test("holding the button casts once, and a free slot does nothing", () => {
+	test("leaves once when its button is let go, and a free slot does nothing", () => {
 		let arena = new Arena("spark");
 		arena.run(3, { spells: [true, true, false] });
+		expect(arena.kinds).toEqual([]);
+		arena.run(0.5);
 
 		expect(arena.kinds.filter((kind) => kind === "cast")).toHaveLength(1);
 	});
@@ -263,6 +267,7 @@ describe("skills", () => {
 	test("a shorter chant leaves sooner", () => {
 		let arena = new Arena("storm", { stats: { ...magicStatsOf(0), chant: 0.5 } });
 		arena.run(SPELL_NUMBERS.storm.chant * 0.6, { spells: [true, false, false] });
+		arena.run(FIXED_STEP);
 
 		expect(arena.kinds).toContain("cast");
 	});
@@ -275,20 +280,34 @@ describe("chanting", () => {
 		expect(chanted).toEqual(SPELLS.filter((spell) => SPELLBOOK[spell].rank === "superior"));
 	});
 
-	test.each(chanted)("%s leaves at the end of the chant, and only then costs mana", (spell) => {
+	test.each(chanted)("%s waits whole until its button is let go, which costs mana", (spell) => {
 		let arena = new Arena(spell);
 		arena.run(SPELL_NUMBERS[spell].chant * 0.8, { spells: [true, false, false] });
 
 		expect(arena.kinds).toEqual(["chanting"]);
 		expect(arena.magic.chant).toMatchObject({ slot: 0, spell });
 		expect(arena.magic.mana).toBe(MANA.full);
-		arena.run(SPELL_NUMBERS[spell].chant * 0.3, { spells: [true, false, false] });
+		arena.run(SPELL_NUMBERS[spell].chant * 0.6, { spells: [true, false, false] });
+		expect(arena.kinds).toEqual(["chanting"]);
+		arena.run(FIXED_STEP);
 		expect(arena.kinds).toContain("cast");
 		expect(arena.magic.mana).toBeLessThan(MANA.full);
 	});
 
+	test("letting go early ends the chant before it leaves, toward where it was aimed", () => {
+		let arena = new Arena("meteor");
+		let right = { x: 1, y: 0 };
+		arena.run(0.5, { spells: [true, false, false], move: right });
+		arena.run(0.5, { move: UP });
+		expect(arena.kinds).toEqual(["chanting"]);
+		arena.run(0.5);
+
+		expect(arena.kinds).toEqual(["chanting", "cast"]);
+		expect(arena.magic.direction).toEqual(right);
+	});
+
 	test.each([
-		["letting go", { spells: [false, false, false], free: true }],
+		["a finger back on its button", { spells: [false, false, false], cancel: true }],
 		["a hit", { spells: [true, false, false], free: false }],
 	])("%s cancels it for free", (_, input) => {
 		let arena = new Arena("meteor");
@@ -340,6 +359,56 @@ describe("aiming", () => {
 		arena.cast();
 		arena.run(1);
 		expect(arena.struck).toEqual([2, 1]);
+	});
+
+	test("a diagonal stays when its two keys come up one after the other", () => {
+		let half = Math.SQRT1_2;
+		let arena = new Arena("shard");
+		let spells = [true, false, false];
+		arena.run(0.4, { spells, move: { x: half, y: -half } });
+		arena.run(0.04, { spells, move: UP });
+		arena.run(0.3, { spells });
+		arena.run(FIXED_STEP);
+		expect(arena.magic.direction.x).toBeCloseTo(half);
+
+		let turned = new Arena("shard");
+		turned.run(0.4, { spells, move: { x: half, y: -half } });
+		turned.run(0.3, { spells, move: UP });
+		turned.run(FIXED_STEP);
+		expect(turned.magic.direction).toEqual(UP);
+	});
+
+	test("the eight ways of the keys reach a foe anywhere, and choose the one turned toward", () => {
+		for (let degrees = 0; degrees < 360; degrees += 15) {
+			let angle = (degrees * Math.PI) / 180;
+			let [x, y] = [160, 90];
+			let foe = dummy(1, x + Math.cos(angle) * 40, y + Math.sin(angle) * 40);
+			let near = (Math.round(degrees / 45) * Math.PI) / 4;
+			let arena = new Arena("shard", { foes: [foe] });
+			Object.assign(arena.hero, { x, y });
+			arena.run(0.3, {
+				spells: [true, false, false],
+				move: { x: Math.cos(near), y: Math.sin(near) },
+			});
+
+			expect(arena.magic.aimed!.foes, `${degrees} degrees`).toEqual([foe]);
+		}
+	});
+
+	test.each(SPELLS)("%s lands where the aim showed", (spell) => {
+		let foes = [dummy(1, 200, 110), dummy(2, 215, 120)];
+		let arena = new Arena(spell, { foes, level: lastLevelOf(spell) });
+		let { chant } = SPELL_NUMBERS[spell];
+		arena.run(chant + 0.3, { spells: [true, false, false], move: { x: 1, y: -1 } });
+		let { circles, direction, wall } = arena.magic.aimed!;
+		arena.run(FIXED_STEP);
+		let { falls, zones } = arena.magic.field;
+
+		expect(arena.magic.direction).toEqual(direction);
+		let landed = [...falls, ...zones.filter(({ kind }) => kind === "blizzard")];
+		let places = landed.map(({ x, y }) => [x, y]);
+		if (circles.length > 0) expect(places).toEqual(circles.map(({ x, y }) => [x, y]));
+		if (wall !== null) expect(zones[0]).toMatchObject(wall);
 	});
 
 	test("a pillar hides a foe from the aim and stops what flies", () => {

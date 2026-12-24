@@ -13,7 +13,9 @@ import type { Controls, EffectId, Foe } from "../types";
 import type { RoomWorld } from "../world/types";
 
 import { arena, CENTER, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
+import { TAP } from "../magic/balance";
 
+import { aimedShot } from "./bow";
 import { BOW } from "./moves";
 
 /** An archer in an empty room, with the given foes. */
@@ -63,10 +65,11 @@ describe("drawing", () => {
 		expect(game.arrows).toEqual([]);
 	});
 
-	test("the character walks while drawing, slower than usual", () => {
+	test("the character walks while the right stick aims, slower than usual", () => {
 		let [walker, drawer] = [archer(), archer()];
+		let aim = { x: 1, y: 0 };
 		hold(walker, { move: { x: 0, y: 1 } }, 0.4);
-		hold(drawer, { move: { x: 0, y: 1 }, right: true }, 0.4);
+		hold(drawer, { move: { x: 0, y: 1 }, right: true, aim }, 0.4);
 
 		expect(drawer.hero.y).toBeGreaterThan(CENTER.y);
 		expect(drawer.hero.y).toBeLessThan(walker.hero.y);
@@ -81,6 +84,70 @@ describe("aiming", () => {
 		expect(velocity.y).toBeLessThan(0);
 		expect(Math.abs(velocity.x)).toBeLessThan(0.001);
 		expect(game.hero).toMatchObject({ ...CENTER, facing: "up" });
+	});
+
+	test("what moves the character aims once the bow is held, and they stay in place", () => {
+		let game = archer();
+		let half = Math.SQRT1_2;
+		hold(game, { right: true }, TAP + 0.05);
+		hold(game, { right: true, move: { x: half, y: half } }, 0.3);
+		hold(game, { right: true }, 0.6);
+
+		expect(game.hero).toMatchObject({ x: CENTER.x, y: CENTER.y });
+		expect(game.hero.held).toBeGreaterThan(0);
+		expect(aimedShot(game)!.direction.x).toBeCloseTo(half);
+		hold(game, {}, 0.05);
+		let { velocity } = game.arrows[0]!;
+		expect(velocity.x).toBeCloseTo(velocity.y);
+		expect(velocity.x).toBeGreaterThan(0);
+	});
+
+	test("turning while the draw is full keeps what standing still gives", () => {
+		let game = archer();
+		hold(game, { right: true }, 1.5);
+		let before = game.hero.held;
+		hold(game, { right: true, move: { x: 0, y: 1 } }, 0.3);
+
+		expect(before).toBeGreaterThan(0);
+		expect(game.hero.held).toBeGreaterThan(before);
+	});
+
+	test("a finger back on the button puts the arrow away, and the chain stays where it was", () => {
+		let game = archer();
+		hold(game, { right: true, aim: { x: 0, y: -1 } }, 0.4);
+		hold(game, { right: true, cancel: true }, 0.1);
+		expect(aimedShot(game)).toBeNull();
+		hold(game, { cancel: true }, 0.02);
+		hold(game, {}, 0.3);
+
+		expect(game.arrows).toEqual([]);
+		expect(game.hero.action.kind).toBe("free");
+		expect(game.hero.chain.right).toBe(0);
+	});
+
+	test("a screen that opens puts the arrow away, unless the button is still held after it", () => {
+		let game = archer();
+		hold(game, { right: true }, 0.6);
+		game.aim.bow.drop();
+		hold(game, { right: true }, 0.1);
+		hold(game, {}, 0.02);
+		expect(game.arrows).toHaveLength(1);
+
+		let away = archer();
+		hold(away, { right: true }, 0.6);
+		away.aim.bow.drop();
+		hold(away, {}, 0.3);
+		expect(away.arrows).toEqual([]);
+	});
+
+	test("a new draw starts ahead, wherever the last one pointed", () => {
+		let game = archer();
+		hold(game, { right: true, move: { x: 0, y: -1 } }, 0.5);
+		hold(game, { right: true, dodge: true, move: { x: 1, y: 0 } }, 0.05);
+		hold(game, {}, 0.6);
+		hold(game, { right: true }, 0.3);
+
+		expect(aimedShot(game)!.direction).toEqual({ x: 1, y: 0 });
 	});
 
 	test("without the stick it goes ahead, bent toward a foe close to that line", () => {

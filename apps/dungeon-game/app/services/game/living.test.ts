@@ -379,7 +379,8 @@ describe("the yard", () => {
 		hold(game, {}, 0.6);
 		expect(heard(game)).toContain("dummy");
 		let { mana } = game.magic;
-		hold(game, { spells: [true] }, 0.4);
+		hold(game, { spells: [true] });
+		hold(game, {}, 0.4);
 
 		expect(heard(game)).toContain("dummy");
 		expect(game.magic.mana).toBeLessThan(mana);
