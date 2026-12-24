@@ -11,8 +11,8 @@ La armadura frena cualquier golpe cuya potencia no pase de lo que aguanta. Un go
 
 ## Las tres piezas
 
-| Pieza                     | Parte de la protección de su material |
-| ------------------------- | ------------------------------------- |
+| Pieza                      | Parte de la protección de su material |
+| -------------------------- | ------------------------------------- |
 | {{upper items.kinds.body}} | {{percent fight.ARMOR_SHARE.body}}    |
 | {{upper items.kinds.head}} | {{percent fight.ARMOR_SHARE.head}}    |
 | {{upper items.kinds.feet}} | {{percent fight.ARMOR_SHARE.feet}}    |
