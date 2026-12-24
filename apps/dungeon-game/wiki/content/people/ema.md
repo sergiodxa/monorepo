@@ -1,6 +1,6 @@
 ---
 title: Ema
-icon: /images/items/campfire.png
+icon: /images/items/person-ema.png
 infobox:
   groups:
     - rows:

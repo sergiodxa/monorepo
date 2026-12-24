@@ -8,7 +8,7 @@
  */
 
 import type { Room, Vector } from "~/app/services/game/types";
-import type { RoomWorld, WorldFixture } from "~/app/services/game/world/types";
+import type { FragmentId, RoomWorld, WorldFixture } from "~/app/services/game/world/types";
 
 import { TILE } from "~/app/services/game/floor";
 import { CITY_LANDINGS, CITY_LIFT, SAFE_SPOTS } from "~/app/services/game/world/places";
@@ -117,7 +117,7 @@ function gravesOf(fixtures: ReadonlyArray<WorldFixture>): Stand[] {
 		});
 }
 
-/** Who attends each service of a safe zone, and where they stand beside it. */
+/** Who attends each service of a safe zone. */
 const ATTENDANTS = [
 	{ kind: "merchant", id: "neighbor-5", step: { x: -32, y: 1 } },
 	{ kind: "repairer", id: "neighbor-3", step: { x: 34, y: 8 } },
@@ -132,11 +132,21 @@ const ATTENDANTS = [
 /** The looks of the ones who tell what they remember. */
 const TELLERS: ReadonlyArray<PersonId> = ["adventurer-1", "neighbor-4", "adventurer-2"];
 
+/** The ones with a look of their own, by what they remember. */
+const NAMED: Readonly<Partial<Record<FragmentId, PersonId>>> = {
+	"friend-4": "ema",
+	"friend-5": "ilan",
+	"friend-6": "ema",
+};
+
 /** Everybody who waits in a room. In a city they stand in front of the doors, at the very spot. */
 function residentsOf({ fixtures, kind: room }: RoomWorld): Resident[] {
 	let told = 0;
-	return fixtures.flatMap(({ kind, x, y }): Resident[] => {
-		if (kind === "teller") return [{ id: TELLERS[told++ % TELLERS.length]!, x, y }];
+	return fixtures.flatMap(({ fragment, kind, x, y }): Resident[] => {
+		if (kind === "teller") {
+			let named = fragment === undefined ? undefined : NAMED[fragment];
+			return [{ id: named ?? TELLERS[told++ % TELLERS.length]!, x, y }];
+		}
 		let attendant = ATTENDANTS.find((one) => one.kind === kind);
 		if (attendant === undefined) return [];
 		let { id, step } = attendant;

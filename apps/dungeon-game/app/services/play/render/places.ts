@@ -8,7 +8,7 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { VisitId } from "~/app/services/game/homes";
-import type { BuildingId, Fixture, Person, Room, Vector } from "~/app/services/game/types";
+import type { Fixture, Person, Room, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 import type { View } from "~/resources/art/hero";
 import type { Interior } from "~/resources/art/interior/layout";
@@ -405,8 +405,24 @@ function visitorsOf(brush: Brush, scene: Scene): Standing[] {
 	});
 }
 
-/** The buildings whose keeper only talks, with no trade behind their counter. */
-const VISITS: ReadonlyArray<VisitId> = ["bank", "workshop"];
+/** Who attends the bank and the workshop, by how far each one stands from the middle of the counter. */
+const VISITS: Readonly<Record<VisitId, ReadonlyArray<{ id: PersonId; step: number }>>> = {
+	bank: [{ id: "keeper-bank", step: 0 }],
+	workshop: [
+		{ id: "armorer", step: -26 },
+		{ id: "keeper-smith", step: 0 },
+		{ id: "jeweler", step: 26 },
+	],
+};
+
+/** Whoever stands behind the counter of the building the character is in. */
+function keepersOf({ building, keeper }: Game): (Vector & { id: PersonId })[] {
+	if (building === "bank" || building === "workshop") {
+		let { x, y } = keeperSpotOf(building);
+		return VISITS[building].map(({ id, step }) => ({ id, x: x + step, y }));
+	}
+	return keeper === null ? [] : [keeper];
+}
 
 /** The people in sight: those of the town, whoever attends a counter, and those the world brings. */
 export function peopleOf(brush: Brush, scene: Scene): Standing[] {
@@ -416,15 +432,10 @@ export function peopleOf(brush: Brush, scene: Scene): Standing[] {
 		draw: () => drawPerson(brush, artwork, person),
 	}));
 	people.push(...visitorsOf(brush, scene));
-	let building: BuildingId | null = game.building;
-	let visit = VISITS.find((id) => id === (building as BuildingId | null));
-	let keeper =
-		visit === undefined
-			? game.keeper
-			: ({ id: `keeper-${visit}`, ...keeperSpotOf(visit) } as const);
-	if (keeper === null) return people;
-	let still = { ...keeper, facing: "down", moving: false, walked: 0 } as const;
-	people.push({ y: keeper.y, draw: () => drawPerson(brush, artwork, still) });
+	for (let keeper of keepersOf(game)) {
+		let still = { ...keeper, facing: "down", moving: false, walked: 0 } as const;
+		people.push({ y: keeper.y, draw: () => drawPerson(brush, artwork, still) });
+	}
 	return people;
 }
 

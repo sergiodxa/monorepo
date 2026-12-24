@@ -1,5 +1,5 @@
 /**
- * The people of the town. Each one is the character's own body with a look, clothes and pieces laid
+ * The people of the town and of the dungeon. Each one is the character's own body with a look, clothes and pieces laid
  * over it (a hat, a beard, a dress, a weapon on the back), so they all share its style and its walk.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -697,11 +697,110 @@ const BOTTLES: Pieces = {
 	],
 };
 
+/** An armorer's measuring tape, around the neck with both ends hanging. */
+const MEASURING_TAPE: Pieces = {
+	down: [
+		{
+			row: 15,
+			grid: [
+				"....tt....tt....",
+				"....tTt..tTt....",
+				".....tt..tt.....",
+				".....tT..tT.....",
+				".....tt..tt.....",
+				".....tT.........",
+				".....tt.........",
+			],
+		},
+	],
+	side: [
+		{
+			row: 15,
+			grid: [".......ttt......", "........tT......", "........tt......", "........tT......"],
+		},
+	],
+	up: [{ row: 15, grid: [".....tTttTt....."] }],
+};
+
+/** A long scarf around the neck, with one end over the shoulder. */
+const SCARF: Pieces = {
+	down: [
+		{
+			row: 14,
+			grid: [
+				"...otttttttto...",
+				"...oTtttttTTo...",
+				"....oootTooo....",
+				".......otTo.....",
+				".......otTo.....",
+				".......oTTo.....",
+				"........oo......",
+			],
+		},
+	],
+	side: [
+		{
+			row: 14,
+			grid: [
+				"....ottttttto...",
+				"...otTttttTTo...",
+				"..otTooooooo....",
+				"..oTTo..........",
+				"...oo...........",
+			],
+		},
+	],
+	up: [
+		{
+			row: 14,
+			grid: [
+				"...otttttttto...",
+				"...oTTttttTTo...",
+				"....ootTTooo....",
+				".....otTo.......",
+				".....otTo.......",
+				".....oTTo.......",
+				"......oo........",
+			],
+		},
+	],
+};
+
+/** A large crystal, held up to be listened to. */
+const CRYSTAL: Grid = [
+	"..oo...",
+	".owio..",
+	".owiIo.",
+	"owiiIo.",
+	"owiIIoo",
+	"owiIIio",
+	"oiiIiIo",
+	".oIIIo.",
+	"..ooo..",
+];
+
+/** The crystal, at the hand that holds it. */
+const CRYSTAL_IN_HAND: Pieces = {
+	down: [{ row: 13, column: 13, grid: CRYSTAL }],
+	side: [{ row: 13, column: 10, grid: CRYSTAL }],
+	up: [{ row: 13, column: -4, grid: flip(CRYSTAL) }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
 /** Everybody there is a drawing of. */
-export type PersonId = Townsperson | Keeper["id"] | "carrier" | "keeper-bank" | "keeper-workshop";
+export type PersonId =
+	| Townsperson
+	| Keeper["id"]
+	| "carrier"
+	| "keeper-bank"
+	| "armorer"
+	| "jeweler"
+	| "banker"
+	| "clerk"
+	| "ema"
+	| "ilan";
 
 /** Everybody in the town, by the id the rules give them. */
 const COSTUMES: Readonly<Record<PersonId, Costume>> = {
@@ -906,23 +1005,110 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			G: "#f8d050",
 		},
 	},
-	"keeper-workshop": {
+	armorer: {
 		look: {
-			hair: "curly",
-			hairColor: "brown",
-			skin: "dark",
+			hair: "tousled",
+			hairColor: "black",
+			skin: "tan",
 			eyes: "hazel",
-			cloth: "green",
+			cloth: "purple",
 			paint: null,
 		},
-		pieces: [LEATHER_APRON, KERCHIEF],
+		pieces: [LEATHER_APRON, BUN, MEASURING_TAPE],
 		colors: {
-			c: "#c08850",
-			C: "#7c5028",
-			x: "#e0a838",
-			X: "#a06820",
-			z: "#f8e0a0",
+			c: "#5c6c94",
+			C: "#384468",
+			r: "#e84838",
+			R: "#982838",
+			t: "#f8d050",
+			T: "#a87020",
 		},
+	},
+	jeweler: {
+		look: {
+			hair: "cropped",
+			hairColor: "gray",
+			skin: "light",
+			eyes: "brown",
+			cloth: "cream",
+			paint: null,
+		},
+		pieces: [WAISTCOAT, MOUSTACHE, MONOCLE],
+		colors: {
+			f: "#ffffff",
+			F: "#c8c0b0",
+			d: "#287860",
+			D: "#184c44",
+			r: "#a83848",
+			G: "#f8d050",
+			g: "#403440",
+			y: "#403440",
+			L: "#fff4ea",
+		},
+		isBald: true,
+	},
+	clerk: {
+		look: {
+			hair: "ponytail",
+			hairColor: "red",
+			skin: "tan",
+			eyes: "green",
+			cloth: "white",
+			paint: null,
+		},
+		pieces: [WAISTCOAT, QUILL],
+		colors: {
+			f: "#ffffff",
+			F: "#b8c0dc",
+			d: "#a83848",
+			D: "#701c34",
+			r: "#28222c",
+			G: "#f8d050",
+		},
+	},
+	banker: {
+		look: {
+			hair: "curly",
+			hairColor: "black",
+			skin: "dark",
+			eyes: "brown",
+			cloth: "white",
+			paint: null,
+		},
+		pieces: [WAISTCOAT, GLASSES],
+		colors: {
+			f: "#ffffff",
+			F: "#b8c0dc",
+			d: "#b87820",
+			D: "#784810",
+			r: "#28222c",
+			G: "#f8f0d8",
+		},
+	},
+	ema: {
+		look: {
+			hair: "ponytail",
+			hairColor: "brown",
+			skin: "brown",
+			eyes: "hazel",
+			cloth: "gray",
+			paint: null,
+		},
+		outfit: { head: null, body: "leather", feet: "leather" },
+		pieces: [SCARF],
+		colors: { t: "#d84840", T: "#902838" },
+	},
+	ilan: {
+		look: {
+			hair: "long",
+			hairColor: "blond",
+			skin: "dark",
+			eyes: "blue",
+			cloth: "blue",
+			paint: null,
+		},
+		pieces: [CRYSTAL_IN_HAND],
+		colors: { w: "#ffffff", i: "#78e0f8", I: "#3890d8" },
 	},
 	carrier: {
 		look: {

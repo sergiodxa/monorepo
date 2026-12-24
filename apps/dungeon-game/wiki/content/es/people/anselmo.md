@@ -1,6 +1,6 @@
 ---
 title: Anselmo
-icon: /images/items/ring.png
+icon: /images/items/person-jeweler.png
 infobox:
   groups:
     - rows:

@@ -1,6 +1,6 @@
 ---
 title: Celina
-icon: /images/items/armor.png
+icon: /images/items/person-armorer.png
 infobox:
   groups:
     - rows:

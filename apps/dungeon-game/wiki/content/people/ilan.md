@@ -1,6 +1,6 @@
 ---
 title: Ilan
-icon: /images/items/crystal.png
+icon: /images/items/person-ilan.png
 infobox:
   groups:
     - rows:
