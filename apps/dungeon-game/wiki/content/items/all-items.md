@@ -19,6 +19,7 @@ Everything you can own, by kind, with what it is for.
 | [[Hammer]]      | Slow and hard, and it stuns                               |
 | [[Spear]]       | Hitting from further away                                 |
 | [[Bow]]         | Hitting before they arrive                                |
+| [[Staff]]       | Makes your spells stronger, and its hits give you mana    |
 | [[Cestus]]      | Hits without a pause, from as close as it gets            |
 | [[Shield]]      | Stopping what comes from the front                        |
 

@@ -8,6 +8,8 @@ icon: /images/items/tyr.png
 
 From the church to your own bed, step by step.
 
+The line at the top of the screen says what comes next, and a **golden arrow** shows where it is. In town, every place with something to do has its name on a board over the door.
+
 ## 1. Choose a god
 
 You wake up in [[The church]] with leather armor and empty hands. Walk up to the altars at the sides and read as many as you like: nothing happens until you kneel. You choose once for the whole game, and your god gives you your first weapon or spells.
@@ -16,7 +18,7 @@ If you do not know which one, take [[Týr]] or [[Athena]]. Both give you a shiel
 
 ## 2. Register at the Guild
 
-[[The Guild]] is the large house beside the entrance of the dungeon, to the right. The way down stays closed until you go in. There you get a bag, {{fight.BELT.start}} [[Potion|potions]] and your first [[Jobs and favors|job]], already taken. Read what it asks for.
+[[The Guild]] is the large house beside the entrance of the dungeon, to the right. The way down stays closed until you go in. There you get a bag, {{fight.BELT.start}} [[Potion|potions]] and your first [[Jobs and favors|job]], already taken. Read what it asks for. They also give you the key to [[Home|your home]], across the square to the south: it is where you sleep, pray and keep your things.
 
 ## 3. Go down to floor 1
 

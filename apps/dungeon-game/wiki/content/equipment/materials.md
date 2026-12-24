@@ -17,7 +17,7 @@ What a piece is made of decides how hard it hits, how much it stops and how long
 
 </sortable>
 
-- **Wood** is only for shields and bows, and **leather** only for armor and the cestus.
+- **Wood** is only for shields, bows and the first [[Staff|staffs]], and **leather** only for armor and the cestus.
 - **Iron** is cheap to buy and to mend. It is heavy as armor.
 - **Steel** is a big step up, and it lasts longer. As armor it is heavy too.
 - **Orichalcum** is the best at everything. It is light, it wears the least, and its weapons take {{fight.BLADE.orichalcum.bite}} wounds with each hit that gets past the armor.

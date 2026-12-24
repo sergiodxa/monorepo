@@ -7,6 +7,19 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 24 de diciembre de 2026, al final de la noche
+
+**Nuevo**
+
+- Hay un arma para magos: el [[Báculo]]. Pega con menos fuerza que las demás, pero hace más fuertes todos tus [[Lanzar hechizos|hechizos]] y te da maná con cada golpe.
+- Una partida nueva te dice qué hacer en [[Tu primer día]], y una flecha dorada te muestra a dónde ir.
+- Cada lugar del pueblo tiene su nombre arriba de la puerta, y el Gremio te da la llave de [[Casa|tu casa]].
+- El mapa recuerda las salas de cada piso de un viaje al otro, y marca la escalera por la que llegaste: mirá [[Pisos]].
+
+**Cambios**
+
+- Los [[Cristales|cristales]] que llevás están a salvo recién cuando los vendés, también en las ciudades de la mazmorra. Con hablar con el Gremio no alcanza.
+
 ## 24 de diciembre de 2026, a la noche
 
 **Nuevo**

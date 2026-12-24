@@ -25,7 +25,7 @@ La primera está en el piso {{facts.firstCity}}, y hay otra cada {{world.DEPTHS.
 | El ascensor | Viajes a casa y a las ciudades de más abajo que ya visitaste: mirá [[Viajar]]                                                         |
 
 - Todo lo que se vende o se repara cuesta {{gain fight.PRICES_BELOW}} más que en el pueblo. Lo que te pagan por tus cosas es lo mismo.
-- Los cristales que llevás cuentan como si los hubieras sacado de la mazmorra apenas hablás con el Gremio, también para tu trabajo. Paga lo mismo que en el pueblo.
+- El Gremio paga los cristales igual que en el pueblo, y los que vendés ahí suman a tu trabajo. Los que te quedás todavía se pierden si te [[Caer|caés]].
 - Un préstamo cuesta {{gain economy.BANKS.city.cost}} acá, y {{gain economy.BANKS.town.cost}} en el pueblo.
 - No hay una estatua donde rezar para anotar la experiencia, como la de tu [[Casa|casa]].
 

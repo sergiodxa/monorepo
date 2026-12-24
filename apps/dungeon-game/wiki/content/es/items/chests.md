@@ -20,6 +20,6 @@ Las monedas van a tu bolsa con el resto, así que también las perdés si te [[C
 - Todos los nidos tienen uno: mirá [[Salas y trampas]].
 - El {{percent world.ROOMS.chest.chance}} de las veces hay otro en el piso, en una sala común o en una con trampas.
 
-El [[Controles|mapa]] marca los de las salas que conocés. Cada cofre se abre una vez por día: a la mañana siguiente están llenos de nuevo, y no siempre en la misma sala.
+El [[Controles|mapa]] marca los de las salas donde estuviste en este viaje. Cada cofre se abre una vez por día: a la mañana siguiente están llenos de nuevo, y no siempre en la misma sala.
 
 El cofre donde guardás tus cosas es otro: mirá [[Casa]].

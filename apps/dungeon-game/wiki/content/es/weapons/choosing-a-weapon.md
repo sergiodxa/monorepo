@@ -25,6 +25,7 @@ Todas las armas son buenas, y cada una te pide pelear a su manera. Los números 
 - **Contra grupos:** un [[Mandoble]], que alcanza a todos los que tengas adelante.
 - **Contra armaduras:** un [[Martillo]] por sus aturdimientos, o una [[Daga]], cuyo último golpe ignora la mitad de la armadura.
 - **Para mantenerte lejos:** una [[Lanza]] o un [[Arco]].
+- **Para lanzar [[Lanzar hechizos|hechizos]]:** un [[Báculo]], que los hace más fuertes a todos.
 - **Para no dejar de pegar:** dos armas cortas, o un [[Cesto]].
 
 De qué está hecha un arma importa tanto como su tipo: mirá [[Materiales]]. Si se te rompe la última, te quedan los [[Puños]].

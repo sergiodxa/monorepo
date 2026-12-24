@@ -28,7 +28,7 @@ Solo podés tener uno por vez y se entrega acá o en el Gremio de una [[Ciudades
 
 ## En las ciudades
 
-Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con el mismo tablón, el mismo precio para los cristales y las mismas bolsas. Los cristales que llevás cuentan como si los hubieras sacado apenas hablás ahí, así que podés terminar un trabajo, cobrarlo y tomar otro sin subir.
+Cada [[Ciudades|ciudad]] de abajo tiene un mostrador del Gremio con el mismo tablón, el mismo precio para los cristales y las mismas bolsas. Los cristales que vendés ahí suman a tu trabajo, así que podés terminarlo, cobrarlo y tomar otro sin subir.
 
 ## Lo que sabe
 

@@ -25,7 +25,7 @@ The first is on floor {{facts.firstCity}}, and there is another every {{world.DE
 | The lift   | Trips home and to the cities further down that you have visited: see [[Travelling]]                              |
 
 - Everything sold or mended costs {{gain fight.PRICES_BELOW}} more than in town. What they pay you for your things is the same.
-- The crystals you carry count as brought out of the dungeon as soon as you talk to the Guild, for your job too. It pays the same as in town.
+- The Guild pays the same for crystals as in town, and the ones you sell there count for your job. The ones you keep are still lost if you [[Falling|fall]].
 - A loan costs {{gain economy.BANKS.city.cost}} here, and {{gain economy.BANKS.town.cost}} in town.
 - There is no statue to pray to for experience, as the one at [[Home]].
 

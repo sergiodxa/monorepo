@@ -8,6 +8,8 @@ icon: /images/items/tyr.png
 
 De la iglesia a tu propia cama, paso a paso.
 
+La línea de arriba de la pantalla dice qué es lo próximo, y una **flecha dorada** te muestra dónde está. En el pueblo, cada lugar donde hay algo para hacer tiene su nombre en un cartel arriba de la puerta.
+
 ## 1. Elegí un dios
 
 Empezás en [[La iglesia]] con una armadura de cuero y nada en las manos. Acercate a los altares de los costados y leé todos los que quieras: no pasa nada hasta que te arrodillás. Se elige una sola vez para toda la partida, y tu dios te da tu primera arma o tus primeros hechizos.
@@ -16,7 +18,7 @@ Si no sabés cuál, elegí a [[Týr]] o a [[Atenea]]. Los dos te dan un escudo, 
 
 ## 2. Anotate en el Gremio
 
-[[El Gremio]] es la casa grande que está al lado de la entrada de la mazmorra, a la derecha. La bajada está cerrada hasta que entres ahí. Te dan una bolsa, {{fight.BELT.start}} [[Poción|pociones]] y tu primer [[Trabajos y favores|trabajo]], ya tomado. Leé qué pide.
+[[El Gremio]] es la casa grande que está al lado de la entrada de la mazmorra, a la derecha. La bajada está cerrada hasta que entres ahí. Te dan una bolsa, {{fight.BELT.start}} [[Poción|pociones]] y tu primer [[Trabajos y favores|trabajo]], ya tomado. Leé qué pide. También te dan la llave de [[Casa|tu casa]], cruzando la plaza hacia el sur: ahí dormís, rezás y guardás tus cosas.
 
 ## 3. Bajá al piso 1
 

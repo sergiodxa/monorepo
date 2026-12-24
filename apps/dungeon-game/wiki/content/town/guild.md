@@ -28,7 +28,7 @@ You can have only one at a time and you hand it in here or in the Guild of a [[C
 
 ## In the cities
 
-Every [[Cities|city]] below has a counter of the Guild with the same board, the same price for crystals and the same bags. The crystals you carry count as brought out once you talk to them, so you can finish a job, be paid and take another without climbing.
+Every [[Cities|city]] below has a counter of the Guild with the same board, the same price for crystals and the same bags. The crystals you sell there count for your job, so you can finish it, be paid and take another without climbing.
 
 ## What it knows
 

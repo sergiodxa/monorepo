@@ -19,6 +19,7 @@ Todo lo que podés tener, por tipo, y para qué sirve.
 | [[Martillo]]     | Lento y fuerte, y aturde                                      |
 | [[Lanza]]        | Pegar desde más lejos                                         |
 | [[Arco]]         | Pegar antes de que lleguen                                    |
+| [[Báculo]]       | Hace más fuertes tus hechizos, y sus golpes te dan maná       |
 | [[Cesto]]        | Golpes sin pausa, desde lo más cerca que se puede             |
 | [[Escudo]]       | Frenar lo que viene de frente                                 |
 

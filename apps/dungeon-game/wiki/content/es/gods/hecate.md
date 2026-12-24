@@ -12,6 +12,7 @@ Un hechizo distinto del último que lanzaste tiene {{percent fight.HECATE.power}
 
 - Andá rotando tus tres hechizos, y nunca lances el mismo dos veces seguidas.
 - Hasta que encuentres un arma tenés los [[Puños]]. Bruno le regala una espada usada a quien no tiene: mirá [[La herrería de Bruno]].
+- Buscá un [[Báculo]] apenas puedas: hace más fuertes a tus tres hechizos, y sus golpes te dan maná.
 - Aprendé a lanzar entre un ataque y otro. Sin escudo, [[Rodar|rodar]] es lo que te mantiene en pie.
 - Cuando cambies un hechizo por otro, quedate con tres que puedas lanzar seguido. Uno con una espera larga corta la ronda.
 
