@@ -28,4 +28,4 @@ The figure turns around so you can see it from every side. Your first armor come
 - Your god. That happens in [[The church]], also once for the whole game.
 - Whether you have one life or play the normal way: see [[guides/modes|Ways to play]].
 
-To change any of these you have to start a new game, and it takes the place of the one you have.
+To change any of these you have to start a new game. There is room for three: see [[Saving and versions]].

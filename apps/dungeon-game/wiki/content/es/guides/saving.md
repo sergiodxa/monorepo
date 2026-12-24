@@ -8,7 +8,18 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-El juego se guarda solo, y además podés guardar cuando quieras desde el menú de pausa. Se guarda una partida por vez.
+El juego se guarda solo, y además podés guardar cuando quieras desde el menú de pausa. Hay lugar para tres partidas, una al lado de la otra.
+
+## Tres partidas
+
+Cada partida tiene su propio personaje, su mazmorra, su [[guides/modes|modo de juego]] y sus [[Trucos|trucos]]. Lo que pasa en una deja a las otras como estaban, así que podés cuidar tu partida principal y probar otra forma de jugar al lado. Las opciones y las ayudas de los botones son las mismas para todas.
+
+- **{{name title.continue}}** sigue con la última partida que jugaste.
+- **{{name title.games}}** muestra los tres lugares, con el dios, el nivel, el día y el piso máximo de cada partida, y si tiene una sola vida o usó trucos. Elegí una partida para jugarla, o un lugar libre para empezar una ahí.
+- **{{name title.new}}** usa el primer lugar libre. Cuando los tres están ocupados, elegís qué partida reemplazar. Esa partida queda hasta que empieza tu nuevo personaje.
+- El tacho al lado de una partida la borra. Antes te pregunta, y una partida borrada no vuelve.
+
+Si ya jugabas cuando había lugar para una sola, tu partida es la número 1.
 
 ## Guardar cuando quieras
 
@@ -16,7 +27,7 @@ Poné pausa y elegí **{{name menu.save}}**. También sirve en medio de un viaje
 
 - Abajo no se puede guardar mientras un enemigo de la sala te persigue. Terminá primero la pelea.
 - Los enemigos que quedaron con vida vuelven a su lugar, sin heridas.
-- Con una sola vida, una [[Caer|caída]] borra la partida igual que siempre.
+- Con una sola vida, una [[Caer|caída]] borra esa partida igual que siempre. Las otras dos quedan.
 
 ## Cuándo se guarda solo
 
@@ -34,14 +45,14 @@ La pausa también detiene el reloj del día, así que no pasa nada mientras no e
 
 En el navegador con el que jugás, en ese dispositivo. No hay una cuenta, así que:
 
-- Otro navegador u otro dispositivo no tienen tu partida.
-- Una ventana privada la olvida cuando la cerrás.
-- **Borrar los datos del navegador**, o los de este sitio, la elimina para siempre, junto con tus opciones y las tumbas de tus personajes.
-- En un iPhone, el juego de la pantalla de inicio y el de Safari guardan una partida cada uno.
+- Otro navegador u otro dispositivo no tienen tus partidas.
+- Una ventana privada las olvida cuando la cerrás.
+- **Borrar los datos del navegador**, o los de este sitio, las elimina para siempre, junto con tus opciones y las tumbas de tus personajes.
+- En un iPhone, el juego de la pantalla de inicio y el de Safari guardan cada uno sus partidas.
 
 ## Versiones
 
-En una esquina de la pantalla de título está la versión que tenés, hecha con la fecha y la hora en que se armó, en UTC. Una más grande es más nueva. Tu partida guardada sigue funcionando con cada actualización.
+En una esquina de la pantalla de título está la versión que tenés, hecha con la fecha y la hora en que se armó, en UTC. Una más grande es más nueva. Tus partidas guardadas siguen funcionando con cada actualización.
 
 - **{{name title.updated}}** aparece en el título la primera vez que abrís el juego después de un cambio. Te lleva a [[Novedades]], y desaparece cuando jugás.
 - Si dejás el juego abierto, pregunta cada media hora si hay una versión más nueva. Cuando la hay, te avisa en el pueblo, y el título muestra **{{name title.behind}}** con la opción de actualizar. Elegirla carga la página de nuevo con la versión nueva.

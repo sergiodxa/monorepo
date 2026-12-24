@@ -35,7 +35,7 @@ Going to a floor and changing god wait until you register at [[The Guild]].
 
 <notice kind="warning" title="They leave a mark">
 
-The first of these you use asks you to confirm, and **marks that game for good** as one with cheats, even if you turn it off later. The journal says so. A new game begins without the mark.
+The first of these you use asks you to confirm, and **marks that game for good** as one with cheats, even if you turn it off later. The journal says so. A new game begins without the mark, and your other games never get it: see [[Saving and versions]].
 
 </notice>
 

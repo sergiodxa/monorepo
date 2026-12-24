@@ -8,7 +8,18 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-The game saves by itself, and you can save whenever you want from the pause menu. One game is kept at a time.
+The game saves by itself, and you can save whenever you want from the pause menu. There is room for three games, one beside the other.
+
+## Three games
+
+Each game has its own character, dungeon and [[guides/modes|way to play]], and its own [[Cheats|cheats]]. What happens in one leaves the others as they were, so you can keep your main game and try another way to play beside it. The options and the lessons about the controls are the same for all of them.
+
+- **{{name title.continue}}** goes on with the last game you played.
+- **{{name title.games}}** shows the three places, with the god, the level, the day and the deepest floor of each game, and whether it has one life or used cheats. Choose a game to play it, or a free place to start one there.
+- **{{name title.new}}** uses the first free place. When all three are taken, you choose which game to replace. That game stays until your new character begins.
+- The bin beside a game deletes it. It asks you first, and a deleted game is gone for good.
+
+If you played before there was room for three, your game is number 1.
 
 ## Save it yourself
 
@@ -16,7 +27,7 @@ Pause and choose **{{name menu.save}}**. It works in the middle of a trip too: w
 
 - You cannot save below while an enemy in the room is after you. Finish the fight first.
 - The enemies you left alive are healed and back in their places.
-- With an only life, a [[Falling|fall]] still erases the game.
+- With an only life, a [[Falling|fall]] still erases that game. The other two stay.
 
 ## When it saves by itself
 
@@ -34,14 +45,14 @@ The pause also stops the clock of the day, so nothing happens while you are away
 
 In the browser you play with, on that device. There is no account, so:
 
-- Another browser or another device does not have your game.
-- A private window forgets it when you close it.
-- **Clearing the data of the browser**, or of this site, deletes it for good, together with your options and the graves of your characters.
-- On an iPhone, the game on the home screen and the one in Safari keep a game each.
+- Another browser or another device does not have your games.
+- A private window forgets them when you close it.
+- **Clearing the data of the browser**, or of this site, deletes them for good, together with your options and the graves of your characters.
+- On an iPhone, the game on the home screen and the one in Safari keep their own games.
 
 ## Versions
 
-A corner of the title screen shows the version you have, made of the date and the hour it was built, in UTC. A larger one is newer. Your saved game keeps working through every update.
+A corner of the title screen shows the version you have, made of the date and the hour it was built, in UTC. A larger one is newer. Your saved games keep working through every update.
 
 - **{{name title.updated}}** appears on the title the first time you open the game after a change. It takes you to [[What's new]], and it is gone once you play.
 - If you leave the game open, it asks every half hour whether there is a newer version. When there is one, it tells you in town, and the title shows **{{name title.behind}}** with a choice to update. Choosing it loads the page again with the new version.

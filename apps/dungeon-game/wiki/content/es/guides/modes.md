@@ -35,4 +35,4 @@ Un personaje con una sola vida que se cae deja ahí una tumba, con lo más raro 
 
 ## Empezar de nuevo
 
-Hay lugar para una partida por vez. Una nueva reemplaza la que tenés recién cuando empieza el nuevo personaje, así que hasta ese momento podés volver atrás. Mirá [[Guardado y versiones]].
+Hay lugar para tres partidas, así que podés jugar una de cada forma. Cuando los tres lugares están ocupados, una nueva reemplaza la que elijas recién cuando empieza el nuevo personaje, así que hasta ese momento podés volver atrás. Mirá [[Guardado y versiones]].

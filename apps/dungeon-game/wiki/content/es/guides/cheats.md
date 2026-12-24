@@ -35,7 +35,7 @@ Para ir a un piso y para cambiar de dios primero tenés que anotarte en [[El Gre
 
 <notice kind="warning" title="Dejan una marca">
 
-El primero de estos que usás te pide que lo confirmes, y **marca esa partida para siempre** como una con trucos, aunque después lo apagues. El diario lo dice. Una partida nueva empieza sin la marca.
+El primero de estos que usás te pide que lo confirmes, y **marca esa partida para siempre** como una con trucos, aunque después lo apagues. El diario lo dice. Una partida nueva empieza sin la marca, y tus otras partidas no la reciben: mirá [[Guardado y versiones]].
 
 </notice>
 

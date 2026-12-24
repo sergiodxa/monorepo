@@ -28,4 +28,4 @@ La figura gira para que la veas de todos lados. Tu primera armadura viene pintad
 - Tu dios. Se elige en [[La iglesia]], también una vez para toda la partida.
 - Si tenés una sola vida o jugás de la manera normal: mirá [[guides/modes|Modos de juego]].
 
-Para cambiar algo de esto hay que empezar una partida nueva, que ocupa el lugar de la que tenés.
+Para cambiar algo de esto hay que empezar una partida nueva. Hay lugar para tres: mirá [[Guardado y versiones]].

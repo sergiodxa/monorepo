@@ -35,4 +35,4 @@ A character with one life who falls leaves a grave there, with the rarest thing 
 
 ## Starting over
 
-There is room for one game at a time. A new one replaces the one you have only when the new character begins, so until then you can go back. See [[Saving and versions]].
+There is room for three games, so you can play one in each way. When all three are taken, a new one replaces the game you choose, only when the new character begins, so until then you can go back. See [[Saving and versions]].

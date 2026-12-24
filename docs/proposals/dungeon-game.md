@@ -960,6 +960,8 @@ The mode is chosen when a playthrough starts.
 - An unaffordable rescue fee becomes debt.
 - The rescue takes one day, so there is time to go back for the bag.
 - The game saves by itself, at home and on reaching the town, and offers no earlier saves to load.
+- Three games fit side by side, each with its own character, dungeon, mode and cheats. A new one takes
+  the first free place, and replacing or deleting one is always asked about first.
 - A new playthrough on the same seed can hold the grave of a hardcore character, with one of
   their items.
 
