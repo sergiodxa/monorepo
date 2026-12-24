@@ -2,9 +2,517 @@
 
 A wiki an app installs: Markdown pages with links by name, infoboxes, spoilers, languages and Liquid themes.
 
-Pick one of its themes from `@sdxc/wiki/theme/classic`, `/theme/banner` or `/theme/bestiary`.
+## Installation
 
-The package is being built and is not published yet.
+```sh
+npm add @sdxc/wiki
+```
+
+You also install its peers: [`@remix-run/component`](https://www.npmjs.com/package/@remix-run/component), [`@remix-run/fetch-router`](https://www.npmjs.com/package/@remix-run/fetch-router) and [`@remix-run/data-schema`](https://www.npmjs.com/package/@remix-run/data-schema). Results come from [`@sdxc/result`](https://www.npmjs.com/package/@sdxc/result).
+
+## Usage
+
+### Mount a wiki
+
+Give the wiki its pages and a function that puts a screen in your HTML document, then map it on your router.
+
+```tsx
+import type { WikiDocument } from "@sdxc/wiki";
+
+import { unsafeHTML } from "@remix-run/component";
+import { renderToString } from "@remix-run/component/server";
+import { createRouter } from "@remix-run/fetch-router";
+import { fromPages, Wiki } from "@sdxc/wiki";
+import { en } from "@sdxc/wiki/localization";
+
+async function render(_context: unknown, page: WikiDocument, init: ResponseInit) {
+	let headers = new Headers(init.headers);
+	headers.set("Content-Type", "text/html; charset=utf-8");
+
+	let document = (
+		<html lang={page.language}>
+			<head>
+				<meta charSet="utf-8" />
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<title>{page.title}</title>
+				<style innerHTML={unsafeHTML(page.stylesheet)} />
+			</head>
+			<body>{page.body}</body>
+		</html>
+	);
+	return new Response(`<!doctype html>${await renderToString(document)}`, { ...init, headers });
+}
+
+let wiki = new Wiki({
+	name: "Birds of the coast",
+	base: "/wiki",
+	language: en,
+	source: fromPages(
+		() => [
+			{
+				slug: "home",
+				language: "en",
+				title: "Birds of the coast",
+				body: "Start with the [[Osprey]].",
+				categories: [],
+				aliases: [],
+				spoiler: false,
+			},
+			{
+				slug: "raptors/osprey",
+				language: "en",
+				title: "Osprey",
+				body: "It eats almost nothing but fish.",
+				categories: ["Raptors"],
+				aliases: ["Fish hawk"],
+				spoiler: false,
+			},
+		],
+		{ language: "en" },
+	),
+	render,
+});
+
+let router = createRouter();
+wiki.map(router);
+```
+
+The page whose slug is `home` answers `/wiki`, and the other one answers `/wiki/raptors/osprey`.
+
+### Write pages in Markdown files
+
+With Vite, `import.meta.glob` bundles a folder of pages. A file's path is its address.
+
+```typescript
+import { files } from "@sdxc/wiki";
+
+let source = files(
+	import.meta.glob("../wiki/content/**/*.md", { query: "?raw", import: "default" }),
+	{ language: "en" },
+);
+```
+
+A page is Markdown with optional frontmatter:
+
+```md
+---
+title: Osprey
+categories: [Raptors]
+aliases: [Fish hawk]
+icon: /images/osprey-icon.png
+infobox:
+  images:
+    - { src: /images/osprey.jpg, caption: In flight }
+  groups:
+    - rows:
+        - { label: Wingspan (cm), value: 170, highlight: true }
+        - { label: Eats, value: "[[Herring]]" }
+---
+
+The osprey nests on [[Cliff|cliffs]] and on poles near the water.
+```
+
+`[[Osprey]]` links by title, alias or address, and `[[Cliff|cliffs]]` shows other text. A link to a page nobody has written is marked as missing.
+
+### Choose a theme
+
+Each theme has its own entry point, so only the one you import is bundled. All of them have a phone layout and light and dark colors.
+
+```typescript
+import { banner } from "@sdxc/wiki/theme/banner";
+
+let theme = banner({ accent: "#0f766e", logo: "/images/logo.png", width: "wide" });
+```
+
+Pass it as the `theme` option of `new Wiki()`.
+
+## API
+
+### `new Wiki(options: WikiOptions)`
+
+Configures a wiki once, when the app starts. It throws a `TypeError` for a `base` that is not a fixed path, and for a language that is repeated or has an invalid code.
+
+- `name`: the wiki's name, shown where the theme has no logo.
+- `base`: the path the wiki is mounted at, such as `/wiki` or `/`.
+- `language`: the main language, served without a prefix.
+- `translations`: the other languages, each served under its code, such as `/wiki/es`.
+- `source`: where the pages come from.
+- `render`: puts a screen in your document. Its response carries the status and headers of `init`.
+- `menu`: the pages of the main menu, by title or address. One nobody has written is left out.
+- `theme`: how it looks; `classic()` by default.
+- `tags`: tags of your own that pages may use.
+- `components`: components of your own that a theme's templates may use.
+- `version`: names the build the pages come from, which turns caching on.
+
+#### `wiki.map(router: WikiRouter): void`
+
+Adds the wiki's addresses to a router. Your own routes win over a wiki page at the same address, whichever is mapped first.
+
+### `WikiDocument`
+
+What `render` receives:
+
+- `title`, `description` and `language`, for `<title>`, the description and `<html lang>`.
+- `canonical`: the path search engines should index.
+- `alternates`: each translation's `language` and `href`, for `<link rel="alternate">`.
+- `index`: whether search engines may index the address.
+- `stylesheet`: the theme's styles. Place them before your own stylesheets, because they declare the order of the cascade layers.
+- `body`: the screen.
+
+### `files(modules: WikiFiles, options: FilesOptions): WikiSource`
+
+Reads pages from bundled Markdown files, on the first request that needs one. Addresses start after the folder named `content`, or after the folder every file shares. One invalid page fails the whole source, with an error that names every page to correct.
+
+### `fromPages(load, options: FromPagesOptions): WikiSource`
+
+Answers from pages held in memory. `load` returns the pages of every language, or a `Result` or a promise of them. It runs on the first request and again only after it fails.
+
+### `parsePage(text: string, address: PageAddress): Result<Page, WikiContentError>`
+
+Reads one Markdown file into a page. It refuses an unknown frontmatter field, so a misspelled `spoiler` stops the page instead of giving its secret away.
+
+### `WikiSource`
+
+The interface behind both sources, for pages kept somewhere else. Each method is one question, so a database can answer it with one query. A page that does not exist is an answer, never a failure.
+
+- `pages`: `find`, `existing`, `translations`, `list`, `search`, `linkingTo` and `random`.
+- `categories`: `list` and `pages`.
+
+### `Page`
+
+A page in one language. `slug`, `language`, `title`, `body`, `categories`, `aliases` and `spoiler` are required; frontmatter fills in the last four.
+
+- `template`: a variant of the article's template, such as `species` for `article.species.liquid`.
+- `sort`: replaces the title when ordering lists.
+- `icon`: a small image shown beside links to the page.
+- `color`: the page's own accent.
+- `group`: a category whose pages are this one's neighbors, which a theme lists beside it.
+- `infobox`: images and groups of rows. A row or a group may be a `spoiler`, a group may start `collapsed`, and a theme may show a `highlight` row large.
+- `see`: Markdown for a "for other uses" line above the text.
+- `disambiguation`: whether the page lists what an ambiguous name may mean.
+- `updatedAt`: when it last changed.
+
+### Tags
+
+Pages may use these tags beside Markdown. An attribute a tag does not know is an error.
+
+| Tag                               | Shows                                                              |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `<spoiler title>`                 | Text hidden until the reader opens it, as a block or inside a line |
+| `<infobox title images groups />` | An infobox inside the text                                         |
+| `<cards pages={[…]} />`           | Cards that link to pages, with their icons and colors              |
+| `<gallery>`                       | The Markdown images inside it, opened larger                       |
+| `<tabs>` with `<tab title>`       | Views of the same thing                                            |
+| `<notice kind title>`             | A framed message; `kind` is `note`, `tip`, `warning` or `danger`   |
+| `<collapsible title>`             | A section that starts closed                                       |
+| `<item page label />`             | A link to a page beside its icon                                   |
+
+### `SpoilerScript`
+
+A component for the document's `<head>`. It adds a button that shows or hides every spoiler and remembers the choice in the browser. Without it, each spoiler still opens on its own.
+
+### `SPOILER_SCRIPT_HASH`
+
+The hash of that script, for a Content Security Policy that lists it instead of a nonce.
+
+### `SpoilerToggle`
+
+The button by itself, which the themes place through `<wiki-spoilers />`. It takes `translate` and the attributes of a `<button>`.
+
+### `defineTheme(files: Record<string, string>): ThemeFactory`
+
+Makes a theme from Liquid templates and a `theme.css`. It needs `layout.liquid`, `home.liquid`, `article.liquid` and `not-found.liquid`.
+
+### `classic`, `banner` and `bestiary`
+
+The themes, at `@sdxc/wiki/theme/classic`, `/theme/banner` and `/theme/bestiary`. Each is called as `theme(settings?, files?)`, where `files` replaces its templates by name and adds your `theme.css` after its styles.
+
+- `classic`: a sheet with the contents on one side and the infobox on the other.
+- `banner`: a wide band in the page's color, with its picture and highlighted facts.
+- `bestiary`: the group's pages, the infobox and the text, in three columns.
+
+The settings are `accent`, `logo`, `width` (`"standard"` or `"wide"`) and `pixelated`, which keeps pixel art sharp.
+
+### `en`, `es` and `localization(code, messages)`
+
+The languages of the interface, from `@sdxc/wiki/localization`. `localization` defines another one, and a missing message fails to compile.
+
+### `createAddresses(options: AddressesOptions): Addresses`
+
+Builds links to the wiki from elsewhere in your app, with `home(language)` and `page(slug, language)`.
+
+### Errors
+
+- `WikiSourceError`: the source could not be read. Its `cause` is what the storage reported.
+- `WikiContentError`: a page is invalid. The message names the page and what to correct.
+- `WikiThemeError`: a template is invalid. The message names the template.
+
+### Types
+
+- `TemplateVariables` and the other `Template*` types: what a template may read.
+- `ThemeSettings`, `Theme` and `ThemeFactory`: a theme's settings, the theme they make and the function that makes it.
+- `WikiTag`: a tag of your own.
+- `Infobox`, `InfoboxGroup`, `InfoboxRow` and `InfoboxImage`: the parts of an infobox.
+- `PageSummary`, `SearchHit`, `CategorySummary`, `List`, `ListOptions` and `SourceResult`: what a source takes and answers.
+
+## Pattern: Build pages from your own data
+
+When your app already has the numbers, let it write the pages, so they never disagree with it.
+
+```typescript
+import type { Page } from "@sdxc/wiki";
+
+import { fromPages } from "@sdxc/wiki";
+
+const PLANETS = [
+	{ id: "mars", name: "Mars", moons: 2, radius: 3389.5 },
+	{ id: "venus", name: "Venus", moons: 0, radius: 6051.8 },
+];
+
+function planetPage(planet: (typeof PLANETS)[number]): Page {
+	return {
+		slug: `planets/${planet.id}`,
+		language: "en",
+		title: planet.name,
+		body: `${planet.name} is one of the [[Planets]].`,
+		categories: ["Planets"],
+		aliases: [],
+		group: "Planets",
+		spoiler: false,
+		infobox: {
+			groups: [
+				{
+					rows: [
+						{ id: "moons", label: "Moons", value: planet.moons, highlight: true },
+						{ id: "radius", label: "Radius (km)", value: planet.radius },
+					],
+				},
+			],
+		},
+	};
+}
+
+let source = fromPages(() => PLANETS.map(planetPage), { language: "en" });
+```
+
+A number is printed the way the page's language writes it: `3,389.5` in English and `3389,5` in Spanish.
+
+## Pattern: Publish in several languages
+
+Put each translation in a folder named after its language, at the same path as the original.
+
+```text
+wiki/content/
+  home.md
+  raptors/osprey.md
+  es/
+    home.md
+    raptors/osprey.md
+```
+
+```typescript
+import { files, Wiki } from "@sdxc/wiki";
+import { en, es } from "@sdxc/wiki/localization";
+
+import { render } from "./document.js";
+
+export let wiki = new Wiki({
+	name: "Birds of the coast",
+	base: "/wiki",
+	language: en,
+	translations: [es],
+	source: files(import.meta.glob("../wiki/content/**/*.md", { query: "?raw", import: "default" }), {
+		language: "en",
+		translations: ["es"],
+	}),
+	render,
+});
+```
+
+- A page keeps its address in every language: `/wiki/raptors/osprey` and `/wiki/es/raptors/osprey`.
+- One with no translation shows its original text, with a notice, inside the translated interface.
+- Name `categories` and `group` in the main language on every page.
+
+## Pattern: Hide what a reader may not want to know
+
+Mark spoilers in the text, in the infobox or on the whole page.
+
+```md
+---
+title: The lighthouse keeper
+infobox:
+  groups:
+    - rows:
+        - { label: Lives in, value: The lighthouse }
+        - { label: Real name, value: Ada Marsh, spoiler: true }
+---
+
+The keeper is <spoiler>the captain's sister</spoiler>.
+
+<spoiler title="The last chapter">
+
+She turns the light off.
+
+</spoiler>
+```
+
+`spoiler: true` in a page's frontmatter keeps the page out of automatic lists. Spoilers are also left out of the page's description and of its highlighted facts.
+
+## Pattern: Cache pages for every reader
+
+Name the build with `version`. Pages are then kept for five minutes, by shared caches too, and an unchanged one answers `304`.
+
+```typescript
+import { Wiki } from "@sdxc/wiki";
+import { en } from "@sdxc/wiki/localization";
+
+import { render } from "./document.js";
+import { source } from "./source.js";
+
+export let wiki = new Wiki({
+	name: "Birds of the coast",
+	base: "/wiki",
+	language: en,
+	source,
+	version: "8f3c2a1",
+	render,
+});
+```
+
+A shared cache repeats a CSP nonce to every reader, so give these pages a policy without one. The hash allows the only script the wiki needs:
+
+```typescript
+import { SPOILER_SCRIPT_HASH } from "@sdxc/wiki";
+
+let policy = [
+	"default-src 'self'",
+	`script-src 'self' '${SPOILER_SCRIPT_HASH}'`,
+	"style-src 'self' 'unsafe-inline'",
+	"img-src 'self' data:",
+].join("; ");
+```
+
+Render `<SpoilerScript />` in the document's `<head>` to use it.
+
+## Pattern: Change one template of a theme
+
+Pass only the files you want to replace. A page with `template: species` uses `article.species.liquid`, and every other page keeps the theme's own article.
+
+```typescript
+import { classic } from "@sdxc/wiki/theme/classic";
+
+const SPECIES = `<article class="wiki-article">
+	<h1>{{ page.title }}</h1>
+	{% for fact in page.facts %}
+		<p>{{ fact.label }}: <strong>{{ fact.value }}</strong></p>
+	{% endfor %}
+	<wiki-infobox />
+	<div class="wiki-content" lang="{{ page.language }}"><wiki-content /></div>
+</article>`;
+
+const STYLES = `.wiki-article strong { color: var(--wiki-link); }`;
+
+let theme = classic(
+	{ accent: "#0f766e" },
+	{ "article.species.liquid": SPECIES, "theme.css": STYLES },
+);
+```
+
+- **Variables:** `wiki`, `page`, `siblings`, `contents`, `languages`, `available`, `language`, `language_name` and `screen`.
+- **Elements:** `<wiki-content />`, `<wiki-infobox />`, `<wiki-see />`, `<wiki-spoilers />` and, in the layout, `<wiki-screen />`.
+- **Text of the interface:** `{{ "page.contents" | t }}`, in the reader's language.
+- Reading a variable that does not exist is an error, so a typo is noticed.
+
+## Pattern: Add a tag of your own
+
+A tag is a component and a schema for its attributes.
+
+```tsx
+import type { Handle, RemixNode } from "@remix-run/component";
+import type { WikiTag } from "@sdxc/wiki";
+
+import * as s from "@remix-run/data-schema";
+
+function Recording(handle: Handle<{ src?: string; children?: RemixNode }>) {
+	return () => <audio controls src={handle.props.src} />;
+}
+
+export const TAGS: Record<string, WikiTag> = {
+	recording: {
+		content: "none",
+		attributes: s.object({ src: s.string() }, { unknownKeys: "error" }),
+		component: Recording,
+	},
+};
+```
+
+Pass it as the `tags` option, and a page writes `<recording src="/sounds/osprey.mp3" />`. A tag with the name of one of the package's replaces it.
+
+## Pattern: Add a search page
+
+The source also answers questions the wiki has no screen for, such as a search. Ask it from a route of your own.
+
+```typescript
+import { createRouter } from "@remix-run/fetch-router";
+import { isFailure } from "@sdxc/result";
+import { createAddresses } from "@sdxc/wiki";
+
+import { source } from "./source.js";
+
+let addresses = createAddresses({ base: "/wiki", fallback: "en" });
+
+let router = createRouter();
+router.get("/search", async ({ url }) => {
+	let found = await source.pages.search(url.searchParams.get("q") ?? "", { language: "en" });
+	if (isFailure(found)) return new Response("Search is not available", { status: 500 });
+
+	return Response.json(
+		found.data.items.map((page) => ({
+			title: page.title,
+			href: addresses.page(page.slug, "en"),
+			excerpt: page.excerpt,
+		})),
+	);
+});
+```
+
+`found.data.cursor` continues a long list: pass it back as `cursor`.
+
+## Pattern: Check every page before you deploy
+
+Reading the source reads every file, so one test finds each page with invalid frontmatter.
+
+```typescript
+import { unwrap } from "@sdxc/result";
+import { expect, test } from "vitest";
+
+import { source } from "./source.js";
+
+test("every page of the wiki is valid", async () => {
+	let pages = unwrap(await source.pages.list({ language: "en" }));
+	expect(pages.items.length).toBeGreaterThan(0);
+});
+```
+
+A failure names every page and field to correct.
+
+## Versioning
+
+Releases are dated rather than semantic. A version is the UTC date it was published, written `YYYY.M.D`, so `2026.9.4` is the release from 4 September 2026. At most one release goes out per day.
+
+Those numbers say when, not what: a later date means a later release and carries no compatibility promise. Any release may change or remove an export.
+
+Depend on one exact date, and move it when you are ready to take the change:
+
+```json
+{
+	"dependencies": {
+		"@sdxc/wiki": "2026.9.4"
+	}
+}
+```
+
+A caret or tilde range reads the date as major, minor and patch, so it accepts every later release in the same year. An exact version keeps the upgrade yours to schedule.
 
 ## License
 
