@@ -10,4 +10,4 @@ Hace tanto calor que la armadura pesada te juega en contra: con ella puesta, cad
 - Guardá aguante para el [[Gólem]], que no cae en un solo intercambio.
 - Las flechas y los hechizos pasan por encima de la lava, los de ellos y los tuyos.
 
-[[Talos]] espera en el piso catorce del estrato.
+[[Talos]] espera en el piso {{facts.bossFloor}} del estrato.

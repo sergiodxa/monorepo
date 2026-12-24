@@ -1,0 +1,365 @@
+/**
+ * The tables of equipment, trade and home that the texts of the wiki ask for: each has a row for every entry
+ * of a catalog of the engine, so what is added to the game appears in them with its numbers.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { EffectId, PartKind } from "~/app/services/game/types";
+
+import {
+	ARMOR,
+	BAGS,
+	BLADE,
+	CRYSTAL_PRICE,
+	CRYSTAL_VALUES,
+	EFFECT_AMOUNTS,
+	GEAR_PRICES,
+	GRIMOIRES,
+	LOOT,
+	PART_PRICES,
+	RARITY,
+	SHIELD,
+	SHOP_PAYS,
+	STANDINGS,
+	STOCK,
+	SURCHARGE,
+	WEAPONS,
+} from "~/app/services/game/balance";
+import { EFFECT_PARTS, HOMES } from "~/app/services/game/economy/balance";
+import { expeditions, tripEarnings } from "~/app/services/game/economy/expedition";
+import { HOME_STAGES } from "~/app/services/game/economy/state";
+import { rescueFee, transportPrice, tripHomePrice } from "~/app/services/game/economy/travel";
+import { createFoe } from "~/app/services/game/foes/create";
+import { ARMOR_MATERIALS, SHIELD_MATERIALS, UNIQUE_PIECES } from "~/app/services/game/items";
+import { effectsFor, spoilsOf } from "~/app/services/game/loot";
+import { SPELL_RANKS } from "~/app/services/game/magic/spells";
+import { STANDING_ORDER } from "~/app/services/game/reputation";
+import { newProgress } from "~/app/services/game/start";
+import { itemPrice } from "~/app/services/game/trade";
+import {
+	BAG_SIZES,
+	EFFECTS,
+	PARTS,
+	RARITIES,
+	SPECIES,
+	UNIQUES,
+	WEAPON_KINDS,
+} from "~/app/services/game/types";
+import { effectsOfHit } from "~/app/services/game/weapons/effects";
+import { OFFERING } from "~/app/services/game/world/balance";
+import { isCity } from "~/app/services/game/world/strata";
+
+import type { Writing } from "./words";
+
+import { stratumOf } from "./enemies";
+import { tableOf } from "./markdown";
+import { capitalized, linkTo, written } from "./words";
+
+/** The floors the prices that follow the depth are told for: the first one, and each city. */
+const PRICED_FLOORS = [1, 5, ...Array.from({ length: 75 }, (_, index) => index + 1).filter(isCity)];
+
+/** The kinds of piece whose effects a table tells apart. */
+const WEARERS = {
+	weapon: { type: "weapon", weapon: "dagger" },
+	bow: { type: "weapon", weapon: "bow" },
+	armor: { type: "armor", slot: "body" },
+} as const;
+
+/** Every weapon beside the others: what tells them apart before reading their pages. */
+export function weaponsTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	return tableOf(
+		[columns.weapon, columns.hands, columns.hits, columns.power, columns.reach, columns.stamina],
+		WEAPON_KINDS.map((kind) => {
+			let { chain, hands, stamina } = WEAPONS[kind];
+			let power = chain.reduce((sum, hit) => sum + hit.power, 0);
+			let reach = Math.max(...chain.map((hit) => hit.reach));
+			let numbers = [hands, chain.length, power, reach, stamina];
+			return [
+				`[[${capitalized(words.game.items.kinds[kind])}]]`,
+				...numbers.map((number) => written(number, language)),
+			];
+		}),
+	);
+}
+
+/** Every material, by what it makes of a weapon, an armor and a shield. */
+export function materialsTable({ language, words }: Writing): string {
+	let { columns, yes } = words.wiki;
+	let number = (value: number | undefined) =>
+		value === undefined ? "—" : written(value, language);
+	return tableOf(
+		[
+			columns.material,
+			columns.sinceFound,
+			columns.weaponPower,
+			columns.bodyArmor,
+			columns.shieldCost,
+			columns.heavy,
+		],
+		[...new Set([...SHIELD_MATERIALS, ...ARMOR_MATERIALS])].map((material) => {
+			let isMetal = material !== "wood" && material !== "leather";
+			let armor = material === "wood" ? undefined : ARMOR[material];
+			let shield = material === "leather" ? undefined : SHIELD[material];
+			return [
+				words.game.items.stuffs[material],
+				number(LOOT.materials[material].from),
+				number(isMetal ? BLADE[material].power : undefined),
+				number(armor?.protection),
+				shield === undefined ? "—" : `${written(shield.cost * 100, language)}%`,
+				armor?.heavy === true ? yes : "—",
+			];
+		}),
+	);
+}
+
+/** What each material costs new, and to mend from broken to whole. */
+export function repairsTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	let pieces = [
+		["long-sword", GEAR_PRICES.sword],
+		["body", GEAR_PRICES.armor],
+		["shield", GEAR_PRICES.shield],
+	] as const;
+	return tableOf(
+		[columns.piece, columns.material, columns.newPrice, columns.mend],
+		pieces.flatMap(([kind, prices]) =>
+			Object.entries(prices).map(([material, { buy, mend }]) => [
+				capitalized(words.game.items.kinds[kind]),
+				words.game.items.stuffs[material as keyof typeof words.game.items.stuffs],
+				written(buy, language),
+				written(mend, language),
+			]),
+		),
+	);
+}
+
+/** The ranks of equipment, with how often each is found on the first floor. */
+export function raritiesTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	let all = RARITIES.reduce((sum, rarity) => sum + RARITY[rarity].weight, 0);
+	return tableOf(
+		[columns.rarity, columns.properties, columns.price, columns.chance],
+		RARITIES.map((rarity) => {
+			let { price, properties, weight } = RARITY[rarity];
+			let { from, to } = properties;
+			return [
+				words.game.items.rarities[rarity],
+				from === to ? `${from}` : `${from}–${to}`,
+				`× ${written(price, language)}`,
+				`${written((weight / all) * 100, language)}%`,
+			];
+		}),
+	);
+}
+
+/** How much of an effect a property has on the first floor, in the unit a player reads. */
+function amountOf(effect: EffectId, { language, words }: Writing): string {
+	let { units } = words.wiki;
+	let amount = EFFECT_AMOUNTS[effect];
+	switch (effect) {
+		case "slow": {
+			let { slow = 0 } = effectsOfHit({}, [{ effect, amount }]);
+			return `${written(slow, language)} ${units.seconds}`;
+		}
+		case "burn":
+		case "poison":
+		case "stun":
+		case "area":
+			return `${written(amount, language)} ${units.seconds}`;
+		case "explode":
+		case "push":
+		case "pierce":
+			return `${written(amount * 100, language)}%`;
+		case "stamina":
+		case "mana":
+			return `${written(amount, language)} ${units.points}`;
+		default:
+			return "—";
+	}
+}
+
+/** Which pieces can have an effect, in words. */
+function wearersOf(effect: EffectId, { words }: Writing): string {
+	let { wearers } = words.wiki;
+	if (effectsFor(WEARERS.armor).includes(effect)) return wearers.all;
+	return effectsFor(WEARERS.weapon).includes(effect) ? wearers.weapons : wearers.bows;
+}
+
+/** The properties a piece can have, and the part an artisan gives each with. */
+export function propertiesTable(writing: Writing): string {
+	let { columns } = writing.words.wiki;
+	let { about, effects, parts } = writing.words.game.items;
+	return tableOf(
+		[columns.property, columns.does, columns.amount, columns.found, columns.part],
+		EFFECTS.map((effect) => [
+			effects[effect],
+			about[effect],
+			amountOf(effect, writing),
+			wearersOf(effect, writing),
+			parts[EFFECT_PARTS[effect]],
+		]),
+	);
+}
+
+/** The pieces with a name. The mythic ones are for a table of their own, which a text can hide. */
+function namedTable(rarity: "legendary" | "mythic", { words }: Writing): string {
+	let { columns } = words.wiki;
+	let { kinds, uniques } = words.game.items;
+	return tableOf(
+		[columns.name, columns.piece, columns.does],
+		UNIQUES.filter((id) => UNIQUE_PIECES[id].rarity === rarity).map((id) => {
+			let piece = UNIQUE_PIECES[id];
+			let kind = piece.type === "weapon" ? piece.weapon : piece.type;
+			return [
+				uniques[id],
+				capitalized(kinds[kind === "armor" && "slot" in piece ? piece.slot : (kind as "shield")]),
+				words.game.belongings.uniques[id],
+			];
+		}),
+	);
+}
+
+/** The legendary pieces. */
+export function legendaryTable(writing: Writing): string {
+	return namedTable("legendary", writing);
+}
+
+/** The mythic pieces. */
+export function mythicTable(writing: Writing): string {
+	return namedTable("mythic", writing);
+}
+
+/** The bags the Guild sells. */
+export function bagsTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	return tableOf(
+		[columns.bag, columns.items, columns.crystals, columns.coins],
+		BAG_SIZES.map((size) => {
+			let { crystals, price, slots } = BAGS[size];
+			return [
+				words.game.trade.bags[size],
+				...[slots, crystals, price].map((number) => written(number, language)),
+			];
+		}),
+	);
+}
+
+/** The sizes of crystal and what the Guild pays for each. */
+export function crystalsTable({ language, words }: Writing): string {
+	let { columns, crystals } = words.wiki;
+	return tableOf(
+		[columns.crystal, columns.coins],
+		CRYSTAL_VALUES.map((value, size) => [
+			crystals[size]!,
+			written(value * CRYSTAL_PRICE, language),
+		]),
+	);
+}
+
+/** Every enemy that leaves a part, without the one whose name is a spoiler. */
+function leftBy(part: PartKind, { words }: Writing): string {
+	return SPECIES.filter((species) => {
+		if (stratumOf(species) === null) return false;
+		let rare = createFoe(1, species, { x: 0, y: 0 }, { rare: true });
+		let items = spoilsOf(1, newProgress(), rare, 1);
+		return items.some((item) => item.type === "part" && item.part === part);
+	})
+		.map((species) => linkTo(words, species))
+		.join(", ");
+}
+
+/** The parts of monsters: what a shop pays for one at its full price, and who leaves it. */
+export function partsTable(writing: Writing): string {
+	let { language, words } = writing;
+	let { columns } = words.wiki;
+	return tableOf(
+		[columns.part, columns.worth, columns.leftBy],
+		PARTS.map((part) => [
+			words.game.items.parts[part],
+			written(PART_PRICES[part], language),
+			leftBy(part, writing),
+		]),
+	);
+}
+
+/** The grimoires the shop sells, by rank. */
+export function grimoiresTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	return tableOf(
+		[columns.rank, columns.coins, columns.sinceFloor],
+		SPELL_RANKS.map((rank) => [
+			words.game.magic.ranks[rank],
+			written(GRIMOIRES.prices[rank], language),
+			written(Math.max(1, GRIMOIRES.from[rank]), language),
+		]),
+	);
+}
+
+/** What each standing in the town changes. */
+export function standingsTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	let { rarities } = words.game.items;
+	return tableOf(
+		[columns.standing, columns.from, columns.prices, columns.pays, columns.best],
+		STANDING_ORDER.map((standing) => [
+			words.game.standing[standing],
+			written(STANDINGS[standing], language),
+			`${written(SURCHARGE[standing] * 100, language)}%`,
+			`${written(SHOP_PAYS[standing] * 100, language)}%`,
+			rarities[STOCK.best[standing]],
+		]),
+	);
+}
+
+/** The homes and what each gives. */
+export function homesTable({ language, words }: Writing): string {
+	let { columns, yes } = words.wiki;
+	return tableOf(
+		[columns.home, columns.coins, columns.chest, columns.rest, columns.blessings, columns.yard],
+		HOME_STAGES.map((stage) => {
+			let { blessings, chest, price, rest, strength, yard } = HOMES[stage];
+			return [
+				words.game.economy.homes[stage],
+				written(price, language),
+				written(chest, language),
+				`+${written(rest * 100, language)}%`,
+				`${blessings} (${written(strength * 100, language)}%)`,
+				yard ? yes : "—",
+			];
+		}),
+	);
+}
+
+/** The prices that follow the depth, for a character whom the town barely knows. */
+export function depthPricesTable({ language, words }: Writing): string {
+	let { columns } = words.wiki;
+	return tableOf(
+		[
+			columns.floor,
+			columns.trip,
+			columns.potion,
+			columns.rescue,
+			columns.wayHome,
+			columns.wayDown,
+			columns.offering,
+		],
+		PRICED_FLOORS.map((floor) => {
+			let progress = { ...newProgress(), deepest: floor };
+			let numbers = [
+				floor,
+				Math.round(tripEarnings(floor)),
+				itemPrice("potion", { ...progress, jobs: { ...progress.jobs, depth: floor } }),
+				rescueFee(floor),
+				tripHomePrice(progress, floor),
+			];
+			return [
+				...numbers.map((number) => written(number, language)),
+				isCity(floor) ? written(transportPrice(progress, floor), language) : "—",
+				isCity(floor) ? written(expeditions(OFFERING, floor), language) : "—",
+			];
+		}),
+	);
+}

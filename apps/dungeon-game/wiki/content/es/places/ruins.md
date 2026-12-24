@@ -10,4 +10,4 @@ El agua baja frena a todos los que caminan en ella, a vos y a tus enemigos. Tamb
 - Llevá rayos, y tiralos desde afuera del agua.
 - Nunca te quedes en un charco con una [[Medusa]] en la sala.
 
-La [[Hidra]] espera en el piso catorce del estrato.
+La [[Hidra]] espera en el piso {{facts.bossFloor}} del estrato.

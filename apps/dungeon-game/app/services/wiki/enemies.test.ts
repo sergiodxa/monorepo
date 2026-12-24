@@ -24,7 +24,8 @@ import { GODS, SPECIES } from "~/app/services/game/types";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
 
-import { ENEMIES, enemyPages, floorOf, ROLE_CATEGORIES } from "./enemies";
+import { enemyPages, floorOf } from "./enemies";
+import { ENEMIES, ROLE_CATEGORIES } from "./families";
 import { rounded, WORDS } from "./words";
 
 /** Where the texts of each language are. */

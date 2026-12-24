@@ -88,7 +88,7 @@ enabled.
 - **Made from code**: every drawing with `@sdxc/raster`, and every sound and song with `@sdxc/synth`
 - **Languages**: English and Spanish, following the browser until the player chooses
 - **Save**: kept in the browser, whenever the character is home or reaches the town
-- **Wiki**: a page for every enemy and stratum, in both languages, with the numbers the engine plays with
+- **Wiki**: a page for every enemy, weapon, spell, god and place, and for each part of the game a player looks up, in both languages, with the numbers the engine plays with
 - **On a phone**: it opens without the browser's bars from the home screen, and the options say how
 
 ## Code
@@ -114,6 +114,7 @@ players; `weapons` and `gods` compare those instead.
 | `GET /wiki/*path`                           | The wiki, with its pages in Spanish below `/wiki/es` |
 | `GET /images/wiki/logo.png`                 | The logo of the wiki                                 |
 | `GET /images/enemies/:species/:posture.png` | A picture of an enemy                                |
+| `GET /images/items/:item.png`               | A picture of an item, a spell or a god               |
 | `GET /health`                               | Answers whether it is up                             |
 
 ## Scripts

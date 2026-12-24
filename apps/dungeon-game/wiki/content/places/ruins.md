@@ -10,4 +10,4 @@ Shallow water slows down everyone who walks in it, you and your enemies alike. I
 - Bring lightning, and throw it from outside the water.
 - Never stand in a pool with a [[Jellyfish]] in the room.
 
-The [[Hydra]] waits on the fourteenth floor of the stratum.
+The [[Hydra]] waits on floor {{facts.bossFloor}} of the stratum.

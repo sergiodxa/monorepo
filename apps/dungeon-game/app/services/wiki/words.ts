@@ -20,6 +20,12 @@ export interface Words {
 	wiki: typeof wikiEn;
 }
 
+/** What a generated part of a page is written with. */
+export interface Writing {
+	words: Words;
+	language: Language;
+}
+
 /** The words of each language of the wiki. */
 export const WORDS: Readonly<Record<Language, Words>> = {
 	en: { game: en, wiki: wikiEn },
@@ -27,7 +33,7 @@ export const WORDS: Readonly<Record<Language, Words>> = {
 };
 
 /** Writes a name as a title, since the game's texts have most of them inside a sentence. */
-function capitalized(name: string): string {
+export function capitalized(name: string): string {
 	return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
@@ -49,4 +55,9 @@ export function linkTo(words: Words, species: FoeSpecies): string {
 /** A number as a page prints it: two decimals at most, without what floating point leaves behind. */
 export function rounded(value: number): number {
 	return Number(value.toFixed(2));
+}
+
+/** A number as a language writes it, with two decimals at most. */
+export function written(value: number, language: Language): string {
+	return new Intl.NumberFormat(language).format(rounded(value));
 }

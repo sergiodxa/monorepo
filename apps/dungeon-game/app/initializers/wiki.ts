@@ -10,10 +10,19 @@ import { fromPages, Wiki } from "@sdxc/wiki";
 import { en, es } from "@sdxc/wiki/localization";
 import { bestiary } from "@sdxc/wiki/theme/bestiary";
 
-import { STRATA } from "~/app/services/game/world/types";
 import { WIKI_BASE, WIKI_NAME } from "~/config/constants";
 import { renderWiki } from "~/resources/layouts/wiki-document";
 import routes from "~/routes/web";
+
+/** The page that opens each part of the wiki, in the order a player asks for them. */
+const MENU = [
+	"combat/enemies",
+	"weapons/choosing-a-weapon",
+	"magic/casting-spells",
+	"character/levels",
+	"places/floors",
+	"town/town",
+];
 
 /** The wiki the router maps. */
 export const wiki = new Wiki({
@@ -24,7 +33,7 @@ export const wiki = new Wiki({
 	source: fromPages(async () => (await import("~/app/services/wiki/pages")).wikiPages(), {
 		language: en.code,
 	}),
-	menu: STRATA.map((place) => `places/${place}`),
+	menu: MENU,
 	version: typeof __BUILD_ID__ === "undefined" ? undefined : __BUILD_ID__,
 	theme: bestiary({ accent: "#e9b44c", logo: routes.wikiLogo.href(), pixelated: true }),
 	render: renderWiki,

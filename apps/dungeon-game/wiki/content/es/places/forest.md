@@ -2,7 +2,7 @@ Un bosque que siguió creciendo después de que la tierra se cerró sobre él. E
 
 ## Su regla
 
-Los enemigos se esconden entre las plantas hasta que estás cerca. Las esporas claras del piso te envenenan: el [[Veneno]] te gasta el [[Aguante]] durante tres segundos después de salir de ellas, y cuanto más abajo estás, más rápido lo gasta.
+Los enemigos se esconden entre las plantas hasta que estás cerca. Las esporas claras del piso te envenenan: el [[Veneno]] te gasta el [[Aguante]] durante {{world.RULES.poison.time}} segundos después de salir de ellas, y cuanto más abajo estás, más rápido lo gasta.
 
 ## Cómo prepararte
 
@@ -10,4 +10,4 @@ Los enemigos se esconden entre las plantas hasta que estás cerca. Las esporas c
 - Pasá al lado del pasto alto con aguante de sobra, para poder rodar si te emboscan.
 - No persigas a una avispa entre las plantas.
 
-[[Aracne]] espera en el piso catorce del estrato.
+[[Aracne]] espera en el piso {{facts.bossFloor}} del estrato.

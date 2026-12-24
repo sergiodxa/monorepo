@@ -2,7 +2,7 @@ Hielo, viento y los aventureros que no volvieron. Algunos todavía caminan, y to
 
 ## Su regla
 
-El frío frena tu recuperación: el [[Aguante]] que gastás tarda más en volver, y cerca del piso 75 vuelve casi a la mitad de velocidad.
+El frío frena tu recuperación: el [[Aguante]] que gastás tarda más en volver, y cerca del piso {{world.DEPTHS.last}} vuelve un {{percent world.RULES.cold}} más despacio.
 
 ## Cómo prepararte
 
@@ -10,4 +10,4 @@ El frío frena tu recuperación: el [[Aguante]] que gastás tarda más en volver
 - Descansá antes de necesitarlo, no después.
 - Bajá primero al que llama a los demás, porque no para de hacerlo.
 
-[[Fenrir]] espera en el piso catorce del estrato.
+[[Fenrir]] espera en el piso {{facts.bossFloor}} del estrato.

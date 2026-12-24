@@ -31,23 +31,10 @@ import routes from "~/routes/web";
 import type { Words } from "./words";
 
 import { nameOf, rowsOfAttack } from "./attacks";
+import { ENEMIES, ROLE_CATEGORIES, stratumCategory } from "./families";
 import { PLACE_COLORS } from "./place-colors";
 import { posturesOf } from "./portraits";
 import { linkTo, pluralOf, rounded, titleOf, WORDS } from "./words";
-
-/** The category of every enemy; categories are named in English whatever the page's language. */
-export const ENEMIES = "Enemies";
-
-/** The category of each role. */
-export const ROLE_CATEGORIES = {
-	rusher: "Rushers",
-	shooter: "Shooters",
-	armored: "Armored",
-	swarm: "Swarms",
-	ambusher: "Ambushers",
-	caller: "Callers",
-	boss: "Bosses",
-} as const;
 
 /** The floors of a stratum, counted from its first. */
 const FLOORS = Array.from({ length: DEPTHS.stratum }, (_, index) => index + 1);
@@ -312,7 +299,7 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 /** The categories of an enemy: all of them, its stratum's and its role's. */
 function categoriesOf(species: FoeSpecies): string[] {
 	let stratum = stratumOf(species);
-	let home = stratum === null ? [] : [WORDS.en.game.story.strata[stratum].name];
+	let home = stratum === null ? [] : [stratumCategory(stratum)];
 	return [ENEMIES, ...home, ROLE_CATEGORIES[STATS[species].role]];
 }
 
@@ -334,9 +321,7 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 		aliases: plural === title ? [] : [plural],
 		...(isBoss(species) ? { template: "boss" } : {}),
 		icon: routes.enemyPicture.href({ species, posture: "rest" }),
-		...(stratum === null
-			? {}
-			: { color: PLACE_COLORS[stratum], group: WORDS.en.game.story.strata[stratum].name }),
+		...(stratum === null ? {} : { color: PLACE_COLORS[stratum], group: stratumCategory(stratum) }),
 		spoiler: stratum === null,
 		infobox: infoboxOf(species, language),
 	};

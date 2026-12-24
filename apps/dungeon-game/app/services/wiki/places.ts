@@ -20,6 +20,7 @@ import { LANGUAGES } from "~/app/services/play/language";
 import routes from "~/routes/web";
 
 import { BOSS_FLOOR, slugOf, stratumOf } from "./enemies";
+import { CATEGORIES, stratumCategory } from "./families";
 import { PLACE_COLORS } from "./place-colors";
 import { linkTo, rounded, WORDS } from "./words";
 
@@ -57,10 +58,15 @@ function ruleOn(place: PlaceId, floor: number): string | number {
 	return `${rounded(most * harshness * 100)}%`;
 }
 
-/** The page of a stratum, with its rule in numbers and a card for each enemy. */
+/**
+ * The page of a stratum, with its rule in numbers and a card for each enemy. It also answers to the name
+ * its enemies are grouped by, which is the same in every language.
+ */
 export function placePage(place: PlaceId, language: Language, text: string): Page {
 	let words = WORDS[language];
 	let { places } = words.wiki;
+	let title = words.game.story.strata[place].name;
+	let group = stratumCategory(place);
 	let dwellers = dwellersOf(place);
 	let pages = JSON.stringify(dwellers.map(slugOf));
 	let rule: InfoboxRow[] = TOLD_FLOORS.map((floor) => ({
@@ -72,12 +78,12 @@ export function placePage(place: PlaceId, language: Language, text: string): Pag
 	return {
 		slug: placeSlugOf(place),
 		language,
-		title: words.game.story.strata[place].name,
+		title,
 		body: `${text}\n\n## ${places.enemies}\n\n<cards pages={${pages}} />\n`,
-		categories: ["Places"],
-		aliases: [],
+		categories: [CATEGORIES.places],
+		aliases: title === group ? [] : [group],
 		color: PLACE_COLORS[place],
-		group: WORDS.en.game.story.strata[place].name,
+		group,
 		icon: routes.enemyPicture.href({ species: dwellers[0]!, posture: "rest" }),
 		spoiler: false,
 		infobox: {

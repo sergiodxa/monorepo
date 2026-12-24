@@ -10,4 +10,4 @@ It is so hot that heavy armor works against you: every action costs more [[Stami
 - Save stamina for the [[Golem]], who will not fall in one exchange.
 - Arrows and spells fly over the lava, theirs and yours.
 
-[[Talos]] waits on the fourteenth floor of the stratum.
+[[Talos]] waits on floor {{facts.bossFloor}} of the stratum.

@@ -2,7 +2,7 @@ Ice, wind and the adventurers who did not come back. Some of them still walk, an
 
 ## Its rule
 
-The cold slows your recovery: spent [[Stamina]] takes longer to return, and close to floor 75 it returns at almost half its speed.
+The cold slows your recovery: spent [[Stamina]] takes longer to return, and close to floor {{world.DEPTHS.last}} it returns {{percent world.RULES.cold}} slower.
 
 ## How to prepare
 
@@ -10,4 +10,4 @@ The cold slows your recovery: spent [[Stamina]] takes longer to return, and clos
 - Rest before you need it, not after.
 - Take the [[Wight]] down first, because it keeps calling others.
 
-[[Fenrir]] waits on the fourteenth floor of the stratum.
+[[Fenrir]] waits on floor {{facts.bossFloor}} of the stratum.
