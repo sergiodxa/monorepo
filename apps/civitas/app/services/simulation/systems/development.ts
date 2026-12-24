@@ -72,7 +72,7 @@ const MIN_DAILY_STARTS = 2;
  * The share of a market's unmet demand developers start building in one day. Demand grows with
  * the city, so a larger city starts more buildings a day, up to what its free land holds.
  */
-const DAILY_DEMAND_SHARE = 0.25;
+export const DAILY_DEMAND_SHARE = 0.25;
 
 /**
  * Which market each zone builds for, in the order developers act. Mixed use answers the demand

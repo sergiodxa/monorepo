@@ -438,10 +438,10 @@ export type RejectionCode =
 	| "not-on-offer";
 
 /** The most buses an hour each way a line may run at the peak. */
-const MAX_BUS_FREQUENCY = 20;
+export const MAX_BUS_FREQUENCY = 20;
 
 /** The share of a bus's price a removed line's buses sell back for. */
-const BUS_RESALE_SHARE = 0.25;
+export const BUS_RESALE_SHARE = 0.25;
 
 /** The powers that let a government reshape the ground. */
 const GRADING_POWERS: ReadonlyArray<Power> = ["urban-planning", "infrastructure"];

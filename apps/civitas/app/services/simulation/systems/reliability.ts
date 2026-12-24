@@ -110,10 +110,10 @@ const FAILURE_PROFILES: Partial<Record<BuildingCategory, FailureProfile>> = {
 const ROAD_FAILURE: FailureProfile = { baseFailureRate: 0.1, conditionSensitivity: 4 };
 
 /** Days a crew keeps a failed road segment closed while it repairs the pavement. */
-const ROAD_REPAIR_DAYS = 2;
+export const ROAD_REPAIR_DAYS = 2;
 
 /** Days a repair crew takes to bring a failed plant back. */
-const REPAIR_DAYS = 3;
+export const REPAIR_DAYS = 3;
 
 /** Condition, in thousandths, a patch restores under `original` wear. */
 const PATCH_RESTORES = 200;
@@ -131,10 +131,10 @@ export const RESURFACE_SHARE = 0.4;
 const REBUILD_SHARE = 1;
 
 /** Condition, in thousandths, a repair restores. */
-const REPAIR_RESTORES = 250;
+export const REPAIR_RESTORES = 250;
 
 /** A repair's cost as a share of replacing the condition it restores. */
-const REPAIR_SHARE = 0.5;
+export const REPAIR_SHARE = 0.5;
 
 /**
  * Keeps on the report the potholed segment that trucks overload most, by passes beyond what its

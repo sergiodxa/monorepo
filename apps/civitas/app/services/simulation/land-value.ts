@@ -134,7 +134,7 @@ const DIRTY_PM25 = 15;
 const MAX_RAISE = 1;
 
 /** The most nearby effects can take: value keeps at least 30%. */
-const MAX_LOWER = 0.7;
+export const MAX_LOWER = 0.7;
 
 /** Minutes of travel over which a job's pull on land value falls to 1/e. */
 const ACCESS_MINUTES = 15;
@@ -145,7 +145,7 @@ const BASE_JOBS = 1_000;
 const BASE_EXPONENT = 0.35;
 
 /** Peak-hour flow, in car units an hour, at which a street counts as fully busy. */
-const BUSY_FLOW = 600;
+export const BUSY_FLOW = 600;
 
 /** Years a flood stays on a place's record. */
 const FLOOD_MEMORY_YEARS = 10;
