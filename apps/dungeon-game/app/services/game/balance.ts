@@ -283,7 +283,29 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		arrow: null,
 		guards: 1.3,
 	},
+	staff: {
+		hands: 2,
+		isShort: false,
+		chain: [
+			{ time: 0.3, power: 0.65, reach: 30, arc: 1.2 },
+			{ time: 0.3, power: 0.65, reach: 30, arc: 1.2 },
+			{ time: 0.46, power: 1.1, reach: 32, arc: 1.5, effects: { push: 0.8 } },
+		],
+		stamina: 12,
+		attributes: { magic: 1 },
+		wear: 0.8,
+		price: 1.2,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
 };
+
+/** What a whole staff does for spells: the share of power it adds by its material, and the mana of a hit. */
+export const FOCUS = {
+	power: { wood: 0.2, leather: 0.2, iron: 0.2, steel: 0.35, orichalcum: 0.5 },
+	mana: 1.5,
+} as const;
 
 /**
  * Two weapons at once: the share of its power and of its stamina each hit keeps in either hand, and how

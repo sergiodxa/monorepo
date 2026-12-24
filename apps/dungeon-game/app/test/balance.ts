@@ -60,6 +60,7 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 	"spear",
 	"bow",
 	"cestus",
+	"staff",
 ];
 
 /** What somebody holds, whoever they are. */

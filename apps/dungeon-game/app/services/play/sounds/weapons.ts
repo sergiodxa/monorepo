@@ -250,6 +250,36 @@ export const weapons = {
 		],
 		loudness: -8.5,
 	}),
+	"swing-staff": (v: number): Recipe => ({
+		blips: [
+			rush(0, {
+				attack: 0.05,
+				decay: 0.12,
+				gain: 0.8,
+				cutoff: 620 + v * 80,
+				opens: 1500,
+				resonance: 0.4,
+			}),
+			...chime([79 + v], 0.04, 0.3, 0.12),
+		],
+		loudness: -14,
+	}),
+	"hit-staff": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.11, 0.9, 10), pitch: 49 + v * 2 },
+			burst(0, 0.04, 0.6, 1500, 1900),
+			...chime([84 + v], 0.01, 0.35, 0.22),
+		],
+		loudness: -11.5,
+	}),
+	"finish-staff": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.24, 1, 16), pitch: 42 + v },
+			burst(0, 0.09, 0.8, 1000, 2600),
+			...chime([77 + v, 84 + v, 89 + v], 0.05, 0.5, 0.26),
+		],
+		loudness: -9,
+	}),
 	/** Two short blades that slide along each other, higher and drier than a shield's ring. */
 	"parry-short": (v: number): Recipe => ({
 		blips: [

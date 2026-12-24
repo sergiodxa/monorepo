@@ -15,7 +15,7 @@ import type { Metal, WeaponKind } from "./weapons";
 
 import { armorIcon, ICONS } from "./gear";
 import { DYE_TONES, HEADBANDS, MATERIALS } from "./hero";
-import { METAL_COLORS } from "./weapons";
+import { FOCUS_COLORS, METAL_COLORS } from "./weapons";
 
 /** The width and height of an icon, in pixels. */
 export const ICON_SIZE = 16;
@@ -106,6 +106,24 @@ const SPEAR: Grid = slant((along, aside) => {
 	if (along < 20) return grip(off, aside <= 0);
 	if (along < 22) return off <= 2 ? "g" : null;
 	return off <= Math.min(3, 28 - along) ? blade(aside) : null;
+});
+
+/** The tone of a round crystal, lit from its upper left corner. */
+function crystal(lean: number): string {
+	if (lean < -1) return "x";
+	return lean > 1 ? "z" : "y";
+}
+
+/** A crystal in a fork of wood, over a long shaft. */
+const STAFF: Grid = slant((along, aside) => {
+	let off = Math.abs(aside);
+	let away = Math.hypot(along - 24, aside);
+	if (along < 2) return null;
+	if (away <= 3) return crystal(aside);
+	if (along < 14) return grip(off, aside <= 0);
+	if (along < 17) return off <= 3 ? "g" : null;
+	if (away > 4.4 && away < 7 && along < 27) return aside <= 0 ? "k" : "K";
+	return null;
 });
 
 const BOW: Grid = trace((x, y) => {
@@ -463,6 +481,7 @@ const WEAPON_GRIDS: Readonly<Record<Exclude<WeaponKind, "long-sword">, Grid>> = 
 	spear: SPEAR,
 	bow: BOW,
 	cestus: CESTUS,
+	staff: STAFF,
 };
 
 /** The icon of a weapon in a metal. */
@@ -470,6 +489,9 @@ export function weaponIcon(kind: WeaponKind, metal: Metal): Drawing {
 	if (kind === "long-sword") return ICONS[`sword-${metal}`];
 	let palette = metalColors(metal);
 	if (kind === "spear" || kind === "bow") palette = { ...palette, k: "#c08850", K: "#805030" };
+	if (kind === "staff") {
+		palette = { ...palette, k: "#c08850", K: "#805030", ...FOCUS_COLORS[metal] };
+	}
 	return {
 		grid: WEAPON_GRIDS[kind],
 		palette: { ...palette, w: "#e8e0d0", s: "#f8c898", S: "#d08858" },

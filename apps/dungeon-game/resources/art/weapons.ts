@@ -27,6 +27,7 @@ export const WEAPON_KINDS = [
 	"spear",
 	"bow",
 	"cestus",
+	"staff",
 ] as const;
 
 /** One of the kinds of weapon. */
@@ -160,6 +161,40 @@ const SPEAR: Grid = [
 	"..o..",
 ];
 
+/** A fork of wood around a crystal, with a ring of the metal of the weapon. */
+const STAFF: Grid = [
+	"....o....",
+	".oooxooo.",
+	"okoxyyoKo",
+	"okoxyzoKo",
+	"okooyooKo",
+	"okkoooKKo",
+	".okkkKKo.",
+	"..oggGo..",
+	"...oko...",
+	"...ogo...",
+	...Array.from({ length: 3 }, () => ["...oko...", "...oko...", "...oKo..."]).flat(),
+	"...ogo...",
+	"....o....",
+];
+
+/** The crystal of a staff in each metal: its light, its color and its shade. */
+export const FOCUS_COLORS: Readonly<Record<Metal, Palette>> = {
+	iron: { x: "#f0d8ff", y: "#b078f0", z: "#7040b8" },
+	steel: { x: "#e8ffff", y: "#58d0f8", z: "#2878c8" },
+	orichalcum: { x: "#fff0d8", y: "#ff7860", z: "#c02850" },
+};
+
+/** The staff in every metal: the wood is the same, and the crystal and its rings change. */
+function staffs(): Readonly<Record<Metal, Drawing>> {
+	let plain = inMetals(STAFF, { k: "#a06c40", K: "#6c4428" });
+	let lit = (metal: Metal): Drawing => ({
+		grid: STAFF,
+		palette: { ...plain[metal].palette, ...FOCUS_COLORS[metal] },
+	});
+	return { iron: lit("iron"), steel: lit("steel"), orichalcum: lit("orichalcum") };
+}
+
 /** A weapon in every metal, with a handle of its own when it has the same one in all of them. */
 function inMetals(grid: Grid, handle: Palette = {}): Readonly<Record<Metal, Drawing>> {
 	return {
@@ -179,6 +214,7 @@ export const WEAPONS: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Drawing
 	},
 	"heavy-sword": inMetals(HEAVY_SWORD),
 	hammer: inMetals(HAMMER),
+	staff: staffs(),
 	spear: inMetals(SPEAR, { k: "#b07840", K: "#784828" }),
 };
 

@@ -1089,6 +1089,6 @@ export class Traveler extends Player {
 
 /** What the first weapon of each kind is made of. */
 function materialOf(kind: WeaponKind) {
-	if (kind === "bow") return "wood";
+	if (kind === "bow" || kind === "staff") return "wood";
 	return kind === "cestus" ? "leather" : "iron";
 }

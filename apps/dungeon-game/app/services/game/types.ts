@@ -472,6 +472,7 @@ export const WEAPON_KINDS = [
 	"cestus",
 ] as const;
 
+	"staff",
 /** A kind of weapon. */
 export type WeaponKind = (typeof WEAPON_KINDS)[number];
 

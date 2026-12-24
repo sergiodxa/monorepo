@@ -20,6 +20,7 @@ export default {
 		spear: "spear",
 		bow: "bow",
 		cestus: "cestus",
+		staff: "staff",
 		shield: "shield",
 		head: "headband",
 		body: "armor",

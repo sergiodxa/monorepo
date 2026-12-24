@@ -21,6 +21,7 @@ export default {
 		spear: "Lanza",
 		bow: "Arco",
 		cestus: "Cesto",
+		staff: "Báculo",
 		shield: "Escudo",
 		head: "Vincha",
 		body: "Armadura",

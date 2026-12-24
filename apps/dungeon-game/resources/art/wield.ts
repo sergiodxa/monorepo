@@ -74,6 +74,7 @@ export const GRIPS: Readonly<Record<Exclude<WeaponKind, "cestus">, readonly [num
 	hammer: [5.5, 14],
 	spear: [2.5, 19],
 	bow: [12.5, 8.5],
+	staff: [4.5, 15],
 };
 
 /** Where to hold the spear to strike with it, further back so it reaches further. */
@@ -94,6 +95,9 @@ const BLADES: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
 
 /** The weapons carried over the shoulder. */
 const SHOULDERED: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["heavy-sword", "hammer"]);
+
+/** The long shafts, upright at rest with their end by the feet. */
+const UPRIGHT: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["spear", "staff"]);
 
 /** A light weapon at rest in the right hand. From the side, in the hand nearer to whoever looks. */
 const REST: Readonly<Record<View, Place>> = {
@@ -258,7 +262,7 @@ function rest(moment: Moment, view: View): Body {
 	let bob = stride % 2 === 1 ? 1 : 0;
 	let place = REST[view];
 	if (SHOULDERED.has(weapon)) place = REST_HEAVY[view];
-	else if (weapon === "spear" && moment.facing !== "left") place = REST_SPEAR[view];
+	else if (UPRIGHT.has(weapon) && moment.facing !== "left") place = REST_SPEAR[view];
 	else if (weapon === "bow") {
 		place = { ...REST_BOW[view], isFront: REST_BOW[view].isFront || moment.facing === "left" };
 	} else if (moment.facing === "left") place = REST_FAR;
@@ -328,7 +332,12 @@ function move(moment: Moment, view: View): Body {
 const POINTS: ReadonlySet<Act> = new Set<Act>(["thrust", "draw"]);
 
 /** The weapons that fill both hands, which look the same from either side. */
-const FILLS_BOTH: ReadonlySet<WeaponKind> = new Set<WeaponKind>([...SHOULDERED, "bow", "cestus"]);
+const FILLS_BOTH: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
+	...SHOULDERED,
+	"bow",
+	"cestus",
+	"staff",
+]);
 
 /** The other side of the character, and its other hand. */
 const MIRRORED = {

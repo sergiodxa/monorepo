@@ -78,7 +78,7 @@ import {
 import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
-import { armorOf, isDurable } from "./items";
+import { armorOf, focusOf, isDurable } from "./items";
 import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
@@ -273,6 +273,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (weapon?.unique === "fenrir" && foe.life <= 0) returns += UNIQUE.fenrir;
 	hero.stamina = Math.min(game.effects.stamina, hero.stamina + returns + breath);
 	enchant(game, foe, { power, properties });
+	game.magic.restore(focusOf(weapon)?.mana ?? 0);
 	let blast = amountOf(properties, "explode");
 	if (weapon?.unique === "mjolnir") blast += UNIQUE.mjolnir;
 	if (blast > 0) explode(game, foe, power * Math.min(1, blast));

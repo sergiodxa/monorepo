@@ -18,6 +18,7 @@ import type { EffectId, FoeSpecies, GodId, Progress } from "./types";
 
 import { GRIMOIRES } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
+import { plainWeapon } from "./gear";
 import { DEFAULT_LOOK } from "./look";
 import { SPELL_NUMBERS, TAP } from "./magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "./magic/spells";
@@ -323,4 +324,32 @@ test("a real save from before magic opens, and can learn", async () => {
 	game.read("book");
 
 	expect(game.learn()).toBe("learned");
+});
+
+describe("a staff", () => {
+	test("makes every spell stronger, more the better its material", () => {
+		let game = mage("fireball", []);
+		let bare = game.magicStats.power;
+		let powers = (["wood", "steel", "orichalcum"] as const).map((material) => {
+			Object.assign(game.progress.gear, {
+				right: plainWeapon("staff", material, "staff"),
+				left: null,
+			});
+			return game.magicStats.power / bare;
+		});
+		expect(powers[0]).toBeGreaterThan(1);
+		expect(powers).toEqual([...powers].sort((one, other) => one - other));
+	});
+
+	test("gives mana back with each hit", () => {
+		let game = mage("fireball");
+		Object.assign(game.progress.gear, { right: plainWeapon("staff", "wood", "staff"), left: null });
+		Object.assign(firstFoe(game), { x: 160, y: 148 });
+		game.magic.mana = 0;
+		let before = firstFoe(game).armor.condition + firstFoe(game).life;
+		run(game, 0.05, { controls: { right: true } });
+		run(game, 0.25);
+		expect(firstFoe(game).armor.condition + firstFoe(game).life).toBeLessThan(before);
+		expect(game.magic.mana).toBeGreaterThan(game.magicStats.recovery * 0.3 + 1);
+	});
 });

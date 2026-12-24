@@ -144,6 +144,18 @@ const HANDLING: Readonly<Record<Exclude<Fighting, "bow">, Handling>> = {
 		},
 	},
 	cestus: BOXING,
+	staff: {
+		charged: {
+			hold: 0.5,
+			time: 0.45,
+			power: 1.6,
+			reach: 38,
+			arc: Math.PI,
+			cost: 24,
+			lunge: 0,
+			effects: { push: 2.5 },
+		},
+	},
 	fists: BOXING,
 };
 
@@ -185,6 +197,7 @@ export const MOVES: Readonly<Record<Exclude<Fighting, "bow">, Moves>> = {
 	hammer: movesFor("hammer"),
 	spear: movesFor("spear"),
 	cestus: movesFor("cestus"),
+	staff: movesFor("staff"),
 	fists: movesFor("fists"),
 };
 

@@ -24,7 +24,15 @@ import {
 const ALL: SoundName[] = [...SOUND_NAMES, ...Object.values(SOUND_SETS).flat()];
 
 /** The weapons with a chain of their own. */
-const WEAPONS = ["dagger", "short-sword", "heavy-sword", "hammer", "spear", "cestus"] as const;
+const WEAPONS = [
+	"dagger",
+	"short-sword",
+	"heavy-sword",
+	"hammer",
+	"spear",
+	"cestus",
+	"staff",
+] as const;
 
 /** The spells of each element, from basic to superior. */
 const ELEMENTS = [

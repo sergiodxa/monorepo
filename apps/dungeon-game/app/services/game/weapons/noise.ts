@@ -35,6 +35,7 @@ export const HITS: Readonly<Record<Fighting, number>> = {
 	spear: 72,
 	bow: 42,
 	cestus: 58,
+	staff: 64,
 	fists: 50,
 };
 

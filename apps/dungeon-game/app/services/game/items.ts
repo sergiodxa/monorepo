@@ -27,6 +27,7 @@ import {
 	ARMOR_SHARE,
 	BLADE,
 	GEAR_PRICES,
+	FOCUS,
 	GRIMOIRES,
 	LEVEL_POWER,
 	MYTHIC_WORN,
@@ -52,6 +53,7 @@ export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Materia
 	spear: METALS,
 	bow: ["wood", "steel", "orichalcum"],
 	cestus: ["leather", "steel", "orichalcum"],
+	staff: ["wood", "steel", "orichalcum"],
 };
 
 /** The materials shields are made of. */
@@ -152,6 +154,15 @@ export function powerOf(item: Item): number {
 	return item.type === "weapon" ? BLADE[item.material].power * strengthOf(item) : 0;
 }
 
+/**
+ * What an item in the hands does for spells: the share of power it adds to every one, more the deeper the
+ * floor it is made for, and the mana each of its hits gives back. Null for anything but a staff.
+ */
+export function focusOf(item: Item | null): { power: number; mana: number } | null {
+	if (item?.type !== "weapon" || item.weapon !== "staff") return null;
+	return { power: FOCUS.power[item.material] * strengthOf(item), mana: FOCUS.mana };
+}
+
 /** The strongest hit a piece of armor stops when whole; anything else stops nothing by itself. */
 export function protectionOfItem(item: Item): number {
 	if (item.type !== "armor") return 0;
@@ -218,6 +229,7 @@ export type StatId =
 	| "speed"
 	| "reach"
 	| "hits"
+	| "spells"
 	| "stamina"
 	| "protection"
 	| "sturdiness"
@@ -238,6 +250,7 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 				speed: chain.length / time,
 				reach: chain[0]!.reach,
 				hits: chain.length,
+				spells: focusOf(item)?.power ?? 0,
 				stamina,
 				sturdiness: 1 / (wear * BLADE[item.material].wear),
 				properties: item.properties.length,

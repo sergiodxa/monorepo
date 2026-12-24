@@ -17,6 +17,7 @@ import {
 	compareItems,
 	isDurable,
 	isEquipment,
+	focusOf,
 	isTwoHanded,
 	needsHand,
 	slotsOf,
@@ -85,6 +86,10 @@ function factsOf(t: I18n["t"], item: Item): string {
 		facts.push(t(isHeavy(item.material) ? "belongings.heavy" : "belongings.light"));
 	}
 	if (isTwoHanded(item)) facts.push(t("belongings.twoHands"));
+	let focus = focusOf(item);
+	if (focus !== null) {
+		facts.push(t("belongings.focus", { share: `${Math.round(focus.power * 100)}%` }));
+	}
 	if (item.unique !== null) facts.push(t(`belongings.uniques.${item.unique}`));
 	if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");

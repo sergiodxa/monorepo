@@ -43,6 +43,7 @@ const WAYS: Readonly<Record<string, { gear: () => Partial<Gear>; style: Style }>
 	"bow, quick": { gear: () => ({ right: weapon("bow") }), style: "right" },
 	"bow, heavy": { gear: () => ({ right: weapon("bow") }), style: "left" },
 	"cestus, quick": { gear: () => ({ right: weapon("cestus") }), style: "right" },
+	"staff, quick": { gear: () => ({ right: weapon("staff") }), style: "right" },
 	"cestus, heavy": { gear: () => ({ right: weapon("cestus") }), style: "left" },
 };
 

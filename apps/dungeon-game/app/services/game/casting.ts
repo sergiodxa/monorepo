@@ -25,6 +25,7 @@ import { amountOf } from "./gear";
 import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
+import { focusOf } from "./items";
 import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { hurt, showEdge } from "./strikes";
@@ -32,17 +33,18 @@ import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
 
 /**
- * What the character's magic is capable of: its power comes from every point ever earned, and its mana
- * from the ones that count for mastery, like the rest of what a level is worth.
+ * What the character's magic is capable of: its power comes from every point ever earned and from a staff
+ * in the hands, and its mana from the points that count for mastery, like the rest of what a level is worth.
  */
 export function magicOf(
-	progress: Pick<Progress, "attributes" | "god" | "growth" | "world">,
+	progress: Pick<Progress, "attributes" | "gear" | "god" | "growth" | "world">,
 	effects: GrowthEffects,
 ): MagicStats {
-	let { attributes, growth } = progress;
+	let { attributes, gear, growth } = progress;
+	let focus = 1 + (focusOf(gear.right)?.power ?? 0);
 	let { chant, echo, power } = magicStatsOf(worthOf(growth, attributes).magic, effects);
 	let { mana, recovery } = magicStatsOf(masteryOf(growth, attributes).magic, effects);
-	return { chant, echo, mana, power, recovery, weave: weaveOf(progress) };
+	return { chant, echo, mana, power: power * focus, recovery, weave: weaveOf(progress) };
 }
 
 /** Lands a spell on a foe. Lightning also reaches everyone in the same water. */

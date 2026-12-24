@@ -27,6 +27,7 @@ const CHAINS = [
 	["hammer", 2],
 	["spear", 3],
 	["cestus", 6],
+	["staff", 3],
 ] as const satisfies ReadonlyArray<readonly [WeaponKind, number]>;
 
 /** Puts the character about to play a step of their weapon's chain, with nothing hit before. */
