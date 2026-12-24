@@ -11,7 +11,7 @@ import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { OutboundError } from "./error.js";
-import { limitBody, readBytes, readText, release } from "./read.js";
+import { declaredLength, limitBody, readBytes, readText, release } from "./read.js";
 
 /** A stream handing out each chunk in turn, recording whether it was cancelled. */
 function chunked(chunks: string[]) {
@@ -164,6 +164,69 @@ describe("limitBody", () => {
 	test("answers a response without a body as it is", () => {
 		let response = new Response(null, { status: 204 });
 		expect(limitBody(response, { maxBytes: 1 })).toBe(response);
+	});
+});
+
+describe("limitBody on a request", () => {
+	/** A `POST` whose body arrives in the chunks given, with no declared length. */
+	function post(stream: ReadableStream<Uint8Array>, init: RequestInit = {}): Request {
+		return new Request("https://example.com/upload", {
+			method: "POST",
+			body: stream,
+			duplex: "half",
+			...init,
+		} as RequestInit);
+	}
+
+	test("keeps the method, URL and headers and passes a body of exactly the cap", async () => {
+		let { stream } = chunked(["aaaa", "bbbb"]);
+
+		let limited = limitBody(post(stream, { headers: { "x-kind": "test" } }), { maxBytes: 8 });
+
+		expect(limited.method).toBe("POST");
+		expect(limited.url).toBe("https://example.com/upload");
+		expect(limited.headers.get("x-kind")).toBe("test");
+		expect(await limited.text()).toBe("aaaabbbb");
+	});
+
+	test("errors past the cap, tells the caller and stops the source", async () => {
+		let { stream, state } = chunked(["aaaa", "bbbb", "cccc", "dddd", "eeee"]);
+		let told: OutboundError[] = [];
+
+		let limited = limitBody(post(stream), { maxBytes: 6, onTooLarge: (error) => told.push(error) });
+		let error = await limited.text().then(
+			() => null,
+			(reason: unknown) => reason,
+		);
+
+		expect(error).toBeInstanceOf(OutboundError);
+		expect(told).toEqual([error]);
+		expect(state.cancelled).toBe(true);
+	});
+
+	test("follows the original request's signal", () => {
+		let { stream } = chunked(["a"]);
+		let controller = new AbortController();
+
+		let limited = limitBody(post(stream, { signal: controller.signal }), { maxBytes: 8 });
+		controller.abort();
+
+		expect(limited.signal.aborted).toBe(true);
+	});
+
+	test("answers a request without a body as it is", () => {
+		let request = new Request("https://example.com/");
+		expect(limitBody(request, { maxBytes: 1 })).toBe(request);
+	});
+});
+
+describe("declaredLength", () => {
+	test("reads a number and ignores a missing or malformed header", () => {
+		let declaring = (value: string) => new Response(null, { headers: { "content-length": value } });
+
+		expect(declaredLength(declaring("42"))).toBe(42);
+		expect(declaredLength(declaring("lots"))).toBeUndefined();
+		expect(declaredLength(new Response(null))).toBeUndefined();
 	});
 });
 

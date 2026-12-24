@@ -19,6 +19,15 @@ export interface ReadOptions {
 	maxBytes: number;
 }
 
+/** How large a body passed through may be, and who hears that it was larger. */
+export interface LimitOptions extends ReadOptions {
+	/**
+	 * Called with the error the body fails with, so the caller knows the cap was crossed even when
+	 * whoever read the body kept the failure to itself.
+	 */
+	onTooLarge?: (error: OutboundError) => void;
+}
+
 /** A body read as text, and the bytes that came off the wire to produce it. */
 export interface ReadText {
 	text: string;
@@ -86,35 +95,88 @@ export async function readBytes(
 }
 
 /**
- * Answers the same response with a body that errors with a `too-large` `OutboundError`
- * at the first chunk past the cap, for a body passed through rather than read. A
- * declared length over the cap errors the body before any of it is forwarded.
+ * Answers the same message with a body that errors with a `too-large` `OutboundError` at the
+ * first chunk past the cap, for a body passed through rather than read here. A declared length
+ * over the cap errors the body at once. A `GET` or `HEAD` comes back with no body.
  *
- * @param response - The response whose body to cap.
- * @param options - The cap.
- * @returns A response with the same status and headers, and the capped body.
+ * @param message - The request or response whose body to cap.
+ * @param options - The cap, and who to tell when it is crossed.
+ * @returns A message with the same metadata and the capped body.
  * @example return limitBody(upstream, { maxBytes: 5 * 1024 * 1024 });
+ * @example context.request = limitBody(context.request, { maxBytes: 64 * 1024 });
  */
-export function limitBody(response: Response, options: ReadOptions): Response {
-	if (response.body === null) return response;
+export function limitBody(message: Request, options: LimitOptions): Request;
+export function limitBody(message: Response, options: LimitOptions): Response;
+export function limitBody(message: Request | Response, options: LimitOptions): Request | Response {
+	if (message.body === null) return message;
 
-	let { maxBytes } = options;
-	let url = response.url;
-	let declared = declaredLength(response);
+	if (message instanceof Response) return withBody(message, capped(message, message.body, options));
+
+	if (message.method === "GET" || message.method === "HEAD") {
+		release(message.body);
+		return new Request(message, { body: null });
+	}
+
+	let init: StreamingRequestInit = {
+		body: capped(message, message.body, options),
+		duplex: "half",
+	};
+	return new Request(message, init);
+}
+
+/** The option Node requires beside a streamed request body, which the DOM types leave out. */
+interface StreamingRequestInit extends RequestInit {
+	duplex: "half";
+}
+
+/**
+ * The body of a message, erroring at the first chunk past the cap. It takes a chunk from the
+ * source only when its own reader asks for one, and unlocks the source once finished with it, so
+ * a runtime can still drain a body nobody read.
+ */
+function capped(
+	message: Request | Response,
+	body: ReadableStream<Uint8Array>,
+	options: LimitOptions,
+): ReadableStream<Uint8Array> {
+	let { maxBytes, onTooLarge } = options;
+	let { url } = message;
+	let declared = declaredLength(message);
+	let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
 	let seen = 0;
 
-	let capped = new TransformStream<Uint8Array, Uint8Array>({
-		start(controller) {
-			if (declared !== undefined && declared > maxBytes) controller.error(tooLarge(url, maxBytes));
-		},
-		transform(chunk, controller) {
-			seen += chunk.byteLength;
-			if (seen > maxBytes) controller.error(tooLarge(url, maxBytes));
-			else controller.enqueue(chunk);
-		},
-	});
+	function refuse(controller: ReadableStreamDefaultController<Uint8Array>): void {
+		let error = tooLarge(url, maxBytes);
+		release(reader ?? body);
+		reader?.releaseLock();
+		onTooLarge?.(error);
+		controller.error(error);
+	}
 
-	return withBody(response, response.body.pipeThrough(capped));
+	return new ReadableStream<Uint8Array>(
+		{
+			start(controller) {
+				if (declared !== undefined && declared > maxBytes) refuse(controller);
+			},
+			async pull(controller) {
+				reader ??= body.getReader();
+				let { done, value } = await reader.read();
+				if (done || value === undefined) {
+					reader.releaseLock();
+					controller.close();
+					return;
+				}
+
+				seen += value.byteLength;
+				if (seen > maxBytes) refuse(controller);
+				else controller.enqueue(value);
+			},
+			cancel(reason) {
+				return (reader ?? body).cancel(reason);
+			},
+		},
+		{ highWaterMark: 0 },
+	);
 }
 
 /**

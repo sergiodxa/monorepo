@@ -10,11 +10,11 @@
 export type { CheckOptions } from "./check.js";
 export type { OutboundErrorCode } from "./error.js";
 export type { Followed, FollowOptions } from "./follow.js";
-export type { ReadBytes, ReadOptions, ReadText } from "./read.js";
+export type { LimitOptions, ReadBytes, ReadOptions, ReadText } from "./read.js";
 export type { ResolveHostOptions } from "./resolve.js";
 
 export { checkUrl } from "./check.js";
 export { OutboundError } from "./error.js";
 export { follow } from "./follow.js";
-export { limitBody, readBytes, readText, release } from "./read.js";
+export { declaredLength, limitBody, readBytes, readText, release } from "./read.js";
 export { resolveHost } from "./resolve.js";

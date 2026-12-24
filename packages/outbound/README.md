@@ -124,11 +124,16 @@ Fails `too-large`, `timeout` (past a `follow` deadline) or `network`.
 
 The same read, answering the exact bytes in a `Uint8Array`.
 
-### `limitBody(response: Response, options: { maxBytes: number }): Response`
+### `limitBody(message, options: { maxBytes: number; onTooLarge?: (error: OutboundError) => void })`
 
-Answers a response with the same status and headers whose body errors with a `too-large`
+Answers the same `Request` or `Response` with a body that errors with a `too-large`
 `OutboundError` at the first chunk past the cap, or immediately when `Content-Length` is over it.
-For a body passed through rather than read.
+For a body passed through rather than read. `onTooLarge` hears about it even when the reader keeps
+the failure to itself. A `GET` or `HEAD` request comes back with no body.
+
+### `declaredLength(message: Request | Response): number | undefined`
+
+The length `Content-Length` claims, or `undefined` when it is missing or is not a number.
 
 ### `release(body: { cancel(): Promise<void> } | null): void`
 
