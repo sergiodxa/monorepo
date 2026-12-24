@@ -1,0 +1,32 @@
+---
+title: Desgaste y reparaciones
+aliases:
+  - Reparar
+  - Estado
+  - Desgaste
+icon: /images/items/armor-iron.png
+---
+
+Las armas, las armaduras y los escudos se gastan con el uso. Una pieza te avisa una vez cuando está por romperse, y al llegar a cero la perdés.
+
+## Qué gasta a cada una
+
+- **Las armas**, con cada golpe que acertás. Una espada larga de hierro dura unos {{facts.swordHits}} golpes.
+- **Los escudos**, con cada golpe que bloquean. Cuanto más fuerte es el golpe, más los gasta. Un [[Bloqueo a tiempo]] no les cuesta nada.
+- **Las armaduras**, con cada golpe que recibís. Los que frenan las gastan mucho más que los que las atraviesan. El [[Fuego|fuego]] también las gasta.
+
+Los mejores materiales duran más, y un [[Cesto]] o una [[Daga]] duran más que un arma grande. Las piezas míticas no se rompen nunca.
+
+## Reparar
+
+- [[La herrería de Bruno|Bruno]] deja todo como nuevo. Pagás lo que falta, así que reparar seguido cuesta lo mismo que esperar, y es más seguro.
+- Un campamento repara el {{percent fight.CAMP.mended}} del estado de tu armadura y tu escudo, una vez por viaje.
+- El reparador de una zona segura hace lo mismo que Bruno por {{gain fight.REPAIR_BELOW}} más.
+
+{{table repairs}}
+
+Son los precios de una pieza común para el primer piso, en un pueblo que apenas te conoce. Las más raras y las más profundas cuestan más, y una buena [[Reputación|reputación]] abarata todo.
+
+## Si no te queda nada
+
+Bruno le da gratis una espada, una armadura y un escudo usados a quien no tenga, al {{percent fight.USED.condition}} de su estado.
