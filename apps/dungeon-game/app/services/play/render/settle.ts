@@ -16,12 +16,12 @@ import { fistsOf } from "~/resources/art/wield";
 /** The seconds a weapon takes to reach the place of a strike, and to come back to rest. */
 const SETTLES = { strike: 0.05, rest: 0.1 } as const;
 
-/** The movement a playthrough was last drawn in, and the angles it began from and got to. */
+/** The movement a playthrough was last drawn in, how far from it each weapon began, and its last angles. */
 interface Turning {
 	movement: string;
 	facing: Facing;
 	since: number;
-	from: ReadonlyMap<Held["hand"], number>;
+	behind: ReadonlyMap<Held["hand"], number>;
 	shown: ReadonlyMap<Held["hand"], number>;
 }
 
@@ -31,38 +31,47 @@ const TURNING = new WeakMap<Game, Turning>();
 /** A name for the part of an action that has a movement of its own. The sword all around is a single one. */
 function movementOf({ hero }: Game, { frame, pose }: Stance): string {
 	let { action } = hero;
-	let step = action.kind === "swing" ? action.step : 0;
+	let step = action.kind === "swing" ? `${action.hand}-${action.step}` : "";
 	let isAround = action.kind === "spin" && action.weapon === "long-sword";
 	let part = pose === "walk" || isAround ? "" : `${pose}-${frame}`;
 	return `${action.kind}-${step}-${part}`;
 }
 
-/** An angle between two, by the shortest way. */
-function between(from: number, to: number, share: number): number {
-	let way = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-	return to - way * (1 - share);
+/** The turn from an angle to another, by the shortest way. */
+function wayTo(from: number, to: number): number {
+	return Math.atan2(Math.sin(to - from), Math.cos(to - from));
+}
+
+/** How far each weapon is from its place in a stance, as it was last shown. */
+function behindOf({ held }: Stance, shown: Turning["shown"]): Turning["behind"] {
+	return new Map(held.map(({ hand, turn }) => [hand, wayTo(turn, shown.get(hand) ?? turn)]));
 }
 
 /**
- * The stance to draw at a time, in seconds, called once a frame. Turning to another side is immediate.
+ * The stance to draw at a time, in seconds, called once a frame, and whether its weapons are still on
+ * their way. Turning to another side is immediate.
  */
-export function settle(game: Game, stance: Stance, time: number): Stance {
+export function settle(game: Game, stance: Stance, time: number): Stance & { isTurning: boolean } {
 	let { action, facing } = game.hero;
 	let movement = movementOf(game, stance);
 	let known = TURNING.get(game);
-	let { from = new Map<Held["hand"], number>(), since = -Infinity } = known ?? {};
+	let behind: Turning["behind"] = known?.behind ?? new Map<Held["hand"], number>();
+	let since = known?.since ?? -Infinity;
 	if (known === undefined || known.facing !== facing) since = -Infinity;
-	else if (known.movement !== movement) [from, since] = [known.shown, time];
+	else if (known.movement !== movement) {
+		[behind, since] = [behindOf(stance, known.shown), time];
+	}
 	let share = Math.min(1, (time - since) / SETTLES[action.kind === "free" ? "rest" : "strike"]);
-	let held = stance.held.map((one) => {
-		let before = from.get(one.hand);
-		return before === undefined || share >= 1
-			? one
-			: { ...one, turn: between(before, one.turn, share) };
-	});
+	let isTurning = share < 1;
+	let left = 1 - share;
+	let held = stance.held.map((one) => ({
+		...one,
+		turn: one.turn + (behind.get(one.hand) ?? 0) * left,
+	}));
 	let shown = new Map(held.map(({ hand, turn }) => [hand, turn]));
-	TURNING.set(game, { movement, facing, since, from, shown });
+	TURNING.set(game, { movement, facing, since, behind, shown });
 	let weapon = game.progress.gear.main?.weapon;
-	if (share >= 1 || weapon === undefined || stance.fists.length < 2) return { ...stance, held };
-	return { ...stance, held, fists: fistsOf(held, weapon) };
+	let { fists } = stance;
+	if (isTurning && weapon !== undefined && fists.length > 1) fists = fistsOf(held, weapon);
+	return { ...stance, held, isTurning, fists };
 }

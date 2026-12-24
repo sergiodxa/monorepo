@@ -109,10 +109,10 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.save();
 	context.translate(0, -snap(hopOf(game)));
 	let stance = settle(game, stanceFor(game, time), time);
-	if (hero.facing === "up") drawTrail(brush, scene, stance);
+	if (hero.facing === "up" && !stance.isTurning) drawTrail(brush, scene, stance);
 	drawArms(brush, scene, stance, false);
 	drawFigure(brush, scene, stance);
-	if (hero.facing !== "up") drawTrail(brush, scene, stance);
+	if (hero.facing !== "up" && !stance.isTurning) drawTrail(brush, scene, stance);
 	drawArms(brush, scene, stance, true);
 	for (let { x, y } of stance.fists) {
 		place(context, scene.wardrobe.armored.fist, snap(hero.x + x) - 2, snap(hero.y + y) - 2);
