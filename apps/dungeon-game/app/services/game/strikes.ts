@@ -34,6 +34,7 @@ import {
 	WOUNDS,
 } from "./balance";
 import { giveUp, noteFall } from "./below";
+import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import {
 	biteOf,
@@ -214,6 +215,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let returns = amountOf(properties, "stamina");
 	if (weapon?.unique === "fenrir" && foe.life <= 0) returns += UNIQUE.fenrir;
 	hero.stamina = Math.min(game.effects.stamina, hero.stamina + returns);
+	enchant(game, foe, { power, properties });
 	let blast = amountOf(properties, "explode");
 	if (weapon?.unique === "mjolnir") blast += UNIQUE.mjolnir;
 	if (blast > 0) explode(game, foe, power * Math.min(1, blast));
@@ -286,6 +288,8 @@ export interface Strike {
 	harm?: Harm;
 	/** Whether a skill made it a critical one. */
 	isCritical?: boolean;
+	/** The speed it pushes the foe at, when its power does not decide it. */
+	push?: Vector;
 }
 
 /**
@@ -299,7 +303,13 @@ export function hurt(
 	foe: Foe,
 	landed: Hit,
 	open: number,
-	{ bite = 1, harm = "returned", ignoresShield = false, isCritical = false }: Strike = {},
+	{
+		bite = 1,
+		harm = "returned",
+		ignoresShield = false,
+		isCritical = false,
+		push: way,
+	}: Strike = {},
 ): boolean {
 	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
 	let stagger = open + (hit.effects?.stun ?? 0);
@@ -307,10 +317,7 @@ export function hurt(
 	let surprise = !isAwake(foe);
 	let isUp = !ignoresShield && isGuarding(foe);
 	let guard = isUp ? { facing: foe.facing, time: Infinity, condition: 1 } : null;
-	let push = {
-		x: hit.direction.x * pushed,
-		y: hit.direction.y * pushed,
-	};
+	let push = way ?? { x: hit.direction.x * pushed, y: hit.direction.y * pushed };
 	let outcome = resolveHit(
 		{ dodging: isDodging(foe), guard, stamina: foe.stamina, cost: 1, armor: foe.armor },
 		{ ...hit, surprise },

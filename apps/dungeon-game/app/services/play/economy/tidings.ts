@@ -66,7 +66,7 @@ export class Tidings {
 			if (kind === "talked") this.#listen();
 			let isMorning = kind === "slept" || kind === "rescued";
 			if (isMorning && economy.letters.some(({ isRead }) => !isRead)) this.calls = "letters";
-			let isPrayer = kind === "prayed" || kind === "unmoved";
+			let isPrayer = kind === "prayed" || kind === "unmoved" || kind === "heard";
 			if (isPrayer && economy.blessing === null) this.calls = "blessing";
 		}
 	}

@@ -57,9 +57,6 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 	"cestus",
 ];
 
-/** The score of an attribute a god asks for before their mission. */
-const MISSION_SCORE = 500;
-
 /** The seeds each process plays before it takes the next batch. */
 const BATCH = 10;
 
@@ -226,10 +223,11 @@ async function sayTrips(played: Played): Promise<void> {
 			Math.round(middle(trips.map(({ coins }) => coins))),
 			await lettersOf(trips),
 			Math.round(mean(trips.map(({ reputation }) => reputation))),
+			mean(trips.map(({ level }) => level)).toFixed(1),
 		]);
 	}
 	table(
-		"trip min floor falls wounds earns expected crystals jobs finds upkeep coins SEDAM fame".split(
+		"trip min floor falls wounds earns expected crystals jobs finds upkeep coins SEDAM fame level".split(
 			" ",
 		),
 		rows,
@@ -265,6 +263,25 @@ function sayWhen(label: string, played: Played, isReached: (trip: TripRecord) =>
 	say(`  ${label}: ${when.length === 0 ? "nobody" : `trip ${middle(when)}, ${share}% of them`}`);
 }
 
+/** Prints when the playthroughs pass each step on the way to the next level. */
+function sayGrowth(played: Played): void {
+	let { MISSION_SCORE } = GROWTH;
+	sayWhen(`an attribute at ${MISSION_SCORE}`, played, ({ attributes, level }) => {
+		return level > 1 || Object.values(attributes).some((score) => score >= MISSION_SCORE);
+	});
+	sayWhen("the mission accepted", played, ({ level, mission }) => {
+		return level > 1 || mission === "taken" || mission === "won";
+	});
+	for (let level of [2, 3, 4, 5, 6]) {
+		if (level > 2 && !played.flat().some((trip) => trip.level >= level)) break;
+		sayWhen(`level ${level}`, played, (trip) => trip.level >= level);
+	}
+	let last = played.flatMap((trips) => trips.at(-1) ?? []);
+	let feats = mean(last.filter(({ level }) => level === 1).map((trip) => trip.feats));
+	let losses = mean(last.map((trip) => trip.losses));
+	say(`  at the end: ${feats.toFixed(1)} feats on level 1, ${losses.toFixed(1)} missions lost`);
+}
+
 /** Prints the playthroughs the script could not go on with. */
 function sayStuck(played: Played): void {
 	let stuck = played.flat().flatMap(({ stuck: why }) => why ?? []);
@@ -278,25 +295,32 @@ interface Options {
 	jobs: number;
 	changes: string[];
 	learns: number;
+	/** The weapon of the playthroughs; the report of weapons plays them all. */
+	weapon: WeaponKind;
 }
 
 /** Whole playthroughs of each person with the long sword. */
-async function reportTrips({ changes, jobs, learns, seeds, trips }: Options): Promise<void> {
+async function reportTrips({
+	changes,
+	jobs,
+	learns,
+	seeds,
+	trips,
+	weapon,
+}: Options): Promise<void> {
 	let groups = PEOPLE.map((skill) => ({
-		person: { skill, weapon: "long-sword", god: "tyr" } as const,
+		person: { skill, weapon, god: "tyr" } as const,
 		trips,
 		changes,
 		learns,
 	}));
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
-		say(`\n== ${PEOPLE[index]}, long sword, Tyr, ${played.length} playthroughs`);
+		say(`\n== ${PEOPLE[index]}, ${weapon}, Tyr, ${played.length} playthroughs`);
 		await sayTrips(played);
 		sayFloors(played);
 		sayWhen("floor 15", played, ({ deepest }) => deepest >= 15);
-		sayWhen(`an attribute at ${MISSION_SCORE}`, played, ({ attributes }) =>
-			Object.values(attributes).some((score) => score >= MISSION_SCORE),
-		);
+		sayGrowth(played);
 		sayStuck(played);
 	}
 }
@@ -336,20 +360,18 @@ async function reportWeapons({ changes, jobs, learns, seeds }: Options): Promise
 }
 
 /** Whole playthroughs with each god, for the trip that opens the mission of each. */
-async function reportGods({ changes, jobs, learns, seeds, trips }: Options): Promise<void> {
+async function reportGods({ changes, jobs, learns, seeds, trips, weapon }: Options): Promise<void> {
 	let groups = GODS.map((god) => ({
-		person: { skill: "average", weapon: "long-sword", god } as const,
+		person: { skill: "average", weapon, god } as const,
 		trips,
 		changes,
 		learns,
 	}));
 	let all = await playAll(groups, seeds, jobs);
 	for (let [index, played] of all.entries()) {
-		say(`\n== average, long sword, ${GODS[index]}, ${played.length} playthroughs`);
+		say(`\n== average, ${weapon}, ${GODS[index]}, ${played.length} playthroughs`);
 		await sayTrips(played);
-		sayWhen(`an attribute at ${MISSION_SCORE}`, played, ({ attributes }) =>
-			Object.values(attributes).some((score) => score >= MISSION_SCORE),
-		);
+		sayGrowth(played);
 		sayStuck(played);
 	}
 }
@@ -373,6 +395,7 @@ async function main(): Promise<void> {
 			trips: { type: "string", default: "15" },
 			jobs: { type: "string", default: "6" },
 			learns: { type: "string", default: "1" },
+			weapon: { type: "string", default: "long-sword" },
 			set: { type: "string", multiple: true, default: [] },
 		},
 	});
@@ -382,6 +405,8 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (!Object.hasOwn(REPORTS, report)) throw new TypeError(`There is no report of ${report}`);
+	let weapon = WEAPONS.find((one) => one === values.weapon);
+	if (weapon === undefined) throw new TypeError(`There is no weapon called ${values.weapon}`);
 	change(values.set);
 	await REPORTS[report as keyof typeof REPORTS]({
 		seeds: Number(values.seeds),
@@ -389,6 +414,7 @@ async function main(): Promise<void> {
 		jobs: Number(values.jobs),
 		changes: values.set,
 		learns: Number(values.learns),
+		weapon,
 	});
 }
 

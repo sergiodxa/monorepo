@@ -70,6 +70,7 @@ export default {
 	equip: "Equipar",
 	equipMain: "Equipar en la mano principal",
 	equipOff: "Equipar en la otra mano",
+	read: "Leer",
 	takeOff: "Quitar",
 	drop: "Dejar acá",
 	dropOne: "Dejar una acá",

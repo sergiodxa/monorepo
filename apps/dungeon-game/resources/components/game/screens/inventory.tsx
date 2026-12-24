@@ -12,8 +12,10 @@ import type { Item } from "~/app/services/game/types";
 import type { Play } from "~/app/services/play/play";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
+import { isEquipment } from "~/app/services/game/items";
 import { sheetOf } from "~/app/services/play/item-words";
 import { itemName } from "~/app/services/play/items";
+import { PAUSE_ID } from "~/app/services/play/screen";
 
 import { Question } from "../game-dialog";
 import { InventoryMenu, ItemQuestion } from "../inventory-menu";
@@ -29,7 +31,7 @@ const DISCARD_ID = "inventory-question";
 
 /** What each property of an item does, in a sentence. */
 function aboutOf({ t }: Play, item: Item | null): string[] {
-	if (item === null || item.type === "part") return [];
+	if (item === null || !isEquipment(item)) return [];
 	return item.properties.map(
 		({ effect }) => `${t(`items.effects.${effect}`)}: ${t(`items.about.${effect}`)}`,
 	);
@@ -109,6 +111,13 @@ export const INVENTORY_SCREEN: Screen = {
 		"take-off": ({ belongings, screens }) => {
 			screens.close(ITEM_ID);
 			belongings.takeOff();
+		},
+		read: (play) => {
+			if (!play.belongings.read()) return;
+			play.screens.close(ITEM_ID);
+			play.screens.close(INVENTORY_ID);
+			play.screens.close(PAUSE_ID);
+			void play.update();
 		},
 		drop: (play) => void drop(play, false),
 		"drop-one": (play) => void drop(play, true),

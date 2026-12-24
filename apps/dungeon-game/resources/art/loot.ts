@@ -127,12 +127,30 @@ export const CHESTS = {
 	empty: { detail: 2, grid: openChest(true), palette: CHEST_COLORS },
 } as const satisfies Record<string, Drawing>;
 
-/** Lays an icon on the floor, at the size of what is dropped there and over its own shadow. */
-export function onFloor({ grid, palette }: Drawing): Drawing {
+/** Surrounds a drawing with a line of light, a pixel wide, on a grid a pixel larger on every side. */
+function lit(grid: Grid): string[] {
+	let isInk = (x: number, y: number) => (grid[y]?.[x] ?? ".") !== ".";
+	return Array.from({ length: grid.length + 2 }, (_, line) =>
+		Array.from({ length: grid[0]!.length + 2 }, (_, column) => {
+			let [x, y] = [column - 1, line - 1];
+			if (isInk(x, y)) return grid[y]![x]!;
+			let isEdge = isInk(x - 1, y) || isInk(x + 1, y) || isInk(x, y - 1) || isInk(x, y + 1);
+			return isEdge ? "=" : ".";
+		}).join(""),
+	);
+}
+
+/**
+ * Lays an icon on the floor, at the size of what is dropped there and over its own shadow. A pale line
+ * around it keeps thin and dark things in sight on the floor of any stratum.
+ */
+export function onFloor(icon: Drawing): Drawing {
+	let grid = lit(icon.grid);
 	let width = grid[0]!.length;
 	let empty = ".".repeat(width);
 	let foot = Array.from({ length: width }, (_, x) => (x > 1 && x < width - 2 ? "_" : ".")).join("");
-	return { detail: 2, grid: [...grid, foot, empty], palette: { ...palette, _: "#12101c88" } };
+	let palette = { ...icon.palette, "=": "#f4e8c4", _: "#12101c88" };
+	return { detail: 2, grid: [...grid, foot, empty], palette };
 }
 
 /** The glint over an item on the floor, growing and going out. */

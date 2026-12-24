@@ -10,19 +10,21 @@ import { createRandom } from "@sdxc/random";
 import { failure, success } from "@sdxc/result";
 
 import type { Trade } from "./trade";
-import type { BagSize, Equipment, Item, Market, Progress, TradeId } from "./types";
+import type { BagSize, Equipment, GrimoireItem, Item, Market, Progress, TradeId } from "./types";
 
-import { BAGS, LOOT, SHOP_PAYS, STOCK, SURCHARGE } from "./balance";
+import { BAGS, GRIMOIRES, LOOT, SHOP_PAYS, STOCK, SURCHARGE } from "./balance";
 import { putItem, roomIn, takeItem } from "./inventory";
 import { isDurable, listPrice } from "./items";
 import { makeEquipment, rollShape } from "./loot";
+import { knownSpell } from "./magic/progress";
+import { SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 import { standingOf, surchargeOf } from "./reputation";
 import { charge, TradeError } from "./trade";
 import { BAG_SIZES } from "./types";
 
 /** A piece on sale. */
 export interface Offer {
-	item: Equipment;
+	item: Equipment | GrimoireItem;
 	price: number;
 	/** Whether other adventurers found it in a bag the character lost. */
 	isFound: boolean;
@@ -59,6 +61,30 @@ const SHELVES = {
 	shop: { weapon: 0, shield: 0, armor: 0, accessory: 1 },
 } as const;
 
+/**
+ * The grimoires of the day: one of each rank the depth reached has opened, about a spell the character
+ * neither knows nor has a book of already.
+ */
+function grimoiresToday(seed: number, progress: Progress): GrimoireItem[] {
+	let { bag, chest, day, deepest, jobs, magic } = progress;
+	let depth = jobs.depth ?? deepest;
+	let owned = [...bag.items, ...chest.items].flatMap((item) =>
+		item.type === "grimoire" ? [item.spell] : [],
+	);
+	return SPELL_RANKS.filter((rank) => depth >= GRIMOIRES.from[rank]).flatMap((rank) => {
+		let spells = SPELLS.filter(
+			(spell) =>
+				SPELLBOOK[spell].rank === rank &&
+				!owned.includes(spell) &&
+				knownSpell(magic, spell) === null,
+		);
+		if (spells.length === 0) return [];
+		let id = `grimoire-${day}-${rank}`;
+		let spell = createRandom(seed).derive(`stock-${id}`).pick(spells);
+		return [{ type: "grimoire" as const, id, spell }];
+	});
+}
+
 /** What a building has on show today, with what it bought from other adventurers first. */
 export function stockToday(seed: number, progress: Progress, building: TradeId): Offer[] {
 	if (building === "guild") return [];
@@ -71,12 +97,14 @@ export function stockToday(seed: number, progress: Progress, building: TradeId):
 		let shape = rollShape(random, SHELVES[building]);
 		return makeEquipment(random, id, { level, most, isNew: true, shape });
 	});
-	let isOnShow = (item: Equipment) => trades(building, item) && !market.bought.includes(item.id);
+	let isOnShow = (item: Offer["item"]) =>
+		trades(building, item) && !market.bought.includes(item.id);
 	let found = market.found.filter(isOnShow);
-	return [...found, ...made.filter(isOnShow)].map((item) => ({
+	let books = building === "shop" ? grimoiresToday(seed, progress) : [];
+	return [...found, ...books.filter(isOnShow), ...made.filter(isOnShow)].map((item) => ({
 		item,
 		price: salePrice(progress, item),
-		isFound: found.includes(item),
+		isFound: found.some(({ id }) => id === item.id),
 	}));
 }
 

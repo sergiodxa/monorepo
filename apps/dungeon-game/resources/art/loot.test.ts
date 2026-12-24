@@ -82,11 +82,13 @@ test("a chest stays in its place as it opens and empties", () => {
 	}
 });
 
-test("an item on the floor keeps its icon over a shadow", () => {
+test("an item on the floor keeps its icon inside a pale line, over a shadow", () => {
 	let lying = onFloor(LOOT_ICONS.ring);
+	let inside = lying.grid.slice(1, 17).map((row) => row.slice(1, 17).replaceAll("=", "."));
 
-	expectWhole(lying, 16, 18);
-	expect(lying.grid.slice(0, 16)).toEqual(LOOT_ICONS.ring.grid);
+	expectWhole(lying, 18, 20);
+	expect(inside).toEqual(LOOT_ICONS.ring.grid);
+	expect(lying.grid.join("")).toContain("=");
 });
 
 test("a fallen adventurer keeps their size once searched, and their blade is gone", () => {

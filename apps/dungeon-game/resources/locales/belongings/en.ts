@@ -70,6 +70,7 @@ export default {
 	equip: "Equip",
 	equipMain: "Equip in the main hand",
 	equipOff: "Equip in the off hand",
+	read: "Read",
 	takeOff: "Take off",
 	drop: "Leave it here",
 	dropOne: "Leave one here",

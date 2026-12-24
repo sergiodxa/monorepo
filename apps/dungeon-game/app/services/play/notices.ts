@@ -12,6 +12,8 @@ import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item } from "~/app/services/game/types";
 
+import { isEquipment } from "~/app/services/game/items";
+
 import type { Play } from "./play";
 
 import { newsText } from "./growth-words";
@@ -39,7 +41,7 @@ const NOTICE_LEAST = 1.5;
 function lootText(t: I18n["t"], items: ReadonlyArray<Item>): string {
 	let list = items.map((item) => {
 		let name = itemName(t, item);
-		if (item.type === "part") return name;
+		if (!isEquipment(item)) return name;
 		let rarity = t(`items.rarities.${item.rarity}`);
 		return t("belongings.notices.found", { item: name, rarity });
 	});

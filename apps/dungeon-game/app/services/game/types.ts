@@ -10,6 +10,7 @@ import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { MagicProgress } from "./magic/progress";
+import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
 import type { HitEffects } from "./weapons/effects";
 import type { FragmentId, RoomWorld, WorldProgress } from "./world/types";
@@ -523,6 +524,14 @@ export const PARTS = ["wing", "bone", "fang", "hide", "ear"] as const;
 export type PartKind = (typeof PARTS)[number];
 
 /** Equal monster parts, together in one slot of the bag. */
+export interface GrimoireItem {
+	type: "grimoire";
+	id: string;
+	/** The spell it teaches to whoever reads it, which spends it. */
+	spell: SpellId;
+}
+
+/** Equal parts of a monster, kept together. */
 export interface PartItem {
 	type: "part";
 	/** One for each kind of part, since equal ones are always one stack. */
@@ -538,7 +547,7 @@ export type Durable = WeaponItem | ShieldItem | ArmorItem;
 export type Equipment = Durable | AccessoryItem;
 
 /** Anything the bag and the chest can hold, told apart by `type`. */
-export type Item = Equipment | PartItem;
+export type Item = Equipment | GrimoireItem | PartItem;
 
 /** What the character wears; null for an empty slot. */
 export interface Gear {

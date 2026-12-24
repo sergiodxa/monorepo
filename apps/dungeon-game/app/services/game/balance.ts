@@ -412,6 +412,12 @@ export const PRICE_SHARE = { head: 0.35, body: 1, feet: 0.3, level: 0.02 } as co
 /** Coins for a common accessory made for floor 1, before its rarity and level. */
 export const ACCESSORY_PRICE = 200;
 
+/** Grimoires: the coins each rank costs, and the deepest floor reached from which the shop has one. */
+export const GRIMOIRES = {
+	prices: { basic: 300, advanced: 1500, superior: 5000 },
+	from: { basic: 0, advanced: 5, superior: 12 },
+} as const;
+
 /** Coins for each part of a monster. */
 export const PART_PRICES: Readonly<Record<PartKind, number>> = {
 	wing: 12,

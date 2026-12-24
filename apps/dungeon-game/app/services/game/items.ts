@@ -26,6 +26,7 @@ import {
 	ARMOR_SHARE,
 	BLADE,
 	GEAR_PRICES,
+	GRIMOIRES,
 	LEVEL_POWER,
 	MYTHIC_WORN,
 	PART_PRICES,
@@ -34,6 +35,7 @@ import {
 	SHIELD,
 	WEAPONS,
 } from "./balance";
+import { SPELLBOOK } from "./magic/spells";
 import { ATTRIBUTES, powerFrom } from "./progress";
 
 /** The materials of the blades and heads of most weapons, from the starting one to the best. */
@@ -94,12 +96,12 @@ export function materialsOf(item: Equipment): ReadonlyArray<Material> {
 
 /** Whether something is worn, and not only carried. */
 export function isEquipment(item: Item): item is Equipment {
-	return item.type !== "part";
+	return item.type !== "part" && item.type !== "grimoire";
 }
 
 /** Whether something wears down with use. */
 export function isDurable(item: Item): item is Durable {
-	return item.type !== "part" && item.type !== "accessory";
+	return isEquipment(item) && item.type !== "accessory";
 }
 
 /** Whether an item is a weapon that takes both hands. */
@@ -119,6 +121,7 @@ export function slotsOf(item: Item): ReadonlyArray<Slot> {
 		case "accessory":
 			return ["accessory"];
 		case "part":
+		case "grimoire":
 			return [];
 	}
 }
@@ -183,6 +186,7 @@ function levelPrice({ level }: Equipment): number {
 /** The coins an item costs new in a town that sees the character as neutral; a stack costs all its parts. */
 export function listPrice(item: Item): number {
 	if (item.type === "part") return PART_PRICES[item.part] * item.count;
+	if (item.type === "grimoire") return GRIMOIRES.prices[SPELLBOOK[item.spell].rank];
 	let base = item.type === "accessory" ? ACCESSORY_PRICE : basePrices(item).buy;
 	return Math.round(base * RARITY[item.rarity].price * levelPrice(item));
 }
@@ -236,6 +240,7 @@ export function statsOf(item: Item): Partial<Record<StatId, number>> {
 		case "accessory":
 			return { properties: item.properties.length };
 		case "part":
+		case "grimoire":
 			return {};
 	}
 }

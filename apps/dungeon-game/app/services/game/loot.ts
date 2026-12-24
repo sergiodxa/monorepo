@@ -58,12 +58,23 @@ export interface Making {
 }
 
 /** The effects a weapon that strikes can have. */
-const STRIKES = ["burn", "poison", "slow", "stun", "push", "pierce", "explode", "stamina"] as const;
+const STRIKES = [
+	"burn",
+	"poison",
+	"slow",
+	"stun",
+	"push",
+	"pierce",
+	"explode",
+	"area",
+	"stamina",
+	"mana",
+] as const;
 
 /** The effects armor and shields give back to whoever hits them, and the breath they return. */
-const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina"] as const;
+const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina", "mana"] as const;
 
-/** The effects a piece can have. Mana and area join them with the spells, which give both a use. */
+/** The effects a piece can have. */
 export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
 	if (shape.type === "accessory") return GUARDS;
 	if (shape.type !== "weapon") return GUARDS;

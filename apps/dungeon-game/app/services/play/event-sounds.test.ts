@@ -52,6 +52,16 @@ function nameOf(event: GameEvent, game: Game): string | undefined {
 	return soundOf(event, game)?.[0];
 }
 
+test("a god is heard the same with something to write and with only something to say", () => {
+	let game = new Game(1);
+	let [written, said] = (["prayed", "heard"] as const).map((kind) =>
+		nameOf({ kind, x: 0, y: 0 }, game),
+	);
+
+	expect(written).toBe("prayer");
+	expect(said).toBe(written);
+});
+
 test("every weapon and every species only asks for sounds that exist", () => {
 	let names = [
 		...WEAPON_KINDS.flatMap(soundsOfWeapon),

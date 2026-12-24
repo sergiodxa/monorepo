@@ -51,6 +51,12 @@ const DUST = ["#8f8cab", "#5c587a", "#b8b4d0"];
 const WARMTH = ["#fff3b0", "#ffc03c", "#f0702c"];
 const LIGHT = ["#effeff", "#7de8ff", "#4a8df0"];
 
+/** A god answering, whether or not there is something to write. */
+const PRAYER: Burst = {
+	bits: { count: 26, paints: ["#fff6c0", "#f8d050"], speed: 50, weight: -90 },
+	ring: "#f8e8a0",
+};
+
 const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	hit: { bits: { count: 9, paints: BONE, speed: 130 }, freeze: 0.06, shake: 1 },
 	stopped: { bits: { count: 6, paints: SPARK, speed: 110 }, freeze: 0.035 },
@@ -72,10 +78,8 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	fell: { bits: { count: 18, paints: BONE, speed: 150 }, freeze: 0.05, shake: 2 },
 	crystal: { bits: { count: 6, paints: LIGHT, speed: 60, weight: 60 } },
 	drank: { bits: { count: 8, paints: ["#90f0a0", "#e0ffe0"], speed: 40, weight: -60 } },
-	prayed: {
-		bits: { count: 26, paints: ["#fff6c0", "#f8d050"], speed: 50, weight: -90 },
-		ring: "#f8e8a0",
-	},
+	prayed: PRAYER,
+	heard: PRAYER,
 	opened: {
 		bits: { count: 20, paints: DUST, speed: 90, weight: 150 },
 		ring: "#b8b4d0",

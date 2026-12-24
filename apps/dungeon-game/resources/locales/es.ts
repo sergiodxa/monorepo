@@ -79,8 +79,6 @@ export default {
 	},
 	notices: {
 		slept: "Dormiste. Día {$day}.",
-		grew: "{$god} escribe lo que aprendiste: {$list}.",
-		grewAlone: "Queda escrito lo que aprendiste: {$list}.",
 		unmoved: "{$god} no tiene nada nuevo para escribir. Peleá y volvé.",
 		godless: "No hay nada nuevo para escribir. En la iglesia podés elegir un dios.",
 		altars: "Elegí tu dios en uno de los altares. Si querés pensarlo, la puerta está abierta.",

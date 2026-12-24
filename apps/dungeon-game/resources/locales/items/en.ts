@@ -8,6 +8,7 @@
 export default {
 	/** How the material and the kind of a piece make its name. */
 	made: "{$material} {$kind}",
+	grimoire: "Grimoire: {$spell}",
 	stack: "{$name} x{$count}",
 	/** The kinds of piece, as they go in a name. */
 	kinds: {

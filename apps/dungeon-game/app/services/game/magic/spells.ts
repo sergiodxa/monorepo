@@ -31,8 +31,11 @@ export type SpellId = (typeof SPELLS)[number];
 /** What a spell is made of. */
 export type SpellElement = "fire" | "ice" | "lightning";
 
+/** How advanced a spell can be, from the first to the last a character learns. */
+export const SPELL_RANKS = ["basic", "advanced", "superior"] as const;
+
 /** How advanced a spell is; the superior ones need a chant. */
-export type SpellRank = "basic" | "advanced" | "superior";
+export type SpellRank = (typeof SPELL_RANKS)[number];
 
 /**
  * What a level gives a spell: an effect of the list shared with equipment, or `reach`, which makes the

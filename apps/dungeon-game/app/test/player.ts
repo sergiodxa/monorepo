@@ -110,6 +110,12 @@ const ANSWER = { roll: 0.14, block: 0.2, walks: 0.5 } as const;
 /** The share of the attacks answered with a shield, more for whoever follows Tyr. */
 const BLOCKS = { tyr: 0.6, others: 0.3 } as const;
 
+/** The seconds somebody spends trying to surprise the foes of a room. */
+const STALKS = 12;
+
+/** How far behind a foe counts as out of its sight, as the cosine from its front. */
+const BACK = -0.4;
+
 /** The share of the openings used for a charged attack, more for whoever follows Kagutsuchi. */
 const CHARGES = { kagutsuchi: 0.6, others: 0.15 } as const;
 
@@ -167,6 +173,7 @@ export class Player {
 		let ends = this.time + seconds;
 		this.#answers.clear();
 		this.#charging = null;
+		this.#patience = this.time + STALKS;
 		let waiting = Array.from({ length: this.skill.delay }, (): Partial<Controls> => ({}));
 		while (this.foes().length > 0 && !this.isFallen && this.time < ends) {
 			let now = this.act();
@@ -177,6 +184,9 @@ export class Player {
 		}
 		return !this.isFallen && this.time < ends;
 	}
+
+	/** When the player stops trying to surprise anyone in this fight. */
+	#patience = 0;
 
 	/** Seconds between deciding something and doing it. */
 	get #lag(): number {
@@ -216,6 +226,9 @@ export class Player {
 			return distance < 70 ? { move: directionTo(target, hero) } : {};
 		}
 		if (isArcher) return this.#shoot(target, distance);
+		if (game.progress.god === "neith" && !isAwake(target) && this.time < this.#patience) {
+			return this.#stalk(target, distance);
+		}
 		return this.#strike(target, distance);
 	}
 
@@ -249,6 +262,32 @@ export class Player {
 		if (left > at + this.#lag) return { move: way };
 		if (hero.stamina < cost && from !== null && canGuard(this.game)) return { block: true };
 		return { move: way, dodge: this.tick % 2 === 0 };
+	}
+
+	/**
+	 * Comes up to a foe that has not noticed, by the back it cannot see, with a charged attack held from
+	 * where nobody hears it and let go at the edge of its reach.
+	 */
+	#stalk(target: Foe, distance: number): Partial<Controls> {
+		let { hero, progress } = this.game;
+		let main = heldIn(progress.gear, "main")!;
+		if (main.weapon === "bow") return {};
+		let { charged } = MOVES[main.weapon];
+		let front = FACINGS[target.facing];
+		let away = directionTo(target, hero);
+		let isBehind = away.x * front.x + away.y * front.y < BACK;
+		if (!isBehind) {
+			let side = away.x * -front.y + away.y * front.x >= 0 ? 1 : -1;
+			let goal = {
+				x: target.x - front.x * 60 - front.y * side * 60,
+				y: target.y - front.y * 60 + front.x * side * 60,
+			};
+			return { move: carefulWay(this.game.room, hero, goal) };
+		}
+		let isReady = hero.action.kind === "charge" && hero.action.time >= charged.hold;
+		if (isReady && distance < charged.reach + 2) return { move: directionTo(hero, target) };
+		if (distance > 70) return { move: this.#way(target) };
+		return { move: isReady || distance > 45 ? this.#way(target) : { x: 0, y: 0 }, attack: true };
 	}
 
 	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */

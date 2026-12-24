@@ -16,6 +16,7 @@ import type { Gear, Item } from "~/app/services/game/types";
 import type { ItemSheet } from "~/app/services/play/item-words";
 
 import { isWorn } from "~/app/services/game/gear";
+import { isEquipment } from "~/app/services/game/items";
 import { OFFER_INTENT } from "~/app/services/play/focus";
 import { noteOf, sheetOf } from "~/app/services/play/item-words";
 import { iconFor } from "~/app/services/play/items";
@@ -159,9 +160,9 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 	return () => {
 		let { autofocus, gear, item, paint = null, t } = handle.props;
 		let sheet = sheetOf(t, gear, item);
-		let frame = item.type === "part" ? null : RARITY_FRAMES[item.rarity];
+		let frame = !isEquipment(item) ? null : RARITY_FRAMES[item.rarity];
 		let icon = iconFor(item, paint);
-		let isUnique = item.type !== "part" && item.unique !== null;
+		let isUnique = isEquipment(item) && item.unique !== null;
 		return (
 			<Slot
 				id={item.id}

@@ -216,6 +216,9 @@ export const LEFTOVER = { radius: 30, time: 3, every: 0.5, power: 0.35, bite: 0.
 /** The charge the storm leaves is one for each bolt, so it is smaller and shorter. */
 export const CHARGE_LEFT = { radius: 14, time: 1 } as const;
 
+/** The zone a weapon leaves under a foe: its radius, its rhythm, and its shares of the hit and of life. */
+export const GEAR_ZONE = { radius: 18, every: 0.5, power: 0.25, bite: 0.15 } as const;
+
 /** Seconds a foe burns after a spell that burns touches it. */
 export const BURN = 2.5;
 

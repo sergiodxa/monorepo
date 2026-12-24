@@ -185,13 +185,14 @@ describe("a potion", () => {
 describe("walking with magic in the hands", () => {
 	/** How far a character gets to the right in a moment, running if it can. */
 	let run = (game: ReturnType<typeof arena>, aim?: { x: number; y: number }) => {
-		hold(game, { move: { x: 1, y: 0 }, run: true, ...(aim && { aim }) }, 0.3);
+		hold(game, { move: { x: 1, y: 0 }, run: true, spells: [true], ...(aim && { aim }) }, 0.3);
 		return game.hero.x - CENTER.x;
 	};
 	/** A character in the middle of a long chant. */
 	let chanting = () => {
 		let game = arena({ main: weapon("long-sword") });
-		game.magic.chant = { slot: 0, spell: "fireball", time: 0, length: 9 };
+		game.progress.magic.slots[0] = { spell: "meteor", level: 1, uses: 0 };
+		game.magic.chant = { slot: 0, spell: "meteor", time: 0, length: 9 };
 		return game;
 	};
 

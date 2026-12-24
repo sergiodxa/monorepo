@@ -78,6 +78,7 @@ export class Belongings {
 			else notes.push(t(`belongings.reasons.${reason}`));
 			return { actions, notes };
 		}
+		if (item.type === "grimoire") actions.push({ intent: "read", text: t("belongings.read") });
 		let slots = slotsOf(item);
 		for (let slot of slots) {
 			let reason = canEquip(progress, item.id, { isCalm, slot });
@@ -120,6 +121,11 @@ export class Belongings {
 		if (id === null) return;
 		let done = equip(engine.progress, id, { isCalm: engine.isCalm, slot });
 		this.#finish(isFailure(done) ? null : "equip", id);
+	}
+
+	/** Opens the grimoire chosen, answering whether it was one. */
+	read(): boolean {
+		return this.#chosen !== null && this.#play.engine.read(this.#chosen);
 	}
 
 	/** Takes off the item chosen, which goes in the bag. */

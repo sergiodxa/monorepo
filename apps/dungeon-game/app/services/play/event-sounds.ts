@@ -11,6 +11,7 @@ import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
+import { isEquipment } from "~/app/services/game/items";
 import { TOWN_GROUND } from "~/app/services/game/town";
 import { heldIn } from "~/app/services/game/weapons/hands";
 import { BOW, MOVES } from "~/app/services/game/weapons/moves";
@@ -225,7 +226,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 			return gear.off?.type === "weapon" ? ["parry-short", 0.7] : EVENT_SOUNDS.parried;
 		case "looted": {
 			let { item } = event;
-			let rarity = item === undefined || item.type === "part" ? "common" : item.rarity;
+			let rarity = item === undefined || !isEquipment(item) ? "common" : item.rarity;
 			return [`loot-${rarity}`, 0.6];
 		}
 		case "fell":

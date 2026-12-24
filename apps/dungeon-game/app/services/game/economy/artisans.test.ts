@@ -88,7 +88,7 @@ describe("ordering", () => {
 		["material", { material: "leather" }],
 		["material", { material: null }],
 		["skill", { material: "orichalcum" }],
-		["nothing", { chosen: ["mana"] }],
+		["nothing", { chosen: ["bounce"] }],
 		["nothing", { chosen: ["burn", "stun"] }],
 		["nothing", { properties: 0.5, chosen: [] }],
 	])("fails with %s for %j", (reason, change) => {

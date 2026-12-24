@@ -80,8 +80,6 @@ export default {
 	},
 	notices: {
 		slept: "You slept. Day {$day}.",
-		grew: "{$god} writes what you learned: {$list}.",
-		grewAlone: "What you learned is written down: {$list}.",
 		unmoved: "{$god} has nothing new to write. Fight, then come back.",
 		godless: "There is nothing new to write. You can choose a god in the church.",
 		altars: "Choose your god at one of the altars. The door is open if you need to think.",

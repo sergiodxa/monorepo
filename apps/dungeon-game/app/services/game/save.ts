@@ -22,6 +22,7 @@ import { createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
 import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
+import { SPELLS } from "./magic/spells";
 import { newMarket } from "./market";
 import { BAG_SIZES, EFFECTS, GODS, PARTS, RARITIES, SPECIES, UNIQUES, WEAPON_KINDS } from "./types";
 import { worldSchema } from "./world/save";
@@ -90,6 +91,11 @@ const ITEM = s.variant("type", {
 	armor: ARMOR,
 	accessory: ACCESSORY,
 	part: PART,
+	grimoire: s.object({
+		type: s.literal("grimoire"),
+		id: s.string(),
+		spell: s.enum_(SPELLS),
+	}),
 });
 
 /** What the character wears, one item in each slot. */

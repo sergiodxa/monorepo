@@ -20,7 +20,7 @@ import { itemName } from "./items";
 /** An item told in lines, each empty when there is nothing to say. */
 export interface ItemSheet {
 	name: string;
-	/** How rare it is, and the word for it; null for parts, which have no rank. */
+	/** How rare it is, and the word for it; null for what is only carried, which has no rank. */
 	rarity: { id: Rarity; name: string } | null;
 	/** Its weight, its hands and what only it does. */
 	facts: string;
@@ -50,6 +50,7 @@ export function changesOf(from: Item, to: Item): { better: StatId[]; worse: Stat
 /** Whether armor is light or heavy, whether a weapon takes both hands, and what a unique piece does. */
 function factsOf(t: I18n["t"], item: Item): string {
 	if (item.type === "part") return t("belongings.part");
+	if (item.type === "grimoire") return t(`magic.spells.${item.spell}.about`);
 	let facts: string[] = [];
 	if (item.type === "armor") {
 		facts.push(t(isHeavy(item.material) ? "belongings.heavy" : "belongings.light"));
@@ -61,7 +62,7 @@ function factsOf(t: I18n["t"], item: Item): string {
 
 /** The names of what an item adds to a hit, or nothing. */
 function propertiesOf(t: I18n["t"], item: Item): string {
-	if (item.type === "part" || item.properties.length === 0) return "";
+	if (!isEquipment(item) || item.properties.length === 0) return "";
 	return `${item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ")}.`;
 }
 
@@ -88,8 +89,9 @@ function comparison(t: I18n["t"], gear: Gear, item: Item): Pick<ItemSheet, "bett
 export function sheetOf(t: I18n["t"], gear: Gear, item: Item): ItemSheet {
 	return {
 		name: itemName(t, item),
-		rarity:
-			item.type === "part" ? null : { id: item.rarity, name: t(`items.rarities.${item.rarity}`) },
+		rarity: !isEquipment(item)
+			? null
+			: { id: item.rarity, name: t(`items.rarities.${item.rarity}`) },
 		facts: factsOf(t, item),
 		properties: propertiesOf(t, item),
 		condition: "condition" in item ? item.condition : null,

@@ -9,6 +9,8 @@
 import type { Fixture, Item, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 
+import { isEquipment } from "~/app/services/game/items";
+import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
 import { iconFor } from "../items";
@@ -20,6 +22,7 @@ import { castShadow } from "./brush";
 /** A name for everything that is drawn like an item, so each picture is made once. */
 function nameOf(item: Item): string {
 	if (item.type === "part") return item.id;
+	if (item.type === "grimoire") return `grimoire-${SPELLBOOK[item.spell].element}`;
 	if (item.type === "accessory") return item.shape;
 	let kind = item.type === "weapon" ? item.weapon : item.type;
 	return `${kind}-${item.type === "armor" ? item.slot : ""}-${item.material}`;
@@ -31,7 +34,7 @@ function drawItem(brush: Brush, artwork: Artwork, item: Item, at: Vector, time: 
 	if (picture === null) return;
 	let { height, width } = sizeOf(picture);
 	place(brush.context, picture, snap(at.x - width / 2), snap(at.y - height + 1));
-	if (item.type === "part" || item.rarity === "common") return;
+	if (!isEquipment(item) || item.rarity === "common") return;
 	let glint = artwork.glints[Math.floor((time * 6 + at.x * 0.1) % 12)];
 	if (glint !== undefined) place(brush.context, glint, snap(at.x), snap(at.y - height));
 }

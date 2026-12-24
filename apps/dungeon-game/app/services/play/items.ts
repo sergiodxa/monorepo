@@ -14,7 +14,11 @@ import type { Item, Material } from "~/app/services/game/types";
 import type { Drawing } from "~/resources/art/item";
 import type en from "~/resources/locales/en";
 
+import { isEquipment } from "~/app/services/game/items";
+import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
+
+import { spellName } from "./magic-texts";
 
 /** The kinds a piece can be, as its name says them. */
 export type PieceKind = keyof typeof en.items.kinds;
@@ -45,13 +49,14 @@ export function itemName(t: I18n["t"], item: Item): string {
 	if (item.type === "part") {
 		return t("items.stack", { name: t(`items.parts.${item.part}`), count: item.count });
 	}
+	if (item.type === "grimoire") return t("items.grimoire", { spell: spellName(t, item.spell) });
 	if (item.unique !== null) return t(`items.uniques.${item.unique}`);
 	return pieceName(t, item, item.type === "accessory" ? null : item.material);
 }
 
-/** How rare a piece is and what it does, in a few words; nothing for a stack of parts. */
+/** How rare a piece is and what it does, in a few words; nothing for what is only carried. */
 export function qualityText(t: I18n["t"], item: Item): string {
-	if (item.type === "part") return "";
+	if (!isEquipment(item)) return "";
 	let effects = item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ");
 	let rarity = t(`items.rarities.${item.rarity}`);
 	return effects === "" ? `${rarity}.` : `${rarity}: ${effects}.`;
@@ -80,5 +85,6 @@ export function iconFor(item: Item, paint: Dye | null = null): Drawing {
 		return wearIcon("body", item.material === "wood" ? "leather" : item.material, paint);
 	}
 	if (item.type === "part") return LOOT_ICONS[item.part];
+	if (item.type === "grimoire") return LOOT_ICONS[`grimoire-${SPELLBOOK[item.spell].element}`];
 	return drawingFor(item, item.type === "accessory" ? null : item.material);
 }

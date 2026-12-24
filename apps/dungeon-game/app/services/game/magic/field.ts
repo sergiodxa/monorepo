@@ -20,6 +20,7 @@ import {
 	BURN,
 	CHARGE_LEFT,
 	EXPLOSION,
+	GEAR_ZONE,
 	LEFTOVER,
 	OPENING,
 	SLOWED,
@@ -49,6 +50,8 @@ export interface Blow {
 	stagger: number;
 	/** The speed it is pushed at, in pixels each second. */
 	push: Vector;
+	/** Whether a weapon left it there, and no spell was cast. */
+	isGear?: boolean;
 }
 
 /** Something about magic for the page to draw and sound. */
@@ -97,6 +100,8 @@ export interface Cast {
 	effects: ReadonlySet<SpellEffect>;
 	/** The foes it has already reached. */
 	reached: Set<number>;
+	/** Whether a weapon left it, which trains no spell. */
+	isGear?: boolean;
 }
 
 /** Something that flies in a straight line. */
@@ -136,6 +141,18 @@ export interface SpellFall extends Vector {
 	length: number;
 	radius: number;
 }
+
+/** The zones a weapon can leave. */
+export type GearZone = "fire" | "ice" | "charge";
+
+/** What each zone of a weapon is like: the spell it looks like, and what it leaves on a foe. */
+const GEAR_ZONES: Readonly<
+	Record<GearZone, { spell: SpellId; effects: ReadonlyArray<SpellEffect> }>
+> = {
+	fire: { spell: "fireball", effects: ["burn"] },
+	ice: { spell: "shard", effects: ["slow"] },
+	charge: { spell: "spark", effects: [] },
+};
 
 /** Bolts falling on the foes of a room for a while. */
 export interface SpellStorm {
@@ -224,7 +241,8 @@ export class SpellField {
 		if (effects.has("slow")) lasting.slow = SLOWED;
 		let force = effects.has("push") ? SPELL_PUSH.strong : SPELL_PUSH.plain;
 		let stun = effects.has("stun") ? STUN[spell] : undefined;
-		if (!cast.reached.has(foe.id)) {
+		let isGear = cast.isGear === true;
+		if (!isGear && !cast.reached.has(foe.id)) {
 			cast.reached.add(foe.id);
 			this.#listener.reached(world, cast);
 		}
@@ -234,6 +252,38 @@ export class SpellField {
 			bite,
 			stagger: stagger ?? stun ?? OPENING.plain,
 			push: { x: away.x * force, y: away.y * force },
+			...(isGear ? { isGear } : {}),
+		});
+	}
+
+	/** Leaves the zone of a weapon on the floor, or keeps alive the one already under the point. */
+	scorch(
+		{ x, y }: Vector,
+		{ kind, power, seconds }: { kind: GearZone; power: number; seconds: number },
+	): void {
+		let { bite, every, power: share, radius } = GEAR_ZONE;
+		let isHere = (zone: SpellZone) =>
+			zone.cast.isGear === true && Math.hypot(zone.x - x, zone.y - y) < radius;
+		let known = this.zones.find(isHere);
+		if (known !== undefined) {
+			known.length = Math.max(known.length, known.time + seconds);
+			return;
+		}
+		let { effects, spell } = GEAR_ZONES[kind];
+		this.zones.push({
+			kind,
+			cast: { spell, power, effects: new Set(effects), reached: new Set(), isGear: true },
+			x,
+			y,
+			half: { x: 0, y: 0 },
+			radius,
+			time: 0,
+			length: seconds,
+			every,
+			power: power * share,
+			bite,
+			chase: 0,
+			next: new Map(),
 		});
 	}
 

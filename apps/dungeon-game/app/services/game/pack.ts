@@ -51,6 +51,7 @@ export function fall(game: Game): void {
 	game.carried = 0;
 	game.shards = 0;
 	game.arrows = [];
+	game.magic.leave();
 	tell(game, { kind: "fallen" });
 	game.emit("fallen", hero);
 	if (progress.world.hardcore) game.emit("ended", hero);

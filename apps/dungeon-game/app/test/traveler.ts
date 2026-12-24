@@ -746,7 +746,7 @@ export class Traveler extends Player {
 
 	/** How good a piece is, for choosing between two of the same slot. */
 	#worth(item: Item | null): number {
-		if (item === null || item.type === "part") return 0;
+		if (item === null || !isEquipment(item)) return 0;
 		let properties = 1 + item.properties.length * 0.05;
 		if (!isDurable(item)) return properties;
 		if (item.condition < 0.3) return 0.01;

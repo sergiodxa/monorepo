@@ -19,7 +19,7 @@ import type { Gate, Prayer } from "./growth/prayer";
 import type { Trip } from "./growth/types";
 import type { ItemError } from "./inventory";
 import type { Deed } from "./jobs";
-import type { SpellEvent } from "./magic/field";
+import type { SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attribute } from "./progress";
@@ -63,6 +63,7 @@ import {
 	trapFoe,
 	useService,
 } from "./below";
+import { createSpellWorld, magicOf, stepMagic } from "./casting";
 import {
 	arrivalOn,
 	createChurch,
@@ -101,7 +102,7 @@ import { skillWith } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
-import { forgetSpell, knownSpell, learnSpell, magicStatsOf } from "./magic/progress";
+import { forgetSpell, giveFirstSpell, knownSpell, learnSpell } from "./magic/progress";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { createPeople, stepPeople } from "./people";
 import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
@@ -192,6 +193,8 @@ export class Game {
 	/** The floors walked on this trip, as they were left. */
 	#floors = new Map<number, Room[]>();
 	#events: GameEvent[] = [];
+	/** What the spells see of the room and touch in it. */
+	readonly #spells: SpellWorld;
 	#spellEvents: SpellEvent[] = [];
 	#held: Controls = NO_CONTROLS;
 	/** The streets and who is in them, which go on from where they were on every visit. */
@@ -216,11 +219,17 @@ export class Game {
 	) {
 		progress.jobs.depth ??= progress.deepest;
 		progress.world = settleWorld(progress.world, progress.deepest);
+		giveFirstSpell(progress.magic, progress.god);
 		this.seed = seed;
 		this.#strolls = createRandom(`${seed}/people`);
 		this.rooms = [createHome()];
 		this.progress = progress;
-		this.magic = new Magic(progress.magic, this.magicStats);
+		this.magic = new Magic(progress.magic, magicOf(progress, this.#fitnessIn(CALM)));
+		let echoes = createRandom(`${seed}/echoes`);
+		this.#spells = createSpellWorld(this, {
+			note: (event) => this.#spellEvents.push(event),
+			random: () => echoes.next(),
+		});
 		this.hero = createHero(HOME_SPOT.bed, progress, this.#fitnessIn(CALM));
 		if (from === "church") this.#goInside("church");
 	}
@@ -320,7 +329,7 @@ export class Game {
 
 	/** What the character's magic is capable of right now. */
 	get magicStats(): MagicStats {
-		return magicStatsOf(this.progress.attributes.magic);
+		return magicOf(this.progress, this.#fitness);
 	}
 
 	/** Everything the spells did since the last call, in order, apart from {@link takeEvents}. */
@@ -328,6 +337,14 @@ export class Game {
 		let events = this.#spellEvents;
 		this.#spellEvents = [];
 		return events;
+	}
+
+	/** Opens a grimoire of the bag, answering whether there was one; the game waits until it is closed. */
+	read(id: string): boolean {
+		let book = this.progress.bag.items.find((item) => item.id === id);
+		if (book?.type !== "grimoire") return false;
+		this.reading = { id, spell: book.spell };
+		return true;
 	}
 
 	/**
@@ -390,6 +407,7 @@ export class Game {
 		this.aim.step(controls.aim, FIXED_STEP);
 		stepHero(this, controls, presses, FIXED_STEP);
 		rollThrough(this);
+		stepMagic(this, this.#spells, controls);
 		if (this.hero.action.kind !== "fallen") {
 			for (let foe of this.room.foes) stepSign(this, foe);
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
@@ -503,6 +521,7 @@ export class Game {
 		if (this.choosing === null) return;
 		if (this.progress.god === null) {
 			this.progress.god = this.choosing;
+			giveFirstSpell(this.progress.magic, this.choosing);
 			this.emit("chosen", this.hero);
 		}
 		this.choosing = null;
@@ -576,6 +595,7 @@ export class Game {
 		this.travel = { from: this.current, side, time: 0 };
 		this.current = next;
 		this.arrows = [];
+		this.magic.leave();
 		let step = STEPS[side];
 		if (step.x !== 0)
 			hero.x = OPPOSITE[side] === "left" ? 14 : sizeOf(this.room).columns * TILE - 14;
@@ -768,6 +788,7 @@ export class Game {
 		this.current = room;
 		this.room.visited = true;
 		this.arrows = [];
+		this.magic.leave();
 		Object.assign(this.hero, { x, y, facing: "down" });
 		this.emit("travelled", this.hero);
 		enterRoom(this);
@@ -798,6 +819,7 @@ export class Game {
 			if (piece !== null) piece.condition = Math.min(1, piece.condition + CAMP.mended);
 		}
 		hero.stamina = this.effects.stamina;
+		this.magic.restore(Infinity);
 		fire.kind = "embers";
 		this.emit("rested", hero);
 	}
@@ -813,6 +835,7 @@ export class Game {
 		this.rooms = [room];
 		this.current = 0;
 		this.arrows = [];
+		this.magic.leave();
 		this.travel = null;
 		let { carried } = this;
 		this.progress.crystals += carried;
@@ -882,6 +905,7 @@ export class Game {
 	#sleep(): void {
 		this.#nextDay();
 		this.progress.time = DAY.wakes;
+		this.magic.rest(this.magicStats);
 	}
 
 	/**

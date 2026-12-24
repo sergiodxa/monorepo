@@ -104,7 +104,7 @@ describe("making equipment", () => {
 		}
 	});
 
-	test("a bow has only effects its arrows can carry", () => {
+	test("a bow has the effects only its arrows can carry", () => {
 		let found = new Set<string>();
 		for (let i = 0; i < 2000; i++) {
 			let making = { level: 20, luck: 3, shape: { type: "weapon", weapon: "bow" } } as const;
@@ -112,8 +112,9 @@ describe("making equipment", () => {
 			for (let { effect } of bow.properties) found.add(effect);
 		}
 
-		expect([...found]).toEqual(expect.arrayContaining(["bounce", "multiply", "chase"]));
-		expect(found).not.toContain("area");
+		expect([...found]).toEqual(
+			expect.arrayContaining(["bounce", "multiply", "chase", "area", "mana"]),
+		);
 	});
 
 	test("deeper floors give better metal and ranks, and names only from their first floor", () => {
@@ -411,7 +412,7 @@ describe("the shops", () => {
 			let found = new Set<string>();
 			for (let day = 1; day <= 150; day++) {
 				for (let { item } of stockToday(3, { ...seen(reputation), day }, "smith")) {
-					found.add(item.rarity);
+					if (item.type !== "grimoire") found.add(item.rarity);
 				}
 			}
 			return found.size;
