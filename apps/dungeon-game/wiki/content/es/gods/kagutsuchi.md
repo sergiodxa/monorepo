@@ -1,0 +1,18 @@
+El dios del fuego. Es para quienes quieren magia desde el primer día.
+
+## Su bendición
+
+- Empezás con [[Bola de fuego]], sin buscar su libro.
+- Tu ataque cargado prende fuego a cada enemigo que toca por {{fight.KAGUTSUCHI.time}} segundos.
+- El [[Fuego|fuego]] pasa a los enemigos que están cerca, y quema más cuanta más magia tenés.
+
+## Cómo jugar con él
+
+- Mantené el botón de ataque hasta que brille, metete en el medio del grupo y soltalo.
+- El fuego gasta la armadura, así que prendé primero a los que la usan y pegales después.
+- No esperes a tener el maná lleno: lanzá, pegá mientras vuelve y lanzá otra vez.
+- Una armadura liviana te ayuda a entrar y salir, porque el fuego trabaja solo.
+
+## Su hazaña
+
+{{growth.FEATS.kagutsuchi}} enemigos vencidos con fuego o hechizos. Después te pide que venzas a un grupo solo con magia, así que entrená al menos dos hechizos antes de ir.

@@ -1,0 +1,24 @@
+The goddess of the hunt and of the loom. She is for those who prefer a fight that ends before it starts.
+
+## Her blessing
+
+A hit on an enemy that has not seen you:
+
+- has {{percent fight.NEITH.power.base}} more power, on top of what any [[Surprise attacks|surprise attack]] has,
+- wounds it more,
+- leaves it open for {{fight.NEITH.stun.base}} seconds,
+- and teaches you extra dexterity.
+
+All of it grows with your dexterity.
+
+## How to play with her
+
+- Walk instead of rolling, and wear light armor: a heavy one is heard from far away. See [[Surprise attacks]].
+- Take a [[Bow]] or a [[Dagger]].
+- Look at which way each enemy is facing before you enter.
+- With a group, choose the most dangerous one for the first hit. The rest will wake up.
+- Without surprise you have no blessing, so carry something for the fight that follows.
+
+## Her feat
+
+{{growth.FEATS.neith}} hits on enemies that have not seen you. Then she asks you to follow a prey through its tracks.

@@ -1,0 +1,16 @@
+El dios de la guerra y de las promesas. Es para quienes se plantan y esperan a que el enemigo se equivoque.
+
+## Su bendición
+
+Un [[Bloqueo a tiempo]] devuelve {{facts.tyrReturns}} veces la potencia del ataque y saca {{fight.TYR.bite}} heridas en vez de una. El enemigo que más fuerte pega es el que más sufre.
+
+## Cómo jugar con él
+
+- Llevá un [[Escudo]], o dos armas cortas. Un arma de dos manos no puede bloquear a tiempo.
+- Practicá contra enemigos lentos y con un aviso claro, como el [[Esqueleto]] o el [[Guardia]].
+- No ataques primero. Acercate, dejá que empiecen y contestá.
+- Los jefes son donde más rinde: cada uno de sus ataques grandes es una oportunidad para vos.
+
+## Su hazaña
+
+{{growth.FEATS.tyr}} bloqueos a tiempo en el nivel. Cuentan contra cualquier enemigo, así que hacelos en pisos fáciles si los profundos te ponen nervioso. Después te pide un duelo.
