@@ -2558,6 +2558,7 @@
         "@sdxc/iife": "workspace:*",
         "@sdxc/ip": "workspace:*",
         "@sdxc/logger": "workspace:*",
+        "@sdxc/outbound": "workspace:*",
         "@sdxc/result": "workspace:*",
         "@sdxc/uuid": "workspace:*",
         "@sdxc/webhooks": "workspace:*",

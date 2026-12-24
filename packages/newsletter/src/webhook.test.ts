@@ -53,7 +53,63 @@ function tenantRouter() {
 	return createRouter({ middleware: [tenant()] });
 }
 
+/** A body that never ends, and what its reader did with it. */
+function endlessBody() {
+	let seen = { sent: 0, canceled: false };
+	let body = new ReadableStream<Uint8Array>({
+		pull(controller) {
+			seen.sent += 64 * 1024;
+			controller.enqueue(new Uint8Array(64 * 1024));
+		},
+		cancel() {
+			seen.canceled = true;
+		},
+	});
+	return { body, seen };
+}
+
 describe("NewsletterWebhook", () => {
+	test("stops reading an unsigned body at the cap and answers 413", async () => {
+		let { body, seen } = endlessBody();
+		let request = new Request("https://example.com/webhooks/newsletter", {
+			method: "POST",
+			body,
+			duplex: "half",
+		} as RequestInit);
+		let endpoint = new NewsletterWebhook(new MemoryNewsletter({ webhookSecret: SECRET }), {});
+
+		let response = await endpoint.handler(new RequestContext(request));
+
+		expect(response.status).toBe(413);
+		expect(seen.canceled).toBe(true);
+		expect(seen.sent).toBeLessThan(2 * 1024 * 1024);
+	});
+
+	test("caps the body at maxBodyBytes", async () => {
+		let newsletter = new MemoryNewsletter({ webhookSecret: SECRET });
+		let { body, request } = await unwrap(
+			newsletter.webhooks.emit({ type: "subscriber.created", subscriberId: "sub_1" }),
+		);
+		let size = new TextEncoder().encode(body).byteLength;
+		let exact = new NewsletterWebhook(newsletter, {}, { maxBodyBytes: size });
+		let short = new NewsletterWebhook(newsletter, {}, { maxBodyBytes: size - 1 });
+
+		expect((await short.handler(new RequestContext(request.clone()))).status).toBe(413);
+		expect((await exact.handler(new RequestContext(request))).status).toBe(200);
+	});
+
+	test("answers 400 to a body that breaks off", async () => {
+		let body = new ReadableStream({ start: (controller) => controller.error(new Error("gone")) });
+		let request = new Request("https://example.com/webhooks/newsletter", {
+			method: "POST",
+			body,
+			duplex: "half",
+		} as RequestInit);
+		let endpoint = new NewsletterWebhook(new MemoryNewsletter({ webhookSecret: SECRET }), {});
+
+		expect((await endpoint.handler(new RequestContext(request))).status).toBe(400);
+	});
+
 	test("dispatches an authentic event to the handler keyed by its type", async () => {
 		let newsletter = new MemoryNewsletter({ webhookSecret: SECRET });
 		let [reader] = newsletter.seed([{ email: "reader@example.com", status: "pending" }]);

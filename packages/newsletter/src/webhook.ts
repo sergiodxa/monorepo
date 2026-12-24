@@ -13,6 +13,7 @@ import type { Result } from "@sdxc/result";
 import type { ReplayStore } from "@sdxc/webhooks";
 
 import { currentLog } from "@sdxc/logger";
+import { readText } from "@sdxc/outbound";
 import { isFailure } from "@sdxc/result";
 
 import type { Newsletter } from "./contract.js";
@@ -85,16 +86,32 @@ export interface NewsletterWebhookOptions {
 	 * @default "7 days"
 	 */
 	ttl?: DurationInput;
+	/**
+	 * The most bytes a delivery's body may carry; one more and the endpoint stops
+	 * reading and answers `413`.
+	 *
+	 * @default 1048576
+	 */
+	maxBodyBytes?: number;
 }
 
-/** Acknowledgement, which is the answer to everything except a forged delivery or a failed handler. */
+/** Acknowledgement, which is the answer to every authentic delivery whose handlers completed. */
 const OK = 200;
 
-/** A delivery the configured secret does not prove, and the only closed door. */
+/** A body that broke off before it was read whole. */
+const BAD_REQUEST = 400;
+
+/** A delivery the configured secret does not prove. */
 const UNAUTHORIZED = 401;
+
+/** A body past the cap, refused before its signature is checked. */
+const CONTENT_TOO_LARGE = 413;
 
 /** Asks the platform to deliver again after a handler failed. */
 const RETRY_LATER = 503;
+
+/** How large a body may be when `maxBodyBytes` is omitted: 1 MiB. */
+const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
 /** Long enough to outlast every supported platform's redelivery schedule. */
 const DEFAULT_TTL: DurationInput = "7 days";
@@ -144,12 +161,14 @@ export class NewsletterWebhook<Context extends AnyRequestContext = RequestContex
 
 	#ttl: DurationInput;
 
+	#maxBodyBytes: number;
+
 	/**
 	 * Creates the endpoint, typically at module scope beside the provider.
 	 *
 	 * @param provider - The configured platform, which answers whether a delivery is authentic.
 	 * @param handlers - What to do per event type; see {@link NewsletterWebhookHandlers}.
-	 * @param options - Replay store and its expiry; see {@link NewsletterWebhookOptions}.
+	 * @param options - Replay store, its expiry and body cap; see {@link NewsletterWebhookOptions}.
 	 */
 	constructor(
 		provider: Newsletter,
@@ -160,18 +179,27 @@ export class NewsletterWebhook<Context extends AnyRequestContext = RequestContex
 		this.#handlers = handlers;
 		this.#store = options.store ?? null;
 		this.#ttl = options.ttl ?? DEFAULT_TTL;
+		this.#maxBodyBytes = options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
 
 		this.handler = (context) => this.#respond(context);
 	}
 
 	/**
-	 * Reads the body once, since the signature covers the exact bytes received.
-	 * An authentic body that cannot be parsed is acknowledged, because a
+	 * Reads the body once, since the signature covers the exact bytes received,
+	 * and up to the cap, since anyone can post here. An authentic body that cannot be parsed is acknowledged, because a
 	 * redelivery of the same bytes would fail the same way.
 	 */
 	async #respond(context: Context): Promise<Response> {
 		let log = currentLog();
-		let rawBody = await context.request.text();
+		let body = await readText(context.request, { maxBytes: this.#maxBodyBytes });
+
+		if (isFailure(body)) {
+			log?.warn("newsletter.webhook.unread_body", { error: body.error.message });
+			let status = body.error.code === "too-large" ? CONTENT_TOO_LARGE : BAD_REQUEST;
+			return new Response(null, { status });
+		}
+
+		let rawBody = body.data.text;
 		let valid = await this.#provider.webhooks.verify(context.request, rawBody);
 
 		log?.set({ "newsletter.webhook": { provider: this.#provider.connection, valid } });
