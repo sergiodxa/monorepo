@@ -9,21 +9,12 @@
 
 import type { Item } from "../types";
 
-import { SURCHARGE } from "../balance";
-import { isDurable, listPrice } from "../items";
+import { isWanted, pricesOf } from "../prices";
 import { standingOf } from "../reputation";
 
 import type { Account, EconomyProgress, HomeStage, Loan, LoanPurpose, Outcome } from "./state";
 
-import {
-	BANK_PAYS,
-	GUILD_KEEPS,
-	HEAVIEST_INSTALLMENT,
-	HOMES,
-	LOAN,
-	LOAN_LIMITS,
-	WEEK,
-} from "./balance";
+import { GUILD_KEEPS, HEAVIEST_INSTALLMENT, HOMES, LOAN, LOAN_LIMITS, WEEK } from "./balance";
 import { expeditions, tripEarnings } from "./expedition";
 import { fundsOf, refuse, settle, spend, withEconomy } from "./state";
 
@@ -45,20 +36,10 @@ export function withdraw<A extends Account>(account: A, coins: number): Outcome<
 	return settle({ ...withEconomy(account, { savings }), coins: account.coins + amount }, amount);
 }
 
-/** What an item is really worth: its price without any surcharge, less what it is worn. */
-export function worthOf(item: Item): number {
-	return listPrice(item) * (isDurable(item) ? item.condition : 1) * SURCHARGE.excellent;
-}
-
-/** The coins the bank pays for an item, from what it is really worth. */
-export function bankOffer(worth: number): number {
-	return Math.floor(worth * BANK_PAYS);
-}
-
-/** Pays for an item handed to the bank, which the caller takes away. Fails with `nothing` for a worthless one. */
-export function sellToBank<A extends Account>(account: A, worth: number): Outcome<A> {
-	let paid = bankOffer(worth);
-	if (!(paid > 0)) return refuse("nothing");
+/** Pays for an item handed to the bank, which the caller takes away. Fails with `nothing` for a gift. */
+export function sellToBank<A extends Account>(account: A, item: Item): Outcome<A> {
+	if (!isWanted(item)) return refuse("nothing");
+	let paid = pricesOf(account, item).bank;
 	return settle({ ...account, coins: account.coins + paid }, paid);
 }
 

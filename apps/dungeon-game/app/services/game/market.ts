@@ -12,13 +12,14 @@ import { failure, success } from "@sdxc/result";
 import type { Trade } from "./trade";
 import type { BagSize, Equipment, GrimoireItem, Item, Market, Progress, TradeId } from "./types";
 
-import { BAGS, GRIMOIRES, LOOT, SHOP_PAYS, STOCK, SURCHARGE } from "./balance";
+import { BAGS, GRIMOIRES, LOOT, STOCK } from "./balance";
 import { putItem, roomIn, takeItem } from "./inventory";
-import { isDurable, listPrice } from "./items";
+import { isDurable } from "./items";
 import { makeEquipment, rollShape } from "./loot";
 import { knownSpell } from "./magic/progress";
 import { SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
-import { standingOf, surchargeOf } from "./reputation";
+import { isWanted, pricesOf } from "./prices";
+import { standingOf } from "./reputation";
 import { charge, TradeError } from "./trade";
 import { BAG_SIZES } from "./types";
 
@@ -32,27 +33,13 @@ export interface Offer {
 
 /** The shops of a playthrough that has not bought or lost anything. */
 export function newMarket(): Market {
-	return { bought: [], found: [] };
+	return { bought: [], found: [], lost: [] };
 }
 
-/** Whether a building buys an item: the smith what is worn in a fight, and the shop everything else. */
+/** Whether a building buys an item: the smith what is worn in a fight, the shop the rest, and nobody a gift. */
 export function trades(building: TradeId, item: Item): boolean {
-	if (building === "guild") return false;
+	if (building === "guild" || !isWanted(item)) return false;
 	return isDurable(item) === (building === "smith");
-}
-
-/** The coins a piece on sale costs: its price, less what it is worn. */
-export function salePrice(progress: Progress, item: Item): number {
-	let condition = isDurable(item) ? item.condition : 1;
-	return Math.max(1, Math.round(listPrice(item) * condition * surchargeOf(progress)));
-}
-
-/** The coins a shop pays for an item, or for some of a stack of parts: a share of what it is really worth. */
-export function sellPrice(progress: Progress, item: Item, count = Infinity): number {
-	let condition = isDurable(item) ? item.condition : 1;
-	let some = item.type === "part" ? { ...item, count: Math.min(count, item.count) } : item;
-	let worth = listPrice(some) * condition * SURCHARGE.excellent;
-	return Math.max(1, Math.floor(worth * SHOP_PAYS[standingOf(progress.reputation)]));
 }
 
 /** How often each type is on show in each shop: what is worn in a fight, and what is not. */
@@ -85,8 +72,11 @@ function grimoiresToday(seed: number, progress: Progress): GrimoireItem[] {
 	});
 }
 
-/** What a building has on show today, with what it bought from other adventurers first. */
-export function stockToday(seed: number, progress: Progress, building: TradeId): Offer[] {
+/**
+ * What a building has on show today, with what it bought from other adventurers first. The rate is what the
+ * place charges for each coin of the town.
+ */
+export function stockToday(seed: number, progress: Progress, building: TradeId, rate = 1): Offer[] {
 	if (building === "guild") return [];
 	let { deepest, jobs, market, reputation } = progress;
 	let level = Math.max(1, jobs.depth ?? deepest);
@@ -103,7 +93,7 @@ export function stockToday(seed: number, progress: Progress, building: TradeId):
 	let books = building === "shop" ? grimoiresToday(seed, progress) : [];
 	return [...found, ...books.filter(isOnShow), ...made.filter(isOnShow)].map((item) => ({
 		item,
-		price: salePrice(progress, item),
+		price: pricesOf(progress, item, { rate }).buy,
 		isFound: found.some(({ id }) => id === item.id),
 	}));
 }
@@ -112,8 +102,14 @@ export function stockToday(seed: number, progress: Progress, building: TradeId):
  * Buys a piece on show, which goes in the bag. Fails with `nothing` for one that is no longer there,
  * `full` when the bag has no room, and `no-coins`.
  */
-export function buyOffer(seed: number, progress: Progress, building: TradeId, id: string): Trade {
-	let offer = stockToday(seed, progress, building).find(({ item }) => item.id === id);
+export function buyOffer(
+	seed: number,
+	progress: Progress,
+	building: TradeId,
+	id: string,
+	rate = 1,
+): Trade {
+	let offer = stockToday(seed, progress, building, rate).find(({ item }) => item.id === id);
 	if (offer === undefined) return failure(new TradeError("nothing"));
 	if (roomIn(progress, "bag") === 0) return failure(new TradeError("full"));
 	let trade = charge(progress, offer.price);
@@ -121,6 +117,7 @@ export function buyOffer(seed: number, progress: Progress, building: TradeId, id
 	putItem(progress, "bag", offer.item);
 	let { bought, found } = progress.market;
 	progress.market = {
+		...progress.market,
 		bought: offer.isFound ? bought : [...bought, id],
 		found: found.filter((item) => item.id !== id),
 	};
@@ -141,7 +138,7 @@ export function sellItem(
 	if (item === undefined || !trades(building, item) || count <= 0) {
 		return failure(new TradeError("nothing"));
 	}
-	let paid = sellPrice(progress, item, count);
+	let paid = pricesOf(progress, item, { count }).sell;
 	takeItem(progress, "bag", id, count);
 	progress.coins += paid;
 	return success(paid);

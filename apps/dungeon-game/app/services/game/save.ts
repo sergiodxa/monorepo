@@ -14,7 +14,7 @@ import * as s from "remix/data-schema";
 
 import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
-import { ECONOMY, newEconomy } from "./economy/state";
+import { ADVENTURERS, ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
 import { GROWTH } from "./growth/schema";
 import { newBag, newChest } from "./inventory";
@@ -45,6 +45,7 @@ const MADE = {
 	level: s.number(),
 	properties: s.array(s.object({ effect: s.enum_(EFFECTS), amount: s.number() })),
 	unique: s.nullable(s.enum_(UNIQUES)),
+	isGift: s.optional(s.boolean()),
 };
 
 /** What equipment that wears down has besides. */
@@ -52,6 +53,7 @@ const WORN = {
 	...MADE,
 	material: s.enum_(["wood", "leather", "iron", "steel", "orichalcum"] as const),
 	condition: s.number(),
+	mendedFrom: s.optional(s.number()),
 };
 
 const WEAPON = s
@@ -109,6 +111,14 @@ const GEAR = s.object({
 	body: s.nullable(ARMOR),
 	feet: s.nullable(ARMOR),
 	accessory: s.nullable(ACCESSORY),
+});
+
+/** A bag other adventurers sold things from. */
+const LOST_BAG = s.object({
+	bag: s.string(),
+	items: s.array(s.string()),
+	friend: s.nullable(s.enum_(ADVENTURERS)),
+	kept: s.nullable(EQUIPMENT),
 });
 
 /** What the belt holds. */
@@ -183,7 +193,11 @@ const SAVE = s.object({
 			}),
 		),
 		market: s.defaulted(
-			s.object({ bought: s.array(s.string()), found: s.array(EQUIPMENT) }),
+			s.object({
+				bought: s.array(s.string()),
+				found: s.array(EQUIPMENT),
+				lost: s.defaulted(s.array(LOST_BAG), () => []),
+			}),
 			newMarket,
 		),
 		opened: s.defaulted(s.array(s.string()), () => []),

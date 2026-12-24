@@ -13,9 +13,9 @@ import type { Progress } from "~/app/services/game/types";
 import type { Deal } from "~/app/services/play/trade-offers";
 
 import { newEconomy } from "~/app/services/game/economy/state";
-import { Game } from "~/app/services/game/engine";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { countersOf } from "~/app/services/play/trade-offers";
+import { startGame } from "~/app/test/game";
 
 import { translatorFor } from "../language";
 
@@ -30,7 +30,7 @@ function progressWithOutbreak(): Progress {
 		isPosted: false,
 	} as const;
 	economy.stirrings = [{ id: "outbreak-4", kind: "outbreak", ...outbreak }];
-	return { ...new Game(7).progress, economy, deepest: 8, day: 5 };
+	return { ...startGame(7).progress, economy, deepest: 8, day: 5 };
 }
 
 /** Everything the Guild offers. */

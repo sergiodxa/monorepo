@@ -10,7 +10,7 @@ import { createRandom } from "@sdxc/random";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown } from "../../test/game";
+import { goDown, readyProgress } from "../../test/game";
 
 import type {
 	Controls,
@@ -25,13 +25,14 @@ import type {
 
 import { keptOn, robBags } from "./bags";
 import { BAG_LOSS, BAGS, FIXED_STEP, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createFloor, createFoe } from "./floor";
 import { createFoe as createSpecies } from "./foes/create";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createPart, isDurable, listPrice, materialsOf, powerOf, UNIQUE_PIECES } from "./items";
 import { makeEquipment } from "./loot";
-import { buyBag, buyOffer, nextBag, sellItem, sellPrice, stockToday, trades } from "./market";
+import { buyBag, buyOffer, nextBag, sellItem, stockToday, trades } from "./market";
+import { pricesOf } from "./prices";
 import { repair, repairItem } from "./trade";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
@@ -41,7 +42,7 @@ function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEve
 }
 
 /** A playthrough standing in the middle of an empty floor 1. */
-function below(progress = newProgress(), foes: Foe[] = []): Game {
+function below(progress = readyProgress(), foes: Foe[] = []): Game {
 	let game = new Game(3, progress);
 	goDown(game);
 	game.room.fixtures = [];
@@ -144,7 +145,7 @@ describe("making equipment", () => {
 describe("on the floor", () => {
 	test("a rare foe leaves its part, which the character picks up by walking over it", () => {
 		let foe = { ...dummy(1, { x: 160, y: 100 }), rare: true };
-		let game = below(newProgress(), [foe]);
+		let game = below(readyProgress(), [foe]);
 		game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
 		expect(game.room.fixtures.some(({ item }) => item?.id === "part-bone")).toBe(true);
 		let events = hold(game, { move: { x: 0, y: -1 } }, 0.6);
@@ -177,7 +178,7 @@ describe("on the floor", () => {
 	});
 
 	test("a full bag leaves the item there and says so once", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.bag.items = Array.from({ length: BAGS.basic.slots }, (_, i) =>
 			plainShield(`${i}`, "wood"),
 		);
@@ -210,7 +211,7 @@ describe("on the floor", () => {
 	});
 
 	test("an item let go stays at the character's feet until they come back over it", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.bag.items = [plainShield("shield", "iron")];
 		let game = below(progress);
 		game.dropItem("shield");
@@ -239,7 +240,7 @@ describe("chests", () => {
 	test("wait in another room or another place each day, never at the entrance", () => {
 		let places = new Set<string>();
 		for (let day = 1; day <= 40; day++) {
-			let rooms = createFloor(3, { floor: 2, day, world: newProgress().world });
+			let rooms = createFloor(3, { floor: 2, day, world: readyProgress().world });
 			for (let { fixtures, id } of rooms) {
 				let chest = fixtures.find(({ kind }) => kind === "chest");
 				if (chest === undefined) continue;
@@ -258,7 +259,7 @@ describe("the foes of further down", () => {
 		foe.life = 0.01;
 		foe.armor = { protection: 0, condition: 0 };
 		foe.action = { kind: "stagger", time: 0, length: 9, push: { x: 0, y: 0 } };
-		let game = below(newProgress(), [foe]);
+		let game = below(readyProgress(), [foe]);
 		let hit = { power: 9, direction: { x: 0, y: -1 } };
 		for (let i = 0; i < 9; i++) game.strikeFoe(foe, hit);
 		let kinds = game.takeEvents().map(({ kind }) => kind);
@@ -271,7 +272,7 @@ describe("the foes of further down", () => {
 	test("one that waits hidden stays so when the rest wake, until it is hit", () => {
 		let hidden = createSpecies(1, "spider", { x: 60, y: 60 });
 		hidden.mind!.hidden = true;
-		let game = below(newProgress(), [hidden, dummy(9)]);
+		let game = below(readyProgress(), [hidden, dummy(9)]);
 		game.alert();
 		expect(hidden.action.kind).toBe("idle");
 	});
@@ -281,7 +282,7 @@ describe("the foes of further down", () => {
 		let plain = { ...dummy(3), poisoned: 1 };
 		boss.poisoned = 1;
 		let whole = boss.life;
-		let game = below(newProgress(), [boss, plain]);
+		let game = below(readyProgress(), [boss, plain]);
 		hold(game, {}, 0.5);
 
 		expect(whole - boss.life).toBeGreaterThan(0);
@@ -291,7 +292,7 @@ describe("the foes of further down", () => {
 
 describe("a bag left below", () => {
 	test("holds the crystals, the coins and the items, but not what is worn nor the bag itself", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.coins = 90;
 		progress.bag = { size: "good", items: [plainShield("shield", "iron"), createPart("wing", 2)] };
 		let game = below(progress);
@@ -307,7 +308,7 @@ describe("a bag left below", () => {
 
 	test("comes back whole when there is room, and keeps what does not fit", () => {
 		let shields = Array.from({ length: 4 }, (_, i) => plainShield(`lost-${i}`, "iron"));
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.bag.items = Array.from({ length: BAGS.basic.slots - 1 }, (_, i) =>
 			plainShield(`${i}`, "wood"),
 		);
@@ -325,7 +326,7 @@ describe("a bag left below", () => {
 	});
 
 	test("loses crystals first, then coins, then items, until it is gone", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		let items = [plainShield("a", "iron"), plainShield("b", "iron"), createPart("wing", 3)];
 		progress.bags = [lost({ crystals: 40, count: 20, coins: 100, items })];
 		let stages: string[] = [];
@@ -347,7 +348,7 @@ describe("a bag left below", () => {
 
 	test("lasts longer the deeper it is", () => {
 		let days = [1, 5, 12, 40].map((floor) => {
-			let progress = newProgress();
+			let progress = readyProgress();
 			progress.bags = [lost({ floor, crystals: 200, count: 100 })];
 			let day = 0;
 			while (progress.bags.length > 0) {
@@ -365,7 +366,7 @@ describe("a bag left below", () => {
 	test("some of its items turn up for sale, where the character can buy them back", () => {
 		let sold = 0;
 		for (let seed = 0; seed < 30; seed++) {
-			let progress = { ...newProgress(), coins: 5000 };
+			let progress = { ...readyProgress(), coins: 5000 };
 			let shield = plainShield("mine", "iron");
 			progress.bags = [lost({ items: [shield] })];
 			robBags(seed, progress);
@@ -387,7 +388,7 @@ describe("a bag left below", () => {
 describe("the shops", () => {
 	/** A playthrough seen in some way by the town. */
 	function seen(reputation: number, coins = 0): Progress {
-		return { ...newProgress(), reputation, coins, deepest: 8 };
+		return { ...readyProgress(), reputation, coins, deepest: 8 };
 	}
 
 	test("show a small stock that stays the same all day and changes the next", () => {
@@ -421,18 +422,18 @@ describe("the shops", () => {
 		expect(ranks).toEqual([1, 2, 3, 4]);
 	});
 
-	test("pay from half to 70% of what a piece is worth to its best customer", () => {
+	test("pay from 25% to 35% of what a piece is worth to its best customer", () => {
 		let shield = plainShield("shield", "iron");
 		let whole = listPrice(shield) / 1.3;
 		let shares = [0, STANDINGS.neutral, STANDINGS.good, STANDINGS.excellent].map(
-			(reputation) => sellPrice(seen(reputation), shield) / whole,
+			(reputation) => pricesOf(seen(reputation), shield).sell / whole,
 		);
 
-		expect(shares[0]).toBeCloseTo(0.5, 1);
-		expect(shares[3]).toBeCloseTo(0.7, 1);
+		expect(shares[0]).toBeCloseTo(0.25, 2);
+		expect(shares[3]).toBeCloseTo(0.35, 2);
 		expect(shares).toEqual([...shares].sort((a, b) => a - b));
-		expect(sellPrice(seen(50), { ...shield, condition: 0.5 })).toBeLessThan(
-			sellPrice(seen(50), shield) * 0.51,
+		expect(pricesOf(seen(50), { ...shield, condition: 0.5 }).sell).toBeLessThan(
+			pricesOf(seen(50), shield).sell * 0.51,
 		);
 	});
 
@@ -441,7 +442,7 @@ describe("the shops", () => {
 			for (let day = 1; day <= 30; day++) {
 				let progress = { ...seen(reputation), day };
 				for (let { item, price } of stockToday(3, progress, "smith")) {
-					expect(sellPrice(progress, item)).toBeLessThan(price);
+					expect(pricesOf(progress, item).sell).toBeLessThan(price);
 				}
 			}
 		}
@@ -476,7 +477,7 @@ describe("the shops", () => {
 
 describe("wear", () => {
 	test("each piece of armor wears and breaks on its own", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.head = { ...plainArmor("helmet", "iron", "head"), condition: 0.02 };
 		progress.gear.feet = plainArmor("boots", "leather", "feet");
 		let game = below(progress);
@@ -491,7 +492,7 @@ describe("wear", () => {
 	});
 
 	test("a mythic piece never breaks, and is weaker until it is mended", () => {
-		let progress = { ...newProgress(), coins: 99_999 };
+		let progress = { ...readyProgress(), coins: 99_999 };
 		let hammer = named("mjolnir");
 		progress.gear = { ...progress.gear, right: hammer as Progress["gear"]["right"], left: null };
 		let whole = powerOf(hammer);
@@ -506,7 +507,7 @@ describe("wear", () => {
 	});
 
 	test("the smith mends a piece in the bag too", () => {
-		let progress = { ...newProgress(), coins: 1000 };
+		let progress = { ...readyProgress(), coins: 1000 };
 		progress.bag.items = [{ ...plainWeapon("spear", "iron", "spear"), condition: 0.2 }];
 		repairItem(progress, "spear");
 
@@ -571,13 +572,13 @@ describe("what a foe's hit leaves on the character", () => {
 
 test("an attack given back is as strong as the weapon, and never weaker than the starting one", () => {
 	let taken = (right: Progress["gear"]["right"]) => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.right = right;
 		let foe = { ...dummy(9), armor: { protection: 99, condition: 1 } };
 		below(progress, [foe]).returnHit(foe, { x: 0, y: 1 });
 		return 1 - foe.armor.condition;
 	};
-	let plain = taken(newProgress().gear.right);
+	let plain = taken(readyProgress().gear.right);
 
 	expect(plain).toBeGreaterThan(0);
 	expect(taken({ ...plainWeapon("a", "steel", "long-sword"), level: 40 })).toBeGreaterThan(plain);
@@ -595,7 +596,7 @@ describe("properties", () => {
 
 	/** A character with a weapon with a name. */
 	function wielding(unique: UniqueId): Progress {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear = {
 			...progress.gear,
 			right: named(unique) as Progress["gear"]["right"],
@@ -605,7 +606,7 @@ describe("properties", () => {
 	}
 
 	test("of what is worn go with every hit, whatever the weapon", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.accessory = {
 			id: "ring",
 			type: "accessory",
@@ -646,7 +647,7 @@ describe("properties", () => {
 		let [plain, past] = [guard(), guard()];
 		plain.action = { kind: "hunt", time: 0 };
 		past.action = { kind: "hunt", time: 0 };
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.right = plainWeapon("spear", "iron", "spear");
 		hit(progress, [plain]);
 		hit(wielding("gungnir"), [past]);
@@ -656,7 +657,7 @@ describe("properties", () => {
 	});
 
 	test("the Aegis leaves everyone open after a parry, and Svalinn blocks for free", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.left = named("aegis") as Progress["gear"]["left"];
 		let foes = [dummy(9), dummy(9, { x: 60, y: 90 })];
 		let game = below(progress, foes);
@@ -673,7 +674,7 @@ describe("properties", () => {
 	});
 
 	test("the Talaria roll for free", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.feet = named("talaria") as Progress["gear"]["feet"];
 		let game = below(progress);
 		hold(game, { dodge: true }, 0.1);
@@ -687,7 +688,7 @@ describe("properties", () => {
 			let weapon = plainWeapon("a", "steel", kind);
 			expect(powerOf({ ...weapon, level: 20 })).toBeGreaterThan(powerOf(weapon));
 		}
-		let { gear } = newProgress();
+		let { gear } = readyProgress();
 		let before = protectionOf(gear).protection;
 		gear.body!.level = 20;
 		expect(protectionOf(gear).protection).toBeGreaterThan(before);

@@ -102,6 +102,13 @@ export default {
 		full: "No hay lugar en tu bolsa.",
 		danger: "Cambiarse la armadura lleva tiempo. Con un enemigo despierto, no.",
 	},
+	gift: "Fue un regalo: nadie te lo compra.",
+	/** What an item costs and sells for, where it can be sold or bought. */
+	prices: {
+		both: "Cuesta {$buy} y se vende a {$sell}.",
+		worn: "El desgaste baja los dos precios: sin daños se vende a {$sell}.",
+		mended: "Se nota el arreglo: como nuevo, se vendería a {$sell}.",
+	},
 	chest: {
 		title: "Tu cofre",
 		name: "Cofre",

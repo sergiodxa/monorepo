@@ -437,7 +437,10 @@ export const PART_PRICES: Readonly<Record<PartKind, number>> = {
 };
 
 /** The share of an item's real price a shop pays for it, by how the town sees the character. */
-export const SHOP_PAYS = { bad: 0.5, neutral: 0.55, good: 0.62, excellent: 0.7 } as const;
+export const SHOP_PAYS = { bad: 0.25, neutral: 0.275, good: 0.31, excellent: 0.35 } as const;
+
+/** The fewest coins an item in a poor state costs, and the fewest paid for one; a whole piece adds a coin. */
+export const LEAST_PRICE = { buy: 3, sell: 1 } as const;
 
 /** The pieces on sale each day, and the best rarity on show for each standing. */
 export const STOCK = {
@@ -662,8 +665,8 @@ export const SURCHARGE = {
 	excellent: 100 / 130,
 } as const;
 
-/** What a repair below ground costs for each coin it costs in the town. */
-export const REPAIR_BELOW = 1.5;
+/** What anything sold or mended below ground costs for each coin it costs in the town. */
+export const PRICES_BELOW = 1.5;
 
 /**
  * The Guild's board: the days after today a job lasts, a basic one always the shortest. A

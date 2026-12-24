@@ -8,7 +8,8 @@
 
 import { expect, test } from "vitest";
 
-import { Game, newProgress, NO_CONTROLS } from "../engine";
+import { readyProgress } from "../../../test/game";
+import { Game, NO_CONTROLS } from "../engine";
 import { takeJob } from "../jobs";
 
 import type { Stirring } from "./state";
@@ -25,7 +26,7 @@ function sleep(game: Game): void {
 
 /** Whether an outbreak from day 9 is still there after the nights a job taken on day 10 lasts. */
 function lastsTheJob(seed: number, isAccepted: boolean): boolean {
-	let game = new Game(seed, { ...newProgress(), god: "tyr", day: 10, deepest: 5 });
+	let game = new Game(seed, { ...readyProgress(), god: "tyr", day: 10, deepest: 5 });
 	let { progress } = game;
 	let outbreak: Stirring = {
 		id: "outbreak-9",

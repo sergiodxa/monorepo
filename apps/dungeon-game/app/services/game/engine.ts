@@ -53,7 +53,7 @@ import type { WorldFixture } from "./world/types";
 import type { Practice } from "./yard";
 
 import { robBags } from "./bags";
-import { CAMP, DAY, EXPERIENCE, FIXED_STEP, REPAIR_BELOW } from "./balance";
+import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
 import {
 	answer,
 	clockOf,
@@ -79,6 +79,7 @@ import { newTrip } from "./growth/witness";
 import { stepHero } from "./hero";
 import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
+import { mendTo } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
@@ -274,9 +275,9 @@ export class Game {
 		return this.place !== "floor" && this.practice === null;
 	}
 
-	/** What a repair costs here for each coin it costs in the town: more from whoever mends below ground. */
-	get repairRate(): number {
-		return this.place === "floor" ? REPAIR_BELOW : 1;
+	/** What anything sold or mended costs here for each coin it costs in the town: more below ground. */
+	get priceRate(): number {
+		return this.place === "floor" ? PRICES_BELOW : 1;
 	}
 
 	/** Whether no foe is awake, which armor waits for to be changed. */
@@ -680,7 +681,7 @@ export class Game {
 		let shields = [right, left].filter((piece) => piece?.type === "shield");
 		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds - this.effects.camp);
 		for (let piece of [head, body, feet, ...shields]) {
-			if (piece !== null) piece.condition = Math.min(1, piece.condition + CAMP.mended);
+			if (piece !== null) mendTo(piece, piece.condition + CAMP.mended);
 		}
 		hero.stamina = this.effects.stamina;
 		this.magic.restore(Infinity);

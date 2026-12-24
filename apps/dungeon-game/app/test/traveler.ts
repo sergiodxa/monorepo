@@ -44,14 +44,8 @@ import {
 	protectionOfItem,
 } from "../services/game/items";
 import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
-import {
-	buyBag,
-	buyOffer,
-	nextBag,
-	sellItem,
-	sellPrice,
-	stockToday,
-} from "../services/game/market";
+import { buyBag, buyOffer, nextBag, sellItem, stockToday } from "../services/game/market";
+import { pricesOf } from "../services/game/prices";
 import {
 	buyGear,
 	buyItem,
@@ -293,7 +287,7 @@ export class Traveler extends Player {
 		if (kind === "wounded") record.wounds++;
 		if (kind === "fallen") record.falls++;
 		if (kind === "looted" && item !== undefined) {
-			record.finds += sellPrice(this.game.progress, item);
+			record.finds += pricesOf(this.game.progress, item).sell;
 		}
 		if (kind === "crystal") {
 			let size = this.#sizes.get(`${x}/${y}`) ?? 0;
@@ -874,9 +868,9 @@ export class Traveler extends Player {
 	/** Mends everything worn, or as much as there are coins for, the weapon first. */
 	#mend(): void {
 		let { progress } = this.game;
-		if (this.#pay("repairs", repair(progress, "all", this.game.repairRate))) return;
+		if (this.#pay("repairs", repair(progress, "all", this.game.priceRate))) return;
 		for (let slot of [this.#own, "body", otherHand(this.#own)] as const) {
-			this.#pay("repairs", repair(progress, slot, this.game.repairRate));
+			this.#pay("repairs", repair(progress, slot, this.game.priceRate));
 		}
 	}
 

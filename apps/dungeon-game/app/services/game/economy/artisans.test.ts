@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import { RARITY, SHOP_PAYS } from "../balance";
 import { effectsFor } from "../loot";
+import { worthOf } from "../prices";
 
 import type { CommissionRequest } from "./state";
 
@@ -23,7 +24,6 @@ import {
 	masteryOf,
 	partsNeeded,
 } from "./artisans";
-import { worthOf } from "./bank";
 import { tripEarnings } from "./expedition";
 import { newEconomy } from "./state";
 import { accountWith, done, reasonOf } from "./test-accounts";

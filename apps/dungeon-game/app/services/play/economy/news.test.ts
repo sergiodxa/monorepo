@@ -9,9 +9,10 @@
 import { beforeEach, describe, expect, test } from "vitest";
 
 import type { DayNews } from "~/app/services/game/economy/day";
+import type { Game } from "~/app/services/game/engine";
 import type { GameEvent } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
+import { startGame } from "~/app/test/game";
 
 import type { Play } from "../play";
 
@@ -34,7 +35,7 @@ function shown(): string {
 }
 
 beforeEach(() => {
-	engine = new Game(3);
+	engine = startGame(3);
 	let page = { engine, t: translatorFor("en"), update: () => Promise.resolve() };
 	notices = new Notices(page as Partial<Play> as Play);
 	notices.follow(engine);

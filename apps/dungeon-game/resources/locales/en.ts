@@ -230,6 +230,12 @@ export default {
 				sold: "Ooh, is that real? No, don't tell me. I'll take it.",
 			},
 		},
+		/** What whoever trades below ground says first. */
+		below: {
+			shop: "Down here everything costs more. Carrying it down those stairs isn't free.",
+			smith: "Down here everything costs more. The coal comes by the stairs, like you.",
+			sale: "For what you sell I pay the same as in town. I have a heart. A small one.",
+		},
 		sell: "Sell",
 		askBuyNote: "{$name} for {$price} coins. It goes in your bag.",
 		askSell: "Sell it?",

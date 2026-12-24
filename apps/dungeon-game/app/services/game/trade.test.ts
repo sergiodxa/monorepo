@@ -12,7 +12,7 @@ import type { Result } from "@sdxc/result";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, PLACE } from "../../test/game";
+import { goDown, goHome, PLACE, readyProgress } from "../../test/game";
 
 import type { Dye } from "./look";
 import type { Controls, Durable, GameEvent, GearKind, Progress, TradeId, Vector } from "./types";
@@ -31,7 +31,7 @@ import {
 	WOUNDS,
 } from "./balance";
 import { tripEarnings } from "./economy/expedition";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { createFoe, createInterior, createKeeper, isSolid } from "./floor";
 import { GEAR_KINDS, isHeavy, MATERIALS, otherHand, plainArmor, startingGear } from "./gear";
 import { HANDS } from "./items";
@@ -85,12 +85,12 @@ function walkTo(game: Game, to: Vector): void {
 }
 
 /** A playthrough that has just woken up at home. */
-function open(progress = newProgress(), seed = 3): Game {
+function open(progress = readyProgress(), seed = 3): Game {
 	return new Game(seed, progress);
 }
 
 /** A playthrough on an empty floor 1. */
-function below(progress = newProgress()): Game {
+function below(progress = readyProgress()): Game {
 	let game = open(progress);
 	goDown(game);
 	for (let room of game.rooms) room.foes = [];
@@ -234,7 +234,7 @@ describe("doors and beds", () => {
 	});
 
 	test("a rescue brings the gear home as the fall left it", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.right!.condition = 0.4;
 		progress.gear.left = null;
 		let game = open(progress);
@@ -249,7 +249,7 @@ describe("doors and beds", () => {
 
 describe("the Guild", () => {
 	test("buys every crystal at a fixed price, and nothing when there are none", () => {
-		let progress = { ...newProgress(), crystals: 7, coins: 5 };
+		let progress = { ...readyProgress(), crystals: 7, coins: 5 };
 		let worth = crystalsWorth(progress);
 		let sold = sellCrystals(progress);
 
@@ -262,7 +262,7 @@ describe("the Guild", () => {
 
 describe("the smith", () => {
 	test("mends one piece for its price, and only that one", () => {
-		let progress = { ...newProgress(), coins: 1000 };
+		let progress = { ...readyProgress(), coins: 1000 };
 		for (let kind of GEAR_KINDS) (progress.gear[PLACE[kind].slot] as Durable).condition = 0.5;
 		let price = repairPrice(progress, "body");
 		repair(progress, "body");
@@ -275,7 +275,7 @@ describe("the smith", () => {
 	});
 
 	test("mends all together for the sum of the pieces, or nothing at all", () => {
-		let progress = { ...newProgress(), coins: 1000 };
+		let progress = { ...readyProgress(), coins: 1000 };
 		progress.gear.right!.condition = 0.2;
 		progress.gear.body = null;
 		progress.gear.left!.condition = 0.7;
@@ -292,7 +292,7 @@ describe("the smith", () => {
 	});
 
 	test("the least wear costs something, so a repair is never free", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.gear.left!.condition = 0.999;
 
 		expect(repairPrice(progress, "left")).toBe(1);
@@ -302,7 +302,7 @@ describe("the smith", () => {
 	test("every better piece costs more to buy and to mend than the one before", () => {
 		for (let kind of GEAR_KINDS) {
 			let costs = MATERIALS[kind].map((material) => {
-				let progress = newProgress();
+				let progress = readyProgress();
 				progress.gear = { ...startingGear(), [PLACE[kind].slot]: null };
 				let buy = gearPrice(progress, kind, material, PLACE[kind].hand);
 				progress.gear = { ...startingGear(), [PLACE[kind].slot]: made(kind, material, 0.5) };
@@ -316,7 +316,7 @@ describe("the smith", () => {
 	});
 
 	test("takes the old piece's value off a new one, less the more it is worn", () => {
-		let progress = { ...newProgress(), coins: 100_000 };
+		let progress = { ...readyProgress(), coins: 100_000 };
 		let whole = gearPrice(progress, "armor", "steel");
 		progress.gear.body!.condition = 0.5;
 		let price = gearPrice(progress, "armor", "steel");
@@ -338,7 +338,7 @@ describe("the smith", () => {
 	});
 
 	test("asks for the hand of a sword or a shield before taking anything", () => {
-		let progress = { ...newProgress(), coins: 100_000 };
+		let progress = { ...readyProgress(), coins: 100_000 };
 		let before = structuredClone(progress);
 
 		expect(refusal(progress, (it) => buyGear(it, "sword", "steel"))).toBe("hand");
@@ -350,7 +350,7 @@ describe("the smith", () => {
 
 	test("puts a piece in the hand chosen and takes in all that comes off for it", () => {
 		for (let hand of HANDS) {
-			let progress = { ...newProgress(), coins: 100_000 };
+			let progress = { ...readyProgress(), coins: 100_000 };
 			let other = otherHand(hand);
 			Object.assign(progress.gear, {
 				[hand]: made("sword", "iron"),
@@ -371,14 +371,14 @@ describe("the smith", () => {
 	});
 
 	test("refuses a piece the character cannot pay", () => {
-		let progress = { ...newProgress(), reputation: STANDINGS.good };
+		let progress = { ...readyProgress(), reputation: STANDINGS.good };
 		progress.coins = gearPrice(progress, "sword", "orichalcum", "right") - 1;
 
 		expect(refusal(progress, (it) => buyGear(it, "sword", "orichalcum", "right"))).toBe("no-coins");
 	});
 
 	test.each(GEAR_KINDS)("gives a used %s to whoever lacks one, and to nobody else", (kind) => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		(progress.gear[PLACE[kind].slot] as Durable).condition = 0.01;
 		expect(refusal(progress, (it) => takeUsed(it, kind, PLACE[kind].hand))).toBe("owned");
 		progress.gear[PLACE[kind].slot] = null;
@@ -392,7 +392,7 @@ describe("the smith", () => {
 	});
 
 	test("paints the armor any other color, and takes the paint off", () => {
-		let progress = { ...newProgress(), coins: paintPrice(newProgress()) * 2 };
+		let progress = { ...readyProgress(), coins: paintPrice(readyProgress()) * 2 };
 		let coat = (color: Dye | null) => (it: Progress) => paint(it, DEFAULT_LOOK, color);
 		expect(refusal(progress, coat(DEFAULT_LOOK.paint))).toBe("owned");
 		let red = paint(progress, DEFAULT_LOOK, "red");
@@ -412,7 +412,7 @@ describe("the shop", () => {
 		["potion", "potions"],
 		["stone", "stones"],
 	] as const)("sells each %s until the belt is full", (item, slot) => {
-		let progress = { ...newProgress(), coins: 1000 };
+		let progress = { ...readyProgress(), coins: 1000 };
 		progress.belt[slot] = 0;
 		for (let i = 0; i < BELT[slot]; i++) buyItem(progress, item);
 
@@ -428,7 +428,7 @@ describe("the shop", () => {
 describe("the price of a potion", () => {
 	/** What a potion costs with a deepest floor, and the one the day began with. */
 	function priceAt(deepest: number, depth?: number): number {
-		let progress = newProgress();
+		let progress = readyProgress();
 		return itemPrice("potion", { ...progress, deepest, jobs: { ...progress.jobs, depth } });
 	}
 
@@ -619,7 +619,7 @@ describe("the belt", () => {
 
 	/** A playthrough below with the stone chosen and crystals in the bag. */
 	function withStone(): Game {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.belt = { potions: 1, stones: 1, selected: "stone" };
 		let game = below(progress);
 		game.carried = 9;
@@ -663,7 +663,7 @@ describe("the belt", () => {
 	});
 
 	test("the stone does nothing at home or in the town, or when there is none", () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		progress.belt = { potions: 0, stones: 1, selected: "stone" };
 		let game = open(progress);
 		Object.assign(game.hero, { x: 200, y: 130 });
@@ -725,19 +725,19 @@ describe("the save", () => {
 	}
 
 	test("one from before money opens with whole gear, no coins, two potions and its crystals", async () => {
-		let { belt: _, coins: __, gear: ___, ...old } = { ...newProgress(), crystals: 55, day: 9 };
+		let { belt: _, coins: __, gear: ___, ...old } = { ...readyProgress(), crystals: 55, day: 9 };
 		let read = await stored(old);
 		if (!isSuccess(read)) throw read.error;
 
-		expect(read.data.progress).toEqual({ ...newProgress(), crystals: 55, day: 9 });
+		expect(read.data.progress).toEqual({ ...readyProgress(), crystals: 55, day: 9 });
 		expect(read.data.progress.belt.potions).toBe(2);
 		let game = open(read.data.progress);
 		game.progress.gear.right!.condition = 0.5;
-		expect(newProgress().gear.right!.condition).toBe(1);
+		expect(readyProgress().gear.right!.condition).toBe(1);
 	});
 
 	test("keeps coins, materials, wear, missing pieces and the belt", async () => {
-		let progress = { ...newProgress(), coins: 321 };
+		let progress = { ...readyProgress(), coins: 321 };
 		progress.gear = {
 			...startingGear(),
 			right: made("sword", "orichalcum", 0.42),
@@ -751,7 +751,7 @@ describe("the save", () => {
 	});
 
 	test("refuses a piece in a material it is never made of", async () => {
-		let progress = newProgress();
+		let progress = readyProgress();
 		let gear = { ...progress.gear, sword: { material: "wood", condition: 1 } };
 
 		expect(isFailure(await stored({ ...progress, gear }))).toBe(true);

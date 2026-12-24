@@ -18,7 +18,7 @@ export const EXPEDITION = { firstFloor: 75, growth: 1.4, steady: 15 } as const;
 export const WEEK = 7;
 
 /** The share of an item's worth the bank pays for it, whatever it is. */
-export const BANK_PAYS = 0.4;
+export const BANK_PAYS = 0.2;
 
 /**
  * Loans: what is paid back for each coin lent, the expeditions one installment aims for, the most weeks a

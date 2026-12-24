@@ -388,6 +388,8 @@ export interface Speech {
 	line: number;
 	/** The part of the dungeon's story they tell this time, in place of the line. */
 	fragment?: FragmentId;
+	/** The lost piece they bring back, in place of the line, and whether it waits for room in the bag. */
+	returned?: { item: Equipment; isWaiting: boolean };
 }
 
 /** The sides a room can open on. */
@@ -498,6 +500,8 @@ interface Made {
 	properties: Property[];
 	/** The name of a legendary or mythic piece. */
 	unique: UniqueId | null;
+	/** Whether it was given for free, so nobody buys it. */
+	isGift?: boolean;
 }
 
 /** What wears down with use. */
@@ -505,6 +509,8 @@ interface Worn extends Made {
 	material: Material;
 	/** From 1, whole, down to 0, when it breaks; a mythic one stays, weaker. */
 	condition: number;
+	/** The lowest condition it was ever mended from, which its price keeps; missing until the first time. */
+	mendedFrom?: number;
 }
 
 /** A weapon. */
@@ -598,6 +604,20 @@ export interface Market {
 	bought: string[];
 	/** Items other adventurers took from the character's lost bags, for sale until someone buys them. */
 	found: Equipment[];
+	/** The bags those items came from. */
+	lost: LostBag[];
+}
+
+/** A bag other adventurers sold things from, one of which a friend can bring back. */
+export interface LostBag {
+	/** The same for as long as the bag exists. */
+	bag: string;
+	/** The ids of what was sold from it. */
+	items: string[];
+	/** The friend who took a piece off the shelf, which happens once for each bag; null before that. */
+	friend: PersonId | null;
+	/** The piece waiting with the friend until the character has room for it, or null. */
+	kept: Equipment | null;
 }
 
 /** A bag left where the character fell. */
@@ -739,6 +759,7 @@ export interface GameEvent extends Vector {
 		| "door"
 		| "closed"
 		| "talked"
+		| "returned"
 		| "counter"
 		| "worn"
 		| "lost"
@@ -792,6 +813,6 @@ export interface GameEvent extends Vector {
 	news?: GrowthNews;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
-	/** The item an event is about: one that breaks, is picked up, or finds no room in the bag. */
+	/** The item an event is about: one that breaks, is picked up or returned, or finds no room in the bag. */
 	item?: Item;
 }

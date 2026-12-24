@@ -205,6 +205,13 @@ export function mendPrice(item: Durable): number {
 	return basePrices(item).mend * Math.sqrt(RARITY[item.rarity].price) * levelPrice(item);
 }
 
+/** Mends a piece up to a condition, whole at most, and notes what it was mended from, which its price keeps. */
+export function mendTo(item: Durable, condition: number): void {
+	if (condition <= item.condition || item.condition >= 1) return;
+	item.mendedFrom = Math.min(item.mendedFrom ?? 1, item.condition);
+	item.condition = Math.min(1, condition);
+}
+
 /** The numbers of an item a menu can set side by side. */
 export type StatId =
 	| "power"

@@ -11,6 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Item } from "../types";
 
 import { createPart } from "../items";
+import { worthOf } from "../prices";
 
 import type { Account, Loan } from "./state";
 
@@ -28,7 +29,6 @@ import {
 	receiveForCrystals,
 	sellToBank,
 	withdraw,
-	worthOf,
 } from "./bank";
 import { expeditions, tripEarnings } from "./expedition";
 import { accountWith, done, reasonOf } from "./test-accounts";
@@ -80,13 +80,13 @@ describe("savings", () => {
 });
 
 describe("buying items", () => {
-	test("pays 40% of what anything is worth, parts too", () => {
-		expect(done(sellToBank(accountWith(), 1000))).toMatchObject({ coins: 400 });
+	test("pays 20% of what anything is worth, parts too", () => {
 		let hides = createPart("hide", 10);
-		expect(done(sellToBank(accountWith(), worthOf(hides))).coins).toBeGreaterThan(0);
+		let paid = Math.floor(worthOf(hides) * 0.2);
+		expect(done(sellToBank(accountWith(), hides))).toMatchObject({ coins: paid });
 	});
 
-	test("a worn piece is worth less, and a worthless one nothing", () => {
+	test("a worn piece is worth less, and nobody pays for a gift", () => {
 		let sword: Item = {
 			type: "weapon",
 			weapon: "long-sword",
@@ -99,7 +99,7 @@ describe("buying items", () => {
 			condition: 1,
 		};
 		expect(worthOf({ ...sword, condition: 0.5 })).toBeCloseTo(worthOf(sword) / 2);
-		expect(reasonOf(sellToBank(accountWith(), 0))).toBe("nothing");
+		expect(reasonOf(sellToBank(accountWith(), { ...sword, isGift: true }))).toBe("nothing");
 	});
 });
 

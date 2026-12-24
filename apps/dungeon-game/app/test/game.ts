@@ -13,6 +13,7 @@ import type { GearKind, Hand, Slot } from "../services/game/types";
 import type { Fixture, Progress } from "../services/game/types";
 
 import { Game, newProgress, NO_CONTROLS } from "../services/game/engine";
+import { startingBelt, startingGear } from "../services/game/gear";
 
 /** Where the tests wear each piece the smith makes. */
 export const PLACE = {
@@ -21,8 +22,17 @@ export const PLACE = {
 	shield: { slot: "left", hand: "left" },
 } as const satisfies Record<GearKind, { slot: Slot; hand: Hand | undefined }>;
 
+/**
+ * The first day of a character who is already registered, with a sword, a shield and two potions, for the
+ * tests about anything but how a playthrough begins. It takes what a new playthrough takes.
+ */
+export function readyProgress(from: Parameters<typeof newProgress>[0] = {}): Progress {
+	let progress = newProgress(from);
+	return { ...progress, gear: startingGear(), belt: startingBelt() };
+}
+
 /** A playthrough that has just woken up at home. */
-export function startGame(seed: number, progress = newProgress()): Game {
+export function startGame(seed: number, progress = readyProgress()): Game {
 	return new Game(seed, progress);
 }
 

@@ -105,6 +105,13 @@ export default {
 		full: "There is no room in your bag.",
 		danger: "Armor takes time to change. Not with a foe awake.",
 	},
+	gift: "It was a gift, so nobody buys it.",
+	/** What an item costs and sells for, where it can be sold or bought. */
+	prices: {
+		both: "Costs {$buy} and sells for {$sell}.",
+		worn: "The wear brings both down: whole, it sells for {$sell}.",
+		mended: "It shows it was mended: as good as new, it would sell for {$sell}.",
+	},
 	chest: {
 		title: "Your chest",
 		name: "Chest",

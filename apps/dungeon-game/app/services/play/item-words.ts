@@ -9,17 +9,19 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { StatId } from "~/app/services/game/items";
-import type { Equipment, Gear, Hand, Item } from "~/app/services/game/types";
+import type { Equipment, Gear, Hand, Item, Progress } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
 import { isHeavy, twoHanderOf } from "~/app/services/game/gear";
 import {
 	compareItems,
+	isDurable,
 	isEquipment,
 	isTwoHanded,
 	needsHand,
 	slotsOf,
 } from "~/app/services/game/items";
+import { isWanted, pricesOf } from "~/app/services/game/prices";
 
 import { itemName } from "./items";
 
@@ -72,7 +74,7 @@ export function changesOf(from: Item, to: Item): { better: StatId[]; worse: Stat
 	return { better: of(true), worse: of(false) };
 }
 
-/** Whether armor is light or heavy, whether a weapon takes both hands, and what a unique piece does. */
+/** Whether armor is light or heavy, whether a weapon takes both hands, what a unique piece does and if it was a gift. */
 function factsOf(t: I18n["t"], item: Item): string {
 	if (item.type === "part") return t("belongings.part");
 	if (item.type === "grimoire") {
@@ -84,6 +86,7 @@ function factsOf(t: I18n["t"], item: Item): string {
 	}
 	if (isTwoHanded(item)) facts.push(t("belongings.twoHands"));
 	if (item.unique !== null) facts.push(t(`belongings.uniques.${item.unique}`));
+	if (!isWanted(item)) facts.push(t("belongings.gift"));
 	return facts.join(" ");
 }
 
@@ -171,4 +174,42 @@ export function noteOf(t: I18n["t"], sheet: ItemSheet): string {
 	return [rarity === null ? "" : `${rarity.name}.`, facts, properties, better, worse, ...lines]
 		.filter((line) => line !== "")
 		.join(" ");
+}
+
+/** Both prices of an item in words, and why they are low; the reason is empty for a piece as good as new. */
+export interface PriceWords {
+	both: string;
+	wear: string;
+}
+
+/** Where an item changes hands: what the place charges for each coin of the town, and who pays for it there. */
+export interface Dealer {
+	rate?: number;
+	pays: "sell" | "bank";
+}
+
+/** What an item costs and what is paid for it in a place, or null for a part, which nobody sells. */
+export function priceWords(
+	t: I18n["t"],
+	progress: Progress,
+	item: Item,
+	{ pays, rate }: Dealer,
+): PriceWords | null {
+	if (item.type === "part") return null;
+	let prices = pricesOf(progress, item, { rate });
+	return {
+		both: t("belongings.prices.both", { buy: prices.buy, sell: prices[pays] }),
+		wear: wearText(t, progress, item, pays),
+	};
+}
+
+/** Why an item sells for less than a new one: its wear now, or the one a mend still shows. */
+function wearText(t: I18n["t"], progress: Progress, item: Item, pays: Dealer["pays"]): string {
+	if (!isDurable(item)) return "";
+	let { condition, mendedFrom = 1 } = item;
+	let whole = pricesOf(progress, { ...item, condition: 1, mendedFrom: undefined })[pays];
+	if (condition < 1 && condition <= mendedFrom) {
+		return t("belongings.prices.worn", { sell: whole });
+	}
+	return mendedFrom < 1 ? t("belongings.prices.mended", { sell: whole }) : "";
 }

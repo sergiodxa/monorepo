@@ -8,13 +8,14 @@
 
 import { describe, expect, test } from "vitest";
 
-import { goHome, startGame, growthAt } from "../../test/game";
+import { goHome, startGame, growthAt, readyProgress } from "../../test/game";
 
+import type { Game } from "./engine";
 import type { Controls, Foe, GameEvent, Progress, Vector } from "./types";
 import type { RoomWorld, WorldFixture } from "./world/types";
 
-import { FIXED_STEP, REPAIR_BELOW, WOUNDS } from "./balance";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { FIXED_STEP, PRICES_BELOW, WOUNDS } from "./balance";
+import { NO_CONTROLS } from "./engine";
 import { createFoe, endOf, isShut, isSolid } from "./floor";
 import { isBoss } from "./foes/bosses";
 import { newWorld, visitCity } from "./world/memory";
@@ -24,7 +25,7 @@ import { spikesAt } from "./world/traps";
 /** A game with everything a trip needs, already on a floor. */
 function goTo(floor: number, change: Partial<Progress> = {}, seed = 3): Game {
 	let game = startGame(seed, {
-		...newProgress(),
+		...readyProgress(),
 		coins: 1_000_000,
 		growth: growthAt(9),
 		...change,
@@ -282,11 +283,11 @@ describe("whoever is met below", () => {
 	test("mending costs more in a safe zone than in the town", () => {
 		let game = goTo(5);
 		visit(game, "repairer");
-		expect(game.repairRate).toBe(REPAIR_BELOW);
+		expect(game.priceRate).toBe(PRICES_BELOW);
 		game.closeTrade();
 		game.travelTo(0);
 
-		expect(game).toMatchObject({ place: "town", repairRate: 1 });
+		expect(game).toMatchObject({ place: "town", priceRate: 1 });
 	});
 
 	test("a trip home is paid and keeps the bag, and the town then sells the way down", () => {
@@ -381,10 +382,10 @@ describe("whoever is met below", () => {
 	});
 
 	test("the item of a grave goes in the bag, or at the feet when it is full", () => {
-		let item = structuredClone(newProgress().gear.right!);
+		let item = structuredClone(readyProgress().gear.right!);
 		let grave = { seed: 3, run: "old", floor: 2, room: 0, x: 160, y: 120, god: null, day: 4, item };
 		for (let isFull of [false, true]) {
-			let progress = newProgress({ world: { ...newWorld({ seed: 3, run: "new" }), grave } });
+			let progress = readyProgress({ world: { ...newWorld({ seed: 3, run: "new" }), grave } });
 			let game = goTo(2, progress);
 			if (isFull) game.progress.bag.items = Array.from({ length: 200 }, () => ({ ...item }));
 			visit(game, "grave");
@@ -414,7 +415,7 @@ describe("stories in town", () => {
 	});
 
 	test("the Guild tells what it knows before opening its counter", () => {
-		let game = startGame(3, { ...newProgress(), reputation: 100, deepest: 10 });
+		let game = startGame(3, { ...readyProgress(), reputation: 100, deepest: 10 });
 		game.travelTo(0);
 		let door = game.room.fixtures.find(({ building }) => building === "guild")!;
 		game.people = [];
@@ -486,7 +487,7 @@ describe("the door of the Abyss", () => {
 describe("an only life", () => {
 	test("ends with the fall, and nobody comes for the character", () => {
 		let world = newWorld({ seed: 3, run: "once", hardcore: true });
-		let game = goTo(2, newProgress({ world }));
+		let game = goTo(2, readyProgress({ world }));
 		game.hero.wounds = WOUNDS - 1;
 		game.progress.gear.body = null;
 		game.strikeHero({ power: 50, direction: { x: 0, y: 1 } });

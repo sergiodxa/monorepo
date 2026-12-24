@@ -132,10 +132,13 @@ export class Notices {
 		if (improved !== undefined) this.say(() => improvedText(this.#play.t, improved));
 	}
 
-	/** Counts the time the notice has been on the page, which ends sooner next to something else to use. */
+	/**
+	 * Counts the time the notice has been on the page, which ends sooner next to something else to use. It
+	 * waits while somebody talks, since their window takes its place.
+	 */
 	pass(seconds: number): void {
-		if (this.current === null) return;
 		let { engine, t } = this.#play;
+		if (this.current === null || engine.speech !== null) return;
 		this.current.left -= seconds;
 		this.current.age += seconds;
 		let prompt = engine.place === "floor" ? null : promptText(t, engine);
@@ -195,6 +198,17 @@ export class Notices {
 			case "full":
 				if (item === undefined) return () => t("belongings.notices.pouchFull");
 				return () => t("belongings.notices.full", { item: itemName(t, item) });
+			case "returned": {
+				let returned = engine.speech?.returned;
+				let person = engine.speech?.person;
+				if (returned === undefined || person === undefined) return null;
+				let key = returned.isWaiting ? ("kept" as const) : ("returned" as const);
+				return () =>
+					t(`economy.notices.${key}`, {
+						item: itemName(t, returned.item),
+						name: t(`people.${person}.name`),
+					});
+			}
 			case "recalling":
 			case "interrupted":
 			case "recalled":

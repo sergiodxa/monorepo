@@ -6,12 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+
+import type { Item } from "~/app/services/game/types";
 
 import { plainArmor, plainWeapon, startingGear } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
+import { readyProgress } from "~/app/test/game";
 
-import { changesOf, noteOf, sheetOf } from "./item-words";
+import { changesOf, noteOf, priceWords, sheetOf } from "./item-words";
 import { translatorFor } from "./language";
 
 const t = translatorFor("en");
@@ -58,4 +61,30 @@ test("weight, hands and properties are told, and never a number", () => {
 	);
 	expect(noteOf(t, sheetOf(t, gear, rare as never))).not.toMatch(/\d/);
 	expect(sheetOf(t, gear, createPart("wing", 4)).rarity).toBeNull();
+});
+
+describe("both prices of an item", () => {
+	let progress = readyProgress();
+	let whole = plainWeapon("sword", "steel", "long-sword");
+
+	test("say why a worn piece and a mended one sell for less, and nothing more of a new one", () => {
+		let say = (item: Item) => priceWords(t, progress, item, { pays: "sell" })!;
+		expect(say(whole)).toEqual({ both: "Costs 4,000 and sells for 846.", wear: "" });
+		expect(say({ ...whole, condition: 0.5 })).toEqual({
+			both: "Costs 2,000 and sells for 423.",
+			wear: "The wear brings both down: whole, it sells for 846.",
+		});
+		expect(say({ ...whole, mendedFrom: 0.5 }).wear).toMatch(/mended.*846/);
+	});
+
+	test("follow the place, and leave out the parts, which nobody sells", () => {
+		let below = priceWords(t, progress, whole, { pays: "sell", rate: 1.5 })!;
+		expect(below.both).toBe("Costs 6,000 and sells for 846.");
+		expect(priceWords(t, progress, createPart("bone", 2), { pays: "sell" })).toBeNull();
+	});
+});
+
+test("a gift says that nobody buys it", () => {
+	let gift = { ...plainArmor("cap", "iron", "head"), isGift: true };
+	expect(noteOf(t, sheetOf(t, startingGear(), gift))).toMatch(/gift/);
 });

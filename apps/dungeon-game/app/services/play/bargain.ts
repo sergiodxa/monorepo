@@ -47,9 +47,9 @@ export class Bargain {
 		if (this.trade === null) return [];
 		let { building, color } = this.trade;
 		let { engine, playthrough, t } = this.#play;
-		let { progress, repairRate, seed } = engine;
+		let { progress, priceRate, seed } = engine;
 		let { look } = playthrough;
-		return countersOf(building, { t, seed, progress, look, color, repairRate });
+		return countersOf(building, { t, seed, progress, look, color, priceRate });
 	}
 
 	/** What is asked before the purchase waiting for an answer. */
@@ -60,7 +60,7 @@ export class Bargain {
 	/** Goes to the counter the character is at, where the keeper greets. */
 	open(): void {
 		let { engine, playthrough } = this.#play;
-		let { progress, trading: building } = engine;
+		let { priceRate, progress, trading: building } = engine;
 		if (building === null) return;
 		let isReady = building === "guild" && isDone(progress.jobs.taken);
 		let first: string = building === "smith" ? "repair" : building;
@@ -70,7 +70,7 @@ export class Bargain {
 			section,
 			color: playthrough.look.paint,
 			pictures: playthrough.pictures,
-			says: () => greetingOf(this.#play.t, building, section),
+			says: () => greetingOf(this.#play.t, building, section, priceRate),
 			asked: null,
 		};
 	}
@@ -107,9 +107,9 @@ export class Bargain {
 	async openSection(section: string): Promise<void> {
 		if (this.trade === null) return;
 		let { building } = this.trade;
-		let { input, sounds } = this.#play;
+		let { engine, input, sounds } = this.#play;
 		this.trade.section = section;
-		this.trade.says = () => greetingOf(this.#play.t, building, section);
+		this.trade.says = () => greetingOf(this.#play.t, building, section, engine.priceRate);
 		sounds.play("cursor", 0.3);
 		await this.#play.update();
 		let isOnParts = document.activeElement?.closest("[data-tabs]") !== null;

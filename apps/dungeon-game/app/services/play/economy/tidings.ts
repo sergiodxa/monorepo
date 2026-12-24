@@ -18,7 +18,7 @@ import { ADVENTURERS } from "~/app/services/game/economy/state";
 import type { Play } from "../play";
 
 import { carry } from "./dealing";
-import { letterText, newsText } from "./news";
+import { letterText, newsText, returnedText } from "./news";
 
 /** The last of the lines somebody has, in whose place an adventurer repeats what still goes on. */
 const LAST_LINE = 2;
@@ -52,8 +52,12 @@ export class Tidings {
 		return letterText(this.#play.t, letter);
 	}
 
-	/** What somebody says instead of their own line, or null when they have no news. */
-	lineFor({ line, person }: Speech): string | null {
+	/** What somebody says instead of their own line, or null when they bring nothing back and have no news. */
+	lineFor({ line, person, returned }: Speech): string | null {
+		let friend = ADVENTURERS.find((id) => id === person);
+		if (returned !== undefined && friend !== undefined) {
+			return returnedText(this.#play.t, friend, returned);
+		}
 		let told = this.#told;
 		if (told === null || told.person !== person || told.line !== line) return null;
 		return newsText(this.#play.t, told.stirring);
@@ -104,7 +108,7 @@ export class Tidings {
 		let { progress, speech } = engine;
 		this.#told = null;
 		let adventurer = ADVENTURERS.find((id): id is AdventurerId => id === speech?.person);
-		if (speech === null || adventurer === undefined) return;
+		if (speech === null || adventurer === undefined || speech.returned !== undefined) return;
 		let patron = progress;
 		let [stirring] = newsFrom(patron.economy, adventurer);
 		if (stirring === undefined || (stirring.isKnown && speech.line !== LAST_LINE)) return;

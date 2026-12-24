@@ -8,12 +8,13 @@
 import { isFailure, isSuccess } from "@sdxc/result";
 import { expect, test } from "vitest";
 
+import { readyProgress } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { Save } from "./save";
 
 import { newEconomy } from "./economy/state";
-import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { Game, NO_CONTROLS } from "./engine";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createPart } from "./items";
 import { DEFAULT_LOOK } from "./look";
@@ -26,7 +27,7 @@ const SAVE: Save = {
 	seed: 12,
 	look: { ...DEFAULT_LOOK, paint: "scarlet-gold" },
 	progress: {
-		...newProgress(),
+		...readyProgress(),
 		bags: [{ floor: 1, room: 2, x: 40, y: 80, crystals: 9, count: 9, coins: 0, items: [] }],
 	},
 };
@@ -107,7 +108,7 @@ test("a save from before items opens with the same pieces in their slots, as wor
 		bag: { size: "basic", items: [] },
 		chest: { items: [], coins: 0 },
 		made: 0,
-		market: { bought: [], found: [] },
+		market: { bought: [], found: [], lost: [] },
 		opened: [],
 	});
 	let { bags: _, gear: __, ...before } = old.progress;
@@ -180,7 +181,7 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 		properties: [{ effect: "stamina", amount: 3.2 }],
 		unique: null,
 	} as const;
-	let progress = newProgress();
+	let progress = readyProgress();
 	progress.gear = { ...progress.gear, left: plainWeapon("a", "steel", "dagger") };
 	progress.gear.accessory = { ...ring, properties: [...ring.properties] };
 	progress.bag = { size: "fine", items: [plainWeapon("b", "wood", "bow"), createPart("wing", 4)] };
@@ -195,8 +196,25 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 });
 
 test("refuses a weapon of a material it is never made of", async () => {
-	let progress = newProgress();
+	let progress = readyProgress();
 	progress.gear.right = plainWeapon("a", "leather", "long-sword");
 
 	expect(isFailure(await readSave(JSON.stringify({ ...SAVE, progress })))).toBe(true);
+});
+
+test("a save from before anyone gave a lost piece back keeps its shops, and nobody owes it one", async () => {
+	let shield = plainShield("found-1", "iron");
+	let progress = { ...SAVE.progress, market: { bought: ["smith-1-0"], found: [shield] } };
+	let read = await readSave(JSON.stringify({ ...SAVE, progress }));
+
+	expect(isSuccess(read) && read.data.progress.market).toEqual({ ...progress.market, lost: [] });
+});
+
+test("keeps what a friend has for the character, what a piece was mended from and which are gifts", async () => {
+	let kept = { ...plainShield("found-1", "iron"), isGift: true, mendedFrom: 0.3 };
+	let lost = [{ bag: "1/2/40/80", items: ["found-1"], friend: "adventurer-2" as const, kept }];
+	let market = { bought: [], found: [], lost };
+	let read = await readSave(JSON.stringify({ ...SAVE, progress: { ...SAVE.progress, market } }));
+
+	expect(isSuccess(read) && read.data.progress.market).toEqual(market);
 });

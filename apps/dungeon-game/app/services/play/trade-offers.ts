@@ -47,10 +47,10 @@ import {
 	buyOffer,
 	nextBag,
 	sellItem,
-	sellPrice,
 	stockToday,
 	trades,
 } from "~/app/services/game/market";
+import { pricesOf } from "~/app/services/game/prices";
 import { standingOf } from "~/app/services/game/reputation";
 import {
 	buyItem,
@@ -71,7 +71,9 @@ import { SLOTS } from "~/app/services/game/types";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
-import { HAND_ORDER, noteOf, sheetOf } from "./item-words";
+import type { PriceWords } from "./item-words";
+
+import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
 /** One thing the keeper sells, mends or buys. */
@@ -101,6 +103,8 @@ export interface Offer {
 	mark?: string;
 	/** The state of the piece it is about, from 0 to 1. */
 	condition?: number;
+	/** Both prices of the piece it is about, and why they are low. */
+	prices?: PriceWords | null;
 }
 
 /** One of the parts a keeper's work is split in. */
@@ -135,8 +139,8 @@ export interface Customer {
 	/** The seed of the playthrough, which decides the board of jobs. */
 	seed: number;
 	progress: Progress;
-	/** What a repair costs here for each coin it costs in the town; the same without it. */
-	repairRate?: number;
+	/** What anything sold or mended costs here for each coin it costs in the town; the same without it. */
+	priceRate?: number;
 	look: Look;
 	/** The color being tried on the armor. */
 	color: Dye | null;
@@ -259,7 +263,7 @@ function dueText({ progress, t }: Customer, { due }: Job): string {
 }
 
 /** The drawing of each kind of job. */
-const JOB_ICONS = {
+export const JOB_ICONS = {
 	hunt: "sword-iron",
 	crystals: "crystal",
 	depth: "stairs",
@@ -377,7 +381,7 @@ function jobOffers(customer: Customer): Deal[] {
 
 /** What the shop offers. */
 function shopOffers(customer: Customer): Deal[] {
-	let { progress, t } = customer;
+	let { priceRate, progress, t } = customer;
 	let counts = {
 		potion: { count: progress.belt.potions, most: beltRoom(progress, "potion") },
 		stone: { count: progress.belt.stones, most: beltRoom(progress, "stone") },
@@ -389,19 +393,19 @@ function shopOffers(customer: Customer): Deal[] {
 				id: item,
 				icon: item,
 				name: t(`trade.offers.${item}`),
-				price: itemPrice(item, progress),
+				price: itemPrice(item, progress, priceRate),
 				note: `${t(`trade.offers.${item}Note`)} ${t("trade.carried", counts[item])}`,
 				thanks: t(`trade.keepers.shop.${item}`),
 				sound: "buy",
 			},
-			(from) => buyItem(from, item),
+			(from) => buyItem(from, item, priceRate),
 		),
 	);
 }
 
 /** Mending a piece, worn or in the bag. */
 function repairOffer(customer: Customer, item: Durable): Deal {
-	let { look, progress, repairRate, t } = customer;
+	let { look, progress, priceRate, t } = customer;
 	let isWorn = Object.values(progress.gear).includes(item);
 	let place = t(isWorn ? "trade.offers.worn" : "trade.offers.inBag");
 	return deal(
@@ -410,13 +414,13 @@ function repairOffer(customer: Customer, item: Durable): Deal {
 			id: `repair:${item.id}`,
 			drawing: iconFor(item, isWorn ? look.paint : null),
 			name: itemName(t, item),
-			price: mendingPrice(progress, item, repairRate) || null,
+			price: mendingPrice(progress, item, priceRate) || null,
 			condition: item.condition,
 			note: item.condition < 1 ? `${place} ${t("trade.offers.repairNote")}` : place,
 			thanks: t("trade.keepers.smith.repaired"),
 			sound: "repair",
 		},
-		(from) => repairItem(from, item.id, repairRate),
+		(from) => repairItem(from, item.id, priceRate),
 	);
 }
 
@@ -454,7 +458,7 @@ function usedOffers(customer: Customer): Deal[] {
 
 /** Everything the character has that can be mended: what is worn, and what the bag has damaged. */
 function repairOffers(customer: Customer): Deal[] {
-	let { progress, repairRate, t } = customer;
+	let { progress, priceRate, t } = customer;
 	let worn = SLOTS.flatMap((slot) => progress.gear[slot] ?? []).filter(isDurable);
 	let carried = progress.bag.items.filter(isDurable).filter(({ condition }) => condition < 1);
 	let all = deal(
@@ -463,12 +467,12 @@ function repairOffers(customer: Customer): Deal[] {
 			id: "repair:all",
 			icon: "hammer",
 			name: t("trade.offers.all"),
-			price: repairPrice(progress, "all", repairRate) || null,
+			price: repairPrice(progress, "all", priceRate) || null,
 			note: t("trade.offers.allNote"),
 			thanks: t("trade.keepers.smith.repaired"),
 			sound: "repair",
 		},
-		(from) => repair(from, "all", repairRate),
+		(from) => repair(from, "all", priceRate),
 	);
 	let pieces = [...worn, ...carried].map((item) => repairOffer(customer, item));
 	return [...usedOffers(customer), all, ...pieces];
@@ -479,12 +483,18 @@ export function iconOf<K extends GearKind>(kind: K, material: GearMaterials[K]):
 	return `${kind}-${material}` as Item;
 }
 
+/** Both prices in one text, for a question. */
+export function priceNote(prices: PriceWords | null): string {
+	return prices === null ? "" : `${prices.both} ${prices.wear}`.trim();
+}
+
 /** What a building has on show today. The piece bought goes in the bag. */
 function stockOffers(customer: Customer, building: TradeId): Deal[] {
-	let { progress, seed, t } = customer;
-	return stockToday(seed, progress, building).map(({ isFound, item, price }) => {
+	let { priceRate, progress, seed, t } = customer;
+	return stockToday(seed, progress, building, priceRate).map(({ isFound, item, price }) => {
 		let name = itemName(t, item);
 		let note = noteOf(t, sheetOf(t, progress.gear, item));
+		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
 			customer,
 			{
@@ -493,24 +503,29 @@ function stockOffers(customer: Customer, building: TradeId): Deal[] {
 				name,
 				price,
 				condition: isDurable(item) && item.condition < 1 ? item.condition : undefined,
+				prices,
 				note: isFound ? `${note} ${t("trade.offers.found")}` : note,
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.bought`),
-				ask: { title: t("trade.askNew"), note: t("trade.askBuyNote", { name, price }) },
+				ask: {
+					title: t("trade.askNew"),
+					note: `${t("trade.askBuyNote", { name, price })} ${priceNote(prices)}`,
+				},
 				sound: "buy",
 			},
-			(from) => buyOffer(seed, from, building, item.id),
+			(from) => buyOffer(seed, from, building, item.id, priceRate),
 		);
 	});
 }
 
 /** What a building buys from the bag. A piece is asked about first, since it does not come back. */
 function saleOffers(customer: Customer, building: TradeId): Deal[] {
-	let { progress, t } = customer;
+	let { priceRate, progress, t } = customer;
 	let wanted = progress.bag.items.filter((item) => trades(building, item));
 	return wanted.map((item) => {
 		let name = itemName(t, item);
-		let price = sellPrice(progress, item);
+		let price = pricesOf(progress, item).sell;
 		let isPart = item.type === "part";
+		let prices = priceWords(t, progress, item, { rate: priceRate, pays: "sell" });
 		return deal(
 			customer,
 			{
@@ -520,13 +535,14 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 				price,
 				earns: true,
 				condition: isDurable(item) ? item.condition : undefined,
+				prices,
 				note: isPart ? "" : noteOf(t, sheetOf(t, progress.gear, item)),
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),
 				ask: isPart
 					? undefined
 					: {
 							title: t("trade.askSell"),
-							note: t("trade.askSellNote", { name, price }),
+							note: `${t("trade.askSellNote", { name, price })} ${priceNote(prices)}`.trim(),
 							confirm: t("trade.sell"),
 						},
 				sound: "coins",
@@ -582,7 +598,7 @@ function bagOffers(customer: Customer): Deal[] {
 
 /** What the smith offers, one part for each kind of work. */
 function smithCounters(customer: Customer): Counter[] {
-	let { color, look, progress, t } = customer;
+	let { color, look, priceRate, progress, t } = customer;
 	let { body } = progress.gear;
 	let painting = deal(
 		customer,
@@ -590,12 +606,12 @@ function smithCounters(customer: Customer): Counter[] {
 			id: "paint",
 			drawing: body === null ? wearIcon("body", "leather", color) : iconFor(body, color),
 			name: t("trade.offers.paint"),
-			price: paintPrice(progress),
+			price: paintPrice(progress, priceRate),
 			note: t("trade.offers.paintNote"),
 			thanks: t("trade.keepers.smith.painted"),
 			sound: "buy",
 		},
-		(from) => paint(from, look, color),
+		(from) => paint(from, look, color, priceRate),
 	);
 	return [
 		{ id: "repair", name: t("trade.tabs.repair"), offers: repairOffers(customer) },
@@ -641,8 +657,16 @@ export function refusalOf(t: I18n["t"], building: TradeId, reason: TradeReason):
 		: reasonText(t, reason);
 }
 
-/** What a keeper says first about a part of their work. */
-export function greetingOf(t: I18n["t"], building: TradeId, section: string): string {
+/** What a keeper says first about a part of their work; below ground, that everything costs more there. */
+export function greetingOf(
+	t: I18n["t"],
+	building: TradeId,
+	section: string,
+	priceRate = 1,
+): string {
+	if (priceRate > 1 && building !== "guild") {
+		return t(`trade.below.${section === "sale" ? "sale" : building}`);
+	}
 	return t(section === "jobs" ? "trade.keepers.guild.jobs" : `trade.keepers.${building}.greeting`);
 }
 

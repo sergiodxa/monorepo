@@ -1,6 +1,7 @@
 /**
  * The bags left where the character fell, and what other adventurers do to them: each day they take
- * crystals first, coins next and items at the end, fewer the deeper the floor, and sell some in town.
+ * crystals first, coins next and items at the end, fewer the deeper the floor, and sell some in town. One
+ * who thinks well of the character brings a piece back.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,10 +9,14 @@
 
 import { createRandom } from "@sdxc/random";
 
-import type { DroppedBag, Equipment, Item, Progress } from "./types";
+import type { AdventurerId } from "./economy/state";
+import type { DroppedBag, Equipment, Item, LostBag, Progress, Speech } from "./types";
 
 import { BAG_LOSS } from "./balance";
+import { putItem } from "./inventory";
 import { isEquipment } from "./items";
+import { isWanted, worthOf } from "./prices";
+import { hasStanding } from "./reputation";
 
 /** Whether nothing is left in a bag, so there is no reason to go back for it. */
 export function isEmpty({ coins, count, crystals, items }: DroppedBag): boolean {
@@ -54,18 +59,79 @@ function rob(bag: DroppedBag, seed: string): { bag: DroppedBag; taken: Item[] } 
 	return { bag: { ...bag, items: items.slice(0, stays) }, taken: items.slice(stays) };
 }
 
-/** Passes a day over every bag left below. An empty one is gone, and some of what they lost is on sale. */
+/** What names a bag for as long as it lies there: the place where it fell. */
+function nameOf({ floor, room, x, y }: DroppedBag): string {
+	return [floor, room, x, y].join("/");
+}
+
+/**
+ * Passes a day over every bag left below. An empty one is gone, and some of what they lost is on sale,
+ * all but the gifts, which nobody buys.
+ */
 export function robBags(seed: number, progress: Progress): void {
 	let found: Equipment[] = [];
+	let sold = new Map<string, string[]>();
 	let bags = progress.bags.map((bag, index) => {
 		let key = `${seed}/bag-${progress.day}-${index}`;
 		let robbed = rob(bag, key);
 		let random = createRandom(`${key}/sold`);
-		found.push(...robbed.taken.filter(isEquipment).filter(() => random.bool(BAG_LOSS.sold)));
+		let taken = robbed.taken.filter(isEquipment).filter(() => random.bool(BAG_LOSS.sold));
+		let wanted = taken.filter(isWanted);
+		found.push(...wanted);
+		if (wanted.length > 0)
+			sold.set(
+				nameOf(bag),
+				wanted.map(({ id }) => id),
+			);
 		return robbed.bag;
 	});
 	progress.bags = bags.filter((bag) => !isEmpty(bag));
-	if (found.length === 0) return;
 	let onSale = [...progress.market.found, ...found].slice(-BAG_LOSS.onSale);
-	progress.market = { ...progress.market, found: onSale };
+	let lost = noteSold(progress.market.lost, sold).filter(({ bag, items, kept }) => {
+		let isBelow = progress.bags.some((one) => nameOf(one) === bag);
+		return isBelow || kept !== null || onSale.some(({ id }) => items.includes(id));
+	});
+	progress.market = { ...progress.market, found: onSale, lost };
+}
+
+/** Adds what was sold today to the bags it came from. */
+function noteSold(lost: ReadonlyArray<LostBag>, sold: ReadonlyMap<string, string[]>): LostBag[] {
+	let before = lost.map((one) => ({ ...one, items: [...one.items, ...(sold.get(one.bag) ?? [])] }));
+	let news = [...sold].filter(([bag]) => lost.every((one) => one.bag !== bag));
+	return [...before, ...news.map(([bag, items]) => ({ bag, items, friend: null, kept: null }))];
+}
+
+/**
+ * Has a friend look for something of the character's: the most valuable piece still on sale from a bag
+ * nobody has helped with yet comes off the shelf, and waits with them.
+ */
+function rescue(progress: Progress, friend: AdventurerId): void {
+	let { market } = progress;
+	for (let bag of market.lost) {
+		if (bag.friend !== null) continue;
+		let pieces = market.found.filter(({ id }) => bag.items.includes(id));
+		let [best] = pieces.sort((one, other) => worthOf(other) - worthOf(one));
+		if (best === undefined) continue;
+		progress.market = {
+			...market,
+			found: market.found.filter((one) => one !== best),
+			lost: market.lost.map((one) => (one === bag ? { ...one, friend, kept: best } : one)),
+		};
+		return;
+	}
+}
+
+/**
+ * The lost piece an adventurer gives back to someone the town thinks well of, for free and once for each
+ * bag; it goes in the bag, or waits with them until it has room. Null when they have nothing to give.
+ */
+export function returnLost(progress: Progress, friend: AdventurerId): Speech["returned"] | null {
+	let keptBy = () => progress.market.lost.find((one) => one.friend === friend && one.kept !== null);
+	if (keptBy() === undefined && hasStanding(progress, "good")) rescue(progress, friend);
+	let bag = keptBy();
+	if (bag === undefined || bag.kept === null) return null;
+	let item = bag.kept;
+	if (!putItem(progress, "bag", item)) return { item, isWaiting: true };
+	bag.kept = null;
+	return { item, isWaiting: false };
 }

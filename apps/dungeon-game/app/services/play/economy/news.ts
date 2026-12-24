@@ -8,13 +8,25 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { DayNews } from "~/app/services/game/economy/day";
-import type { Letter, Stirring } from "~/app/services/game/economy/state";
+import type { AdventurerId, Letter, Stirring } from "~/app/services/game/economy/state";
+import type { Speech } from "~/app/services/game/types";
 
 import { LOAN } from "~/app/services/game/economy/balance";
+
+import { itemName } from "../items";
 
 /** What an adventurer says about something stirring on a floor. It never tells how long it will last. */
 export function newsText(t: I18n["t"], { floor, kind, species }: Stirring): string {
 	return t(`economy.news.${kind}`, { floor, ...wordsOf(t, species) });
+}
+
+/** What an adventurer says as they bring back a lost piece, or while the bag has no room for it. */
+export function returnedText(
+	t: I18n["t"],
+	friend: AdventurerId,
+	{ isWaiting, item }: NonNullable<Speech["returned"]>,
+): string {
+	return t(`economy.returned.${isWaiting ? "waiting" : friend}`, { item: itemName(t, item) });
 }
 
 /** What a letter tells. */

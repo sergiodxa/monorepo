@@ -33,7 +33,8 @@ import { keep } from "./economy/state";
 import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
 import { effectsOf } from "./growth/effects";
 import { displacedBy, findItem } from "./inventory";
-import { HANDS, isDurable, listPrice, mendPrice } from "./items";
+import { HANDS, isDurable, listPrice, mendPrice, mendTo } from "./items";
+import { isWanted, stateOf } from "./prices";
 import { hasStanding, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
 
@@ -117,7 +118,7 @@ function mend(progress: Progress, items: Durable[], rate: number): Trade {
 	let price = items.reduce((total, item) => total + mendingPrice(progress, item, rate), 0);
 	if (price === 0) return failure(new TradeError("whole"));
 	let trade = charge(progress, price);
-	if (trade.status === "success") for (let item of items) item.condition = 1;
+	if (trade.status === "success") for (let item of items) mendTo(item, 1);
 	return trade;
 }
 
@@ -152,12 +153,14 @@ function handedIn({ gear }: Progress, kind: GearKind, hand?: Hand): Durable[] {
 }
 
 /**
- * What the smith takes off a price for what is handed in, which is less the more it is worn. A piece
+ * What the smith takes off a price for what is handed in, which is less the more it is worn, and nothing
+ * for a gift. A piece
  * for a hand needs the hand it goes in; without one nothing is handed in yet.
  */
 export function tradeInValue(progress: Progress, kind: GearKind, hand?: Hand): number {
 	return handedIn(progress, kind, hand).reduce(
-		(sum, piece) => sum + Math.floor(listPrice(piece) * USED.value * piece.condition),
+		(sum, piece) =>
+			isWanted(piece) ? sum + Math.floor(listPrice(piece) * USED.value * stateOf(piece)) : sum,
 		0,
 	);
 }
@@ -201,9 +204,9 @@ function wear(
 	progress: Progress,
 	kind: GearKind,
 	slot: Slot,
-	{ condition, material }: { condition: number; material: Durable["material"] },
+	{ material, ...state }: Pick<Durable, "condition" | "isGift" | "material">,
 ): void {
-	let piece = { ...madeToOrder(`made-${++progress.made}`, kind, material), condition };
+	let piece = { ...madeToOrder(`made-${++progress.made}`, kind, material), ...state };
 	let off = displacedBy(progress.gear, piece, slot).map((one) => [one, null]);
 	progress.gear = { ...progress.gear, ...Object.fromEntries(off), [slot]: piece };
 }
@@ -237,7 +240,7 @@ export function buyGear<K extends GearKind>(
 }
 
 /**
- * Takes a used starting piece for free, so nobody goes down without one. Fails with `owned` when the
+ * Takes a used starting piece for free, so nobody goes down without one, and nobody buys it. Fails with `owned` when the
  * character wears one of its kind, whatever its condition, or has no hand free for it, and with `hand`
  * when a piece for a hand has none chosen.
  */
@@ -251,35 +254,42 @@ export function takeUsed(progress: Progress, kind: GearKind, hand?: Hand): Trade
 	let slot = slotFor(kind, hand);
 	if (slot === undefined) return failure(new TradeError("hand"));
 	if (gear[slot] !== null) return failure(new TradeError("owned"));
-	wear(progress, kind, slot, { material: MATERIALS[kind][0], condition: USED.condition });
+	let [material] = MATERIALS[kind];
+	wear(progress, kind, slot, { material, condition: USED.condition, isGift: true });
 	return success(0);
 }
 
 /** The coins to paint the armor any color, or to take the paint off. */
-export function paintPrice(progress: Progress): number {
-	return Math.round(PAINT_PRICE * surchargeOf(progress));
+export function paintPrice(progress: Progress, rate = 1): number {
+	return Math.round(PAINT_PRICE * surchargeOf(progress) * rate);
 }
 
 /**
  * Paints the armor, or takes the paint off with `null`, and answers the look to draw and save from
  * then on. Fails with `nothing` without armor, `owned` when it already has that color, and `no-coins`.
  */
-export function paint(progress: Progress, look: Look, color: Dye | null): Result<Look, TradeError> {
+export function paint(
+	progress: Progress,
+	look: Look,
+	color: Dye | null,
+	rate = 1,
+): Result<Look, TradeError> {
 	if (progress.gear.body === null) return failure(new TradeError("nothing"));
 	if (look.paint === color) return failure(new TradeError("owned"));
-	let trade = charge(progress, paintPrice(progress));
+	let trade = charge(progress, paintPrice(progress, rate));
 	if (trade.status === "failure") return trade;
 	return success({ ...look, paint: color });
 }
 
 /**
  * The coins one item for the belt costs. A potion follows what a trip to the deepest floor reached before
- * today earns, so it weighs the same however far the character goes, and only changes overnight.
+ * today earns, so it weighs the same however far the character goes, and only changes overnight. The rate
+ * is what the place charges for each coin of the town.
  */
-export function itemPrice(item: BeltItem, progress: Progress): number {
+export function itemPrice(item: BeltItem, progress: Progress, rate = 1): number {
 	let { deepest, jobs } = progress;
 	let share = item === "potion" ? POTION_SHARE * tripEarnings(jobs.depth ?? deepest) : 0;
-	return Math.round(Math.max(ITEM_PRICES[item], share) * surchargeOf(progress));
+	return Math.round(Math.max(ITEM_PRICES[item], share) * surchargeOf(progress) * rate);
 }
 
 /** How many of an item the belt holds, with what the character's skills add. */
@@ -289,10 +299,10 @@ export function beltRoom({ attributes, growth }: Progress, item: BeltItem): numb
 }
 
 /** Buys one item for the belt. Fails with `full` when no more fit, and `no-coins`. */
-export function buyItem(progress: Progress, item: BeltItem): Trade {
+export function buyItem(progress: Progress, item: BeltItem, rate = 1): Trade {
 	let slot = item === "potion" ? ("potions" as const) : ("stones" as const);
 	if (progress.belt[slot] >= beltRoom(progress, item)) return failure(new TradeError("full"));
-	let trade = charge(progress, itemPrice(item, progress));
+	let trade = charge(progress, itemPrice(item, progress, rate));
 	if (trade.status === "success") progress.belt[slot]++;
 	return trade;
 }

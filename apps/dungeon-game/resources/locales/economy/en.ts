@@ -186,6 +186,17 @@ export default {
 			"I saw {$many} on floor {$floor}. Too many of them. The Guild may pay you to clear it, but hurry: nobody knows how long it will last.",
 		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal.",
 	},
+	/** What an adventurer says as they bring back something of a lost bag. */
+	returned: {
+		"adventurer-1":
+			"This was for sale, and I've seen you wear it a hundred times: {$item}. Take it. You owe me nothing.",
+		"adventurer-2":
+			"I recognized something of yours in a shop: {$item}. I already paid for it. Next time, draw a map to your bag.",
+		"adventurer-3":
+			"Somebody was selling this, and it's yours: {$item}. Take it. A lost bag costs enough already.",
+		waiting:
+			"I've got something of yours: {$item}. But your bag is full. Make some room and it's yours.",
+	},
 	travel: {
 		home: "Go home safely",
 		homeNote: "You arrive in town with everything you carry.",
@@ -193,6 +204,8 @@ export default {
 		ask: "Leave now for {$price} coins?",
 	},
 	notices: {
+		returned: "{$name} gave you back: {$item}.",
+		kept: "{$name} is keeping this until your bag has room: {$item}.",
 		rescuePaid: "The Guild took {$coins} coins from your savings for the rescue.",
 		rescueOwed:
 			"You owe the Guild {$owed} coins for bringing you back. It keeps part of what your crystals pay.",

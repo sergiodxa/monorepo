@@ -12,9 +12,9 @@ import type { Progress } from "~/app/services/game/types";
 
 import { newEconomy } from "~/app/services/game/economy/state";
 import { fundsOf } from "~/app/services/game/economy/state";
-import { Game } from "~/app/services/game/engine";
 import { createPart } from "~/app/services/game/items";
 import { SPECIES } from "~/app/services/game/types";
+import { startGame } from "~/app/test/game";
 import { undrawn } from "~/resources/art/pixel-font";
 import en from "~/resources/locales/economy/en";
 import es from "~/resources/locales/economy/es";
@@ -33,7 +33,7 @@ const SEED = 7;
 
 /** A playthrough with some of it changed, which has reached floor 8. */
 function progressWith(change: Partial<Progress> = {}): Progress {
-	return { ...new Game(SEED).progress, economy: newEconomy(), deepest: 8, day: 5, ...change };
+	return { ...startGame(SEED).progress, economy: newEconomy(), deepest: 8, day: 5, ...change };
 }
 
 /** Everything the bank offers a playthrough. */

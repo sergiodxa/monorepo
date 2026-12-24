@@ -186,6 +186,15 @@ export default {
 			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}",
 		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}",
 	},
+	/** What an adventurer says as they bring back something of a lost bag. */
+	returned: {
+		"adventurer-1": "Esto estaba a la venta y te lo vi mil veces: {$item}. Tomá. No me debés nada.",
+		"adventurer-2":
+			"Reconocí algo tuyo en una tienda: {$item}. Ya lo pagué. La próxima, hacé un mapa hasta tu bolsa.",
+		"adventurer-3":
+			"Alguien vendía esto y es tuyo: {$item}. Tomá. Perder la bolsa ya sale bastante caro.",
+		waiting: "Tengo algo tuyo: {$item}. Pero tu bolsa está llena. Hacé lugar y te lo doy.",
+	},
 	travel: {
 		home: "Volver a casa sin peligro",
 		homeNote: "Llegás al pueblo con todo lo que llevás.",
@@ -193,6 +202,8 @@ export default {
 		ask: "¿Salir ahora por {$price} monedas?",
 	},
 	notices: {
+		returned: "{$name} te devolvió: {$item}.",
+		kept: "{$name} te guarda esto hasta que tengas lugar en la bolsa: {$item}.",
 		rescuePaid: "El Gremio cobró el rescate de tus ahorros: {$coins} monedas.",
 		rescueOwed:
 			"Le debés {$owed} monedas al Gremio por traerte. Se queda con parte de lo que te paguen por los cristales.",

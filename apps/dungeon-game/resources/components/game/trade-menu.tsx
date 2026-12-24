@@ -17,7 +17,7 @@ import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
 
 import { OFFER_INTENT } from "~/app/services/play/menu-events";
-import { atMost, NARROW, SAFE } from "~/app/services/play/page";
+import { atMost, NARROW, SAFE, SIDEWAYS } from "~/app/services/play/page";
 
 import { Condition } from "./condition";
 import { Figure } from "./figure";
@@ -31,14 +31,23 @@ import { PixelIcon, px } from "./pixel-icon";
 /** The room inside the window, which stays the same in the three buildings. */
 const WIDTH = 288;
 
+/** The room inside the window on a phone held sideways, where the note is wide and low. */
+const LOW_WIDTH = 480;
+
 /** The height of an offer, and how many the list leaves room for. */
 const ROW = { height: 17, most: 5 } as const;
 
 /** What the window takes besides its list and its note: the frame, the keeper and the parts. */
 const AROUND = 96;
 
-/** The room for the note about an offer: three lines, or four where the window is narrower. */
-const NOTE = { wide: 36, touch: 48 } as const;
+/** The height of a line of the note about an offer. */
+const NOTE_LINE = 12;
+
+/** The lines of that note: three, or four where the window is narrower. */
+const LINES = { wide: 3, touch: 4 } as const;
+
+/** Its lines where pieces say both prices too, with the ones of a phone held each way. */
+const PRICED_LINES = { wide: 6, upright: 8, sideways: 4 } as const;
 
 /** The room the way out takes beside the note. */
 const BESIDE = 62;
@@ -156,8 +165,8 @@ namespace Row {
 }
 
 /**
- * One line of the list. Its note is inside the button, so a screen reader reads it with the name, and
- * shows at the foot of the window only while the pointer is on the line.
+ * One line of the list. Its note is inside the button, so a screen reader reads all of it with the name.
+ * It shows at the foot of the window only while the pointer is on the line, cut where its room ends.
  */
 function Row(handle: Handle<Row.Props>) {
 	return () => {
@@ -206,7 +215,16 @@ function Row(handle: Handle<Row.Props>) {
 							pointerEvents: "none",
 						})}
 					>
-						{note}
+						<span
+							mix={css({
+								display: "-webkit-box",
+								WebkitBoxOrient: "vertical",
+								WebkitLineClamp: "var(--lines)",
+								overflow: "hidden",
+							})}
+						>
+							{note}
+						</span>
 					</span>
 				)}
 			</button>
@@ -234,7 +252,8 @@ function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offe
 function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { condition, drawing, dye, icon, id, name, note, pays, price, progress, reason } = offer;
+		let { condition, drawing, dye, icon, id, name, note, pays, price, prices, progress, reason } =
+			offer;
 		let hasCoins = pays !== undefined || (price !== null && price > 0);
 		return (
 			<Row
@@ -243,13 +262,21 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 				isRefused={reason !== null}
 				note={
 					<>
-						{note} {reason === null ? null : <span mix={css({ color: "#ffa878" })}>{reason}</span>}
+						{prices == null ? null : (
+							<>
+								<span mix={css({ color: INK.gold })}>{prices.both}</span> {prices.wear}
+								<br />
+							</>
+						)}
+						{reason === null ? null : <span mix={css({ color: "#ffa878" })}>{reason} </span>}
+						{note}
 					</>
 				}
 			>
 				<span
 					mix={css({
 						display: "grid",
+						flex: "none",
 						placeItems: "center",
 						inlineSize: px(16),
 						marginBlock: px(-2),
@@ -260,7 +287,16 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 						<PixelIcon grid={drawing.grid} palette={drawing.palette} />
 					)}
 				</span>
-				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
+				<span
+					mix={css({
+						flex: "1",
+						minInlineSize: "0",
+						marginInlineStart: px(5),
+						[NARROW]: { whiteSpace: "normal" },
+					})}
+				>
+					{name}
+				</span>
 				{condition === undefined ? null : (
 					<span mix={css({ marginInlineStart: px(3) })}>
 						<Condition t={t} value={condition} />
@@ -275,6 +311,7 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 					mix={css({
 						[NARROW]: { inlineSize: px(42) },
 						display: "flex",
+						flex: "none",
 						justifyContent: "end",
 						gap: px(3),
 						inlineSize: px(48),
@@ -333,6 +370,8 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 			standing,
 			t,
 		} = handle.props;
+		let isPriced = sections.some(({ offers }) => offers.some(({ prices }) => prices != null));
+		let lines = isTouch ? LINES.touch : LINES.wide;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -340,14 +379,19 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 					<div
 						style={{
 							"--touch-beside": isTouch ? px(BESIDE) : "0px",
-							"--note": px(isTouch ? NOTE.touch : NOTE.wide),
+							"--wide-lines": isPriced ? PRICED_LINES.wide : lines,
+							"--upright-lines": isPriced ? PRICED_LINES.upright : lines,
+							"--sideways-lines": isPriced ? PRICED_LINES.sideways : lines,
 						}}
 						mix={css({
 							position: "relative",
 							inlineSize: atMost(WIDTH),
 							paddingBlockEnd: `calc(var(--note) + ${px(4)})`,
 							"--beside": "var(--touch-beside)",
-							[NARROW]: { "--beside": "0px" },
+							"--lines": "var(--wide-lines)",
+							"--note": `calc(var(--lines) * ${px(NOTE_LINE)})`,
+							[NARROW]: { "--beside": "0px", "--lines": "var(--upright-lines)" },
+							[SIDEWAYS]: { "--lines": "var(--sideways-lines)", inlineSize: atMost(LOW_WIDTH) },
 						})}
 					>
 						<div
@@ -376,7 +420,14 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 								<Purse of="coin" label={t("trade.coins")} count={coins} />
 							</div>
 						</div>
-						<p role="status" mix={css({ margin: `${px(2)} 0 ${px(6)}`, minBlockSize: px(24) })}>
+						<p
+							role="status"
+							mix={css({
+								margin: `${px(2)} 0 ${px(6)}`,
+								minBlockSize: px(24),
+								[SIDEWAYS]: { marginBlock: px(2), minBlockSize: px(12) },
+							})}
+						>
 							{says}
 						</p>
 						{sections.length < 2 ? null : (

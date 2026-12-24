@@ -11,22 +11,23 @@ import { describe, expect, test } from "vitest";
 
 import type { Progress } from "~/app/services/game/types";
 
-import { Game } from "~/app/services/game/engine";
-import { plainWeapon } from "~/app/services/game/gear";
+import { STANDINGS } from "~/app/services/game/balance";
+import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
+import { startGame } from "~/app/test/game";
 
 import type { Counter, Deal } from "./trade-offers";
 
 import { iconFor } from "./items";
 import { translatorFor } from "./language";
-import { countersOf, refusalOf, standingText } from "./trade-offers";
+import { countersOf, greetingOf, refusalOf, standingText } from "./trade-offers";
 
 const t = translatorFor("en");
 
 /** The progress of a new character, with some of it changed. */
 function progressWith(change: Partial<Progress>): Progress {
-	return { ...new Game(7).progress, ...change };
+	return { ...startGame(7).progress, ...change };
 }
 
 /** The counters of a building for a progress. */
@@ -77,8 +78,8 @@ test.each(["repair:all", "repair:start-body"])(
 	(id) => {
 		let progress = progressWith({ coins: 5000 });
 		progress.gear.body!.condition = 0.2;
-		let priceAt = (repairRate?: number) =>
-			countersOf("smith", { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink", repairRate })
+		let priceAt = (priceRate?: number) =>
+			countersOf("smith", { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink", priceRate })
 				.flatMap(({ offers }) => offers)
 				.find((offer) => offer.id === id)!;
 		let town = priceAt().price!;
@@ -242,4 +243,47 @@ test("reputation is told in words, and by the shops only when it moves their pri
 	expect(standingText(t, "smith", progressWith({ reputation: 30 }))).toBeNull();
 	expect(standingText(t, "shop", progressWith({ reputation: 0 }))).toMatch(/^Prices up/);
 	expect(standingText(t, "shop", progressWith({ reputation: 70 }))).toMatch(/^Prices down/);
+});
+
+describe("below ground", () => {
+	/** What a keeper offers at a rate. */
+	let offersAt = (building: "smith" | "shop", progress: Progress, priceRate: number) =>
+		countersOf(building, { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink", priceRate });
+
+	let visits = (["smith", "shop"] as const).flatMap((building) =>
+		Object.entries(STANDINGS).map(([standing, reputation]) => ({ building, reputation, standing })),
+	);
+
+	test.each(visits)(
+		"the $building charges more and pays the same with a $standing name",
+		(visit) => {
+			let { building, reputation } = visit;
+			let items = [createPart("wing", 4), plainShield("mine", "steel")];
+			let progress = progressWith({ coins: 1_000_000, reputation });
+			progress.bag.items = items;
+			progress.belt = { ...progress.belt, potions: 0, stones: 0 };
+			let town = offersAt(building, progress, 1).flatMap(({ offers }) => offers);
+			let below = offersAt(building, progress, 1.5).flatMap(({ offers }) => offers);
+
+			expect(below.map(({ id }) => id)).toEqual(town.map(({ id }) => id));
+			expect(town.some(({ earns }) => earns === true)).toBe(true);
+			for (let [index, offer] of town.entries()) {
+				let other = below[index]!;
+				if (offer.price === null || offer.price === 0) continue;
+				if (offer.earns === true) expect(other.price).toBe(offer.price);
+				else expect(Math.abs(other.price! - offer.price * 1.5)).toBeLessThanOrEqual(1);
+				let after = structuredClone(progress);
+				expect(isSuccess(other.run(after))).toBe(true);
+				let moved = (offer.earns === true ? 1 : -1) * other.price!;
+				expect(after.coins).toBe(progress.coins + moved);
+			}
+		},
+	);
+
+	test("the keeper says so first, and that they pay the same", () => {
+		expect(greetingOf(t, "shop", "shop", 1.5)).toMatch(/costs more/);
+		expect(greetingOf(t, "smith", "repair", 1.5)).toMatch(/costs more/);
+		expect(greetingOf(t, "smith", "sale", 1.5)).toMatch(/same as in town/);
+		expect(greetingOf(t, "shop", "shop")).not.toMatch(/costs more/);
+	});
 });

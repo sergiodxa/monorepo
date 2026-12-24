@@ -12,7 +12,6 @@ import type { Item, TradeId, Progress } from "~/app/services/game/types";
 
 import { HOMES } from "~/app/services/game/economy/balance";
 import {
-	bankOffer,
 	borrowForItem,
 	deposit,
 	equipmentLimit,
@@ -24,15 +23,17 @@ import {
 	payLoan,
 	sellToBank,
 	withdraw,
-	worthOf,
 } from "~/app/services/game/economy/bank";
 import { buyHome, homePrice, nextHome } from "~/app/services/game/economy/home";
 import { fundsOf } from "~/app/services/game/economy/state";
 import { roomIn, takeItem } from "~/app/services/game/inventory";
 import { isDurable } from "~/app/services/game/items";
 import { buyOffer, stockToday } from "~/app/services/game/market";
+import { isWanted, pricesOf } from "~/app/services/game/prices";
 
+import { priceWords } from "../item-words";
 import { iconFor, itemName, qualityText } from "../items";
+import { priceNote } from "../trade-offers";
 
 import type { Dealing, Desk, Refusal, Visitor } from "./dealing";
 
@@ -72,7 +73,8 @@ function savingsOffers(visitor: Visitor): Dealing[] {
 function saleOffer(visitor: Visitor, item: Item): Dealing {
 	let { t } = visitor;
 	let name = itemName(t, item);
-	let price = bankOffer(worthOf(item));
+	let price = pricesOf(visitor.patron, item).bank;
+	let prices = priceWords(t, visitor.patron, item, { pays: "bank" });
 	return dealing(
 		visitor,
 		{
@@ -82,11 +84,12 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 			price,
 			earns: true,
 			condition: isDurable(item) ? item.condition : undefined,
+			prices,
 			note: `${qualityText(t, item)} ${t("economy.bank.sellNote")}`.trim(),
 		},
 		{
 			run: (from) => {
-				let refusal = carry(from, sellToBank(from, worthOf(item)));
+				let refusal = carry(from, sellToBank(from, item));
 				if (refusal === null) takeItem(from, "bag", item.id);
 				return refusal;
 			},
@@ -94,7 +97,7 @@ function saleOffer(visitor: Visitor, item: Item): Dealing {
 			sound: "coins",
 			ask: {
 				title: t("economy.bank.askSell"),
-				note: t("economy.bank.askSellNote", { name, price }),
+				note: `${t("economy.bank.askSellNote", { name, price })} ${priceNote(prices)}`.trim(),
 				confirm: t("economy.bank.sell"),
 				cancel: t("trade.cancel"),
 			},
@@ -292,7 +295,7 @@ export function bankDesks(visitor: Visitor): Desk[] {
 		{
 			id: "sell",
 			name: t("economy.bank.tabs.sell"),
-			offers: patron.bag.items.map((item) => saleOffer(visitor, item)),
+			offers: patron.bag.items.filter(isWanted).map((item) => saleOffer(visitor, item)),
 			empty: t("economy.bank.nothingToSell"),
 		},
 		{
