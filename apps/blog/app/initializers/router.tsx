@@ -272,7 +272,8 @@ export function createWebRouter(env: App.Env, options: ApplicationOptions = {}) 
 			cop({ insecureBypassPatterns: [...MACHINE_PATHS] }),
 			htmlOnly(session),
 			bodyLimit({ maxBytes: maxBodyBytes }),
-			formData(),
+			/** Reads a file as large as the body may be, so an image over its limit reaches its form. */
+			formData({ maxFileSize: MAX_IMAGE_FORM_BYTES }),
 			methodOverride(),
 			htmlOnly(redirects),
 			htmlOnly(auth),

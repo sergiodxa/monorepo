@@ -17,6 +17,7 @@ import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, test } from "vitest";
 
 import { createWebRouter } from "~/app/initializers/router";
+import { MAX_IMAGE_BYTES } from "~/app/models/story-images";
 import { importManuscript } from "~/app/services/stories/import";
 import { readManuscript } from "~/app/services/stories/manuscript";
 import { migratedDatabase } from "~/app/test/d1";
@@ -141,6 +142,26 @@ describe("the stories CMS", () => {
 		});
 		expect(refused.status).toBe(422);
 		expect(await refused.text()).toContain("not a JPEG, PNG or WebP");
+	});
+
+	/** Regression: the form reader stopped at 2 MB, so a larger image never reached its own check. */
+	test("takes a cover of up to 10 MB, and explains itself past that", async () => {
+		let form = routes.cms.storyCover.href({ id: storyId });
+		let padded = (bytes: number) => {
+			let content = new Uint8Array(bytes);
+			content.set(PIXEL);
+			return new File([content], "cover.png", { type: "image/png" });
+		};
+
+		let taken = await submit(form, { image: padded(MAX_IMAGE_BYTES), alt: "A large cover" });
+		expect(taken.status).toBe(303);
+		let story = await bindModels(db).stories.find(storyId);
+		let cover = await bindModels(db).storyImages.find(story?.cover_id ?? "");
+		expect(cover).toMatchObject({ alt: "A large cover" });
+
+		let refused = await submit(form, { image: padded(MAX_IMAGE_BYTES + 1), alt: "Too large" });
+		expect(refused.status).toBe(422);
+		expect(await refused.text()).toContain("The image is over 10 MB.");
 	});
 
 	test("lists a character the import found as awaiting review until their profile is saved", async () => {
