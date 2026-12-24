@@ -11,7 +11,6 @@ import type { InfoboxGroup, InfoboxRow } from "@sdxc/wiki";
 import type { BuildingType, Capabilities, ZoneName } from "~/app/services/simulation/catalog";
 
 import { BUILDING_TYPES, DENSITIES, requiredTier, ZONE } from "~/app/services/simulation/catalog";
-import { PICTURED } from "~/resources/art/building-picture";
 import routes from "~/routes/web";
 
 import type { EntryOf } from "./entry";
@@ -177,9 +176,7 @@ function buildingEntry(type: BuildingType): EntryOf {
 		let { game, wiki } = writing;
 		let { groups, rows } = wiki;
 		let title = nameIn(game.buildings, type.id);
-		let picture = PICTURED.includes(type.id)
-			? routes.buildingPicture.href({ building: type.id })
-			: undefined;
+		let picture = routes.buildingPicture.href({ building: type.id });
 		let first: InfoboxGroup = {
 			rows: [
 				{ id: "cost", label: rows.cost, value: type.constructionCost, highlight: true },
@@ -206,7 +203,7 @@ function buildingEntry(type: BuildingType): EntryOf {
 			categories: [BUILDING_CATEGORIES[type.category]],
 			icon: picture,
 			infobox: {
-				images: picture === undefined ? undefined : [{ src: picture, alt: title }],
+				images: [{ src: picture, alt: title }],
 				groups: [first, ...titled.filter((group) => group.rows.length > 0)],
 			},
 		};

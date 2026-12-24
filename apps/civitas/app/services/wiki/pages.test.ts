@@ -10,7 +10,7 @@ import type { InfoboxRow, Page } from "@sdxc/wiki";
 
 import { expect, test } from "vitest";
 
-import { PICTURED } from "~/resources/art/building-picture";
+import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
 import { LANGUAGES } from "~/resources/components/game/language";
 
 import { CATALOG } from "./catalog";
@@ -52,7 +52,7 @@ test.each(LANGUAGES)("the engine's catalogs have a name for everything in %s", (
 test("every picture of a building can be drawn", () => {
 	for (let page of PAGES) {
 		for (let [, id] of JSON.stringify(page).matchAll(/\/images\/buildings\/([\w-]+)\.svg/g)) {
-			expect(PICTURED, page.slug).toContain(id);
+			expect(Object.keys(BUILDING_TYPES), page.slug).toContain(id);
 		}
 	}
 });

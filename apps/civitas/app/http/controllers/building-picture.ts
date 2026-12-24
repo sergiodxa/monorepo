@@ -11,18 +11,19 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 import { createAction } from "remix/router";
 
-import { buildingPicture, PICTURED } from "~/resources/art/building-picture";
+import { BUILDING_TYPES } from "~/app/services/simulation/catalog";
+import { buildingPicture } from "~/resources/art/building-picture";
 import routes from "~/routes/web";
 
 /** Which picture an address names. */
 const PICTURE = s.object({
-	building: s.string().refine((id) => PICTURED.includes(id), "A building with a picture"),
+	building: s.string().refine((id) => Object.hasOwn(BUILDING_TYPES, id), "A type of building"),
 });
 
 /** A day, in seconds: a drawing that changes reaches the wiki the day after its deploy. */
 const CACHE_SECONDS = 86_400;
 
-/** Answers the picture, or 404 for a building without one. */
+/** Answers the picture, or 404 for a building the game lacks. */
 export default createAction(routes.buildingPicture, async (ctx) => {
 	let picture = await validate(ctx.params, PICTURE);
 	if (isFailure(picture)) return new Response("Not Found", { status: 404 });

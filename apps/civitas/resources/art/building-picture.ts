@@ -22,14 +22,6 @@ const MARGIN = { share: 0.25, least: 1 } as const;
 
 const COLORS = { grass: "#9cc069", street: "#6f7479" } as const;
 
-/** The categories the map paints as a plain block, which would say nothing beside a page. */
-const PLAIN: ReadonlySet<string> = new Set(["waste", "transport"]);
-
-/** Every type with a picture. */
-export const PICTURED: ReadonlyArray<string> = Object.values(BUILDING_TYPES)
-	.filter(({ category }) => !PLAIN.has(category))
-	.map(({ id }) => id);
-
 /** The part of the world a drawing reads: its size, and the street that its front faces. */
 function viewOf(width: number, height: number, streetRow: number): WorldView {
 	let transport = {
@@ -40,9 +32,9 @@ function viewOf(width: number, height: number, streetRow: number): WorldView {
 }
 
 /**
- * Draws one of {@link PICTURED} as an SVG.
+ * Draws a building as an SVG.
  *
- * @param id - The building type
+ * @param id - A type of the catalog
  */
 export function buildingPicture(id: string): string {
 	let type = BUILDING_TYPES[id]!;
