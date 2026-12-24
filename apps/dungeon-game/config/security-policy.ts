@@ -9,7 +9,7 @@
 
 import type { CSP, SecurityHeaders } from "@sdxc/security-headers";
 
-import { SPOILER_SCRIPT_HASH } from "@sdxc/wiki";
+import { WIKI_SCRIPT_HASH } from "@sdxc/wiki";
 
 import { WIKI_BASE } from "./constants";
 
@@ -33,7 +33,7 @@ export const CONTENT_SECURITY_POLICY: CSP.Directives = {
  */
 const WIKI_POLICY: CSP.Directives = {
 	...CONTENT_SECURITY_POLICY,
-	scriptSrc: ["self", SPOILER_SCRIPT_HASH],
+	scriptSrc: ["self", WIKI_SCRIPT_HASH],
 };
 
 /** The policy of an address: the wiki's below its base, the game's everywhere else. */

@@ -11,7 +11,7 @@ import type { WikiDocument } from "@sdxc/wiki";
 import type { Handle } from "remix/component";
 import type { RequestContext } from "remix/router";
 
-import { SpoilerScript } from "@sdxc/wiki";
+import { WikiScript } from "@sdxc/wiki";
 import { unsafeHTML } from "remix/component";
 
 import type { AppContext } from "~/app/initializers/router";
@@ -49,7 +49,7 @@ function WikiDocumentLayout(handle: Handle<WikiDocumentLayout.Props>) {
 					{assets.stylesheets.map((href) => (
 						<link key={href} rel="stylesheet" href={href} />
 					))}
-					<SpoilerScript />
+					<WikiScript />
 				</head>
 				<body>{page.body}</body>
 			</html>
