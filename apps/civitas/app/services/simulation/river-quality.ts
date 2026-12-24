@@ -171,7 +171,7 @@ export function riverColumnBeside(world: World, rect: Rect): number | null {
 }
 
 /** Tiles of street or path between a park and the river within which it still counts as on the bank. */
-const PARK_BANK_TILES = 3;
+export const PARK_BANK_TILES = 3;
 
 /** mg/L at or below which a riverside park counts double, and above which it counts once. */
 const PARK_RIVER_CLEAN = 3;

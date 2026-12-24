@@ -1,0 +1,3 @@
+Departamentos arriba de una hilera de locales. Los desarrolladores lo levantan en suelo de uso mixto cuando a la ciudad le faltan viviendas, y los locales vienen con él, los haya pedido alguien o no.
+
+Tiene locales para unos {{places.shoppers.mixedUse}} habitantes y viviendas para solo {{catalog.BUILDING_TYPES.mixedUse.capabilities.housing}}, así que unos pocos alcanzan también para las calles de alrededor. Abren solo para los clientes que les dejan los [[Almacén|comercios]] de las zonas comerciales: donde sobran, vas a ver departamentos llenos arriba de locales vacíos. Los desarrolladores los cuentan igual, y ponen menos comercios en otros lados. Como toda vivienda que no sea una [[Casa]], espera a que haya [[Cloacas|cloacas]].

@@ -1,0 +1,3 @@
+Flats over a row of shops. Developers raise it on land zoned for mixed use when the city needs homes, and the shops come with it whether or not anyone asked for them.
+
+It has shops for about {{places.shoppers.mixedUse}} residents and houses only {{catalog.BUILDING_TYPES.mixedUse.capabilities.housing}}, so a few of them can serve the streets around too. They open only for the customers that the [[Corner shop|shops]] of the commercial zones leave them: where there are plenty of those, you will see flats full of people over empty shops. Developers count them all the same, and raise fewer shops elsewhere. Like every home but the [[Detached house]], it waits for a [[Sewage|sewer]].
