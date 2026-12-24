@@ -9,11 +9,15 @@
 /** The English messages. */
 export const ENGLISH = {
 	page: {
+		see: "Other uses:",
 		contents: "Contents",
 		languages: "Languages",
 		untranslated: "This page is not available in {$language} yet.",
 		updated: "Last updated {$date}",
 	},
+	link: { missing: "This page does not exist yet" },
+	gallery: { close: "Close", previous: "Previous image", next: "Next image" },
+	notice: { note: "Note", tip: "Tip", warning: "Warning", danger: "Danger" },
 	infobox: { images: "Images" },
 	spoiler: {
 		label: "Spoiler",

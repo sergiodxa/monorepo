@@ -12,11 +12,15 @@ import { localization } from "./define.js";
 /** The wiki's interface in Spanish. */
 export const es: WikiLocalization = localization("es", {
 	page: {
+		see: "Otros usos:",
 		contents: "Contenido",
 		languages: "Idiomas",
 		untranslated: "Esta página todavía no está disponible en {$language}.",
 		updated: "Última actualización: {$date}",
 	},
+	link: { missing: "Esta página todavía no existe" },
+	gallery: { close: "Cerrar", previous: "Imagen anterior", next: "Imagen siguiente" },
+	notice: { note: "Nota", tip: "Consejo", warning: "Advertencia", danger: "Peligro" },
 	infobox: { images: "Imágenes" },
 	spoiler: {
 		label: "Spoiler",
