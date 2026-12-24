@@ -163,7 +163,22 @@ What `render` receives:
 
 ### `files(modules: WikiFiles, options: FilesOptions): WikiSource`
 
-Reads pages from bundled Markdown files, on the first request that needs one. Addresses start after the folder named `content`, or after the folder every file shares. One invalid page fails the whole source, with an error that names every page to correct.
+Reads pages from bundled Markdown files, on the first request that needs one. `options.fill` changes each text before it is read, as `textFiller` does. Addresses start after the folder named `content`, or after the folder every file shares. One invalid page fails the whole source, with an error that names every page to correct.
+
+### `readPages(modules: WikiFiles, options: FilesOptions): Promise<Result<Page[], WikiContentError>>`
+
+The pages `files` answers with, to join them with pages your app writes.
+
+### `textFiller(options: TextFillerOptions): (text: string, language: string) => string`
+
+Writes your app's numbers, names and tables into texts that ask for them:
+
+- `{{path}}`: a number, such as `{{house.people}}`.
+- `{{percent path}}`, `{{loss path}}` and `{{gain path}}`: a share, what a multiplier takes away and what it adds, as a percentage.
+- `{{name path}}`: a name in the page's language. `{{lower path}}` and `{{upper path}}` start it in lowercase or uppercase, as the sentence needs.
+- `{{table id}}`: a table. `markdownTable(columns, rows)` writes one.
+
+`options.formats` adds your own, such as `{{money path}}`. A placeholder nothing answers stays in the text, and the checker reports it.
 
 ### `fromPages(load, options: FromPagesOptions): WikiSource`
 
@@ -260,7 +275,7 @@ Finds what to correct in a wiki, from `@sdxc/wiki/check`. It runs outside a Work
 
 Each problem has a `kind`, a `severity`, a `message`, the `subject` it is about and the `pages` it is found in.
 
-- **Errors:** `invalid-page`, `reserved-name`, `unknown-language`, `duplicate-name` and `invalid-theme`.
+- **Errors:** `invalid-page`, `unfilled-text`, `reserved-name`, `unknown-language`, `duplicate-name` and `invalid-theme`.
 - **Warnings:** `broken-link`, `missing-translation`, `unknown-category`, `empty-list`, `unknown-column`, `unknown-menu-page`, `low-contrast` and `uncovered-id`.
 
 A file with invalid frontmatter hides the links of every page, so correct those first and check again.
@@ -328,6 +343,33 @@ let source = fromPages(() => PLANETS.map(planetPage), { language: "en" });
 ```
 
 A number is printed the way the page's language writes it: `3,389.5` in English and `3389,5` in Spanish.
+
+## Pattern: Keep numbers in texts up to date
+
+Write a page by hand and let your app say the numbers in it.
+
+```md
+---
+title: Moving to Mars
+---
+
+Bring {{supplies.water}} liters of water. Everything weighs {{loss gravity.mars}} less.
+```
+
+```typescript
+import { files, textFiller } from "@sdxc/wiki";
+
+const NUMBERS = { supplies: { water: 1200 }, gravity: { mars: 0.38 } };
+
+let modules = import.meta.glob("../wiki/content/**/*.md", { query: "?raw", import: "default" });
+
+export let source = files(modules, {
+	language: "en",
+	fill: textFiller({ numbers: NUMBERS }),
+});
+```
+
+The page says `1,200` and `62%`, and follows the next change of either.
 
 ## Pattern: Publish in several languages
 

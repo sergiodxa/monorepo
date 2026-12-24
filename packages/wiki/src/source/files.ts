@@ -34,6 +34,8 @@ export interface FilesOptions {
 	language: string;
 	/** The codes of the others, each a folder of the content folder's root. */
 	translations?: readonly string[];
+	/** Changes each file's text before it is read as a page, such as `textFiller()` does. */
+	fill?: (text: string, language: string) => string;
 }
 
 /**
@@ -46,11 +48,17 @@ export interface FilesOptions {
  * @example files(MARKDOWN_FILES, { language: "en", translations: ["es"] })
  */
 export function files(modules: WikiFiles, options: FilesOptions): WikiSource {
-	return fromPages(() => readFiles(modules, options), options);
+	return fromPages(() => readPages(modules, options), options);
 }
 
-/** Every page, or one error with the message of each file that has to be corrected. */
-async function readFiles(
+/**
+ * Reads the pages {@link files} answers with, for a source that joins them with pages the app writes itself.
+ *
+ * @param modules - What `import.meta.glob` returned
+ * @param options - The wiki's languages, and how to fill in each text
+ * @returns Every page, or one error with the message of each file that has to be corrected
+ */
+export async function readPages(
 	modules: WikiFiles,
 	options: FilesOptions,
 ): Promise<Result<Page[], WikiContentError>> {
@@ -62,7 +70,12 @@ async function readFiles(
 	);
 	let results = await Promise.all(
 		entries.map(([path, module]) =>
-			readFile(path, module, addressOf(path.split("/").slice(root), languages, options.language)),
+			readFile(
+				path,
+				module,
+				addressOf(path.split("/").slice(root), languages, options.language),
+				options.fill,
+			),
 		),
 	);
 
@@ -86,6 +99,7 @@ async function readFile(
 	path: string,
 	module: unknown,
 	address: PageAddress,
+	fill: FilesOptions["fill"],
 ): Promise<Result<Page, WikiContentError>> {
 	let text = await wrap(async (): Promise<unknown> =>
 		typeof module === "function" ? module() : module,
@@ -105,7 +119,7 @@ async function readFile(
 			),
 		);
 	}
-	return parsePage(text.data, address);
+	return parsePage(fill?.(text.data, address.language) ?? text.data, address);
 }
 
 /**

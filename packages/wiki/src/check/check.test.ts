@@ -63,6 +63,27 @@ async function themeMessages(files: Record<string, string>): Promise<string[]> {
 	return found.map((each) => each.message);
 }
 
+test("reports a placeholder nothing answered, once with every page it is in", async () => {
+	let infobox = {
+		groups: [{ rows: [{ id: "people", label: "People", value: "{{house.people}}" }] }],
+	};
+	let found = await only(
+		"unfilled-text",
+		wikiOf([
+			stubPage("Holds {{house.people}}.", { slug: "house", title: "House" }),
+			page("tower", { infobox }),
+			stubPage("Write `{{house.people}}`.", { slug: "help", title: "Help" }),
+		]),
+	);
+	expect(found).toMatchObject([
+		{
+			severity: "error",
+			subject: "{{house.people}}",
+			pages: [{ slug: "house" }, { slug: "tower" }],
+		},
+	]);
+});
+
 describe("a sound wiki", () => {
 	test.each(Object.entries({ classic, banner, bestiary }))(
 		"has no problems with the %s theme, whatever the accent",

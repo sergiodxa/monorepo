@@ -21,6 +21,7 @@ import { readArticle } from "../article/read-article.js";
 import { joinTags } from "../article/tags/index.js";
 import { categoryPageSlug } from "../source/category-titles.js";
 import { nameKey } from "../source/from-pages.js";
+import { unfilled } from "../source/text-filler.js";
 
 import type { WikiProblem } from "./problems.js";
 
@@ -39,7 +40,7 @@ export async function checkPages(
 	options: WikiOptions,
 ): Promise<Result<WikiProblem[], WikiSourceError>> {
 	let tags = joinTags(options.tags ?? {});
-	let problems = [...addresses(pages, options), ...duplicates(pages)];
+	let problems = [...addresses(pages, options), ...duplicates(pages), ...unfilledTexts(pages)];
 
 	let links = new Map<string, Uses>();
 	let lists: { page: Page; list: ListRequest }[] = [];
@@ -152,6 +153,23 @@ function duplicates(pages: readonly Page[]): WikiProblem[] {
 					{ subject: name, pages: claiming },
 				),
 			),
+	);
+}
+
+/** The placeholders left in texts and infoboxes, each once with every page it is in. */
+function unfilledTexts(pages: readonly Page[]): WikiProblem[] {
+	let uses: Uses = new Map();
+	for (let page of pages) {
+		let rows = page.infobox?.groups.flatMap((group) => group.rows) ?? [];
+		for (let text of [page.title, page.body, ...rows.map((row) => String(row.value))]) {
+			for (let placeholder of unfilled(text)) use(uses, placeholder, page);
+		}
+	}
+	return Array.from(uses.values(), ({ name, pages: used }) =>
+		problem("unfilled-text", `Nothing answers "${name}", so readers see it as it is written`, {
+			subject: name,
+			pages: used,
+		}),
 	);
 }
 

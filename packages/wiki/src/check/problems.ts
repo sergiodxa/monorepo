@@ -10,6 +10,8 @@
 export const PROBLEM_SEVERITY = {
 	/** A page whose frontmatter, Markdown or tags keep it from being shown. */
 	"invalid-page": "error",
+	/** A placeholder nothing answered, which readers would see as it was written. */
+	"unfilled-text": "error",
 	/** An address the wiki uses for something else, so the page is never reached there. */
 	"reserved-name": "error",
 	/** A page in a language the wiki is not configured with. */
