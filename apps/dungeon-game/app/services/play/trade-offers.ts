@@ -29,7 +29,7 @@ import type {
 import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
-import { BAGS } from "~/app/services/game/balance";
+import { BAGS, CRYSTAL_PRICE } from "~/app/services/game/balance";
 import { favorToday } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
@@ -63,7 +63,9 @@ import {
 	repairItem,
 	repairPrice,
 	beltRoom,
+	pouchWorth,
 	sellCrystals,
+	sellPouch,
 	takeUsed,
 	TradeError,
 } from "~/app/services/game/trade";
@@ -124,6 +126,8 @@ export interface Deal extends Offer {
 	thanks: string;
 	/** What is asked before doing it, for what costs a lot, with its own two answers when they differ. */
 	ask?: { title: string; note: string; confirm?: string; cancel?: string };
+	/** Whether it takes the crystals of the pouch, which are the trip's and not of the progress. */
+	emptiesPouch?: boolean;
 	/** What it sounds like. */
 	sound: "coins" | "repair" | "buy";
 }
@@ -141,6 +145,8 @@ export interface Customer {
 	progress: Progress;
 	/** What anything sold or mended costs here for each coin it costs in the town; the same without it. */
 	priceRate?: number;
+	/** The crystals of the trip, where somebody besides the Guild buys them. */
+	pouch?: number;
 	look: Look;
 	/** The color being tried on the armor. */
 	color: Dye | null;
@@ -517,6 +523,35 @@ function stockOffers(customer: Customer, building: TradeId): Deal[] {
 	});
 }
 
+/** The crystals of the trip, for whoever trades below ground. */
+function pouchOffers(customer: Customer): Deal[] {
+	let { pouch = 0, t } = customer;
+	if (pouch === 0) return [];
+	let price = pouchWorth(pouch);
+	return [
+		deal(
+			customer,
+			{
+				id: "sell-pouch",
+				icon: "crystal",
+				name: t("trade.offers.sell"),
+				price,
+				earns: true,
+				note: t("trade.offers.pouchNote", { coins: pouch * CRYSTAL_PRICE }),
+				thanks: t("trade.below.sold"),
+				ask: {
+					title: t("trade.askSell"),
+					note: t("trade.offers.askPouch", { price, coins: pouch * CRYSTAL_PRICE }),
+					confirm: t("trade.sell"),
+				},
+				emptiesPouch: true,
+				sound: "coins",
+			},
+			(from) => sellPouch(from, pouch),
+		),
+	];
+}
+
 /** What a building buys from the bag. A piece is asked about first, since it does not come back. */
 function saleOffers(customer: Customer, building: TradeId): Deal[] {
 	let { priceRate, progress, t } = customer;
@@ -565,7 +600,10 @@ function marketCounters(customer: Customer, building: TradeId): Counter[] {
 		{
 			id: "sale",
 			name: t("trade.tabs.sale"),
-			offers: [...saleOffers(customer, building)],
+			offers: [
+				...(building === "shop" ? pouchOffers(customer) : []),
+				...saleOffers(customer, building),
+			],
 			empty: t(`trade.offers.${building === "smith" ? "noneSmith" : "noneShop"}`),
 		},
 	];

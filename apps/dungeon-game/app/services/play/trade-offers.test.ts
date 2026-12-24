@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Progress } from "~/app/services/game/types";
 
-import { STANDINGS } from "~/app/services/game/balance";
+import { CRYSTAL_PRICE, CRYSTALS_BELOW, STANDINGS } from "~/app/services/game/balance";
 import { plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
@@ -279,6 +279,27 @@ describe("below ground", () => {
 			}
 		},
 	);
+
+	test("the shop buys the crystals of the trip for less than the Guild, after a question", () => {
+		let progress = progressWith({ coins: 10 });
+		let shop = { t, seed: 7, progress, look: DEFAULT_LOOK, color: "pink", priceRate: 1.5 } as const;
+		let sellOf = (pouch?: number) =>
+			countersOf("shop", { ...shop, pouch })
+				.flatMap(({ offers }) => offers)
+				.find(({ id }) => id === "sell-pouch");
+
+		expect(sellOf()).toBeUndefined();
+		expect(sellOf(0)).toBeUndefined();
+		let offer = sellOf(40)!;
+		expect(offer).toMatchObject({
+			earns: true,
+			emptiesPouch: true,
+			price: Math.floor(40 * CRYSTAL_PRICE * CRYSTALS_BELOW),
+		});
+		expect(offer.ask?.note).toContain(String(40 * CRYSTAL_PRICE));
+		expect(isSuccess(offer.run(progress))).toBe(true);
+		expect(progress.coins).toBe(10 + offer.price!);
+	});
 
 	test("the keepers have the names of their places", () => {
 		let names = (["shop", "smith"] as const).map((id) => keeperName(t, id, 1.5));

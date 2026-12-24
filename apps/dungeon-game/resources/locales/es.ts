@@ -242,6 +242,7 @@ export default {
 			shop: "Acá abajo todo sale más caro. Bajarlo por la escalera no es gratis.",
 			smith: "Acá abajo todo sale más caro. El carbón baja por la escalera, igual que vos.",
 			sale: "Por lo tuyo pago lo mismo que en el pueblo. Tengo corazón. Chiquito.",
+			sold: "Pesan. Bien por vos, mal por mi espalda.",
 			names: { shop: "El puesto", smith: "La forja" },
 		},
 		sell: "Vender",
@@ -270,6 +271,8 @@ export default {
 		offers: {
 			sell: "Vender todos los cristales",
 			sellNote: "El precio es siempre el mismo.",
+			pouchNote: "El Gremio te pagaría {$coins} por ellos, y contarían para tu trabajo.",
+			askPouch: "Todos por {$price} monedas. El Gremio te pagaría {$coins}.",
 			all: "Arreglar todo",
 			allNote: "Todo lo que llevás vuelve a estar sin daños.",
 			repairNote: "Vuelve a estar sin daños.",

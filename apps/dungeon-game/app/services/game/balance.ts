@@ -671,6 +671,9 @@ export const SURCHARGE = {
 /** What anything sold or mended below ground costs for each coin it costs in the town. */
 export const PRICES_BELOW = 1.5;
 
+/** The share of the Guild's price that whoever trades below ground pays for crystals. */
+export const CRYSTALS_BELOW = 0.75;
+
 /**
  * The Guild's board: the days after today a job lasts, a basic one always the shortest. A
  * basic one is for this level at most, whatever the character has reached.

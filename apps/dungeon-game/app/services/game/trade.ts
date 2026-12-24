@@ -26,7 +26,16 @@ import type {
 	WeaponItem,
 } from "./types";
 
-import { ALMS, BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, POTION_SHARE, USED } from "./balance";
+import {
+	ALMS,
+	BELT,
+	CRYSTAL_PRICE,
+	CRYSTALS_BELOW,
+	ITEM_PRICES,
+	PAINT_PRICE,
+	POTION_SHARE,
+	USED,
+} from "./balance";
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
 import { fundsOf, keep } from "./economy/state";
@@ -89,6 +98,22 @@ export function sellCrystals(progress: Progress): Trade {
 	progress.crystals = 0;
 	keep(progress, account);
 	return success(coins);
+}
+
+/** The coins whoever trades below ground pays for some crystals of the pouch. */
+export function pouchWorth(crystals: number): number {
+	return Math.floor(crystals * CRYSTAL_PRICE * CRYSTALS_BELOW);
+}
+
+/**
+ * Pays for the crystals of the pouch below ground, whole even to whoever owes the Guild. The caller
+ * empties the pouch. Fails with `nothing` when there are none.
+ */
+export function sellPouch(progress: Progress, crystals: number): Trade {
+	let paid = pouchWorth(crystals);
+	if (paid === 0) return failure(new TradeError("nothing"));
+	progress.coins += paid;
+	return success(paid);
 }
 
 /** The coins to mend an item, at the rate of the place: zero for one that is whole. */

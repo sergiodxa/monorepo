@@ -300,6 +300,12 @@ export class Game {
 		return this.room.world?.kind === "city" ? "city" : "zone";
 	}
 
+	/** Leaves the pouch without crystals, once somebody bought them. */
+	emptyPouch(): void {
+		this.carried = 0;
+		this.shards = 0;
+	}
+
 	/** What anything sold or mended costs here for each coin it costs in the town: more below ground. */
 	get priceRate(): number {
 		return this.place === "floor" ? PRICES_BELOW : 1;

@@ -47,9 +47,10 @@ export class Bargain {
 		if (this.trade === null) return [];
 		let { building, color } = this.trade;
 		let { engine, playthrough, t } = this.#play;
-		let { progress, priceRate, seed } = engine;
+		let { bank, carried, progress, priceRate, seed } = engine;
+		let pouch = bank === "zone" ? carried : undefined;
 		let { look } = playthrough;
-		return countersOf(building, { t, seed, progress, look, color, priceRate });
+		return countersOf(building, { t, seed, progress, look, color, pouch, priceRate });
 	}
 
 	/** What is asked before the purchase waiting for an answer. */
@@ -148,6 +149,7 @@ export class Bargain {
 			void this.#play.update();
 			return;
 		}
+		if (deal.emptiesPouch === true) engine.emptyPouch();
 		sounds.play(deal.sound, 0.6);
 		this.trade.says = () => deal.thanks;
 		let isDressed = done.data === playthrough.look && worn === engine.progress.gear.body?.material;

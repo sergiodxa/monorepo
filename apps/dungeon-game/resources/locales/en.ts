@@ -244,6 +244,7 @@ export default {
 			shop: "Down here everything costs more. Carrying it down those stairs isn't free.",
 			smith: "Down here everything costs more. The coal comes by the stairs, like you.",
 			sale: "For what you sell I pay the same as in town. I have a heart. A small one.",
+			sold: "Heavy ones. Good for you, bad for my back.",
 			names: { shop: "The stall", smith: "The forge" },
 		},
 		sell: "Sell",
@@ -272,6 +273,8 @@ export default {
 		offers: {
 			sell: "Sell all your crystals",
 			sellNote: "The price is always the same.",
+			pouchNote: "The Guild would pay {$coins} for them, and they would count for your job.",
+			askPouch: "All of them for {$price} coins. The Guild would pay {$coins}.",
 			all: "Repair everything",
 			allNote: "Everything you wear is free of damage again.",
 			repairNote: "Free of damage again.",

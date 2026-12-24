@@ -9,6 +9,7 @@
 import type { Handle } from "remix/component";
 
 import type { Dye } from "~/app/services/game/look";
+import type { TradeId } from "~/app/services/game/types";
 import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { keeperName, standingText } from "~/app/services/play/trade-offers";
@@ -28,7 +29,12 @@ export function TradeView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let { bargain, engine, overlay, t } = play;
 		let { counters, question, trade } = bargain;
-		let { priceRate, progress } = engine;
+		let { bank, carried, priceRate, progress } = engine;
+		/** The crystals on show at a counter that buys them: those at home, or those of the pouch. */
+		function crystalsShown(building: TradeId): number | undefined {
+			if (building === "guild") return progress.crystals;
+			return building === "shop" && bank === "zone" ? carried : undefined;
+		}
 		return (
 			<>
 				{trade === null ? null : (
@@ -39,7 +45,7 @@ export function TradeView(handle: Handle<ScreenProps>) {
 						says={trade.says()}
 						standing={standingText(t, trade.building, progress)}
 						coins={progress.coins}
-						crystals={trade.building === "guild" ? progress.crystals : undefined}
+						crystals={crystalsShown(trade.building)}
 						sections={counters}
 						isTouch={overlay.shown.device === "touch"}
 						section={trade.section}
