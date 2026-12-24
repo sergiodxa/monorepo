@@ -11,6 +11,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **New**
 
+- The pause menu has **{{name menu.save}}**, which also works in the middle of a trip: see [[Saving and versions]].
 - Every [[Cities|city]] of the dungeon has a counter of [[The Guild]]: sell your crystals, hand in a job and take another without going home.
 - There is a bank in every city, and a banker in every [[Safe places|safe zone]], with the same savings as in town. The banker keeps a part of what you leave or take out, and loans cost more the more dangerous the place: see [[The bank]].
 - The stall of a safe zone buys the [[Crystals]] you carry, for {{percent fight.CRYSTALS_BELOW}} of what the Guild pays.

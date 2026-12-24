@@ -8,15 +8,23 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-El juego se guarda solo. No hay un botón para hacerlo, y se guarda una partida por vez.
+El juego se guarda solo, y además podés guardar cuando quieras desde el menú de pausa. Se guarda una partida por vez.
 
-## Cuándo se guarda
+## Guardar cuando quieras
+
+Poné pausa y elegí **{{name menu.save}}**. También sirve en medio de un viaje: cuando continuás, estás en el mismo piso y en el mismo lugar, con tus [[Heridas|heridas]] y todo lo que llevabas. Los enemigos que venciste no vuelven, y los cofres que abriste siguen abiertos.
+
+- Abajo no se puede guardar mientras un enemigo de la sala te persigue. Terminá primero la pelea.
+- Los enemigos que quedaron con vida vuelven a su lugar, sin heridas.
+- Con una sola vida, una [[Caer|caída]] borra la partida igual que siempre.
+
+## Cuándo se guarda solo
 
 En todos lados **menos adentro de la mazmorra**: cuando dormís, rezás, comprás, vendés, guardás algo en tu cofre o pasás por una puerta, y cuando volvés al pueblo de un viaje.
 
-<notice kind="warning" title="No lo cierres en un piso">
+<notice kind="warning" title="Guardá antes de cerrarlo en un piso">
 
-Mientras estás abajo no se guarda nada. Si cerrás la página o volvés al título, volvés al momento antes de bajar, sin lo que encontraste ni lo que aprendiste. Para cortar en medio de un viaje, poné pausa y dejá la página abierta, o volvé primero a casa.
+En un piso, el juego se guarda solo únicamente cuando comprás, vendés, reparás o usás un banco. Si cerrás la página o volvés al título, volvés a lo último que se guardó: durante el viaje, o antes de bajar si no guardaste ninguna vez.
 
 </notice>
 

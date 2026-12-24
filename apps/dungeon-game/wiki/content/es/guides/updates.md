@@ -11,6 +11,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 **Nuevo**
 
+- El menú de pausa tiene **{{name menu.save}}**, que también sirve en medio de un viaje: mirá [[Guardado y versiones]].
 - Cada [[Ciudades|ciudad]] de la mazmorra tiene un mostrador de [[El Gremio]]: vendé tus cristales, entregá un trabajo y tomá otro sin volver a casa.
 - Hay un banco en cada ciudad y un banquero en cada [[Lugares seguros|zona segura]], con los mismos ahorros que en el pueblo. El banquero se queda con una parte de lo que dejás o sacás, y los préstamos cuestan más cuanto más peligroso es el lugar: mirá [[El banco]].
 - El puesto de una zona segura compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga el Gremio.

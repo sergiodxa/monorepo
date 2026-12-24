@@ -60,6 +60,6 @@ Short answers. Each one links to the page with the rest.
 
 ## The game itself
 
-**Did I lose my game?** It lives in the browser where you played. If you closed the page on a floor, it goes back to before the trip: see [[Saving and versions]].
+**Did I lose my game?** It lives in the browser where you played. If you closed the page on a floor, it goes back to your last save: see [[Saving and versions]].
 
 **Why is there no sound?** Press a key or click: see [[Options]].

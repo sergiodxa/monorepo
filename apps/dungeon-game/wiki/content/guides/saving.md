@@ -8,15 +8,23 @@ aliases:
 icon: /images/items/bed.png
 ---
 
-The game saves by itself. There is no button for it, and one game is kept at a time.
+The game saves by itself, and you can save whenever you want from the pause menu. One game is kept at a time.
 
-## When it saves
+## Save it yourself
+
+Pause and choose **{{name menu.save}}**. It works in the middle of a trip too: when you continue you are on the same floor and in the same place, with your [[Wounds]] and everything you carried. The enemies you beat stay beaten, and the chests you opened stay open.
+
+- You cannot save below while an enemy in the room is after you. Finish the fight first.
+- The enemies you left alive are healed and back in their places.
+- With an only life, a [[Falling|fall]] still erases the game.
+
+## When it saves by itself
 
 Everywhere **except inside the dungeon**: when you sleep, pray, buy, sell, move something to your chest or go through a door, and when you come back to town from a trip.
 
-<notice kind="warning" title="Do not close it on a floor">
+<notice kind="warning" title="Save before you close it on a floor">
 
-While you are below, nothing is saved. If you close the page or go back to the title, you return to the moment before you went down, without what you found and learned. To stop in the middle of a trip, pause and leave the page open, or go home first.
+On a floor, the game saves by itself only when you buy, sell, repair or use a bank. If you close the page or go back to the title, you return to your last save: the last one of the trip, or the moment before you went down if there is none.
 
 </notice>
 

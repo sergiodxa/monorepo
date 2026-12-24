@@ -60,6 +60,6 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 ## El juego
 
-**¿Perdí mi partida?** Vive en el navegador donde jugaste. Si cerraste la página en un piso, vuelve a antes del viaje: mirá [[Guardado y versiones]].
+**¿Perdí mi partida?** Vive en el navegador donde jugaste. Si cerraste la página en un piso, vuelve a lo último que guardaste: mirá [[Guardado y versiones]].
 
 **¿Por qué no hay sonido?** Apretá una tecla o hacé clic: mirá [[Opciones]].
