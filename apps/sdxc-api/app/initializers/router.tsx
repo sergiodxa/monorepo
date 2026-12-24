@@ -10,6 +10,7 @@ import type { RouterContext } from "remix/router";
 
 import { assets } from "@sdxc/assets-middleware";
 import getClientIP from "@sdxc/get-client-ip/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -30,6 +31,9 @@ import { logger } from "~/app/initializers/logger";
 import { sellerConfig } from "~/app/initializers/x402";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import routes from "~/routes/web";
+
+/** Room for a book of a dozen full-length chapters, the largest input an operation takes. */
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -53,6 +57,11 @@ export function createWebRouter() {
 			log(logger),
 			trace(),
 			getClientIP(),
+			/** Ahead of the payment, so a request declared too large is never charged. */
+			bodyLimit({
+				maxBytes: MAX_BODY_BYTES,
+				refuse: () => Response.json({ error: "too_large" }, { status: 413 }),
+			}),
 			x402(sellerConfig()),
 			csp({
 				policy: ({ nonce }) => remixCsp(CONTENT_SECURITY_POLICY, nonce),

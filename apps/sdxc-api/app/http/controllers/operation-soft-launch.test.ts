@@ -48,4 +48,17 @@ describe("POST /v1/* soft-launch (payments disabled)", () => {
 		expect(body.payment).toBeNull();
 		expect(body.result.satisfies).toBe(true);
 	});
+
+	test("refuses a body over the limit as JSON", async () => {
+		let response = await router.fetch(
+			new Request("https://api.sdxc.dev/v1/semver.satisfies", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ version: "1".repeat(8 * 1024 * 1024) }),
+			}),
+		);
+
+		expect(response.status).toBe(413);
+		expect(await response.json()).toEqual({ error: "too_large" });
+	});
 });
