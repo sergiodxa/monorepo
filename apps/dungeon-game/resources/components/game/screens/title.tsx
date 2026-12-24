@@ -32,7 +32,7 @@ export function TitleView(handle: Handle<ScreenProps>) {
 				<TitleScreen
 					id={id}
 					t={t}
-					look={playthrough.look}
+					figure={playthrough.pictures?.walk.up[0] ?? null}
 					hasSave={playthrough.hasSave}
 					optionsId={OPTIONS_ID}
 					eraseId={ERASE_ID}

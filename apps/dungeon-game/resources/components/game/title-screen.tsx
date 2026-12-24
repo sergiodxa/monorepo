@@ -12,15 +12,15 @@ import type { Handle, RemixNode } from "remix/component";
 import { isFailure, unwrap, wrap } from "@sdxc/result";
 import { css, on, ref } from "remix/component";
 
-import type { Look } from "~/app/services/game/look";
 import type { Picture } from "~/resources/art/sprite";
 import type { Margins, Pixels } from "~/resources/art/title";
 
 import { SCREEN } from "~/app/services/game/floor";
+import { DEFAULT_LOOK } from "~/app/services/game/look";
 import { SAFE } from "~/app/services/play/page";
 import { heroFrames, heroPalette } from "~/resources/art/hero";
 import { CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3 } from "~/resources/art/item";
-import { DETAIL, drawGrid, place, sizeOf, toPicture } from "~/resources/art/sprite";
+import { DETAIL, drawGrid, enlarge, place, sizeOf, toPicture } from "~/resources/art/sprite";
 import { drawLogo, drawNight, findSparkles, TITLE_SPOTS } from "~/resources/art/title";
 
 import { Choice, Menu } from "./menu";
@@ -31,7 +31,8 @@ import { px } from "./pixel-icon";
 /** Everything the screen is drawn with. */
 interface TitlePictures {
 	logo: Picture;
-	hero: Picture;
+	/** Whoever has not begun to play yet, from behind. */
+	newcomer: Picture;
 	fires: Picture[];
 }
 
@@ -46,19 +47,19 @@ const SPARKLES = [
 	[14, 72],
 ] as const;
 
-/** Renders the screen's drawings, with the character as the saved game knows it. */
-async function createTitlePictures(look: Look): Promise<TitlePictures> {
-	let outfit = { head: null, body: "leather", feet: "leather" } as const;
-	let back = heroFrames(look, outfit).walk.up[0]!;
+/** Renders the screen's drawings, with a new character for whoever has no saved game. */
+async function createTitlePictures(): Promise<TitlePictures> {
+	let outfit = { head: null, body: "leather", feet: null } as const;
+	let back = heroFrames(DEFAULT_LOOK, outfit).walk.up[0]!;
 	let fires = [CAMPFIRE_1, CAMPFIRE_2, CAMPFIRE_3];
-	let [logo, hero, ...flames] = await Promise.all([
+	let [logo, newcomer, ...flames] = await Promise.all([
 		toPicture(drawLogo()),
-		drawGrid(back, heroPalette(look, outfit)),
+		drawGrid(enlarge(back), heroPalette(DEFAULT_LOOK, outfit)),
 		...fires.map(({ grid, palette }) => drawGrid(grid, palette)),
 	]);
 	return {
 		logo: unwrap(logo),
-		hero: unwrap(hero),
+		newcomer: unwrap(newcomer),
 		fires: flames.map((flame) => unwrap(flame)),
 	};
 }
@@ -104,6 +105,7 @@ function paint(
 	context: CanvasRenderingContext2D,
 	pictures: TitlePictures,
 	{ margins, night, sparkles }: Country,
+	figure: Picture | null,
 	time: number,
 ): void {
 	let { entrance, fires, hero } = TITLE_SPOTS;
@@ -147,9 +149,11 @@ function paint(
 		let { height, width } = sizeOf(flame);
 		place(context, flame, x - width / 2, y - height);
 	}
-	context.fillStyle = "#0a121c80";
-	context.fillRect(hero.x - 6, hero.y - 2, 12, 3);
-	context.drawImage(pictures.hero, hero.x - 8, hero.y - 24);
+	if (figure !== null) {
+		context.fillStyle = "#0a121c80";
+		context.fillRect(hero.x - 6, hero.y - 2, 12, 3);
+		place(context, figure, hero.x - 8, hero.y - 24);
+	}
 	context.drawImage(pictures.logo, 0, 0);
 }
 
@@ -209,8 +213,8 @@ namespace TitleScreen {
 	export interface Props {
 		id: string;
 		t: I18n["t"];
-		/** The look of the saved game's character, or of a new one. */
-		look: Look;
+		/** The saved game's character from behind, with what it wears, or null until it is drawn. */
+		figure: Picture | null;
 		/** Whether there is a game to continue. */
 		hasSave: boolean;
 		/** The id of the options, which open over this screen. */
@@ -230,12 +234,15 @@ namespace TitleScreen {
 export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 	let pictures: TitlePictures | null = null;
 	let country: Country | null = null;
+	let figure: Picture | null = null;
+	let still: HTMLCanvasElement | null = null;
 
 	/** Draws the screen as it is now, once its pictures are ready and its size is known. */
 	function draw(canvas: HTMLCanvasElement, time: number): void {
 		let context = canvas.getContext("2d");
 		if (context !== null && pictures !== null && country !== null) {
-			paint(context, pictures, country, time);
+			let { figure: saved, hasSave } = handle.props;
+			paint(context, pictures, country, saved ?? (hasSave ? null : pictures.newcomer), time);
 		}
 	}
 
@@ -247,7 +254,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 	/** Keeps the drawing moving while the screen is open. */
 	async function animate(canvas: HTMLCanvasElement): Promise<void> {
 		let { signal } = handle;
-		let created = await wrap(() => createTitlePictures(handle.props.look));
+		let created = await wrap(() => createTitlePictures());
 		if (isFailure(created) || signal.aborted) return;
 		pictures = created.data;
 		let screen = canvas.closest("dialog");
@@ -256,6 +263,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 			if (screen?.open === true) draw(canvas, now / 1000);
 			if (!isCalm()) requestAnimationFrame(loop);
 		};
+		still = canvas;
 		if (isCalm()) draw(canvas, 0);
 		else requestAnimationFrame(loop);
 	}
@@ -300,7 +308,14 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 		draw(canvas, isCalm() ? 0 : performance.now() / 1000);
 	}
 
+	/** Draws a still screen again when its character changes. */
+	function refresh(): void {
+		if (still !== null && isCalm()) draw(still, 0);
+	}
+
 	return () => {
+		if (figure !== handle.props.figure) handle.queueTask(refresh);
+		figure = handle.props.figure;
 		let { eraseId, hasSave, id, isTouch, muted, optionsId, silent, t } = handle.props;
 		let choices = (
 			<Menu>
