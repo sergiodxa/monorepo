@@ -240,6 +240,15 @@ async function follows(feedId: string, subject: string): Promise<boolean> {
 }
 
 describe("an account-purged notice", () => {
+	test("is refused past the size any notice has", async () => {
+		let declared = new Request(ENDPOINT, {
+			method: "POST",
+			headers: { "Content-Type": "application/secevent+jwt", "Content-Length": "16385" },
+			body: "a",
+		});
+		expect((await router.fetch(declared)).status).toBe(413);
+	});
+
 	/** First in the file, since the provider's keys stay cached from the first time they load. */
 	test("is asked for again while the provider's keys cannot be read", async () => {
 		server.use(

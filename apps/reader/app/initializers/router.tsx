@@ -12,6 +12,7 @@ import type { RouterContext } from "remix/router";
 import featureFlags from "@sdxc/flags/middleware/router";
 import { Honeypot } from "@sdxc/honeypot";
 import { honeypot } from "@sdxc/honeypot/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -29,6 +30,7 @@ import { csp } from "remix/middleware/csp";
 import { formData } from "remix/middleware/form-data";
 import { methodOverride } from "remix/middleware/method-override";
 import { render } from "remix/middleware/render";
+import { createMatcher } from "remix/route-pattern/match";
 import { createRouter } from "remix/router";
 
 import defaultHandler from "~/app/http/controllers/default-handler";
@@ -65,6 +67,9 @@ const PUBLIC_PAGE_GUARDS = [publicPageCache()];
  */
 const WEBSUB_CALLBACK = "/websub/{feedId}/{token}";
 
+/** Tells a hub's delivery apart from every other request. */
+const HUB_CALLBACK = createMatcher(routes.websub.action.pattern);
+
 /**
  * The agent endpoint, in the pattern language `cop()` matches bypasses by. It states its
  * own provenance instead of a browser's: every call carries a bearer token this
@@ -80,6 +85,15 @@ const LOGOUT_NOTICE = "/webhooks/auth/logout";
 
 /** Where the identity provider announces a deleted account, signed the way a logout notice is. */
 const SECURITY_EVENTS = "/.well-known/security-events";
+
+/**
+ * Twice the subscription list an import accepts, so a file slightly over reaches the settings page
+ * and is refused there by name.
+ */
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
+
+/** Enough for any signed notice, which names one person and one event. */
+const MAX_NOTICE_BYTES = 16 * 1024;
 
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -130,6 +144,11 @@ export function createWebRouter(options: WebRouterOptions) {
 				locales: SUPPORTED_LANGUAGES,
 				enabled: import.meta.env.DEV,
 				stylesheets: () => assetResolver.getStylesheets("resources/layouts/document.tsx"),
+			}),
+			/** The hub callback reads within a limit of its own and answers every delivery alike. */
+			bodyLimit({
+				maxBytes: (ctx) =>
+					HUB_CALLBACK.match(ctx.url) ? Number.POSITIVE_INFINITY : MAX_BODY_BYTES,
 			}),
 			formData(),
 			methodOverride(),
@@ -215,7 +234,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	);
 	router.map(
 		routes.securityEvents,
-		lazy(() => import("~/app/http/controllers/security-events")),
+		lazy(
+			() => import("~/app/http/controllers/security-events"),
+			[bodyLimit({ maxBytes: MAX_NOTICE_BYTES })],
+		),
 	);
 	router.map(
 		routes.logout,
