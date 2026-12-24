@@ -1,0 +1,29 @@
+---
+title: Outbreaks
+aliases:
+  - Outbreak
+  - Rare enemies
+icon: /images/items/crystal.png
+---
+
+From day {{economy.STIRRINGS.first}} on, things start to move in the dungeon, always near the deepest floor you have reached.
+
+## Outbreaks
+
+A whole floor fills with a single kind of enemy, in larger groups than usual, up to {{economy.OUTBREAK_GROUP.most}} in a room.
+
+- It lasts at least {{economy.STIRRINGS.least}} days, and then it can end any morning.
+- [[The Guild]] posts a job against it: beat {{economy.CONTAINMENT.count}} or more within {{economy.CONTAINMENT.days}} days. If you take it, the outbreak waits for you until the last day.
+- If you clear the whole floor, it is over.
+
+Since you know who is waiting, prepare for that enemy alone: read its page and take the weapon it hates. It is also the best way to gather one kind of part: see [[Monster parts]].
+
+## Enemies of another color
+
+Now and then somebody sees a rare enemy on a floor. It always leaves a part and a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
+
+## Who tells you
+
+- The board of the Guild.
+- The adventurers of the town, each about floors of their own: see [[People of the town]].
+- Letters, if you have a good [[Reputation]].

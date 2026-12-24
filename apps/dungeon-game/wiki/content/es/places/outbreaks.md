@@ -1,0 +1,29 @@
+---
+title: Brotes
+aliases:
+  - Brote
+  - Enemigos raros
+icon: /images/items/crystal.png
+---
+
+Desde el día {{economy.STIRRINGS.first}} empiezan a moverse cosas en la mazmorra, siempre cerca del piso más profundo al que llegaste.
+
+## Brotes
+
+Un piso entero se llena de un solo tipo de enemigo, en grupos más grandes que lo normal, de hasta {{economy.OUTBREAK_GROUP.most}} en una sala.
+
+- Dura al menos {{economy.STIRRINGS.least}} días, y después puede terminar cualquier mañana.
+- [[El Gremio]] publica un trabajo en su contra: vencer {{economy.CONTAINMENT.count}} o más en {{economy.CONTAINMENT.days}} días. Si lo aceptás, el brote te espera hasta el último día.
+- Si limpiás todo el piso, se termina.
+
+Como ya sabés quién te espera, preparate solo para ese enemigo: leé su página y llevá el arma que peor le cae. También es la mejor manera de juntar un tipo de parte: mirá [[Partes de monstruo]].
+
+## Enemigos de otro color
+
+Cada tanto alguien ve un enemigo raro en un piso. Siempre deja una parte y un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
+
+## Quién te avisa
+
+- El tablón del Gremio.
+- Los aventureros del pueblo, cada uno de sus propios pisos: mirá [[La gente del pueblo]].
+- Las cartas, si tenés una buena [[Reputación|reputación]].
