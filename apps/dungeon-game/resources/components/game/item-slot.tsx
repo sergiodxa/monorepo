@@ -18,7 +18,7 @@ import type { ItemSheet } from "~/app/services/play/item-words";
 import { isWorn } from "~/app/services/game/gear";
 import { isEquipment } from "~/app/services/game/items";
 import { OFFER_INTENT } from "~/app/services/play/focus";
-import { noteOf, sheetOf } from "~/app/services/play/item-words";
+import { handLine, noteOf, sheetOf } from "~/app/services/play/item-words";
 import { iconFor } from "~/app/services/play/items";
 import { NARROW } from "~/app/services/play/page";
 import { FRAME, RARITY_COLORS, RARITY_FRAMES } from "~/resources/art/loot-icons";
@@ -60,7 +60,7 @@ namespace ItemDetails {
 export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 	return () => {
 		let { sheet, t } = handle.props;
-		let { better, condition, facts, name, properties, rarity, worse } = sheet;
+		let { better, condition, facts, hands, name, properties, rarity, worse } = sheet;
 		return (
 			<span mix={css({ display: "grid", justifyItems: "start" })}>
 				<span mix={css({ display: "flex", flexWrap: "wrap", columnGap: px(6) })}>
@@ -73,6 +73,9 @@ export function ItemDetails(handle: Handle<ItemDetails.Props>) {
 				<span mix={css({ color: INK.quiet })}>{`${facts} ${properties}`.trim()}</span>
 				<span mix={css({ color: INK.rise })}>{better}</span>
 				<span mix={css({ color: "#ffa878" })}>{worse}</span>
+				{hands.map((one) => (
+					<span key={one.hand}>{handLine(t, one)}</span>
+				))}
 			</span>
 		);
 	};
@@ -166,7 +169,7 @@ export function ItemSlot(handle: Handle<ItemSlot.Props>) {
 		return (
 			<Slot
 				id={item.id}
-				label={`${sheet.name}. ${noteOf(sheet)}`}
+				label={`${sheet.name}. ${noteOf(t, sheet)}`}
 				autofocus={autofocus}
 				foot={<ItemDetails t={t} sheet={isUnique ? { ...sheet, properties: "" } : sheet} />}
 			>

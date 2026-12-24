@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Controls, Vector } from "~/app/services/game/types";
+import type { Controls, Hand, Vector } from "~/app/services/game/types";
 
 import { TouchPad } from "./touch";
 
@@ -15,7 +15,7 @@ import { TouchPad } from "./touch";
 export type Device = "keyboard" | "gamepad" | "touch";
 
 /** The buttons of the game, besides moving. */
-type Button = "attack" | "block" | "dodge" | "run" | "item" | "swap";
+type Button = "right" | "left" | "dodge" | "run" | "item" | "swap";
 
 /** One value for each place a spell can take, from the first to the last. */
 type BySlot<Value> = readonly [first: Value, second: Value, third: Value];
@@ -25,8 +25,8 @@ type BySlot<Value> = readonly [first: Value, second: Value, third: Value];
  * moves with the arrows and the left one rests on A, S, D and F, with G beside F.
  */
 const KEYS: Readonly<Record<Button, ReadonlyArray<string>>> = {
-	attack: ["KeyS"],
-	block: ["KeyA"],
+	right: ["KeyS"],
+	left: ["KeyA"],
 	dodge: ["KeyD"],
 	run: ["ShiftLeft", "ShiftRight"],
 	item: ["KeyF"],
@@ -78,8 +78,8 @@ export const PAD = {
  * and the next one are the same, and either arrow changes to it.
  */
 const PAD_BUTTONS: Readonly<Record<Button, ReadonlyArray<number>>> = {
-	attack: [PAD.r1],
-	block: [PAD.l1],
+	right: [PAD.r1],
+	left: [PAD.l1],
 	dodge: [PAD.cross],
 	run: [PAD.l2],
 	item: [PAD.r2],
@@ -88,6 +88,12 @@ const PAD_BUTTONS: Readonly<Record<Button, ReadonlyArray<number>>> = {
 
 /** The button of each spell, in the order the thumb finds them on the controller. */
 const SPELL_BUTTONS: BySlot<number> = [PAD.square, PAD.triangle, PAD.circle];
+
+/** The button of each hand, which in the menus of items holds one in that hand. */
+export const HAND_BUTTONS = {
+	left: { key: "KeyA", pad: PAD.l1 },
+	right: { key: "KeyS", pad: PAD.r1 },
+} as const satisfies Record<Hand, { key: string; pad: number }>;
 
 /** How far a stick has to lean to count. */
 const DEAD_ZONE = 0.28;
@@ -115,8 +121,8 @@ export function readKeys(held: ReadonlySet<string>): Controls {
 			Number(any(MOVES.right)) - Number(any(MOVES.left)),
 			Number(any(MOVES.down)) - Number(any(MOVES.up)),
 		),
-		attack: any(KEYS.attack),
-		block: any(KEYS.block),
+		right: any(KEYS.right),
+		left: any(KEYS.left),
 		dodge: any(KEYS.dodge),
 		run: any(KEYS.run),
 		item: any(KEYS.item),
@@ -142,8 +148,8 @@ export function readPad(pad: PadState): Controls {
 		buttons.some((button) => pad.buttons[button]?.pressed === true);
 	return {
 		move: readStick(pad, 0, 1),
-		attack: any(PAD_BUTTONS.attack),
-		block: any(PAD_BUTTONS.block),
+		right: any(PAD_BUTTONS.right),
+		left: any(PAD_BUTTONS.left),
 		dodge: any(PAD_BUTTONS.dodge),
 		run: any(PAD_BUTTONS.run),
 		item: any(PAD_BUTTONS.item),
@@ -164,8 +170,8 @@ function join(a: Controls, b: Controls): Controls {
 	let [one, other] = [a.aim ?? STILL, b.aim ?? STILL];
 	return {
 		move: limit(a.move.x + b.move.x, a.move.y + b.move.y),
-		attack: a.attack || b.attack,
-		block: a.block || b.block,
+		right: a.right || b.right,
+		left: a.left || b.left,
 		dodge: a.dodge || b.dodge,
 		run: a.run || b.run,
 		item: a.item || b.item,

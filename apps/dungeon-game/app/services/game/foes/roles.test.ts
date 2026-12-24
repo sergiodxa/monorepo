@@ -340,7 +340,7 @@ describe("a fallen adventurer", () => {
 	test("covers itself or rolls when a sword comes at it", () => {
 		let game = createFight([{ species: "fallen", at: { x: 160, y: 140 } }], { awake: true });
 		let foe = firstFoe(game);
-		run(game, 0.1, { controls: { attack: true } });
+		run(game, 0.1, { controls: { right: true } });
 
 		expect(mindOf(foe).guarding || isDodging(foe)).toBe(true);
 	});

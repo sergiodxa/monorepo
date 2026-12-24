@@ -9,6 +9,8 @@
 
 import type { Handle, RemixNode } from "remix/component";
 
+import type { Hand } from "~/app/services/game/types";
+
 import type { Play } from "./play";
 import type { TouchTarget } from "./touch";
 
@@ -53,6 +55,8 @@ export interface Screen {
 	intents?: Readonly<Record<string, (play: Play, button: HTMLButtonElement) => void>>;
 	/** Takes the offer with an id, which on a touch screen has been read first. */
 	offer?(play: Play, id: string): void;
+	/** Takes the offer under the pointer with the button of a hand, which holds it there at once. */
+	hold?(play: Play, id: string, hand: Hand): void;
 	/** Answers a change of one of its fields. */
 	change?(play: Play, field: HTMLInputElement): void;
 	/** Whether there is nothing behind it to go back to. */

@@ -17,6 +17,8 @@ import type {
 	GameEvent,
 	GodId,
 	Item,
+	Gear,
+	Hand,
 	Side,
 	Slot,
 	TradeId,
@@ -24,19 +26,20 @@ import type {
 	WeaponKind,
 } from "../services/game/types";
 
-import { BELT, CRYSTAL_VALUES, GEAR_PRICES } from "../services/game/balance";
+import { BELT, CRYSTAL_VALUES, GEAR_PRICES, WEAPONS } from "../services/game/balance";
 import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
-import { MATERIALS, plainWeapon, SLOT_OF } from "../services/game/gear";
+import { MATERIALS, otherHand, plainShield, plainWeapon, weaponsOf } from "../services/game/gear";
 import { levelOf } from "../services/game/growth/layers";
 import { missionStatus } from "../services/game/growth/missions";
 import { gateAt } from "../services/game/growth/prayer";
 import { equip, roomIn } from "../services/game/inventory";
 import {
+	HANDS,
 	isDurable,
 	isEquipment,
-	isTwoHanded,
+	needsHand,
 	powerOf,
 	protectionOfItem,
 } from "../services/game/items";
@@ -70,6 +73,22 @@ export interface Person {
 	skill: SkillName;
 	weapon: WeaponKind;
 	god: GodId;
+	/** What goes in the other hand, a shield unless told another; null, or a two-handed weapon, for nothing. */
+	other?: WeaponKind | "shield" | null;
+	/** Whether the weapon goes in the left hand, and the rest in the right one. */
+	isSwapped?: boolean;
+}
+
+/** What a player holds the first day, whole and of the first material. */
+function firstHands({ isSwapped, other = "shield", weapon }: Person): Pick<Gear, Hand> {
+	let own = plainWeapon("first", materialOf(weapon), weapon);
+	if (WEAPONS[weapon].hands === 2) return { right: own, left: null };
+	if (other === null) return isSwapped ? { right: null, left: own } : { right: own, left: null };
+	let beside =
+		other === "shield"
+			? plainShield("beside", "wood")
+			: plainWeapon("beside", materialOf(other), other);
+	return isSwapped ? { right: beside, left: own } : { right: own, left: beside };
 }
 
 /** What happened on one floor during a trip. */
@@ -189,8 +208,7 @@ export class Traveler extends Player {
 	/** Opens a new playthrough in the church, chooses the god there and takes the weapon in hand. */
 	constructor(person: Person, seed: number) {
 		let progress = newProgress();
-		progress.gear.main = plainWeapon("first", materialOf(person.weapon), person.weapon);
-		if (isTwoHanded(progress.gear.main)) progress.gear.off = null;
+		progress.gear = { ...progress.gear, ...firstHands(person) };
 		super(new Game(seed, progress, { from: "church" }), person.skill, seed);
 		this.person = person;
 		this.onEvent = (event) => this.#note(event);
@@ -237,7 +255,7 @@ export class Traveler extends Player {
 			bosses: progress.world.bosses.map(({ floor }) => floor),
 			losses: growth.mission.tries,
 			broken: this.#broken,
-			weapon: progress.gear.main === null ? "fists" : progress.gear.main.weapon,
+			weapon: weaponsOf(progress.gear)[0]?.weapon ?? "fists",
 			stuck: this.#stuck,
 		};
 	}
@@ -515,13 +533,15 @@ export class Traveler extends Player {
 		return gateAt(floor + 1, progress.growth, progress.deepest) !== null;
 	}
 
-	/** The condition of the weapon and the armor as the trip began. */
-	#worst = { main: 1, body: 1 };
+	/** The condition of the weapons and the armor as the trip began. */
+	#worst = { weapon: 1, body: 1 };
 
-	/** The condition of the weapon and the armor; zero for a missing one. */
-	#conditions(): { main: number; body: number } {
-		let { body, main } = this.game.progress.gear;
-		return { main: main?.condition ?? 0, body: body?.condition ?? 0 };
+	/** The condition of the most worn weapon and of the armor; zero for what is missing. */
+	#conditions(): { weapon: number; body: number } {
+		let { gear } = this.game.progress;
+		let conditions = weaponsOf(gear).map(({ condition }) => condition);
+		let weapon = conditions.length === 0 ? 0 : Math.min(...conditions);
+		return { weapon, body: gear.body?.condition ?? 0 };
 	}
 
 	/** Makes everything worn whole again. */
@@ -537,9 +557,9 @@ export class Traveler extends Player {
 		let { patience, thrift } = this.skill;
 		if (hero.potions === 0 && hero.wounds >= patience) return true;
 		if (roomIn(progress, "bag") === 0) return true;
-		let { body, main } = this.#conditions();
+		let { body, weapon } = this.#conditions();
 		return (
-			main < Math.min(thrift, this.#worst.main - 0.15) ||
+			weapon < Math.min(thrift, this.#worst.weapon - 0.15) ||
 			body < Math.min(thrift, this.#worst.body - 0.15)
 		);
 	}
@@ -690,8 +710,8 @@ export class Traveler extends Player {
 		let shelter = this.#service("shelter");
 		if (shelter !== undefined && game.hero.wounds > 0 && !this.#use(shelter)) return false;
 		let smith = this.#service("repairer");
-		let { body, main } = this.#conditions();
-		if (smith !== undefined && Math.min(body, main) < 0.5 && progress.coins > 0) {
+		let { body, weapon } = this.#conditions();
+		if (smith !== undefined && Math.min(body, weapon) < 0.5 && progress.coins > 0) {
 			if (!this.#use(smith)) return false;
 			this.#mend();
 			game.closeTrade();
@@ -739,15 +759,31 @@ export class Traveler extends Player {
 			let slot = this.#slotFor(item);
 			if (slot === null || !isEquipment(item)) continue;
 			if (this.#worth(item) > this.#worth(progress.gear[slot])) {
-				equip(progress, item.id, { isCalm, slot });
+				equip(progress, item.id, needsHand(item) ? { isCalm, hand: slot as Hand } : { isCalm });
 			}
 		}
 	}
 
+	/** What the player means to hold in each hand. */
+	get #plan(): Record<Hand, WeaponKind | "shield" | null> {
+		let { isSwapped, other = "shield", weapon } = this.person;
+		let beside = WEAPONS[weapon].hands === 2 ? null : other;
+		return isSwapped ? { right: beside, left: weapon } : { right: weapon, left: beside };
+	}
+
+	/** The hand of the weapon the player is known for. */
+	get #own(): Hand {
+		return this.person.isSwapped ? "left" : "right";
+	}
+
 	/** Where the player would wear an item, or null for one that only makes coins. */
 	#slotFor(item: Item): Slot | null {
-		if (item.type === "weapon") return item.weapon === this.person.weapon ? "main" : null;
-		if (item.type === "shield") return isTwoHanded(this.game.progress.gear.main) ? null : "off";
+		if (item.type === "weapon" || item.type === "shield") {
+			let kind = item.type === "weapon" ? item.weapon : "shield";
+			let hands = HANDS.filter((hand) => this.#plan[hand] === kind);
+			let { gear } = this.game.progress;
+			return hands.sort((a, b) => this.#worth(gear[a]) - this.#worth(gear[b]))[0] ?? null;
+		}
 		if (item.type === "armor") return item.slot;
 		return item.type === "accessory" ? "accessory" : null;
 	}
@@ -759,7 +795,9 @@ export class Traveler extends Player {
 		if (!isDurable(item)) return properties;
 		if (item.condition < 0.3) return 0.01;
 		if (item.type === "weapon") {
-			return (item.weapon === this.person.weapon ? 1 : 0.2) * powerOf(item) * properties;
+			return (
+				(Object.values(this.#plan).includes(item.weapon) ? 1 : 0.2) * powerOf(item) * properties
+			);
 		}
 		if (item.type === "armor") return protectionOfItem(item) * properties;
 		return (1 + MATERIALS.shield.indexOf(item.material as "wood")) * properties;
@@ -817,7 +855,11 @@ export class Traveler extends Player {
 		let { progress, seed } = this.game;
 		this.#dress();
 		this.#sellAll("smith");
-		for (let kind of ["sword", "armor", "shield"] as const) takeUsed(progress, kind);
+		takeUsed(progress, "sword", this.#own);
+		takeUsed(progress, "armor");
+		if (Object.values(this.#plan).includes("shield")) {
+			takeUsed(progress, "shield", otherHand(this.#own));
+		}
 		this.#mend();
 		this.#restock();
 		for (let { item, price } of stockToday(seed, progress, "smith")) {
@@ -833,7 +875,7 @@ export class Traveler extends Player {
 	#mend(): void {
 		let { progress } = this.game;
 		if (this.#pay("repairs", repair(progress, "all", this.game.repairRate))) return;
-		for (let slot of ["main", "body", "off"] as const) {
+		for (let slot of [this.#own, "body", otherHand(this.#own)] as const) {
 			this.#pay("repairs", repair(progress, slot, this.game.repairRate));
 		}
 	}
@@ -852,15 +894,16 @@ export class Traveler extends Player {
 		let isLong = this.person.weapon === "long-sword";
 		let kinds = isLong ? (["armor", "sword", "shield"] as const) : (["armor", "shield"] as const);
 		for (let kind of kinds) {
-			let worn = progress.gear[SLOT_OF[kind]];
+			let hand = kind === "shield" ? otherHand(this.#own) : this.#own;
+			let worn = progress.gear[kind === "armor" ? "body" : hand];
 			if (kind === "shield" && worn?.type !== "shield") continue;
 			let materials = Object.keys(GEAR_PRICES[kind]) as (keyof typeof GEAR_PRICES.sword)[];
 			let material = isDurable(worn!) ? (worn.material as (typeof materials)[number]) : "iron";
 			let next = materials[materials.indexOf(material) + 1];
-			if (next === undefined || progress.coins < gearPrice(progress, kind, next) * SAVINGS) {
+			if (next === undefined || progress.coins < gearPrice(progress, kind, next, hand) * SAVINGS) {
 				continue;
 			}
-			this.#pay("gear", buyGear(progress, kind, next));
+			this.#pay("gear", buyGear(progress, kind, next, hand));
 		}
 	}
 

@@ -50,7 +50,7 @@ function piece(id: string, rarity: string) {
 
 /** What a character wears, with only the pieces given. */
 function gearWith(pieces: Partial<Record<keyof Gear, unknown>>): Gear {
-	let bare = { main: null, off: null, head: null, body: null, feet: null, accessory: null };
+	let bare = { right: null, left: null, head: null, body: null, feet: null, accessory: null };
 	return { ...bare, ...pieces } as Gear;
 }
 
@@ -63,7 +63,7 @@ function pageOf(world: WorldProgress) {
 		room,
 		rooms: [{}, {}, room],
 		hero: { x: 120, y: 90, action: { kind: "fallen", time: 0 } },
-		progress: { world, day: 12, god: "tyr", gear: gearWith({ off: piece("made-1", "rare") }) },
+		progress: { world, day: 12, god: "tyr", gear: gearWith({ left: piece("made-1", "rare") }) },
 	} as unknown as Game;
 	let erase = vi.fn();
 	let play = { engine, playthrough: { erase, hasSave: true }, update: vi.fn() };
@@ -191,7 +191,7 @@ describe("the graveyard", () => {
 		let [plain, rare] = [piece("a", "common"), piece("b", "rare")];
 
 		expect(keepsakeOf(gearWith({}))).toBeNull();
-		expect(keepsakeOf(gearWith({ main: plain, feet: rare }))).toBe(rare);
-		expect(keepsakeOf(gearWith({ main: plain, off: piece("c", "common") }))).toBe(plain);
+		expect(keepsakeOf(gearWith({ right: plain, feet: rare }))).toBe(rare);
+		expect(keepsakeOf(gearWith({ right: plain, left: piece("c", "common") }))).toBe(plain);
 	});
 });

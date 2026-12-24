@@ -26,7 +26,7 @@ function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEve
 }
 
 /** Presses a button and lets go of it. */
-function press(game: Game, button: "attack" | "dodge" | "item", after = 0): GameEvent["kind"][] {
+function press(game: Game, button: "right" | "dodge" | "item", after = 0): GameEvent["kind"][] {
 	return [...hold(game, { [button]: true }, 0.03), ...hold(game, {}, after + FIXED_STEP)];
 }
 
@@ -85,9 +85,9 @@ describe("the sword", () => {
 		let game = descend([foe]);
 		game.hero.facing = "right";
 
-		expect(press(game, "attack", 0.15)).toContain("stopped");
-		expect(press(game, "attack", 0.15)).toContain("stopped");
-		expect(press(game, "attack", 1)).toContain("fell");
+		expect(press(game, "right", 0.15)).toContain("stopped");
+		expect(press(game, "right", 0.15)).toContain("stopped");
+		expect(press(game, "right", 1)).toContain("fell");
 		expect(game.carried).toBe(1);
 		expect(game.progress.pending.strength).toBeGreaterThan(0);
 	});
@@ -109,7 +109,7 @@ describe("the sword", () => {
 		for (let foe of [left, right]) foe.action = { kind: "rest", time: 0, length: 9 };
 		let game = descend([left, right]);
 		game.hero.facing = "up";
-		hold(game, { attack: true }, 1);
+		hold(game, { right: true }, 1);
 		let events = hold(game, {}, 0.5);
 
 		expect(events).toContain("spin");
@@ -121,7 +121,7 @@ describe("the sword", () => {
 		game.hero.stamina = STAMINA_COST.swing - 5;
 		game.hero.breath = 9;
 
-		expect(press(game, "attack", 0.1)).toEqual(["tired"]);
+		expect(press(game, "right", 0.1)).toEqual(["tired"]);
 	});
 });
 
@@ -140,7 +140,7 @@ describe("defending", () => {
 	test("backing away with the shield up keeps facing the foe", () => {
 		let game = descend();
 		game.hero.facing = "up";
-		hold(game, { block: true, move: { x: 0, y: 1 } }, 0.4);
+		hold(game, { left: true, move: { x: 0, y: 1 } }, 0.4);
 
 		expect(game.hero.facing).toBe("up");
 		expect(game.hero.y).toBeGreaterThan(125);
@@ -250,7 +250,7 @@ function play(game: Game, time: number): Controls {
 	}
 	let way = directionTo(hero, target);
 	let near = Math.hypot(target.x - hero.x, target.y - hero.y) < 24;
-	return { ...NO_CONTROLS, move: way, attack: near && tap };
+	return { ...NO_CONTROLS, move: way, right: near && tap };
 }
 
 test("a careful player wins most fights, and one who only stands there falls", () => {

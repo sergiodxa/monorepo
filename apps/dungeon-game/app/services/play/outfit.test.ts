@@ -12,7 +12,7 @@ import { plainArmor, plainWeapon } from "~/app/services/game/gear";
 
 import { metalOf, outfitOf } from "./outfit";
 
-const BARE = { ...newProgress().gear, head: null, body: null, feet: null, main: null, off: null };
+const BARE = { ...newProgress().gear, head: null, body: null, feet: null, right: null, left: null };
 
 describe(outfitOf, () => {
 	it("leaves every slot without a piece bare", () => {
@@ -36,8 +36,8 @@ describe(outfitOf, () => {
 
 	it("covers the hands with a cestus and with no other weapon", () => {
 		let cestus = plainWeapon("cestus", "leather", "cestus");
-		expect(outfitOf({ ...BARE, main: cestus }).hands).toBe("leather");
-		expect(outfitOf({ ...BARE, main: plainWeapon("sword", "iron", "dagger") }).hands).toBeNull();
+		expect(outfitOf({ ...BARE, right: cestus }).hands).toBe("leather");
+		expect(outfitOf({ ...BARE, right: plainWeapon("sword", "iron", "dagger") }).hands).toBeNull();
 	});
 });
 

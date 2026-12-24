@@ -12,7 +12,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Item, Progress } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
-import { plainArmor, plainWeapon } from "~/app/services/game/gear";
+import { plainArmor, plainShield, plainWeapon } from "~/app/services/game/gear";
 import { createPart } from "~/app/services/game/items";
 
 import type { Play } from "./play";
@@ -50,10 +50,51 @@ describe("an item of the bag", () => {
 		expect(notes.join(" ")).toContain("takes both hands");
 
 		belongings.equip();
-		expect(progress.gear.main?.id).toBe("big");
-		expect(progress.gear.off).toBeNull();
+		expect(progress.gear.right?.id).toBe("big");
+		expect(progress.gear.left).toBeNull();
 		expect(progress.bag.items).toHaveLength(2);
 		expect(saved).toHaveBeenCalledOnce();
+	});
+
+	test("goes in the hand the player chose, and what was there goes in the bag", () => {
+		let { page, progress } = pageWith([plainWeapon("knife", "iron", "dagger")]);
+		let before = progress.gear.left;
+		let belongings = new Belongings(page);
+		belongings.choose("knife");
+
+		expect(belongings.options.hands.map(({ hand }) => hand)).toEqual(["left", "right"]);
+		expect(belongings.options.actions.map(({ intent }) => intent)).not.toContain("equip");
+		belongings.hold("left");
+		expect(progress.gear.left?.id).toBe("knife");
+		expect(progress.bag.items).toEqual([before]);
+	});
+
+	test("trades places with the other hand, even with the bag full", () => {
+		let full = Array.from({ length: 12 }, (_, index) => plainArmor(`a${index}`, "iron", "feet"));
+		let { page, progress } = pageWith(full);
+		progress.gear.right = plainWeapon("sword", "iron", "long-sword");
+		progress.gear.left = plainShield("shield", "wood");
+		let belongings = new Belongings(page);
+		belongings.choose("sword");
+
+		let [choice] = belongings.options.hands;
+		expect([choice!.hand, choice!.text]).toEqual(["left", "Move to the left hand"]);
+		expect(choice!.also).toMatch(/to the right: .*shield/i);
+		belongings.hold("left");
+		expect([progress.gear.left.id, progress.gear.right.id]).toEqual(["sword", "shield"]);
+
+		belongings.choose("sword");
+		belongings.hold("left");
+		expect([progress.gear.left.id, progress.gear.right.id]).toEqual(["sword", "shield"]);
+		expect(progress.bag.items).toHaveLength(12);
+	});
+
+	test("armor goes in no hand", () => {
+		let { page, progress } = pageWith([plainArmor("cap", "iron", "head")]);
+		let belongings = new Belongings(page);
+		belongings.choose("cap");
+		belongings.hold("left");
+		expect(progress.gear.head).toBeNull();
 	});
 
 	test("says why armor cannot be changed with foes near", () => {
@@ -101,6 +142,19 @@ describe("the chest", () => {
 		stash.moveAll("bag");
 		expect(progress.bag.items).toHaveLength(2);
 		expect(saved).toHaveBeenCalledTimes(4);
+	});
+
+	test("puts something in a hand right from the chest, where what comes off stays", () => {
+		let { page, progress, saved } = pageWith([]);
+		let before = progress.gear.right;
+		progress.chest.items = [plainWeapon("knife", "iron", "dagger")];
+		let stash = new Stash(page);
+
+		stash.hold("knife", "right");
+		expect(progress.gear.right?.id).toBe("knife");
+		expect(progress.chest.items).toEqual([before]);
+		expect(stash.says()).toMatch(/right hand: .*dagger/i);
+		expect(saved).toHaveBeenCalledOnce();
 	});
 
 	test("keeps in the chest what does not fit in the bag, and says so", () => {

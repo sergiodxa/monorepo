@@ -39,7 +39,7 @@ function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEve
 function strike(game: Game, seconds: number): GameEvent["kind"][] {
 	let happened: GameEvent["kind"][] = [];
 	for (let time = 0; time < seconds; time += 0.1) {
-		happened.push(...hold(game, { attack: true }, 0.05), ...hold(game, {}, 0.05));
+		happened.push(...hold(game, { right: true }, 0.05), ...hold(game, {}, 0.05));
 	}
 	return happened;
 }
@@ -54,7 +54,7 @@ describe("a guard", () => {
 		let guard = createGuard("down");
 		let game = arena([guard]);
 		game.hero.facing = "up";
-		let events = hold(game, { attack: true }, 0.12);
+		let events = hold(game, { right: true }, 0.12);
 
 		expect(events).toContain("blocked");
 		expect(guard).toMatchObject({ life: 1, armor: { condition: 1 } });
@@ -77,7 +77,13 @@ describe("a guard", () => {
 		for (let off of [-3, 0, 3]) {
 			let guard = createGuard("down", { x: 160, y: 120 });
 			let game = arena([guard], { x: 138, y: 120 + off });
-			game.hero.action = { kind: "charge", time: SPIN.hold, hand: "main", weapon: "long-sword" };
+			game.hero.action = {
+				kind: "charge",
+				time: SPIN.hold,
+				hand: "right",
+				weapon: "long-sword",
+				isHeavy: false,
+			};
 			hold(game, {}, 0.05);
 
 			expect(game.room.foes).toEqual([]);
@@ -89,7 +95,7 @@ describe("a guard", () => {
 		let game = arena([guard], { x: 150, y: 114 });
 		game.hero.facing = "right";
 
-		expect(hold(game, { attack: true }, 0.12)).toContain("blocked");
+		expect(hold(game, { right: true }, 0.12)).toContain("blocked");
 	});
 
 	test("takes a moment to turn, and goes on facing the same way until then", () => {
@@ -149,7 +155,7 @@ describe("a guard", () => {
 		let game = arena([guard]);
 		game.hero.facing = "up";
 		guard.action = { ...action };
-		let events = hold(game, { attack: true }, 0.12);
+		let events = hold(game, { right: true }, 0.12);
 
 		expect(events).toContain("blocked");
 		expect(guard).toMatchObject({ life: 1, armor: { condition: 1 } });
@@ -162,7 +168,7 @@ describe("a guard", () => {
 		let game = arena([guard]);
 		game.hero.facing = "up";
 		guard.action = { kind: "charge", time: 0, aim: { x: 0, y: 1 }, struck: false };
-		let events = hold(game, { block: true }, 0.15);
+		let events = hold(game, { left: true }, 0.15);
 
 		expect(events).toContain("parried");
 		expect(events).not.toContain("blocked");
@@ -193,7 +199,7 @@ describe("a guard's shield", () => {
 			guard.stamina = 100;
 			guard.action = { kind: "rest", time: 0, length: 9 };
 			Object.assign(game.hero, { x: 160, y: 120, facing: "up", stamina: 100 });
-			hold(game, { attack: true }, 0.1);
+			hold(game, { right: true }, 0.1);
 			hold(game, {}, 0.4);
 			blows++;
 		}
@@ -212,13 +218,19 @@ describe("a guard's shield", () => {
 		let light = createGuard("down");
 		let game = arena([light]);
 		game.hero.facing = "up";
-		hold(game, { attack: true }, 0.12);
+		hold(game, { right: true }, 0.12);
 		expect(light.shield).toBeCloseTo(1 - FOE_SHIELD.wear);
 
 		let heavy = createGuard("down");
 		game = arena([heavy]);
 		game.hero.facing = "up";
-		game.hero.action = { kind: "charge", time: SPIN.hold, hand: "main", weapon: "long-sword" };
+		game.hero.action = {
+			kind: "charge",
+			time: SPIN.hold,
+			hand: "right",
+			weapon: "long-sword",
+			isHeavy: false,
+		};
 		hold(game, {}, 0.05);
 		expect(heavy.shield).toBeCloseTo(1 - SPIN.power * FOE_SHIELD.wear);
 	});
@@ -296,7 +308,7 @@ describe("bats", () => {
 		let bat = createFoe(1, "bat", { x: 178, y: 120 });
 		let game = arena([bat]);
 		game.hero.facing = "right";
-		expect(hold(game, { attack: true }, 0.12)).toContain("fell");
+		expect(hold(game, { right: true }, 0.12)).toContain("fell");
 
 		let spots = [60, 100, 220, 260];
 		let hits = [1, 4].map((count) => {
@@ -366,7 +378,7 @@ test("no arrow stays in the air once the character falls", () => {
 
 test("the charged turn announces that it is ready once", () => {
 	let game = arena([]);
-	let events = hold(game, { attack: true }, 1.5);
+	let events = hold(game, { right: true }, 1.5);
 
 	expect(events.filter((kind) => kind === "charged")).toHaveLength(1);
 });

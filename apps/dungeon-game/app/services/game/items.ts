@@ -11,6 +11,7 @@ import type {
 	ArmorSlot,
 	Durable,
 	Equipment,
+	Hand,
 	Item,
 	Material,
 	PartItem,
@@ -109,13 +110,21 @@ export function isTwoHanded(item: Item | null): boolean {
 	return item?.type === "weapon" && WEAPONS[item.weapon].hands === 2;
 }
 
-/** The slots an item can go in, the usual one first; none for what is only carried. */
+/** The two hands, in the order the menus show them. */
+export const HANDS = ["right", "left"] as const satisfies ReadonlyArray<Hand>;
+
+/** Whether the player has to choose the hand an item goes in, because either would do. */
+export function needsHand(item: Item): boolean {
+	return slotsOf(item) === HANDS;
+}
+
+/** The slots an item can go in; none for what is only carried. */
 export function slotsOf(item: Item): ReadonlyArray<Slot> {
 	switch (item.type) {
 		case "weapon":
-			return WEAPONS[item.weapon].isShort ? ["main", "off"] : ["main"];
+			return isTwoHanded(item) ? ["right"] : HANDS;
 		case "shield":
-			return ["off"];
+			return HANDS;
 		case "armor":
 			return [item.slot];
 		case "accessory":

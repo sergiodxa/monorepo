@@ -134,7 +134,7 @@ test("only the buttons that do something are there while the weapons are put awa
 	expect([...layout.buttons.keys()]).toEqual(["dodge", "pause"]);
 
 	pad.press(1, phone().at("attack"));
-	expect(pad.controls.attack).toBe(false);
+	expect(pad.controls.right).toBe(false);
 	pad.press(2, at("dodge"));
 	expect(pad.controls.dodge).toBe(true);
 });
@@ -221,9 +221,9 @@ describe("the buttons", () => {
 		let { at, pad } = phone();
 		pad.press(1, at("attack"));
 		pad.consume();
-		expect(pad.controls.attack).toBe(true);
+		expect(pad.controls.right).toBe(true);
 		pad.lift(1);
-		expect(pad.controls.attack).toBe(false);
+		expect(pad.controls.right).toBe(false);
 	});
 
 	test("a tap shorter than a frame counts once", () => {
@@ -240,7 +240,7 @@ describe("the buttons", () => {
 		pad.press(1, at("attack"));
 		pad.consume();
 		pad.move(1, at("block"));
-		expect(pad.controls).toMatchObject({ attack: false, block: true });
+		expect(pad.controls).toMatchObject({ right: false, left: true });
 	});
 
 	test("a finger that slips a little keeps its button, and one that leaves lets it go", () => {
@@ -261,9 +261,9 @@ describe("the buttons", () => {
 		pad.press(2, at("block"));
 		pad.press(3, at("attack"));
 		pad.consume();
-		expect(pad.controls).toMatchObject({ move: { x: 0, y: 1 }, block: true, attack: true });
+		expect(pad.controls).toMatchObject({ move: { x: 0, y: 1 }, left: true, right: true });
 		pad.lift(3);
-		expect(pad.controls).toMatchObject({ move: { x: 0, y: 1 }, block: true, attack: false });
+		expect(pad.controls).toMatchObject({ move: { x: 0, y: 1 }, left: true, right: false });
 	});
 
 	test("touching the belt over the game changes its item", () => {
@@ -299,7 +299,7 @@ describe("the buttons", () => {
 		pad.press(1, at("block"));
 		pad.consume();
 		pad.arrange(layoutOf(667, 375, true));
-		expect(pad.controls.block).toBe(false);
+		expect(pad.controls.left).toBe(false);
 	});
 });
 
@@ -310,5 +310,5 @@ test("letting go of everything stops a thumb that is still on the screen", () =>
 	pad.press(2, at("attack"));
 	pad.clear();
 	pad.move(1, { x: 140 + layout.ring, y: 260 });
-	expect(pad.controls).toMatchObject({ move: { x: 0, y: 0 }, attack: false, run: false });
+	expect(pad.controls).toMatchObject({ move: { x: 0, y: 0 }, right: false, run: false });
 });

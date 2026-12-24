@@ -13,6 +13,7 @@ import type { Equipment, Gear } from "~/app/services/game/types";
 import type { Remains } from "~/app/services/game/world/cemetery";
 import type { Cemetery, WorldProgress } from "~/app/services/game/world/types";
 
+import { weaponsOf } from "~/app/services/game/gear";
 import { EQUIPMENT } from "~/app/services/game/save";
 import { RARITIES } from "~/app/services/game/types";
 import { canOpen, emptyCemetery, readCemetery } from "~/app/services/game/world/cemetery";
@@ -50,8 +51,12 @@ export function isAlive(world: WorldProgress | undefined): boolean {
 }
 
 /** The one thing worn that stays in the grave: the rarest, and the weapon first among equals. */
-export function keepsakeOf({ accessory, body, feet, head, main, off }: Gear): Equipment | null {
-	let worn = [main, off, body, accessory, head, feet].filter((piece) => piece !== null);
+export function keepsakeOf(gear: Gear): Equipment | null {
+	let { accessory, body, feet, head } = gear;
+	let shields = [gear.right, gear.left].filter((piece) => piece?.type === "shield");
+	let worn = [...weaponsOf(gear), ...shields, body, accessory, head, feet].filter(
+		(piece) => piece !== null,
+	);
 	return worn.reduce<Equipment | null>((best, piece) => {
 		if (best === null) return piece;
 		return RARITIES.indexOf(piece.rarity) > RARITIES.indexOf(best.rarity) ? piece : best;

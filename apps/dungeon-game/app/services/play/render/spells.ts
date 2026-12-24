@@ -10,6 +10,7 @@ import type { SpellFall, SpellZone } from "~/app/services/game/magic/field";
 import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
 import { SCREEN } from "~/app/services/game/floor";
+import { twoHanderOf } from "~/app/services/game/gear";
 import { BLIZZARD, PRISON } from "~/app/services/game/magic/balance";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { lightningBetween } from "~/resources/art/spells/lightning";
@@ -69,16 +70,16 @@ function drawShot(brush: Brush, { look, x, y }: Arrow, turn: number, time: numbe
 
 /** Draws what is in the air, turned to where it goes: arrows and shots with their shadow, and spells. */
 export function drawArrows(brush: Brush, { artwork, game, time }: Scene): void {
-	let { main } = game.progress.gear;
+	let bow = twoHanderOf(game.progress.gear);
 	for (let arrow of game.arrows) {
 		let turn = Math.atan2(arrow.velocity.y, arrow.velocity.x);
 		castShadow(brush, arrow.x, arrow.y + 6, 0.5);
-		if (arrow.shot !== undefined && main !== null) {
+		if (arrow.shot !== undefined && bow !== null) {
 			let grip = { x: arrow.x, y: arrow.y - 4, turn };
 			let { trail } = artwork.strikes;
 			let isPiercing = arrow.shot.through > 0;
 			if (isPiercing) hold(brush, trail[Math.floor(time * 14) % 2]!, { ...grip, from: [15, 1.25] });
-			hold(brush, artwork.arms.arrows[metalOf(main)], { ...grip, from: [9, 2.5] });
+			hold(brush, artwork.arms.arrows[metalOf(bow)], { ...grip, from: [9, 2.5] });
 			continue;
 		}
 		if (drawShot(brush, arrow, turn, time)) continue;

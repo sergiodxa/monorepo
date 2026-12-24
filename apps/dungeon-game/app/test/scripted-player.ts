@@ -31,8 +31,8 @@ import { wayTo } from "../services/game/movement";
 /** What the player holds when it does nothing. */
 const REST: Controls = {
 	move: { x: 0, y: 0 },
-	attack: false,
-	block: false,
+	right: false,
+	left: false,
 	dodge: false,
 	run: false,
 	item: false,
@@ -154,7 +154,7 @@ export class ScriptedPlayer {
 			return { move: wayTo(room, hero, target), run: distance > 90 && hero.stamina > 80 };
 		}
 		let looks = facingOf(to) === hero.facing;
-		return { move: to, attack: isTap && (looks || distance < 10) };
+		return { move: to, right: isTap && (looks || distance < 10) };
 	}
 
 	/** How much a foe is worth going for: the open and the close first, and those behind a shield last. */

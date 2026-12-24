@@ -19,6 +19,7 @@ import type {
 	Durable,
 	GearKind,
 	GearMaterials,
+	Hand,
 	Progress,
 	ShieldItem,
 	Slot,
@@ -29,10 +30,10 @@ import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, POTION_SHARE, USED } fro
 import { receiveForCrystals } from "./economy/bank";
 import { tripEarnings } from "./economy/expedition";
 import { keep } from "./economy/state";
-import { MATERIALS, plainArmor, plainShield, plainWeapon, SLOT_OF } from "./gear";
+import { MATERIALS, pieceOf, plainArmor, plainShield, plainWeapon, twoHanderOf } from "./gear";
 import { effectsOf } from "./growth/effects";
-import { findItem } from "./inventory";
-import { isDurable, isTwoHanded, listPrice, mendPrice } from "./items";
+import { displacedBy, findItem } from "./inventory";
+import { HANDS, isDurable, listPrice, mendPrice } from "./items";
 import { hasStanding, surchargeOf } from "./reputation";
 import { SLOTS } from "./types";
 
@@ -45,7 +46,8 @@ export type TradeReason =
 	| "nothing"
 	| "busy"
 	| "unfinished"
-	| "standing";
+	| "standing"
+	| "hand";
 
 /** A trade that did not happen, with the reason the keeper gives. */
 export class TradeError extends Error {
@@ -136,21 +138,39 @@ export function repairItem(progress: Progress, id: string, rate = 1): Trade {
 	return mend(progress, [item], rate);
 }
 
-/** What the smith takes off a price for the piece handed in, which is less the more it is worn. */
-export function tradeInValue({ gear }: Progress, kind: GearKind): number {
-	let piece = gear[SLOT_OF[kind]];
-	if (piece === null) return 0;
-	return Math.floor(listPrice(piece) * USED.value * piece.condition);
+/** The slot a piece goes in: the body, or the hand chosen, which is missing until there is one. */
+function slotFor(kind: GearKind, hand?: Hand): Slot | undefined {
+	return kind === "armor" ? "body" : hand;
 }
 
-/** The coins a new piece costs once the one worn is handed in, down to nothing. */
+/** What comes off for a piece the smith makes, which is what the character hands in. */
+function handedIn({ gear }: Progress, kind: GearKind, hand?: Hand): Durable[] {
+	let slot = slotFor(kind, hand);
+	if (slot === undefined) return [];
+	let slots = displacedBy(gear, madeToOrder("", kind, MATERIALS[kind][0]), slot);
+	return slots.map((one) => gear[one]).filter((item) => item !== null && isDurable(item));
+}
+
+/**
+ * What the smith takes off a price for what is handed in, which is less the more it is worn. A piece
+ * for a hand needs the hand it goes in; without one nothing is handed in yet.
+ */
+export function tradeInValue(progress: Progress, kind: GearKind, hand?: Hand): number {
+	return handedIn(progress, kind, hand).reduce(
+		(sum, piece) => sum + Math.floor(listPrice(piece) * USED.value * piece.condition),
+		0,
+	);
+}
+
+/** The coins a new piece costs once what comes off is handed in, down to nothing. */
 export function gearPrice<K extends GearKind>(
 	progress: Progress,
 	kind: K,
 	material: GearMaterials[K],
+	hand?: Hand,
 ): number {
 	let price = Math.round(listPrice(madeToOrder("", kind, material)) * surchargeOf(progress));
-	return Math.max(0, price - tradeInValue(progress, kind));
+	return Math.max(0, price - tradeInValue(progress, kind, hand));
 }
 
 /** The standing a character needs before the smith sells them a piece in a material. */
@@ -176,49 +196,62 @@ export function madeToOrder(id: string, kind: GearKind, material: Durable["mater
 	return kind === "armor" ? plainArmor(id, material, "body") : plainShield(id, material);
 }
 
-/** Puts a new piece on in place of the one worn. */
+/** Puts a new piece on in place of what has to come off for it. */
 function wear(
 	progress: Progress,
 	kind: GearKind,
+	slot: Slot,
 	{ condition, material }: { condition: number; material: Durable["material"] },
 ): void {
 	let piece = { ...madeToOrder(`made-${++progress.made}`, kind, material), condition };
-	progress.gear = { ...progress.gear, [SLOT_OF[kind]]: piece };
+	let off = displacedBy(progress.gear, piece, slot).map((one) => [one, null]);
+	progress.gear = { ...progress.gear, ...Object.fromEntries(off), [slot]: piece };
 }
 
-/** Whether what the character wears is already what the smith would make. */
-function isSame({ gear }: Progress, kind: GearKind, material: Durable["material"]): boolean {
-	let worn = gear[SLOT_OF[kind]];
-	if (worn === null || worn.material !== material || worn.rarity !== "common") return false;
+/** Whether a piece worn is already what the smith would make. */
+function isSame(worn: Durable, kind: GearKind, material: Durable["material"]): boolean {
+	if (pieceOf(worn) !== kind || worn.material !== material || worn.rarity !== "common")
+		return false;
 	return worn.type !== "weapon" || worn.weapon === "long-sword";
 }
 
 /**
- * Buys a whole piece and hands the one worn in, better or worse. Fails with `owned` when the one worn
- * is already the same, `standing` when the smith keeps it for someone better seen, and `no-coins`.
+ * Buys a whole piece, wears it in the body or the hand chosen, and hands in what comes off. Fails with
+ * `hand` when a piece for a hand has none, `owned` when the one worn there is already the same,
+ * `standing` when the smith keeps it for someone better seen, and `no-coins`.
  */
 export function buyGear<K extends GearKind>(
 	progress: Progress,
 	kind: K,
 	material: GearMaterials[K],
+	hand?: Hand,
 ): Trade {
-	if (isSame(progress, kind, material)) return failure(new TradeError("owned"));
+	let slot = slotFor(kind, hand);
+	if (slot === undefined) return failure(new TradeError("hand"));
+	let worn = handedIn(progress, kind, hand);
+	if (worn.some((piece) => isSame(piece, kind, material))) return failure(new TradeError("owned"));
 	if (!hasStanding(progress, standingFor(material))) return failure(new TradeError("standing"));
-	let trade = charge(progress, gearPrice(progress, kind, material));
-	if (trade.status === "success") wear(progress, kind, { material, condition: 1 });
+	let trade = charge(progress, gearPrice(progress, kind, material, hand));
+	if (trade.status === "success") wear(progress, kind, slot, { material, condition: 1 });
 	return trade;
 }
 
 /**
  * Takes a used starting piece for free, so nobody goes down without one. Fails with `owned` when the
- * character still has something in that place, whatever its condition, or both hands on a weapon.
+ * character wears one of its kind, whatever its condition, or has no hand free for it, and with `hand`
+ * when a piece for a hand has none chosen.
  */
-export function takeUsed(progress: Progress, kind: GearKind): Trade {
-	let isTaken = progress.gear[SLOT_OF[kind]] !== null;
-	if (isTaken || (kind === "shield" && isTwoHanded(progress.gear.main))) {
+export function takeUsed(progress: Progress, kind: GearKind, hand?: Hand): Trade {
+	let { gear } = progress;
+	let hasOne = SLOTS.some((slot) => gear[slot] !== null && pieceOf(gear[slot]) === kind);
+	let isFull = kind !== "armor" && HANDS.every((one) => gear[one] !== null);
+	if (hasOne || isFull || (kind !== "armor" && twoHanderOf(gear) !== null)) {
 		return failure(new TradeError("owned"));
 	}
-	wear(progress, kind, { material: MATERIALS[kind][0], condition: USED.condition });
+	let slot = slotFor(kind, hand);
+	if (slot === undefined) return failure(new TradeError("hand"));
+	if (gear[slot] !== null) return failure(new TradeError("owned"));
+	wear(progress, kind, slot, { material: MATERIALS[kind][0], condition: USED.condition });
 	return success(0);
 }
 

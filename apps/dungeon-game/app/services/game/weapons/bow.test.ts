@@ -18,13 +18,13 @@ import { BOW } from "./moves";
 
 /** An archer in an empty room, with the given foes. */
 function archer(foes: Foe[] = []): Game {
-	return arena({ main: weapon("bow") }, foes);
+	return arena({ right: weapon("bow") }, foes);
 }
 
 /** Draws for some seconds and lets go, answering the arrow. */
 function shoot(game: Game, seconds: number, controls: Partial<Controls> = {}) {
-	hold(game, { attack: true, ...controls }, seconds);
-	hold(game, { ...controls, attack: false }, 0.02);
+	hold(game, { right: true, ...controls }, seconds);
+	hold(game, { ...controls, right: false }, 0.02);
 	return game.arrows.at(-1)!;
 }
 
@@ -32,7 +32,7 @@ describe("drawing", () => {
 	test("gives the arrow more power and speed the longer it lasts, up to a limit", () => {
 		let [tap, half, full, longer] = [0.02, 0.35, 0.7, 2].map((time) => {
 			let game = archer();
-			hold(game, { attack: true }, time);
+			hold(game, { right: true }, time);
 			hold(game, {}, 0.2);
 			let { power, velocity } = game.arrows[0]!;
 			return { power, speed: velocity.x };
@@ -47,7 +47,7 @@ describe("drawing", () => {
 	test("L1 draws a slower and stronger arrow", () => {
 		let quick = shoot(archer(), 2);
 		let game = archer();
-		hold(game, { block: true }, 2);
+		hold(game, { left: true }, 2);
 		hold(game, {}, 0.02);
 
 		expect(game.arrows[0]!.power).toBeGreaterThan(quick.power);
@@ -56,8 +56,8 @@ describe("drawing", () => {
 
 	test("a dodge lets go of the string without shooting", () => {
 		let game = archer();
-		hold(game, { attack: true }, 0.4);
-		hold(game, { attack: true, dodge: true }, 0.05);
+		hold(game, { right: true }, 0.4);
+		hold(game, { right: true, dodge: true }, 0.05);
 		hold(game, {}, 0.5);
 
 		expect(game.arrows).toEqual([]);
@@ -66,7 +66,7 @@ describe("drawing", () => {
 	test("the character walks while drawing, slower than usual", () => {
 		let [walker, drawer] = [archer(), archer()];
 		hold(walker, { move: { x: 0, y: 1 } }, 0.4);
-		hold(drawer, { move: { x: 0, y: 1 }, attack: true }, 0.4);
+		hold(drawer, { move: { x: 0, y: 1 }, right: true }, 0.4);
 
 		expect(drawer.hero.y).toBeGreaterThan(CENTER.y);
 		expect(drawer.hero.y).toBeLessThan(walker.hero.y);
@@ -100,7 +100,7 @@ describe("aiming", () => {
 
 /** An archer whose bow has one property, in a room with the given foes. */
 function archerWith(effect: EffectId, amount: number, foes: Foe[]): Game {
-	return arena({ main: { ...weapon("bow"), properties: [{ effect, amount }] } }, foes);
+	return arena({ right: { ...weapon("bow"), properties: [{ effect, amount }] } }, foes);
 }
 
 describe("the properties of a bow", () => {
@@ -167,7 +167,7 @@ describe("arrows", () => {
 		let struck = (step: number) => {
 			let foes = [50, 80, 110].map((x, id) => sturdy(dummy(id, x)));
 			let game = archer(foes);
-			game.hero.chain = { step, off: 0, time: 9 };
+			game.hero.chain = { right: step, left: 0, time: 9 };
 			shoot(game, 0.6);
 			hold(game, {}, 0.8);
 			return game.hero.combo.hits;
@@ -221,6 +221,6 @@ describe("arrows", () => {
 		game.hero.stamina = 2;
 		game.hero.breath = 9;
 
-		expect(press(game, "attack", 0.1)).toEqual(["tired"]);
+		expect(press(game, "right", 0.1)).toEqual(["tired"]);
 	});
 });

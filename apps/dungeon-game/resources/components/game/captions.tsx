@@ -10,11 +10,13 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Speech } from "~/app/services/game/types";
+import type { Gear, Speech } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 import type { Lesson } from "~/app/services/play/lessons";
 import type { Play } from "~/app/services/play/play";
 
+import { weaponIn } from "~/app/services/game/gear";
+import { guardHand } from "~/app/services/game/weapons/hands";
 import { prayingText } from "~/app/services/play/growth-words";
 import { spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
@@ -24,7 +26,7 @@ import { legendOf } from "~/app/services/play/world-words";
 
 import type { Action } from "./hint";
 
-import { Hint, SPELL_ACTIONS } from "./hint";
+import { HAND_ACTIONS, Hint, SPELL_ACTIONS } from "./hint";
 import { Notice } from "./notice";
 import { px } from "./pixel-icon";
 import { SpeechWindow } from "./speech";
@@ -35,12 +37,18 @@ const LESSON_ACTIONS = {
 	walk: "move",
 	item: "item",
 	swap: "swap",
-	attack: "attack",
-	block: "block",
 	dodge: "dodge",
 	aim: "aim",
 	read: "pause",
-} as const satisfies Record<Exclude<Lesson, "cast" | "chant">, Action>;
+} as const satisfies Record<Exclude<Lesson, "cast" | "chant" | "attack" | "block">, Action>;
+
+/** The control a lesson shows, which for a weapon and for a guard is the hand that has it now. */
+function actionOf(lesson: Exclude<Lesson, "cast" | "chant">, gear: Gear): Action {
+	if (lesson === "block") return HAND_ACTIONS[guardHand(gear) ?? "left"];
+	if (lesson !== "attack") return LESSON_ACTIONS[lesson];
+	let isOnlyLeft = weaponIn(gear, "right") === null && weaponIn(gear, "left") !== null;
+	return HAND_ACTIONS[isOnlyLeft ? "left" : "right"];
+}
 
 namespace LessonHint {
 	export interface Props {
@@ -67,7 +75,7 @@ function LessonHint(handle: Handle<LessonHint.Props>) {
 		}
 		let stick = t(lesson === "aim" ? "magic.controls.stick" : "controls.stick");
 		return (
-			<Hint action={LESSON_ACTIONS[lesson]} device={device} stick={stick}>
+			<Hint action={actionOf(lesson, engine.progress.gear)} device={device} stick={stick}>
 				{lesson === "aim" || lesson === "read"
 					? t(`magic.lessons.${lesson}`)
 					: t(`lessons.${lesson}`)}

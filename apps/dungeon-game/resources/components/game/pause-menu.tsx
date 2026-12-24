@@ -12,7 +12,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Progress } from "~/app/services/game/types";
-import type { HeroPictures } from "~/resources/art/artwork";
+import type { Arms, HeroPictures } from "~/resources/art/artwork";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { levelOf } from "~/app/services/game/growth/layers";
@@ -201,6 +201,8 @@ namespace PauseMenu {
 		muted: boolean;
 		/** The character as it looks now, or null until it is drawn. */
 		pictures: HeroPictures | null;
+		/** The drawings of what its hands hold, once they are ready. */
+		arms?: Arms | undefined;
 		/** The id of the page of the growth, which opens over this menu. */
 		growthId: string;
 		/** The id of the options, which open over this menu. */
@@ -235,6 +237,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 			lettersId = null,
 			muted,
 			optionsId,
+			arms,
 			pictures,
 			progress,
 			spellsId = null,
@@ -256,7 +259,13 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
 									})}
 								>
-									{pictures === null ? null : <Figure pictures={pictures} scale={2} />}
+									{pictures === null ? null : (
+										<Figure
+											pictures={pictures}
+											held={arms && { arms, gear: progress.gear }}
+											scale={2}
+										/>
+									)}
 								</div>
 							)}
 							<div mix={css({ inlineSize: px(82) })}>

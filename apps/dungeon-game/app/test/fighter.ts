@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "../services/game/engine";
-import type { Arrow, Controls, Foe, Gear, Vector } from "../services/game/types";
+import type { Arrow, Controls, Foe, Gear, Hand, Vector } from "../services/game/types";
 
 import { FIXED_STEP } from "../services/game/balance";
 import { directionTo } from "../services/game/combat";
@@ -19,7 +19,7 @@ import { MOVES } from "../services/game/weapons/moves";
 import { arena, CENTER } from "./arena";
 
 /** Which buttons a fighter strikes with: one hand's, or both in turns. */
-export type Style = "main" | "off" | "both";
+export type Style = Hand | "both";
 
 /** How a fight ended. */
 export interface Fight {
@@ -62,9 +62,9 @@ function decide(game: Game, style: Style, time: number, answered: Set<object>): 
 	let distance = distanceTo(target);
 	let beat = Math.floor(time * 12);
 	let isDown = beat % 2 === 0;
-	let isOff = style === "off" || (style === "both" && Math.floor(beat / 2) % 2 === 1);
-	let button = isOff ? "block" : "attack";
-	let held = heldIn(game.progress.gear, isOff ? "off" : "main") ?? { weapon: "fists" as const };
+	let turn: Hand = Math.floor(beat / 2) % 2 === 1 ? "left" : "right";
+	let button = style === "both" ? turn : style;
+	let held = heldIn(game.progress.gear, button) ?? { weapon: "fists" as const };
 	if (held.weapon === "bow") {
 		let isDrawing = hero.action.kind === "charge";
 		let move = distance < 50 && !isDrawing ? { x: -way.x, y: -way.y } : { x: 0, y: 0 };

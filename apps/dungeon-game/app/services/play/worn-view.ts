@@ -8,11 +8,11 @@
 
 import type { Durable, Gear, Slot } from "~/app/services/game/types";
 
-import { isWorn } from "~/app/services/game/gear";
-import { isDurable, isTwoHanded } from "~/app/services/game/items";
+import { isWorn, twoHanderOf } from "~/app/services/game/gear";
+import { isDurable } from "~/app/services/game/items";
 
-/** What the status always shows, in its order. */
-const ALWAYS = ["main", "body", "off"] as const satisfies ReadonlyArray<Slot>;
+/** What the status always shows, in its order, with each hand on the side of its button. */
+const ALWAYS = ["left", "right", "body"] as const satisfies ReadonlyArray<Slot>;
 
 /** What the status shows only while it is about to break. */
 const AT_RISK = ["head", "feet"] as const satisfies ReadonlyArray<Slot>;
@@ -41,13 +41,14 @@ export function wornView(gear: Gear): WornView[] {
 	});
 	let bar = WORN.bar - 3 * risky.length;
 	let step = WORN.icon + bar + 2;
-	let places = ALWAYS.map((slot, index): WornView => {
+	let slots = ALWAYS.filter((slot) => slot !== "left" || twoHanderOf(gear) === null);
+	let places = slots.map((slot, index): WornView => {
 		let worn = gear[slot];
 		let item = worn !== null && isDurable(worn) ? worn : null;
 		let isAtRisk = item !== null && isWorn(item.condition);
 		return { slot, item, x: index * step, bar, isAtRisk };
-	}).filter(({ item, slot }) => slot !== "off" || item !== null || !isTwoHanded(gear.main));
-	let after = ALWAYS.length * step;
+	});
+	let after = slots.length * step;
 	return [
 		...places,
 		...risky.map(({ item, slot }, index) => {

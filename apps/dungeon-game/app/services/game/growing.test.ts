@@ -250,7 +250,7 @@ describe("the skills", () => {
 	test("Quick Hands ends a blow sooner", () => {
 		let steps = [[], ["quick-hands"]].map((skills) => {
 			let game = skilled(skills as SkillId[], []);
-			game.step({ ...NO_CONTROLS, attack: true });
+			game.step({ ...NO_CONTROLS, right: true });
 			let count = 0;
 			for (; game.hero.action.kind === "swing" && count < 200; count++) game.step(NO_CONTROLS);
 			return count;

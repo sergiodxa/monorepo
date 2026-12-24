@@ -12,6 +12,7 @@ import type { Facing } from "~/app/services/game/types";
 import type { Held, Stance } from "~/resources/art/wield";
 
 import { FIXED_STEP } from "~/app/services/game/balance";
+import { twoHanderOf } from "~/app/services/game/gear";
 import { fistsOf } from "~/resources/art/wield";
 
 import { stanceFor } from "./stance";
@@ -91,7 +92,7 @@ export function settle(game: Game, stance: Stance): Stance & { isTurning: boolea
 		...one,
 		turn: one.turn + (turning?.behind.get(one.hand) ?? 0) * left,
 	}));
-	let weapon = game.progress.gear.main?.weapon;
+	let weapon = twoHanderOf(game.progress.gear)?.weapon;
 	let { fists } = stance;
 	if (isTurning && weapon !== undefined && fists.length > 1) fists = fistsOf(held, weapon);
 	return { ...stance, held, isTurning, fists };

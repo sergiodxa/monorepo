@@ -12,7 +12,7 @@ import type { Result } from "@sdxc/result";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome } from "../../test/game";
+import { goDown, goHome, PLACE } from "../../test/game";
 
 import type { Dye } from "./look";
 import type { Controls, Durable, GameEvent, GearKind, Progress, TradeId, Vector } from "./types";
@@ -33,7 +33,8 @@ import {
 import { tripEarnings } from "./economy/expedition";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe, createInterior, createKeeper, isSolid } from "./floor";
-import { GEAR_KINDS, isHeavy, MATERIALS, plainArmor, SLOT_OF, startingGear } from "./gear";
+import { GEAR_KINDS, isHeavy, MATERIALS, otherHand, plainArmor, startingGear } from "./gear";
+import { HANDS } from "./items";
 import { DEFAULT_LOOK } from "./look";
 import { wayTo } from "./movement";
 import { readSave, SAVE_VERSION } from "./save";
@@ -69,7 +70,7 @@ function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEve
 }
 
 /** Presses a button once, and answers the kinds of everything that happened. */
-function press(game: Game, button: "attack" | "dodge" | "item" | "swap"): GameEvent["kind"][] {
+function press(game: Game, button: "right" | "dodge" | "item" | "swap"): GameEvent["kind"][] {
 	let events = [...hold(game, { [button]: true }, 0.01), ...hold(game, {}, 0.01)];
 	return events.map((event) => event.kind);
 }
@@ -187,7 +188,7 @@ describe("the three buildings", () => {
 		let game = open();
 		enter(game, "shop");
 		game.hero.wounds = 1;
-		expect(press(game, "attack")).not.toContain("swing");
+		expect(press(game, "right")).not.toContain("swing");
 		press(game, "item");
 
 		expect(game.hero.action.kind).toBe("free");
@@ -220,7 +221,7 @@ describe("doors and beds", () => {
 	test("sleeping heals, but leaves the gear and the potions for the smith and the shop", () => {
 		let game = open();
 		let { belt, gear } = game.progress;
-		gear.main = null;
+		gear.right = null;
 		gear.body!.condition = 0.3;
 		belt.potions = 0;
 		game.hero.wounds = 2;
@@ -228,19 +229,19 @@ describe("doors and beds", () => {
 		expect(press(game, "dodge")).toContain("slept");
 
 		expect(game.hero.wounds).toBe(0);
-		expect(game.progress.gear).toMatchObject({ main: null, body: { condition: 0.3 } });
+		expect(game.progress.gear).toMatchObject({ right: null, body: { condition: 0.3 } });
 		expect(game.progress.belt.potions).toBe(0);
 	});
 
 	test("a rescue brings the gear home as the fall left it", () => {
 		let progress = newProgress();
-		progress.gear.main!.condition = 0.4;
-		progress.gear.off = null;
+		progress.gear.right!.condition = 0.4;
+		progress.gear.left = null;
 		let game = open(progress);
 		goDown(game);
 		fall(game);
 
-		expect(progress.gear).toMatchObject({ main: { condition: 0.4 }, off: null });
+		expect(progress.gear).toMatchObject({ right: { condition: 0.4 }, left: null });
 		expect(progress.gear.body?.condition ?? 0).toBeLessThan(1);
 		expect(progress.belt.potions).toBe(2);
 	});
@@ -262,50 +263,50 @@ describe("the Guild", () => {
 describe("the smith", () => {
 	test("mends one piece for its price, and only that one", () => {
 		let progress = { ...newProgress(), coins: 1000 };
-		for (let kind of GEAR_KINDS) (progress.gear[SLOT_OF[kind]] as Durable).condition = 0.5;
+		for (let kind of GEAR_KINDS) (progress.gear[PLACE[kind].slot] as Durable).condition = 0.5;
 		let price = repairPrice(progress, "body");
 		repair(progress, "body");
 
 		expect(price).toBeGreaterThan(0);
 		expect(progress.coins).toBe(1000 - price);
-		let { body, main, off } = progress.gear;
-		expect([main, body, off].map((piece) => piece!.condition)).toEqual([0.5, 1, 0.5]);
+		let { body, left, right } = progress.gear;
+		expect([right, body, left].map((piece) => piece!.condition)).toEqual([0.5, 1, 0.5]);
 		expect(refusal(progress, (it) => repair(it, "body"))).toBe("whole");
 	});
 
 	test("mends all together for the sum of the pieces, or nothing at all", () => {
 		let progress = { ...newProgress(), coins: 1000 };
-		progress.gear.main!.condition = 0.2;
+		progress.gear.right!.condition = 0.2;
 		progress.gear.body = null;
-		progress.gear.off!.condition = 0.7;
+		progress.gear.left!.condition = 0.7;
 		let price = repairPrice(progress, "all");
-		expect(price).toBe(repairPrice(progress, "main") + repairPrice(progress, "off"));
+		expect(price).toBe(repairPrice(progress, "right") + repairPrice(progress, "left"));
 		expect(refusal({ ...progress, coins: price - 1 }, (it) => repair(it, "all"))).toBe("no-coins");
 		repair(progress, "all");
 
 		expect(progress).toMatchObject({ coins: 1000 - price, gear: { body: null } });
 		expect(refusal(progress, (it) => repair(it, "all"))).toBe("whole");
 		expect(refusal(progress, (it) => repair(it, "body"))).toBe("nothing");
-		progress.gear = { ...startingGear(), main: null, body: null, off: null };
+		progress.gear = { ...startingGear(), right: null, body: null, left: null };
 		expect(refusal(progress, (it) => repair(it, "all"))).toBe("nothing");
 	});
 
 	test("the least wear costs something, so a repair is never free", () => {
 		let progress = newProgress();
-		progress.gear.off!.condition = 0.999;
+		progress.gear.left!.condition = 0.999;
 
-		expect(repairPrice(progress, "off")).toBe(1);
-		expect(refusal(progress, (it) => repair(it, "off"))).toBe("no-coins");
+		expect(repairPrice(progress, "left")).toBe(1);
+		expect(refusal(progress, (it) => repair(it, "left"))).toBe("no-coins");
 	});
 
 	test("every better piece costs more to buy and to mend than the one before", () => {
 		for (let kind of GEAR_KINDS) {
 			let costs = MATERIALS[kind].map((material) => {
 				let progress = newProgress();
-				progress.gear = { ...startingGear(), [SLOT_OF[kind]]: null };
-				let buy = gearPrice(progress, kind, material);
-				progress.gear = { ...startingGear(), [SLOT_OF[kind]]: made(kind, material, 0.5) };
-				return { buy, mend: repairPrice(progress, SLOT_OF[kind]) };
+				progress.gear = { ...startingGear(), [PLACE[kind].slot]: null };
+				let buy = gearPrice(progress, kind, material, PLACE[kind].hand);
+				progress.gear = { ...startingGear(), [PLACE[kind].slot]: made(kind, material, 0.5) };
+				return { buy, mend: repairPrice(progress, PLACE[kind].slot) };
 			});
 			for (let [index, cost] of costs.slice(1).entries()) {
 				expect(cost.buy, kind).toBeGreaterThan(costs[index]!.buy);
@@ -336,21 +337,54 @@ describe("the smith", () => {
 		expect(progress.gear.body).toMatchObject({ material: "leather", condition: 1 });
 	});
 
+	test("asks for the hand of a sword or a shield before taking anything", () => {
+		let progress = { ...newProgress(), coins: 100_000 };
+		let before = structuredClone(progress);
+
+		expect(refusal(progress, (it) => buyGear(it, "sword", "steel"))).toBe("hand");
+		expect(refusal(progress, (it) => buyGear(it, "shield", "iron"))).toBe("hand");
+		expect(progress).toEqual(before);
+		Object.assign(progress.gear, { right: null, left: null });
+		expect(refusal(progress, (it) => takeUsed(it, "sword"))).toBe("hand");
+	});
+
+	test("puts a piece in the hand chosen and takes in all that comes off for it", () => {
+		for (let hand of HANDS) {
+			let progress = { ...newProgress(), coins: 100_000 };
+			let other = otherHand(hand);
+			Object.assign(progress.gear, {
+				[hand]: made("sword", "iron"),
+				[other]: made("shield", "wood"),
+			});
+			let value = tradeInValue(progress, "shield", hand);
+			let price = gearPrice(progress, "shield", "iron", hand);
+			buyGear(progress, "shield", "iron", hand);
+
+			expect(progress.gear[hand]).toMatchObject({ type: "shield", material: "iron" });
+			expect(progress.gear[other]).toBeNull();
+			expect(value).toBe(
+				tradeInValue({ ...progress, gear: { ...startingGear(), left: null } }, "sword", "right") +
+					tradeInValue({ ...progress, gear: { ...startingGear(), right: null } }, "shield", "left"),
+			);
+			expect(progress.coins).toBe(100_000 - price);
+		}
+	});
+
 	test("refuses a piece the character cannot pay", () => {
 		let progress = { ...newProgress(), reputation: STANDINGS.good };
-		progress.coins = gearPrice(progress, "sword", "orichalcum") - 1;
+		progress.coins = gearPrice(progress, "sword", "orichalcum", "right") - 1;
 
-		expect(refusal(progress, (it) => buyGear(it, "sword", "orichalcum"))).toBe("no-coins");
+		expect(refusal(progress, (it) => buyGear(it, "sword", "orichalcum", "right"))).toBe("no-coins");
 	});
 
 	test.each(GEAR_KINDS)("gives a used %s to whoever lacks one, and to nobody else", (kind) => {
 		let progress = newProgress();
-		(progress.gear[SLOT_OF[kind]] as Durable).condition = 0.01;
-		expect(refusal(progress, (it) => takeUsed(it, kind))).toBe("owned");
-		progress.gear[SLOT_OF[kind]] = null;
-		takeUsed(progress, kind);
+		(progress.gear[PLACE[kind].slot] as Durable).condition = 0.01;
+		expect(refusal(progress, (it) => takeUsed(it, kind, PLACE[kind].hand))).toBe("owned");
+		progress.gear[PLACE[kind].slot] = null;
+		takeUsed(progress, kind, PLACE[kind].hand);
 
-		expect(progress.gear[SLOT_OF[kind]]).toMatchObject({
+		expect(progress.gear[PLACE[kind].slot]).toMatchObject({
 			material: MATERIALS[kind][0],
 			condition: USED.condition,
 		});
@@ -426,29 +460,29 @@ describe("gear in a fight", () => {
 
 	test("the sword wears with each hit that connects, warns once and breaks for good", () => {
 		let game = below();
-		press(game, "attack");
-		expect(game.progress.gear.main!.condition).toBe(1);
+		press(game, "right");
+		expect(game.progress.gear.right!.condition).toBe(1);
 		strike(game);
-		expect(game.progress.gear.main!.condition).toBeCloseTo(1 - WEAR.sword);
+		expect(game.progress.gear.right!.condition).toBeCloseTo(1 - WEAR.sword);
 
-		game.progress.gear.main!.condition = WORN_FROM + WEAR.sword / 2;
+		game.progress.gear.right!.condition = WORN_FROM + WEAR.sword / 2;
 		expect(strike(game)).toContainEqual(expect.objectContaining({ kind: "worn", piece: "sword" }));
 		expect(strike(game).map(({ kind }) => kind)).not.toContain("worn");
-		game.progress.gear.main!.condition = WEAR.sword / 2;
+		game.progress.gear.right!.condition = WEAR.sword / 2;
 		expect(strike(game)).toContainEqual(expect.objectContaining({ kind: "lost", piece: "sword" }));
-		expect(game.progress.gear.main).toBeNull();
+		expect(game.progress.gear.right).toBeNull();
 		expect(strike(game).map(({ kind }) => kind)).not.toContain("lost");
 	});
 
 	test("each better sword hits harder and lasts longer, and fists hit least", () => {
 		let results = [null, ...MATERIALS.sword].map((material) => {
 			let game = below();
-			game.progress.gear.main = material === null ? null : made("sword", material);
+			game.progress.gear.right = material === null ? null : made("sword", material);
 			let powers: number[] = [];
 			game.strikeFoe = (_, { power }) => void powers.push(power);
 			game.room.foes = [dummy()];
 			game.hero.facing = "up";
-			hold(game, { attack: true }, 0.2);
+			hold(game, { right: true }, 0.2);
 			return powers[0]!;
 		});
 
@@ -463,7 +497,7 @@ describe("gear in a fight", () => {
 		["orichalcum", 1],
 	] as const)("a strong foe without armor takes %s %i hits to fall", (material, hits) => {
 		let game = below();
-		game.progress.gear.main = made("sword", material);
+		game.progress.gear.right = made("sword", material);
 		let foe = { ...dummy(), life: 2 };
 		foe.armor = { ...foe.armor, condition: 0 };
 		game.room.foes = [foe];
@@ -497,12 +531,12 @@ describe("gear in a fight", () => {
 		expect(game.hero.armor).toMatchObject({ protection: 0, condition: 0 });
 
 		hold(game, {}, 1);
-		game.progress.gear.off!.condition = 0.01;
+		game.progress.gear.left!.condition = 0.01;
 		game.hero.facing = "up";
-		hold(game, { block: true }, 0.4);
+		hold(game, { left: true }, 0.4);
 		game.strikeHero({ power: 2, direction: { x: 0, y: 1 } });
-		expect(game.progress.gear.off).toBeNull();
-		hold(game, { block: true }, 0.4);
+		expect(game.progress.gear.left).toBeNull();
+		hold(game, { left: true }, 0.4);
 		expect(game.hero).toMatchObject({ shield: 0, guard: null });
 	});
 
@@ -515,9 +549,9 @@ describe("gear in a fight", () => {
 		expect(stops).toEqual([...stops].sort((a, b) => a - b));
 		let spent = MATERIALS.shield.map((material) => {
 			let game = below();
-			game.progress.gear.off = made("shield", material);
+			game.progress.gear.left = made("shield", material);
 			game.hero.facing = "up";
-			hold(game, { block: true }, 0.4);
+			hold(game, { left: true }, 0.4);
 			game.strikeHero({ power: 3, direction: { x: 0, y: 1 } });
 			return { stamina: 100 - game.hero.stamina, worn: 1 - game.hero.shield };
 		});
@@ -548,13 +582,13 @@ describe("gear in a fight", () => {
 
 	test("a camp mends armor and shield, but brings nothing back", () => {
 		let game = below();
-		game.progress.gear = { ...startingGear(), off: null };
+		game.progress.gear = { ...startingGear(), left: null };
 		game.progress.gear.body!.condition = 0.1;
 		game.room.fixtures = [{ kind: "campfire", x: 160, y: 120 }];
 		press(game, "dodge");
 
 		expect(game.progress.gear.body!.condition).toBeCloseTo(0.1 + CAMP.mended);
-		expect(game.progress.gear.off).toBeNull();
+		expect(game.progress.gear.left).toBeNull();
 	});
 });
 
@@ -647,7 +681,7 @@ describe("the belt", () => {
 describe("between trips", () => {
 	test("gear and potions stay as the trip left them, through the street and the bed", () => {
 		let game = below();
-		game.progress.gear.main!.condition = 0.4;
+		game.progress.gear.right!.condition = 0.4;
 		game.progress.belt.potions = 1;
 		let left = structuredClone(game.progress.gear);
 		let stairs = game.room.fixtures.find(({ kind }) => kind === "stairs-up")!;
@@ -664,8 +698,9 @@ describe("between trips", () => {
 		let game = open();
 		let replaced = new Set<GearKind>();
 		for (let trip = 0; trip < 40; trip++) {
-			for (let kind of GEAR_KINDS) if (isSuccess(takeUsed(game.progress, kind))) replaced.add(kind);
-			expect(GEAR_KINDS.every((kind) => game.progress.gear[SLOT_OF[kind]] !== null)).toBe(true);
+			for (let kind of GEAR_KINDS)
+				if (isSuccess(takeUsed(game.progress, kind, PLACE[kind].hand))) replaced.add(kind);
+			expect(GEAR_KINDS.every((kind) => game.progress.gear[PLACE[kind].slot] !== null)).toBe(true);
 			goDown(game);
 			for (let i = 0; i < 40; i++) {
 				game.strikeFoe(
@@ -697,17 +732,17 @@ describe("the save", () => {
 		expect(read.data.progress).toEqual({ ...newProgress(), crystals: 55, day: 9 });
 		expect(read.data.progress.belt.potions).toBe(2);
 		let game = open(read.data.progress);
-		game.progress.gear.main!.condition = 0.5;
-		expect(newProgress().gear.main!.condition).toBe(1);
+		game.progress.gear.right!.condition = 0.5;
+		expect(newProgress().gear.right!.condition).toBe(1);
 	});
 
 	test("keeps coins, materials, wear, missing pieces and the belt", async () => {
 		let progress = { ...newProgress(), coins: 321 };
 		progress.gear = {
 			...startingGear(),
-			main: made("sword", "orichalcum", 0.42),
+			right: made("sword", "orichalcum", 0.42),
 			body: null,
-			off: made("shield", "steel"),
+			left: made("shield", "steel"),
 		};
 		progress.belt = { potions: 4, stones: 1, selected: "stone" };
 		let read = await stored(progress);

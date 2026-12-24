@@ -10,6 +10,8 @@ import type { ArmorItem, Gear, Material, WeaponItem } from "~/app/services/game/
 import type { Material as Stuff, Outfit } from "~/resources/art/hero";
 import type { Metal } from "~/resources/art/weapons";
 
+import { twoHanderOf } from "~/app/services/game/gear";
+
 /** The closest material clothes are drawn in. */
 function stuffOf(material: Material): Stuff {
 	return material === "wood" ? "leather" : material;
@@ -26,11 +28,13 @@ function wornAs(piece: ArmorItem | null): Stuff | null {
 }
 
 /** The clothes, the headband and the hands of a character with this gear. */
-export function outfitOf({ body, feet, head, main }: Gear): Outfit {
+export function outfitOf(gear: Gear): Outfit {
+	let { body, feet, head } = gear;
+	let both = twoHanderOf(gear);
 	return {
 		head: wornAs(head),
 		body: wornAs(body),
 		feet: wornAs(feet),
-		hands: main?.weapon === "cestus" ? stuffOf(main.material) : null,
+		hands: both?.weapon === "cestus" ? stuffOf(both.material) : null,
 	};
 }

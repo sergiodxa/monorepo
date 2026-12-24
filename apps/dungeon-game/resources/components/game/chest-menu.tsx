@@ -29,7 +29,7 @@ import { px } from "./pixel-icon";
 const WIDTH = 286;
 
 /** What the window takes besides the slots: the frame, the title, the buttons under them and the foot. */
-const AROUND = 150;
+const AROUND = 156;
 
 /** The height of a row of slots. */
 const ROW = 23;

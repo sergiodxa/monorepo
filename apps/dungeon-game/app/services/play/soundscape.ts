@@ -16,7 +16,8 @@ import type { SpikeState } from "~/app/services/game/world/traps";
 import { TILE } from "~/app/services/game/floor";
 import { isTired } from "~/app/services/game/foes";
 import { bossPartyOf } from "~/app/services/game/foes/parties";
-import { heldIn } from "~/app/services/game/weapons/hands";
+import { HANDS } from "~/app/services/game/items";
+import { hasPair, heldIn } from "~/app/services/game/weapons/hands";
 import { spikesAt } from "~/app/services/game/world/traps";
 
 import type { Sound } from "./event-sounds";
@@ -68,11 +69,11 @@ const TOWN_SOUNDS: ReadonlyArray<SoundName> = ["level-up", "equip", "letter", "c
 
 /** The sounds of the character's weapons, one after another. */
 function weaponSounds({ progress: { gear } }: Game): SoundName[] {
-	let names = (["main", "off"] as const).flatMap((hand) => {
+	let names = HANDS.flatMap((hand) => {
 		let held = heldIn(gear, hand);
 		return held === null ? [] : soundsOfWeapon(held.weapon);
 	});
-	return gear.off?.type === "weapon" ? [...names, "parry-short"] : names;
+	return hasPair(gear) ? [...names, "parry-short"] : names;
 }
 
 /** The sounds of whoever is in a room, and of those a boss can call to it. */

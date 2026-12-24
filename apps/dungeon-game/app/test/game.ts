@@ -9,9 +9,17 @@
 
 import { expect } from "vitest";
 
+import type { GearKind, Hand, Slot } from "../services/game/types";
 import type { Fixture, Progress } from "../services/game/types";
 
 import { Game, newProgress, NO_CONTROLS } from "../services/game/engine";
+
+/** Where the tests wear each piece the smith makes. */
+export const PLACE = {
+	sword: { slot: "right", hand: "right" },
+	armor: { slot: "body", hand: undefined },
+	shield: { slot: "left", hand: "left" },
+} as const satisfies Record<GearKind, { slot: Slot; hand: Hand | undefined }>;
 
 /** A playthrough that has just woken up at home. */
 export function startGame(seed: number, progress = newProgress()): Game {

@@ -31,7 +31,7 @@ export const CENTER: Vector = { x: 160, y: 120 };
 export function arena(gear: Partial<Gear>, foes: Foe[] = [], seed = 3): Game {
 	let game = startGame(seed);
 	goDown(game);
-	Object.assign(game.progress.gear, { off: null }, gear);
+	Object.assign(game.progress.gear, { left: null }, gear);
 	game.room.foes = foes;
 	Object.assign(game.hero, CENTER, { facing: "right" });
 	game.takeEvents();
@@ -39,7 +39,7 @@ export function arena(gear: Partial<Gear>, foes: Foe[] = [], seed = 3): Game {
 }
 
 /** The starting version of a weapon. */
-export function weapon(kind: WeaponKind, hand = "main"): ReturnType<typeof plainWeapon> {
+export function weapon(kind: WeaponKind, hand = "right"): ReturnType<typeof plainWeapon> {
 	let material = ({ bow: "wood", cestus: "leather" } as const)[kind as "bow" | "cestus"] ?? "iron";
 	return plainWeapon(`${hand}-${kind}`, material, kind);
 }
@@ -69,7 +69,7 @@ export function hold(
 /** Presses a button, lets go of it and waits. */
 export function press(
 	game: Game,
-	button: "attack" | "block" | "dodge" | "item",
+	button: "right" | "left" | "dodge" | "item",
 	after = 0,
 ): GameEvent["kind"][] {
 	return [...hold(game, { [button]: true }, 0.03), ...hold(game, {}, after)];

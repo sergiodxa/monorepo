@@ -39,7 +39,11 @@ export function drawLight(
 }
 
 /** Draws a picture held by a point, turned around it. */
-export function hold(brush: Brush, picture: Picture | null, { from, turn = 0, x, y }: Grip): void {
+export function hold(
+	brush: Pick<Brush, "context">,
+	picture: Picture | null,
+	{ from, turn = 0, x, y }: Grip,
+): void {
 	if (picture === null) return;
 	let { context } = brush;
 	let { height, width } = sizeOf(picture);

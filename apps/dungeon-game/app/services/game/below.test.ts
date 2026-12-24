@@ -381,7 +381,7 @@ describe("whoever is met below", () => {
 	});
 
 	test("the item of a grave goes in the bag, or at the feet when it is full", () => {
-		let item = structuredClone(newProgress().gear.main!);
+		let item = structuredClone(newProgress().gear.right!);
 		let grave = { seed: 3, run: "old", floor: 2, room: 0, x: 160, y: 120, god: null, day: 4, item };
 		for (let isFull of [false, true]) {
 			let progress = newProgress({ world: { ...newWorld({ seed: 3, run: "new" }), grave } });

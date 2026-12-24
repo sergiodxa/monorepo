@@ -79,7 +79,6 @@ import { newTrip } from "./growth/witness";
 import { stepHero } from "./hero";
 import { bedsideOf, createHomeOf } from "./homes";
 import { discardItem } from "./inventory";
-import { skillWith } from "./items";
 import { noteDeed, turnBoard } from "./jobs";
 import { Aim } from "./magic/aim";
 import { Magic } from "./magic/magic";
@@ -95,6 +94,7 @@ import { endFarTalk, hush, speakTo } from "./talk";
 import { passTime } from "./time";
 import { isInterior, Ways } from "./ways";
 import { AILMENTS } from "./weapons/effects";
+import { skillOf, strongestOf } from "./weapons/hands";
 import { settleWorld } from "./world/memory";
 import { stepPractice, watchYard } from "./yard";
 
@@ -261,7 +261,7 @@ export class Game {
 		let effects = effectsOf(growth, attributes, moment);
 		let worth = worthOf(growth, attributes);
 		let skilled = effects.power / powerFrom(worth.strength);
-		let power = skillWith(gear.main?.weapon ?? "long-sword", worth) * skilled;
+		let power = skillOf(strongestOf(gear, worth), worth) * skilled;
 		let whole = weigh({ ...effects, power }, gear);
 		return this.floor === 0 ? whole : helped(whole, this.progress, this.#ways.elapsed);
 	}
@@ -351,8 +351,8 @@ export class Game {
 	/** Advances one step of {@link FIXED_STEP} with the buttons the player holds. */
 	step(controls: Controls): void {
 		let presses = {
-			attack: controls.attack && !this.#held.attack,
-			off: controls.block && !this.#held.block,
+			right: controls.right && !this.#held.right,
+			left: controls.left && !this.#held.left,
 			dodge: controls.dodge && !this.#held.dodge,
 			item: controls.item && !this.#held.item,
 		};
@@ -650,7 +650,7 @@ export class Game {
 
 	/** A step where the weapons stay away: the character only walks, runs and rolls. */
 	#walkUnarmed({ move, run }: Controls, dodge: boolean): void {
-		let presses = { attack: false, off: false, dodge, item: false };
+		let presses = { right: false, left: false, dodge, item: false };
 		stepHero(this, { ...NO_CONTROLS, move, run }, presses, FIXED_STEP);
 		stepPeople(this, this.#strolls, FIXED_STEP);
 		endFarTalk(this);
@@ -676,9 +676,10 @@ export class Game {
 	/** Rests by a camp's fire, which burns out: one rest for each trip. */
 	#rest(fire: Fixture): void {
 		let { hero } = this;
-		let { body, feet, head, off } = this.progress.gear;
+		let { body, feet, head, left, right } = this.progress.gear;
+		let shields = [right, left].filter((piece) => piece?.type === "shield");
 		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds - this.effects.camp);
-		for (let piece of [head, body, feet, off?.type === "shield" ? off : null]) {
+		for (let piece of [head, body, feet, ...shields]) {
 			if (piece !== null) piece.condition = Math.min(1, piece.condition + CAMP.mended);
 		}
 		hero.stamina = this.effects.stamina;

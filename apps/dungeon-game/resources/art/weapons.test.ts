@@ -93,7 +93,7 @@ describe("the stance", () => {
 			for (let facing of FACINGS) {
 				for (let share of [0, 0.25, 0.5, 0.75, 1]) {
 					for (let step of [0, 1, 2]) {
-						let stance = stanceOf({ weapon, act, facing, share, step, off: "dagger" });
+						let stance = stanceOf({ weapon, act, facing, share, step, other: "dagger" });
 						expect(frames[stance.pose][stance.view][stance.frame]).toBeDefined();
 						for (let { turn, x, y } of stance.held) {
 							expect(Number.isFinite(turn)).toBe(true);
@@ -107,12 +107,47 @@ describe("the stance", () => {
 		}
 	});
 
-	test("to the left is the mirror of the right", () => {
-		for (let act of ["swing", "heave", "thrust"] as const) {
-			let moment = { weapon: "spear", act, share: 0.4 } as const;
-			let [left] = stanceOf({ ...moment, facing: "left" }).held;
-			let [right] = stanceOf({ ...moment, facing: "right" }).held;
-			expect(left).toEqual({ ...right, x: -right!.x, turn: -right!.turn });
+	test("of a hand is the mirror of the other one, facing the other side", () => {
+		let sides = [
+			["down", "down"],
+			["up", "up"],
+			["left", "right"],
+			["right", "left"],
+		] as const;
+		for (let act of ["rest", "swing", "thrust"] as const) {
+			for (let [facing, opposite] of sides) {
+				let moment = { weapon: "long-sword", act, share: 0.4 } as const;
+				let [left] = stanceOf({ ...moment, facing, hand: "left" }).held;
+				let [right] = stanceOf({ ...moment, facing: opposite, hand: "right" }).held;
+				expect(left).toEqual({ ...right, hand: "left", x: -right!.x, turn: -right!.turn });
+			}
+		}
+	});
+
+	test("shows each hand on its own side of the character", () => {
+		for (let act of ["rest", "swing"] as const) {
+			let moment = { weapon: "short-sword", other: "dagger", act, share: 0 } as const;
+			for (let hand of ["right", "left"] as const) {
+				let front = stanceOf({ ...moment, hand, facing: "down" }).held;
+				let back = stanceOf({ ...moment, hand, facing: "up" }).held;
+				let waits = hand === "right" ? "left" : "right";
+				let sideOf = (held: typeof front) => Math.sign(held.find((one) => one.hand === waits)!.x);
+				expect(sideOf(front)).toBe(waits === "right" ? -1 : 1);
+				expect(sideOf(back)).toBe(waits === "right" ? 1 : -1);
+			}
+		}
+	});
+
+	test("puts the near hand before the body and the far one behind it", () => {
+		for (let act of ["rest", "swing", "thrust"] as const) {
+			for (let hand of ["right", "left"] as const) {
+				for (let facing of ["right", "left"] as const) {
+					let moment = { weapon: "dagger", other: "dagger", act, share: 0.5 } as const;
+					for (let one of stanceOf({ ...moment, hand, facing }).held) {
+						expect(one.isFront).toBe(one.hand === facing);
+					}
+				}
+			}
 		}
 	});
 

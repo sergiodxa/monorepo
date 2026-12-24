@@ -31,11 +31,11 @@ const CHAINS = [
 
 /** Puts the character about to play a step of their weapon's chain, with nothing hit before. */
 function ready(game: Game, step: number): void {
-	game.hero.chain = { step, off: 0, time: 9 };
+	game.hero.chain = { right: step, left: 0, time: 9 };
 }
 
 /** The hits played while a hand's button is pressed over and over: the hand and the step of each. */
-function played(game: Game, buttons: ReadonlyArray<"attack" | "block">): string[] {
+function played(game: Game, buttons: ReadonlyArray<"right" | "left">): string[] {
 	let hits: string[] = [];
 	let last: HeroAction | null = null;
 	for (let i = 0; i < 600 && hits.length < buttons.length; i++) {
@@ -52,8 +52,8 @@ function played(game: Game, buttons: ReadonlyArray<"attack" | "block">): string[
 
 describe.each(CHAINS)("%s", (kind, hits) => {
 	test(`chains ${hits} hits and starts over`, () => {
-		let game = arena({ main: weapon(kind) });
-		let presses = Array.from({ length: hits + 1 }, () => "attack" as const);
+		let game = arena({ right: weapon(kind) });
+		let presses = Array.from({ length: hits + 1 }, () => "right" as const);
 
 		expect(played(game, presses).map((hit) => Number(hit.split(" ")[2]))).toEqual([
 			...Array.from({ length: hits }, (_, step) => step),
@@ -68,8 +68,8 @@ describe.each(CHAINS)("%s", (kind, hits) => {
 	});
 
 	test("a whole chain fells a skeleton", () => {
-		let game = arena({ main: weapon(kind) }, [dummy(1, 17)]);
-		for (let i = 0; i < 60 && game.room.foes.length > 0; i++) press(game, "attack", 0.03);
+		let game = arena({ right: weapon(kind) }, [dummy(1, 17)]);
+		for (let i = 0; i < 60 && game.room.foes.length > 0; i++) press(game, "right", 0.03);
 
 		expect(game.room.foes).toEqual([]);
 		expect(game.hero.combo.hits).toBeLessThanOrEqual(hits);
@@ -77,10 +77,10 @@ describe.each(CHAINS)("%s", (kind, hits) => {
 
 	test("holding the button charges an attack that lands when it is released", () => {
 		let foe = sturdy(dummy(1, 17));
-		let game = arena({ main: weapon(kind) }, [foe]);
-		let events = hold(game, { attack: true }, MOVES[kind].chain[0]!.time + 0.05);
+		let game = arena({ right: weapon(kind) }, [foe]);
+		let events = hold(game, { right: true }, MOVES[kind].chain[0]!.time + 0.05);
 		expect(game.hero.action).toMatchObject({ kind: "charge", weapon: kind });
-		events = hold(game, { attack: true }, MOVES[kind].charged.hold + 0.1);
+		events = hold(game, { right: true }, MOVES[kind].charged.hold + 0.1);
 		expect(events).toContain("charged");
 		foe.x = CENTER.x + 20;
 
@@ -95,17 +95,17 @@ describe("finishers", () => {
 		let foe = dummy(1, 18);
 		let power = MOVES.dagger.chain.at(-1)!.power;
 		foe.armor = { protection: power * 1.2, condition: 1 };
-		let game = arena({ main: weapon("dagger") }, [foe]);
+		let game = arena({ right: weapon("dagger") }, [foe]);
 		ready(game, 4);
 
-		expect(press(game, "attack", 0.3)).toContain("fell");
+		expect(press(game, "right", 0.3)).toContain("fell");
 	});
 
 	test("the short sword's carries the character forward", () => {
 		let distance = (step: number) => {
-			let game = arena({ main: weapon("short-sword") });
+			let game = arena({ right: weapon("short-sword") });
 			ready(game, step);
-			press(game, "attack", 0.4);
+			press(game, "right", 0.4);
 			return game.hero.x - CENTER.x;
 		};
 
@@ -114,9 +114,9 @@ describe("finishers", () => {
 
 	test("the long sword's is wide enough for foes at both sides", () => {
 		let foes = [sturdy(dummy(1, 8, 20)), sturdy(dummy(2, 8, -20))];
-		let game = arena({ main: weapon("long-sword") }, foes);
+		let game = arena({ right: weapon("long-sword") }, foes);
 		ready(game, 2);
-		press(game, "attack", 0.4);
+		press(game, "right", 0.4);
 
 		expect(game.hero.combo.hits).toBe(2);
 	});
@@ -128,9 +128,9 @@ describe("finishers", () => {
 			[0, 24],
 			[0, -24],
 		].map(([x, y], i) => sturdy(dummy(i, x!, y)));
-		let game = arena({ main: weapon("heavy-sword") }, foes);
+		let game = arena({ right: weapon("heavy-sword") }, foes);
 		ready(game, 1);
-		press(game, "attack", 0.7);
+		press(game, "right", 0.7);
 
 		expect(game.hero.combo.hits).toBe(4);
 	});
@@ -138,9 +138,9 @@ describe("finishers", () => {
 	test("the hammer's leaves a foe open for much longer than a sword", () => {
 		let foe = sturdy(dummy(1, 18));
 		foe.action = { kind: "rest", time: 0, length: 9 };
-		let game = arena({ main: weapon("hammer") }, [foe]);
+		let game = arena({ right: weapon("hammer") }, [foe]);
 		ready(game, 1);
-		press(game, "attack", 0.5);
+		press(game, "right", 0.5);
 
 		let { action } = game.room.foes[0]!;
 		expect(action.kind === "stagger" ? action.length : 0).toBeGreaterThan(HURT.foe * 3);
@@ -149,9 +149,9 @@ describe("finishers", () => {
 	test("the spear's goes through everyone in its line, and its first hits stop in one", () => {
 		let line = () => [sturdy(dummy(1, 20)), sturdy(dummy(2, 38)), sturdy(dummy(3, 30, 22))];
 		let hits = (step: number) => {
-			let game = arena({ main: weapon("spear") }, line());
+			let game = arena({ right: weapon("spear") }, line());
 			ready(game, step);
-			press(game, "attack", 0.5);
+			press(game, "right", 0.5);
 			return game.hero.combo.hits;
 		};
 
@@ -160,8 +160,8 @@ describe("finishers", () => {
 	});
 
 	test("the spear points at a foe a little to one side", () => {
-		let game = arena({ main: weapon("spear") }, [sturdy(dummy(1, 26, 18))]);
-		press(game, "attack", 0.3);
+		let game = arena({ right: weapon("spear") }, [sturdy(dummy(1, 26, 18))]);
+		press(game, "right", 0.3);
 
 		expect(game.hero.combo.hits).toBe(1);
 	});
@@ -169,9 +169,9 @@ describe("finishers", () => {
 	test("the cestus' pushes a foe away", () => {
 		let pushed = (step: number) => {
 			let foe = sturdy(dummy(1, 15));
-			let game = arena({ main: weapon("cestus") }, [foe]);
+			let game = arena({ right: weapon("cestus") }, [foe]);
 			ready(game, step);
-			press(game, "attack", 0.5);
+			press(game, "right", 0.5);
 			return foe.x - CENTER.x - 15;
 		};
 
@@ -196,75 +196,75 @@ describe("two hands", () => {
 	test.each(["heavy-sword", "hammer", "cestus"] as const)(
 		"%s hits harder and slower on L1",
 		(kind) => {
-			let blow = (button: "attack" | "block") => {
-				let game = arena({ main: weapon(kind) });
+			let blow = (button: "right" | "left") => {
+				let game = arena({ right: weapon(kind) });
 				hold(game, { [button]: true }, 0.03);
 				let { action } = game.hero;
 				return action.kind === "swing" ? blowOf(action)! : null;
 			};
 
-			expect(blow("block")!.power).toBeGreaterThan(blow("attack")!.power);
-			expect(blow("block")!.time).toBeGreaterThan(blow("attack")!.time);
+			expect(blow("left")!.power).toBeGreaterThan(blow("right")!.power);
+			expect(blow("left")!.time).toBeGreaterThan(blow("right")!.time);
 		},
 	);
 
 	test("a quick hit goes on into a heavy finisher", () => {
-		let game = arena({ main: weapon("heavy-sword") });
+		let game = arena({ right: weapon("heavy-sword") });
 
-		expect(played(game, ["attack", "block", "attack"])).toEqual([
-			"main heavy-sword 0",
-			"off heavy-sword 1",
-			"main heavy-sword 0",
+		expect(played(game, ["right", "left", "right"])).toEqual([
+			"right heavy-sword 0",
+			"left heavy-sword 1",
+			"right heavy-sword 0",
 		]);
 	});
 
 	test("two short weapons take turns in one longer chain", () => {
 		let gear: Partial<Gear> = {
-			main: weapon("short-sword"),
-			off: weapon("dagger", "off"),
+			right: weapon("short-sword"),
+			left: weapon("dagger", "left"),
 		};
 		let hits = played(arena(gear), [
-			"attack",
-			"block",
-			"attack",
-			"block",
-			"attack",
-			"block",
-			"attack",
-			"block",
+			"right",
+			"left",
+			"right",
+			"left",
+			"right",
+			"left",
+			"right",
+			"left",
 		]);
 
 		expect(hits).toEqual([
-			"main short-sword 0",
-			"off dagger 0",
-			"main short-sword 1",
-			"off dagger 1",
-			"main short-sword 2",
-			"off dagger 2",
-			"main short-sword 3",
-			"off dagger 0",
+			"right short-sword 0",
+			"left dagger 0",
+			"right short-sword 1",
+			"left dagger 1",
+			"right short-sword 2",
+			"left dagger 2",
+			"right short-sword 3",
+			"left dagger 0",
 		]);
 	});
 
-	test("the off hand's button does nothing when it is empty beside a weapon for one hand", () => {
-		let game = arena({ main: weapon("spear") });
+	test("a hand's button does nothing when it is empty beside a weapon for one hand", () => {
+		let game = arena({ right: weapon("spear") });
 
-		expect(press(game, "block", 0.2)).toEqual([]);
+		expect(press(game, "left", 0.2)).toEqual([]);
 		expect(game.hero.action.kind).toBe("free");
 	});
 
 	test("each hand wears its own weapon", () => {
-		let gear = { main: weapon("short-sword"), off: weapon("dagger", "off") };
+		let gear = { right: weapon("short-sword"), left: weapon("dagger", "left") };
 		let game = arena(gear, [sturdy(dummy(1, 17))]);
-		press(game, "block", 0.2);
+		press(game, "left", 0.2);
 
-		expect(gear.off.condition).toBeLessThan(1);
-		expect(gear.main.condition).toBe(1);
+		expect(gear.left.condition).toBeLessThan(1);
+		expect(gear.right.condition).toBe(1);
 	});
 
 	test("a shield is raised for as long as it is held, and strikes nobody", () => {
-		let game = arena({ main: weapon("spear"), off: plainShield("shield", "wood") });
-		hold(game, { block: true }, 0.3);
+		let game = arena({ right: weapon("spear"), left: plainShield("shield", "wood") });
+		hold(game, { left: true }, 0.3);
 
 		expect(game.hero.guard).toBeGreaterThan(0.2);
 		expect(game.hero.action.kind).toBe("free");
@@ -272,10 +272,10 @@ describe("two hands", () => {
 });
 
 test("bare fists box like the cestus, with much less power", () => {
-	let hurt = (main: Gear["main"]) => {
+	let hurt = (right: Gear["right"]) => {
 		let foe = sturdy(dummy(1, 15));
-		let game = arena({ main }, [foe]);
-		press(game, "attack", 0.2);
+		let game = arena({ right }, [foe]);
+		press(game, "right", 0.2);
 		return 1 - foe.armor.condition;
 	};
 

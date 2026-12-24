@@ -78,7 +78,7 @@ export function createFight(
 	progress.god = god as typeof progress.god;
 	let material = floor < 15 ? ("iron" as const) : ("steel" as const);
 	progress.gear.body = plainArmor("body", material, "body");
-	progress.gear.off = plainShield("shield", material);
+	progress.gear.left = plainShield("shield", material);
 	progress.belt.potions = 4;
 	let game = new TrainedGame(seed, progress);
 	Object.assign(game, { place: "floor", floor });

@@ -22,28 +22,28 @@ const FIGHTS = 20;
 /** Every way of fighting: what the hands hold, and the buttons that strike. */
 const WAYS: Readonly<Record<string, { gear: () => Partial<Gear>; style: Style }>> = {
 	"long sword and shield": {
-		gear: () => ({ main: weapon("long-sword"), off: plainShield("shield", "wood") }),
-		style: "main",
+		gear: () => ({ right: weapon("long-sword"), left: plainShield("shield", "wood") }),
+		style: "right",
 	},
 	"long sword and dagger": {
-		gear: () => ({ main: weapon("long-sword"), off: weapon("dagger", "off") }),
+		gear: () => ({ right: weapon("long-sword"), left: weapon("dagger", "left") }),
 		style: "both",
 	},
-	dagger: { gear: () => ({ main: weapon("dagger") }), style: "main" },
+	dagger: { gear: () => ({ right: weapon("dagger") }), style: "right" },
 	"two daggers": {
-		gear: () => ({ main: weapon("dagger"), off: weapon("dagger", "off") }),
+		gear: () => ({ right: weapon("dagger"), left: weapon("dagger", "left") }),
 		style: "both",
 	},
-	"short sword": { gear: () => ({ main: weapon("short-sword") }), style: "main" },
-	"heavy sword, quick": { gear: () => ({ main: weapon("heavy-sword") }), style: "main" },
-	"heavy sword, heavy": { gear: () => ({ main: weapon("heavy-sword") }), style: "off" },
-	"hammer, quick": { gear: () => ({ main: weapon("hammer") }), style: "main" },
-	"hammer, heavy": { gear: () => ({ main: weapon("hammer") }), style: "off" },
-	spear: { gear: () => ({ main: weapon("spear") }), style: "main" },
-	"bow, quick": { gear: () => ({ main: weapon("bow") }), style: "main" },
-	"bow, heavy": { gear: () => ({ main: weapon("bow") }), style: "off" },
-	"cestus, quick": { gear: () => ({ main: weapon("cestus") }), style: "main" },
-	"cestus, heavy": { gear: () => ({ main: weapon("cestus") }), style: "off" },
+	"short sword": { gear: () => ({ right: weapon("short-sword") }), style: "right" },
+	"heavy sword, quick": { gear: () => ({ right: weapon("heavy-sword") }), style: "right" },
+	"heavy sword, heavy": { gear: () => ({ right: weapon("heavy-sword") }), style: "left" },
+	"hammer, quick": { gear: () => ({ right: weapon("hammer") }), style: "right" },
+	"hammer, heavy": { gear: () => ({ right: weapon("hammer") }), style: "left" },
+	spear: { gear: () => ({ right: weapon("spear") }), style: "right" },
+	"bow, quick": { gear: () => ({ right: weapon("bow") }), style: "right" },
+	"bow, heavy": { gear: () => ({ right: weapon("bow") }), style: "left" },
+	"cestus, quick": { gear: () => ({ right: weapon("cestus") }), style: "right" },
+	"cestus, heavy": { gear: () => ({ right: weapon("cestus") }), style: "left" },
 };
 
 /** The foes of each fight. */
@@ -83,7 +83,7 @@ test("a wide weapon clears a group faster than one that touches a single foe", (
 });
 
 test("bare fists take much longer than the starting sword", () => {
-	let fists = measure({ gear: () => ({ main: null }), style: "main" }, FOES.skeletons!);
+	let fists = measure({ gear: () => ({ right: null }), style: "right" }, FOES.skeletons!);
 	let sword = measure(WAYS["long sword and shield"]!, FOES.skeletons!);
 
 	expect(fists.seconds).toBeGreaterThan(sword.seconds * 2);

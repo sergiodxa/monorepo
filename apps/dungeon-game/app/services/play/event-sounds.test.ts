@@ -44,7 +44,15 @@ function attacker(game: Game, species: FoeSpecies, away = 30): Foe {
 
 /** The character in the middle of a hit. */
 function swinging(weapon: (Hero["action"] & { kind: "swing" })["weapon"], step = 0) {
-	return { kind: "swing", time: 0, step, struck: new Set<number>(), hand: "main", weapon } as const;
+	return {
+		kind: "swing",
+		time: 0,
+		step,
+		struck: new Set<number>(),
+		hand: "right",
+		weapon,
+		isHeavy: false,
+	} as const;
 }
 
 /** The name of the sound of an event. */
@@ -103,7 +111,7 @@ describe("the character's weapon", () => {
 
 	test("keeps the whole circle for the long sword", () => {
 		let game = gameBelow();
-		let spin = { kind: "spin", time: 0, struck: new Set<number>(), hand: "main" } as const;
+		let spin = { kind: "spin", time: 0, struck: new Set<number>(), hand: "right" } as const;
 		game.hero.action = { ...spin, weapon: "long-sword" };
 		expect(nameOf({ kind: "spin", x: 100, y: 100 }, game)).toBe("spin");
 		game.hero.action = { ...spin, weapon: "dagger" };

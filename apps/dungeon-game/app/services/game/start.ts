@@ -25,8 +25,8 @@ import { newWorld } from "./world/memory";
 /** Buttons nobody is holding. */
 export const NO_CONTROLS: Controls = {
 	move: { x: 0, y: 0 },
-	attack: false,
-	block: false,
+	right: false,
+	left: false,
 	dodge: false,
 	run: false,
 	item: false,
@@ -66,7 +66,7 @@ export function createHero(at: Vector, progress: Progress, effects: Effects): He
 		poisoned: 0,
 		venom: 0,
 		aim: null,
-		chain: { step: 0, off: 0, time: 0 },
+		chain: { right: 0, left: 0, time: 0 },
 		combo: { hits: 0, time: 0 },
 		buffer: null,
 		walked: 0,

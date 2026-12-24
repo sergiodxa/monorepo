@@ -9,14 +9,18 @@
 import { isFailure } from "@sdxc/result";
 
 import type { ItemReason } from "~/app/services/game/inventory";
-import type { Item, Progress, Slot } from "~/app/services/game/types";
+import type { Hand, Item, Progress, Slot } from "~/app/services/game/types";
 
-import { canEquip, equip, findItem, unequip } from "~/app/services/game/inventory";
-import { isTwoHanded, slotsOf } from "~/app/services/game/items";
+import { otherHand } from "~/app/services/game/gear";
+import { canEquip, equip, findItem, swapHands, unequip } from "~/app/services/game/inventory";
+import { isTwoHanded, needsHand, slotsOf } from "~/app/services/game/items";
 
+import type { HandChoice } from "./hand-choice";
 import type { Play } from "./play";
 
 import { pointAt } from "./focus";
+import { handChoices, handOf } from "./hand-choice";
+import { holdingOf } from "./item-words";
 import { itemName } from "./items";
 
 /** Something that can be done with the item chosen: the `intent` of its button, and what it says. */
@@ -27,6 +31,8 @@ export interface ItemAction {
 
 /** What can be done with an item now, and what is good to know before. */
 export interface ItemOptions {
+	/** The hands it can go in, or the other one for what is in a hand. */
+	hands: HandChoice[];
 	actions: ItemAction[];
 	notes: string[];
 }
@@ -70,28 +76,23 @@ export class Belongings {
 		let found = this.#chosen === null ? null : findItem(progress, this.#chosen);
 		let actions: ItemAction[] = [];
 		let notes: string[] = [];
-		if (found === null) return { actions, notes };
+		if (found === null) return { hands: [], actions, notes };
 		let { item, place } = found;
 		if ("slot" in place) {
 			let reason = canTakeOff(progress, place.slot, isCalm);
 			if (reason === null) actions.push({ intent: "take-off", text: t("belongings.takeOff") });
 			else notes.push(t(`belongings.reasons.${reason}`));
-			return { actions, notes };
+			return { hands: this.#otherHand(item), actions, notes };
 		}
 		if (item.type === "grimoire") actions.push({ intent: "read", text: t("belongings.read") });
-		let slots = slotsOf(item);
-		for (let slot of slots) {
-			let reason = canEquip(progress, item.id, { isCalm, slot });
-			if (reason !== null) {
-				notes.push(t(`belongings.reasons.${reason}`));
-				continue;
-			}
-			let hand = slot === "off" ? ("equipOff" as const) : ("equipMain" as const);
-			let text = t(slots.length > 1 ? `belongings.${hand}` : "belongings.equip");
-			actions.push({ intent: slot === slots[0] ? "equip" : "equip-off", text });
+		let hands = handChoices(t, progress, item);
+		if (hands.length === 0 && slotsOf(item).length > 0) {
+			let reason = canEquip(progress, item.id, { isCalm });
+			if (reason === null) actions.push({ intent: "equip", text: t("belongings.equip") });
+			else notes.push(t(`belongings.reasons.${reason}`));
 		}
 		notes.push(...this.#handNotes(item));
-		return { actions: [...actions, ...this.#dropActions(item)], notes: [...new Set(notes)] };
+		return { hands, actions: [...actions, ...this.#dropActions(item)], notes };
 	}
 
 	/** Opens the inventory with nothing chosen. */
@@ -114,13 +115,33 @@ export class Belongings {
 		return false;
 	}
 
-	/** Puts on the item chosen, in its usual slot unless told another. */
-	equip(slot?: Slot): void {
+	/** Puts on the item chosen, in the hand the player chose for what goes in either. */
+	equip(hand?: Hand): void {
 		let { engine } = this.#play;
 		let id = this.#chosen;
 		if (id === null) return;
-		let done = equip(engine.progress, id, { isCalm: engine.isCalm, slot });
+		let done = equip(engine.progress, id, { isCalm: engine.isCalm, hand });
 		this.#finish(isFailure(done) ? null : "equip", id);
+	}
+
+	/**
+	 * Holds the item chosen in a hand, from the bag or from the other hand, which takes what this one
+	 * held. A weapon for both hands takes the two, and anything else that goes in no hand only sounds.
+	 */
+	hold(hand: Hand): void {
+		let { progress } = this.#play.engine;
+		let { chosen } = this;
+		if (chosen === null || !(needsHand(chosen) || isTwoHanded(chosen))) {
+			this.#finish(null, this.#chosen);
+			return;
+		}
+		let held = handOf(progress, chosen);
+		if (held === null) {
+			this.equip(needsHand(chosen) ? hand : undefined);
+			return;
+		}
+		let isMoved = held !== hand && !isFailure(swapHands(progress));
+		this.#finish(isMoved ? "equip" : null, chosen.id);
 	}
 
 	/** Opens the grimoire chosen, answering whether it was one. */
@@ -161,17 +182,30 @@ export class Belongings {
 		this.#finish(isFailure(done) ? null : "drop", next);
 	}
 
-	/** What a weapon for two hands, or something for the other hand, does to what the hands hold. */
+	/** The hand a piece could be moved to, with what comes to its place; none for what is in no hand. */
+	#otherHand(item: Item): HandChoice[] {
+		let { engine, t } = this.#play;
+		let { gear } = engine.progress;
+		let from = handOf(engine.progress, item);
+		if (from === null) return [];
+		let hand = otherHand(from);
+		let held = holdingOf(gear, hand);
+		let holds = held === null ? null : itemName(t, held);
+		let text = t(`belongings.hands.move.${hand}`);
+		let also = holds === null ? "" : t(`belongings.hands.trade.${from}`, { item: holds });
+		return [
+			{ hand, holds, text, also, isBoth: false, brief: "", better: "", worse: "", reason: null },
+		];
+	}
+
+	/** What a weapon for both hands puts away. */
 	#handNotes(item: Item): string[] {
 		let { engine, t } = this.#play;
-		let { main, off } = engine.progress.gear;
-		if (isTwoHanded(item) && off !== null) {
-			return [t("belongings.frees", { item: itemName(t, off) })];
-		}
-		if (slotsOf(item).includes("off") && main !== null && isTwoHanded(main)) {
-			return [t("belongings.putsAway", { item: itemName(t, main) })];
-		}
-		return [];
+		let { left, right } = engine.progress.gear;
+		if (!isTwoHanded(item)) return [];
+		let names = [left, right].flatMap((held) => (held === null ? [] : itemName(t, held)));
+		if (names.length === 0) return [];
+		return [t("belongings.frees", { item: names.join(", ") })];
 	}
 
 	/** The ways to let go of an item of the bag. */

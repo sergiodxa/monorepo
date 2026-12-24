@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
- * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|gods]`, and
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|hands|gods]`, and
  * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -58,6 +58,28 @@ const WEAPONS: ReadonlyArray<WeaponKind> = [
 	"bow",
 	"cestus",
 ];
+
+/** What somebody holds, whoever they are. */
+type Hands = Omit<Person, "god" | "skill">;
+
+/** What the two hands hold in the report of hands, the starting gear first. */
+const PAIRS: ReadonlyArray<Hands> = [
+	{ weapon: "long-sword" },
+	{ weapon: "long-sword", other: null },
+	{ weapon: "long-sword", other: "dagger" },
+	{ weapon: "short-sword" },
+	{ weapon: "short-sword", other: null },
+	{ weapon: "short-sword", other: "short-sword" },
+	{ weapon: "dagger" },
+	{ weapon: "dagger", other: null },
+	{ weapon: "dagger", other: "dagger" },
+];
+
+/** What somebody holds, from the right hand to the left. */
+function nameOf({ isSwapped, other = "shield", weapon }: Hands): string {
+	let beside = other ?? "nothing";
+	return (isSwapped ? [beside, weapon] : [weapon, beside]).join(" + ");
+}
 
 /** The seeds each process plays before it takes the next batch. */
 const BATCH = 10;
@@ -340,10 +362,52 @@ async function reportTrips({
 }
 
 /** Every weapon with equal characters and whole gear, down until they fall. */
-async function reportWeapons({ changes, jobs, learns, seeds }: Options): Promise<void> {
+async function reportWeapons(options: Options): Promise<void> {
+	await compare(
+		WEAPONS.map((weapon) => ({ weapon })),
+		options,
+	);
+}
+
+/** The playthroughs of each person with a shield, with nothing and with a second weapon beside theirs. */
+async function reportHands(options: Options): Promise<void> {
+	let { changes, jobs, learns, people, seeds, trips } = options;
+	for (let skill of people) {
+		let groups = PAIRS.map((hands) => ({
+			person: { skill, god: "tyr", ...hands } as const,
+			trips,
+			changes,
+			learns,
+		}));
+		let all = await playAll(groups, seeds, jobs);
+		say(`\n== ${skill}, ${seeds} playthroughs of ${trips} trips with each`);
+		table(
+			["hands", "floor", "falls", "wounds a floor", "seconds a floor"],
+			all.map((played, index) => {
+				let runs = played.flat();
+				let floors = runs.flatMap((run) => run.floors);
+				let whole = floors.filter(({ falls }) => falls === 0);
+				return [
+					nameOf(PAIRS[index]!),
+					mean(runs.map(({ deepest }) => deepest)).toFixed(1),
+					`${Math.round(100 * mean(runs.map(({ fell }) => (fell ? 1 : 0))))}%`,
+					mean(floors.map(({ wounds }) => wounds)).toFixed(2),
+					mean(whole.map(({ seconds }) => seconds)).toFixed(0),
+				];
+			}),
+		);
+		sayStuck(all.flat());
+	}
+}
+
+/** Sends people who differ only in what they hold down until they fall, against the first of them. */
+async function compare(
+	holds: ReadonlyArray<Hands>,
+	{ changes, jobs, learns, seeds }: Options,
+): Promise<void> {
 	for (let score of [0, 300]) {
-		let groups = WEAPONS.map((weapon) => ({
-			person: { skill: "average", weapon, god: "tyr" } as const,
+		let groups = holds.map((hands) => ({
+			person: { skill: "average", god: "tyr", ...hands } as const,
 			trips: 1,
 			score,
 			changes,
@@ -360,9 +424,9 @@ async function reportWeapons({ changes, jobs, learns, seeds }: Options): Promise
 		let [first] = figures;
 		say(`\n== average, every attribute at ${score}, ${seeds} runs of each weapon`);
 		table(
-			["weapon", "floor", "against long", "seconds a floor", "against long"],
+			["hands", "floor", "against first", "seconds a floor", "against first"],
 			figures.map(({ depth, seconds }, index) => [
-				WEAPONS[index]!,
+				nameOf(holds[index]!),
 				depth.toFixed(1),
 				`${Math.round((100 * depth) / first!.depth - 100)}%`,
 				seconds.toFixed(0),
@@ -399,7 +463,12 @@ async function reportGods({
 }
 
 /** The reports, by the word that asks for each. */
-const REPORTS = { trips: reportTrips, weapons: reportWeapons, gods: reportGods } as const;
+const REPORTS = {
+	trips: reportTrips,
+	weapons: reportWeapons,
+	hands: reportHands,
+	gods: reportGods,
+} as const;
 
 /** Reads everything written to this process. */
 async function readInput(): Promise<string> {

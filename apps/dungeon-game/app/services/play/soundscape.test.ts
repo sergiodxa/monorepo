@@ -297,8 +297,8 @@ test.each([
 	let missing = new Set<SoundName>();
 	for (let step = 0; step < 60 * 20; step++) {
 		game.hero.wounds = 0;
-		let attack = step % 40 < 5;
-		game.step({ ...NO_CONTROLS, attack, dodge: step % 200 === 199 });
+		let right = step % 40 < 5;
+		game.step({ ...NO_CONTROLS, right, dodge: step % 200 === 199 });
 		let ready = new Set<SoundName>([...soundsFor(game), ...SOUND_NAMES]);
 		let before = heard.length;
 		scape.react(game, game.takeEvents());

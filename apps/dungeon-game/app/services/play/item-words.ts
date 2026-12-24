@@ -9,16 +9,43 @@
 import type { I18n } from "@sdxc/i18n";
 
 import type { StatId } from "~/app/services/game/items";
-import type { Equipment, Gear, Item } from "~/app/services/game/types";
+import type { Equipment, Gear, Hand, Item } from "~/app/services/game/types";
 import type { Rarity } from "~/resources/art/loot-icons";
 
-import { isHeavy } from "~/app/services/game/gear";
-import { compareItems, isEquipment, isTwoHanded, slotsOf } from "~/app/services/game/items";
+import { isHeavy, twoHanderOf } from "~/app/services/game/gear";
+import {
+	compareItems,
+	isEquipment,
+	isTwoHanded,
+	needsHand,
+	slotsOf,
+} from "~/app/services/game/items";
 
 import { itemName } from "./items";
 
+/** The hands as the screens show them, each on the side of its button. */
+export const HAND_ORDER = ["left", "right"] as const satisfies ReadonlyArray<Hand>;
+
+/** What changes with an item, each line empty when there is nothing to say. */
+export interface Changes {
+	better: string;
+	worse: string;
+}
+
+/** What an item would change in one of the hands. */
+export interface HandChanges extends Changes {
+	hand: Hand;
+	/** The name of what the hand holds now, or null for a free one. */
+	holds: string | null;
+	/** The changes that matter most, short enough for a list. */
+	brief: string;
+}
+
+/** How many changes of each way fit in a list. The rest are in the window of the item. */
+const BRIEF = 2;
+
 /** An item told in lines, each empty when there is nothing to say. */
-export interface ItemSheet {
+export interface ItemSheet extends Changes {
 	name: string;
 	/** How rare it is, and the word for it; null for what is only carried, which has no rank. */
 	rarity: { id: Rarity; name: string } | null;
@@ -28,15 +55,13 @@ export interface ItemSheet {
 	properties: string;
 	/** How much it still holds, from 0 to 1, for what wears down. */
 	condition: number | null;
-	/** What gets better and what gets worse with it. */
-	better: string;
-	worse: string;
+	/** What it changes in each hand, for what goes in either; empty for the rest, and for what is worn. */
+	hands: ReadonlyArray<HandChanges>;
 }
 
-/** The piece an item would take the place of, or null when there is none to compare it with. */
-export function rivalOf(gear: Gear, item: Item): Equipment | null {
-	let slot = slotsOf(item)[0];
-	return slot === undefined ? null : gear[slot];
+/** What a hand holds, which for a weapon for both hands is the same in the two. */
+export function holdingOf(gear: Gear, hand: Hand): Equipment | null {
+	return twoHanderOf(gear) ?? gear[hand];
 }
 
 /** What changes with an item in the place of another of its type, by whether it is for the better. */
@@ -68,23 +93,61 @@ function propertiesOf(t: I18n["t"], item: Item): string {
 	return `${item.properties.map(({ effect }) => t(`items.effects.${effect}`)).join(", ")}.`;
 }
 
-/** What changes with an item, in two lines. A piece worn, or one with nothing to replace, says that. */
-function comparison(t: I18n["t"], gear: Gear, item: Item): Pick<ItemSheet, "better" | "worse"> {
-	if (!isEquipment(item)) return { better: "", worse: "" };
-	if (Object.values(gear).some((one) => one?.id === item.id)) {
-		return { better: t("belongings.inUse"), worse: "" };
-	}
-	let rival = rivalOf(gear, item);
-	if (rival === null) return { better: t("belongings.first"), worse: "" };
+/** What changes with an item in the place of another. Two of different types have nothing to compare. */
+function changesText(t: I18n["t"], rival: Equipment, item: Equipment, most = Infinity): Changes {
 	if (rival.type !== item.type) return { better: "", worse: "" };
 	let { better, worse } = changesOf(rival, item);
 	if (better.length + worse.length === 0) return { better: t("belongings.same"), worse: "" };
 	let list = (stats: StatId[], way: "more" | "less") =>
-		stats.map((stat) => t(`belongings.${way}.${stat}`)).join(" · ");
+		stats
+			.slice(0, most)
+			.map((stat) => t(`belongings.${way}.${stat}`))
+			.join(" · ") + (stats.length > most ? "…" : "");
 	return {
 		better: better.length === 0 ? "" : t("belongings.better", { list: list(better, "more") }),
 		worse: worse.length === 0 ? "" : t("belongings.worse", { list: list(worse, "less") }),
 	};
+}
+
+/** What an item would change in each hand. */
+function handChanges(t: I18n["t"], gear: Gear, item: Equipment): HandChanges[] {
+	return HAND_ORDER.map((hand) => {
+		let held = holdingOf(gear, hand);
+		if (held === null) return { hand, holds: null, brief: "", better: "", worse: "" };
+		let { better, worse } = changesText(t, held, item, BRIEF);
+		let brief = [better, worse].filter((line) => line !== "").join(" ");
+		return { hand, holds: itemName(t, held), brief, ...changesText(t, held, item) };
+	});
+}
+
+/** What an item changes: in each hand, or where it goes. A piece worn says where it is instead. */
+function comparison(
+	t: I18n["t"],
+	gear: Gear,
+	item: Item,
+): Pick<ItemSheet, "better" | "worse" | "hands"> {
+	let none = { better: "", worse: "", hands: [] };
+	if (!isEquipment(item)) return none;
+	let hand = HAND_ORDER.find((one) => gear[one]?.id === item.id);
+	if (hand !== undefined && !isTwoHanded(item)) {
+		return { ...none, better: t(`belongings.hands.in.${hand}`) };
+	}
+	if (Object.values(gear).some((one) => one?.id === item.id)) {
+		return { ...none, better: t("belongings.inUse") };
+	}
+	if (needsHand(item)) return { ...none, hands: handChanges(t, gear, item) };
+	let slot = slotsOf(item)[0];
+	let rival = slot === undefined ? null : gear[slot];
+	if (rival === null) {
+		return { ...none, better: isTwoHanded(item) ? "" : t("belongings.first") };
+	}
+	return { ...none, ...changesText(t, rival, item) };
+}
+
+/** What an item changes in a hand, in one line that starts with the name of the hand. */
+export function handLine(t: I18n["t"], { brief, hand, holds }: HandChanges): string {
+	let text = holds === null ? t("belongings.hands.free") : brief || `${holds}.`;
+	return `${t(`belongings.slots.${hand}`)}: ${text}`;
 }
 
 /** Everything a menu says about an item, for a character with some gear. */
@@ -102,8 +165,10 @@ export function sheetOf(t: I18n["t"], gear: Gear, item: Item): ItemSheet {
 }
 
 /** The same in one text, for a list and for a screen reader. The name goes apart. */
-export function noteOf({ better, facts, properties, rarity, worse }: ItemSheet): string {
-	return [rarity === null ? "" : `${rarity.name}.`, facts, properties, better, worse]
+export function noteOf(t: I18n["t"], sheet: ItemSheet): string {
+	let { better, facts, hands, properties, rarity, worse } = sheet;
+	let lines = hands.map((one) => handLine(t, one));
+	return [rarity === null ? "" : `${rarity.name}.`, facts, properties, better, worse, ...lines]
 		.filter((line) => line !== "")
 		.join(" ");
 }

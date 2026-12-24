@@ -44,8 +44,8 @@ test("both devices reach every button", () => {
 	expect(keys).toEqual(buttons);
 	expect(keys).toEqual({
 		move: { x: 1, y: 0 },
-		attack: true,
-		block: true,
+		right: true,
+		left: true,
 		dodge: true,
 		run: true,
 		item: true,
@@ -73,8 +73,8 @@ test("the right stick aims without walking", () => {
 });
 
 test("the sword is on the right shoulder, away from the thumb that moves", () => {
-	expect(readPad(pad([PAD.r1]))).toMatchObject({ attack: true, block: false });
-	expect(readPad(pad([PAD.l1]))).toMatchObject({ attack: false, block: true });
+	expect(readPad(pad([PAD.r1]))).toMatchObject({ right: true, left: false });
+	expect(readPad(pad([PAD.l1]))).toMatchObject({ right: false, left: true });
 });
 
 test("a diagonal is as fast as a straight line", () => {
@@ -122,10 +122,10 @@ describe("Input", () => {
 		input.press("KeyS");
 		input.release("KeyS");
 
-		expect(input.read(null).controls.attack).toBe(true);
-		expect(input.read(null).controls.attack).toBe(true);
+		expect(input.read(null).controls.right).toBe(true);
+		expect(input.read(null).controls.right).toBe(true);
 		input.consume();
-		expect(input.read(null).controls.attack).toBe(false);
+		expect(input.read(null).controls.right).toBe(false);
 	});
 
 	test("answers which keys are the game's", () => {
@@ -164,7 +164,7 @@ describe("the screen", () => {
 		input.press("ArrowRight");
 		input.touch.press(1, layout.buttons.get("attack")!);
 
-		expect(input.read(null).controls).toMatchObject({ move: { x: 1, y: 0 }, attack: true });
+		expect(input.read(null).controls).toMatchObject({ move: { x: 1, y: 0 }, right: true });
 	});
 
 	test("letting go of everything lets go of the fingers too", () => {
@@ -173,7 +173,7 @@ describe("the screen", () => {
 		input.touch.press(1, layout.buttons.get("block")!);
 		input.clear();
 
-		expect(input.read(null).controls.block).toBe(false);
+		expect(input.read(null).controls.left).toBe(false);
 	});
 
 	test("a tap waits for a step of the game", () => {

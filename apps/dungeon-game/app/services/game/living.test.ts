@@ -203,7 +203,7 @@ describe("a morning", () => {
 		(where) => {
 			let progress = progressWith({}, { loans: [loan] });
 			let sword = plainWeapon("borrowed", "steel", "long-sword");
-			if (where === "worn") progress.gear.main = sword;
+			if (where === "worn") progress.gear.right = sword;
 			else progress[where].items.push(sword);
 			let game = new Game(3, progress);
 			sleep(game);
@@ -343,8 +343,8 @@ describe("the yard", () => {
 	/** A character in front of the dummy of their yard. */
 	function practice(home: HomeStage, weapon: WeaponKind = "long-sword"): Game {
 		let progress = progressWith({}, { home });
-		progress.gear.main = plainWeapon("own", "iron", weapon);
-		progress.gear.off = null;
+		progress.gear.right = plainWeapon("own", "iron", weapon);
+		progress.gear.left = null;
 		progress.magic.slots[0] = { spell: "spark", level: 1, uses: 0 };
 		let game = new Game(3, progress);
 		goOut(game);
@@ -362,7 +362,7 @@ describe("the yard", () => {
 		game.takeEvents();
 		let moments = new Set<number>();
 		for (let i = 0; i < 60; i++) {
-			hold(game, { attack: i === 0 });
+			hold(game, { right: i === 0 });
 			moments.add(dummyMoment(game));
 		}
 
@@ -375,7 +375,7 @@ describe("the yard", () => {
 	test("takes arrows and spells too, which teach nothing", () => {
 		let game = practice("house", "bow");
 		game.takeEvents();
-		hold(game, { attack: true }, 0.8);
+		hold(game, { right: true }, 0.8);
 		hold(game, {}, 0.6);
 		expect(heard(game)).toContain("dummy");
 		let { mana } = game.magic;
@@ -392,8 +392,8 @@ describe("the yard", () => {
 	});
 
 	test.each([
-		["a blow", "long-sword", { attack: true }],
-		["an arrow", "bow", { attack: true }],
+		["a blow", "long-sword", { right: true }],
+		["an arrow", "bow", { right: true }],
 		["a spell", "long-sword", { spells: [true] }],
 	] as const)("pushes the dummy away from %s, from either side", (_, weapon, buttons) => {
 		for (let side of [-1, 1]) {
@@ -417,7 +417,7 @@ describe("the yard", () => {
 		let game = practice("cottage");
 		let gate = game.room.fixtures.find(({ kind }) => kind === "dungeon")!;
 		Object.assign(game.hero, { x: gate.x, y: gate.y + 40 });
-		hold(game, { attack: true }, 0.2);
+		hold(game, { right: true }, 0.2);
 
 		expect(game.weaponsAway).toBe(true);
 		expect(game.hero.action.kind).toBe("free");

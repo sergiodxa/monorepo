@@ -11,7 +11,7 @@ import type { Result } from "@sdxc/result";
 import { isFailure, isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome } from "../../test/game";
+import { goDown, goHome, PLACE } from "../../test/game";
 
 import type { Standing } from "./reputation";
 import type { TradeError } from "./trade";
@@ -29,7 +29,6 @@ import {
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe } from "./floor";
 import { speciesOn } from "./foes/parties";
-import { SLOT_OF } from "./gear";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "./jobs";
 import { STANDING_ORDER, standingOf } from "./reputation";
 import {
@@ -268,10 +267,10 @@ describe("the standing", () => {
 	] as const)("a %s one pays %i for what is worth 100", (standing: Standing, price) => {
 		let progress = { ...newProgress(), reputation: STANDINGS[standing], crystals: 7 };
 		let share = price / 130;
-		progress.gear.main = null;
+		progress.gear.right = null;
 		progress.gear.body!.condition = 0.5;
 
-		expect(gearPrice(progress, "sword", "steel")).toBe(
+		expect(gearPrice(progress, "sword", "steel", "right")).toBe(
 			Math.round(GEAR_PRICES.sword.steel.buy * share),
 		);
 		expect(repairPrice(progress, "body")).toBe(
@@ -284,17 +283,18 @@ describe("the standing", () => {
 
 	test("orichalcum waits for a good one", () => {
 		let progress = { ...newProgress(), coins: 99_999, reputation: STANDINGS.good - 1 };
-		expect(reasonOf(buyGear(progress, "sword", "orichalcum"))).toBe("standing");
+		expect(reasonOf(buyGear(progress, "sword", "orichalcum", "right"))).toBe("standing");
 		expect(progress.coins).toBe(99_999);
 		progress.reputation++;
-		expect(isSuccess(buyGear(progress, "sword", "orichalcum"))).toBe(true);
+		expect(isSuccess(buyGear(progress, "sword", "orichalcum", "right"))).toBe(true);
 	});
 
 	test("the worst one still finds a basic job every day and free pieces, and climbs back", () => {
 		let game = new Game(3, { ...newProgress(), reputation: 0, deepest: 9 });
 		for (let kind of ["sword", "armor", "shield"] as const) {
-			game.progress.gear[SLOT_OF[kind]] = null;
-			expect(isSuccess(takeUsed(game.progress, kind))).toBe(true);
+			let { hand, slot } = PLACE[kind];
+			game.progress.gear[slot] = null;
+			expect(isSuccess(takeUsed(game.progress, kind, hand))).toBe(true);
 		}
 		let days = 0;
 		while (standingOf(game.progress.reputation) === "bad") {

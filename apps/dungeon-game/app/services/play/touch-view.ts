@@ -8,7 +8,14 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { Look } from "~/app/services/game/look";
-import type { BeltItem, Fixture, Gear, ShieldItem, WeaponItem } from "~/app/services/game/types";
+import type {
+	BeltItem,
+	Fixture,
+	Gear,
+	Hand,
+	ShieldItem,
+	WeaponItem,
+} from "~/app/services/game/types";
 import type { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { heldIn } from "~/app/services/game/weapons/hands";
@@ -52,10 +59,9 @@ export type HandView =
 	| { type: "fist" };
 
 /** What the button of a hand shows; a weapon for two hands is in both. */
-function handOf(gear: Gear, hand: "main" | "off"): HandView | null {
-	if (hand === "off" && gear.off?.type === "shield") {
-		return { type: "shield", material: gear.off.material };
-	}
+function handOf(gear: Gear, hand: Hand): HandView | null {
+	let own = gear[hand];
+	if (own?.type === "shield") return { type: "shield", material: own.material };
 	let held = heldIn(gear, hand);
 	if (held === null) return null;
 	if (held.item === null) return { type: "fist" };
@@ -66,10 +72,9 @@ function handOf(gear: Gear, hand: "main" | "off"): HandView | null {
 export interface TouchView {
 	peaceful: boolean;
 	use: Use;
-	/** What the main hand strikes with. */
-	main: HandView;
-	/** What the other hand does, or null while it has nothing to do. */
-	off: HandView | null;
+	/** What each hand does, or null while it has nothing to do. */
+	right: HandView | null;
+	left: HandView | null;
 	skin: Look["skin"];
 	item: BeltItem;
 	/** How many of the chosen item are left. */
@@ -97,8 +102,8 @@ export function viewOf(game: Game, { skin }: Look): TouchView {
 	return {
 		peaceful: weaponsAway,
 		use: useOf(game),
-		main: handOf(progress.gear, "main") ?? { type: "fist" },
-		off: handOf(progress.gear, "off"),
+		right: handOf(progress.gear, "right"),
+		left: handOf(progress.gear, "left"),
 		skin,
 		item: belt.selected,
 		count: belt.selected === "potion" ? belt.potions : belt.stones,

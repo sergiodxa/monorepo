@@ -11,7 +11,7 @@ import { describe, expect, test } from "vitest";
 import type { Gear } from "../types";
 
 import { arena, CENTER, dummy, hold, press, sturdy, weapon } from "../../../test/arena";
-import { COMBO, DODGE, FIXED_STEP, OFF_HAND_PARRY, WEAPONS } from "../balance";
+import { COMBO, DODGE, FIXED_STEP, PAIR_PARRY, WEAPONS } from "../balance";
 import { createFoe } from "../foes/create";
 import { isAwake } from "../foes/state";
 import { plainArmor, plainShield } from "../gear";
@@ -28,26 +28,26 @@ const HEAVY: Partial<Gear> = {
 	head: plainArmor("head", "iron", "head"),
 };
 
-describe("a short weapon in the off hand", () => {
-	let gear = () => ({ main: weapon("long-sword"), off: weapon("dagger", "off") });
+describe("a short weapon beside another weapon", () => {
+	let gear = () => ({ right: weapon("long-sword"), left: weapon("dagger", "left") });
 
 	test("parries a hit that comes just as it strikes", () => {
 		let game = arena(gear());
-		hold(game, { block: true }, OFF_HAND_PARRY / 2);
+		hold(game, { left: true }, PAIR_PARRY / 2);
 
 		expect(game.strikeHero(HIT)).toBe("parried");
 	});
 
 	test("held up, or too late, it stops nothing", () => {
 		let game = arena(gear());
-		hold(game, { block: true }, OFF_HAND_PARRY + 0.05);
+		hold(game, { left: true }, PAIR_PARRY + 0.05);
 
 		expect(["stopped", "wounded"]).toContain(game.strikeHero(HIT));
 	});
 
 	test("parries nothing from behind", () => {
 		let game = arena(gear());
-		hold(game, { block: true }, 0.03);
+		hold(game, { left: true }, 0.03);
 
 		expect(["stopped", "wounded"]).toContain(
 			game.strikeHero({ ...HIT, direction: { x: 1, y: 0 } }),
@@ -57,18 +57,18 @@ describe("a short weapon in the off hand", () => {
 
 describe("the cestus", () => {
 	test("guards against a light hit and wears, without ever returning it", () => {
-		let main = weapon("cestus");
-		let game = arena({ main });
-		hold(game, { block: true }, 0.6);
+		let right = weapon("cestus");
+		let game = arena({ right });
+		hold(game, { left: true }, 0.6);
 		expect(game.hero.guard).not.toBeNull();
 
 		expect(game.strikeHero(HIT)).toBe("blocked");
-		expect(main.condition).toBeLessThan(1);
+		expect(right.condition).toBeLessThan(1);
 	});
 
 	test("lets a strong hit through", () => {
-		let game = arena({ main: weapon("cestus") });
-		hold(game, { block: true }, 0.6);
+		let game = arena({ right: weapon("cestus") });
+		hold(game, { left: true }, 0.6);
 		let power = WEAPONS.cestus.guards + 0.1;
 
 		expect(["stopped", "wounded"]).toContain(game.strikeHero({ ...HIT, power }));
@@ -78,11 +78,11 @@ describe("the cestus", () => {
 describe("a combo", () => {
 	test("carries from one foe to the next and makes each hit stronger", () => {
 		let [first, second] = [sturdy(dummy(1, 18)), sturdy(dummy(2, 18, 60))];
-		let game = arena({ main: weapon("long-sword") }, [first, second]);
-		press(game, "attack", 0.3);
+		let game = arena({ right: weapon("long-sword") }, [first, second]);
+		press(game, "right", 0.3);
 		expect(game.hero.combo.hits).toBe(1);
 		Object.assign(game.hero, { x: CENTER.x, y: CENTER.y + 60 });
-		press(game, "attack", 0.3);
+		press(game, "right", 0.3);
 
 		expect(game.hero.combo.hits).toBe(2);
 		expect(second.armor.condition).toBeLessThan(first.armor.condition);
@@ -97,9 +97,9 @@ describe("a combo", () => {
 	});
 
 	test("so does a well-timed block", () => {
-		let game = arena({ off: plainShield("shield", "wood") });
+		let game = arena({ left: plainShield("shield", "wood") });
 		game.hero.combo = { hits: 3, time: 0.1 };
-		hold(game, { block: true }, 0.03);
+		hold(game, { left: true }, 0.03);
 		expect(game.strikeHero(HIT)).toBe("parried");
 
 		expect(game.hero.combo).toEqual({ hits: 3, time: COMBO.window });
@@ -122,12 +122,12 @@ describe("a surprise", () => {
 	let sneak = (kind: "dagger" | "spear", run = false) => {
 		let foe = createFoe(1, "skeleton", { x: CENTER.x + 90, y: CENTER.y });
 		foe.facing = "right";
-		let game = arena({ main: weapon(kind) }, [foe]);
+		let game = arena({ right: weapon(kind) }, [foe]);
 		let { hold: full, reach } = MOVES[kind].charged;
 		for (let step = 0; step < 400 && foe.life > 0 && !isAwake(foe); step++) {
 			let { action, x } = game.hero;
 			let isReady = action.kind === "charge" && action.time >= full && foe.x - x < reach;
-			hold(game, { move: { x: 1, y: 0 }, run, attack: !run && !isReady }, FIXED_STEP);
+			hold(game, { move: { x: 1, y: 0 }, run, right: !run && !isReady }, FIXED_STEP);
 		}
 		return foe;
 	};
@@ -167,7 +167,7 @@ describe("heavy armor", () => {
 		let game = arena(HEAVY);
 		hold(game, { move: { x: 1, y: 0 }, run: true }, 0.1);
 		let plain = noiseOf(game);
-		game.progress.gear.main!.unique = "tarnhelm";
+		game.progress.gear.right!.unique = "tarnhelm";
 
 		expect(noiseOf(game)).toBe(plain / 2);
 	});
@@ -177,9 +177,9 @@ describe("a potion", () => {
 	test.each(["long-sword", "hammer", "dagger"] as const)(
 		"pressed as a hit of the %s begins is drunk when it ends",
 		(kind) => {
-			let game = arena({ main: weapon(kind) });
+			let game = arena({ right: weapon(kind) });
 			game.hero.wounds = 1;
-			press(game, "attack");
+			press(game, "right");
 			expect(game.hero.action.kind).toBe("swing");
 			press(game, "item", 2.6);
 
@@ -189,21 +189,21 @@ describe("a potion", () => {
 	);
 
 	test("keeps its place while the attack is pressed again", () => {
-		let game = arena({ main: weapon("long-sword") });
+		let game = arena({ right: weapon("long-sword") });
 		game.hero.wounds = 1;
-		press(game, "attack");
+		press(game, "right");
 		press(game, "item");
-		press(game, "attack");
+		press(game, "right");
 		hold(game, {}, 0.3);
 
 		expect(game.hero.action.kind).toBe("drink");
 	});
 
 	test("without a wound, leaves the chain alone", () => {
-		let game = arena({ main: weapon("long-sword") });
-		press(game, "attack");
+		let game = arena({ right: weapon("long-sword") });
+		press(game, "right");
 		press(game, "item");
-		press(game, "attack", 0.15);
+		press(game, "right", 0.15);
 
 		expect(game.hero.action).toMatchObject({ kind: "swing", step: 1 });
 	});
@@ -217,14 +217,14 @@ describe("walking with magic in the hands", () => {
 	};
 	/** A character in the middle of a long chant. */
 	let chanting = () => {
-		let game = arena({ main: weapon("long-sword") });
+		let game = arena({ right: weapon("long-sword") });
 		game.progress.magic.slots[0] = { spell: "meteor", level: 1, uses: 0 };
 		game.magic.chant = { slot: 0, spell: "meteor", time: 0, length: 9 };
 		return game;
 	};
 
 	test("a chant holds a runner to a slow walk", () => {
-		let free = run(arena({ main: weapon("long-sword") }));
+		let free = run(arena({ right: weapon("long-sword") }));
 		let slowed = run(chanting());
 
 		expect(slowed).toBeGreaterThan(0);

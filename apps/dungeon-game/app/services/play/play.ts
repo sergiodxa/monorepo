@@ -256,13 +256,13 @@ export class Play {
 
 	/** The controls without the button that closed a menu, until it is let go. */
 	#settle(controls: Controls): Controls {
-		let { attack, block, dodge, item, spells = [], swap = false } = controls;
-		this.#settling &&= attack || block || dodge || item || swap || spells.includes(true);
+		let { dodge, item, left, right, spells = [], swap = false } = controls;
+		this.#settling &&= right || left || dodge || item || swap || spells.includes(true);
 		if (!this.#settling) return controls;
 		return {
 			...controls,
-			attack: false,
-			block: false,
+			right: false,
+			left: false,
 			dodge: false,
 			item: false,
 			swap: false,

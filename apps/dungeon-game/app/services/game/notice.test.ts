@@ -74,7 +74,7 @@ test("noise wakes one that looks away, and a quiet character does not", () => {
 	expect(heard(hold(room([post]).game, {}, 1))).toBe(0);
 
 	let { foes, game } = room([post]);
-	expect(heard(hold(game, { attack: true }, 0.1))).toBe(1);
+	expect(heard(hold(game, { right: true }, 0.1))).toBe(1);
 	expect(foes[0]!.noticed).toBeGreaterThan(0);
 });
 

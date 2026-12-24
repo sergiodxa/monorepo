@@ -32,6 +32,7 @@ export const CHEST_SCREEN: Screen = {
 	opened: ({ stash }) => stash.open(),
 	left: ({ stash }) => stash.leave(),
 	offer: ({ stash }, id) => stash.move(id),
+	hold: ({ stash }, id, hand) => stash.hold(id, hand),
 	intents: {
 		"store-all": ({ stash }) => stash.moveAll("chest"),
 		"take-all": ({ stash }) => stash.moveAll("bag"),

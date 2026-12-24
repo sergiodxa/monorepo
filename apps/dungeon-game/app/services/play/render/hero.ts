@@ -8,57 +8,24 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { SpellElement } from "~/app/services/game/magic/spells";
-import type { Gear, Hero } from "~/app/services/game/types";
-import type { Artwork } from "~/resources/art/artwork";
-import type { Held, Stance } from "~/resources/art/wield";
+import type { Hero } from "~/app/services/game/types";
+import type { Stance } from "~/resources/art/wield";
 
 import { POTION, STONE } from "~/app/services/game/balance";
 import { isBurdened } from "~/app/services/game/gear";
 import { dodgeTime } from "~/app/services/game/hero";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { place, snap } from "~/resources/art/sprite";
-import { PULLS } from "~/resources/art/weapons";
 
 import { drawNumber } from "../hud";
-import { metalOf } from "../outfit";
 
 import type { Brush, Scene } from "./scene";
 
+import { drawArms } from "./arms";
 import { drawFlash, drawGlint, drawRing, drawTrail } from "./blows";
-import { castShadow, hold } from "./brush";
+import { castShadow } from "./brush";
 import { settle } from "./settle";
-import { shieldPlace, stanceFor } from "./stance";
-
-/** What a hand holds, as it is drawn: the weapon of that hand in its material. */
-function pictureOf({ arms }: Artwork, gear: Gear, held: Held, { pull }: Stance) {
-	let piece = held.hand === "off" && gear.off?.type === "weapon" ? gear.off : gear.main;
-	if (piece === null || piece.weapon === "cestus") return null;
-	let metal = metalOf(piece);
-	return piece.weapon === "bow" ? arms.bows[metal][pull] : arms.weapons[piece.weapon][metal];
-}
-
-/** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
-function drawArms(brush: Brush, { artwork, game }: Scene, stance: Stance, isFront: boolean): void {
-	let { hero, progress } = game;
-	let { gear } = progress;
-	let shield = gear.off?.type === "shield" && hero.shield > 0 ? gear.off : null;
-	let at = shield === null ? null : shieldPlace(hero, stance);
-	if (shield !== null && at !== null && at.isFront === isFront) {
-		let material = shield.material === "leather" ? "wood" : shield.material;
-		hold(brush, artwork.arms.shields[material], {
-			x: hero.x + at.x,
-			y: hero.y + at.y,
-			from: [5, 9],
-		});
-	}
-	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
-		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
-		hold(brush, pictureOf(artwork, gear, held, stance), { ...grip, from: held.from });
-		if (gear.main?.weapon !== "bow" || stance.pull === "rest") continue;
-		let from = [4.5 + PULLS[stance.pull], 2.5] as const;
-		hold(brush, artwork.arms.arrows[metalOf(gear.main)], { ...grip, from });
-	}
-}
+import { stanceFor } from "./stance";
 
 /** Draws the body of a character on its feet, tumbling through a roll or lying where it fell. */
 function drawFigure(brush: Brush, scene: Scene, stance: Stance): void {
@@ -110,10 +77,11 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.translate(0, -snap(hopOf(game)));
 	let stance = settle(game, stanceFor(game, time));
 	if (hero.facing === "up" && !stance.isTurning) drawTrail(brush, scene, stance);
-	drawArms(brush, scene, stance, false);
+	let arming = { arms: scene.artwork.arms, gear: game.progress.gear, hero, stance };
+	drawArms(brush, arming, false);
 	drawFigure(brush, scene, stance);
 	if (hero.facing !== "up" && !stance.isTurning) drawTrail(brush, scene, stance);
-	drawArms(brush, scene, stance, true);
+	drawArms(brush, arming, true);
 	for (let { x, y } of stance.fists) {
 		place(context, scene.wardrobe.armored.fist, snap(hero.x + x) - 2, snap(hero.y + y) - 2);
 	}

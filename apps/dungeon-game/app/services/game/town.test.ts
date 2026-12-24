@@ -656,7 +656,7 @@ test("a door is heard once the character is on its other side", () => {
 
 describe("at home", () => {
 	/** Every button that fights or uses the belt, held together. */
-	const ARMED = { attack: true, block: true, item: true } as const;
+	const ARMED = { right: true, left: true, item: true } as const;
 
 	test("the weapon, the shield and the belt stay away, and the character walks, runs and rolls", () => {
 		let game = new Game(3, newProgress());
@@ -714,7 +714,7 @@ describe("the streets", () => {
 		game.people = [];
 		Object.assign(game.hero, standingOn(30, 20), { wounds: 1 });
 		let events = [
-			...hold(game, { attack: true, block: true, item: true }, 1),
+			...hold(game, { right: true, left: true, item: true }, 1),
 			...hold(game, {}, 0.1),
 		];
 		expect(events).toEqual([]);
@@ -873,7 +873,7 @@ describe("a trip from the town", () => {
 		walkTo(game, entrance(game));
 		press(game);
 
-		expect(hold(game, { attack: true }, 0.05)).toContain("swing");
+		expect(hold(game, { right: true }, 0.05)).toContain("swing");
 	});
 
 	test("a fall wakes the character in their bed, with the door still there", () => {

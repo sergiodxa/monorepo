@@ -31,7 +31,7 @@ function shown(game: Game) {
 	return settle(game, stanceFor(game, 0)).held;
 }
 
-/** The widest angle the main weapon turns between two frames of an attack and the rest after it. */
+/** The widest angle the right hand's weapon turns between two frames of an attack and the rest after it. */
 function widest(
 	gear: Partial<Gear>,
 	facing: Facing,
@@ -43,7 +43,7 @@ function widest(
 	let most = 0;
 	for (let frame = 0; frame < 300; frame++) {
 		step(game, controls(frame));
-		let turn = shown(game).find(({ hand }) => hand === "main")?.turn;
+		let turn = shown(game).find(({ hand }) => hand === "right")?.turn;
 		if (turn !== undefined && last !== null) {
 			most = Math.max(most, Math.abs(Math.atan2(Math.sin(turn - last), Math.cos(turn - last))));
 		}
@@ -57,29 +57,29 @@ describe(settle, () => {
 		"never lets a %s jump to another angle",
 		(kind) => {
 			for (let facing of FACINGS) {
-				let chain = (frame: number) => ({ attack: frame < 200 && frame % 8 < 4 });
-				let charged = (frame: number) => ({ attack: frame < 150 });
-				expect(widest({ main: weapon(kind) }, facing, chain)).toBeLessThan(1.3);
-				expect(widest({ main: weapon(kind) }, facing, charged)).toBeLessThan(1.4);
+				let chain = (frame: number) => ({ right: frame < 200 && frame % 8 < 4 });
+				let charged = (frame: number) => ({ right: frame < 150 });
+				expect(widest({ right: weapon(kind) }, facing, chain)).toBeLessThan(1.3);
+				expect(widest({ right: weapon(kind) }, facing, charged)).toBeLessThan(1.4);
 			}
 		},
 	);
 
 	it("never lets a weapon jump when the hands take turns", () => {
-		let gear = { main: weapon("long-sword"), off: weapon("dagger", "off") };
+		let gear = { right: weapon("long-sword"), left: weapon("dagger", "left") };
 		for (let facing of FACINGS) {
-			let turns = (frame: number) => ({ attack: frame % 8 < 4, block: frame % 8 >= 4 });
+			let turns = (frame: number) => ({ right: frame % 8 < 4, left: frame % 8 >= 4 });
 			expect(widest(gear, facing, turns)).toBeLessThan(1.3);
 		}
 	});
 
 	it("has a weapon in the same place however slow the frames are", () => {
 		for (let facing of FACINGS) {
-			let [quick, slow] = [arena({ main: weapon("hammer") }), arena({ main: weapon("hammer") })];
+			let [quick, slow] = [arena({ right: weapon("hammer") }), arena({ right: weapon("hammer") })];
 			quick.hero.facing = facing;
 			slow.hero.facing = facing;
 			for (let frame = 0; frame < 300; frame++) {
-				let controls = { attack: frame < 200 && frame % 8 < 4 };
+				let controls = { right: frame < 200 && frame % 8 < 4 };
 				step(quick, controls);
 				step(slow, controls);
 				let place = shown(quick);
@@ -89,17 +89,17 @@ describe(settle, () => {
 	});
 
 	it("keeps the hand where the body has it", () => {
-		let game = arena({ main: weapon("long-sword") });
+		let game = arena({ right: weapon("long-sword") });
 		step(game, {});
-		step(game, { attack: true });
+		step(game, { right: true });
 		let own = stanceFor(game, 0);
 		expect(shown(game).map(({ x, y }) => [x, y])).toEqual(own.held.map(({ x, y }) => [x, y]));
 	});
 
 	it("turns to another side at once", () => {
-		let game = arena({ main: weapon("long-sword") });
+		let game = arena({ right: weapon("long-sword") });
 		step(game, {});
-		step(game, { attack: true });
+		step(game, { right: true });
 		game.hero.facing = "up";
 		expect(shown(game)).toEqual(stanceFor(game, 0).held);
 	});

@@ -14,7 +14,7 @@ import { FIXED_STEP } from "~/app/services/game/balance";
 import { NO_CONTROLS } from "~/app/services/game/engine";
 import { arena, hold, weapon } from "~/app/test/arena";
 
-import { chargeOf, stanceFor } from "./stance";
+import { chargeOf, shieldPlace, stanceFor } from "./stance";
 
 const FACINGS: readonly Facing[] = ["down", "right", "up", "left"];
 
@@ -56,33 +56,64 @@ function drawn(
 describe("the drawing of an attack", () => {
 	describe.each(WEAPONS)("with a %s", (kind) => {
 		it.each(FACINGS)("has a place for every hit of the chain facing %s", (facing) => {
-			let steps = drawn({ main: weapon(kind) }, facing, (frame) => ({ attack: frame % 4 < 2 }));
+			let steps = drawn({ right: weapon(kind) }, facing, (frame) => ({ right: frame % 4 < 2 }));
 			expect(steps.size).toBeGreaterThan(0);
 		});
 
 		it.each(FACINGS)("has a place for a charged one facing %s", (facing) => {
-			drawn({ main: weapon(kind) }, facing, (frame) => ({ attack: frame < 130 }));
+			drawn({ right: weapon(kind) }, facing, (frame) => ({ right: frame < 130 }));
 		});
 	});
 
 	it("goes past the third hit with the weapons whose chain is longer", () => {
-		let steps = drawn({ main: weapon("dagger") }, "right", (frame) => ({ attack: frame % 4 < 2 }));
+		let steps = drawn({ right: weapon("dagger") }, "right", (frame) => ({ right: frame % 4 < 2 }));
 		expect(steps).toContain(3);
 	});
 
 	it("shows both weapons when there is one in each hand", () => {
-		let game = arena({ main: weapon("short-sword"), off: weapon("dagger", "off") });
+		let game = arena({ right: weapon("short-sword"), left: weapon("dagger", "left") });
 		let hands = stanceFor(game, 0).held.map(({ hand }) => hand);
 		expect(hands).toHaveLength(2);
-		expect(new Set(hands)).toEqual(new Set(["main", "off"]));
+		expect(new Set(hands)).toEqual(new Set(["right", "left"]));
+	});
+});
+
+describe("the hands", () => {
+	it("strike with the weapon each one holds, a single one included", () => {
+		for (let hand of ["right", "left"] as const) {
+			let game = arena({ right: null, left: null, [hand]: weapon("long-sword", hand) });
+			expect(stanceFor(game, 0).held.map((one) => one.hand)).toEqual([hand]);
+			game.step({ ...NO_CONTROLS, [hand]: true });
+			game.step(NO_CONTROLS);
+			expect(game.hero.action).toMatchObject({ kind: "swing", hand });
+			expect(stanceFor(game, 0).held.map((one) => one.hand)).toEqual([hand]);
+		}
+	});
+
+	it("hold a shield on opposite sides", () => {
+		for (let guard of [null, 0.2]) {
+			for (let [facing, opposite] of [
+				["down", "down"],
+				["up", "up"],
+				["right", "left"],
+				["left", "right"],
+			] as const) {
+				let hero = { action: { kind: "free" }, guard } as const;
+				let stance = { pose: "walk", frame: 0 } as const;
+				let left = shieldPlace({ ...hero, facing }, stance, "left")!;
+				let right = shieldPlace({ ...hero, facing: opposite }, stance, "right")!;
+				expect(right.x).toBeCloseTo(-left.x);
+				expect([right.y, right.isFront]).toEqual([left.y, left.isFront]);
+			}
+		}
 	});
 });
 
 describe("the charge of an attack", () => {
 	it("is measured with the time each weapon takes", () => {
 		let charged = (["dagger", "hammer"] as const).map((kind) => {
-			let game = arena({ main: weapon(kind) });
-			hold(game, { attack: true }, 0.75);
+			let game = arena({ right: weapon(kind) });
+			hold(game, { right: true }, 0.75);
 			let { action } = game.hero;
 			return action.kind === "charge" ? chargeOf(game.hero, action) : null;
 		});

@@ -226,9 +226,9 @@ describe("camps", () => {
 	test("one rest a trip treats a wound and mends part of the armor and the shield", () => {
 		let game = reach(3);
 		Object.assign(game.hero, { wounds: 2, stamina: 10 });
-		let { body, off } = game.progress.gear;
+		let { body, left } = game.progress.gear;
 		body!.condition = 0.1;
-		(off as ShieldItem).condition = 0.2;
+		(left as ShieldItem).condition = 0.2;
 
 		expect(use(game, "campfire")).toContain("rested");
 		expect(game.hero).toMatchObject({ wounds: 2 - CAMP.wounds, shield: 0.2 + CAMP.mended });
@@ -400,7 +400,7 @@ describe("a playthrough from before the strata", () => {
 		goHome(game);
 		use(game, "bed");
 		expect(progress).toMatchObject({ day: 20, coins: 1600, crystals: 18, deepest: 9, bags: [] });
-		expect(progress.gear.main).toMatchObject({ material: "steel", condition: 0.6125 });
+		expect(progress.gear.right).toMatchObject({ material: "steel", condition: 0.6125 });
 		expect(progress.world.charted).toBe(7);
 
 		let again = await readSave(JSON.stringify({ version: SAVE_VERSION, seed, look, progress }));

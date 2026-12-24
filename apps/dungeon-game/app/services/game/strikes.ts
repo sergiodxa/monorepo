@@ -51,23 +51,23 @@ import {
 	amountOf,
 	armorShares,
 	bladeOf,
-	GEAR_KINDS,
+	pieceOf,
 	hasUnique,
 	isWorn,
 	joinEffects,
 	propertiesWorn,
-	SLOT_OF,
 } from "./gear";
 import { ambushOf, burnOf, flameOf, parryOf, PLAIN_HIT } from "./gods";
 import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
+import { worthOf } from "./growth/layers";
 import { armorOf, isDurable } from "./items";
 import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
-import { defenseOf } from "./weapons/hands";
+import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
 import { hitDummy } from "./yard";
 
 /** What became of an attack on the character: `missed` while they are still safe from the last one. */
@@ -115,8 +115,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 	let cost = effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
 	let outcome = resolveHit({ dodging, guard, stamina, cost, armor }, hit);
 	if (guard !== null) {
-		let holds: Slot = game.progress.gear.off === null ? "main" : "off";
-		wearDown(game, holds, (guard.condition - outcome.shield) * effects.armorWear);
+		wearDown(game, guard.kept, (guard.condition - outcome.shield) * effects.armorWear);
 	}
 	hero.stamina = outcome.stamina;
 	wearArmor(game, armor, armor.condition - outcome.armor);
@@ -186,8 +185,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let { gear } = progress;
 	let { action } = hero;
 	let isFinal = action.kind === "swing" && isFinisher(action.weapon, action.step);
-	let slot: Slot = hit.hand === "off" && gear.off?.type === "weapon" ? "off" : "main";
-	let weapon = slot === "off" && gear.off?.type === "weapon" ? gear.off : gear.main;
+	let held = heldIn(gear, hit.hand ?? "right") ?? heldIn(gear, "left");
+	let weapon = held?.item ?? null;
 	let shares = WEAPONS[weapon?.weapon ?? "cestus"].attributes;
 	let harm = weapon?.weapon === "bow" ? ("bow" as const) : ("melee" as const);
 	let { isCritical, power: skill } = skilledBlow(game, foe, {
@@ -199,7 +198,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	hero.combo.time = COMBO.window;
 	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4), foe);
 
-	let blade = bladeOf({ ...gear, main: weapon });
+	let blade = bladeOf(weapon);
 	let worn = propertiesWorn(gear);
 	let isAmbush = !isAwake(foe);
 	let ambush = isAmbush ? ambushOf(progress) : PLAIN_HIT;
@@ -212,7 +211,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 		harm,
 		isCritical,
 	});
-	wearDown(game, slot, WEAR.sword * blade.wear * game.effects.weaponWear);
+	if (held !== null) wearDown(game, held.kept, WEAR.sword * blade.wear * game.effects.weaponWear);
 	if (!landed) return;
 	if (ambush !== PLAIN_HIT) game.train("dexterity", NEITH.earns, foe);
 	if (hero.action.kind === "spin") foe.burning = Math.max(foe.burning, flameOf(progress));
@@ -235,14 +234,16 @@ function explode(game: Game, from: Foe, power: number): void {
 }
 
 /**
- * Gives a foe its own attack back, as strong as the weapon in the main hand and never weaker than the
+ * Gives a foe its own attack back, as strong as the best weapon held and never weaker than the
  * starting one, and leaves it open to the next hits.
  */
 export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 	if (isBeaten(foe)) return;
 	let back = { x: -direction.x, y: -direction.y };
 	let { bite, power } = parryOf(game.progress);
-	let strength = game.effects.power * Math.max(1, bladeOf(game.progress.gear).power);
+	let { attributes, gear, growth } = game.progress;
+	let weapon = strongestOf(gear, worthOf(growth, attributes));
+	let strength = game.effects.power * Math.max(1, bladeOf(weapon).power);
 	hurt(game, foe, { power: power * strength, direction: back }, PARRY.stun, { bite });
 	foe.turning = 0;
 }
@@ -272,8 +273,8 @@ export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let { gear } = game.progress;
 	let item = gear[slot];
 	if (item === null || !isDurable(item) || lost <= 0) return;
-	let piece = GEAR_KINDS.find((kind) => SLOT_OF[kind] === slot);
-	let about = piece === undefined ? { item } : { item, piece };
+	let piece = pieceOf(item);
+	let about = piece === null ? { item } : { item, piece };
 	let condition = Math.max(0, item.condition - lost);
 	if (condition === 0 && item.rarity !== "mythic") {
 		gear[slot] = null;

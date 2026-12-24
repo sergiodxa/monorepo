@@ -7,16 +7,16 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Hand, Hero, HeroAction, Vector } from "~/app/services/game/types";
+import type { Facing, Gear, Hand, Hero, HeroAction, Vector } from "~/app/services/game/types";
 import type { Fighting } from "~/app/services/game/weapons/moves";
 import type { HeldWeapon, WeaponKind } from "~/resources/art/weapons";
 import type { Act, Moment, Stance } from "~/resources/art/wield";
 
 import { FACINGS } from "~/app/services/game/combat";
-import { isBurdened } from "~/app/services/game/gear";
+import { isBurdened, otherHand, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
 import { dodgeTime } from "~/app/services/game/hero";
 import { isFinisher } from "~/app/services/game/weapons/chain";
-import { blowOf, heldIn, timeOf } from "~/app/services/game/weapons/hands";
+import { blowOf, timeOf } from "~/app/services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "~/app/services/game/weapons/moves";
 import { GRIPS, HEAVE_FROM, stanceOf } from "~/resources/art/wield";
 
@@ -44,12 +44,12 @@ function kindOf(weapon: Fighting): WeaponKind {
 	return weapon === "fists" ? "cestus" : weapon;
 }
 
-/** What the hand that does not strike holds. */
-function otherHand(game: Game, hand: Hand): HeldWeapon | null {
-	let { main, off } = game.progress.gear;
-	let other = hand === "main" ? off : main;
-	if (other?.type !== "weapon" || other.weapon === "bow" || other.weapon === "cestus") return null;
-	return isTwoHanded(other.weapon) ? null : other.weapon;
+/** The weapon in the hand that does not strike. */
+function waitingIn(gear: Gear, hand: Hand): HeldWeapon | null {
+	let other = twoHanderOf(gear) === null ? weaponIn(gear, otherHand(hand)) : null;
+	return other === null || other.weapon === "bow" || other.weapon === "cestus"
+		? null
+		: other.weapon;
 }
 
 /** How far the aim turns away from the way the character faces, in radians, clockwise. */
@@ -61,16 +61,15 @@ function tiltOf({ aim, facing }: Hero): number {
 
 /** How a hit moves its weapon. */
 export function actOf(action: Strike): Act {
-	let { hand, kind, weapon } = action;
+	let { kind, weapon } = action;
 	if (weapon === "bow") return "draw";
 	if (weapon === "cestus" || weapon === "fists") return "punch";
 	if (weapon === "spear") return "thrust";
 	if (weapon === "heavy-sword") return kind === "spin" ? "slam" : "heave";
 	if (weapon === "hammer") {
 		if (action.kind === "charge") return "heave";
-		let ends = action.kind === "spin" || isFinisher(weapon, action.step);
-		let isHeavy = ends || hand === "off";
-		return isHeavy ? "slam" : "heave";
+		let isSlam = action.kind === "spin" || action.isHeavy || isFinisher(weapon, action.step);
+		return isSlam ? "slam" : "heave";
 	}
 	if (action.kind === "swing" && !isFinisher(weapon, action.step)) return "swing";
 	return THRUSTERS.has(weapon) ? "thrust" : "swing";
@@ -91,10 +90,10 @@ export function isReady(hero: Hero): boolean {
 
 /** How charged an attack is, or how drawn the bow, from 0 to 1. */
 export function chargeOf(hero: Hero, action: HeroAction & { kind: "charge" }): number {
-	let { hand, time, weapon } = action;
+	let { isHeavy, time, weapon } = action;
 	if (weapon !== "bow") return Math.min(1, time / MOVES[weapon].charged.hold);
-	let shots = BOW[hand === "off" ? "heavy" : "chain"];
-	let step = Math.min(hero.chain.step, shots.length - 1);
+	let shots = BOW[isHeavy ? "heavy" : "chain"];
+	let step = Math.min(hero.chain.right, shots.length - 1);
 	return Math.min(1, time / shots[step]!.time.full);
 }
 
@@ -112,24 +111,32 @@ function momentShare(action: Strike, act: Act, hero: Hero, ago: number): number 
 	return HEAVE_FROM + ((share - from) / (1 - from)) * (1 - HEAVE_FROM);
 }
 
-/** The step a hit is drawn as: fists alternate and finish with an uppercut. */
-function stepOf(action: Strike): number {
+/** The step a hit is drawn as: fists alternate, unless one holds a shield, and end with an uppercut. */
+function stepOf(action: Strike, isLone: boolean): number {
 	if (action.kind !== "swing") return 0;
 	if (actOf(action) !== "punch") return action.step;
-	return isFinisher(action.weapon, action.step) ? 2 : action.step % 2;
+	if (isFinisher(action.weapon, action.step)) return 2;
+	return isLone ? 0 : action.step % 2;
 }
 
 /** The character turning once around itself with the sword out. */
 function spinning(hero: Hero, action: HeroAction & { kind: "spin" }, ago: number): Stance {
 	let share = shareOf(action, ago);
 	let ways = ["down", "left", "up", "right"] as const;
-	let facing = ways[(ways.indexOf(hero.facing) + Math.floor(share * 4)) % 4]!;
+	let side = action.hand === "right" ? 1 : -1;
+	let facing = ways[(ways.indexOf(hero.facing) + side * Math.floor(share * 4) + 4) % 4]!;
 	let front = FACINGS[hero.facing];
-	let turn = Math.atan2(front.y, front.x) + Math.PI / 2 + (share - 0.5) * Math.PI * 2.4;
+	let turn = Math.atan2(front.y, front.x) + Math.PI / 2 + side * (share - 0.5) * Math.PI * 2.4;
 	let place = { x: Math.sin(turn) * AROUND, y: -AROUND - Math.cos(turn) * AROUND, turn };
 	let isFront = Math.cos(turn) < 0;
-	let held = [{ hand: "main", from: GRIPS["long-sword"], isFront, ...place } as const];
-	let body = stanceOf({ weapon: "long-sword", act: "swing", facing, share: 0.5 });
+	let held = [{ hand: action.hand, from: GRIPS["long-sword"], isFront, ...place } as const];
+	let body = stanceOf({
+		weapon: "long-sword",
+		hand: action.hand,
+		act: "swing",
+		facing,
+		share: 0.5,
+	});
 	return { ...body, held, fists: isFront ? [{ x: place.x, y: place.y }] : [] };
 }
 
@@ -139,15 +146,16 @@ function striking(game: Game, action: Strike, time: number, ago: number): Stance
 	if (action.kind === "spin" && action.weapon === "long-sword") return spinning(hero, action, ago);
 	let act = actOf(action);
 	let isBraced = action.kind === "charge" && THRUSTERS.has(action.weapon);
-	let hand = isTwoHanded(action.weapon) ? "main" : action.hand;
+	let isLone = !isTwoHanded(action.weapon) || shieldHand(game.progress.gear) !== null;
+	let hand = isLone ? action.hand : "right";
 	let moment: Moment = {
 		weapon: kindOf(action.weapon),
 		hand,
-		off: otherHand(game, hand),
+		other: waitingIn(game.progress.gear, hand),
 		act: isBraced ? "thrust" : act,
 		facing: hero.facing,
 		share: momentShare(action, act, hero, ago),
-		step: stepOf(action),
+		step: stepOf(action, action.weapon === "fists" && isLone),
 		tilt: tiltOf(hero),
 	};
 	if (action.kind === "charge" && act === "punch") return bracing(moment);
@@ -164,6 +172,19 @@ function bracing(moment: Moment): Stance {
 	return { pose: "heave", frame: 1, view, isMirrored, held: [], fists: [], pull: "rest" };
 }
 
+/** What to ask for while nobody strikes: the right hand's weapon with the other one, or the left's alone. */
+function resting(gear: Gear, facing: Facing): Moment {
+	let isLeft = weaponIn(gear, "right") === null && weaponIn(gear, "left") !== null;
+	let hand: Hand = isLeft ? "left" : "right";
+	let weapon = kindOf(weaponIn(gear, hand)?.weapon ?? "fists");
+	return { weapon, hand, other: waitingIn(gear, hand), act: "rest", facing, share: 0 };
+}
+
+/** The character standing with its gear in its hands, facing a side. */
+export function restOf(gear: Gear, facing: Facing): Stance {
+	return stanceOf(resting(gear, facing));
+}
+
 /**
  * The character at this moment, or some seconds earlier in the attack it is in the middle of, which is
  * where the light behind a blade comes from. Weapons stay away wherever the game keeps them away.
@@ -173,11 +194,9 @@ export function stanceFor(game: Game, time: number, ago = 0): Stance {
 	let { action, facing } = hero;
 	let { gear } = progress;
 	if (isStrike(action)) return striking(game, action, time, ago);
-	let weapon = kindOf(heldIn(gear, "main")?.weapon ?? "fists");
-	let off = otherHand(game, "main");
-	let moment: Moment = { weapon, off, act: "rest", facing, share: 0 };
+	let moment = resting(gear, facing);
 	if (hero.moving) moment.stride = stride(hero.walked);
-	if (hero.guard !== null && gear.off?.type !== "shield") return bracing(moment);
+	if (hero.guard !== null && shieldHand(gear) === null) return bracing(moment);
 	let isRolling = action.kind === "dodge" && !isBurdened(gear);
 	if (action.kind === "dodge") moment.stride = action.time * 2 < dodgeTime(game) ? 1 : 3;
 	let stance = stanceOf(moment);
@@ -190,25 +209,52 @@ export function stanceFor(game: Game, time: number, ago = 0): Stance {
 	return stance;
 }
 
-/** Where the lower edge of the shield goes, from the feet, and whether it is in front of the body. */
+/** Where the lower edge of a shield goes, from the feet, and whether it is in front of the body. */
+type ShieldPlace = Vector & { isFront: boolean };
+
+/** Where a shield in the left hand goes, by the side the character faces. */
+const SHIELD_PLACES: Readonly<Record<"rest" | "strike" | "guard", Record<Facing, ShieldPlace>>> = {
+	rest: {
+		down: { x: 6, y: -5, isFront: true },
+		right: { x: -4, y: -4, isFront: false },
+		up: { x: -6, y: -5, isFront: false },
+		left: { x: -1, y: -4, isFront: true },
+	},
+	strike: {
+		down: { x: 7.5, y: -4, isFront: true },
+		right: { x: -5, y: -4, isFront: false },
+		up: { x: -7.5, y: -5, isFront: false },
+		left: { x: 5, y: -4, isFront: true },
+	},
+	guard: {
+		down: { x: 0, y: -1, isFront: true },
+		right: { x: 9, y: -3, isFront: false },
+		up: { x: 0, y: -5, isFront: false },
+		left: { x: -7, y: -3, isFront: true },
+	},
+};
+
+/** The side a mirror shows the character facing. */
+const OPPOSITE = { down: "down", up: "up", left: "right", right: "left" } as const;
+
+/** Where the shield in a hand goes, or null while it is out of sight. The right hand mirrors the left. */
 export function shieldPlace(
-	{ action, facing, guard }: Hero,
-	{ frame, pose }: Stance,
-): (Vector & { isFront: boolean }) | null {
+	{ action, facing, guard }: Pick<Hero, "action" | "facing" | "guard">,
+	{ frame, pose }: Pick<Stance, "frame" | "pose">,
+	hand: Hand,
+): ShieldPlace | null {
 	if (pose === "roll" || action.kind === "fallen") return null;
-	let { x, y } = FACINGS[facing];
-	let isFront = facing === "down" || facing === "left";
+	if (hand === "right") {
+		let place = shieldPlace({ action, facing: OPPOSITE[facing], guard }, { frame, pose }, "left");
+		return place === null ? null : { ...place, x: -place.x };
+	}
 	if (guard !== null) {
-		let push = (guard < 0.08 ? 9 : 7) + (facing === "right" ? 2 : 0);
-		return { x: x * push, y: -3 + y * (push - 5), isFront };
+		let push = guard < 0.08 ? 2 : 0;
+		let front = FACINGS[facing];
+		let place = SHIELD_PLACES.guard[facing];
+		return { ...place, x: place.x + front.x * push, y: place.y + front.y * push };
 	}
-	if (isStrike(action)) {
-		let places = { down: [7.5, -4], right: [-5, -4], up: [-7.5, -5], left: [5, -4] } as const;
-		let [across, down] = places[facing];
-		return { x: across, y: down, isFront: facing === "down" };
-	}
-	let bob = pose === "walk" && frame % 2 === 1 ? 1 : 0;
-	let places = { down: [6, -5], right: [-4, -4], up: [-6, -5], left: [-1, -4] } as const;
-	let [across, down] = places[facing];
-	return { x: across, y: down + bob, isFront };
+	if (isStrike(action)) return SHIELD_PLACES.strike[facing];
+	let place = SHIELD_PLACES.rest[facing];
+	return { ...place, y: place.y + (pose === "walk" && frame % 2 === 1 ? 1 : 0) };
 }

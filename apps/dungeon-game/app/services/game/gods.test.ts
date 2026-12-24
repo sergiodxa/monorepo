@@ -65,7 +65,7 @@ describe("choosing a god", () => {
 
 		expect(game).toMatchObject({ place: "interior", building: "church", keeper: null });
 		expect(game.weaponsAway).toBe(true);
-		expect(hold(game, { attack: true }, 0.5)).not.toContain("swing");
+		expect(hold(game, { right: true }, 0.5)).not.toContain("swing");
 		expect(new Game(3).place).toBe("home");
 	});
 
@@ -128,7 +128,7 @@ describe("Tyr", () => {
 		foe.armor.condition = 0;
 		foe.stamina = 100;
 		foe.action = { kind: "charge", time: 0, aim: { x: 0, y: 1 }, struck: false };
-		expect(hold(game, { block: true }, 0.15)).toContain("parried");
+		expect(hold(game, { left: true }, 0.15)).toContain("parried");
 		return foe.life;
 	}
 
@@ -178,7 +178,7 @@ describe("Kagutsuchi", () => {
 	function spin(god: GodId | null, magic = 0): { foe: Foe; game: Game } {
 		let { foe, game } = fight(god, { strong: true, change: trained("magic", magic) });
 		foe.action = { kind: "rest", time: 0, length: 60 };
-		hold(game, { attack: true }, SPIN.hold + 0.6);
+		hold(game, { right: true }, SPIN.hold + 0.6);
 		foe.life = 2;
 		foe.action = { kind: "rest", time: 0, length: 60 };
 		Object.assign(foe, { x: game.hero.x, y: game.hero.y - 18 });

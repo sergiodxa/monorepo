@@ -9,7 +9,7 @@
 import type { Game } from "./engine";
 import type { GrowthEffects } from "./growth/effects";
 import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
-import type { Blow } from "./weapons/moves";
+import type { Blow, Edge } from "./weapons/moves";
 
 import {
 	BUFFER,
@@ -18,6 +18,7 @@ import {
 	DODGE,
 	FALL_TIME,
 	LUNGE,
+	PAIR,
 	POTION,
 	SPEED,
 	STAMINA,
@@ -27,18 +28,18 @@ import {
 } from "./balance";
 import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
 import { isBurdened } from "./gear";
+import { HANDS } from "./items";
 import { move } from "./movement";
 import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
 import { effectsOfHit } from "./weapons/effects";
-import { blowOf, canGuard, heldIn, powerWith, timeOf } from "./weapons/hands";
+import { blowOf, guardHand, hasPair, heldIn, powerWith, timeOf } from "./weapons/hands";
 import { BOW, drawn, MOVES } from "./weapons/moves";
 
 /** Which buttons went down in this step. */
 export interface Presses {
-	attack: boolean;
-	/** The off hand's button. */
-	off: boolean;
+	right: boolean;
+	left: boolean;
 	dodge: boolean;
 	item: boolean;
 }
@@ -74,11 +75,6 @@ function spend(game: Game, amount: number): boolean {
 	return true;
 }
 
-/** Whether a hand's button is down. */
-function isHeld(controls: Controls, hand: Hand): boolean {
-	return hand === "main" ? controls.attack : controls.block;
-}
-
 /** Whether nothing solid enough to hit stands right in front, so a step forward has room. */
 function hasRoom({ hero, room }: Game, arc: number): boolean {
 	let ahead = { facing: hero.facing, reach: LUNGE.stop, arc };
@@ -112,24 +108,25 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
 	let held = heldIn(game.progress.gear, hand);
 	if (held === null) return;
-	let { weapon } = held;
-	let step = stepFor(hero.chain, hand, weapon);
-	let action = { kind: "swing", time: 0, step, struck: new Set<number>(), hand, weapon } as const;
+	let { isHeavy, kept, weapon } = held;
+	let step = stepFor(hero.chain, kept, weapon);
+	let struck = new Set<number>();
+	let action = { kind: "swing", time: 0, step, struck, hand, weapon, isHeavy } as const;
 	let blow = blowOf(action);
-	let cost = blow?.cost ?? BOW[hand === "off" ? "heavy" : "chain"][step]!.cost;
-	if (!spend(game, cost)) return;
+	let cost = blow?.cost ?? BOW[isHeavy ? "heavy" : "chain"][step]!.cost;
+	if (!spend(game, hasPair(game.progress.gear) ? cost * PAIR.stamina : cost)) return;
 	let { x, y } = controls.move;
 	if (x !== 0 || y !== 0) hero.facing = facingOf(controls.move);
 	if (weapon === "bow") {
-		if (hero.chain.time <= 0) hero.chain = { step: 0, off: 0, time: 0 };
-		hero.action = { kind: "charge", time: 0, hand, weapon };
+		if (hero.chain.time <= 0) hero.chain = { right: 0, left: 0, time: 0 };
+		hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 		game.emit("drawn", hero);
 		return;
 	}
 	hero.action = action;
 	hero.aim = null;
 	if (blow !== null) aimThrust(game, blow);
-	hero.chain = advance(hero.chain, hand, weapon);
+	hero.chain = advance(hero.chain, kept, weapon);
 	game.emit("swing", hero);
 }
 
@@ -226,6 +223,11 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	move(game.room, hero, by);
 }
 
+/** The moment of a hit from which the next one can start, sooner for the other hand of a pair. */
+function followsAt({ from, to }: Edge, isOther: boolean): number {
+	return isOther ? from + (to - from) * PAIR.follow : to;
+}
+
 /**
  * Lets a hit play out. Either hand's next one can start early, and holding the button begins a charge,
  * or draws the bow again, unless the hand raises a guard or another press is waiting.
@@ -244,16 +246,17 @@ function swing(
 		if (share >= blow.edge.from && share <= blow.edge.to) cut(game, action, blow);
 	}
 	let waits = hero.buffer?.press;
-	let strikes = waits === "attack" || waits === "off";
-	let chained = blow !== null && strikes && !isFinisher(action.weapon, action.step);
-	if (share < 1 && !(chained && share >= blow!.edge.to)) return;
+	let strikes = waits === "right" || waits === "left";
+	let isOther = strikes && waits !== action.hand && hasPair(game.progress.gear);
+	let chained = blow !== null && strikes && (isOther || !isFinisher(action.weapon, action.step));
+	if (share < 1 && !(chained && share >= followsAt(blow!.edge, isOther))) return;
 	hero.chain.time = CHAIN_WINDOW;
 	hero.action = { kind: "free" };
-	let { hand, weapon } = action;
-	let isGuard = hand === "off" && canGuard(game);
-	if (!isHeld(controls, hand) || chained || waits !== undefined || isGuard) return;
+	let { hand, isHeavy, weapon } = action;
+	let isGuard = guardHand(game.progress.gear) === hand;
+	if (!controls[hand] || chained || waits !== undefined || isGuard) return;
 	if (weapon === "bow") startSwing(game, controls, hand);
-	else hero.action = { kind: "charge", time: 0, hand, weapon };
+	else hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
 }
 
 /** Draws the bow for as long as the button is held, and lets the arrow go after at least a tap. */
@@ -264,23 +267,23 @@ function draw(
 	seconds: number,
 ): void {
 	let { hero } = game;
-	let shot = BOW[action.hand === "off" ? "heavy" : "chain"][stepOfDraw(hero, action.hand)]!;
+	let shot = BOW[action.isHeavy ? "heavy" : "chain"][stepOfDraw(hero)]!;
 	hero.breath = Math.max(hero.breath, STAMINA.delay);
 	aimBow(game, controls);
 	let { least, full } = shot.time;
 	steady(hero, action.time >= full, controls, seconds);
 	if (action.time >= full && action.time - seconds < full) game.emit("charged", hero);
-	if (isHeld(controls, action.hand) || action.time < least) return;
+	if (controls[action.hand] || action.time < least) return;
 	loose(game, action.hand, shot, drawn(shot, action.time));
-	let step = stepOfDraw(hero, action.hand);
+	let step = stepOfDraw(hero);
 	hero.action = { ...action, kind: "swing", time: 0, step, struck: new Set() };
-	hero.chain = advance({ ...hero.chain, time: 1 }, action.hand, "bow");
+	hero.chain = advance({ ...hero.chain, time: 1 }, "right", "bow");
 	game.emit("loosed", hero);
 }
 
 /** The arrow of the chain being drawn; the chain waits for as long as the string is held. */
-function stepOfDraw(hero: Hero, hand: Hand): number {
-	return stepFor({ ...hero.chain, time: 1 }, hand, "bow");
+function stepOfDraw(hero: Hero): number {
+	return stepFor({ ...hero.chain, time: 1 }, "right", "bow");
 }
 
 /** Counts how long a full charge is held without moving; any step starts it over. */
@@ -303,7 +306,7 @@ function hold(
 	let ready = action.time >= charged.hold;
 	steady(hero, ready, controls, seconds);
 	if (ready && action.time - seconds < charged.hold) game.emit("charged", hero);
-	if (isHeld(controls, hand)) return;
+	if (controls[hand]) return;
 	hero.action = { kind: "free" };
 	if (!ready || !spend(game, charged.cost)) return;
 	hero.action = { kind: "spin", time: 0, struck: new Set(), hand, weapon };
@@ -416,10 +419,10 @@ function startAction(game: Game, controls: Controls): void {
 	}
 	if (!isFree(hero)) return;
 	let press = hero.buffer?.press;
-	if (press === undefined) return;
+	if (press === undefined || press === "dodge") return;
 	hero.buffer = null;
 	if (press === "item") useBelt(game);
-	else startSwing(game, controls, press === "off" ? "off" : "main");
+	else startSwing(game, controls, press);
 }
 
 /** Counts down everything that fades with time, and recovers stamina once the character breathes. */
@@ -450,9 +453,9 @@ function recover(game: Game, seconds: number): void {
 function remember(game: Game, presses: Presses): void {
 	let { hero } = game;
 	let drinks = hero.buffer?.press === "item";
-	let strikes: "attack" | "off" = presses.attack ? "attack" : "off";
-	let hasOff = presses.off && heldIn(game.progress.gear, "off") !== null;
-	if ((presses.attack || hasOff) && !drinks) hero.buffer = { press: strikes, time: BUFFER };
+	let { gear } = game.progress;
+	let strikes = HANDS.find((hand) => presses[hand] && heldIn(gear, hand) !== null);
+	if (strikes !== undefined && !drinks) hero.buffer = { press: strikes, time: BUFFER };
 	if (presses.item && canUseBelt(game)) hero.buffer = { press: "item", time: ITEM_BUFFER };
 	if (presses.dodge) hero.buffer = { press: "dodge", time: BUFFER };
 }
@@ -465,8 +468,9 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	continueAction(game, controls, seconds);
 	if (isFree(hero)) hero.aim = null;
 	startAction(game, controls);
-	let guards = controls.block && isFree(hero) && canGuard(game);
-	if (guards) hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
+	let guard = guardHand(game.progress.gear);
+	if (guard !== null && controls[guard] && isFree(hero))
+		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);
 }

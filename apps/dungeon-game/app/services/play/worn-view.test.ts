@@ -20,18 +20,18 @@ function slotsOf(gear: Gear): string[] {
 	return wornView(gear).map(({ slot }) => slot);
 }
 
-test("the weapon, the armor and the off hand are always there, and are the real ones", () => {
-	let gear = { ...startingGear(), main: plainWeapon("h", "steel", "hammer") };
+test("both hands and the armor are always there, and are the real ones", () => {
+	let gear = { ...startingGear(), right: plainWeapon("h", "steel", "hammer"), left: null };
 	let dagger = plainWeapon("d", "iron", "dagger");
 
-	expect(slotsOf(startingGear())).toEqual(["main", "body", "off"]);
-	expect(wornView({ ...startingGear(), off: dagger })[2]!.item).toBe(dagger);
-	expect(wornView({ ...gear, off: null }).map(({ item }) => item)).toEqual([gear.main, gear.body]);
+	expect(slotsOf(startingGear())).toEqual(["left", "right", "body"]);
+	expect(wornView({ ...startingGear(), left: dagger })[0]!.item).toBe(dagger);
+	expect(wornView(gear).map(({ item }) => item)).toEqual([gear.right, gear.body]);
 });
 
 test("a lost piece leaves its place empty", () => {
-	let gear = { ...startingGear(), main: null, off: null };
-	expect(wornView(gear).map(({ item }) => item)).toEqual([null, gear.body, null]);
+	let gear = { ...startingGear(), right: null, left: null };
+	expect(wornView(gear).map(({ item }) => item)).toEqual([null, null, gear.body]);
 });
 
 test("the head and the feet come only while they are about to break, in the same room", () => {
@@ -44,8 +44,8 @@ test("the head and the feet come only while they are about to break, in the same
 		feet: { ...feet, condition: 0.1 },
 	};
 
-	expect(slotsOf(whole)).toEqual(["main", "body", "off"]);
-	expect(slotsOf(worn)).toEqual(["main", "body", "off", "head", "feet"]);
+	expect(slotsOf(whole)).toEqual(["left", "right", "body"]);
+	expect(slotsOf(worn)).toEqual(["left", "right", "body", "head", "feet"]);
 	for (let gear of [whole, worn, { ...worn, feet }]) {
 		let shown = wornView(gear);
 		for (let shape of ["wide", "sideways", "upright"] as const) {

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Foe, Vector } from "~/app/services/game/types";
+import type { Foe, Hand, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 import type { Stance } from "~/resources/art/wield";
 
@@ -57,9 +57,9 @@ function drawArc(brush: Brush, { game, time }: Scene, stance: Stance): void {
 	}
 }
 
-/** The hand whose weapon strikes; both hands of a weapon for two count as the main one. */
-function strikingHand(hand: "main" | "off", { held }: Stance): "main" | "off" {
-	return held.some((one) => one.hand === hand) ? hand : "main";
+/** The hand whose weapon strikes; what fills both is held by the one that is drawn. */
+function strikingHand(hand: Hand, { held }: Stance): Hand {
+	return held.some((one) => one.hand === hand) ? hand : (held[0]?.hand ?? hand);
 }
 
 /** Three lines of light past the point of a thrust, or before a fist. */

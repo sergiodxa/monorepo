@@ -41,7 +41,7 @@ function aboutOf({ t }: Play, item: Item | null): string[] {
 export function InventoryView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { belongings, engine, playthrough, t } = play;
+		let { belongings, engine, overlay, playthrough, t } = play;
 		if (!belongings.isOpen) return null;
 		let { chosen, discarded, options } = belongings;
 		let { progress, shards } = engine;
@@ -53,6 +53,7 @@ export function InventoryView(handle: Handle<ScreenProps>) {
 					progress={progress}
 					shards={shards}
 					pictures={playthrough.pictures}
+					arms={playthrough.artwork?.arms}
 					paint={playthrough.look.paint}
 				/>
 				<ItemQuestion
@@ -62,6 +63,7 @@ export function InventoryView(handle: Handle<ScreenProps>) {
 					sheet={chosen === null ? null : sheetOf(t, progress.gear, chosen)}
 					about={aboutOf(play, chosen)}
 					options={options}
+					device={overlay.shown.device}
 				/>
 				<Question
 					id={DISCARD_ID}
@@ -98,15 +100,22 @@ export const INVENTORY_SCREEN: Screen = {
 		await play.update();
 		play.screens.show(ITEM_ID);
 	},
+	hold: ({ belongings }, id, hand) => {
+		if (belongings.choose(id)) belongings.hold(hand);
+	},
 	intents: {
 		inventory: ({ screens }) => void screens.open(INVENTORY_ID),
 		equip: ({ belongings, screens }) => {
 			screens.close(ITEM_ID);
 			belongings.equip();
 		},
-		"equip-off": ({ belongings, screens }) => {
+		"hold-left": ({ belongings, screens }) => {
 			screens.close(ITEM_ID);
-			belongings.equip("off");
+			belongings.hold("left");
+		},
+		"hold-right": ({ belongings, screens }) => {
+			screens.close(ITEM_ID);
+			belongings.hold("right");
 		},
 		"take-off": ({ belongings, screens }) => {
 			screens.close(ITEM_ID);

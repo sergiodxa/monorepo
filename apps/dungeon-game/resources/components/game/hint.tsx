@@ -11,6 +11,7 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { SpellId } from "~/app/services/game/magic/spells";
+import type { Hand } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 import type { Use } from "~/app/services/play/touch-view";
 import type { Drawing } from "~/resources/art/item";
@@ -42,6 +43,12 @@ export const SPELL_ACTIONS = ["spell-1", "spell-2", "spell-3"] as const;
 
 /** Something the player can do. */
 export type Action = (typeof ACTIONS)[number] | (typeof SPELL_ACTIONS)[number];
+
+/** The action whose button is the one of each hand. */
+export const HAND_ACTIONS = { left: "block", right: "attack" } as const satisfies Record<
+	Hand,
+	Action
+>;
 
 /** Whether an action has a button of its own on a device: only the controller has a stick to aim. */
 export function isOnDevice(action: Action, device: Device): boolean {

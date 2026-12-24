@@ -31,7 +31,7 @@ export default {
 	needs: {
 		title: "La misión de tu dios",
 		score: "Llevar un atributo a D",
-		tyr: "Devolver ataques justo a tiempo, con un escudo o un arma corta en la otra mano: {$done} de {$count}",
+		tyr: "Devolver ataques justo a tiempo, con un escudo o un arma corta: {$done} de {$count}",
 		neith: "Golpear enemigos que todavía no te vieron: {$done} de {$count}",
 		kagutsuchi: "Vencer enemigos con fuego o hechizos: {$done} de {$count}",
 		godless: "Elegir un dios en la iglesia",

@@ -7,10 +7,11 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Slot, Vector } from "~/app/services/game/types";
+import type { Gear, Slot, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { WOUNDS } from "~/app/services/game/balance";
+import { otherHand } from "~/app/services/game/gear";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
@@ -457,8 +458,12 @@ function drawBacking(
 	context.fillRect(x + 1, y + height, width - 2, 1);
 }
 
-/** The dark shape in the place of what the character does not have. */
-const LOST: Readonly<Partial<Record<Slot, Grid>>> = { main: SWORD, body: ARMOR, off: SHIELD };
+/** The dark shape in the place of what is not worn: a shield for the hand free beside a weapon. */
+function lostIn(gear: Gear, slot: Slot): Grid {
+	if (slot !== "right" && slot !== "left") return ARMOR;
+	let hasWeapon = gear[otherHand(slot)]?.type === "weapon";
+	return hasWeapon || (slot === "left" && gear.right === null) ? SHIELD : SWORD;
+}
 
 /** Whether something that blinks shows itself at a moment: longer on than off. */
 function isBlinkOn(time: number): boolean {
@@ -474,7 +479,7 @@ function drawGear(
 ): void {
 	for (let { bar, isAtRisk, item, slot, x } of wornView(progress.gear)) {
 		let left = at.x + x;
-		if (item === null) paint(context, LOST[slot] ?? ARMOR, EMPTY, left, at.y);
+		if (item === null) paint(context, lostIn(progress.gear, slot), EMPTY, left, at.y);
 		else if (!isAtRisk || isBlinkOn(time)) {
 			let { grid, palette } = iconFor(item);
 			paint(context, grid, palette, left, at.y - 1);

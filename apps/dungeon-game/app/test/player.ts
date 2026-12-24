@@ -12,7 +12,7 @@ import { createRandom } from "@sdxc/random";
 
 import type { Game } from "../services/game/engine";
 import type { SpellId } from "../services/game/magic/spells";
-import type { Controls, Foe, GameEvent, Hand, Vector } from "../services/game/types";
+import type { Controls, Foe, GameEvent, Hand, Vector, WeaponKind } from "../services/game/types";
 
 import { FIXED_STEP, STAMINA_COST } from "../services/game/balance";
 import { directionTo, FACINGS, facingOf } from "../services/game/combat";
@@ -26,10 +26,11 @@ import {
 	isHiding,
 	isTired,
 } from "../services/game/foes/state";
+import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
 import { SPELL_NUMBERS } from "../services/game/magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
-import { canGuard, heldIn } from "../services/game/weapons/hands";
+import { guardHand, heldIn } from "../services/game/weapons/hands";
 import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
 import { HITS } from "../services/game/weapons/noise";
 
@@ -131,6 +132,11 @@ function rankOf(spell: SpellId): number {
 	return SPELL_RANKS.indexOf(SPELLBOOK[spell].rank);
 }
 
+/** How far the first hit of a weapon reaches. */
+function reachOf(weapon: WeaponKind | "fists"): number {
+	return weapon === "bow" ? Infinity : MOVES[weapon].chain[0]!.reach;
+}
+
 /** How somebody has decided to answer an attack. */
 interface Answer {
 	kind: "roll" | "block";
@@ -192,7 +198,7 @@ export class Player {
 			let now = this.act();
 			waiting.push(now);
 			let late = waiting.shift()!;
-			let isAnswer = late.dodge === true || late.block === true;
+			let isAnswer = late.dodge === true || late.left === true || late.right === true;
 			this.step(isAnswer ? late : { ...late, move: now.move ?? NO_CONTROLS.move });
 		}
 		return !this.isFallen && this.time < ends;
@@ -237,8 +243,7 @@ export class Player {
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
 		if (hero.stamina > Math.min(full * 0.9, reserve + 36)) this.#isResting = false;
-		let held = heldIn(game.progress.gear, "main");
-		let isArcher = held?.weapon === "bow";
+		let isArcher = heldIn(game.progress.gear, this.#own)?.weapon === "bow";
 		if (this.#isResting && (isArcher || !this.#isOpen(target))) {
 			this.#charging = null;
 			return distance < 70 ? { move: directionTo(target, hero) } : {};
@@ -304,22 +309,34 @@ export class Player {
 		return answer;
 	}
 
-	/** Whether the hands have something to put in the way of an attack; a pair of cestus stops arrows. */
+	/** The hand it strikes with first: the one whose weapon reaches further, whichever side it is on. */
+	get #own(): Hand {
+		let { gear } = this.game.progress;
+		let reachIn = (hand: Hand) => {
+			let held = heldIn(gear, hand);
+			return held === null ? -1 : reachOf(held.weapon);
+		};
+		return reachIn("left") > reachIn("right") ? "left" : "right";
+	}
+
+	/** Whether the hands can guard against an attack: a shield stops them all, a pair of cestus no arrow. */
 	#canBlock(source: object | string): boolean {
-		let { off } = this.game.progress.gear;
-		return off === null ? canGuard(this.game) && typeof source !== "string" : true;
+		let { gear } = this.game.progress;
+		if (guardHand(gear) === null) return false;
+		return twoHanderOf(gear) === null || typeof source !== "string";
 	}
 
 	/** Steps out of the way of an attack, rolls through it, or meets it with a shield. */
 	#avoid({ from, left, way }: Danger, { at, kind }: Answer): Partial<Controls> {
 		let { effects, hero } = this.game;
 		let cost = STAMINA_COST.dodge * effects.cost * effects.rollCost;
-		if (kind === "block" && from !== null) {
+		let guard = guardHand(this.game.progress.gear);
+		if (kind === "block" && from !== null && guard !== null) {
 			if (hero.guard === null && facingOf(from) !== hero.facing) return { move: from };
-			return { block: left <= at + this.#lag };
+			return { [guard]: left <= at + this.#lag };
 		}
 		if (left > at + this.#lag) return { move: way };
-		if (hero.stamina < cost && from !== null && canGuard(this.game)) return { block: true };
+		if (hero.stamina < cost && from !== null && guard !== null) return { [guard]: true };
 		return { move: way, dodge: this.tick % 2 === 0 };
 	}
 
@@ -329,9 +346,10 @@ export class Player {
 	 */
 	#stalk(target: Foe, distance: number): Partial<Controls> {
 		let { hero, progress } = this.game;
-		let main = heldIn(progress.gear, "main")!;
-		if (main.weapon === "bow") return {};
-		let { charged } = MOVES[main.weapon];
+		let own = this.#own;
+		let held = heldIn(progress.gear, own)!;
+		if (held.weapon === "bow") return {};
+		let { charged } = MOVES[held.weapon];
 		let front = FACINGS[target.facing];
 		let away = directionTo(target, hero);
 		let isBehind = away.x * front.x + away.y * front.y < BACK;
@@ -346,25 +364,27 @@ export class Player {
 		let isReady = hero.action.kind === "charge" && hero.action.time >= charged.hold;
 		if (isReady && distance < charged.reach + 2) return { move: directionTo(hero, target) };
 		if (hero.action.kind === "charge" || hero.action.kind === "swing") {
-			return { move: this.#way(target), attack: true };
+			return { move: this.#way(target), [own]: true };
 		}
-		let quiet = HITS[main.weapon] + 6;
+		let quiet = HITS[held.weapon] + 6;
 		if (distance > quiet + 14) return { move: this.#way(target) };
 		if (distance < quiet) {
 			this.#patience = 0;
 			return this.#strike(target, distance);
 		}
-		return { move: directionTo(hero, target), attack: true };
+		return { move: directionTo(hero, target), [own]: true };
 	}
 
 	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */
 	#strike(target: Foe, distance: number): Partial<Controls> {
 		let { hero, progress, room } = this.game;
 		let to = directionTo(hero, target);
-		let main = heldIn(progress.gear, "main")!;
-		if (main.weapon === "bow") return {};
-		let { chain, charged } = MOVES[main.weapon];
-		let reach = chain[0]!.reach - 1;
+		let own = this.#own;
+		let { weapon } = heldIn(progress.gear, own)!;
+		if (weapon === "bow") return {};
+		let { chain, charged } = MOVES[weapon];
+		let pair = weaponsOf(progress.gear);
+		let reach = Math.min(...[weapon, ...pair.map((item) => item.weapon)].map(reachOf)) - 1;
 		let isSeen = isClear(room, hero, target);
 		if (this.#charging !== null) {
 			let ready = hero.action.kind === "charge" && hero.action.time >= charged.hold;
@@ -374,7 +394,7 @@ export class Player {
 			}
 			let isLate = this.time > this.#thinks;
 			if (distance < 130 && !isLate)
-				return { move: distance > 16 ? this.#way(target) : to, attack: true };
+				return { move: distance > 16 ? this.#way(target) : to, [own]: true };
 			this.#charging = null;
 		}
 		if (this.skill.flanks && this.#isCovered(target) && distance < 60) {
@@ -385,20 +405,20 @@ export class Player {
 			if (distance < 100 && this.time > this.#thinks && hero.stamina > 60) {
 				this.#thinks = this.time + 2;
 				let likes = progress.god === "kagutsuchi" ? CHARGES.kagutsuchi : CHARGES.others;
-				if (this.#random.bool(likes)) this.#charging = "main";
+				if (this.#random.bool(likes)) this.#charging = own;
 			}
 			let runs = isAwake(target) && distance > 90 && hero.stamina > 80;
 			return { move: this.#way(target), run: runs };
 		}
 		let looks = facingOf(to) === hero.facing || distance < 10;
-		let pace = Math.min(this.skill.taps, Math.round(chain[0]!.time * 60) + 2);
+		let quick = pair.length === 2 ? 0.6 : 1;
+		let pace = Math.min(this.skill.taps, Math.round(chain[0]!.time * 60 * quick) + 2);
 		let beat = Math.floor(this.tick / pace);
 		let isTap = this.tick % pace === 0;
-		let { off } = progress.gear;
-		let hasBoth = off?.type === "weapon";
-		let isHeavy = isTwoHanded(main.weapon) && this.#isOpen(target);
-		let usesOff = (hasBoth && beat % 2 === 1) || (isHeavy && !canGuard(this.game));
-		return { move: to, [usesOff ? "block" : "attack"]: isTap && looks };
+		let isHeavy = isTwoHanded(weapon) && this.#isOpen(target);
+		let usesOther =
+			(pair.length === 2 && beat % 2 === 1) || (isHeavy && guardHand(progress.gear) === null);
+		return { move: to, [usesOther ? otherHand(own) : own]: isTap && looks };
 	}
 
 	/** Keeps away from a foe and shoots at it, drawing for as long as it is worth. */
@@ -408,15 +428,15 @@ export class Player {
 		let aim = directionTo(hero, target);
 		let isSeen = this.#hasShot(target);
 		if (hero.action.kind === "charge") {
-			let { full } = (BOW.chain[chain.step] ?? BOW.chain[0]!).time;
+			let { full } = (BOW.chain[chain.right] ?? BOW.chain[0]!).time;
 			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : full);
-			return { aim, attack: !(isEnough && isSeen) };
+			return { aim, right: !(isEnough && isSeen) };
 		}
 		if (!isSeen || distance > 170 || this.#isInDoorway) return { move: this.#way(target) };
 		if (distance < 50 && !this.#isOpen(target)) {
 			return { move: this.#wayOut(target), run: hero.stamina > 50 };
 		}
-		return { aim, attack: this.tick % 6 < 3 };
+		return { aim, right: this.tick % 6 < 3 };
 	}
 
 	/** Whether an arrow has room to reach a foe, at the height it flies and past the edges of a pillar. */

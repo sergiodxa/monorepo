@@ -11,18 +11,19 @@ import type { Result } from "@sdxc/result";
 
 import { failure, isFailure, success } from "@sdxc/result";
 
-import type { Bag, Chest, Equipment, Item, PartItem, Progress, Slot } from "./types";
+import type { Bag, Chest, Equipment, Gear, Hand, Item, PartItem, Progress, Slot } from "./types";
 
-import { BAGS } from "./balance";
+import { BAGS, WEAPONS } from "./balance";
 import { chestSlots } from "./economy/home";
-import { createPart, isEquipment, isTwoHanded, slotsOf } from "./items";
+import { otherHand } from "./gear";
+import { createPart, isEquipment, isTwoHanded, needsHand, slotsOf } from "./items";
 import { SLOTS } from "./types";
 
 /**
- * Why something could not be done with an item: it is not there, it does not go in that slot, there is no
- * room for it, or a foe is awake and armor takes time to change.
+ * Why something could not be done with an item: it is not there, it does not go in that slot, it
+ * goes in either hand and none was chosen, there is no room for it, or a foe is awake and armor takes time to change.
  */
-export type ItemReason = "missing" | "slot" | "full" | "danger";
+export type ItemReason = "missing" | "slot" | "hand" | "full" | "danger";
 
 /** Something that could not be done with an item. */
 export class ItemError extends Error {
@@ -112,11 +113,24 @@ export function takeItem(
 	return item;
 }
 
-/** What has to come off for an item to go in a slot: what is there, and what its hands need free. */
-function displaced({ gear }: Progress, item: Equipment, slot: Slot): Slot[] {
-	let slots: Slot[] = [slot];
-	if (slot === "main" && isTwoHanded(item)) slots.push("off");
-	if (slot === "off" && isTwoHanded(gear.main)) slots.push("main");
+/** Whether two pieces can be held at once: a shield and a weapon, or two weapons with a short one. */
+function fitsBeside(item: Equipment, other: Equipment): boolean {
+	if (isTwoHanded(item) || isTwoHanded(other)) return false;
+	if (item.type !== "weapon" || other.type !== "weapon") return item.type !== other.type;
+	return WEAPONS[item.weapon].isShort || WEAPONS[other.weapon].isShort;
+}
+
+/**
+ * What has to come off for an item to go in a slot: what is there, what its hands need free, and what
+ * the other hand cannot keep beside it: a second shield, or a long weapon beside another long one.
+ */
+export function displacedBy(gear: Gear, item: Equipment, slot: Slot): Slot[] {
+	let other = isHand(slot) ? otherHand(slot) : null;
+	let slots = SLOTS.filter((one) => {
+		if (one === slot) return true;
+		if (one !== other) return false;
+		return gear[one] !== null && !fitsBeside(item, gear[one]);
+	});
 	return slots.filter((one) => gear[one] !== null);
 }
 
@@ -126,20 +140,25 @@ export interface WearOptions {
 	isCalm?: boolean;
 }
 
+/** Whether a slot is one of the hands. */
+function isHand(slot: Slot): slot is Hand {
+	return slot === "right" || slot === "left";
+}
+
 /** Whether a slot holds armor, which takes time to change. */
 function isArmorSlot(slot: Slot): boolean {
 	return slot === "head" || slot === "body" || slot === "feet";
 }
 
 /**
- * Wears an item from the bag or the chest, in its usual slot unless told another, and leaves what comes
- * off in the place it came from. A weapon for two hands empties the off hand, and something for the off
- * hand puts such a weapon away.
+ * Wears an item from the bag or the chest, and leaves what comes off in the place it came from. What
+ * goes in either hand needs the one the player chose, and fails with `hand` without it. A weapon for
+ * both hands empties them, anything in a hand puts such a weapon away, and a second shield or long weapon replaces the first.
  */
 export function equip(
 	progress: Progress,
 	id: string,
-	{ isCalm = true, slot }: WearOptions & { slot?: Slot } = {},
+	{ hand, isCalm = true }: WearOptions & { hand?: Hand } = {},
 ): Result<Equipment, ItemError> {
 	let found = findItem(progress, id);
 	if (found === null || !("store" in found.place)) return failure(new ItemError("missing"));
@@ -147,12 +166,13 @@ export function equip(
 		item,
 		place: { store },
 	} = found;
-	let into = slot ?? slotsOf(item)[0];
+	if (hand === undefined && needsHand(item)) return failure(new ItemError("hand"));
+	let into = hand ?? slotsOf(item)[0];
 	if (!isEquipment(item) || into === undefined || !slotsOf(item).includes(into)) {
 		return failure(new ItemError("slot"));
 	}
 	if (isArmorSlot(into) && !isCalm) return failure(new ItemError("danger"));
-	let off = displaced(progress, item, into);
+	let off = displacedBy(progress.gear, item, into);
 	if (off.length > roomIn(progress, store) + 1) return failure(new ItemError("full"));
 	takeItem(progress, store, id);
 	let removed = off.map((one) => progress.gear[one]!);
@@ -160,6 +180,19 @@ export function equip(
 	progress.gear = { ...progress.gear, ...emptied, [into]: item };
 	progress[store].items.push(...removed);
 	return success(item);
+}
+
+/**
+ * Moves what one hand holds to the other, and what that one holds to the first, without going through
+ * the bag. Fails with `slot` for a weapon that fills both hands, and with `missing` for empty ones.
+ */
+export function swapHands(progress: Progress): Result<Equipment, ItemError> {
+	let { left, right } = progress.gear;
+	if (isTwoHanded(right)) return failure(new ItemError("slot"));
+	let first = right ?? left;
+	if (first === null) return failure(new ItemError("missing"));
+	progress.gear = { ...progress.gear, right: left, left: right };
+	return success(first);
 }
 
 /** Takes off what a slot holds and keeps it in the bag, or in the chest. */
@@ -226,7 +259,7 @@ export function takeCoins(progress: Progress, coins: number): number {
 export function canEquip(
 	progress: Progress,
 	id: string,
-	options: WearOptions & { slot?: Slot } = {},
+	options: WearOptions & { hand?: Hand } = {},
 ): ItemReason | null {
 	let result = equip(structuredClone(progress), id, options);
 	return isFailure(result) ? result.error.reason : null;

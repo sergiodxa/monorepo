@@ -6,11 +6,13 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Hand } from "~/app/services/game/types";
+
 import type { Play } from "./play";
 import type { Screen } from "./screen";
 
-import { frontMenu, steerMenu } from "./focus";
-import { isMenuKey, PAD } from "./input";
+import { frontMenu, OFFER_INTENT, steerMenu } from "./focus";
+import { HAND_BUTTONS, isMenuKey, PAD } from "./input";
 import { PAUSE_ID } from "./screen";
 
 /** One of the dialogs, once it is on the page. */
@@ -116,7 +118,18 @@ export class Screens {
 		let isBack = moves.has(PAD.circle) || isOwn || (isStart && screen?.isPause === true);
 		if (isBack) this.goBack(dialog);
 		else if (isStart && screen?.isFirst === true) steerMenu(dialog, new Set([PAD.cross]));
-		else steerMenu(dialog, moves);
+		else {
+			steerMenu(dialog, moves);
+			for (let hand of ["left", "right"] as const) {
+				if (moves.has(HAND_BUTTONS[hand].pad)) this.#hold(dialog, hand);
+			}
+		}
+	}
+
+	/** Uses a key as the button of a hand in a menu, answering whether it is one and did something. */
+	holdByKey(dialog: HTMLDialogElement, code: string, isHeld: boolean): boolean {
+		let hand = (["left", "right"] as const).find((one) => HAND_BUTTONS[one].key === code);
+		return hand !== undefined && !isHeld && this.#hold(dialog, hand);
 	}
 
 	/** Does what a button says. One no screen knows only goes back from the dialog it is in. */
@@ -138,6 +151,20 @@ export class Screens {
 	/** Passes on a change of a field to the screen it is on. */
 	change(field: HTMLInputElement): void {
 		this.#of(field.closest("dialog"))?.change?.(this.#play, field);
+	}
+
+	/** Presses the choice of a hand, or holds the offer under the pointer in it. */
+	#hold(dialog: HTMLDialogElement, hand: Hand): boolean {
+		let choice = dialog.querySelector<HTMLButtonElement>(`button[data-hand="${hand}"]`);
+		if (choice !== null) {
+			choice.click();
+			return true;
+		}
+		let screen = this.#of(dialog);
+		let offer = document.activeElement?.closest<HTMLButtonElement>("button[data-offer]");
+		if (screen?.hold === undefined || !offer || !dialog.contains(offer)) return false;
+		screen.hold(this.#play, offer.value.slice(OFFER_INTENT.length), hand);
+		return true;
 	}
 
 	/** Opens a screen because the player asked, unless there is one in front or nothing to play yet. */

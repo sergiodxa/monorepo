@@ -302,7 +302,7 @@ describe("a bag left below", () => {
 			{ floor: 1, crystals: 60, count: 20, coins: 90, items: [{ id: "shield" }, { count: 2 }] },
 		]);
 		expect(progress).toMatchObject({ coins: 0, bag: { size: "good", items: [] } });
-		expect(progress.gear.main).not.toBeNull();
+		expect(progress.gear.right).not.toBeNull();
 	});
 
 	test("comes back whole when there is room, and keeps what does not fit", () => {
@@ -493,16 +493,16 @@ describe("wear", () => {
 	test("a mythic piece never breaks, and is weaker until it is mended", () => {
 		let progress = { ...newProgress(), coins: 99_999 };
 		let hammer = named("mjolnir");
-		progress.gear = { ...progress.gear, main: hammer as Progress["gear"]["main"], off: null };
+		progress.gear = { ...progress.gear, right: hammer as Progress["gear"]["right"], left: null };
 		let whole = powerOf(hammer);
-		progress.gear.main!.condition = 0.0001;
+		progress.gear.right!.condition = 0.0001;
 		let game = below(progress, [dummy(9)]);
 		game.strikeFoe(game.room.foes[0]!, { power: 1, direction: { x: 0, y: -1 } });
 
-		expect(progress.gear.main).toMatchObject({ condition: 0 });
-		expect(powerOf(progress.gear.main!)).toBeCloseTo(whole * 0.6);
-		repair(progress, "main");
-		expect(powerOf(progress.gear.main!)).toBe(whole);
+		expect(progress.gear.right).toMatchObject({ condition: 0 });
+		expect(powerOf(progress.gear.right!)).toBeCloseTo(whole * 0.6);
+		repair(progress, "right");
+		expect(powerOf(progress.gear.right!)).toBe(whole);
 	});
 
 	test("the smith mends a piece in the bag too", () => {
@@ -558,7 +558,7 @@ describe("what a foe's hit leaves on the character", () => {
 	test("nothing is left by a hit that was dodged or blocked", () => {
 		let effects = { burn: 2, slow: 2, poison: 2 };
 		let [blocks, dodges] = [below(), below()];
-		hold(blocks, { block: true }, 0.5);
+		hold(blocks, { left: true }, 0.5);
 		hold(dodges, { dodge: true }, 0.05);
 
 		expect(blocks.strikeHero({ ...blow, effects })).toBe("blocked");
@@ -570,14 +570,14 @@ describe("what a foe's hit leaves on the character", () => {
 });
 
 test("an attack given back is as strong as the weapon, and never weaker than the starting one", () => {
-	let taken = (main: Progress["gear"]["main"]) => {
+	let taken = (right: Progress["gear"]["right"]) => {
 		let progress = newProgress();
-		progress.gear.main = main;
+		progress.gear.right = right;
 		let foe = { ...dummy(9), armor: { protection: 99, condition: 1 } };
 		below(progress, [foe]).returnHit(foe, { x: 0, y: 1 });
 		return 1 - foe.armor.condition;
 	};
-	let plain = taken(newProgress().gear.main);
+	let plain = taken(newProgress().gear.right);
 
 	expect(plain).toBeGreaterThan(0);
 	expect(taken({ ...plainWeapon("a", "steel", "long-sword"), level: 40 })).toBeGreaterThan(plain);
@@ -598,8 +598,8 @@ describe("properties", () => {
 		let progress = newProgress();
 		progress.gear = {
 			...progress.gear,
-			main: named(unique) as Progress["gear"]["main"],
-			off: null,
+			right: named(unique) as Progress["gear"]["right"],
+			left: null,
 		};
 		return progress;
 	}
@@ -647,7 +647,7 @@ describe("properties", () => {
 		plain.action = { kind: "hunt", time: 0 };
 		past.action = { kind: "hunt", time: 0 };
 		let progress = newProgress();
-		progress.gear.main = plainWeapon("spear", "iron", "spear");
+		progress.gear.right = plainWeapon("spear", "iron", "spear");
 		hit(progress, [plain]);
 		hit(wielding("gungnir"), [past]);
 
@@ -657,16 +657,16 @@ describe("properties", () => {
 
 	test("the Aegis leaves everyone open after a parry, and Svalinn blocks for free", () => {
 		let progress = newProgress();
-		progress.gear.off = named("aegis") as Progress["gear"]["off"];
+		progress.gear.left = named("aegis") as Progress["gear"]["left"];
 		let foes = [dummy(9), dummy(9, { x: 60, y: 90 })];
 		let game = below(progress, foes);
-		hold(game, { block: true }, 0.03);
+		hold(game, { left: true }, 0.03);
 		game.strikeHero({ power: 1, direction: { x: 0, y: 1 } });
 		expect(foes.map(({ action }) => action.kind)).toEqual(["stagger", "stagger"]);
 
-		progress.gear.off = named("svalinn") as Progress["gear"]["off"];
+		progress.gear.left = named("svalinn") as Progress["gear"]["left"];
 		game = below(progress);
-		hold(game, { block: true }, 0.5);
+		hold(game, { left: true }, 0.5);
 		let before = game.hero.stamina;
 		expect(game.strikeHero({ power: 2, direction: { x: 0, y: 1 } })).toBe("blocked");
 		expect(game.hero.stamina).toBe(before);

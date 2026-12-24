@@ -30,8 +30,9 @@ export type Facing = "down" | "up" | "left" | "right";
 export interface Controls {
 	/** The direction to move, at most one unit long. */
 	move: Vector;
-	attack: boolean;
-	block: boolean;
+	/** Whether the button of each hand is held: it does whatever that hand holds. */
+	right: boolean;
+	left: boolean;
 	/** Dodges, or uses what is nearby when no foe is awake. */
 	dodge: boolean;
 	run: boolean;
@@ -44,8 +45,8 @@ export interface Controls {
 	spells?: readonly boolean[];
 }
 
-/** A hand of the character: the main one, on the right, or the off one. */
-export type Hand = "main" | "off";
+/** A hand of the character. Both do the same; the player chooses what each one holds. */
+export type Hand = "right" | "left";
 
 /** What wears down as it stops hits. */
 export interface Protection {
@@ -67,8 +68,16 @@ export type HeroAction =
 			struck: Set<number>;
 			hand: Hand;
 			weapon: WeaponKind | "fists";
+			/** Whether it is a heavy hit, which only what fills both hands has. */
+			isHeavy: boolean;
 	  }
-	| { kind: "charge"; time: number; hand: Hand; weapon: WeaponKind | "fists" }
+	| {
+			kind: "charge";
+			time: number;
+			hand: Hand;
+			weapon: WeaponKind | "fists";
+			isHeavy: boolean;
+	  }
 	| {
 			kind: "spin";
 			time: number;
@@ -110,12 +119,12 @@ export interface Hero extends Vector {
 	venom: number;
 	/** Where a drawn bow points; null while none is drawn. */
 	aim: Vector | null;
-	/** The next hit of each hand's chain and the time left to press it. */
-	chain: { step: number; off: number; time: number };
+	/** The next hit of each hand's chain, the right one for what fills both, and the time left to press it. */
+	chain: { right: number; left: number; time: number };
 	/** Hits connected in a row and the time left to land another. */
 	combo: { hits: number; time: number };
 	/** A press waiting for the current action to end. */
-	buffer: { press: "attack" | "off" | "dodge" | "item"; time: number } | null;
+	buffer: { press: Hand | "dodge" | "item"; time: number } | null;
 	/** Pixels walked, which pace the steps of the animation. */
 	walked: number;
 	/** Whether the character is moving in this step. */
@@ -456,7 +465,7 @@ export type WeaponKind = (typeof WEAPON_KINDS)[number];
 export type Material = "wood" | "leather" | "iron" | "steel" | "orichalcum";
 
 /** The places the character wears equipment in, in the order the menus show them. */
-export const SLOTS = ["main", "off", "head", "body", "feet", "accessory"] as const;
+export const SLOTS = ["right", "left", "head", "body", "feet", "accessory"] as const;
 
 /** A place to wear equipment. */
 export type Slot = (typeof SLOTS)[number];
@@ -504,7 +513,7 @@ export interface WeaponItem extends Worn {
 	weapon: WeaponKind;
 }
 
-/** A shield, for the off hand. */
+/** A shield, for either hand; only one is worn at a time. */
 export interface ShieldItem extends Worn {
 	type: "shield";
 }
@@ -555,9 +564,10 @@ export type Item = Equipment | GrimoireItem | PartItem;
 
 /** What the character wears; null for an empty slot. */
 export interface Gear {
-	main: WeaponItem | null;
-	/** A shield or a short weapon; always null beside a weapon for two hands. */
-	off: ShieldItem | WeaponItem | null;
+	/** A weapon or a shield. A weapon for both hands is always kept here. */
+	right: WeaponItem | ShieldItem | null;
+	/** A weapon or a shield; null beside a weapon for both hands. */
+	left: WeaponItem | ShieldItem | null;
 	head: ArmorItem | null;
 	body: ArmorItem | null;
 	feet: ArmorItem | null;

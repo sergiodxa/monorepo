@@ -14,17 +14,18 @@ import { css } from "remix/component";
 import type { Dye } from "~/app/services/game/look";
 import type { Progress, Slot as GearSlot } from "~/app/services/game/types";
 import type { ItemOptions } from "~/app/services/play/belongings";
+import type { Device } from "~/app/services/play/input";
 import type { ItemSheet } from "~/app/services/play/item-words";
-import type { HeroPictures } from "~/resources/art/artwork";
+import type { Arms, HeroPictures } from "~/resources/art/artwork";
 
 import { BAGS } from "~/app/services/game/balance";
-import { isBurdened } from "~/app/services/game/gear";
+import { isBurdened, twoHanderOf } from "~/app/services/game/gear";
 import { capacityOf } from "~/app/services/game/inventory";
-import { isTwoHanded } from "~/app/services/game/items";
-import { atMost, NARROW } from "~/app/services/play/page";
+import { atMost, NARROW, SIDEWAYS } from "~/app/services/play/page";
 
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
+import { HandChoices } from "./hand-choices";
 import { Token } from "./item-icon";
 import { FOOTED, ItemDetails, ItemSlot, Slot, SlotGrid } from "./item-slot";
 import { Choice, Menu } from "./menu";
@@ -34,10 +35,10 @@ import { px } from "./pixel-icon";
 /** The room inside the window. */
 const WIDTH = 284;
 
-/** The slots at each side of the character, from the top down. */
+/** The slots at each side of the character, from the top down, with each hand on the side of its button. */
 const SIDES = [
-	["main", "off", "accessory"],
-	["head", "body", "feet"],
+	["left", "head", "accessory"],
+	["right", "body", "feet"],
 ] as const satisfies ReadonlyArray<ReadonlyArray<GearSlot>>;
 
 namespace WornSlot {
@@ -55,11 +56,11 @@ function WornSlot(handle: Handle<WornSlot.Props>) {
 		let { paint, progress, slot, t } = handle.props;
 		let { gear } = progress;
 		let item = gear[slot];
-		let isFirst = slot === "main";
+		let isFirst = slot === "left";
 		if (item !== null) {
 			return <ItemSlot t={t} item={item} gear={gear} paint={paint} autofocus={isFirst} />;
 		}
-		let isBusy = slot === "off" && isTwoHanded(gear.main);
+		let isBusy = slot === "left" && twoHanderOf(gear) !== null;
 		let text = t(isBusy ? "belongings.busyHand" : "belongings.nothing", {
 			slot: t(`belongings.slots.${slot}`),
 		});
@@ -84,6 +85,8 @@ namespace InventoryMenu {
 		/** The crystals picked up on this trip. */
 		shards: number;
 		pictures: HeroPictures | null;
+		/** The drawings of what its hands hold, once they are ready. */
+		arms?: Arms | undefined;
 		/** The dye of the armor worn. */
 		paint: Dye | null;
 	}
@@ -92,7 +95,7 @@ namespace InventoryMenu {
 /** Shows the inventory. The page listens to its bubbling `click` events. */
 export function InventoryMenu(handle: Handle<InventoryMenu.Props>) {
 	return () => {
-		let { id, paint, pictures, progress, shards, t } = handle.props;
+		let { arms, id, paint, pictures, progress, shards, t } = handle.props;
 		let { bag, coins, gear } = progress;
 		let size = capacityOf(progress, "bag");
 		return (
@@ -157,7 +160,13 @@ export function InventoryMenu(handle: Handle<InventoryMenu.Props>) {
 										background: INK.well,
 									})}
 								>
-									{pictures === null ? null : <Figure pictures={pictures} scale={1} />}
+									{pictures === null ? null : (
+										<Figure
+											pictures={pictures}
+											held={arms && { arms, gear: progress.gear }}
+											scale={1}
+										/>
+									)}
 								</div>
 							</div>
 							<SlotGrid
@@ -227,38 +236,69 @@ namespace ItemQuestion {
 		/** What each of its properties does. */
 		about: ReadonlyArray<string>;
 		options: ItemOptions;
+		/** The device whose buttons the hands show. */
+		device: Device;
 	}
 }
 
 /** What can be done with an item, and what is good to know about it before. */
 export function ItemQuestion(handle: Handle<ItemQuestion.Props>) {
 	return () => {
-		let { about, id, options, sheet, t } = handle.props;
+		let { about, device, id, options, sheet, t } = handle.props;
+		let { actions, hands, notes } = options;
+		let hasHands = hands.length > 0;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div mix={css({ inlineSize: atMost(212) })}>
+					<div
+						data-grid
+						style={{
+							"--width": atMost(hasHands ? 284 : 212),
+							"--sideways": atMost(hasHands ? 400 : 212),
+						}}
+						mix={css({
+							inlineSize: "var(--width)",
+							[NARROW]: { inlineSize: atMost(212) },
+							[SIDEWAYS]: { inlineSize: "var(--sideways)" },
+						})}
+					>
 						<div id={`${id}-title`}>
-							{sheet === null ? null : <ItemDetails t={t} sheet={{ ...sheet, properties: "" }} />}
+							{sheet === null ? null : (
+								<ItemDetails t={t} sheet={{ ...sheet, properties: "", hands: [] }} />
+							)}
 						</div>
 						{about.map((text) => (
 							<p key={text} mix={css({ margin: "0", color: INK.quiet })}>
 								{text}
 							</p>
 						))}
-						{options.notes.map((text) => (
+						{notes.map((text) => (
 							<p key={text} mix={css({ margin: `${px(3)} 0 0`, color: INK.gold })}>
 								{text}
 							</p>
 						))}
-						<div mix={css({ margin: `${px(6)} ${px(-4)} 0` })}>
+						{!hasHands ? null : (
+							<div mix={css({ marginBlockStart: px(4) })}>
+								{hands.length < 2 ? null : (
+									<p mix={css({ margin: `0 0 ${px(2)}` })}>{t("belongings.hands.which")}</p>
+								)}
+								<HandChoices t={t} device={device} choices={hands} />
+							</div>
+						)}
+						<div
+							style={{ "--row": hasHands ? "repeat(3, auto)" : "auto" }}
+							mix={css({
+								margin: `${px(6)} ${px(-4)} 0`,
+								[SIDEWAYS]: { "--columns": "var(--row)", marginBlockStart: px(2) },
+							})}
+						>
 							<Menu>
-								{options.actions.map(({ intent, text }, index) => (
-									<Choice key={intent} intent={intent} autofocus={index === 0}>
+								{actions.map(({ intent, text }, index) => (
+									<Choice key={intent} intent={intent} autofocus={index === 0 && !hasHands}>
 										{text}
 									</Choice>
 								))}
-								<Choice key="back" closes={id} autofocus={options.actions.length === 0}>
+								<Choice key="back" closes={id} autofocus={actions.length === 0 && !hasHands}>
 									{t("belongings.back")}
 								</Choice>
 							</Menu>

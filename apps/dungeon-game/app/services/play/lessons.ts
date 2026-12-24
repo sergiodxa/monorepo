@@ -15,6 +15,7 @@ import type { GameEvent, Progress } from "~/app/services/game/types";
 
 import { knownSpell } from "~/app/services/game/magic/progress";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
+import { guardHand } from "~/app/services/game/weapons/hands";
 
 import type { Device } from "./input";
 
@@ -86,6 +87,8 @@ function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
 			return !weaponsAway && spellTaught(magic, lesson) !== null;
 		case "aim":
 			return !weaponsAway && device === "gamepad" && hasSpells(magic.progress);
+		case "block":
+			return !weaponsAway && guardHand(progress.gear) !== null;
 		case "read":
 			return hasBookToRead(progress);
 		default:

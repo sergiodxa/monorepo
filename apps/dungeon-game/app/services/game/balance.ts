@@ -130,7 +130,7 @@ export const BLADE: Readonly<Record<Material, { power: number; wear: number; bit
 /** What a kind of weapon is like in a fight. */
 export interface WeaponStats {
 	hands: 1 | 2;
-	/** Whether it can also go in the off hand. */
+	/** Whether it can be worn beside another weapon, where it parries in the first moment of its strike. */
 	isShort: boolean;
 	/** Its hits in order; the last one is its finisher. */
 	chain: ReadonlyArray<Swing>;
@@ -282,8 +282,14 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 	},
 };
 
-/** Seconds a short weapon in the off hand has to meet a hit and parry it; it never blocks. */
-export const OFF_HAND_PARRY = 0.14;
+/**
+ * Two weapons at once: the share of its power and of its stamina each hit keeps in either hand, and how
+ * far into the cut of one hand the other can already strike, from its start at 0 to its end at 1.
+ */
+export const PAIR = { power: 0.9, stamina: 0.8, follow: 0.7 };
+
+/** Seconds a short weapon worn beside another one has to meet a hit and parry it; it never blocks. */
+export const PAIR_PARRY = 0.14;
 
 /** What bare fists hit for, against the starting sword. */
 export const FISTS = 0.35;

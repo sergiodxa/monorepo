@@ -10,7 +10,11 @@ import type { Handle } from "remix/component";
 
 import { css, ref } from "remix/component";
 
+import type { Portrait } from "~/app/services/play/render/arms";
 import type { HeroPictures } from "~/resources/art/artwork";
+
+import { drawPortrait } from "~/app/services/play/render/arms";
+import { DETAIL } from "~/resources/art/sprite";
 
 import { px } from "./pixel-icon";
 
@@ -19,10 +23,10 @@ const STAND = { width: 40, height: 56, feet: 50 } as const;
 
 /** What it shows as it turns, with the seconds each view lasts. The front is the one to look at. */
 const TURNS = [
-	{ view: "down", mirrored: false, time: 3 },
-	{ view: "side", mirrored: false, time: 0.9 },
-	{ view: "up", mirrored: false, time: 1.2 },
-	{ view: "side", mirrored: true, time: 0.9 },
+	{ facing: "down", time: 3 },
+	{ facing: "right", time: 0.9 },
+	{ facing: "up", time: 1.2 },
+	{ facing: "left", time: 0.9 },
 ] as const;
 
 /** The colors of the stone it stands on, from the edge in. */
@@ -31,6 +35,8 @@ const STONE = ["#0a0818", "#2c3270", "#3c4690"] as const;
 namespace Figure {
 	export interface Props {
 		pictures: HeroPictures;
+		/** What it holds, with the drawings of it. Without them its hands are empty. */
+		held?: Portrait["held"];
 		/**
 		 * How many pixels of the letters each of the drawing's takes. A page with less room draws it
 		 * smaller with `--figure-scale`.
@@ -62,17 +68,14 @@ export function Figure(handle: Handle<Figure.Props>) {
 	function paint(): void {
 		let context = canvas?.getContext("2d");
 		if (context === undefined || context === null) return;
-		let { mirrored, view } = TURNS[turn]!;
-		let picture = handle.props.pictures.walk[view][0]!;
+		let { held, pictures } = handle.props;
 		context.setTransform(1, 0, 0, 1, 0, 0);
 		context.clearRect(0, 0, STAND.width, STAND.height);
 		drawStone(context);
-		if (mirrored) context.setTransform(-1, 0, 0, 1, STAND.width, 0);
-		context.drawImage(
-			picture,
-			Math.round((STAND.width - picture.width) / 2),
-			STAND.feet - picture.height,
-		);
+		context.imageSmoothingEnabled = false;
+		context.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
+		let feet = { x: STAND.width / 2 / DETAIL, y: STAND.feet / DETAIL };
+		drawPortrait(context, { pictures, held, facing: TURNS[turn]!.facing }, feet);
 	}
 
 	/** Waits for this view's time and shows the next one, while the character is on the page. */

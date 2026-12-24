@@ -9,8 +9,10 @@
 import { isFailure } from "@sdxc/result";
 
 import type { Store } from "~/app/services/game/inventory";
+import type { Hand } from "~/app/services/game/types";
 
-import { moveItem, storeCoins, takeCoins } from "~/app/services/game/inventory";
+import { equip, findItem, moveItem, storeCoins, takeCoins } from "~/app/services/game/inventory";
+import { isTwoHanded, needsHand } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
@@ -55,6 +57,32 @@ export class Stash {
 		let { items } = progress[from];
 		this.says = () => t(`belongings.chest.${to === "chest" ? "stored" : "taken"}`, { item: name });
 		this.#keep(items[Math.min(index, items.length - 1)]?.id ?? null);
+	}
+
+	/** Holds an item of either side in a hand. What comes off goes where the item was. */
+	hold(id: string, hand: Hand): void {
+		let { engine, sounds, t } = this.#play;
+		let { progress } = engine;
+		let item = findItem(progress, id)?.item;
+		if (item === undefined || !(needsHand(item) || isTwoHanded(item))) {
+			sounds.play("refuse", 0.4);
+			return;
+		}
+		let done = equip(progress, id, {
+			hand: needsHand(item) ? hand : undefined,
+			isCalm: engine.isCalm,
+		});
+		if (isFailure(done)) {
+			let { reason } = done.error;
+			this.says = () => t(`belongings.reasons.${reason}`);
+			sounds.play("refuse", 0.4);
+			void this.#play.update();
+			return;
+		}
+		let into = isTwoHanded(done.data) ? ("both" as const) : hand;
+		let name = itemName(t, done.data);
+		this.says = () => t(`belongings.hands.held.${into}`, { item: name });
+		this.#keep(null);
 	}
 
 	/** Moves everything that fits to one side. */

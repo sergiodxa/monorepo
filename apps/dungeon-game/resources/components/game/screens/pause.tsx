@@ -40,6 +40,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					progress={engine.progress}
 					muted={settings.isSilenced}
 					pictures={playthrough.pictures}
+					arms={playthrough.artwork?.arms}
 					hasMap={engine.place === "floor"}
 					spellsId={hasSpells(engine.progress.magic) ? SPELLS_ID : null}
 					growthId={GROWTH_ID}

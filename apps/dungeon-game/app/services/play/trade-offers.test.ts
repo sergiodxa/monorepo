@@ -53,7 +53,7 @@ describe.each(["guild", "smith", "shop"] as const)("the counter of the %s", (bui
 
 	test("charges the price it shows for every offer it does not refuse", () => {
 		let worn = progressWith({ coins: 5000, crystals: 12 });
-		worn.gear.main!.condition = 0.4;
+		worn.gear.right!.condition = 0.4;
 		for (let { id, reason } of countersFor(building, worn).flatMap(({ offers }) => offers)) {
 			if (reason !== null) continue;
 			let progress = structuredClone(worn);
@@ -94,13 +94,13 @@ test.each(["repair:all", "repair:start-body"])(
 
 test("the smith gives a used piece in the place of one that is gone, even without coins", () => {
 	let progress = progressWith({ coins: 0 });
-	progress.gear.off = null;
-	let offer = find("smith", progress, "used:shield");
+	progress.gear.left = null;
+	let offer = find("smith", progress, "used:shield:left");
 
 	expect(offer.thanks).toBe(t("trade.keepers.smith.used"));
-	expect(offer).toMatchObject({ price: 0, reason: null, name: "A used shield" });
+	expect(offer).toMatchObject({ price: 0, reason: null, name: "A used shield, left hand" });
 	expect(isSuccess(offer.run(progress))).toBe(true);
-	expect(progress.gear.off).toMatchObject({ material: "wood" });
+	expect(progress.gear.left).toMatchObject({ material: "wood" });
 });
 
 describe("what is on sale", () => {

@@ -40,7 +40,7 @@ export interface Hit {
 	direction: Vector;
 	/** Whether it lands before the target knows about it, so armor does not stop it. */
 	surprise?: boolean;
-	/** The hand of the character that landed it, whose weapon wears; the main one when missing. */
+	/** The hand of the character that landed it, whose weapon wears; the first one with a weapon when missing. */
 	hand?: Hand;
 	/** What goes with it besides its power. */
 	effects?: HitEffects;

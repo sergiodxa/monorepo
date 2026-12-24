@@ -31,7 +31,8 @@ function onKeyDown(event: KeyboardEvent, play: Play): void {
 		if (!isWriting(event)) play.useDevice("keyboard");
 		let isBack = screens.isWayBack(dialog, event.code);
 		let isHeld = event.repeat && event.key === "Enter";
-		if (isHeld || isBack || steerMenuWithKey(dialog, event.code)) event.preventDefault();
+		let isUsed = !isWriting(event) && screens.holdByKey(dialog, event.code, event.repeat);
+		if (isHeld || isBack || isUsed || steerMenuWithKey(dialog, event.code)) event.preventDefault();
 		if (isBack && !event.repeat) screens.goBack(dialog);
 		return;
 	}

@@ -11,9 +11,10 @@ import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
+import { twoHanderOf } from "~/app/services/game/gear";
 import { isEquipment } from "~/app/services/game/items";
 import { TOWN_GROUND } from "~/app/services/game/town";
-import { heldIn } from "~/app/services/game/weapons/hands";
+import { hasPair } from "~/app/services/game/weapons/hands";
 import { BOW, MOVES } from "~/app/services/game/weapons/moves";
 import { groundAt } from "~/app/services/game/world/conditions";
 
@@ -149,8 +150,8 @@ function isAttacking({ action }: Foe): boolean {
 }
 
 /** Whether a hit is the last one of its weapon's chain. A weapon with a single hit has no last one. */
-function isLastHit({ hand, step, weapon }: Hero["action"] & { kind: "swing" }): boolean {
-	let way: "chain" | "heavy" = hand === "off" ? "heavy" : "chain";
+function isLastHit({ isHeavy, step, weapon }: Hero["action"] & { kind: "swing" }): boolean {
+	let way: "chain" | "heavy" = isHeavy ? "heavy" : "chain";
 	let hits = weapon === "bow" ? BOW[way] : (MOVES[weapon][way] ?? MOVES[weapon].chain);
 	return hits.length > 1 && step >= hits.length - 1;
 }
@@ -175,7 +176,7 @@ function swingAt(event: GameEvent, { hero, room }: Game): Sound {
 function hitOf({ hero: { action }, progress }: Game): Sound {
 	if (action.kind === "swing") return [strikeOf(action.weapon, isLastHit(action)), 0.6];
 	if (action.kind === "spin") return [strikeOf(action.weapon, true), 0.7];
-	return heldIn(progress.gear, "main")?.weapon === "bow" ? ["bow-hit", 0.6] : ["hit", 0.6];
+	return twoHanderOf(progress.gear)?.weapon === "bow" ? ["bow-hit", 0.6] : ["hit", 0.6];
 }
 
 /** The sound of a charged attack let go, which only the long sword turns into a whole circle. */
@@ -224,7 +225,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "spin":
 			return spinOf(game);
 		case "parried":
-			return gear.off?.type === "weapon" ? ["parry-short", 0.7] : EVENT_SOUNDS.parried;
+			return hasPair(gear) ? ["parry-short", 0.7] : EVENT_SOUNDS.parried;
 		case "looted": {
 			let { item } = event;
 			let rarity = item === undefined || !isEquipment(item) ? "common" : item.rarity;

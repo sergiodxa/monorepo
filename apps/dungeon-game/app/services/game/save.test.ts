@@ -13,7 +13,7 @@ import { BEFORE_ITEMS } from "../../test/old-save";
 import type { Save } from "./save";
 
 import { newEconomy } from "./economy/state";
-import { Game, newProgress } from "./engine";
+import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createPart } from "./items";
 import { DEFAULT_LOOK } from "./look";
@@ -92,8 +92,8 @@ test("a save from before items opens with the same pieces in their slots, as wor
 	let { bag, bags, chest, gear, made, market, opened, ...kept } = read.data.progress;
 
 	expect(gear).toEqual({
-		main: { ...plainWeapon("old-main", "steel", "long-sword"), condition: 0.6125 },
-		off: null,
+		right: { ...plainWeapon("old-weapon", "steel", "long-sword"), condition: 0.6125 },
+		left: null,
 		head: null,
 		body: { ...plainArmor("old-body", "iron", "body"), condition: 0.2 },
 		feet: null,
@@ -129,15 +129,44 @@ test("a save from before the strata, the bank and magic gets them, and its floor
 	expect(new Game(read.data.seed, read.data.progress).progress.world.charted).toBe(7);
 });
 
-test("a shield from before items goes in the off hand", async () => {
+test("a save from when one hand was the main one keeps each piece on its side, all the rest untouched", async () => {
+	let long = plainWeapon("found-1", "steel", "long-sword");
+	let hammer = plainWeapon("found-2", "iron", "hammer");
+	let dagger = { ...plainWeapon("found-3", "iron", "dagger"), condition: 0.4 };
+	let shield = { ...plainShield("start-off", "wood"), condition: 0.7 };
+	for (let [main, off] of [
+		[long, shield],
+		[long, dagger],
+		[hammer, null],
+		[null, shield],
+		[null, null],
+	]) {
+		let { left: _, right: __, ...worn } = SAVE.progress.gear;
+		let old = { ...SAVE, progress: { ...SAVE.progress, gear: { main, off, ...worn } } };
+		let read = await readSave(JSON.stringify(old));
+		if (!isSuccess(read)) throw read.error;
+
+		expect(read.data).toEqual({
+			...SAVE,
+			progress: { ...SAVE.progress, gear: { ...worn, right: main, left: off } },
+		});
+		let game = new Game(read.data.seed, read.data.progress);
+		game.step(NO_CONTROLS);
+		expect(game.progress.gear).toMatchObject({ right: main, left: off });
+		let again = await readSave(JSON.stringify(read.data));
+		expect(isSuccess(again) && again.data).toEqual(read.data);
+	}
+});
+
+test("a shield from before items goes in the left hand", async () => {
 	let old = JSON.parse(BEFORE_ITEMS) as { progress: { gear: object } };
 	old.progress.gear = { sword: null, armor: null, shield: { material: "wood", condition: 0.9 } };
 	let read = await readSave(JSON.stringify(old));
 
 	expect(isSuccess(read) && read.data.progress.gear).toMatchObject({
-		main: null,
+		right: null,
 		body: null,
-		off: { ...plainShield("old-off", "wood"), condition: 0.9 },
+		left: { ...plainShield("old-shield", "wood"), condition: 0.9 },
 	});
 });
 
@@ -152,7 +181,7 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 		unique: null,
 	} as const;
 	let progress = newProgress();
-	progress.gear = { ...progress.gear, off: plainWeapon("a", "steel", "dagger") };
+	progress.gear = { ...progress.gear, left: plainWeapon("a", "steel", "dagger") };
 	progress.gear.accessory = { ...ring, properties: [...ring.properties] };
 	progress.bag = { size: "fine", items: [plainWeapon("b", "wood", "bow"), createPart("wing", 4)] };
 	progress.chest = { items: [plainShield("c", "orichalcum")], coins: 50 };
@@ -167,7 +196,7 @@ test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag
 
 test("refuses a weapon of a material it is never made of", async () => {
 	let progress = newProgress();
-	progress.gear.main = plainWeapon("a", "leather", "long-sword");
+	progress.gear.right = plainWeapon("a", "leather", "long-sword");
 
 	expect(isFailure(await readSave(JSON.stringify({ ...SAVE, progress })))).toBe(true);
 });

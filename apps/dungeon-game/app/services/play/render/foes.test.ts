@@ -49,8 +49,8 @@ test("announces every shot of an attack where it will go", () => {
 	archer.action = { kind: "hunt", time: 0 };
 	let still = {
 		move: { x: 0, y: 0 },
-		attack: false,
-		block: false,
+		right: false,
+		left: false,
 		dodge: false,
 		run: false,
 		item: false,

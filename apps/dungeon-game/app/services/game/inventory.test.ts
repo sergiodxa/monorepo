@@ -17,9 +17,18 @@ import type { Item, Progress } from "./types";
 import { BAGS } from "./balance";
 import { chestSlots } from "./economy/home";
 import { newProgress } from "./engine";
-import { isBurdened, plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
-import { discardItem, equip, moveItem, storeCoins, takeCoins, unequip } from "./inventory";
-import { compareItems, createPart } from "./items";
+import { isBurdened, otherHand, plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
+import {
+	canEquip,
+	discardItem,
+	equip,
+	moveItem,
+	storeCoins,
+	swapHands,
+	takeCoins,
+	unequip,
+} from "./inventory";
+import { compareItems, createPart, HANDS } from "./items";
 
 /** A new character with some items in the bag. */
 function carrying(...items: Item[]): Progress {
@@ -41,38 +50,132 @@ function inBag({ bag }: Progress): string[] {
 	return bag.items.map(({ id }) => id);
 }
 
+/** The weapons for one hand. */
+const ONE_HANDED = ["long-sword", "short-sword", "dagger", "spear"] as const;
+
 describe("wearing", () => {
 	test("puts a piece in its slot and what was there in its place", () => {
 		let progress = carrying(plainWeapon("spear", "steel", "spear"));
-		equip(progress, "spear");
+		equip(progress, "spear", { hand: "right" });
 
-		expect(progress.gear.main?.id).toBe("spear");
-		expect(progress.gear.off?.id).toBe("start-off");
-		expect(inBag(progress)).toEqual(["start-main"]);
+		expect(progress.gear.right?.id).toBe("spear");
+		expect(progress.gear.left?.id).toBe("start-shield");
+		expect(inBag(progress)).toEqual(["start-weapon"]);
 	});
 
 	test("a weapon for two hands puts the shield away, and a shield puts such a weapon away", () => {
 		let progress = carrying(plainWeapon("hammer", "iron", "hammer"));
 		equip(progress, "hammer");
-		expect(progress.gear).toMatchObject({ main: { id: "hammer" }, off: null });
-		expect(inBag(progress)).toEqual(["start-main", "start-off"]);
+		expect(progress.gear).toMatchObject({ right: { id: "hammer" }, left: null });
+		expect(inBag(progress)).toEqual(["start-weapon", "start-shield"]);
 
-		equip(progress, "start-off");
-		expect(progress.gear).toMatchObject({ main: null, off: { id: "start-off" } });
-		expect(inBag(progress)).toEqual(["start-main", "hammer"]);
+		equip(progress, "start-shield", { hand: "left" });
+		expect(progress.gear).toMatchObject({ right: null, left: { id: "start-shield" } });
+		expect(inBag(progress)).toEqual(["start-weapon", "hammer"]);
 	});
 
-	test("only short weapons go in the off hand, and two of them fit together", () => {
+	test.each(ONE_HANDED)("a %s goes in either hand, beside a short weapon", (kind) => {
+		for (let hand of HANDS) {
+			let progress = carrying(
+				plainWeapon("one", "iron", kind),
+				plainWeapon("other", "iron", "dagger"),
+			);
+			equip(progress, "one", { hand });
+			equip(progress, "other", { hand: otherHand(hand) });
+
+			expect(progress.gear[hand]?.id).toBe("one");
+			expect(progress.gear[otherHand(hand)]?.id).toBe("other");
+		}
+	});
+
+	test("what goes in either hand waits for the player to choose one", () => {
 		let progress = carrying(
 			plainWeapon("dagger", "iron", "dagger"),
-			plainWeapon("short", "iron", "short-sword"),
-			plainWeapon("spear", "iron", "spear"),
+			plainShield("shield", "iron"),
+			plainWeapon("cestus", "leather", "cestus"),
 		);
-		expect(refusal(progress, (it) => equip(it, "spear", { slot: "off" }))).toBe("slot");
-		equip(progress, "dagger", { slot: "off" });
-		equip(progress, "short");
+		let before = structuredClone(progress);
 
-		expect(progress.gear).toMatchObject({ main: { id: "short" }, off: { id: "dagger" } });
+		for (let id of ["dagger", "shield"]) {
+			expect(
+				refusal(progress, (it) => equip(it, id)),
+				id,
+			).toBe("hand");
+			expect(canEquip(progress, id), id).toBe("hand");
+			expect(canEquip(progress, id, { hand: "left" }), id).toBeNull();
+		}
+		expect(progress).toEqual(before);
+		expect(refusal(progress, (it) => equip(it, "cestus", { hand: "left" }))).toBe("slot");
+		equip(progress, "cestus");
+		expect(progress.gear).toMatchObject({ right: { id: "cestus" }, left: null });
+	});
+
+	test("a second shield takes the place of the first, in either hand", () => {
+		for (let hand of HANDS) {
+			let progress = carrying(plainShield("second", "iron"));
+			progress.gear.right = null;
+			progress.gear.left = null;
+			progress.gear[otherHand(hand)] = plainShield("first", "wood");
+			equip(progress, "second", { hand });
+
+			expect(progress.gear[hand]?.id).toBe("second");
+			expect(progress.gear[otherHand(hand)]).toBeNull();
+			expect(inBag(progress)).toEqual(["first"]);
+		}
+	});
+
+	test.each([
+		["long-sword", "long-sword"],
+		["long-sword", "spear"],
+		["spear", "long-sword"],
+	] as const)("a %s puts away the %s of the other hand", (kind, held) => {
+		for (let hand of HANDS) {
+			let progress = carrying(plainWeapon("second", "iron", kind));
+			progress.gear = {
+				...progress.gear,
+				[hand]: null,
+				[otherHand(hand)]: plainWeapon("first", "iron", held),
+			};
+			equip(progress, "second", { hand });
+
+			expect(progress.gear[hand]?.id).toBe("second");
+			expect(progress.gear[otherHand(hand)]).toBeNull();
+			expect(inBag(progress)).toEqual(["first"]);
+		}
+	});
+
+	test("what the hands hold changes sides with a full bag, and a weapon for both stays", () => {
+		let parts = Array.from({ length: BAGS.basic.slots }, (_, i) =>
+			plainArmor(`feet-${i}`, "iron", "feet"),
+		);
+		let progress = carrying(...parts);
+		swapHands(progress);
+		expect(progress.gear).toMatchObject({
+			right: { id: "start-shield" },
+			left: { id: "start-weapon" },
+		});
+		progress.gear.right = null;
+		swapHands(progress);
+		expect(progress.gear).toMatchObject({ right: { id: "start-weapon" }, left: null });
+		expect(progress.bag.items).toEqual(parts);
+
+		progress.gear.right = plainWeapon("hammer", "iron", "hammer");
+		expect(refusal(progress, swapHands)).toBe("slot");
+		progress.gear.right = null;
+		expect(refusal(progress, swapHands)).toBe("missing");
+	});
+
+	test("something for either hand puts a weapon for both away", () => {
+		for (let hand of HANDS) {
+			let progress = carrying(plainWeapon("dagger", "iron", "dagger"));
+			progress.gear.right = plainWeapon("hammer", "iron", "hammer");
+			progress.gear.left = null;
+			equip(progress, "dagger", { hand });
+
+			expect(progress.gear[hand]?.id).toBe("dagger");
+			expect(progress.gear[otherHand(hand)]).toBeNull();
+			expect(inBag(progress)).toEqual(["hammer"]);
+		}
 	});
 
 	test("armor waits until no foe is awake, and weapons do not", () => {
@@ -84,7 +187,7 @@ describe("wearing", () => {
 		expect(refusal(progress, (it) => unequip(it, "body", { isCalm: false }))).toBe("danger");
 		equip(progress, "bow", { isCalm: false });
 
-		expect(progress.gear.main?.id).toBe("bow");
+		expect(progress.gear.right?.id).toBe("bow");
 	});
 
 	test("a full bag still lets one piece take the place of another, but not of two", () => {
@@ -98,9 +201,9 @@ describe("wearing", () => {
 		);
 		expect(refusal(progress, (it) => equip(it, "hammer"))).toBe("full");
 		expect(refusal(progress, (it) => unequip(it, "body"))).toBe("full");
-		equip(progress, "spear");
+		equip(progress, "spear", { hand: "right" });
 
-		expect(progress.gear.main?.id).toBe("spear");
+		expect(progress.gear.right?.id).toBe("spear");
 		expect(progress.bag.items).toHaveLength(BAGS.basic.slots);
 	});
 

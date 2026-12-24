@@ -19,6 +19,7 @@ import type {
 	Durable,
 	GearKind,
 	GearMaterials,
+	Hand,
 	Job,
 	JobGoal,
 	JobLog,
@@ -70,7 +71,7 @@ import { SLOTS } from "~/app/services/game/types";
 import { stratumOf } from "~/app/services/game/world/strata";
 import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
-import { noteOf, sheetOf } from "./item-words";
+import { HAND_ORDER, noteOf, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
 /** One thing the keeper sells, mends or buys. */
@@ -419,25 +420,36 @@ function repairOffer(customer: Customer, item: Durable): Deal {
 	);
 }
 
-/** A used piece for free, while the character has nothing where it goes. */
+/** The name of a used piece, with the hand it is for when it goes in one. */
+function usedName(t: I18n["t"], kind: GearKind, hand?: Hand): string {
+	if (kind === "armor" || hand === undefined) return t(`trade.offers.${USED[kind]}`);
+	return t(`trade.offers.${kind === "sword" ? "usedSwordIn" : "usedShieldIn"}.${hand}`);
+}
+
+/** A used piece for free, while the character has nothing where it goes, once for each hand it could go in. */
 function usedOffers(customer: Customer): Deal[] {
 	let { look, t } = customer;
-	return GEAR_KINDS.map((kind) =>
-		deal(
-			customer,
-			{
-				id: `used:${kind}`,
-				icon: iconOf(kind, MATERIALS[kind][0]),
-				dye: look.paint,
-				name: t(`trade.offers.${USED[kind]}`),
-				price: 0,
-				note: `${t(`trade.compare.${MISSING[kind]}`)} ${t("trade.offers.usedNote")}`,
-				thanks: t("trade.keepers.smith.used"),
-				sound: "buy",
-			},
-			(from) => takeUsed(from, kind),
-		),
-	).filter(({ reason }) => reason === null);
+	let places = GEAR_KINDS.flatMap((kind): Array<{ kind: GearKind; hand?: Hand }> => {
+		return kind === "armor" ? [{ kind }] : HAND_ORDER.map((hand) => ({ kind, hand }));
+	});
+	return places
+		.map(({ hand, kind }) =>
+			deal(
+				customer,
+				{
+					id: hand === undefined ? `used:${kind}` : `used:${kind}:${hand}`,
+					icon: iconOf(kind, MATERIALS[kind][0]),
+					dye: look.paint,
+					name: usedName(t, kind, hand),
+					price: 0,
+					note: `${t(`trade.compare.${MISSING[kind]}`)} ${t("trade.offers.usedNote")}`,
+					thanks: t("trade.keepers.smith.used"),
+					sound: "buy",
+				},
+				(from) => takeUsed(from, kind, hand),
+			),
+		)
+		.filter(({ reason }) => reason === null);
 }
 
 /** Everything the character has that can be mended: what is worn, and what the bag has damaged. */
@@ -472,7 +484,7 @@ function stockOffers(customer: Customer, building: TradeId): Deal[] {
 	let { progress, seed, t } = customer;
 	return stockToday(seed, progress, building).map(({ isFound, item, price }) => {
 		let name = itemName(t, item);
-		let note = noteOf(sheetOf(t, progress.gear, item));
+		let note = noteOf(t, sheetOf(t, progress.gear, item));
 		return deal(
 			customer,
 			{
@@ -508,7 +520,7 @@ function saleOffers(customer: Customer, building: TradeId): Deal[] {
 				price,
 				earns: true,
 				condition: isDurable(item) ? item.condition : undefined,
-				note: isPart ? "" : noteOf(sheetOf(t, progress.gear, item)),
+				note: isPart ? "" : noteOf(t, sheetOf(t, progress.gear, item)),
 				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),
 				ask: isPart
 					? undefined

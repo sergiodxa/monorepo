@@ -70,13 +70,14 @@ function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawi
 	let size = CONTROL_SIZES[name];
 	switch (name) {
 		case "attack": {
-			let { charge, main, skin } = view;
-			return touchButton({ size, state, charge, icon: handIcon(main, skin) });
+			let { charge, right, skin } = view;
+			if (right === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.attack });
+			return touchButton({ size, state, charge, icon: handIcon(right, skin) });
 		}
 		case "block": {
-			let { off, skin } = view;
-			if (off === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.block });
-			return touchButton({ size, state, icon: handIcon(off, skin) });
+			let { left, skin } = view;
+			if (left === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.block });
+			return touchButton({ size, state, icon: handIcon(left, skin) });
 		}
 		case "dodge":
 			return touchButton({ size, state, icon: TOUCH_ICONS[view.use] });

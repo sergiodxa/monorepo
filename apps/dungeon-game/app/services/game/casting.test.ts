@@ -210,7 +210,7 @@ describe("equipment", () => {
 	/** Lands a blow with a sword that has some effects. */
 	function strikeWith(...effects: EffectId[]): Game {
 		let game = createFight(["skeleton"], { awake: true });
-		game.progress.gear.main!.properties = effects.map((effect) => ({ effect, amount: 2 }));
+		game.progress.gear.right!.properties = effects.map((effect) => ({ effect, amount: 2 }));
 		game.magic.mana = 10;
 		game.strikeFoe(firstFoe(game), { power: 0.1, direction: { x: 0, y: -1 } });
 		return game;

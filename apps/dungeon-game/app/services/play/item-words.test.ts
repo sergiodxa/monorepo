@@ -20,26 +20,31 @@ test("a better blade hits harder than the one worn", () => {
 	let gear = startingGear();
 	let sheet = sheetOf(t, gear, plainWeapon("new", "steel", "long-sword"));
 
-	expect(changesOf(gear.main!, plainWeapon("new", "steel", "long-sword")).better).toContain(
+	expect(changesOf(gear.right!, plainWeapon("new", "steel", "long-sword")).better).toContain(
 		"power",
 	);
-	expect(sheet.better).toMatch(/^↑ .*Hits harder/);
+	expect(sheet.hands.map(({ hand }) => hand)).toEqual(["left", "right"]);
+	expect(sheet.hands[1]!.better).toMatch(/^↑ .*Hits harder/);
+	expect(noteOf(t, sheet)).toMatch(/Left hand: .*shield.* Right hand: ↑ /i);
 	expect(sheet.rarity).toEqual({ id: "common", name: "Common" });
 });
 
 test("the piece worn, and one just like it, say so", () => {
 	let gear = startingGear();
 
-	expect(sheetOf(t, gear, gear.main!)).toMatchObject({ better: "You're wearing it", worse: "" });
-	expect(sheetOf(t, gear, plainWeapon("twin", "iron", "long-sword")).better).toMatch(/^Just like/);
+	expect(sheetOf(t, gear, gear.right!)).toMatchObject({ better: "In your right hand.", hands: [] });
+	let twin = sheetOf(t, gear, plainWeapon("twin", "iron", "long-sword"));
+	expect(twin.hands[1]!.better).toMatch(/^Just like/);
 });
 
 test("an empty place has nothing to compare, and a shield is never compared with a dagger", () => {
 	let gear = startingGear();
-	let dagger = { ...gear, off: plainWeapon("knife", "iron", "dagger") };
+	let dagger = { ...gear, left: plainWeapon("knife", "iron", "dagger") };
 
 	expect(sheetOf(t, gear, plainArmor("cap", "iron", "head")).better).toMatch(/nothing there/);
-	expect(sheetOf(t, dagger, startingGear().off!)).toMatchObject({ better: "", worse: "" });
+	let shield = { ...startingGear().left!, id: "spare" };
+	expect(sheetOf(t, dagger, shield).hands[0]).toMatchObject({ better: "", worse: "" });
+	expect(noteOf(t, sheetOf(t, { ...gear, left: null }, shield))).toContain("Left hand: free.");
 });
 
 test("weight, hands and properties are told, and never a number", () => {
@@ -48,9 +53,9 @@ test("weight, hands and properties are told, and never a number", () => {
 	let rare = { ...hammer, rarity: "rare", properties: [{ effect: "burn", amount: 3 }] } as const;
 
 	expect(sheetOf(t, gear, plainArmor("plate", "steel", "body")).facts).toBe("Heavy.");
-	expect(noteOf(sheetOf(t, gear, { ...rare, properties: [...rare.properties] }))).toMatch(
+	expect(noteOf(t, sheetOf(t, gear, { ...rare, properties: [...rare.properties] }))).toMatch(
 		/^Rare\. Takes both hands\. Fire\./,
 	);
-	expect(noteOf(sheetOf(t, gear, rare as never))).not.toMatch(/\d/);
+	expect(noteOf(t, sheetOf(t, gear, rare as never))).not.toMatch(/\d/);
 	expect(sheetOf(t, gear, createPart("wing", 4)).rarity).toBeNull();
 });

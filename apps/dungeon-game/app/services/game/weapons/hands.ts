@@ -8,45 +8,63 @@
 
 import type { Guard } from "../combat";
 import type { Game } from "../engine";
+import type { Attributes } from "../progress";
 import type { Gear, Hand, HeroAction, WeaponItem } from "../types";
 
-import { COMBO, OFF_HAND_PARRY, PARRY, WEAPONS } from "../balance";
-import { bladeOf, guardOf } from "../gear";
+import { COMBO, PAIR, PAIR_PARRY, PARRY, WEAPONS } from "../balance";
+import { bladeOf, guardOf, otherHand, shieldHand, twoHanderOf, weaponIn, weaponsOf } from "../gear";
 import { worthOf } from "../growth/layers";
-import { skillWith } from "../items";
+import { powerOf, skillWith } from "../items";
 
 import type { Blow, Fighting } from "./moves";
 
-import { BOW, isTwoHanded, MOVES } from "./moves";
+import { BOW, MOVES } from "./moves";
 
 /** What a hand strikes with. */
 export interface Held {
 	weapon: Fighting;
 	/** The piece itself, or null for a bare fist. */
 	item: WeaponItem | null;
+	/** The hand it is kept in, whose chain it goes on with: the right one for what fills both. */
+	kept: Hand;
+	/** Whether this hand gives the heavy hits of what fills both. */
+	isHeavy: boolean;
 }
 
-/** The share of its power a short weapon keeps in the off hand. */
-export const OFF_HAND_POWER = 0.8;
-
 /**
- * What a hand strikes with: its own weapon, or for the off hand the same one when it takes both hands.
- * Null for a hand with a shield, or an empty one beside a weapon for one hand.
+ * What a hand strikes with: its own weapon, the one that fills both, or a fist when neither hand has a
+ * weapon. Null for a hand with a shield, or an empty one beside a weapon for one hand.
  */
-export function heldIn({ main, off }: Gear, hand: Hand): Held | null {
-	if (hand === "off" && off !== null) {
-		return off.type === "weapon" ? { weapon: off.weapon, item: off } : null;
-	}
-	let held: Held =
-		main === null ? { weapon: "fists", item: null } : { weapon: main.weapon, item: main };
-	return hand === "main" || isTwoHanded(held.weapon) ? held : null;
+export function heldIn(gear: Gear, hand: Hand): Held | null {
+	let isLeft = hand === "left";
+	let both = twoHanderOf(gear);
+	if (both !== null) return { weapon: both.weapon, item: both, kept: "right", isHeavy: isLeft };
+	let own = gear[hand];
+	if (own?.type === "weapon") return { weapon: own.weapon, item: own, kept: hand, isHeavy: false };
+	let other = gear[otherHand(hand)];
+	if (own !== null || other?.type === "weapon") return null;
+	if (other !== null) return { weapon: "fists", item: null, kept: hand, isHeavy: false };
+	return { weapon: "fists", item: null, kept: "right", isHeavy: isLeft };
+}
+
+/** The strongest weapon held for someone with some attributes, or null for bare hands. */
+export function strongestOf(gear: Gear, attributes: Attributes): WeaponItem | null {
+	let strengthOf = (item: WeaponItem) => powerOf(item) * skillWith(item.weapon, attributes);
+	let [first = null, second = null] = weaponsOf(gear);
+	if (first === null || second === null) return first;
+	return strengthOf(second) > strengthOf(first) ? second : first;
+}
+
+/** What training makes of a weapon; fists count as the starting sword. */
+export function skillOf(item: WeaponItem | null, attributes: Attributes): number {
+	return skillWith(item?.weapon ?? "long-sword", attributes);
 }
 
 /** The hit a swing is in the middle of; null while a bow recovers from a shot. */
-export function blowOf({ hand, step, weapon }: HeroAction & { kind: "swing" }): Blow | null {
+export function blowOf({ isHeavy, step, weapon }: HeroAction & { kind: "swing" }): Blow | null {
 	if (weapon === "bow") return null;
 	let { chain, heavy } = MOVES[weapon];
-	let hits = hand === "off" && heavy !== null ? heavy : chain;
+	let hits = isHeavy && heavy !== null ? heavy : chain;
 	return hits[Math.min(step, hits.length - 1)]!;
 }
 
@@ -54,46 +72,68 @@ export function blowOf({ hand, step, weapon }: HeroAction & { kind: "swing" }): 
 export function timeOf(action: HeroAction & { kind: "swing" }): number {
 	let blow = blowOf(action);
 	if (blow !== null) return blow.time;
-	return BOW[action.hand === "off" ? "heavy" : "chain"][action.step]?.rest ?? 0;
+	return BOW[action.isHeavy ? "heavy" : "chain"][action.step]?.rest ?? 0;
+}
+
+/** Whether each hand has a weapon of its own. */
+export function hasPair(gear: Gear): boolean {
+	return weaponsOf(gear).length === 2;
 }
 
 /** The power of a hit with a hand's weapon, after its material, training and the hits before it. */
 export function powerWith(game: Game, hand: Hand, base: number): number {
 	let { attributes, gear, growth } = game.progress;
-	let held = heldIn(gear, hand);
+	let item = heldIn(gear, hand)?.item ?? null;
 	let hits = Math.min(COMBO.limit, game.hero.combo.hits);
 	let power = base * game.effects.power * (1 + hits * COMBO.bonus);
-	if (hand === "main" || held === null || held.item === gear.main) {
-		return power * bladeOf(gear).power;
-	}
 	let worth = worthOf(growth, attributes);
-	let trained = skillWith(gear.main?.weapon ?? "long-sword", worth);
-	let skill = held.item === null ? 1 : skillWith(held.item.weapon, worth) / trained;
-	return power * skill * bladeOf({ ...gear, main: held.item }).power * OFF_HAND_POWER;
-}
-
-/** Whether holding the off hand's button raises a guard: with a shield, or with a pair of cestus. */
-export function canGuard(game: Game): boolean {
-	let { gear } = game.progress;
-	if (gear.off?.type === "shield") return game.hero.shield > 0;
-	return gear.off === null && gear.main !== null && WEAPONS[gear.main.weapon].guards > 0;
+	let skill = skillOf(item, worth) / skillOf(strongestOf(gear, worth), worth);
+	let share = hasPair(gear) ? PAIR.power : 1;
+	return power * skill * bladeOf(item).power * share;
 }
 
 /**
- * What stands in front of the character right now: a raised shield, the cestus against light hits, or
- * a short weapon in the off hand, which only meets an attack in the first moment of its strike.
+ * The hand whose button raises a guard: the one with the shield while it lasts, or the left one with a
+ * pair of cestus.
  */
-export function defenseOf(game: Game): Guard | null {
+export function guardHand(gear: Gear): Hand | null {
+	let both = twoHanderOf(gear);
+	if (both !== null) return WEAPONS[both.weapon].guards > 0 ? "left" : null;
+	return guardOf(gear).condition > 0 ? shieldHand(gear) : null;
+}
+
+/** A guard, and the hand that keeps what wears by it. */
+export interface Defense extends Guard {
+	kept: Hand;
+}
+
+/**
+ * What stands in front of the character right now: a raised shield, the cestus against light hits, or a
+ * short weapon beside another weapon, which only meets an attack in the first moment of its strike.
+ */
+export function defenseOf(game: Game): Defense | null {
 	let { hero, progress } = game;
 	let { gear } = progress;
 	let { action, facing } = hero;
 	if (hero.guard !== null) {
-		if (gear.off?.type === "shield") return { facing, time: hero.guard, ...guardOf(gear) };
-		if (gear.main === null || !canGuard(game)) return null;
-		let holds = WEAPONS[gear.main.weapon].guards;
-		return { facing, time: hero.guard, condition: gear.main.condition, window: -1, holds };
+		let kept = shieldHand(gear);
+		if (kept !== null) return { facing, time: hero.guard, ...guardOf(gear), kept };
+		let both = twoHanderOf(gear);
+		if (both === null) return null;
+		let holds = WEAPONS[both.weapon].guards;
+		return {
+			facing,
+			time: hero.guard,
+			condition: both.condition,
+			window: -1,
+			holds,
+			kept: "right",
+		};
 	}
-	if (action.kind !== "swing" || action.hand !== "off" || gear.off?.type !== "weapon") return null;
-	let window = Math.min(PARRY.window, OFF_HAND_PARRY);
-	return { facing, time: action.time, condition: gear.off.condition, window, holds: 0 };
+	if (action.kind !== "swing" || !hasPair(gear)) return null;
+	let own = weaponIn(gear, action.hand);
+	if (own === null || !WEAPONS[own.weapon].isShort) return null;
+	let window = Math.min(PARRY.window, PAIR_PARRY);
+	let { condition } = own;
+	return { facing, time: action.time, condition, window, holds: 0, kept: action.hand };
 }

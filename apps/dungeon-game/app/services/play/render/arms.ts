@@ -1,0 +1,108 @@
+/**
+ * What the character holds, drawn in its hands: the weapon of each one and the shield, behind the body
+ * or before it. The game and the portraits of the menus share it, so both always show the same gear.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Facing, Gear, Hero, Vector } from "~/app/services/game/types";
+import type { Arms, HeroPictures } from "~/resources/art/artwork";
+import type { Held, Stance } from "~/resources/art/wield";
+
+import { guardOf, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
+import { place, snap } from "~/resources/art/sprite";
+import { PULLS } from "~/resources/art/weapons";
+
+import { metalOf } from "../outfit";
+
+import type { Brush } from "./scene";
+
+import { hold } from "./brush";
+import { restOf, shieldPlace } from "./stance";
+
+/** Who holds what, and how. */
+interface Arming {
+	arms: Arms;
+	gear: Gear;
+	hero: Pick<Hero, "x" | "y" | "action" | "facing" | "guard" | "shield">;
+	stance: Stance;
+}
+
+/** What a hand holds, as it is drawn: the weapon of that hand in its material. */
+function pictureOf(arms: Arms, gear: Gear, held: Held, { pull }: Stance) {
+	let piece = twoHanderOf(gear) ?? weaponIn(gear, held.hand);
+	if (piece === null || piece.weapon === "cestus") return null;
+	let metal = metalOf(piece);
+	return piece.weapon === "bow" ? arms.bows[metal][pull] : arms.weapons[piece.weapon][metal];
+}
+
+/** Draws what the hands hold on one side of the body, with the arrow on the string of a drawn bow. */
+export function drawArms(
+	brush: Pick<Brush, "context">,
+	{ arms, gear, hero, stance }: Arming,
+	isFront: boolean,
+): void {
+	let hand = shieldHand(gear);
+	let shield = hand === null ? null : gear[hand];
+	let at = hand === null || hero.shield <= 0 ? null : shieldPlace(hero, stance, hand);
+	if (shield?.type === "shield" && at !== null && at.isFront === isFront) {
+		let material = shield.material === "leather" ? "wood" : shield.material;
+		hold(brush, arms.shields[material], { x: hero.x + at.x, y: hero.y + at.y, from: [5, 9] });
+	}
+	for (let held of stance.held.filter((one) => one.isFront === isFront)) {
+		let grip = { x: hero.x + held.x, y: hero.y + held.y, turn: held.turn };
+		hold(brush, pictureOf(arms, gear, held, stance), { ...grip, from: held.from });
+		let bow = twoHanderOf(gear);
+		if (bow?.weapon !== "bow" || stance.pull === "rest") continue;
+		let from = [4.5 + PULLS[stance.pull], 2.5] as const;
+		hold(brush, arms.arrows[metalOf(bow)], { ...grip, from });
+	}
+}
+
+/** What a portrait shows. */
+export interface Portrait {
+	pictures: HeroPictures;
+	/** What it holds with the drawings of it, or nothing for empty hands. */
+	held?: { arms: Arms; gear: Gear } | undefined;
+	/** The side it faces. */
+	facing: Facing;
+}
+
+/** Something heavy upright beside the character, so a narrow portrait shows it whole. */
+const UPRIGHT = { x: -6.5, y: -6, turn: 0, isFront: true } as const;
+
+/** The character of a portrait, which faces forward with something heavy at its side. */
+function posed(gear: Gear, facing: Facing): Stance {
+	let stance = restOf(gear, facing);
+	let weapon = twoHanderOf(gear)?.weapon;
+	if (facing !== "down" || (weapon !== "heavy-sword" && weapon !== "hammer")) return stance;
+	let held = stance.held.map((one) => ({ ...one, ...UPRIGHT }));
+	return { ...stance, held, fists: [{ x: UPRIGHT.x, y: UPRIGHT.y }] };
+}
+
+/** Draws the character standing with its gear in its hands, by the point between its feet. */
+export function drawPortrait(
+	context: CanvasRenderingContext2D,
+	{ facing, held, pictures }: Portrait,
+	{ x, y }: Vector,
+): void {
+	let view = facing === "left" || facing === "right" ? ("side" as const) : facing;
+	let stance = held === undefined ? null : posed(held.gear, facing);
+	let draw = (isFront: boolean) => {
+		if (held === undefined || stance === null) return;
+		let shield = guardOf(held.gear).condition;
+		let hero = { x, y, action: { kind: "free" }, facing, guard: null, shield } as const;
+		drawArms({ context }, { ...held, hero, stance }, isFront);
+	};
+	draw(false);
+	context.save();
+	context.translate(x, y);
+	if (facing === "left") context.scale(-1, 1);
+	place(context, pictures.walk[view][0]!, -8, -24);
+	context.restore();
+	draw(true);
+	for (let fist of stance?.fists ?? []) {
+		place(context, pictures.fist, snap(x + fist.x) - 2, snap(y + fist.y) - 2);
+	}
+}

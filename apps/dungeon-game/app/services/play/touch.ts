@@ -331,8 +331,8 @@ export class TouchPad {
 		let { held, stick } = this;
 		return {
 			move: stick === null ? { x: 0, y: 0 } : this.#lean(stick),
-			attack: held.has("attack"),
-			block: held.has("block"),
+			right: held.has("attack"),
+			left: held.has("block"),
 			dodge: held.has("dodge"),
 			run: stick?.running ?? false,
 			item: held.has("item"),

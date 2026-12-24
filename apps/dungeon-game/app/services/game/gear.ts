@@ -15,11 +15,12 @@ import type {
 	Gear,
 	GearKind,
 	GearMaterials,
+	Hand,
+	Item,
 	Material,
 	Property,
 	Protection,
 	ShieldItem,
-	Slot,
 	UniqueId,
 	WeaponItem,
 	WeaponKind,
@@ -27,7 +28,7 @@ import type {
 import type { HitEffects } from "./weapons/effects";
 
 import { BELT, BLADE, FISTS, HEAVY_FROM, WEAPONS, WEIGHT, WORN_FROM } from "./balance";
-import { armorOf, powerOf, protectionOfItem, shieldOf } from "./items";
+import { armorOf, HANDS, isTwoHanded, powerOf, protectionOfItem, shieldOf } from "./items";
 import { SLOTS } from "./types";
 
 /** The pieces the smith makes to order, in the order the menus show them. */
@@ -40,11 +41,39 @@ export const MATERIALS = {
 	shield: ["wood", "iron", "steel"],
 } as const satisfies { [K in GearKind]: ReadonlyArray<GearMaterials[K]> };
 
-/** The slot each of those pieces goes in. */
-export const SLOT_OF = { sword: "main", armor: "body", shield: "off" } as const satisfies Record<
-	GearKind,
-	Slot
->;
+/** Which of those pieces an item stands for, or null for one that is none of them. */
+export function pieceOf(item: Item): GearKind | null {
+	if (item.type === "weapon") return "sword";
+	if (item.type === "shield") return "shield";
+	return item.type === "armor" && item.slot === "body" ? "armor" : null;
+}
+
+/** The hand that is not this one. */
+export function otherHand(hand: Hand): Hand {
+	return hand === "right" ? "left" : "right";
+}
+
+/** The weapon a hand holds by itself, or null. */
+export function weaponIn(gear: Gear, hand: Hand): WeaponItem | null {
+	let item = gear[hand];
+	return item?.type === "weapon" ? item : null;
+}
+
+/** The weapons held, from the right hand to the left. */
+export function weaponsOf(gear: Gear): WeaponItem[] {
+	return HANDS.flatMap((hand) => weaponIn(gear, hand) ?? []);
+}
+
+/** The weapon that fills both hands, or null. */
+export function twoHanderOf(gear: Gear): WeaponItem | null {
+	let weapon = weaponIn(gear, "right");
+	return isTwoHanded(weapon) ? weapon : null;
+}
+
+/** The hand that holds the shield, or null without one. */
+export function shieldHand(gear: Gear): Hand | null {
+	return HANDS.find((hand) => gear[hand]?.type === "shield") ?? null;
+}
 
 /** The slots of armor, in the order it is worn from top to bottom. */
 const ARMOR_SLOTS = ["head", "body", "feet"] as const satisfies ReadonlyArray<ArmorSlot>;
@@ -80,8 +109,8 @@ function plain(id: string, material: Material) {
 /** The gear of a new character, whole. */
 export function startingGear(): Gear {
 	return {
-		main: plainWeapon("start-main", "iron", "long-sword"),
-		off: plainShield("start-off", "wood"),
+		right: plainWeapon("start-weapon", "iron", "long-sword"),
+		left: plainShield("start-shield", "wood"),
 		head: null,
 		body: plainArmor("start-body", "leather", "body"),
 		feet: null,
@@ -143,15 +172,15 @@ export function armorShares(gear: Gear): { piece: ArmorItem; stops: number; shar
 /** The condition a mythic shield still guards with once it is fully worn. */
 const MYTHIC_GUARD = 0.05;
 
-/** The shield in the off hand, as a guard measures it; without one its condition is zero. */
+/** The shield held in either hand, as a guard measures it; without one its condition is zero. */
 export function guardOf(gear: Gear): { condition: number; wear?: number; cost?: number } {
-	let { off } = gear;
-	if (off?.type !== "shield") return { condition: 0 };
-	let least = off.rarity === "mythic" ? MYTHIC_GUARD : 0;
-	let { cost, wear } = shieldOf(off.material);
+	let shield = HANDS.map((hand) => gear[hand]).find((item) => item?.type === "shield");
+	if (shield === undefined || shield === null) return { condition: 0 };
+	let least = shield.rarity === "mythic" ? MYTHIC_GUARD : 0;
+	let { cost, wear } = shieldOf(shield.material);
 	return {
-		condition: Math.max(least, off.condition),
-		cost: off.unique === "svalinn" ? 0 : cost,
+		condition: Math.max(least, shield.condition),
+		cost: shield.unique === "svalinn" ? 0 : cost,
 		wear,
 	};
 }
@@ -183,11 +212,11 @@ export function joinEffects(own: HitEffects = {}, more: HitEffects): HitEffects 
 	return sum;
 }
 
-/** The weapon in the main hand as a hit measures it, or the bare fists. */
-export function bladeOf({ main }: Gear): { power: number; wear: number; bite: number } {
-	if (main === null) return { power: FISTS, wear: 0, bite: 1 };
-	let { bite, wear } = BLADE[main.material];
-	return { power: powerOf(main), wear: wear * WEAPONS[main.weapon].wear, bite };
+/** A weapon as a hit measures it, or the bare fists. */
+export function bladeOf(weapon: WeaponItem | null): { power: number; wear: number; bite: number } {
+	if (weapon === null) return { power: FISTS, wear: 0, bite: 1 };
+	let { bite, wear } = BLADE[weapon.material];
+	return { power: powerOf(weapon), wear: wear * WEAPONS[weapon.weapon].wear, bite };
 }
 
 /** The character's effects under the weight of the armor worn, with any others they come with as they were. */

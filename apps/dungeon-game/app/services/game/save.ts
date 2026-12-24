@@ -98,10 +98,13 @@ const ITEM = s.variant("type", {
 	}),
 });
 
+/** What either hand can hold. */
+const HELD = s.variant("type", { shield: SHIELD, weapon: WEAPON });
+
 /** What the character wears, one item in each slot. */
 const GEAR = s.object({
-	main: s.nullable(WEAPON),
-	off: s.nullable(s.variant("type", { shield: SHIELD, weapon: WEAPON })),
+	right: s.nullable(HELD),
+	left: s.nullable(HELD),
 	head: s.nullable(ARMOR),
 	body: s.nullable(ARMOR),
 	feet: s.nullable(ARMOR),
@@ -206,9 +209,9 @@ function isLoose(value: unknown): value is Loose {
 }
 
 /**
- * Brings a save from before items up to date: its sword, armor and shield become the items in the main
- * hand, on the body and in the off hand, as worn as they were, and each dropped bag gets a count for its
- * crystals. Anything else is left for the validation to read or refuse.
+ * Brings an older save up to date: a sword, armor and shield from before items become the items in the
+ * right hand, on the body and in the left hand, as worn as they were, each hand gets its name of today,
+ * and each dropped bag gets a count for its crystals. Anything else is left for the validation to read or refuse.
  */
 function modernize(save: unknown): unknown {
 	if (!isLoose(save) || !isLoose(save.progress)) return save;
@@ -224,13 +227,20 @@ function countOf(crystals: unknown): unknown {
 	return typeof crystals === "number" ? Math.min(BAGS.basic.crystals, crystals) : crystals;
 }
 
-/** The gear of a save, in slots. */
+/** The gear of a save, in the slots of today: the main hand was the right one, and the off hand the left. */
 function modernizeGear(gear: unknown): unknown {
-	if (!isLoose(gear) || !("sword" in gear)) return gear;
+	if (!isLoose(gear)) return gear;
+	if ("main" in gear) {
+		let { main, off = null, ...rest } = gear;
+		return { ...rest, right: main, left: off };
+	}
+	if (!("sword" in gear)) return gear;
 	let { armor, shield, sword } = gear;
 	return {
-		main: isLoose(sword) ? { ...plainWeapon("old-main", "iron", "long-sword"), ...sword } : sword,
-		off: isLoose(shield) ? { ...plainShield("old-off", "wood"), ...shield } : shield,
+		right: isLoose(sword)
+			? { ...plainWeapon("old-weapon", "iron", "long-sword"), ...sword }
+			: sword,
+		left: isLoose(shield) ? { ...plainShield("old-shield", "wood"), ...shield } : shield,
 		head: null,
 		body: isLoose(armor) ? { ...plainArmor("old-body", "leather", "body"), ...armor } : armor,
 		feet: null,
