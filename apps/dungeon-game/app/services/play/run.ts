@@ -24,6 +24,9 @@ export const RUN_ID = "run-setup";
 /** How many dungeons a new playthrough draws from, so the number of one is easy to tell a friend. */
 const DUNGEONS = 1_000_000;
 
+/** Where the last whole turn of the dungeons ends among the seeds, so each has as many seeds. */
+const EVEN_SEEDS = 2 ** 32 - (2 ** 32 % DUNGEONS);
+
 /** The largest number of a dungeon, which playthroughs from before the short ones may have. */
 const LARGEST = 2 ** 32 - 1;
 
@@ -66,6 +69,13 @@ const UNTOUCHED: RunChoice = { isHardcore: false, dungeon: "any", number: "", sk
 /** A name no other playthrough has, which is how one that ended is told from the rest. */
 function nameRun(): string {
 	return [systemSeed(), systemSeed()].map((part) => part.toString(36)).join("-");
+}
+
+/** Draws a dungeon, every one as likely as the rest. */
+function drawDungeon(): number {
+	let seed = systemSeed();
+	while (seed >= EVEN_SEEDS) seed = systemSeed();
+	return seed % DUNGEONS;
 }
 
 /** The number of a dungeon as it was written, or null when it is empty or too large. */
@@ -154,7 +164,7 @@ export class Run {
 	async create(): Promise<NewRun> {
 		let { dungeon, isHardcore: hardcore, number, skips } = this.choice ?? UNTOUCHED;
 		let chosen = { any: null, last: this.last, number: readNumber(number) }[dungeon];
-		let seed = chosen ?? systemSeed() % DUNGEONS;
+		let seed = chosen ?? drawDungeon();
 		let cemetery = await visitGraveyard();
 		this.choice = null;
 		let world = newWorld({ seed, run: nameRun(), hardcore, cemetery });

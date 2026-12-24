@@ -103,6 +103,18 @@ describe("a new playthrough", () => {
 		expect(start.world.run).not.toBe("");
 	});
 
+	test("draws again when a seed would make the first dungeons more likely", async () => {
+		let seeds = [2 ** 32 - 1, 4_294_000_000, 4_293_999_999];
+		let draw = vi.spyOn(crypto, "getRandomValues").mockImplementation((array) => {
+			(array as unknown as Uint32Array)[0] = seeds.shift() ?? 1;
+			return array;
+		});
+		let start = await new Run(pageOf(world).play).create();
+		draw.mockRestore();
+
+		expect(start.seed).toBe(999_999);
+	});
+
 	test("goes back to the last dungeon, and only begins by number once there is one", async () => {
 		let run = new Run(pageOf(world).play);
 		run.choose();
