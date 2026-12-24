@@ -127,8 +127,11 @@ export const STIRRINGS = {
 	least: 2,
 } as const;
 
-/** An outbreak's groups: how many more foes than usual, and the most in one room. */
-export const OUTBREAK_GROUP = { more: 2, most: 6 } as const;
+/**
+ * An outbreak's groups: how many more foes than usual, the most in one room, and how many times what a
+ * species ever comes in, so the heavy ones that fight alone come in twos.
+ */
+export const OUTBREAK_GROUP = { more: 2, most: 6, times: 2 } as const;
 
 /** The Guild's job against an outbreak: its foes, one more every few floors, its pay in expeditions and its days. */
 export const CONTAINMENT = { count: 10, moreEvery: 6, pay: 0.5, days: 3 } as const;

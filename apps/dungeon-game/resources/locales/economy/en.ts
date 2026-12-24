@@ -103,7 +103,8 @@ export default {
 		payDebt: "Pay your debt",
 		debtNote: "They take it from your crystals.",
 		contain: "Outbreak on floor {$floor}: {$name}",
-		containNote: "Too many of them, all on that floor. It could end any day.",
+		containNote:
+			"Too many of them, all on that floor. Take the job, and they'll be there until its last day unless you clear them.",
 		favor: "{$from} asks a favor: {$name}",
 	},
 	/** The homes, and what each one gives. */

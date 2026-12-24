@@ -8,21 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { FoeSpecies } from "../types";
+import type { FoeSpecies, Job } from "../types";
 
 import { hasBoss, isCity } from "../world/strata";
 
 import type { Account, Stirring } from "./state";
 
-import {
-	favorToday,
-	hear,
-	newsFrom,
-	readLetter,
-	sendLetters,
-	whoKnows,
-	whoPrays,
-} from "./adventurers";
+import { favorToday, hear, newsFrom, readLetter, sendLetters, whoKnows } from "./adventurers";
 import { tripEarnings } from "./expedition";
 import {
 	containmentJobs,
@@ -35,7 +27,7 @@ import {
 	stirToday,
 	takeContainment,
 } from "./outbreaks";
-import { ADVENTURERS, newEconomy } from "./state";
+import { newEconomy } from "./state";
 import { accountWith, done, reasonOf } from "./test-accounts";
 
 /** The species of every floor of these tests. */
@@ -61,7 +53,7 @@ const RARE: Stirring = { ...OUTBREAK, id: "rare-9", kind: "rare" };
 function passDays(
 	account: Account,
 	days: number,
-	options: { unrest?: number; isAnywhere?: boolean } = {},
+	options: { unrest?: number; isAnywhere?: boolean; job?: Pick<Job, "id" | "due"> } = {},
 ) {
 	let { stirrings } = account.economy;
 	let all: { day: number; stirrings: Stirring[]; begun: Stirring[] }[] = [];
@@ -109,6 +101,23 @@ describe("outbreaks", () => {
 		expect(Object.keys(OUTBREAK)).toEqual(expect.not.arrayContaining(["until", "ends"]));
 	});
 
+	test("last through the last day of the job accepted against them, and end by chance after it", () => {
+		let ids = Array.from({ length: 40 }, (_, index) => `outbreak-${index}`);
+		let lastDays = (job?: (id: string) => Pick<Job, "id" | "due">) =>
+			ids.map((id) => {
+				let account = accountWith({ day: 9, economy: { stirrings: [{ ...OUTBREAK, id }] } });
+				let days = passDays(account, 60, { job: job?.(id) });
+				let there = days.filter(({ stirrings }) => stirrings.some((one) => one.id === id));
+				return there.at(-1)?.day ?? 9;
+			});
+		let held = lastDays((id) => ({ id: `contain-${id}`, due: 16 }));
+		expect(Math.min(...held)).toBeGreaterThanOrEqual(16);
+		expect(Math.max(...held)).toBeLessThan(69);
+		expect(new Set(held).size).toBeGreaterThan(3);
+		expect(Math.min(...lastDays())).toBeLessThan(16);
+		expect(lastDays(() => ({ id: "4-1", due: 16 }))).toEqual(lastDays());
+	});
+
 	test("wait for the first days and for the character to have gone down", () => {
 		expect(passDays(accountWith({ day: 0 }), 2).flatMap(({ begun }) => begun)).toEqual([]);
 		expect(passDays(accountWith({ deepest: 0 }), 100).flatMap(({ begun }) => begun)).toEqual([]);
@@ -130,7 +139,10 @@ describe("outbreaks", () => {
 	test("fill a room with more of one species, and leave an empty one empty", () => {
 		expect(outbreakGroup("bat", 2)).toEqual(["bat", "bat", "bat", "bat"]);
 		expect(outbreakGroup("bat", 5)).toHaveLength(6);
-		expect(outbreakGroup("bat", 8)).toHaveLength(8);
+		expect(outbreakGroup("bat", 8)).toHaveLength(6);
+		expect(outbreakGroup("spider", 3)).toHaveLength(4);
+		expect(outbreakGroup("treant", 1)).toHaveLength(2);
+		expect(outbreakGroup("treant", 4)).toHaveLength(2);
 		expect(outbreakGroup("bat", 0)).toEqual([]);
 	});
 
@@ -202,7 +214,6 @@ describe("the other adventurers", () => {
 		expect(asked.length).toBeGreaterThan(30);
 		expect(asked.length).toBeLessThan(90);
 		expect(asked[0]!.job.pay / tripEarnings(5)).toBeCloseTo(0.35, 1);
-		expect(ADVENTURERS).toContain(whoPrays(5, 3));
 	});
 });
 

@@ -36,6 +36,7 @@ export function passMorning(game: Game): void {
 		unrest: often,
 		isAnywhere: anyFloor,
 		isInTown: place !== "floor",
+		job: progress.jobs.taken,
 		owns: (id) => findItem(progress, id) !== null,
 	});
 	keep(progress, account);

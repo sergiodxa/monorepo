@@ -103,7 +103,8 @@ export default {
 		payDebt: "Pagar tu deuda",
 		debtNote: "La va cobrando de tus cristales.",
 		contain: "Brote en el piso {$floor}: {$name}",
-		containNote: "Hay demasiados, todos en ese piso. Puede terminar cualquier día.",
+		containNote:
+			"Hay demasiados, todos en ese piso. Si aceptás el trabajo, siguen ahí hasta el último día, salvo que los limpies.",
 		favor: "{$from} te pide un favor: {$name}",
 	},
 	/** The homes, and what each one gives. */

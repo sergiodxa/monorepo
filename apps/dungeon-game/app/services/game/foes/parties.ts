@@ -99,6 +99,12 @@ const PARTIES: Readonly<Record<StratumId, ReadonlyArray<Party>>> = {
 	],
 };
 
+/** The most foes of a species that any group brings together, which tells the heavy ones from a swarm. */
+export function mostTogether(kind: FoeSpecies): number {
+	let groups = Object.values(PARTIES).flat();
+	return Math.max(1, ...groups.map(({ species }) => species.filter((one) => one === kind).length));
+}
+
 /** How many of the latest groups a floor chooses from, so the first ones fade away. */
 const AT_ONCE = 9;
 
