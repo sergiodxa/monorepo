@@ -108,8 +108,8 @@ function isPlaying({ name, since }: Burst, time: number): boolean {
 }
 
 /**
- * Compares the room with the frame before and answers what is left of what happened: a foe that is gone
- * fell, and a mark that reached its moment landed. Another room starts with nothing.
+ * Compares the room with the frame before and answers what is left of what happened: a foe gone without
+ * life fell, one still alive got away, and a mark that reached its moment landed. Another room starts with nothing.
  */
 export function aftermathOf({ game, time }: Pick<Scene, "game" | "time">): Aftermath {
 	let memory = memoryOf(game);
@@ -119,7 +119,7 @@ export function aftermathOf({ game, time }: Pick<Scene, "game" | "time">): After
 		memory.marks.clear();
 	}
 	for (let foe of memory.foes) {
-		if (!room.foes.includes(foe)) memory.bodies.push({ foe, since: time });
+		if (!room.foes.includes(foe) && foe.life <= 0) memory.bodies.push({ foe, since: time });
 	}
 	memory.foes = [...room.foes];
 	let marks = new Set(room.foes.flatMap(({ mind }) => mind?.marks ?? []));

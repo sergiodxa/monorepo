@@ -42,6 +42,7 @@ import { isWide, MARGIN } from "./scene";
 import { drawArrows, drawEffects } from "./spells";
 import { spellsOf } from "./spells";
 import { prepareCast } from "./studio";
+import { drawTrail, drawTrailGlint } from "./trail";
 import { isPainted, paintAhead } from "./world";
 
 /** How high over the feet the middle of a body is, which a view closer than a room follows. */
@@ -174,6 +175,7 @@ export class Renderer {
 		if (game.place === "floor") drawDark(brush, scene, origin, sights);
 		else drawDaylight(brush, scene, origin);
 		context.translate(origin.x, origin.y);
+		drawTrailGlint(brush, scene);
 		drawFoeSigns(brush, scene);
 		drawHeroSigns(brush, scene);
 		context.translate(-origin.x, -origin.y);
@@ -234,6 +236,7 @@ export class Renderer {
 		if (inTown || game.place === "floor") standing.push(...standsInView(brush, scene, origin));
 		if (inTown) standing.push(...flamesOf(brush, scene));
 		standing.push(...peopleOf(brush, scene), ...fixturesOf(brush, scene));
+		drawTrail(brush, scene);
 		drawCrystals(brush, scene);
 		standing.push(...foesOf(brush, scene), ...spellsOf(brush, scene));
 		standing.push({ y: game.hero.y, draw: () => drawHero(brush, scene) });

@@ -43,12 +43,20 @@ function mark(time: number): Mark {
 	};
 }
 
-test("a foe that is gone leaves its body for a moment", () => {
+test("a foe that falls leaves its body for a moment", () => {
 	let { foe, game } = facing("wolf");
+	foe.life = 0;
 	game.room.foes = [];
 
 	expect(aftermathOf({ game, time: 1 }).bodies).toEqual([{ foe, since: 1 }]);
 	expect(aftermathOf({ game, time: 1 + BODY.stays }).bodies).toEqual([]);
+});
+
+test("a foe that gets away alive leaves no body", () => {
+	let { game } = facing("wolf");
+	game.room.foes = [];
+
+	expect(aftermathOf({ game, time: 1 }).bodies).toEqual([]);
 });
 
 test("leaving the room leaves nobody on the floor", () => {
