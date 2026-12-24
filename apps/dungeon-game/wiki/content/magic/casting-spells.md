@@ -1,0 +1,35 @@
+---
+title: Casting spells
+aliases:
+  - Mana
+  - Spell
+  - Spells
+icon: /images/items/fireball.png
+---
+
+Anyone can learn magic, with any god. You can know {{magic.SLOTS}} spells at a time, each with its own button.
+
+{{table spells}}
+
+## Mana
+
+You start with {{magic.MANA.full}} points. They return at {{magic.MANA.perSecond}} a second, starting {{magic.MANA.delay}} second after the last spell. The magic attribute gives you more mana and brings it back faster. A night in bed and a camp fill the bar.
+
+Each spell also has a wait before you can cast it again, even with mana to spare. That is why three different spells are better than one.
+
+## Ranks
+
+- **Basic** spells are quick and cheap.
+- **Advanced** spells cover part of the room.
+- **Superior** spells need a chant: hold the button until it ends. You walk slowly meanwhile, and a hit cuts it short.
+
+## Levels
+
+A spell gains practice each time a cast reaches an enemy, whatever happens to the enemy. It gets stronger, cheaper and quicker, and at some levels it gains an effect. After its last effect only its power keeps growing.
+
+## Tips
+
+- Spells do not cost [[Stamina]], so cast while the bar fills up again.
+- They aim at the enemy in front of you. The right stick points them somewhere else.
+- Superior spells are for the start of a fight, before anyone has seen you.
+- To learn a spell you need its book: see [[Grimoires]].

@@ -1,0 +1,35 @@
+---
+title: Lanzar hechizos
+aliases:
+  - Maná
+  - Hechizo
+  - Hechizos
+icon: /images/items/fireball.png
+---
+
+Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}} hechizos a la vez, cada uno con su botón.
+
+{{table spells}}
+
+## Maná
+
+Empezás con {{magic.MANA.full}} puntos. Vuelven a {{magic.MANA.perSecond}} por segundo, desde {{magic.MANA.delay}} segundo después del último hechizo. El atributo magia te da más maná y hace que vuelva más rápido. Una noche en la cama y un campamento llenan la barra.
+
+Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, aunque te sobre maná. Por eso tres hechizos distintos son mejores que uno.
+
+## Rangos
+
+- Los **básicos** son rápidos y baratos.
+- Los **avanzados** cubren una parte de la sala.
+- Los **superiores** necesitan un conjuro: mantené el botón hasta que termine. Mientras tanto caminás despacio, y un golpe lo corta.
+
+## Niveles
+
+Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le pase lo que le pase al enemigo. Se vuelve más fuerte, más barato y más rápido, y en algunos niveles gana un efecto. Después del último efecto, solo sigue creciendo su potencia.
+
+## Consejos
+
+- Los hechizos no gastan [[Aguante|aguante]], así que lanzalos mientras la barra se llena otra vez.
+- Apuntan al enemigo que tenés adelante. Con el stick derecho los mandás a otro lado.
+- Los superiores son para empezar una pelea, antes de que alguien te vea.
+- Para aprender un hechizo necesitás su libro: mirá [[Grimorios]].
