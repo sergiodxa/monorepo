@@ -1,7 +1,7 @@
 /**
  * Buildings drawn as seen from above: houses that differ in footprint, roof, setback and yard,
- * shops with their awnings, sawtooth sheds, towers whose shadows fall one way by their height, a
- * school's field, a clinic's cross, and parks that join their neighbours into one green.
+ * shops with their awnings, sawtooth sheds, towers whose shadows fall one way by their height, and
+ * parks that join their neighbours into one green. Public buildings are drawn from plans of their own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -10,23 +10,39 @@
 import type { BuildingCategory } from "~/app/services/simulation/catalog";
 import type { Building } from "~/app/services/simulation/types";
 
-import { BUILDING_TYPES, ROAD } from "~/app/services/simulation/catalog";
+import { BUILDING_TYPES, RESERVOIR_TYPE } from "~/app/services/simulation/catalog";
 
+import type { Box, Side } from "./drawing";
 import type { WorldView } from "./view";
+
+import { drawBasin } from "./basin-art";
+import {
+	CARS,
+	FACING,
+	GROUND_SHADOW,
+	LONGEST_SHADOW,
+	PAVING,
+	SUN,
+	YARD,
+	behind,
+	castShadow,
+	fill,
+	flatRoof,
+	helipad,
+	inset,
+	lotEdge,
+	pitchedRoof,
+	rooftopBox,
+	rounded,
+	streetSide,
+	strip,
+	tree,
+	variant,
+} from "./drawing";
+import { drawPublicArt, drawPublicShadow } from "./public-art";
 
 /** Screen pixels a tile needs before buildings are drawn as roofs; below it they are plain fills. */
 export const ART_MIN_ZOOM = 8;
-
-/** The side of a building that faces its street, which shop fronts and front yards open onto. */
-export type Side = "north" | "south" | "east" | "west";
-
-/** A building's box on screen, in CSS pixels. */
-interface Box {
-	x: number;
-	y: number;
-	width: number;
-	height: number;
-}
 
 /** Roof colours for houses, by how much sun a slope takes: lit, side-on, away. */
 export const HOUSE_ROOFS: ReadonlyArray<readonly [string, string, string]> = [
@@ -46,95 +62,8 @@ export const AWNINGS: ReadonlyArray<string> = [
 	"#8e5aa8",
 ];
 
-/** Car paint, read from a house's id. */
-const CARS: ReadonlyArray<string> = ["#c0392b", "#f2f2f2", "#2c3e50", "#7f8c8d", "#2e86c1"];
-
-/** A yard's lawn. */
-const YARD = "#a8ca72";
-
-/** Paving in front of shops and around blocks. */
-const PAVING = "#dcd4c3";
-
-/** Tree canopies: shade, crown and the highlight where the sun falls. */
-const CANOPY = { shade: "rgba(20, 40, 15, 0.28)", crown: "#4f8a39", light: "#6fab4f" } as const;
-
-/**
- * A small whole number from a building's id, so one building keeps its roof colour and the
- * place of its trees from frame to frame while its neighbours vary.
- */
-export function variant(id: string, choices: number): number {
-	let hash = 2166136261;
-	for (let index = 0; index < id.length; index++) {
-		hash ^= id.charCodeAt(index);
-		hash = Math.imul(hash, 16777619);
-	}
-	return (hash >>> 0) % choices;
-}
-
-/**
- * The side of `building` with the most road along it, so its front faces the street; south when
- * no road touches it.
- */
-export function streetSide(view: WorldView, building: Building): Side {
-	let transport = view.layers.transport;
-	let count = (points: Array<{ x: number; y: number }>) =>
-		points.filter((point) => transport.inBounds(point) && transport.get(point) !== ROAD.none)
-			.length;
-	let across = Array.from({ length: building.width }, (_, index) => building.x + index);
-	let down = Array.from({ length: building.height }, (_, index) => building.y + index);
-	let sides: Array<[Side, number]> = [
-		["south", count(across.map((x) => ({ x, y: building.y + building.height })))],
-		["north", count(across.map((x) => ({ x, y: building.y - 1 })))],
-		["east", count(down.map((y) => ({ x: building.x + building.width, y })))],
-		["west", count(down.map((y) => ({ x: building.x - 1, y })))],
-	];
-	let best = sides.reduce((chosen, side) => (side[1] > chosen[1] ? side : chosen));
-	return best[1] > 0 ? best[0] : "south";
-}
-
-/** `box` with `share` of it cut from `side`: what is left behind a front yard or forecourt. */
-function behind(box: Box, side: Side, share: number): Box {
-	let depthX = box.width * share;
-	let depthY = box.height * share;
-	if (side === "south") return { ...box, height: box.height - depthY };
-	if (side === "north") return { ...box, y: box.y + depthY, height: box.height - depthY };
-	if (side === "east") return { ...box, width: box.width - depthX };
-	return { ...box, x: box.x + depthX, width: box.width - depthX };
-}
-
-/** `box` shrunk by `inset` pixels on every side. */
-function inset(box: Box, by: number): Box {
-	return { x: box.x + by, y: box.y + by, width: box.width - by * 2, height: box.height - by * 2 };
-}
-
-/** The strip `share` deep along `side` of `box`. */
-function strip(box: Box, side: Side, share: number): Box {
-	if (side === "south") {
-		let depth = box.height * share;
-		return { ...box, y: box.y + box.height - depth, height: depth };
-	}
-	if (side === "north") return { ...box, height: box.height * share };
-	if (side === "east") {
-		let depth = box.width * share;
-		return { ...box, x: box.x + box.width - depth, width: depth };
-	}
-	return { ...box, width: box.width * share };
-}
-
-/** Fills `box` in `color`. */
-function fill(context: CanvasRenderingContext2D, box: Box, color: string) {
-	context.fillStyle = color;
-	context.fillRect(box.x, box.y, box.width, box.height);
-}
-
-/** The way every shadow falls, toward the lower right, so the sun stands at the upper left. */
-const SUN = { x: 1, y: 0.8 } as const;
-
 /** Metres a storey stands, for a shadow as long as its building is tall. */
 const STOREY_METRES = 3;
-
-/** The longest shadow in tiles, so a tower's shadow stays on its own block. */
-const LONGEST_SHADOW = 3.5;
 
 /** Tiles past the view a shadow can reach in from, so a tower just off screen still casts one. */
 export const SHADOW_REACH = LONGEST_SHADOW * SUN.x;
@@ -153,8 +82,9 @@ export function drawBuildingShadow(
 ) {
 	let type = BUILDING_TYPES[building.type];
 	let category = type?.category;
-	if (category === "park" || building.type === "solar" || building.status === "construction")
-		return;
+	if (category === "park" || building.status === "construction") return;
+	if (building.type === RESERVOIR_TYPE) return;
+	if (drawPublicShadow(context, view, building, box)) return;
 	if (
 		building.type === "quarry" ||
 		building.type === "clayPit" ||
@@ -174,267 +104,6 @@ export function drawBuildingShadow(
 	}
 	let body = inset(box, box.width * (building.type === "house" ? 0.2 : 0.1));
 	castShadow(context, body, reach(type?.floors ?? 1), GROUND_SHADOW);
-}
-
-/** The shade a building casts on open ground. */
-const GROUND_SHADOW = "rgba(28, 34, 24, 0.3)";
-
-/** The shadow of `body`, swept `length` pixels away from the sun. */
-function castShadow(context: CanvasRenderingContext2D, body: Box, length: number, color: string) {
-	let dx = SUN.x * length;
-	let dy = SUN.y * length;
-	context.fillStyle = color;
-	context.beginPath();
-	context.moveTo(body.x + body.width, body.y);
-	context.lineTo(body.x + body.width + dx, body.y + dy);
-	context.lineTo(body.x + body.width + dx, body.y + body.height + dy);
-	context.lineTo(body.x + dx, body.y + body.height + dy);
-	context.lineTo(body.x, body.y + body.height);
-	context.lineTo(body.x + body.width, body.y + body.height);
-	context.closePath();
-	context.fill();
-}
-
-/** One tree seen from above: a shadow, a crown and its lit side. */
-export function tree(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {
-	context.fillStyle = CANOPY.shade;
-	context.beginPath();
-	context.arc(x + radius * 0.45 * SUN.x, y + radius * 0.45 * SUN.y, radius, 0, Math.PI * 2);
-	context.fill();
-	context.fillStyle = CANOPY.crown;
-	context.beginPath();
-	context.arc(x, y, radius, 0, Math.PI * 2);
-	context.fill();
-	context.fillStyle = CANOPY.light;
-	context.beginPath();
-	context.arc(x - radius * 0.3, y - radius * 0.3, radius * 0.5, 0, Math.PI * 2);
-	context.fill();
-}
-
-/** A flat roof with a parapet, the shape shops, blocks and towers share. */
-function flatRoof(context: CanvasRenderingContext2D, box: Box, roof: string, edge: string) {
-	fill(context, box, roof);
-	context.strokeStyle = edge;
-	context.lineWidth = Math.max(1, Math.min(3, box.width / 18));
-	let half = context.lineWidth / 2;
-	context.strokeRect(box.x + half, box.y + half, box.width - half * 2, box.height - half * 2);
-}
-
-/** A small rooftop box, such as a stair head or air handler, with its shadow. */
-function rooftopBox(context: CanvasRenderingContext2D, box: Box) {
-	fill(context, { ...box, x: box.x + 1.5 * SUN.x, y: box.y + 1.5 * SUN.y }, "rgba(0, 0, 0, 0.2)");
-	fill(context, box, "#a9b0b6");
-}
-
-/** The turn that puts a lot's street side at the bottom of its local frame. */
-const FACING: Readonly<Record<Side, number>> = {
-	south: 0,
-	north: Math.PI,
-	east: -Math.PI / 2,
-	west: Math.PI / 2,
-};
-
-/**
- * How much sun a roof face takes, as an index into a roof's colours: a face whose outward normal,
- * turned by `angle` into the world, points at the sun is lit, one pointing away is in shade.
- */
-export function faceLight(normal: { x: number; y: number }, angle: number): 0 | 1 | 2 {
-	let x = normal.x * Math.cos(angle) - normal.y * Math.sin(angle);
-	let y = normal.x * Math.sin(angle) + normal.y * Math.cos(angle);
-	let toward = -(x * SUN.x + y * SUN.y);
-	if (toward > 0.4) return 0;
-	if (toward < -0.4) return 2;
-	return 1;
-}
-
-/** One roof face: a polygon in the local frame and the way it slopes. */
-function face(
-	context: CanvasRenderingContext2D,
-	points: ReadonlyArray<readonly [number, number]>,
-	normal: { x: number; y: number },
-	angle: number,
-	colors: readonly [string, string, string],
-) {
-	context.fillStyle = colors[faceLight(normal, angle)];
-	context.beginPath();
-	points.forEach(([x, y], index) => (index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)));
-	context.closePath();
-	context.fill();
-}
-
-/**
- * A pitched roof over `rect` in the local frame: gabled as two slopes meeting at a ridge along
- * the long side, or hipped with four, each face shaded by where it faces in the world.
- */
-function pitchedRoof(
-	context: CanvasRenderingContext2D,
-	rect: Box,
-	hipped: boolean,
-	angle: number,
-	colors: readonly [string, string, string],
-) {
-	let { x, y, width: w, height: h } = rect;
-	let wide = w >= h;
-	if (!hipped) {
-		if (wide) {
-			face(
-				context,
-				[
-					[x, y],
-					[x + w, y],
-					[x + w, y + h / 2],
-					[x, y + h / 2],
-				],
-				{ x: 0, y: -1 },
-				angle,
-				colors,
-			);
-			face(
-				context,
-				[
-					[x, y + h / 2],
-					[x + w, y + h / 2],
-					[x + w, y + h],
-					[x, y + h],
-				],
-				{ x: 0, y: 1 },
-				angle,
-				colors,
-			);
-		} else {
-			face(
-				context,
-				[
-					[x, y],
-					[x + w / 2, y],
-					[x + w / 2, y + h],
-					[x, y + h],
-				],
-				{ x: -1, y: 0 },
-				angle,
-				colors,
-			);
-			face(
-				context,
-				[
-					[x + w / 2, y],
-					[x + w, y],
-					[x + w, y + h],
-					[x + w / 2, y + h],
-				],
-				{ x: 1, y: 0 },
-				angle,
-				colors,
-			);
-		}
-	} else if (wide) {
-		let half = h / 2;
-		let mid = y + half;
-		face(
-			context,
-			[
-				[x, y],
-				[x + w, y],
-				[x + w - half, mid],
-				[x + half, mid],
-			],
-			{ x: 0, y: -1 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[x + half, mid],
-				[x + w - half, mid],
-				[x + w, y + h],
-				[x, y + h],
-			],
-			{ x: 0, y: 1 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[x, y],
-				[x + half, mid],
-				[x, y + h],
-			],
-			{ x: -1, y: 0 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[x + w, y],
-				[x + w, y + h],
-				[x + w - half, mid],
-			],
-			{ x: 1, y: 0 },
-			angle,
-			colors,
-		);
-	} else {
-		let half = w / 2;
-		let mid = x + half;
-		face(
-			context,
-			[
-				[x, y],
-				[x, y + h],
-				[mid, y + h - half],
-				[mid, y + half],
-			],
-			{ x: -1, y: 0 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[mid, y + half],
-				[mid, y + h - half],
-				[x + w, y + h],
-				[x + w, y],
-			],
-			{ x: 1, y: 0 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[x, y],
-				[x + w, y],
-				[mid, y + half],
-			],
-			{ x: 0, y: -1 },
-			angle,
-			colors,
-		);
-		face(
-			context,
-			[
-				[x, y + h],
-				[mid, y + h - half],
-				[x + w, y + h],
-			],
-			{ x: 0, y: 1 },
-			angle,
-			colors,
-		);
-	}
-	context.strokeStyle = "rgba(40, 25, 15, 0.4)";
-	context.lineWidth = 1;
-	context.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-}
-
-/** A rounded rectangle path in the local frame. */
-function rounded(context: CanvasRenderingContext2D, box: Box, radius: number) {
-	context.beginPath();
-	context.roundRect(box.x, box.y, box.width, box.height, radius);
 }
 
 /** Screen pixels a tile needs before houses show their yards' smaller things. */
@@ -594,13 +263,6 @@ function house(
 		tree(context, left ? size * 0.62 : size * 0.36, size - setback / 2, radius);
 	}
 	context.restore();
-}
-
-/** The thin fence line round a lot, so a yard reads apart from the open ground beside it. */
-function lotEdge(context: CanvasRenderingContext2D, box: Box) {
-	context.strokeStyle = "rgba(70, 90, 40, 0.45)";
-	context.lineWidth = 1;
-	context.strokeRect(box.x + 0.5, box.y + 0.5, box.width - 1, box.height - 1);
 }
 
 /**
@@ -883,27 +545,6 @@ function drawMass(
 	context.beginPath();
 	context.roundRect(rect.x + 0.5, rect.y + 0.5, rect.width - 1, rect.height - 1, radius);
 	context.stroke();
-}
-
-/** A helipad: a dark disc with a white ring and an H. */
-function helipad(context: CanvasRenderingContext2D, deck: Box) {
-	let radius = Math.min(deck.width, deck.height) * 0.32;
-	let x = deck.x + deck.width / 2;
-	let y = deck.y + deck.height / 2;
-	context.fillStyle = "#555b62";
-	context.beginPath();
-	context.arc(x, y, radius, 0, Math.PI * 2);
-	context.fill();
-	context.strokeStyle = "#f4f4f4";
-	context.lineWidth = Math.max(1, radius * 0.1);
-	context.beginPath();
-	context.arc(x, y, radius * 0.78, 0, Math.PI * 2);
-	context.stroke();
-	let bar = radius * 0.14;
-	context.fillStyle = "#f4f4f4";
-	context.fillRect(x - radius * 0.36, y - radius * 0.4, bar, radius * 0.8);
-	context.fillRect(x + radius * 0.36 - bar, y - radius * 0.4, bar, radius * 0.8);
-	context.fillRect(x - radius * 0.36, y - bar / 2, radius * 0.72, bar);
 }
 
 /**
@@ -1249,52 +890,6 @@ function works(context: CanvasRenderingContext2D, box: Box, side: Side, stack: b
 	context.fill();
 }
 
-/** A school: grounds, an L-shaped brick roof and a marked playing field in the open corner. */
-function school(context: CanvasRenderingContext2D, box: Box) {
-	fill(context, box, "#bcd58e");
-	lotEdge(context, box);
-	let body = inset(box, box.width * 0.05);
-	let wing = body.height * 0.42;
-	let arm = body.width * 0.36;
-	fill(context, { ...body, height: wing }, "#c45a43");
-	fill(context, { ...body, width: arm }, "#c45a43");
-	context.strokeStyle = "rgba(80, 30, 20, 0.5)";
-	context.lineWidth = 1;
-	context.beginPath();
-	context.moveTo(body.x, body.y + wing / 2);
-	context.lineTo(body.x + body.width, body.y + wing / 2);
-	context.moveTo(body.x + arm / 2, body.y + wing / 2);
-	context.lineTo(body.x + arm / 2, body.y + body.height);
-	context.stroke();
-	let field = {
-		x: body.x + arm + body.width * 0.08,
-		y: body.y + wing + body.height * 0.1,
-		width: body.width - arm - body.width * 0.12,
-		height: body.height - wing - body.height * 0.16,
-	};
-	fill(context, field, "#6aa84f");
-	context.strokeStyle = "rgba(255, 255, 255, 0.85)";
-	context.strokeRect(field.x + 1.5, field.y + 1.5, field.width - 3, field.height - 3);
-	context.beginPath();
-	context.moveTo(field.x + field.width / 2, field.y + 1.5);
-	context.lineTo(field.x + field.width / 2, field.y + field.height - 1.5);
-	context.stroke();
-}
-
-/** A health building: a white roof with a red cross, the mark every clinic and ward shares. */
-function care(context: CanvasRenderingContext2D, box: Box) {
-	fill(context, box, PAVING);
-	let body = inset(box, box.width * 0.07);
-	flatRoof(context, body, "#f6f7f5", "#c9ced1");
-	let arm = Math.min(body.width, body.height) * 0.16;
-	let length = Math.min(body.width, body.height) * 0.52;
-	let cx = body.x + body.width / 2;
-	let cy = body.y + body.height / 2;
-	context.fillStyle = "#d63a2f";
-	context.fillRect(cx - length / 2, cy - arm / 2, length, arm);
-	context.fillRect(cx - arm / 2, cy - length / 2, arm, length);
-}
-
 /** Rows of world tiles between park paths. */
 const PATH_ROWS = 4;
 
@@ -1383,58 +978,6 @@ function park(
 	}
 }
 
-/** A power plant: a concrete pad, its hall and two cooling stacks; solar fields as panel rows. */
-function power(context: CanvasRenderingContext2D, building: Building, box: Box) {
-	if (building.type === "solar") {
-		fill(context, box, "#c9c4b4");
-		let rows = Math.max(3, building.height * 2);
-		let row = box.height / rows;
-		for (let index = 0; index < rows; index++) {
-			fill(
-				context,
-				{
-					x: box.x + box.width * 0.06,
-					y: box.y + row * index + row * 0.18,
-					width: box.width * 0.88,
-					height: row * 0.62,
-				},
-				"#2f4d78",
-			);
-		}
-		return;
-	}
-	fill(context, box, "#bfc2c4");
-	let body = inset(box, box.width * 0.08);
-	fill(context, { ...body, width: body.width * 0.55 }, "#8f969b");
-	fill(context, { ...body, width: body.width * 0.55, height: body.height * 0.12 }, "#e8590c");
-	let radius = body.width * 0.15;
-	for (let index = 0; index < 2; index++) {
-		let x = body.x + body.width * 0.78;
-		let y = body.y + body.height * (0.28 + index * 0.44);
-		context.fillStyle = "#d8dadb";
-		context.beginPath();
-		context.arc(x, y, radius, 0, Math.PI * 2);
-		context.fill();
-		context.fillStyle = "#9da3a7";
-		context.beginPath();
-		context.arc(x, y, radius * 0.6, 0, Math.PI * 2);
-		context.fill();
-	}
-}
-
-/** Water works: a paved pad and round blue tanks. */
-function waterWorks(context: CanvasRenderingContext2D, box: Box) {
-	fill(context, box, "#c8cdd0");
-	let radius = Math.min(box.width, box.height) * 0.26;
-	context.fillStyle = "#4c8fd6";
-	context.beginPath();
-	context.arc(box.x + box.width / 2, box.y + box.height / 2, radius, 0, Math.PI * 2);
-	context.fill();
-	context.strokeStyle = "#a8cdf0";
-	context.lineWidth = Math.max(1, radius * 0.18);
-	context.stroke();
-}
-
 /** A pit worked for stone, clay or sand: stepped terraces down to a dark floor. */
 function pit(context: CanvasRenderingContext2D, box: Box) {
 	let colors = ["#cdb48a", "#b99b6e", "#a48356", "#7d6545"];
@@ -1482,6 +1025,8 @@ export function drawBuildingArt(
 	let { view, zoom } = art;
 	let type = BUILDING_TYPES[building.type];
 	let category: BuildingCategory | "port" = type?.category ?? "residential";
+	if (building.type === RESERVOIR_TYPE) return drawBasin(context, box, building, zoom);
+	if (drawPublicArt(context, view, building, box)) return;
 	if (building.type === "port") return port(context, box);
 	if (building.type === "house")
 		return house(context, building, box, streetSide(view, building), zoom);
@@ -1505,10 +1050,6 @@ export function drawBuildingArt(
 		}
 		return works(context, box, streetSide(view, building), building.type !== "workshop");
 	}
-	if (category === "education") return school(context, box);
-	if (category === "health") return care(context, box);
 	if (category === "park") return park(context, view, building, box, art.parks);
-	if (category === "power") return power(context, building, box);
-	if (category === "water") return waterWorks(context, box);
 	fill(context, box, "#c8c8c8");
 }

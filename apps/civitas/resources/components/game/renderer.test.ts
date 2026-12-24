@@ -15,7 +15,8 @@ import type { Building } from "~/app/services/simulation/types";
 import { Simulation } from "~/app/services/simulation/engine";
 
 import { needsAttention } from "./attention";
-import { fullness, neighbourhoodLabels } from "./renderer";
+import { fullness } from "./basin-art";
+import { neighbourhoodLabels } from "./renderer";
 import { applyChanges, createView } from "./view";
 
 /** An operating, fully served building of `type` that no street reaches. */

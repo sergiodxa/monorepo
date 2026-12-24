@@ -23,12 +23,10 @@ import {
 	HOUSE_ROOFS,
 	PARK_EDGE,
 	blockMasses,
-	faceLight,
 	infillFor,
 	massesOf,
-	streetSide,
-	variant,
 } from "./building-art";
+import { faceLight, streetSide, variant } from "./drawing";
 import { drawScene } from "./renderer";
 import { createView } from "./view";
 
