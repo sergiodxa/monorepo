@@ -31,7 +31,8 @@ export type ThemeFactory = (settings?: ThemeSettings, files?: Record<string, str
 
 /**
  * Defines a look from its files, for a theme shared between wikis. It needs `layout.liquid`,
- * `home.liquid`, `article.liquid` and `not-found.liquid`; `theme.css` styles them.
+ * `home.liquid`, `article.liquid` and `not-found.liquid`; `theme.css` styles them. The screens that list
+ * pages have templates of the package, which `category`, `index`, `search` and `links.liquid` replace.
  *
  * @param files - Text by path; only a file's name counts
  * @returns What a wiki calls to use it

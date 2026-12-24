@@ -15,6 +15,7 @@ import { describe, expect, test } from "vitest";
 
 import type {
 	ArticleScreen,
+	ListScreen,
 	NotFoundScreen,
 	Screen,
 	ScreenFrame,
@@ -30,7 +31,7 @@ import { banner } from "./banner.js";
 import { bestiary } from "./bestiary.js";
 import { classic } from "./classic.js";
 
-import { renderScreen } from "./index.js";
+import { defineTheme, renderScreen } from "./index.js";
 
 /** The looks of the package, which show the same parts of a page. */
 const LOOKS = { classic, banner, bestiary };
@@ -113,6 +114,26 @@ function missing(): NotFoundScreen {
 	};
 }
 
+/** A list of two pages, one of them only in English, changed by what a test is about. */
+function list(template: ListScreen["template"], changes: Partial<ListScreen> = {}): ListScreen {
+	let entry = { href: "/wiki/x", icon: null, language: "en", excerpt: null };
+	return {
+		...frame(),
+		template,
+		title: "A list",
+		article: null,
+		query: null,
+		subject: null,
+		groups: [
+			{ title: "A", entries: [{ ...entry, label: "Archer", icon: "/archer.png" }] },
+			{ title: "B", entries: [{ ...entry, label: "Bat" }] },
+		],
+		categories: [],
+		next: null,
+		...changes,
+	};
+}
+
 /** Draws a screen and reads it back as a document. */
 async function draw(
 	screen: Screen,
@@ -160,10 +181,143 @@ describe.each(Object.entries(LOOKS))("the %s look", (_name, look) => {
 		let document = await draw(screen, look());
 
 		expect(
-			document.querySelector(".wiki-menu, .wiki-siblings, .wiki-facts, .wiki-pager"),
+			document.querySelector(
+				".wiki-menu li:not(.wiki-browse), .wiki-siblings, .wiki-facts, .wiki-pager, .wiki-nav-boxes",
+			),
 		).toBeNull();
 		expect(document.querySelector(".wiki-content #text")).not.toBeNull();
 	});
+
+	test("finds other pages from every screen", async () => {
+		let lists = (["category", "index", "search", "links"] as const).map((name) => list(name));
+		for (let screen of [article(), article({}, { template: "home" }), missing(), ...lists]) {
+			let document = await draw(screen, look());
+			let form = document.querySelector(".wiki-bar form");
+
+			expect(form?.getAttribute("action")).toBe("/wiki/-/search");
+			expect(form?.getAttribute("method")).toBe("get");
+			expect(form?.querySelector("input")?.getAttribute("name")).toBe("q");
+			expect(document.querySelector('.wiki-menu a[href="/wiki/-/index"]')).not.toBeNull();
+			expect(document.querySelector('.wiki-menu a[href="/wiki/-/random"]')).not.toBeNull();
+			expect(document.querySelectorAll("h1")).toHaveLength(1);
+			expect(document.querySelectorAll('#wiki-reading-settings input[type="radio"]')).toHaveLength(
+				5,
+			);
+		}
+	});
+
+	test("ends an article with its boxes, categories, links, date and license", async () => {
+		let screen = article(
+			{ updatedAt: new Date("2026-12-24T10:00:00Z") },
+			{ license: { name: "CC BY 4.0", href: "https://example.com/by" } },
+		);
+		screen.article = { ...screen.article, navBoxes: <table id="boxes" /> };
+		let document = await draw(screen, look());
+		let footer = document.querySelector(".wiki-footer");
+
+		expect(document.querySelector(".wiki-nav-boxes #boxes")).not.toBeNull();
+		expect(footer?.querySelector('a[href="/wiki/-/category/Enemies"]')?.textContent).toBe(
+			"Enemies",
+		);
+		expect(footer?.querySelector('a[href="/wiki/-/links/skeleton"]')).not.toBeNull();
+		expect(footer?.querySelector("time")?.textContent).toContain("December 24, 2026");
+		expect(footer?.querySelector(".wiki-license")?.textContent).toBe(
+			"The text is available under CC BY 4.0.",
+		);
+		expect(footer?.querySelector('[rel="license"]')?.getAttribute("href")).toBe(
+			"https://example.com/by",
+		);
+	});
+});
+
+describe("the screens that list pages", () => {
+	test("group pages under their letters, with icons and what is untranslated", async () => {
+		let document = await draw(list("category", { language: "es", translate: wikiTranslate(es) }));
+
+		expect(
+			Array.from(document.querySelectorAll(".wiki-letter"), (each) => each.textContent),
+		).toEqual(["A", "B"]);
+		expect(document.querySelectorAll(".wiki-entry img")).toHaveLength(1);
+		expect(document.querySelector(".wiki-entry-title")?.getAttribute("lang")).toBe("en");
+		expect(document.querySelector(".wiki-entry-language")?.textContent).toContain("English");
+		expect(document.querySelector(".wiki-entry-language")?.textContent).toContain("español");
+		expect((await draw(list("category"))).querySelector(".wiki-entry-language")).toBeNull();
+	});
+
+	test("show the text of a category, and say when it has no pages", async () => {
+		let described = await draw(list("category", { article: article().article }));
+		expect(described.querySelector(".wiki-content #text")).not.toBeNull();
+
+		let empty = await draw(list("category", { groups: [] }));
+		expect(empty.querySelector(".wiki-empty")?.textContent).toContain("has no pages yet");
+		expect(empty.querySelector('.wiki-empty a[href="/wiki/-/index"]')).not.toBeNull();
+	});
+
+	test("count the pages of each category on the index, and link a long one by letter", async () => {
+		let categories = [{ label: "Enemies", href: "/wiki/-/category/Enemies", count: 33 }];
+		let short = await draw(list("index", { categories }));
+		expect(short.querySelector(".wiki-tally a")?.textContent).toBe("Enemies 33");
+		expect(short.querySelector(".wiki-letters")).toBeNull();
+		expect(short.querySelector(".wiki-menu [aria-current]")?.textContent).toBe("All pages");
+
+		let groups = Array.from("ABCDEF", (title) => ({
+			title,
+			entries: list("index").groups[0]!.entries,
+		}));
+		let long = await draw(list("index", { groups }));
+		let last = Array.from(long.querySelectorAll(".wiki-letters a")).at(-1);
+		expect(long.querySelector(last!.getAttribute("href")!)?.textContent).toBe("F");
+	});
+
+	test("keep what was searched as text, with an excerpt of each page", async () => {
+		let query = `"><script>alert(1)</script>`;
+		let [group] = list("search").groups;
+		let entries = [{ ...group!.entries[0]!, excerpt: "It guards the <caves>." }];
+		let found = await draw(list("search", { query, groups: [{ title: null, entries }] }));
+
+		expect(found.querySelector(".wiki-body input")?.getAttribute("value")).toBe(query);
+		expect(found.querySelector(".wiki-result p")?.textContent).toBe("It guards the <caves>.");
+		expect(found.querySelector("script")).toBeNull();
+
+		let nothing = await draw(list("search", { query, groups: [] }));
+		expect(nothing.querySelector(".wiki-empty p")?.textContent).toBe(`Nothing matches “${query}”.`);
+		let start = await draw(list("search", { query: "", groups: [] }));
+		expect(start.querySelector(".wiki-empty p")?.textContent).toBe(
+			"Write what you are looking for.",
+		);
+	});
+
+	test("lead back to the page others link to, and on to the rest of a list", async () => {
+		let subject = { label: "Skeleton", href: "/wiki/skeleton", current: false };
+		let document = await draw(list("links", { subject, next: "/wiki/-/links/skeleton?cursor=2" }));
+		expect(document.querySelector('.wiki-header a[href="/wiki/skeleton"]')).not.toBeNull();
+		expect(document.querySelector('[rel="next"]')?.getAttribute("href")).toContain("cursor=2");
+
+		let empty = await draw(list("links", { subject, groups: [] }));
+		expect(empty.querySelector(".wiki-empty")?.textContent).toContain(
+			"No page links to Skeleton yet.",
+		);
+	});
+
+	test("are drawn by the package for a theme without templates for them", async () => {
+		let old = defineTheme({ "layout.liquid": "<main><wiki-screen /></main>" });
+		for (let name of ["category", "index", "search", "links"] as const) {
+			expect((await draw(list(name), old())).querySelector("main h1")?.textContent).toBe("A list");
+		}
+
+		let own = old({}, { "index.liquid": "<b>{{ list.title }}</b>" });
+		expect((await draw(list("index"), own)).querySelector("h1")).toBeNull();
+	});
+});
+
+test("the license is linked where each language puts it", async () => {
+	let license = { name: "CC BY 4.0", href: "https://example.com/by" };
+	let page = { ...es.messages.page, license: "{$license} rige este texto" };
+	let translate = wikiTranslate({ code: "es", messages: { ...es.messages, page } });
+	let document = await draw(article({}, { license, translate }));
+
+	expect(document.querySelector(".wiki-license")?.textContent).toBe("CC BY 4.0 rige este texto");
+	expect(document.querySelector(".wiki-license a")?.textContent).toBe("CC BY 4.0");
 });
 
 test("the banner shows the facts and the picture large", async () => {
@@ -201,7 +355,7 @@ describe("the package's templates", () => {
 		screen.article = { ...screen.article, infobox: null, see: null, contents: [] };
 		let document = await draw(screen);
 
-		for (let part of ["infobox", "see", "contents", "contents-button", "language", "footer"]) {
+		for (let part of ["infobox", "see", "contents", "contents-button", "language", "nav-boxes"]) {
 			expect(document.querySelector(`.wiki-${part}`), part).toBeNull();
 		}
 	});

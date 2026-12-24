@@ -84,7 +84,7 @@ test("answers a page drawn with its theme, its menu and its neighbors", async ()
 
 	expect(response.status).toBe(200);
 	expect(documents[0]?.stylesheet).toContain("--wiki-accent: #e9b44c");
-	expect(texts(body, ".wiki-menu a")).toEqual(["Las cuevas"]);
+	expect(texts(body, ".wiki-menu li:not(.wiki-browse) a")).toEqual(["Las cuevas"]);
 	expect(texts(body, ".wiki-siblings li")).toEqual(["Lobo", "Skeleton"]);
 	expect(texts(body, ".wiki-siblings [aria-current]")).toEqual(["Lobo"]);
 	expect(texts(body, ".wiki-siblings-title")).toEqual(["Las cuevas"]);

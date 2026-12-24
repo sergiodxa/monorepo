@@ -14,7 +14,13 @@ import { unwrap } from "@sdxc/result";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 
-import type { ArticleScreen, NotFoundScreen, ContentsEntry, ThemeSettings } from "../contracts.js";
+import type {
+	ArticleScreen,
+	ContentsEntry,
+	ListScreen,
+	NotFoundScreen,
+	ThemeSettings,
+} from "../contracts.js";
 
 import { wikiTranslate } from "../localization/define.js";
 import { en } from "../localization/index.js";
@@ -172,6 +178,88 @@ function contrast(text: string, surface: string): number {
 	return (light + 0.05) / (dark + 0.05);
 }
 
+/** Every page of a wiki with long names and enough of them for several columns. */
+function index(): ListScreen {
+	let { page: _page, siblings: _siblings, linksHere: _linksHere, ...frame } = screen();
+	return {
+		...frame,
+		template: "index",
+		title: "All pages",
+		article: null,
+		query: null,
+		subject: null,
+		groups: Array.from("ABCDEFGH", (title) => ({
+			title,
+			entries: [1, 2, 3].map((number) => ({
+				label: `${title} ${number === 3 ? "guardian".repeat(8) : "guardian of the frozen underworld"}`,
+				href: "/x",
+				icon: null,
+				language: "en",
+				excerpt: null,
+			})),
+		})),
+		categories: ["Enemies", "Bone".repeat(20)].map((label) => ({ label, href: "/x", count: 3 })),
+		next: "/more",
+	};
+}
+
+/** Shows the index at a size. */
+async function showIndex(size: [number, number], look: ThemeFactory): Promise<void> {
+	await page.viewport(...size);
+	let theme = look();
+	style.textContent = stylesheet(theme);
+	let host = document.createElement("div");
+	document.body.append(host);
+	mounted = render(unwrap(renderScreen(index(), theme, {})), { container: host });
+}
+
+describe.each(Object.entries(LOOKS))("the list of pages in the %s look", (_, look) => {
+	test("uses one column on a phone and several on a desktop, with no sideways scroll", async () => {
+		let columns = () =>
+			new Set(
+				Array.from(document.querySelectorAll(".wiki-letter"), (each) =>
+					Math.round(each.getBoundingClientRect().left),
+				),
+			).size;
+
+		await showIndex(PHONE, look);
+		expect(columns()).toBe(1);
+		expect(document.documentElement.scrollWidth).toBe(PHONE[0]);
+		for (let target of document.querySelectorAll(
+			".wiki-entry, .wiki-tally a, .wiki-letters a, .wiki-more, .wiki-find-button, .wiki-body button",
+		)) {
+			expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		}
+		mounted?.cleanup();
+		document.body.replaceChildren();
+
+		await showIndex(DESKTOP, look);
+		expect(columns()).toBeGreaterThan(1);
+		expect(document.documentElement.scrollWidth).toBe(DESKTOP[0]);
+	});
+
+	test("keeps the search behind one button on a phone and in the bar on a desktop", async () => {
+		await showIndex(PHONE, look);
+		let field = find(".wiki-find input");
+		expect(field.checkVisibility()).toBe(false);
+
+		await userEvent.click(find(".wiki-find-button"));
+		expect(field.checkVisibility()).toBe(true);
+		expect(find('.wiki-find a[href="/-/index"]').checkVisibility()).toBe(true);
+		let panel = box(".wiki-find");
+		expect(panel.left).toBeGreaterThanOrEqual(0);
+		expect(panel.right).toBeLessThanOrEqual(PHONE[0]);
+
+		await userEvent.keyboard("{Escape}");
+		expect(field.checkVisibility()).toBe(false);
+
+		await page.viewport(...DESKTOP);
+		expect(field.checkVisibility()).toBe(true);
+		expect(find(".wiki-find-button").checkVisibility()).toBe(false);
+		expect(find(".wiki-menu .wiki-browse").checkVisibility()).toBe(true);
+	});
+});
+
 describe("an address with no page", () => {
 	test.each(Object.entries(LOOKS))(
 		"leaves room over its button in the %s look",
@@ -287,8 +375,9 @@ describe.each(Object.entries(LOOKS))("the %s look", (name, look) => {
 		await show(PHONE, {}, look);
 
 		for (let target of document.querySelectorAll(
-			".wiki-menu a, .wiki-siblings li a, .wiki-language",
+			".wiki-menu li:not(.wiki-browse) a, .wiki-siblings li a, .wiki-bar button",
 		)) {
+			if (!target.checkVisibility()) continue;
 			expect(target.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		}
 	});

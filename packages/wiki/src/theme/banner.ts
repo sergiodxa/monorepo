@@ -7,10 +7,13 @@
  */
 
 import {
+	END,
+	FIND,
 	GROUP,
 	INFOBOX,
 	MENU,
 	NAME,
+	NAV_BOXES,
 	NOTICES,
 	NOT_FOUND,
 	SIBLINGS,
@@ -25,8 +28,9 @@ import { defineTheme } from "./theme.js";
 const LAYOUT = `<div class="wiki wiki-banner">
 	<header class="wiki-bar">
 		${NAME}
-		${MENU}
+		${FIND}
 		${TOOLS}
+		${MENU}
 	</header>
 	<main class="wiki-main"><wiki-screen /></main>
 </div>
@@ -34,6 +38,12 @@ const LAYOUT = `<div class="wiki wiki-banner">
 
 /** The main picture, which repeats what the infobox describes. */
 const PICTURE = `{% if page.image %}<img class="wiki-picture" src="{{ page.image.src }}" alt="">{% endif %}`;
+
+/** What follows the text, as wide as the text and the column beside it. */
+const AFTER = `<div class="wiki-after">
+			${NAV_BOXES}
+			${END}
+		</div>`;
 
 /** The page a wiki opens with. */
 const HOME = `<article class="wiki-article wiki-home">
@@ -47,6 +57,7 @@ const HOME = `<article class="wiki-article wiki-home">
 			${TEXT}
 		</div>
 		${INFOBOX}
+		${AFTER}
 	</div>
 </article>
 `;
@@ -79,6 +90,7 @@ const ARTICLE = `<article class="wiki-article">
 				${SIBLINGS}
 			</div>
 		{% endif %}
+		${AFTER}
 	</div>
 </article>
 `;
@@ -87,7 +99,7 @@ const ARTICLE = `<article class="wiki-article">
 const STYLESHEET = `@layer wiki {
 	.wiki-banner { --wiki-radius: 0; }
 
-	.wiki-banner :is(.wiki-bar, .wiki-header, .wiki-facts, .wiki-body) { padding-inline: max(var(--wiki-gutter), (100% - 76rem) / 2); }
+	.wiki-banner :is(.wiki-bar, .wiki-header, .wiki-facts, .wiki-body) { padding-inline: max(var(--wiki-gutter), (100% - var(--wiki-page-width)) / 2); }
 
 	.wiki-banner :is(.wiki-bar, .wiki-header) {
 		--wiki-focus: var(--wiki-on-fill);
@@ -101,23 +113,31 @@ const STYLESHEET = `@layer wiki {
 		--ui-neutral-bg-tint: #00000014;
 		--ui-neutral-bg-tint-hover: #00000014;
 		--ui-neutral-bg-tint-pressed: #00000024;
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 0 1.75rem;
+		gap: 0 1rem;
 		padding-block: 0.625rem;
 		font-size: 0.9375rem;
 		font-weight: 600;
 	}
 
-	.wiki-banner .wiki-menu { order: 1; flex: 1 0 100%; min-inline-size: 0; }
+	.wiki-banner .wiki-menu { grid-column: 1 / -1; min-inline-size: 0; }
 	.wiki-banner .wiki-menu ul { display: flex; gap: 1.5rem; overflow-x: auto; white-space: nowrap; }
-	.wiki-banner .wiki-tools { margin-inline: auto -0.625rem; }
+	.wiki-banner .wiki-tools { margin-inline: 0 -0.625rem; }
 
 	.wiki-banner .wiki-header { display: grid; align-items: end; gap: 1rem; padding-block-start: 1.25rem; }
 	.wiki-banner .wiki-header > div { align-self: center; padding-block-end: 1.25rem; }
 	.wiki-banner .wiki-title { font-size: clamp(3rem, 1.5rem + 7vw, 6.5rem); font-weight: 800; letter-spacing: -0.04em; line-height: 0.98; }
-	.wiki-banner .wiki-missing .wiki-header { padding-block-end: 1.75rem; }
+	.wiki-banner :is(.wiki-missing, .wiki-listing) .wiki-header { padding-block-end: 1.75rem; }
+	.wiki-banner .wiki-listing { max-inline-size: none; padding: 0; }
+	.wiki-banner .wiki-listing .wiki-header { display: block; }
+	.wiki-banner .wiki-listing .wiki-group { margin: 0; font-size: 1.0625rem; }
+	.wiki-banner .wiki-listing .wiki-title { font-size: clamp(2.25rem, 1.5rem + 3vw, 4rem); line-height: 1.02; }
+	.wiki-banner .wiki-listing .wiki-body { display: block; padding-block-start: 2.5rem; }
+	.wiki-banner .wiki-list-title { font-size: 1.75rem; letter-spacing: -0.02em; }
+	.wiki-banner .wiki-entry-icon { background: var(--wiki-fill); color: var(--wiki-on-fill); }
+	.wiki-banner .wiki-entry-icon:empty::before { background: currentColor; }
 	.wiki-banner .wiki-missing .wiki-title { font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem); }
 	.wiki-banner .wiki-group { margin-block-start: 0.75rem; font-size: 1.25rem; font-weight: 500; }
 	.wiki-banner .wiki-picture { display: block; inline-size: var(--wiki-image-size); block-size: 13rem; max-inline-size: 100%; object-fit: contain; object-position: bottom; image-rendering: var(--wiki-image-rendering); }
@@ -133,6 +153,8 @@ const STYLESHEET = `@layer wiki {
 	.wiki-banner .wiki-home .wiki-content > p { max-inline-size: var(--wiki-measure); }
 	.wiki-banner .wiki-content > h2 { font-size: 1.75rem; letter-spacing: -0.02em; }
 
+	.wiki-banner .wiki-after { grid-column: 1 / -1; min-inline-size: 0; }
+	.wiki-banner .wiki-after > :first-child { margin-block-start: 0; }
 	.wiki-banner .wiki-aside { display: grid; gap: 2rem; min-inline-size: 0; }
 	.wiki-banner .wiki-siblings-title { margin: 0 0 0.5rem; font-weight: 700; }
 	.wiki-banner .wiki-siblings ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 0.5rem 1rem; }
@@ -144,9 +166,13 @@ const STYLESHEET = `@layer wiki {
 		.wiki-banner .wiki-picture { justify-self: center; block-size: 18rem; }
 	}
 
+	.wiki-banner .wiki-settings-width { display: none; }
+	@media (min-width: 76rem) { .wiki-banner .wiki-settings-width { display: block; } }
+
 	@media (min-width: 60rem) {
 		.wiki-banner { --wiki-gutter: 3rem; }
-		.wiki-banner .wiki-menu { order: 0; flex: 1 1 0; }
+		.wiki-banner .wiki-bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.75rem; }
+		.wiki-banner .wiki-bar .wiki-search { --wiki-focus: var(--wiki-on-fill); justify-self: end; inline-size: min(22rem, 100%); }
 		.wiki-banner .wiki-body:has(> :is(.wiki-aside, .wiki-infobox)) { grid-template-columns: minmax(0, 1fr) 20rem; }
 		.wiki-banner .wiki-siblings ul { grid-template-columns: minmax(0, 1fr); }
 	}

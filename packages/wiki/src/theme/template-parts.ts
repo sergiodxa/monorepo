@@ -16,20 +16,48 @@ export const NAME = `<a class="wiki-name" href="{{ wiki.home }}">
 			{%- endif -%}
 		</a>`;
 
-/** The main menu, for a wiki that has one. */
-export const MENU = `{% if wiki.menu.size > 0 %}
-			<nav class="wiki-menu" aria-label="{{ "page.menu" | t }}">
+/**
+ * @param query - What the field starts with, in Liquid
+ * @returns The search, which is a plain form, so it works before and without any script
+ */
+export function searchForm(query = ""): string {
+	return `<form class="wiki-search" role="search" action="{{ wiki.search }}" method="get">
+			<input type="search" name="q" value="${query}" enterkeyhint="search" autocomplete="off"
+				aria-label="{{ "search.label" | t }}" placeholder="{{ "search.label" | t }}">
+			<button type="submit"><span class="wiki-hidden">{{ "search.submit" | t }}</span></button>
+		</form>`;
+}
+
+/** The links to every page and to any page. */
+const BROWSE = `<li class="wiki-browse"><a href="{{ wiki.index }}"{% if screen == "index" %} aria-current="page"{% endif %}>{{ "list.index" | t }}</a></li>
+					<li class="wiki-browse"><a rel="nofollow" href="{{ wiki.random }}">{{ "list.random" | t }}</a></li>`;
+
+/**
+ * The ways to a page nobody linked to. On a phone they wait behind one button of the tools; with room,
+ * the search stands in the bar and the menu has the other two.
+ */
+export const FIND = `<div class="wiki-find" id="wiki-find" popover="auto">
+			${searchForm()}
+			<ul>
+					${BROWSE}
+			</ul>
+		</div>`;
+
+/** The main menu. */
+export const MENU = `<nav class="wiki-menu" aria-label="{{ "page.menu" | t }}">
 				<ul>
 					{% for link in wiki.menu %}
 						<li><a href="{{ link.href }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.label }}</a></li>
 					{% endfor %}
+					${BROWSE}
 				</ul>
-			</nav>
-		{% endif %}`;
+			</nav>`;
 
-/** What a reader sets: spoilers, and the language where there is another to choose. */
+/** What a reader sets: spoilers, how to read, and the language where there is another to choose. */
 export const TOOLS = `<div class="wiki-tools">
+			<button type="button" class="wiki-find-button" popovertarget="wiki-find"><span>{{ "search.submit" | t }}</span></button>
 			<wiki-spoilers />
+			<wiki-reading />
 			{% if languages.size > 1 %}
 				<button type="button" class="wiki-language" popovertarget="wiki-languages">
 					<span>{{ "page.languages" | t }}: {% for link in languages %}{% if link.current %}{{ link.label }}{% endif %}{% endfor %}</span>
@@ -63,11 +91,36 @@ export const NOTICES = `{% if page.untranslated %}
 			<div class="wiki-see" lang="{{ page.language }}"><wiki-see /></div>
 		{% endif %}`;
 
-/** The text, and the day it last changed. */
-export const TEXT = `<div class="wiki-content" lang="{{ page.language }}"><wiki-content /></div>
-		{% if page.updated %}
+/** The text. */
+export const TEXT = `<div class="wiki-content" lang="{{ page.language }}"><wiki-content /></div>`;
+
+/** The license, with its name linked wherever the message of each language puts it. */
+export const LICENSE = `{%- assign license = "page.license" | t: license: "%%" | split: "%%" -%}
+				<p class="wiki-license">{{ license[0] }}<a rel="license" href="{{ wiki.license.href }}">{{ wiki.license.name }}</a>{{ license[1] }}</p>`;
+
+/** The boxes of related pages. */
+export const NAV_BOXES = `{% if page.nav_boxes %}<div class="wiki-nav-boxes"><wiki-nav-boxes /></div>{% endif %}`;
+
+/** What a page ends with: where else to go from it, then its date and its license. */
+export const END = `{% if screen == "article" or page.categories.size > 0 or page.updated or wiki.license %}
 			<footer class="wiki-footer">
-				<time datetime="{{ page.updated_at }}">{{ "page.updated" | t: date: page.updated }}</time>
+				{% if page.categories.size > 0 %}
+					<nav class="wiki-categories" aria-label="{{ "page.categories" | t }}">
+						<p>{{ "page.categories" | t }}</p>
+						<ul>
+							{% for link in page.categories %}
+								<li><a href="{{ link.href }}">{{ link.label }}</a></li>
+							{% endfor %}
+						</ul>
+					</nav>
+				{% endif %}
+				<div class="wiki-about">
+					{% if screen == "article" %}<a href="{{ page.links_here }}">{{ "page.linksHere" | t }}</a>{% endif %}
+					{% if page.updated %}
+						<time datetime="{{ page.updated_at }}">{{ "page.updated" | t: date: page.updated }}</time>
+					{% endif %}
+				</div>
+				{% if wiki.license %}${LICENSE}{% endif %}
 			</footer>
 		{% endif %}`;
 

@@ -22,6 +22,7 @@ import { WikiThemeError } from "../errors.js";
 
 import type { TemplateElement, TemplateVariables } from "./template-data.js";
 
+import { LIST_TEMPLATES } from "./list-templates.js";
 import { templateElements, templateFilters, templateVariables } from "./template-data.js";
 
 /** The template around every screen. */
@@ -34,6 +35,7 @@ const PAGE_ELEMENTS: TemplateElement[] = [
 	"wiki-see",
 	"wiki-nav-boxes",
 	"wiki-spoilers",
+	"wiki-reading",
 ];
 
 /** The elements the layout may place. */
@@ -150,10 +152,12 @@ function candidates(screen: Screen): string[] {
 	return [`article.${screen.page.template}.liquid`, file];
 }
 
-/** Finds the first of the files the theme has. */
+/** Finds the first of the files the theme has, or the package's for a list the theme leaves to it. */
 function find(theme: Theme, files: string[]): { file: string; parsed: Parsed } {
-	for (let file of files) {
-		if (Object.hasOwn(theme.templates, file)) return { file, parsed: load(theme.templates, file) };
+	for (let templates of [theme.templates, LIST_TEMPLATES]) {
+		for (let file of files) {
+			if (Object.hasOwn(templates, file)) return { file, parsed: load(templates, file) };
+		}
 	}
 	let file = files.at(-1)!;
 	return { file, parsed: failure(new WikiThemeError(`${file}: The theme has no such template`)) };

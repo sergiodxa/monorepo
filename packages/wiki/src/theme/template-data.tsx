@@ -27,6 +27,7 @@ import { safeURL } from "../article/urls.js";
 import { ENGLISH } from "../localization/messages.js";
 
 import { safeColor } from "./color.js";
+import { ReadingSettings } from "./reading-settings.js";
 
 /** The wiki itself. */
 export interface TemplateWiki {
@@ -227,6 +228,8 @@ export type TemplateElement =
 	| "wiki-nav-boxes"
 	/** The button that shows or hides every spoiler, visible once the document runs `WikiScript`. */
 	| "wiki-spoilers"
+	/** The button that opens the colors and the width, visible once the document runs `WikiScript`. */
+	| "wiki-reading"
 	/** The screen's own template, which only `layout.liquid` places. */
 	| "wiki-screen";
 
@@ -414,6 +417,7 @@ export function templateElements(
 		"wiki-see": place(article?.see ?? null),
 		"wiki-nav-boxes": place(article?.navBoxes ?? null),
 		"wiki-spoilers": place(<SpoilerToggle translate={screen.translate} class="wiki-spoilers" />),
+		"wiki-reading": place(<ReadingSettings translate={screen.translate} />),
 		"wiki-screen": place(content),
 	};
 }

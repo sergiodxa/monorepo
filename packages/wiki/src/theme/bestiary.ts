@@ -7,10 +7,13 @@
  */
 
 import {
+	END,
+	FIND,
 	GROUP,
 	INFOBOX,
 	MENU,
 	NAME,
+	NAV_BOXES,
 	NOTICES,
 	NOT_FOUND,
 	SIBLINGS,
@@ -25,6 +28,7 @@ import { defineTheme } from "./theme.js";
 const LAYOUT = `<div class="wiki wiki-bestiary">
 	<header class="wiki-bar">
 		${NAME}
+		${FIND}
 		${SIBLINGS}
 		${MENU}
 		${TOOLS}
@@ -39,6 +43,8 @@ const HOME = `<article class="wiki-article wiki-home">
 	<div class="wiki-text">
 		${NOTICES}
 		${TEXT}
+		${NAV_BOXES}
+		${END}
 	</div>
 	${INFOBOX}
 </article>
@@ -54,6 +60,8 @@ const ARTICLE = `<article class="wiki-article">
 	<div class="wiki-text">
 		${NOTICES}
 		${TEXT}
+		${NAV_BOXES}
+		${END}
 	</div>
 	${contentsFrom(4)}
 </article>
@@ -74,6 +82,12 @@ const STYLESHEET = `@layer wiki {
 	.wiki-bestiary .wiki-siblings li a { padding-inline: 0.625rem; border-radius: var(--wiki-radius); }
 
 	.wiki-bestiary :is(.wiki-text, .wiki-missing) { padding: 1.5rem var(--wiki-gutter) 5rem; }
+	.wiki-bestiary .wiki-listing { max-inline-size: none; margin-inline: 0; padding: 1.25rem var(--wiki-gutter) 5rem; }
+	.wiki-bestiary .wiki-listing .wiki-header { margin-block-end: 1.5rem; }
+	.wiki-bestiary .wiki-listing .wiki-body { max-inline-size: 68rem; }
+	:root[data-wiki-width="wide"] .wiki-bestiary .wiki-listing .wiki-body { max-inline-size: var(--wiki-page-width); }
+	.wiki-bestiary .wiki-entry-icon { background: color-mix(in oklab, var(--wiki-accent), var(--wiki-stage) 72%); }
+	.wiki-bestiary .wiki-text > .wiki-nav-boxes { max-inline-size: 68rem; }
 	.wiki-bestiary .wiki-text > * { max-inline-size: var(--wiki-measure); }
 	.wiki-bestiary .wiki-home .wiki-text > * { max-inline-size: 68rem; }
 	.wiki-bestiary .wiki-home .wiki-content > p { max-inline-size: var(--wiki-measure); }
@@ -94,12 +108,18 @@ const STYLESHEET = `@layer wiki {
 	.wiki-bestiary .wiki-content a[data-wiki-card] { background: color-mix(in oklab, var(--wiki-card, var(--wiki-accent)), var(--wiki-stage) 68%); color: var(--wiki-ink); }
 
 	@media (max-width: 59.99rem) {
-		.wiki-bestiary .wiki-bar { grid-template-columns: auto minmax(0, 1fr); column-gap: 0.5rem; }
-		.wiki-bestiary .wiki-tools { grid-area: 1 / 2; justify-content: end; margin-inline-start: 0; }
+		.wiki-bestiary .wiki-bar { grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.5rem; }
+		.wiki-bestiary .wiki-tools { grid-area: 1 / 2; justify-content: end; margin-inline: 0 -0.625rem; }
 		.wiki-bestiary .wiki-bar > nav { grid-column: 1 / -1; min-inline-size: 0; }
 		.wiki-bestiary .wiki-bar > nav ul { display: flex; gap: 0 1.25rem; overflow-x: auto; white-space: nowrap; }
 		.wiki-bestiary .wiki-bar > .wiki-siblings ul { gap: 0 0.25rem; }
 		.wiki-bestiary .wiki-siblings-title { display: none; }
+	}
+
+	.wiki-bestiary .wiki-settings-width { display: none; }
+	@media (min-width: 72rem) {
+		.wiki-bestiary .wiki-settings-width { display: block; }
+		:root[data-wiki-width="wide"] .wiki-bestiary .wiki-article:has(> .wiki-infobox) { grid-template-columns: 21rem minmax(0, 1fr); }
 	}
 
 	@media (min-width: 60rem) {
@@ -110,16 +130,18 @@ const STYLESHEET = `@layer wiki {
 		.wiki-bestiary .wiki-tools > button > span { inset: auto auto calc(100% + 0.25rem) 0; }
 		.wiki-bestiary :is(.wiki-name, .wiki-siblings-title, .wiki-menu a) { padding-inline: 0.625rem; }
 		.wiki-bestiary .wiki-name:has(.wiki-logo) { margin-block-end: 0.75rem; }
+		.wiki-bestiary .wiki-bar .wiki-search { margin: 0.5rem 0.625rem 0.25rem; }
 		.wiki-bestiary .wiki-siblings { margin-block-start: 0.75rem; }
 		.wiki-bestiary .wiki-siblings li a { min-block-size: 2.5rem; }
 		.wiki-bestiary .wiki-menu { margin-block-start: 1rem; padding-block-start: 0.75rem; border-block-start: 1px solid var(--wiki-line); }
 		.wiki-bestiary .wiki-menu a { min-block-size: 2.25rem; }
+		.wiki-bestiary .wiki-menu li:not(.wiki-browse) + .wiki-browse { margin-block-start: 0.75rem; }
 		.wiki-bestiary .wiki-main { display: grid; }
 		.wiki-bestiary .wiki-article:has(> .wiki-infobox) { display: grid; grid-template: auto 1fr / minmax(19rem, 2fr) minmax(0, 3fr); }
 		.wiki-bestiary .wiki-article > .wiki-infobox { grid-area: 1 / 1 / 3; }
 		.wiki-bestiary .wiki-article:has(> .wiki-infobox) > :is(.wiki-header, .wiki-text) { grid-column: 2; }
 		.wiki-bestiary .wiki-article > .wiki-header { padding: 2rem 2.5rem 1rem; }
-		.wiki-bestiary .wiki-missing { padding: 2rem 2.5rem 5rem; }
+		.wiki-bestiary :is(.wiki-missing, .wiki-listing) { padding: 2rem 2.5rem 5rem; }
 		.wiki-bestiary .wiki-article > .wiki-text { padding: 0 2.5rem 5rem; }
 	}
 }`;

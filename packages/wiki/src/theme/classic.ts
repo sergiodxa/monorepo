@@ -7,10 +7,13 @@
  */
 
 import {
+	END,
+	FIND,
 	GROUP,
 	INFOBOX,
 	MENU,
 	NAME,
+	NAV_BOXES,
 	NOTICES,
 	NOT_FOUND,
 	PAGER,
@@ -26,8 +29,9 @@ import { defineTheme } from "./theme.js";
 const LAYOUT = `<div class="wiki wiki-classic">
 	<header class="wiki-bar">
 		${NAME}
-		${MENU}
+		${FIND}
 		${TOOLS}
+		${MENU}
 	</header>
 	<main class="wiki-main"><wiki-screen /></main>
 </div>
@@ -41,6 +45,8 @@ const HOME = `<article class="wiki-article wiki-home">
 			${NOTICES}
 			${INFOBOX}
 			<div class="wiki-text">${TEXT}</div>
+			${NAV_BOXES}
+			${END}
 		</div>
 	</div>
 </article>
@@ -60,6 +66,8 @@ const ARTICLE = `<article class="wiki-article">
 			${INFOBOX}
 			<div class="wiki-text">${TEXT}</div>
 			${SIBLINGS}
+			${NAV_BOXES}
+			${END}
 		</div>
 	</div>
 </article>
@@ -72,12 +80,12 @@ const STYLESHEET = `@layer wiki {
 	.wiki-classic {
 		--wiki-chrome: light-dark(#23262d, #0b0c0f);
 		--wiki-on-chrome: #d3d7df;
-		--wiki-measure: none;
+		--wiki-page-width: 80rem;
 		padding-inline: var(--wiki-gutter);
 		background: var(--wiki-chrome);
 	}
 
-	.wiki-classic :is(.wiki-bar, .wiki-article, .wiki-missing) { max-inline-size: 80rem; margin-inline: auto; }
+	.wiki-classic :is(.wiki-bar, .wiki-article, .wiki-missing, .wiki-listing) { max-inline-size: var(--wiki-page-width); margin-inline: auto; }
 
 	.wiki-classic .wiki-bar {
 		--wiki-focus: #fff;
@@ -86,22 +94,22 @@ const STYLESHEET = `@layer wiki {
 		--ui-neutral-bg-tint: #ffffff1f;
 		--ui-neutral-bg-tint-hover: #ffffff1f;
 		--ui-neutral-bg-tint-pressed: #ffffff33;
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 0 1.5rem;
+		gap: 0 1rem;
 		padding-block: 0.375rem;
 		color: var(--wiki-on-chrome);
 		font-size: 0.9375rem;
 	}
 
 	.wiki-classic .wiki-name { color: #fff; }
-	.wiki-classic .wiki-menu { order: 1; flex: 1 0 100%; min-inline-size: 0; }
+	.wiki-classic .wiki-menu { grid-column: 1 / -1; min-inline-size: 0; }
 	.wiki-classic .wiki-menu ul { display: flex; gap: 1.25rem; overflow-x: auto; white-space: nowrap; }
 	.wiki-classic .wiki-menu [aria-current] { color: #fff; }
-	.wiki-classic .wiki-tools { margin-inline: auto -0.625rem; }
+	.wiki-classic .wiki-tools { margin-inline: 0 -0.625rem; }
 
-	.wiki-classic :is(.wiki-sheet, .wiki-missing) { margin-inline: calc(var(--wiki-gutter) * -1); background: var(--wiki-page); }
+	.wiki-classic :is(.wiki-sheet, .wiki-missing, .wiki-listing) { margin-inline: calc(var(--wiki-gutter) * -1); background: var(--wiki-page); }
 
 	.wiki-classic .wiki-header {
 		display: flex;
@@ -115,6 +123,10 @@ const STYLESHEET = `@layer wiki {
 		--wiki-focus: var(--wiki-on-fill);
 	}
 
+	.wiki-classic .wiki-listing { padding: 0; }
+	.wiki-classic .wiki-listing .wiki-header { display: block; }
+	.wiki-classic :is(.wiki-missing, .wiki-listing) { min-block-size: calc(100dvh - 6.25rem); }
+	.wiki-classic .wiki-listing .wiki-body { padding-block: 1.5rem 3rem; }
 	.wiki-classic .wiki-home .wiki-header { padding-block: 2.25rem 1.5rem; }
 	.wiki-classic .wiki-home .wiki-title { font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.25rem); }
 	.wiki-classic .wiki-group { font-size: 0.9375rem; }
@@ -145,10 +157,15 @@ const STYLESHEET = `@layer wiki {
 
 	@media (min-width: 60rem) {
 		.wiki-classic { --wiki-gutter: 1.75rem; }
-		.wiki-classic .wiki-menu { order: 0; flex: 1 1 0; }
-		.wiki-classic :is(.wiki-sheet, .wiki-missing) { margin-inline: 0; border-radius: 0.375rem 0.375rem 0 0; overflow: clip; }
-		.wiki-classic .wiki-sheet { min-block-size: calc(100dvh - 3.5rem); }
+		.wiki-classic .wiki-bar { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 1.5rem; padding-block: 0.625rem 0.25rem; }
+		.wiki-classic .wiki-bar .wiki-search { --wiki-focus: #fff; justify-self: end; inline-size: min(22rem, 100%); }
+		.wiki-classic :is(.wiki-sheet, .wiki-missing, .wiki-listing) { margin-inline: 0; border-radius: 0.375rem 0.375rem 0 0; overflow: clip; }
+		.wiki-classic :is(.wiki-sheet, .wiki-missing, .wiki-listing) { min-block-size: calc(100dvh - 7rem); }
+		.wiki-classic :is(.wiki-missing, .wiki-listing) { margin-inline: auto; }
 	}
+
+	.wiki-classic .wiki-settings-width { display: none; }
+	@media (min-width: 83rem) { .wiki-classic .wiki-settings-width { display: block; } }
 
 	@media (min-width: 75rem) {
 		.wiki-classic .wiki-article:has(> .wiki-contents) { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: 1.75rem; }

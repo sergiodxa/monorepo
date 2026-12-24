@@ -11,12 +11,13 @@ import type { Handle } from "@remix-run/component";
 import { unsafeHTML } from "@remix-run/component";
 
 import { SPOILER_SOURCE } from "../article/spoiler-setting.js";
+import { READING_SOURCE } from "../theme/reading-settings.js";
 
 /**
  * The parts of the script. Each is text rather than a function turned into text, so what a bundler does to
  * these modules never reaches the page and the hash stays the same for a CSP that lists it.
  */
-const SOURCE = [SPOILER_SOURCE].join("\n");
+const SOURCE = [SPOILER_SOURCE, READING_SOURCE].join("\n");
 
 /**
  * What a Content Security Policy lists to allow the script without a nonce. A page a browser
@@ -24,7 +25,7 @@ const SOURCE = [SPOILER_SOURCE].join("\n");
  *
  * @example { scriptSrc: ["self", WIKI_SCRIPT_HASH] }
  */
-export const WIKI_SCRIPT_HASH = "sha256-834QFNBvvS57L3oCopyF0/AG5wMOM5qhrx5lvfDpsGo=";
+export const WIKI_SCRIPT_HASH = "sha256-IYNkugC/UtHa+H7mU4DqIEsTUnubKhhFRAWyhJBZMk8=";
 
 /** Types of {@link WikiScript}. */
 export namespace WikiScript {
