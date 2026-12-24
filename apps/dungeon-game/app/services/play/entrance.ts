@@ -39,9 +39,10 @@ export class Entrance {
 		this.#play.screens.show(TITLE_ID);
 	}
 
-	/** Leaves the title for the game. */
+	/** Leaves the title for the game, which makes this build the one played last. */
 	enter(): void {
-		let { notices, screens, settings, sounds } = this.#play;
+		let { notices, screens, settings, sounds, version } = this.#play;
+		version.play();
 		screens.close(TITLE_ID);
 		if (sounds.blocked && !settings.isSilenced) notices.say(() => this.#play.silentText);
 	}

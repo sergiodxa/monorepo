@@ -32,6 +32,8 @@ export default {
 		new: "New game",
 		options: "Options",
 		silent: "Press a key or click to turn the sound on",
+		updated: "The game was updated since you last played",
+		version: "Version {$name}",
 		silentTouch: "Tap the screen to turn the sound on",
 		erase: "Start a new game?",
 		eraseNote:

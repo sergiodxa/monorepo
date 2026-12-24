@@ -189,7 +189,7 @@ namespace Quiet {
 	}
 }
 
-/** The line that says how to turn the sound on, beside the menu so it never moves it. */
+/** The lines about an update or the sound being off, beside the menu so they never move it. */
 function Quiet(handle: Handle<Quiet.Props>) {
 	return () => (
 		<p
@@ -229,6 +229,10 @@ namespace TitleScreen {
 		eraseId: string;
 		/** How to turn the sound on while the browser keeps it off, or null once it is on. */
 		silent: string | null;
+		/** The name of the build, or null when there is none to show. */
+		version: string | null;
+		/** Whether the game changed since the player last played. */
+		isUpdated: boolean;
 		/** Whether a finger plays, which needs a taller menu in a place of its own. */
 		isTouch: boolean;
 		/** Whether the player has the volume at zero. */
@@ -322,7 +326,14 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 	return () => {
 		if (figure !== handle.props.figure) handle.queueTask(refresh);
 		figure = handle.props.figure;
-		let { eraseId, hasSave, id, isTouch, muted, optionsId, silent, t } = handle.props;
+		let { eraseId, hasSave, id, isTouch, isUpdated, muted, optionsId, silent, t, version } =
+			handle.props;
+		let news = [isUpdated ? t("title.updated") : null, silent].filter((line) => line !== null);
+		let lines = news.map((line) => (
+			<span key={line} mix={css({ display: "block" })}>
+				{line}
+			</span>
+		));
 		let choices = (
 			<Menu>
 				{hasSave ? (
@@ -405,7 +416,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 							})}
 						>
 							<Frame>{choices}</Frame>
-							<Quiet>{silent}</Quiet>
+							<Quiet>{lines}</Quiet>
 						</div>
 					)}
 				</div>
@@ -425,9 +436,22 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						})}
 					>
 						<Frame>{choices}</Frame>
-						<Quiet isAbove>{silent}</Quiet>
+						<Quiet isAbove>{lines}</Quiet>
 					</div>
 				) : null}
+				{version === null ? null : (
+					<p
+						mix={css({
+							position: "absolute",
+							insetInlineEnd: `calc(${SAFE.right} + ${px(4)})`,
+							insetBlockEnd: `calc(${SAFE.bottom} + ${px(2)})`,
+							margin: "0",
+							color: INK.quiet,
+						})}
+					>
+						{t("title.version", { name: version })}
+					</p>
+				)}
 			</dialog>
 		);
 	};

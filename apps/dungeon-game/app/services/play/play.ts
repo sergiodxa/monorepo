@@ -55,6 +55,7 @@ import { SoundPlayer } from "./sound-player";
 import { Soundscape } from "./soundscape";
 import { Stage, TOUCH_ONLY } from "./stage";
 import { Stash } from "./stash";
+import { Version } from "./version";
 
 /** The longest a frame can count for, so a page left in the background does not jump ahead. */
 const LONGEST_FRAME = 0.1;
@@ -83,6 +84,7 @@ export class Play {
 	readonly rumble = new Rumble();
 	readonly dresser = new Dresser();
 	readonly settings = new Settings(this.sounds, this.music);
+	readonly version = new Version();
 	readonly playthrough: Playthrough;
 	readonly screens: Screens;
 	readonly notices = new Notices(this);
@@ -178,6 +180,7 @@ export class Play {
 		holdStill(signal);
 		listen(this, signal);
 		await this.settings.read();
+		this.version.read();
 		if (matchMedia(TOUCH_ONLY).matches) this.useDevice("touch");
 		await loadFont();
 		this.hasFont = true;

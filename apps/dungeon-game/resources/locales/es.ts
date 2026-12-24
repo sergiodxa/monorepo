@@ -31,6 +31,8 @@ export default {
 		new: "Nueva partida",
 		options: "Opciones",
 		silent: "Tocá una tecla o hacé clic para activar el sonido",
+		updated: "El juego se actualizó desde tu última partida",
+		version: "Versión {$name}",
 		silentTouch: "Tocá la pantalla para activar el sonido",
 		erase: "¿Empezar una partida nueva?",
 		eraseNote:

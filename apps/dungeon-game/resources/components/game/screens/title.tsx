@@ -32,7 +32,7 @@ function newsOf({ desk, overlay, silentText, t }: Play): string | null {
 export function TitleView(handle: Handle<ScreenProps>) {
 	return () => {
 		let { id, play } = handle.props;
-		let { overlay, playthrough, settings, t } = play;
+		let { overlay, playthrough, settings, t, version } = play;
 		let { device } = overlay.shown;
 		return (
 			<>
@@ -44,6 +44,8 @@ export function TitleView(handle: Handle<ScreenProps>) {
 					optionsId={OPTIONS_ID}
 					eraseId={ERASE_ID}
 					silent={newsOf(play)}
+					version={version.name}
+					isUpdated={version.isNews(playthrough.hasSave)}
 					isTouch={device === "touch"}
 					muted={settings.isSilenced}
 				/>

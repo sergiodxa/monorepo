@@ -88,6 +88,7 @@ enabled.
 - **Made from code**: every drawing with `@sdxc/raster`, and every sound and song with `@sdxc/synth`
 - **Languages**: English and Spanish, following the browser until the player chooses
 - **Save**: kept in the browser, whenever the character is home or reaches the town
+- **Versions**: the title shows the build, and says when the game changed since the player last played
 - **Wiki**: a page for every enemy, weapon, spell, god and place, and for each part of the game a player looks up, in both languages, with the numbers the engine plays with
 - **On a phone**: it opens without the browser's bars from the home screen, and the options say how
 
