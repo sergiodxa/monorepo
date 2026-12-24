@@ -25,8 +25,9 @@ import type {
 	WeaponItem,
 } from "./types";
 
-import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, USED } from "./balance";
+import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, POTION_SHARE, USED } from "./balance";
 import { receiveForCrystals } from "./economy/bank";
+import { tripEarnings } from "./economy/expedition";
 import { keep } from "./economy/state";
 import { MATERIALS, plainArmor, plainShield, plainWeapon, SLOT_OF } from "./gear";
 import { effectsOf } from "./growth/effects";
@@ -238,9 +239,14 @@ export function paint(progress: Progress, look: Look, color: Dye | null): Result
 	return success({ ...look, paint: color });
 }
 
-/** The coins one item for the belt costs. */
+/**
+ * The coins one item for the belt costs. A potion follows what a trip to the deepest floor reached before
+ * today earns, so it weighs the same however far the character goes, and only changes overnight.
+ */
 export function itemPrice(item: BeltItem, progress: Progress): number {
-	return Math.round(ITEM_PRICES[item] * surchargeOf(progress));
+	let { deepest, jobs } = progress;
+	let share = item === "potion" ? POTION_SHARE * tripEarnings(jobs.depth ?? deepest) : 0;
+	return Math.round(Math.max(ITEM_PRICES[item], share) * surchargeOf(progress));
 }
 
 /** How many of an item the belt holds, with what the character's skills add. */

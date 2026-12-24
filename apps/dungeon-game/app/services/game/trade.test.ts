@@ -17,7 +17,20 @@ import { goDown, goHome } from "../../test/game";
 import type { Dye } from "./look";
 import type { Controls, Durable, GameEvent, GearKind, Progress, TradeId, Vector } from "./types";
 
-import { BELT, CAMP, FIXED_STEP, STANDINGS, STONE, USED, WEAR, WORN_FROM, WOUNDS } from "./balance";
+import {
+	BELT,
+	CAMP,
+	FIXED_STEP,
+	ITEM_PRICES,
+	POTION_SHARE,
+	STANDINGS,
+	STONE,
+	USED,
+	WEAR,
+	WORN_FROM,
+	WOUNDS,
+} from "./balance";
+import { tripEarnings } from "./economy/expedition";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { createFoe, createInterior, createKeeper, isSolid } from "./floor";
 import { GEAR_KINDS, isHeavy, MATERIALS, plainArmor, SLOT_OF, startingGear } from "./gear";
@@ -375,6 +388,26 @@ describe("the shop", () => {
 		progress.belt[slot] = 0;
 		progress.coins = itemPrice(item, progress) - 1;
 		expect(refusal(progress, (it) => buyItem(it, item))).toBe("no-coins");
+	});
+});
+
+describe("the price of a potion", () => {
+	/** What a potion costs with a deepest floor, and the one the day began with. */
+	function priceAt(deepest: number, depth?: number): number {
+		let progress = newProgress();
+		return itemPrice("potion", { ...progress, deepest, jobs: { ...progress.jobs, depth } });
+	}
+
+	test("starts at its least and follows what a trip earns", () => {
+		expect(priceAt(1)).toBe(ITEM_PRICES.potion);
+		for (let floor of [10, 30, 60]) {
+			expect(priceAt(floor) / tripEarnings(floor)).toBeCloseTo(POTION_SHARE, 2);
+		}
+	});
+
+	test("waits for the next day after a new floor", () => {
+		expect(priceAt(10, 1)).toBe(ITEM_PRICES.potion);
+		expect(priceAt(10, 10)).toBe(priceAt(10));
 	});
 });
 

@@ -388,21 +388,21 @@ export const CRYSTAL_PRICE = 10;
 /** Coins for a new piece of gear in each material, and to mend it from broken to whole. */
 export const GEAR_PRICES = {
 	sword: {
-		iron: { buy: 100, mend: 35 },
-		steel: { buy: 4000, mend: 240 },
-		orichalcum: { buy: 12_000, mend: 480 },
+		iron: { buy: 100, mend: 70 },
+		steel: { buy: 4000, mend: 600 },
+		orichalcum: { buy: 12_000, mend: 1200 },
 	},
 	armor: {
-		leather: { buy: 100, mend: 35 },
-		iron: { buy: 500, mend: 100 },
-		steel: { buy: 4000, mend: 400 },
-		orichalcum: { buy: 14_000, mend: 700 },
+		leather: { buy: 100, mend: 70 },
+		iron: { buy: 500, mend: 250 },
+		steel: { buy: 4000, mend: 1000 },
+		orichalcum: { buy: 14_000, mend: 1750 },
 	},
 	shield: {
-		wood: { buy: 80, mend: 25 },
-		iron: { buy: 400, mend: 60 },
-		steel: { buy: 3000, mend: 200 },
-		orichalcum: { buy: 9000, mend: 350 },
+		wood: { buy: 80, mend: 50 },
+		iron: { buy: 400, mend: 150 },
+		steel: { buy: 3000, mend: 500 },
+		orichalcum: { buy: 9000, mend: 875 },
 	},
 } as const;
 
@@ -440,8 +440,11 @@ export const STOCK = {
 	best: { bad: "common", neutral: "uncommon", good: "rare", excellent: "epic" },
 } as const;
 
-/** Coins for each item of the belt. */
-export const ITEM_PRICES = { potion: 15, stone: 40 } as const;
+/** Coins for each item of the belt, the least a potion costs among them. */
+export const ITEM_PRICES = { potion: 25, stone: 40 } as const;
+
+/** The share of what a typical trip earns that a potion costs, once that is more than its least price. */
+export const POTION_SHARE = 0.07;
 
 /** Coins to paint the armor. */
 export const PAINT_PRICE = 25;
@@ -561,12 +564,12 @@ export const BAG_LOSS = {
  */
 export const DROPS = {
 	part: 0.16,
-	arms: 0.012,
+	arms: 0.003,
 	strong: 2,
 	rare: 6,
 	/** A champion and a boss always leave a piece; the first time a boss falls, a much better one. */
 	luck: { strong: 1.2, rare: 1.6, chest: 1.3, champion: 1.6, boss: 1.8, firstBoss: 3.5 },
-	chest: { equipment: 0.65, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
+	chest: { equipment: 0.2, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
 } as const;
 
 /** What the pieces with a name do in a fight. */
