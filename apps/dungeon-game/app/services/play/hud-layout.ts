@@ -58,6 +58,12 @@ export interface Status {
 /** The size of a room on the map with the gap after it. */
 export const CELL = { width: 8, height: 6, gap: 1 } as const;
 
+/**
+ * Where the bars of stamina and mana go across, and how long they are. They keep their length as the
+ * character grows, so what changes is how much a full bar holds.
+ */
+export const BAR = { x: 4, width: 56 } as const;
+
 /** The size and the step of the two places of the belt. */
 export const BELT = { step: 20, width: 18, height: 13 } as const;
 

@@ -17,7 +17,7 @@ import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 import type { Effects } from "./effects";
 import type { HudLayout } from "./hud-layout";
 
-import { BELT, CELL, knownRooms, mapArea, mapWindow } from "./hud-layout";
+import { BAR, BELT, CELL, knownRooms, mapArea, mapWindow } from "./hud-layout";
 import { iconFor } from "./items";
 import { WORN, wornView } from "./worn-view";
 
@@ -513,6 +513,17 @@ function drawBelt(
 	}
 }
 
+/** Draws the stamina as the share left of all the character can have, in red after being refused. */
+export function drawEnergy(
+	context: CanvasRenderingContext2D,
+	{ effects: { stamina: full }, hero }: Pick<Game, "effects" | "hero">,
+	{ isTired, y }: { isTired: boolean; y: number },
+): void {
+	let green = ["#b0f080", "#58b048"] as const;
+	let red = ["#ff9080", "#c84838"] as const;
+	drawBar(context, { ...BAR, y }, hero.stamina / full, isTired ? red : green);
+}
+
 /** Draws the whole status in its places. */
 export function drawHud(
 	context: CanvasRenderingContext2D,
@@ -544,14 +555,7 @@ export function drawHud(
 			layout.hearts,
 		);
 	}
-	let green = ["#b0f080", "#58b048"] as const;
-	let red = ["#ff9080", "#c84838"] as const;
-	drawBar(
-		context,
-		{ x: 4, y: layout.energy, width: Math.round(game.effects.stamina * 0.56) },
-		hero.stamina / game.effects.stamina,
-		effects.tired > 0 ? red : green,
-	);
+	drawEnergy(context, game, { isTired: effects.tired > 0, y: layout.energy });
 	drawGear(context, game, layout.gear, time);
 	drawBelt(context, game, layout.belt);
 

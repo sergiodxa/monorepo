@@ -15,6 +15,7 @@ import { SPELL_ICONS } from "~/resources/art/spells/icons";
 import { snap } from "~/resources/art/sprite";
 
 import { drawBar, paint } from "./hud";
+import { BAR } from "./hud-layout";
 import { hasSpells } from "./magic-view";
 
 /** Seconds a refused spell shows it: the mana in red, or the slot shaking. */
@@ -22,9 +23,6 @@ const REFUSAL = 0.4;
 
 /** Seconds the bar of a chant stays after it is cut, which outlasts the white of the hit that cut it. */
 const CUT = 0.7;
-
-/** Where the bar goes across, and how long it is by the mana it holds, in units. */
-const BAR = { x: 4, each: 0.7, shortest: 28, longest: 56 } as const;
 
 /** Where the slots go after the bar, how much higher, their size and the step to the next one. */
 const SLOT = { gap: 4, above: 1, size: 12, step: 14 } as const;
@@ -114,17 +112,16 @@ export function drawMagic(
 	{ full, hasSlots, signs, y }: { full: number; hasSlots: boolean; signs: MagicSigns; y: number },
 ): void {
 	if (!hasSpells(magic.progress)) return;
-	let width = Math.round(Math.min(BAR.longest, Math.max(BAR.shortest, full * BAR.each)));
 	drawBar(
 		context,
-		{ x: BAR.x, y, width },
+		{ ...BAR, y },
 		magic.mana / full,
 		signs.short > 0 ? MANA_PAINT.short : MANA_PAINT.full,
 	);
 	if (!hasSlots) return;
 	for (let slot of magic.progress.slots.keys()) {
 		let status = magic.status(slot);
-		let left = BAR.x + width + SLOT.gap + slot * SLOT.step;
+		let left = BAR.x + BAR.width + SLOT.gap + slot * SLOT.step;
 		if (status === null) continue;
 		drawSlot(context, status, {
 			isChanting: magic.chant?.slot === slot,
