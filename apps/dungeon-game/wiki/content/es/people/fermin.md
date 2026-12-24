@@ -1,0 +1,38 @@
+---
+title: Fermín
+icon: /images/items/person-adventurer-3.png
+infobox:
+  images:
+    - { src: /images/items/person-adventurer-3.png, alt: Fermín, caption: Fermín }
+  groups:
+    - rows:
+        - { label: "Dónde", value: "Frente a [[El Gremio]], junto a los puestos" }
+        - { label: "Dios", value: "[[Kagutsuchi]]" }
+        - { label: "Conoce los pisos", value: "3, 6, 9…" }
+---
+
+Fermín tiene un ojo tapado, una lanza, un escudo y la costumbre de volver.
+
+> {{name people.adventurer-3.second}}
+>
+> {{name people.adventurer-3.third}}
+
+El resto de sus consejos es sobre durar: cada pocos pisos hay un fuego que cura una herida y arregla parte de tu equipo, una vez en cada viaje. Mirá [[Lugares seguros]].
+
+## Noticias de abajo
+
+Fermín conoce los pisos 3, 6, 9, y así de tres en tres. Si en uno de ellos hay un [[Brotes|brote]] o un enemigo de otro color, es lo primero que te cuenta, y después lo repite cada tanto. Un enemigo de otro color del que ya te hablaron te espera hasta que lo encuentres, así que conviene preguntar antes de cada viaje.
+
+## Con buen nombre
+
+Cuando tu [[Reputación|reputación]] es buena:
+
+- Fermín te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
+- Algunos días hay un favor de Fermín en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
+- Si algo de una bolsa que perdiste está en venta en el pueblo, Fermín te lo puede devolver: perder la bolsa ya salió bastante caro.
+
+## En la iglesia
+
+Algunos días Fermín no está en la calle sino en [[La iglesia]], frente a [[Kagutsuchi]], con una vela por cada viaje.
+
+> {{name growth.praying.adventurer-3.first}}

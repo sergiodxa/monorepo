@@ -1,0 +1,47 @@
+---
+title: Who works below
+icon: /images/items/campfire.png
+infobox:
+  groups:
+    - rows:
+        - { label: "Where", value: "Safe zones and cities" }
+        - { label: "First one", value: "Floor {{world.DEPTHS.safeEvery}}" }
+---
+
+The dungeon has people who live from those who go down. You find them in every safe zone and every [[places/cities|city]], where no enemy comes in: see [[Safe places]].
+
+## Whoever sells
+
+> {{name trade.below.shop}}
+
+The same things [[people/nina|Nina]] has that day, {{gain fight.PRICES_BELOW}} dearer: potions, return stones, rings, amulets and grimoires. They also buy, and for that they pay what the town pays:
+
+> {{name trade.below.sale}}
+
+So sell here to make room in your bag, and buy only what gets you home alive.
+
+## Whoever repairs
+
+> {{name trade.below.smith}}
+
+The same work and the same pieces as [[people/bruno|Bruno]], {{gain fight.PRICES_BELOW}} dearer. Having a weapon mended here is cheaper than losing it on the next floor.
+
+## The carrier
+
+> {{name world.trips.note}}
+
+Takes you home with everything you carry, or down to a city you have already visited. Once you know one, there is also a carrier in town, right beside the way down. The fare can come out of your savings: see [[Travelling]].
+
+## Whoever keeps the tent
+
+Lets you rest until you have no wounds left, for free and as many times as you want. In a city it is the inn.
+
+## Whoever remembers
+
+From floor 35 on, some people have no trade but something to tell. On that floor there are two, on floor 40 there is another one, and in the city on floor 45 live [[people/ema|Ema]] and [[people/ilan|Ilan]].
+
+<spoiler title="What they remember">
+
+All of them knew [[people/noa|Noa]]. Somebody had a load carried for two floors, somebody else made the soup, and one still keeps a pair of boots ready. Their words are in [[story/fragments|Fragments]].
+
+</spoiler>

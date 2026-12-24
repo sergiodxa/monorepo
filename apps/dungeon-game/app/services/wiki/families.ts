@@ -24,6 +24,10 @@ export const FAMILIES = {
 	gods: { category: "Gods", color: "#f0d070" },
 	places: { category: "Places", color: "#8fbf6a" },
 	town: { category: "Town", color: "#d8b078" },
+	people: { category: "Characters", color: "#e6b89c" },
+	story: { category: "Story", color: "#a99be0" },
+	items: { category: "Items", color: "#7fc8b0" },
+	guides: { category: "Guides", color: "#9ec46a" },
 } as const;
 
 /** One of those families. */

@@ -475,5 +475,22 @@ export default {
 			title: "Town",
 			about: "Where every trip starts and ends, and what to do there.",
 		},
+		people: {
+			title: "Characters",
+			about: "Who lives in the town, who goes down into the dungeon and who lives below.",
+		},
+		story: {
+			title: "Story",
+			about:
+				"What the dungeon is, who went before and what comes next. What is better found by playing stays covered.",
+		},
+		items: {
+			title: "Items",
+			about: "Everything you can buy, find or be given.",
+		},
+		guides: {
+			title: "Guides",
+			about: "Where to begin, how to prepare and what choices a playthrough has.",
+		},
 	},
 };

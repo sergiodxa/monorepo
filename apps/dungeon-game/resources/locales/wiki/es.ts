@@ -463,5 +463,22 @@ export default {
 			title: "Pueblo",
 			about: "Donde empieza y termina cada viaje, y qué hacer ahí.",
 		},
+		people: {
+			title: "Personajes",
+			about: "Quién vive en el pueblo, quién baja a la mazmorra y quién vive abajo.",
+		},
+		story: {
+			title: "Historia",
+			about:
+				"Qué es la mazmorra, quién llegó antes y cómo sigue. Lo que conviene descubrir jugando está tapado.",
+		},
+		items: {
+			title: "Objetos",
+			about: "Cada cosa que podés comprar, encontrar o recibir.",
+		},
+		guides: {
+			title: "Guías",
+			about: "Por dónde empezar, cómo prepararte y qué opciones tiene una partida.",
+		},
 	},
 } satisfies typeof en;

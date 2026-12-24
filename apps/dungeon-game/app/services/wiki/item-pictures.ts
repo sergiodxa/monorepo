@@ -1,6 +1,6 @@
 /**
- * The pictures of what a character carries, casts and prays to, painted from the icons of the game, by the
- * name their address has. Each page that is about one of them shows it.
+ * The pictures of what a character carries, casts and prays to, and of the people they meet, painted from
+ * the drawings of the game, by the name their address has. Each page that is about one of them shows it.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -11,11 +11,13 @@ import type { Pixels } from "~/resources/art/sprite";
 
 import { SPELLS } from "~/app/services/game/magic/spells";
 import { GODS, WEAPON_KINDS } from "~/app/services/game/types";
+import { drawPortrait } from "~/resources/art/creatures/portraits";
 import { fistIcon } from "~/resources/art/gear";
 import { GOD_STATUES } from "~/resources/art/gods";
 import { BAG, BED, CAMPFIRE_1, PASSAGE } from "~/resources/art/item";
 import { CHESTS } from "~/resources/art/loot";
 import { LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
+import { PERSON_IDS, personFrames, personPalette } from "~/resources/art/people";
 import { SPELL_ICONS } from "~/resources/art/spells/icons";
 
 import { paintLayers } from "./paint";
@@ -38,6 +40,12 @@ const DRAWINGS: ReadonlyMap<string, Drawing> = new Map<string, Drawing>([
 	["campfire", CAMPFIRE_1],
 	["passage", PASSAGE],
 	["open-chest", CHESTS.open],
+	["chest", CHESTS.closed],
+	...PERSON_IDS.map(
+		(id) =>
+			[`person-${id}`, { grid: personFrames(id).down[0]!, palette: personPalette(id) }] as const,
+	),
+	["forerunner", drawPortrait("forerunner", "rest")],
 ]);
 
 /** The names of every picture. */

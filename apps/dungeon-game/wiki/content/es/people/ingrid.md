@@ -1,0 +1,38 @@
+---
+title: Ingrid
+icon: /images/items/person-adventurer-2.png
+infobox:
+  images:
+    - { src: /images/items/person-adventurer-2.png, alt: Ingrid, caption: Ingrid }
+  groups:
+    - rows:
+        - { label: "Dónde", value: "A la derecha de la bajada" }
+        - { label: "Dios", value: "[[Neith]]" }
+        - { label: "Conoce los pisos", value: "2, 5, 8…" }
+---
+
+Ingrid baja con un arco y dibuja mapas, con la salida marcada antes que cualquier otra cosa.
+
+> {{name people.adventurer-2.first}}
+>
+> {{name people.adventurer-2.second}}
+
+Sus consejos son sobre dónde pararte: cruzá el pasadizo del final de cada piso para que quede abierto, y acercate por la espalda a quien no te vio. Mirá [[Pisos]] y [[Ataques por sorpresa]].
+
+## Noticias de abajo
+
+Ingrid conoce los pisos 2, 5, 8, y así de tres en tres. Si en uno de ellos hay un [[Brotes|brote]] o un enemigo de otro color, es lo primero que te cuenta, y después lo repite cada tanto. Un enemigo de otro color del que ya te hablaron te espera hasta que lo encuentres, así que conviene preguntar antes de cada viaje.
+
+## Con buen nombre
+
+Cuando tu [[Reputación|reputación]] es buena:
+
+- Ingrid te escribe cuando empieza algo en esos pisos. Las cartas están en tu [[Casa|casa]].
+- Algunos días hay un favor de Ingrid en el tablero del Gremio: mirá [[town/jobs|Trabajos y favores]].
+- Si algo de una bolsa que perdiste está en venta en el pueblo, puede que Ingrid ya lo haya pagado por vos, y te diga que la próxima hagas un mapa.
+
+## En la iglesia
+
+Algunos días Ingrid no está en la calle sino en [[La iglesia]], frente a [[Neith]], y prefiere que hables más bajo.
+
+> {{name growth.praying.adventurer-2.second}}
