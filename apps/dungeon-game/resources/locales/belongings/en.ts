@@ -62,7 +62,7 @@ export default {
 		tarnhelm: "Foes hear you from half as far.",
 		mjolnir: "Its hits explode.",
 		gungnir: "No shield stops it.",
-		aegis: "A well-timed block leaves the foe open for longer.",
+		aegis: "A well-timed block stuns every foe in the room.",
 		talaria: "Rolling never tires you.",
 	},
 	part: "Monster parts. Sold in the shop, and used in commissions.",

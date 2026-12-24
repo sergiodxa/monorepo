@@ -62,7 +62,7 @@ export default {
 		tarnhelm: "Los enemigos te oyen desde la mitad de lejos.",
 		mjolnir: "Sus golpes explotan.",
 		gungnir: "Ningún escudo la frena.",
-		aegis: "Un bloqueo a tiempo deja al enemigo expuesto por más tiempo.",
+		aegis: "Un bloqueo a tiempo aturde a todos los enemigos de la sala.",
 		talaria: "Rodar nunca te cansa.",
 	},
 	part: "Partes de monstruo. Se venden en la tienda y se usan en encargos.",
