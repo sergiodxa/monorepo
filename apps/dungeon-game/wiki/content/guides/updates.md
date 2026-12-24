@@ -14,6 +14,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - There is a weapon for mages: the [[Staff]]. It hits with less strength than the others, but it makes all your [[Casting spells|spells]] stronger and gives you mana with each hit.
 - A new game tells you what to do on [[Your first day]], and a golden arrow shows you where to go.
 - Every place in town has its name over the door, and the Guild gives you the key to [[Home|your home]].
+- You can keep three games at once, each with its own character, dungeon and cheats. The one you had is game 1: see [[Saving and versions]].
 - The map remembers the rooms of each floor from one trip to the next, and marks the stairs you came down by: see [[Floors]].
 
 **Changed**

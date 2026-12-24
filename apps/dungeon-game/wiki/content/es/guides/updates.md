@@ -14,6 +14,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Hay un arma para magos: el [[Báculo]]. Pega con menos fuerza que las demás, pero hace más fuertes todos tus [[Lanzar hechizos|hechizos]] y te da maná con cada golpe.
 - Una partida nueva te dice qué hacer en [[Tu primer día]], y una flecha dorada te muestra a dónde ir.
 - Cada lugar del pueblo tiene su nombre arriba de la puerta, y el Gremio te da la llave de [[Casa|tu casa]].
+- Podés tener tres partidas a la vez, cada una con su personaje, su mazmorra y sus trucos. La que ya tenías es la partida 1: mirá [[Guardado y versiones]].
 - El mapa recuerda las salas de cada piso de un viaje al otro, y marca la escalera por la que llegaste: mirá [[Pisos]].
 
 **Cambios**
