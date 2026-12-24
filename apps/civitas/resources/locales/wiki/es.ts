@@ -241,4 +241,26 @@ export default {
 		allBut: "Todas menos {$tracks}",
 	},
 	settings: { rule: "Regla", title: "Reglas: {$group}", years: "{$years} años" },
+	utilities: {
+		grades: {
+			water: "El agua",
+			organic: "Materia orgánica (mg/L)",
+			treatment: "Costo de potabilizarla",
+			bank: "Valor de la orilla",
+			over: "más de {$from}",
+			range: "{$from} a {$to}",
+		},
+		lines: {
+			line: "Línea",
+			price: "Cada metro",
+			power: "Lleva (kW)",
+			water: "Lleva (m³ por día)",
+			loss: "Se pierde en cada km",
+		},
+		prices: {
+			source: "Fuente",
+			price: "Cada kWh",
+			region: "La línea de la región",
+		},
+	},
 } satisfies typeof en;

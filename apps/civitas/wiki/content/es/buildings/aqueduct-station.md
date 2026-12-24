@@ -1,0 +1,3 @@
+Por acá entra a las cañerías de la ciudad el agua que le comprás a la provincia. Una ciudad grande deja de depender de su río y sus pozos, a cambio de un precio por m³.
+
+La estación no entrega nada hasta que tengas un convenio de agua mayorista, que fija cuánto puede traer por día. El caño que la alimenta sale del borde más cercano del mapa y se paga por metro, así que un lugar cerca de un borde puede ahorrarte más de lo que cuesta la estación. En una sequía, la provincia manda hasta un {{percent regional-water.BULK_WATER_DROUGHT_CUT}} menos. En [[De dónde sale el agua]] la comparamos con el resto, y la [[Estación receptora del acueducto, grande|estación grande]] trae {{utilities.times.aqueduct}} veces esa cantidad.

@@ -60,7 +60,7 @@ export interface LandEffect {
 }
 
 /** Share of its effect a full landfill or dump keeps on land value once it takes no more. */
-const CLOSED_SITE_STRENGTH = 0.5;
+export const CLOSED_SITE_STRENGTH = 0.5;
 
 /** How much of uncollected waste's toll on land value a fully littered street takes. */
 export const LITTER_LAND_SHARE = 1 / 3;
@@ -118,7 +118,7 @@ export function riverEdgeShare(bod: number): number {
 }
 
 /** The share of the river effect banks strewn with rubbish lose, half of what a foul river costs. */
-const RUBBISH_WORTH = 0.5;
+export const RUBBISH_WORTH = 0.5;
 
 /** Tiles along each side of a grid cell, the same cells the air and noise fields use. */
 export const CELL_TILES = AIR_CELL_TILES;

@@ -1,0 +1,3 @@
+Es donde terminan todas las cloacas y lo primero que hay que construir: sin una, no tienen adónde desaguar. Desde el día en que la ponés, cada calle nueva también tiende su cloaca.
+
+El lugar depende de dos cosas. Las aguas cloacales bajan por su propio peso, así que a las casas que están más bajas que la descarga les vuelven hasta que una [[Estación de bombeo cloacal]] las bombee. Y lo que sale es sucio: en el río, ponela aguas abajo de tus bombas y de las orillas donde vive gente; en el mar, deja limpio el río. Puede ir fuera de los límites de la ciudad si pagás el derecho de paso. No trata nada: de eso se ocupan las plantas de [[Cloacas]].

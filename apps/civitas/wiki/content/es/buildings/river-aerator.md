@@ -1,0 +1,3 @@
+Le mete burbujas de oxígeno al río, y eso ayuda al agua a deshacer las aguas cloacales que ya le echaste.
+
+Saca el {{percent catalog.BUILDING_TYPES.riverAerator.riverCleaning.removes}} de lo que queda de la suciedad de la ciudad en cada uno de {{catalog.BUILDING_TYPES.riverAerator.riverCleaning.reaches}} tramos de {{river-quality.REACH_METRES}} m, empezando por el suyo: un {{percent utilities.aerated}} al llegar al último. Ponela apenas aguas abajo de una descarga, y sumá otra más adelante si el agua todavía la necesita. Es una ayuda mientras no te alcanza para una planta depuradora. Lo sucio que quede el río sigue dependiendo de lo que le mande la descarga.

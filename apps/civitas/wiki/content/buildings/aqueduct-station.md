@@ -1,0 +1,3 @@
+Where water bought from the province enters the city's mains. It frees a large city from its own river and wells, at a price for each m³.
+
+The station delivers nothing until you have a bulk water agreement, which sets how much it may bring a day. The main to it starts at the nearest edge of the map and is paid by the metre, so a site close to an edge can save more than the station costs. In a drought the province sends up to {{percent regional-water.BULK_WATER_DROUGHT_CUT}} less. [[Where water comes from]] compares it with the rest, and the [[Aqueduct reception station, large|large station]] brings {{utilities.times.aqueduct}} times as much.

@@ -1,0 +1,3 @@
+Quema el {{loss waste.ASH_SHARE}} de la basura que recibe y le da electricidad a la ciudad. Es para una ciudad grande que se quedó sin terreno donde enterrar.
+
+Cada tonelada cuesta {{money catalog.BUILDING_TYPES.incinerator.capabilities.wastePerTonne}}, contra {{money catalog.BUILDING_TYPES.landfill.capabilities.wastePerTonne}} en un [[Relleno sanitario]], y devuelve unos {{utilities.burnedTonne}} kWh. Da toda su potencia solo con toda su carga, así que un pueblo con un par de bases saca un hilito. Las cenizas igual necesitan un relleno o un basural con lugar. Ningún otro edificio larga tantos óxidos de nitrógeno, y su humo enferma: ponela lejos de las casas, como explica [[Contaminación del aire]].

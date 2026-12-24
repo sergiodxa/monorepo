@@ -262,7 +262,7 @@ function riverTiles(world: World): Set<number> {
  * line through these points: 1× while the river reads good, 1.15× at fair's worst, 1.4× at
  * poor's worst and 2× for foul water from 24 mg/L.
  */
-const TREATMENT_COST: ReadonlyArray<readonly [bod: number, factor: number]> = [
+export const TREATMENT_COST: ReadonlyArray<readonly [bod: number, factor: number]> = [
 	[3, 1],
 	[6, 1.15],
 	[12, 1.4],
@@ -306,7 +306,7 @@ const RIVERSIDE_FULL = 12;
  * points: half of it raises the bank while the river reads good, none at fair's worst, and all
  * of it lowers the bank once the river is foul, so the value passes every grade in between.
  */
-const RIVER_WORTH: ReadonlyArray<readonly [bod: number, worth: number]> = [
+export const RIVER_WORTH: ReadonlyArray<readonly [bod: number, worth: number]> = [
 	[3, 0.5],
 	[6, 0],
 	[12, -1],

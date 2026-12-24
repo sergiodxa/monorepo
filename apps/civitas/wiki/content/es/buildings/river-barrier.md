@@ -1,0 +1,3 @@
+Una barrera flotante y una cuadrilla que saca lo que se junta en ella. Limpia la basura de las orillas, pero no las aguas cloacales.
+
+Por día saca el {{percent river-rubbish.BARRIER_CLEARS}} de la basura de {{catalog.BUILDING_TYPES.riverBarrier.catchesRubbish}} tramos de {{river-quality.REACH_METRES}} m, el suyo y los que están justo aguas arriba, y menos si le faltan trabajadores. Ponela donde termina, aguas abajo, la orilla en la que vive gente. Si el río se vuelve a llenar tan rápido como se limpia, mirá las calles de al lado: la basura que nadie recolecta termina en el agua, como explica [[El río]].

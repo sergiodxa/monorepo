@@ -1,0 +1,3 @@
+Power for a small town, running the day you place it. A diesel generator is the quickest way out of a shortage and the dearest way to stay out of one.
+
+It buys {{fuel.GENERATOR_LITRES_PER_KWH}} litres of diesel for each kWh it delivers, at a price that follows the world's oil. The city draws on it last, after every supply that costs less, so one kept as a spare burns nothing while the others are enough. At the starting price of oil that fuel costs {{price utilities.dieselKwh}} a kWh, more than the usual tariff charges for it, so the longer it runs the more you lose. When a town needs power every day, move it to a [[Grid contract S]].

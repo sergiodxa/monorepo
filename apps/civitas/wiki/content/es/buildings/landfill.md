@@ -1,0 +1,3 @@
+El destino normal de la basura de una ciudad: celdas impermeables que la separan de la [[Agua subterránea|napa]], con lugar para {{utilities.times.landfill}} veces lo que entra en un [[Basural a cielo abierto]].
+
+Cobra por tonelada, y los vecinos igual lo notan. Las casas pierden hasta el {{percent utilities.nuisance.landfill}} del valor de su suelo, un efecto que se apaga a los {{land-value.LAND_VALUE_EFFECTS.landfill.reach}} m y que baja al {{percent land-value.CLOSED_SITE_STRENGTH}} cuando se llena. El día que se llena deja de recibir, así que abrí el próximo mientras la ventana de residuos todavía muestre uno o dos años de lugar.

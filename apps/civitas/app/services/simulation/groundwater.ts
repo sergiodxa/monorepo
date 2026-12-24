@@ -229,7 +229,7 @@ export function nitrateLoads(world: World): NitrateSources {
  * What treating its water costs against clean water, by mg/L of nitrate, along a line through
  * these points: nothing extra to 25, 1.4× at the 50 mg/L drinking limit, 2× from 100.
  */
-const NITRATE_TREATMENT: ReadonlyArray<readonly [nitrate: number, factor: number]> = [
+export const NITRATE_TREATMENT: ReadonlyArray<readonly [nitrate: number, factor: number]> = [
 	[25, 1],
 	[50, 1.4],
 	[100, 2],
@@ -245,7 +245,7 @@ const SALT_FROM_HEAD = 2;
 const SALT_FULL_FALL = 7;
 
 /** The treatment factor of water as salty as a well at the shore can draw. */
-const SALT_TREATMENT = 3;
+export const SALT_TREATMENT = 3;
 
 /** How a well's water reads, and what treating it adds to its running cost. */
 export interface WellQuality {

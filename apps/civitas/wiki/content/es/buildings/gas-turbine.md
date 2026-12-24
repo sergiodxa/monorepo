@@ -1,0 +1,3 @@
+La más chica de las dos centrales a gas, para una ciudad que quiere generar su electricidad en vez de comprarla. Cada kWh cuesta menos en gas que lo que cobra cualquier contrato con la red, y esa diferencia tiene que pagar un edificio enorme.
+
+El gas viene de la región a un precio que sigue al del petróleo, así que una crisis del petróleo también llega a la cuenta de la luz. Quema más gas por kWh que la [[Central de ciclo combinado]], pero construirla cuesta una fracción. Dejala lejos de las casas: hace mucho ruido y sus óxidos de nitrógeno ensucian [[Contaminación del aire|el aire]] que se respira ahí.

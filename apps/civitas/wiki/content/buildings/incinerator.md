@@ -1,0 +1,3 @@
+It burns {{loss waste.ASH_SHARE}} of the waste it gets and powers the city with it. It is for a large city that has run out of land to bury things in.
+
+Each tonne costs {{money catalog.BUILDING_TYPES.incinerator.capabilities.wastePerTonne}} against the {{money catalog.BUILDING_TYPES.landfill.capabilities.wastePerTonne}} of a [[Sanitary landfill]], and gives back about {{utilities.burnedTonne}} kWh. It makes its full power only with its full load, so a town with a couple of depots gets a trickle. The ash still needs a landfill or a dump with room. No other building gives off as much nitrogen oxide, and its smoke makes people ill: put it far from homes, as [[Air pollution]] explains.

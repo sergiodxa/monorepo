@@ -72,10 +72,10 @@ const AQUEDUCT_COST = 0.5;
 const TANK_COST = 2;
 
 /** The share of a full tank it can give in a day, so it empties over about six hours. */
-const TANK_DRAIN_PER_DAY = 4;
+export const TANK_DRAIN_PER_DAY = 4;
 
 /** The share of a full tank it can take back in a day from spare output, so it fills in twelve. */
-const TANK_FILL_PER_DAY = 2;
+export const TANK_FILL_PER_DAY = 2;
 
 /** The component each building's edge reaches on a graph, worked out once per building. */
 const ACCESS = new WeakMap<object, Map<string, number | null>>();

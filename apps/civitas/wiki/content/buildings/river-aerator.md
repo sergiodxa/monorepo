@@ -1,0 +1,3 @@
+It bubbles oxygen into the river, which helps the water break down the sewage you have already put in it.
+
+It takes out {{percent catalog.BUILDING_TYPES.riverAerator.riverCleaning.removes}} of what is left of the city's dirt on each of {{catalog.BUILDING_TYPES.riverAerator.riverCleaning.reaches}} stretches of {{river-quality.REACH_METRES}} m, starting at its own: {{percent utilities.aerated}} by the last. Place it just downstream of an outfall, and add another further down if the water still needs it. It is a help while a treatment plant is out of reach. How dirty the river is still depends on what the outfall sends it.

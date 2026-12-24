@@ -1,0 +1,3 @@
+Electricidad para un pueblo, el mismo día en que lo ponés. Un generador diésel es la forma más rápida de salir de un faltante y la más cara de vivir sin él.
+
+Compra {{fuel.GENERATOR_LITRES_PER_KWH}} litros de gasoil por cada kWh que entrega, a un precio que sigue al del petróleo. La ciudad lo usa último, después de todo lo que le sale más barato, así que uno de reserva no gasta nada mientras el resto alcance. Con el petróleo a su precio inicial, ese gasoil cuesta {{price utilities.dieselKwh}} por kWh, más de lo que suele cobrar la tarifa: cuanto más anda, más perdés. Cuando el pueblo necesite electricidad todos los días, pasate a un [[Contrato con la red S]].

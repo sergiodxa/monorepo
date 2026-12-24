@@ -361,7 +361,7 @@ export const AGREEMENT_RULES: { readonly [Kind in AgreementKind]: AgreementRules
 };
 
 /** Share of what its sewers collect a city may send out raw and still count as treating it. */
-const RAW_TOLERATED = 0.05;
+export const RAW_TOLERATED = 0.05;
 
 /**
  * The province builds the basin's works when the city pays at least `CITY_SHARE_MINIMUM` of them

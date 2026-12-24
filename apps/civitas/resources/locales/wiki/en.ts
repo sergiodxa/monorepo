@@ -221,4 +221,26 @@ export default {
 		allBut: "All but {$tracks}",
 	},
 	settings: { rule: "Rule", title: "Rules: {$group}", years: "{$years} years" },
+	utilities: {
+		grades: {
+			water: "The water",
+			organic: "Organic matter (mg/L)",
+			treatment: "Cost of making it drinkable",
+			bank: "Value of the bank",
+			over: "over {$from}",
+			range: "{$from} to {$to}",
+		},
+		lines: {
+			line: "Line",
+			price: "Each metre",
+			power: "Carries (kW)",
+			water: "Carries (m³ a day)",
+			loss: "Lost on each km",
+		},
+		prices: {
+			source: "Source",
+			price: "Each kWh",
+			region: "The region's own line",
+		},
+	},
 };

@@ -1,0 +1,3 @@
+It sorts what the trucks bring, sells {{percent catalog.BUILDING_TYPES.recyclingPlant.capabilities.wasteDiverted}} as materials and sends the rest on to be buried. It makes a landfill last longer, and people think a little better of a city that recycles.
+
+It does not pay for itself: each tonne costs {{money catalog.BUILDING_TYPES.recyclingPlant.capabilities.wastePerTonne}} to sort and brings in {{money utilities.sortedTonne}}. What it saves is room, so it is worth more the harder it is to find land for the next site. It needs a landfill or a dump with room within reach, or it takes nothing in.
