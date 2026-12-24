@@ -28,7 +28,7 @@ const SHOCK_DECAY = 0.85;
 const PRICE_FLOOR = 10;
 
 /** Noise and shock rate for each market. */
-const MARKETS: Readonly<Record<OilMarket, { noise: number; shockChance: number }>> = {
+export const MARKETS: Readonly<Record<OilMarket, { noise: number; shockChance: number }>> = {
 	steady: { noise: 0, shockChance: 0 },
 	normal: { noise: 0.04, shockChance: 1 / 48 },
 	volatile: { noise: 0.08, shockChance: 3 / 48 },
