@@ -18,6 +18,7 @@ import type { CreatureDrawing, Moment } from "../creature";
 import type { Point } from "../figure";
 
 import { heroFrames, heroPalette } from "../../hero";
+import { flip } from "../../sprite";
 import { drawBow } from "../biped";
 import { ball, choose, Figure, flat, limb, pixels, reach, rod } from "../figure";
 import { drawSip } from "../human";
@@ -125,8 +126,8 @@ function drawCape(figure: Figure, { frame, phase, step, view }: Moment, dip: num
 	}
 }
 
-/** The length of the hair behind the shoulders, which swings with each step. */
-function drawHair(figure: Figure, { frame, step, view }: Moment, dip: number): void {
+/** The length of the hair, behind the shoulders or down over them, which swings with each step. */
+function drawHair(figure: Figure, { frame, pose, step, view }: Moment, dip: number): void {
 	let [x, y]: Point = [CORNER[0] + HEAD.neck, CORNER[1] + HEAD.rows + dip];
 	let swing = (frame % 2) + step;
 	if (view === "side") {
@@ -181,19 +182,19 @@ function drawHair(figure: Figure, { frame, step, view }: Moment, dip: number): v
 		);
 		return;
 	}
-	for (let side of [-1, 1]) {
-		figure.draw(
-			limb(
-				[
-					[x + side * 6, y - 5],
-					[x + side * 8.4, y + 2],
-					[x + side * 8, y + 9],
-				],
-				2.4,
-				1,
-				"hH",
-			),
-		);
+	let long = pose === "yield" ? 2 : 4;
+	for (let side of [0, 1]) {
+		let lock = [
+			"ohhh.",
+			"ohhH.",
+			"ohhH.",
+			"ohhH.",
+			...Array.from({ length: long + (side === swing % 2 ? 1 : 0) }, () => "ohhHo"),
+			".ohHo",
+			"..oo.",
+		];
+		let at: Point = [CORNER[0] + side * 12, y - 4];
+		figure.mark(pixels(side === 0 ? lock : flip(lock), ...at));
 	}
 }
 
@@ -324,8 +325,9 @@ function drawYield(moment: Moment): Figure {
 	drawWeapon(figure, floor, view === "side" ? 82 : 98, { ...moment, thrust: 0, phase: 0 });
 	let cape = { ...moment, phase: 2 };
 	if (view !== "up") drawCape(figure, cape, 3);
-	if (view !== "up") drawHair(figure, moment, 3);
+	if (view === "side") drawHair(figure, moment, 3);
 	stampBody(figure, grid, [x, y], { dip: 0, isShut: view !== "up", view });
+	if (view === "down") drawHair(figure, moment, 3);
 	if (view === "up") drawCape(figure, cape, 3 - frame * 0.5);
 	if (view === "up") drawHair(figure, moment, 3);
 	if (view === "side") drawArm(figure, [x + 8, y + 16], [x + 13, y + 19], moment.phase);
@@ -441,20 +443,16 @@ function drawForerunner(given: Moment): Figure {
 	let blade = (): void => {
 		if (!isDrinking) drawWeapon(figure, hand, angle, moment);
 	};
-	if (view !== "up") {
-		drawCape(figure, moment, dip);
-		drawHair(figure, moment, dip);
-	}
+	if (view !== "up") drawCape(figure, moment, dip);
+	if (view === "side") drawHair(figure, moment, dip);
 	if (view === "up" || isRaised) blade();
 	if (view === "up" && !isBare) drawShield(figure, [x, y + 19 + dip], view);
 	let isShut = view !== "up" && (isHurt || isTired);
 	stampBody(figure, grid, [x, y], { dip, isShut, view });
 	if (phase < 2 && view !== "up")
 		figure.mark(pixels(["V..", ".o."], x + 5, y + 16 + dip), pixels(["o"], x + 12, y + 15 + dip));
-	if (view === "up") {
-		drawCape(figure, moment, dip);
-		drawHair(figure, moment, dip);
-	}
+	if (view === "up") drawCape(figure, moment, dip);
+	if (view !== "side") drawHair(figure, moment, dip);
 	if (isRaised) {
 		let shoulder: Point = [x + { down: 2.5, side: 7, up: 13.5 }[view], y + 16 + dip];
 		drawArm(figure, shoulder, hand, phase);
