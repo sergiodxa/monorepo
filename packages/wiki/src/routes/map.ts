@@ -8,9 +8,10 @@
 
 import type { Router } from "@remix-run/fetch-router";
 
+import type { WikiOptions } from "../contracts.js";
+
 import { createAddresses } from "../addresses.js";
 
-import type { RoutesOptions } from "./options.js";
 import type { Renderers } from "./respond.js";
 
 import { createResponder } from "./respond.js";
@@ -26,7 +27,7 @@ export interface WikiRouter extends Pick<Router<any>, "get"> {}
  * @param options - The wiki's options, already checked
  * @param renderers - What renders a page's text and draws a screen
  */
-export function mapRoutes(router: WikiRouter, options: RoutesOptions, renderers: Renderers): void {
+export function mapRoutes(router: WikiRouter, options: WikiOptions, renderers: Renderers): void {
 	let respond = createResponder(options, renderers);
 	let { base } = createAddresses({ base: options.base, fallback: options.language.code });
 

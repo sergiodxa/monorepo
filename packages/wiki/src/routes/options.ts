@@ -8,15 +8,6 @@
 
 import type { WikiOptions } from "../contracts.js";
 
-/** What configures the routes: the wiki's options and the build its pages come from. */
-export interface RoutesOptions extends WikiOptions {
-	/**
-	 * Names the build the pages come from, such as a commit. With it pages are cached and an unchanged
-	 * one answers 304; without it, or with an empty one, a browser asks for the page every time.
-	 */
-	version?: string;
-}
-
 /** `/`, or segments of the characters a path holds unencoded, none of them only dots. */
 const FIXED_PATH = /^(\/|(\/(?!\.+(\/|$))[\w.~-]+)+\/?)$/;
 
@@ -33,7 +24,7 @@ function isLanguageCode(code: string): boolean {
  * @param options - What the app configures its wiki with
  * @throws TypeError naming the option to correct
  */
-export function checkOptions(options: RoutesOptions): void {
+export function checkOptions(options: WikiOptions): void {
 	if (!FIXED_PATH.test(options.base)) {
 		throw new TypeError(
 			`The wiki's base must be a fixed path such as "/wiki" or "/", with no route pattern in it: ${JSON.stringify(options.base)}`,

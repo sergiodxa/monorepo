@@ -7,14 +7,14 @@
 
 import { describe, expect, test } from "vitest";
 
-import type { RoutesOptions } from "./routes/options.js";
+import type { WikiOptions } from "./contracts.js";
 
 import { en, es } from "./localization/index.js";
 import { memorySource } from "./routes/fixtures/memory-source.js";
 import { Wiki } from "./wiki.js";
 
 /** Creates a wiki from the options a test changes. */
-function create(options: Partial<RoutesOptions>): Wiki {
+function create(options: Partial<WikiOptions>): Wiki {
 	return new Wiki({
 		name: "Test Wiki",
 		base: "/wiki",

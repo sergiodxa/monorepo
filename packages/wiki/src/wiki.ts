@@ -8,8 +8,8 @@
 
 import { failure } from "@sdxc/result";
 
+import type { WikiOptions } from "./contracts.js";
 import type { WikiRouter } from "./routes/map.js";
-import type { RoutesOptions } from "./routes/options.js";
 import type { Renderers } from "./routes/respond.js";
 
 import { WikiContentError, WikiThemeError } from "./errors.js";
@@ -28,13 +28,13 @@ const RENDERERS: Renderers = {
  * @example let wiki = new Wiki({ name: "Caves", base: "/wiki", language: en, source, render });
  */
 export class Wiki {
-	readonly #options: RoutesOptions;
+	readonly #options: WikiOptions;
 
 	/**
 	 * @param options - The wiki's name, address, languages, pages and theme
 	 * @throws TypeError when the base is not a fixed path, or a language is repeated or has an invalid code
 	 */
-	constructor(options: RoutesOptions) {
+	constructor(options: WikiOptions) {
 		checkOptions(options);
 		this.#options = options;
 	}

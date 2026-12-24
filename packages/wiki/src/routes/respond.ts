@@ -10,11 +10,11 @@
 import type { RequestContext } from "@remix-run/fetch-router";
 import type { Result } from "@sdxc/result";
 
-import { conditional, etag, Policies, policy } from "@sdxc/http/cache";
+import { conditional } from "@sdxc/http/cache";
 import { redirect, text } from "@sdxc/http/response";
 import { InternalServerError, NotFound, Ok } from "@sdxc/http/status-code";
 import { currentLog } from "@sdxc/logger";
-import { isFailure, isSuccess, success } from "@sdxc/result";
+import { isFailure, success } from "@sdxc/result";
 
 import type {
 	LanguageLink,
@@ -24,6 +24,7 @@ import type {
 	ScreenFrame,
 	Theme,
 	WikiDocument,
+	WikiOptions,
 } from "../contracts.js";
 import type { WikiContentError, WikiSourceError, WikiThemeError } from "../errors.js";
 import type { WikiTranslate } from "../localization/index.js";
@@ -31,9 +32,9 @@ import type { WikiTranslate } from "../localization/index.js";
 import { createAddresses } from "../addresses.js";
 import { wikiTranslate } from "../localization/define.js";
 
-import type { RoutesOptions } from "./options.js";
 import type { PageFound, PageMissing } from "./resolve.js";
 
+import { cacheHeaders } from "./caching.js";
 import { addressOf, HOME_SLUG, resolve } from "./resolve.js";
 
 /** What turns a page into something to look at. */
@@ -54,12 +55,6 @@ interface Prepared {
 /** The theme of a wiki that configures none: the package's templates and styles alone. */
 const DEFAULT_THEME: Theme = { templates: {}, stylesheet: "", settings: {} };
 
-/** How long any cache reuses a page before asking again, and so how long a deploy takes to show. */
-const PAGE_MAX_AGE = "5 minutes";
-
-/** Short enough for a page written after its address was asked for to appear soon. */
-const BRIEF_MAX_AGE = "1 minute";
-
 /** A language's name in that language, capitalized as the start of a menu entry is. */
 function nameOf(code: string): string {
 	let name = new Intl.DisplayNames(code, { type: "language" }).of(code) ?? code;
@@ -74,7 +69,7 @@ function nameOf(code: string): string {
  *   cause, which is recorded in the request's log.
  */
 export function createResponder(
-	options: RoutesOptions,
+	options: WikiOptions,
 	renderers: Renderers,
 ): (context: RequestContext) => Promise<Response> {
 	let { source, version, theme = DEFAULT_THEME } = options;
@@ -174,36 +169,11 @@ export function createResponder(
 		};
 	}
 
-	/**
-	 * The validator names the build and the address: the app's document carries values made for each
-	 * request, such as a script nonce, which would give an unchanged page a different one every time.
-	 */
-	async function pageHeaders(pathname: string): Promise<Headers> {
-		if (!version) {
-			return new Headers({
-				"Cache-Control": policy({ visibility: "public", noCache: true }).toString(),
-			});
-		}
-
-		let headers = new Headers({
-			"Cache-Control": policy({ visibility: "public", maxAge: PAGE_MAX_AGE }).toString(),
-		});
-		let tag = await etag(JSON.stringify([version, pathname]), { weak: true });
-		if (isSuccess(tag)) headers.set("ETag", tag.data);
-		return headers;
-	}
-
-	function briefHeaders(): Headers {
-		return new Headers({
-			"Cache-Control": policy({ visibility: "public", maxAge: BRIEF_MAX_AGE }).toString(),
-		});
-	}
-
-	function fail(error: ScreenError): Response {
+	async function fail(error: ScreenError, pathname: string): Promise<Response> {
 		currentLog()?.fail(error);
 		return text(InternalServerError.statusText, {
 			...InternalServerError,
-			headers: { "Cache-Control": Policies.noStore().toString() },
+			headers: await cacheHeaders("failure", pathname, version),
 		});
 	}
 
@@ -213,7 +183,7 @@ export function createResponder(
 		init: ResponseInit,
 	): Promise<Response> {
 		let body = renderers.renderScreen(screen, theme, options.components ?? {});
-		if (isFailure(body)) return fail(body.error);
+		if (isFailure(body)) return await fail(body.error, context.url.pathname);
 
 		return await options.render(
 			context,
@@ -230,29 +200,29 @@ export function createResponder(
 			fallback,
 			translations: codes.slice(1),
 		});
-		if (isFailure(resolved)) return fail(resolved.error);
+		if (isFailure(resolved)) return await fail(resolved.error, pathname);
 
 		let resolution = resolved.data;
 		if (resolution.kind === "redirect") {
 			return redirect(resolution.location + search, {
 				status: resolution.permanent ? redirect.Status.Permanent : redirect.Status.Temporary,
-				headers: briefHeaders(),
+				headers: await cacheHeaders("redirect", pathname, version),
 			});
 		}
 
 		if (resolution.kind === "missing") {
 			return await draw(context, prepareMissing(resolution, pathname), {
 				...NotFound,
-				headers: briefHeaders(),
+				headers: await cacheHeaders("missing", pathname, version),
 			});
 		}
 
-		let headers = await pageHeaders(pathname);
+		let headers = await cacheHeaders("page", pathname, version);
 		let current = await conditional(context.request, new Response(null, { ...Ok, headers }));
 		if (current.status !== Ok.status) return current;
 
 		let prepared = await preparePage(resolution);
-		if (isFailure(prepared)) return fail(prepared.error);
+		if (isFailure(prepared)) return await fail(prepared.error, pathname);
 		return await draw(context, prepared.data, { ...Ok, headers });
 	};
 }

@@ -14,12 +14,11 @@ import { log } from "@sdxc/logger/middleware";
 import { failure, success } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { Screen, WikiDocument } from "../contracts.js";
+import type { Screen, WikiDocument, WikiOptions } from "../contracts.js";
 
 import { WikiContentError, WikiSourceError, WikiThemeError } from "../errors.js";
 import { en, es } from "../localization/index.js";
 
-import type { RoutesOptions } from "./options.js";
 import type { Renderers } from "./respond.js";
 
 import { memorySource } from "./fixtures/memory-source.js";
@@ -29,7 +28,7 @@ import { mapRoutes } from "./map.js";
 const SECRET = "table pages is locked";
 
 /** Everything a test reads after a request. */
-function setup(options: Partial<RoutesOptions> = {}, replaced: Partial<Renderers> = {}) {
+function setup(options: Partial<WikiOptions> = {}, replaced: Partial<Renderers> = {}) {
 	let screens: Screen[] = [];
 	let documents: WikiDocument[] = [];
 	let records: Record<string, unknown>[] = [];
@@ -233,7 +232,7 @@ describe("failures", () => {
 	let broken = memorySource();
 	broken.pages.translations = async () => failure(new WikiSourceError(SECRET));
 
-	test.each<[string, Partial<RoutesOptions>, Partial<Renderers>]>([
+	test.each<[string, Partial<WikiOptions>, Partial<Renderers>]>([
 		["WikiSourceError", { source: broken }, {}],
 		["WikiContentError", {}, { renderArticle: async () => failure(new WikiContentError(SECRET)) }],
 		["WikiThemeError", {}, { renderScreen: () => failure(new WikiThemeError(SECRET)) }],
