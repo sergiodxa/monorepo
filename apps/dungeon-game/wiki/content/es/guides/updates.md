@@ -7,7 +7,7 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
-## 25 de diciembre de 2026
+## 24 de diciembre de 2026, a la noche
 
 **Nuevo**
 
@@ -17,7 +17,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El puesto de una zona segura compra los [[Cristales|cristales]] que llevás, por el {{percent fight.CRYSTALS_BELOW}} de lo que paga el Gremio.
 - [[Celina]], [[Anselmo]] y algunas personas que encontrás muy abajo tienen su propio aspecto.
 
-## 24 de diciembre de 2026, a la noche
+## 24 de diciembre de 2026, a la tarde
 
 **Nuevo**
 
