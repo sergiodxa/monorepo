@@ -504,7 +504,7 @@ export const FOES: Readonly<Record<FirstSpecies, FoeStats>> = {
 		sight: 110,
 		power: 1.2,
 		protection: 0,
-		windup: 0.36,
+		windup: 0.42,
 		rest: 0.75,
 		cost: 34,
 		range: 62,

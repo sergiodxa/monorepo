@@ -274,9 +274,7 @@ describe("a crowd", () => {
 		let first = Object.entries(SPECIES).flatMap(([name, { moves, phases }]) =>
 			[...moves, ...(phases ?? []).flatMap((phase) => phase.moves)].map((move) => ({ name, move })),
 		);
-		let short = first.filter(
-			({ move, name }) => name !== "bat" && move.follow !== true && move.windup < 0.4,
-		);
+		let short = first.filter(({ move }) => move.follow !== true && move.windup < 0.4);
 		expect(short).toEqual([]);
 	});
 });
