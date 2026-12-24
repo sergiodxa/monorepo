@@ -24,7 +24,7 @@ import { MarkdownParseError } from "./errors.js";
 /** One registered tag or allowlisted element, after `content` has taken its default. */
 export interface ResolvedTag {
 	name: string;
-	content: "blocks" | "inline" | "none";
+	content: "blocks" | "inline" | "mixed" | "none";
 	attributes?: StandardSchemaV1;
 	/** Present for an allowlisted HTML element, which becomes an `element` node rather than a `tag`. */
 	element?: ResolvedElement;
@@ -157,6 +157,7 @@ function checkElement(
  * @param attributes - Its validated attributes
  * @param children - Its children, blocks or inline content
  * @param position - Where it was written
+ * @param display - Whether it stands among blocks or inside a line, kept on a `"mixed"` tag
  * @returns The node to place in the tree
  */
 export function tagNode(
@@ -164,11 +165,13 @@ export function tagNode(
 	attributes: Markdown.Attributes,
 	children: Markdown.Block[] | Markdown.Inline[],
 	position: Markdown.Position,
+	display: "block" | "inline",
 ): Markdown.Tag | Markdown.Element {
 	if (definition.element) {
 		let name = definition.name as Markdown.HtmlElement;
 		return { type: "element", name, attributes, children, position };
 	}
 
-	return { type: "tag", name: definition.name, attributes, children, position };
+	let tag: Markdown.Tag = { type: "tag", name: definition.name, attributes, children, position };
+	return definition.content === "mixed" ? { ...tag, display } : tag;
 }

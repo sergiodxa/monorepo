@@ -290,6 +290,11 @@ export namespace Markdown {
 		attributes: Attributes;
 		/** Parsed as markdown, so a tag's children are nodes, not a string. */
 		children: Block[] | Inline[];
+		/**
+		 * Where a tag registered as `"mixed"` was written, which its children cannot always tell:
+		 * a component receives it as a prop to choose between a `<div>` and a `<span>`.
+		 */
+		display?: "block" | "inline";
 		position: Position;
 	}
 
@@ -530,8 +535,13 @@ export namespace Markdown {
 	 * answer before reading what follows the opening tag.
 	 */
 	export interface TagDefinition {
-		/** @default "blocks" */
-		content?: "blocks" | "inline" | "none";
+		/**
+		 * `"mixed"` holds blocks when its opening tag stands alone on a line and inline content
+		 * anywhere else, and says which on {@link Tag.display}.
+		 *
+		 * @default "blocks"
+		 */
+		content?: "blocks" | "inline" | "mixed" | "none";
 		/**
 		 * Validated against the opening tag, so a bad attribute is a parse error with a
 		 * line. A tag whose attributes hold a variable is validated once it is filled in.

@@ -982,7 +982,7 @@ class InlineRun {
 		}
 
 		if (open.selfClosing || definition.content === "none") {
-			this.#append(tagNode(definition, validated.data, [], position), start, open.end);
+			this.#append(tagNode(definition, validated.data, [], position, "inline"), start, open.end);
 			this.#pos = open.end;
 			return OK;
 		}
@@ -1009,7 +1009,13 @@ class InlineRun {
 		if (isFailure(children)) return children;
 
 		this.#append(
-			tagNode(definition, validated.data, children.data, this.#text.position(start, close.end)),
+			tagNode(
+				definition,
+				validated.data,
+				children.data,
+				this.#text.position(start, close.end),
+				"inline",
+			),
 			start,
 			close.end,
 		);

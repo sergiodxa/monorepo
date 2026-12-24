@@ -12,9 +12,12 @@
 import type { Handle, RemixNode } from "@remix-run/component";
 
 import { renderToString } from "@remix-run/component/server";
+import { unwrap } from "@sdxc/result";
 import { describe, expect, expectTypeOf, test } from "vitest";
 
 import type { Markdown } from "../index.js";
+
+import { parse } from "../parse/index.js";
 
 import type { MarkdownComponent } from "./index.js";
 
@@ -591,5 +594,21 @@ describe("MarkdownComponent", () => {
 
 		expectTypeOf(Badge).toExtend<MarkdownComponent>();
 		expectTypeOf(Divider).toExtend<MarkdownComponent>();
+	});
+});
+
+describe("mixed tags", () => {
+	test("tell their component whether they stand in a line or among blocks", async () => {
+		function Spoiler({ props }: Handle<{ display?: string; children?: RemixNode }>) {
+			return () => <span data-display={props.display}>{props.children}</span>;
+		}
+		let options = { tags: { spoiler: { content: "mixed" } } } satisfies Markdown.Options;
+		let source = "A <spoiler>b</spoiler>\n\n<spoiler>\nc\n</spoiler>";
+		let { document } = unwrap(parse(source, options));
+
+		let html = await render(document, { components: { spoiler: Spoiler } });
+
+		expect(html).toContain('<span data-display="inline">b</span>');
+		expect(html).toContain('<span data-display="block"><p');
 	});
 });

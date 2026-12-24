@@ -102,6 +102,7 @@ const TAG: Schema<unknown, Markdown.Tag> = s.object({
 	name: s.string(),
 	attributes: ATTRIBUTES,
 	children: MIXED_CHILDREN,
+	display: s.optional(s.enum_(["block", "inline"])),
 	position: POSITION,
 });
 

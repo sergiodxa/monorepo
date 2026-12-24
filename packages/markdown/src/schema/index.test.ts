@@ -182,6 +182,16 @@ describe("documentSchema", () => {
 		expect(result.success).toBe(false);
 	});
 
+	test("keeps where a mixed tag was written", () => {
+		let options = { tags: { spoiler: { content: "mixed" } } } satisfies Markdown.Options;
+		let { document } = unwrap(Markdown.parse("A <spoiler>b</spoiler>", options));
+
+		let read = s.parse(documentSchema, posted(document));
+
+		expect(read.children[0]).toMatchObject({ children: [{}, { display: "inline" }] });
+		expect(unwrap(Markdown.stringify(read))).toBe("A <spoiler>b</spoiler>\n");
+	});
+
 	test("refuses a value that is not a document", () => {
 		expect(s.parseSafe(documentSchema, { type: "paragraph", children: [] }).success).toBe(false);
 		expect(s.parseSafe(documentSchema, "# Title").success).toBe(false);

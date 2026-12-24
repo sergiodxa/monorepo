@@ -126,7 +126,7 @@ interface OpenNode {
 	alertKind?: Markdown.Alert["kind"];
 	identifier?: string;
 	tagName?: string;
-	tagContent?: ResolvedTag["content"];
+	tagContent?: Exclude<ResolvedTag["content"], "mixed">;
 	tagDefinition?: ResolvedTag;
 	tagClosed: boolean;
 	/** Whether a comment has met its `*\/}`, which an unclosed one is reported for. */
@@ -689,6 +689,7 @@ class BlockParser {
 		let inner = this.#restIsBlank(open.end) ? null : this.#readOneLineTag(open.name, open.end);
 		if (inner === null && !this.#restIsBlank(open.end)) return "none";
 		if (inner !== null && definition.content !== "inline" && !definition.element) return "none";
+		let content = definition.content === "mixed" ? "blocks" : definition.content;
 
 		let span = { start: this.#pointAt(this.#nextNonspace), end: this.#pointAt(open.end) };
 		let attributes = this.#readTagAttributes(definition, open, span);
@@ -699,7 +700,7 @@ class BlockParser {
 		let node = this.#addChild("tag", this.#nextNonspace);
 		node.tagName = open.name;
 		node.tagDefinition = definition;
-		node.tagContent = inner === null ? definition.content : "inline";
+		node.tagContent = inner === null ? content : "inline";
 		node.openPosition = span;
 		node.attributes = { ...node.attributes, ...attributes };
 
@@ -837,14 +838,15 @@ class BlockParser {
 
 	/**
 	 * An unregistered element falls back to CommonMark's own seven HTML block
-	 * conditions. An allowlisted inline element opening the line is phrasing content,
-	 * so the line opens a paragraph for the inline phase to read it in.
+	 * conditions. An allowlisted inline element or a mixed tag opening the line is phrasing
+	 * content, so the line opens a paragraph for the inline phase to read it in.
 	 */
 	#tryHtmlBlock(container: OpenNode): StartOutcome {
 		if (this.#line.text.charAt(this.#nextNonspace) !== "<") return "none";
 
 		let name = /^<\/?([A-Za-z][A-Za-z0-9-]*)/.exec(this.#line.text.slice(this.#nextNonspace))?.[1];
-		if (name && this.#options.tags.get(name)?.element?.level === "inline") return "none";
+		let definition = name ? this.#options.tags.get(name) : undefined;
+		if (definition?.element?.level === "inline" || definition?.content === "mixed") return "none";
 
 		let kind = readHtmlBlockKind(
 			this.#line.text.slice(this.#nextNonspace),
@@ -1609,13 +1611,13 @@ class BlockParser {
 		};
 
 		if (node.tagContent !== "inline") {
-			return success(tagNode(definition, node.attributes, children, position));
+			return success(tagNode(definition, node.attributes, children, position, "block"));
 		}
 
 		let inlines = this.#inlines(node.chunks);
 		if (isFailure(inlines)) return inlines;
 
-		return success(tagNode(definition, node.attributes, inlines.data, position));
+		return success(tagNode(definition, node.attributes, inlines.data, position, "block"));
 	}
 
 	/** The header row, then every body row, each padded or cut to the header's width. */

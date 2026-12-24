@@ -656,8 +656,9 @@ let { document } = unwrap(Markdown.parse(source, options));
 toRemix(document, { components: { callout: Callout, kbd: Kbd, video: Video, alert: Alert } });
 ```
 
-`content` is `"blocks"` (the default; children are block markdown), `"inline"` or `"none"` (a
-self-closing tag). Unregistered names stay raw HTML. Attribute values are a quoted string, a bare
+`content` is `"blocks"` (the default; children are block markdown), `"inline"`, `"none"` (a
+self-closing tag) or `"mixed"`: blocks when the opening tag is alone on its line, inline content
+anywhere else, with the node's `display` (`"block"` or `"inline"`) passed to its component. Unregistered names stay raw HTML. Attribute values are a quoted string, a bare
 key for `true`, or braces holding a number, boolean, `null`, `$variable` (with a dotted path such
 as `$plan.price`), array or object: `options={{ stacked: true, width: $width }}`.
 

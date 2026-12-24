@@ -24,6 +24,7 @@ const TAGS: NonNullable<Markdown.Options["tags"]> = {
 	note: {},
 	kbd: { content: "inline" },
 	video: { content: "none", attributes: s.object({ src: s.string() }) },
+	spoiler: { content: "mixed" },
 };
 
 /**
@@ -545,6 +546,51 @@ describe("block tags", () => {
 		if (!isFailure(result)) return;
 		expect(result.error.message).toBe("Unclosed tag <callout>");
 		expect(result.error.position?.start.line).toBe(2);
+	});
+
+	test("a mixed tag alone on its line holds blocks", () => {
+		let document = parse("<spoiler>\n# Title\n\n- one\n</spoiler>", TAGS);
+
+		expect(types(document)).toEqual(["tag"]);
+		expect(at(document, 0)).toMatchObject({ name: "spoiler", display: "block" });
+		expect(types(at(document, 0))).toEqual(["heading", "list"]);
+	});
+
+	test("a mixed tag written whole on one line is inline content of a paragraph", () => {
+		let document = parse("<spoiler>He **falls**.</spoiler>\nThe end.", TAGS);
+
+		expect(types(document)).toEqual(["paragraph"]);
+		expect(at(document, 0, 0)).toMatchObject({ name: "spoiler", display: "inline" });
+		expect(types(at(document, 0, 0))).toEqual(["text", "strong", "text"]);
+	});
+
+	test("a mixed tag named as an HTML block element still opens a paragraph", () => {
+		let document = parse("<section>one</section>", { section: { content: "mixed" } });
+
+		expect(types(document)).toEqual(["paragraph"]);
+		expect(at(document, 0, 0)).toMatchObject({ type: "tag", display: "inline" });
+	});
+
+	test("a mixed tag stands inline and as a block in one document", () => {
+		let document = parse(
+			"A <spoiler>b\nc</spoiler> d\n\n<spoiler>\nx <spoiler>y</spoiler>\n</spoiler>",
+			TAGS,
+		);
+
+		expect(at(document, 0, 1)).toMatchObject({ display: "inline" });
+		expect(at(document, 1)).toMatchObject({ display: "block" });
+		expect(at(document, 1, 0, 1)).toMatchObject({ display: "inline" });
+	});
+
+	test("fails at the opener when a mixed tag alone on its line is never closed", () => {
+		let result = read("<spoiler>\ntext", TAGS);
+
+		if (!isFailure(result)) throw new Error("expected a failure");
+		expect(result.error.message).toBe("Unclosed tag <spoiler>");
+	});
+
+	test("only a mixed tag says where it was written", () => {
+		expect(at(parse("<note>\na\n</note>", TAGS), 0)).not.toHaveProperty("display");
 	});
 
 	test("fails at the opener when a void tag is given a closing tag", () => {
