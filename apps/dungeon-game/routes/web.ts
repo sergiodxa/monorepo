@@ -8,10 +8,11 @@
 
 import { get, route } from "remix/routes";
 
-/** The game at `/`, `/health` for uptime probes, and the wiki's logo and pictures of enemies. */
+/** The game at `/`, `/health` for uptime probes, and the wiki's logo and pictures of enemies and items. */
 export default route({
 	game: get("/"),
 	health: get("/health"),
 	wikiLogo: get("/images/wiki/logo.png"),
 	enemyPicture: get("/images/enemies/:species/:posture.png"),
+	itemPicture: get("/images/items/:item.png"),
 });
