@@ -7,6 +7,8 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./check": "./src/check/index.ts",
+		"./commands": "./src/check/command.ts",
 		"./localization": "./src/localization/index.ts",
 		"./theme/banner": "./src/theme/banner.ts",
 		"./theme/bestiary": "./src/theme/bestiary.ts",
@@ -16,6 +18,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
+		"@sdxc/color": "workspace:*",
 		"@sdxc/http": "workspace:*",
 		"@sdxc/i18n": "workspace:*",
 		"@sdxc/liquid": "workspace:*",
@@ -32,11 +35,18 @@
 		"@remix-run/csp-middleware": "1.0.3",
 		"@remix-run/data-schema": "1.0.2",
 		"@remix-run/fetch-router": "1.1.1",
+		"@sdxc/cli": "workspace:*",
 		"@sdxc/html": "workspace:*"
 	},
 	"peerDependencies": {
 		"@remix-run/component": "^1.5.0",
 		"@remix-run/data-schema": "^1.0.2",
-		"@remix-run/fetch-router": "^1.1.1"
+		"@remix-run/fetch-router": "^1.1.1",
+		"@sdxc/cli": "workspace:*"
+	},
+	"peerDependenciesMeta": {
+		"@sdxc/cli": {
+			"optional": true
+		}
 	}
 }

@@ -179,6 +179,8 @@ The interface behind both sources, for pages kept somewhere else. Each method is
 - `pages`: `find`, `existing`, `translations`, `list`, `search`, `linkingTo` and `random`.
 - `categories`: `list` and `pages`.
 
+`pages.all` is optional and answers every page at once, for the checker.
+
 ### `Page`
 
 A page in one language. `slug`, `language`, `title`, `body`, `categories`, `aliases` and `spoiler` are required; frontmatter fills in the last four.
@@ -244,6 +246,21 @@ The settings are `accent`, `logo`, `width` (`"standard"` or `"wide"`) and `pixel
 ### `en`, `es` and `localization(code, messages)`
 
 The languages of the interface, from `@sdxc/wiki/localization`. `localization` defines another one, and a missing message fails to compile.
+
+### `checkWiki(wiki: Wiki, options?: CheckWikiOptions): Promise<Result<WikiProblem[], WikiSourceError>>`
+
+Finds what to correct in a wiki, from `@sdxc/wiki/check`. It runs outside a Worker, in a script or a test. `options.ids` are ids of your own that should have a page.
+
+Each problem has a `kind`, a `severity`, a `message`, the `subject` it is about and the `pages` it is found in.
+
+- **Errors:** `invalid-page`, `reserved-name`, `unknown-language`, `duplicate-name` and `invalid-theme`.
+- **Warnings:** `broken-link`, `missing-translation`, `unknown-category`, `empty-list`, `unknown-column`, `unknown-menu-page`, `low-contrast` and `uncovered-id`.
+
+A file with invalid frontmatter hides the links of every page, so correct those first and check again.
+
+### `checkCommand` and `checkHandler(wiki, options?)`
+
+The same check as a command, from `@sdxc/wiki/commands`.
 
 ### `createAddresses(options: AddressesOptions): Addresses`
 
@@ -486,23 +503,25 @@ router.get("/search", async ({ url }) => {
 
 `found.data.cursor` continues a long list: pass it back as `cursor`.
 
-## Pattern: Check every page before you deploy
+## Pattern: Check the wiki before you deploy
 
-Reading the source reads every file, so one test finds each page with invalid frontmatter.
+`@sdxc/wiki/commands` is a command for a command line built with [`@sdxc/cli`](https://www.npmjs.com/package/@sdxc/cli). Declare it and map its handler over your wiki.
 
 ```typescript
-import { unwrap } from "@sdxc/result";
-import { expect, test } from "vitest";
+import { commands, createCLI } from "@sdxc/cli";
+import { checkCommand, checkHandler } from "@sdxc/wiki/commands";
 
-import { source } from "./source.js";
+import { wiki } from "./wiki.js";
 
-test("every page of the wiki is valid", async () => {
-	let pages = unwrap(await source.pages.list({ language: "en" }));
-	expect(pages.items.length).toBeGreaterThan(0);
-});
+let contract = commands({ wiki: commands({ check: checkCommand }) });
+
+let cli = createCLI({ name: "birds", commands: contract });
+cli.map(contract.wiki.check, checkHandler(wiki, { ids: ["osprey", "heron"] }));
+
+process.exitCode = await cli.run(process.argv.slice(2));
 ```
 
-A failure names every page and field to correct.
+`birds wiki check` prints every problem and exits 1 when there are errors. `--json` prints them as data.
 
 ## Versioning
 

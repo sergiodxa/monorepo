@@ -20,7 +20,8 @@ import { renderScreen } from "./theme/index.js";
  * @example let wiki = new Wiki({ name: "Caves", base: "/wiki", language: en, source, render });
  */
 export class Wiki {
-	readonly #options: WikiOptions;
+	/** What it was configured with, which the checker reads. */
+	readonly options: WikiOptions;
 
 	/**
 	 * @param options - The wiki's name, address, languages, pages and theme
@@ -28,7 +29,7 @@ export class Wiki {
 	 */
 	constructor(options: WikiOptions) {
 		checkOptions(options);
-		this.#options = options;
+		this.options = options;
 	}
 
 	/**
@@ -39,6 +40,6 @@ export class Wiki {
 	 * @example wiki.map(router);
 	 */
 	map(router: WikiRouter): void {
-		mapRoutes(router, this.#options, { renderArticle, renderScreen });
+		mapRoutes(router, this.options, { renderArticle, renderScreen });
 	}
 }

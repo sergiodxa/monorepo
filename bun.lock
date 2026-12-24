@@ -3566,6 +3566,7 @@
       "name": "@sdxc/wiki",
       "version": "0.0.1",
       "dependencies": {
+        "@sdxc/color": "workspace:*",
         "@sdxc/http": "workspace:*",
         "@sdxc/i18n": "workspace:*",
         "@sdxc/liquid": "workspace:*",
@@ -3582,13 +3583,18 @@
         "@remix-run/csp-middleware": "1.0.3",
         "@remix-run/data-schema": "1.0.2",
         "@remix-run/fetch-router": "1.1.1",
+        "@sdxc/cli": "workspace:*",
         "@sdxc/html": "workspace:*",
       },
       "peerDependencies": {
         "@remix-run/component": "^1.5.0",
         "@remix-run/data-schema": "^1.0.2",
         "@remix-run/fetch-router": "^1.1.1",
+        "@sdxc/cli": "workspace:*",
       },
+      "optionalPeers": [
+        "@sdxc/cli",
+      ],
     },
     "packages/workers-cache": {
       "name": "@sdxc/workers-cache",

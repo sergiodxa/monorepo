@@ -106,6 +106,9 @@ export function fromPages(
 					return found;
 				});
 			},
+			all() {
+				return answer((library) => library.pages);
+			},
 			translations(slug) {
 				return answer((library) => library.translations(slug));
 			},
@@ -150,6 +153,8 @@ export function fromPages(
 
 /** Loaded pages, with what is worked out from them kept after the first time it is needed. */
 interface Library {
+	/** Every page in every language, descriptions of categories included. */
+	pages: readonly Page[];
 	find(slug: string, language: string): Page | null;
 	/** The fallback language comes first, then the others as they were loaded. */
 	translations(slug: string): string[];
@@ -189,6 +194,7 @@ function createLibrary(pages: readonly Page[], fallback: string): Result<Library
 	let searchables = new Map<Page, SearchablePage>();
 
 	let library: Library = {
+		pages,
 		find(slug, language) {
 			return addresses.get(slug.normalize())?.get(language) ?? null;
 		},

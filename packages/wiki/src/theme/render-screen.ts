@@ -129,7 +129,7 @@ function checkElements(file: string, template: Liquid.Template): WikiThemeError 
 }
 
 /** Parses and checks a file. */
-function parse(file: string, source: string): Parsed {
+export function parse(file: string, source: string): Parsed {
 	let template = Liquid.parse(source);
 	if (isFailure(template)) return failure(describe(file, template.error));
 	let problem = checkElements(file, template.data);

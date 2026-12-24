@@ -137,6 +137,11 @@ export interface WikiSource {
 		linkingTo(slug: string, options: ListOptions): SourceResult<List<PageSummary>>;
 		/** Any page a reader may land on; `null` when the wiki is empty. */
 		random(language: string): SourceResult<PageSummary | null>;
+		/**
+		 * Every page in every language, the descriptions of categories included, which only the checker asks
+		 * for. Without it the checker reads the lists page by page and cannot tell a misplaced description.
+		 */
+		all?(): SourceResult<readonly Page[]>;
 	};
 	categories: {
 		list(language: string): SourceResult<CategorySummary[]>;

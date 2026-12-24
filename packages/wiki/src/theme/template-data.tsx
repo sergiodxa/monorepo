@@ -276,7 +276,7 @@ function templateFact({ id, label, value }: ArticleFact): TemplateFact {
 }
 
 /** Whether the interface has a message at a dotted key. */
-function hasMessage(key: string): boolean {
+export function hasMessage(key: string): boolean {
 	let value: unknown = ENGLISH;
 	for (let part of key.split(".")) {
 		if (typeof value !== "object" || value === null || !Object.hasOwn(value, part)) return false;
