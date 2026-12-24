@@ -9,6 +9,8 @@
 import { createLogger } from "@sdxc/logger";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import routes from "~/routes/web";
+
 const TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
 const PARENT_ID = "00f067aa0ba902b7";
 
@@ -51,5 +53,16 @@ describe("request tracing", () => {
 			trace_flags: "01",
 		});
 		expect(records[0]?.span_id).not.toBe(PARENT_ID);
+	});
+});
+
+describe("request bodies", () => {
+	test("refuses one over the limit, ahead of the form it carries", async () => {
+		let response = await fetchApp(routes.api.subscribe.href(), {
+			method: "POST",
+			body: new URLSearchParams({ email: "a".repeat(1024 * 1024) }),
+		});
+
+		expect(response.status).toBe(413);
 	});
 });

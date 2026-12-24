@@ -15,6 +15,7 @@ import { assets } from "@sdxc/assets-middleware";
 import { attribution } from "@sdxc/attribution/middleware";
 import billing from "@sdxc/billing/middleware";
 import getClientIP from "@sdxc/get-client-ip/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
 import { lazy } from "@sdxc/lazy-route";
 import { log } from "@sdxc/logger/middleware";
@@ -37,6 +38,9 @@ import { logger } from "~/app/initializers/logger";
 import { buttondown } from "~/app/initializers/newsletter";
 import { CONTENT_SECURITY_POLICY, SECURITY_POLICY } from "~/config/security-policy";
 import routes from "~/routes/web";
+
+/** Room for the largest billing notice; every form here is a few fields. */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /** The context a controller sees once the router's middleware has run. */
 export type AppContext = RouterContext<ReturnType<typeof createWebRouter>>;
@@ -72,6 +76,7 @@ export function createWebRouter(provider: Billing = polar, list: Newsletter = bu
 			 * the visitor converts.
 			 */
 			attribution({ store: attributionCookie() }),
+			bodyLimit({ maxBytes: MAX_BODY_BYTES }),
 			formData(),
 
 			/**
