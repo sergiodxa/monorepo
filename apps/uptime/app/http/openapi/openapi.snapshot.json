@@ -10899,6 +10899,32 @@
           }
         ]
       },
+      "ContentTooLargeProblem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Problem"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "https://uptime.sergiodxa.com/docs/api/errors/content-too-large"
+              },
+              "title": {
+                "const": "The request body is too large"
+              },
+              "status": {
+                "const": 413
+              }
+            },
+            "required": [
+              "type",
+              "title",
+              "status"
+            ]
+          }
+        ]
+      },
       "UnsupportedMediaTypeProblem": {
         "allOf": [
           {
@@ -13471,6 +13497,16 @@
           "application/problem+json": {
             "schema": {
               "$ref": "#/components/schemas/ConflictProblem"
+            }
+          }
+        }
+      },
+      "ContentTooLarge": {
+        "description": "The request body is too large",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ContentTooLargeProblem"
             }
           }
         }

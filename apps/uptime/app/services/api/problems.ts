@@ -39,6 +39,11 @@ export const apiProblems = defineProblems("https://uptime.sergiodxa.com/docs/api
 	forbidden: { slug: "forbidden", status: 403, title: "The API key lacks the required scope" },
 	notFound: { slug: "not-found", status: 404, title: "The resource does not exist" },
 	conflict: { slug: "conflict", status: 409, title: "The resource's state prevents this request" },
+	contentTooLarge: {
+		slug: "content-too-large",
+		status: 413,
+		title: "The request body is too large",
+	},
 	unsupportedMediaType: {
 		slug: "unsupported-media-type",
 		status: 415,

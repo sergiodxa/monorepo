@@ -25,6 +25,7 @@ import type { Viewer } from "~/app/http/middleware/auth";
 import { translate } from "~/app/initializers/i18n";
 import { compileTheme } from "~/app/services/status-page-theme";
 import { createTestDatabase } from "~/app/test/db";
+import { expectProblem } from "~/app/test/problem";
 import { memberships, statusPages, teams } from "~/database/schema";
 import { DEFAULT_THEME_SOURCE } from "~/resources/views/status-pages/default-theme";
 import { themeComponents } from "~/resources/views/status-pages/theme-components";
@@ -329,4 +330,29 @@ describe("Content Security Policy", () => {
 			expect(response.headers.get("Content-Security-Policy-Report-Only")).toContain("'nonce-");
 		},
 	);
+});
+
+describe("a request body over the limit", () => {
+	/** Declares a body past the limit, which is refused on the header alone. */
+	function post(path: string): Promise<Response> {
+		return router.fetch(
+			new Request(new URL(path, "https://uptime.test"), {
+				method: "POST",
+				headers: { "Content-Type": "application/json", "Content-Length": "4194305" },
+				body: "{}",
+			}),
+		);
+	}
+
+	test("is refused on the API as one of its problems", async () => {
+		let response = await post("/api/v1/monitors");
+		expect(response.status).toBe(413);
+		await expectProblem(response, "contentTooLarge");
+	});
+
+	test("is refused in plain text elsewhere", async () => {
+		let response = await post(routes.trial.lead.href());
+		expect(response.status).toBe(413);
+		expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+	});
 });

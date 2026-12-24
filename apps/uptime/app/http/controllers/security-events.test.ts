@@ -94,6 +94,11 @@ describe("an account-purged notice", () => {
 		expect(await models.accountDeletions.listPending()).toEqual([]);
 	});
 
+	test("is refused past the size any notice has", async () => {
+		expect((await push("a".repeat(16 * 1024))).status).toBe(400);
+		expect((await push("a".repeat(16 * 1024 + 1))).status).toBe(413);
+	});
+
 	test("queues the person's deletion, once however often it is sent", async () => {
 		let response = await notify();
 		expect(response.status).toBe(202);

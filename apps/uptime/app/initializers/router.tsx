@@ -21,7 +21,10 @@ import featureFlags from "@sdxc/flags/middleware/router";
 import getClientIP from "@sdxc/get-client-ip/middleware";
 import { Honeypot } from "@sdxc/honeypot";
 import { honeypot } from "@sdxc/honeypot/middleware";
+import { bodyLimit } from "@sdxc/http/middleware/body-limit";
 import { headRequests } from "@sdxc/http/middleware/head-requests";
+import { text } from "@sdxc/http/response";
+import { PayloadTooLarge } from "@sdxc/http/status-code";
 import { jobEnqueuer } from "@sdxc/jobs/router";
 import { lazy } from "@sdxc/lazy-route";
 import { currentLog } from "@sdxc/logger";
@@ -71,6 +74,7 @@ import { jobQueue } from "~/app/initializers/queue";
 import { signaturesDirectory } from "~/app/initializers/web-bot-auth";
 import { sellerConfig } from "~/app/initializers/x402";
 import abilities from "~/app/policies/abilities";
+import { apiProblems, problemInstance } from "~/app/services/api/problems";
 import { apiCatalogEntry } from "~/config/api-catalog";
 import {
 	CONTENT_SECURITY_POLICY,
@@ -124,6 +128,23 @@ const WEBHOOK_PATH_PREFIX = "/webhooks/";
  * and translated 404s, so adding a surface takes a single edit.
  */
 const MACHINE_PATH_PREFIXES = [API_PATH_PREFIX, WEBHOOK_PATH_PREFIX, routes.securityEvents.href()];
+
+/** Room for the largest status page theme, every template full and percent-encoded by its form. */
+const MAX_BODY_BYTES = 4 * 1024 * 1024;
+
+/** Enough for any signed notice, which names one person and one event. */
+const MAX_NOTICE_BYTES = 16 * 1024;
+
+/** Refuses an oversized body as an API problem on the API, and in plain words elsewhere. */
+function refuseBody(context: RequestContext): Response {
+	if (!context.url.pathname.startsWith(API_PATH_PREFIX)) {
+		return text(PayloadTooLarge.statusText, PayloadTooLarge);
+	}
+	return apiProblems.contentTooLarge({
+		detail: "Send a request body of at most 4 MiB",
+		instance: problemInstance(),
+	});
+}
 
 /**
  * The chain every team-scoped action runs behind: a signed-in viewer who belongs to the
@@ -265,6 +286,7 @@ export function createWebRouter(options: WebRouterOptions) {
 			 * failures from its deferred flush queue can still reach `ctx.log`.
 			 */
 			mail({ transport, from: MAIL_FROM, replyTo: MAIL_REPLY_TO, mail: emailRegistry, queue }),
+			bodyLimit({ maxBytes: MAX_BODY_BYTES, refuse: refuseBody }),
 			formData(),
 			methodOverride(),
 			/**
@@ -1193,7 +1215,10 @@ export function createWebRouter(options: WebRouterOptions) {
 	);
 	router.map(
 		routes.securityEvents,
-		lazy(() => import("~/app/http/controllers/security-events")),
+		lazy(
+			() => import("~/app/http/controllers/security-events"),
+			[bodyLimit({ maxBytes: MAX_NOTICE_BYTES })],
+		),
 	);
 
 	/**
