@@ -64,6 +64,16 @@ export function densityFor(
 	return Math.max(1, Math.round(fits * density)) / fits;
 }
 
+/** The room a menu has in the window, in its pixels, less what its rows grow for a finger. */
+export function menuSpace(isTouch: boolean): { width: number; height: number } {
+	let { devicePixelRatio, innerHeight, innerWidth } = window;
+	let pixel = pixelOf({ width: innerWidth, height: innerHeight }, devicePixelRatio, isTouch);
+	return {
+		width: Math.floor(innerWidth / pixel),
+		height: Math.floor((innerHeight - (isTouch ? FINGER.row : 0)) / pixel),
+	};
+}
+
 /** Sets the size of the menus' pixels on an element, with rows as tall as a finger needs. */
 export function fitPage(box: HTMLElement, isTouch: boolean): void {
 	let size = { width: box.clientWidth, height: box.clientHeight };

@@ -1,0 +1,275 @@
+/**
+ * From the fight to the new level: what is written down of each deed, the secret conditions, the level
+ * that opens after the mission, and that a save keeps all of it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { isSuccess, unwrap } from "@sdxc/result";
+import { validate } from "@sdxc/validate";
+import * as s from "remix/data-schema";
+import { describe, expect, test } from "vitest";
+
+import type { GodId } from "../types";
+
+import { AFFINITY } from "../balance";
+import { applyExperience, noAttributes } from "../progress";
+
+import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
+
+import { FEATS, MISSION_SCORE, OATH_FIGHTS, TRIP } from "./balance";
+import { growthOfOldSave, learned, levelOf, newGrowth } from "./layers";
+import { rise } from "./rise";
+import { GROWTH } from "./schema";
+import { hintOf, uniqueOf, uniquesWaiting } from "./uniques";
+import { newTrip, witness } from "./witness";
+
+/** Tells several things in a row. */
+function tell(growth: GrowthProgress, happenings: Happening[], god: GodId | null = null) {
+	let trip: Trip = newTrip();
+	let now = growth;
+	let news: GrowthNews[] = [];
+	for (let happening of happenings) {
+		let after = witness({ god, growth: now, trip }, happening);
+		({ growth: now, trip } = after);
+		news.push(...after.news);
+	}
+	return { growth: now, trip, news };
+}
+
+/** A foe falls. */
+function felled(changes: Partial<Happening & { kind: "felled" }> = {}): Happening {
+	return {
+		kind: "felled",
+		with: "melee",
+		isStrong: false,
+		isBoss: false,
+		isUnseen: false,
+		isMission: false,
+		wounds: 0,
+		...changes,
+	};
+}
+
+/** Any room's foes wake up. */
+const FIGHT: Happening = { kind: "fight", isMission: false };
+
+/** The growth with its mission already won. */
+function won(growth: GrowthProgress): GrowthProgress {
+	return { ...growth, mission: { state: "won", tries: 0, god: "tyr" } };
+}
+
+describe("the record", () => {
+	test("counts each thing the character does", () => {
+		let { growth } = tell(newGrowth(), [
+			{ kind: "arrived", floor: 4 },
+			{ kind: "arrived", floor: 3 },
+			FIGHT,
+			{ kind: "struck", with: "melee", near: 3, isMission: false },
+			{ kind: "struck", with: "bow", near: 1, isMission: false },
+			{ kind: "struck", with: "fire", near: 5, isMission: false },
+			{ kind: "cast", isBasic: true },
+			{ kind: "attacked", result: "wounded" },
+			{ kind: "attacked", result: "dodged" },
+			{ kind: "attacked", result: "parried" },
+			{ kind: "attacked", result: "blocked" },
+			felled({ isStrong: true, isUnseen: true }),
+			felled({ with: "fire" }),
+			{ kind: "fled", isMission: false },
+		]);
+		expect(growth.record).toEqual({
+			deeds: {
+				magic: 1,
+				melee: 1,
+				bow: 1,
+				hurt: 1,
+				surrounded: 1,
+				dodged: 1,
+				guarded: 2,
+				unseen: 1,
+				deep: 4,
+				stronger: 1,
+				fought: 2,
+			},
+			feats: { tyr: 1, neith: 1, kagutsuchi: 1 },
+			fights: 1,
+			fled: 1,
+			isWhole: true,
+		});
+	});
+
+	test("ignores foes far below the character", () => {
+		let growth = { ...newGrowth(), layers: [noAttributes()] };
+		let after = tell(growth, [{ kind: "arrived", floor: 1 }, felled({ isUnseen: true })]);
+		expect(after.growth.record).toEqual(growth.record);
+	});
+
+	test("leaves what it was given as it was", () => {
+		let growth = newGrowth();
+		tell(growth, [FIGHT, { kind: "cast", isBasic: true }, felled({ isBoss: true })]);
+		expect(growth).toEqual(newGrowth());
+	});
+
+	test("tells once when the god's feat is done", () => {
+		let parries = Array.from({ length: FEATS.tyr + 3 }, (): Happening => ({
+			kind: "attacked",
+			result: "parried",
+		}));
+		expect(tell(newGrowth(), parries, "tyr").news).toEqual([{ kind: "feat", god: "tyr" }]);
+		expect(tell(newGrowth(), parries, "neith").news).toEqual([]);
+	});
+});
+
+describe("secret conditions", () => {
+	let boss = (wounds = 0) => felled({ isBoss: true, wounds });
+	let touch: Happening = { kind: "attacked", result: "stopped" };
+	let basic: Happening = { kind: "cast", isBasic: true };
+	let sword: Happening = { kind: "struck", with: "melee", near: 1, isMission: false };
+
+	test.each([
+		["last-flame", [FIGHT, touch, boss(2)]],
+		["void-step", [FIGHT, sword, { kind: "attacked", result: "dodged" }, boss()]],
+		["echo", [FIGHT, touch, basic, basic, boss(1)]],
+	] as const)("%s is met by its own fight", (skill, happenings) => {
+		let { growth, news } = tell(newGrowth(), [...happenings]);
+		expect(growth.secrets).toEqual([skill]);
+		expect(news).toEqual([{ kind: "stirred" }]);
+	});
+
+	test.each([
+		["being touched, and the sword", [FIGHT, touch, sword, basic, boss(1)]],
+		["a stronger spell", [FIGHT, touch, basic, { kind: "cast", isBasic: false }, boss()]],
+		["a foe that is no boss", [FIGHT, basic, felled({ isStrong: true, wounds: 2 })]],
+	] as const)("%s meets none", (_, happenings) => {
+		expect(tell(newGrowth(), [...happenings]).growth.secrets).toEqual([]);
+	});
+
+	test("stepping out of a fight and back forgives nothing", () => {
+		let out: Happening = { kind: "fled", isMission: false };
+		expect(tell(newGrowth(), [FIGHT, touch, sword, out, boss()]).growth.secrets).toEqual([]);
+	});
+
+	test("each fight is judged on its own", () => {
+		let { growth } = tell(newGrowth(), [FIGHT, touch, { kind: "cleared" }, FIGHT, sword, boss()]);
+		expect(growth.secrets).toEqual(["void-step"]);
+	});
+
+	test("the oath is a whole level without leaving a fight", () => {
+		let fights = Array.from({ length: OATH_FIGHTS }, () => FIGHT);
+		expect(uniquesWaiting(tell(newGrowth(), fights).growth)).toEqual(["oath"]);
+		expect(uniquesWaiting(tell(newGrowth(), fights.slice(1)).growth)).toEqual([]);
+		expect(uniquesWaiting(tell(growthOfOldSave(), fights).growth)).toEqual([]);
+		let left = tell(newGrowth(), [...fights, { kind: "fled", isMission: false }]);
+		expect(uniquesWaiting(left.growth)).toEqual([]);
+	});
+});
+
+describe("a new level", () => {
+	/** A character who fought through a level. */
+	let trained = tell(newGrowth(), [
+		{ kind: "cast", isBasic: true },
+		{ kind: "attacked", result: "wounded" },
+		felled({ isStrong: true }),
+	]).growth;
+	let attributes = { ...noAttributes(), strength: 620 };
+
+	test("needs the mission won", () => {
+		expect(rise(trained, { attributes, seed: 1 })).toMatchObject({ error: { reason: "not-won" } });
+	});
+
+	test("keeps the layer, opens an empty one and starts the record over", () => {
+		let after = unwrap(rise(won(trained), { attributes, seed: 1 }));
+		expect(levelOf(after.growth)).toBe(2);
+		expect(after.attributes).toEqual(noAttributes());
+		expect(after.skill).toMatchObject({ level: 2 });
+		expect(after.growth).toEqual({
+			...newGrowth(),
+			layers: [attributes],
+			skills: [after.skill],
+		});
+	});
+
+	test("brings the same skill however many times it is asked", () => {
+		for (let seed = 0; seed < 30; seed++) {
+			let [one, other] = [1, 2].map(() => unwrap(rise(won(trained), { attributes, seed })).skill);
+			expect(one).toEqual(other);
+			expect(["magic", "hurt", "stronger", "fought"]).toContain(one!.deed);
+		}
+	});
+
+	test("brings a unique skill for certain, one of the ones met, and only once", () => {
+		let ready = won({ ...trained, secrets: ["echo", "last-flame"] });
+		let found = new Set<string>();
+		for (let seed = 0; seed < 40; seed++) {
+			let { growth, skill } = unwrap(rise(ready, { attributes, seed }));
+			expect(skill!.deed).toBe("secret");
+			found.add(skill!.skill);
+			let again = tell(growth, [{ kind: "arrived", floor: 29 }, FIGHT, felled({ isBoss: true })]);
+			expect(again.growth.secrets).toEqual([]);
+			expect(uniqueOf(again.growth)).toBe(skill!.skill);
+			let next = unwrap(rise(won(again.growth), { attributes, seed }));
+			expect(next.skill!.deed).not.toBe("secret");
+		}
+		expect([...found].sort()).toEqual(["echo", "last-flame"]);
+	});
+});
+
+describe("hints", () => {
+	test("come on some days, the same all day, until there is a unique skill", () => {
+		let days = Array.from({ length: 60 }, (_, day) => hintOf(newGrowth(), 7, day));
+		expect(days.filter((hint) => hint !== null)).toHaveLength(20);
+		expect(new Set(days.map((hint) => hint?.skill)).size).toBe(5);
+		expect(hintOf(newGrowth(), 7, 3)).toEqual(days[3]);
+		let owner = { ...newGrowth(), skills: [{ skill: "oath", level: 2, deed: "secret" } as const] };
+		expect(hintOf(owner, 7, 3)).toBeNull();
+	});
+
+	test("know when their condition is already met", () => {
+		let met = { ...newGrowth(), secrets: ["echo", "last-flame", "void-step", "oath"] as const };
+		expect(hintOf({ ...met, secrets: [...met.secrets] }, 7, 3)?.isMet).toBe(true);
+	});
+});
+
+describe("the save", () => {
+	let progress = s.object({ growth: GROWTH });
+
+	test("from before levels reads as the first level", async () => {
+		expect(await validate({}, progress)).toMatchObject({ data: { growth: growthOfOldSave() } });
+	});
+
+	test("keeps layers, skills, record, secrets and mission", async () => {
+		let attributes = { ...noAttributes(), magic: 700 };
+		let risen = unwrap(
+			rise(won({ ...tell(newGrowth(), [felled()]).growth, secrets: ["echo"] }), {
+				attributes,
+				seed: 4,
+			}),
+		).growth;
+		for (let growth of [
+			risen,
+			won(risen),
+			{ ...risen, mission: { state: "taken", tries: 2, god: "neith", floor: 18 } } as const,
+		]) {
+			let read = await validate(structuredClone({ growth }), progress);
+			expect(isSuccess(read) && read.data.growth).toEqual(growth);
+		}
+	});
+});
+
+test("a careful character gains a level in about four to ten trips, more at each level", () => {
+	/** The trips until strength reaches a score, on floors of the character's own level. */
+	let trips = (level: number, affinity: number, score = MISSION_SCORE) => {
+		let growth = { ...newGrowth(), layers: Array.from({ length: level - 1 }, noAttributes) };
+		let attributes = noAttributes();
+		let count = 0;
+		for (; attributes.strength < score; count++) {
+			let strength = learned(growth, TRIP.strength, { floor: 15 * level - 7 }) * affinity;
+			attributes = applyExperience(attributes, { ...noAttributes(), strength });
+		}
+		return count;
+	};
+	expect([1, 2, 3, 4, 5].map((level) => trips(level, 1))).toEqual([5, 7, 8, 9, 10]);
+	expect([1, 2, 3, 4, 5].map((level) => trips(level, AFFINITY))).toEqual([4, 5, 6, 7, 8]);
+	expect([1, 2, 3].map((level) => trips(level, AFFINITY, 900))).toEqual([12, 16, 19]);
+});

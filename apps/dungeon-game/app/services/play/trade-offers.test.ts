@@ -12,6 +12,8 @@ import { describe, expect, test } from "vitest";
 import type { Progress } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
+import { plainWeapon } from "~/app/services/game/gear";
+import { createPart } from "~/app/services/game/items";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
 
 import type { Counter, Deal } from "./trade-offers";
@@ -50,7 +52,7 @@ describe.each(["guild", "smith", "shop"] as const)("the counter of the %s", (bui
 
 	test("charges the price it shows for every offer it does not refuse", () => {
 		let worn = progressWith({ coins: 5000, crystals: 12 });
-		worn.gear.sword!.condition = 0.4;
+		worn.gear.main!.condition = 0.4;
 		for (let { id, reason } of countersFor(building, worn).flatMap(({ offers }) => offers)) {
 			if (reason !== null) continue;
 			let progress = structuredClone(worn);
@@ -71,33 +73,76 @@ describe.each(["guild", "smith", "shop"] as const)("the counter of the %s", (bui
 
 test("the smith gives a used piece in the place of one that is gone, even without coins", () => {
 	let progress = progressWith({ coins: 0 });
-	progress.gear.shield = null;
-	let offer = find("smith", progress, "repair:shield");
+	progress.gear.off = null;
+	let offer = find("smith", progress, "used:shield");
 
 	expect(offer.thanks).toBe(t("trade.keepers.smith.used"));
 	expect(offer).toMatchObject({ price: 0, reason: null, name: "A used shield" });
 	expect(isSuccess(offer.run(progress))).toBe(true);
-	expect(progress.gear.shield).toMatchObject({ material: "wood" });
+	expect(progress.gear.off).toMatchObject({ material: "wood" });
 });
 
-test("only new gear is asked about first", () => {
+describe("what is on sale", () => {
+	test("goes in the bag, after a question, and is not there any more", () => {
+		let progress = progressWith({ coins: 50_000 });
+		let [first] = countersFor("smith", progress).find(({ id }) => id === "stock")!.offers;
+
+		expect(first!.ask).toBeDefined();
+		expect(isSuccess(first!.run(progress))).toBe(true);
+		expect(progress.bag.items.map((item) => `buy:${item.id}`)).toEqual([first!.id]);
+		expect(find("smith", progress, first!.id)).toBeUndefined();
+	});
+
+	test("is told in words next to the one worn, and never with a number", () => {
+		let offers = countersFor("smith", progressWith({})).find(({ id }) => id === "stock")!.offers;
+
+		expect(offers.length).toBeGreaterThan(0);
+		for (let { note } of offers) expect(note).not.toMatch(/\d/);
+	});
+});
+
+describe("what the bag has to sell", () => {
+	/** A character with a spare sword and some wings. */
+	function loaded(): Progress {
+		let progress = progressWith({ coins: 0 });
+		progress.bag.items = [plainWeapon("spare", "steel", "spear"), createPart("wing", 3)];
+		return progress;
+	}
+
+	test("goes to whoever trades in it", () => {
+		expect(find("smith", loaded(), "sell:spare")).toMatchObject({ earns: true, reason: null });
+		expect(find("smith", loaded(), "sell:part-wing")).toBeUndefined();
+		expect(find("shop", loaded(), "sell:part-wing")).toMatchObject({ name: "Wings x3" });
+		expect(find("shop", loaded(), "sell:spare")).toBeUndefined();
+	});
+
+	test("asks before a piece is gone for good", () => {
+		expect(find("smith", loaded(), "sell:spare").ask).toBeDefined();
+	});
+});
+
+test("the smith mends what is worn and what the bag has damaged, piece by piece", () => {
 	let progress = progressWith({ coins: 5000 });
-	let asking = [...countersFor("smith", progress), ...countersFor("shop", progress)]
-		.flatMap(({ offers }) => offers)
-		.filter(({ ask }) => ask !== undefined)
-		.map(({ id }) => id.split(":")[0]);
+	progress.bag.items = [
+		{ ...plainWeapon("hurt", "iron", "dagger"), condition: 0.5 },
+		plainWeapon("whole", "iron", "dagger"),
+	];
+	let ids = countersFor("smith", progress)[0]!.offers.map(({ id }) => id);
 
-	expect(new Set(asking)).toEqual(new Set(["sword", "armor", "shield"]));
+	expect(ids).toContain("repair:hurt");
+	expect(ids).not.toContain("repair:whole");
+	expect(ids).toContain("repair:start-body");
+	find("smith", progress, "repair:hurt").run(progress);
+	expect(progress.bag.items[0]).toMatchObject({ condition: 1 });
 });
 
-test("weight and protection are told in words", () => {
-	let notes = countersFor("smith", progressWith({}))
-		.find(({ id }) => id === "armor")!
-		.offers.map(({ note }) => note);
-
-	expect(notes[0]).toMatch(/^Light/);
-	expect(notes[1]).toMatch(/Protects more.*Heavy/);
-	expect(notes.join("")).not.toMatch(/\d/);
+test("the Guild sells the next bag, until there is none larger", () => {
+	let progress = progressWith({ coins: 50_000 });
+	for (let size of ["good", "fine", "master"] as const) {
+		expect(isSuccess(find("guild", progress, `bag:${size}`).run(progress))).toBe(true);
+		expect(progress.bag.size).toBe(size);
+	}
+	expect(countersFor("guild", progress).find(({ id }) => id === "bag")!.offers).toEqual([]);
 });
 
 test("painting answers the look in the color tried", () => {
@@ -106,14 +151,13 @@ test("painting answers the look in the color tried", () => {
 	expect(isSuccess(done) && done.data.paint).toBe("pink");
 });
 
-test("the smith shows every armor in the paint worn, and in the one tried before painting", () => {
+test("the smith shows the armor in the color tried before painting", () => {
 	let progress = progressWith({ coins: 500 });
 	let look = { ...DEFAULT_LOOK, paint: "red" } as const;
 	let counters = countersOf("smith", { t, seed: 7, progress, look, color: "pink" });
 	let dyesOf = (id: string) =>
 		counters.find((counter) => counter.id === id)!.offers.map(({ dye }) => dye);
 
-	expect(dyesOf("armor")).toEqual(["red", "red", "red"]);
 	expect(dyesOf("paint")).toEqual(["pink"]);
 });
 
@@ -178,14 +222,4 @@ test("reputation is told in words, and by the shops only when it moves their pri
 	expect(standingText(t, "smith", progressWith({ reputation: 30 }))).toBeNull();
 	expect(standingText(t, "shop", progressWith({ reputation: 0 }))).toMatch(/^Prices up/);
 	expect(standingText(t, "shop", progressWith({ reputation: 70 }))).toMatch(/^Prices down/);
-});
-
-test("the smith keeps orichalcum for people with a good name, and says so", () => {
-	let rich = { coins: 20_000 };
-	let refused = find("smith", progressWith({ ...rich, reputation: 30 }), "sword:orichalcum");
-
-	expect(refused.reason).toBe("Only for people with a good name in town.");
-	expect(
-		find("smith", progressWith({ ...rich, reputation: 70 }), "sword:orichalcum").reason,
-	).toBeNull();
 });

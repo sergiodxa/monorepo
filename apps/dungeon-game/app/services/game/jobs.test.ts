@@ -15,7 +15,7 @@ import { goDown, goHome } from "../../test/game";
 
 import type { Standing } from "./reputation";
 import type { TradeError } from "./trade";
-import type { GameEvent, Job, JobGoal, Progress } from "./types";
+import type { FoeSpecies, GameEvent, Job, JobGoal, Progress } from "./types";
 
 import {
 	CRYSTAL_VALUES,
@@ -27,7 +27,9 @@ import {
 	STANDINGS,
 } from "./balance";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
-import { createFoe, speciesAt } from "./floor";
+import { createFoe } from "./floor";
+import { speciesOn } from "./foes/parties";
+import { SLOT_OF } from "./gear";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "./jobs";
 import { STANDING_ORDER, standingOf } from "./reputation";
 import {
@@ -39,6 +41,7 @@ import {
 	repairPrice,
 	takeUsed,
 } from "./trade";
+import { stratumOf } from "./world/strata";
 
 /** Runs the game for some seconds with nothing held, and answers what happened. */
 function wait(game: Game, seconds: number): GameEvent["kind"][] {
@@ -80,6 +83,11 @@ function reasonOf(result: Result<number, TradeError>): string | null {
 	return isFailure(result) ? result.error.reason : null;
 }
 
+/** Who lives on a floor of a new playthrough. */
+function speciesOf(seed: number, floor: number): FoeSpecies[] {
+	return speciesOn(stratumOf(seed, floor, newProgress().world), floor);
+}
+
 /** Every board of the first days for a character who has reached a floor. */
 function boards(deepest: number): Job[][] {
 	return Array.from({ length: 60 }, (_, day) => jobsToday(day % 7, reached(deepest, { day })));
@@ -106,9 +114,12 @@ describe("the board", () => {
 	});
 
 	test.each([0, 1, 2, 3, 5, 8, 14])("fits a character who has reached floor %i", (deepest) => {
-		let known = speciesAt(Math.max(1, deepest));
+		let known = Array.from({ length: 7 }, (_, seed) =>
+			speciesOf(seed, Math.max(1, deepest)),
+		).flat();
+		let near = Array.from({ length: 7 }, (_, seed) => speciesOf(seed, 1)).flat();
 		for (let [basic, ...others] of boards(deepest)) {
-			if (basic!.goal.kind === "hunt") expect(speciesAt(1)).toContain(basic!.goal.species);
+			if (basic!.goal.kind === "hunt") expect(near).toContain(basic!.goal.species);
 			expect(basic!.goal.kind).not.toBe("depth");
 			expect(basic!.pay).toBeLessThanOrEqual(50);
 			for (let { due, goal, pay } of others) {
@@ -164,7 +175,7 @@ describe("doing a job", () => {
 		let fallen = working({ kind: "crystals", count: 5 });
 		fallen.carried = 20;
 		fallen.hero.wounds = 2;
-		fallen.progress.gear.armor = null;
+		fallen.progress.gear.body = null;
 		fallen.strikeHero({ power: 99, direction: { x: 1, y: 0 } });
 		expect(wait(fallen, 3)).not.toContain("job-ready");
 		expect(fallen).toMatchObject({ place: "home", progress: { jobs: { taken: { done: 0 } } } });
@@ -257,13 +268,13 @@ describe("the standing", () => {
 	] as const)("a %s one pays %i for what is worth 100", (standing: Standing, price) => {
 		let progress = { ...newProgress(), reputation: STANDINGS[standing], crystals: 7 };
 		let share = price / 130;
-		progress.gear.sword = null;
-		progress.gear.armor!.condition = 0.5;
+		progress.gear.main = null;
+		progress.gear.body!.condition = 0.5;
 
 		expect(gearPrice(progress, "sword", "steel")).toBe(
 			Math.round(GEAR_PRICES.sword.steel.buy * share),
 		);
-		expect(repairPrice(progress, "armor")).toBe(
+		expect(repairPrice(progress, "body")).toBe(
 			Math.ceil(GEAR_PRICES.armor.leather.mend * share * 0.5),
 		);
 		expect(itemPrice("potion", progress)).toBe(Math.round(ITEM_PRICES.potion * share));
@@ -282,7 +293,7 @@ describe("the standing", () => {
 	test("the worst one still finds a basic job every day and free pieces, and climbs back", () => {
 		let game = new Game(3, { ...newProgress(), reputation: 0, deepest: 9 });
 		for (let kind of ["sword", "armor", "shield"] as const) {
-			game.progress.gear[kind] = null;
+			game.progress.gear[SLOT_OF[kind]] = null;
 			expect(isSuccess(takeUsed(game.progress, kind))).toBe(true);
 		}
 		let days = 0;

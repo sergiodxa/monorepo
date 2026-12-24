@@ -1,0 +1,53 @@
+/**
+ * What a frame is drawn from, and what every part of it draws with: the canvas, the one where the dark is
+ * put together, and the pieces that stand, which are drawn from the furthest up.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Room } from "~/app/services/game/types";
+import type { Artwork, Wardrobe } from "~/resources/art/artwork";
+
+import { ROOM } from "~/app/services/game/floor";
+
+import type { Effects } from "../effects";
+import type { MagicSigns } from "../magic-hud";
+
+/** What a frame is drawn from. */
+export interface Scene {
+	game: Game;
+	artwork: Artwork;
+	wardrobe: Wardrobe;
+	effects: Effects;
+	/** The spells refused a moment ago. */
+	signs: MagicSigns;
+	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
+	isTouch: boolean;
+	/** Seconds since the page opened, which pace what moves on its own. */
+	time: number;
+}
+
+/** The canvases every part draws on, and the size of the window in units. */
+export interface Brush {
+	context: CanvasRenderingContext2D;
+	/** Where the light of a frame is put together before it goes over the picture. */
+	night: CanvasRenderingContext2D;
+	/** `visible` is the width that shows whole, and `pixel` how wide a drawn pixel is on the page. */
+	size: { width: number; height: number; visible: number; pixel: number };
+}
+
+/** Something that stands, drawn at its turn: whatever has its foot further down covers it. */
+export interface Standing {
+	y: number;
+	draw: () => void;
+}
+
+/** Pixels drawn past every edge of the window, so a shake never shows where the drawing ends. */
+export const MARGIN = 8;
+
+/** Whether a room is larger than the screen of the others, as a floor city is, so the view follows. */
+export function isWide({ tiles }: Room): boolean {
+	return tiles[0]!.length > ROOM.columns || tiles.length > ROOM.rows;
+}

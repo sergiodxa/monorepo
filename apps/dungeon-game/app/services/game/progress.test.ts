@@ -46,5 +46,6 @@ test("a new character changes nothing in a fight", () => {
 		recovery: 1,
 		speed: 1,
 		roll: 1,
+		rollCost: 1,
 	});
 });

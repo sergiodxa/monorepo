@@ -1,0 +1,110 @@
+/**
+ * The texts of magic in Rioplatense Spanish: the nine spells with the effect each one gains, the
+ * menu that shows them and what a grimoire says.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+export default {
+	/** The first time each thing matters, beside its button. */
+	lessons: {
+		cast: "Lanzar {$spell}",
+		chant: "Mantené hasta terminar el conjuro",
+		aim: "Apuntar los hechizos",
+	},
+	controls: { spells: "Lanzar tus hechizos", aim: "Apuntar los hechizos", stick: "Stick derecho" },
+	back: "Volver",
+	title: "Hechizos",
+	grimoire: "Grimorio",
+	empty: "Libre",
+	level: "Nivel {$level}",
+	next: "En el nivel {$level}: {$effect}",
+	complete: "Ya tiene todos sus efectos. Ahora solo crece su daño.",
+	cost: "Maná {$mana}",
+	cooldown: "Espera {$seconds} s",
+	chant: "Mantené el botón hasta terminar el conjuro.",
+	learn: "Aprender {$spell}",
+	learned: "Aprendiste {$spell}.",
+	known: "Ya sabés {$spell}.",
+	full: "Podés tener tres hechizos. Olvidá uno para aprender {$spell}.",
+	forget: "Olvidar {$spell}, nivel {$level}",
+	forgetTitle: "¿Olvidar {$spell}?",
+	forgetNote:
+		"Vas a perder todo lo que entrenaste. Si lo aprendés de nuevo, empieza en el nivel 1.",
+	forgetConfirm: "Olvidarlo y aprender {$spell}",
+	improved: "{$spell} subió al nivel {$level}.",
+	improvedEffect: "{$spell} subió al nivel {$level}. {$effect}",
+	elements: { fire: "Fuego", ice: "Hielo", lightning: "Rayo" },
+	ranks: { basic: "Básico", advanced: "Avanzado", superior: "Superior" },
+	spells: {
+		fireball: {
+			name: "Bola de fuego",
+			about: "Una bola de fuego que le pega al primer enemigo que encuentra.",
+			effects: { burn: "Quema.", explode: "Explota al pegar." },
+		},
+		"wall-of-flames": {
+			name: "Muro de llamas",
+			about: "Un muro de fuego que lastima a quien lo cruza.",
+			effects: { burn: "Quema.", reach: "El muro es más largo.", push: "Empuja a quien lo toca." },
+		},
+		meteor: {
+			name: "Meteoro",
+			about: "Una roca que cae del cielo, con una gran explosión.",
+			effects: {
+				burn: "Quema.",
+				stun: "Aturde.",
+				area: "Deja fuego en el piso.",
+				multiply: "Caen tres meteoros.",
+			},
+		},
+		shard: {
+			name: "Esquirla",
+			about: "Una astilla de hielo, rápida y de largo alcance.",
+			effects: { slow: "Hace más lentos a los enemigos.", pierce: "Atraviesa a los enemigos." },
+		},
+		blizzard: {
+			name: "Ventisca",
+			about: "Una tormenta de nieve que lastima a quien se queda adentro.",
+			effects: {
+				slow: "Hace más lentos a los enemigos.",
+				reach: "Cubre más lugar.",
+				chase: "Sigue al enemigo más cercano.",
+			},
+		},
+		"ice-prison": {
+			name: "Prisión de hielo",
+			about: "Un hielo que deja quieto a un enemigo y lo lastima al romperse.",
+			effects: {
+				slow: "El que sale queda más lento.",
+				explode: "El hielo explota al romperse.",
+				area: "Deja hielo en el piso.",
+				multiply: "Encierra hasta tres grupos de enemigos.",
+			},
+		},
+		spark: {
+			name: "Chispa",
+			about: "Barata y muy rápida, pero de corto alcance.",
+			effects: { stun: "Aturde por un momento.", multiply: "Salen tres chispas a la vez." },
+		},
+		"chain-lightning": {
+			name: "Cadena de rayos",
+			about: "Un rayo que salta de un enemigo a otro.",
+			effects: {
+				stun: "Aturde.",
+				reach: "Alcanza a más enemigos.",
+				mana: "Cada enemigo que alcanza te da maná.",
+			},
+		},
+		storm: {
+			name: "Tormenta",
+			about: "Por un rato caen rayos sobre los enemigos de la sala.",
+			effects: {
+				stun: "Aturde.",
+				push: "Empuja.",
+				area: "Deja el piso cargado.",
+				multiply: "Caen el doble de rayos.",
+			},
+		},
+	},
+};

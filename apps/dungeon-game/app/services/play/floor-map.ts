@@ -1,0 +1,123 @@
+/**
+ * The map of a floor as the player knows it: the rooms walked, the ones behind their doors, the ways
+ * between them and what was found in each, laid out in the space a screen has for it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Fixture, Side } from "~/app/services/game/types";
+
+import { STEPS } from "~/app/services/game/floor";
+
+import { knownRooms } from "./hud-layout";
+
+/**
+ * What the map marks in a room, the first ones over the others where only one fits. An
+ * opened chest leaves it.
+ */
+export const MARKS = [
+	"bag",
+	"chest",
+	"stairs-down",
+	"campfire",
+	"stairs-up",
+	"passage",
+] as const satisfies ReadonlyArray<Fixture["kind"]>;
+
+/** Something marked on the map. */
+export type Mark = (typeof MARKS)[number];
+
+/** The sizes a room can have on the map, with the space to the next one and the marks that fit in it. */
+const CELLS = [
+	{ width: 32, height: 20, gap: 6, marks: 2 },
+	{ width: 26, height: 16, gap: 5, marks: 2 },
+	{ width: 20, height: 13, gap: 4, marks: 1 },
+	{ width: 14, height: 11, gap: 3, marks: 1 },
+	{ width: 11, height: 9, gap: 2, marks: 1 },
+] as const;
+
+/** A rectangle of the map, from its upper left corner. */
+interface Box {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
+
+/** A room on the map. */
+export interface MapRoom extends Box {
+	id: number;
+	/** Where the character is, a room already walked, or one only seen through a door. */
+	state: "here" | "seen" | "visited";
+	marks: ReadonlyArray<Mark>;
+}
+
+/** The whole map, in pixels of the game. */
+export interface FloorMap {
+	width: number;
+	height: number;
+	rooms: ReadonlyArray<MapRoom>;
+	ways: ReadonlyArray<Box>;
+}
+
+/** Lays out what the player knows of a floor, as large as fits in a space. */
+export function mapFloor(
+	{ room: here, rooms }: Pick<Game, "room" | "rooms">,
+	space: { width: number; height: number },
+): FloorMap {
+	let known = knownRooms(rooms);
+	let across = known.map(({ at }) => at.x);
+	let down = known.map(({ at }) => at.y);
+	let first = { x: Math.min(...across), y: Math.min(...down) };
+	let columns = Math.max(...across) - first.x + 1;
+	let rows = Math.max(...down) - first.y + 1;
+	let sizeIn = ({ gap, height, width }: (typeof CELLS)[number]) => ({
+		width: columns * (width + gap) - gap,
+		height: rows * (height + gap) - gap,
+	});
+	let cell =
+		CELLS.find((one) => {
+			let { height, width } = sizeIn(one);
+			return width <= space.width && height <= space.height;
+		}) ?? CELLS[CELLS.length - 1]!;
+	let boxOf = ({ x, y }: { x: number; y: number }): Box => ({
+		x: (x - first.x) * (cell.width + cell.gap),
+		y: (y - first.y) * (cell.height + cell.gap),
+		width: cell.width,
+		height: cell.height,
+	});
+	return {
+		...sizeIn(cell),
+		rooms: known.map((room): MapRoom => {
+			let marks = MARKS.filter((mark) =>
+				room.fixtures.some(({ isOpen, kind }) => kind === mark && isOpen !== true),
+			);
+			let walked: MapRoom["state"] = room === here ? "here" : "visited";
+			return {
+				...boxOf(room.at),
+				id: room.id,
+				state: room.visited ? walked : "seen",
+				marks: room.visited ? marks.slice(0, cell.marks) : [],
+			};
+		}),
+		ways: known
+			.filter(({ visited }) => visited)
+			.flatMap(({ at, doors }) =>
+				(Object.keys(doors) as Side[]).map((side) => wayFrom(boxOf(at), side, cell.gap)),
+			),
+	};
+}
+
+/** The way out of a room by one of its sides, as long as the space to the next one. */
+function wayFrom({ height, width, x, y }: Box, side: Side, gap: number): Box {
+	let step = STEPS[side];
+	let wide = 4;
+	if (step.x !== 0) {
+		let left = step.x > 0 ? x + width : x - gap;
+		return { x: left, y: y + Math.floor((height - wide) / 2), width: gap, height: wide };
+	}
+	let top = step.y > 0 ? y + height : y - gap;
+	return { x: x + Math.floor((width - wide) / 2), y: top, width: wide, height: gap };
+}

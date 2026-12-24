@@ -1,0 +1,42 @@
+/**
+ * What the button does next to who or what is near, in words.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+
+import type { Game } from "~/app/services/game/engine";
+
+import { isOfWorld, worldPrompt } from "./world-words";
+
+/** The prompt where the character is, or null when there is nothing to use. */
+export function promptText(t: I18n["t"], engine: Game): string | null {
+	if (engine.listener() !== null) return t("prompts.talk");
+	let near = engine.nearby();
+	if (near === null) return null;
+	if (isOfWorld(near)) return worldPrompt(t, near);
+	let { kind } = near;
+	let { floor } = engine;
+	if (kind === "stairs-down" && floor > 0) return t("prompts.deeper", { floor: floor + 1 });
+	if (kind === "stairs-up" && floor > 1) return t("prompts.shallower", { floor: floor - 1 });
+	if (kind === "door") {
+		if (engine.place !== "town") return t("prompts.exit");
+		let building = near.building;
+		let isOpen = building !== undefined && engine.opens(building);
+		return t(isOpen ? "prompts.enter" : "prompts.knock");
+	}
+	if (kind === "counter") {
+		let { building } = engine;
+		return building === null || building === "church"
+			? null
+			: t("prompts.counter", { name: t(`trade.keepers.${building}.name`) });
+	}
+	if (kind === "statue" || kind === "altar") {
+		let god = kind === "altar" ? near.god : engine.progress.god;
+		if (god === undefined || god === null) return t("prompts.statueNone");
+		return t(`prompts.${kind}`, { god: t(`gods.${god}.name`) });
+	}
+	return t(`prompts.${kind}`);
+}

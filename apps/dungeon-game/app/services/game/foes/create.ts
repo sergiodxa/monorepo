@@ -1,0 +1,78 @@
+/**
+ * Makes a foe where it waits, with its strength, its color and its resistance already decided by the
+ * floor it is met on.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Foe, FoeSpecies, Vector } from "../types";
+
+import { FOE_SHIELD, STRONG } from "../balance";
+
+import { isBoss } from "./bosses";
+import { mightAt, protectionAt, toughnessAt } from "./depth";
+import { createMind } from "./mind";
+import { SPECIES } from "./species";
+
+/** What makes a foe different from the rest of its species. */
+export interface FoeOptions {
+	strong?: boolean;
+	rare?: boolean;
+	/** The floor it is met on, which decides how hard it hits and resists. */
+	floor?: number;
+}
+
+/** The first species, whose armor wears by the plain power of each hit. */
+const FIRST: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["skeleton", "archer", "bat", "guard"]);
+
+/** How much a boss's armor wears, against a common foe's: only a whole fight wears it out. */
+const BOSS_WEAR = 0.3;
+
+/**
+ * A foe standing where it waits. Armor of the species met after the first ones wears by the share of it
+ * a hit is worth, so it lasts the same number of hits on every floor of the first stratum and below.
+ */
+export function createFoe(
+	id: number,
+	species: FoeSpecies,
+	at: Vector,
+	{ strong = false, rare = false, floor = 1 }: FoeOptions = {},
+): Foe {
+	let stats = SPECIES[species];
+	let deeper = floor - 1;
+	let lasts = (1 + deeper * FOE_SHIELD.floor) * (strong ? FOE_SHIELD.strong : 1);
+	if (rare) lasts *= FOE_SHIELD.rare;
+	let tougher = protectionAt(floor);
+	let protection = stats.protection * tougher * (strong ? STRONG.protection : 1);
+	let isSteady = isBoss(species);
+	let wear = (isSteady ? BOSS_WEAR : 1) / tougher;
+	let armor = { protection, condition: 1, ...(FIRST.has(species) ? {} : { wear }) };
+	let life = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
+	let foe: Foe = {
+		id,
+		species,
+		strong,
+		rare,
+		might: (strong ? STRONG.power : 1) * mightAt(floor),
+		shield: stats.shield === undefined ? null : 1,
+		shieldWear: FOE_SHIELD.wear / Math.min(FOE_SHIELD.most, lasts) / (stats.shield ?? 1),
+		turning: 0,
+		x: at.x,
+		y: at.y,
+		facing: "down",
+		action: { kind: "idle", time: 0 },
+		stamina: 100,
+		armor,
+		life,
+		burning: 0,
+		slowed: 0,
+		poisoned: 0,
+		noticed: 0,
+		surprised: false,
+		walked: 0,
+	};
+	foe.mind = createMind(foe, { hidden: stats.hides === true, toughness: toughnessAt(floor) });
+	if (species === "fallen") foe.mind.potions = 1;
+	return foe;
+}

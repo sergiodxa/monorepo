@@ -8,9 +8,12 @@
 
 import { describe, expect, test } from "vitest";
 
-import { Game } from "~/app/services/game/engine";
+import type { SpellId } from "~/app/services/game/magic/spells";
 
-import { LESSONS, Teacher } from "./lessons";
+import { Game } from "~/app/services/game/engine";
+import { learnSpell } from "~/app/services/game/magic/progress";
+
+import { LESSONS, spellTaught, Teacher } from "./lessons";
 
 /** A playthrough on the first floor of the dungeon, with the belt as given. */
 function below(belt: Partial<Game["progress"]["belt"]> = {}): Game {
@@ -136,4 +139,46 @@ test("a player who learned everything is never taught again", () => {
 
 	expect(new Teacher(LESSONS).next(game)).toBeNull();
 	expect(new Teacher(LESSONS).next(new Game(8))).toBeNull();
+});
+
+describe("with spells", () => {
+	/** A character below who knows some spells, and every other lesson. */
+	function caster(...spells: SpellId[]): { game: Game; teacher: Teacher } {
+		let game = below();
+		for (let spell of spells) learnSpell(game.progress.magic, spell);
+		let known = LESSONS.filter((lesson) => !["cast", "chant", "aim"].includes(lesson));
+		return { game, teacher: new Teacher(known) };
+	}
+
+	test("teaches nothing about them while none is known", () => {
+		let { game, teacher } = caster();
+
+		expect(teacher.next(game, "gamepad")).toBeNull();
+	});
+
+	test("teaches to cast, and to chant only a superior one", () => {
+		expect(caster("fireball").teacher.next(caster("fireball").game)).toBe("cast");
+		let { game, teacher } = caster("meteor");
+
+		expect(teacher.next(game)).toBe("chant");
+		expect(spellTaught(game.magic, "chant")).toEqual({ slot: 0, spell: "meteor" });
+		expect(spellTaught(game.magic, "cast")).toBeNull();
+	});
+
+	test("a spell on its way ends the lesson about its kind", () => {
+		let { game, teacher } = caster("fireball", "meteor");
+		teacher.watch(game, [], [{ kind: "cast", spell: "meteor", x: 0, y: 0 }]);
+
+		expect(teacher.next(game)).toBe("cast");
+		teacher.watch(game, [], [{ kind: "cast", spell: "fireball", x: 0, y: 0 }]);
+		expect(teacher.next(game)).toBeNull();
+	});
+
+	test("teaches the right stick only with a gamepad", () => {
+		let { game, teacher } = caster("fireball");
+		teacher.watch(game, [], [{ kind: "cast", spell: "fireball", x: 0, y: 0 }]);
+
+		expect(teacher.next(game, "keyboard")).toBeNull();
+		expect(teacher.next(game, "gamepad")).toBe("aim");
+	});
 });

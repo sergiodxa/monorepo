@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import type { BuildingId, Controls, GameEvent, Person, Vector } from "./types";
 
 import { DAY, FIXED_STEP, PEOPLE, WOUNDS } from "./balance";
+import { HOME_STAGES } from "./economy/state";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { isSolid, STEPS, TILE } from "./floor";
 import { DEFAULT_LOOK } from "./look";
@@ -21,12 +22,15 @@ import { darknessAt } from "./time";
 import {
 	BUILDINGS,
 	createTown,
+	dummySpot,
 	isInTheOpen,
 	POSTS,
 	PROP_COLUMNS,
 	PROPS,
 	ROOF_ROWS,
 	TOWN_GROUND,
+	townMap,
+	yardCorner,
 } from "./town";
 
 /** Runs the game for some seconds with the same buttons held, and answers what happened. */
@@ -79,6 +83,85 @@ function alone(game: Game, at: Vector): Person {
 	game.people = [person];
 	return person;
 }
+
+describe.each(HOME_STAGES)("the map with the %s", (stage) => {
+	let { buildings, ground, lot, props } = townMap(stage);
+	let room = createTown(stage);
+
+	/** The solid ground of everything that stands, by the name of what takes it. */
+	function bases(): { name: string; x: number; y: number }[] {
+		let corner = yardCorner(lot);
+		let boxes = [
+			...buildings.map((one) => ({ ...one, name: one.id as string })),
+			...props.map((prop) => ({
+				...prop,
+				name: prop.kind as string,
+				columns: PROP_COLUMNS[prop.kind],
+				rows: 1,
+			})),
+			...(lot.yard === null ? [] : [{ ...lot.yard, ...corner, name: "yard" }]),
+		];
+		return boxes.flatMap(({ column, columns, name, row, rows }) =>
+			Array.from({ length: columns * rows }, (_, index) => ({
+				name,
+				x: column + (index % columns),
+				y: row + Math.floor(index / columns),
+			})),
+		);
+	}
+
+	test("puts nothing on top of anything else", () => {
+		let taken = new Map<string, string>();
+		for (let { name, x, y } of bases()) {
+			expect(taken.get(`${x},${y}`), `${name} at ${x},${y}`).toBeUndefined();
+			taken.set(`${x},${y}`, name);
+			if (name !== "dungeon") expect(",:._f%", `${name} at ${x},${y}`).toContain(ground[y]![x]);
+		}
+	});
+
+	test("has no free ground out of reach, and leaves its size as it was", () => {
+		let reached = new Set(["30,20"]);
+		for (let place of reached) {
+			let [x, y] = place.split(",").map(Number) as [number, number];
+			for (let step of Object.values(STEPS)) {
+				let isFree = room.tiles[y + step.y]?.[x + step.x] === ".";
+				if (isFree) reached.add(`${x + step.x},${y + step.y}`);
+			}
+		}
+		let free = room.tiles.flatMap((row, y) =>
+			Array.from(row).flatMap((tile, x) => (tile === "." ? [`${x},${y}`] : [])),
+		);
+		expect(free.filter((place) => !reached.has(place))).toEqual([]);
+		expect(ground.map((row) => row.length)).toEqual(TOWN_GROUND.map((row) => row.length));
+	});
+
+	test("brings a path to the foot of every door, and hides nothing behind a roof", () => {
+		for (let { door, id, row, rows } of buildings) {
+			for (let y of [row + rows, row + rows + 1]) {
+				expect(ground[y]!.slice(door - 1, door + 2), `${id}, row ${y}`).toMatch(/^[:._]{3}$/);
+			}
+		}
+		let isHidden = (x: number, y: number) =>
+			buildings.some(
+				({ column, columns, row }) =>
+					x >= column && x < column + columns && y >= row - ROOF_ROWS && y < row,
+			);
+		for (let { column, kind, row } of props) expect(isHidden(column, row), kind).toBe(false);
+		for (let { column, row } of Object.values(POSTS)) {
+			expect(isInTheOpen(room, standingOn(column, row)), `${column},${row}`).toBe(true);
+		}
+	});
+
+	test("leaves free ground beside the dummy of the yard", () => {
+		let dummy = dummySpot(stage);
+		expect(dummy === null).toBe(lot.yard === null);
+		if (dummy === null) return;
+		let [x, y] = [Math.floor(dummy.x / TILE), Math.floor(dummy.y / TILE) - 1];
+		expect(room.tiles[y]![x]).toBe("x");
+		let around = Object.values(STEPS).map((step) => room.tiles[y + step.y]![x + step.x]);
+		expect(around).toContain(".");
+	});
+});
 
 describe("the map", () => {
 	let room = createTown();
@@ -398,7 +481,7 @@ describe("the time of day", () => {
 	});
 
 	test("a new day begins by itself at 6 in the town, once, and rests nobody", () => {
-		let bag = { floor: 2, room: 0, x: 100, y: 100, crystals: 10 };
+		let bag = { floor: 2, room: 0, x: 100, y: 100, crystals: 10, count: 10, coins: 0, items: [] };
 		let game = goOut({ ...newProgress(), bags: [bag] });
 		game.hero.wounds = 1;
 		game.progress.belt.potions = 0;
@@ -470,7 +553,7 @@ describe("the time of day", () => {
 describe("doors", () => {
 	test("the home's leads out to the street and back in", () => {
 		let game = new Game(3, newProgress());
-		expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "door"]);
+		expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "chest", "door"]);
 		walkTo(game, { x: 160, y: 150 });
 		expect(game.nearby()).toMatchObject({ kind: "door", building: "home" });
 		expect(press(game)).toEqual(["door"]);
@@ -491,21 +574,18 @@ describe("doors", () => {
 		expect(game).toMatchObject({ place: "interior", building: id, weaponsAway: true });
 	});
 
-	test.each(["house-1", "house-2", "house-3", "house-4", "house-5"] as const)(
-		"the one of %s is closed",
-		(id) => {
-			let game = goOut();
-			game.people = [];
-			Object.assign(game.hero, doorstep(game, id));
-			hold(game, {}, 0.02);
+	test.each(["house-1", "house-2", "house-5"] as const)("the one of %s is closed", (id) => {
+		let game = goOut();
+		game.people = [];
+		Object.assign(game.hero, doorstep(game, id));
+		hold(game, {}, 0.02);
 
-			expect(game.nearby()?.building).toBe(id);
-			game.step({ ...NO_CONTROLS, dodge: true });
-			expect(game.takeEvents().map((event) => event.kind)).toEqual(["closed"]);
-			expect(game.nearby()?.building).toBe(id);
-			expect(game.place).toBe("town");
-		},
-	);
+		expect(game.nearby()).toMatchObject({ building: id });
+		game.step({ ...NO_CONTROLS, dodge: true });
+		expect(game.takeEvents().map((event) => event.kind)).toEqual(["closed"]);
+		expect(game.nearby()).toMatchObject({ building: id });
+		expect(game.place).toBe("town");
+	});
 });
 
 describe("walking into a door", () => {
@@ -572,7 +652,7 @@ describe("at home", () => {
 
 	test("the weapon, the shield and the belt stay away, and the character walks, runs and rolls", () => {
 		let game = new Game(3, newProgress());
-		Object.assign(game.hero, { x: 200, y: 130, wounds: 1 });
+		Object.assign(game.hero, { x: 170, y: 131, wounds: 1 });
 		let events = [...hold(game, ARMED, 1.5), ...hold(game, {}, 0.5)];
 
 		expect(game.weaponsAway).toBe(true);
@@ -750,7 +830,7 @@ describe("people", () => {
 		}
 		walkTo(game, doorstep(game, "home"), 3);
 		hold(game, {}, 1);
-		expect(game.nearby()?.building).toBe("home");
+		expect(game.nearby()).toMatchObject({ building: "home" });
 	});
 });
 
@@ -816,7 +896,7 @@ test("a save from before the town opens at home", async () => {
 
 	expect(game).toMatchObject({ place: "home", floor: 0, people: [], progress });
 	expect(game.nearby()?.kind).toBe("bed");
-	expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "door"]);
+	expect(game.room.fixtures.map((one) => one.kind)).toEqual(["bed", "statue", "chest", "door"]);
 });
 
 test("a save from before the hour existed opens at 8 in the morning", async () => {

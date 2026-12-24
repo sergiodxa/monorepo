@@ -1,0 +1,151 @@
+/**
+ * What the character's growth is made of: the finished layers, the skills, what they did during the
+ * level and their god's mission, all of it saved; and the trip, which starts over at the entrance.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Attributes } from "../progress";
+import type { GodId } from "../types";
+
+import type { SkillId } from "./skills";
+
+/** What a character can do enough of to earn a skill, in the order the god counts it. */
+export const DEEDS = [
+	"magic",
+	"melee",
+	"bow",
+	"hurt",
+	"surrounded",
+	"dodged",
+	"guarded",
+	"unseen",
+	"deep",
+	"stronger",
+	"fought",
+] as const;
+
+/** One of the things that earn a skill. */
+export type Deed = (typeof DEEDS)[number];
+
+/** The skills with a secret condition. A character has at most one. */
+export const UNIQUE_SKILLS = ["last-flame", "oath", "void-step", "echo"] as const;
+
+/** A skill with a secret condition. */
+export type UniqueSkill = (typeof UNIQUE_SKILLS)[number];
+
+/** A skill the character has. */
+export interface EarnedSkill {
+	skill: SkillId | UniqueSkill;
+	/** The level that brought it. */
+	level: number;
+	/** What earned it, for the god to explain; `secret` for a unique one. */
+	deed: Deed | "secret";
+}
+
+/** What the character did since the level began. */
+export interface LevelRecord {
+	/** How much of each deed; `deep` is the floors reached inside the level's own stratum. */
+	deeds: Record<Deed, number>;
+	/** Times the feat each god looks for was done. */
+	feats: Record<GodId, number>;
+	/** Fights begun, and fights left with a foe still awake. */
+	fights: number;
+	fled: number;
+	/** Whether it covers the level from its beginning; false in a playthrough older than the record. */
+	isWhole: boolean;
+}
+
+/** The god's mission to level up. */
+export type MissionState =
+	/** Not begun: locked or offered, by what {@link missionStatus} answers. */
+	| { state: "open"; tries: number }
+	/** Accepted and waiting on its floor. */
+	| { state: "taken"; tries: number; god: GodId; floor: number }
+	/** Won, until the character asks the statue for the new level. */
+	| { state: "won"; tries: number; god: GodId };
+
+/** Everything about growth that a playthrough saves. The current layer is `Progress.attributes`. */
+export interface GrowthProgress {
+	/** The layers of the levels already left behind, the first one first. */
+	layers: Attributes[];
+	skills: EarnedSkill[];
+	record: LevelRecord;
+	/** The secret conditions met during this level. */
+	secrets: UniqueSkill[];
+	mission: MissionState;
+}
+
+/** The fight going on. */
+export interface FightLog {
+	/** Whether an attack reached the character's body or armor. */
+	isTouched: boolean;
+	/** Basic spells cast, and whether anything stronger was used. */
+	basics: number;
+	usedMore: boolean;
+}
+
+/** What the growth remembers of a trip, from the dungeon's entrance to the way out. */
+export interface Trip {
+	floor: number;
+	fight: FightLog | null;
+	/** The mission in progress: the foes left, and the hiding places the prey already left. */
+	attempt: { left: number; escapes: number } | null;
+	/** Whether Last Flame already saved the character on this trip. */
+	isFlameSpent: boolean;
+}
+
+/** What a hit was made with. `fire` is what burns afterwards, and `returned` a foe's own attack. */
+export type Harm = "melee" | "bow" | "spell" | "fire" | "returned";
+
+/** Something that happened in the dungeon, told by whoever runs the fight. */
+export type Happening =
+	/** The character reached a floor, by any way. */
+	| { kind: "arrived"; floor: number }
+	/** The foes of a room noticed the character; `isMission` when they are the mission's. */
+	| { kind: "fight"; isMission: boolean }
+	/** A hit of the character's reached a foe. */
+	| { kind: "struck"; with: Harm; near: number; isMission: boolean }
+	/** A spell was cast. */
+	| { kind: "cast"; isBasic: boolean }
+	/** An attack reached the character; one roll that several pass through counts once. */
+	| { kind: "attacked"; result: "dodged" | "parried" | "blocked" | "stopped" | "wounded" }
+	/** A foe fell. `isUnseen` when the blow landed before it noticed. */
+	| {
+			kind: "felled";
+			with: Harm;
+			isStrong: boolean;
+			isBoss: boolean;
+			isUnseen: boolean;
+			isMission: boolean;
+			/** The wounds the character had. */
+			wounds: number;
+	  }
+	/** No foe of the room is left. */
+	| { kind: "cleared" }
+	/** The character left a room, by any way, with a foe awake. The prey gets away with it. */
+	| { kind: "fled"; isMission: boolean }
+	/** The prey was awake for too long and got away. */
+	| { kind: "escaped" }
+	/** The character found the first tracks of the prey. */
+	| { kind: "tracked" }
+	/** The character fell. */
+	| { kind: "fallen" }
+	/** The character left the dungeon on foot or with the stone. */
+	| { kind: "left" };
+
+/** Why a mission was lost. */
+export type MissionLoss = "fallen" | "fled" | "weapon" | "escaped" | "left";
+
+/** What the page tells the player after something happened. */
+export type GrowthNews =
+	/** The god has a mission to offer as far as the feat goes. */
+	| { kind: "feat"; god: GodId }
+	| { kind: "mission-began"; god: GodId }
+	| { kind: "mission-won"; god: GodId }
+	| { kind: "mission-lost"; god: GodId; reason: MissionLoss }
+	/** The prey went to its next hiding place, and has this many left after it. */
+	| { kind: "prey-moved"; left: number }
+	/** A secret condition was met; the page only hints that something changed. */
+	| { kind: "stirred" };

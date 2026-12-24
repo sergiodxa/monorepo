@@ -9,23 +9,33 @@
 import { Canvas } from "@sdxc/raster";
 import { unwrap } from "@sdxc/result";
 
+import type { HomeStage } from "~/app/services/game/economy/state";
 import type { Look } from "~/app/services/game/look";
-import type { GearMaterials, GodId, Room } from "~/app/services/game/types";
+import type { GodId, Room, Vector } from "~/app/services/game/types";
+import type { RoomWorld } from "~/app/services/game/world/types";
 
+import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { SCREEN } from "~/app/services/game/floor";
+import { stageOf } from "~/app/services/game/homes";
 
 import type { FoeCoat } from "./foe";
-import type { Outfit, Pose, View } from "./hero";
+import type { ShieldMaterial } from "./gear";
+import type { FightPose, Outfit, Pose, View } from "./hero";
 import type { Interior } from "./interior/layout";
+import type { RoomId } from "./interior/rooms";
 import type { Trade } from "./interior/tiles";
 import type { Drawing } from "./item";
 import type { Place } from "./layout";
 import type { PersonId, PersonPictures } from "./people";
 import type { RoomPicture } from "./room";
 import type { Palette, Picture } from "./sprite";
+import type { StratumPictures } from "./strata/gallery";
+import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
+import type { HeldWeapon, Metal, Pull } from "./weapons";
 
+import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
 	BAT_FRAMES,
@@ -35,28 +45,38 @@ import {
 	GUARD_FRAMES,
 	SKELETON_FRAMES,
 } from "./foe";
-import { SHIELDS, SWORDS } from "./gear";
+import { SHIELDS } from "./gear";
 import { GOD_STATUES, UNCARVED } from "./gods";
-import { heroFrames, heroPalette } from "./hero";
+import { fightFrames, heroFrames, heroPalette } from "./hero";
 import { furnish } from "./home";
-import { CHURCH_PALETTE, SUNBEAM_COLORS } from "./interior/church";
+import { CHURCH_PALETTE } from "./interior/church";
 import { INTERIOR_PALETTES } from "./interior/colors";
+import { createFurniture } from "./interior/furniture";
 import { layChurch, layInterior } from "./interior/layout";
-import { INTERIOR_TILES } from "./interior/tiles";
+import { furnishRoom, statueAt } from "./interior/rooms";
 import * as items from "./item";
+import { CHESTS, FALLEN, GLINTS, onFloor } from "./loot";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
 import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
 import * as stairs from "./stairs";
+import { Gallery } from "./strata/gallery";
+import { lookOf } from "./strata/paint";
+import { assembleWorldRoom, pillarsOf, stateOf } from "./strata/pictures";
 import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
 import { TOWN_LIGHTS } from "./town/lights";
-import { TOWN_PALETTE } from "./town/palette";
 import { assembleTown, createTownSheet } from "./town/pictures";
+import { ARROWS, BOWS, FIST, WEAPONS } from "./weapons";
 
 /** Every frame of a character, ready to draw. */
-export type HeroPictures = Readonly<Record<Pose, Readonly<Record<View, Picture[]>>>>;
+export interface HeroPictures extends Readonly<
+	Record<Pose | FightPose, Readonly<Record<View, Picture[]>>>
+> {
+	/** A closed hand, to draw over the handle it holds. */
+	fist: Picture;
+}
 
-/** A character whole, with the armor broken, and in one flat color for the instant of a hit. */
+/** A character as dressed, without body armor, and in one flat color for the instant of a hit. */
 export interface Wardrobe {
 	armored: HeroPictures;
 	bare: HeroPictures;
@@ -73,7 +93,7 @@ async function render({ detail, grid, palette }: Drawing): Promise<Picture> {
 
 /** Renders every frame of a character. */
 async function renderHero(look: Look, outfit: Outfit, palette: Palette): Promise<HeroPictures> {
-	let frames = heroFrames(look, outfit);
+	let frames = { ...heroFrames(look, outfit), ...fightFrames(look, outfit) };
 	let poses = Object.entries(frames).map(async ([pose, views]) => {
 		let sides = Object.entries(views).map(async ([view, grids]) => [
 			view,
@@ -81,16 +101,16 @@ async function renderHero(look: Look, outfit: Outfit, palette: Palette): Promise
 		]);
 		return [pose, Object.fromEntries(await Promise.all(sides))];
 	});
-	return Object.fromEntries(await Promise.all(poses)) as HeroPictures;
+	let fist = await render({ grid: FIST, palette });
+	return { ...Object.fromEntries(await Promise.all(poses)), fist } as HeroPictures;
 }
 
-/** Renders a character from its look and what its armor is made of. The boots match the armor. */
-export async function createWardrobe(
-	look: Look,
-	armor: GearMaterials["armor"] = "leather",
-): Promise<Wardrobe> {
-	let outfit: Outfit = { head: null, body: armor, feet: armor };
-	let broken: Outfit = { head: null, body: null, feet: "leather" };
+/** What a new character wears. */
+const FIRST_OUTFIT: Outfit = { head: null, body: "leather", feet: null };
+
+/** Renders a character from its look and what it wears, by default what a new one does. */
+export async function createWardrobe(look: Look, outfit: Outfit = FIRST_OUTFIT): Promise<Wardrobe> {
+	let broken: Outfit = { ...outfit, body: null };
 	let white = Object.fromEntries(
 		Object.keys(heroPalette(look, outfit)).map((key) => [key, "#ffffff"]),
 	);
@@ -136,26 +156,46 @@ const SIGHT = [
 /** The rooms of the buildings that can be entered: the furniture of each, and the sheet it is drawn from. */
 export interface Interiors {
 	sheet: Tilesheet;
-	rooms: Readonly<Record<Trade | "church", Interior>>;
+	rooms: Readonly<Record<Trade | "church" | RoomId, Interior>>;
+}
+
+/** What goes in the character's hands. */
+export interface Arms {
+	weapons: Readonly<Record<HeldWeapon, Readonly<Record<Metal, Picture>>>>;
+	bows: Readonly<Record<Metal, Readonly<Record<Pull, Picture>>>>;
+	arrows: Readonly<Record<Metal, Picture>>;
+	shields: Readonly<Record<ShieldMaterial, Picture>>;
 }
 
 /** Everything that stays the same during a playthrough, and the rooms as they are needed. */
 export interface Artwork {
 	/** The picture of a room, put together the first time and kept for as long as the room exists. */
-	roomOf: (room: Room, place: Omit<Place, "seed">) => RoomPicture;
+	roomOf: (room: Room, place: Omit<Place, "seed">) => RoomPicture & { world?: WorldPicture };
+	/** The stratum of a floor, or null while it is being painted; asking for it has it painted. */
+	stratumOf: (world: Pick<RoomWorld, "rules" | "stratum">, floor: number) => StratumPictures | null;
 	/** The stone past the rooms of a place. */
-	surroundingsOf: (place: Omit<Place, "seed">) => Picture;
-	/** The streets, put together the first time the character goes out. */
-	town: () => TownPicture;
+	surroundingsOf: (place: Omit<Place, "seed">, world?: RoomWorld) => Picture;
+	/** The streets with one of the homes, put together the first time the character goes out. */
+	town: (stage: HomeStage) => TownPicture;
 	interiors: Interiors;
 	/** The flames of a foe on fire, moment by moment: behind it, and before its feet. */
 	flames: { behind: Picture[]; before: Picture[] };
 	/** The statue of each god, and the stone that waits at home until one is chosen. */
 	statues: Readonly<Record<GodId | "none", Picture>>;
+	/** The statue at home, which is made of something better in each home. */
+	homeStatues: Readonly<Record<HomeStage, Readonly<Record<GodId | "none", Picture>>>>;
 	people: Readonly<Record<PersonId, PersonPictures>>;
 	/** What the character holds, in each material. */
-	swords: Readonly<Record<GearMaterials["sword"], Picture>>;
-	shields: Readonly<Record<GearMaterials["shield"], Picture>>;
+	arms: Arms;
+	/** The light and the dust of a fight, moment by moment. */
+	strikes: Readonly<Record<"trail" | "stars" | "ring" | "flash", Picture[]>>;
+	chests: Readonly<Record<keyof typeof CHESTS, Picture>>;
+	/** What shines on something worth stopping for. */
+	glints: Picture[];
+	/** The fallen adventurers, each before and after being searched. */
+	fallen: ReadonlyArray<Readonly<Record<"untouched" | "searched", Picture>>>;
+	/** An item on the floor by a name of its own, or null for the instant it takes to draw the first. */
+	dropped: (name: string, icon: () => Drawing) => Picture | null;
 	lights: Lights;
 	skeletons: FoePictures;
 	/** A guard off balance, by the side of the screen its shield arm is on. */
@@ -186,6 +226,40 @@ async function renderAll<Name extends string>(
 		await render(drawing),
 	]);
 	return Object.fromEntries(await Promise.all(pictures)) as Record<Name, Picture>;
+}
+
+/** Renders everything the character can hold. */
+async function renderArms(): Promise<Arms> {
+	let weapons = Object.entries(WEAPONS).map(async ([kind, metals]) => [
+		kind,
+		await renderAll(metals),
+	]);
+	let bows = Object.entries(BOWS).map(async ([metal, pulls]) => [metal, await renderAll(pulls)]);
+	return {
+		weapons: Object.fromEntries(await Promise.all(weapons)) as Arms["weapons"],
+		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
+		arrows: await renderAll(ARROWS),
+		shields: await renderAll(SHIELDS),
+	};
+}
+
+/** Renders the moments of something in order. */
+function renderEach(drawings: ReadonlyArray<Drawing>): Promise<Picture[]> {
+	return Promise.all(drawings.map(render));
+}
+
+/** Renders the light of a fight and what lies on the floor to be taken. */
+async function renderFinds(): Promise<Pick<Artwork, "strikes" | "chests" | "glints" | "fallen">> {
+	let [trail, stars, ring, flash, glints, chests, fallen] = await Promise.all([
+		renderEach(ARROW_TRAIL),
+		renderEach(STUN_STARS),
+		renderEach(SLAM_RING),
+		renderEach(FINISHER_FLASH),
+		renderEach(GLINTS),
+		renderAll(CHESTS),
+		Promise.all(FALLEN.map((victim) => renderAll(victim))),
+	]);
+	return { strikes: { trail, stars, ring, flash }, glints, chests, fallen };
 }
 
 /** Renders the lights. */
@@ -249,6 +323,51 @@ async function renderFurniture(): Promise<Picture> {
 	return unwrap(await toPicture(canvas));
 }
 
+/** The rooms whose walls and floor have colors of their own. */
+const ROOM_IDS = [
+	"cottage",
+	"house",
+	"large-house",
+	"mansion",
+	"bank",
+	"workshop",
+] as const satisfies ReadonlyArray<RoomId>;
+
+/** Paints the homes, the bank and the workshop: the sheet of all furniture, and the walls of each. */
+async function renderRooms(): Promise<{
+	sheet: Tilesheet;
+	rooms: Record<RoomId, Interior>;
+	walls: Record<RoomId, Tilesheet>;
+}> {
+	let kit = createFurniture();
+	let furnished = ROOM_IDS.map((id) => [id, furnishRoom(id, kit.tiles)] as const);
+	let walls = furnished.map(
+		async ([id, { palette }]) => [id, await Tilesheet.create(HOME_TILES, palette)] as const,
+	);
+	return {
+		sheet: await Tilesheet.create(kit.tiles, kit.palette),
+		rooms: Object.fromEntries(furnished.map(([id, { interior }]) => [id, interior])) as Record<
+			RoomId,
+			Interior
+		>,
+		walls: Object.fromEntries(await Promise.all(walls)) as Record<RoomId, Tilesheet>,
+	};
+}
+
+/** Renders the statue of every god in what each home has it made of. */
+async function renderHomeStatues(): Promise<Artwork["homeStatues"]> {
+	let stages = HOME_STAGES.map(async (stage) => {
+		let gods = Object.keys(GOD_STATUES) as GodId[];
+		let statues = gods.map((god) => [god, statueAt(stage, god)] as const);
+		let drawings = { ...Object.fromEntries(statues), none: statueAt(stage, null) };
+		return [stage, await renderAll(drawings)] as const;
+	});
+	return Object.fromEntries(await Promise.all(stages)) as Artwork["homeStatues"];
+}
+
+/** The strata of the page, which every playthrough shares. */
+const GALLERY = new Gallery();
+
 /** Renders the tiles, the lights, the foes and the items of a playthrough. */
 export async function createArtwork(seed: number): Promise<Artwork> {
 	let { CRYSTALS, ...single } = items;
@@ -288,48 +407,80 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		Promise.all(CRYSTALS.map(render)),
 		createTownSheet(),
 		renderPeople(),
-		Tilesheet.create(INTERIOR_TILES, { ...TOWN_PALETTE, ...SUNBEAM_COLORS }),
+		renderRooms(),
 		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.guild),
 		Tilesheet.create(DUNGEON_TILES, INTERIOR_PALETTES.smith),
 		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.shop),
 		Tilesheet.create(DUNGEON_TILES, CHURCH_PALETTE),
 	]);
-	let trades: Readonly<Record<string, Tilesheet>> = { guild, smith, shop, church };
-	let [behind, before, swords, shields, statues] = await Promise.all([
+	let trades: Readonly<Record<string, Tilesheet>> = {
+		guild,
+		smith,
+		shop,
+		church,
+		...indoors.walls,
+	};
+	let homeStatues = await renderHomeStatues();
+	let [behind, before, arms, finds, statues] = await Promise.all([
 		renderAll(Object.fromEntries(FLAMES_BEHIND.entries())),
 		renderAll(Object.fromEntries(FLAMES_BEFORE.entries())),
-		renderAll(SWORDS),
-		renderAll(SHIELDS),
+		renderArms(),
+		renderFinds(),
 		renderAll({ ...GOD_STATUES, none: UNCARVED }),
 	]);
-	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">) => {
+	let sheetOf = ({ building, floor, place }: Omit<Place, "seed">, stage?: HomeStage) => {
 		if (place === "interior") return trades[building ?? ""] ?? home;
-		if (place === "home") return home;
+		if (place === "home") return trades[stage ?? ""] ?? home;
 		return dungeon[Math.floor((floor - 1) / FLOORS_PER_PALETTE) % dungeon.length] ?? home;
 	};
 	let rooms = new WeakMap<Room, RoomPicture>();
-	let town: TownPicture | null = null;
+	let drops = new Map<string, Picture | null>();
+	let deep = new WeakMap<Room, { picture: WorldRoomPicture; pillars: Vector[]; state: string }>();
+	let stratumOf: Artwork["stratumOf"] = (world, floor) => GALLERY.find(lookOf(world, floor));
+	let worldRoomOf = (room: Room, world: RoomWorld, place: Omit<Place, "seed">) => {
+		let { id, tiles } = room;
+		let known = deep.get(room);
+		let state = stateOf({ id, tiles, world });
+		if (known?.state === state) return known.picture;
+		let stratum = stratumOf(world, place.floor);
+		if (stratum === null) return null;
+		let pillars = known?.pillars ?? pillarsOf(room);
+		let picture = assembleWorldRoom(stratum, { id, tiles, world }, { ...place, seed }, pillars);
+		deep.set(room, { picture, pillars, state });
+		return picture;
+	};
+	let town: { picture: TownPicture; stage: HomeStage } | null = null;
 	let surroundings = new Map<Tilesheet, Picture>();
 	return {
+		stratumOf,
 		roomOf(room, place) {
+			let { world } = room;
+			let whole = world === undefined ? null : worldRoomOf(room, world, place);
+			if (whole !== null) return whole;
 			let picture = rooms.get(room);
 			if (picture === undefined) {
-				let pieces = place.place === "home" ? furniture : undefined;
-				picture = assembleRoom(sheetOf(place), room, { ...place, seed }, pieces);
+				let stage = stageOf(room);
+				let pieces = place.place === "home" && stage === "room" ? furniture : undefined;
+				picture = assembleRoom(sheetOf(place, stage), room, { ...place, seed }, pieces);
 				rooms.set(room, picture);
 			}
 			return picture;
 		},
-		surroundingsOf(place) {
-			let sheet = sheetOf(place);
+		surroundingsOf(place, world) {
+			let stratum = world === undefined ? null : stratumOf(world, place.floor);
+			let sheet = stratum?.sheet ?? sheetOf(place);
 			let picture = surroundings.get(sheet) ?? assembleSurroundings(sheet, seed);
 			surroundings.set(sheet, picture);
 			return picture;
 		},
-		town: () => (town ??= assembleTown(streets, seed)),
+		town(stage) {
+			if (town?.stage !== stage) town = { picture: assembleTown(streets, seed, stage), stage };
+			return town.picture;
+		},
 		interiors: {
-			sheet: indoors,
+			sheet: indoors.sheet,
 			rooms: {
+				...indoors.rooms,
 				guild: layInterior("guild"),
 				smith: layInterior("smith"),
 				shop: layInterior("shop"),
@@ -338,9 +489,17 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		},
 		flames: { behind: Object.values(behind), before: Object.values(before) },
 		statues,
+		homeStatues,
 		people,
-		swords,
-		shields,
+		arms,
+		...finds,
+		dropped(name, icon) {
+			let picture = drops.get(name);
+			if (picture !== undefined) return picture;
+			drops.set(name, null);
+			void render(onFloor(icon())).then((drawn) => drops.set(name, drawn));
+			return null;
+		},
 		lights,
 		skeletons,
 		guards: { left, right },

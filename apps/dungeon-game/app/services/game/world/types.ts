@@ -1,0 +1,281 @@
+/**
+ * The shapes of the world below: its strata, what a room of a floor holds besides its tiles, and what
+ * a playthrough remembers of the dungeon and of its story. The engine reads them from each room, and
+ * the page draws them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
+
+/** The strata of floors 1 to 75, each with one rule of its own. */
+export const STRATA = ["caves", "forest", "ruins", "forge", "frozen"] as const;
+
+/** One of the strata of floors 1 to 75, which also names its rule. */
+export type StratumId = (typeof STRATA)[number];
+
+/** Fifteen floors in a row. */
+export interface Stratum {
+	/** Counts the strata from 0, the one the first floor is in. */
+	index: number;
+	/** What it looks like. */
+	id: StratumId | "abyss";
+	/** The rules that apply in it: its own, or two different ones in the Abyss. */
+	rules: ReadonlyArray<StratumId>;
+	/** Its first floor. */
+	from: number;
+	/** Its last floor, where the city is. */
+	to: number;
+}
+
+/** What a room is for. */
+export type RoomKind =
+	/** The room of the stairs up, with nobody in it. */
+	| "entrance"
+	/** An entrance with a fire to rest by. */
+	| "camp"
+	/** An entrance with a merchant, someone who repairs, and the trips. */
+	| "safe"
+	/** A whole floor without foes. */
+	| "city"
+	| "combat"
+	| "hazard"
+	| "nest"
+	| "champion"
+	| "quiet"
+	/** The room of the stairs down. */
+	| "stairs"
+	/** The room of the stairs down, with a boss and its minions before them. */
+	| "boss"
+	/** The way to the door of the Abyss, on floor 75. */
+	| "barricade"
+	/** The door of the Abyss, and who guards it. */
+	| "threshold";
+
+/**
+ * What covers a tile of floor: nothing, water, spikes, undergrowth that hides a foe, spores that poison,
+ * and ice or snow, which only look different. Deep water `w` and lava `l` keep everyone on foot out.
+ */
+export type Ground = "." | "~" | "^" | '"' | "%" | "w" | "l" | "i" | "n";
+
+/** An opening in a side wall that shoots arrows across the room, at foes too. */
+export interface ArrowSlit extends Vector {
+	/** Where it shoots: 1 to the right, from the left wall; -1 to the left, from the right one. */
+	towards: 1 | -1;
+	/** Seconds its first arrow waits, so the slits of a room take turns. */
+	offset: number;
+}
+
+/** Something of the world below that the character can use, or that only stands there. */
+export interface WorldFixture extends Vector {
+	kind:
+		| "merchant"
+		| "repairer"
+		/** Sells the trip home and the transport to cities already visited. */
+		| "carrier"
+		/** Where every wound is treated, as often as wanted. */
+		| "shelter"
+		/** An adventurer who fell here, to be searched. */
+		| "fallen"
+		/** The altar of a city's church, for an offering. */
+		| "shrine"
+		| "grave"
+		/** A fragment of the story carved in stone, written on paper, told by someone or left on a barricade. */
+		| "carving"
+		| "note"
+		| "teller"
+		| "barricade"
+		/** The door of the Abyss while it is shut. */
+		| "abyss-door"
+		/** The one who went before, before the fight and once back in the town. */
+		| "guardian";
+	/** The god of a shrine. */
+	god?: GodId;
+	/** The fragment of the story it holds. */
+	fragment?: FragmentId;
+	/** Whether it was already searched or emptied. */
+	used?: boolean;
+}
+
+/** The boss that guards the stairs of a room. */
+export interface BossPost extends Vector {
+	/** The stratum whose boss it is. */
+	stratum: StratumId;
+	/** Whether it is one of the Abyss, stronger and with another color. */
+	variant: boolean;
+}
+
+/** A building of a floor city, as solid ground the art draws a house on. */
+export interface CityBuilding {
+	id: "church" | "inn" | "store" | "forge" | "house";
+	column: number;
+	row: number;
+	columns: number;
+	rows: number;
+}
+
+/** What a room of the dungeon holds besides its tiles, its foes and its stairs. */
+export interface RoomWorld {
+	kind: RoomKind;
+	stratum: Stratum["id"];
+	rules: ReadonlyArray<StratumId>;
+	/** How much the rules are felt: almost 0 on the first floors, 1 on floor 75, a little more below. */
+	harshness: number;
+	/** Rows of {@link Ground}, one for each tile of the room; solid tiles have none. */
+	ground: string[];
+	slits: ArrowSlit[];
+	fixtures: WorldFixture[];
+	/** Veins of crystal in the far wall, by the middle of each. */
+	veins: Vector[];
+	/** Whether its doors stay shut while a foe is left in it. */
+	shut: boolean;
+	boss: BossPost | null;
+	/** Where the one who went before stands, while they guard the door. */
+	guardian: Vector | null;
+	/** The buildings of a city; empty in any other room. */
+	buildings: CityBuilding[];
+}
+
+/** A room of the dungeon with what its world holds. */
+export interface WorldRoom extends Room {
+	world: RoomWorld;
+}
+
+/** A group of foes that waits together, and the first floor it is met on. */
+export interface Party {
+	from: number;
+	species: ReadonlyArray<FoeSpecies>;
+}
+
+/** Who lives in the dungeon, which the generator asks to fill its rooms. */
+export interface Cast {
+	/** The groups that can wait on a floor of a stratum, from the first ones met to the last. */
+	partiesOf(stratum: Stratum, floor: number): ReadonlyArray<Party>;
+	/** Everyone in a nest; several groups together when missing. */
+	nestOf?(stratum: Stratum, floor: number, random: SeededRandom): ReadonlyArray<FoeSpecies>;
+	/** Who can be a champion, the first of them; the first of a group when missing. */
+	championOf?(stratum: Stratum, floor: number, random: SeededRandom): ReadonlyArray<FoeSpecies>;
+	/** The boss of a stratum and then its minions; a group of the floor when missing. */
+	bossPartyOf?(stratum: StratumId): ReadonlyArray<FoeSpecies>;
+	/** The ground a species waits on when the room has it. */
+	habitatOf?(species: FoeSpecies): Ground;
+}
+
+/** What remains of a hardcore character, for later playthroughs on the same seed. */
+export interface Grave extends Vector {
+	seed: number;
+	/** The playthrough that ended there, which can never be opened again. */
+	run: string;
+	floor: number;
+	room: number;
+	god: GodId | null;
+	/** The day they fell. */
+	day: number;
+	/** What was left with them, or null once it was taken or when they had nothing. */
+	item: Equipment | null;
+}
+
+/** Every hardcore playthrough that ended in this browser. */
+export interface Cemetery {
+	/** The last grave of each seed. */
+	graves: Grave[];
+	/** The playthroughs that can never be opened again. */
+	ended: string[];
+}
+
+/** The help of a city's god, until the character is back home. */
+export interface Blessing {
+	god: GodId;
+}
+
+/** What a playthrough remembers of the dungeon. */
+export interface WorldProgress {
+	/**
+	 * The deepest floor seen while the whole dungeon was caves, whose rooms stay as they were. Null in a
+	 * save from that time, until `settleWorld` reads it from the playthrough.
+	 */
+	charted: number | null;
+	/** Names this playthrough among the ones that ended. */
+	run: string;
+	/** Whether the character has only one life. */
+	hardcore: boolean;
+	/** Whether that life ended. */
+	over: boolean;
+	/** The floor cities visited. */
+	cities: number[];
+	blessing: Blessing | null;
+	/** The day each boss last fell, by floor. */
+	bosses: { floor: number; day: number }[];
+	/** The grave of an earlier character on this seed. */
+	grave: Grave | null;
+	story: StoryProgress;
+}
+
+/** How far the story has been heard. */
+export interface StoryProgress {
+	fragments: FragmentId[];
+	/** What the Guild has told, in order. */
+	truths: TruthId[];
+	/** The one who went before: never met, met but not beaten, or back in the city. */
+	guardian: "unmet" | "met" | "home";
+	/** The day the door of the Abyss opened, or null while it is shut. */
+	opened: number | null;
+	/** How many times they were visited in the city, which picks what they say next. */
+	visits: number;
+}
+
+/** The fragments of the story, in the order of their depth. */
+export const FRAGMENTS = [
+	"legend-1",
+	"legend-2",
+	"legend-3",
+	"carving-1",
+	"carving-2",
+	"carving-3",
+	"carving-4",
+	"trick-1",
+	"trick-2",
+	"trick-3",
+	"trick-4",
+	"trick-5",
+	"trick-6",
+	"friend-1",
+	"friend-2",
+	"friend-3",
+	"friend-4",
+	"friend-5",
+	"friend-6",
+	"worry-1",
+	"worry-2",
+	"worry-3",
+	"worry-4",
+	"worry-5",
+	"worry-6",
+	"plea-1",
+	"plea-2",
+	"plea-3",
+	"plea-4",
+	"plea-5",
+	"plea-6",
+] as const;
+
+/** A fragment of the story. */
+export type FragmentId = (typeof FRAGMENTS)[number];
+
+/** What the Guild knows or suspects, in the order it tells it. */
+export const TRUTHS = [
+	"hearts",
+	"defenders",
+	"depth",
+	"dreams",
+	"outbreaks",
+	"calm",
+	"armed",
+	"sleeper",
+] as const;
+
+/** Something the Guild tells once it trusts the character. */
+export type TruthId = (typeof TRUTHS)[number];

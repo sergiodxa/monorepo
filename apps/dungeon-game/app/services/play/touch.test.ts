@@ -8,9 +8,13 @@
 
 import { describe, expect, test } from "vitest";
 
+import { Game } from "~/app/services/game/engine";
+
 import type { Spot, TouchControl } from "./touch";
 
-import { EDGE, isUpright, layTouch, panelHeight, TouchPad } from "./touch";
+import { fitGame } from "./fit";
+import { layHud, statusOf } from "./hud-layout";
+import { EDGE, holdOf, isUpright, layTouch, panelHeight, TouchPad } from "./touch";
 
 /** Phones and tablets held both ways, and the room Safari's bars leave on a phone. */
 const SCREENS = [
@@ -24,9 +28,31 @@ const SCREENS = [
 	[820, 1180],
 ] as const;
 
+/** The status on a screen of a size, on a floor of five rooms by four. */
+function statusAt(width: number, height: number, density: number) {
+	let hold = holdOf(width, height);
+	let box = { width, height: height - (hold === "upright" ? panelHeight(width, height) : 0) };
+	let { hud } = fitGame(box, { density, hasFingers: true, phone: hold });
+	let rooms = Array.from({ length: 20 }, (_, id) => ({
+		...new Game(7).room,
+		id,
+		at: { x: id % 5, y: Math.floor(id / 5) },
+	}));
+	let layout = layHud(hud.shape, Math.floor(width / hud.unit));
+	return statusOf({ place: "floor", room: rooms[0]!, rooms }, layout, hud.unit);
+}
+
 /** The controls on a screen of a size. */
-function layoutOf(width: number, height: number, peaceful = false) {
-	return layTouch({ width, height, upright: isUpright(width, height), peaceful, unit: 1.5 });
+function layoutOf(
+	width: number,
+	height: number,
+	peaceful = false,
+	spells = [true, true, true],
+	density = 3,
+) {
+	let status = statusAt(width, height, density);
+	let upright = isUpright(width, height);
+	return layTouch({ width, height, upright, peaceful, status, spells });
 }
 
 /** Fingers on a phone held sideways, with everything in its place. */
@@ -44,13 +70,13 @@ function gap(one: Spot, other: Spot): number {
 
 describe.each(SCREENS)("on a screen of %i by %i", (width, height) => {
 	let layout = layoutOf(width, height);
-	let spots = [...layout.buttons.values(), ...layout.spells];
+	let spots = [...layout.buttons.values()];
 
 	test("every button is at least 48 pixels wide", () => {
 		expect(Math.min(...spots.map(({ radius }) => radius * 2))).toBeGreaterThanOrEqual(48);
 	});
 
-	test("the buttons and the places of the spells are apart from each other", () => {
+	test("the buttons are apart from each other, with the three spells known", () => {
 		let gaps = spots.flatMap((spot, index) =>
 			spots.slice(index + 1).map((other) => gap(spot, other)),
 		);
@@ -66,11 +92,34 @@ describe.each(SCREENS)("on a screen of %i by %i", (width, height) => {
 		}
 	});
 
-	test("the right thumb's buttons are on the right half", () => {
+	test("the buttons stay off the place where the stick waits", () => {
+		if (!isUpright(width, height)) return;
+		let stick = { ...layout.rest, radius: layout.ring };
+		expect(Math.min(...spots.map((spot) => gap(spot, stick)))).toBeGreaterThanOrEqual(8);
+	});
+
+	test("the right thumb's buttons are on the right half, but for the row of spells", () => {
+		let inRow = isUpright(width, height) ? "spell" : "none";
 		for (let [name, { radius, x }] of layout.buttons) {
-			if (name !== "pause") expect(x - radius).toBeGreaterThan(width / 2 - 12);
+			let isAside = name === "swap" && height < 300;
+			if (name !== "pause" && !isAside && !name.startsWith(inRow))
+				expect(x - radius).toBeGreaterThan(width / 2 - 12);
 		}
 	});
+
+	test.each([2, 3])(
+		"nothing lies over the status of the game with %i pixels in each",
+		(density) => {
+			let { buttons, zones } = layoutOf(width, height, false, undefined, density);
+			let isBelow = isUpright(width, height);
+			for (let { radius, x, y } of buttons.values()) {
+				for (let { bottom, left, right } of zones.values()) {
+					let isBeside = x + radius <= left || x - radius >= right;
+					expect(isBelow || isBeside || y - radius >= bottom).toBe(true);
+				}
+			}
+		},
+	);
 
 	test("held upright, the controls stay in their own area", () => {
 		if (!isUpright(width, height)) return;
@@ -88,6 +137,29 @@ test("only the buttons that do something are there while the weapons are put awa
 	expect(pad.controls.attack).toBe(false);
 	pad.press(2, at("dodge"));
 	expect(pad.controls.dodge).toBe(true);
+});
+
+test("a spell has its button only while its place holds one", () => {
+	let names = (spells: boolean[]) =>
+		[...layoutOf(667, 375, false, spells).buttons.keys()].filter((name) =>
+			name.startsWith("spell"),
+		);
+	expect(names([false, false, false])).toEqual([]);
+	expect(names([true, false, true])).toEqual(["spell-1", "spell-3"]);
+});
+
+test("a finger holds a spell for as long as its chant needs", () => {
+	let { at, pad } = phone();
+	pad.press(1, at("spell-2"));
+	pad.consume();
+	expect(pad.controls.spells).toEqual([false, true, false]);
+	pad.lift(1);
+	expect(pad.controls.spells).toEqual([false, false, false]);
+});
+
+test("a spell keeps its place when the ones before it are free", () => {
+	let alone = layoutOf(667, 375, false, [false, false, true]).buttons.get("spell-3");
+	expect(alone).toEqual(phone().at("spell-3"));
 });
 
 describe("the stick", () => {
@@ -196,19 +268,30 @@ describe("the buttons", () => {
 
 	test("touching the belt over the game changes its item", () => {
 		let { layout, pad } = phone();
-		pad.press(1, { x: layout.belt!.left + 5, y: 10 });
+		pad.press(1, { x: layout.zones.get("swap")!.left + 5, y: 10 });
 		expect(pad.controls.swap).toBe(true);
 	});
 
 	test("the pause answers once, and only to a finger that lands on it", () => {
 		let { at, pad } = phone();
 		pad.press(1, at("pause"));
-		expect(pad.takePause()).toBe(true);
-		expect(pad.takePause()).toBe(false);
+		expect(pad.take("pause")).toBe(true);
+		expect(pad.take("pause")).toBe(false);
 		pad.clear();
 		pad.press(2, at("attack"));
 		pad.move(2, at("pause"));
-		expect(pad.takePause()).toBe(false);
+		expect(pad.take("pause")).toBe(false);
+	});
+
+	test("the map answers a finger that lands on it, and no other", () => {
+		let { at, layout, pad } = phone();
+		let { bottom, left } = layout.zones.get("map")!;
+		pad.press(1, { x: left + 20, y: bottom - 20 });
+		expect(pad.take("map")).toBe(true);
+		pad.clear();
+		pad.press(2, at("item"));
+		pad.move(2, { x: left + 20, y: bottom - 20 });
+		expect(pad.take("map")).toBe(false);
 	});
 
 	test("a button that goes away lets go of the finger on it", () => {

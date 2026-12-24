@@ -6,6 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import { LIMITS } from "./growth/balance";
+
 /** The attributes, in the order the statue reads them. */
 export const ATTRIBUTES = ["strength", "endurance", "dexterity", "agility", "magic"] as const;
 
@@ -54,7 +56,7 @@ export function hasExperience(pending: Attributes): boolean {
 export interface Effects {
 	/** Points in a full stamina bar. */
 	stamina: number;
-	/** Multiplies the power of the sword. */
+	/** Multiplies the power of the weapon held; by itself, that of a long sword. */
 	power: number;
 	/** Multiplies what every action costs. */
 	cost: number;
@@ -64,16 +66,39 @@ export interface Effects {
 	speed: number;
 	/** Multiplies the length of the roll. */
 	roll: number;
+	/** Multiplies what a roll costs, besides {@link Effects.cost}. */
+	rollCost: number;
 }
 
-/** Turns scores into their effects; at zero every multiplier is one. */
-export function effectsOf(attributes: Attributes): Effects {
+/** What each point of strength adds to the power of a weapon, and of magic to a spell's. */
+export function powerFrom(points: number): number {
+	return 1 + points / 600;
+}
+
+/**
+ * An effect that keeps growing past the first level without ever reaching its limit. Up to the highest
+ * score it follows the line exactly, and from there each doubling of the points brings it closer.
+ */
+export function tapered(points: number, line: (points: number) => number, limit: number): number {
+	if (points <= MAX_SCORE) return line(points);
+	let top = line(MAX_SCORE);
+	let room = limit - top;
+	let step = (top - line(0)) * Math.log(points / MAX_SCORE);
+	return top + room * (1 - Math.exp(-step / room));
+}
+
+/**
+ * Turns points into their effects; at zero every multiplier is one. Points are the scores of the first
+ * level, or all the layers added up after it, where only the power grows without a limit.
+ */
+export function effectsOf({ agility, endurance, strength }: Attributes): Effects {
 	return {
-		stamina: 100 + attributes.strength * 0.08,
-		power: 1 + attributes.strength / 600,
-		cost: 1 - attributes.endurance / 2500,
-		recovery: 1 + attributes.endurance / 1200,
-		speed: 1 + attributes.agility / 5000,
+		stamina: tapered(strength, (points) => 100 + points * 0.08, LIMITS.stamina),
+		power: powerFrom(strength),
+		cost: tapered(endurance, (points) => 1 - points / 2500, LIMITS.cost),
+		recovery: tapered(endurance, (points) => 1 + points / 1200, LIMITS.recovery),
+		speed: tapered(agility, (points) => 1 + points / 5000, LIMITS.speed),
 		roll: 1,
+		rollCost: 1,
 	};
 }

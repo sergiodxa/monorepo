@@ -1,0 +1,16 @@
+/**
+ * Which foes fly. What is on the ground does nothing to them: they cross water at their usual speed and
+ * no spike reaches them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { FoeSpecies } from "../types";
+
+const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["bat", "sprite", "wasp", "wisp"]);
+
+/** Whether a species never touches the ground. */
+export function flies(species: FoeSpecies): boolean {
+	return FLYING.has(species);
+}

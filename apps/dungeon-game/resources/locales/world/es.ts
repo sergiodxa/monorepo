@@ -1,0 +1,73 @@
+/**
+ * The texts of the screens of the dungeon in Rioplatense Spanish, with the same keys as the English
+ * bundle. None of them gives the character a gender.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+export default {
+	notices: {
+		guarded: "Ocupa todo el paso. La escalera está atrás.",
+	},
+	run: {
+		title: "¿Cómo querés jugar?",
+		life: "Si te caés",
+		dungeon: "Dungeon",
+		any: "Uno nuevo",
+		last: "El último ({$number})",
+		number: "Por número",
+		field: "Número",
+		missing: "Escribí el número del dungeon, o elegí uno nuevo.",
+		begin: "Empezar",
+		confirm: "Una sola vida",
+	},
+	over: {
+		title: "Fin",
+		dungeon: "Dungeon número {$number}",
+		leave: "Volver al título",
+	},
+	talk: {
+		you: "Vos",
+		next: "Seguir",
+		done: "Seguir camino",
+		fight: "Levantar la guardia",
+		walk: "Irte por ahora",
+	},
+	reading: {
+		guild: "El Gremio",
+		grave: "Una tumba",
+		door: "La puerta del Abismo",
+		close: "Seguir",
+	},
+	trips: {
+		title: "A casa, o más abajo",
+		note: "Conozco el camino a las ciudades donde ya estuviste. Se paga antes de salir.",
+		home: "A casa",
+		city: "La ciudad del piso {$floor}",
+		none: "Todavía no estuviste en ninguna ciudad más abajo.",
+		refused: "Con esas monedas no llegás.",
+		stay: "Quedarte acá",
+	},
+	offering: {
+		note: "Con una ofrenda, la bendición de {$god} te acompaña hasta que vuelvas a casa.",
+		own: "Es tu dios: la bendición es más fuerte.",
+		price: "Dejar {$price} monedas",
+		refused: "No tenés {$price} monedas.",
+		leave: "Dejarlo para después",
+	},
+	journal: {
+		title: "Diario",
+		open: "Diario",
+		found: "Quien llegó antes",
+		told: "Lo que te contó el Gremio",
+		count: "{$count} de {$all}",
+		empty: "Todavía nada. La gente habla, y en algunas paredes hay cosas escritas.",
+		floor: "Piso {$floor}",
+		town: "La ciudad",
+		truth: "Verdad {$number}",
+		dungeon: "Dungeon número {$number}",
+		oneLife: "Una sola vida",
+		back: "Volver",
+	},
+};

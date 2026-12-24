@@ -194,7 +194,7 @@ describe("falling", () => {
 	});
 });
 
-test("a bag with a single crystal is still there the next day", () => {
+test("nothing is left the next day of a bag with a single crystal", () => {
 	let game = descend();
 	game.carried = 1;
 	for (let i = 0; i < 3; i++) {
@@ -203,7 +203,7 @@ test("a bag with a single crystal is still there the next day", () => {
 	}
 	hold(game, {}, 2.5);
 
-	expect(game.progress.bags).toMatchObject([{ crystals: 1 }]);
+	expect(game.progress.bags).toEqual([]);
 });
 
 describe("home", () => {

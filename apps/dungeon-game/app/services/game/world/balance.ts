@@ -1,0 +1,101 @@
+/**
+ * The numbers of the world below: how its floors grow, how much the rule of each stratum is felt, its
+ * traps, and how long its bosses stay away. Times are seconds and distances are art pixels.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+/** Floors in a stratum, the last of the five strata, and floors between two safe zones. */
+export const DEPTHS = { stratum: 15, last: 75, safeEvery: 5 } as const;
+
+/**
+ * The rooms of a floor: the first floor's, one more each floor up to `soon`, then one more every few
+ * floors up to `most`; and how wide the grid under them gets.
+ */
+export const FLOOR = {
+	first: 12,
+	soon: 16,
+	most: 20,
+	moreEvery: 4,
+	smallGrid: 4,
+	grid: 5,
+	smallUntil: 2,
+} as const;
+
+/**
+ * The rooms of the floors from when the whole dungeon was caves. Saved playthroughs have their bags and
+ * passages in those rooms, so these numbers stay as they are for good.
+ */
+export const CHARTED = { first: 7, most: 12, smallGrid: 3, grid: 4, smallUntil: 2 } as const;
+
+/**
+ * How much the rules are felt, from 0 to 1: at the first floor, at the end of the first stratum and on
+ * floor 75. Each floor of the Abyss adds a little more, up to a limit.
+ */
+export const HARSHNESS = { first: 0.04, near: 0.14, last: 1, perAbyss: 0.004, most: 1.25 } as const;
+
+/** What each rule does at its full harshness. */
+export const RULES = {
+	/** Caves: the share of the character's light that goes dark. */
+	dark: 0.55,
+	/** Forest: stamina lost each second while poisoned, and the seconds the spores last. */
+	poison: { drain: 26, time: 3 },
+	/** Forest: the chance that a foe waits in the undergrowth, at least and at the full harshness. */
+	ambush: { least: 0.3, more: 0.5 },
+	/** Ruins: the share of speed lost in the water, and how far lightning runs through it. */
+	water: { slow: 0.45, reach: 96 },
+	/** Forge: what heavy armor adds to the cost of every action. */
+	heat: 0.6,
+	/** Frozen: the share of stamina recovery lost. */
+	cold: 0.5,
+} as const;
+
+/** The chance that a room of a wet or wooded stratum has it on its floor, at least and with harshness. */
+export const COVER = { least: 0.35, more: 0.45 } as const;
+
+/**
+ * The spikes of a hazard room: how long they take to come round, how long the points show before they
+ * rise, how long they stay up, and the power of their hit on the first floor.
+ */
+export const SPIKES = { every: 2.6, warning: 0.5, up: 0.8, power: 1.5 } as const;
+
+/** The arrow slits: the seconds between two arrows, how fast they fly and their power. */
+export const SLITS = { every: 2.2, speed: 130, power: 1.1 } as const;
+
+/** What each floor below the first adds to the power of the traps. */
+export const TRAP_DEPTH = 0.06;
+
+/** The floors each kind of room is first met on, and the chance of the ones a floor may not have. */
+export const ROOMS = {
+	hazard: { from: 2, every: 6 },
+	quiet: { from: 2, every: 10 },
+	nest: { from: 4, chance: 0.6, foes: 6, most: 8 },
+	champion: { from: 5, chance: 0.5 },
+	shut: { from: 3, chance: 0.2 },
+	chest: { chance: 0.6 },
+} as const;
+
+/** The days a boss stays away after falling, and the most minions that wait with it. */
+export const BOSS = { away: 5, minions: 3 } as const;
+
+/**
+ * How strongly a god favors the character: with nothing but their own blessing, with an offering to
+ * that same god, and with an offering to another one.
+ */
+export const FAVOR = { own: 1, blessed: 1.5, other: 0.5 } as const;
+
+/** What an offering costs, in expeditions, as every other price is measured. */
+export const OFFERING = 0.1;
+
+/** The veins of crystal: the first floor with one, the most in a room, and the seconds of a beat. */
+export const VEINS = { from: 4, most: 4, beat: 6, awake: 3.5 } as const;
+
+/** The floor the dungeon starts to be heard on. */
+export const HUM_FROM = 31;
+
+/** What the open door does: how much more often outbreaks come. */
+export const STIRRED = { outbreaks: 2 } as const;
+
+/** How well the Guild has to think of the character to tell each truth, and the floor they have to know. */
+export const TRUST = { first: 60, last: 85, floorEvery: 8 } as const;

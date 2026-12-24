@@ -16,6 +16,7 @@ import type { Dye } from "~/app/services/game/look";
 import type { Offer, Section } from "~/app/services/play/trade-offers";
 import type { HeroPictures } from "~/resources/art/artwork";
 
+import { OFFER_INTENT } from "~/app/services/play/menu-events";
 import { atMost, NARROW, SAFE } from "~/app/services/play/page";
 
 import { Condition } from "./condition";
@@ -25,7 +26,7 @@ import { ItemIcon, Token } from "./item-icon";
 import { PaintChoice } from "./look-editor";
 import { Pointer, POINTER_WIDTH } from "./menu";
 import { Heading, INK, Panel } from "./panel";
-import { px } from "./pixel-icon";
+import { PixelIcon, px } from "./pixel-icon";
 
 /** The room inside the window, which stays the same in the three buildings. */
 const WIDTH = 288;
@@ -34,7 +35,7 @@ const WIDTH = 288;
 const ROW = { height: 17, most: 5 } as const;
 
 /** What the window takes besides its list: the frame, the keeper, the parts and the note. */
-const AROUND = 122;
+const AROUND = 130;
 
 /** The room the way out takes beside the note. */
 const BESIDE = 62;
@@ -44,9 +45,6 @@ const ROW_HEIGHT = `max(${px(ROW.height)}, var(--finger, 0px))`;
 
 /** How tall the list can be before it scrolls, so the note about an offer is always in sight. */
 const LIST_HEIGHT = `calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--finger, 0px))`;
-
-/** What the value of an offer's button starts with, before the id of the offer. */
-export const TRADE_INTENT = "trade:";
 
 namespace Purse {
 	export interface Props {
@@ -233,11 +231,11 @@ function priceText(t: I18n["t"], { earns = false, mark = "", pays, price }: Offe
 function OfferRow(handle: Handle<OfferRow.Props>) {
 	return () => {
 		let { autofocus, offer, t } = handle.props;
-		let { condition, dye, icon, id, name, note, pays, price, progress, reason } = offer;
+		let { condition, drawing, dye, icon, id, name, note, pays, price, progress, reason } = offer;
 		let hasCoins = pays !== undefined || (price !== null && price > 0);
 		return (
 			<Row
-				intent={`${TRADE_INTENT}${id}`}
+				intent={`${OFFER_INTENT}${id}`}
 				autofocus={autofocus}
 				isRefused={reason !== null}
 				note={
@@ -255,6 +253,9 @@ function OfferRow(handle: Handle<OfferRow.Props>) {
 					})}
 				>
 					{icon === undefined ? null : <ItemIcon item={icon} paint={dye} />}
+					{drawing === undefined ? null : (
+						<PixelIcon grid={drawing.grid} palette={drawing.palette} />
+					)}
 				</span>
 				<span mix={css({ flex: "1", marginInlineStart: px(5) })}>{name}</span>
 				{condition === undefined ? null : (
@@ -305,6 +306,8 @@ namespace TradeMenu {
 		section: string;
 		/** Whether a finger plays, which keeps the way out in sight beside the note. */
 		isTouch: boolean;
+		/** What the way back says, for a list inside the menu. Without it, it leaves the counter. */
+		leave?: string;
 		/** The color being tried on the armor and how it looks, in the part that paints. */
 		paint?: { value: Dye | null; pictures: HeroPictures | null };
 	}
@@ -313,8 +316,20 @@ namespace TradeMenu {
 /** Shows the menu. The page listens to its bubbling `click` and `change` events. */
 export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 	return () => {
-		let { coins, crystals, id, isTouch, keeper, paint, says, section, sections, standing, t } =
-			handle.props;
+		let {
+			coins,
+			crystals,
+			id,
+			isTouch,
+			keeper,
+			leave = handle.props.t("trade.leave"),
+			paint,
+			says,
+			section,
+			sections,
+			standing,
+			t,
+		} = handle.props;
 		let open = sections.find((one) => one.id === section) ?? sections[0]!;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
@@ -406,7 +421,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 									style={{ "--leave": isTouch ? "none" : "block" }}
 									mix={css({ display: "var(--leave)", [NARROW]: { display: "block" } })}
 								>
-									<Row intent="back">{t("trade.leave")}</Row>
+									<Row intent="back">{leave}</Row>
 								</div>
 							</div>
 						</div>
@@ -420,7 +435,7 @@ export function TradeMenu(handle: Handle<TradeMenu.Props>) {
 									[NARROW]: { display: "none" },
 								})}
 							>
-								<Row intent="back">{t("trade.leave")}</Row>
+								<Row intent="back">{leave}</Row>
 							</div>
 						) : null}
 						<div

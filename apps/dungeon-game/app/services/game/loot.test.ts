@@ -1,0 +1,694 @@
+/**
+ * What foes and chests leave and what becomes of it: the crystals and items a bag can hold, what a fall
+ * leaves below and who takes it, the shops that trade in it, and what wear and properties do to a fight.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { createRandom } from "@sdxc/random";
+import { isFailure, isSuccess } from "@sdxc/result";
+import { describe, expect, test } from "vitest";
+
+import { goDown } from "../../test/game";
+
+import type {
+	Controls,
+	DroppedBag,
+	Foe,
+	GameEvent,
+	Item,
+	Progress,
+	UniqueId,
+	WeaponKind,
+} from "./types";
+
+import { keptOn, robBags } from "./bags";
+import { BAG_LOSS, BAGS, FIXED_STEP, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
+import { Game, newProgress, NO_CONTROLS } from "./engine";
+import { createFloor, createFoe } from "./floor";
+import { createFoe as createSpecies } from "./foes/create";
+import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
+import { createPart, isDurable, listPrice, materialsOf, powerOf, UNIQUE_PIECES } from "./items";
+import { makeEquipment } from "./loot";
+import { buyBag, buyOffer, nextBag, sellItem, sellPrice, stockToday, trades } from "./market";
+import { repair, repairItem } from "./trade";
+
+/** Runs the game for some seconds with the same buttons held, and answers what happened. */
+function hold(game: Game, controls: Partial<Controls>, seconds: number): GameEvent[] {
+	for (let time = 0; time < seconds; time += FIXED_STEP) game.step({ ...NO_CONTROLS, ...controls });
+	return game.takeEvents();
+}
+
+/** A playthrough standing in the middle of an empty floor 1. */
+function below(progress = newProgress(), foes: Foe[] = []): Game {
+	let game = new Game(3, progress);
+	goDown(game);
+	game.room.fixtures = [];
+	game.room.foes = foes;
+	Object.assign(game.hero, { x: 160, y: 130, facing: "up" });
+	game.takeEvents();
+	return game;
+}
+
+/** Falls to hits nothing stops. */
+function fall(game: Game): void {
+	for (let i = 0; i < WOUNDS; i++) {
+		game.hero.safe = 0;
+		game.strikeHero({ power: 99, direction: { x: 0, y: 1 } });
+	}
+}
+
+/** A piece with a name, as good as new. */
+function named(unique: UniqueId): Item {
+	let piece = UNIQUE_PIECES[unique];
+	let made = { rarity: piece.rarity, unique };
+	if (piece.type === "weapon") return { ...plainWeapon(unique, "iron", piece.weapon), ...made };
+	if (piece.type === "shield") return { ...plainShield(unique, "wood"), ...made };
+	return { ...plainArmor(unique, "leather", piece.slot), ...made };
+}
+
+/** A foe above the character that never acts, with the life it is given and no armor. */
+function dummy(life: number, at = { x: 160, y: 112 }): Foe {
+	let foe = createFoe(at.x + at.y * 1000, "skeleton", at);
+	return {
+		...foe,
+		life,
+		action: { kind: "rest", time: 0, length: 99 },
+		armor: { protection: 0, condition: 0 },
+	};
+}
+
+/** A bag left below, with what is given. */
+function lost(over: Partial<DroppedBag>): DroppedBag {
+	return { floor: 1, room: 0, x: 160, y: 120, crystals: 0, count: 0, coins: 0, items: [], ...over };
+}
+
+describe("making equipment", () => {
+	let many = (level: number, luck = 1) =>
+		Array.from({ length: 4000 }, (_, i) =>
+			makeEquipment(createRandom(9).derive(`${level}-${i}`), `${i}`, { level, luck }),
+		);
+
+	test("every piece is of a material it can have, with the properties of its rarity", () => {
+		for (let item of [...many(1), ...many(30, 3)]) {
+			let { from, to } = RARITY[item.rarity].properties;
+			if (isDurable(item)) expect(materialsOf(item)).toContain(item.material);
+			expect(item.properties.length).toBeGreaterThanOrEqual(from);
+			expect(item.properties.length).toBeLessThanOrEqual(to);
+			expect(new Set(item.properties.map(({ effect }) => effect)).size).toBe(
+				item.properties.length,
+			);
+			expect(item.unique !== null).toBe(item.rarity === "legendary" || item.rarity === "mythic");
+			if (item.type === "accessory") expect(item.rarity).not.toBe("common");
+		}
+	});
+
+	test("a bow has only effects its arrows can carry", () => {
+		let found = new Set<string>();
+		for (let i = 0; i < 2000; i++) {
+			let making = { level: 20, luck: 3, shape: { type: "weapon", weapon: "bow" } } as const;
+			let bow = makeEquipment(createRandom(9).derive(`bow-${i}`), `${i}`, making);
+			for (let { effect } of bow.properties) found.add(effect);
+		}
+
+		expect([...found]).toEqual(expect.arrayContaining(["bounce", "multiply", "chase"]));
+		expect(found).not.toContain("area");
+	});
+
+	test("deeper floors give better metal and ranks, and names only from their first floor", () => {
+		let share = (level: number, is: (item: Item) => boolean) =>
+			many(level).filter(is).length / 4000;
+		let isGood = (item: Item) => "rarity" in item && !["common", "uncommon"].includes(item.rarity);
+		let isSteel = (item: Item) => "material" in item && item.material === "steel";
+
+		expect(share(1, isSteel)).toBe(0);
+		expect(share(20, isSteel)).toBeGreaterThan(share(6, isSteel));
+		expect(share(20, isGood)).toBeGreaterThan(share(1, isGood));
+		expect(share(5, (item) => "unique" in item && item.unique !== null)).toBe(0);
+		expect(share(30, (item) => "unique" in item && item.unique !== null)).toBeGreaterThan(0);
+	});
+
+	test("what a playthrough finds never changes its floors", () => {
+		let before = createFloor(3, { floor: 2, day: 1 });
+		let game = below();
+		for (let i = 0; i < 20; i++)
+			game.strikeFoe(createFoe(1, "bat", { x: 9, y: 9 }), { power: 9, direction: { x: 0, y: 1 } });
+
+		expect(game.progress.made).toBeGreaterThan(0);
+		expect(createFloor(3, { floor: 2, day: 1 })).toEqual(before);
+	});
+});
+
+describe("on the floor", () => {
+	test("a rare foe leaves its part, which the character picks up by walking over it", () => {
+		let foe = { ...dummy(1, { x: 160, y: 100 }), rare: true };
+		let game = below(newProgress(), [foe]);
+		game.strikeFoe(foe, { power: 1, direction: { x: 0, y: -1 } });
+		expect(game.room.fixtures.some(({ item }) => item?.id === "part-bone")).toBe(true);
+		let events = hold(game, { move: { x: 0, y: -1 } }, 0.6);
+
+		expect(events).toContainEqual(expect.objectContaining({ kind: "looted" }));
+		expect(game.progress.bag.items).toContainEqual(createPart("bone"));
+		expect(game.room.fixtures.some(({ item }) => item?.id === "part-bone")).toBe(false);
+	});
+
+	test("armed foes leave what they fight with, and bats only a wing", () => {
+		let found = new Map<string, Set<string>>();
+		for (let species of ["archer", "bat", "guard"] as const) {
+			let game = below();
+			for (let i = 0; i < 400; i++) {
+				let foe = { ...dummy(1), species, strong: true };
+				game.room.foes = [foe];
+				game.strikeFoe(foe, { power: 9, direction: { x: 0, y: -1 } });
+			}
+			let kinds = game.room.fixtures.flatMap(({ item }) => {
+				if (item === undefined) return [];
+				if (item.type === "part") return [item.part];
+				return [item.type === "weapon" ? item.weapon : item.type];
+			});
+			found.set(species, new Set(kinds));
+		}
+
+		expect(found.get("archer")).toEqual(new Set(["bone", "bow"]));
+		expect(found.get("bat")).toEqual(new Set(["wing"]));
+		expect(found.get("guard")).toEqual(new Set(["bone", "shield", "short-sword"]));
+	});
+
+	test("a full bag leaves the item there and says so once", () => {
+		let progress = newProgress();
+		progress.bag.items = Array.from({ length: BAGS.basic.slots }, (_, i) =>
+			plainShield(`${i}`, "wood"),
+		);
+		let game = below(progress);
+		let item = plainShield("one more", "iron");
+		game.room.fixtures = [{ kind: "loot", x: 160, y: 130, item }];
+		let events = hold(game, {}, 0.5);
+
+		expect(events.filter(({ kind }) => kind === "full")).toHaveLength(1);
+		expect(game.room.fixtures).toHaveLength(1);
+		game.progress.bag.items.pop();
+		hold(game, {}, 0.05);
+		hold(game, { move: { x: 1, y: 0 } }, 0.6);
+		hold(game, { move: { x: -1, y: 0 } }, 0.6);
+		expect(game.progress.bag.items.at(-1)).toEqual(item);
+	});
+
+	test("a full pouch leaves crystals behind, small and large alike", () => {
+		let game = below();
+		game.shards = BAGS.basic.crystals - 1;
+		game.carried = 500;
+		game.room.crystals = [
+			{ x: 160, y: 130, size: 3, time: 1 },
+			{ x: 160, y: 130, size: 0, time: 1 },
+		];
+		hold(game, {}, 0.1);
+
+		expect(game).toMatchObject({ carried: 520, shards: BAGS.basic.crystals });
+		expect(game.room.crystals).toHaveLength(1);
+	});
+
+	test("an item let go stays at the character's feet until they come back over it", () => {
+		let progress = newProgress();
+		progress.bag.items = [plainShield("shield", "iron")];
+		let game = below(progress);
+		game.dropItem("shield");
+		hold(game, {}, 0.3);
+		expect(game.progress.bag.items).toEqual([]);
+		hold(game, { move: { x: 1, y: 0 } }, 0.6);
+		hold(game, { move: { x: -1, y: 0 } }, 0.6);
+
+		expect(game.progress.bag.items.map(({ id }) => id)).toEqual(["shield"]);
+	});
+});
+
+describe("chests", () => {
+	test("open once a day, with coins and something that goes to the bag", () => {
+		let game = below();
+		game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
+		let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.1)];
+
+		expect(events.map(({ kind }) => kind)).toEqual(["unlocked", "looted"]);
+		expect(game.progress.coins).toBeGreaterThan(0);
+		expect(game.progress.bag.items).toHaveLength(1);
+		expect(game.progress.opened).toEqual(["1/0"]);
+		expect(game.nearby()).toBeNull();
+	});
+
+	test("wait in another room or another place each day, never at the entrance", () => {
+		let places = new Set<string>();
+		for (let day = 1; day <= 40; day++) {
+			let rooms = createFloor(3, { floor: 2, day, world: newProgress().world });
+			for (let { fixtures, id } of rooms) {
+				let chest = fixtures.find(({ kind }) => kind === "chest");
+				if (chest === undefined) continue;
+				expect(id).not.toBe(0);
+				places.add(`${id}/${chest.x}/${chest.y}`);
+			}
+		}
+
+		expect(places.size).toBeGreaterThan(10);
+	});
+});
+
+describe("the foes of further down", () => {
+	test("the one who went before yields instead of falling, and nothing touches them after", () => {
+		let foe = createSpecies(1, "forerunner", { x: 160, y: 112 });
+		foe.life = 0.01;
+		foe.armor = { protection: 0, condition: 0 };
+		foe.action = { kind: "stagger", time: 0, length: 9, push: { x: 0, y: 0 } };
+		let game = below(newProgress(), [foe]);
+		let hit = { power: 9, direction: { x: 0, y: -1 } };
+		for (let i = 0; i < 9; i++) game.strikeFoe(foe, hit);
+		let kinds = game.takeEvents().map(({ kind }) => kind);
+
+		expect(kinds.filter((kind) => kind === "yielded")).toHaveLength(1);
+		expect(kinds).not.toContain("fell");
+		expect(game.room.foes).toEqual([foe]);
+	});
+
+	test("one that waits hidden stays so when the rest wake, until it is hit", () => {
+		let hidden = createSpecies(1, "spider", { x: 60, y: 60 });
+		hidden.mind!.hidden = true;
+		let game = below(newProgress(), [hidden, dummy(9)]);
+		game.alert();
+		expect(hidden.action.kind).toBe("idle");
+	});
+
+	test("poison takes a boss's life at the pace of its other wounds", () => {
+		let boss = createSpecies(1, "minotaur", { x: 40, y: 60 });
+		let plain = { ...dummy(3), poisoned: 1 };
+		boss.poisoned = 1;
+		let whole = boss.life;
+		let game = below(newProgress(), [boss, plain]);
+		hold(game, {}, 0.5);
+
+		expect(whole - boss.life).toBeGreaterThan(0);
+		expect(whole - boss.life).toBeLessThan((3 - plain.life) / 2);
+	});
+});
+
+describe("a bag left below", () => {
+	test("holds the crystals, the coins and the items, but not what is worn nor the bag itself", () => {
+		let progress = newProgress();
+		progress.coins = 90;
+		progress.bag = { size: "good", items: [plainShield("shield", "iron"), createPart("wing", 2)] };
+		let game = below(progress);
+		Object.assign(game, { carried: 60, shards: 20 });
+		fall(game);
+
+		expect(progress.bags).toMatchObject([
+			{ floor: 1, crystals: 60, count: 20, coins: 90, items: [{ id: "shield" }, { count: 2 }] },
+		]);
+		expect(progress).toMatchObject({ coins: 0, bag: { size: "good", items: [] } });
+		expect(progress.gear.main).not.toBeNull();
+	});
+
+	test("comes back whole when there is room, and keeps what does not fit", () => {
+		let shields = Array.from({ length: 4 }, (_, i) => plainShield(`lost-${i}`, "iron"));
+		let progress = newProgress();
+		progress.bag.items = Array.from({ length: BAGS.basic.slots - 1 }, (_, i) =>
+			plainShield(`${i}`, "wood"),
+		);
+		progress.bags = [lost({ crystals: 300, count: 100, coins: 70, items: shields })];
+		let game = below(progress);
+		game.shards = BAGS.basic.crystals - 50;
+		game.room.fixtures = [{ kind: "bag", x: 160, y: 120 }];
+		let events = [...hold(game, { dodge: true }, 0.02), ...hold(game, {}, 0.02)];
+
+		expect(events.map(({ kind }) => kind)).toEqual(["bag", "full"]);
+		expect(game.carried).toBe(150);
+		expect(progress.coins).toBe(70);
+		expect(progress.bags).toMatchObject([{ crystals: 150, count: 50, coins: 0 }]);
+		expect(progress.bags[0]!.items).toHaveLength(3);
+	});
+
+	test("loses crystals first, then coins, then items, until it is gone", () => {
+		let progress = newProgress();
+		let items = [plainShield("a", "iron"), plainShield("b", "iron"), createPart("wing", 3)];
+		progress.bags = [lost({ crystals: 40, count: 20, coins: 100, items })];
+		let stages: string[] = [];
+		for (let day = 0; day < 60 && progress.bags.length > 0; day++) {
+			let [{ coins, crystals, items: left }] = progress.bags as [DroppedBag];
+			if (crystals > 0) expect([coins, left.length]).toEqual([100, 3]);
+			else if (coins > 0) expect(left).toHaveLength(3);
+			let stage = "items";
+			if (coins > 0) stage = "coins";
+			if (crystals > 0) stage = "crystals";
+			if (stages.at(-1) !== stage) stages.push(stage);
+			progress.day++;
+			robBags(3, progress);
+		}
+
+		expect(stages).toEqual(["crystals", "coins", "items"]);
+		expect(progress.bags).toEqual([]);
+	});
+
+	test("lasts longer the deeper it is", () => {
+		let days = [1, 5, 12, 40].map((floor) => {
+			let progress = newProgress();
+			progress.bags = [lost({ floor, crystals: 200, count: 100 })];
+			let day = 0;
+			while (progress.bags.length > 0) {
+				day++;
+				robBags(3, progress);
+			}
+			return day;
+		});
+
+		expect(days).toEqual([...days].sort((a, b) => a - b));
+		expect(new Set(days).size).toBe(4);
+		expect(keptOn(99)).toBe(BAG_LOSS.most);
+	});
+
+	test("some of its items turn up for sale, where the character can buy them back", () => {
+		let sold = 0;
+		for (let seed = 0; seed < 30; seed++) {
+			let progress = { ...newProgress(), coins: 5000 };
+			let shield = plainShield("mine", "iron");
+			progress.bags = [lost({ items: [shield] })];
+			robBags(seed, progress);
+			expect(progress.bags).toEqual([]);
+			let offer = stockToday(seed, progress, "smith").find(({ isFound }) => isFound);
+			if (offer === undefined) continue;
+			sold++;
+			expect(offer.item).toEqual(shield);
+			expect(isSuccess(buyOffer(seed, progress, "smith", "mine"))).toBe(true);
+			expect(progress.bag.items).toEqual([shield]);
+			expect(stockToday(seed, progress, "smith").some(({ isFound }) => isFound)).toBe(false);
+		}
+
+		expect(sold).toBeGreaterThan(3);
+		expect(sold).toBeLessThan(27);
+	});
+});
+
+describe("the shops", () => {
+	/** A playthrough seen in some way by the town. */
+	function seen(reputation: number, coins = 0): Progress {
+		return { ...newProgress(), reputation, coins, deepest: 8 };
+	}
+
+	test("show a small stock that stays the same all day and changes the next", () => {
+		let progress = seen(STANDINGS.neutral, 99_999);
+		let today = stockToday(3, progress, "smith");
+		expect(today).toHaveLength(STOCK.smith);
+		expect(stockToday(3, progress, "smith")).toEqual(today);
+		expect(isSuccess(buyOffer(3, progress, "smith", today[0]!.item.id))).toBe(true);
+		expect(stockToday(3, progress, "smith")).toHaveLength(STOCK.smith - 1);
+		expect(progress.coins).toBe(99_999 - today[0]!.price);
+		progress.day++;
+
+		expect(stockToday(3, progress, "smith").map(({ item }) => item.id)).not.toContain(
+			today[1]!.item.id,
+		);
+		expect(stockToday(3, progress, "shop").every(({ item }) => trades("shop", item))).toBe(true);
+		expect(stockToday(3, progress, "guild")).toEqual([]);
+	});
+
+	test("keep the better ranks for who is better seen", () => {
+		let ranks = [0, STANDINGS.neutral, STANDINGS.good, STANDINGS.excellent].map((reputation) => {
+			let found = new Set<string>();
+			for (let day = 1; day <= 150; day++) {
+				for (let { item } of stockToday(3, { ...seen(reputation), day }, "smith")) {
+					found.add(item.rarity);
+				}
+			}
+			return found.size;
+		});
+
+		expect(ranks).toEqual([1, 2, 3, 4]);
+	});
+
+	test("pay from half to 70% of what a piece is worth to its best customer", () => {
+		let shield = plainShield("shield", "iron");
+		let whole = listPrice(shield) / 1.3;
+		let shares = [0, STANDINGS.neutral, STANDINGS.good, STANDINGS.excellent].map(
+			(reputation) => sellPrice(seen(reputation), shield) / whole,
+		);
+
+		expect(shares[0]).toBeCloseTo(0.5, 1);
+		expect(shares[3]).toBeCloseTo(0.7, 1);
+		expect(shares).toEqual([...shares].sort((a, b) => a - b));
+		expect(sellPrice(seen(50), { ...shield, condition: 0.5 })).toBeLessThan(
+			sellPrice(seen(50), shield) * 0.51,
+		);
+	});
+
+	test("nobody makes money by buying a piece and selling it back", () => {
+		for (let reputation of [0, STANDINGS.neutral, STANDINGS.good, STANDINGS.excellent]) {
+			for (let day = 1; day <= 30; day++) {
+				let progress = { ...seen(reputation), day };
+				for (let { item, price } of stockToday(3, progress, "smith")) {
+					expect(sellPrice(progress, item)).toBeLessThan(price);
+				}
+			}
+		}
+	});
+
+	test("the shop takes parts, some or all, and the smith does not", () => {
+		let progress = seen(STANDINGS.neutral);
+		progress.bag.items = [createPart("hide", 5)];
+		expect(isFailure(sellItem(progress, "smith", "part-hide"))).toBe(true);
+		sellItem(progress, "shop", "part-hide", 2);
+		let first = progress.coins;
+		sellItem(progress, "shop", "part-hide");
+
+		expect(first).toBeGreaterThan(0);
+		expect(progress.coins).toBeGreaterThan(first * 2);
+		expect(progress.bag.items).toEqual([]);
+	});
+
+	test("the Guild sells each larger bag once, and what is inside stays", () => {
+		let progress = seen(STANDINGS.neutral, 20_000);
+		progress.bag.items = [createPart("hide")];
+		expect(nextBag(progress)).toBe("good");
+		buyBag(progress, "good");
+		expect(progress).toMatchObject({ coins: 20_000 - BAGS.good.price, bag: { size: "good" } });
+		expect(isFailure(buyBag(progress, "good"))).toBe(true);
+		buyBag(progress, "master");
+
+		expect(progress.bag).toEqual({ size: "master", items: [createPart("hide")] });
+		expect(nextBag(progress)).toBeNull();
+	});
+});
+
+describe("wear", () => {
+	test("each piece of armor wears and breaks on its own", () => {
+		let progress = newProgress();
+		progress.gear.head = { ...plainArmor("helmet", "iron", "head"), condition: 0.02 };
+		progress.gear.feet = plainArmor("boots", "leather", "feet");
+		let game = below(progress);
+		game.strikeHero({ power: 1, direction: { x: 0, y: 1 } });
+
+		expect(progress.gear.head).toBeNull();
+		expect(progress.gear.body?.condition).toBeLessThan(1);
+		expect(progress.gear.feet?.condition).toBeLessThan(1);
+		expect(game.takeEvents()).toContainEqual(
+			expect.objectContaining({ kind: "lost", item: expect.objectContaining({ id: "helmet" }) }),
+		);
+	});
+
+	test("a mythic piece never breaks, and is weaker until it is mended", () => {
+		let progress = { ...newProgress(), coins: 99_999 };
+		let hammer = named("mjolnir");
+		progress.gear = { ...progress.gear, main: hammer as Progress["gear"]["main"], off: null };
+		let whole = powerOf(hammer);
+		progress.gear.main!.condition = 0.0001;
+		let game = below(progress, [dummy(9)]);
+		game.strikeFoe(game.room.foes[0]!, { power: 1, direction: { x: 0, y: -1 } });
+
+		expect(progress.gear.main).toMatchObject({ condition: 0 });
+		expect(powerOf(progress.gear.main!)).toBeCloseTo(whole * 0.6);
+		repair(progress, "main");
+		expect(powerOf(progress.gear.main!)).toBe(whole);
+	});
+
+	test("the smith mends a piece in the bag too", () => {
+		let progress = { ...newProgress(), coins: 1000 };
+		progress.bag.items = [{ ...plainWeapon("spear", "iron", "spear"), condition: 0.2 }];
+		repairItem(progress, "spear");
+
+		expect(progress.bag.items).toMatchObject([{ condition: 1 }]);
+		expect(progress.coins).toBeLessThan(1000);
+		expect(isFailure(repairItem(progress, "spear"))).toBe(true);
+	});
+});
+
+describe("what a foe's hit leaves on the character", () => {
+	let blow = { power: 0.1, direction: { x: 0, y: 1 } };
+
+	test("poison takes stamina, and never wounds", () => {
+		let [plain, sick] = [below(), below()];
+		plain.strikeHero(blow);
+		sick.strikeHero({ ...blow, effects: { poison: 2 } });
+		for (let game of [plain, sick]) {
+			game.hero.stamina = 40;
+			hold(game, {}, 1);
+		}
+
+		expect(sick.hero.stamina).toBeCloseTo(plain.hero.stamina - 16, 0);
+		expect(sick.hero.wounds).toBe(plain.hero.wounds);
+		hold(sick, {}, 1.1);
+		expect(sick.hero.poisoned).toBe(0);
+	});
+
+	test("slowness holds the character back until it runs out", () => {
+		let game = below();
+		let whole = game.effects.speed;
+		game.strikeHero({ ...blow, effects: { slow: 1 } });
+		expect(game.effects.speed).toBeLessThan(whole * 0.6);
+		hold(game, {}, 1.1);
+		expect(game.effects.speed).toBe(whole);
+	});
+
+	test("fire wears the armor for as long as it burns", () => {
+		let game = below();
+		game.strikeHero({ ...blow, effects: { burn: 2 } });
+		let before = game.hero.armor.condition;
+		hold(game, {}, 1);
+		let after = game.hero.armor.condition;
+
+		expect(before - after).toBeCloseTo(0.06, 2);
+		hold(game, {}, 3);
+		expect(before - game.hero.armor.condition).toBeCloseTo(0.12, 2);
+	});
+
+	test("nothing is left by a hit that was dodged or blocked", () => {
+		let effects = { burn: 2, slow: 2, poison: 2 };
+		let [blocks, dodges] = [below(), below()];
+		hold(blocks, { block: true }, 0.5);
+		hold(dodges, { dodge: true }, 0.05);
+
+		expect(blocks.strikeHero({ ...blow, effects })).toBe("blocked");
+		expect(dodges.strikeHero({ ...blow, effects })).toBe("dodged");
+		for (let { hero } of [blocks, dodges]) {
+			expect(hero).toMatchObject({ burning: 0, slowed: 0, poisoned: 0 });
+		}
+	});
+});
+
+test("an attack given back is as strong as the weapon, and never weaker than the starting one", () => {
+	let taken = (main: Progress["gear"]["main"]) => {
+		let progress = newProgress();
+		progress.gear.main = main;
+		let foe = { ...dummy(9), armor: { protection: 99, condition: 1 } };
+		below(progress, [foe]).returnHit(foe, { x: 0, y: 1 });
+		return 1 - foe.armor.condition;
+	};
+	let plain = taken(newProgress().gear.main);
+
+	expect(plain).toBeGreaterThan(0);
+	expect(taken({ ...plainWeapon("a", "steel", "long-sword"), level: 40 })).toBeGreaterThan(plain);
+	expect(taken(null)).toBe(plain);
+});
+
+describe("properties", () => {
+	/** Lands one hit with a weapon and answers the game after it. */
+	function hit(progress: Progress, foes: Foe[]): Game {
+		let game = below(progress, foes);
+		game.hero.stamina = 40;
+		game.strikeFoe(foes[0]!, { power: 1, direction: { x: 0, y: -1 } });
+		return game;
+	}
+
+	/** A character with a weapon with a name. */
+	function wielding(unique: UniqueId): Progress {
+		let progress = newProgress();
+		progress.gear = {
+			...progress.gear,
+			main: named(unique) as Progress["gear"]["main"],
+			off: null,
+		};
+		return progress;
+	}
+
+	test("of what is worn go with every hit, whatever the weapon", () => {
+		let progress = newProgress();
+		progress.gear.accessory = {
+			id: "ring",
+			type: "accessory",
+			shape: "ring",
+			rarity: "rare",
+			level: 1,
+			unique: null,
+			properties: [
+				{ effect: "burn", amount: 2 },
+				{ effect: "stamina", amount: 5 },
+			],
+		};
+		let foe = dummy(9);
+		let game = hit(progress, [foe]);
+
+		expect(foe.burning).toBe(2);
+		expect(game.hero.stamina).toBe(45);
+	});
+
+	test("an explosion reaches those around, and nobody further", () => {
+		let foes = [dummy(9), dummy(9, { x: 185, y: 112 }), dummy(9, { x: 240, y: 112 })];
+		hit(wielding("mjolnir"), foes);
+
+		expect(foes.map(({ life }) => life < 9)).toEqual([true, true, false]);
+	});
+
+	test("Gram takes one more life, and Fenrir gives breath back with each foe down", () => {
+		let foe = dummy(9);
+		hit(wielding("gram"), [foe]);
+		expect(foe.life).toBe(7);
+
+		expect(hit(wielding("fenrir"), [dummy(9)]).hero.stamina).toBe(40);
+		expect(hit(wielding("fenrir"), [dummy(1)]).hero.stamina).toBeGreaterThan(80);
+	});
+
+	test("Gungnir goes past a raised shield, which stops any other spear", () => {
+		let guard = () => ({ ...createFoe(1, "guard", { x: 160, y: 112 }), life: 3 });
+		let [plain, past] = [guard(), guard()];
+		plain.action = { kind: "hunt", time: 0 };
+		past.action = { kind: "hunt", time: 0 };
+		let progress = newProgress();
+		progress.gear.main = plainWeapon("spear", "iron", "spear");
+		hit(progress, [plain]);
+		hit(wielding("gungnir"), [past]);
+
+		expect(plain.shield).toBeLessThan(1);
+		expect(past.shield).toBe(1);
+	});
+
+	test("the Aegis leaves everyone open after a parry, and Svalinn blocks for free", () => {
+		let progress = newProgress();
+		progress.gear.off = named("aegis") as Progress["gear"]["off"];
+		let foes = [dummy(9), dummy(9, { x: 60, y: 90 })];
+		let game = below(progress, foes);
+		hold(game, { block: true }, 0.03);
+		game.strikeHero({ power: 1, direction: { x: 0, y: 1 } });
+		expect(foes.map(({ action }) => action.kind)).toEqual(["stagger", "stagger"]);
+
+		progress.gear.off = named("svalinn") as Progress["gear"]["off"];
+		game = below(progress);
+		hold(game, { block: true }, 0.5);
+		let before = game.hero.stamina;
+		expect(game.strikeHero({ power: 2, direction: { x: 0, y: 1 } })).toBe("blocked");
+		expect(game.hero.stamina).toBe(before);
+	});
+
+	test("the Talaria roll for free", () => {
+		let progress = newProgress();
+		progress.gear.feet = named("talaria") as Progress["gear"]["feet"];
+		let game = below(progress);
+		hold(game, { dodge: true }, 0.1);
+
+		expect(game.hero.stamina).toBe(100);
+	});
+
+	test("equipment made for deeper floors is stronger, armor included", () => {
+		let kinds: WeaponKind[] = ["dagger", "hammer", "bow"];
+		for (let kind of kinds) {
+			let weapon = plainWeapon("a", "steel", kind);
+			expect(powerOf({ ...weapon, level: 20 })).toBeGreaterThan(powerOf(weapon));
+		}
+		let { gear } = newProgress();
+		let before = protectionOf(gear).protection;
+		gear.body!.level = 20;
+		expect(protectionOf(gear).protection).toBeGreaterThan(before);
+	});
+});

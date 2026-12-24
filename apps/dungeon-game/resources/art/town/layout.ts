@@ -11,31 +11,28 @@ import type { SeededRandom } from "@sdxc/random";
 
 import { createRandom } from "@sdxc/random";
 
+import type { HomeStage } from "~/app/services/game/economy/state";
+import type { TownMap } from "~/app/services/game/town";
 import type { Building, Prop, Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
-import { BUILDINGS, PROP_COLUMNS, PROPS, TOWN_GROUND } from "~/app/services/game/town";
+import { BUILDINGS, PROP_COLUMNS, TOWN_GROUND, townMap } from "~/app/services/game/town";
 
 import type { Placement } from "../layout";
 
-import type { GableLine, WallKind } from "./buildings";
+import type { Front, Stand, Style } from "./build";
 import type { TileSide } from "./ground";
+import type { LotId } from "./homes";
 import type { RoofColor } from "./palette";
 
+import { layChimney, layDoor, layGable, laySlope, layWall, Stack } from "./build";
 import { CROPS } from "./gardens";
 import { CORNERS, TOWN_VARIANTS } from "./ground";
+import { layLot, layYard } from "./homes";
 import { ROCK_REPEAT } from "./rock";
 import { WALL_VARIANTS } from "./wall";
 
-/** Something that stands in the town, which covers whoever is behind its foot. */
-export interface Stand {
-	/** The place on the map a figure has to be over to pass behind it. */
-	foot: number;
-	tiles: Placement[];
-	/** The box of the map its tiles are in, to skip the ones out of sight. */
-	from: Vector;
-	to: Vector;
-}
+export type { Stand } from "./build";
 
 /** The town as tiles. */
 export interface TownLayout {
@@ -50,48 +47,18 @@ export interface TownLayout {
 	flames: Vector[];
 }
 
-/** Collects the tiles of one thing that stands, by columns and rows of the map. */
-class Stack {
-	#tiles: Placement[] = [];
-
-	/** Starts something whose foot is at the bottom of a row. */
-	constructor(readonly row: number) {}
-
-	/** Puts a tile in a place, which may be between two columns or two rows. */
-	put(tile: string, column: number, row: number): this {
-		this.#tiles.push({ tile, x: column * TILE, y: row * TILE });
-		return this;
-	}
-
-	/** Puts a piece of several tiles by its upper left one. */
-	piece(name: string, column: number, row: number, columns: number, rows: number): this {
-		for (let y = 0; y < rows; y++) {
-			for (let x = 0; x < columns; x++) this.put(`${name}-${x}-${y}`, column + x, row + y);
-		}
-		return this;
-	}
-
-	/** Everything that was put, with its box. */
-	stand(): Stand {
-		let [xs, ys] = [this.#tiles.map(({ x }) => x), this.#tiles.map(({ y }) => y)];
-		return {
-			foot: (this.row + 1) * TILE - 2,
-			tiles: this.#tiles,
-			from: { x: Math.min(...xs), y: Math.min(...ys) },
-			to: { x: Math.max(...xs) + TILE, y: Math.max(...ys) + TILE },
-		};
-	}
-}
-
 /** The dungeon's entrance, whose base is part of the mountain. */
 const ENTRANCE = BUILDINGS.find(({ id }) => id === "dungeon")!;
 
 /** The last column and row of the map. */
 const LAST = { column: TOWN_GROUND[0]!.length - 1, row: TOWN_GROUND.length - 1 } as const;
 
+/** The rows of the map of the town, which change with the home of the character. */
+type Ground = TownMap["ground"];
+
 /** The ground at a place; there is grass under everything that stands. */
-function groundAt(column: number, row: number): string {
-	let ground = TOWN_GROUND[row]?.[column] ?? ",";
+function groundAt(map: Ground, column: number, row: number): string {
+	let ground = map[row]?.[column] ?? ",";
 	return ":.~_-%".includes(ground) ? ground : ",";
 }
 
@@ -104,9 +71,9 @@ function isRock(column: number, row: number): boolean {
 }
 
 /** Whether there is water at a place and all around it. */
-function isOpenWater(column: number, row: number): boolean {
+function isOpenWater(map: Ground, column: number, row: number): boolean {
 	let steps = [-1, 0, 1];
-	return steps.every((x) => steps.every((y) => groundAt(column + x, row + y) === "~"));
+	return steps.every((x) => steps.every((y) => groundAt(map, column + x, row + y) === "~"));
 }
 
 /** The place next to a tile on each side. */
@@ -135,18 +102,18 @@ function edgesAt(name: string, covers: (across: number, down: number) => boolean
 }
 
 /** What grows at a place of a garden: each row has one kind of plant, with a few gaps. */
-function cropAt(column: number, row: number, random: SeededRandom): string[] {
+function cropAt(map: Ground, column: number, row: number, random: SeededRandom): string[] {
 	let start = column;
-	while (groundAt(start - 1, row) === "%") start--;
+	while (groundAt(map, start - 1, row) === "%") start--;
 	return random.bool(0.1) ? [] : [`crop-${CROPS[(row + start * 5) % CROPS.length]}`];
 }
 
 /** The paving in front of the dungeon, whose cracks fill with crystals toward the entrance. */
-function slabTiles(column: number, row: number, random: SeededRandom): string[] {
+function slabTiles(map: Ground, column: number, row: number, random: SeededRandom): string[] {
 	let [across, down] = ROCK_REPEAT.slab;
 	let tiles = [`slab-${column % across}-${row % down}`];
-	if (groundAt(column - 1, row) === ",") tiles.push("slab-kerb-w");
-	if (groundAt(column + 1, row) === ",") tiles.push("slab-kerb-e");
+	if (groundAt(map, column - 1, row) === ",") tiles.push("slab-kerb-w");
+	if (groundAt(map, column + 1, row) === ",") tiles.push("slab-kerb-e");
 	let far = Math.hypot(column - ENTRANCE.door, row - ENTRANCE.row - ENTRANCE.rows);
 	let isWay = Math.abs(column - ENTRANCE.door) < 2;
 	if (!isWay && random.bool(Math.max(0, 0.5 - far * 0.06))) {
@@ -156,45 +123,35 @@ function slabTiles(column: number, row: number, random: SeededRandom): string[] 
 }
 
 /** The tiles of the ground at a place, from the lowest to the one on top. */
-function groundTiles(column: number, row: number, random: SeededRandom): string[] {
-	let ground = groundAt(column, row);
+function groundTiles(map: Ground, column: number, row: number, random: SeededRandom): string[] {
+	let ground = groundAt(map, column, row);
 	let variant = (name: "grass" | "dirt" | "cobbles") =>
 		`${name}-${random.bool(0.5) ? 0 : random.int(0, TOWN_VARIANTS[name] - 1)}`;
-	let isGrass = (x: number, y: number) => ",~".includes(groundAt(column + x, row + y));
+	let isGrass = (x: number, y: number) => ",~".includes(groundAt(map, column + x, row + y));
 	if (ground === "~") {
-		return ["water", ...edgesAt("bank", (x, y) => groundAt(column + x, row + y) !== "~")];
+		return ["water", ...edgesAt("bank", (x, y) => groundAt(map, column + x, row + y) !== "~")];
 	}
 	if (ground === ".") return [variant("cobbles"), ...edgesAt("turf", isGrass)];
 	if (ground === ":") {
-		let paved = edgesAt("kerb", (x, y) => groundAt(column + x, row + y) === ".");
+		let paved = edgesAt("kerb", (x, y) => groundAt(map, column + x, row + y) === ".");
 		return [variant("dirt"), ...paved, ...edgesAt("turf", isGrass)];
 	}
-	if (ground === "%") return ["soil", ...edgesAt("turf", isGrass), ...cropAt(column, row, random)];
-	if (ground === "_") return slabTiles(column, row, random);
+	if (ground === "%")
+		return ["soil", ...edgesAt("turf", isGrass), ...cropAt(map, column, row, random)];
+	if (ground === "_") return slabTiles(map, column, row, random);
 	if (ground === "-") {
-		if (groundAt(column - 1, row) !== "-") return ["steps-w"];
-		return [groundAt(column + 1, row) === "-" ? "steps-m" : "steps-e"];
+		if (groundAt(map, column - 1, row) !== "-") return ["steps-w"];
+		return [groundAt(map, column + 1, row) === "-" ? "steps-m" : "steps-e"];
 	}
 	let tiles = [variant("grass")];
-	if (TOWN_GROUND[row]?.[column] === "f" || (tiles[0] === "grass-3" && random.bool(0.12))) {
+	if (map[row]?.[column] === "f" || (tiles[0] === "grass-3" && random.bool(0.12))) {
 		tiles.push(`flowers-${random.int(0, TOWN_VARIANTS.flowers - 1)}`);
 	}
 	return tiles;
 }
 
-/** How each building looks: what it is made of, its color, and the way its roof faces. */
-interface Style {
-	wall: WallKind;
-	/** What its upper floors are made of, when it is another thing. */
-	upper?: WallKind;
-	roof: RoofColor;
-	/** Whether the street sees the end of the roof, as a triangle, or one of its slopes. */
-	front: "gable" | "slope";
-	/** How many tiles high its front wall is. */
-	height: number;
-}
-
-const STYLES: Readonly<Record<Exclude<Building["id"], "dungeon">, Style>> = {
+/** The walls and the roof of the buildings that are the same at every stage of the home. */
+const STYLES: Readonly<Record<Exclude<Building["id"], "dungeon" | LotId>, Style>> = {
 	home: { wall: "timber", roof: "red", front: "gable", height: 2 },
 	guild: { wall: "stone", upper: "timber", roof: "blue", front: "slope", height: 3 },
 	smith: { wall: "stone", roof: "slate", front: "slope", height: 2 },
@@ -202,91 +159,8 @@ const STYLES: Readonly<Record<Exclude<Building["id"], "dungeon">, Style>> = {
 	church: { wall: "white", roof: "blue", front: "gable", height: 3 },
 	"house-1": { wall: "timber", roof: "blue", front: "gable", height: 2 },
 	"house-2": { wall: "timber", roof: "red", front: "slope", height: 2 },
-	"house-3": { wall: "stone", roof: "red", front: "slope", height: 2 },
-	"house-4": { wall: "timber", roof: "green", front: "gable", height: 2 },
 	"house-5": { wall: "timber", roof: "blue", front: "slope", height: 2 },
 };
-
-/** Which end of a row of tiles a place is, or its middle. */
-function endOf(index: number, count: number): "w" | "m" | "e" {
-	if (index === 0) return "w";
-	return index === count - 1 ? "e" : "m";
-}
-
-/** A stretch of front wall: its left column, the row of its foot and its size. */
-interface Front {
-	column: number;
-	foot: number;
-	columns: number;
-	height: number;
-}
-
-/** Puts a front wall together. Under a gable nothing shades its top. */
-function layWall(stack: Stack, front: Front, style: Style, isShaded: boolean): void {
-	for (let level = 0; level < front.height; level++) {
-		let kind = level === 0 ? style.wall : (style.upper ?? style.wall);
-		let place = level === front.height - 1 && isShaded ? "top" : "middle";
-		for (let x = 0; x < front.columns; x++) {
-			let name = `wall-${kind}-${level === 0 ? "base" : place}-${endOf(x, front.columns)}`;
-			stack.put(name, front.column + x, front.foot - level);
-		}
-	}
-}
-
-/** Puts together a roof that slopes toward the street, from the row of its eaves up. */
-function laySlope(stack: Stack, front: Front, color: RoofColor, rows: number): void {
-	for (let y = 0; y < rows; y++) {
-		let level = y === 0 ? "eaves" : "field";
-		if (y === rows - 1) level = "ridge";
-		for (let x = 0; x < front.columns; x++) {
-			let tile = `roof-${color}-${level}-${endOf(x, front.columns)}`;
-			stack.put(tile, front.column + x, front.foot - front.height - y);
-		}
-	}
-}
-
-/**
- * Puts together the end of a roof as a triangle over a wall, with the roof going back behind it. Any
- * number of columns works: an odd one has its peak in the middle of a tile.
- */
-function layGable(stack: Stack, front: Front, style: Style, depth: number): void {
-	let { column, columns, foot, height } = front;
-	let kind = style.upper ?? style.wall;
-	for (let x = 0; x < columns; x++) {
-		let level = Math.min(x, columns - 1 - x);
-		let line: GableLine = x < columns / 2 ? "rise" : "fall";
-		if (columns % 2 === 1 && x === columns >> 1) line = "peak";
-		let base = foot - height;
-		let top = base - level;
-		for (let y = base; y > top; y--) {
-			let framed = y === base ? "gable-wall-low" : "gable-wall-high";
-			stack.put(kind === "timber" ? framed : `wall-${kind}-fill`, column + x, y);
-		}
-		if (kind === "timber" && columns > 4) {
-			if (x === 1) stack.put("brace-w", column + x, base);
-			if (x === columns - 2) stack.put("brace-e", column + x, base);
-		}
-		let isLow = kind === "timber" && level === 0;
-		let end = isLow ? `gable-low-${style.roof}-${line}` : `gable-${style.roof}-${kind}-${line}`;
-		stack.put(end, column + x, top);
-		stack.put(`lip-${style.roof}-${line}`, column + x, top + 1);
-		let sides = { rise: "left", fall: "right", peak: "both" } as const;
-		for (let y = 1; y < depth; y++) {
-			stack.put(`roof-${style.roof}-${sides[line]}`, column + x, top - y);
-		}
-		stack.put(`back-${style.roof}-${line}`, column + x, top - depth);
-		if (level > 0) continue;
-		let side = x === 0 ? "w" : "e";
-		for (let y = 0; y < depth; y++) stack.put(`roof-end-${side}`, column + x, top - y);
-		stack.put(`roof-end-low-${side}`, column + x, top + 1);
-	}
-}
-
-/** Puts a plain door, or its frame of stone. */
-function layDoor(stack: Stack, building: Building, foot: number, wall: WallKind): void {
-	let kind = wall === "timber" ? "timber" : "stone";
-	stack.piece(`door-${kind}`, building.door, foot - 1, 1, 2);
-}
 
 /** What tells a building from the rest, over its walls and its roof. */
 function decorate(stack: Stack, building: Building, foot: number): void {
@@ -334,16 +208,21 @@ function decorate(stack: Stack, building: Building, foot: number): void {
 	}
 }
 
-/** Puts a chimney on a roof and says where its smoke comes out. */
-function layChimney(stack: Stack, column: number, row: number): Vector {
-	stack.piece("chimney", column, row, 1, 2);
-	return { x: (column + 0.5) * TILE, y: row * TILE + 4 };
+/** The drawing of its own that a building has instead of a common one, or null. */
+function lotOf({ id }: Building, stage: HomeStage): LotId | null {
+	if (id === "bank" || id === "workshop") return id;
+	return id === "home" && stage !== "room" ? stage : null;
 }
 
 /** Puts a building together from its size and its style. */
-function layBuilding(building: Building): { stand: Stand; chimney: Vector | null } | null {
+function layBuilding(
+	building: Building,
+	stage: HomeStage,
+): { stand: Stand; chimneys: Vector[] } | null {
 	let { column, columns, door, id, row, rows } = building;
-	if (id === "dungeon") return null;
+	let lot = lotOf(building, stage);
+	if (lot !== null) return layLot(lot, building);
+	if (id === "dungeon" || id === "bank" || id === "workshop") return null;
 	let style = STYLES[id];
 	let foot = row + rows - 1;
 	let stack = new Stack(foot);
@@ -373,10 +252,10 @@ function layBuilding(building: Building): { stand: Stand; chimney: Vector | null
 	}
 	if (id !== "guild" && id !== "church") layDoor(stack, building, foot, style.wall);
 	decorate(stack, building, foot);
-	if (id === "house-4" || id === "house-3") {
-		stack.put("ivy", column + 0.1, foot).put("ivy", column + 0.1, foot - 1);
-	}
-	return { stand: withColor(stack.stand(), style.roof), chimney };
+	return {
+		stand: withColor(stack.stand(), style.roof),
+		chimneys: chimney === null ? [] : [chimney],
+	};
 }
 
 /** Gives the windows of a roof the color of that roof. */
@@ -437,7 +316,7 @@ function layMountain(random: SeededRandom): Placement[] {
 			let side = "m";
 			if (!isRock(column - 1, row)) side = "w";
 			if (!isRock(column + 1, row)) side = "e";
-			if (level === "foot" && groundAt(column, row + 1) === "_") {
+			if (level === "foot" && groundAt(TOWN_GROUND, column, row + 1) === "_") {
 				put(`slab-${(column + ROCK_REPEAT.slab[0]) % ROCK_REPEAT.slab[0]}-${row % 2}`, column, row);
 			}
 			put(`cliff-${level}-${side}-${(column + across) % across}-${row % down}`, column, row);
@@ -601,10 +480,10 @@ const PROP_SIZES: Readonly<Record<Prop["kind"], readonly [columns: number, rows:
 };
 
 /** Something in the streets. Of the columns in line in front of the dungeon, only the first one is whole. */
-function layProp({ column, kind, row }: Prop): Stand {
+function layProp({ column, kind, row }: Prop, props: ReadonlyArray<Prop>): Stand {
 	let [columns, rows] = PROP_SIZES[kind];
 	let left = column + (PROP_COLUMNS[kind] - columns) / 2;
-	let isBroken = PROPS.some((one) => one.kind === kind && one.column === column && one.row < row);
+	let isBroken = props.some((one) => one.kind === kind && one.column === column && one.row < row);
 	let name = kind === "column" ? `column-${isBroken ? 1 : 0}` : kind;
 	return new Stack(row).piece(name, left, row - rows + 1, columns, rows).stand();
 }
@@ -616,8 +495,8 @@ function layTree(column: number, row: number, random: SeededRandom): Stand {
 }
 
 /** A stretch of fence, which joins the ones around it. */
-function layFence(column: number, row: number): Stand {
-	let goesOn = (x: number, y: number) => TOWN_GROUND[row + y]?.[column + x] === "=";
+function layFence(map: Ground, column: number, row: number): Stand {
+	let goesOn = (x: number, y: number) => map[row + y]?.[column + x] === "=";
 	let mask = [goesOn(-1, 0), goesOn(1, 0), goesOn(0, -1), goesOn(0, 1)].reduce(
 		(sum, isOn, index) => sum + (isOn ? 2 ** index : 0),
 		0,
@@ -625,13 +504,26 @@ function layFence(column: number, row: number): Stand {
 	return new Stack(row).put(`fence-${mask}`, column, row).stand();
 }
 
-/** Lays out the whole town, always the same one for a playthrough. */
-export function layTown(seed: number): TownLayout {
+/** Whether a place looks the same with this map as with the first one. */
+function isUntouched(map: Ground, column: number, row: number): boolean {
+	if (map === TOWN_GROUND) return true;
+	let around = (rows: Ground) =>
+		[-1, 0, 1].map((y) => rows[row + y]?.slice(Math.max(0, column - 1), column + 2)).join();
+	return around(map) === around(TOWN_GROUND);
+}
+
+/**
+ * Lays out the whole town with one of the homes, always the same one for a playthrough. What is away
+ * from the home keeps its grass and its trees when the character moves to a better one.
+ */
+export function layTown(seed: number, stage: HomeStage = "room"): TownLayout {
+	let { buildings, ground: map, lot, props } = townMap(stage);
 	let random = createRandom(seed).derive("town");
-	let braziers = PROPS.filter(({ kind }) => kind === "brazier");
+	let garden = random.derive(`plot-${stage}`);
+	let braziers = props.filter(({ kind }) => kind === "brazier");
 	let layout: TownLayout = {
 		ground: [],
-		stands: [...PROPS.map(layProp), ...layRampart()],
+		stands: [...props.map((prop) => layProp(prop, props)), ...layYard(lot), ...layRampart()],
 		water: [],
 		chimneys: [],
 		flames: braziers.map(({ column, row }) => ({ x: column * TILE, y: (row - 1.42) * TILE })),
@@ -639,19 +531,22 @@ export function layTown(seed: number): TownLayout {
 	for (let row = 0; row <= LAST.row; row++) {
 		for (let column = 0; column <= LAST.column; column++) {
 			let at = { x: column * TILE, y: row * TILE };
-			for (let tile of groundTiles(column, row, random)) layout.ground.push({ tile, ...at });
-			let ground = TOWN_GROUND[row]![column];
-			if (isOpenWater(column, row)) layout.water.push(at);
-			if (ground === "T") layout.stands.push(layTree(column, row, random));
-			if (ground === "=") layout.stands.push(layFence(column, row));
+			let tiles = groundTiles(TOWN_GROUND, column, row, random);
+			if (!isUntouched(map, column, row)) tiles = groundTiles(map, column, row, garden);
+			for (let tile of tiles) layout.ground.push({ tile, ...at });
+			if (isOpenWater(map, column, row)) layout.water.push(at);
+			if (map[row]![column] === "=") layout.stands.push(layFence(map, column, row));
+			if (TOWN_GROUND[row]![column] !== "T") continue;
+			let tree = layTree(column, row, random);
+			if (map[row]![column] === "T") layout.stands.push(tree);
 		}
 	}
 	layout.ground.push(...layMountain(random), ...layWallAround(random.derive("wall")));
-	for (let building of BUILDINGS) {
-		let built = layBuilding(building);
+	for (let building of buildings) {
+		let built = layBuilding(building, stage);
 		if (built === null) continue;
 		layout.stands.push(built.stand);
-		if (built.chimney !== null) layout.chimneys.push(built.chimney);
+		layout.chimneys.push(...built.chimneys);
 		for (let row = building.row; row < building.row + building.rows; row++) {
 			let x = (building.column + building.columns) * TILE;
 			layout.ground.push({ tile: "shade-e", x, y: row * TILE });

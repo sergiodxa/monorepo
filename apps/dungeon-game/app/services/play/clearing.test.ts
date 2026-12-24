@@ -19,7 +19,7 @@ function strip(height = 192) {
 	return {
 		window: { width: 320, height },
 		line: { width: 110, height: 16 },
-		depth: (game.hero.y + (height - 192) / 2) / height,
+		origin: { x: 0, y: (height - 192) / 2 },
 	};
 }
 

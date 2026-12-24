@@ -83,17 +83,34 @@ export function stamp(canvas: Canvas, grid: Grid, palette: Palette, x = 0, y = 0
 	});
 }
 
-/** Renders a canvas into an element the game can draw many times a second. */
-export async function toPicture(canvas: Canvas): Promise<Result<Picture, Error>> {
+/** A drawing as plain numbers, four for each pixel, which a thread can hand over to another. */
+export interface Pixels {
+	data: Uint8ClampedArray<ArrayBuffer>;
+	width: number;
+	height: number;
+}
+
+/** Renders a canvas into numbers, on any thread. */
+export async function toPixels(canvas: Canvas): Promise<Result<Pixels, Error>> {
 	let rendered = await canvas.render({ thread: false });
 	if (isFailure(rendered)) return rendered;
 	let { data, height, width } = rendered.data;
+	return success({ data: new Uint8ClampedArray(data), width, height });
+}
+
+/** Puts numbers in an element the game can draw many times a second. */
+export function showPixels({ data, height, width }: Pixels): Picture {
 	let picture = document.createElement("canvas");
 	picture.width = width;
 	picture.height = height;
-	let image = new ImageData(new Uint8ClampedArray(data), width, height);
-	picture.getContext("2d")!.putImageData(image, 0, 0);
-	return success(picture);
+	picture.getContext("2d")!.putImageData(new ImageData(data, width, height), 0, 0);
+	return picture;
+}
+
+/** Renders a canvas into an element the game can draw many times a second. */
+export async function toPicture(canvas: Canvas): Promise<Result<Picture, Error>> {
+	let rendered = await toPixels(canvas);
+	return isFailure(rendered) ? rendered : success(showPixels(rendered.data));
 }
 
 /** Renders a grid with a palette. */

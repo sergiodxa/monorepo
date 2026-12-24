@@ -16,9 +16,10 @@ import type { Trade } from "./trade";
 import type { FoeSpecies, Job, JobGoal, JobLog, Progress } from "./types";
 
 import { BOARD, CRYSTAL_PRICE, JOB_GOALS, JOB_PAY, REPUTATION } from "./balance";
-import { speciesAt } from "./floor";
+import { speciesOn } from "./foes/parties";
 import { moveReputation } from "./reputation";
 import { TradeError } from "./trade";
+import { stratumOf } from "./world/strata";
 
 /** The jobs of a new playthrough: none taken and none closed. */
 export function noJobs(): JobLog {
@@ -39,7 +40,7 @@ function payFor(floor: number): number {
 function huntOf(species: ReadonlyArray<FoeSpecies>, level: number, random: SeededRandom): JobGoal {
 	let prey = random.pick(species);
 	let more = Math.floor(level / JOB_GOALS.moreEvery);
-	return { kind: "hunt", species: prey, count: JOB_GOALS.hunt[prey] + more };
+	return { kind: "hunt", species: prey, count: (JOB_GOALS.hunt[prey] ?? JOB_GOALS.others) + more };
 }
 
 /** The crystals a character who reaches a floor can bring out in a trip. */
@@ -54,7 +55,8 @@ function isBasic({ id }: Job): boolean {
 }
 
 /** The whole board of a day, the basic job first and then two of different kinds. */
-function boardOf(seed: number, { day, deepest, jobs }: Progress): Job[] {
+function boardOf(seed: number, { day, deepest, jobs, world }: Progress): Job[] {
+	let speciesAt = (floor: number) => speciesOn(stratumOf(seed, floor, world), floor);
 	let random = createRandom(seed).derive(`jobs-${day}`);
 	let depth = jobs.depth ?? deepest;
 	let level = Math.max(1, depth);

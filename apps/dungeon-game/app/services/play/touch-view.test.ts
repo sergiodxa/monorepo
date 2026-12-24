@@ -12,6 +12,7 @@ import type { Fixture } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
 import { DEFAULT_LOOK } from "~/app/services/game/look";
+import { learnSpell } from "~/app/services/game/magic/progress";
 
 import { useOf, viewOf } from "./touch-view";
 
@@ -44,4 +45,33 @@ test("the weapons are away at home, and the belt says how many are left", () => 
 	game.progress.belt.selected = "stone";
 	game.progress.belt.stones = 0;
 	expect(viewOf(game, DEFAULT_LOOK)).toMatchObject({ item: "stone", count: 0, charge: null });
+});
+
+test("each spell the character knows has its place, and the free ones have nothing", () => {
+	let game = new Game(1);
+	learnSpell(game.progress.magic, "fireball");
+
+	expect(viewOf(game, DEFAULT_LOOK).spells).toEqual([
+		expect.objectContaining({ spell: "fireball" }),
+		null,
+		null,
+	]);
+});
+
+test("each hand shows what it holds, and a weapon for two hands is in both", () => {
+	let game = new Game(1);
+	let { gear } = game.progress;
+	expect(viewOf(game, DEFAULT_LOOK)).toMatchObject({
+		main: { type: "weapon", weapon: "long-sword" },
+		off: { type: "shield" },
+	});
+	gear.off = null;
+	expect(viewOf(game, DEFAULT_LOOK).off).toBeNull();
+	gear.main = { ...gear.main!, weapon: "bow" };
+	expect(viewOf(game, DEFAULT_LOOK)).toMatchObject({
+		main: { weapon: "bow" },
+		off: { weapon: "bow" },
+	});
+	gear.main = null;
+	expect(viewOf(game, DEFAULT_LOOK).main).toEqual({ type: "fist" });
 });

@@ -1,0 +1,131 @@
+/**
+ * Checks the drawings of magic: that every frame keeps its size and has a color for each pixel, that the
+ * places that hurt are drawn as wide as they are, and that a line of lightning joins its two ends.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import { BLIZZARD, EXPLOSION, METEOR, PRISON, STORM } from "~/app/services/game/magic/balance";
+import { SPELLS } from "~/app/services/game/magic/spells";
+
+import type { Drawing } from "../item";
+
+import type { Animation } from "./effect";
+
+import { BLOW_RADIUS, BLOWS, PATCHES } from "./blows";
+import { CHANT_CIRCLES } from "./chant";
+import { SPELL_ICONS } from "./icons";
+import { lightningBetween } from "./lightning";
+import { BOSS_MARKS, STATE_MARKS } from "./marks";
+import { SHOTS } from "./shots";
+import { HIDING_SIGNS } from "./signs";
+
+import { SPELL_ANIMATIONS } from "./index";
+
+/** Every animation of a group of groups, by name. */
+function namesOf(
+	group: Readonly<Record<string, Readonly<Record<string, Animation>>>>,
+): Array<[string, Animation]> {
+	return Object.entries(group).flatMap(([name, parts]) =>
+		Object.entries(parts).map(([part, animation]): [string, Animation] => [
+			`${name} ${part}`,
+			animation,
+		]),
+	);
+}
+
+const ANIMATIONS = [
+	...namesOf(SPELL_ANIMATIONS),
+	...namesOf(CHANT_CIRCLES),
+	...namesOf({ mark: STATE_MARKS, "boss mark": BOSS_MARKS, sign: HIDING_SIGNS }),
+	...namesOf({ shot: SHOTS, blow: BLOWS, patch: PATCHES }),
+];
+
+/** The keys of a drawing that have no color. */
+function missingKeys({ grid, palette }: Drawing): string[] {
+	return [...new Set(grid.join(""))].filter(
+		(key) => key !== "." && !/^#[0-9a-f]{6}([0-9a-f]{2})?$/.test(palette[key] ?? ""),
+	);
+}
+
+/** How far from its middle an animation reaches in its widest frame, in units. */
+function reachOf({ anchor, draw, frames }: Animation): number {
+	return Math.max(
+		...Array.from({ length: frames }, (_, frame) => {
+			let columns = draw(frame).grid.flatMap((row) =>
+				Array.from(row, (key, x) => (key === "." ? 0 : Math.abs((x + 0.5) / 2 - anchor[0]))),
+			);
+			return columns.reduce((most, one) => Math.max(most, one), 0);
+		}),
+	);
+}
+
+test.each(ANIMATIONS)("%s keeps its size and has all its colors", (_name, animation) => {
+	let drawn = Array.from({ length: animation.frames }, (_, frame) => animation.draw(frame));
+	for (let drawing of drawn) {
+		expect(drawing.grid).toHaveLength(animation.height * 2);
+		expect(new Set(drawing.grid.map((row) => row.length))).toEqual(new Set([animation.width * 2]));
+		expect(missingKeys(drawing)).toEqual([]);
+		expect(drawing.grid.join("")).toMatch(/[^.]/);
+	}
+	expect(new Set(drawn.map(({ grid }) => grid.join("\n"))).size).toBeGreaterThan(1);
+	expect(animation.draw(0)).toEqual(drawn[0]);
+});
+
+describe("what hurts is as wide as it looks", () => {
+	test.each([
+		["the explosion of a fireball", SPELL_ANIMATIONS.fireball.explosion, EXPLOSION.radius],
+		["a meteor", SPELL_ANIMATIONS.meteor.impact, METEOR.radius],
+		["the shadow of a meteor", SPELL_ANIMATIONS.meteor.shadow, METEOR.radius],
+		["a blizzard", SPELL_ANIMATIONS.blizzard.area, BLIZZARD.radius],
+		["a wider blizzard", SPELL_ANIMATIONS.blizzard.wide, BLIZZARD.wider],
+		["the ice that explodes", SPELL_ANIMATIONS["ice-prison"].explosion, PRISON.explodes],
+		["a blow on the floor", BLOWS.slam, BLOW_RADIUS],
+		["a puddle of venom", PATCHES.venom, BLOW_RADIUS],
+		["a web on the floor", PATCHES.web, BLOW_RADIUS],
+		["a bolt of the storm", SPELL_ANIMATIONS.storm.impact, STORM.radius],
+	])("%s", (_name, animation, radius) => {
+		let share = reachOf(animation) / radius;
+		expect(share).toBeGreaterThan(0.88);
+		expect(share).toBeLessThan(1.2);
+	});
+});
+
+test("every spell has an icon of sixteen by sixteen with a shape of its own", () => {
+	let shapes = SPELLS.map((spell) => {
+		let icon = SPELL_ICONS[spell];
+		expect(icon.grid.map((row) => row.length)).toEqual(Array.from({ length: 16 }, () => 16));
+		expect(missingKeys(icon)).toEqual([]);
+		return icon.grid.join("\n").replaceAll(/[^.\n]/g, "#");
+	});
+	expect(new Set(shapes).size).toBe(SPELLS.length);
+});
+
+describe("a line of lightning", () => {
+	test("joins its two ends on whole pixels", () => {
+		let strokes = lightningBetween([10, 20], [70, -14], 1);
+		let isNear = (x: number, y: number): boolean =>
+			strokes.some(
+				(one) =>
+					Math.abs(one.x + one.width / 2 - x) <= 0.5 && Math.abs(one.y + one.height / 2 - y) <= 0.5,
+			);
+		expect(isNear(10, 20)).toBe(true);
+		expect(isNear(70, -14)).toBe(true);
+		expect(strokes.every(({ x, y }) => Number.isInteger(x * 2) && Number.isInteger(y * 2))).toBe(
+			true,
+		);
+	});
+
+	test("changes with each step and stays the same within one", () => {
+		expect(lightningBetween([0, 0], [40, 0], 2)).toEqual(lightningBetween([0, 0], [40, 0], 2));
+		expect(lightningBetween([0, 0], [40, 0], 2)).not.toEqual(lightningBetween([0, 0], [40, 0], 3));
+	});
+
+	test("survives two foes on the same place", () => {
+		let strokes = lightningBetween([5, 5], [5, 5], 0);
+		expect(strokes.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))).toBe(true);
+	});
+});

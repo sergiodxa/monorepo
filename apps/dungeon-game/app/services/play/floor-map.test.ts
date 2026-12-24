@@ -1,0 +1,76 @@
+/**
+ * The map tells only what the player already found, and fits its screen on the largest floor.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { Fixture, Room } from "~/app/services/game/types";
+
+import { Game } from "~/app/services/game/engine";
+
+import { mapFloor } from "./floor-map";
+
+/** A row of rooms, each with a door to the next one, of which the first ones were walked. */
+function corridor(length: number, walked: number, fixtures: Record<number, Fixture["kind"]> = {}) {
+	let { room } = new Game(7);
+	let rooms = Array.from({ length }, (_, id): Room => {
+		let kind = fixtures[id];
+		return {
+			...room,
+			id,
+			at: { x: id, y: 0 },
+			doors: { ...(id > 0 && { left: id - 1 }), ...(id < length - 1 && { right: id + 1 }) },
+			fixtures: kind === undefined ? [] : [{ kind, x: 0, y: 0 }],
+			visited: id < walked,
+		};
+	});
+	return { room: rooms[0]!, rooms };
+}
+
+const SPACE = { width: 280, height: 130 };
+
+test("shows the rooms walked and the ones behind their doors, and nothing further", () => {
+	let { rooms } = mapFloor(corridor(5, 2), SPACE);
+	expect(rooms.map(({ id, state }) => [id, state])).toEqual([
+		[0, "here"],
+		[1, "visited"],
+		[2, "seen"],
+	]);
+});
+
+test("a room not walked yet keeps what it has to itself", () => {
+	let floor = corridor(3, 1, { 0: "stairs-up", 1: "stairs-down" });
+	expect(mapFloor(floor, SPACE).rooms.map(({ marks }) => marks)).toEqual([["stairs-up"], []]);
+});
+
+test("a chest is marked until it is opened", () => {
+	let floor = corridor(1, 1, { 0: "chest" });
+	expect(mapFloor(floor, SPACE).rooms[0]!.marks).toEqual(["chest"]);
+	floor.rooms[0]!.fixtures[0]!.isOpen = true;
+	expect(mapFloor(floor, SPACE).rooms[0]!.marks).toEqual([]);
+});
+
+test("every way joins two rooms of the map", () => {
+	let { rooms, ways } = mapFloor(corridor(4, 3), SPACE);
+	for (let way of ways) {
+		let ends = rooms.filter(({ width, x }) => x + width === way.x || x === way.x + way.width);
+		expect(ends).toHaveLength(2);
+	}
+});
+
+describe.each([
+	["a computer", 280, 140],
+	["a phone held sideways", 280, 78],
+	["a phone held upright", 192, 250],
+])("on %s", (_, width, height) => {
+	test("a floor of seven rooms by six fits", () => {
+		let { rooms } = corridor(42, 42);
+		let all = rooms.map((room, id) => ({ ...room, at: { x: id % 7, y: Math.floor(id / 7) } }));
+		let map = mapFloor({ room: all[0]!, rooms: all }, { width, height });
+		expect(map.width).toBeLessThanOrEqual(width);
+		expect(map.height).toBeLessThanOrEqual(height);
+	});
+});

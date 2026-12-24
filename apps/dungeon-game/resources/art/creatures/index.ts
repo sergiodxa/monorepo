@@ -1,0 +1,52 @@
+/**
+ * Every creature by its id.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { CreatureDrawing } from "./creature";
+
+import { iceWolf, wolf } from "./beast";
+import { fenrir } from "./bosses/fenrir";
+import { forerunner } from "./bosses/forerunner";
+import { minotaur, talos } from "./bosses/giants";
+import { arachne, hydra } from "./bosses/monsters";
+import { hunter, spider, sprite, treant, wasp } from "./forest";
+import { golem, imp, salamander, smithShade, turret } from "./forge";
+import { fallen, frostArcher, wight, wisp } from "./frozen";
+import { goblin, goblinArcher } from "./goblins";
+import { crab, drowned, eel, jelly, siren } from "./ruins";
+
+/** The drawing of each creature. */
+export const CREATURES = {
+	wolf,
+	goblin,
+	"goblin-archer": goblinArcher,
+	spider,
+	treant,
+	sprite,
+	wasp,
+	hunter,
+	eel,
+	drowned,
+	crab,
+	siren,
+	jelly,
+	golem,
+	salamander,
+	imp,
+	"smith-shade": smithShade,
+	turret,
+	"ice-wolf": iceWolf,
+	fallen,
+	wisp,
+	"frost-archer": frostArcher,
+	wight,
+	minotaur,
+	arachne,
+	hydra,
+	talos,
+	fenrir,
+	forerunner,
+} as const satisfies Record<string, CreatureDrawing>;

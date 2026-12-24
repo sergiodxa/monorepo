@@ -9,10 +9,11 @@ import { expect, test } from "vitest";
 
 import { PERSON_IDS, PERSON_SIZE, personFrames, personPalette } from "./people";
 
-test("the town has six neighbors, three adventurers and three keepers", () => {
+test("the town has six neighbors, three adventurers, five keepers and a carrier", () => {
 	expect(PERSON_IDS.filter((id) => id.startsWith("neighbor-"))).toHaveLength(6);
 	expect(PERSON_IDS.filter((id) => id.startsWith("adventurer-"))).toHaveLength(3);
-	expect(PERSON_IDS.filter((id) => id.startsWith("keeper-"))).toHaveLength(3);
+	expect(PERSON_IDS.filter((id) => id.startsWith("keeper-"))).toHaveLength(5);
+	expect(PERSON_IDS).toContain("carrier");
 });
 
 test.each(PERSON_IDS)("%s is whole in the four frames of each side", (id) => {

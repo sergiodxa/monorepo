@@ -1,0 +1,278 @@
+/**
+ * The game running on a page. It joins the rules, the drawings, the sounds and the player's devices,
+ * advances everything sixty times a second, and holds the parts the screens read from.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+
+import { isFailure, wrap } from "@sdxc/result";
+
+import type { Game } from "~/app/services/game/engine";
+import type { Look } from "~/app/services/game/look";
+import type { SpellEvent } from "~/app/services/game/magic/field";
+import type { Controls, GameEvent } from "~/app/services/game/types";
+
+import { FIXED_STEP } from "~/app/services/game/balance";
+import { loadFont } from "~/resources/art/pixel-font";
+
+import type { Device } from "./input";
+import type { Page } from "./playthrough";
+import type { Screen } from "./screen";
+
+import { Bargain } from "./bargain";
+import { Belongings } from "./belongings";
+import { Dresser } from "./dresser";
+import { Tidings } from "./economy/tidings";
+import { Visit } from "./economy/visit";
+import { Effects } from "./effects";
+import { Encounters } from "./encounters";
+import { Entrance } from "./entrance";
+import { frontMenu, MenuPad } from "./focus";
+import { switchFullScreen } from "./full-screen";
+import { Input } from "./input";
+import { listen } from "./listeners";
+import { MagicSigns } from "./magic-hud";
+import { calmAfter, moodOf } from "./music-mood";
+import { MusicPlayer } from "./music-player";
+import { Notices } from "./notices";
+import { Overlay } from "./overlay";
+import { fitPage, holdStill } from "./page";
+import { Playthrough } from "./playthrough";
+import { noteSpells } from "./render/aftermath";
+import { Renderer } from "./render/frame";
+import { Run } from "./run";
+import { TITLE_ID } from "./screen";
+import { Screens } from "./screens";
+import { Settings } from "./settings";
+import { SoundPlayer } from "./sound-player";
+import { Soundscape } from "./soundscape";
+import { Stage, TOUCH_ONLY } from "./stage";
+import { Stash } from "./stash";
+
+/** The longest a frame can count for, so a page left in the background does not jump ahead. */
+const LONGEST_FRAME = 0.1;
+
+/** The events after which the playthrough is saved, as long as they leave the character out of danger. */
+const SAVED_AFTER: ReadonlyArray<GameEvent["kind"]> = [
+	"slept",
+	"prayed",
+	"chosen",
+	"rescued",
+	"travelled",
+	"door",
+	"recalled",
+];
+
+/** The game of one page. */
+export class Play {
+	readonly input = new Input();
+	readonly sounds = new SoundPlayer();
+	readonly soundscape = new Soundscape(this.sounds);
+	readonly music = new MusicPlayer();
+	readonly effects = new Effects();
+	readonly signs = new MagicSigns();
+	readonly dresser = new Dresser();
+	readonly settings = new Settings(this.sounds, this.music);
+	readonly playthrough: Playthrough;
+	readonly screens: Screens;
+	readonly notices = new Notices(this);
+	readonly overlay = new Overlay(this);
+	readonly stage = new Stage(this);
+	readonly entrance = new Entrance(this);
+	readonly bargain = new Bargain(this);
+	readonly belongings = new Belongings(this);
+	readonly stash = new Stash(this);
+	readonly run = new Run(this);
+	readonly encounters = new Encounters(this);
+	readonly visit = new Visit(this);
+	readonly tidings = new Tidings(this);
+	/** Draws the frames, once the page is in a browser. */
+	renderer: Renderer | null = null;
+	/** Whether the game's letters are ready, so no text is ever seen in another font. */
+	hasFont = false;
+	/** Whether the browser refused the whole screen the last time it was asked. */
+	isRefused = false;
+	#page: Page;
+	#menuPad = new MenuPad();
+	/** Seconds of play since the last foe awake, which a fight's music waits for. */
+	#calm = Number.POSITIVE_INFINITY;
+	/** Seconds played that no step has counted yet. */
+	#late = 0;
+	/** Whether the button that closed a menu may still be down, which must not reach the game. */
+	#settling = false;
+
+	/** Plays on a page, with every screen it can show in the order they can cover each other. */
+	constructor(page: Page, screens: ReadonlyArray<Screen>) {
+		this.#page = page;
+		this.playthrough = new Playthrough(page);
+		this.screens = new Screens(this, screens);
+	}
+
+	/** The rules of the playthrough that is open. */
+	get engine(): Game {
+		return this.playthrough.engine;
+	}
+
+	/** Whether there is something to play, and why not. */
+	get status(): Playthrough["status"] {
+		return this.playthrough.status;
+	}
+
+	/** Writes a text in the language in use. */
+	get t(): I18n["t"] {
+		return this.settings.t;
+	}
+
+	/** How to turn the sound on, for the device in use. */
+	get silentText(): string {
+		return this.t(this.input.device === "touch" ? "title.silentTouch" : "title.silent");
+	}
+
+	/** Renders the page again. */
+	update(): Promise<unknown> {
+		return this.#page.update();
+	}
+
+	/** Opens a playthrough with the look of its character. */
+	openPlaythrough(next: Game, look: Look): void {
+		this.notices.follow(next);
+		void this.playthrough.open(next, look);
+	}
+
+	/** Changes the device in use, which a menu shows at once: its rows are taller for a finger. */
+	useDevice(device: Device): void {
+		if (this.input.device === device && this.overlay.shown.device === device) return;
+		this.input.device = device;
+		if (this.stage.root !== null) fitPage(this.stage.root, device === "touch");
+	}
+
+	/** Takes the whole screen or gives it back, and says so when the browser refuses. */
+	async changeFullScreen(): Promise<void> {
+		this.isRefused = isFailure(await wrap(switchFullScreen));
+		void this.update();
+	}
+
+	/** Starts everything that needs the browser, with a canvas for the game and one over it for its status. */
+	async start(canvas: HTMLCanvasElement, status: HTMLCanvasElement): Promise<void> {
+		let { signal } = this.#page;
+		let context = canvas.getContext("2d");
+		let over = status.getContext("2d");
+		if (context === null || over === null) return;
+		this.renderer = new Renderer(context, over);
+		this.settings.apply(this.settings.options);
+		this.effects.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		this.stage.take(canvas, signal);
+		holdStill(signal);
+		listen(this, signal);
+		await this.settings.read();
+		if (matchMedia(TOUCH_ONLY).matches) this.useDevice("touch");
+		await loadFont();
+		this.hasFont = true;
+		await this.entrance.showTitle();
+
+		let last = performance.now();
+		let loop = (now: number) => {
+			if (signal.aborted) return;
+			this.#frame(Math.min(LONGEST_FRAME, (now - last) / 1000), now / 1000);
+			last = now;
+			requestAnimationFrame(loop);
+		};
+		requestAnimationFrame(loop);
+	}
+
+	/** One frame: reads the devices, advances the engine by whole steps, and draws. */
+	#frame(seconds: number, time: number): void {
+		let pad = navigator.getGamepads?.().find((one) => one !== null) ?? null;
+		let { controls, pressed } = this.input.read(pad);
+		if (pressed.size > 0) this.sounds.unlock(this.#page.signal);
+		let dialog = frontMenu();
+		if (dialog !== null) {
+			this.#late = 0;
+			this.#settling = true;
+			this.screens.steer(dialog, this.#menuPad.read(pad, pressed, seconds));
+			this.overlay.refresh(0);
+		} else if (this.status === "playing") {
+			this.#menuPad.hush(pad);
+			this.screens.openPressed(pressed);
+			this.#advance(controls, seconds);
+			this.screens.openCalled();
+			this.effects.step(this.engine, seconds);
+			this.signs.step(seconds);
+			this.overlay.refresh(seconds);
+		}
+		this.#playMusic();
+		this.stage.refresh();
+		this.#draw(time);
+	}
+
+	/** Advances the rules by whole steps, and tells everyone what happened in them. */
+	#advance(controls: Controls, seconds: number): void {
+		let { effects, engine, input } = this;
+		let frozen = Math.min(seconds, effects.freeze);
+		effects.freeze -= frozen;
+		this.#late += seconds - frozen;
+		let settled = this.#settle(controls);
+		if (this.#late >= FIXED_STEP) input.consume();
+		while (this.#late >= FIXED_STEP) {
+			engine.step(settled);
+			this.#late -= FIXED_STEP;
+		}
+		this.#calm = calmAfter(this.#calm, engine, seconds);
+		this.#react(engine.takeEvents(), engine.takeSpellEvents());
+	}
+
+	/** Shows, tells, sounds, keeps and learns from what happened in the last steps. */
+	#react(events: GameEvent[], spells: SpellEvent[]): void {
+		let { effects, engine, notices, playthrough, run, settings } = this;
+		let { magic, progress } = engine;
+		let known = progress.magic.slots.flatMap((slot) => slot?.spell ?? []);
+		this.soundscape.react(engine, events, { events: spells, field: magic.field, known });
+		effects.react(events);
+		notices.react(events);
+		notices.reactToSpells(spells);
+		noteSpells(engine, spells);
+		this.signs.react(spells);
+		this.tidings.react(events);
+		for (let event of events) {
+			if (event.kind === "ended") void run.end();
+			if (engine.place !== "floor" && SAVED_AFTER.includes(event.kind)) playthrough.save();
+		}
+		if (settings.teacher.watch(engine, events, spells)) settings.keepLessons();
+	}
+
+	/** The controls without the button that closed a menu, until it is let go. */
+	#settle(controls: Controls): Controls {
+		let { attack, block, dodge, item, spells = [], swap = false } = controls;
+		this.#settling &&= attack || block || dodge || item || swap || spells.includes(true);
+		if (!this.#settling) return controls;
+		return {
+			...controls,
+			attack: false,
+			block: false,
+			dodge: false,
+			item: false,
+			swap: false,
+			spells: [],
+		};
+	}
+
+	/** Plays what goes with this moment, lower while the game is paused. */
+	#playMusic(): void {
+		let { music, screens, sounds } = this;
+		let mood = moodOf(this.engine, this.#calm, screens.isOpen(TITLE_ID));
+		music.play(sounds.context, mood, { isPaused: screens.isPaused, signal: this.#page.signal });
+	}
+
+	/** Draws the game, except behind the title, which covers all of it. */
+	#draw(time: number): void {
+		let { effects, engine, playthrough, renderer, screens } = this;
+		let { artwork, wardrobe } = playthrough;
+		if (artwork === null || wardrobe === null || screens.isOpen(TITLE_ID)) return;
+		void playthrough.keepDressed();
+		let isTouch = this.input.device === "touch";
+		renderer?.draw({ game: engine, artwork, wardrobe, effects, signs: this.signs, isTouch, time });
+	}
+}

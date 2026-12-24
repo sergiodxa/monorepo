@@ -11,21 +11,17 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
-import type { Dye } from "~/app/services/game/look";
 import type { Progress } from "~/app/services/game/types";
 import type { HeroPictures } from "~/resources/art/artwork";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
-import { GEAR_KINDS, isHeavy } from "~/app/services/game/gear";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { standingOf } from "~/app/services/game/reputation";
 import { atMost, NARROW } from "~/app/services/play/page";
-import { gearName, iconOf, jobName, jobProgress } from "~/app/services/play/trade-offers";
+import { jobName, jobProgress } from "~/app/services/play/trade-offers";
 
-import { Condition } from "./condition";
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
-import { ItemIcon } from "./item-icon";
 import { Choice, Menu } from "./menu";
 import { Muted } from "./muted";
 import { Heading, INK, Panel } from "./panel";
@@ -136,69 +132,6 @@ function Tally(handle: Handle<Tally.Props>) {
 	};
 }
 
-/** How heavy the armor worn is, in a word, or null without one. */
-function weightName(t: I18n["t"], { gear }: Progress): string | null {
-	if (gear.armor === null) return null;
-	return t(isHeavy(gear.armor.material) ? "gear.heavy" : "gear.light");
-}
-
-namespace GearList {
-	export interface Props {
-		t: I18n["t"];
-		progress: Progress;
-		/** The dye of the armor worn. */
-		paint: Dye | null;
-	}
-}
-
-/** What the character wears, with how much each piece still holds and how heavy the armor is. */
-function GearList(handle: Handle<GearList.Props>) {
-	return () => {
-		let { paint, progress, t } = handle.props;
-		return (
-			<ul
-				aria-label={t("gear.title")}
-				mix={css({
-					display: "flex",
-					justifyContent: "space-between",
-					gap: px(6),
-					[NARROW]: { flexWrap: "wrap", rowGap: px(8), inlineSize: atMost(206) },
-					margin: "0",
-					padding: "0",
-					listStyle: "none",
-				})}
-			>
-				{GEAR_KINDS.map((kind) => {
-					let piece = progress.gear[kind];
-					return (
-						<li key={kind} mix={css({ display: "flex", gap: px(4), inlineSize: px(90) })}>
-							{piece === null ? null : (
-								<ItemIcon item={iconOf(kind, piece.material)} paint={paint} />
-							)}
-							<div mix={css({ display: "grid", gap: px(2), color: INK.quiet })}>
-								{piece === null ? t(`gear.lost.${kind}`) : gearName(t, kind, piece.material)}
-								{piece === null ? null : (
-									<span
-										mix={css({
-											display: "flex",
-											alignItems: "center",
-											gap: px(5),
-											blockSize: "1lh",
-										})}
-									>
-										<Condition t={t} value={piece.condition} />
-										{kind === "armor" ? weightName(t, progress) : null}
-									</span>
-								)}
-							</div>
-						</li>
-					);
-				})}
-			</ul>
-		);
-	};
-}
-
 namespace Fact {
 	export interface Props {
 		name: string;
@@ -234,13 +167,13 @@ namespace Standing {
 	}
 }
 
-/** The god, the reputation and the job, as wide as the panel they go in. */
+/** The god, the reputation and the job, as wide as the panel they go in: with the character or alone. */
 function Standing(handle: Handle<Standing.Props>) {
 	return () => {
 		let { isTouch, progress, t } = handle.props;
 		return (
 			<dl
-				style={{ "--wide": atMost(isTouch ? 172 : 282), "--above": px(isTouch ? 3 : 6) }}
+				style={{ "--wide": atMost(isTouch ? 130 : 172), "--above": px(isTouch ? 6 : 8) }}
 				mix={css({
 					display: "flex",
 					flexWrap: "wrap",
@@ -271,10 +204,14 @@ namespace PauseMenu {
 		muted: boolean;
 		/** The character as it looks now, or null until it is drawn. */
 		pictures: HeroPictures | null;
-		/** The dye of the armor worn. */
-		paint: Dye | null;
 		/** The id of the options, which open over this menu. */
 		optionsId: string;
+		/** The id of the journal, which opens over this menu too. */
+		journalId: string;
+		/** The id of the spells, which open over this menu, or null while none is known. */
+		spellsId?: string | null;
+		/** The id of the letters, which open over this menu, or null while there are none. */
+		lettersId?: string | null;
 		/** The id of the question asked before leaving, or null when leaving loses nothing. */
 		leaveId: string | null;
 	}
@@ -283,24 +220,38 @@ namespace PauseMenu {
 /** Shows the menu. The page listens to its bubbling `click` events. */
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
-		let { id, isTouch, leaveId, muted, optionsId, paint, pictures, progress, t } = handle.props;
+		let {
+			id,
+			isTouch,
+			journalId,
+			leaveId,
+			lettersId = null,
+			muted,
+			optionsId,
+			pictures,
+			progress,
+			spellsId = null,
+			t,
+		} = handle.props;
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<div mix={css({ display: "flex", gap: px(2), [NARROW]: { flexDirection: "column" } })}>
 					<Panel>
 						<div mix={css({ display: "flex", gap: px(10) })}>
-							<div
-								mix={css({
-									display: "grid",
-									alignContent: "center",
-									inlineSize: px(80),
-									blockSize: px(124),
-									background: INK.well,
-									boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
-								})}
-							>
-								{pictures === null ? null : <Figure pictures={pictures} scale={2} />}
-							</div>
+							{isTouch ? null : (
+								<div
+									mix={css({
+										display: "grid",
+										alignContent: "center",
+										inlineSize: px(80),
+										blockSize: px(124),
+										background: INK.well,
+										boxShadow: `inset ${px(1)} ${px(1)} 0 ${INK.seam}, inset ${px(-1)} ${px(-1)} 0 ${INK.row}`,
+									})}
+								>
+									{pictures === null ? null : <Figure pictures={pictures} scale={2} />}
+								</div>
+							)}
 							<div mix={css({ inlineSize: px(82) })}>
 								<Heading>{t("attributes.title")}</Heading>
 								<dl mix={css({ display: "grid", gap: px(8), margin: `${px(10)} 0 0` })}>
@@ -328,7 +279,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								</dl>
 							</div>
 						</div>
-						{isTouch ? <Standing t={t} progress={progress} isTouch /> : null}
+						<Standing t={t} progress={progress} isTouch={isTouch} />
 					</Panel>
 					<div
 						mix={css({
@@ -343,20 +294,30 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								<div mix={css({ padding: `0 ${px(4)} ${px(4)}` })}>
 									<Heading id={`${id}-title`}>{t("menu.title")}</Heading>
 								</div>
-								<Menu>
-									<Choice intent="resume" autofocus>
-										{t("menu.resume")}
-									</Choice>
-									<Choice opens={optionsId}>
-										{t("options.title")}
-										{muted ? <Muted label={t("options.muted")} /> : null}
-									</Choice>
-									{leaveId === null ? (
-										<Choice intent="leave">{t("menu.leave")}</Choice>
-									) : (
-										<Choice opens={leaveId}>{t("menu.leave")}</Choice>
-									)}
-								</Menu>
+								<div data-grid style={{ "--columns": isTouch ? "auto auto" : "auto" }}>
+									<Menu>
+										<Choice intent="resume" autofocus>
+											{t("menu.resume")}
+										</Choice>
+										<Choice intent="inventory">{t("belongings.open")}</Choice>
+										{spellsId === null ? null : (
+											<Choice opens={spellsId}>{t("magic.title")}</Choice>
+										)}
+										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
+										<Choice opens={optionsId}>
+											{t("options.title")}
+											{muted ? <Muted label={t("options.muted")} /> : null}
+										</Choice>
+										{lettersId === null ? null : (
+											<Choice opens={lettersId}>{t("economy.letters.title")}</Choice>
+										)}
+										{leaveId === null ? (
+											<Choice intent="leave">{t("menu.leave")}</Choice>
+										) : (
+											<Choice opens={leaveId}>{t("menu.leave")}</Choice>
+										)}
+									</Menu>
+								</div>
 							</div>
 						</Panel>
 						<Panel>
@@ -369,10 +330,6 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 						</Panel>
 					</div>
 				</div>
-				<Panel>
-					<GearList t={t} progress={progress} paint={paint} />
-					{isTouch ? null : <Standing t={t} progress={progress} isTouch={false} />}
-				</Panel>
 			</GameDialog>
 		);
 	};

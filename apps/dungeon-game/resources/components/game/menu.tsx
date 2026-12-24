@@ -62,7 +62,7 @@ export function Menu(handle: Handle<Menu.Props>) {
 	return () => (
 		<div
 			mix={[
-				css({ display: "grid" }),
+				css({ display: "grid", gridTemplateColumns: "var(--columns, auto)" }),
 				on("pointermove", (event) => {
 					if (event.pointerType !== "mouse" || !(event.target instanceof Element)) return;
 					let choice = event.target.closest("button");

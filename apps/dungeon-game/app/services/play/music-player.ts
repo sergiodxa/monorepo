@@ -1,7 +1,8 @@
 /**
  * Plays the game's music through the audio of its sounds. It is told each frame what should sound, and
  * fades from what does to that. Themes are rendered on another thread, one at a time and only when
- * they are needed or about to be; until one is ready the game goes on without it.
+ * they are needed or about to be; until one is ready the game goes on without it, and one that is no
+ * longer needed is forgotten, since each takes several megabytes.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -13,7 +14,7 @@ import type { Theme } from "./music";
 import type { Mood } from "./music-mood";
 import type { Rendered } from "./music-worker";
 
-import { MUSIC_RATE, THEMES } from "./music";
+import { CLOCKS, MUSIC_RATE } from "./music";
 import { LOUDEST } from "./options";
 
 /**
@@ -27,19 +28,6 @@ const SETTLE = 0.15;
 
 /** How loud the music is while the game is paused, against how loud it is in play. */
 const PAUSED = 0.35;
-
-/**
- * The themes that share a clock. They last the same or half as long, so one can come in over another,
- * or take its place, on the same beat.
- */
-const CLOCKS: Readonly<Record<Theme, string>> = {
-	title: "title",
-	town: "town",
-	night: "town",
-	indoors: "indoors",
-	dungeon: "dungeon",
-	fight: "dungeon",
-};
 
 /** A theme that sounds, and what sets its level. */
 interface Voice {
@@ -76,7 +64,11 @@ export class MusicPlayer {
 		{ isPaused, signal }: { isPaused: boolean; signal: AbortSignal },
 	): void {
 		let isOn = this.volume > 0;
-		if (isOn) this.#prepare([...playing, ...next], signal);
+		if (isOn) {
+			let needed = [...playing, ...next];
+			this.#forget(needed);
+			this.#prepare(needed, signal);
+		}
 		if (context !== this.#context) this.#startOver(context);
 		if (context === null || this.#output === null) return;
 		let level = (this.volume / LOUDEST) * (isPaused ? PAUSED : 1);
@@ -131,6 +123,13 @@ export class MusicPlayer {
 		voice.source.stop(now + FADE.gone);
 	}
 
+	/** Lets go of the themes that are out of place now; one still fading out ends its fade first. */
+	#forget(needed: ReadonlyArray<Theme>): void {
+		for (let theme of this.#buffers.keys()) {
+			if (!needed.includes(theme)) this.#buffers.delete(theme);
+		}
+	}
+
 	/** Has the first theme that is missing rendered, unless one already is. */
 	#prepare(themes: ReadonlyArray<Theme>, signal: AbortSignal): void {
 		if (this.#rendering !== null || this.#failed) return;
@@ -142,7 +141,7 @@ export class MusicPlayer {
 		this.#worker.postMessage(missing);
 	}
 
-	/** Starts the thread, which ends with the page or once every theme is ready. */
+	/** Starts the thread, which ends with the page. */
 	#hire(signal: AbortSignal): Worker | null {
 		let started = wrap(
 			() => new Worker(new URL("./music-worker.ts", import.meta.url), { type: "module" }),
@@ -152,10 +151,7 @@ export class MusicPlayer {
 			return null;
 		}
 		let worker = started.data;
-		worker.addEventListener("message", ({ data }: MessageEvent<Rendered>) => {
-			this.#keep(data);
-			if (this.#buffers.size === THEMES.length) worker.terminate();
-		});
+		worker.addEventListener("message", ({ data }: MessageEvent<Rendered>) => this.#keep(data));
 		worker.addEventListener("error", () => {
 			this.#failed = true;
 			worker.terminate();
@@ -164,7 +160,7 @@ export class MusicPlayer {
 		return worker;
 	}
 
-	/** Keeps a theme for as long as the page lasts, also when the audio starts over. */
+	/** Keeps a theme for as long as it is needed, also when the audio starts over. */
 	#keep({ samples, theme }: Rendered): void {
 		let buffer = new AudioBuffer({ length: samples.length, sampleRate: MUSIC_RATE });
 		buffer.copyToChannel(samples, 0);

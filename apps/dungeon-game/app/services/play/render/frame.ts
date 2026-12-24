@@ -1,0 +1,246 @@
+/**
+ * One frame of the game over the whole window: the size of the canvas, where the room goes in it, and the
+ * order of its parts from back to front.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Vector } from "~/app/services/game/types";
+
+import { TRAVEL_TIME } from "~/app/services/game/engine";
+import { SCREEN, sizeOf as extentOf, STEPS, TILE } from "~/app/services/game/floor";
+import { stageOf } from "~/app/services/game/homes";
+import { DETAIL, snap } from "~/resources/art/sprite";
+
+import type { Fit } from "../fit";
+import type { Area, HudLayout } from "../hud-layout";
+
+import { drawHud } from "../hud";
+import { layHud, panelsOf } from "../hud-layout";
+import { drawMagic } from "../magic-hud";
+import { follow, middleOf } from "../view";
+
+import type { Brush, Scene } from "./scene";
+
+import { drawFoeSigns, drawNotices, foesOf } from "./foes";
+import { drawHero, drawHeroSigns } from "./hero";
+import { drawDark, drawDaylight, drawNight, drawStatueFires } from "./light";
+import { drawCrystals } from "./loot";
+import {
+	drawFloor,
+	drawSmoke,
+	drawStreets,
+	fixturesOf,
+	flamesOf,
+	furnitureOf,
+	peopleOf,
+	standsInView,
+} from "./places";
+import { isWide, MARGIN } from "./scene";
+import { drawArrows, drawEffects } from "./spells";
+import { spellsOf } from "./spells";
+import { prepareCast } from "./studio";
+import { isPainted, paintAhead } from "./world";
+
+/** How high over the feet the middle of a body is, which a view closer than a room follows. */
+const BODY_MIDDLE = 12;
+
+/** The room for the status down the window, which the map of a tall floor needs. */
+const HUD_HEIGHT = 120;
+
+/** Draws the game. */
+export class Renderer {
+	#context: CanvasRenderingContext2D;
+	#status: CanvasRenderingContext2D;
+	#night = document.createElement("canvas").getContext("2d")!;
+	/** What the canvas shows from the next frame on. */
+	#size: Fit = {
+		...SCREEN,
+		visible: SCREEN.width,
+		pixel: 1,
+		hud: { shape: "wide", unit: DETAIL },
+	};
+
+	/** Draws the game on a canvas, and its status on another one over it. */
+	constructor(context: CanvasRenderingContext2D, status: CanvasRenderingContext2D) {
+		this.#context = context;
+		this.#status = status;
+	}
+
+	/** Where the status is, in its own units. */
+	get hud(): HudLayout {
+		let { hud, pixel, visible } = this.#size;
+		return layHud(hud.shape, Math.floor((visible * pixel * DETAIL) / hud.unit + 0.01));
+	}
+
+	/** The CSS pixels a unit of the status takes. */
+	get hudUnit(): number {
+		return this.#size.hud.unit;
+	}
+
+	/** Changes how much shows. It takes effect with the next frame, so the canvas is never seen empty. */
+	resize(fit: Fit): void {
+		this.#size = fit;
+	}
+
+	/**
+	 * How far down the window the character's feet are, from 0 at its top to 1 at its bottom, so a
+	 * window over the game can keep out of their way.
+	 */
+	depthOf(game: Game): number {
+		return (this.originOf(game).y + game.hero.y) / this.#size.height;
+	}
+
+	/** Gives the canvas its size, which also clears it, and keeps every pixel sharp. */
+	#fit(): void {
+		let { canvas } = this.#context;
+		let { pixel } = this.#size;
+		let [width, height] = [this.#size.width * DETAIL, this.#size.height * DETAIL];
+		if (canvas.width !== width || canvas.height !== height) {
+			canvas.width = width;
+			canvas.height = height;
+			this.#night.canvas.width = width + MARGIN * DETAIL * 2;
+			this.#night.canvas.height = height + MARGIN * DETAIL * 2;
+		}
+		canvas.style.inlineSize = `${width * pixel}px`;
+		canvas.style.blockSize = `${height * pixel}px`;
+		let { style } = this.#status.canvas;
+		let { hud } = this.#size;
+		let across = this.hud.width * DETAIL;
+		let down = Math.min(HUD_HEIGHT * DETAIL, Math.ceil(((height * pixel) / hud.unit) * DETAIL));
+		if (this.#status.canvas.width !== across || this.#status.canvas.height !== down) {
+			this.#status.canvas.width = across;
+			this.#status.canvas.height = down;
+		}
+		style.inlineSize = `${(across * hud.unit) / DETAIL}px`;
+		style.blockSize = `${(down * hud.unit) / DETAIL}px`;
+		this.#status.imageSmoothingEnabled = false;
+		style.imageRendering = (hud.unit / DETAIL) * window.devicePixelRatio < 1 ? "auto" : "pixelated";
+		canvas.style.imageRendering = pixel * window.devicePixelRatio < 1 ? "auto" : "pixelated";
+		this.#context.imageSmoothingEnabled = false;
+	}
+
+	/** Draws a whole frame. */
+	draw(scene: Scene): void {
+		this.#fit();
+		let { artwork, effects, game, time } = scene;
+		let context = this.#context;
+		let brush: Brush = { context, night: this.#night, size: this.#size };
+		let origin = this.originOf(game);
+		context.save();
+		context.scale(DETAIL, DETAIL);
+		context.save();
+		context.translate(
+			snap(Math.sin(time * 90) * effects.shake),
+			snap(Math.cos(time * 77) * effects.shake),
+		);
+		paintAhead(artwork, game);
+		prepareCast(game);
+		if (isPainted(scene)) this.#drawPlace(brush, scene, origin);
+		else drawNight(brush);
+		context.restore();
+		context.restore();
+		this.#drawStatus(scene);
+	}
+
+	/** Draws the status on its own canvas, whose units have a size of their own. */
+	#drawStatus({ artwork, effects, game, isTouch, signs, time }: Scene): void {
+		let context = this.#status;
+		let layout = this.hud;
+		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+		context.save();
+		context.scale(DETAIL, DETAIL);
+		drawHud(context, game, effects, { crystal: artwork.crystals[0]!, layout, time });
+		if (game.place === "floor") {
+			let full = game.magicStats.mana;
+			drawMagic(context, game.magic, { full, hasSlots: !isTouch, signs, y: layout.mana });
+		}
+		context.restore();
+	}
+
+	/** Draws the place the character is in, and over its light what has to be read at a glance. */
+	#drawPlace(brush: Brush, scene: Scene, origin: Vector): void {
+		let { context } = brush;
+		let { game } = scene;
+		let inTown = game.place === "town";
+		let sights = inTown ? [] : drawFloor(brush, scene, origin);
+		if (inTown) drawStreets(brush, scene, origin);
+		context.save();
+		context.translate(origin.x, origin.y);
+		this.#drawInside(brush, scene, origin);
+		context.restore();
+		if (game.place === "floor") drawDark(brush, scene, origin, sights);
+		else drawDaylight(brush, scene, origin);
+		context.translate(origin.x, origin.y);
+		drawFoeSigns(brush, scene);
+		drawHeroSigns(brush, scene);
+		context.translate(-origin.x, -origin.y);
+		drawNotices(brush, scene, origin, this.#panelsOf(game));
+	}
+
+	/**
+	 * Where the current room goes: the middle of the window, or on its way there between two rooms. A
+	 * place larger than the window moves under the character until the view reaches its edge.
+	 */
+	originOf({ hero, place: where, room, travel }: Game): Vector {
+		let { height, visible, width } = this.#size;
+		let { columns, rows } = extentOf(room);
+		let whole = { width: columns * TILE, height: rows * TILE };
+		if (where === "town" || isWide(room)) {
+			return {
+				x: follow(hero.x, visible, whole.width),
+				y: follow(middleOf(hero.y, whole.height, height), height, whole.height),
+			};
+		}
+		let middle = {
+			x:
+				visible < whole.width
+					? follow(hero.x, visible, whole.width)
+					: Math.floor((width - whole.width) / 2),
+			y:
+				height < whole.height
+					? follow(hero.y - BODY_MIDDLE, height, whole.height)
+					: Math.floor((height - whole.height) / 2),
+		};
+		if (travel === null) return middle;
+		let share = travel.time / TRAVEL_TIME;
+		let left = 1 - share * share * (3 - 2 * share);
+		let { x, y } = STEPS[travel.side];
+		return {
+			x: middle.x + snap(x * Math.min(visible, SCREEN.width) * left),
+			y: middle.y + snap(y * Math.min(height, SCREEN.height) * left),
+		};
+	}
+
+	/** The parts of the window the status takes, in units of the game. */
+	#panelsOf(game: Game): Area[] {
+		let { hud, pixel } = this.#size;
+		let share = hud.unit / (pixel * DETAIL);
+		return panelsOf(game, this.hud).map(({ bottom, left, right, top }) => ({
+			left: left * share,
+			top: top * share,
+			right: right * share,
+			bottom: bottom * share,
+		}));
+	}
+
+	/** Draws what is in the room, the furthest up first so nearer things cover it. */
+	#drawInside(brush: Brush, scene: Scene, origin: Vector): void {
+		let { artwork, game, time } = scene;
+		let inTown = game.place === "town";
+		let standing = furnitureOf(brush, scene);
+		if (inTown || game.place === "floor") standing.push(...standsInView(brush, scene, origin));
+		if (inTown) standing.push(...flamesOf(brush, scene));
+		standing.push(...peopleOf(brush, scene), ...fixturesOf(brush, scene));
+		drawCrystals(brush, scene);
+		standing.push(...foesOf(brush, scene), ...spellsOf(brush, scene));
+		standing.push({ y: game.hero.y, draw: () => drawHero(brush, scene) });
+		for (let { draw } of standing.sort((a, b) => a.y - b.y)) draw();
+		if (inTown) drawSmoke(brush, artwork.town(stageOf(game.room)), time);
+		drawStatueFires(brush, scene);
+		drawArrows(brush, scene);
+		drawEffects(brush, scene);
+	}
+}

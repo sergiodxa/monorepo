@@ -10,12 +10,14 @@ import type { Handle, RemixNode } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Device } from "~/app/services/play/input";
 import type { Use } from "~/app/services/play/touch-view";
 import type { Drawing } from "~/resources/art/item";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
 import { ICONS } from "~/resources/art/gear";
+import { SPELL_ICONS } from "~/resources/art/spells/icons";
 import { TOUCH_ICONS } from "~/resources/art/touch";
 
 import { PixelIcon, px } from "./pixel-icon";
@@ -28,12 +30,23 @@ export const ACTIONS = [
 	"dodge",
 	"item",
 	"swap",
+	"spells",
+	"aim",
 	"run",
+	"map",
 	"pause",
 ] as const;
 
+/** Casting the spell of each place, from the first to the last. */
+export const SPELL_ACTIONS = ["spell-1", "spell-2", "spell-3"] as const;
+
 /** Something the player can do. */
-export type Action = (typeof ACTIONS)[number];
+export type Action = (typeof ACTIONS)[number] | (typeof SPELL_ACTIONS)[number];
+
+/** Whether an action has a button of its own on a device: only the controller has a stick to aim. */
+export function isOnDevice(action: Action, device: Device): boolean {
+	return action !== "aim" || device === "gamepad";
+}
 
 /** The keys of each action. */
 const KEYS: Readonly<Record<Action, ReadonlyArray<string>>> = {
@@ -42,8 +55,14 @@ const KEYS: Readonly<Record<Action, ReadonlyArray<string>>> = {
 	attack: ["S"],
 	dodge: ["D"],
 	item: ["F"],
-	swap: ["R"],
+	swap: ["G"],
+	spells: ["W", "E", "R"],
+	"spell-1": ["W"],
+	"spell-2": ["E"],
+	"spell-3": ["R"],
+	aim: [],
 	run: ["Shift"],
+	map: ["Tab"],
 	pause: ["Q", "Esc"],
 };
 
@@ -63,6 +82,22 @@ const PAD_PAINT: Palette = {
 	x: "#a8c4ff",
 	w: "#f0ecff",
 };
+
+/** The right stick, with its own letter. */
+const AIM_STICK: Grid = [
+	"....ooooo....",
+	"..oolllllo...",
+	".olkkkkkkko..",
+	".okwwwkkkko..",
+	"olkwkkwkkkko.",
+	"okkwkkwkkkko.",
+	"okkwwwkkkkko.",
+	"okkwkwkkkkko.",
+	".okwkkwkkko..",
+	".okkkkkkkko..",
+	"..ookkkkoo...",
+	"....oooo.....",
+];
 
 /** The left stick, seen from above, with the letter a PlayStation game marks it with. */
 const STICK: Grid = [
@@ -94,6 +129,58 @@ const CROSS: Grid = [
 	"..ookkkkoo...",
 	"....oooo.....",
 ];
+
+const SQUARE: Grid = [
+	"....ooooo....",
+	"..oolllllo...",
+	".olkkkkkkko..",
+	".okxxxxxxko..",
+	"olkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	".okxxxxxxko..",
+	".okkkkkkkko..",
+	"..ookkkkoo...",
+	"....oooo.....",
+];
+
+const TRIANGLE: Grid = [
+	"....ooooo....",
+	"..oolllllo...",
+	".olkkxxkkko..",
+	".okkkxxkkko..",
+	"olkkxkkxkkko.",
+	"okkkxkkxkkko.",
+	"okkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	".okxxxxxxko..",
+	".okkkkkkkko..",
+	"..ookkkkoo...",
+	"....oooo.....",
+];
+
+const CIRCLE: Grid = [
+	"....ooooo....",
+	"..oolllllo...",
+	".olkkxxkkko..",
+	".okkxkkxkko..",
+	"olkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	"okkxkkkkxkko.",
+	".okkxkkxkko..",
+	".okkkxxkkko..",
+	"..ookkkkoo...",
+	"....oooo.....",
+];
+
+/** The button of each spell, in the color a PlayStation controller gives its shape. */
+const SPELL_CAPS = [
+	{ grid: SQUARE, palette: { ...PAD_PAINT, x: "#f0a0d8" }, label: "□" },
+	{ grid: TRIANGLE, palette: { ...PAD_PAINT, x: "#78e0b8" }, label: "△" },
+	{ grid: CIRCLE, palette: { ...PAD_PAINT, x: "#ff8878" }, label: "○" },
+] as const;
 
 /** The four arrows of the controller, with the ones to the left and to the right lit. */
 const ARROWS: Grid = [
@@ -128,6 +215,36 @@ const LINES: Grid = [
 	"..ooooooo..",
 ];
 
+/** The touchpad, seen from above, with a finger's place lit. */
+const TOUCHPAD: Grid = [
+	"..oooooooooooooo..",
+	".ollllllllllllllo.",
+	"olkkkkkkkkkkkkkkko",
+	"okkkkkkkwwkkkkkkko",
+	"okkkkkkwwwwkkkkkko",
+	"okkkkkkwwwwkkkkkko",
+	"okkkkkkkwwkkkkkkko",
+	"okkkkkkkkkkkkkkkko",
+	".okkkkkkkkkkkkkko.",
+	"..okkkkkkkkkkkko..",
+	"...oooooooooooo...",
+];
+
+/** The map in the corner, which a finger touches to see all of it. */
+const ROOMS: Grid = [
+	".....oooooo.....",
+	".....osssso.....",
+	".....osssso.....",
+	".....osssso.....",
+	"oooooooooooooooo",
+	"ossssoyyyyosssso",
+	"ossssoyyyyosssso",
+	"ossssoyyyyosssso",
+	"oooooooooooooooo",
+];
+
+const ROOMS_PAINT: Palette = { o: "#0a0818", s: "#9a94c4", y: "#ffe48a" };
+
 /** What each action looks like on the screen. The roll shows its use when it has another one. */
 const ON_SCREEN: Readonly<Record<Action, Drawing>> = {
 	move: TOUCH_ICONS.walk,
@@ -137,6 +254,12 @@ const ON_SCREEN: Readonly<Record<Action, Drawing>> = {
 	dodge: TOUCH_ICONS.dodge,
 	item: ICONS.potion,
 	swap: TOUCH_ICONS.swap,
+	map: { grid: ROOMS, palette: ROOMS_PAINT },
+	spells: SPELL_ICONS.fireball,
+	"spell-1": SPELL_ICONS.fireball,
+	"spell-2": SPELL_ICONS.fireball,
+	"spell-3": SPELL_ICONS.fireball,
+	aim: TOUCH_ICONS.walk,
 	pause: TOUCH_ICONS.pause,
 };
 
@@ -188,24 +311,33 @@ function Cap(handle: Handle<Cap.Props>) {
 	};
 }
 
+/** Which of the three spells an action casts, as a range that is empty for any other action. */
+function slotOf(action: Action): [from: number, to: number] {
+	let slot = SPELL_ACTIONS.findIndex((one) => one === action);
+	return [Math.max(0, slot), slot + 1];
+}
+
 namespace Button {
 	export interface Props {
 		action: Action;
 		device: Device;
-		/** The name of the left stick in the player's language. */
+		/** The name of the stick it is on, in the player's language. */
 		stick: string;
 		/** What the roll does here, for the drawing on the screen. */
 		use?: Use;
+		/** The spell it casts, for the drawing on the screen. */
+		spell?: SpellId;
 	}
 }
 
 /** The button of an action, as it looks on a device. */
 export function Button(handle: Handle<Button.Props>) {
 	return () => {
-		let { action, device, stick, use } = handle.props;
+		let { action, device, spell, stick, use } = handle.props;
 		let shoulder = SHOULDERS[action];
 		if (device === "touch") {
-			let { grid, palette } = use === undefined ? ON_SCREEN[action] : TOUCH_ICONS[use];
+			let shown = use === undefined ? ON_SCREEN[action] : TOUCH_ICONS[use];
+			let { grid, palette } = spell === undefined ? shown : SPELL_ICONS[spell];
 			return (
 				<span mix={css({ display: "flex", marginBlock: px(-4), alignSelf: "center" })}>
 					<PixelIcon grid={grid} palette={palette} />
@@ -221,9 +353,21 @@ export function Button(handle: Handle<Button.Props>) {
 				</span>
 			);
 		}
+		let caps = action === "spells" ? SPELL_CAPS : SPELL_CAPS.slice(...slotOf(action));
+		if (caps.length > 0) {
+			return (
+				<span mix={css({ display: "flex", gap: px(1) })}>
+					{caps.map(({ grid, label, palette }) => (
+						<PixelIcon key={label} grid={grid} palette={palette} label={label} />
+					))}
+				</span>
+			);
+		}
 		if (shoulder !== undefined) return <Cap shoulder>{shoulder}</Cap>;
 		if (action === "swap") return <PixelIcon grid={ARROWS} palette={PAD_PAINT} label="← →" />;
+		if (action === "aim") return <PixelIcon grid={AIM_STICK} palette={PAD_PAINT} label={stick} />;
 		if (action === "move") return <PixelIcon grid={STICK} palette={PAD_PAINT} label={stick} />;
+		if (action === "map") return <PixelIcon grid={TOUCHPAD} palette={PAD_PAINT} label="Touchpad" />;
 		if (action === "pause") return <PixelIcon grid={LINES} palette={PAD_PAINT} label="Options" />;
 		return <PixelIcon grid={CROSS} palette={PAD_PAINT} label="✕" />;
 	};
@@ -239,10 +383,10 @@ namespace Hint {
 /** Shows a button and its use. */
 export function Hint(handle: Handle<Hint.Props>) {
 	return () => {
-		let { action, children, device, stick, use } = handle.props;
+		let { action, children, device, spell, stick, use } = handle.props;
 		return (
 			<span mix={css({ display: "flex", gap: px(5) })}>
-				<Button action={action} device={device} stick={stick} use={use} />
+				<Button action={action} device={device} stick={stick} use={use} spell={spell} />
 				<span>{children}</span>
 			</span>
 		);

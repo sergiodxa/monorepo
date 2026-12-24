@@ -1,0 +1,114 @@
+/**
+ * The numbers of the character's growth, gathered in one place so playtesting changes them here: how
+ * much each level is worth, what unlocks a god's mission, and how strong every skill is.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Attributes } from "../progress";
+
+/** The floors of a stratum, which is what each level opens. */
+export const FLOORS_PER_LEVEL = 15;
+
+/**
+ * What a level is worth: each layer multiplies the last one's points, and leveling up adds points of its
+ * own to every attribute, enough that a new level starts above almost any character of the last one.
+ */
+export const LAYER = { growth: 2, bonus: 600 } as const;
+
+/** How much more slowly each level learns than the one before, as a share of the first level's pace. */
+export const PACE = 0.25;
+
+/** How many levels above the floor's own a strong foe and a boss count as. */
+export const RANK = { strong: 1 / 3, boss: 1 } as const;
+
+/** Points of reputation for leveling up. */
+export const LEVEL_REPUTATION = 10;
+
+/** From how many points into a letter the god says the next one is close. */
+export const CLOSE = 80;
+
+/** The score one attribute needs for the god's mission: a D. */
+export const MISSION_SCORE = 500;
+
+/** How many times a feat has to be done during a level before the god offers the mission. */
+export const FEATS = { tyr: 8, neith: 8, kagutsuchi: 12 } as const;
+
+/** The first and the last floors of a stratum a mission can be on, counted from its first floor. */
+export const MISSION_FLOORS = { from: 2, to: 12 } as const;
+
+/** What the foes of each mission multiply, against a strong one of the same floor. */
+export const CHAMPION = { might: 1.25, protection: 1.2, life: 2.5 } as const;
+
+/** The prey: how it compares with a strong foe, its hiding places, and the seconds it stays once awake. */
+export const PREY = { might: 0.8, protection: 1, life: 1.5, dens: 3, patience: 12 } as const;
+
+/** The foes that Kagutsuchi asks to be beaten with magic alone; the first one is strong. */
+export const ORDEAL = { foes: 4, might: 1, protection: 1, life: 1 } as const;
+
+/** How many foes near the character count as being surrounded, and how near. */
+export const SURROUNDED = { foes: 3, reach: 64 } as const;
+
+/** How much of each thing a character does in a common level, which makes different things comparable. */
+export const TYPICAL = {
+	magic: 80,
+	melee: 160,
+	bow: 120,
+	hurt: 20,
+	surrounded: 10,
+	dodged: 10,
+	guarded: 20,
+	unseen: 12,
+	deep: 8,
+	stronger: 20,
+	fought: 90,
+} as const;
+
+/**
+ * How what the character did weighs the skill: the most a single thing counts, how much doing one thing
+ * a lot stands out, and what simply fighting weighs, since everyone does it.
+ */
+export const WEIGHTS = { most: 4, contrast: 1.5, fought: 0.3 } as const;
+
+/** Fights a level needs before never fleeing means something. */
+export const OATH_FIGHTS = 25;
+
+/** The wounds that count as badly wounded. */
+export const BADLY_WOUNDED = 2;
+
+/** Days between two hints about the unique skills. */
+export const HINT_EVERY = 3;
+
+/** The bonuses that depend on the blow; the ones that always apply are with their skill. */
+export const BLOWS = {
+	/** A finisher after a combo this long. */
+	finalCut: { combo: 5, power: 1.6 },
+	/** For each foe near besides the first, up to a limit. */
+	manyHands: { each: 0.08, most: 5 },
+	/** For this many seconds after a roll that something passed through. */
+	riposte: { seconds: 1.2, power: 1.6 },
+	giantSlayer: 1.25,
+	coldStart: 1.3,
+	trueFlight: 1.2,
+	/** For each second a full charge is held standing still, up to a limit. */
+	oath: { perSecond: 0.5, most: 1.5 },
+} as const;
+
+/** What Echo and Void Step do: the chance of a second cast, and the seconds a foe is left open. */
+export const UNIQUES = { echo: 0.25, voidStep: 0.9 } as const;
+
+/** Points a well-timed block gives back with Second Wind. */
+export const SECOND_WIND = 25;
+
+/** Where the effects of the attributes stop, however many levels the character gains. */
+export const LIMITS = { stamina: 400, cost: 0.3, recovery: 3.5, speed: 1.45 } as const;
+
+/** What a careful character learns on a common trip, for estimates; measured with scripted players. */
+export const TRIP: Readonly<Attributes> = {
+	strength: 135,
+	endurance: 50,
+	dexterity: 5,
+	agility: 6,
+	magic: 0,
+};

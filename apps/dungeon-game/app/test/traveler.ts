@@ -1,0 +1,842 @@
+/**
+ * A scripted player that lives a whole playthrough: it explores and fights below, decides when to come
+ * back, and in the town sells, mends, buys, takes a job and prays before it goes down again. It keeps
+ * the numbers of every trip, so the balance can be measured without a person.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Attributes } from "../services/game/progress";
+import type { Usable } from "../services/game/reach";
+import type { Trade } from "../services/game/trade";
+import type {
+	BuildingId,
+	Fixture,
+	GameEvent,
+	GodId,
+	Item,
+	Side,
+	Slot,
+	TradeId,
+	Vector,
+	WeaponKind,
+} from "../services/game/types";
+
+import { BELT, CRYSTAL_VALUES, GEAR_PRICES } from "../services/game/balance";
+import { Game, newProgress } from "../services/game/engine";
+import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
+import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
+import { MATERIALS, plainWeapon, SLOT_OF } from "../services/game/gear";
+import { equip, roomIn } from "../services/game/inventory";
+import {
+	isDurable,
+	isEquipment,
+	isTwoHanded,
+	powerOf,
+	protectionOfItem,
+} from "../services/game/items";
+import { handIn, isDone, jobsToday, takeJob } from "../services/game/jobs";
+import {
+	buyBag,
+	buyOffer,
+	nextBag,
+	sellItem,
+	sellPrice,
+	stockToday,
+} from "../services/game/market";
+import {
+	buyGear,
+	buyItem,
+	gearPrice,
+	itemPrice,
+	repair,
+	repairPrice,
+	sellCrystals,
+	takeUsed,
+} from "../services/game/trade";
+
+import type { SkillName } from "./player";
+
+import { carefulWay } from "./paths";
+import { Player } from "./player";
+
+/** Who plays, with what and for whom. */
+export interface Person {
+	skill: SkillName;
+	weapon: WeaponKind;
+	god: GodId;
+}
+
+/** What happened on one floor during a trip. */
+export interface FloorRecord {
+	floor: number;
+	seconds: number;
+	wounds: number;
+	falls: number;
+	/** The value of the crystals picked up. */
+	crystals: number;
+	/** The coins a shop pays for what was found, and the coins of the chests. */
+	finds: number;
+	/** The coins it costs to mend what wore down. */
+	wear: number;
+}
+
+/** The coins a trip brought by where they came from, and those it took by what they paid for. */
+export interface Ledger {
+	crystals: number;
+	jobs: number;
+	items: number;
+	chests: number;
+	repairs: number;
+	potions: number;
+	gear: number;
+	bags: number;
+	rides: number;
+}
+
+/** One trip, from the door of the home until the character is ready for the next. */
+export interface TripRecord extends Ledger {
+	trip: number;
+	/** Seconds below, and seconds walking the town before and after. */
+	below: number;
+	above: number;
+	deepest: number;
+	fell: boolean;
+	floors: FloorRecord[];
+	/** The coins left once everything is paid. */
+	coins: number;
+	attributes: Attributes;
+	reputation: number;
+	/** The pieces that broke. */
+	broken: string[];
+	weapon: string;
+	/** What stopped the player from going on, which means a hole in the script. */
+	stuck: string | null;
+}
+
+/** When a trip ends for reasons other than the wounds. */
+export interface Plan {
+	/** Seconds below after which the player heads home. */
+	seconds: number;
+	/** The floor from which the player heads home. */
+	floor: number;
+	/**
+	 * Whether nothing sends the player home and the gear is whole again on every floor, which leaves
+	 * only the fights to tell one weapon from another.
+	 */
+	isTrial?: boolean;
+}
+
+/** A trip without a goal: down until something says to come back, for about as long as a sitting. */
+export const FREELY: Readonly<Plan> = { seconds: 25 * 60, floor: Infinity };
+
+/** What the first trip of the proposal is: down to the first camp, and back. */
+export const FIRST: Readonly<Plan> = { seconds: Infinity, floor: 3 };
+
+/** Down until the character falls, to compare weapons. */
+export const TRIAL: Readonly<Plan> = { seconds: Infinity, floor: Infinity, isTrial: true };
+
+/** The coins kept aside when buying something better, against a bad trip. */
+const SAVINGS = 1.25;
+
+/** A trip with nothing earned or paid. */
+function noCoins(): Ledger {
+	return {
+		crystals: 0,
+		jobs: 0,
+		items: 0,
+		chests: 0,
+		repairs: 0,
+		potions: 0,
+		gear: 0,
+		bags: 0,
+		rides: 0,
+	};
+}
+
+/** Plays trip after trip in one game. */
+export class Traveler extends Player {
+	readonly person: Person;
+	#floors = new Map<number, FloorRecord>();
+	#ledger = noCoins();
+	#broken: string[] = [];
+	#stuck: string | null = null;
+	#trips = 0;
+	#left = 0;
+	/** Whether the character fell on this trip, which stays true once somebody has carried them home. */
+	#hasFallen = false;
+	/** Whether a fight ended somewhere else than it began, so the player has to look around again. */
+	#isLost = false;
+
+	/** Opens a new playthrough in the church, chooses the god there and takes the weapon in hand. */
+	constructor(person: Person, seed: number) {
+		let progress = newProgress();
+		progress.gear.main = plainWeapon("first", materialOf(person.weapon), person.weapon);
+		if (isTwoHanded(progress.gear.main)) progress.gear.off = null;
+		super(new Game(seed, progress, { from: "church" }), person.skill, seed);
+		this.person = person;
+		this.onEvent = (event) => this.#note(event);
+		this.#choose(person.god);
+	}
+
+	/** Goes down, comes back by foot, by stone or carried, and gets ready for the next trip. */
+	trip(plan: Plan = FREELY): TripRecord {
+		this.#floors.clear();
+		this.#ledger = noCoins();
+		this.#broken = [];
+		this.#stuck = null;
+		let start = this.time;
+		let fell = false;
+		let city = Math.max(0, ...this.game.progress.world.cities);
+		if (this.#descend(city)) {
+			this.#left = this.time;
+			this.#explore(plan);
+		}
+		let below = this.time - this.#left;
+		fell = this.isFallen;
+		let floors = [...this.#floors.values()];
+		if (this.#stuck === null) this.#settle();
+		let { progress } = this.game;
+		return {
+			...this.#ledger,
+			trip: ++this.#trips,
+			below,
+			above: this.time - start - below,
+			deepest: Math.max(0, ...floors.map(({ floor }) => floor)),
+			fell,
+			floors,
+			coins: progress.coins,
+			attributes: { ...progress.attributes },
+			reputation: progress.reputation,
+			broken: this.#broken,
+			weapon: progress.gear.main === null ? "fists" : progress.gear.main.weapon,
+			stuck: this.#stuck,
+		};
+	}
+
+	override get isFallen(): boolean {
+		return this.#hasFallen;
+	}
+
+	/** Goes down through the entrance, or straight to the deepest city when that is cheap. */
+	#descend(city: number): boolean {
+		if (city > 0) {
+			if (!this.#leaveHouse()) return false;
+			if (this.#ride(city, 0.25)) return true;
+			if (this.#stuck !== null) return false;
+		}
+		return this.#goTo("dungeon");
+	}
+
+	/** The record of the floor the character is on. */
+	get #floor(): FloorRecord {
+		let { floor } = this.game;
+		let known = this.#floors.get(floor);
+		if (known !== undefined) return known;
+		let record = { floor, seconds: 0, wounds: 0, falls: 0, crystals: 0, finds: 0, wear: 0 };
+		this.#floors.set(floor, record);
+		return record;
+	}
+
+	/** Writes down what happens below. */
+	#note({ item, kind, x, y }: GameEvent): void {
+		if (kind === "fallen") this.#hasFallen = true;
+		if (kind === "lost") this.#broken.push(item?.type ?? "piece");
+		if (this.game.place !== "floor") return;
+		let record = this.#floor;
+		if (kind === "wounded") record.wounds++;
+		if (kind === "fallen") record.falls++;
+		if (kind === "looted" && item !== undefined) {
+			record.finds += sellPrice(this.game.progress, item);
+		}
+		if (kind === "crystal") {
+			let size = this.#sizes.get(`${x}/${y}`) ?? 0;
+			record.crystals += CRYSTAL_VALUES[size]!;
+		}
+	}
+
+	/** The rooms it has already looked around in. */
+	#hasSeen = new WeakSet<object>();
+	/** The sizes of the crystals of the room, by where they lie, for when they are picked up. */
+	#sizes = new Map<string, number>();
+
+	/** Plays one step, and keeps the clock and the wear of the floor. */
+	override step(controls: Parameters<Player["step"]>[0] = {}): void {
+		let { game } = this;
+		if (game.place === "floor") {
+			this.#floor.seconds += 1 / 60;
+			if (this.tick % 30 === 0) {
+				this.#sizes.clear();
+				for (let { size, x, y } of game.room.crystals) this.#sizes.set(`${x}/${y}`, size);
+			}
+		}
+		super.step(controls);
+		let { encounter } = game;
+		if (encounter !== null && encounter.kind !== "trips") {
+			game.answerEncounter(encounter.kind === "scene" ? "accept" : "close");
+		}
+	}
+
+	/** Says why the player cannot go on, once. */
+	#fail(why: string): false {
+		let { floor, hero, place, room } = this.game;
+		let at = `${Math.round(hero.x)},${Math.round(hero.y)}`;
+		this.#stuck ??= `${why}, at ${at} of room ${room.id} in ${place} ${floor}`;
+		return false;
+	}
+
+	/**
+	 * Walks to a point around whatever stands between, fighting whoever wakes up. Answers whether it got
+	 * there, or `isOver` became true on the way.
+	 */
+	#walk(to: Vector, near: number, isOver: () => boolean = () => false): boolean {
+		let { game } = this;
+		let ends = this.time + 90;
+		let from = game.room;
+		let way: Vector = { x: 0, y: 0 };
+		for (let steps = 0; this.time < ends; steps++) {
+			if (this.isFallen) return false;
+			if (isOver()) return true;
+			if (game.room !== from) return false;
+			let { hero, room } = game;
+			if (game.place === "floor" && room.foes.some((foe) => isAwake(foe) && !isBeaten(foe))) {
+				if (!this.fight()) return this.isFallen ? false : this.#fail("a fight without end");
+				continue;
+			}
+			if (Math.hypot(to.x - hero.x, to.y - hero.y) <= near) return true;
+			if (steps % 5 === 0) way = carefulWay(room, hero, to);
+			let isFar = Math.hypot(to.x - hero.x, to.y - hero.y) > 60;
+			this.step({ move: way, run: isFar && game.place === "town" && hero.stamina > 30 });
+		}
+		return this.#fail(`no way to ${Math.round(to.x)},${Math.round(to.y)}`);
+	}
+
+	/** Uses a fixture with the button, from beside it. */
+	#use(fixture: Usable): boolean {
+		if (!this.#walk(fixture, 20)) return false;
+		for (let tries = 0; tries < 120; tries++) {
+			if (tries === 20 && !this.#walk(fixture, 5)) return false;
+			if (this.game.speech === null && this.game.nearby()?.kind === fixture.kind) {
+				this.step({ dodge: true });
+				this.step();
+				return true;
+			}
+			this.step(this.game.speech === null || tries % 2 === 0 ? {} : { dodge: true });
+		}
+		if (fixture.kind === "bag" || fixture.kind === "chest") return true;
+		return this.#fail(`nothing to use at the ${fixture.kind}`);
+	}
+
+	/** The fixture of a kind in the room. */
+	#find(kind: Fixture["kind"]): Fixture | undefined {
+		return this.game.room.fixtures.find((fixture) => fixture.kind === kind);
+	}
+
+	/** Somebody or something of the world in the room. */
+	#service(kind: Usable["kind"]): Usable | undefined {
+		return this.game.services.find((one) => one.kind === kind);
+	}
+
+	/** Pays a trip to a city, or home with 0, when it costs little of what the player has. */
+	#ride(to: number, share: number): boolean {
+		let { game } = this;
+		let carrier = this.#service("carrier");
+		if (carrier === undefined || !this.#use(carrier)) return false;
+		if (game.encounter?.kind !== "trips") return false;
+		let trip = game.encounter.trips.find((one) => one.to === to);
+		let before = game.progress.coins;
+		let isWorth = trip !== undefined && trip.isAffordable && trip.price <= before * share;
+		game.answerEncounter(isWorth ? { to } : "close");
+		if (game.encounter !== null) game.answerEncounter("close");
+		if (isWorth) this.#ledger.rides += trip!.price;
+		return isWorth;
+	}
+
+	/** Walks onto stairs or a passage, answering whether it took the character somewhere. */
+	#take(kind: "stairs-down" | "stairs-up" | "passage"): boolean {
+		let { game } = this;
+		let way = this.#find(kind);
+		if (way === undefined) {
+			this.#isLost = true;
+			return false;
+		}
+		let { place, room } = game;
+		let hasLeft = () => game.room !== room || game.place !== place;
+		this.step();
+		if (!this.#walk(way, 2, hasLeft)) return false;
+		if (hasLeft()) return true;
+		return this.#use(way) && (hasLeft() || this.#fail(`the ${kind} led nowhere`));
+	}
+
+	/** Whether the character is in the streets. */
+	get #isOutside(): boolean {
+		return this.game.place === "town";
+	}
+
+	/** Comes out to the street, from wherever the character is in the town. */
+	#leaveHouse(): boolean {
+		if (this.#isOutside) return true;
+		let out = this.#find("door")!;
+		if (!this.#walk({ x: out.x, y: out.y - 8 }, 3)) return false;
+		this.step();
+		for (let i = 0; i < 60 && !this.#isOutside; i++) this.step({ move: { x: 0, y: 1 } });
+		if (!this.#isOutside) return this.#fail("the way out is shut");
+		this.step();
+		return true;
+	}
+
+	/** Goes through a door of the town, or out of a building. */
+	#goTo(building: BuildingId | "dungeon"): boolean {
+		let { game } = this;
+		let { building: inside, place } = game;
+		if (place !== "town" && (place === "home" ? "home" : inside) === building) return true;
+		if (!this.#leaveHouse()) return false;
+		let door = game.room.fixtures.find(
+			(one) => (building === "dungeon" ? one.kind : one.building) === building,
+		)!;
+		for (let tries = 0; tries < 5; tries++) {
+			if (!this.#walk({ x: door.x, y: door.y + 14 }, 3, () => game.place !== "town")) return false;
+			for (let i = 0; i < 60 && game.place === "town"; i++) this.step({ move: { x: 0, y: -1 } });
+			if (game.place !== "town") return true;
+			for (let i = 0; i < 60; i++) this.step();
+		}
+		return this.#fail(`the door of the ${building} is shut`);
+	}
+
+	/** Chooses a god before its altar. */
+	#choose(god: GodId): void {
+		let altar = this.game.room.fixtures.find((one) => one.god === god)!;
+		if (this.#use(altar)) this.game.chooseGod();
+	}
+
+	/** Goes down floor by floor, until the plan or the body says to turn back, and comes back. */
+	#explore(plan: Plan): void {
+		let { game } = this;
+		let start = this.time;
+		this.#worst = { ...this.#conditions() };
+		let isDone = () =>
+			plan.isTrial !== true && (this.#isSpent() || this.time - start > plan.seconds);
+		while (game.place === "floor") {
+			let before = repairPrice(game.progress, "all");
+			let { floor } = game;
+			if (plan.isTrial === true) this.#renew();
+			let goesOn = this.#crossFloor(isDone, floor >= plan.floor);
+			let record = this.#floors.get(floor);
+			if (record !== undefined) {
+				record.wear += Math.max(0, repairPrice(game.progress, "all") - before);
+			}
+			let isElsewhere = this.#isLost || game.floor !== floor;
+			this.#isLost = false;
+			if (!goesOn && (!isElsewhere || this.isFallen || this.#stuck !== null || isDone())) break;
+		}
+		if (this.isFallen || this.#stuck !== null || game.place !== "floor") return;
+		this.#comeBack();
+	}
+
+	/** Explores a floor to its way down and takes it, unless the trip is over. Answers whether it did. */
+	#crossFloor(isDone: () => boolean, isLast: boolean): boolean {
+		let { game } = this;
+		let hasDown = (room: typeof game.room) =>
+			room.fixtures.some(({ kind }) => kind === "stairs-down");
+		if (!this.#clear()) return false;
+		let isOpen = game.progress.passages.includes(game.floor);
+		let isShort = isOpen && game.floor < game.progress.deepest && !isLast;
+		if (isShort && this.#find("passage") !== undefined && !hasDown(game.room)) {
+			if (!this.#take("passage") || !this.#clear()) return false;
+		}
+		let isNew = game.floor >= game.progress.deepest;
+		let wants = isNew ? Math.ceil(game.rooms.length * this.skill.explores) : 0;
+		while (game.rooms.filter(({ visited }) => visited).length < wants) {
+			if (isDone()) return false;
+			if (!this.#cross((room) => !room.visited)) return false;
+		}
+		while (!hasDown(game.room)) {
+			if (isDone()) return false;
+			let known = game.rooms.some((room) => room.visited && hasDown(room));
+			if (!this.#cross((room) => (known ? hasDown(room) : !room.visited))) return false;
+		}
+		if (!game.progress.passages.includes(game.floor) && this.#find("passage") !== undefined) {
+			if (!this.#take("passage")) return false;
+			if (!isLast && !isDone() && !this.#take("passage")) return false;
+		}
+		if (isLast || isDone()) return false;
+		return this.#take("stairs-down");
+	}
+
+	/** The condition of the weapon and the armor as the trip began. */
+	#worst = { main: 1, body: 1 };
+
+	/** The condition of the weapon and the armor; zero for a missing one. */
+	#conditions(): { main: number; body: number } {
+		let { body, main } = this.game.progress.gear;
+		return { main: main?.condition ?? 0, body: body?.condition ?? 0 };
+	}
+
+	/** Makes everything worn whole again. */
+	#renew(): void {
+		for (let item of Object.values(this.game.progress.gear)) {
+			if (item !== null && isDurable(item)) item.condition = 1;
+		}
+	}
+
+	/** Whether the wounds, the gear or the bag send the player home. */
+	#isSpent(): boolean {
+		let { hero, progress } = this.game;
+		let { patience, thrift } = this.skill;
+		if (hero.potions === 0 && hero.wounds >= patience) return true;
+		if (roomIn(progress, "bag") === 0) return true;
+		let { body, main } = this.#conditions();
+		return (
+			main < Math.min(thrift, this.#worst.main - 0.15) ||
+			body < Math.min(thrift, this.#worst.body - 0.15)
+		);
+	}
+
+	/** Comes back to the town: with the return stone when badly wounded, and otherwise on foot. */
+	#comeBack(): void {
+		let { game } = this;
+		let { belt } = game.progress;
+		if (belt.stones > 0 && (game.hero.wounds >= 2 || game.floor > 6)) {
+			if (belt.selected !== "stone") this.step({ swap: true });
+			for (let i = 0; i < 600 && game.place === "floor" && !this.isFallen; i++) {
+				if (this.foes().some(isAwake)) this.fight();
+				else this.step({ item: i % 60 === 1 });
+			}
+			if (game.place !== "floor" || this.isFallen) return;
+		}
+		for (let tries = 0; tries < 200 && game.place === "floor"; tries++) {
+			if (this.isFallen || this.#stuck !== null) return;
+			this.#climb();
+		}
+		if (game.place === "floor") this.#fail("no way back");
+	}
+
+	/** Goes one floor up, through the passage when it is at the far end. */
+	#climb(): void {
+		let { game } = this;
+		if (this.#service("carrier") !== undefined && this.#ride(0, 0.25)) return;
+		let hasUp = (room: typeof game.room) => room.fixtures.some(({ kind }) => kind === "stairs-up");
+		let isAtEnd = this.#find("passage") !== undefined && !hasUp(game.room);
+		if (isAtEnd && !this.#take("passage")) return;
+		while (!hasUp(game.room)) if (!this.#cross(hasUp)) return;
+		this.#take("stairs-up");
+	}
+
+	/** Goes to the closest room that fits, through known doors, and leaves each one clear. */
+	#cross(fits: (room: Game["room"]) => boolean): boolean {
+		let { game } = this;
+		let from = game.room.id;
+		let steps = new Map<number, { side: Side; before: number } | null>([[from, null]]);
+		for (let [id] of steps) {
+			if (id !== from && fits(game.rooms[id]!)) {
+				let first: Side | null = null;
+				for (let at = id; at !== from; at = steps.get(at)!.before) first = steps.get(at)!.side;
+				return this.#leaveBy(first!) && this.#clear();
+			}
+			for (let [side, next] of Object.entries(game.rooms[id]!.doors)) {
+				if (!steps.has(next)) steps.set(next, { side: side as Side, before: id });
+			}
+		}
+		if (game.place !== "floor") return false;
+		return this.#fail("no room left to look in");
+	}
+
+	/** Leaves the room through one of its doors. */
+	#leaveBy(side: Side): boolean {
+		let { game } = this;
+		let { room } = game;
+		let { columns, rows } = sizeOf(room);
+		let step = STEPS[side];
+		let [width, height] = [columns * TILE, rows * TILE];
+		let door = {
+			up: { x: width / 2, y: 58 },
+			down: { x: width / 2, y: height - 20 },
+			left: { x: 24, y: 116 },
+			right: { x: width - 24, y: 116 },
+		}[side];
+		for (let tries = 0; tries < 6; tries++) {
+			if (isShut(room) && !this.#rouse()) return false;
+			if (!this.#walk(door, 3, () => game.room !== room)) return false;
+			for (let i = 0; i < 90 && game.room === room; i++) {
+				let isHeld = isShut(room) && this.foes().length > 0;
+				if ((isHeld || this.foes().some(isAwake)) && !this.fight()) return false;
+				this.step({ move: step });
+			}
+			if (game.room !== room) break;
+		}
+		if (game.room === room) return this.#fail(`the ${side} door is shut`);
+		while (game.travel !== null) this.step();
+		if (this.#hasSeen.has(game.room)) return true;
+		this.#hasSeen.add(game.room);
+		for (let i = 0; i < this.skill.looks * 60 && !game.room.foes.some(isAwake); i++) this.step();
+		return true;
+	}
+
+	/**
+	 * Beats whoever is in the room, takes what it holds and treats the wounds. Answers false when the
+	 * character fell, or a fight beside the stairs ended on another floor.
+	 */
+	#clear(): boolean {
+		let { game } = this;
+		let { room } = game;
+		if (this.foes().length > 0 && !this.fight()) {
+			return this.isFallen ? false : this.#fail("a fight without end");
+		}
+		if (!this.#rouse()) return false;
+		for (let i = 0; i < 20; i++) this.step();
+		if (game.room !== room) {
+			this.#isLost = true;
+			return false;
+		}
+		let seen = new Set<object>();
+		for (;;) {
+			let isLoot = ({ kind }: Fixture) => kind === "loot" || kind === "bag";
+			let next = [...game.room.crystals, ...game.room.fixtures.filter(isLoot)].find(
+				(one) => !seen.has(one),
+			);
+			if (next === undefined) break;
+			seen.add(next);
+			let isBag = "kind" in next && next.kind === "bag";
+			let isTaken = isBag ? this.#use(next as Fixture) : this.#walk(next, 9);
+			if (!isTaken) return false;
+			this.step();
+		}
+		let chest = game.room.fixtures.find((one) => one.kind === "chest" && one.isOpen !== true);
+		if (chest !== undefined && !this.#openChest(chest)) return false;
+		this.#dress();
+		if (!this.#visit()) return false;
+		let fire = this.#find("campfire");
+		let { body } = game.progress.gear;
+		if (fire !== undefined && (game.hero.wounds > 0 || (body?.condition ?? 1) < 0.6)) {
+			if (!this.#use(fire)) return false;
+		}
+		return this.#treat();
+	}
+
+	/** Walks under whoever hides in a shut room until they come out, since its doors wait for them. */
+	#rouse(): boolean {
+		let { room } = this.game;
+		for (let tries = 0; tries < 20 && this.game.room === room && isShut(room); tries++) {
+			let hidden = room.foes.find((foe) => isHiding(foe));
+			let isOut = () => this.foes().length > 0;
+			if (hidden !== undefined && !this.#walk(hidden, 8, isOut)) return false;
+			if (isOut() && !this.fight()) return false;
+			this.step();
+		}
+		return true;
+	}
+
+	/** Uses what a safe zone, a city or somebody who fell here offers. */
+	#visit(): boolean {
+		let { game } = this;
+		let { progress } = game;
+		let fallen = this.#service("fallen");
+		if (fallen !== undefined && "used" in fallen && fallen.used !== true) {
+			if (!this.#use(fallen)) return false;
+			for (let i = 0; i < 10; i++) this.step();
+		}
+		let shelter = this.#service("shelter");
+		if (shelter !== undefined && game.hero.wounds > 0 && !this.#use(shelter)) return false;
+		let smith = this.#service("repairer");
+		let { body, main } = this.#conditions();
+		if (smith !== undefined && Math.min(body, main) < 0.5 && progress.coins > 0) {
+			if (!this.#use(smith)) return false;
+			this.#mend();
+			game.closeTrade();
+		}
+		let merchant = this.#service("merchant");
+		if (merchant === undefined || progress.belt.potions === BELT.potions) return true;
+		if (progress.coins < itemPrice("potion", progress)) return true;
+		if (!this.#use(merchant)) return false;
+		this.#fillBelt();
+		game.closeTrade();
+		return true;
+	}
+
+	/** Opens a chest and picks up what it leaves. */
+	#openChest(chest: Fixture): boolean {
+		let { progress } = this.game;
+		let before = progress.coins;
+		if (!this.#use(chest)) return false;
+		let found = progress.coins - before;
+		this.#ledger.chests += found;
+		this.#floor.finds += found;
+		for (let i = 0; i < 10; i++) this.step();
+		return !this.isFallen;
+	}
+
+	/** Drinks while there is a wound and a potion for it. */
+	#treat(): boolean {
+		let { game } = this;
+		let { belt } = game.progress;
+		if (game.hero.wounds > 0 && belt.potions > 0 && belt.selected !== "potion") {
+			this.step({ swap: true });
+		}
+		for (let tries = 0; tries < 6 && game.hero.wounds > 0 && belt.potions > 0; tries++) {
+			this.step({ item: true });
+			for (let i = 0; i < 100; i++) this.step();
+		}
+		return !this.isFallen;
+	}
+
+	/** Puts on whatever in the bag is better than what is worn, of the kind of weapon it plays with. */
+	#dress(): void {
+		let { isCalm, progress } = this.game;
+		let carried = [...progress.bag.items];
+		for (let item of carried) {
+			let slot = this.#slotFor(item);
+			if (slot === null || !isEquipment(item)) continue;
+			if (this.#worth(item) > this.#worth(progress.gear[slot])) {
+				equip(progress, item.id, { isCalm, slot });
+			}
+		}
+	}
+
+	/** Where the player would wear an item, or null for one that only makes coins. */
+	#slotFor(item: Item): Slot | null {
+		if (item.type === "weapon") return item.weapon === this.person.weapon ? "main" : null;
+		if (item.type === "shield") return isTwoHanded(this.game.progress.gear.main) ? null : "off";
+		if (item.type === "armor") return item.slot;
+		return item.type === "accessory" ? "accessory" : null;
+	}
+
+	/** How good a piece is, for choosing between two of the same slot. */
+	#worth(item: Item | null): number {
+		if (item === null || item.type === "part") return 0;
+		let properties = 1 + item.properties.length * 0.05;
+		if (!isDurable(item)) return properties;
+		if (item.condition < 0.3) return 0.01;
+		if (item.type === "weapon") {
+			return (item.weapon === this.person.weapon ? 1 : 0.2) * powerOf(item) * properties;
+		}
+		if (item.type === "armor") return protectionOfItem(item) * properties;
+		return (1 + MATERIALS.shield.indexOf(item.material as "wood")) * properties;
+	}
+
+	/** Everything in the town between two trips. */
+	#settle(): void {
+		let { game } = this;
+		for (let i = 0; i < 300 && this.isFallen && game.place === "floor"; i++) this.step();
+		this.#hasFallen = false;
+		let visits = [
+			() => this.#at("guild", () => this.#dealWithGuild()),
+			() => this.#at("smith", () => this.#dealWithSmith()),
+			() => this.#at("shop", () => this.#dealWithShop()),
+		];
+		for (let visit of visits) if (!visit()) return;
+		if (!this.#goTo("home")) return;
+		if (!this.#use(this.#find("statue")!)) return;
+		for (let i = 0; i < 20; i++) this.step();
+		this.#use(this.#find("bed")!);
+		if (game.place !== "home") this.#fail("no bed");
+	}
+
+	/** Does business at a counter. */
+	#at(building: TradeId, deal: () => void): boolean {
+		if (!this.#goTo(building) || !this.#use(this.#find("counter")!)) return false;
+		if (this.game.trading !== building) return this.#fail(`nobody at the ${building}`);
+		deal();
+		this.game.closeTrade();
+		return true;
+	}
+
+	/** Adds a trade to the ledger, answering whether it happened. */
+	#pay(entry: keyof Ledger, trade: Trade): boolean {
+		if (trade.status !== "success") return false;
+		this.#ledger[entry] += trade.data;
+		return true;
+	}
+
+	/** Sells the crystals, hands the job in, takes the one that pays the most, and buys a larger bag. */
+	#dealWithGuild(): void {
+		let { progress, seed } = this.game;
+		this.#pay("crystals", sellCrystals(progress));
+		if (isDone(progress.jobs.taken)) this.#pay("jobs", handIn(progress));
+		let isFit = ({ goal }: ReturnType<typeof jobsToday>[number]) =>
+			goal.kind !== "depth" || goal.floor <= progress.deepest + 1;
+		let [best] = jobsToday(seed, progress)
+			.filter(isFit)
+			.sort((a, b) => b.pay - a.pay);
+		if (best !== undefined && progress.jobs.taken === null) takeJob(progress, best);
+	}
+
+	/** Sells what it does not use, mends what it wears and buys the next better piece it can afford. */
+	#dealWithSmith(): void {
+		let { progress, seed } = this.game;
+		this.#dress();
+		this.#sellAll("smith");
+		for (let kind of ["sword", "armor", "shield"] as const) takeUsed(progress, kind);
+		this.#mend();
+		this.#restock();
+		for (let { item, price } of stockToday(seed, progress, "smith")) {
+			let slot = this.#slotFor(item);
+			if (slot === null || progress.coins < price * SAVINGS) continue;
+			if (this.#worth(item) <= this.#worth(progress.gear[slot]) * 1.15) continue;
+			if (this.#pay("gear", buyOffer(seed, progress, "smith", item.id))) this.#dress();
+		}
+		this.#sellAll("smith");
+	}
+
+	/** Mends everything worn, or as much as there are coins for, the weapon first. */
+	#mend(): void {
+		let { progress } = this.game;
+		if (this.#pay("repairs", repair(progress, "all"))) return;
+		for (let slot of ["main", "body", "off"] as const) {
+			this.#pay("repairs", repair(progress, slot));
+		}
+	}
+
+	/** Buys potions until the belt is full. */
+	#fillBelt(): void {
+		let { progress } = this.game;
+		while (progress.belt.potions < BELT.potions) {
+			if (!this.#pay("potions", buyItem(progress, "potion"))) break;
+		}
+	}
+
+	/** Has the smith make the next material of whatever is furthest behind, once the coins allow it. */
+	#restock(): void {
+		let { progress } = this.game;
+		let isLong = this.person.weapon === "long-sword";
+		let kinds = isLong ? (["armor", "sword", "shield"] as const) : (["armor", "shield"] as const);
+		for (let kind of kinds) {
+			let worn = progress.gear[SLOT_OF[kind]];
+			if (kind === "shield" && worn?.type !== "shield") continue;
+			let materials = Object.keys(GEAR_PRICES[kind]) as (keyof typeof GEAR_PRICES.sword)[];
+			let material = isDurable(worn!) ? (worn.material as (typeof materials)[number]) : "iron";
+			let next = materials[materials.indexOf(material) + 1];
+			if (next === undefined || progress.coins < gearPrice(progress, kind, next) * SAVINGS) {
+				continue;
+			}
+			this.#pay("gear", buyGear(progress, kind, next));
+		}
+	}
+
+	/** Sells the parts, fills the belt, and buys the larger bag once it can. */
+	#dealWithShop(): void {
+		let { progress } = this.game;
+		this.#sellAll("shop");
+		this.#fillBelt();
+		let price = itemPrice("stone", progress);
+		if (progress.belt.stones === 0 && progress.coins > price * 4) {
+			this.#pay("potions", buyItem(progress, "stone"));
+		}
+		let bag = nextBag(progress);
+		if (bag !== null && progress.coins > 6000) this.#pay("bags", buyBag(progress, bag));
+	}
+
+	/** Sells everything in the bag a building buys. */
+	#sellAll(building: TradeId): void {
+		let { progress } = this.game;
+		for (let { id } of progress.bag.items) {
+			this.#pay("items", sellItem(progress, building, id));
+		}
+	}
+}
+
+/** What the first weapon of each kind is made of. */
+function materialOf(kind: WeaponKind) {
+	if (kind === "bow") return "wood";
+	return kind === "cestus" ? "leather" : "iron";
+}

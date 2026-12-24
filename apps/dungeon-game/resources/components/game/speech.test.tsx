@@ -14,7 +14,7 @@ import { translatorFor } from "~/app/services/play/language";
 
 import en from "../../locales/en";
 
-import { isSameSpeech, lineOf, SpeechWindow } from "./speech";
+import { lineOf, SpeechWindow } from "./speech";
 
 const SPEAKERS = Object.keys(en.people) as PersonId[];
 
@@ -56,13 +56,4 @@ describe("SpeechWindow", () => {
 		expect(html).toContain('role="status"');
 		expect(html).not.toContain("<p");
 	});
-});
-
-test("a line is the same one while its person and its number are", () => {
-	let speech = { person: "neighbor-1", line: 1 } as const;
-
-	expect(isSameSpeech(speech, { ...speech })).toBe(true);
-	expect(isSameSpeech(speech, { ...speech, line: 2 })).toBe(false);
-	expect(isSameSpeech(speech, null)).toBe(false);
-	expect(isSameSpeech(null, null)).toBe(true);
 });

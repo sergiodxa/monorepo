@@ -1,0 +1,199 @@
+/**
+ * The journal: every fragment of the story the character found and everything the Guild told them, each
+ * closed under where it comes from. They are native disclosures, so every device opens them alike.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { I18n } from "@sdxc/i18n";
+import type { Handle, RemixNode } from "remix/component";
+
+import { css } from "remix/component";
+
+import type { Journal } from "~/app/services/play/journal";
+
+import { atMost, SAFE } from "~/app/services/play/page";
+
+import { GameDialog } from "./game-dialog";
+import { Choice, Menu, Pointer, POINTER_WIDTH } from "./menu";
+import { Heading, INK, Panel } from "./panel";
+import { px } from "./pixel-icon";
+
+/** What the window takes besides its pages: the frame, the title and the way out. */
+const AROUND = 78;
+
+namespace Page {
+	export interface Props {
+		/** Where it comes from. */
+		from: string;
+		/** The floor it was on, or its place in the list. */
+		place: string;
+		children: RemixNode;
+	}
+}
+
+/** One page, which closes when another one opens. */
+function Page(handle: Handle<Page.Props>) {
+	return () => {
+		let { children, from, place } = handle.props;
+		return (
+			<details name="journal">
+				<summary
+					mix={css({
+						display: "flex",
+						alignItems: "center",
+						minBlockSize: "var(--finger, 0px)",
+						padding: `${px(1)} ${px(4)}`,
+						color: INK.quiet,
+						listStyle: "none",
+						cursor: "pointer",
+						"&::-webkit-details-marker": { display: "none" },
+						"&:focus": { outline: "none", color: "#ffffff", background: INK.row },
+						"&:focus > [data-pointer]": { visibility: "visible" },
+						"[open] > &": { color: INK.gold },
+					})}
+				>
+					<Pointer />
+					<span mix={css({ flex: "1", paddingInlineEnd: px(8) })}>{from}</span>
+					<span mix={css({ whiteSpace: "nowrap" })}>{place}</span>
+				</summary>
+				<p
+					mix={css({
+						margin: "0",
+						padding: `${px(2)} ${px(4)} ${px(6)} ${px(POINTER_WIDTH + 4)}`,
+					})}
+				>
+					{children}
+				</p>
+			</details>
+		);
+	};
+}
+
+namespace Chapter {
+	export interface Props {
+		title: string;
+		count: string;
+		children: RemixNode;
+	}
+}
+
+/** One of the two parts, with how much of it is known. */
+function Chapter(handle: Handle<Chapter.Props>) {
+	return () => (
+		<section mix={css({ marginBlockEnd: px(6) })}>
+			<div
+				mix={css({
+					display: "flex",
+					justifyContent: "space-between",
+					padding: `${px(1)} ${px(4)}`,
+					color: INK.quiet,
+				})}
+			>
+				<h3 mix={css({ margin: "0", font: "inherit", color: INK.text })}>{handle.props.title}</h3>
+				{handle.props.count}
+			</div>
+			{handle.props.children}
+		</section>
+	);
+}
+
+namespace JournalMenu {
+	export interface Props {
+		id: string;
+		t: I18n["t"];
+		journal: Journal;
+		/** The number of the dungeon, to tell a friend or to come back to it. */
+		seed: number;
+		isHardcore: boolean;
+	}
+}
+
+/** Shows the journal, with its pages in a list that scrolls when there are many. */
+export function JournalMenu(handle: Handle<JournalMenu.Props>) {
+	return () => {
+		let { id, isHardcore, journal, seed, t } = handle.props;
+		let { all, found, told } = journal;
+		let isEmpty = found.length + told.length === 0;
+		return (
+			<GameDialog id={id} labelledby={`${id}-title`}>
+				<Panel>
+					<div mix={css({ inlineSize: atMost(270) })}>
+						<Heading id={`${id}-title`}>{t("world.journal.title")}</Heading>
+						<p
+							mix={css({
+								display: "flex",
+								flexWrap: "wrap",
+								gap: `0 ${px(12)}`,
+								margin: `${px(1)} 0 ${px(5)}`,
+								color: INK.quiet,
+							})}
+						>
+							<span>{t("world.journal.dungeon", { number: `${seed}` })}</span>
+							{isHardcore ? (
+								<span mix={css({ color: "#ffa878" })}>{t("world.journal.oneLife")}</span>
+							) : null}
+						</p>
+						<div
+							mix={css({
+								maxBlockSize: `min(${px(170)}, calc(100dvh - ${SAFE.top} - ${SAFE.bottom} - ${px(AROUND)} - var(--finger, 0px)))`,
+								marginInline: px(-4),
+								overflowY: "auto",
+								overscrollBehavior: "contain",
+								touchAction: "pan-y",
+							})}
+						>
+							{isEmpty ? (
+								<p mix={css({ margin: `0 ${px(4)} ${px(6)}` })}>{t("world.journal.empty")}</p>
+							) : null}
+							{found.length === 0 ? null : (
+								<Chapter
+									title={t("world.journal.found")}
+									count={t("world.journal.count", { count: found.length, all: all.found })}
+								>
+									{found.map(({ floor, id: page }) => (
+										<Page
+											key={page}
+											from={t(`story.fragments.${page}.from`)}
+											place={
+												floor === null
+													? t("world.journal.town")
+													: t("world.journal.floor", { floor })
+											}
+										>
+											{t(`story.fragments.${page}.text`)}
+										</Page>
+									))}
+								</Chapter>
+							)}
+							{told.length === 0 ? null : (
+								<Chapter
+									title={t("world.journal.told")}
+									count={t("world.journal.count", { count: told.length, all: all.told })}
+								>
+									{told.map((page, index) => (
+										<Page
+											key={page}
+											from={t("world.reading.guild")}
+											place={t("world.journal.truth", { number: index + 1 })}
+										>
+											{t(`story.truths.${page}`)}
+										</Page>
+									))}
+								</Chapter>
+							)}
+						</div>
+						<div mix={css({ marginInline: px(-4) })}>
+							<Menu>
+								<Choice intent="back" autofocus>
+									{t("world.journal.back")}
+								</Choice>
+							</Menu>
+						</div>
+					</div>
+				</Panel>
+			</GameDialog>
+		);
+	};
+}

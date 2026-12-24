@@ -9,10 +9,6 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Vector } from "~/app/services/game/types";
 
-import { SCREEN, sizeOf, TILE } from "~/app/services/game/floor";
-
-import { follow } from "./view";
-
 /** A side of the bottom of the window. */
 export type Corner = "left" | "right";
 
@@ -24,24 +20,18 @@ export interface Strip {
 	line: { width: number; height: number };
 	/** What the text leaves free at each side, for the thumbs on a touch screen. */
 	margin?: { left: number; right: number };
-	/** How far down the window the character's feet are, from 0 to 1. */
-	depth: number;
+	/** Where the corner of the room is in the window. */
+	origin: Vector;
 }
 
 /** The room anybody takes around their feet, with some air so nobody touches the text. */
 const BODY = { side: 14, above: 38, below: 6 } as const;
 
 /** Where everything that moves is in the window. */
-function moversOf(game: Game, { depth, window: view }: Strip): Vector[] {
-	let { arrows, hero, people, place, room } = game;
-	let left =
-		place === "town"
-			? follow(hero.x, view.width, sizeOf(room).columns * TILE)
-			: Math.floor((view.width - SCREEN.width) / 2);
-	let top = depth * view.height - hero.y;
+function moversOf({ arrows, hero, people, room }: Game, { origin }: Strip): Vector[] {
 	return [hero, ...room.foes, ...people, ...arrows].map(({ x, y }) => ({
-		x: left + x,
-		y: top + y,
+		x: origin.x + x,
+		y: origin.y + y,
 	}));
 }
 

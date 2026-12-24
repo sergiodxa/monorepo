@@ -10,12 +10,13 @@ import type { I18n } from "@sdxc/i18n";
 import type { Result } from "@sdxc/result";
 
 import { iife } from "@sdxc/iife";
-import { isFailure, success } from "@sdxc/result";
+import { failure, isFailure, success } from "@sdxc/result";
 
 import type { Dye, Look } from "~/app/services/game/look";
-import type { TradeError, TradeReason } from "~/app/services/game/trade";
+import type { TradeReason } from "~/app/services/game/trade";
 import type {
 	BeltItem,
+	Durable,
 	GearKind,
 	GearMaterials,
 	Job,
@@ -25,24 +26,51 @@ import type {
 	TradeId,
 } from "~/app/services/game/types";
 import type { Item } from "~/resources/art/icons";
+import type { Drawing } from "~/resources/art/item";
 
-import { BELT } from "~/app/services/game/balance";
-import { GEAR_KINDS, isHeavy, MATERIALS } from "~/app/services/game/gear";
+import { BAGS, BELT } from "~/app/services/game/balance";
+import { favorToday } from "~/app/services/game/economy/adventurers";
+import { payGuildDebt } from "~/app/services/game/economy/bank";
+import {
+	containmentJobs,
+	outbreakOfJob,
+	takeContainment,
+} from "~/app/services/game/economy/outbreaks";
+import { fundsOf, keep } from "~/app/services/game/economy/state";
+import { speciesOn } from "~/app/services/game/foes/parties";
+import { GEAR_KINDS, gearShown, MATERIALS } from "~/app/services/game/gear";
+import { isDurable } from "~/app/services/game/items";
 import { giveUp, goalCount, handIn, isDone, jobsToday, takeJob } from "~/app/services/game/jobs";
+import {
+	buyBag,
+	buyOffer,
+	nextBag,
+	sellItem,
+	sellPrice,
+	stockToday,
+	trades,
+} from "~/app/services/game/market";
 import { standingOf } from "~/app/services/game/reputation";
 import {
-	buyGear,
 	buyItem,
 	crystalsWorth,
-	gearPrice,
 	itemPrice,
+	mendingPrice,
 	paint,
 	paintPrice,
 	repair,
+	repairItem,
 	repairPrice,
 	sellCrystals,
 	takeUsed,
+	TradeError,
 } from "~/app/services/game/trade";
+import { SLOTS } from "~/app/services/game/types";
+import { stratumOf } from "~/app/services/game/world/strata";
+import { LOOT_ICONS } from "~/resources/art/loot-icons";
+
+import { noteOf, sheetOf } from "./item-words";
+import { iconFor, itemName } from "./items";
 
 /** One thing the keeper sells, mends or buys. */
 export interface Offer {
@@ -50,6 +78,8 @@ export interface Offer {
 	id: string;
 	/** Its drawing. Without one its place stays empty. */
 	icon?: Item | "stairs";
+	/** Its drawing when it is one of the many pieces without an icon of their own name. */
+	drawing?: Drawing;
 	/** The dye an armor is shown in. */
 	dye?: Dye | null;
 	name: string;
@@ -108,27 +138,11 @@ export interface Customer {
 	color: Dye | null;
 }
 
-/** The names of the two texts that compare a piece with the one worn. */
-const COMPARISONS = {
-	sword: ["swordLess", "swordMore"],
-	armor: ["armorLess", "armorMore"],
-	shield: ["shieldLess", "shieldMore"],
-} as const;
-
 /** The name of the text about a piece nobody wears yet. */
 const MISSING = { sword: "swordNone", armor: "armorNone", shield: "shieldNone" } as const;
 
 /** The name of the text for a used piece. */
 const USED = { sword: "usedSword", armor: "usedArmor", shield: "usedShield" } as const;
-
-/** The name of a piece of gear. */
-export function gearName<K extends GearKind>(
-	t: I18n["t"],
-	kind: K,
-	material: GearMaterials[K],
-): string {
-	return t(`gear.${kind}.${material}` as "gear.sword.iron");
-}
 
 /** Finishes an offer: a rehearsal over a copy of the progress says why it cannot be done, if so. */
 function deal(
@@ -151,9 +165,51 @@ export function reasonText(t: I18n["t"], reason: TradeReason): string {
 	return t(`trade.reasons.${reason}`);
 }
 
+/** The coins the Guild keeps from a sale of crystals for what is owed, as the sale itself does it. */
+function keptBySale(progress: Progress): number {
+	let after = structuredClone(progress);
+	sellCrystals(after);
+	return Math.max(0, crystalsWorth(progress) - (after.coins - progress.coins));
+}
+
+/** What is owed to the Guild for rescues, paid whole or as far as the coins go. */
+function debtOffers(customer: Customer): Deal[] {
+	let { progress, t } = customer;
+	let { guildDebt, savings } = progress.economy;
+	if (guildDebt === 0) return [];
+	let price = Math.min(guildDebt, fundsOf(progress) || guildDebt);
+	return [
+		deal(
+			customer,
+			{
+				id: "pay-guild",
+				icon: "coin",
+				name: t("economy.guild.payDebt"),
+				price,
+				note: `${t("economy.guild.debt", { coins: guildDebt })} ${t("economy.guild.debtNote")}`,
+				thanks: t("economy.keepers.bank.paid"),
+				ask: {
+					title: t("economy.bank.askPay"),
+					note: t("economy.bank.askPayNote", { price, coins: progress.coins, savings }),
+					confirm: t("economy.bank.pay"),
+				},
+				sound: "coins",
+			},
+			(from) => {
+				let paid = payGuildDebt(from, price);
+				if (isFailure(paid)) return failure(new TradeError("no-coins"));
+				keep(from, paid.data.account);
+				return success(price);
+			},
+		),
+	];
+}
+
 /** What the Guild offers. */
 function guildOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
+	let kept = keptBySale(progress);
+	let keeps = kept > 0 ? ` ${t("economy.guild.kept", { coins: kept })}` : "";
 	return [
 		deal(
 			customer,
@@ -161,14 +217,15 @@ function guildOffers(customer: Customer): Deal[] {
 				id: "sell",
 				icon: "crystal",
 				name: t("trade.offers.sell"),
-				price: crystalsWorth(progress),
+				price: crystalsWorth(progress) - kept,
 				earns: true,
-				note: t("trade.offers.sellNote"),
+				note: `${t("trade.offers.sellNote")}${keeps}`,
 				thanks: t("trade.keepers.guild.sold"),
 				sound: "coins",
 			},
 			sellCrystals,
 		),
+		...debtOffers(customer),
 	];
 }
 
@@ -176,7 +233,10 @@ function guildOffers(customer: Customer): Deal[] {
 export function jobName(t: I18n["t"], goal: JobGoal): string {
 	switch (goal.kind) {
 		case "hunt":
-			return t(`jobs.hunt.${goal.species}`, { count: goal.count });
+			return t("jobs.hunt", {
+				count: goal.count,
+				name: t(`economy.species.${goal.species}.${goal.count === 1 ? "one" : "many"}`),
+			});
 		case "crystals":
 			return t("jobs.crystals", { count: goal.count });
 		case "depth":
@@ -247,33 +307,67 @@ function takenOffers(customer: Customer, taken: NonNullable<JobLog["taken"]>): D
 	];
 }
 
-/** The job taken, if there is one, and what the Guild's board still has today. */
-function jobOffers(customer: Customer): Deal[] {
-	let { progress, seed, t } = customer;
-	let { taken } = progress.jobs;
-	let board = jobsToday(seed, progress).map((job) => {
-		let name = jobName(t, job.goal);
-		let due = dueText(customer, job);
-		return deal(
-			customer,
-			{
-				id: `job:${job.id}`,
-				icon: JOB_ICONS[job.goal.kind],
-				name,
-				price: null,
-				pays: job.pay,
-				note: due,
-				thanks: t("trade.keepers.guild.taken"),
-				ask: {
-					title: t("trade.jobs.ask"),
-					note: t("trade.jobs.askNote", { name, pay: job.pay, due }),
-					confirm: t("trade.jobs.take"),
-				},
-				sound: "buy",
+/** A job of the board, taken after a question that tells its pay and its last day. */
+function boardOffer(
+	customer: Customer,
+	job: Job,
+	{ about = "", name = jobName(customer.t, job.goal) }: { about?: string; name?: string } = {},
+): Deal {
+	let { t } = customer;
+	let note = `${about} ${dueText(customer, job)}`.trim();
+	return deal(
+		customer,
+		{
+			id: `job:${job.id}`,
+			icon: JOB_ICONS[job.goal.kind],
+			name,
+			price: null,
+			pays: job.pay,
+			note,
+			thanks: t("trade.keepers.guild.taken"),
+			ask: {
+				title: t("trade.jobs.ask"),
+				note: t("trade.jobs.askNote", { name, pay: job.pay, due: note }),
+				confirm: t("trade.jobs.take"),
 			},
-			(from) => takeJob(from, job),
-		);
-	});
+			sound: "buy",
+		},
+		(from) => {
+			let taken = takeJob(from, job);
+			if (!isFailure(taken)) from.economy = takeContainment(from.economy, job);
+			return taken;
+		},
+	);
+}
+
+/** The jobs against the outbreaks the Guild knows of, and the favor an adventurer asks today. */
+function urgentOffers(customer: Customer): Deal[] {
+	let { progress, seed, t } = customer;
+	let contained = containmentJobs(progress).map((job) =>
+		boardOffer(customer, job, {
+			about: t("economy.guild.containNote"),
+			name: t("economy.guild.contain", {
+				floor: outbreakOfJob(progress.economy, job)?.floor ?? 1,
+				name: jobName(t, job.goal),
+			}),
+		}),
+	);
+	let speciesAt = (floor: number) => speciesOn(stratumOf(seed, floor, progress.world), floor);
+	let favor = favorToday({ seed, speciesAt }, progress);
+	if (favor === null || progress.jobs.closed.includes(favor.job.id)) return contained;
+	let from = t(`people.${favor.from}.name`);
+	let name = t("economy.guild.favor", { from, name: jobName(t, favor.job.goal) });
+	return [...contained, boardOffer(customer, favor.job, { name })];
+}
+
+/** The job taken, if there is one, and what the Guild's board still has today, the urgent first. */
+function jobOffers(customer: Customer): Deal[] {
+	let { progress, seed } = customer;
+	let { taken } = progress.jobs;
+	let board = [
+		...urgentOffers(customer),
+		...jobsToday(seed, progress).map((job) => boardOffer(customer, job)),
+	];
 	return taken === null ? board : [...takenOffers(customer, taken), ...board];
 }
 
@@ -301,16 +395,35 @@ function shopOffers(customer: Customer): Deal[] {
 	);
 }
 
-/** Mending a piece, or a used one for free in the place of a piece that is gone. */
-function repairOffer(customer: Customer, kind: GearKind): Deal {
+/** Mending a piece, worn or in the bag. */
+function repairOffer(customer: Customer, item: Durable): Deal {
 	let { look, progress, t } = customer;
-	let piece = progress.gear[kind];
-	let id = `repair:${kind}`;
-	if (piece === null) {
-		return deal(
+	let isWorn = Object.values(progress.gear).includes(item);
+	let place = t(isWorn ? "trade.offers.worn" : "trade.offers.inBag");
+	return deal(
+		customer,
+		{
+			id: `repair:${item.id}`,
+			drawing: iconFor(item, isWorn ? look.paint : null),
+			name: itemName(t, item),
+			price: mendingPrice(progress, item) || null,
+			condition: item.condition,
+			note: item.condition < 1 ? `${place} ${t("trade.offers.repairNote")}` : place,
+			thanks: t("trade.keepers.smith.repaired"),
+			sound: "repair",
+		},
+		(from) => repairItem(from, item.id),
+	);
+}
+
+/** A used piece for free, while the character has nothing where it goes. */
+function usedOffers(customer: Customer): Deal[] {
+	let { look, t } = customer;
+	return GEAR_KINDS.map((kind) =>
+		deal(
 			customer,
 			{
-				id,
+				id: `used:${kind}`,
 				icon: iconOf(kind, MATERIALS[kind][0]),
 				dye: look.paint,
 				name: t(`trade.offers.${USED[kind]}`),
@@ -320,79 +433,15 @@ function repairOffer(customer: Customer, kind: GearKind): Deal {
 				sound: "buy",
 			},
 			(from) => takeUsed(from, kind),
-		);
-	}
-	return deal(
-		customer,
-		{
-			id,
-			icon: iconOf(kind, piece.material),
-			dye: look.paint,
-			name: gearName(t, kind, piece.material),
-			price: repairPrice(progress, kind) || null,
-			condition: piece.condition,
-			note: piece.condition < 1 ? t("trade.offers.repairNote") : "",
-			thanks: t("trade.keepers.smith.repaired"),
-			sound: "repair",
-		},
-		(from) => repair(from, kind),
-	);
+		),
+	).filter(({ reason }) => reason === null);
 }
 
-/** The icon of a piece in a material. */
-export function iconOf<K extends GearKind>(kind: K, material: GearMaterials[K]): Item {
-	return `${kind}-${material}` as Item;
-}
-
-/** What changes with a piece, compared with the one worn, in words. */
-function compare({ progress, t }: Customer, kind: GearKind, index: number): string {
-	let materials: ReadonlyArray<string> = MATERIALS[kind];
-	let worn = progress.gear[kind];
-	let texts: string[] = [];
-	if (worn === null) texts.push(t(`trade.compare.${MISSING[kind]}`));
-	else if (worn.material !== materials[index]) {
-		let isMore = index > materials.indexOf(worn.material);
-		texts.push(t(`trade.compare.${COMPARISONS[kind][isMore ? 1 : 0]}`));
-	}
-	if (kind === "armor") {
-		let weight = isHeavy(MATERIALS.armor[index]!) ? ("heavy" as const) : ("light" as const);
-		texts.push(t(`trade.compare.${weight}`));
-	}
-	return texts.join(" ");
-}
-
-/** The three materials of a kind of gear, with the one worn among them. */
-function gearOffers<K extends GearKind>(customer: Customer, kind: K): Deal[] {
-	let { look, progress, t } = customer;
-	let worn = progress.gear[kind];
-	return (MATERIALS[kind] as ReadonlyArray<GearMaterials[K]>).map((material, index) => {
-		let isWorn = worn?.material === material;
-		let name = gearName(t, kind, material);
-		let price = gearPrice(progress, kind, material);
-		let question = worn === null ? ("askNew" as const) : ("ask" as const);
-		return deal(
-			customer,
-			{
-				id: `${kind}:${material}`,
-				icon: iconOf(kind, material),
-				dye: look.paint,
-				name,
-				price: isWorn ? null : price,
-				mark: t("trade.inUse"),
-				condition: isWorn ? worn?.condition : undefined,
-				note: compare(customer, kind, index),
-				thanks: t("trade.keepers.smith.bought"),
-				ask: { title: t(`trade.${question}`), note: t(`trade.${question}Note`, { name, price }) },
-				sound: "buy",
-			},
-			(from) => buyGear(from, kind, material),
-		);
-	});
-}
-
-/** What the smith offers, one part for each kind of work. */
-function smithCounters(customer: Customer): Counter[] {
-	let { color, look, progress, t } = customer;
+/** Everything the character has that can be mended: what is worn, and what the bag has damaged. */
+function repairOffers(customer: Customer): Deal[] {
+	let { progress, t } = customer;
+	let worn = SLOTS.flatMap((slot) => progress.gear[slot] ?? []).filter(isDurable);
+	let carried = progress.bag.items.filter(isDurable).filter(({ condition }) => condition < 1);
 	let all = deal(
 		customer,
 		{
@@ -406,11 +455,124 @@ function smithCounters(customer: Customer): Counter[] {
 		},
 		(from) => repair(from, "all"),
 	);
+	let pieces = [...worn, ...carried].map((item) => repairOffer(customer, item));
+	return [...usedOffers(customer), all, ...pieces];
+}
+
+/** The icon of a piece in a material. */
+export function iconOf<K extends GearKind>(kind: K, material: GearMaterials[K]): Item {
+	return `${kind}-${material}` as Item;
+}
+
+/** What a building has on show today. The piece bought goes in the bag. */
+function stockOffers(customer: Customer, building: TradeId): Deal[] {
+	let { progress, seed, t } = customer;
+	return stockToday(seed, progress, building).map(({ isFound, item, price }) => {
+		let name = itemName(t, item);
+		let note = noteOf(sheetOf(t, progress.gear, item));
+		return deal(
+			customer,
+			{
+				id: `buy:${item.id}`,
+				drawing: iconFor(item),
+				name,
+				price,
+				condition: isDurable(item) && item.condition < 1 ? item.condition : undefined,
+				note: isFound ? `${note} ${t("trade.offers.found")}` : note,
+				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.bought`),
+				ask: { title: t("trade.askNew"), note: t("trade.askBuyNote", { name, price }) },
+				sound: "buy",
+			},
+			(from) => buyOffer(seed, from, building, item.id),
+		);
+	});
+}
+
+/** What a building buys from the bag. A piece is asked about first, since it does not come back. */
+function saleOffers(customer: Customer, building: TradeId): Deal[] {
+	let { progress, t } = customer;
+	let wanted = progress.bag.items.filter((item) => trades(building, item));
+	return wanted.map((item) => {
+		let name = itemName(t, item);
+		let price = sellPrice(progress, item);
+		let isPart = item.type === "part";
+		return deal(
+			customer,
+			{
+				id: `sell:${item.id}`,
+				drawing: iconFor(item),
+				name,
+				price,
+				earns: true,
+				condition: isDurable(item) ? item.condition : undefined,
+				note: isPart ? "" : noteOf(sheetOf(t, progress.gear, item)),
+				thanks: t(`trade.keepers.${building === "smith" ? "smith" : "shop"}.sold`),
+				ask: isPart
+					? undefined
+					: {
+							title: t("trade.askSell"),
+							note: t("trade.askSellNote", { name, price }),
+							confirm: t("trade.sell"),
+						},
+				sound: "coins",
+			},
+			(from) => sellItem(from, building, item.id),
+		);
+	});
+}
+
+/** The parts of a building that buys and sells, after its own work. */
+function marketCounters(customer: Customer, building: TradeId): Counter[] {
+	let { t } = customer;
+	return [
+		{
+			id: "stock",
+			name: t("trade.tabs.buy"),
+			offers: stockOffers(customer, building),
+			empty: t("trade.offers.soldOut"),
+		},
+		{
+			id: "sale",
+			name: t("trade.tabs.sale"),
+			offers: saleOffers(customer, building),
+			empty: t(`trade.offers.${building === "smith" ? "noneSmith" : "noneShop"}`),
+		},
+	];
+}
+
+/** The next magic bag, while there is a larger one. */
+function bagOffers(customer: Customer): Deal[] {
+	let { progress, t } = customer;
+	let size = nextBag(progress);
+	if (size === null) return [];
+	let { crystals, price, slots } = BAGS[size];
+	let name = t(`trade.bags.${size}`);
+	return [
+		deal(
+			customer,
+			{
+				id: `bag:${size}`,
+				drawing: LOOT_ICONS[`bag-${size}`],
+				name,
+				price,
+				note: t("trade.bags.note", { slots, crystals, now: BAGS[progress.bag.size].slots }),
+				thanks: t("trade.keepers.guild.bag"),
+				ask: { title: t("trade.askNew"), note: t("trade.bags.askNote", { name, price }) },
+				sound: "buy",
+			},
+			(from) => buyBag(from, size),
+		),
+	];
+}
+
+/** What the smith offers, one part for each kind of work. */
+function smithCounters(customer: Customer): Counter[] {
+	let { color, look, progress, t } = customer;
 	let painting = deal(
 		customer,
 		{
 			id: "paint",
-			icon: iconOf("armor", progress.gear.armor?.material ?? "leather"),
+			icon: iconOf("armor", gearShown(progress.gear).armor?.material ?? "leather"),
 			dye: color,
 			name: t("trade.offers.paint"),
 			price: paintPrice(progress),
@@ -421,16 +583,8 @@ function smithCounters(customer: Customer): Counter[] {
 		(from) => paint(from, look, color),
 	);
 	return [
-		{
-			id: "repair",
-			name: t("trade.tabs.repair"),
-			offers: [...GEAR_KINDS.map((kind) => repairOffer(customer, kind)), all],
-		},
-		...GEAR_KINDS.map((kind) => ({
-			id: kind,
-			name: t(`trade.tabs.${kind}`),
-			offers: gearOffers(customer, kind),
-		})),
+		{ id: "repair", name: t("trade.tabs.repair"), offers: repairOffers(customer) },
+		...marketCounters(customer, "smith"),
 		{ id: "paint", name: t("trade.tabs.paint"), offers: [painting] },
 	];
 }
@@ -447,9 +601,18 @@ export function countersOf(building: TradeId, customer: Customer): Counter[] {
 					offers: jobOffers(customer),
 					empty: customer.t("trade.jobs.none"),
 				},
+				{
+					id: "bag",
+					name: customer.t("trade.tabs.bag"),
+					offers: bagOffers(customer),
+					empty: customer.t("trade.bags.largest"),
+				},
 			];
 		case "shop":
-			return [{ id: "shop", name: "", offers: shopOffers(customer) }];
+			return [
+				{ id: "shop", name: customer.t("trade.tabs.belt"), offers: shopOffers(customer) },
+				...marketCounters(customer, "shop"),
+			];
 		case "smith":
 			return smithCounters(customer);
 	}

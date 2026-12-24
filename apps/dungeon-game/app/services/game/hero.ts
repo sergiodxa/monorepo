@@ -1,44 +1,55 @@
 /**
- * What the character does with the buttons: the sword's chain and its charged turn, the shield, the
- * roll, running and drinking. Every action checks the stamina it needs before it starts.
+ * What the character does with the buttons: the chain of each hand and its charged attack, the guard,
+ * the roll, running and drinking. Every action checks the stamina it needs before it starts.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Game } from "./engine";
-import type { Controls, Hero, HeroAction, Vector } from "./types";
+import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
+import type { Blow } from "./weapons/moves";
 
 import {
 	BUFFER,
 	CHAIN_WINDOW,
 	COMBO,
 	DODGE,
-	FISTS,
 	FALL_TIME,
 	LUNGE,
 	POTION,
 	SPEED,
-	SPIN,
 	STAMINA,
 	STAMINA_COST,
 	STONE,
-	SWORD,
-	SWINGS,
 	WOUNDS,
 } from "./balance";
-import { directionTo, FACINGS, facingOf, inArc } from "./combat";
+import { directionTo, FACINGS, facingOf, inArc, inLane } from "./combat";
+import { isBurdened } from "./gear";
 import { move } from "./movement";
+import { aimBow, loose } from "./weapons/bow";
+import { advance, isFinisher, stepFor } from "./weapons/chain";
+import { effectsOfHit } from "./weapons/effects";
+import { blowOf, canGuard, heldIn, powerWith, timeOf } from "./weapons/hands";
+import { BOW, drawn, MOVES } from "./weapons/moves";
 
 /** Which buttons went down in this step. */
 export interface Presses {
 	attack: boolean;
+	/** The off hand's button. */
+	off: boolean;
 	dodge: boolean;
 	item: boolean;
 }
 
-/** The share of a hit during which the blade can touch something. */
-const EDGE = { from: 0.15, to: 0.75 } as const;
+/**
+ * How long the belt's button is remembered. It is longer than for the rest, and stops counting while
+ * the character is busy, so a potion asked for in the middle of any swing is drunk after it.
+ */
+const ITEM_BUFFER = 0.5;
+
+/** A short step in heavy armor, against the time of a roll in light armor. */
+const SHORT_STEP = 0.75;
 
 /** Pixels between two sounds of a step. */
 const STRIDE = 22;
@@ -62,53 +73,104 @@ function spend(game: Game, amount: number): boolean {
 	return true;
 }
 
-/** The power of a hit after the sword, or the bare fists, strength and the hits that connected before it. */
-function powerNow(game: Game, base: number): number {
-	let hits = Math.min(COMBO.limit, game.hero.combo.hits);
-	let { sword } = game.progress.gear;
-	let blade = sword === null ? FISTS : SWORD[sword.material].power;
-	return base * blade * game.effects.power * (1 + hits * COMBO.bonus);
+/** Whether a hand's button is down. */
+function isHeld(controls: Controls, hand: Hand): boolean {
+	return hand === "main" ? controls.attack : controls.block;
 }
 
-/** Starts the chain's next hit toward where the player is pointing. */
-function startSwing(game: Game, controls: Controls): void {
+/** Whether nothing solid enough to hit stands right in front, so a step forward has room. */
+function hasRoom({ hero, room }: Game, arc: number): boolean {
+	let ahead = { facing: hero.facing, reach: LUNGE.stop, arc };
+	return !room.foes.some((foe) => inArc(hero, foe, ahead));
+}
+
+/** Carries the character forward with a hit, for the first part of it. */
+function lunge(game: Game, blow: Blow, share: number, seconds: number): void {
+	if (share >= LUNGE.share || !hasRoom(game, blow.arc)) return;
+	let front = game.hero.aim ?? FACINGS[game.hero.facing];
+	let distance = (blow.lunge ?? LUNGE.speed) * seconds;
+	move(game.room, game.hero, { x: front.x * distance, y: front.y * distance });
+}
+
+/**
+ * Points a thrust: at the closest foe in front within its reach, so a line as thin as a spear's lands
+ * on a foe that stands a little to one side. Blows with an arc go where the character looks.
+ */
+function aimThrust({ hero, room }: Game, { lane, reach }: Blow): void {
+	if (lane === undefined) return;
+	let ahead = { facing: hero.facing, reach: reach + lane, arc: Math.PI / 4 };
+	let distanceTo = (foe: Vector) => Math.hypot(foe.x - hero.x, foe.y - hero.y);
+	let [closest] = room.foes
+		.filter((foe) => inArc(hero, foe, ahead))
+		.sort((a, b) => distanceTo(a) - distanceTo(b));
+	hero.aim = closest === undefined ? FACINGS[hero.facing] : directionTo(hero, closest);
+}
+
+/** Starts a hand's next hit toward where the player is pointing, or begins to draw the bow. */
+function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
-	if (!spend(game, STAMINA_COST.swing)) return;
+	let held = heldIn(game.progress.gear, hand);
+	if (held === null) return;
+	let { weapon } = held;
+	let step = stepFor(hero.chain, hand, weapon);
+	let action = { kind: "swing", time: 0, step, struck: new Set<number>(), hand, weapon } as const;
+	let blow = blowOf(action);
+	let cost = blow?.cost ?? BOW[hand === "off" ? "heavy" : "chain"][step]!.cost;
+	if (!spend(game, cost)) return;
 	let { x, y } = controls.move;
 	if (x !== 0 || y !== 0) hero.facing = facingOf(controls.move);
-	let step = hero.chain.time > 0 ? hero.chain.step : 0;
-	hero.action = { kind: "swing", time: 0, step, struck: new Set() };
-	hero.chain = { step: (step + 1) % SWINGS.length, time: 0 };
+	if (weapon === "bow") {
+		if (hero.chain.time <= 0) hero.chain = { step: 0, off: 0, time: 0 };
+		hero.action = { kind: "charge", time: 0, hand, weapon };
+		game.emit("drawn", hero);
+		return;
+	}
+	hero.action = action;
+	hero.aim = null;
+	if (blow !== null) aimThrust(game, blow);
+	hero.chain = advance(hero.chain, hand, weapon);
 	game.emit("swing", hero);
 }
 
-/** Starts a roll in the direction held, or straight ahead. */
+/** Starts a roll in the direction held, or straight ahead. It gives the combo time to go on. */
 function startDodge(game: Game, controls: Controls): void {
 	let { hero } = game;
-	if (!spend(game, STAMINA_COST.dodge)) return;
+	if (!spend(game, STAMINA_COST.dodge * game.effects.rollCost)) return;
 	let { x, y } = controls.move;
 	let length = Math.hypot(x, y);
 	let direction = length > 0 ? { x: x / length, y: y / length } : FACINGS[hero.facing];
 	hero.facing = facingOf(direction);
 	hero.action = { kind: "dodge", time: 0, direction, evaded: false };
+	if (hero.combo.hits > 0) hero.combo.time = Math.max(hero.combo.time, COMBO.window);
 	game.emit("dodge", hero);
 }
 
 /**
- * Hits every foe the blade is passing over that this action has not hit yet. A hit travels from the
- * character to the foe, so what a shield covers depends on where the character stands.
+ * Hits the foes a blow is passing over that this action has not hit yet, the closest first. A hit
+ * travels from the character to the foe, so what a shield covers depends on where the character stands.
  */
-function cut(
-	game: Game,
-	struck: Set<number>,
-	blade: { power: number; reach: number; arc: number },
-): void {
-	let { hero, room } = game;
-	for (let foe of room.foes) {
-		if (struck.has(foe.id)) continue;
-		if (!inArc(hero, foe, { ...blade, facing: hero.facing })) continue;
+function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: Blow): void {
+	let { hero, progress, room } = game;
+	let { hand, struck } = action;
+	let left = (blow.targets ?? Infinity) - struck.size;
+	if (left <= 0) return;
+	let { facing } = hero;
+	let { arc, lane, reach } = blow;
+	let properties = heldIn(progress.gear, hand)?.item?.properties;
+	let effects = effectsOfHit(blow.effects, properties);
+	let touched = room.foes
+		.filter((foe) => !struck.has(foe.id))
+		.filter((foe) =>
+			lane === undefined
+				? inArc(hero, foe, { facing, reach, arc })
+				: inLane(hero, foe, { front: hero.aim ?? FACINGS[facing], reach, lane }),
+		)
+		.map((foe) => ({ foe, distance: Math.hypot(foe.x - hero.x, foe.y - hero.y) }))
+		.sort((a, b) => a.distance - b.distance);
+	for (let { foe } of touched.slice(0, left)) {
 		struck.add(foe.id);
-		game.strikeFoe(foe, { power: powerNow(game, blade.power), direction: directionTo(hero, foe) });
+		let power = powerWith(game, hand, blow.power);
+		game.strikeFoe(foe, { power, direction: directionTo(hero, foe), hand, effects });
 	}
 }
 
@@ -133,17 +195,27 @@ function speedDuring(hero: Hero, running: boolean): number {
 function walk(game: Game, controls: Controls, seconds: number): void {
 	let { hero } = game;
 	let wants = controls.move.x !== 0 || controls.move.y !== 0;
-	let running = wants && controls.run && isFree(hero) && hero.guard === null && hero.stamina > 0;
-	let speed = speedDuring(hero, running) * game.effects.speed;
+	let limit = game.magic.speed;
+	let running =
+		wants &&
+		controls.run &&
+		isFree(hero) &&
+		hero.guard === null &&
+		hero.stamina > 0 &&
+		limit === null;
+	let base = speedDuring(hero, running);
+	let speed = (limit === null ? base : Math.min(base, limit)) * game.effects.speed;
 	game.running = running;
 	hero.moving = wants && speed > 0;
+	let turns = (isFree(hero) && hero.guard === null) || hero.action.kind === "drink";
+	let { stick } = game.aim;
+	if (game.magic.chant !== null && stick !== null) hero.facing = facingOf(stick);
+	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
 	if (!hero.moving) return;
 	if (running) {
 		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * game.effects.cost * seconds);
 		hero.breath = STAMINA.delay;
 	}
-	let turns = (isFree(hero) && hero.guard === null) || hero.action.kind === "drink";
-	if (turns) hero.facing = facingOf(controls.move);
 	let before = Math.floor(hero.walked / STRIDE);
 	let by = { x: controls.move.x * speed * seconds, y: controls.move.y * speed * seconds };
 	hero.walked += Math.hypot(by.x, by.y);
@@ -151,7 +223,10 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	move(game.room, hero, by);
 }
 
-/** Lets a hit play out; the next one can start early, and holding the button begins a charge. */
+/**
+ * Lets a hit play out. Either hand's next one can start early, and holding the button begins a charge,
+ * or draws the bow again, unless the hand raises a guard or another press is waiting.
+ */
 function swing(
 	game: Game,
 	action: HeroAction & { kind: "swing" },
@@ -159,22 +234,52 @@ function swing(
 	seconds: number,
 ): void {
 	let { hero } = game;
-	let blow = SWINGS[action.step]!;
-	let share = action.time / blow.time;
-	let ahead = { facing: hero.facing, reach: LUNGE.stop, arc: blow.arc };
-	if (share < LUNGE.share && !game.room.foes.some((foe) => inArc(hero, foe, ahead))) {
-		let front = FACINGS[hero.facing];
-		let distance = LUNGE.speed * seconds;
-		move(game.room, hero, { x: front.x * distance, y: front.y * distance });
+	let blow = blowOf(action);
+	let share = action.time / timeOf(action);
+	if (blow !== null) {
+		lunge(game, blow, share, seconds);
+		if (share >= blow.edge.from && share <= blow.edge.to) cut(game, action, blow);
 	}
-	if (share >= EDGE.from && share <= EDGE.to) cut(game, action.struck, blow);
-	let chained = hero.buffer?.press === "attack" && action.step < SWINGS.length - 1;
-	if (share < 1 && !(chained && share >= EDGE.to)) return;
+	let waits = hero.buffer?.press;
+	let strikes = waits === "attack" || waits === "off";
+	let chained = blow !== null && strikes && !isFinisher(action.weapon, action.step);
+	if (share < 1 && !(chained && share >= blow!.edge.to)) return;
 	hero.chain.time = CHAIN_WINDOW;
-	hero.action = controls.attack && !chained ? { kind: "charge", time: 0 } : { kind: "free" };
+	hero.action = { kind: "free" };
+	let { hand, weapon } = action;
+	let isGuard = hand === "off" && canGuard(game);
+	if (!isHeld(controls, hand) || chained || waits !== undefined || isGuard) return;
+	if (weapon === "bow") startSwing(game, controls, hand);
+	else hero.action = { kind: "charge", time: 0, hand, weapon };
 }
 
-/** Waits for the button to be released, and turns if it was held long enough. */
+/** Draws the bow for as long as the button is held, and lets the arrow go after at least a tap. */
+function draw(
+	game: Game,
+	action: HeroAction & { kind: "charge" },
+	controls: Controls,
+	seconds: number,
+): void {
+	let { hero } = game;
+	let shot = BOW[action.hand === "off" ? "heavy" : "chain"][stepOfDraw(hero, action.hand)]!;
+	hero.breath = Math.max(hero.breath, STAMINA.delay);
+	aimBow(game, controls);
+	let { least, full } = shot.time;
+	if (action.time >= full && action.time - seconds < full) game.emit("charged", hero);
+	if (isHeld(controls, action.hand) || action.time < least) return;
+	loose(game, action.hand, shot, drawn(shot, action.time));
+	let step = stepOfDraw(hero, action.hand);
+	hero.action = { ...action, kind: "swing", time: 0, step, struck: new Set() };
+	hero.chain = advance({ ...hero.chain, time: 1 }, action.hand, "bow");
+	game.emit("loosed", hero);
+}
+
+/** The arrow of the chain being drawn; the chain waits for as long as the string is held. */
+function stepOfDraw(hero: Hero, hand: Hand): number {
+	return stepFor({ ...hero.chain, time: 1 }, hand, "bow");
+}
+
+/** Waits for the button to be released, and lets the charged attack go if it was held long enough. */
 function hold(
 	game: Game,
 	action: HeroAction & { kind: "charge" },
@@ -182,13 +287,27 @@ function hold(
 	seconds: number,
 ): void {
 	let { hero } = game;
-	let ready = action.time >= SPIN.hold;
-	if (ready && action.time - seconds < SPIN.hold) game.emit("charged", hero);
-	if (controls.attack) return;
+	let { hand, weapon } = action;
+	if (weapon === "bow") return draw(game, action, controls, seconds);
+	let { charged } = MOVES[weapon];
+	let ready = action.time >= charged.hold;
+	if (ready && action.time - seconds < charged.hold) game.emit("charged", hero);
+	if (isHeld(controls, hand)) return;
 	hero.action = { kind: "free" };
-	if (!ready || !spend(game, STAMINA_COST.spin)) return;
-	hero.action = { kind: "spin", time: 0, struck: new Set() };
+	if (!ready || !spend(game, charged.cost)) return;
+	hero.action = { kind: "spin", time: 0, struck: new Set(), hand, weapon };
+	aimThrust(game, charged);
 	game.emit("spin", hero);
+}
+
+/** Plays a charged attack out. */
+function release(game: Game, action: HeroAction & { kind: "spin" }, seconds: number): void {
+	if (action.weapon === "bow") return;
+	let { charged } = MOVES[action.weapon];
+	let share = action.time / charged.time;
+	if (charged.lunge !== 0) lunge(game, charged, share, seconds);
+	if (share >= charged.edge.from && share <= charged.edge.to) cut(game, action, charged);
+	if (share >= 1) game.hero.action = { kind: "free" };
 }
 
 /** Drinks to the end, which is when the potion treats a wound. */
@@ -201,17 +320,26 @@ function drink(game: Game, action: HeroAction & { kind: "drink" }): void {
 	game.emit("drank", hero);
 }
 
+/** Whether the item chosen on the belt would do anything now. */
+function canUseBelt({ hero, place, progress }: Game): boolean {
+	let { potions, selected, stones } = progress.belt;
+	if (selected === "stone") return stones > 0 && place === "floor";
+	return potions > 0 && hero.wounds > 0 && hero.wounds < WOUNDS;
+}
+
 /** Uses the item chosen on the belt: a potion for a wound, or the stone to leave the dungeon. */
 function useBelt(game: Game): void {
-	let { hero, place, progress } = game;
-	let { potions, selected, stones } = progress.belt;
-	if (selected === "stone") {
-		if (stones === 0 || place !== "floor") return;
+	let { hero, progress } = game;
+	if (!canUseBelt(game)) return;
+	if (progress.belt.selected === "stone") {
 		hero.action = { kind: "recall", time: 0 };
 		game.emit("recalling", hero);
-	} else if (potions > 0 && hero.wounds > 0 && hero.wounds < WOUNDS) {
-		hero.action = { kind: "drink", time: 0 };
-	}
+	} else hero.action = { kind: "drink", time: 0 };
+}
+
+/** Seconds a dodge lasts: a roll in light armor, or a short step in heavy armor. */
+export function dodgeTime({ progress }: Game): number {
+	return DODGE.time * (isBurdened(progress.gear) ? SHORT_STEP : 1);
 }
 
 /** Plays out whatever the character is in the middle of. */
@@ -228,14 +356,13 @@ function continueAction(game: Game, controls: Controls, seconds: number): void {
 			hold(game, action, controls, seconds);
 			break;
 		case "spin":
-			cut(game, action.struck, { power: SPIN.power, reach: SPIN.reach, arc: Math.PI });
-			if (action.time >= SPIN.time) hero.action = { kind: "free" };
+			release(game, action, seconds);
 			break;
 		case "dodge": {
 			let distance = DODGE.speed * game.effects.speed * game.effects.roll * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
-			if (action.time >= DODGE.time) hero.action = { kind: "free" };
+			if (action.time >= dodgeTime(game)) hero.action = { kind: "free" };
 			break;
 		}
 		case "drink":
@@ -254,7 +381,7 @@ function continueAction(game: Game, controls: Controls, seconds: number): void {
 }
 
 /** Starts whatever was just pressed, or pressed a moment ago while busy. */
-function startAction(game: Game, controls: Controls, presses: Presses): void {
+function startAction(game: Game, controls: Controls): void {
 	let { hero } = game;
 	let isRecalling = hero.action.kind === "recall";
 	let busyArms = hero.action.kind === "charge" || hero.action.kind === "drink" || isRecalling;
@@ -265,10 +392,11 @@ function startAction(game: Game, controls: Controls, presses: Presses): void {
 		return;
 	}
 	if (!isFree(hero)) return;
-	if (hero.buffer?.press === "attack") {
-		hero.buffer = null;
-		startSwing(game, controls);
-	} else if (presses.item) useBelt(game);
+	let press = hero.buffer?.press;
+	if (press === undefined) return;
+	hero.buffer = null;
+	if (press === "item") useBelt(game);
+	else startSwing(game, controls, press === "off" ? "off" : "main");
 }
 
 /** Counts down everything that fades with time, and recovers stamina once the character breathes. */
@@ -281,7 +409,7 @@ function recover(game: Game, seconds: number): void {
 		hero.combo.time -= seconds;
 		if (hero.combo.time <= 0) hero.combo = { hits: 0, time: 0 };
 	}
-	if (hero.buffer !== null) {
+	if (hero.buffer !== null && (hero.buffer.press !== "item" || isFree(hero))) {
 		hero.buffer.time -= seconds;
 		if (hero.buffer.time <= 0) hero.buffer = null;
 	}
@@ -291,15 +419,29 @@ function recover(game: Game, seconds: number): void {
 	hero.stamina = Math.min(game.effects.stamina, hero.stamina + gained);
 }
 
+/**
+ * Keeps what was just pressed until the character is free. A dodge takes the place of anything, and an
+ * item that would do something keeps its place while the attack is pressed over and over.
+ */
+function remember(game: Game, presses: Presses): void {
+	let { hero } = game;
+	let drinks = hero.buffer?.press === "item";
+	let strikes: "attack" | "off" = presses.attack ? "attack" : "off";
+	let hasOff = presses.off && heldIn(game.progress.gear, "off") !== null;
+	if ((presses.attack || hasOff) && !drinks) hero.buffer = { press: strikes, time: BUFFER };
+	if (presses.item && canUseBelt(game)) hero.buffer = { press: "item", time: ITEM_BUFFER };
+	if (presses.dodge) hero.buffer = { press: "dodge", time: BUFFER };
+}
+
 /** Advances the character by one step. */
 export function stepHero(game: Game, controls: Controls, presses: Presses, seconds: number): void {
 	let { hero } = game;
 	recover(game, seconds);
-	if (presses.attack) hero.buffer = { press: "attack", time: BUFFER };
-	if (presses.dodge) hero.buffer = { press: "dodge", time: BUFFER };
+	remember(game, presses);
 	continueAction(game, controls, seconds);
-	startAction(game, controls, presses);
-	let guards = controls.block && isFree(hero) && hero.shield > 0;
+	if (isFree(hero)) hero.aim = null;
+	startAction(game, controls);
+	let guards = controls.block && isFree(hero) && canGuard(game);
 	if (guards) hero.guard = hero.guard === null ? 0 : hero.guard + seconds;
 	else hero.guard = null;
 	walk(game, controls, seconds);

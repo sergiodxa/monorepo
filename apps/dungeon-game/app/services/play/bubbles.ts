@@ -8,15 +8,21 @@
 
 import type { Foe, Vector } from "~/app/services/game/types";
 
+import { HEADS as CREATURE_HEADS } from "~/resources/art/creatures/heads";
+
 /** The size of a bubble and of its tail, whose first row lies over the edge of the bubble, in units. */
 export const BUBBLE = { width: 11, height: 11, tail: 2 } as const;
 
-/** How high the head of each species is over its feet, in units, and how much more a strong one's is. */
-const HEADS: Readonly<Record<Foe["species"], number>> = {
+/** The height of a head over its feet, in units, for a species that has none of its own yet. */
+const HEAD = 25;
+
+/** How high the head of each species is over its feet, in units. */
+const HEADS: Readonly<Partial<Record<Foe["species"], number>>> = {
 	skeleton: 25,
 	archer: 25,
 	guard: 25,
 	bat: 22,
+	...CREATURE_HEADS,
 };
 
 /** How much larger a strong foe is drawn. */
@@ -69,7 +75,7 @@ export function placeBubbles(
 	let awake = foes.filter(({ noticed }) => noticed > 0);
 	for (let foe of awake.sort((a, b) => b.y - a.y)) {
 		let warning = foe.action.kind === "windup" ? 10 : 0;
-		let head = HEADS[foe.species] * (foe.strong ? STRONG : 1) + warning;
+		let head = (HEADS[foe.species] ?? HEAD) * (foe.strong ? STRONG : 1) + warning;
 		let middle = origin.x + foe.x;
 		let from = {
 			x: Math.round(middle - BUBBLE.width / 2),

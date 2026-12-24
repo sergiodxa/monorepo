@@ -6,7 +6,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { EconomyProgress, HomeStage } from "./economy/state";
+import type { FoeMind } from "./foes/mind";
+import type { MagicProgress } from "./magic/progress";
 import type { Attributes } from "./progress";
+import type { HitEffects } from "./weapons/effects";
+import type { FragmentId, RoomWorld, WorldProgress } from "./world/types";
 
 /** A point or a direction. */
 export interface Vector {
@@ -29,7 +34,14 @@ export interface Controls {
 	item: boolean;
 	/** Chooses the belt's other item. */
 	swap?: boolean;
+	/** Where the right stick points, up to one unit long. */
+	aim?: Vector;
+	/** Whether the button of each spell is held, in the order of the slots. */
+	spells?: readonly boolean[];
 }
+
+/** A hand of the character: the main one, on the right, or the off one. */
+export type Hand = "main" | "off";
 
 /** What wears down as it stops hits. */
 export interface Protection {
@@ -44,9 +56,22 @@ export interface Protection {
 /** What the character is doing. `time` counts up from the start of the action. */
 export type HeroAction =
 	| { kind: "free" }
-	| { kind: "swing"; time: number; step: number; struck: Set<number> }
-	| { kind: "charge"; time: number }
-	| { kind: "spin"; time: number; struck: Set<number> }
+	| {
+			kind: "swing";
+			time: number;
+			step: number;
+			struck: Set<number>;
+			hand: Hand;
+			weapon: WeaponKind | "fists";
+	  }
+	| { kind: "charge"; time: number; hand: Hand; weapon: WeaponKind | "fists" }
+	| {
+			kind: "spin";
+			time: number;
+			struck: Set<number>;
+			hand: Hand;
+			weapon: WeaponKind | "fists";
+	  }
 	| { kind: "dodge"; time: number; direction: Vector; evaded: boolean }
 	| { kind: "drink"; time: number }
 	| { kind: "recall"; time: number }
@@ -71,27 +96,81 @@ export interface Hero extends Vector {
 	readonly potions: number;
 	/** Time left safe from hits after taking one. */
 	safe: number;
-	/** The chain's next hit and the time left to press it. */
-	chain: { step: number; time: number };
+	/** Seconds left on fire, which wears the armor. */
+	burning: number;
+	/** Seconds left of slowness. */
+	slowed: number;
+	/** Seconds left of poison, which takes stamina. */
+	poisoned: number;
+	/** The stamina that poison takes each second; the strongest one still in the body counts. */
+	venom: number;
+	/** Where a drawn bow points; null while none is drawn. */
+	aim: Vector | null;
+	/** The next hit of each hand's chain and the time left to press it. */
+	chain: { step: number; off: number; time: number };
 	/** Hits connected in a row and the time left to land another. */
 	combo: { hits: number; time: number };
 	/** A press waiting for the current action to end. */
-	buffer: { press: "attack" | "dodge"; time: number } | null;
+	buffer: { press: "attack" | "off" | "dodge" | "item"; time: number } | null;
 	/** Pixels walked, which pace the steps of the animation. */
 	walked: number;
 	/** Whether the character is moving in this step. */
 	moving: boolean;
 }
 
-/** The species met so far. */
-export type FoeSpecies = "skeleton" | "archer" | "bat" | "guard";
+/** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
+export const SPECIES = [
+	"skeleton",
+	"archer",
+	"bat",
+	"guard",
+	"wolf",
+	"goblin",
+	"goblin-archer",
+	"spider",
+	"treant",
+	"sprite",
+	"wasp",
+	"hunter",
+	"eel",
+	"drowned",
+	"crab",
+	"siren",
+	"jelly",
+	"golem",
+	"salamander",
+	"imp",
+	"smith-shade",
+	"turret",
+	"ice-wolf",
+	"fallen",
+	"wisp",
+	"frost-archer",
+	"wight",
+	"minotaur",
+	"arachne",
+	"hydra",
+	"talos",
+	"fenrir",
+	"forerunner",
+] as const;
 
-/** What a foe is doing. `time` counts up from the start of the action. */
+/** A species of foe. */
+export type FoeSpecies = (typeof SPECIES)[number];
+
+/** The species of the first floors, whose numbers are in `FOES`. */
+export type FirstSpecies = "skeleton" | "archer" | "bat" | "guard";
+
+/** What a foe is doing. `time` counts up from the start; `move` is the attack, for species with several. */
 export type FoeAction =
 	| { kind: "idle"; time: number }
 	| { kind: "hunt"; time: number }
-	| { kind: "windup"; time: number; aim: Vector }
-	| { kind: "charge"; time: number; aim: Vector; struck: boolean }
+	| { kind: "windup"; time: number; aim: Vector; move?: string }
+	| { kind: "charge"; time: number; aim: Vector; struck: boolean; move?: string }
+	/** An attack or a call done standing. */
+	| { kind: "act"; time: number; length: number; move: string; aim: Vector }
+	/** Beaten, and staying in the room. */
+	| { kind: "yield"; time: number }
 	| { kind: "rest"; time: number; length: number }
 	| { kind: "stagger"; time: number; length: number; push: Vector };
 
@@ -119,12 +198,21 @@ export interface Foe extends Vector {
 	life: number;
 	/** Seconds left on fire; zero for one that is not burning. */
 	burning: number;
+	/** Seconds left of slowness. */
+	slowed: number;
+	/** Seconds left of poison. */
+	poisoned: number;
 	/** Seconds left of the sign that it has noticed the character; zero while it shows none. */
 	noticed: number;
 	/** Whether a hit it never saw coming woke it, until it turns to the character and shows its sign. */
 	surprised: boolean;
 	walked: number;
+	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
+	mind?: FoeMind;
 }
+
+/** What a foe's shot looks like. */
+export type ArrowLook = "arrow" | "web" | "venom" | "fire" | "ice" | "bolt" | "stone";
 
 /** An arrow in flight. */
 export interface Arrow extends Vector {
@@ -132,6 +220,20 @@ export interface Arrow extends Vector {
 	power: number;
 	/** Whether a well-timed block sent it back at the foes. */
 	returned: boolean;
+	/** What a foe's shot looks like; a missing one is a plain arrow. */
+	look?: ArrowLook;
+	/** Whether it left a slit in a wall, so it hits foes as well. */
+	trap?: boolean;
+	/** What a foe's shot leaves on the character. */
+	effects?: HitEffects;
+	/** What the character's own arrows have besides; missing on a foe's. */
+	shot?: {
+		hand: Hand;
+		range: number;
+		through: number;
+		struck: Set<number>;
+		effects: HitEffects;
+	};
 }
 
 /** A crystal on the floor, by the index of its size. */
@@ -154,9 +256,15 @@ export interface Fixture extends Vector {
 		| "door"
 		| "dungeon"
 		| "counter"
-		| "altar";
+		| "altar"
+		| "chest"
+		| "loot";
 	/** The god an altar of the church is for. */
 	god?: GodId;
+	/** What lies on the floor, for `loot`; the character picks it up by walking over it. */
+	item?: Item;
+	/** Whether a chest was already opened. */
+	isOpen?: boolean;
 	/** The building a door or a counter belongs to; a door seen from inside leads to the street. */
 	building?: BuildingId;
 }
@@ -168,10 +276,10 @@ export type BuildingId =
 	| "smith"
 	| "shop"
 	| "church"
+	| "bank"
+	| "workshop"
 	| "house-1"
 	| "house-2"
-	| "house-3"
-	| "house-4"
 	| "house-5";
 
 /** The buildings that trade, each with a keeper behind a counter. */
@@ -253,6 +361,8 @@ export interface Person extends Vector {
 export interface Speech {
 	person: PersonId;
 	line: number;
+	/** The part of the dungeon's story they tell this time, in place of the line. */
+	fragment?: FragmentId;
 }
 
 /** The sides a room can open on. */
@@ -260,6 +370,8 @@ export type Side = "up" | "down" | "left" | "right";
 
 /** One screen of the dungeon, the character's own room, or the whole town. */
 export interface Room {
+	/** The home the character owns, in the rooms that show it: the home itself and the town. */
+	home?: HomeStage;
 	id: number;
 	/** Its place on the floor's grid. */
 	at: Vector;
@@ -273,34 +385,214 @@ export interface Room {
 	fixtures: Fixture[];
 	crystals: Crystal[];
 	visited: boolean;
+	/** What its stratum puts in it; missing in the town and on floors made without a world. */
+	world?: RoomWorld;
+}
+
+/** Every effect an item or a spell can have, from the one list both draw from. */
+export const EFFECTS = [
+	"burn",
+	"explode",
+	"poison",
+	"slow",
+	"stun",
+	"push",
+	"pierce",
+	"bounce",
+	"multiply",
+	"chase",
+	"area",
+	"stamina",
+	"mana",
+] as const;
+
+/** One of the shared effects. */
+export type EffectId = (typeof EFFECTS)[number];
+
+/** An effect with how much of it there is, in the unit `EFFECT_AMOUNTS` gives for it. */
+export interface Property {
+	effect: EffectId;
+	amount: number;
+}
+
+/** The ranks of equipment, from the plainest to the rarest. */
+export const RARITIES = ["common", "uncommon", "rare", "epic", "legendary", "mythic"] as const;
+
+/** How rare a piece of equipment is, which sets how many properties it has. */
+export type Rarity = (typeof RARITIES)[number];
+
+/** The kinds of weapon. */
+export const WEAPON_KINDS = [
+	"dagger",
+	"short-sword",
+	"long-sword",
+	"heavy-sword",
+	"hammer",
+	"spear",
+	"bow",
+	"cestus",
+] as const;
+
+/** A kind of weapon. */
+export type WeaponKind = (typeof WEAPON_KINDS)[number];
+
+/** What equipment is made of. */
+export type Material = "wood" | "leather" | "iron" | "steel" | "orichalcum";
+
+/** The places the character wears equipment in, in the order the menus show them. */
+export const SLOTS = ["main", "off", "head", "body", "feet", "accessory"] as const;
+
+/** A place to wear equipment. */
+export type Slot = (typeof SLOTS)[number];
+
+/** The places armor is worn in. */
+export type ArmorSlot = "head" | "body" | "feet";
+
+/** The pieces with a name of their own, each with an effect no other has. */
+export const UNIQUES = [
+	"gram",
+	"fenrir",
+	"svalinn",
+	"tarnhelm",
+	"mjolnir",
+	"gungnir",
+	"aegis",
+	"talaria",
+] as const;
+
+/** A piece with a name of its own. */
+export type UniqueId = (typeof UNIQUES)[number];
+
+/** What every piece of equipment has. */
+interface Made {
+	/** The same for as long as the piece exists, wherever it is kept. */
+	id: string;
+	rarity: Rarity;
+	/** The floor it is made for, which sets its power. */
+	level: number;
+	properties: Property[];
+	/** The name of a legendary or mythic piece. */
+	unique: UniqueId | null;
+}
+
+/** What wears down with use. */
+interface Worn extends Made {
+	material: Material;
+	/** From 1, whole, down to 0, when it breaks; a mythic one stays, weaker. */
+	condition: number;
+}
+
+/** A weapon. */
+export interface WeaponItem extends Worn {
+	type: "weapon";
+	weapon: WeaponKind;
+}
+
+/** A shield, for the off hand. */
+export interface ShieldItem extends Worn {
+	type: "shield";
+}
+
+/** A piece of armor, for the slot it is made for. */
+export interface ArmorItem extends Worn {
+	type: "armor";
+	slot: ArmorSlot;
+}
+
+/** A ring or an amulet, which never wears. */
+export interface AccessoryItem extends Made {
+	type: "accessory";
+	shape: "ring" | "amulet";
+}
+
+/** The parts monsters leave. */
+export const PARTS = ["wing", "bone", "fang", "hide", "ear"] as const;
+
+/** A part of a monster. */
+export type PartKind = (typeof PARTS)[number];
+
+/** Equal monster parts, together in one slot of the bag. */
+export interface PartItem {
+	type: "part";
+	/** One for each kind of part, since equal ones are always one stack. */
+	id: `part-${PartKind}`;
+	part: PartKind;
+	count: number;
+}
+
+/** Equipment that wears down and can be mended. */
+export type Durable = WeaponItem | ShieldItem | ArmorItem;
+
+/** Anything a slot can hold. */
+export type Equipment = Durable | AccessoryItem;
+
+/** Anything the bag and the chest can hold, told apart by `type`. */
+export type Item = Equipment | PartItem;
+
+/** What the character wears; null for an empty slot. */
+export interface Gear {
+	main: WeaponItem | null;
+	/** A shield or a short weapon; always null beside a weapon for two hands. */
+	off: ShieldItem | WeaponItem | null;
+	head: ArmorItem | null;
+	body: ArmorItem | null;
+	feet: ArmorItem | null;
+	accessory: AccessoryItem | null;
+}
+
+/** The magic bags the Guild makes, from the free one to the largest. */
+export const BAG_SIZES = ["basic", "good", "fine", "master"] as const;
+
+/** The size of a magic bag. */
+export type BagSize = (typeof BAG_SIZES)[number];
+
+/** The magic bag; its crystals are counted by the game during a trip. */
+export interface Bag {
+	size: BagSize;
+	items: Item[];
+}
+
+/** The chest at home, which nobody else opens. */
+export interface Chest {
+	items: Item[];
+	coins: number;
+}
+
+/** What the town's shops remember. */
+export interface Market {
+	/** The pieces of today's stock already bought. */
+	bought: string[];
+	/** Items other adventurers took from the character's lost bags, for sale until someone buys them. */
+	found: Equipment[];
 }
 
 /** A bag left where the character fell. */
 export interface DroppedBag extends Vector {
 	floor: number;
 	room: number;
+	/** The value of its crystals, and how many there are. */
 	crystals: number;
+	count: number;
+	coins: number;
+	items: Item[];
 }
 
-/** A kind of gear; the character wears one piece of each. */
+/** The three pieces the smith makes to order. */
 export type GearKind = "sword" | "armor" | "shield";
 
-/** The materials each kind of gear is made of. */
+/** The materials the smith works each of them in. */
 export interface GearMaterials {
 	sword: "iron" | "steel" | "orichalcum";
 	armor: "leather" | "iron" | "steel";
 	shield: "wood" | "iron" | "steel";
 }
 
-/** A piece of gear. */
+/** One of those pieces as it is drawn. */
 export interface GearPiece<K extends GearKind = GearKind> {
 	material: GearMaterials[K];
 	/** From 1, whole, down to 0, when it breaks and is lost. */
 	condition: number;
 }
-
-/** What the character wears; null for a piece that broke and was not replaced. */
-export type Gear = { [K in GearKind]: GearPiece<K> | null };
 
 /** Something the belt holds, used with the item button once chosen. */
 export type BeltItem = "potion" | "stone";
@@ -360,14 +652,29 @@ export interface Progress {
 	pending: Attributes;
 	/** The value of the crystals kept at home. */
 	crystals: number;
+	/** The coins the character carries, which a fall leaves below with the bag. */
 	coins: number;
 	gear: Gear;
 	belt: Belt;
+	bag: Bag;
+	chest: Chest;
+	/** The bags left in the dungeon. */
 	bags: DroppedBag[];
+	market: Market;
+	/** The chests opened today, as `floor/room`. */
+	opened: string[];
+	/** How many pieces have been made so far, which gives each its id and its own luck. */
+	made: number;
 	/** The deepest floor reached. */
 	deepest: number;
 	/** The floors whose passage between both stairs is open. */
 	passages: number[];
+	/** What the dungeon remembers of this playthrough. */
+	world: WorldProgress;
+	/** The money, the home and the news of the town. */
+	economy: EconomyProgress;
+	/** The spells known, by the button that casts each. */
+	magic: MagicProgress;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */
@@ -413,7 +720,35 @@ export interface GameEvent extends Vector {
 		| "chosen"
 		| "job-ready"
 		| "job-failed"
-		| "noticed";
-	/** The piece of gear that is about to break, or that broke. */
+		| "noticed"
+		| "looted"
+		| "full"
+		| "unlocked"
+		| "drawn"
+		| "loosed"
+		| "called"
+		| "emerged"
+		| "hid"
+		| "slam"
+		| "roared"
+		| "crumbled"
+		| "yielded"
+		| "shut"
+		| "unshut"
+		| "boss"
+		| "guarded"
+		| "boss-gone"
+		| "spores"
+		| "sheltered"
+		| "searched"
+		| "blessed"
+		| "unblessed"
+		| "refused"
+		| "ended";
+	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
+	/** The species of a foe that falls, notices the character or yields. */
+	species?: FoeSpecies;
+	/** The item an event is about: one that breaks, is picked up, or finds no room in the bag. */
+	item?: Item;
 }

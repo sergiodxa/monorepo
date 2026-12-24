@@ -7,14 +7,17 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { GearKind, GearPiece, Room } from "~/app/services/game/types";
+import type { GearKind, GearPiece, Vector } from "~/app/services/game/types";
 import type { Grid, Palette, Picture } from "~/resources/art/sprite";
 
 import { WOUNDS } from "~/app/services/game/balance";
-import { isWorn } from "~/app/services/game/gear";
+import { gearShown, isWorn } from "~/app/services/game/gear";
 import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 
 import type { Effects } from "./effects";
+import type { HudLayout } from "./hud-layout";
+
+import { BELT, CELL, knownRooms, mapArea, mapWindow } from "./hud-layout";
 
 /** Digits and the sign before a combo, three units wide. */
 const GLYPHS: Readonly<Record<string, Grid>> = {
@@ -318,7 +321,7 @@ const POTION_PAINT: Palette = {
 };
 
 /** Draws straight to the game's canvas, which suits a few dozen pixels that change often. */
-function paint(
+export function paint(
 	context: CanvasRenderingContext2D,
 	grid: Grid,
 	palette: Palette,
@@ -362,7 +365,7 @@ export function drawNumber(
 }
 
 /** A bar with a dark frame, filled by a share of its width. */
-function drawBar(
+export function drawBar(
 	context: CanvasRenderingContext2D,
 	at: { x: number; y: number; width: number },
 	share: number,
@@ -390,9 +393,6 @@ function wearPaint(condition: number): readonly [string, string] {
 	return condition > 0.25 ? ["#ffe090", "#d8a040"] : ["#ff9080", "#c84838"];
 }
 
-/** The size of a room on the map with the gap after it, in pixels. */
-const CELL = { width: 8, height: 6, gap: 1 } as const;
-
 /** The colors of the map. A room only seen through a door is dimmer than one already walked. */
 const MAP = {
 	edge: "#1a1624",
@@ -403,25 +403,21 @@ const MAP = {
 	stairsHere: "#a04a28",
 } as const;
 
-/** The rooms of a floor the player knows about: the visited ones and those behind their doors. */
-export function knownRooms(rooms: ReadonlyArray<Room>): Room[] {
-	return rooms.filter(
-		(room) => room.visited || Object.values(room.doors).some((id) => rooms[id]?.visited),
-	);
-}
-
-/** Draws the map of the floor with its upper right corner at a point. */
-function drawMap(context: CanvasRenderingContext2D, game: Game, right: number, top: number): void {
-	let columns = game.rooms.map((room) => room.at.x);
-	let first = { x: Math.min(...columns), y: Math.min(...game.rooms.map((room) => room.at.y)) };
-	let left = right - (Math.max(...columns) - first.x + 1) * CELL.width;
-	let boxes = knownRooms(game.rooms).map((room) => ({
-		room,
-		x: left + (room.at.x - first.x) * CELL.width,
-		y: top + (room.at.y - first.y) * CELL.height,
-		width: CELL.width - CELL.gap,
-		height: CELL.height - CELL.gap,
-	}));
+/** Draws the map of the floor in its place, as much of it as fits there. */
+function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayout): void {
+	let area = mapArea(game, layout);
+	if (area === null) return;
+	let { at, columns, rows } = mapWindow(game, layout);
+	let boxes = knownRooms(game.rooms)
+		.map((room) => ({ room, column: room.at.x - at.x, row: room.at.y - at.y }))
+		.filter(({ column, row }) => column >= 0 && row >= 0 && column < columns && row < rows)
+		.map(({ column, room, row }) => ({
+			room,
+			x: area.left + column * CELL.width,
+			y: area.top + row * CELL.height,
+			width: CELL.width - CELL.gap,
+			height: CELL.height - CELL.gap,
+		}));
 	context.fillStyle = MAP.edge;
 	for (let { height, width, x, y } of boxes) {
 		context.fillRect(x - 1, y - 1, width + 2, height + 2);
@@ -476,14 +472,8 @@ const PIECES: ReadonlyArray<readonly [kind: GearKind, icon: Grid]> = [
 	["shield", SHIELD],
 ];
 
-/** Where the gear starts, how far each piece is from the next one, and how long its bar is. */
-const GEAR = { left: 33, step: 26, bar: 15 } as const;
-
-/** Where the belt starts, and the size and the gap of its two places. */
-const BELT_PLACE = { left: 114, step: 20, width: 18, height: 13 } as const;
-
-/** How wide the panel on the left is, in units. */
-const PANEL_WIDTH = BELT_PLACE.left + BELT_PLACE.step * 2;
+/** How far each piece of gear is from the next one, and how long its bar is. */
+const GEAR = { step: 26, bar: 15 } as const;
 
 /** Whether something that blinks shows itself at a moment: longer on than off. */
 function isBlinkOn(time: number): boolean {
@@ -491,78 +481,98 @@ function isBlinkOn(time: number): boolean {
 }
 
 /** Draws the gear worn. A piece about to break blinks, and the place of a lost one stays empty. */
-function drawGear(context: CanvasRenderingContext2D, { progress }: Game, time: number): void {
+function drawGear(
+	context: CanvasRenderingContext2D,
+	{ progress }: Game,
+	at: Vector,
+	time: number,
+): void {
+	let shown = gearShown(progress.gear);
 	for (let [index, [kind, icon]] of PIECES.entries()) {
-		let piece = progress.gear[kind];
-		let x = GEAR.left + index * GEAR.step;
+		let piece = shown[kind];
+		let x = at.x + index * GEAR.step;
 		let isShown = piece !== null && (!isWorn(piece.condition) || isBlinkOn(time));
-		paint(context, icon, isShown ? MATERIALS[piece!.material] : EMPTY, x, 2);
+		paint(context, icon, isShown ? MATERIALS[piece!.material] : EMPTY, x, at.y);
 		let condition = piece?.condition ?? 0;
-		drawBar(context, { x: x + 8, y: 3, width: GEAR.bar }, condition, wearPaint(condition));
+		drawBar(context, { x: x + 8, y: at.y + 1, width: GEAR.bar }, condition, wearPaint(condition));
 	}
 }
 
 /** Draws what the belt holds, with a golden frame around what the item button uses. */
-function drawBelt(context: CanvasRenderingContext2D, { progress: { belt } }: Game): void {
+function drawBelt(
+	context: CanvasRenderingContext2D,
+	{ progress: { belt } }: Game,
+	left: number,
+): void {
 	let places = [
 		["potion", belt.potions, FLASK, POTION_PAINT],
 		["stone", belt.stones, STONE, STONE_PAINT],
 	] as const;
 	for (let [index, [item, count, icon, palette]] of places.entries()) {
-		let x = BELT_PLACE.left + index * BELT_PLACE.step;
+		let x = left + index * BELT.step;
 		let isSelected = belt.selected === item;
 		context.fillStyle = isSelected ? "#ffe48a" : "#1a1624";
-		context.fillRect(x, 1, BELT_PLACE.width, BELT_PLACE.height);
+		context.fillRect(x, 1, BELT.width, BELT.height);
 		context.fillStyle = isSelected ? "#3c3560" : "#2a2540";
-		context.fillRect(x + 1, 2, BELT_PLACE.width - 2, BELT_PLACE.height - 2);
+		context.fillRect(x + 1, 2, BELT.width - 2, BELT.height - 2);
 		paint(context, icon, count > 0 ? palette : EMPTY, x + 2, 4.5);
 		drawNumber(context, String(count), x + 12, 5, count > 0 ? "#ffffff" : "#8c84a8");
 	}
 }
 
-/** Draws the whole panel, its right half against the edge of a window that many pixels wide. */
+/** Draws the whole status in its places. */
 export function drawHud(
 	context: CanvasRenderingContext2D,
 	game: Game,
 	effects: Effects,
-	{ crystal, time, width: edge }: { crystal: Picture; time: number; width: number },
+	{ crystal, layout, time }: { crystal: Picture; layout: HudLayout; time: number },
 ): void {
 	let { hero, progress } = game;
 	let isBelow = game.place === "floor";
 	let count = String(isBelow ? game.carried : progress.crystals);
 	let coins = String(progress.coins);
+	let map = layout.isBeside ? mapArea(game, layout) : null;
+	let edge = map === null ? layout.width : map.left;
 	let left = edge - 5 - count.length * 4;
 	let { height, width: wide } = sizeOf(crystal);
-	let purse = left - wide - 6 - coins.length * 4;
+	let isStacked = layout.isStacked;
+	let purse = (isStacked ? edge - 5 : left - wide - 6) - coins.length * 4;
 	if (game.place === "town") {
-		let start = purse - 12;
-		drawBacking(context, 1, 0, PANEL_WIDTH, 17);
-		drawBacking(context, start, 0, edge - start - 1, 17);
+		let start = Math.min(purse, isStacked ? left : purse) - 12;
+		drawBacking(context, 1, 0, layout.panel, layout.height);
+		drawBacking(context, start, 0, edge - start - 1, layout.height);
 	}
 	for (let heart = 0; heart < WOUNDS; heart++) {
-		paint(context, HEART, heart < WOUNDS - hero.wounds ? FULL : EMPTY, 4 + heart * 8, 2);
+		paint(
+			context,
+			HEART,
+			heart < WOUNDS - hero.wounds ? FULL : EMPTY,
+			4 + heart * 8,
+			layout.hearts,
+		);
 	}
 	let green = ["#b0f080", "#58b048"] as const;
 	let red = ["#ff9080", "#c84838"] as const;
 	drawBar(
 		context,
-		{ x: 4, y: 10, width: Math.round(game.effects.stamina * 0.56) },
+		{ x: 4, y: layout.energy, width: Math.round(game.effects.stamina * 0.56) },
 		hero.stamina / game.effects.stamina,
 		effects.tired > 0 ? red : green,
 	);
-	drawGear(context, game, time);
-	drawBelt(context, game);
+	drawGear(context, game, layout.gear, time);
+	drawBelt(context, game, layout.belt);
 
 	place(context, crystal, left - wide - 2, 8 - height / 2);
 	drawNumber(context, count, left, 5);
 	if (!isBelow) {
-		paint(context, COIN, COIN_PAINT, purse - 8, 4.5);
-		drawNumber(context, coins, purse, 5);
+		let top = isStacked ? 15 : 5;
+		paint(context, COIN, COIN_PAINT, purse - 8, top - 0.5);
+		drawNumber(context, coins, purse, top);
 		return;
 	}
 	let floor = String(game.floor);
 	let number = edge - 5 - floor.length * 4;
 	paint(context, STAIRS, STAIRS_PAINT, number - 11, 14.5);
 	drawNumber(context, floor, number, 15);
-	drawMap(context, game, edge - 4, 24);
+	drawMap(context, game, layout);
 }

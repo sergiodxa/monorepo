@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { directionOf, MenuPad, nextStop } from "./focus";
+import { directionOf, MenuPad, neighborOf, nextStop } from "./focus";
 import { PAD } from "./input";
 
 /** A gamepad with its left stick at a point and some buttons down. */
@@ -89,4 +89,32 @@ test("the focus starts at the first stop and stays inside the ends", () => {
 	expect(nextStop(0, 1, 3)).toBe(1);
 	expect(nextStop(2, 1, 3)).toBe(2);
 	expect(nextStop(0, -1, 3)).toBe(0);
+});
+
+describe("neighborOf", () => {
+	/** A slot of ten by ten in a place of a grid. */
+	let at = (column: number, row: number) => ({
+		left: column * 11,
+		right: column * 11 + 10,
+		top: row * 11,
+		bottom: row * 11 + 10,
+	});
+	/** Two rows of three slots, and a wide button under them. */
+	let boxes = [at(0, 0), at(1, 0), at(2, 0), at(0, 1), at(1, 1), at(2, 1)];
+	let button = { left: 0, right: 32, top: 30, bottom: 40 };
+
+	test.each([
+		["right", 0, 1],
+		["down", 1, 4],
+		["up", 5, 2],
+		["left", 4, 3],
+	] as const)("%s of slot %d is slot %d", (direction, from, to) => {
+		expect(neighborOf(boxes, boxes[from]!, PAD[direction])).toBe(to);
+	});
+
+	test("stops at the ends, and reaches what is under the slots", () => {
+		expect(neighborOf(boxes, boxes[2]!, PAD.right)).toBe(-1);
+		expect(neighborOf([...boxes, button], boxes[5]!, PAD.down)).toBe(6);
+		expect(neighborOf(boxes, button, PAD.up)).toBe(3);
+	});
 });

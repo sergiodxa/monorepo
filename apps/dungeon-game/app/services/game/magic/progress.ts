@@ -1,0 +1,160 @@
+/**
+ * What a playthrough keeps of its magic: the spells in the three slots and how trained each one is, with
+ * the ways to learn one from a grimoire, forget it, and improve it by using it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import * as s from "remix/data-schema";
+import * as checks from "remix/data-schema/checks";
+
+import type { GrowthEffects } from "../growth/effects";
+import type { GodId } from "../types";
+
+import { powerFrom, tapered } from "../progress";
+
+import type { SpellId } from "./spells";
+
+import { MAGIC_POINTS, MANA, PRACTICE, SLOTS } from "./balance";
+import { SPELLBOOK, SPELLS } from "./spells";
+
+/** A spell the character knows. */
+export interface KnownSpell {
+	spell: SpellId;
+	/** From 1, as a grimoire teaches it. */
+	level: number;
+	/** The casts that reached a foe since the last level. */
+	uses: number;
+}
+
+/** What is saved of the character's magic. */
+export interface MagicProgress {
+	/** The spells by the button that casts them; null for a free one. Always as long as {@link SLOTS}. */
+	slots: (KnownSpell | null)[];
+	/** Whether the god already gave its first spell, so one forgotten stays forgotten. */
+	gifted: boolean;
+}
+
+/** A slot as the save keeps it. */
+const SLOT = s.nullable(
+	s.object({
+		spell: s.enum_(SPELLS),
+		level: s.number().pipe(checks.min(1)),
+		uses: s.number().pipe(checks.min(0)),
+	}),
+);
+
+/** Validates the saved magic. A save from before magic takes {@link noMagic} as its default. */
+export const MAGIC_SCHEMA = s.object({
+	slots: s.array(SLOT).refine((slots) => slots.length === SLOTS, "One place for each button"),
+	gifted: s.boolean(),
+});
+
+/** The first spell each god gives; the rest leave their followers to find a grimoire. */
+export const FIRST_SPELLS: Readonly<Partial<Record<GodId, SpellId>>> = { kagutsuchi: "fireball" };
+
+/** A character who knows no spell, as every playthrough from before magic starts. */
+export function noMagic(): MagicProgress {
+	return { slots: Array.from({ length: SLOTS }, () => null), gifted: false };
+}
+
+/** The spell known by its name, or null. */
+export function knownSpell(magic: MagicProgress, spell: SpellId): KnownSpell | null {
+	return magic.slots.find((slot) => slot?.spell === spell) ?? null;
+}
+
+/**
+ * Learns a spell at level 1 in the first free slot.
+ * @returns `known` for one already in a slot, and `full` when one has to be forgotten first; both keep
+ * the grimoire unread.
+ */
+export function learnSpell(magic: MagicProgress, spell: SpellId): "learned" | "known" | "full" {
+	if (knownSpell(magic, spell) !== null) return "known";
+	let free = magic.slots.indexOf(null);
+	if (free === -1) return "full";
+	magic.slots[free] = { spell, level: 1, uses: 0 };
+	return "learned";
+}
+
+/** Forgets the spell of a slot with all its progress, and answers which one it was. */
+export function forgetSpell(magic: MagicProgress, slot: number): SpellId | null {
+	let known = magic.slots[slot] ?? null;
+	if (known !== null) magic.slots[slot] = null;
+	return known?.spell ?? null;
+}
+
+/** Changes which buttons cast two spells. */
+export function swapSpells(magic: MagicProgress, one: number, other: number): void {
+	let { slots } = magic;
+	[slots[one], slots[other]] = [slots[other] ?? null, slots[one] ?? null];
+}
+
+/**
+ * Gives the first spell of the character's god, once in a playthrough. It is safe to call every time a
+ * playthrough opens, which is how one saved before magic receives it.
+ * @returns the spell given now, or null.
+ */
+export function giveFirstSpell(magic: MagicProgress, god: GodId | null): SpellId | null {
+	let spell = god === null ? undefined : FIRST_SPELLS[god];
+	if (magic.gifted || spell === undefined) return null;
+	let answer = learnSpell(magic, spell);
+	if (answer === "full") return null;
+	magic.gifted = true;
+	return answer === "learned" ? spell : null;
+}
+
+/** The casts that reach a foe a spell needs to leave a level. */
+export function usesFor(spell: SpellId, level: number): number {
+	let { base, perLevel } = PRACTICE[SPELLBOOK[spell].rank];
+	return Math.ceil(base + perLevel * level);
+}
+
+/** Counts one cast that reached a foe, and answers whether the spell went up a level. */
+export function practice(known: KnownSpell): boolean {
+	known.uses++;
+	if (known.uses < usesFor(known.spell, known.level)) return false;
+	known.level++;
+	known.uses = 0;
+	return true;
+}
+
+/** What the character's magic is capable of, with their skills. */
+export interface MagicStats {
+	/** Points in a full bar of mana. */
+	mana: number;
+	/** Mana that returns each second. */
+	recovery: number;
+	/** Multiplies the power of every spell. */
+	power: number;
+	/** Multiplies how long a chant takes. */
+	chant: number;
+	/** The chance that a spell is cast twice, from 0 to 1. */
+	echo: number;
+}
+
+/** The skills that change magic, as the character's growth gives them. */
+export type MagicSkills = Pick<
+	GrowthEffects,
+	"mana" | "manaRecovery" | "spellPower" | "chant" | "echo"
+>;
+
+/** A character without skills. */
+const UNSKILLED: MagicSkills = { mana: 1, manaRecovery: 1, spellPower: 1, chant: 1, echo: 0 };
+
+/**
+ * Turns the points of magic, those of every level added up, into what they give; at zero the power is the
+ * spell's own.
+ */
+export function magicStatsOf(points: number, skills: MagicSkills = UNSKILLED): MagicStats {
+	let { mana, recovery } = MAGIC_POINTS;
+	let full = tapered(points, (all) => MANA.full + all * mana.each, mana.most);
+	let pace = tapered(points, (all) => 1 + all * recovery.each, recovery.most);
+	return {
+		mana: full * skills.mana,
+		recovery: MANA.perSecond * pace * skills.manaRecovery,
+		power: powerFrom(points) * skills.spellPower,
+		chant: skills.chant,
+		echo: skills.echo,
+	};
+}

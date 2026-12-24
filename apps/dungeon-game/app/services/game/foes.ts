@@ -1,75 +1,74 @@
 /**
- * How foes fight. Skeletons signal and charge in a straight line, archers keep their distance, bats
- * swoop in groups and guards wait behind a shield. All spend stamina, and one that runs out stands
- * still long enough to be hit.
+ * How foes fight, step by step: one notices the character, hunts them in the way of its species, signals
+ * its attack, carries it out and rests. All spend stamina, and one that runs out stands still long
+ * enough to be hit. A boss also changes how it fights with each wound.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
  */
 
 import type { Game } from "./engine";
-import type { Foe, FoeAction, Vector } from "./types";
+import type { Foe, FoeAction } from "./types";
 
-import { ARROW, FOE_STAMINA, FOES, SHIELD_BEARER } from "./balance";
+import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
-import { isClear, isSolid, SCREEN } from "./floor";
-import { move, wayTo } from "./movement";
+import { isClear, isInSight, isWall, SCREEN } from "./floor";
+import { isBoss } from "./foes/bosses";
+import { backAway, hunt } from "./foes/manners";
+import { stepMarks } from "./foes/marks";
+import { mindOf } from "./foes/mind";
+import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
+import { hasShield, isTired, movesOf, openingOf, statsOf } from "./foes/state";
+import { move } from "./movement";
+import { flyShot } from "./weapons/bow";
+import { paceOf } from "./weapons/effects";
+import { noiseOf } from "./weapons/noise";
 
-/** How close two foes can stand, and how close an attack has to pass to hit the character. */
-const SPACE = { foes: 17, touch: 12, arrow: 9 } as const;
+export {
+	biteOf,
+	isAwake,
+	isBeaten,
+	isDodging,
+	isGuarding,
+	isHiding,
+	isTired,
+	phaseOf,
+	signalOf,
+	statsOf,
+	toughnessOf,
+} from "./foes/state";
 
-/** How far away a foe hears the character walk, and hears them run or swing. */
-const HEARING = { quiet: 26, loud: 80 } as const;
+/** How close two foes can stand, and how close an arrow has to pass to hit the character. */
+const SPACE = { foes: 17, arrow: 9 } as const;
 
-/** How many foes may prepare a charge at once, so a group stays readable. */
-const CHARGERS = 2;
+/** How close the character has to pass to one that waits hidden. */
+const AMBUSH = 52;
 
-/** Whether a foe already knows the character is there. */
-export function isAwake(foe: Foe): boolean {
-	return foe.action.kind !== "idle";
-}
+/** What opens a boss: what its armor stops then, and how long it stands other stuns after one. */
+const OPENING = { protection: 0.3, steady: 5, from: 1, rest: 1.4 } as const;
 
-/** The power of a foe's attack. */
-function powerOf(foe: Foe): number {
-	return FOES[foe.species].power * foe.might;
-}
-
-/** Whether a foe still has a shield, which slows its turns. */
-function hasShield(foe: Foe): boolean {
-	return foe.shield !== null && foe.shield > 0;
-}
-
-/** Whether a foe's shield covers its front: always, attacking and resting too, but off balance. */
-export function isGuarding(foe: Foe): boolean {
-	return hasShield(foe) && foe.action.kind !== "stagger";
-}
+/** How a boss's armor lasts: the share of each loss it takes, and what it mends every second. */
+const PLATES = { loss: 0.45, mends: 0.05 } as const;
 
 /**
- * Whether an idle foe notices the character: hears them close by, and further when they run or
- * swing, or sees them anywhere but behind it with nothing between.
+ * Whether an idle foe notices the character: hears them close by, and further when they make more
+ * noise, or sees them anywhere but behind it with nothing between.
  */
 function notices(game: Game, foe: Foe): boolean {
 	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	let loud = (hero.moving && game.running) || hero.action.kind === "swing";
-	if (distance < (loud ? HEARING.loud : HEARING.quiet)) return true;
-	if (distance > FOES[foe.species].sight) return false;
+	if (distance < noiseOf(game)) return true;
+	if (distance > statsOf(foe.species).sight) return false;
 	let toHero = directionTo(foe, hero);
 	let front = FACINGS[foe.facing];
-	return toHero.x * front.x + toHero.y * front.y > -0.3 && isClear(room, foe, hero);
+	return toHero.x * front.x + toHero.y * front.y > -0.3 && isInSight(room, foe, hero);
 }
 
-/** Moves a foe and counts its steps for the animation. */
-function walk(game: Game, foe: Foe, direction: Vector, speed: number, seconds: number): boolean {
-	let by = { x: direction.x * speed * seconds, y: direction.y * speed * seconds };
-	foe.walked += Math.hypot(by.x, by.y);
-	return move(game.room, foe, by, { foe: true });
-}
-
-/** Keeps foes from standing on top of each other. */
+/** Keeps foes from standing on top of each other; one fixed to the floor stays where it is. */
 function separate(game: Game, foe: Foe): void {
+	if (statsOf(foe.species).speed === 0 || mindOf(foe).hidden) return;
 	for (let other of game.room.foes) {
-		if (other === foe) continue;
+		if (other === foe || mindOf(other).hidden) continue;
 		let distance = Math.hypot(foe.x - other.x, foe.y - other.y);
 		if (distance >= SPACE.foes) continue;
 		let away = directionTo(other, foe);
@@ -78,159 +77,197 @@ function separate(game: Game, foe: Foe): void {
 	}
 }
 
-/** Whether a foe can begin its attack from where it stands. */
-function canAttack(game: Game, foe: Foe, distance: number): boolean {
-	let { cost, range } = FOES[foe.species];
-	if (foe.stamina < cost || distance > range || !isClear(game.room, foe, game.hero)) return false;
-	if (foe.species === "archer") return true;
-	let preparing = game.room.foes.filter(
-		(other) => other.species !== "archer" && other.action.kind === "windup",
-	);
-	return preparing.length < CHARGERS;
-}
-
-/** Turns a foe toward the character; one with a shield takes a moment, which is the way around it. */
-function face(foe: Foe, direction: Vector, seconds: number): void {
-	let facing = facingOf(direction);
+/** Turns a foe toward the character; a slow one takes a moment, which is the way around it. */
+function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number): void {
+	let facing = facingOf(toHero);
 	foe.turning = facing === foe.facing ? 0 : foe.turning + seconds;
-	if (foe.species === "guard") {
-		let slow = hasShield(foe) ? SHIELD_BEARER.turn : SHIELD_BEARER.bareTurn;
-		if (foe.turning < slow) return;
-	}
+	let { turn } = statsOf(foe.species);
+	if (turn !== undefined && foe.turning < (hasShield(foe) ? turn.shielded : turn.bare)) return;
 	foe.facing = facing;
 	foe.turning = 0;
 }
 
-/** The way a bat flies: toward the character, swinging from side to side at its own pace. */
-function flutter(foe: Foe, way: Vector, time: number): Vector {
-	let turn = Math.sin(time * 4 + foe.id * 2.1) * 1.2;
-	let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-	return { x: way.x * cos - way.y * sin, y: way.x * sin + way.y * cos };
-}
-
-/** Walks toward the character, or for an archer to a distance and a clear line it can shoot from. */
-function hunt(game: Game, foe: Foe, action: FoeAction & { kind: "hunt" }, seconds: number): void {
-	let { hero } = game;
+/** Comes out of hiding with its attack already on its way, once the character passes close enough. */
+function lurk(game: Game, foe: Foe): void {
+	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	let toHero = directionTo(foe, hero);
-	face(foe, toHero, seconds);
-	let patience = foe.species === "bat" ? 0.5 + (foe.id % 3) * 0.35 : 0.25;
-	let looks = foe.turning === 0;
-	if (action.time > patience && looks && canAttack(game, foe, distance)) {
-		foe.action = { kind: "windup", time: 0, aim: toHero };
-		return;
-	}
-	let { speed } = FOES[foe.species];
-	if (foe.species !== "archer") {
-		if (distance <= 26 && isClear(game.room, foe, hero)) return;
-		let way = wayTo(game.room, foe, hero);
-		if (foe.species === "bat") way = flutter(foe, way, action.time);
-		walk(game, foe, way, speed, seconds);
-	} else if (!isClear(game.room, foe, hero)) {
-		walk(game, foe, wayTo(game.room, foe, hero), speed, seconds);
-	} else if (distance < ARROW.near) {
-		let away = { x: -toHero.x, y: -toHero.y };
-		if (walk(game, foe, away, speed, seconds)) {
-			walk(game, foe, { x: -toHero.y, y: toHero.x }, speed, seconds);
-		}
-	} else if (distance > ARROW.far) {
-		walk(game, foe, toHero, speed, seconds);
-	}
+	if (distance > AMBUSH || !isClear(room, foe, hero)) return;
+	mindOf(foe).hidden = false;
+	foe.facing = facingOf(directionTo(foe, hero));
+	begin(game, foe, movesOf(game, foe)[0]!);
+	game.emit("emerged", foe);
+	game.alert();
 }
 
-/**
- * Follows the character with the aim for the first part of the signal, then attacks where it aimed. One
- * with a shield follows them only within its front, so walking around it works during the signal too.
- */
-function windUp(game: Game, foe: Foe, action: FoeAction & { kind: "windup" }): void {
-	let { charge: run, cost, rest, windup } = FOES[foe.species];
-	if (action.time < windup * 0.6) {
-		let aim = directionTo(foe, game.hero);
-		if (!hasShield(foe) || facingOf(aim) === foe.facing) {
-			action.aim = aim;
-			foe.facing = facingOf(aim);
-		}
-	}
-	if (action.time < windup) return;
-	foe.stamina -= cost;
-	if (run !== null) {
-		foe.action = { kind: "charge", time: 0, aim: action.aim, struck: false };
-		game.emit("swing", foe);
-		return;
-	}
-	let velocity = { x: action.aim.x * ARROW.speed, y: action.aim.y * ARROW.speed };
-	game.arrows.push({ x: foe.x, y: foe.y - 4, velocity, power: powerOf(foe), returned: false });
-	game.emit("shot", foe);
-	foe.action = { kind: "rest", time: 0, length: rest };
+/** The stamina of the cheapest attack a foe has, below which it is tired. */
+function leastCost(game: Game, foe: Foe): number {
+	return Math.min(...movesOf(game, foe).map(({ cost }) => cost));
 }
 
-/**
- * Runs in a straight line, hits once, and rests longer after running into a wall. A well-timed block
- * throws it off balance, so its own attack comes back past any shield.
- */
-function charge(game: Game, foe: Foe, action: FoeAction & { kind: "charge" }, seconds: number) {
-	let { charge: run, rest } = FOES[foe.species];
-	let met = walk(game, foe, action.aim, run?.speed ?? 0, seconds);
-	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
-	if (!action.struck && distance < SPACE.touch) {
-		action.struck = true;
-		let parried = game.strikeHero({ power: powerOf(foe), direction: action.aim }) === "parried";
-		if (parried) {
-			foe.action = { kind: "stagger", time: 0, length: 0, push: { x: 0, y: 0 } };
-			game.returnHit(foe, action.aim);
-			return;
-		}
-	}
-	if (met || action.time >= (run?.time ?? 0)) {
-		foe.action = { kind: "rest", time: 0, length: met ? rest * 1.8 : rest };
-	}
+/** Rests, longer when its stamina ran out: until enough of it is back for more than one attack. */
+function rest(game: Game, foe: Foe, action: FoeAction & { kind: "rest" }, seconds: number): void {
+	if (statsOf(foe.species).backs === true && !isTired(foe)) backAway(game, foe, seconds);
+	if (foe.stamina < leastCost(game, foe)) action.length = Infinity;
+	let recovered = action.length === Infinity && foe.stamina >= FOE_STAMINA.ready;
+	if (recovered || action.time >= action.length) foe.action = { kind: "hunt", time: 0 };
 }
 
-/** Advances one foe by a step. */
-export function stepFoe(game: Game, foe: Foe, seconds: number): void {
+/** Begins the next phase of a boss: whole again, tireless for a moment, and out of harm. */
+function turnPhase(game: Game, foe: Foe): void {
+	let mind = mindOf(foe);
+	let last = (statsOf(foe.species).phases?.length ?? 1) - 1;
+	let wounds = statsOf(foe.species).life - Math.ceil(foe.life);
+	mind.phase = Math.max(mind.phase, Math.min(last, wounds));
+	mind.turning = true;
+	mind.hidden = false;
+	mind.guarding = false;
+	mind.marks = [];
+	mind.cooldowns.clear();
+	mind.steady = 0;
+	foe.stamina = 100;
+	foe.armor.condition = 1;
+	foe.facing = facingOf(directionTo(foe, game.hero));
+	act(foe, "roar", ROAR.time);
+	game.emit("roared", foe);
+}
+
+/** Whether a boss is open right now: stunned, out of breath, or down after a dive. */
+function isOpen(foe: Foe): boolean {
 	let { action } = foe;
-	action.time += seconds;
-	if (action.kind !== "windup" && action.kind !== "charge") {
-		foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
+	if (action.kind === "stagger") return action.length >= OPENING.from;
+	return action.kind === "rest" && action.length >= OPENING.rest;
+}
+
+/**
+ * What a boss makes of the hits since the last step. A wound starts its next phase, a hit its armor
+ * stopped moves nothing, and one stun is not followed by another right away.
+ */
+function withstand(game: Game, foe: Foe, seconds: number): void {
+	let mind = mindOf(foe);
+	mind.steady = Math.max(0, mind.steady - seconds);
+	if (mind.beaten) {
+		foe.life = 1;
+		foe.burning = 0;
+		foe.action = { kind: "yield", time: mind.doing?.kind === "yield" ? mind.doing.time : 0 };
+		return;
 	}
+	if (Math.ceil(foe.life) < Math.ceil(mind.life)) turnPhase(game, foe);
+	else if (foe.action.kind === "stagger" && foe.action !== mind.doing && mind.doing !== null) {
+		let wasOpen = mind.doing.kind === "stagger";
+		let isStun = foe.action.length >= OPENING.from && mind.steady === 0 && !mind.turning;
+		if (isStun) mind.steady = foe.action.length + OPENING.steady;
+		else if (!wasOpen) foe.action = mind.doing;
+	}
+	let lost = mind.condition - foe.armor.condition;
+	if (lost > 0 && !isOpen(foe)) foe.armor.condition = mind.condition - lost * PLATES.loss;
+	foe.armor.condition = Math.min(1, foe.armor.condition + PLATES.mends * seconds);
+}
+
+/** Sets what a boss's armor stops until the next step: everything while it changes, little while open. */
+function brace(foe: Foe): void {
+	let mind = mindOf(foe);
+	if (mind.turning && foe.action.kind !== "act") mind.turning = false;
+	if (mind.turning) foe.armor.condition = 1;
+	let share = isOpen(foe) ? OPENING.protection : 1;
+	foe.armor.protection = mind.turning ? Number.MAX_VALUE : mind.protection * share;
+}
+
+/** Runs down everything in a foe's mind that fades with time. */
+function fade(foe: Foe, seconds: number): void {
+	let mind = mindOf(foe);
+	mind.roused = Math.max(0, mind.roused - seconds);
+	for (let [move, left] of mind.cooldowns) mind.cooldowns.set(move, Math.max(0, left - seconds));
+	if (foe.action.kind !== "stagger") return;
+	mind.guarding = false;
+	mind.hidden = false;
+	mind.marks = mind.marks.filter((mark) => !mark.tied);
+}
+
+/** Advances what a foe is doing by a step. */
+function stepAction(game: Game, foe: Foe, seconds: number): void {
+	let { action } = foe;
 	switch (action.kind) {
 		case "idle":
-			if (notices(game, foe)) game.alert();
+			if (mindOf(foe).hidden) lurk(game, foe);
+			else if (notices(game, foe)) game.alert();
 			break;
-		case "hunt":
-			hunt(game, foe, action, seconds);
-			break;
-		case "windup":
-			windUp(game, foe, action);
-			break;
-		case "charge":
-			charge(game, foe, action, seconds);
-			break;
-		case "rest": {
-			let tired = foe.stamina < FOES[foe.species].cost;
-			if (tired) action.length = Infinity;
-			let recovered = action.length === Infinity && foe.stamina >= FOE_STAMINA.ready;
-			if (recovered || action.time >= action.length) foe.action = { kind: "hunt", time: 0 };
+		case "hunt": {
+			if (mindOf(foe).hidden) {
+				lurk(game, foe);
+				break;
+			}
+			let { hero } = game;
+			let toHero = directionTo(foe, hero);
+			let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+			face(foe, toHero, seconds);
+			hunt(game, foe, { distance, toHero, time: action.time, seconds }, foe.turning === 0);
 			break;
 		}
+		case "windup":
+			stepWindup(game, foe, action);
+			break;
+		case "charge":
+			stepRun(game, foe, action, seconds);
+			break;
+		case "act":
+			if (action.move !== "roar") stepAct(game, foe, action, seconds);
+			else if (action.time >= action.length) {
+				mindOf(foe).turning = false;
+				let opening = openingOf(game, foe);
+				if (opening === null) foe.action = { kind: "hunt", time: 0 };
+				else begin(game, foe, opening);
+			}
+			break;
+		case "rest":
+			rest(game, foe, action, seconds);
+			break;
 		case "stagger": {
 			let fading = Math.max(0, 1 - action.time / 0.16);
-			move(
-				game.room,
-				foe,
-				{ x: action.push.x * fading * seconds, y: action.push.y * fading * seconds },
-				{ foe: true },
-			);
+			let by = { x: action.push.x * fading * seconds, y: action.push.y * fading * seconds };
+			move(game.room, foe, by, { foe: true });
 			if (action.time >= action.length) foe.action = { kind: "hunt", time: 0 };
 			break;
 		}
 	}
-	separate(game, foe);
 }
 
-/** Whether a foe is resting because its stamina ran out. */
-export function isTired(foe: Foe): boolean {
-	return foe.action.kind === "rest" && foe.action.length === Infinity;
+/** Advances one foe by a step, of which a slowed one lives through a part. */
+export function stepFoe(game: Game, foe: Foe, step: number): void {
+	let seconds = step * paceOf(foe);
+	let isGreat = isBoss(foe.species);
+	if (isGreat) withstand(game, foe, seconds);
+	fade(foe, seconds);
+	let { action } = foe;
+	action.time += seconds;
+	let isBusy = action.kind === "windup" || action.kind === "charge" || action.kind === "act";
+	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
+	stepAction(game, foe, seconds);
+	if (foe.action.kind !== "yield") separate(game, foe);
+	stepMarks(game, foe, seconds);
+	if (!isGreat) return;
+	brace(foe);
+	let mind = mindOf(foe);
+	mind.life = foe.life;
+	mind.condition = foe.armor.condition;
+	mind.doing = foe.action;
+}
+
+/**
+ * Decides whether a foe without life left stays in the room. The one who went before yields: they put
+ * their weapon down and stay, and nothing wounds them any more.
+ */
+export function endFoe(game: Game, foe: Foe): boolean {
+	if (foe.species !== "forerunner") return false;
+	let mind = mindOf(foe);
+	foe.life = 1;
+	foe.burning = 0;
+	foe.action = { kind: "yield", time: 0 };
+	if (mind.beaten) return true;
+	mind.beaten = true;
+	mind.marks = [];
+	mind.doing = foe.action;
+	game.emit("yielded", foe, { species: foe.species });
+	return true;
 }
 
 /**
@@ -239,10 +276,11 @@ export function isTired(foe: Foe): boolean {
  */
 export function stepArrows(game: Game, seconds: number): void {
 	let flying = game.arrows.filter((arrow) => {
+		if (arrow.shot !== undefined) return flyShot(game, arrow, seconds);
 		arrow.x += arrow.velocity.x * seconds;
 		arrow.y += arrow.velocity.y * seconds;
 		let outside = arrow.x < 0 || arrow.y < 0 || arrow.x > SCREEN.width || arrow.y > SCREEN.height;
-		if (outside || isSolid(game.room, arrow.x, arrow.y)) return false;
+		if (outside || isWall(game.room, arrow.x, arrow.y)) return false;
 
 		let direction = directionTo({ x: 0, y: 0 }, arrow.velocity);
 		if (arrow.returned) {
@@ -254,9 +292,21 @@ export function stepArrows(game: Game, seconds: number): void {
 			return false;
 		}
 
+		if (arrow.trap === true) {
+			let foe = game.room.foes.find(
+				(other) => Math.hypot(other.x - arrow.x, other.y - 4 - arrow.y) < SPACE.arrow,
+			);
+			if (foe !== undefined) {
+				game.trapFoe(foe, { power: arrow.power, direction });
+				return false;
+			}
+		}
+
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;
-		let result = game.strikeHero({ power: arrow.power, direction });
+		let { effects, power } = arrow;
+		let hit = effects === undefined ? { power, direction } : { power, direction, effects };
+		let result = game.strikeHero(hit);
 		if (result === "missed" || result === "dodged") return true;
 		if (result !== "parried") return false;
 		arrow.velocity = { x: -arrow.velocity.x * 1.4, y: -arrow.velocity.y * 1.4 };

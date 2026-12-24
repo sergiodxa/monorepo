@@ -701,7 +701,7 @@ const BOTTLES: Pieces = {
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
 /** Everybody there is a drawing of. */
-export type PersonId = Townsperson | Keeper["id"];
+export type PersonId = Townsperson | Keeper["id"] | "carrier" | "keeper-bank" | "keeper-workshop";
 
 /** Everybody in the town, by the id the rules give them. */
 const COSTUMES: Readonly<Record<PersonId, Costume>> = {
@@ -886,6 +886,62 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			j: "#f8d050",
 			k: "#784828",
 		},
+	},
+	"keeper-bank": {
+		look: {
+			hair: "long",
+			hairColor: "gray",
+			skin: "tan",
+			eyes: "blue",
+			cloth: "blue-bronze",
+			paint: null,
+		},
+		pieces: [WAISTCOAT, GLASSES],
+		colors: {
+			f: "#ffffff",
+			F: "#b8c0dc",
+			d: "#3858a0",
+			D: "#243870",
+			r: "#e0b040",
+			G: "#f8d050",
+		},
+	},
+	"keeper-workshop": {
+		look: {
+			hair: "curly",
+			hairColor: "brown",
+			skin: "dark",
+			eyes: "hazel",
+			cloth: "green",
+			paint: null,
+		},
+		pieces: [LEATHER_APRON, KERCHIEF],
+		colors: {
+			c: "#c08850",
+			C: "#7c5028",
+			x: "#e0a838",
+			X: "#a06820",
+			z: "#f8e0a0",
+		},
+	},
+	carrier: {
+		look: {
+			hair: "cropped",
+			hairColor: "blond",
+			skin: "tan",
+			eyes: "brown",
+			cloth: "brown",
+			paint: null,
+		},
+		pieces: [STRAPS, CAP],
+		colors: {
+			d: "#506048",
+			D: "#344030",
+			k: "#784828",
+			c: "#3c7058",
+			C: "#28503c",
+		},
+		hasTrousers: true,
 	},
 };
 

@@ -7,7 +7,18 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { FoeSpecies } from "./types";
+import type { Attribute } from "./progress";
+import type {
+	ArmorSlot,
+	BagSize,
+	EffectId,
+	FirstSpecies,
+	FoeSpecies,
+	Material,
+	PartKind,
+	Rarity,
+	WeaponKind,
+} from "./types";
 
 /** The engine always advances by this much, so a fight plays the same at any frame rate. */
 export const FIXED_STEP = 1 / 60;
@@ -17,6 +28,9 @@ export const STAMINA_COST = { swing: 11, spin: 26, dodge: 20, run: 14 } as const
 
 /** A character's stamina, before attributes: the full bar, its recovery, and the pause before it. */
 export const STAMINA = { full: 100, perSecond: 34, delay: 0.45 } as const;
+
+/** The condition the armor worn loses for each second the character is on fire. */
+export const SCORCH = 0.06;
 
 /** Points of stamina a held shield spends for each point of power it stops. */
 export const BLOCK_COST = 13;
@@ -34,6 +48,10 @@ export interface Swing {
 	reach: number;
 	/** Half of the arc the blade covers, in radians. */
 	arc: number;
+	/** What the hit adds, in the units of {@link EFFECT_AMOUNTS}. */
+	effects?: Partial<Record<EffectId, number>>;
+	/** Pixels per second the step forward moves at, for a hit that carries the character further. */
+	lunge?: number;
 }
 
 /** The long sword's chain: two quick cuts and a wide slash that ends it. */
@@ -95,23 +113,184 @@ export const WEAR = { armor: 0.12, through: 0.03, shield: 0.018, sword: 0.004 } 
 export const WORN_FROM = 0.25;
 
 /**
- * The swords: how hard each one hits and how fast it wears, against the starting one, and the life a hit
- * takes once it is through a foe's armor.
+ * What the material of a weapon changes: how hard it hits and how fast it wears, against the starting
+ * one, and the life a hit takes once it is through a foe's armor.
  */
-export const SWORD = {
+export const BLADE: Readonly<Record<Material, { power: number; wear: number; bite: number }>> = {
+	wood: { power: 1, wear: 1, bite: 1 },
+	leather: { power: 1, wear: 1, bite: 1 },
 	iron: { power: 1, wear: 1, bite: 1 },
 	steel: { power: 1.6, wear: 0.7, bite: 1 },
 	orichalcum: { power: 3.2, wear: 0.5, bite: 2 },
-} as const;
+};
+
+/** What a kind of weapon is like in a fight. */
+export interface WeaponStats {
+	hands: 1 | 2;
+	/** Whether it can also go in the off hand. */
+	isShort: boolean;
+	/** Its hits in order; the last one is its finisher. */
+	chain: ReadonlyArray<Swing>;
+	/** Stamina each hit spends. */
+	stamina: number;
+	/** How much of its power each attribute gives; the shares add up to one. */
+	attributes: Partial<Record<Attribute, number>>;
+	/** Condition a hit takes from it, against the long sword. */
+	wear: number;
+	/** What it costs, against the long sword. */
+	price: number;
+	/** What holding the button does, or null for a weapon that only chains. */
+	charged: "spin" | null;
+	/** The arrow it shoots, or null for one that strikes. Its hits' reach is the arrow's range. */
+	arrow: { speed: number } | null;
+	/** The strongest hit it guards against with nothing in the other hand. */
+	guards: number;
+}
+
+/** Every kind of weapon. A full chain of any of them is worth about the same for its time. */
+export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
+	dagger: {
+		hands: 1,
+		isShort: true,
+		chain: [
+			{ time: 0.15, power: 0.55, reach: 22, arc: 0.8 },
+			{ time: 0.15, power: 0.55, reach: 22, arc: 0.8 },
+			{ time: 0.15, power: 0.55, reach: 22, arc: 0.8 },
+			{ time: 0.15, power: 0.55, reach: 22, arc: 0.8 },
+			{ time: 0.28, power: 1.2, reach: 24, arc: 0.6, effects: { pierce: 0.5 } },
+		],
+		stamina: 6,
+		attributes: { dexterity: 1 },
+		wear: 0.6,
+		price: 0.7,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
+	"short-sword": {
+		hands: 1,
+		isShort: true,
+		chain: [
+			{ time: 0.19, power: 0.8, reach: 23, arc: 1 },
+			{ time: 0.19, power: 0.8, reach: 23, arc: 1 },
+			{ time: 0.19, power: 0.8, reach: 23, arc: 1 },
+			{ time: 0.32, power: 1.45, reach: 28, arc: 0.7, lunge: 130 },
+		],
+		stamina: 8,
+		attributes: { strength: 0.5, dexterity: 0.5 },
+		wear: 0.8,
+		price: 0.8,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
+	"long-sword": {
+		hands: 1,
+		isShort: false,
+		chain: SWINGS,
+		stamina: STAMINA_COST.swing,
+		attributes: { strength: 1 },
+		wear: 1,
+		price: 1,
+		charged: "spin",
+		arrow: null,
+		guards: 0,
+	},
+	"heavy-sword": {
+		hands: 2,
+		isShort: false,
+		chain: [
+			{ time: 0.46, power: 1.6, reach: 34, arc: 1.9 },
+			{ time: 0.62, power: 2.7, reach: 36, arc: Math.PI },
+		],
+		stamina: 20,
+		attributes: { strength: 1 },
+		wear: 1.6,
+		price: 1.4,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
+	hammer: {
+		hands: 2,
+		isShort: false,
+		chain: [
+			{ time: 0.46, power: 1.6, reach: 28, arc: 1.2, effects: { stun: 0.4 } },
+			{ time: 0.62, power: 2.6, reach: 28, arc: 1.2, effects: { stun: 1.2 } },
+		],
+		stamina: 20,
+		attributes: { strength: 1 },
+		wear: 1.4,
+		price: 1.4,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
+	spear: {
+		hands: 1,
+		isShort: false,
+		chain: [
+			{ time: 0.29, power: 1, reach: 40, arc: 0.35 },
+			{ time: 0.29, power: 1, reach: 40, arc: 0.35 },
+			{ time: 0.42, power: 1.7, reach: 48, arc: 0.3, effects: { pierce: 0.2 } },
+		],
+		stamina: 11,
+		attributes: { strength: 0.5, dexterity: 0.5 },
+		wear: 1,
+		price: 1.1,
+		charged: null,
+		arrow: null,
+		guards: 0,
+	},
+	bow: {
+		hands: 2,
+		isShort: false,
+		chain: [
+			{ time: 0.5, power: 1.25, reach: 170, arc: 0 },
+			{ time: 0.5, power: 1.25, reach: 170, arc: 0 },
+			{ time: 0.7, power: 2, reach: 200, arc: 0, effects: { pierce: 0.5 } },
+		],
+		stamina: 10,
+		attributes: { dexterity: 1 },
+		wear: 1,
+		price: 1.2,
+		charged: null,
+		arrow: { speed: 240 },
+		guards: 0,
+	},
+	cestus: {
+		hands: 2,
+		isShort: false,
+		chain: [
+			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
+			{ time: 0.3, power: 1.4, reach: 21, arc: 0.9, effects: { push: 1.5 } },
+		],
+		stamina: 5,
+		attributes: { strength: 0.5, agility: 0.5 },
+		wear: 0.5,
+		price: 0.8,
+		charged: null,
+		arrow: null,
+		guards: 1.3,
+	},
+};
+
+/** Seconds a short weapon in the off hand has to meet a hit and parry it; it never blocks. */
+export const OFF_HAND_PARRY = 0.14;
 
 /** What bare fists hit for, against the starting sword. */
 export const FISTS = 0.35;
 
-/** The armors: the strongest hit each stops when whole, how fast it wears, and whether it is heavy. */
+/** The armors: the strongest hit body armor of each stops when whole, how fast it wears, and whether it is heavy. */
 export const ARMOR = {
 	leather: { protection: 3, wear: 1, heavy: false },
 	iron: { protection: 4.6, wear: 0.7, heavy: true },
 	steel: { protection: 7, wear: 0.5, heavy: true },
+	orichalcum: { protection: 7.5, wear: 0.4, heavy: false },
 } as const;
 
 /** The shields: how fast each wears, and what a block with it costs, against the starting one. */
@@ -119,7 +298,83 @@ export const SHIELD = {
 	wood: { wear: 1, cost: 1 },
 	iron: { wear: 0.7, cost: 0.75 },
 	steel: { wear: 0.5, cost: 0.5 },
+	orichalcum: { wear: 0.4, cost: 0.4 },
 } as const;
+
+/** What a helmet and boots stop, against body armor of the same material. */
+export const ARMOR_SHARE: Readonly<Record<ArmorSlot, number>> = { head: 0.2, body: 1, feet: 0.15 };
+
+/** The pieces of heavy armor that make the character heavy. */
+export const HEAVY_FROM = 2;
+
+/** What each floor below the first adds to the power or protection of equipment made for it. */
+export const LEVEL_POWER = 0.02;
+
+/** The share of its power a mythic piece keeps once it is fully worn. */
+export const MYTHIC_WORN = 0.6;
+
+/** The properties of each rarity, what it multiplies a price by, and how often it is found on floor 1. */
+export const RARITY: Readonly<
+	Record<Rarity, { properties: { from: number; to: number }; price: number; weight: number }>
+> = {
+	common: { properties: { from: 0, to: 0 }, price: 1, weight: 100 },
+	uncommon: { properties: { from: 1, to: 1 }, price: 1.5, weight: 34 },
+	rare: { properties: { from: 2, to: 3 }, price: 2.2, weight: 8 },
+	epic: { properties: { from: 4, to: 5 }, price: 3.5, weight: 1.4 },
+	legendary: { properties: { from: 4, to: 4 }, price: 6, weight: 0.15 },
+	mythic: { properties: { from: 5, to: 5 }, price: 12, weight: 0.015 },
+};
+
+/**
+ * How much of each effect a property made for floor 1 has: seconds for burn, poison, stun and area; the
+ * share of a hit that reaches those around for explode; the share of speed lost for slow; the extra push,
+ * as a share; the share of armor ignored for pierce; how many more for bounce and multiply; radians per
+ * second for chase; and points for stamina and mana.
+ */
+export const EFFECT_AMOUNTS: Readonly<Record<EffectId, number>> = {
+	burn: 1.5,
+	explode: 0.35,
+	poison: 4,
+	slow: 0.25,
+	stun: 0.25,
+	push: 0.5,
+	pierce: 0.25,
+	bounce: 1,
+	multiply: 1,
+	chase: 2,
+	area: 2,
+	stamina: 3,
+	mana: 2,
+};
+
+/**
+ * How equipment is found: how often each type is, how much likelier each floor makes a better rarity, the
+ * floor names begin on, and for each material the floor it begins on, its weight there and what it gains
+ * on each floor below.
+ */
+export const LOOT = {
+	types: { weapon: 45, shield: 15, armor: 30, accessory: 10 },
+	luckier: 0.02,
+	named: 6,
+	materials: {
+		wood: { from: 1, weight: 10, grows: 0 },
+		leather: { from: 1, weight: 10, grows: 0 },
+		iron: { from: 1, weight: 10, grows: 0 },
+		steel: { from: 5, weight: 1, grows: 0.35 },
+		orichalcum: { from: 12, weight: 0.3, grows: 0.1 },
+	},
+} as const;
+
+/** The condition of a piece somebody had before. */
+export const FOUND = { from: 0.35, to: 0.85 } as const;
+
+/** The magic bags: the items and the crystals each holds, and its price at the Guild. */
+export const BAGS: Readonly<Record<BagSize, { slots: number; crystals: number; price: number }>> = {
+	basic: { slots: 12, crystals: 200, price: 0 },
+	good: { slots: 18, crystals: 400, price: 1000 },
+	fine: { slots: 24, crystals: 700, price: 4000 },
+	master: { slots: 32, crystals: 1200, price: 7500 },
+};
 
 /** What heavy armor multiplies: movement, the stamina of every action, and the length of the roll. */
 export const WEIGHT = { speed: 0.88, cost: 1.2, roll: 0.7 } as const;
@@ -138,12 +393,39 @@ export const GEAR_PRICES = {
 		leather: { buy: 100, mend: 35 },
 		iron: { buy: 500, mend: 100 },
 		steel: { buy: 4000, mend: 400 },
+		orichalcum: { buy: 14_000, mend: 700 },
 	},
 	shield: {
 		wood: { buy: 80, mend: 25 },
 		iron: { buy: 400, mend: 60 },
 		steel: { buy: 3000, mend: 200 },
+		orichalcum: { buy: 9000, mend: 350 },
 	},
+} as const;
+
+/** The price of a helmet and boots against body armor, and what each level adds to any price. */
+export const PRICE_SHARE = { head: 0.35, body: 1, feet: 0.3, level: 0.02 } as const;
+
+/** Coins for a common accessory made for floor 1, before its rarity and level. */
+export const ACCESSORY_PRICE = 200;
+
+/** Coins for each part of a monster. */
+export const PART_PRICES: Readonly<Record<PartKind, number>> = {
+	wing: 12,
+	bone: 15,
+	ear: 15,
+	fang: 25,
+	hide: 40,
+};
+
+/** The share of an item's real price a shop pays for it, by how the town sees the character. */
+export const SHOP_PAYS = { bad: 0.5, neutral: 0.55, good: 0.62, excellent: 0.7 } as const;
+
+/** The pieces on sale each day, and the best rarity on show for each standing. */
+export const STOCK = {
+	smith: 4,
+	shop: 2,
+	best: { bad: "common", neutral: "uncommon", good: "rare", excellent: "epic" },
 } as const;
 
 /** Coins for each item of the belt. */
@@ -182,7 +464,7 @@ export interface FoeStats {
 }
 
 /** The species: one that charges, one that shoots, one that swarms and one behind a shield. */
-export const FOES: Readonly<Record<FoeSpecies, FoeStats>> = {
+export const FOES: Readonly<Record<FirstSpecies, FoeStats>> = {
 	skeleton: {
 		speed: 54,
 		sight: 124,
@@ -247,8 +529,48 @@ export const NOTICE_TIME = 0.9;
 /** What a crystal is worth to the Guild, from the smallest to the largest. */
 export const CRYSTAL_VALUES = [1, 3, 8, 20] as const;
 
-/** The share of a dropped bag's crystals still there after each day. */
-export const BAG_KEPT_PER_DAY = 0.6;
+/**
+ * What other adventurers leave in a dropped bag each day: the share kept on floor 1, what each floor
+ * below adds to it and its limit, the least they take, and the chance something they take is sold in
+ * the town, where only so many wait for a buyer.
+ */
+export const BAG_LOSS = {
+	kept: 0.6,
+	deeper: 0.02,
+	most: 0.9,
+	least: { crystals: 2, coins: 25, items: 1 },
+	sold: 0.4,
+	onSale: 4,
+} as const;
+
+/**
+ * What foes and chests leave: the chance a foe leaves a part of itself or what it fights with, how much
+ * likelier that is on a strong and on a rare one, and what a chest holds.
+ */
+export const DROPS = {
+	part: 0.16,
+	arms: 0.012,
+	strong: 2,
+	rare: 6,
+	/** A champion and a boss always leave a piece; the first time a boss falls, a much better one. */
+	luck: { strong: 1.2, rare: 1.6, chest: 1.3, champion: 1.6, boss: 1.8, firstBoss: 3.5 },
+	chest: { equipment: 0.65, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
+} as const;
+
+/** What the pieces with a name do in a fight. */
+export const UNIQUE = {
+	/** The life each hit of Gram takes besides its own. */
+	gram: 1,
+	/** The stamina Fenrir gives back with each foe it takes down. */
+	fenrir: 45,
+	/** The share of a hit of Mjolnir that reaches everyone around. */
+	mjolnir: 0.8,
+	/** Seconds a parry with the Aegis leaves every foe in the room open. */
+	aegis: 1.2,
+} as const;
+
+/** How far an explosion reaches, in pixels. */
+export const BLAST = 42;
 
 /**
  * A shield bearer: how long it takes to turn around with its shield and without it, and the opening it
@@ -332,11 +654,14 @@ export const BOARD = { days: { from: 2, to: 3 }, basicLevel: 2 } as const;
 export const JOB_PAY = { share: 0.25, firstFloor: 75, growth: 1.4, step: 5 } as const;
 
 /**
- * What a job asks for: the foes of each species, with one more every few floors, and the crystals as a
- * share of what a trip to that floor brings home.
+ * What a job asks for: the foes of each species, or `others` for the rest, with one more every few
+ * floors, and the crystals as a share of what a trip to that floor brings home.
  */
 export const JOB_GOALS = {
-	hunt: { skeleton: 5, archer: 3, bat: 5, guard: 3 },
+	hunt: { skeleton: 5, archer: 3, bat: 5, guard: 3 } as Readonly<
+		Partial<Record<FoeSpecies, number>>
+	>,
+	others: 3,
 	moreEvery: 4,
 	crystals: 0.6,
 } as const;

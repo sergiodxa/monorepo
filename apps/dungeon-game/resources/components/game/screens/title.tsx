@@ -1,0 +1,69 @@
+/**
+ * The first screen of the game: continue, begin again or change the options. The saved playthrough gets
+ * ready behind it, and a new one is asked about first, since it takes that one's place.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import type { Screen, ScreenProps } from "~/app/services/play/screen";
+
+import { TITLE_ID } from "~/app/services/play/screen";
+
+import { Question } from "../game-dialog";
+import { TitleScreen } from "../title-screen";
+
+import { CREATION_ID } from "./creation";
+import { OPTIONS_ID } from "./options";
+
+/** The question before a new game takes the place of the saved one. */
+const ERASE_ID = "erase-game";
+
+/** Shows the title of the game in progress, with its question. */
+export function TitleView(handle: Handle<ScreenProps>) {
+	return () => {
+		let { id, play } = handle.props;
+		let { overlay, playthrough, settings, t } = play;
+		let { device, silent } = overlay.shown;
+		return (
+			<>
+				<TitleScreen
+					id={id}
+					t={t}
+					look={playthrough.look}
+					hasSave={playthrough.hasSave}
+					optionsId={OPTIONS_ID}
+					eraseId={ERASE_ID}
+					silent={silent ? play.silentText : null}
+					isTouch={device === "touch"}
+					muted={settings.isSilenced}
+				/>
+				<Question
+					id={ERASE_ID}
+					title={t("title.erase")}
+					note={t("title.eraseNote")}
+					cancel={t("title.cancel")}
+					confirm={t("title.eraseConfirm")}
+					intent="new"
+				/>
+			</>
+		);
+	};
+}
+
+/** The title, which has nothing behind it. */
+export const TITLE_SCREEN: Screen = {
+	id: TITLE_ID,
+	View: TitleView,
+	isFirst: true,
+	intents: {
+		continue: ({ entrance }) => entrance.enter(),
+		new: async ({ entrance, screens }) => {
+			if (!(await entrance.prepare())) return;
+			screens.close(ERASE_ID);
+			await screens.open(CREATION_ID);
+		},
+	},
+};

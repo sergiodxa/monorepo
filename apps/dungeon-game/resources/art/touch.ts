@@ -7,13 +7,12 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Skin } from "~/app/services/game/look";
-import type { BeltItem, Gear } from "~/app/services/game/types";
+import type { BeltItem } from "~/app/services/game/types";
 
 import type { Drawing } from "./item";
 import type { Grid, Palette } from "./sprite";
 
-import { fistIcon, ICONS } from "./gear";
+import { ICONS } from "./gear";
 
 /** How wide each button is, in pixels of its drawing. */
 export const TOUCH_SIZES = { small: 24, medium: 30, large: 38 } as const;
@@ -397,7 +396,7 @@ const RUN: Grid = [
 
 /**
  * What each control does. The sword and the shield stand for attacking and blocking in general, for
- * a list or a hint; a button shows the ones the character has with `attackIcon` and `shieldIcon`.
+ * a list or a hint; a button shows what the hand of the character holds, with `heldIcon`.
  */
 export const TOUCH_ICONS = {
 	attack: ICONS["sword-steel"],
@@ -416,14 +415,9 @@ export const TOUCH_ICONS = {
 	pause: { grid: PAUSE, palette: INK },
 } as const satisfies Record<string, Drawing>;
 
-/** The attack: the sword in the character's hand, or a fist in its skin without one. */
-export function attackIcon(sword: Gear["sword"], skin: Skin): Drawing {
-	return sword === null ? fistIcon(skin) : lengthen(ICONS[`sword-${sword.material}`], 6);
-}
-
-/** The shield the character has. Without one there is nothing to raise, so its button is off. */
-export function shieldIcon(shield: Gear["shield"]): Drawing {
-	return ICONS[`shield-${shield?.material ?? "wood"}`];
+/** What a hand holds, at the size of its button: the straight blade of a long sword grows to fill it. */
+export function heldIcon(icon: Drawing, isLongSword: boolean): Drawing {
+	return isLongSword ? lengthen(icon, 6) : icon;
 }
 
 /** The dark plate a number goes on, over the lower right of a button. */

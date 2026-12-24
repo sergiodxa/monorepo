@@ -369,39 +369,17 @@ const STYLES: Readonly<Record<Hairstyle, Style>> = {
 /** A band of metal or leather with a forehead plate, which leaves the hairstyle in sight. */
 const HEADBAND: Readonly<Record<View, readonly [row: number, grid: Grid]>> = {
 	down: [
-		4,
-		[
-			".......oo.......",
-			".oo...onmo...oo.",
-			"onnooonmmMooommo",
-			"omnnnnnmmMmmmmMo",
-			"oMoooooqqoooooMo",
-			"oMo..........oMo",
-			".o............o.",
-		],
-	],
-	side: [
 		5,
 		[
-			"............oo..",
-			"oooooooooooonmo.",
-			"omnnnnmmmmmmmMo.",
-			"oMMooooooooooo..",
-			"....onmMo.......",
-			"....omMMo.......",
-			"....ooMoo.......",
+			".......oo.......",
+			"......onmo......",
+			"onnnnnonmommmmMo",
+			".HHHHHHoMoHHHHH.",
+			"........o.......",
 		],
 	],
-	up: [
-		6,
-		[
-			"oooooooooooooooo",
-			"onnnmmmmmmmmMMMo",
-			"oooooooooooooooo",
-			"oMo..........oMo",
-			".o............o.",
-		],
-	],
+	side: [6, ["............oo..", "onnnnmmmmmmonmo.", ".HHHHHHHHHHHoMo.", ".............o.."]],
+	up: [7, ["onnnnmmmmmmMMMMo", ".HHHHHHHHHHHHHH."]],
 };
 
 /** A layer of armor and the first row it covers. */
@@ -457,11 +435,48 @@ const HEAVY_PLATES: Plating = {
 	},
 };
 
-/** The plates of each metal. Steel has another shape too, so it is told from iron under any paint. */
+/** Pointed shoulder plates like wings, and a crimson band from the chest to a point over the legs. */
+const WINGED_PLATES: Plating = {
+	from: 13,
+	layers: {
+		down: [
+			"oo............oo",
+			"ouoo........oovo",
+			"ouvuouuzzvvouvVo",
+			".ouvouvzzvVovVo.",
+			"....oouzzVoo....",
+			"................",
+			"....uuVzzuvV....",
+			"....oooZZooo....",
+		],
+		side: [
+			"................",
+			"..oo............",
+			"..ouuovvvvo.....",
+			"...ouuuvvzVo....",
+			"....ouvvVzVo....",
+			"................",
+			"....ouvVzzVo....",
+			"................",
+		],
+		up: [
+			"oo............oo",
+			"ouoo........oovo",
+			"ouvuouuvvvvouvVo",
+			".ouvouuvvvVovVo.",
+			"....oouvvVoo....",
+			"................",
+			"....uuVvvuvV....",
+			"....ooovVooo....",
+		],
+	},
+};
+
+/** The plates of each metal, each in a shape of its own, so they are told apart under any paint. */
 const PLATES: Readonly<Record<Exclude<Material, "leather">, Plating>> = {
 	iron: LIGHT_PLATES,
 	steel: HEAVY_PLATES,
-	orichalcum: HEAVY_PLATES,
+	orichalcum: WINGED_PLATES,
 };
 
 /** Paint: the edge of each shoulder and a stripe in two colors; the rest keeps its material. */
@@ -551,6 +566,191 @@ const BACK_STRIKE: Grid = [
 	"..oabaaAAaabo...",
 	...WIDE_LEGS,
 ];
+
+/** The hem of the clothes and the legs planted wide, from the front and from behind. */
+const PLANTED: Grid = ["..oabaaAAaabo...", ...WIDE_LEGS];
+
+/** Legs planted wide, from the side. */
+const SIDE_PLANTED: Grid = [
+	"..oabaaAoabAo...",
+	".okkoo...okkko..",
+	".oKKo....oKKKo..",
+	"..oo......oooo..",
+];
+
+/** Both hands at the right shoulder, with something heavy over it. */
+const RAISED: Views = {
+	down: [
+		".ossottSSottoo..",
+		"oTSsobtootaobbo.",
+		"obTossTTbaaoaAo.",
+		".obooSSooaaaAoo.",
+		"..oogggyygggo...",
+		"...oabaaaabao...",
+		...PLANTED,
+	],
+	side: [
+		".....ottSSto....",
+		"....obbaaaToo...",
+		"....obbaTTsso...",
+		"....oabaaoSSo...",
+		"....ogggggyoo...",
+		"...oabaaaao.....",
+		...SIDE_PLANTED,
+	],
+	up: [
+		"..oobbTTTTbbosso",
+		".obbobbaaaaaSSso",
+		"obaaAaaaaaaAooo.",
+		".oTTaaaaaaaAo...",
+		"..oogggggggo....",
+		"...oabaooabao...",
+		...PLANTED,
+	],
+};
+
+/** Both arms out in front, halfway through a heavy swing. */
+const HEAVED: Views = {
+	down: [
+		...FRONT_TOP,
+		".obaTTobboTTaAo.",
+		"..oobTssssTAoo..",
+		"...ooosSSsooo...",
+		"..oabaoooobabo..",
+		...WIDE_LEGS,
+	],
+	side: [
+		".....ottSSto....",
+		"....obbbaaaoo...",
+		"....obbbaaTTsso.",
+		"....oabaaTTsSSo.",
+		"....oggggyoooo..",
+		"...oabaaaao.....",
+		...SIDE_PLANTED,
+	],
+	up: [...BACK_TOP, ".oaAoaaaaaAoAAo.", "..ooggggggggoo..", "...oabaooabao...", ...PLANTED],
+};
+
+/** Both hands low, with something heavy against the ground. */
+const SLAMMED: Views = {
+	down: [
+		...FRONT_TOP,
+		".obaAobbaaoAaAo.",
+		".oobTTgyygTTAoo.",
+		"..ooTTssssTToo..",
+		"..oabosSSsobao..",
+		...WIDE_LEGS,
+	],
+	side: [
+		".....ottSSto....",
+		"....obbbaaaAo...",
+		"....oabbaaaAo...",
+		"....oabaaTTAo...",
+		"....oggggoTTso..",
+		"...oabaaaaosSSo.",
+		"..oabaaAoabooo..",
+		...SIDE_PLANTED.slice(1),
+	],
+	up: HEAVED.up,
+};
+
+/** The hand held back before a thrust. */
+const BRACED: Views = {
+	down: [...FRONT_IDLE.slice(0, 6), ".ooabaaAAaabooo.", ...WIDE_LEGS],
+	side: [...SIDE_IDLE.slice(0, 4), "...ossogggyyo...", "...oSsoabaaAo...", ...SIDE_PLANTED],
+	up: [...BACK_IDLE.slice(0, 6), ".ooabaaAAaabooo.", ...WIDE_LEGS],
+};
+
+/** One hand out with the bow and the other at the chest with its string. */
+const DRAWN: Views = {
+	down: [
+		...FRONT_TOP,
+		"obaTToossooTTAo.",
+		".oaToogSSgooTAo.",
+		"..ooTossssoToo..",
+		"..oabosSSsobao..",
+		...WIDE_LEGS,
+	],
+	side: [
+		".....ottSSto....",
+		"...ooobbaaaoooo.",
+		"..obbTTssoaTTsso",
+		"..oAaaoSSoaTTSSo",
+		"...oogggggyoooo.",
+		"...oabaaaao.....",
+		...SIDE_PLANTED,
+	],
+	up: HEAVED.up,
+};
+
+/** The string just let go, with its hand thrown back. */
+const LOOSED: Views = {
+	down: [
+		...FRONT_TOP,
+		"osToaobbaaoTTAo.",
+		"oSSogggyyggoTAo.",
+		".oooToossooToo..",
+		"..oabosSSsobao..",
+		...WIDE_LEGS,
+	],
+	side: [
+		".....ottSSto....",
+		"..oooobbaaaoooo.",
+		".ossTTbbaaaTTsso",
+		".oSSooabaaaTTSSo",
+		"..ooogggggyoooo.",
+		"...oabaaaao.....",
+		...SIDE_PLANTED,
+	],
+	up: HEAVED.up,
+};
+
+/** The far fist out, with the near one waiting at the hip. */
+const SIDE_JAB: Grid = [
+	".....ottSSto....",
+	"....obbaaaaoooo.",
+	"....obbbaaaATsso",
+	"....oabbaaAoSSSo",
+	"....ogossoyoooo.",
+	"...oaboSSoao....",
+	...SIDE_PLANTED,
+];
+
+/** The body under an uppercut, whose arm is a layer of its own that passes before the face. */
+const RISING: Views = {
+	down: [
+		...FRONT_TOP,
+		".ooooabbaaoTTTo.",
+		"..ogggyyggoosso.",
+		"...oabaAaboSso..",
+		"..oabaaAAaaoo...",
+		...WIDE_LEGS,
+	],
+	side: [
+		".....ottSSto....",
+		"....obbbaaaTAo..",
+		"....oabbaaaAo...",
+		"....oabaaaAo....",
+		"....ogggggyo....",
+		"...oabaaaao.....",
+		...SIDE_PLANTED,
+	],
+	up: [
+		...BACK_TOP,
+		".oTTToaaaaAoooo.",
+		".ossoggggggo....",
+		"..oSsoabaabao...",
+		"...ooabaAAabo...",
+		...WIDE_LEGS,
+	],
+};
+
+/** The arm of an uppercut and the row its fist is on. */
+const UPPERCUT: Readonly<Record<View, readonly [row: number, grid: Grid]>> = {
+	down: [11, [".oo.............", "osso............", "oSSo............", "oTTo............"]],
+	side: [11, [".............oo.", "............osso", "............oSSo", "............oTTo"]],
+	up: [11, [".............oo.", "............osso", "............oSSo", "............oTTo"]],
+};
 
 /** Legs tucked in, for the roll. */
 const ROLL_LEGS: Grid = [
@@ -649,18 +849,39 @@ export const MATERIALS: Readonly<
 	orichalcum: ["#fff8a8", "#f0b838", "#b06c20", "#a03048"],
 };
 
+/** The tones of a headband. Its leather is pale, so it stands out on brown hair and on dark skin. */
+export const HEADBANDS: typeof MATERIALS = {
+	...MATERIALS,
+	leather: ["#fff4d8", "#f0d0a0", "#b88850", "#7c5030"],
+};
+
 /** What the character is wearing, which changes as armor breaks. */
 export interface Outfit {
 	head: Material | null;
 	body: Material | null;
 	feet: Material | null;
+	/** What a pair of cestuses is made of, or nothing for bare hands. */
+	hands?: Material | null;
 }
 
 /** The rows of the body armor covers: from the collar to above the belt. */
 const TORSO = { from: 14, to: 17 } as const;
 
+/** The first row of the boots, whose edge shines when they are of metal. */
+const FEET_FROM = 19;
+
 /** The key armor uses in place of each tone of the cloth under it. */
 const ARMOR_KEYS: Readonly<Record<string, string>> = { b: "u", a: "v", A: "V" };
+
+/** The keys of the skin of a hand, which a cestus covers. The neck and the face keep their own. */
+const HAND_KEYS: Readonly<Record<string, string>> = { s: "f", S: "F" };
+
+/** The hands of a row of the body. In the row of the collar the middle is the neck. */
+function markHands(row: string, isCollar: boolean): string {
+	return Array.from(row, (key, x) =>
+		isCollar && x > 4 && x < 11 ? key : (HAND_KEYS[key] ?? key),
+	).join("");
+}
 
 /** Draws a layer only where the key under it allows, so raised hands stay in front of the torso. */
 function cover(grid: Grid, layer: Grid, from: number, allows: (key: string) => boolean): string[] {
@@ -679,8 +900,30 @@ export type Pose = "walk" | "strike" | "punch" | "guard" | "roll";
 /** Every frame of a character, by pose and view. */
 export type HeroFrames = Readonly<Record<Pose, Readonly<Record<View, string[][]>>>>;
 
-/** Draws every pose of a character from its look and what it wears. */
-export function heroFrames(look: Look, outfit: Outfit): HeroFrames {
+/**
+ * The poses of the weapons other than the long sword. `heave` raises something heavy, swings it and
+ * slams it; `thrust` holds back and strikes; `draw` pulls a string and lets it go; `jab` is one fist
+ * and the other, and an uppercut.
+ */
+export type FightPose = "heave" | "thrust" | "draw" | "jab";
+
+/** Every frame of the poses of a fight, by pose and view. */
+export type FightFrames = Readonly<Record<FightPose, Readonly<Record<View, string[][]>>>>;
+
+/** Puts a character together from its parts. */
+interface Builder {
+	head: (view: View) => Grid;
+	/** Draws a body with the head some rows down, and what passes before the face. */
+	build: (
+		view: View,
+		body: Grid,
+		dip: number,
+		before?: readonly [row: number, grid: Grid],
+	) => string[];
+}
+
+/** Prepares the parts that stay the same in every pose of a character. */
+function builderOf(look: Look, outfit: Outfit): Builder {
 	let style = STYLES[look.hair];
 	let plates = outfit.body === null || outfit.body === "leather" ? null : PLATES[outfit.body];
 
@@ -688,23 +931,85 @@ export function heroFrames(look: Look, outfit: Outfit): HeroFrames {
 		return outfit.head === null ? style.head[view] : ink(style.head[view], ...HEADBAND[view]);
 	}
 
-	function build(view: View, body: Grid, dip: number): string[] {
-		let grid = [...Array.from({ length: TORSO.from }, () => EMPTY_ROW), ...body].map((row, y) => {
+	function build(
+		view: View,
+		body: Grid,
+		dip: number,
+		before?: readonly [row: number, grid: Grid],
+	): string[] {
+		let bare = body.map((row, y) => markHands(row, y === 0));
+		let grid = [...Array.from({ length: TORSO.from }, () => EMPTY_ROW), ...bare].map((row, y) => {
 			if (y < TORSO.from || y > TORSO.to) return row;
 			return Array.from(row)
 				.map((key) => ARMOR_KEYS[key] ?? key)
 				.join("");
 		});
 		if (plates !== null) {
-			grid = cover(grid, plates.layers[view], plates.from, (key) => !"sSkK".includes(key));
+			grid = cover(grid, plates.layers[view], plates.from, (key) => !"sSfFkK".includes(key));
 		}
 		if (outfit.body !== null && look.paint !== null) {
 			grid = cover(grid, PAINT[view], TORSO.from, (key) => "uvVtT".includes(key));
 		}
 		grid = ink(grid, dip, head(view));
+		if (outfit.feet !== null && outfit.feet !== "leather") {
+			grid = grid.map((row, y) => (y < FEET_FROM ? row : row.replaceAll("ok", "oj")));
+		}
 		let hang = style.hang?.[view];
-		return hang === undefined ? grid : ink(grid, hang[0] + dip, hang[1]);
+		if (hang !== undefined) grid = ink(grid, hang[0] + dip, hang[1]);
+		if (before === undefined) return grid;
+		return ink(
+			grid,
+			before[0],
+			before[1].map((row) => markHands(row, false)),
+		);
 	}
+
+	return { build, head };
+}
+
+/** Draws the poses of the weapons other than the long sword. */
+export function fightFrames(look: Look, outfit: Outfit): FightFrames {
+	let { build } = builderOf(look, outfit);
+
+	function each(frames: (view: View) => string[][]): Readonly<Record<View, string[][]>> {
+		return { down: frames("down"), side: frames("side"), up: frames("up") };
+	}
+
+	return {
+		heave: each((view) => [
+			build(view, RAISED[view], 1),
+			build(view, HEAVED[view], 1),
+			build(view, SLAMMED[view], 2),
+		]),
+		thrust: {
+			down: [build("down", BRACED.down, 1), build("down", FRONT_PUNCH, 1)],
+			side: [build("side", BRACED.side, 1), build("side", SIDE_PUNCH, 1)],
+			up: [build("up", BRACED.up, 1), build("up", BACK_PUNCH, 1)],
+		},
+		draw: each((view) => [build(view, DRAWN[view], 1), build(view, LOOSED[view], 1)]),
+		jab: {
+			down: [
+				build("down", FRONT_PUNCH, 1),
+				build("down", flip(FRONT_PUNCH), 1),
+				build("down", RISING.down, 1, UPPERCUT.down),
+			],
+			side: [
+				build("side", SIDE_PUNCH, 1),
+				build("side", SIDE_JAB, 1),
+				build("side", RISING.side, 1, UPPERCUT.side),
+			],
+			up: [
+				build("up", BACK_PUNCH, 1),
+				build("up", flip(BACK_PUNCH), 1),
+				build("up", RISING.up, 1, UPPERCUT.up),
+			],
+		},
+	};
+}
+
+/** Draws the poses every character has from its look and what it wears. */
+export function heroFrames(look: Look, outfit: Outfit): HeroFrames {
+	let { build, head } = builderOf(look, outfit);
 
 	function walk(view: View, idle: Grid, first: Grid, second: Grid): string[][] {
 		return [
@@ -752,7 +1057,8 @@ export function heroPalette(look: Look, outfit: Outfit): Palette {
 	let { detail, tones } = DYE_TONES[look.cloth];
 	let body = outfit.body === null ? tones : MATERIALS[outfit.body];
 	let feet = outfit.feet === null ? undefined : MATERIALS[outfit.feet];
-	let band = MATERIALS[outfit.head ?? "steel"];
+	let hands = outfit.hands ? MATERIALS[outfit.hands] : undefined;
+	let band = HEADBANDS[outfit.head ?? "steel"];
 	let coat = DYE_TONES[look.paint ?? look.cloth];
 	let trim = outfit.body === null ? detail : undefined;
 	return {
@@ -763,6 +1069,8 @@ export function heroPalette(look: Look, outfit: Outfit): Palette {
 		H: hairDark,
 		s: skin,
 		S: skinDark,
+		f: hands?.[1] ?? skin,
+		F: hands?.[2] ?? skinDark,
 		e: EYE_TONES[look.eyes],
 		r: "#e04838",
 		R: "#982838",
@@ -773,11 +1081,14 @@ export function heroPalette(look: Look, outfit: Outfit): Palette {
 		T: trim?.[1] ?? body[2],
 		g: detail?.[1] ?? "#805030",
 		y: detail?.[2] ?? "#f8d050",
+		j: feet?.[0] ?? "#b87840",
 		k: feet?.[1] ?? "#b87840",
 		K: feet?.[2] ?? "#784828",
 		u: body[0],
 		v: body[1],
 		V: body[2],
+		z: MATERIALS.orichalcum[3],
+		Z: "#702038",
 		p: coat.tones[1],
 		Q: coat.detail === undefined ? coat.tones[2] : coat.tones[1],
 		P: coat.detail?.[0] ?? coat.tones[0],

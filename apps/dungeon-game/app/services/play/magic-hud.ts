@@ -1,0 +1,123 @@
+/**
+ * The magic of the character under their stamina: the bar of mana and a slot for each spell, dark while
+ * it rests and gray while there is no mana for it. Both are there once any spell is known.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SpellEvent } from "~/app/services/game/magic/field";
+import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
+import type { SpellId } from "~/app/services/game/magic/spells";
+import type { Palette } from "~/resources/art/sprite";
+
+import { SPELL_ICONS } from "~/resources/art/spells/icons";
+import { snap } from "~/resources/art/sprite";
+
+import { drawBar, paint } from "./hud";
+import { hasSpells } from "./magic-view";
+
+/** Seconds a refused spell shows it: the mana in red, or the slot shaking. */
+const REFUSAL = 0.4;
+
+/** Where the bar goes across, and how long it is by the mana it holds, in units. */
+const BAR = { x: 4, each: 0.7, shortest: 28, longest: 56 } as const;
+
+/** Where the slots go after the bar, how much higher, their size and the step to the next one. */
+const SLOT = { gap: 4, above: 1, size: 12, step: 14 } as const;
+
+/** The colors of the mana, light and dark, and the ones it takes when it is not enough. */
+const MANA_PAINT = { full: ["#90c8ff", "#4070d8"], short: ["#ff9080", "#c84838"] } as const;
+
+/** The refusals on the screen. */
+export class MagicSigns {
+	/** Time left with the mana in red. */
+	short = 0;
+	/** The spell that was pressed too soon, and the time left of its slot shaking. */
+	early: { spell: SpellId; time: number } | null = null;
+
+	/** Starts showing each spell refused in the last steps. */
+	react(events: ReadonlyArray<SpellEvent>): void {
+		for (let { kind, spell } of events) {
+			if (kind === "no-mana") this.short = REFUSAL;
+			if (kind === "cooling") this.early = { spell, time: REFUSAL };
+		}
+	}
+
+	/** Counts down what is shown. */
+	step(seconds: number): void {
+		this.short = Math.max(0, this.short - seconds);
+		if (this.early !== null && (this.early.time -= seconds) <= 0) this.early = null;
+	}
+}
+
+/** The colors of an icon with only their light, for a spell there is no mana for. */
+function grayed(palette: Palette): Palette {
+	let grays = Object.entries(palette).map(([key, color]) => {
+		let [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16));
+		let light = Math.round((red! * 0.3 + green! * 0.59 + blue! * 0.11) * 0.55)
+			.toString(16)
+			.padStart(2, "0");
+		return [key, `#${light.repeat(3)}${color.slice(7)}`];
+	});
+	return Object.fromEntries(grays) as Palette;
+}
+
+/** The gray colors of each element's icons, worked out once. */
+const GRAYS = new Map(
+	Object.values(SPELL_ICONS).map(({ palette }) => [palette, grayed(palette)] as const),
+);
+
+/** How far to one side a slot is while it shakes. */
+function shakeOf({ early }: MagicSigns, spell: SpellId): number {
+	return early?.spell === spell ? Math.round(Math.sin(early.time * 60)) : 0;
+}
+
+/** Draws a slot. Its wait is a shade that goes away from the top, and a chant lights its edge. */
+function drawSlot(
+	context: CanvasRenderingContext2D,
+	{ affordable, cooling, known }: SlotStatus,
+	{ isChanting, x, y }: { isChanting: boolean; x: number; y: number },
+): void {
+	let { grid, palette } = SPELL_ICONS[known.spell];
+	let { size } = SLOT;
+	context.fillStyle = isChanting ? "#ffe48a" : "#1a1624";
+	context.fillRect(x, y, size, size);
+	context.fillStyle = "#2a2540";
+	context.fillRect(x + 1, y + 1, size - 2, size - 2);
+	paint(context, grid, affordable ? palette : GRAYS.get(palette)!, x + 2, y + 2);
+	if (cooling === 0) return;
+	let shade = snap((size - 2) * cooling);
+	context.fillStyle = "#0a0818b8";
+	context.fillRect(x + 1, y + size - 1 - shade, size - 2, shade);
+}
+
+/**
+ * Draws the mana and the slots, without the slots where the buttons on the screen already show the
+ * spells. A free slot leaves its place empty.
+ */
+export function drawMagic(
+	context: CanvasRenderingContext2D,
+	magic: Magic,
+	{ full, hasSlots, signs, y }: { full: number; hasSlots: boolean; signs: MagicSigns; y: number },
+): void {
+	if (!hasSpells(magic.progress)) return;
+	let width = Math.round(Math.min(BAR.longest, Math.max(BAR.shortest, full * BAR.each)));
+	drawBar(
+		context,
+		{ x: BAR.x, y, width },
+		magic.mana / full,
+		signs.short > 0 ? MANA_PAINT.short : MANA_PAINT.full,
+	);
+	if (!hasSlots) return;
+	for (let slot of magic.progress.slots.keys()) {
+		let status = magic.status(slot);
+		let left = BAR.x + width + SLOT.gap + slot * SLOT.step;
+		if (status === null) continue;
+		drawSlot(context, status, {
+			isChanting: magic.chant?.slot === slot,
+			x: left + shakeOf(signs, status.known.spell),
+			y: y - SLOT.above,
+		});
+	}
+}

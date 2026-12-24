@@ -1,0 +1,73 @@
+/**
+ * The texts of the screens of the dungeon in English: how a playthrough starts and ends, talking,
+ * reading, trips, offerings and the journal. What is told in them is in the story's bundle.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+export default {
+	notices: {
+		guarded: "It fills the way down. The stairs are behind it.",
+	},
+	run: {
+		title: "How do you want to play?",
+		life: "If you fall",
+		dungeon: "Dungeon",
+		any: "A new one",
+		last: "The last one ({$number})",
+		number: "By number",
+		field: "Number",
+		missing: "Write the number of the dungeon, or choose a new one.",
+		begin: "Begin",
+		confirm: "Only one life",
+	},
+	over: {
+		title: "The end",
+		dungeon: "Dungeon number {$number}",
+		leave: "Back to the title",
+	},
+	talk: {
+		you: "You",
+		next: "Go on",
+		done: "Go on your way",
+		fight: "Raise your guard",
+		walk: "Walk away for now",
+	},
+	reading: {
+		guild: "The Guild",
+		grave: "A grave",
+		door: "The door of the Abyss",
+		close: "Go on",
+	},
+	trips: {
+		title: "The way home, and further down",
+		note: "I know the way to the cities you have been to. You pay before we leave.",
+		home: "Home",
+		city: "The city on floor {$floor}",
+		none: "You have not been to any city further down yet.",
+		refused: "Those coins do not get you there.",
+		stay: "Stay here",
+	},
+	offering: {
+		note: "An offering brings the blessing of {$god} with you until you are home.",
+		own: "It is your god: the blessing is stronger.",
+		price: "Leave {$price} coins",
+		refused: "You do not have {$price} coins.",
+		leave: "Leave it for later",
+	},
+	journal: {
+		title: "Journal",
+		open: "Journal",
+		found: "The one who went before",
+		told: "What the Guild told you",
+		count: "{$count} of {$all}",
+		empty: "Nothing yet. People talk, and some walls have things written on them.",
+		floor: "Floor {$floor}",
+		town: "The city",
+		truth: "Truth {$number}",
+		dungeon: "Dungeon number {$number}",
+		oneLife: "Only one life",
+		back: "Back",
+	},
+};

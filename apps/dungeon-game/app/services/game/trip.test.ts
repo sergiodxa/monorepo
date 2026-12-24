@@ -11,9 +11,10 @@ import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
 import { goDown, goHome, startGame } from "../../test/game";
+import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { Game } from "./engine";
-import type { Controls, Fixture, GameEvent, Room, Side, Vector } from "./types";
+import type { Controls, Fixture, GameEvent, Room, ShieldItem, Side, Vector } from "./types";
 
 import { CAMP, FIXED_STEP, WOUNDS } from "./balance";
 import { newProgress, NO_CONTROLS } from "./engine";
@@ -184,7 +185,7 @@ describe("stairs", () => {
 	test("a floor stays as it was left, and its foes return after going home", () => {
 		let game = startGame(3);
 		goDown(game);
-		let before = createFloor(3, { floor: 1 }).map((room) => room.foes.length);
+		let before = game.rooms.map((room) => room.foes.length);
 		crossFloor(game, "stairs-down");
 		let left = game.rooms;
 		game.room.crystals.push({ x: 160, y: 150, size: 0, time: 0 });
@@ -225,9 +226,9 @@ describe("camps", () => {
 	test("one rest a trip treats a wound and mends part of the armor and the shield", () => {
 		let game = reach(3);
 		Object.assign(game.hero, { wounds: 2, stamina: 10 });
-		let { armor, shield } = game.progress.gear;
-		armor!.condition = 0.1;
-		shield!.condition = 0.2;
+		let { body, off } = game.progress.gear;
+		body!.condition = 0.1;
+		(off as ShieldItem).condition = 0.2;
 
 		expect(use(game, "campfire")).toContain("rested");
 		expect(game.hero).toMatchObject({ wounds: 2 - CAMP.wounds, shield: 0.2 + CAMP.mended });
@@ -301,7 +302,7 @@ describe("dropped bags", () => {
 	});
 
 	test("two on the same spot are taken together", () => {
-		let bag = { floor: 1, room: 0, x: 160, y: 120, crystals: 5 };
+		let bag = { floor: 1, room: 0, x: 160, y: 120, crystals: 5, count: 5, coins: 0, items: [] };
 		let game = reach(1, 3, { ...newProgress(), bags: [{ ...bag }, { ...bag, crystals: 2 }] });
 		use(game, "bag");
 
@@ -311,8 +312,8 @@ describe("dropped bags", () => {
 
 	test("one whose room or doorway is gone can still be reached", () => {
 		let bags = [
-			{ floor: 1, room: 40, x: 160, y: 120, crystals: 5 },
-			{ floor: 1, room: 0, x: 160, y: 190, crystals: 3 },
+			{ floor: 1, room: 40, x: 160, y: 120, crystals: 5, count: 5, coins: 0, items: [] },
+			{ floor: 1, room: 0, x: 160, y: 190, crystals: 3, count: 3, coins: 0, items: [] },
 		];
 		let game = reach(1, 3, { ...newProgress(), bags });
 		use(game, "bag");
@@ -370,3 +371,45 @@ test.each(Array.from({ length: 12 }, (_, index) => index + 1))(
 		}
 	},
 );
+
+describe("a playthrough from before the strata", () => {
+	test("is played for a whole trip, keeps everything and is saved again", async () => {
+		let read = await readSave(BEFORE_ITEMS);
+		if (!isSuccess(read)) throw read.error;
+		let { look, progress, seed } = read.data;
+		let game = startGame(seed, progress);
+		expect(progress).toMatchObject({ day: 19, coins: 1600, god: "neith", deepest: 7 });
+
+		goDown(game);
+		for (let floor = 1; floor < 9; floor++) {
+			let charted = createFloor(seed, { floor, day: 19 });
+			if (floor <= 7) {
+				expect(game.rooms.map(({ doors }) => doors)).toEqual(charted.map(({ doors }) => doors));
+				expect(game.room.world?.stratum).toBe("caves");
+			}
+			if (floor === 4) {
+				crossFloor(game, "bag");
+				use(game, "bag");
+				expect(game.carried).toBe(18);
+			}
+			crossFloor(game, "stairs-down");
+			use(game, "stairs-down");
+		}
+		expect(game.floor).toBe(9);
+		game.recall();
+		goHome(game);
+		use(game, "bed");
+		expect(progress).toMatchObject({ day: 20, coins: 1600, crystals: 18, deepest: 9, bags: [] });
+		expect(progress.gear.main).toMatchObject({ material: "steel", condition: 0.6125 });
+		expect(progress.world.charted).toBe(7);
+
+		let again = await readSave(JSON.stringify({ version: SAVE_VERSION, seed, look, progress }));
+		expect(isSuccess(again) && again.data.progress).toEqual(progress);
+	});
+});
+
+test("a new playthrough is walked through its first city and past it", () => {
+	let game = reach(17, 2);
+
+	expect(game.progress).toMatchObject({ deepest: 17, world: { cities: [15] } });
+});

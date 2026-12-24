@@ -1,0 +1,91 @@
+/**
+ * Every weapon, struck through its whole chain and charged, has a drawing in the four directions: the
+ * chains are of different lengths, and a hit past the third once stopped the page.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, it } from "vitest";
+
+import type { Controls, Facing, Gear, WeaponKind } from "~/app/services/game/types";
+
+import { FIXED_STEP } from "~/app/services/game/balance";
+import { NO_CONTROLS } from "~/app/services/game/engine";
+import { arena, hold, weapon } from "~/app/test/arena";
+
+import { chargeOf, stanceFor } from "./stance";
+
+const FACINGS: readonly Facing[] = ["down", "right", "up", "left"];
+
+const WEAPONS: readonly WeaponKind[] = [
+	"dagger",
+	"short-sword",
+	"long-sword",
+	"heavy-sword",
+	"hammer",
+	"spear",
+	"bow",
+	"cestus",
+];
+
+/** Plays with the same buttons and answers the steps of the hits it saw, drawing every moment. */
+function drawn(
+	gear: Partial<Gear>,
+	facing: Facing,
+	controls: (frame: number) => Partial<Controls>,
+): Set<number> {
+	let game = arena(gear);
+	let steps = new Set<number>();
+	game.hero.facing = facing;
+	for (let frame = 0; frame < 240; frame++) {
+		game.hero.stamina = 100;
+		game.step({ ...NO_CONTROLS, ...controls(frame) });
+		let stance = stanceFor(game, frame * FIXED_STEP);
+		for (let { turn, x, y } of [
+			...stance.held,
+			...stance.fists.map((at) => ({ ...at, turn: 0 })),
+		]) {
+			expect([turn, x, y].every(Number.isFinite)).toBe(true);
+		}
+		if (game.hero.action.kind === "swing") steps.add(game.hero.action.step);
+	}
+	return steps;
+}
+
+describe("the drawing of an attack", () => {
+	describe.each(WEAPONS)("with a %s", (kind) => {
+		it.each(FACINGS)("has a place for every hit of the chain facing %s", (facing) => {
+			let steps = drawn({ main: weapon(kind) }, facing, (frame) => ({ attack: frame % 4 < 2 }));
+			expect(steps.size).toBeGreaterThan(0);
+		});
+
+		it.each(FACINGS)("has a place for a charged one facing %s", (facing) => {
+			drawn({ main: weapon(kind) }, facing, (frame) => ({ attack: frame < 130 }));
+		});
+	});
+
+	it("goes past the third hit with the weapons whose chain is longer", () => {
+		let steps = drawn({ main: weapon("dagger") }, "right", (frame) => ({ attack: frame % 4 < 2 }));
+		expect(steps).toContain(3);
+	});
+
+	it("shows both weapons when there is one in each hand", () => {
+		let game = arena({ main: weapon("short-sword"), off: weapon("dagger", "off") });
+		let hands = stanceFor(game, 0).held.map(({ hand }) => hand);
+		expect(hands).toHaveLength(2);
+		expect(new Set(hands)).toEqual(new Set(["main", "off"]));
+	});
+});
+
+describe("the charge of an attack", () => {
+	it("is measured with the time each weapon takes", () => {
+		let charged = (["dagger", "hammer"] as const).map((kind) => {
+			let game = arena({ main: weapon(kind) });
+			hold(game, { attack: true }, 0.75);
+			let { action } = game.hero;
+			return action.kind === "charge" ? chargeOf(game.hero, action) : null;
+		});
+		expect(charged[0]).toBeGreaterThan(charged[1]!);
+	});
+});

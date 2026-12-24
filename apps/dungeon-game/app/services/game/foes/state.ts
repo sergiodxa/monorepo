@@ -1,0 +1,172 @@
+/**
+ * What the rest of the game and the foes themselves ask about one: whether it is awake, covered, tired
+ * or out of reach, how hard it hits now, and which attacks its phase gives it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { Foe, FoeSpecies, HeroAction, Vector } from "../types";
+
+import type { Move } from "./moves";
+import type { Manner, Phase, Species } from "./species";
+
+import { phasesOf } from "./adventurer";
+import { isBoss } from "./bosses";
+import { mindOf } from "./mind";
+import { SPECIES } from "./species";
+
+/** What a caller's song multiplies while it lasts. */
+export const ROUSED = { power: 1.25, speed: 1.2 } as const;
+
+/** What the character does with a weapon in hand, which other adventurers answer. */
+const THREATS: ReadonlySet<HeroAction["kind"]> = new Set<HeroAction["kind"]>([
+	"swing",
+	"spin",
+	"charge",
+]);
+
+/** The numbers of a species before depth: how it moves, what it resists and its attacks. */
+export function statsOf(species: FoeSpecies): Species {
+	return SPECIES[species];
+}
+
+/** Whether a foe already knows the character is there and still fights. */
+export function isAwake(foe: Foe): boolean {
+	return foe.action.kind !== "idle" && foe.action.kind !== "yield";
+}
+
+/** Whether a foe waits out of sight for the character to pass, and lets the others wake alone. */
+export function isHiding(foe: Foe): boolean {
+	return foe.action.kind === "idle" && foe.mind?.hidden === true;
+}
+
+/** Whether a foe gave up, so no hit counts on it any more. */
+export function isBeaten(foe: Foe): boolean {
+	return foe.mind?.beaten === true;
+}
+
+/** Whether hits pass by a foe: it is rolling, under water, up on the ceiling or lost in the dark. */
+export function isDodging(foe: Foe): boolean {
+	let { action, mind } = foe;
+	return action.kind === "act" && (action.move === "roll" || mind?.hidden === true);
+}
+
+/** Whether a foe still has a shield, a bark or a plate, which slows its turns. */
+export function hasShield(foe: Foe): boolean {
+	return foe.shield !== null && foe.shield > 0;
+}
+
+/**
+ * Whether a foe's shield covers its front: always, attacking and resting too, but off balance. Those who
+ * fight as adventurers cover themselves only while they hold it up.
+ */
+export function isGuarding(foe: Foe): boolean {
+	if (!hasShield(foe) || foe.action.kind === "stagger") return false;
+	return mannerOf(foe) !== "duel" || foe.mind?.guarding === true;
+}
+
+/** Whether a foe is resting because its stamina ran out. */
+export function isTired(foe: Foe): boolean {
+	return foe.action.kind === "rest" && foe.action.length === Infinity;
+}
+
+/** The phase of a foe's fight, from 0, which changes how a boss looks. */
+export function phaseOf(foe: Foe): number {
+	return foe.mind?.phase ?? 0;
+}
+
+/** How much of the signal of an attack has passed, from 0 to 1, or null while there is none. */
+export function signalOf(foe: Foe): number | null {
+	if (foe.action.kind !== "windup") return null;
+	let { move } = foe.action;
+	let { windup } = everyMove(foe).find(({ id }) => id === move) ?? SPECIES[foe.species].moves[0]!;
+	return Math.min(1, foe.action.time / windup);
+}
+
+/** What every hit on a foe is divided by before its shield, its armor and its weight answer it. */
+export function toughnessOf(foe: Foe): number {
+	return foe.mind?.toughness ?? 1;
+}
+
+/** How many wounds a foe had when the fight began. */
+export function fullLifeOf(foe: Foe): number {
+	let { life } = SPECIES[foe.species];
+	return foe.strong && !isBoss(foe.species) ? life + 1 : life;
+}
+
+/**
+ * The life a hit takes from a foe. A boss loses one wound at most, so no weapon skips a phase; nothing
+ * while it changes from one to the next; and a fifth of what burns or poisons it little by little.
+ */
+export function biteOf(foe: Foe, bite: number): number {
+	if (isBeaten(foe)) return 0;
+	if (!isBoss(foe.species)) return bite;
+	if (foe.mind?.turning === true) return 0;
+	return bite < 0.5 ? bite / 5 : Math.min(1, bite);
+}
+
+/** The phases of the last fight, by the god the character chose; made once for each. */
+const LAST_FIGHT = new Map<string | null, ReadonlyArray<Phase>>();
+
+/** The phase a boss is in, or null for a species with a single way of fighting. */
+function currentPhase(foe: Foe, god: string | null = null): Phase | null {
+	let { phases } = SPECIES[foe.species];
+	if (foe.species === "forerunner") {
+		let known = LAST_FIGHT.get(god) ?? phasesOf(god);
+		LAST_FIGHT.set(god, known);
+		phases = known;
+	}
+	return phases?.[phaseOf(foe)] ?? null;
+}
+
+/** The attacks a foe has now. */
+export function movesOf(game: Game, foe: Foe): ReadonlyArray<Move> {
+	return currentPhase(foe, game.progress.god)?.moves ?? SPECIES[foe.species].moves;
+}
+
+/** The attacks a foe has in its phase, whichever god the character chose. */
+function everyMove(foe: Foe): ReadonlyArray<Move> {
+	return currentPhase(foe)?.moves ?? SPECIES[foe.species].moves;
+}
+
+/** An attack by its name; one from an earlier phase answers the first of this one. */
+export function moveOf(game: Game, foe: Foe, id: string | undefined): Move {
+	let moves = movesOf(game, foe);
+	return moves.find((move) => move.id === id) ?? moves[0]!;
+}
+
+/** The attack a phase opens with, if it has one. */
+export function openingOf(game: Game, foe: Foe): Move | null {
+	let opens = currentPhase(foe, game.progress.god)?.opens;
+	return opens === undefined ? null : moveOf(game, foe, opens);
+}
+
+/** How a foe moves between attacks now. */
+export function mannerOf(foe: Foe): Manner {
+	return currentPhase(foe)?.manner ?? SPECIES[foe.species].manner;
+}
+
+/** How fast a foe walks now, in pixels per second. */
+export function speedOf(foe: Foe): number {
+	let speed = currentPhase(foe)?.speed ?? SPECIES[foe.species].speed;
+	return (foe.mind?.roused ?? 0) > 0 ? speed * ROUSED.speed : speed;
+}
+
+/** The power of an attack of a foe, with what its depth, its strength and a song give it. */
+export function powerOf(foe: Foe, move: Pick<Move, "power"> = {}): number {
+	let roused = (foe.mind?.roused ?? 0) > 0 ? ROUSED.power : 1;
+	return SPECIES[foe.species].power * foe.might * (move.power ?? 1) * roused;
+}
+
+/** The others a foe fights beside right now. */
+export function companyOf(game: Game, foe: Foe): Foe[] {
+	return game.room.foes.filter((other) => other !== foe && isAwake(other) && !mindOf(other).hidden);
+}
+
+/** Whether the character is striking close enough to reach a point. */
+export function isThreatened(game: Game, at: Vector): boolean {
+	let { hero } = game;
+	return THREATS.has(hero.action.kind) && Math.hypot(hero.x - at.x, hero.y - at.y) < 48;
+}

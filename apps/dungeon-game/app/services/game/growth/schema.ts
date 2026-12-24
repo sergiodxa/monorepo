@@ -1,0 +1,75 @@
+/**
+ * The saved shape of the character's growth, for the playthrough's own schema to include. A save from
+ * before levels lacks it, and reads as the first level.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import * as s from "remix/data-schema";
+
+import { GODS } from "../types";
+
+import { growthOfOldSave } from "./layers";
+import { SKILL_IDS } from "./skills";
+import { DEEDS, UNIQUE_SKILLS } from "./types";
+
+/** A layer of the five attributes. */
+const LAYER = s.object({
+	strength: s.number(),
+	endurance: s.number(),
+	dexterity: s.number(),
+	agility: s.number(),
+	magic: s.number(),
+});
+
+/** What the character did during the level. */
+const RECORD = s.object({
+	deeds: s.object({
+		magic: s.number(),
+		melee: s.number(),
+		bow: s.number(),
+		hurt: s.number(),
+		surrounded: s.number(),
+		dodged: s.number(),
+		guarded: s.number(),
+		unseen: s.number(),
+		deep: s.number(),
+		stronger: s.number(),
+		fought: s.number(),
+	}),
+	feats: s.object({ tyr: s.number(), neith: s.number(), kagutsuchi: s.number() }),
+	fights: s.number(),
+	fled: s.number(),
+	isWhole: s.boolean(),
+});
+
+/** Where the god's mission stands. */
+const MISSION = s.variant("state", {
+	open: s.object({ state: s.literal("open"), tries: s.number() }),
+	taken: s.object({
+		state: s.literal("taken"),
+		tries: s.number(),
+		god: s.enum_(GODS),
+		floor: s.number(),
+	}),
+	won: s.object({ state: s.literal("won"), tries: s.number(), god: s.enum_(GODS) }),
+});
+
+/** The character's growth, as `progress.growth` of a save. */
+export const GROWTH = s.defaulted(
+	s.object({
+		layers: s.array(LAYER),
+		skills: s.array(
+			s.object({
+				skill: s.enum_([...UNIQUE_SKILLS, ...SKILL_IDS]),
+				level: s.number(),
+				deed: s.enum_([...DEEDS, "secret"] as const),
+			}),
+		),
+		record: RECORD,
+		secrets: s.array(s.enum_(UNIQUE_SKILLS)),
+		mission: MISSION,
+	}),
+	growthOfOldSave,
+);

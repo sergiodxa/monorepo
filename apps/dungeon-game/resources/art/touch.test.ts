@@ -10,12 +10,12 @@ import { describe, expect, test } from "vitest";
 
 import type { Drawing } from "./item";
 
+import { weaponIcon } from "./loot-icons";
 import {
-	attackIcon,
 	beltButton,
 	CHARGE_STEPS,
 	COUNT_PLACE,
-	shieldIcon,
+	heldIcon,
 	stickKnob,
 	stickRing,
 	STICK_SIZES,
@@ -25,8 +25,6 @@ import {
 } from "./touch";
 
 const SWORDS = ["iron", "steel", "orichalcum"] as const;
-
-const SHIELDS = ["wood", "iron", "steel"] as const;
 
 /** Checks that a drawing is a square of a size and knows every color it uses. */
 function expectSquare({ grid, palette }: Drawing, size: number): void {
@@ -64,18 +62,15 @@ describe("buttons", () => {
 		}
 	});
 
-	test("the attack fits inside its button with every sword and without one", () => {
-		let icons = SWORDS.map((material) => attackIcon({ material, condition: 1 }, "tan"));
-		for (let icon of [...icons, attackIcon(null, "tan")]) {
+	test("a long sword grows and stays square, and the rest keep their size", () => {
+		let icons = SWORDS.map((metal) => heldIcon(weaponIcon("long-sword", metal), true));
+		for (let icon of icons) {
 			expect(icon.grid.length).toBeLessThan(TOUCH_SIZES.large);
 			expectSquare(icon, icon.grid.length);
 		}
 		expect(new Set(icons.map(pixelsOf)).size).toBe(3);
-	});
-
-	test("the shield shows its material", () => {
-		let icons = SHIELDS.map((material) => shieldIcon({ material, condition: 1 }));
-		expect(new Set(icons.map(pixelsOf)).size).toBe(3);
+		let bow = weaponIcon("bow", "iron");
+		expect(heldIcon(bow, false)).toBe(bow);
 	});
 
 	test("a charge goes around in steps, and shows when it is ready", () => {

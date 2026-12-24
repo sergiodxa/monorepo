@@ -7,7 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Controls } from "~/app/services/game/types";
+import type { Controls, Vector } from "~/app/services/game/types";
 
 import { TouchPad } from "./touch";
 
@@ -17,9 +17,12 @@ export type Device = "keyboard" | "gamepad" | "touch";
 /** The buttons of the game, besides moving. */
 type Button = "attack" | "block" | "dodge" | "run" | "item" | "swap";
 
+/** One value for each place a spell can take, from the first to the last. */
+type BySlot<Value> = readonly [first: Value, second: Value, third: Value];
+
 /**
  * The keys of each button, by their place on the keyboard so any layout works. The right hand
- * moves with the arrows and the left one rests on A, S, D and F, with R within reach above F.
+ * moves with the arrows and the left one rests on A, S, D and F, with G beside F.
  */
 const KEYS: Readonly<Record<Button, ReadonlyArray<string>>> = {
 	attack: ["KeyS"],
@@ -27,8 +30,11 @@ const KEYS: Readonly<Record<Button, ReadonlyArray<string>>> = {
 	dodge: ["KeyD"],
 	run: ["ShiftLeft", "ShiftRight"],
 	item: ["KeyF"],
-	swap: ["KeyR"],
+	swap: ["KeyG"],
 };
+
+/** The key of each spell, in the row above the ones of the sword. */
+const SPELL_KEYS: BySlot<string> = ["KeyW", "KeyE", "KeyR"];
 
 /**
  * The keys that open the menu and go back in it. A browser showing the whole screen keeps Escape for
@@ -53,6 +59,8 @@ const MOVES = {
 export const PAD = {
 	cross: 0,
 	circle: 1,
+	square: 2,
+	triangle: 3,
 	l1: 4,
 	r1: 5,
 	l2: 6,
@@ -62,6 +70,7 @@ export const PAD = {
 	down: 13,
 	left: 14,
 	right: 15,
+	touchpad: 17,
 } as const;
 
 /**
@@ -77,7 +86,10 @@ const PAD_BUTTONS: Readonly<Record<Button, ReadonlyArray<number>>> = {
 	swap: [PAD.left, PAD.right],
 };
 
-/** How far the stick has to lean to count. */
+/** The button of each spell, in the order the thumb finds them on the controller. */
+const SPELL_BUTTONS: BySlot<number> = [PAD.square, PAD.triangle, PAD.circle];
+
+/** How far a stick has to lean to count. */
 const DEAD_ZONE = 0.28;
 
 /** The part of a gamepad the game reads. */
@@ -86,8 +98,11 @@ export interface PadState {
 	buttons: ReadonlyArray<{ readonly pressed: boolean }>;
 }
 
+/** A stick nobody touches. */
+const STILL: Vector = { x: 0, y: 0 };
+
 /** Shortens a direction to at most one unit, so diagonals are no faster. */
-function limit(x: number, y: number): Controls["move"] {
+function limit(x: number, y: number): Vector {
 	let length = Math.hypot(x, y);
 	return length > 1 ? { x: x / length, y: y / length } : { x, y };
 }
@@ -106,34 +121,47 @@ export function readKeys(held: ReadonlySet<string>): Controls {
 		run: any(KEYS.run),
 		item: any(KEYS.item),
 		swap: any(KEYS.swap),
+		spells: SPELL_KEYS.map((code) => held.has(code)),
+		aim: STILL,
 	};
 }
 
-/** The controls a gamepad gives. Only the left stick moves; the arrows are for the belt and the menus. */
+/** Where a stick leans, by the number of its two axes. One close to its middle is at rest. */
+function readStick({ axes }: PadState, across: number, down: number): Vector {
+	let x = axes[across] ?? 0;
+	let y = axes[down] ?? 0;
+	return Math.hypot(x, y) > DEAD_ZONE ? limit(x, y) : STILL;
+}
+
+/**
+ * The controls a gamepad gives. The left stick moves and the right one aims; the arrows are for the
+ * belt and the menus.
+ */
 export function readPad(pad: PadState): Controls {
 	let any = (buttons: ReadonlyArray<number>) =>
 		buttons.some((button) => pad.buttons[button]?.pressed === true);
-	let x = pad.axes[0] ?? 0;
-	let y = pad.axes[1] ?? 0;
-	let leaning = Math.hypot(x, y) > DEAD_ZONE;
 	return {
-		move: leaning ? limit(x, y) : { x: 0, y: 0 },
+		move: readStick(pad, 0, 1),
 		attack: any(PAD_BUTTONS.attack),
 		block: any(PAD_BUTTONS.block),
 		dodge: any(PAD_BUTTONS.dodge),
 		run: any(PAD_BUTTONS.run),
 		item: any(PAD_BUTTONS.item),
 		swap: any(PAD_BUTTONS.swap),
+		spells: SPELL_BUTTONS.map((button) => any([button])),
+		aim: readStick(pad, 2, 3),
 	};
 }
 
 /** Whether anything is held. */
-function isActive({ move, ...buttons }: Controls): boolean {
-	return move.x !== 0 || move.y !== 0 || Object.values(buttons).some(Boolean);
+function isActive({ aim = STILL, move, spells = [], ...buttons }: Controls): boolean {
+	let isLeaning = [move, aim].some(({ x, y }) => x !== 0 || y !== 0);
+	return isLeaning || [...spells, ...Object.values(buttons)].some(Boolean);
 }
 
 /** Joins two devices held at once. */
 function join(a: Controls, b: Controls): Controls {
+	let [one, other] = [a.aim ?? STILL, b.aim ?? STILL];
 	return {
 		move: limit(a.move.x + b.move.x, a.move.y + b.move.y),
 		attack: a.attack || b.attack,
@@ -142,6 +170,8 @@ function join(a: Controls, b: Controls): Controls {
 		run: a.run || b.run,
 		item: a.item || b.item,
 		swap: a.swap === true || b.swap === true,
+		spells: SPELL_KEYS.map((_, slot) => a.spells?.[slot] === true || b.spells?.[slot] === true),
+		aim: limit(one.x + other.x, one.y + other.y),
 	};
 }
 
@@ -157,7 +187,7 @@ export class Input {
 
 	/** Notes a key going down, answering whether the game uses it. */
 	press(code: string): boolean {
-		let used = [...Object.values(KEYS), ...Object.values(MOVES)].some((codes) =>
+		let used = [...Object.values(KEYS), ...Object.values(MOVES), SPELL_KEYS].some((codes) =>
 			(codes as ReadonlyArray<string>).includes(code),
 		);
 		if (!used) return false;

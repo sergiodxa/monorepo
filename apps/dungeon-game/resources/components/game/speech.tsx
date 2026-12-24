@@ -34,16 +34,13 @@ export function lineOf(t: I18n["t"], { line, person }: Speech): string {
 /** How far from the top a raised window starts, which leaves the hearts and the crystals in sight. */
 const BELOW_STATUS = 18;
 
-/** Whether two moments have the same person saying the same line, or nobody talking in both. */
-export function isSameSpeech(one: Speech | null, other: Speech | null): boolean {
-	return one?.person === other?.person && one?.line === other?.line;
-}
-
 namespace SpeechWindow {
 	export interface Props {
 		t: I18n["t"];
 		/** What is being said, or null while nobody talks. */
 		speech: Speech | null;
+		/** What they say instead of their own line, when they have news. */
+		news?: string | null;
 		/** Whether it goes at the top of the page, out of the way of a character who stands low. */
 		raised: boolean;
 		device: Device;
@@ -56,7 +53,7 @@ namespace SpeechWindow {
  */
 export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 	return () => {
-		let { device, raised, speech, t } = handle.props;
+		let { device, news = null, raised, speech, t } = handle.props;
 		return (
 			<div
 				role="status"
@@ -76,7 +73,7 @@ export function SpeechWindow(handle: Handle<SpeechWindow.Props>) {
 						<div mix={css({ position: "relative", inlineSize: atMost(290) })}>
 							<Heading>{t(`people.${speech.person}.name`)}</Heading>
 							<p mix={css({ margin: `${px(2)} 0 0`, minBlockSize: px(12 * ROWS) })}>
-								{lineOf(t, speech)}
+								{news ?? lineOf(t, speech)}
 							</p>
 							<div
 								aria-hidden="true"

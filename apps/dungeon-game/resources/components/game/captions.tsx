@@ -1,0 +1,138 @@
+/**
+ * The words over the game while it is played: what somebody says, what just happened, what the button
+ * does next to something, and the control being taught.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import { css } from "remix/component";
+
+import type { Device } from "~/app/services/play/input";
+import type { Lesson } from "~/app/services/play/lessons";
+import type { Play } from "~/app/services/play/play";
+
+import { spellTaught } from "~/app/services/play/lessons";
+import { spellName } from "~/app/services/play/magic-texts";
+import { THUMBS } from "~/app/services/play/overlay";
+import { SAFE } from "~/app/services/play/page";
+import { legendOf } from "~/app/services/play/world-words";
+
+import type { Action } from "./hint";
+
+import { Hint, SPELL_ACTIONS } from "./hint";
+import { Notice } from "./notice";
+import { px } from "./pixel-icon";
+import { SpeechWindow } from "./speech";
+import { Strip } from "./strip";
+
+/** The control each lesson shows the button of. */
+const LESSON_ACTIONS = {
+	walk: "move",
+	item: "item",
+	swap: "swap",
+	attack: "attack",
+	block: "block",
+	dodge: "dodge",
+	aim: "aim",
+} as const satisfies Record<Exclude<Lesson, "cast" | "chant">, Action>;
+
+namespace LessonHint {
+	export interface Props {
+		play: Play;
+		lesson: Lesson;
+		device: Device;
+	}
+}
+
+/** What a lesson says, beside its button. The ones of magic teach with a spell the character knows. */
+function LessonHint(handle: Handle<LessonHint.Props>) {
+	return () => {
+		let { device, lesson, play } = handle.props;
+		let { engine, t } = play;
+		if (lesson === "cast" || lesson === "chant") {
+			let taught = spellTaught(engine.magic, lesson);
+			if (taught === null) return null;
+			let { slot, spell } = taught;
+			return (
+				<Hint action={SPELL_ACTIONS[slot]!} device={device} stick="" spell={spell}>
+					{t(`magic.lessons.${lesson}`, { spell: spellName(t, spell) })}
+				</Hint>
+			);
+		}
+		let stick = t(lesson === "aim" ? "magic.controls.stick" : "controls.stick");
+		return (
+			<Hint action={LESSON_ACTIONS[lesson]} device={device} stick={stick}>
+				{lesson === "aim" ? t("magic.lessons.aim") : t(`lessons.${lesson}`)}
+			</Hint>
+		);
+	};
+}
+
+namespace Captions {
+	export interface Props {
+		play: Play;
+	}
+}
+
+/** Shows the words of this moment, at the bottom of the game. */
+export function Captions(handle: Handle<Captions.Props>) {
+	return () => {
+		let { engine, notices, overlay, status, t, tidings } = handle.props.play;
+		let { corner, covered, device, lesson, panel, prompt, raised, speech, use } = overlay.shown;
+		let { current: notice } = notices;
+		let stick = t("controls.stick");
+		let isPlaying = status === "playing";
+		let isBelow = isPlaying && engine.place === "floor";
+		let isAnswered = notice !== null && !isBelow;
+		return (
+			<footer
+				style={{ insetBlockEnd: `calc(${panel}px + ${SAFE.bottom} + ${px(2)})` }}
+				mix={css({ position: "absolute", insetInline: "0", pointerEvents: "none" })}
+			>
+				<SpeechWindow
+					t={t}
+					speech={speech}
+					news={speech === null ? null : (legendOf(t, speech) ?? tidings.lineFor(speech))}
+					raised={raised}
+					device={device}
+				/>
+				<div role="status">
+					{notice === null || isBelow || speech !== null || !isPlaying ? null : (
+						<Notice margin={covered ? Math.max(THUMBS.left, THUMBS.right) : 0}>
+							{notice.text()}
+						</Notice>
+					)}
+				</div>
+				{prompt === null || speech !== null || !isPlaying || isAnswered ? null : (
+					<Notice>
+						<Hint action="dodge" device={device} stick={stick} use={use}>
+							{prompt}
+						</Hint>
+					</Notice>
+				)}
+				<div
+					role="status"
+					style={{
+						marginInline: covered
+							? `calc(${THUMBS.left}px + ${SAFE.left}) calc(${THUMBS.right}px + ${SAFE.right})`
+							: "0",
+					}}
+				>
+					{notice === null || !isBelow ? null : (
+						<Strip loud corner={corner} onNode={(node) => (overlay.strip = node)}>
+							{notice.text()}
+						</Strip>
+					)}
+					{lesson === null || notice !== null ? null : (
+						<Strip corner={corner} onNode={(node) => (overlay.strip = node)}>
+							<LessonHint play={handle.props.play} lesson={lesson} device={device} />
+						</Strip>
+					)}
+				</div>
+			</footer>
+		);
+	};
+}

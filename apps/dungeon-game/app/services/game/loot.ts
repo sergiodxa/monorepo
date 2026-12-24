@@ -1,0 +1,286 @@
+/**
+ * How equipment is made: its kind, material, rarity and properties, from a random stream of its own, so
+ * what a playthrough finds never moves the rooms or the foes of a floor.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import { createRandom } from "@sdxc/random";
+
+import type {
+	ArmorSlot,
+	EffectId,
+	Equipment,
+	Foe,
+	FoeSpecies,
+	Item,
+	Material,
+	PartKind,
+	Progress,
+	Property,
+	Rarity,
+	UniqueId,
+	WeaponKind,
+} from "./types";
+
+import { DROPS, EFFECT_AMOUNTS, FOUND, LEVEL_POWER, LOOT, RARITY } from "./balance";
+import {
+	ARMOR_MATERIALS,
+	createPart,
+	SHIELD_MATERIALS,
+	UNIQUE_PIECES,
+	WEAPON_MATERIALS,
+} from "./items";
+import { PARTS, RARITIES, UNIQUES, WEAPON_KINDS } from "./types";
+
+/** The kind of equipment to make. */
+export type Shape =
+	| { type: "weapon"; weapon: WeaponKind }
+	| { type: "shield" }
+	| { type: "armor"; slot: ArmorSlot }
+	| { type: "accessory"; shape: "ring" | "amulet" };
+
+/** What decides a piece before luck does. */
+export interface Making {
+	/** The floor it is made for. */
+	level: number;
+	/** Multiplies the chance of each rarity above the one before it. */
+	luck?: number;
+	/** The kind of piece, or any. */
+	shape?: Shape;
+	/** The best rarity it can have. */
+	most?: Rarity;
+	/** Whether it is new, or worn by whoever had it before. */
+	isNew?: boolean;
+}
+
+/** The effects a weapon that strikes can have. */
+const STRIKES = ["burn", "poison", "slow", "stun", "push", "pierce", "explode", "stamina"] as const;
+
+/** The effects armor and shields give back to whoever hits them, and the breath they return. */
+const GUARDS = ["burn", "poison", "slow", "stun", "push", "stamina"] as const;
+
+/** The effects a piece can have. Mana and area join them with the spells, which give both a use. */
+export function effectsFor(shape: Shape): ReadonlyArray<EffectId> {
+	if (shape.type === "accessory") return GUARDS;
+	if (shape.type !== "weapon") return GUARDS;
+	return shape.weapon === "bow" ? [...STRIKES, "bounce", "multiply", "chase"] : STRIKES;
+}
+
+/** Picks one of some options, each as likely as its weight. */
+function weighted<T>(random: SeededRandom, options: ReadonlyArray<readonly [T, number]>): T {
+	let total = options.reduce((sum, [, weight]) => sum + weight, 0);
+	let left = random.next() * total;
+	for (let [option, weight] of options) {
+		left -= weight;
+		if (left < 0) return option;
+	}
+	return options.at(-1)![0];
+}
+
+/** A kind of piece, with weapons the likeliest and accessories the rarest. */
+export function rollShape(
+	random: SeededRandom,
+	types: Readonly<Record<Shape["type"], number>> = LOOT.types,
+): Shape {
+	let type = weighted(random, Object.entries(types) as [Shape["type"], number][]);
+	switch (type) {
+		case "weapon":
+			return { type, weapon: random.pick(WEAPON_KINDS) };
+		case "shield":
+			return { type };
+		case "armor":
+			return { type, slot: random.pick(["head", "body", "feet"] as const) };
+		case "accessory":
+			return { type, shape: random.pick(["ring", "amulet"] as const) };
+	}
+}
+
+/** A rarity: deeper floors and more luck make each step up likelier, and names begin further down. */
+function rollRarity(random: SeededRandom, { level, luck = 1, most = "mythic" }: Making): Rarity {
+	let step = luck * (1 + (level - 1) * LOOT.luckier);
+	let known = RARITIES.slice(0, RARITIES.indexOf(most) + 1).filter(
+		(rarity) => level >= LOOT.named || (rarity !== "legendary" && rarity !== "mythic"),
+	);
+	return weighted(
+		random,
+		known.map((rarity, index) => [rarity, RARITY[rarity].weight * step ** index]),
+	);
+}
+
+/** A material, with the better ones from their own floor and likelier the further below it. */
+function rollMaterial(
+	random: SeededRandom,
+	materials: ReadonlyArray<Material>,
+	level: number,
+): Material {
+	return weighted(
+		random,
+		materials.map((material) => {
+			let { from, grows, weight } = LOOT.materials[material];
+			return [material, level < from ? 0 : weight + (level - from) * grows];
+		}),
+	);
+}
+
+/** Different properties of a piece, each with the amount its level gives. */
+function rollProperties(
+	random: SeededRandom,
+	count: number,
+	making: Making,
+	shape: Shape,
+): Property[] {
+	let left = [...effectsFor(shape)];
+	return Array.from({ length: Math.min(count, left.length) }, () => {
+		let [effect] = left.splice(random.int(0, left.length - 1), 1) as [EffectId];
+		let isWhole = effect === "bounce" || effect === "multiply";
+		let grown = 1 + (making.level - 1) * LEVEL_POWER;
+		let amount = EFFECT_AMOUNTS[effect] * (isWhole ? 1 : (grown * random.int(80, 120)) / 100);
+		return { effect, amount: Math.round(amount * 100) / 100 };
+	});
+}
+
+/** A name of a rarity, among the ones of a kind when it is given, or null when none has it. */
+function rollUnique(
+	random: SeededRandom,
+	rarity: Rarity,
+	shape: Shape | undefined,
+): UniqueId | null {
+	let names = UNIQUES.filter((name) => {
+		let piece = UNIQUE_PIECES[name];
+		if (piece.rarity !== rarity) return false;
+		if (shape === undefined) return true;
+		if (piece.type !== shape.type) return false;
+		if (piece.type === "weapon") return shape.type === "weapon" && shape.weapon === piece.weapon;
+		return piece.type !== "armor" || (shape.type === "armor" && shape.slot === piece.slot);
+	});
+	return names.length === 0 ? null : random.pick(names);
+}
+
+/** Makes a piece of equipment. The same stream of luck always makes the same one. */
+export function makeEquipment(random: SeededRandom, id: string, making: Making): Equipment {
+	let rarity = rollRarity(random, making);
+	let unique = rollUnique(random, rarity, making.shape);
+	let isNamed = rarity === "legendary" || rarity === "mythic";
+	if (isNamed && unique === null) rarity = "epic";
+	let shape: Shape = unique === null ? (making.shape ?? rollShape(random)) : UNIQUE_PIECES[unique];
+	if (shape.type === "accessory" && rarity === "common") rarity = "uncommon";
+	return finish(random, id, making, { rarity, shape, unique });
+}
+
+/** Gives a piece already decided its properties, its material and how worn it is. */
+function finish(
+	random: SeededRandom,
+	id: string,
+	making: Making,
+	{ rarity, shape, unique }: { rarity: Rarity; shape: Shape; unique: UniqueId | null },
+): Equipment {
+	let { from, to } = RARITY[rarity].properties;
+	let properties = rollProperties(random, random.int(from, to), making, shape);
+	let made = { id, rarity, level: Math.max(1, making.level), properties, unique };
+	if (shape.type === "accessory") return { ...made, type: "accessory", shape: shape.shape };
+	let condition = making.isNew ? 1 : random.int(FOUND.from * 100, FOUND.to * 100) / 100;
+	let material = rollMaterial(random, materialsFor(shape), making.level);
+	if (shape.type === "weapon") {
+		return { ...made, type: "weapon", weapon: shape.weapon, material, condition };
+	}
+	if (shape.type === "shield") return { ...made, type: "shield", material, condition };
+	return { ...made, type: "armor", slot: shape.slot, material, condition };
+}
+
+/** The materials a kind of piece is made of. */
+function materialsFor(shape: Exclude<Shape, { type: "accessory" }>): ReadonlyArray<Material> {
+	if (shape.type === "weapon") return WEAPON_MATERIALS[shape.weapon];
+	return shape.type === "shield" ? SHIELD_MATERIALS : ARMOR_MATERIALS;
+}
+
+/** Makes the next piece of a playthrough, which counts it, so each one has its own id and luck. */
+export function findEquipment(seed: number, progress: Progress, making: Making): Equipment {
+	let number = ++progress.made;
+	return makeEquipment(createRandom(seed).derive(`loot-${number}`), `found-${number}`, making);
+}
+
+/** The mythic weapon of the one who went before, the only one sure to be found: its seed chooses which. */
+export function findMythic(seed: number, progress: Progress, level: number): Equipment {
+	let number = ++progress.made;
+	let random = createRandom(seed).derive("mythic-gift");
+	let weapons = UNIQUES.filter((name) => {
+		let { rarity, type } = UNIQUE_PIECES[name];
+		return rarity === "mythic" && type === "weapon";
+	});
+	let unique = random.pick(weapons);
+	let made = { rarity: "mythic", shape: UNIQUE_PIECES[unique], unique } as const;
+	return finish(random, `found-${number}`, { level, isNew: true }, made);
+}
+
+/** What a species leaves: a part of its body, and what it is seen fighting with. */
+const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> = {
+	skeleton: { part: "bone", arms: [{ type: "weapon", weapon: "short-sword" }] },
+	archer: { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
+	bat: { part: "wing" },
+	guard: { part: "bone", arms: [{ type: "shield" }, { type: "weapon", weapon: "short-sword" }] },
+	wolf: { part: "hide" },
+	goblin: { part: "ear", arms: [{ type: "weapon", weapon: "dagger" }] },
+	"goblin-archer": { part: "ear", arms: [{ type: "weapon", weapon: "bow" }] },
+	spider: { part: "fang" },
+	treant: { part: "hide" },
+	sprite: { part: "wing" },
+	wasp: { part: "wing" },
+	hunter: { part: "ear", arms: [{ type: "weapon", weapon: "bow" }] },
+	eel: { part: "hide" },
+	drowned: { part: "bone", arms: [{ type: "weapon", weapon: "spear" }] },
+	crab: { part: "hide" },
+	siren: { part: "ear" },
+	jelly: { part: "hide" },
+	golem: { part: "bone" },
+	salamander: { part: "hide" },
+	imp: { part: "ear" },
+	"smith-shade": { part: "bone", arms: [{ type: "weapon", weapon: "hammer" }] },
+	turret: { part: "bone" },
+	"ice-wolf": { part: "fang" },
+	fallen: { part: "bone", arms: [{ type: "weapon", weapon: "long-sword" }, { type: "shield" }] },
+	wisp: { part: "wing" },
+	"frost-archer": { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
+	wight: { part: "bone", arms: [{ type: "weapon", weapon: "heavy-sword" }] },
+	minotaur: { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
+	arachne: { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
+	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "spear" }] },
+	talos: { part: "bone", arms: [{ type: "shield" }, { type: "weapon", weapon: "cestus" }] },
+	fenrir: { part: "fang", arms: [{ type: "weapon", weapon: "long-sword" }] },
+	forerunner: {},
+};
+
+/** What a foe leaves besides its crystal, which most of them do not. A rare one always leaves its part. */
+export function spoilsOf(seed: number, progress: Progress, foe: Foe, floor: number): Item[] {
+	let number = ++progress.made;
+	let random = createRandom(seed).derive(`spoils-${number}`);
+	let { arms, part } = SPOILS[foe.species];
+	let likelier = (foe.strong ? DROPS.strong : 1) * (foe.rare ? DROPS.rare : 1);
+	let hasPart = random.bool(Math.min(1, DROPS.part * likelier)) || foe.rare;
+	let hasArms = random.bool(Math.min(1, DROPS.arms * likelier));
+	let items: Item[] = part !== undefined && hasPart ? [createPart(part)] : [];
+	if (arms === undefined || !hasArms) return items;
+	let luck = (foe.strong ? DROPS.luck.strong : 1) * (foe.rare ? DROPS.luck.rare : 1);
+	let making = { level: floor, luck, shape: random.pick(arms) };
+	return [...items, makeEquipment(random, `found-${number}`, making)];
+}
+
+/** What a chest holds: a piece of equipment or some parts, with a few coins. */
+export function openChest(
+	seed: number,
+	progress: Progress,
+	floor: number,
+): { item: Item; coins: number } {
+	let number = ++progress.made;
+	let random = createRandom(seed).derive(`chest-${number}`);
+	let { coins, equipment, parts } = DROPS.chest;
+	let found = Math.round(random.int(coins.from, coins.to) * (1 + (floor - 1) * coins.floor));
+	if (!random.bool(equipment)) {
+		return { item: createPart(random.pick(PARTS), random.int(parts.from, parts.to)), coins: found };
+	}
+	let making = { level: floor, luck: DROPS.luck.chest };
+	return { item: makeEquipment(random, `found-${number}`, making), coins: found };
+}

@@ -1,5 +1,5 @@
 /**
- * What the buttons on the screen show of the game: the sword and the shield in hand, what is chosen on
+ * What the buttons on the screen show of the game: what each hand strikes or blocks with, the item on
  * the belt, how charged a hit is, and what the roll would do next to somebody or something.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -8,11 +8,18 @@
 
 import type { Game } from "~/app/services/game/engine";
 import type { Look } from "~/app/services/game/look";
-import type { BeltItem, Fixture, Gear } from "~/app/services/game/types";
+import type { BeltItem, Fixture, Gear, ShieldItem, WeaponItem } from "~/app/services/game/types";
 import type { TOUCH_ICONS } from "~/resources/art/touch";
 
-import { SPIN } from "~/app/services/game/balance";
+import { heldIn } from "~/app/services/game/weapons/hands";
 import { CHARGE_STEPS } from "~/resources/art/touch";
+
+import type { Status } from "./hud-layout";
+import type { SpellView } from "./magic-view";
+
+import { spellsOf } from "./magic-view";
+import { chargeOf } from "./render/stance";
+import { isOfWorld, WORLD_USES } from "./world-words";
 
 /** What the roll button would do now. */
 export type Use = Extract<
@@ -34,43 +41,81 @@ const USES: Readonly<Record<Fixture["kind"], Use>> = {
 	door: "open",
 	counter: "talk",
 	embers: "dodge",
+	chest: "open",
+	loot: "use",
 };
+
+/** What a hand holds: a weapon, a shield, or nothing but its fist. */
+export type HandView =
+	| Pick<WeaponItem, "type" | "weapon" | "material">
+	| Pick<ShieldItem, "type" | "material">
+	| { type: "fist" };
+
+/** What the button of a hand shows; a weapon for two hands is in both. */
+function handOf(gear: Gear, hand: "main" | "off"): HandView | null {
+	if (hand === "off" && gear.off?.type === "shield") {
+		return { type: "shield", material: gear.off.material };
+	}
+	let held = heldIn(gear, hand);
+	if (held === null) return null;
+	if (held.item === null) return { type: "fist" };
+	return { type: "weapon", weapon: held.item.weapon, material: held.item.material };
+}
 
 /** What the buttons show, in values that are only different when a button looks different. */
 export interface TouchView {
 	peaceful: boolean;
 	use: Use;
-	sword: Gear["sword"];
-	shield: Gear["shield"];
+	/** What the main hand strikes with. */
+	main: HandView;
+	/** What the other hand does, or null while it has nothing to do. */
+	off: HandView | null;
 	skin: Look["skin"];
 	item: BeltItem;
 	/** How many of the chosen item are left. */
 	count: number;
 	/** How charged the attack is, from 0 to 1 by steps, or null while it is not charging. */
 	charge: number | null;
+	/** The spell of each place, or null for a free one, which has no button. */
+	spells: ReadonlyArray<SpellView | null>;
 }
 
 /** What the roll button does where the character is. */
 export function useOf(game: Game): Use {
 	if (game.speech !== null || game.listener() !== null) return "talk";
 	let fixture = game.nearby();
-	return fixture === null ? "dodge" : USES[fixture.kind];
+	if (fixture === null) return "dodge";
+	return isOfWorld(fixture) ? WORLD_USES[fixture.kind] : USES[fixture.kind];
 }
 
 /** What the buttons show at this moment of the game. */
 export function viewOf(game: Game, { skin }: Look): TouchView {
 	let { hero, progress, weaponsAway } = game;
-	let { belt, gear } = progress;
+	let { belt } = progress;
 	let { action } = hero;
-	let charged = action.kind === "charge" ? Math.min(1, action.time / SPIN.hold) : null;
+	let charged = action.kind === "charge" ? chargeOf(hero, action) : null;
 	return {
 		peaceful: weaponsAway,
 		use: useOf(game),
-		sword: gear.sword,
-		shield: gear.shield,
+		main: handOf(progress.gear, "main") ?? { type: "fist" },
+		off: handOf(progress.gear, "off"),
 		skin,
 		item: belt.selected,
 		count: belt.selected === "potion" ? belt.potions : belt.stones,
 		charge: charged === null ? null : Math.floor(charged * CHARGE_STEPS) / CHARGE_STEPS,
+		spells: spellsOf(game.magic),
 	};
 }
+
+/** What the page tells the controls on each frame. */
+export interface TouchScene {
+	/** What the buttons show, or null while there is nothing to play. */
+	view: TouchView | null;
+	/** Whether the controls have an area of their own below the game. */
+	upright: boolean;
+	/** What a finger can touch of the status of the game. */
+	status: Status;
+}
+
+/** Shows a moment of the game on the controls. */
+export type ShowTouch = (scene: TouchScene) => void;

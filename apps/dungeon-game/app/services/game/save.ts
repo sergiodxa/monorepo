@@ -13,10 +13,17 @@ import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
 import { DAY, REPUTATION } from "./balance";
-import { MATERIALS, startingBelt, startingGear } from "./gear";
+import { BAGS } from "./balance";
+import { ECONOMY, newEconomy } from "./economy/state";
+import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
+import { newBag, newChest } from "./inventory";
+import { createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
 import { DYES, EYES, HAIR_COLORS, HAIRSTYLES, SKINS } from "./look";
-import { GODS } from "./types";
+import { MAGIC_SCHEMA, noMagic } from "./magic/progress";
+import { newMarket } from "./market";
+import { BAG_SIZES, EFFECTS, GODS, PARTS, RARITIES, SPECIES, UNIQUES, WEAPON_KINDS } from "./types";
+import { worldSchema } from "./world/save";
 
 /** The version of the saved shape; one from another version is not read. */
 export const SAVE_VERSION = 1;
@@ -29,11 +36,69 @@ const SCORES = s.object({
 	magic: s.number(),
 });
 
-/** What the character wears, each piece in one of its own materials. */
+/** What every piece of equipment has. */
+const MADE = {
+	id: s.string(),
+	rarity: s.enum_(RARITIES),
+	level: s.number(),
+	properties: s.array(s.object({ effect: s.enum_(EFFECTS), amount: s.number() })),
+	unique: s.nullable(s.enum_(UNIQUES)),
+};
+
+/** What equipment that wears down has besides. */
+const WORN = {
+	...MADE,
+	material: s.enum_(["wood", "leather", "iron", "steel", "orichalcum"] as const),
+	condition: s.number(),
+};
+
+const WEAPON = s
+	.object({ ...WORN, type: s.literal("weapon"), weapon: s.enum_(WEAPON_KINDS) })
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+
+const SHIELD = s
+	.object({ ...WORN, type: s.literal("shield") })
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+
+const ARMOR = s
+	.object({ ...WORN, type: s.literal("armor"), slot: s.enum_(["head", "body", "feet"] as const) })
+	.refine((item) => materialsOf(item).includes(item.material), "Never made of that material");
+
+const ACCESSORY = s.object({
+	...MADE,
+	type: s.literal("accessory"),
+	shape: s.enum_(["ring", "amulet"] as const),
+});
+
+const PART = s
+	.object({ type: s.literal("part"), part: s.enum_(PARTS), count: s.number() })
+	.transform(({ count, part }) => createPart(part, count));
+
+/** The equipment, told apart by its type. */
+export const EQUIPMENT = s.variant("type", {
+	weapon: WEAPON,
+	shield: SHIELD,
+	armor: ARMOR,
+	accessory: ACCESSORY,
+});
+
+/** Anything the bag and the chest can hold. */
+const ITEM = s.variant("type", {
+	weapon: WEAPON,
+	shield: SHIELD,
+	armor: ARMOR,
+	accessory: ACCESSORY,
+	part: PART,
+});
+
+/** What the character wears, one item in each slot. */
 const GEAR = s.object({
-	sword: s.nullable(s.object({ material: s.enum_(MATERIALS.sword), condition: s.number() })),
-	armor: s.nullable(s.object({ material: s.enum_(MATERIALS.armor), condition: s.number() })),
-	shield: s.nullable(s.object({ material: s.enum_(MATERIALS.shield), condition: s.number() })),
+	main: s.nullable(WEAPON),
+	off: s.nullable(s.variant("type", { shield: SHIELD, weapon: WEAPON })),
+	head: s.nullable(ARMOR),
+	body: s.nullable(ARMOR),
+	feet: s.nullable(ARMOR),
+	accessory: s.nullable(ACCESSORY),
 });
 
 /** What the belt holds. */
@@ -47,7 +112,7 @@ const BELT = s.object({
 const GOAL = s.variant("kind", {
 	hunt: s.object({
 		kind: s.literal("hunt"),
-		species: s.enum_(["skeleton", "archer", "bat", "guard"] as const),
+		species: s.enum_(SPECIES),
 		count: s.number(),
 	}),
 	crystals: s.object({ kind: s.literal("crystals"), count: s.number() }),
@@ -93,6 +158,8 @@ const SAVE = s.object({
 		coins: s.defaulted(s.number(), 0),
 		gear: s.defaulted(GEAR, startingGear),
 		belt: s.defaulted(BELT, startingBelt),
+		bag: s.defaulted(s.object({ size: s.enum_(BAG_SIZES), items: s.array(ITEM) }), newBag),
+		chest: s.defaulted(s.object({ items: s.array(ITEM), coins: s.number() }), newChest),
 		bags: s.array(
 			s.object({
 				floor: s.defaulted(s.number(), 1),
@@ -100,19 +167,72 @@ const SAVE = s.object({
 				x: s.number(),
 				y: s.number(),
 				crystals: s.number(),
+				count: s.number(),
+				coins: s.defaulted(s.number(), 0),
+				items: s.defaulted(s.array(ITEM), () => []),
 			}),
 		),
+		market: s.defaulted(
+			s.object({ bought: s.array(s.string()), found: s.array(EQUIPMENT) }),
+			newMarket,
+		),
+		opened: s.defaulted(s.array(s.string()), () => []),
+		made: s.defaulted(s.number(), 0),
 		deepest: s.defaulted(s.number(), 0),
 		passages: s.defaulted(s.array(s.number()), () => []),
+		world: worldSchema(EQUIPMENT),
+		economy: s.defaulted(ECONOMY, newEconomy),
+		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
 	}),
 });
 
 /** A playthrough as it is saved. */
 export type Save = s.InferOutput<typeof SAVE>;
 
+/** Any object of a save that has not been checked yet. */
+type Loose = Record<string, unknown>;
+
+/** Whether something is an object, whose fields can be looked at. */
+function isLoose(value: unknown): value is Loose {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Brings a save from before items up to date: its sword, armor and shield become the items in the main
+ * hand, on the body and in the off hand, as worn as they were, and each dropped bag gets a count for its
+ * crystals. Anything else is left for the validation to read or refuse.
+ */
+function modernize(save: unknown): unknown {
+	if (!isLoose(save) || !isLoose(save.progress)) return save;
+	let { bags, gear, ...progress } = save.progress;
+	let kept = Array.isArray(bags)
+		? bags.map((bag: unknown) => (isLoose(bag) ? { count: countOf(bag.crystals), ...bag } : bag))
+		: bags;
+	return { ...save, progress: { ...progress, bags: kept, gear: modernizeGear(gear) } };
+}
+
+/** How many crystals a value of them counts as, for a save that only kept the value: a pouch at most. */
+function countOf(crystals: unknown): unknown {
+	return typeof crystals === "number" ? Math.min(BAGS.basic.crystals, crystals) : crystals;
+}
+
+/** The gear of a save, in slots. */
+function modernizeGear(gear: unknown): unknown {
+	if (!isLoose(gear) || !("sword" in gear)) return gear;
+	let { armor, shield, sword } = gear;
+	return {
+		main: isLoose(sword) ? { ...plainWeapon("old-main", "iron", "long-sword"), ...sword } : sword,
+		off: isLoose(shield) ? { ...plainShield("old-off", "wood"), ...shield } : shield,
+		head: null,
+		body: isLoose(armor) ? { ...plainArmor("old-body", "leather", "body"), ...armor } : armor,
+		feet: null,
+		accessory: null,
+	};
+}
+
 /** Reads a save the browser kept, which a person or another version may have changed. */
 export async function readSave(stored: string): Promise<Result<Save, Error>> {
-	let parsed = wrap(() => JSON.parse(stored) as Record<string, unknown>);
+	let parsed = wrap(() => modernize(JSON.parse(stored)) as Loose);
 	if (isFailure(parsed)) return parsed;
 	return await validate(parsed.data, SAVE);
 }

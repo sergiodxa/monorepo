@@ -1,0 +1,154 @@
+/**
+ * Checks every frame of every creature: that it keeps the size it announces, has a color for each of its
+ * pixels in every coat, stays inside of its picture, and can be told apart by its shape.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { Condition, CreatureDrawing } from "./creature";
+
+import {
+	drawCreature,
+	drawMoment,
+	feetOf,
+	momentOf,
+	poseFor,
+	POSES,
+	posesOf,
+	sizeOfCreature,
+	VIEWS,
+} from "./creature";
+import { HEADS } from "./heads";
+
+import { CREATURES } from "./index";
+
+const COATS = ["common", "strong", "rare", "rare-strong"] as const;
+const BOSSES = ["minotaur", "arachne", "hydra", "talos", "fenrir", "forerunner"] as const;
+
+/** The creatures whose look changes once their armor breaks. */
+const ARMORED = ["treant", "drowned", "golem", "fallen", "talos", "forerunner"] as const;
+
+/** The weapons the one who went before can have. */
+const WEAPONS = ["long-sword", "spear", "bow", "hammer", "dagger", "cestus"] as const;
+
+/** The frames of a creature in every view and pose of a phase, by name. */
+function framesOf(creature: CreatureDrawing, condition: Condition = {}): Map<string, string[]> {
+	let phase = condition.phase ?? 0;
+	return new Map(
+		VIEWS.flatMap((view) =>
+			posesOf(creature).flatMap((pose) =>
+				Array.from({ length: POSES[pose].frames }, (_, frame): [string, string[]] => [
+					`${phase}/${view}/${pose}/${frame}`,
+					drawMoment(creature, momentOf(pose, frame, view, condition)),
+				]),
+			),
+		),
+	);
+}
+
+/** The names of the frames that touch the edge of their picture, where something may be cut. */
+function cutFrames(frames: ReadonlyMap<string, string[]>): string[] {
+	return [...frames]
+		.filter(([, grid]) => {
+			let edges = [grid[0]!, grid.at(-1)!, ...grid.flatMap((row) => [row[0]!, row.at(-1)!])];
+			return edges.some((keys) => /[^.]/.test(keys));
+		})
+		.map(([name]) => name);
+}
+
+/** The shape of a drawing without its colors. */
+function shapeOf(grid: ReadonlyArray<string>): string {
+	return grid.join("\n").replaceAll(/[^.\n]/g, "#");
+}
+
+describe.each(Object.entries(CREATURES))("%s", (id, creature: CreatureDrawing) => {
+	let isBoss = (BOSSES as ReadonlyArray<string>).includes(id);
+	let frames = new Map(
+		(isBoss ? [0, 1, 2] : [0]).flatMap((phase) => [...framesOf(creature, { phase })]),
+	);
+
+	test("keeps its size, its feet and its colors in every frame", () => {
+		let { height, width } = sizeOfCreature(creature);
+		let keys = new Set<string>();
+		for (let grid of frames.values()) {
+			expect(grid).toHaveLength(height);
+			expect(new Set(grid.map((row) => row.length))).toEqual(new Set([width]));
+			for (let key of grid.join("")) keys.add(key);
+		}
+		keys.delete(".");
+		for (let coat of COATS) {
+			let { palette } = drawCreature(creature, momentOf("idle", 0, "down"), coat);
+			expect([...keys].filter((key) => !/^#[0-9a-f]{6}$/.test(palette[key] ?? ""))).toEqual([]);
+		}
+		let [x, y] = feetOf(creature);
+		expect(x).toBeLessThan(width);
+		expect(y).toBeLessThan(height);
+	});
+
+	test("has nothing cut by the edge of its picture", () => {
+		expect(cutFrames(frames)).toEqual([]);
+	});
+
+	test("shows a different drawing for each thing it does", () => {
+		for (let view of VIEWS) {
+			let drawn = ["idle/0", "signal/1", "attack/1", "stagger/0", "tired/0", "fall/1"].map((name) =>
+				frames.get(`0/${view}/${name}`)!.join("\n"),
+			);
+			expect(new Set(drawn).size).toBe(drawn.length);
+		}
+	});
+});
+
+test("every creature has a shape of its own", () => {
+	let shapes = Object.entries(CREATURES)
+		.filter(([id]) => id !== "ice-wolf")
+		.map(([, creature]) => shapeOf(drawMoment(creature, momentOf("idle", 0, "side"))));
+	expect(new Set(shapes).size).toBe(shapes.length);
+});
+
+test.each(BOSSES)("%s looks different in each phase", (id) => {
+	let drawn = [0, 1, 2].map((phase) =>
+		drawMoment(CREATURES[id], momentOf("idle", 0, "down", { phase, isBare: phase > 0 })).join("\n"),
+	);
+	expect(new Set(drawn).size).toBe(3);
+});
+
+test.each(ARMORED)("%s looks different once its armor breaks", (id) => {
+	let [whole, broken] = [false, true].map((isBare) => framesOf(CREATURES[id], { isBare }));
+	expect(cutFrames(broken!)).toEqual([]);
+	expect(broken!.get("0/down/idle/0")).not.toEqual(whole!.get("0/down/idle/0"));
+	let keys = new Set([...broken!.values()].flat().join(""));
+	keys.delete(".");
+	expect([...keys].filter((key) => CREATURES[id].palettes.common[key] === undefined)).toEqual([]);
+});
+
+test.each(WEAPONS)("the one who went before fights with a %s", (weapon) => {
+	let { forerunner } = CREATURES;
+	for (let phase of [0, 2]) {
+		let frames = framesOf(forerunner, { phase, weapon, isBare: true });
+		expect(cutFrames(frames)).toEqual([]);
+		let keys = new Set([...frames.values()].flat().join(""));
+		keys.delete(".");
+		expect([...keys].filter((key) => forerunner.palettes.common[key] === undefined)).toEqual([]);
+	}
+});
+
+test("a creature without a pose does the nearest thing it can", () => {
+	expect(poseFor(CREATURES.wolf, "roll")).toBe("walk");
+	expect(poseFor(CREATURES.fallen, "roll")).toBe("roll");
+	expect(poseFor(CREATURES.fallen, "yield")).toBe("tired");
+	expect(posesOf(CREATURES.forerunner)).toEqual(Object.keys(POSES));
+});
+
+test.each(Object.entries(CREATURES))("the head of a %s is where its signs go", (id, creature) => {
+	let [x, y] = feetOf(creature);
+	let tops = VIEWS.map((view) => {
+		let grid = drawMoment(creature, momentOf("idle", 0, view));
+		return y + (creature.lift ?? 0) - grid.findIndex((row) => /[^.]/.test(row.slice(x - 3, x + 4)));
+	});
+	let head = HEADS[id as keyof typeof HEADS];
+	for (let top of tops) expect(Math.abs(top - head)).toBeLessThanOrEqual(8);
+});

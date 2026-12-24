@@ -1,0 +1,254 @@
+/**
+ * What each thing that happens in the game sounds like, and how loud: by the weapon that struck, by
+ * the foe that attacked, by the ground underfoot, and softer the farther from the character it is.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
+
+import { TILE } from "~/app/services/game/floor";
+import { isBoss } from "~/app/services/game/foes/bosses";
+import { TOWN_GROUND } from "~/app/services/game/town";
+import { heldIn } from "~/app/services/game/weapons/hands";
+import { BOW, MOVES } from "~/app/services/game/weapons/moves";
+import { groundAt } from "~/app/services/game/world/conditions";
+
+import type { Striking } from "./sound-voices";
+import type { SoundName } from "./sounds";
+
+import { attackOf, bossSoundOf, shotOf, strikeOf, swingOf, warningOf } from "./sound-voices";
+
+/** A sound and its volume, from 0 to 1. */
+export type Sound = readonly [SoundName, number];
+
+/** The sound of each event that is always the same, with its volume. */
+const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
+	step: ["step", 0.25],
+	charged: ["ready", 0.4],
+	dodge: ["swing", 0.25],
+	hit: ["hit", 0.6],
+	stopped: ["armor", 0.5],
+	blocked: ["block", 0.5],
+	parried: ["parry", 0.7],
+	broken: ["break", 0.7],
+	shattered: ["shatter", 0.8],
+	wounded: ["wound", 0.8],
+	tired: ["tired", 0.5],
+	noticed: ["noticed", 0.8],
+	fell: ["fall", 0.6],
+	crystal: ["crystal", 0.5],
+	drank: ["drink", 0.5],
+	bag: ["crystal", 0.6],
+	slept: ["rest", 0.5],
+	prayed: ["prayer", 0.6],
+	travelled: ["door", 0.6],
+	door: ["house-door", 0.6],
+	closed: ["locked-door", 0.6],
+	talked: ["talk", 0.4],
+	counter: ["talk", 0.4],
+	worn: ["worn", 0.6],
+	lost: ["ruined", 0.7],
+	swapped: ["cursor", 0.4],
+	recalling: ["stone-wake", 0.6],
+	interrupted: ["stone-cut", 0.6],
+	recalled: ["stone-return", 0.6],
+	fallen: ["defeat", 0.6],
+	arrived: ["arrive", 0.5],
+	opened: ["open", 0.6],
+	rested: ["rest-camp", 0.5],
+	chosen: ["prayer", 0.7],
+	"job-ready": ["ready", 0.6],
+	"job-failed": ["refuse", 0.5],
+	unlocked: ["chest", 0.6],
+	full: ["refuse", 0.4],
+	drawn: ["bow-draw", 0.5],
+	loosed: ["bow-release", 0.6],
+	crumbled: ["pillar-break", 0.7],
+	emerged: ["eel-attack", 0.5],
+	hid: ["eel-signal", 0.4],
+	yielded: ["tired", 0.7],
+	shut: ["door-seal", 0.6],
+	unshut: ["door-unseal", 0.6],
+	guarded: ["locked-door", 0.6],
+	sheltered: ["rest-camp", 0.6],
+	searched: ["equip", 0.5],
+	blessed: ["prayer", 0.7],
+	refused: ["refuse", 0.5],
+};
+
+/** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
+const STEP_SOUNDS: Readonly<Partial<Record<string, Sound>>> = {
+	",": ["step-grass", 0.4],
+	f: ["step-grass", 0.4],
+	".": ["step-stone", 0.4],
+};
+
+/** The events that happen where a foe is; the rest are the character's, always heard in full. */
+const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
+	"swing",
+	"shot",
+	"dodge",
+	"hit",
+	"stopped",
+	"blocked",
+	"broken",
+	"shattered",
+	"noticed",
+	"fell",
+	"drank",
+	"called",
+	"emerged",
+	"hid",
+	"slam",
+	"crumbled",
+]);
+
+/**
+ * How distance softens a sound, in pixels from the character: whole up to `near`, and at its `least`
+ * from `far` on, which is still enough to tell that something is there.
+ */
+const EARSHOT = { near: 72, far: 300, least: 0.25 } as const;
+
+/** How close to a foe something has to happen to be its doing: about one body. */
+const BODY = 24;
+
+/** How much of its volume a sound keeps at a point, from the character's ears. */
+export function nearness(hero: Vector, { x, y }: Vector): number {
+	let distance = Math.hypot(x - hero.x, y - hero.y);
+	let share = (distance - EARSHOT.near) / (EARSHOT.far - EARSHOT.near);
+	return 1 - Math.min(1, Math.max(0, share)) * (1 - EARSHOT.least);
+}
+
+/** The foe closest to a point, of those that pass a test, up to a body away. */
+function foeAt(
+	{ x, y }: Vector,
+	foes: ReadonlyArray<Foe>,
+	test: (foe: Foe) => boolean,
+): Foe | null {
+	let found: Foe | null = null;
+	let closest = BODY;
+	for (let foe of foes) {
+		let distance = Math.hypot(foe.x - x, foe.y - y);
+		if (distance > closest || !test(foe)) continue;
+		closest = distance;
+		found = foe;
+	}
+	return found;
+}
+
+/** Whether a foe is in the middle of an attack. */
+function isAttacking({ action }: Foe): boolean {
+	return action.kind === "charge" || action.kind === "act" || action.kind === "windup";
+}
+
+/** Whether a hit is the last one of its weapon's chain. A weapon with a single hit has no last one. */
+function isLastHit({ hand, step, weapon }: Hero["action"] & { kind: "swing" }): boolean {
+	let way: "chain" | "heavy" = hand === "off" ? "heavy" : "chain";
+	let hits = weapon === "bow" ? BOW[way] : (MOVES[weapon][way] ?? MOVES[weapon].chain);
+	return hits.length > 1 && step >= hits.length - 1;
+}
+
+/** The sound of an attack let go: the foe's that is attacking there, or the character's weapon. */
+function swingAt(event: GameEvent, { hero, room }: Game): Sound {
+	let foe = foeAt(event, room.foes, isAttacking);
+	let { action } = hero;
+	if (action.kind === "swing") {
+		let reach = Math.hypot(hero.x - event.x, hero.y - event.y);
+		if (foe === null || reach <= Math.hypot(foe.x - event.x, foe.y - event.y)) {
+			return [swingOf(action.weapon), 0.5];
+		}
+	}
+	return foe === null ? ["swing", 0.5] : [attackOf(foe.species), 0.5];
+}
+
+/**
+ * The sound of a hit that wounds a foe, by what the character is striking with. With a bow in hand and
+ * no swing, it is the arrow that arrived; anything else that hurts sounds like a plain hit.
+ */
+function hitOf({ hero: { action }, progress }: Game): Sound {
+	if (action.kind === "swing") return [strikeOf(action.weapon, isLastHit(action)), 0.6];
+	if (action.kind === "spin") return [strikeOf(action.weapon, true), 0.7];
+	return heldIn(progress.gear, "main")?.weapon === "bow" ? ["bow-hit", 0.6] : ["hit", 0.6];
+}
+
+/** The sound of a charged attack let go, which only the long sword turns into a whole circle. */
+function spinOf({ hero: { action } }: Game): Sound {
+	let weapon: Striking = action.kind === "spin" ? action.weapon : "long-sword";
+	return weapon === "long-sword" ? ["spin", 0.7] : [swingOf(weapon), 0.8];
+}
+
+/** The sound of a step, by the ground it lands on. */
+function stepOn(event: GameEvent, { place, room }: Game): Sound | undefined {
+	if (place === "town") {
+		let ground = TOWN_GROUND[Math.floor(event.y / TILE)]?.[Math.floor(event.x / TILE)] ?? "";
+		return STEP_SOUNDS[ground] ?? EVENT_SOUNDS.step;
+	}
+	return groundAt(room, event) === "~" ? ["step-water", 0.4] : EVENT_SOUNDS.step;
+}
+
+/** The sound of what a foe does, for the events that depend on who it is. */
+function foeSound(event: GameEvent, foe: Foe | null): Sound | undefined {
+	if (event.kind === "shot") return [foe === null ? "shot" : shotOf(foe.species), 0.45];
+	if (event.kind === "slam") return [foe === null ? "golem-attack" : attackOf(foe.species), 0.6];
+	if (foe === null) return EVENT_SOUNDS[event.kind];
+	if (event.kind === "called") return [warningOf(foe.species) ?? "noticed", 0.8];
+	if (event.kind === "roared") return [bossSoundOf(foe.species, "phase") ?? "ready", 0.8];
+	return EVENT_SOUNDS[event.kind];
+}
+
+/** The sound of a foe that notices the character or falls, which for a boss is a roar of its own. */
+function lifeSound({ kind, species }: GameEvent): Sound | undefined {
+	let moment: "fall" | "roar" = kind === "fell" ? "fall" : "roar";
+	let roar = species === undefined ? null : bossSoundOf(species, moment);
+	return roar === null ? EVENT_SOUNDS[kind] : [roar, 0.8];
+}
+
+/** The sound of an event as it is next to it. */
+function soundAt(event: GameEvent, game: Game): Sound | undefined {
+	let { gear } = game.progress;
+	switch (event.kind) {
+		case "step":
+			return stepOn(event, game);
+		case "swing":
+			return swingAt(event, game);
+		case "hit":
+			return hitOf(game);
+		case "spin":
+			return spinOf(game);
+		case "parried":
+			return gear.off?.type === "weapon" ? ["parry-short", 0.7] : EVENT_SOUNDS.parried;
+		case "looted": {
+			let { item } = event;
+			let rarity = item === undefined || item.type === "part" ? "common" : item.rarity;
+			return [`loot-${rarity}`, 0.6];
+		}
+		case "fell":
+		case "noticed":
+			return lifeSound(event);
+		case "shot":
+		case "slam":
+		case "called":
+		case "roared":
+			return foeSound(
+				event,
+				foeAt(event, game.room.foes, () => true),
+			);
+		default:
+			return EVENT_SOUNDS[event.kind];
+	}
+}
+
+/** The sound of an event from where the character is, or undefined for a silent one. */
+export function soundOf(event: GameEvent, game: Game): Sound | undefined {
+	let sound = soundAt(event, game);
+	if (sound === undefined || !AWAY.has(event.kind)) return sound;
+	let isGreat =
+		event.species === undefined
+			? foeAt(event, game.room.foes, ({ species }) => isBoss(species)) !== null
+			: isBoss(event.species);
+	let [name, volume] = sound;
+	return isGreat ? sound : [name, volume * nearness(game.hero, event)];
+}

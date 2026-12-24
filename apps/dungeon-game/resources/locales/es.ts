@@ -5,7 +5,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import belongings from "./belongings/es";
+import economy from "./economy/es";
+import growth from "./growth/es";
+import items from "./items/es";
+import magic from "./magic/es";
+import story from "./story/es";
+import world from "./world/es";
+
 export default {
+	belongings,
+	economy,
+	items,
+	magic,
+	growth,
+	story,
+	world,
 	loading: "Encendiendo las antorchas…",
 	failed: "El juego no pudo arrancar en este navegador.",
 	title: {
@@ -50,6 +65,8 @@ export default {
 		deeper: "Bajar al piso {$floor}",
 		shallower: "Subir al piso {$floor}",
 		bag: "Recuperar tu bolsa",
+		chest: "Abrir el cofre",
+		loot: "Levantarlo",
 		passage: "Tomar el pasaje a la otra escalera",
 		campfire: "Descansar junto al fuego",
 		embers: "El fuego se apagó",
@@ -164,41 +181,17 @@ export default {
 		},
 	},
 	gear: {
-		title: "Equipo",
-		sword: {
-			iron: "Espada de hierro",
-			steel: "Espada de acero",
-			orichalcum: "Espada de oricalco",
-		},
-		armor: {
-			leather: "Armadura de cuero",
-			iron: "Armadura de hierro",
-			steel: "Armadura de acero",
-		},
-		shield: {
-			wood: "Escudo de madera",
-			iron: "Escudo de hierro",
-			steel: "Escudo de acero",
-		},
-		lost: {
-			sword: "Sin espada",
-			armor: "Sin armadura",
-			shield: "Sin escudo",
-		},
 		condition: {
 			whole: "Sin daños",
 			worn: "Con desgaste",
 			failing: "Por romperse",
 		},
-		light: "Liviana",
-		heavy: "Pesada",
 	},
 	trade: {
 		coins: "Monedas",
 		crystals: "Cristales",
 		leave: "Salir",
 		free: "Gratis",
-		inUse: "En uso",
 		sections: "Qué querés hacer",
 		keepers: {
 			guild: {
@@ -210,6 +203,7 @@ export default {
 				taken: "Ya anoté tu nombre. Con tinta.",
 				paid: "Trabajo hecho y pagado. Me gusta cuando los números cierran.",
 				gaveUp: "Tacho tu nombre. Es tinta, eh. Nunca se borra del todo.",
+				bag: "Una bolsa. Entra más de lo que parece, y tengo los números para probarlo.",
 			},
 			smith: {
 				name: "Bruno",
@@ -219,6 +213,7 @@ export default {
 				painted: "Quedó linda. A los esqueletos les da igual, pero a mí no.",
 				used: "Llevala. Tiene sus años, pero todavía cumple.",
 				refused: "Mirá que la forja no se paga sola.",
+				sold: "Esto lo puedo fundir. Tomá.",
 			},
 			shop: {
 				name: "Nina",
@@ -226,16 +221,32 @@ export default {
 				potion: "Tomala de un trago. Si la pensás, es peor.",
 				stone: "Cuando la uses, no te muevas hasta volver. Si te pegan, hay que empezar de nuevo.",
 				refused: "Te guardo una. Bueno, no, pero mañana seguro hay.",
+				bought: "¡Qué buena elección! Ese me venía mirando toda la semana.",
+				sold: "Uh, ¿es de verdad? No, no me digas. Me lo quedo.",
 			},
+		},
+		sell: "Vender",
+		askBuyNote: "{$name} por {$price} monedas. Va a tu bolsa.",
+		askSell: "¿Venderlo?",
+		askSellNote: "{$name} por {$price} monedas.",
+		bags: {
+			basic: "Bolsa básica",
+			good: "Bolsa buena",
+			fine: "Bolsa fina",
+			master: "Bolsa maestra",
+			note: "Entran {$slots} cosas y {$crystals} cristales. En la tuya entran {$now} cosas.",
+			askNote: "{$name} por {$price} monedas. Todo lo que llevás pasa a ella.",
+			largest: "No hay bolsa más grande que la tuya.",
 		},
 		tabs: {
 			sell: "Cristales",
 			jobs: "Trabajos",
 			repair: "Arreglar",
-			sword: "Espada",
-			armor: "Armadura",
-			shield: "Escudo",
 			paint: "Pintura",
+			buy: "Comprar",
+			sale: "Vender",
+			belt: "Cinturón",
+			bag: "Bolsas",
 		},
 		offers: {
 			sell: "Vender todos los cristales",
@@ -253,20 +264,18 @@ export default {
 			potionNote: "Cura una herida.",
 			stone: "Piedra de retorno",
 			stoneNote: "Te lleva a la entrada del dungeon con todo lo que juntaste. Tarda unos segundos.",
+			worn: "Lo llevás puesto.",
+			inBag: "En tu bolsa.",
+			found: "Alguien lo encontró en una bolsa perdida.",
+			soldOut: "Por hoy no queda nada.",
+			noneSmith: "No llevás armas, escudos ni armadura para vender.",
+			noneShop: "No llevás partes, anillos ni amuletos para vender.",
 		},
 		carried: "Llevás {$count} de {$most}.",
 		compare: {
-			swordMore: "Pega más fuerte que la tuya.",
-			swordLess: "Pega menos que la tuya.",
-			armorMore: "Protege más que la tuya.",
-			armorLess: "Protege menos que la tuya.",
-			shieldMore: "Aguanta más golpes que el tuyo.",
-			shieldLess: "Aguanta menos golpes que el tuyo.",
 			swordNone: "Ahora no llevás espada.",
 			armorNone: "Ahora no llevás armadura.",
 			shieldNone: "Ahora no llevás escudo.",
-			light: "Liviana: te movés y rodás como siempre.",
-			heavy: "Pesada: te movés más lento, te cansás antes y rodás más corto.",
 		},
 		reasons: {
 			"no-coins": "No te alcanzan las monedas.",
@@ -293,10 +302,7 @@ export default {
 			drop: "Dejarlo",
 			keep: "Seguir con él",
 		},
-		ask: "¿Hacer el cambio?",
-		askNote: "{$name}, por {$price} monedas. El precio ya descuenta lo que entregás.",
 		askNew: "¿Comprar?",
-		askNewNote: "{$name}, por {$price} monedas.",
 		confirm: "Comprar",
 		cancel: "Mejor no",
 	},
@@ -316,7 +322,7 @@ export default {
 			name: "Kagutsuchi",
 			who: "El dios del fuego. Nació ardiendo.",
 			blessing:
-				"Tu ataque cargado prende fuego a los enemigos. Ese fuego te enseña magia, y con ella quema más.",
+				"Empezás con Bola de fuego, y tu ataque cargado prende fuego a los enemigos. El fuego pasa a los que están cerca, y con magia quema más.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",
@@ -328,15 +334,7 @@ export default {
 	},
 	/** What the Guild's jobs ask for. */
 	jobs: {
-		hunt: {
-			skeleton:
-				".input {$count :number}\n.match $count\none {{Cazar {$count} esqueleto}}\n* {{Cazar {$count} esqueletos}}",
-			archer:
-				".input {$count :number}\n.match $count\none {{Cazar {$count} arquero}}\n* {{Cazar {$count} arqueros}}",
-			bat: ".input {$count :number}\n.match $count\none {{Cazar {$count} murciélago}}\n* {{Cazar {$count} murciélagos}}",
-			guard:
-				".input {$count :number}\n.match $count\none {{Cazar {$count} guardia}}\n* {{Cazar {$count} guardias}}",
-		},
+		hunt: "Cazar {$count} {$name}",
 		crystals:
 			".input {$count :number}\n.match $count\none {{Traer {$count} cristal}}\n* {{Traer {$count} cristales}}",
 		depth: "Llegar al piso {$floor}",
@@ -377,8 +375,23 @@ export default {
 		run: "Correr",
 		item: "Usar lo del cinturón",
 		swap: "Cambiar lo del cinturón",
+		map: "Mapa del piso",
 		pause: "Pausa",
 		stick: "Stick izquierdo",
+	},
+	map: {
+		title: "Mapa del piso {$floor}",
+		explored:
+			".input {$count :number}\n.match $count\none {{{$count} sala explorada}}\n* {{{$count} salas exploradas}}",
+		here: "Vos",
+		seen: "Sin explorar",
+		bag: "Tu bolsa",
+		chest: "Cofre",
+		stairsDown: "Bajada",
+		stairsUp: "Subida",
+		campfire: "Fogata",
+		passage: "Pasaje",
+		back: "Seguir jugando",
 	},
 	menu: {
 		title: "Pausa",

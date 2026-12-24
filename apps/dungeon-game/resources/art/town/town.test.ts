@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { TILE } from "~/app/services/game/floor";
 import { BUILDINGS as BASES, PROPS, ROOF_ROWS, TOWN_GROUND } from "~/app/services/game/town";
 
@@ -37,6 +38,25 @@ describe("the tilesheet of the town", () => {
 			expect(row).toHaveLength(CELL);
 			for (let key of row) expect(key === "." || key in TOWN_PALETTE).toBe(true);
 		}
+	});
+});
+
+describe.each(HOME_STAGES)("the town with the %s", (stage) => {
+	let town = layTown(7, stage);
+
+	test("names only tiles of the sheet, besides the empty corners of a piece", () => {
+		let names = [...town.ground, ...town.stands.flatMap(({ tiles }) => tiles)];
+		let missing = names.filter(({ tile }) => !(tile in TOWN_TILES));
+		for (let { tile } of missing) expect(tile).toMatch(/-\d+-\d+$/);
+	});
+
+	test("leaves the rest of the town as it was", () => {
+		let farOf = (layout: typeof town) =>
+			layout.ground.filter(({ x, y }) => {
+				let isPlot = x >= 12 * TILE && x <= 31 * TILE && y >= 20 * TILE && y <= 29 * TILE;
+				return !isPlot;
+			});
+		expect(farOf(town)).toEqual(farOf(TOWN));
 	});
 });
 

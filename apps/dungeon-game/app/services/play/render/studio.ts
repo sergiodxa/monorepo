@@ -1,0 +1,266 @@
+/**
+ * The studio of the page: which creatures and effects to have ready for where the character is and where
+ * they may go, and how to draw one frame of each.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Foe, FoeSpecies, Room, Vector } from "~/app/services/game/types";
+import type { CreatureDrawing, CreaturePose } from "~/resources/art/creatures/creature";
+import type { FoeCoat } from "~/resources/art/foe";
+import type { View } from "~/resources/art/hero";
+import type { Picture } from "~/resources/art/sprite";
+import type { Order } from "~/resources/art/studio/orders";
+import type { CreatureId } from "~/resources/art/studio/sheet";
+import type { Sheet } from "~/resources/art/studio/studio";
+
+import { styleOf } from "~/app/services/game/foes/adventurer";
+import { isBoss } from "~/app/services/game/foes/bosses";
+import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
+import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
+import { stratumOf } from "~/app/services/game/world/strata";
+import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
+import { CREATURES } from "~/resources/art/creatures/index";
+import { coatOf } from "~/resources/art/foe";
+import { STATE_TINTS } from "~/resources/art/spells/marks";
+import { DETAIL, snap } from "~/resources/art/sprite";
+import { EFFECTS, effectsOf, FOE_EFFECTS } from "~/resources/art/studio/effects";
+import { orderOf } from "~/resources/art/studio/orders";
+import { placeOf } from "~/resources/art/studio/sheet";
+import { Studio } from "~/resources/art/studio/studio";
+
+import type { Brush } from "./scene";
+
+/** The sheets of the page, shared by every playthrough. */
+export const STUDIO = new Studio();
+
+/** What a figure is colored with for a moment: white for a hit, or the color of a state. */
+export type Tone = "flash" | keyof typeof STATE_TINTS;
+
+/** The copies of each picture in the tones it has needed. */
+const TONED = new WeakMap<Picture, Map<Tone, Picture>>();
+
+/** Whether a species is one of the creatures, whose drawings come from the studio. */
+export function isCreature(species: FoeSpecies): species is CreatureId & FoeSpecies {
+	return Object.hasOwn(CREATURES, species);
+}
+
+/** A picture in another tone, made the first time it is asked for. */
+export function toned(picture: Picture, tone: Tone | null): Picture {
+	if (tone === null) return picture;
+	let copies = TONED.get(picture) ?? new Map<Tone, Picture>();
+	TONED.set(picture, copies);
+	let known = copies.get(tone);
+	if (known !== undefined) return known;
+	let copy = document.createElement("canvas");
+	copy.width = picture.width;
+	copy.height = picture.height;
+	let context = copy.getContext("2d")!;
+	context.drawImage(picture, 0, 0);
+	context.globalCompositeOperation = "source-atop";
+	let { color, strength } =
+		tone === "flash" ? { color: "#ffffff", strength: 1 } : STATE_TINTS[tone];
+	context.globalAlpha = strength;
+	context.fillStyle = color;
+	context.fillRect(0, 0, copy.width, copy.height);
+	copies.set(tone, copy);
+	return copy;
+}
+
+/** What to ask the studio for to draw a foe as it is now. */
+function lookOf(foe: Foe, god: string | null) {
+	return {
+		id: foe.species as CreatureId,
+		coat: coatOf(foe),
+		condition: { phase: phaseOf(foe), isBare: !hasShield(foe), weapon: styleOf(god).weapon },
+	};
+}
+
+/** Every look a species can have on a floor: a boss changes with each phase and loses its shield. */
+function looksOf(species: FoeSpecies, coats: ReadonlyArray<FoeCoat>, god: string | null): Order[] {
+	if (!isCreature(species)) return [];
+	let phases = isBoss(species) ? [0, 1, 2] : [0];
+	let isShielded = statsOf(species).shield !== undefined;
+	let { weapon } = styleOf(god);
+	let orders = coats.flatMap((coat) =>
+		phases.flatMap((phase) =>
+			(isShielded ? [false, true] : [true]).map((isBare) =>
+				orderOf({ id: species, coat, condition: { phase, isBare, weapon } }),
+			),
+		),
+	);
+	return [...new Map(orders.map((order) => [order.name, order])).values()];
+}
+
+/** The orders for the foes of a room: as they are now, then as each may become. */
+function foesIn({ foes }: Room, god: string | null): Order[] {
+	let now = foes
+		.filter(({ species }) => isCreature(species))
+		.map((foe) => orderOf(lookOf(foe, god)));
+	let later = foes.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
+	let called = foes.flatMap((foe) => {
+		let { moves, phases = [] } = statsOf(foe.species);
+		let all = [...moves, ...phases.flatMap((phase) => phase.moves)];
+		return all.flatMap((move) => (move.kind === "call" ? (move.brings ?? []) : []));
+	});
+	return [...now, ...later, ...called.flatMap((species) => looksOf(species, ["common"], god))];
+}
+
+/** The orders for a floor nobody has seen yet: its species, and its boss where the stratum ends. */
+function foesOn(game: Game, floor: number): Order[] {
+	let { god, world } = game.progress;
+	let stratum = stratumOf(game.seed, floor, world);
+	let isNear = floor >= stratum.to - 1 && stratum.id !== "abyss";
+	let bosses = isNear && stratum.id !== "abyss" ? bossPartyOf(stratum.id) : [];
+	return [
+		...speciesOn(stratum, floor).flatMap((species) => looksOf(species, ["common", "strong"], god)),
+		...bosses.flatMap((species) => looksOf(species, ["common"], god)),
+	];
+}
+
+/** Turns names of effects into orders. */
+function effects(names: ReadonlyArray<string>): Order[] {
+	return names.map((name) => ({ name, kind: "effect" }));
+}
+
+/** Where each playthrough was when its orders were last given. */
+const PREPARED = new WeakMap<Game, { room: Room; foes: number; floor: number; spells: string }>();
+
+/**
+ * Has painted what the character may meet, each time they change rooms, someone joins the fight or a
+ * spell is learned: first this room, then the rest of the floor, then the floors at each end of it.
+ */
+export function prepareCast(game: Game): void {
+	let { floor, place, progress, room } = game;
+	let slots = game.magic.progress.slots;
+	let spells = slots.map((slot) => slot?.spell ?? "").join();
+	let last = PREPARED.get(game);
+	let isSame = last?.room === room && last.floor === floor && last.spells === spells;
+	if (isSame && (last?.foes ?? 0) >= room.foes.length) return;
+	PREPARED.set(game, { room, floor, spells, foes: room.foes.length });
+	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
+	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
+	if (place === "floor") {
+		STUDIO.hurry(foesIn(room, progress.god));
+		STUDIO.prepare(effects(slots.some((slot) => slot !== null) ? [...known, ...chants] : []));
+		STUDIO.prepare(effects(FOE_EFFECTS));
+		STUDIO.prepare(game.rooms.flatMap((other) => foesIn(other, progress.god)));
+		STUDIO.prepare(foesOn(game, floor + 1));
+		return;
+	}
+	STUDIO.prepare(effects(FOE_EFFECTS));
+	for (let next of [1, ...progress.passages, ...(progress.world?.cities ?? [])]) {
+		STUDIO.prepare(foesOn(game, next));
+	}
+	if (known.length > 0) STUDIO.prepare(effects([...known, ...chants]));
+}
+
+/** How a creature is drawn in a frame. */
+export interface CreatureFrame {
+	pose: CreaturePose;
+	frame: number;
+	size: number;
+	tone: Tone | null;
+	god: string | null;
+}
+
+/** The view of a figure by where it faces. */
+const VIEW_OF: Readonly<Record<Foe["facing"], View>> = {
+	down: "down",
+	up: "up",
+	left: "side",
+	right: "side",
+};
+
+/** Draws one frame of a creature by its feet; one with nothing painted yet leaves only its shadow. */
+export function drawCreatureAt(
+	{ context }: Brush,
+	foe: Foe,
+	{ x, y }: Vector,
+	{ frame, god, pose, size, tone }: CreatureFrame,
+): void {
+	let look = lookOf(foe, god);
+	let sheet = STUDIO.creature(look);
+	if (sheet === null) return;
+	let creature: CreatureDrawing = CREATURES[look.id];
+	let { height, width } = sizeOfCreature(creature);
+	let [feetX, feetY] = feetOf(creature);
+	context.save();
+	context.translate(x, y);
+	context.scale(foe.facing === "left" ? -size : size, size);
+	drawPiece(context, sheet, {
+		index: placeOf(creature, pose, VIEW_OF[foe.facing], frame),
+		tone,
+		at: { x: -feetX, y: -feetY - (creature.lift ?? 0) },
+		width,
+		height,
+	});
+	context.restore();
+}
+
+/** One frame of a sheet and the box it fills. */
+interface Piece {
+	index: number;
+	tone?: Tone | null;
+	at: Vector;
+	width: number;
+	height: number;
+}
+
+/** Draws one frame of a sheet over a box. */
+function drawPiece(
+	context: CanvasRenderingContext2D,
+	{ columns, frame, picture }: Sheet,
+	{ at, height, index, tone = null, width }: Piece,
+): void {
+	let [column, row] = [index % columns, Math.floor(index / columns)];
+	context.drawImage(
+		toned(picture, tone),
+		column * frame.width,
+		row * frame.height,
+		frame.width,
+		frame.height,
+		at.x,
+		at.y,
+		width,
+		height,
+	);
+}
+
+/** How an effect is drawn: when it began, and how it is turned, scaled and faded. */
+export interface EffectPlay {
+	/** Seconds since it began. */
+	time: number;
+	turn?: number;
+	size?: number;
+	opacity?: number;
+}
+
+/** Draws an effect by its anchor, at the frame its time asks for; one that ended stays in its last. */
+export function drawEffectAt(
+	{ context }: Brush,
+	name: string,
+	{ x, y }: Vector,
+	{ opacity = 1, size = 1, time, turn = 0 }: EffectPlay,
+): boolean {
+	let animation = EFFECTS.get(name);
+	let sheet = animation === undefined ? null : STUDIO.effect(name);
+	if (animation === undefined || sheet === null) return false;
+	let { anchor, frames, loops, rate } = animation;
+	let passed = Math.max(0, Math.floor(time * rate));
+	context.save();
+	context.globalAlpha = opacity;
+	context.translate(snap(x), snap(y));
+	if (turn !== 0) context.rotate(turn);
+	if (size !== 1) context.scale(size, size);
+	drawPiece(context, sheet, {
+		index: loops ? passed % frames : Math.min(frames - 1, passed),
+		at: { x: -anchor[0], y: -anchor[1] },
+		width: sheet.frame.width / DETAIL,
+		height: sheet.frame.height / DETAIL,
+	});
+	context.restore();
+	return true;
+}

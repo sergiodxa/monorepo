@@ -11,19 +11,22 @@ import type { Handle } from "remix/component";
 
 import { css, on, ref } from "remix/component";
 
+import type { SpellView } from "~/app/services/play/magic-view";
 import type { Spot, TouchControl, TouchPad } from "~/app/services/play/touch";
-import type { TouchView } from "~/app/services/play/touch-view";
+import type { HandView, ShowTouch, TouchScene, TouchView } from "~/app/services/play/touch-view";
 import type { Drawing } from "~/resources/art/item";
 import type { TouchState } from "~/resources/art/touch";
 
+import { drawingFor } from "~/app/services/play/items";
 import { SAFE } from "~/app/services/play/page";
-import { CONTROL_SIZES, EDGE, layTouch } from "~/app/services/play/touch";
+import { CONTROL_SIZES, SPELL_CONTROLS, EDGE, layTouch } from "~/app/services/play/touch";
+import { fistIcon } from "~/resources/art/gear";
 import { EM } from "~/resources/art/pixel-font";
+import { SPELL_ICONS } from "~/resources/art/spells/icons";
 import {
-	attackIcon,
 	beltButton,
 	COUNT_PLACE,
-	shieldIcon,
+	heldIcon,
 	STICK_SIZES,
 	stickKnob,
 	stickRing,
@@ -33,18 +36,8 @@ import {
 
 import { PixelIcon, px } from "./pixel-icon";
 
-/** What the page tells the controls on each frame. */
-export interface TouchScene {
-	/** What the buttons show, or null while there is nothing to play. */
-	view: TouchView | null;
-	/** Whether the controls have an area of their own below the game. */
-	upright: boolean;
-	/** How many CSS pixels one unit of the game takes. */
-	unit: number;
-}
-
-/** Shows a moment of the game on the controls. */
-export type ShowTouch = (scene: TouchScene) => void;
+/** The status before the game shows any. */
+const NO_STATUS = { height: 0, belt: { left: 0, top: 0, right: 0, bottom: 0 }, map: null };
 
 /** The stick, drawn once walking and once running. */
 const STICKS = [false, true].map((running) => ({
@@ -53,29 +46,47 @@ const STICKS = [false, true].map((running) => ({
 	knob: stickKnob(running),
 }));
 
+/** Draws the button of a spell, whose ring follows its chant or its wait. */
+function spellButton({ ready, ring, spell }: SpellView, isHeld: boolean): Drawing {
+	let state: TouchState = ready ? "rest" : "off";
+	if (isHeld && ready) state = "pressed";
+	return touchButton({ size: "medium", state, charge: ring, icon: SPELL_ICONS[spell] });
+}
+
+/** The drawing of what a hand holds. */
+function handIcon(hand: HandView, skin: TouchView["skin"]): Drawing {
+	if (hand.type === "fist") return fistIcon(skin);
+	if (hand.type === "shield") return drawingFor({ type: "shield" }, hand.material);
+	let { material, weapon } = hand;
+	let icon = drawingFor({ type: "weapon", weapon }, material);
+	return heldIcon(icon, weapon === "long-sword");
+}
+
 /** How a button is drawn. What cannot be used now is there, but off. */
 function drawButton(name: TouchControl, view: TouchView, isHeld: boolean): Drawing {
+	let spell = view.spells[SPELL_CONTROLS.findIndex((one) => one === name)] ?? null;
+	if (spell !== null) return spellButton(spell, isHeld);
 	let state: TouchState = isHeld ? "pressed" : "rest";
 	let size = CONTROL_SIZES[name];
 	switch (name) {
 		case "attack": {
-			let { charge, skin, sword } = view;
-			return touchButton({ size, state, charge, icon: attackIcon(sword, skin) });
+			let { charge, main, skin } = view;
+			return touchButton({ size, state, charge, icon: handIcon(main, skin) });
 		}
 		case "block": {
-			let { shield } = view;
-			return touchButton({
-				size,
-				state: shield === null ? "off" : state,
-				icon: shieldIcon(shield),
-			});
+			let { off, skin } = view;
+			if (off === null) return touchButton({ size, state: "off", icon: TOUCH_ICONS.block });
+			return touchButton({ size, state, icon: handIcon(off, skin) });
 		}
 		case "dodge":
 			return touchButton({ size, state, icon: TOUCH_ICONS[view.use] });
 		case "item":
 			return beltButton(view.item, view.count === 0 ? "off" : state);
-		default:
+		case "swap":
+		case "pause":
 			return touchButton({ size, state, icon: TOUCH_ICONS[name] });
+		default:
+			return touchButton({ size, state: "off" });
 	}
 }
 
@@ -138,8 +149,8 @@ export function TouchControls(handle: Handle<TouchControls.Props>) {
 	let ring: HTMLElement | null = null;
 	let knob: HTMLElement | null = null;
 	let size = { width: 0, height: 0 };
-	let scene: TouchScene = { view: null, upright: false, unit: 1 };
-	let layout = layTouch({ ...size, upright: false, peaceful: true, unit: 1 });
+	let scene: TouchScene = { view: null, upright: false, status: NO_STATUS };
+	let layout = layTouch({ ...size, upright: false, peaceful: true, status: NO_STATUS });
 	/** What the buttons looked like when they were last drawn. */
 	let drawn = "";
 
@@ -166,12 +177,18 @@ export function TouchControls(handle: Handle<TouchControls.Props>) {
 	function show(next: TouchScene): void {
 		scene = next;
 		let { isTouch, pad } = handle.props;
-		let { unit, upright, view } = scene;
+		let { status, upright, view } = scene;
 		let held = view === null || !isTouch ? "" : [...pad.held].join();
 		let look = JSON.stringify([size, isTouch, scene, held]);
 		if (look !== drawn) {
 			drawn = look;
-			layout = layTouch({ ...size, upright, unit, peaceful: view?.peaceful ?? true });
+			layout = layTouch({
+				...size,
+				upright,
+				status,
+				peaceful: view?.peaceful ?? true,
+				spells: view?.spells.map((spell) => spell !== null),
+			});
 			pad.arrange(layout);
 			void handle.update();
 		}

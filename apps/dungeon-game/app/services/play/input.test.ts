@@ -20,8 +20,26 @@ function pad(down: number[], x = 0, y = 0) {
 }
 
 test("both devices reach every button", () => {
-	let keys = readKeys(new Set(["KeyS", "KeyA", "KeyD", "ShiftLeft", "KeyF", "KeyR", "ArrowRight"]));
-	let buttons = readPad(pad([PAD.l1, PAD.r1, PAD.cross, PAD.l2, PAD.r2, PAD.right], 1));
+	let keys = readKeys(
+		new Set([
+			"KeyS",
+			"KeyA",
+			"KeyD",
+			"ShiftLeft",
+			"KeyF",
+			"KeyG",
+			"KeyW",
+			"KeyE",
+			"KeyR",
+			"ArrowRight",
+		]),
+	);
+	let buttons = readPad(
+		pad(
+			[PAD.l1, PAD.r1, PAD.cross, PAD.l2, PAD.r2, PAD.right, PAD.square, PAD.triangle, PAD.circle],
+			1,
+		),
+	);
 
 	expect(keys).toEqual(buttons);
 	expect(keys).toEqual({
@@ -32,7 +50,26 @@ test("both devices reach every button", () => {
 		run: true,
 		item: true,
 		swap: true,
+		spells: [true, true, true],
+		aim: { x: 0, y: 0 },
 	});
+});
+
+test.each([
+	["KeyW", PAD.square, 0],
+	["KeyE", PAD.triangle, 1],
+	["KeyR", PAD.circle, 2],
+])("%s and button %i cast the same spell", (key, button, slot) => {
+	let only = [0, 1, 2].map((one) => one === slot);
+
+	expect(readKeys(new Set([key])).spells).toEqual(only);
+	expect(readPad(pad([button])).spells).toEqual(only);
+});
+
+test("the right stick aims without walking", () => {
+	let state = { ...pad([]), axes: [0, 0, 0, -1] };
+	expect(readPad(state)).toMatchObject({ move: { x: 0, y: 0 }, aim: { x: 0, y: -1 } });
+	expect(readPad({ ...state, axes: [0, 0, 0.1, 0.1] }).aim).toEqual({ x: 0, y: 0 });
 });
 
 test("the sword is on the right shoulder, away from the thumb that moves", () => {
@@ -65,6 +102,21 @@ test("a stick at rest does not move", () => {
 });
 
 describe("Input", () => {
+	test("a gamepad nobody touches leaves the names of the keyboard", () => {
+		let input = new Input();
+		input.read(pad([], 0.1, 0));
+		expect(input.device).toBe("keyboard");
+
+		input.read({ ...pad([]), axes: [0, 0, 1, 0] });
+		expect(input.device).toBe("gamepad");
+	});
+
+	test("a spell held on one device stays held with another", () => {
+		let input = new Input();
+		input.press("KeyE");
+		expect(input.read(pad([PAD.square])).controls.spells).toEqual([true, true, false]);
+	});
+
 	test("a tap counts until a step has seen it", () => {
 		let input = new Input();
 		input.press("KeyS");
@@ -94,8 +146,17 @@ describe("Input", () => {
 	});
 });
 
+/** A status with nothing in it to touch. */
+const STATUS = { height: 30, belt: { left: 0, top: 0, right: 0, bottom: 0 }, map: null };
+
 describe("the screen", () => {
-	let layout = layTouch({ width: 667, height: 375, upright: false, peaceful: false, unit: 1.5 });
+	let layout = layTouch({
+		width: 667,
+		height: 375,
+		upright: false,
+		peaceful: false,
+		status: STATUS,
+	});
 
 	test("works together with the keyboard", () => {
 		let input = new Input();

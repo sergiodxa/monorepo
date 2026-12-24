@@ -8,13 +8,38 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
+import type { SpellEvent } from "~/app/services/game/magic/field";
+import type { Magic } from "~/app/services/game/magic/magic";
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { GameEvent } from "~/app/services/game/types";
 
+import { SPELLBOOK } from "~/app/services/game/magic/spells";
+
+import type { Device } from "./input";
+
+import { hasSpells } from "./magic-view";
+
 /** Every lesson, with the ones that matter most at a given moment first. */
-export const LESSONS = ["walk", "item", "swap", "attack", "block", "dodge"] as const;
+export const LESSONS = [
+	"walk",
+	"item",
+	"swap",
+	"attack",
+	"block",
+	"dodge",
+	"chant",
+	"cast",
+	"aim",
+] as const;
 
 /** A control the game teaches. */
 export type Lesson = (typeof LESSONS)[number];
+
+/** A spell to teach with, and its place. */
+export interface TaughtSpell {
+	slot: number;
+	spell: SpellId;
+}
 
 /** How far the character walks to have learned it, in units of the game. */
 const WALK = 28;
@@ -25,8 +50,19 @@ const PATIENCE = 14;
 /** The time between a lesson that ends and the next one, in seconds. */
 const PAUSE = 0.8;
 
+/** The first place whose spell a lesson can teach with: one with a chant, or one without. */
+export function spellTaught({ progress }: Magic, lesson: "cast" | "chant"): TaughtSpell | null {
+	for (let [slot, known] of progress.slots.entries()) {
+		if (known === null) continue;
+		let hasChant = SPELLBOOK[known.spell].rank === "superior";
+		if (hasChant === (lesson === "chant")) return { slot, spell: known.spell };
+	}
+	return null;
+}
+
 /** Whether a lesson would help right now. */
-function isTimely(lesson: Lesson, { hero, place, progress, weaponsAway }: Game): boolean {
+function isTimely(lesson: Lesson, game: Game, device: Device): boolean {
+	let { hero, magic, place, progress, weaponsAway } = game;
 	let { belt, day } = progress;
 	switch (lesson) {
 		case "walk":
@@ -35,6 +71,12 @@ function isTimely(lesson: Lesson, { hero, place, progress, weaponsAway }: Game):
 			return !weaponsAway && hero.wounds > 0 && belt.potions > 0 && belt.selected === "potion";
 		case "swap":
 			return !weaponsAway && belt.potions > 0 && belt.stones > 0;
+		case "chant":
+			return !weaponsAway && spellTaught(magic, lesson) !== null;
+		case "cast":
+			return !weaponsAway && spellTaught(magic, lesson) !== null;
+		case "aim":
+			return !weaponsAway && device === "gamepad" && hasSpells(magic.progress);
 		default:
 			return !weaponsAway;
 	}
@@ -62,7 +104,11 @@ export class Teacher {
 	}
 
 	/** Notes what the player just did. Answers whether it taught them something new. */
-	watch({ hero }: Game, events: ReadonlyArray<GameEvent>): boolean {
+	watch(
+		{ aim, hero }: Game,
+		events: ReadonlyArray<GameEvent>,
+		spells: ReadonlyArray<SpellEvent> = [],
+	): boolean {
 		let before = this.#learned.size;
 		let { action, guard, walked } = hero;
 		this.#walked += Math.max(0, walked - (this.#before ?? walked));
@@ -73,13 +119,19 @@ export class Teacher {
 		if (guard !== null) this.#learn("block");
 		if (action.kind === "drink") this.#learn("item");
 		if (events.some(({ kind }) => kind === "swapped")) this.#learn("swap");
+		for (let { kind, spell } of spells) {
+			if (kind === "cast") this.#learn(SPELLBOOK[spell].rank === "superior" ? "chant" : "cast");
+		}
+		if (aim.stick !== null) this.#learn("aim");
 		return this.#learned.size > before;
 	}
 
 	/** The lesson to show now, or null when there is nothing to teach. */
-	next(game: Game): Lesson | null {
+	next(game: Game, device: Device = "keyboard"): Lesson | null {
 		if (this.#pause > 0) return null;
-		return LESSONS.find((lesson) => !this.#learned.has(lesson) && isTimely(lesson, game)) ?? null;
+		return (
+			LESSONS.find((lesson) => !this.#learned.has(lesson) && isTimely(lesson, game, device)) ?? null
+		);
 	}
 
 	/**

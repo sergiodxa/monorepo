@@ -6,7 +6,22 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import belongings from "./belongings/en";
+import economy from "./economy/en";
+import growth from "./growth/en";
+import items from "./items/en";
+import magic from "./magic/en";
+import story from "./story/en";
+import world from "./world/en";
+
 export default {
+	belongings,
+	economy,
+	items,
+	magic,
+	growth,
+	story,
+	world,
 	loading: "Lighting the torches…",
 	failed: "The game could not start in this browser.",
 	title: {
@@ -51,6 +66,8 @@ export default {
 		deeper: "Go down to floor {$floor}",
 		shallower: "Go up to floor {$floor}",
 		bag: "Take back your bag",
+		chest: "Open the chest",
+		loot: "Pick it up",
 		passage: "Take the passage to the other stairs",
 		campfire: "Rest by the fire",
 		embers: "The fire is out",
@@ -165,41 +182,17 @@ export default {
 		},
 	},
 	gear: {
-		title: "Gear",
-		sword: {
-			iron: "Iron sword",
-			steel: "Steel sword",
-			orichalcum: "Orichalcum sword",
-		},
-		armor: {
-			leather: "Leather armor",
-			iron: "Iron armor",
-			steel: "Steel armor",
-		},
-		shield: {
-			wood: "Wooden shield",
-			iron: "Iron shield",
-			steel: "Steel shield",
-		},
-		lost: {
-			sword: "No sword",
-			armor: "No armor",
-			shield: "No shield",
-		},
 		condition: {
 			whole: "No damage",
 			worn: "Worn",
 			failing: "About to break",
 		},
-		light: "Light",
-		heavy: "Heavy",
 	},
 	trade: {
 		coins: "Coins",
 		crystals: "Crystals",
 		leave: "Leave",
 		free: "Free",
-		inUse: "In use",
 		sections: "What you want to do",
 		keepers: {
 			guild: {
@@ -211,6 +204,7 @@ export default {
 				taken: "I've written your name down. In ink.",
 				paid: "Job done and paid. I like it when the numbers match.",
 				gaveUp: "I'll cross your name out. Ink, you know. It never quite goes away.",
+				bag: "One bag. It holds more than it looks, and I have the numbers to prove it.",
 			},
 			smith: {
 				name: "Bruno",
@@ -220,6 +214,7 @@ export default {
 				painted: "That came out nice. The skeletons won't care, but I do.",
 				used: "Take it. It's seen some years, but it still does the job.",
 				refused: "The forge doesn't pay for itself, you know.",
+				sold: "I can melt that down. Here you go.",
 			},
 			shop: {
 				name: "Nina",
@@ -229,16 +224,32 @@ export default {
 				stone:
 					"Once you use it, don't move until you're back. If something hits you, you start over.",
 				refused: "I'll save you one. Well, no, but there's always tomorrow.",
+				bought: "Lovely choice! That one had been staring at me all week.",
+				sold: "Ooh, is that real? No, don't tell me. I'll take it.",
 			},
+		},
+		sell: "Sell",
+		askBuyNote: "{$name} for {$price} coins. It goes in your bag.",
+		askSell: "Sell it?",
+		askSellNote: "{$name} for {$price} coins.",
+		bags: {
+			basic: "Basic bag",
+			good: "Good bag",
+			fine: "Fine bag",
+			master: "Master bag",
+			note: "Holds {$slots} items and {$crystals} crystals. Yours holds {$now} items.",
+			askNote: "{$name} for {$price} coins. Everything you carry moves to it.",
+			largest: "There is no larger bag than yours.",
 		},
 		tabs: {
 			sell: "Crystals",
 			jobs: "Jobs",
 			repair: "Repair",
-			sword: "Sword",
-			armor: "Armor",
-			shield: "Shield",
 			paint: "Paint",
+			buy: "Buy",
+			sale: "Sell",
+			belt: "Belt",
+			bag: "Bags",
 		},
 		offers: {
 			sell: "Sell all your crystals",
@@ -256,20 +267,18 @@ export default {
 			potionNote: "Treats one wound.",
 			stone: "Return stone",
 			stoneNote: "Takes you and what you gathered to the dungeon's entrance, in a few seconds.",
+			worn: "You're wearing it.",
+			inBag: "In your bag.",
+			found: "Somebody found it in a lost bag.",
+			soldOut: "Nothing left for today.",
+			noneSmith: "You carry no weapons, shields or armor to sell.",
+			noneShop: "You carry no parts, rings or amulets to sell.",
 		},
 		carried: "You carry {$count} of {$most}.",
 		compare: {
-			swordMore: "Hits harder than yours.",
-			swordLess: "Hits softer than yours.",
-			armorMore: "Protects more than yours.",
-			armorLess: "Protects less than yours.",
-			shieldMore: "Takes more hits than yours.",
-			shieldLess: "Takes fewer hits than yours.",
 			swordNone: "You have no sword right now.",
 			armorNone: "You have no armor right now.",
 			shieldNone: "You have no shield right now.",
-			light: "Light: you move and roll as always.",
-			heavy: "Heavy: you move slower, tire sooner and roll shorter.",
 		},
 		reasons: {
 			"no-coins": "You don't have enough coins.",
@@ -295,10 +304,7 @@ export default {
 			drop: "Give it up",
 			keep: "Keep it",
 		},
-		ask: "Trade yours in?",
-		askNote: "{$name}, for {$price} coins. The price already counts the one you hand over.",
 		askNew: "Buy it?",
-		askNewNote: "{$name}, for {$price} coins.",
 		confirm: "Buy it",
 		cancel: "Better not",
 	},
@@ -319,7 +325,7 @@ export default {
 			name: "Kagutsuchi",
 			who: "The god of fire. He was already burning when he was born.",
 			blessing:
-				"Your charged attack sets foes on fire. The fire teaches you magic, and burns more with it.",
+				"You start with Fireball, and your charged attack sets foes on fire. Fire spreads to foes close by, and burns more with magic.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",
@@ -331,15 +337,7 @@ export default {
 	},
 	/** What the Guild's jobs ask for. */
 	jobs: {
-		hunt: {
-			skeleton:
-				".input {$count :number}\n.match $count\none {{Hunt {$count} skeleton}}\n* {{Hunt {$count} skeletons}}",
-			archer:
-				".input {$count :number}\n.match $count\none {{Hunt {$count} archer}}\n* {{Hunt {$count} archers}}",
-			bat: ".input {$count :number}\n.match $count\none {{Hunt {$count} bat}}\n* {{Hunt {$count} bats}}",
-			guard:
-				".input {$count :number}\n.match $count\none {{Hunt {$count} guard}}\n* {{Hunt {$count} guards}}",
-		},
+		hunt: "Hunt {$count} {$name}",
 		crystals:
 			".input {$count :number}\n.match $count\none {{Bring out {$count} crystal}}\n* {{Bring out {$count} crystals}}",
 		depth: "Reach floor {$floor}",
@@ -380,8 +378,23 @@ export default {
 		run: "Run",
 		item: "Use what's on your belt",
 		swap: "Change what's on your belt",
+		map: "Map of the floor",
 		pause: "Pause",
 		stick: "Left stick",
+	},
+	map: {
+		title: "Map of floor {$floor}",
+		explored:
+			".input {$count :number}\n.match $count\none {{{$count} room explored}}\n* {{{$count} rooms explored}}",
+		here: "You",
+		seen: "Not explored",
+		bag: "Your bag",
+		chest: "Chest",
+		stairsDown: "Way down",
+		stairsUp: "Way up",
+		campfire: "Campfire",
+		passage: "Passage",
+		back: "Keep playing",
 	},
 	menu: {
 		title: "Paused",

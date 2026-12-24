@@ -1,0 +1,132 @@
+/**
+ * What the rule of a stratum does to whoever is in it: how far they see, how fast they walk, what
+ * their stamina does and where lightning runs. Each function answers from the room and a point in it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Vector } from "../types";
+
+import type { MaybeWorld } from "./geometry";
+import type { Ground, RoomWorld, StratumId } from "./types";
+
+import { RULES } from "./balance";
+import { sizeOf, TILE } from "./geometry";
+
+/** What a place changes for the character. Every number but `poison` multiplies the usual one. */
+export interface Conditions {
+	/** How far the character's light reaches. */
+	sight: number;
+	/** How fast they walk, run and roll. */
+	speed: number;
+	/** What every action costs. */
+	cost: number;
+	/** How fast stamina returns. */
+	recovery: number;
+	/** Seconds of poison this place leaves on them. */
+	poison: number;
+}
+
+/** A place that changes nothing. */
+export const PLAIN: Readonly<Conditions> = {
+	sight: 1,
+	speed: 1,
+	cost: 1,
+	recovery: 1,
+	poison: 0,
+};
+
+/** Whether a rule applies in a room; the ones where nobody fights are at peace. */
+function applies(world: RoomWorld, rule: StratumId): boolean {
+	return !["safe", "camp", "city"].includes(world.kind) && world.rules.includes(rule);
+}
+
+/** What covers the floor under a point; nothing past the edge of the room. */
+export function groundAt(room: MaybeWorld, { x, y }: Vector): Ground {
+	let row = room.world?.ground[Math.floor(y / TILE)];
+	return (row?.[Math.floor(x / TILE)] ?? ".") as Ground;
+}
+
+/** What the place where the character stands does to them. */
+export function conditionsAt(
+	room: MaybeWorld,
+	at: Vector,
+	{ isHeavy = false }: { isHeavy?: boolean } = {},
+): Conditions {
+	let { world } = room;
+	if (world === undefined) return PLAIN;
+	let { harshness } = world;
+	let ground = groundAt(room, at);
+	return {
+		sight: applies(world, "caves") ? 1 - RULES.dark * harshness : 1,
+		speed: wade(room, at),
+		cost: isHeavy && applies(world, "forge") ? 1 + RULES.heat * harshness : 1,
+		recovery: applies(world, "frozen") ? 1 - RULES.cold * harshness : 1,
+		poison: ground === "%" ? RULES.poison.time : 0,
+	};
+}
+
+/** The share of its speed that a figure on foot keeps where it stands; what flies ignores it. */
+export function wade(room: MaybeWorld, at: Vector): number {
+	if (room.world === undefined || groundAt(room, at) !== "~") return 1;
+	return 1 - RULES.water.slow * room.world.harshness;
+}
+
+/** The stamina a poisoned character loses each second in a room. */
+export function poisonDrain(room: MaybeWorld): number {
+	return RULES.poison.drain * (room.world?.harshness ?? 0);
+}
+
+/** Whether a foe that waits at a point is hidden from sight by the undergrowth. */
+export function isHidden(room: MaybeWorld, at: Vector): boolean {
+	return groundAt(room, at) === '"';
+}
+
+/**
+ * Who else a bolt of lightning reaches: everyone standing in the same water as the one it hit, within
+ * a distance that grows with the harshness of the place.
+ */
+export function shockedWith<T extends Vector>(
+	room: MaybeWorld,
+	hit: Vector,
+	others: ReadonlyArray<T>,
+): T[] {
+	if (room.world === undefined || !isWater(groundAt(room, hit))) return [];
+	let reach = RULES.water.reach * (0.5 + room.world.harshness / 2);
+	let pool = poolAt(room, hit);
+	return others.filter(
+		(other) =>
+			other !== hit &&
+			pool.has(tileOf(room, other)) &&
+			Math.hypot(other.x - hit.x, other.y - hit.y) <= reach,
+	);
+}
+
+/** The index of the tile under a point, counting along the rows. */
+function tileOf(room: MaybeWorld, { x, y }: Vector): number {
+	return Math.floor(y / TILE) * sizeOf(room).columns + Math.floor(x / TILE);
+}
+
+/** Whether lightning runs through a kind of ground: shallow water and deep, which is one pool. */
+function isWater(ground: string | undefined): boolean {
+	return ground === "~" || ground === "w";
+}
+
+/** The tiles of the water a point is in. */
+function poolAt(room: MaybeWorld, at: Vector): Set<number> {
+	let { columns } = sizeOf(room);
+	let pool = new Set([tileOf(room, at)]);
+	for (let tile of pool) {
+		let [column, row] = [tile % columns, Math.floor(tile / columns)];
+		for (let [x, y] of [
+			[column + 1, row],
+			[column - 1, row],
+			[column, row + 1],
+			[column, row - 1],
+		] as const) {
+			if (isWater(room.world?.ground[y]?.[x])) pool.add(y * columns + x);
+		}
+	}
+	return pool;
+}

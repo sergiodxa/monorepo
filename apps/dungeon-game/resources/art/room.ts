@@ -14,15 +14,46 @@ import type { Room, Vector } from "~/app/services/game/types";
 import { ROOM, SCREEN, TILE } from "~/app/services/game/floor";
 
 import type { Place, Placement } from "./layout";
-import type { Palette, Picture } from "./sprite";
+import type { Palette, Picture, Pixels } from "./sprite";
 import type { TileSet } from "./tiles";
 
 import { laySurroundings, layRoom } from "./layout";
 import { TILE as CELL } from "./sketch";
-import { DETAIL, toPicture } from "./sprite";
+import { DETAIL, showPixels, toPixels } from "./sprite";
 
 /** How many tiles a row of the sheet holds. */
 const SHEET_COLUMNS = 16;
+
+/** The upper left corner of a tile on its sheet, by its turn. */
+function placeOnSheet(index: number): Vector {
+	return { x: (index % SHEET_COLUMNS) * CELL, y: Math.floor(index / SHEET_COLUMNS) * CELL };
+}
+
+/** A sheet as numbers, with the names of its tiles in their order on it. */
+export interface PaintedSheet {
+	names: string[];
+	pixels: Pixels;
+}
+
+/** Paints a whole sheet, joining equal pixels of a row so it takes a fraction of the fills. */
+export async function paintSheet(tiles: TileSet, palette: Palette): Promise<PaintedSheet> {
+	let paints = Object.fromEntries(
+		Object.entries(palette).map(([key, paint]) => [key, color(paint)]),
+	);
+	let entries = Object.entries(tiles);
+	let rows = Math.ceil(entries.length / SHEET_COLUMNS);
+	let canvas = new Canvas(SHEET_COLUMNS * CELL, rows * CELL);
+	entries.forEach(([, grid], index) => {
+		let { x, y } = placeOnSheet(index);
+		grid.forEach((row, line) => {
+			for (let { 0: run, index: start } of row.matchAll(/([^.])\1*/g)) {
+				let paint = paints[run[0]!];
+				if (paint !== undefined) canvas.fillRect(x + start, y + line, run.length, 1, paint);
+			}
+		});
+	});
+	return { names: entries.map(([name]) => name), pixels: unwrap(await toPixels(canvas)) };
+}
 
 /** The tiles of one place in one set of colors, ready to draw. */
 export class Tilesheet {
@@ -35,27 +66,20 @@ export class Tilesheet {
 		this.#places = places;
 	}
 
-	/** Paints a whole sheet, joining equal pixels of a row so it takes a fraction of the fills. */
+	/** Makes the sheet that was painted, on this thread or on another. */
+	static from({ names, pixels }: PaintedSheet): Tilesheet {
+		let places = names.map((name, index) => [name, placeOnSheet(index)] as const);
+		return new Tilesheet(showPixels(pixels), new Map(places));
+	}
+
+	/** Paints a sheet and makes it. */
 	static async create(tiles: TileSet, palette: Palette): Promise<Tilesheet> {
-		let paints = Object.fromEntries(
-			Object.entries(palette).map(([key, paint]) => [key, color(paint)]),
-		);
-		let entries = Object.entries(tiles);
-		let rows = Math.ceil(entries.length / SHEET_COLUMNS);
-		let canvas = new Canvas(SHEET_COLUMNS * CELL, rows * CELL);
-		let places = new Map<string, Vector>();
-		entries.forEach(([name, grid], index) => {
-			let x = (index % SHEET_COLUMNS) * CELL;
-			let y = Math.floor(index / SHEET_COLUMNS) * CELL;
-			places.set(name, { x, y });
-			grid.forEach((row, line) => {
-				for (let { 0: run, index: start } of row.matchAll(/([^.])\1*/g)) {
-					let paint = paints[run[0]!];
-					if (paint !== undefined) canvas.fillRect(x + start, y + line, run.length, 1, paint);
-				}
-			});
-		});
-		return new Tilesheet(unwrap(await toPicture(canvas)), places);
+		return Tilesheet.from(await paintSheet(tiles, palette));
+	}
+
+	/** Whether the sheet has a tile. */
+	has(tile: string): boolean {
+		return this.#places.has(tile);
 	}
 
 	/** Draws a tile where its placement says. */
@@ -115,7 +139,7 @@ export type Ring = readonly [radius: number, strength: number];
  * A light as flat rings from its center outward, each one weaker, the way a palette would do it. Its
  * center is the middle of the picture, and past its last ring it is clear.
  */
-export async function renderLight(rings: ReadonlyArray<Ring>, tint = "#ffffff"): Promise<Picture> {
+export async function paintLight(rings: ReadonlyArray<Ring>, tint = "#ffffff"): Promise<Pixels> {
 	let edge = rings.at(-1)![0] * DETAIL;
 	let radius = edge + 1;
 	let paint = color(tint);
@@ -132,5 +156,10 @@ export async function renderLight(rings: ReadonlyArray<Ring>, tint = "#ffffff"):
 	let canvas = new Canvas(edge * 2, edge * 2);
 	let light = radialGradient({ center: [edge, edge], radius, stops });
 	canvas.fillRect(0, 0, edge * 2, edge * 2, light);
-	return unwrap(await toPicture(canvas));
+	return unwrap(await toPixels(canvas));
+}
+
+/** Paints a light and makes its picture. */
+export async function renderLight(rings: ReadonlyArray<Ring>, tint?: string): Promise<Picture> {
+	return showPixels(await paintLight(rings, tint));
 }

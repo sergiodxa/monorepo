@@ -12,10 +12,15 @@ import type { TouchSize } from "~/resources/art/touch";
 
 import { STICK_SIZES, TOUCH_SIZES } from "~/resources/art/touch";
 
-/** Something a finger can press. */
-export type TouchControl = "attack" | "block" | "dodge" | "item" | "swap" | "pause";
+import type { Area, Status } from "./hud-layout";
 
-/** How large each button is. */
+/** The button of each place for a spell, from the first to the last. */
+export const SPELL_CONTROLS = ["spell-1", "spell-2", "spell-3"] as const;
+
+/** The button of a spell. */
+export type SpellControl = (typeof SPELL_CONTROLS)[number];
+
+/** The buttons drawn for a finger, and how large each one is. */
 export const CONTROL_SIZES = {
 	attack: "large",
 	block: "medium",
@@ -23,21 +28,32 @@ export const CONTROL_SIZES = {
 	item: "medium",
 	swap: "small",
 	pause: "small",
-} as const satisfies Record<TouchControl, TouchSize>;
+	"spell-1": "medium",
+	"spell-2": "medium",
+	"spell-3": "medium",
+} as const satisfies Record<string, TouchSize>;
+
+/** A button drawn for a finger. */
+export type TouchControl = keyof typeof CONTROL_SIZES;
+
+/** Something a finger can press: a button, or the map in the status of the game. */
+export type TouchTarget = TouchControl | "map";
+
+/** What opens a screen, which only a finger that lands on it does. */
+const OPENERS: ReadonlyArray<TouchTarget> = ["pause", "map"];
 
 /** The buttons for a fight, which leave the screen where the weapons are put away. */
-const FIGHTING: ReadonlyArray<TouchControl> = ["attack", "block", "item", "swap"];
+const FIGHTING: ReadonlyArray<TouchControl> = [
+	"attack",
+	"block",
+	"item",
+	"swap",
+	...SPELL_CONTROLS,
+];
 
 /** A round place on the screen. */
 export interface Spot extends Vector {
 	radius: number;
-}
-
-/** A rectangle that starts at the upper left corner of the screen's area. */
-export interface Zone {
-	left: number;
-	right: number;
-	bottom: number;
 }
 
 /** The area the controls can use, and what the game already shows in it. */
@@ -48,8 +64,10 @@ export interface Ground {
 	upright: boolean;
 	/** Whether the weapons are put away, so there is nothing to fight with. */
 	peaceful: boolean;
-	/** How many CSS pixels one unit of the game takes. */
-	unit: number;
+	/** What a finger can touch of the status at the top. */
+	status: Status;
+	/** Which places have a spell, whose buttons are the only ones of magic on the screen. */
+	spells?: ReadonlyArray<boolean>;
 }
 
 /** Where everything a finger can touch is. */
@@ -59,10 +77,8 @@ export interface TouchLayout {
 	width: number;
 	height: number;
 	buttons: ReadonlyMap<TouchControl, Spot>;
-	/** The places kept for the three spells. */
-	spells: ReadonlyArray<Spot>;
-	/** The belt drawn over the game, which changes its item when touched. */
-	belt: Zone | null;
+	/** The parts of the status that answer a finger: the belt changes its item, and the map opens. */
+	zones: ReadonlyMap<TouchTarget, Area>;
 	/** Where the stick waits while no thumb is on it. */
 	rest: Vector;
 	/** How far from its middle the edge of the stick's ring is. */
@@ -78,14 +94,17 @@ const MARGIN = { side: 20, low: 14, tablet: 48 } as const;
 /** How far from the middle of the attack the two arcs of buttons go, in pixels of the drawings. */
 const ARCS = { near: 48, far: 84 } as const;
 
+/** The space between the spells where they go in a row, in pixels of the drawings. */
+const ROW_GAP = 5.5;
+
 /** The degrees each button is at around the attack, from straight right and against the clock. */
-const ANGLES = { dodge: 180, block: 135, item: 90, swap: 90, spells: [165, 140, 115] } as const;
-
-/** The status the game draws along its top: its height, and where the belt is in it, in units. */
-export const STATUS = { height: 17, belt: { left: 112, right: 156 } } as const;
-
-/** The smallest a place to touch can be, in CSS pixels. */
-const FINGER = 48;
+const ANGLES = {
+	dodge: 180,
+	block: 135,
+	item: 90,
+	swap: 90,
+	spells: [165, 140, 115],
+} as const;
 
 /** The sides of the screen, in CSS pixels, where a swipe belongs to the browser. */
 export const EDGE = 16;
@@ -107,6 +126,12 @@ export function panelHeight(width: number, height: number): number {
 	return pixelFor(width, height) * (large / 2 + ARCS.far + small / 2) + MARGIN.low * 2;
 }
 
+/** How a phone is held, or null for a screen as large as a tablet's. */
+export function holdOf(width: number, height: number): "sideways" | "upright" | null {
+	if (Math.min(width, height) >= TABLET) return null;
+	return isUpright(width, height) ? "upright" : "sideways";
+}
+
 /** Whether there is an area for the controls below the game. */
 export function isUpright(width: number, height: number): boolean {
 	return height > width;
@@ -118,8 +143,32 @@ function around({ x, y }: Vector, distance: number, degrees: number): Vector {
 	return { x: x + Math.cos(turn) * distance, y: y - Math.sin(turn) * distance };
 }
 
+/**
+ * Where the spells go: an arc outside of the other buttons, or a row above them held upright, where
+ * the arc would reach the stick.
+ */
+function placeSpells(attack: Vector, pixel: number, upright: boolean): Vector[] {
+	if (!upright) return ANGLES.spells.map((angle) => around(attack, ARCS.far * pixel, angle));
+	let { medium, small } = TOUCH_SIZES;
+	let first = (small + medium) / 2 + ROW_GAP;
+	return ANGLES.spells.map((_, slot) => {
+		let away = first + (ANGLES.spells.length - 1 - slot) * (medium + ROW_GAP);
+		return {
+			x: attack.x - away * pixel,
+			y: attack.y - (ARCS.far - (medium - small) / 2) * pixel,
+		};
+	});
+}
+
 /** Puts every control where the thumbs reach it, off the sides and off the game's status. */
-export function layTouch({ height, peaceful, unit, upright, width }: Ground): TouchLayout {
+export function layTouch({
+	height,
+	peaceful,
+	spells = [],
+	status,
+	upright,
+	width,
+}: Ground): TouchLayout {
 	let pixel = pixelFor(width, height);
 	let radiusOf = (size: TouchSize) => (TOUCH_SIZES[size] * pixel) / 2;
 	let isTablet = Math.min(width, height) >= TABLET;
@@ -127,38 +176,39 @@ export function layTouch({ height, peaceful, unit, upright, width }: Ground): To
 	let large = radiusOf("large");
 	let small = radiusOf("small");
 	let attack = { x: width - MARGIN.side - large, y: height - below - large };
-	let status = STATUS.height * unit;
-	let top = upright ? height - panelHeight(width, height) + MARGIN.low : status + MARGIN.low;
+	let top = (upright ? height - panelHeight(width, height) : status.height) + MARGIN.low;
+	let pause = { x: MARGIN.side + small, y: top + small };
+	let far = around(attack, ARCS.far * pixel, ANGLES.swap);
+	let ceiling = upright ? 0 : Math.max(status.height, status.map?.bottom ?? 0);
+	let isShort = far.y - small < ceiling;
+	let [first, second, third] = placeSpells(attack, pixel, upright);
 	let places: Record<TouchControl, Vector> = {
 		attack,
 		dodge: around(attack, ARCS.near * pixel, ANGLES.dodge),
 		block: around(attack, ARCS.near * pixel, ANGLES.block),
 		item: around(attack, ARCS.near * pixel, ANGLES.item),
-		swap: around(attack, ARCS.far * pixel, ANGLES.swap),
-		pause: { x: MARGIN.side + small, y: top + small },
+		swap: isShort ? { x: pause.x + small * 2 + MARGIN.low, y: pause.y } : far,
+		pause,
+		"spell-1": first!,
+		"spell-2": second!,
+		"spell-3": third!,
 	};
+	let missing: ReadonlyArray<TouchControl> = SPELL_CONTROLS.filter((_, slot) => !spells[slot]);
 	let buttons = new Map<TouchControl, Spot>();
 	for (let [name, size] of Object.entries(CONTROL_SIZES) as [TouchControl, TouchSize][]) {
-		if (peaceful && FIGHTING.includes(name)) continue;
+		if ((peaceful && FIGHTING.includes(name)) || missing.includes(name)) continue;
 		buttons.set(name, { ...places[name], radius: radiusOf(size) });
 	}
 	let ring = (STICK_SIZES.ring * pixel) / 2;
+	let zones = new Map<TouchTarget, Area>();
+	if (!peaceful) zones.set("swap", status.belt);
+	if (status.map !== null) zones.set("map", status.map);
 	return {
 		pixel,
 		width,
 		height,
 		buttons,
-		spells: ANGLES.spells.map((angle) => ({
-			...around(attack, ARCS.far * pixel, angle),
-			radius: radiusOf("medium"),
-		})),
-		belt: peaceful
-			? null
-			: {
-					left: STATUS.belt.left * unit,
-					right: STATUS.belt.right * unit,
-					bottom: Math.max(FINGER, status),
-				},
+		zones,
 		rest: { x: Math.max(ring + MARGIN.side, width * 0.25), y: height - below - ring - pixel * 6 },
 		ring,
 	};
@@ -167,7 +217,7 @@ export function layTouch({ height, peaceful, unit, upright, width }: Ground): To
 /** What a finger is doing. One that slid off its button stays on the screen holding nothing. */
 type Finger =
 	| { kind: "stick"; origin: Vector; at: Vector; running: boolean }
-	| { kind: "button"; button: TouchControl | null };
+	| { kind: "button"; button: TouchTarget | null };
 
 /** The stick as the thumb has it now. */
 export interface Stick {
@@ -182,7 +232,7 @@ export class TouchPad {
 	#layout: TouchLayout | null = null;
 	#fingers = new Map<number, Finger>();
 	/** Buttons pressed since the last step, so a tap shorter than a frame still counts. */
-	#tapped = new Set<TouchControl>();
+	#tapped = new Set<TouchTarget>();
 
 	/** Where everything is now. A button that is gone lets go of the finger on it. */
 	arrange(layout: TouchLayout): void {
@@ -199,7 +249,7 @@ export class TouchPad {
 	}
 
 	/** The buttons under a finger, and the ones just tapped. */
-	get held(): ReadonlySet<TouchControl> {
+	get held(): ReadonlySet<TouchTarget> {
 		let held = new Set(this.#tapped);
 		for (let finger of this.#fingers.values()) {
 			if (finger.kind === "button" && finger.button !== null) held.add(finger.button);
@@ -226,7 +276,7 @@ export class TouchPad {
 
 	/**
 	 * Notes where a finger is now. The ring follows a thumb that goes well past its edge, and a finger
-	 * that slides onto another button presses it, except for the pause.
+	 * that slides onto another button presses it, except for what opens a screen.
 	 */
 	move(id: number, at: Vector): void {
 		let finger = this.#fingers.get(id);
@@ -246,7 +296,7 @@ export class TouchPad {
 			return;
 		}
 		let over = this.#buttonAt(at, 0);
-		if (over !== null && over !== "pause") {
+		if (over !== null && !OPENERS.includes(over)) {
 			if (over !== finger.button) this.#tapped.add(over);
 			finger.button = over;
 			return;
@@ -271,9 +321,9 @@ export class TouchPad {
 		this.#tapped.clear();
 	}
 
-	/** Whether the pause was pressed since the last time it was asked. */
-	takePause(): boolean {
-		return this.#tapped.delete("pause");
+	/** Whether a button was pressed since the last time it was asked. */
+	take(button: TouchTarget): boolean {
+		return this.#tapped.delete(button);
 	}
 
 	/** The controls the fingers give. Walking goes from slow to full speed inside of the ring. */
@@ -287,6 +337,7 @@ export class TouchPad {
 			run: stick?.running ?? false,
 			item: held.has("item"),
 			swap: held.has("swap"),
+			spells: SPELL_CONTROLS.map((button) => held.has(button)),
 		};
 	}
 
@@ -302,25 +353,26 @@ export class TouchPad {
 	}
 
 	/** Whether a button is on the screen; the belt over the game changes its item as the button does. */
-	#has(button: TouchControl): boolean {
-		return this.#layout?.buttons.has(button) === true;
+	#has(button: TouchTarget): boolean {
+		return button !== "map" && this.#layout?.buttons.has(button) === true;
 	}
 
 	/** Whether a place is on a button, or as far from its edge as a finger may slip. */
-	#isOn(button: TouchControl, { x, y }: Vector, slip: number): boolean {
-		let spot = this.#layout?.buttons.get(button);
+	#isOn(button: TouchTarget, { x, y }: Vector, slip: number): boolean {
+		let spot = button === "map" ? undefined : this.#layout?.buttons.get(button);
 		return spot !== undefined && Math.hypot(x - spot.x, y - spot.y) <= spot.radius + slip;
 	}
 
 	/** The button at a place, or null. */
-	#buttonAt(at: Vector, slip: number): TouchControl | null {
+	#buttonAt(at: Vector, slip: number): TouchTarget | null {
 		let layout = this.#layout;
 		if (layout === null) return null;
 		let found = [...layout.buttons.keys()].find((button) => this.#isOn(button, at, slip));
 		if (found !== undefined) return found;
-		let { belt } = layout;
-		let isOnBelt =
-			belt !== null && at.x >= belt.left && at.x <= belt.right && at.y >= 0 && at.y <= belt.bottom;
-		return isOnBelt ? "swap" : null;
+		let zone = [...layout.zones].find(
+			([, { bottom, left, right, top }]) =>
+				at.x >= left && at.x <= right && at.y >= top && at.y <= bottom,
+		);
+		return zone?.[0] ?? null;
 	}
 }

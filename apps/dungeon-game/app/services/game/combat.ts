@@ -6,7 +6,8 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Facing, Protection, Vector } from "./types";
+import type { Facing, Hand, Protection, Vector } from "./types";
+import type { HitEffects } from "./weapons/effects";
 
 import { BLOCK_COST, PARRY, WEAR } from "./balance";
 
@@ -39,9 +40,13 @@ export interface Hit {
 	direction: Vector;
 	/** Whether it lands before the target knows about it, so armor does not stop it. */
 	surprise?: boolean;
+	/** The hand of the character that landed it, whose weapon wears; the main one when missing. */
+	hand?: Hand;
+	/** What goes with it besides its power. */
+	effects?: HitEffects;
 }
 
-/** A raised shield. */
+/** Something raised against a hit: a shield, a short weapon meeting it, or a pair of cestus. */
 export interface Guard {
 	facing: Facing;
 	/** How long it has been up. */
@@ -50,6 +55,10 @@ export interface Guard {
 	/** Multiplies how fast it wears and what a block costs; missing values are the plain ones. */
 	wear?: number;
 	cost?: number;
+	/** Seconds from the moment it goes up during which it returns a hit; a missing value is a shield's. */
+	window?: number;
+	/** The strongest hit it stops after that; a missing value is any. */
+	holds?: number;
 }
 
 /** Everything that stands between a hit and a wound. */
@@ -99,8 +108,11 @@ export function resolveHit(defense: Defense, hit: Hit): Outcome {
 	if (defense.dodging) return { ...outcome, result: "dodged" };
 
 	let { guard } = defense;
-	if (guard !== null && covers(guard, hit.direction)) {
-		if (guard.time <= PARRY.window) return { ...outcome, result: "parried" };
+	let inFront = guard !== null && covers(guard, hit.direction);
+	if (guard !== null && inFront && guard.time <= (guard.window ?? PARRY.window)) {
+		return { ...outcome, result: "parried" };
+	}
+	if (guard !== null && inFront && hit.power <= (guard.holds ?? Infinity)) {
 		let cost = hit.power * BLOCK_COST * defense.cost * (guard.cost ?? 1);
 		outcome.shield = Math.max(0, guard.condition - hit.power * WEAR.shield * (guard.wear ?? 1));
 		if (defense.stamina >= cost) {
@@ -110,7 +122,8 @@ export function resolveHit(defense: Defense, hit: Hit): Outcome {
 		outcome.broken = true;
 	}
 
-	let stops = hit.surprise !== true && armorLimit(defense.armor) >= hit.power;
+	let limit = armorLimit(defense.armor) * (1 - (hit.effects?.pierce ?? 0));
+	let stops = hit.surprise !== true && limit >= hit.power;
 	let worn = hit.power * (stops ? WEAR.armor : WEAR.through) * (defense.armor.wear ?? 1);
 	outcome.armor = Math.max(0, defense.armor.condition - worn);
 	if (stops) {
@@ -132,4 +145,17 @@ export function inArc(
 	if (distance < 8 || arc >= Math.PI) return true;
 	let front = FACINGS[facing];
 	return (x * front.x + y * front.y) / distance >= Math.cos(arc);
+}
+
+/** Whether a target is on the straight line a thrust covers, which reaches `lane` to each side. */
+export function inLane(
+	from: Vector,
+	target: Vector,
+	{ front, reach, lane }: { front: Vector; reach: number; lane: number },
+): boolean {
+	let x = target.x - from.x;
+	let y = target.y - from.y;
+	let along = x * front.x + y * front.y;
+	let across = Math.abs(x * front.y - y * front.x);
+	return along >= -4 && along <= reach && across <= lane;
 }

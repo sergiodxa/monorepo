@@ -16,6 +16,7 @@ import { GROUND_TILES } from "./ground";
 import { litTiles } from "./lights";
 import { PROP_TILES } from "./props";
 import { ROCK_TILES } from "./rock";
+import { SERVICE_TILES } from "./services";
 import { WALL_TILES } from "./wall";
 
 /** The keys of crystal in the palette of the town, by the ones it has in the dungeon. */
@@ -38,6 +39,7 @@ const UNLIT: TileSet = {
 	...WALL_TILES,
 	...GARDEN_TILES,
 	...CRYSTALS,
+	...SERVICE_TILES,
 };
 
 /** The tiles of the town, by name, with the ones that show its windows and lamps lit. */

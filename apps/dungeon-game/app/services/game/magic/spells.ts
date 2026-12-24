@@ -1,0 +1,179 @@
+/**
+ * The nine spells: the element and the rank of each, the effect it gains at each fixed level, and what
+ * its damage, mana and cooldown are at any level in between.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { EffectId } from "../types";
+
+import type { Growth } from "./balance";
+
+import { PAST_LAST, SPELL_NUMBERS } from "./balance";
+
+/** The spells, by element and from basic to superior. */
+export const SPELLS = [
+	"fireball",
+	"wall-of-flames",
+	"meteor",
+	"shard",
+	"blizzard",
+	"ice-prison",
+	"spark",
+	"chain-lightning",
+	"storm",
+] as const;
+
+/** One of the spells. */
+export type SpellId = (typeof SPELLS)[number];
+
+/** What a spell is made of. */
+export type SpellElement = "fire" | "ice" | "lightning";
+
+/** How advanced a spell is; the superior ones need a chant. */
+export type SpellRank = "basic" | "advanced" | "superior";
+
+/**
+ * What a level gives a spell: an effect of the list shared with equipment, or `reach`, which makes the
+ * spell's own shape larger.
+ */
+export type SpellEffect = EffectId | "reach";
+
+/** An effect and the level that gives it. */
+export interface Improvement {
+	level: number;
+	effect: SpellEffect;
+}
+
+/** What a spell is, whoever casts it. */
+export interface Spell {
+	element: SpellElement;
+	rank: SpellRank;
+	/** Its improvements, from the first level to the last. */
+	improvements: ReadonlyArray<Improvement>;
+}
+
+/** Every spell with its improvements. What each does at level 1 is the spell itself. */
+export const SPELLBOOK: Readonly<Record<SpellId, Spell>> = {
+	fireball: {
+		element: "fire",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "burn" },
+			{ level: 10, effect: "explode" },
+		],
+	},
+	"wall-of-flames": {
+		element: "fire",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "burn" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "push" },
+		],
+	},
+	meteor: {
+		element: "fire",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "burn" },
+			{ level: 10, effect: "stun" },
+			{ level: 20, effect: "area" },
+			{ level: 35, effect: "multiply" },
+		],
+	},
+	shard: {
+		element: "ice",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "pierce" },
+		],
+	},
+	blizzard: {
+		element: "ice",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "chase" },
+		],
+	},
+	"ice-prison": {
+		element: "ice",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "slow" },
+			{ level: 10, effect: "explode" },
+			{ level: 20, effect: "area" },
+			{ level: 35, effect: "multiply" },
+		],
+	},
+	spark: {
+		element: "lightning",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "multiply" },
+		],
+	},
+	"chain-lightning": {
+		element: "lightning",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "reach" },
+			{ level: 20, effect: "mana" },
+		],
+	},
+	storm: {
+		element: "lightning",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "push" },
+			{ level: 20, effect: "area" },
+			{ level: 35, effect: "multiply" },
+		],
+	},
+};
+
+/** The level of a spell's last effect; past it only the damage grows. */
+export function lastLevelOf(spell: SpellId): number {
+	return SPELLBOOK[spell].improvements.at(-1)!.level;
+}
+
+/** The effects a spell has at a level. */
+export function effectsAt(spell: SpellId, level: number): ReadonlySet<SpellEffect> {
+	let { improvements } = SPELLBOOK[spell];
+	return new Set(improvements.filter((one) => one.level <= level).map(({ effect }) => effect));
+}
+
+/** The next effect a spell will gain, or null once it has them all. */
+export function nextImprovement(spell: SpellId, level: number): Improvement | null {
+	return SPELLBOOK[spell].improvements.find((one) => one.level > level) ?? null;
+}
+
+/** What a spell does and costs at a level, before the character's magic. */
+export interface SpellStats {
+	power: number;
+	mana: number;
+	cooldown: number;
+}
+
+/**
+ * The numbers of a spell at a level: they move evenly up to the last effect, and from there only the
+ * damage grows, by less with each level.
+ */
+export function statsAt(spell: SpellId, level: number): SpellStats {
+	let { cooldown, mana, power } = SPELL_NUMBERS[spell];
+	let last = lastLevelOf(spell);
+	let share = Math.min(1, (level - 1) / (last - 1));
+	/** Where a number is on its way to the last effect. */
+	function grown({ from, to }: Growth): number {
+		return from + (to - from) * share;
+	}
+	let past = 1 + PAST_LAST.gain * Math.log1p(Math.max(0, level - last) / PAST_LAST.pace);
+	return { power: grown(power) * past, mana: grown(mana), cooldown: grown(cooldown) };
+}

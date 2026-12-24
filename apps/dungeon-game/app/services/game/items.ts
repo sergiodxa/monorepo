@@ -1,0 +1,263 @@
+/**
+ * The catalog: which slot each item goes in, what it is made of, how strong it is and what it is worth.
+ * Everything about an item is read from here, so the fights, the shops and the menus always agree.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Attributes } from "./progress";
+import type {
+	ArmorSlot,
+	Durable,
+	Equipment,
+	Item,
+	Material,
+	PartItem,
+	PartKind,
+	Slot,
+	UniqueId,
+	WeaponKind,
+} from "./types";
+
+import {
+	ACCESSORY_PRICE,
+	ARMOR,
+	ARMOR_SHARE,
+	BLADE,
+	GEAR_PRICES,
+	LEVEL_POWER,
+	MYTHIC_WORN,
+	PART_PRICES,
+	PRICE_SHARE,
+	RARITY,
+	SHIELD,
+	WEAPONS,
+} from "./balance";
+import { ATTRIBUTES, powerFrom } from "./progress";
+
+/** The materials of the blades and heads of most weapons, from the starting one to the best. */
+const METALS = ["iron", "steel", "orichalcum"] as const satisfies ReadonlyArray<Material>;
+
+/** The materials each kind of weapon is made of, from the starting one to the best. */
+export const WEAPON_MATERIALS: Readonly<Record<WeaponKind, ReadonlyArray<Material>>> = {
+	dagger: METALS,
+	"short-sword": METALS,
+	"long-sword": METALS,
+	"heavy-sword": METALS,
+	hammer: METALS,
+	spear: METALS,
+	bow: ["wood", "steel", "orichalcum"],
+	cestus: ["leather", "steel", "orichalcum"],
+};
+
+/** The materials shields are made of. */
+export const SHIELD_MATERIALS = ["wood", ...METALS] as const;
+
+/** The materials armor is made of. */
+export const ARMOR_MATERIALS = ["leather", ...METALS] as const;
+
+/** What each piece with a name is, and its rarity. */
+export const UNIQUE_PIECES: Readonly<
+	Record<
+		UniqueId,
+		{ rarity: "legendary" | "mythic" } & (
+			| { type: "weapon"; weapon: WeaponKind }
+			| { type: "shield" }
+			| { type: "armor"; slot: ArmorSlot }
+		)
+	>
+> = {
+	gram: { rarity: "legendary", type: "weapon", weapon: "long-sword" },
+	fenrir: { rarity: "legendary", type: "weapon", weapon: "dagger" },
+	svalinn: { rarity: "legendary", type: "shield" },
+	tarnhelm: { rarity: "legendary", type: "armor", slot: "head" },
+	mjolnir: { rarity: "mythic", type: "weapon", weapon: "hammer" },
+	gungnir: { rarity: "mythic", type: "weapon", weapon: "spear" },
+	aegis: { rarity: "mythic", type: "shield" },
+	talaria: { rarity: "mythic", type: "armor", slot: "feet" },
+};
+
+/** The materials an item can be made of; empty for an accessory, which has none. */
+export function materialsOf(item: Equipment): ReadonlyArray<Material> {
+	switch (item.type) {
+		case "weapon":
+			return WEAPON_MATERIALS[item.weapon];
+		case "shield":
+			return SHIELD_MATERIALS;
+		case "armor":
+			return ARMOR_MATERIALS;
+		case "accessory":
+			return [];
+	}
+}
+
+/** Whether something is worn, and not only carried. */
+export function isEquipment(item: Item): item is Equipment {
+	return item.type !== "part";
+}
+
+/** Whether something wears down with use. */
+export function isDurable(item: Item): item is Durable {
+	return item.type !== "part" && item.type !== "accessory";
+}
+
+/** Whether an item is a weapon that takes both hands. */
+export function isTwoHanded(item: Item | null): boolean {
+	return item?.type === "weapon" && WEAPONS[item.weapon].hands === 2;
+}
+
+/** The slots an item can go in, the usual one first; none for what is only carried. */
+export function slotsOf(item: Item): ReadonlyArray<Slot> {
+	switch (item.type) {
+		case "weapon":
+			return WEAPONS[item.weapon].isShort ? ["main", "off"] : ["main"];
+		case "shield":
+			return ["off"];
+		case "armor":
+			return [item.slot];
+		case "accessory":
+			return ["accessory"];
+		case "part":
+			return [];
+	}
+}
+
+/** Equal parts of a monster, together. */
+export function createPart(part: PartKind, count = 1): PartItem {
+	return { type: "part", id: `part-${part}`, part, count };
+}
+
+/** What the floor an item is made for and the wear of a mythic one multiply its strength by. */
+function strengthOf(item: Durable): number {
+	let made = 1 + (Math.max(1, item.level) - 1) * LEVEL_POWER;
+	if (item.rarity !== "mythic") return made;
+	return made * (MYTHIC_WORN + (1 - MYTHIC_WORN) * item.condition);
+}
+
+/** How hard a weapon hits, against the starting sword, before attributes; anything else hits for zero. */
+export function powerOf(item: Item): number {
+	return item.type === "weapon" ? BLADE[item.material].power * strengthOf(item) : 0;
+}
+
+/** The strongest hit a piece of armor stops when whole; anything else stops nothing by itself. */
+export function protectionOfItem(item: Item): number {
+	if (item.type !== "armor") return 0;
+	return armorOf(item.material).protection * ARMOR_SHARE[item.slot] * strengthOf(item);
+}
+
+/** What a material makes of armor; one armor is never made of counts as leather. */
+export function armorOf(material: Material): { protection: number; wear: number; heavy: boolean } {
+	return material === "wood" ? ARMOR.leather : ARMOR[material];
+}
+
+/** What a material makes of a shield; one shields are never made of counts as wood. */
+export function shieldOf(material: Material): { wear: number; cost: number } {
+	return material === "leather" ? SHIELD.wood : SHIELD[material];
+}
+
+/** What the character's attributes multiply the power of a kind of weapon by. */
+export function skillWith(weapon: WeaponKind, attributes: Attributes): number {
+	let shares = WEAPONS[weapon].attributes;
+	let trained = ATTRIBUTES.reduce((sum, name) => sum + (shares[name] ?? 0) * attributes[name], 0);
+	return powerFrom(trained);
+}
+
+/** The prices of an item whole, common and made for floor 1; a bow of wood costs what iron does. */
+function basePrices(item: Durable): { buy: number; mend: number } {
+	let kind = ({ weapon: "sword", shield: "shield", armor: "armor" } as const)[item.type];
+	let prices: Readonly<Partial<Record<Material, { buy: number; mend: number }>>> =
+		GEAR_PRICES[kind];
+	let { buy, mend } = prices[item.material] ?? GEAR_PRICES.sword.iron;
+	let share = 1;
+	if (item.type === "weapon") share = WEAPONS[item.weapon].price;
+	if (item.type === "armor") share = PRICE_SHARE[item.slot];
+	return { buy: buy * share, mend: mend * share };
+}
+
+/** What the floor an item is made for adds to its price. */
+function levelPrice({ level }: Equipment): number {
+	return 1 + (Math.max(1, level) - 1) * PRICE_SHARE.level;
+}
+
+/** The coins an item costs new in a town that sees the character as neutral; a stack costs all its parts. */
+export function listPrice(item: Item): number {
+	if (item.type === "part") return PART_PRICES[item.part] * item.count;
+	let base = item.type === "accessory" ? ACCESSORY_PRICE : basePrices(item).buy;
+	return Math.round(base * RARITY[item.rarity].price * levelPrice(item));
+}
+
+/** The coins to mend an item from broken to whole, in a town that sees the character as neutral. */
+export function mendPrice(item: Durable): number {
+	return basePrices(item).mend * Math.sqrt(RARITY[item.rarity].price) * levelPrice(item);
+}
+
+/** The numbers of an item a menu can set side by side. */
+export type StatId =
+	| "power"
+	| "speed"
+	| "reach"
+	| "hits"
+	| "stamina"
+	| "protection"
+	| "sturdiness"
+	| "properties";
+
+/** The stats where less is better. */
+const LESS_IS_BETTER: ReadonlySet<StatId> = new Set<StatId>(["stamina"]);
+
+/** The stats of an item, with only the ones its type has. */
+export function statsOf(item: Item): Partial<Record<StatId, number>> {
+	switch (item.type) {
+		case "weapon": {
+			let { chain, stamina, wear } = WEAPONS[item.weapon];
+			let time = chain.reduce((sum, swing) => sum + swing.time, 0);
+			let power = chain.reduce((sum, swing) => sum + swing.power, 0) / chain.length;
+			return {
+				power: power * powerOf(item),
+				speed: chain.length / time,
+				reach: chain[0]!.reach,
+				hits: chain.length,
+				stamina,
+				sturdiness: 1 / (wear * BLADE[item.material].wear),
+				properties: item.properties.length,
+			};
+		}
+		case "shield": {
+			let { cost, wear } = shieldOf(item.material);
+			return { stamina: cost, sturdiness: 1 / wear, properties: item.properties.length };
+		}
+		case "armor":
+			return {
+				protection: protectionOfItem(item),
+				sturdiness: 1 / armorOf(item.material).wear,
+				properties: item.properties.length,
+			};
+		case "accessory":
+			return { properties: item.properties.length };
+		case "part":
+			return {};
+	}
+}
+
+/** One stat of an item beside the same one of another. */
+export interface Comparison {
+	stat: StatId;
+	/** Zero when the other item does not have it. */
+	from: number;
+	to: number;
+	/** Whether the change is good, or null when both are equal. */
+	isBetter: boolean | null;
+}
+
+/** What changes from one item, or an empty slot, to another: every stat either of them has. */
+export function compareItems(from: Item | null, to: Item): Comparison[] {
+	let before = from === null ? {} : statsOf(from);
+	let after = statsOf(to);
+	let stats = Object.keys({ ...after, ...before }) as StatId[];
+	return stats.map((stat) => {
+		let [was, is] = [before[stat] ?? 0, after[stat] ?? 0];
+		let isBetter = was === is ? null : is > was !== LESS_IS_BETTER.has(stat);
+		return { stat, from: was, to: is, isBetter };
+	});
+}

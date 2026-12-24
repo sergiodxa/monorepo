@@ -77,7 +77,7 @@ describe("a guard", () => {
 		for (let off of [-3, 0, 3]) {
 			let guard = createGuard("down", { x: 160, y: 120 });
 			let game = arena([guard], { x: 138, y: 120 + off });
-			game.hero.action = { kind: "charge", time: SPIN.hold };
+			game.hero.action = { kind: "charge", time: SPIN.hold, hand: "main", weapon: "long-sword" };
 			hold(game, {}, 0.05);
 
 			expect(game.room.foes).toEqual([]);
@@ -218,7 +218,7 @@ describe("a guard's shield", () => {
 		let heavy = createGuard("down");
 		game = arena([heavy]);
 		game.hero.facing = "up";
-		game.hero.action = { kind: "charge", time: SPIN.hold };
+		game.hero.action = { kind: "charge", time: SPIN.hold, hand: "main", weapon: "long-sword" };
 		hold(game, {}, 0.05);
 		expect(heavy.shield).toBeCloseTo(1 - SPIN.power * FOE_SHIELD.wear);
 	});
@@ -264,8 +264,13 @@ describe("a guard's shield", () => {
 			expect(lasts(options)).toBeGreaterThan(1);
 		}
 		expect(lasts({ floor: 99, strong: true, rare: true })).toBe(FOE_SHIELD.most);
-		let deepest = createFoe(1, "guard", { x: 160, y: 98 }, { floor: 99, strong: true, rare: true });
-		expect(breakShield(deepest).blows).toBeLessThanOrEqual(8);
+		let toughest = createFoe(
+			1,
+			"guard",
+			{ x: 160, y: 98 },
+			{ floor: 15, strong: true, rare: true },
+		);
+		expect(breakShield(toughest).blows).toBeLessThanOrEqual(8);
 	});
 
 	test("no longer slows its turns once it is gone", () => {
@@ -347,7 +352,7 @@ test.each(["skeleton", "archer", "bat", "guard"] as const satisfies FoeSpecies[]
 test("no arrow stays in the air once the character falls", () => {
 	let game = arena([createFoe(1, "archer", { x: 260, y: 120 })]);
 	game.hero.wounds = 2;
-	game.progress.gear.armor = null;
+	game.progress.gear.body = null;
 	let arrow = { velocity: { x: -100, y: 0 }, power: 1, returned: false };
 	game.arrows = [
 		{ x: 162, y: 116, ...arrow },

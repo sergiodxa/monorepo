@@ -1,0 +1,222 @@
+/**
+ * Who waits in the rooms of the dungeon: the groups of the caves, what each kind of room gathers, and
+ * where each foe of a group is placed.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import type { Foe, FoeSpecies, Vector } from "../types";
+
+import { DEPTH } from "../balance";
+import { createFoe } from "../foes/create";
+
+import type { Cast, Party, RoomKind, RoomWorld, Stratum } from "./types";
+
+import { BOSS, ROOMS, RULES } from "./balance";
+import { BESIDE, ROOM, TILE, isDeep } from "./geometry";
+
+/** The space kept around each spot already taken, in pixels. */
+const SPACING = 40;
+
+/**
+ * A free spot to stand on, away from every door so nobody waits on top of one. The space around the
+ * spots already taken shrinks with each try, so a crowded room always finds one.
+ */
+export function findSpot(
+	tiles: ReadonlyArray<string>,
+	taken: ReadonlyArray<Vector>,
+	random: SeededRandom,
+): Vector {
+	for (let tries = 0; ; tries++) {
+		let column = random.int(3, ROOM.columns - 4);
+		let row = random.int(4, ROOM.rows - 3);
+		let spot = { x: column * TILE + 8, y: row * TILE + 12 };
+		let nearMiddle = Math.abs(column - 9.5) < 2 && (row < 6 || row > 8);
+		let space = SPACING - Math.floor(tries / 40);
+		let crowded = taken.some((other) => Math.hypot(other.x - spot.x, other.y - spot.y) < space);
+		if (tiles[row]![column] === "." && !nearMiddle && !crowded) return spot;
+	}
+}
+
+/** The groups, so each floor down brings a new way of being attacked. */
+const PARTIES: ReadonlyArray<Party> = [
+	{ from: 1, species: ["skeleton"] },
+	{ from: 1, species: ["skeleton", "skeleton"] },
+	{ from: 1, species: ["skeleton", "archer"] },
+	{ from: 2, species: ["bat", "bat", "bat"] },
+	{ from: 3, species: ["guard"] },
+	{ from: 3, species: ["skeleton", "bat", "bat"] },
+	{ from: 4, species: ["guard", "archer"] },
+	{ from: 4, species: ["skeleton", "archer", "archer"] },
+	{ from: 5, species: ["bat", "bat", "bat", "bat"] },
+	{ from: 5, species: ["guard", "skeleton", "skeleton"] },
+	{ from: 7, species: ["guard", "guard", "archer"] },
+	{ from: 7, species: ["guard", "bat", "bat", "archer"] },
+];
+
+/** How many of the latest groups a floor chooses from, so the first ones fade away. */
+const PARTIES_AT_ONCE = 7;
+
+/** The groups a floor chooses from. */
+function partiesOf(floor: number): ReadonlyArray<Party> {
+	return PARTIES.filter((party) => party.from <= floor).slice(-PARTIES_AT_ONCE);
+}
+
+/** The species that can wait on a floor, each once. */
+export function speciesAt(floor: number): FoeSpecies[] {
+	return [...new Set(partiesOf(floor).flatMap(({ species }) => species))];
+}
+
+/** The inhabitants of the caves, who fill any stratum nobody else was given for. */
+export const CAVE_CAST: Cast = { partiesOf: (_, floor) => partiesOf(floor) };
+
+/** How a group of a charted floor is placed: `last` is the room of the stairs down. */
+interface Placing {
+	floor: number;
+	last: boolean;
+	random: SeededRandom;
+	tiles: string[];
+}
+
+/** The foes of a room: small groups next to the entrance, and a strong leader at the far end. */
+export function populate(depth: number, { floor, last, random, tiles }: Placing): Foe[] {
+	if (depth === 0) return [];
+	let known = partiesOf(floor);
+	let small = known.filter((party) => party.species.length <= 2);
+	let { species } = random.pick(depth === 1 && small.length > 0 ? small : known);
+	let taken: Vector[] = last ? Object.values(BESIDE) : [];
+	return species.map((name, index) => {
+		let spot = findSpot(tiles, taken, random);
+		taken.push(spot);
+		let chance = 0.1 + floor * DEPTH.strong;
+		let strong = last ? index === 0 : depth >= 2 && random.bool(chance);
+		return createFoe(index + 1, name, spot, { floor, strong, rare: random.bool(0.06) });
+	});
+}
+
+/** The kinds of ground where anything can be left or wait. */
+export const SAFE_GROUND = '.~"in';
+
+/** The kinds of room where foes wait. */
+const FIGHTS: ReadonlySet<RoomKind> = new Set<RoomKind>([
+	"combat",
+	"hazard",
+	"nest",
+	"champion",
+	"stairs",
+	"boss",
+]);
+
+/** Whether foes wait in a kind of room. */
+export function isFight(kind: RoomKind): boolean {
+	return FIGHTS.has(kind);
+}
+
+/** Who a room of a floor is filled with. */
+interface Filling {
+	floor: number;
+	/** Steps from the entrance. */
+	depth: number;
+	cast: Cast;
+	stratum: Stratum;
+	random: SeededRandom;
+	tiles: ReadonlyArray<string>;
+	world: RoomWorld;
+	/** Spots that stay free. */
+	taken: ReadonlyArray<Vector>;
+}
+
+/** The species that wait in a room, by what the room is for. */
+function gather({ cast, depth, floor, random, stratum, world }: Filling): FoeSpecies[] {
+	let { boss, kind } = world;
+	if (kind === "nest" && cast.nestOf !== undefined) {
+		return cast.nestOf(stratum, floor, random).slice(0, ROOMS.nest.most);
+	}
+	if (kind === "champion" && cast.championOf !== undefined) {
+		return cast.championOf(stratum, floor, random).slice(0, 1);
+	}
+	if (boss !== null && cast.bossPartyOf !== undefined) {
+		return cast.bossPartyOf(boss.stratum).slice(1, 1 + BOSS.minions);
+	}
+	let parties = cast.partiesOf(stratum, floor);
+	let small = parties.filter(({ species }) => species.length <= 2);
+	let group = [...random.pick(depth === 1 && small.length > 0 ? small : parties).species];
+	if (kind === "champion") return group.slice(0, 1);
+	if (boss !== null) return group.slice(0, BOSS.minions);
+	if (kind !== "nest") return group;
+	while (group.length < ROOMS.nest.foes) group.push(...random.pick(parties).species);
+	return group.slice(0, ROOMS.nest.most);
+}
+
+/**
+ * The foes of a room on the day the stream was opened for. A leader waits by the stairs unless a boss
+ * does, a champion takes one more wound than any strong foe, and some hide in the undergrowth.
+ */
+export function fill(filling: Filling): Foe[] {
+	let { cast, depth, floor, random, taken, tiles, world } = filling;
+	if (!isFight(world.kind)) return [];
+	let { harshness, kind } = world;
+	let free = maskOf(tiles, world.ground, SAFE_GROUND);
+	let bushes = maskOf(tiles, world.ground, '"');
+	let used = [...taken];
+	/** Where a species waits: the ground it lives in when there is enough, or anywhere. */
+	function homeOf(species: FoeSpecies): string[] {
+		let habitat = cast.habitatOf?.(species) ?? ".";
+		if (habitat === ".") return free;
+		let home = maskOf(tiles, world.ground, habitat);
+		return hasSpots(home) ? home : free;
+	}
+	let isLed = kind === "champion" || kind === "stairs" || (kind === "boss" && world.boss === null);
+	return gather(filling).map((name, index) => {
+		let hides = hasSpots(bushes) && random.bool(RULES.ambush.least + RULES.ambush.more * harshness);
+		let spot = findSpot(hides ? bushes : homeOf(name), used, random);
+		used.push(spot);
+		let chance = 0.1 + floor * DEPTH.strong;
+		let strong = isLed ? index === 0 : depth >= 2 && random.bool(chance);
+		let foe = createFoe(index + 1, name, spot, { floor, strong, rare: random.bool(0.06) });
+		if (kind === "champion") foe.life++;
+		return foe;
+	});
+}
+
+/**
+ * The tiles of a one-screen room where only some kinds of ground are left to stand on, among those
+ * reached from its middle without stepping on a spike.
+ */
+export function maskOf(
+	tiles: ReadonlyArray<string>,
+	ground: ReadonlyArray<string>,
+	allowed: string,
+): string[] {
+	let middle = (ROOM.rows / 2) * ROOM.columns + ROOM.columns / 2;
+	let reached = new Set([middle]);
+	for (let tile of reached) {
+		for (let next of [tile - 1, tile + 1, tile - ROOM.columns, tile + ROOM.columns]) {
+			let [column, row] = [next % ROOM.columns, Math.floor(next / ROOM.columns)];
+			if (tiles[row]?.[column] === "." && isDry(ground[row]![column]!)) reached.add(next);
+		}
+	}
+	return tiles.map((row, y) =>
+		Array.from(row, (_, x) => {
+			let isFree = reached.has(y * ROOM.columns + x) && allowed.includes(ground[y]![x]!);
+			return isFree ? "." : "x";
+		}).join(""),
+	);
+}
+
+/** Whether a kind of ground is walked on without being hurt or stopped. */
+function isDry(ground: string): boolean {
+	return ground !== "^" && !isDeep(ground);
+}
+
+/** The fewest tiles of a kind of ground a whole group finds room in. */
+const ROOMY = 12;
+
+/** Whether a masked room has enough free tiles away from its walls to look for a spot in them. */
+function hasSpots(tiles: ReadonlyArray<string>): boolean {
+	let inner = tiles.slice(4, ROOM.rows - 2).map((row) => row.slice(3, ROOM.columns - 3));
+	return inner.join("").replaceAll("x", "").length >= ROOMY;
+}

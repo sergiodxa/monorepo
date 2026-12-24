@@ -20,7 +20,7 @@ import { LOUDEST } from "~/app/services/play/options";
 import { atMost, NARROW } from "~/app/services/play/page";
 
 import { GameDialog } from "./game-dialog";
-import { ACTIONS, Button } from "./hint";
+import { ACTIONS, Button, isOnDevice } from "./hint";
 import { Choice, Menu, Pointer } from "./menu";
 import { Heading, INK, Panel } from "./panel";
 import { px } from "./pixel-icon";
@@ -31,9 +31,18 @@ const NAME_WIDTH = 56;
 /** The columns of the list of controls, by how wide the buttons of each device are. */
 const COLUMNS = {
 	keyboard: `${px(64)} 1fr`,
-	gamepad: `${px(28)} 1fr`,
+	gamepad: `${px(44)} 1.3fr ${px(26)} 1fr`,
 	touch: `${px(26)} 1fr ${px(26)} 1.35fr`,
 } as const satisfies Record<Device, string>;
+
+/** How wide the panel is, by the columns of its list of controls. */
+const WIDTHS = { keyboard: 222, gamepad: 340, touch: 290 } as const satisfies Record<
+	Device,
+	number
+>;
+
+/** The space between the rows of the list of controls, by how tall the buttons of each device are. */
+const ROW_GAPS = { keyboard: 0, gamepad: 3, touch: 10 } as const satisfies Record<Device, number>;
 
 /** The size of a step of the volume, with the gap after it. */
 const STEP = { width: 7, gap: 2, height: 10 } as const;
@@ -240,7 +249,7 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 		return (
 			<GameDialog id={id} labelledby={`${id}-title`}>
 				<Panel>
-					<div style={{ inlineSize: atMost(device === "touch" ? 290 : 222) }}>
+					<div style={{ inlineSize: atMost(WIDTHS[device]) }}>
 						<Heading id={`${id}-title`}>{t("options.title")}</Heading>
 						<div mix={css({ marginBlock: `${px(5)} ${px(9)}` })}>
 							<Volume name="volume" label={t("options.volume")} value={options.volume} isFirst />
@@ -269,20 +278,28 @@ export function OptionsMenu(handle: Handle<OptionsMenu.Props>) {
 						<dl
 							style={{
 								gridTemplateColumns: COLUMNS[device],
-								rowGap: px(device === "touch" ? 10 : 1),
+								rowGap: px(ROW_GAPS[device]),
 							}}
 							mix={css({
 								display: "grid",
-								margin: `${px(6)} 0 ${px(8)}`,
-								[NARROW]: { gridTemplateColumns: `${px(28)} 1fr !important` },
+								margin: `${px(5)} 0 ${px(7)}`,
+								[NARROW]: { gridTemplateColumns: `${px(44)} 1fr !important` },
 							})}
 						>
-							{ACTIONS.map((action) => (
+							{ACTIONS.filter((action) => isOnDevice(action, device)).map((action) => (
 								<div key={action} mix={css({ display: "contents" })}>
 									<dt mix={css({ display: "flex", blockSize: px(13) })}>
-										<Button action={action} device={device} stick={t("controls.stick")} />
+										<Button
+											action={action}
+											device={device}
+											stick={t(action === "aim" ? "magic.controls.stick" : "controls.stick")}
+										/>
 									</dt>
-									<dd mix={css({ margin: "0", color: INK.quiet })}>{t(`controls.${action}`)}</dd>
+									<dd mix={css({ margin: "0", color: INK.quiet })}>
+										{action === "spells" || action === "aim"
+											? t(`magic.controls.${action}`)
+											: t(`controls.${action}`)}
+									</dd>
 								</div>
 							))}
 						</dl>

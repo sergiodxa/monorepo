@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { HomeStage } from "~/app/services/game/economy/state";
 import type { Vector } from "~/app/services/game/types";
 
 import { TILE } from "~/app/services/game/floor";
@@ -44,7 +45,7 @@ export interface TownPicture {
 }
 
 /** Puts tiles together in a picture that covers a box of the map. */
-function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to: Vector): Picture {
+export function gather(sheet: Tilesheet, tiles: Stand["tiles"], from: Vector, to: Vector): Picture {
 	let picture = document.createElement("canvas");
 	picture.width = Math.ceil((to.x - from.x) * DETAIL);
 	picture.height = Math.ceil((to.y - from.y) * DETAIL);
@@ -61,9 +62,9 @@ export async function createTownSheet(): Promise<Tilesheet> {
 	return await Tilesheet.create(TOWN_TILES, TOWN_PALETTE);
 }
 
-/** Puts the whole town together. Things made of the same tiles share one picture. */
-export function assembleTown(sheet: Tilesheet, seed: number): TownPicture {
-	let { chimneys, flames, ground, stands, water } = layTown(seed);
+/** Puts the whole town together with one of the homes. Things made of the same tiles share one picture. */
+export function assembleTown(sheet: Tilesheet, seed: number, stage: HomeStage): TownPicture {
+	let { chimneys, flames, ground, stands, water } = layTown(seed, stage);
 	let corner = { x: 0, y: 0 };
 	let end = { x: TOWN_GROUND[0]!.length * TILE, y: TOWN_GROUND.length * TILE };
 	let known = new Map<string, Picture>();

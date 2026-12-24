@@ -83,7 +83,8 @@ export function wayTo(room: Room, from: Vector, to: Vector): Vector {
 			}
 			let row = Math.floor(next / columns);
 			let isNeighbor = y !== 0 || row === Math.floor(tile / columns);
-			if (isNeighbor && room.tiles[row]?.[next % columns] === ".") reached.add(next);
+			let { x: middle, y: feet } = standingOn(next % columns, row);
+			if (isNeighbor && row >= 0 && row < rows && !isSolid(room, middle, feet)) reached.add(next);
 		}
 	}
 	return directionTo(from, to);

@@ -7,9 +7,11 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { HomeStage } from "./economy/state";
 import type { Building, Fixture, PersonId, Prop, PropKind, Room, Vector } from "./types";
 
 import { isSolid, TILE } from "./floor";
+import { stageOf } from "./homes";
 
 /**
  * The ground: `,` grass, `:` dirt path, `.` cobbles, `_` the forecourt's paving, `-` its steps, `f`
@@ -24,9 +26,9 @@ export const TOWN_GROUND: ReadonlyArray<string> = [
 	"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
 	"^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
 	"^^^^^^^^^,,,,^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^,,,^^^^^^^^^^^",
-	"^^^^,,,,,,,,,,,,^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^,,,,,,,,,^^^^^",
+	"^^^^,,,,,,,,,,,,^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^,,,,,,,,,,^^^^",
 	"##,,,,,,,,T,,,,,,,,,,,,^^^^^^^^^^^^^^^^,,,,,,,,,,ff,,,,,,,,,##",
-	"##,,,:::,,,f,,,,,,,,,,,,,_____________,,,,,,,,,,,T,,,:::,,,,##",
+	"##,,,:::,,,f,,,,,,,,,,,,,_____________,,,,,,,,,,,,,:::,,,,,,##",
 	"##,,,:::,,f,,T,,,:::,,,,,_____________,,,,,,,,,,,,::::::,,f,##",
 	"##f,,::::::::::::::::::::_____________,,,,...,,,,,::::::,,,f##",
 	"##,f,::::::::::::::::::::_____________.........:::::,,,,,,,,##",
@@ -72,8 +74,8 @@ export const BUILDINGS: ReadonlyArray<Building> = [
 	{ id: "church", column: 5, row: 16, columns: 7, rows: 4, door: 8 },
 	{ id: "house-1", column: 4, row: 7, columns: 5, rows: 3, door: 6 },
 	{ id: "house-2", column: 48, row: 33, columns: 5, rows: 3, door: 50 },
-	{ id: "house-3", column: 51, row: 7, columns: 6, rows: 3, door: 54 },
-	{ id: "house-4", column: 54, row: 15, columns: 6, rows: 4, door: 56 },
+	{ id: "workshop", column: 50, row: 7, columns: 8, rows: 3, door: 52 },
+	{ id: "bank", column: 53, row: 15, columns: 7, rows: 4, door: 56 },
 	{ id: "house-5", column: 2, row: 29, columns: 6, rows: 3, door: 5 },
 	{ id: "dungeon", column: 28, row: 7, columns: 7, rows: 2, door: 31 },
 ];
@@ -133,7 +135,6 @@ export const PROPS: ReadonlyArray<Prop> = [
 	{ kind: "bench", column: 53, row: 28 },
 	{ kind: "lamp", column: 54, row: 26 },
 	{ kind: "barrel", column: 9, row: 9 },
-	{ kind: "crate", column: 57, row: 9 },
 	{ kind: "barrel", column: 8, row: 31 },
 	{ kind: "lamp", column: 13, row: 31 },
 	{ kind: "lamp", column: 46, row: 34 },
@@ -162,6 +163,160 @@ export const PROP_COLUMNS: Readonly<Record<PropKind, number>> = {
 	scarecrow: 1,
 };
 
+/** Something in a yard, by its tile from the yard's upper left corner. */
+export interface YardPiece extends Vector {
+	kind: "dummy" | "barrel" | "rack";
+	/** The tiles it takes, from its own to the right. */
+	columns: number;
+}
+
+/** The yard at the right of a home, with a fence around it and a way in by its lower left corner. */
+export interface Yard {
+	columns: number;
+	rows: number;
+	pieces: ReadonlyArray<YardPiece>;
+}
+
+/** A home from the street: its building, and its yard once it has one. */
+export interface Lot {
+	building: Building;
+	yard: Yard | null;
+}
+
+/** The character's home at each stage. All of them share the plot of the first one, down to the street. */
+export const HOME_LOTS: Readonly<Record<HomeStage, Lot>> = {
+	room: { building: BUILDINGS.find(({ id }) => id === "home")!, yard: null },
+	cottage: {
+		building: { id: "home", column: 20, row: 25, columns: 5, rows: 3, door: 21 },
+		yard: { columns: 4, rows: 4, pieces: [{ kind: "dummy", x: 1, y: 2, columns: 1 }] },
+	},
+	house: {
+		building: { id: "home", column: 18, row: 25, columns: 7, rows: 3, door: 21 },
+		yard: {
+			columns: 5,
+			rows: 4,
+			pieces: [
+				{ kind: "dummy", x: 2, y: 2, columns: 1 },
+				{ kind: "barrel", x: 3, y: 2, columns: 1 },
+			],
+		},
+	},
+	"large-house": {
+		building: { id: "home", column: 15, row: 24, columns: 9, rows: 4, door: 19 },
+		yard: {
+			columns: 6,
+			rows: 4,
+			pieces: [
+				{ kind: "rack", x: 3, y: 1, columns: 2 },
+				{ kind: "dummy", x: 1, y: 2, columns: 1 },
+				{ kind: "barrel", x: 4, y: 2, columns: 1 },
+			],
+		},
+	},
+	mansion: {
+		building: { id: "home", column: 13, row: 24, columns: 13, rows: 4, door: 19 },
+		yard: {
+			columns: 4,
+			rows: 6,
+			pieces: [
+				{ kind: "rack", x: 0, y: 1, columns: 2 },
+				{ kind: "barrel", x: 2, y: 1, columns: 1 },
+				{ kind: "dummy", x: 1, y: 4, columns: 1 },
+			],
+		},
+	},
+};
+
+/** The upper left corner of a home's yard, in tiles, which ends on the same row as its building. */
+export function yardCorner({ building, yard }: Lot): { column: number; row: number } {
+	let { column, columns, row, rows } = building;
+	return { column: column + columns, row: row + rows - (yard?.rows ?? rows) };
+}
+
+/** Whether the fence of a yard goes through one of its tiles. */
+export function isYardFence({ columns, rows }: Yard, { x, y }: Vector): boolean {
+	if (x < 0 || y < 0 || x >= columns || y >= rows) return false;
+	return x === columns - 1 || y === 0 || (y === rows - 1 && x > 0);
+}
+
+/** Where the dummy of a home's yard stands, by its feet, or null when the home has no yard. */
+export function dummySpot(stage: HomeStage): Vector | null {
+	let lot = HOME_LOTS[stage];
+	let dummy = lot.yard?.pieces.find(({ kind }) => kind === "dummy");
+	if (dummy === undefined) return null;
+	let { column, row } = yardCorner(lot);
+	return { x: (column + dummy.x + 0.5) * TILE, y: (row + dummy.y + 1) * TILE };
+}
+
+/** The town as it is with one of the homes. */
+export interface TownMap {
+	stage: HomeStage;
+	lot: Lot;
+	ground: ReadonlyArray<string>;
+	buildings: ReadonlyArray<Building>;
+	props: ReadonlyArray<Prop>;
+}
+
+/** The last column of the plot of the homes, beside the street to the gate. */
+const PLOT_END = 29;
+
+/** The column a home's plot begins at when it takes the garden beside the borrowed room. */
+const GARDEN = { from: 14, to: 17 } as const;
+
+/** Clears the plot of a home of what grew in it, and brings the path to its door. */
+function clearPlot({ building }: Lot): string[] {
+	let { column, door, row, rows } = building;
+	let foot = row + rows - 1;
+	let from = column <= GARDEN.to ? Math.min(column, GARDEN.from) : column;
+	return TOWN_GROUND.map((line, y) => {
+		if (y < row - ROOF_ROWS || y > foot) return line;
+		return Array.from(line, (ground, x) => {
+			if (y === foot && Math.abs(x - door) <= 1) return ".";
+			if (x < from || x > PLOT_END) return ground;
+			return y === foot || "=%T".includes(ground) ? "," : ground;
+		}).join("");
+	});
+}
+
+/** Builds the map with one of the homes; what stood where the home or its yard is now is gone. */
+function drawMap(stage: HomeStage): TownMap {
+	let lot = HOME_LOTS[stage];
+	if (stage === "room") {
+		return { stage, lot, ground: TOWN_GROUND, buildings: BUILDINGS, props: PROPS };
+	}
+	let { building, yard } = lot;
+	let corner = yardCorner(lot);
+	let boxes = [
+		{ ...building, row: building.row - ROOF_ROWS, rows: building.rows + ROOF_ROWS },
+		{ ...corner, columns: yard?.columns ?? 0, rows: yard?.rows ?? 0 },
+	];
+	let isTaken = ({ column, kind, row }: Prop) =>
+		boxes.some(
+			(box) =>
+				column < box.column + box.columns &&
+				column + PROP_COLUMNS[kind] > box.column &&
+				row >= box.row &&
+				row < box.row + box.rows,
+		);
+	return {
+		stage,
+		lot,
+		ground: clearPlot(lot),
+		buildings: BUILDINGS.map((one) => (one.id === "home" ? building : one)),
+		props: PROPS.filter((prop) => !isTaken(prop)),
+	};
+}
+
+/** The maps already built. */
+const MAPS = new Map<HomeStage, TownMap>();
+
+/** The town with one of the homes, the same object every time. */
+export function townMap(stage: HomeStage): TownMap {
+	let map = MAPS.get(stage) ?? drawMap(stage);
+	MAPS.set(stage, map);
+	return map;
+}
+
 /** Where each person of the town spends the day, in tiles. */
 export const POSTS: Readonly<Record<PersonId, { column: number; row: number }>> = {
 	"neighbor-1": { column: 24, row: 20 },
@@ -169,7 +324,7 @@ export const POSTS: Readonly<Record<PersonId, { column: number; row: number }>> 
 	"neighbor-3": { column: 15, row: 30 },
 	"neighbor-4": { column: 47, row: 22 },
 	"neighbor-5": { column: 10, row: 21 },
-	"neighbor-6": { column: 53, row: 12 },
+	"neighbor-6": { column: 50, row: 13 },
 	"adventurer-1": { column: 27, row: 12 },
 	"adventurer-2": { column: 35, row: 12 },
 	"adventurer-3": { column: 39, row: 15 },
@@ -184,18 +339,37 @@ const WALKABLE = new Set([",", ":", ".", "_", "-", "f", "%"]);
 /** The ground the gatehouse rises over: the street shows there, and the character stops before it. */
 const GATEHOUSE = { column: 28, columns: 8, row: 38, rows: 1 } as const;
 
+/** Everything solid in the yard of a home: its fence, tile by tile, and what is in it. */
+function yardBases(lot: Lot): Omit<Building, "id" | "door">[] {
+	let { yard } = lot;
+	if (yard === null) return [];
+	let { column, row } = yardCorner(lot);
+	let fence = Array.from({ length: yard.columns * yard.rows }, (_, index) => ({
+		x: index % yard.columns,
+		y: Math.floor(index / yard.columns),
+		columns: 1,
+	})).filter((place) => isYardFence(yard, place));
+	return [...fence, ...yard.pieces].map(({ columns, x, y }) => ({
+		column: column + x,
+		row: row + y,
+		columns,
+		rows: 1,
+	}));
+}
+
 /** Rows of tiles with everything solid marked, and the grounds left as a room's floor. */
-function solidTiles(): string[] {
-	let tiles = TOWN_GROUND.map((row) =>
+function solidTiles({ buildings, ground: map, lot, props }: TownMap): string[] {
+	let tiles = map.map((row) =>
 		row.split("").map((ground) => {
 			if (WALKABLE.has(ground)) return ".";
 			return "^#G".includes(ground) ? "#" : "x";
 		}),
 	);
 	let bases = [
-		...BUILDINGS,
+		...buildings,
 		GATEHOUSE,
-		...PROPS.map((prop) => ({ ...prop, columns: PROP_COLUMNS[prop.kind], rows: 1 })),
+		...yardBases(lot),
+		...props.map((prop) => ({ ...prop, columns: PROP_COLUMNS[prop.kind], rows: 1 })),
 	];
 	for (let { column, columns, row, rows } of bases) {
 		for (let y = row; y < row + rows; y++) tiles[y]!.fill("x", column, column + columns);
@@ -208,16 +382,20 @@ export function isInTheOpen(room: Room, { x, y }: Vector): boolean {
 	if ([-6, 6].some((side) => isSolid(room, x + side, y) || isSolid(room, x + side, y - 7))) {
 		return false;
 	}
-	let isBehind = BUILDINGS.some(({ column, columns, row }) => {
+	let isBehind = townMap(stageOf(room)).buildings.some(({ column, columns, row }) => {
 		let within = x > (column - 0.5) * TILE && x < (column + columns + 0.5) * TILE;
 		return within && y > (row - ROOF_ROWS) * TILE && y < (row + 0.5) * TILE;
 	});
 	return !isBehind && room.fixtures.every((one) => Math.hypot(one.x - x, one.y - y) > DOORSTEP);
 }
 
-/** The whole town as one room, larger than the screen, with its doors and the way to the dungeon. */
-export function createTown(): Room {
-	let doors = BUILDINGS.map(({ id, door, row, rows }): Fixture => {
+/**
+ * The whole town as one room, larger than the screen, with its doors and the way to the dungeon, as it
+ * is with one of the homes.
+ */
+export function createTown(stage: HomeStage = "room"): Room {
+	let map = townMap(stage);
+	let doors = map.buildings.map(({ id, door, row, rows }): Fixture => {
 		let foot = { x: (door + 0.5) * TILE, y: (row + rows) * TILE };
 		return id === "dungeon"
 			? { kind: "dungeon", ...foot }
@@ -225,8 +403,9 @@ export function createTown(): Room {
 	});
 	return {
 		id: 0,
+		home: stage,
 		at: { x: 0, y: 0 },
-		tiles: solidTiles(),
+		tiles: solidTiles(map),
 		doors: {},
 		depth: 0,
 		foes: [],

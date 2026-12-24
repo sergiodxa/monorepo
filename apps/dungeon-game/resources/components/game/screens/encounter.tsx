@@ -1,0 +1,128 @@
+/**
+ * What the character stopped for in the dungeon: reading, a conversation, a trip, an offering or a
+ * grave. The rules open it, and it stays while an answer leads to something else.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Handle } from "remix/component";
+
+import type { Screen, ScreenProps } from "~/app/services/play/screen";
+
+import { fundsOf } from "~/app/services/game/economy/state";
+import { ENCOUNTER_ID, isChoice, visitText } from "~/app/services/play/encounters";
+import { itemName } from "~/app/services/play/items";
+
+import { Conversation } from "../conversation";
+import { OfferingMenu } from "../offering-menu";
+import { Reader } from "../reader";
+import { TripsMenu } from "../trips-menu";
+
+/** Shows what the game is waiting for, while it waits. */
+export function EncounterView(handle: Handle<ScreenProps>) {
+	return () => {
+		let { id, play } = handle.props;
+		let { encounters, engine, t } = play;
+		let { current, isRefused, line } = encounters;
+		if (current === null) return null;
+		let close = t("world.reading.close");
+		switch (current.kind) {
+			case "fragment": {
+				let { fragment } = current;
+				return (
+					<Reader
+						id={id}
+						from={t(`story.fragments.${fragment}.from`)}
+						note={t("story.notices.fragment")}
+						close={close}
+					>
+						{t(`story.fragments.${fragment}.text`)}
+					</Reader>
+				);
+			}
+			case "truth":
+				return (
+					<Reader
+						id={id}
+						from={t("world.reading.guild")}
+						note={t("story.notices.fragment")}
+						close={close}
+					>
+						{t("story.truthsPrompt")} {t(`story.truths.${current.truth}`)}
+					</Reader>
+				);
+			case "visit":
+				return (
+					<Reader id={id} from={t("story.name")} close={close}>
+						{visitText(t, current.line)}
+					</Reader>
+				);
+			case "door":
+				return (
+					<Reader id={id} from={t("world.reading.door")} close={close}>
+						{t("story.notices.doorShut")}
+					</Reader>
+				);
+			case "grave": {
+				let { day, item } = current;
+				let found =
+					item === null
+						? undefined
+						: t("story.hardcore.graveItem", { item: itemName(t, item).toLocaleLowerCase() });
+				return (
+					<Reader id={id} from={t("world.reading.grave")} note={found} close={close}>
+						{t("story.hardcore.grave", { day })}
+					</Reader>
+				);
+			}
+			case "scene":
+				return (
+					<Conversation
+						id={id}
+						t={t}
+						scene={current.scene}
+						line={line}
+						isChoice={isChoice(current)}
+					/>
+				);
+			case "trips":
+				return (
+					<TripsMenu
+						id={id}
+						t={t}
+						trips={current.trips}
+						funds={fundsOf(engine.progress)}
+						isRefused={isRefused}
+					/>
+				);
+			case "offering":
+				return (
+					<OfferingMenu
+						id={id}
+						t={t}
+						god={current.god}
+						price={current.price}
+						isAffordable={current.isAffordable}
+						isOwn={current.isOwn}
+					/>
+				);
+		}
+	};
+}
+
+/** Whatever stops the character in the dungeon. Leaving it is an answer too. */
+export const ENCOUNTER_SCREEN: Screen = {
+	id: ENCOUNTER_ID,
+	View: EncounterView,
+	isCalled: ({ encounters }) => encounters.current !== null,
+	opened: ({ encounters }) => encounters.open(),
+	left: ({ encounters }) => encounters.answer("close"),
+	offer: ({ encounters }, id) => encounters.answer({ to: Number(id) }),
+	intents: {
+		"next-line": ({ encounters }) => encounters.next(),
+		"walk-away": ({ encounters }) => encounters.answer("close"),
+		fight: ({ encounters }) => encounters.answer("accept"),
+		offer: ({ encounters }) => encounters.answer("accept"),
+	},
+};

@@ -16,8 +16,10 @@ ones are open.
 - `app/services/play/` plays it in a browser: input, sound, camera, options and the drawing of each
   frame.
 - `resources/art/` holds every drawing, palette, letter and tilesheet, written as code.
-- `resources/components/game/` holds only components. `game.tsx` joins the engine with `renderer.ts`,
+- `resources/components/game/` holds only components. `game.tsx` lists the screens
+  and renders the page. `app/services/play/play.ts` joins the engine with `render/frame.ts`,
   `sound-player.ts` and `input.ts`, and turns events into sounds, effects and notices.
+- A new screen is a file in `resources/components/game/screens/` and a line in `SCREENS`.
 - `balance.ts` holds every number that changes how a fight feels.
 
 ## Rules

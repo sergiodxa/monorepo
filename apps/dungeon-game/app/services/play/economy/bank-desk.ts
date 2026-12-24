@@ -1,0 +1,315 @@
+/**
+ * The bank's counter: savings, anything sold for part of its worth, what is owed with its payments, the
+ * loans for pieces on sale in town, and the next home.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { HomeStage, Loan } from "~/app/services/game/economy/state";
+import type { Offer as OnSale } from "~/app/services/game/market";
+import type { Item, TradeId, Progress } from "~/app/services/game/types";
+
+import { HOMES } from "~/app/services/game/economy/balance";
+import {
+	bankOffer,
+	borrowForItem,
+	deposit,
+	equipmentLimit,
+	homeLimit,
+	isBehind,
+	loanFor,
+	loanTerms,
+	payGuildDebt,
+	payLoan,
+	sellToBank,
+	withdraw,
+	worthOf,
+} from "~/app/services/game/economy/bank";
+import { buyHome, homePrice, nextHome } from "~/app/services/game/economy/home";
+import { fundsOf } from "~/app/services/game/economy/state";
+import { roomIn, takeItem } from "~/app/services/game/inventory";
+import { isDurable } from "~/app/services/game/items";
+import { buyOffer, stockToday } from "~/app/services/game/market";
+
+import { iconFor, itemName, qualityText } from "../items";
+
+import type { Dealing, Desk, Refusal, Visitor } from "./dealing";
+
+import { carry, dealing } from "./dealing";
+
+/** Coins into the bank and out of it, all of them or half. */
+function savingsOffers(visitor: Visitor): Dealing[] {
+	let { patron, t } = visitor;
+	let { coins, economy } = patron;
+	let moves = [
+		{ id: "depositAll", amount: coins, move: deposit },
+		{ id: "depositHalf", amount: Math.floor(coins / 2), move: deposit },
+		{ id: "withdrawAll", amount: economy.savings, move: withdraw },
+		{ id: "withdrawHalf", amount: Math.floor(economy.savings / 2), move: withdraw },
+	] as const;
+	return moves.map(({ amount, id, move }) => {
+		let isDeposit = move === deposit;
+		return dealing(
+			visitor,
+			{
+				id,
+				icon: isDeposit ? "coin" : undefined,
+				name: t(`economy.bank.${id}`),
+				price: amount || null,
+				note: t(`economy.bank.${isDeposit ? "depositNote" : "withdrawNote"}`),
+			},
+			{
+				run: (from) => carry(from, move(from, amount)),
+				thanks: t(`economy.keepers.bank.${isDeposit ? "saved" : "taken"}`),
+				sound: "coins",
+			},
+		);
+	});
+}
+
+/** An item in the bag, sold for part of what it is worth. */
+function saleOffer(visitor: Visitor, item: Item): Dealing {
+	let { t } = visitor;
+	let name = itemName(t, item);
+	let price = bankOffer(worthOf(item));
+	return dealing(
+		visitor,
+		{
+			id: `sell:${item.id}`,
+			drawing: iconFor(item),
+			name,
+			price,
+			earns: true,
+			condition: isDurable(item) ? item.condition : undefined,
+			note: `${qualityText(t, item)} ${t("economy.bank.sellNote")}`.trim(),
+		},
+		{
+			run: (from) => {
+				let refusal = carry(from, sellToBank(from, worthOf(item)));
+				if (refusal === null) takeItem(from, "bag", item.id);
+				return refusal;
+			},
+			thanks: t("economy.keepers.bank.bought"),
+			sound: "coins",
+			ask: {
+				title: t("economy.bank.askSell"),
+				note: t("economy.bank.askSellNote", { name, price }),
+				confirm: t("economy.bank.sell"),
+				cancel: t("trade.cancel"),
+			},
+		},
+	);
+}
+
+/** What is asked before a payment, with what there is to pay with. */
+function askPayment({ patron, t }: Visitor, price: number) {
+	return {
+		title: t("economy.bank.askPay"),
+		note: t("economy.bank.askPayNote", {
+			price,
+			coins: patron.coins,
+			savings: patron.economy.savings,
+		}),
+		confirm: t("economy.bank.pay"),
+		cancel: t("trade.cancel"),
+	};
+}
+
+/** The payments of a loan: what is late or the next week's, and all that is left when it is more. */
+function loanOffers(visitor: Visitor, loan: Loan): Dealing[] {
+	let { t } = visitor;
+	let { installment, late, next, owed, purpose } = loan;
+	let name = t(`economy.bank.${purpose.kind === "home" ? "homeLoan" : "equipmentLoan"}`);
+	let state = t("economy.bank.owed", {
+		owed,
+		coins: Math.min(owed, installment + late),
+		day: next,
+	});
+	let note = late > 0 ? t("economy.bank.late", { coins: late }) : state;
+	let week = Math.min(owed, late > 0 ? late : installment);
+	let payments = [{ id: late > 0 ? ("payLate" as const) : ("payWeek" as const), coins: week }];
+	let all = { id: "payAll" as const, coins: owed };
+	return [...payments, ...(owed > week ? [all] : [])].map(({ coins, id }) =>
+		dealing(
+			visitor,
+			{
+				id: `${id}:${purpose.kind}`,
+				icon: "coin",
+				name: t(`economy.bank.${id}`, { loan: name }),
+				price: coins,
+				note,
+			},
+			{
+				run: (from) => carry(from, payLoan(from, purpose.kind, coins)),
+				thanks: t("economy.keepers.bank.paid"),
+				sound: "coins",
+				ask: askPayment(visitor, coins),
+			},
+		),
+	);
+}
+
+/**
+ * What is owed to the Guild for rescues, paid whole or as far as the coins go. The Guild and the bank
+ * take the same payment, so both counters show this offer.
+ */
+export function guildDebtOffer(visitor: Visitor): Dealing | null {
+	let { patron, t } = visitor;
+	let { guildDebt } = patron.economy;
+	if (guildDebt === 0) return null;
+	let coins = Math.min(guildDebt, fundsOf(patron) || guildDebt);
+	return dealing(
+		visitor,
+		{
+			id: "pay-guild",
+			icon: "coin",
+			name: t("economy.guild.payDebt"),
+			price: coins,
+			note: `${t("economy.guild.debt", { coins: guildDebt })} ${t("economy.guild.debtNote")}`,
+		},
+		{
+			run: (from) => carry(from, payGuildDebt(from, coins)),
+			thanks: t("economy.keepers.bank.paid"),
+			sound: "coins",
+			ask: askPayment(visitor, coins),
+		},
+	);
+}
+
+/** Buys a piece on sale with everything the character has and a loan for the rest, or changes nothing. */
+function buyWithLoan(
+	from: Progress,
+	seed: number,
+	{ building, lent, sale }: { building: TradeId; lent: number; sale: OnSale },
+): Refusal | null {
+	if (roomIn(from, "bag") === 0) return "full";
+	let { item, price } = sale;
+	let refusal = carry(from, borrowForItem(from, { item: item.id, price, lent }));
+	if (refusal !== null) return refusal;
+	if (from.coins < price) carry(from, withdraw(from, price - from.coins));
+	return isBought(from, seed, building, item.id) ? null : "nothing";
+}
+
+/** Hands over a piece on sale for the coins carried, answering whether it was still there. */
+function isBought(from: Progress, seed: number, building: TradeId, id: string): boolean {
+	return buyOffer(seed, from, building, id).status === "success";
+}
+
+/** The pieces on sale in town that the character can pay only with the bank's help. */
+function borrowOffers(visitor: Visitor): Dealing[] {
+	let { patron, seed, t } = visitor;
+	if (loanFor(patron.economy, "equipment") !== null || isBehind(patron.economy)) return [];
+	let own = fundsOf(patron);
+	let limit = equipmentLimit(patron);
+	return (["smith", "shop"] as const).flatMap((building) =>
+		stockToday(seed, patron, building)
+			.filter(({ price }) => price > own && price - own <= limit)
+			.map((sale) => {
+				let lent = sale.price - own;
+				let name = itemName(t, sale.item);
+				let terms = t("economy.bank.terms", { ...loanTerms(patron, lent) });
+				let quality = qualityText(t, sale.item);
+				let shares = t("economy.bank.borrowNote", { own, lent });
+				return dealing(
+					visitor,
+					{
+						id: `borrow:${sale.item.id}`,
+						drawing: iconFor(sale.item),
+						name: t("economy.bank.borrow", { name }),
+						price: sale.price,
+						note: `${quality} ${terms}`,
+					},
+					{
+						run: (from) => buyWithLoan(from, seed, { building, lent, sale }),
+						thanks: t("economy.keepers.bank.lent"),
+						sound: "buy",
+						ask: {
+							title: t("economy.bank.askBorrow"),
+							note: `${name}. ${quality} ${shares} ${terms} ${t("economy.bank.pledge")}`,
+							confirm: t("economy.bank.sign"),
+							cancel: t("trade.cancel"),
+						},
+					},
+				);
+			}),
+	);
+}
+
+/** What a home gives, in a few words each. */
+function givesOf({ t }: Visitor, stage: HomeStage): string {
+	let { blessings, chest, rest, yard } = HOMES[stage];
+	return [
+		t("economy.homes.chest", { count: chest }),
+		t("economy.homes.rest", { percent: Math.round(rest * 100) }),
+		t("economy.homes.blessings", { count: blessings }),
+		yard ? t("economy.homes.yard") : "",
+	]
+		.join(" ")
+		.trim();
+}
+
+/** The next home: with the character's coins, and with the bank's while they fall short. */
+function homeOffers(visitor: Visitor): Dealing[] {
+	let { patron, t } = visitor;
+	let stage = nextHome(patron.economy);
+	if (stage === null) return [];
+	let price = homePrice(stage);
+	let name = t(`economy.homes.${stage}`);
+	let gives = givesOf(visitor, stage);
+	let missing = price - fundsOf(patron);
+	let lent = Math.min(homeLimit(patron, stage), missing);
+	let deal = (id: "buy" | "buyWithLoan", coins: number, note: string) =>
+		dealing(
+			visitor,
+			{ id: `home:${id}`, icon: undefined, name: t(`economy.homes.${id}`, { name }), price, note },
+			{
+				run: (from) => carry(from, buyHome(from, coins)),
+				thanks: t("economy.keepers.bank.moved"),
+				sound: "buy",
+				ask: {
+					title: t("economy.homes.ask"),
+					note: `${t("economy.homes.askNote", { name, price, gives })}${coins > 0 ? ` ${note} ${t("economy.bank.homeSafe")}` : ""}`,
+					confirm: t("economy.homes.move"),
+					cancel: t("trade.cancel"),
+				},
+			},
+		);
+	let own = deal("buy", 0, gives);
+	if (missing <= 0 || lent <= 0) return [own];
+	let terms = t("economy.bank.terms", { ...loanTerms(patron, lent) });
+	let help = t("economy.homes.lend", { lent, own: price - lent });
+	let isEnough = lent === missing;
+	return [own, deal("buyWithLoan", lent, isEnough ? `${help} ${terms}` : help)];
+}
+
+/** Everything the bank does, by parts. */
+export function bankDesks(visitor: Visitor): Desk[] {
+	let { patron, t } = visitor;
+	let debt = guildDebtOffer(visitor);
+	return [
+		{ id: "savings", name: t("economy.bank.tabs.savings"), offers: savingsOffers(visitor) },
+		{
+			id: "sell",
+			name: t("economy.bank.tabs.sell"),
+			offers: patron.bag.items.map((item) => saleOffer(visitor, item)),
+			empty: t("economy.bank.nothingToSell"),
+		},
+		{
+			id: "debts",
+			name: t("economy.bank.tabs.debts"),
+			offers: [
+				...patron.economy.loans.flatMap((loan) => loanOffers(visitor, loan)),
+				...(debt === null ? [] : [debt]),
+				...borrowOffers(visitor),
+			],
+			empty: t("economy.bank.noLoans"),
+		},
+		{
+			id: "home",
+			name: t("economy.bank.tabs.home"),
+			offers: homeOffers(visitor),
+			empty: t("economy.homes.best"),
+		},
+	];
+}

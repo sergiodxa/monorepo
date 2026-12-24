@@ -1,0 +1,42 @@
+/**
+ * How high the top of each creature is over its feet, so the signs of what it is about to do go over it
+ * without drawing it first.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { CreatureId } from "../studio/sheet";
+
+/** The height of each creature standing, in units of the game, whatever way it looks. */
+export const HEADS: Readonly<Record<CreatureId, number>> = {
+	wolf: 24,
+	goblin: 24,
+	"goblin-archer": 27,
+	spider: 25,
+	treant: 35,
+	sprite: 33,
+	wasp: 38,
+	hunter: 29,
+	eel: 29,
+	drowned: 29,
+	crab: 24,
+	siren: 39,
+	jelly: 36,
+	golem: 30,
+	salamander: 25,
+	imp: 25,
+	"smith-shade": 32,
+	turret: 37,
+	"ice-wolf": 25,
+	fallen: 32,
+	wisp: 36,
+	"frost-archer": 28,
+	wight: 32,
+	minotaur: 53,
+	arachne: 60,
+	hydra: 58,
+	talos: 65,
+	fenrir: 57,
+	forerunner: 24,
+};

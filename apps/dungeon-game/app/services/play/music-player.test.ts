@@ -127,8 +127,8 @@ function hear(
 function playerWith(...themes: Theme[]): MusicPlayer {
 	let player = new MusicPlayer();
 	player.volume = 10;
-	for (let theme of themes) {
-		hear(player, null, [theme]);
+	for (let _ of themes) {
+		hear(player, null, themes);
 		FakeWorker.made[0]!.answer();
 	}
 	return player;
@@ -187,7 +187,7 @@ test("a theme that is late starts when it is ready", () => {
 test("one place fades into the next", () => {
 	let player = playerWith("town", "indoors");
 	let context = new FakeContext();
-	hear(player, context, ["town"]);
+	hear(player, context, ["town"], { next: ["indoors"] });
 	hear(player, context, ["indoors"]);
 
 	expect(context.sources.map(({ isStopped, level }) => [isStopped, level!.target])).toEqual([
@@ -199,7 +199,7 @@ test("one place fades into the next", () => {
 test("a fight comes in on the dungeon's beat and leaves the dungeon as it was", () => {
 	let player = playerWith("dungeon", "fight");
 	let context = new FakeContext();
-	hear(player, context, ["dungeon"]);
+	hear(player, context, ["dungeon"], { next: ["fight"] });
 	context.currentTime = SECONDS + 7;
 	hear(player, context, ["dungeon", "fight"]);
 	hear(player, context, ["dungeon"]);
@@ -248,6 +248,40 @@ test("the music starts again on a new audio, with the themes it had", () => {
 
 	expect(context.sources).toHaveLength(1);
 	expect(FakeWorker.made[0]!.asked).toEqual(["title"]);
+});
+
+test("a theme is kept while it may sound soon, and forgotten once it is out of place", () => {
+	let player = playerWith("town", "indoors");
+	let { asked } = FakeWorker.made[0]!;
+	hear(player, new FakeContext(), ["town"], { next: ["indoors"] });
+	hear(player, new FakeContext(), ["indoors"]);
+	expect(asked).toEqual(["town", "indoors"]);
+
+	hear(player, new FakeContext(), ["town"]);
+	expect(asked).toEqual(["town", "indoors", "town"]);
+});
+
+test("a theme that comes back after being forgotten goes on where its clock is", () => {
+	let player = playerWith("dungeon", "fight");
+	let context = new FakeContext();
+	hear(player, context, ["dungeon", "fight"]);
+	hear(player, context, ["dungeon"]);
+	context.currentTime = 7;
+	hear(player, context, ["dungeon", "fight"]);
+	FakeWorker.made[0]!.answer();
+	hear(player, context, ["dungeon", "fight"]);
+
+	expect(context.sources.at(-1)!.offset).toBe(7);
+});
+
+test("the city keeps a clock of its own, apart from the rock around it", () => {
+	let player = playerWith("dungeon", "city");
+	let context = new FakeContext();
+	hear(player, context, ["dungeon"], { next: ["city"] });
+	context.currentTime = 7;
+	hear(player, context, ["city"]);
+
+	expect(context.sources.at(-1)!.offset).toBe(0);
 });
 
 test("a browser that cannot start the thread plays without music", () => {

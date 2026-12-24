@@ -1,0 +1,373 @@
+/**
+ * A scripted player with a person's hands: it fights with whatever the character holds, from what the
+ * page shows, and answers late or misses as often as its skill says. The same seed plays the same way.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { SeededRandom } from "@sdxc/random";
+
+import { createRandom } from "@sdxc/random";
+
+import type { Game } from "../services/game/engine";
+import type { Controls, Foe, GameEvent, Hand, Vector } from "../services/game/types";
+
+import { FIXED_STEP, STAMINA_COST } from "../services/game/balance";
+import { directionTo, FACINGS, facingOf } from "../services/game/combat";
+import { NO_CONTROLS } from "../services/game/engine";
+import { isClear, isInSight, sizeOf, TILE } from "../services/game/floor";
+import {
+	isAwake,
+	isBeaten,
+	isDodging,
+	isGuarding,
+	isHiding,
+	isTired,
+} from "../services/game/foes/state";
+import { SHOT } from "../services/game/weapons/bow";
+import { canGuard, heldIn } from "../services/game/weapons/hands";
+import { BOW, isTwoHanded, MOVES } from "../services/game/weapons/moves";
+
+import type { Danger } from "./dangers";
+
+import { dangersOf } from "./dangers";
+import { carefulWay } from "./paths";
+
+/** How well a person plays. */
+export interface Skill {
+	/** The share of the attacks they do not see coming. */
+	misses: number;
+	/** How many seconds early or late they answer the rest. */
+	error: number;
+	/** The stamina they keep for a roll; zero for whoever spends it all. */
+	reserve: number;
+	/** Steps between seeing something and the fingers moving. */
+	delay: number;
+	/** The most steps between two presses of a button, over and over; a quick weapon is pressed faster. */
+	taps: number;
+	/** Seconds they look around on entering a room. */
+	looks: number;
+	/** The share of a floor's rooms they see before going down, the first times. */
+	explores: number;
+	/** Whether they walk around a shield instead of hitting it. */
+	flanks: boolean;
+	/** The wounds that send them home once the potions are gone. */
+	patience: number;
+	/** The condition of the sword or the armor that sends them home. */
+	thrift: number;
+}
+
+/** The people who play: one who takes care, one in the middle, and one who presses buttons. */
+export const SKILLS = {
+	careful: {
+		misses: 0.08,
+		error: 0.07,
+		reserve: 34,
+		delay: 11,
+		taps: 12,
+		looks: 1.5,
+		explores: 1,
+		flanks: true,
+		patience: 1,
+		thrift: 0.35,
+	},
+	average: {
+		misses: 0.2,
+		error: 0.12,
+		reserve: 30,
+		delay: 14,
+		taps: 13,
+		looks: 1.5,
+		explores: 0.75,
+		flanks: true,
+		patience: 2,
+		thrift: 0.25,
+	},
+	clumsy: {
+		misses: 0.35,
+		error: 0.17,
+		reserve: 0,
+		delay: 20,
+		taps: 11,
+		looks: 1,
+		explores: 0.5,
+		flanks: false,
+		patience: 2,
+		thrift: 0.1,
+	},
+} as const satisfies Readonly<Record<string, Skill>>;
+
+/** The name of a way of playing. */
+export type SkillName = keyof typeof SKILLS;
+
+/**
+ * When a person answers an attack, in seconds before it lands: by rolling, or by raising a shield, which
+ * they do early and hold, so meeting it in time to return it is half skill and half luck.
+ */
+const ANSWER = { roll: 0.14, block: 0.2, walks: 0.5 } as const;
+
+/** The share of the attacks answered with a shield, more for whoever follows Tyr. */
+const BLOCKS = { tyr: 0.6, others: 0.3 } as const;
+
+/** The share of the openings used for a charged attack, more for whoever follows Kagutsuchi. */
+const CHARGES = { kagutsuchi: 0.6, others: 0.15 } as const;
+
+/** How somebody has decided to answer an attack. */
+interface Answer {
+	kind: "roll" | "block";
+	/** Seconds left at which they do it. */
+	at: number;
+}
+
+/** Holds the buttons of one game. */
+export class Player {
+	/** Seconds played. */
+	time = 0;
+	/** Hears everything that happens, as it does. */
+	onEvent: (event: GameEvent) => void = () => {};
+	readonly skill: Skill;
+	protected tick = 0;
+	#isResting = false;
+	#random: SeededRandom;
+	#answers = new Map<object | string, Answer | null>();
+	/** The hand holding a charged attack back, while it does. */
+	#charging: Hand | null = null;
+	/** The moment of the next time it thinks of charging. */
+	#thinks = 0;
+
+	/** Sits down to play; the seed decides every mistake. */
+	constructor(
+		readonly game: Game,
+		skill: SkillName,
+		seed: number,
+	) {
+		this.skill = SKILLS[skill];
+		this.#random = createRandom(`player-${seed}`);
+	}
+
+	/** Whether the character lies on the floor. */
+	get isFallen(): boolean {
+		return this.game.hero.action.kind === "fallen";
+	}
+
+	/** Plays one step with some buttons held. */
+	step(controls: Partial<Controls> = {}): void {
+		this.tick++;
+		this.time += FIXED_STEP;
+		this.game.step({ ...NO_CONTROLS, ...controls });
+		for (let event of this.game.takeEvents()) this.onEvent(event);
+	}
+
+	/**
+	 * Fights until nobody in sight is left; answers whether the character is still up. What it decides
+	 * reaches the buttons a moment later, as it does for a person; their feet follow what they see.
+	 */
+	fight(seconds = 120): boolean {
+		let ends = this.time + seconds;
+		this.#answers.clear();
+		this.#charging = null;
+		let waiting = Array.from({ length: this.skill.delay }, (): Partial<Controls> => ({}));
+		while (this.foes().length > 0 && !this.isFallen && this.time < ends) {
+			let now = this.act();
+			waiting.push(now);
+			let late = waiting.shift()!;
+			let isAnswer = late.dodge === true || late.block === true;
+			this.step(isAnswer ? late : { ...late, move: now.move ?? NO_CONTROLS.move });
+		}
+		return !this.isFallen && this.time < ends;
+	}
+
+	/** Seconds between deciding something and doing it. */
+	get #lag(): number {
+		return this.skill.delay * FIXED_STEP;
+	}
+
+	/** The foes in sight that still fight. */
+	foes(): Foe[] {
+		return this.game.room.foes.filter((foe) => !isBeaten(foe) && !isHiding(foe));
+	}
+
+	/** Chooses what to hold now. */
+	protected act(): Partial<Controls> {
+		let { game } = this;
+		let { hero } = game;
+		let danger = dangersOf(game).find(({ source }) => this.#answerTo(source) !== null);
+		if (danger !== undefined && danger.left < ANSWER.walks + this.#lag) {
+			this.#charging = null;
+			return this.#avoid(danger, this.#answerTo(danger.source)!);
+		}
+		let [target] = this.foes()
+			.filter((foe) => !isDodging(foe))
+			.sort((a, b) => this.#worth(a) - this.#worth(b));
+		if (target === undefined) return {};
+		let distance = Math.hypot(target.x - hero.x, target.y - hero.y);
+		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
+			return { item: this.tick % 6 === 0 };
+		}
+		let { reserve } = this.skill;
+		let full = game.effects.stamina;
+		if (hero.stamina < reserve) this.#isResting = true;
+		if (hero.stamina > Math.min(full * 0.9, reserve + 36)) this.#isResting = false;
+		let held = heldIn(game.progress.gear, "main");
+		let isArcher = held?.weapon === "bow";
+		if (this.#isResting && (isArcher || !this.#isOpen(target))) {
+			this.#charging = null;
+			return distance < 70 ? { move: directionTo(target, hero) } : {};
+		}
+		if (isArcher) return this.#shoot(target, distance);
+		return this.#strike(target, distance);
+	}
+
+	/** How it answers an attack, decided the first time it sees it; null for one it misses. */
+	#answerTo(source: object | string): Answer | null {
+		let known = this.#answers.get(source);
+		if (known !== undefined) return known;
+		let { god } = this.game.progress;
+		let blocks = this.#random.bool(god === "tyr" ? BLOCKS.tyr : BLOCKS.others);
+		let kind: Answer["kind"] = blocks && this.#canBlock(source) ? "block" : "roll";
+		let at = Math.max(0.02, ANSWER[kind] + this.#random.float(-this.skill.error, this.skill.error));
+		let answer = this.#random.bool(this.skill.misses) ? null : { kind, at };
+		this.#answers.set(source, answer);
+		return answer;
+	}
+
+	/** Whether the hands have something to put in the way of an attack; a pair of cestus stops arrows. */
+	#canBlock(source: object | string): boolean {
+		let { off } = this.game.progress.gear;
+		return off === null ? canGuard(this.game) && typeof source !== "string" : true;
+	}
+
+	/** Steps out of the way of an attack, rolls through it, or meets it with a shield. */
+	#avoid({ from, left, way }: Danger, { at, kind }: Answer): Partial<Controls> {
+		let { effects, hero } = this.game;
+		let cost = STAMINA_COST.dodge * effects.cost * effects.rollCost;
+		if (kind === "block" && from !== null) {
+			if (hero.guard === null && facingOf(from) !== hero.facing) return { move: from };
+			return { block: left <= at + this.#lag };
+		}
+		if (left > at + this.#lag) return { move: way };
+		if (hero.stamina < cost && from !== null && canGuard(this.game)) return { block: true };
+		return { move: way, dodge: this.tick % 2 === 0 };
+	}
+
+	/** Walks up to a foe, around its shield when it has one, and strikes it with either hand. */
+	#strike(target: Foe, distance: number): Partial<Controls> {
+		let { hero, progress, room } = this.game;
+		let to = directionTo(hero, target);
+		let main = heldIn(progress.gear, "main")!;
+		if (main.weapon === "bow") return {};
+		let { chain, charged } = MOVES[main.weapon];
+		let reach = chain[0]!.reach - 1;
+		let isSeen = isClear(room, hero, target);
+		if (this.#charging !== null) {
+			let ready = hero.action.kind === "charge" && hero.action.time >= charged.hold;
+			if (ready && distance < charged.reach && isSeen) {
+				this.#charging = null;
+				return { move: to };
+			}
+			let isLate = this.time > this.#thinks;
+			if (distance < 130 && !isLate)
+				return { move: distance > 16 ? this.#way(target) : to, attack: true };
+			this.#charging = null;
+		}
+		if (this.skill.flanks && this.#isCovered(target) && distance < 60) {
+			let goal = this.#sideOf(target);
+			if (this.tick % 240 <= 150) return { move: directionTo(hero, goal) };
+		}
+		if (distance > reach || !isSeen) {
+			if (distance < 100 && this.time > this.#thinks && hero.stamina > 60) {
+				this.#thinks = this.time + 2;
+				let likes = progress.god === "kagutsuchi" ? CHARGES.kagutsuchi : CHARGES.others;
+				if (this.#random.bool(likes)) this.#charging = "main";
+			}
+			let runs = isAwake(target) && distance > 90 && hero.stamina > 80;
+			return { move: this.#way(target), run: runs };
+		}
+		let looks = facingOf(to) === hero.facing || distance < 10;
+		let pace = Math.min(this.skill.taps, Math.round(chain[0]!.time * 60) + 2);
+		let beat = Math.floor(this.tick / pace);
+		let isTap = this.tick % pace === 0;
+		let { off } = progress.gear;
+		let hasBoth = off?.type === "weapon";
+		let isHeavy = isTwoHanded(main.weapon) && this.#isOpen(target);
+		let usesOff = (hasBoth && beat % 2 === 1) || (isHeavy && !canGuard(this.game));
+		return { move: to, [usesOff ? "block" : "attack"]: isTap && looks };
+	}
+
+	/** Keeps away from a foe and shoots at it, drawing for as long as it is worth. */
+	#shoot(target: Foe, distance: number): Partial<Controls> {
+		let { hero } = this.game;
+		let { chain } = hero;
+		let aim = directionTo(hero, target);
+		let isSeen = this.#hasShot(target);
+		if (hero.action.kind === "charge") {
+			let { full } = (BOW.chain[chain.step] ?? BOW.chain[0]!).time;
+			let isEnough = hero.action.time >= (distance < 45 ? full * 0.4 : full);
+			return { aim, attack: !(isEnough && isSeen) };
+		}
+		if (!isSeen || distance > 170 || this.#isInDoorway) return { move: this.#way(target) };
+		if (distance < 50 && !this.#isOpen(target)) {
+			return { move: this.#wayOut(target), run: hero.stamina > 50 };
+		}
+		return { aim, attack: this.tick % 6 < 3 };
+	}
+
+	/** Whether an arrow has room to reach a foe, at the height it flies and past the edges of a pillar. */
+	#hasShot(target: Foe): boolean {
+		let { hero, room } = this.game;
+		let aim = directionTo(hero, target);
+		return [-4, 4].every((side) => {
+			let [x, y] = [-aim.y * side, aim.x * side - SHOT.height];
+			let end = { x: target.x + x, y: target.y + y };
+			return isInSight(room, { x: hero.x + x, y: hero.y + y }, end);
+		});
+	}
+
+	/** Whether the character stands between the frames of a door, which stop an arrow. */
+	get #isInDoorway(): boolean {
+		let { hero, room } = this.game;
+		let { columns, rows } = sizeOf(room);
+		return hero.x < 26 || hero.x > columns * TILE - 26 || hero.y < 62 || hero.y > rows * TILE - 22;
+	}
+
+	/** The way to a foe, around whatever stands between. */
+	#way(target: Foe): Vector {
+		return carefulWay(this.game.room, this.game.hero, target);
+	}
+
+	/** The way out from a foe, toward the middle of the room when a wall is close. */
+	#wayOut(target: Foe): Vector {
+		let { hero } = this.game;
+		let away = directionTo(target, hero);
+		let isCornered = hero.x < 50 || hero.x > 270 || hero.y < 70 || hero.y > 160;
+		return isCornered ? directionTo(hero, { x: 160 - away.y * 40, y: 116 + away.x * 40 }) : away;
+	}
+
+	/** Whether a foe's shield is between it and the character. */
+	#isCovered(foe: Foe): boolean {
+		let front = FACINGS[foe.facing];
+		let away = directionTo(foe, this.game.hero);
+		return isGuarding(foe) && away.x * front.x + away.y * front.y > 0.3;
+	}
+
+	/** A place beside a foe, on the side the character is closer to. */
+	#sideOf(foe: Foe): Vector {
+		let front = FACINGS[foe.facing];
+		let away = directionTo(foe, this.game.hero);
+		let side = away.x * -front.y + away.y * front.x >= 0 ? 1 : -1;
+		return { x: foe.x - front.y * side * 22, y: foe.y + front.x * side * 22 };
+	}
+
+	/** How much a foe is worth going for: the open and the close first, and those behind a shield last. */
+	#worth(foe: Foe): number {
+		let { hero } = this.game;
+		let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
+		return distance + (isGuarding(foe) ? 50 : 0) - (this.#isOpen(foe) ? 40 : 0);
+	}
+
+	/** Whether a foe cannot answer right now. */
+	#isOpen(foe: Foe): boolean {
+		return foe.action.kind === "stagger" || foe.action.kind === "rest" || isTired(foe);
+	}
+}

@@ -1,0 +1,168 @@
+/**
+ * The marks on the floor: where a blow is about to land, when it lands, and the fire or venom that stays
+ * there. Each belongs to the foe that made it and goes away with it.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { Foe, Vector } from "../types";
+
+import { directionTo } from "../combat";
+
+import type { Mark } from "./mind";
+import type { DiveMove, RunMove, SlamMove } from "./moves";
+
+import { mindOf } from "./mind";
+import { powerOf } from "./state";
+
+/** The share of its warning a mark follows the character for; the rest is the time to step out. */
+const FOLLOWS = 0.55;
+
+/** How close a foe has to be to a blow of its own for a well-timed block to throw it off balance. */
+export const WITHIN_REACH = 42;
+
+/** Seconds of warning the floor behind a run gives before it burns. */
+const TRAIL_WARNING = 0.25;
+
+/** A mark with what every one has. */
+function createMark(foe: Foe, at: Vector, mark: Partial<Mark> & Pick<Mark, "kind">): Mark {
+	return {
+		radius: 14,
+		time: 0,
+		lands: 0.5,
+		lasts: 0,
+		power: powerOf(foe),
+		effects: null,
+		tied: false,
+		follows: false,
+		...mark,
+		x: at.x,
+		y: at.y,
+	};
+}
+
+/** Where each blow of a slam goes, seen from where the foe and the character stand now. */
+function spotsOf(foe: Foe, move: SlamMove, hero: Vector, aim: Vector): Vector[] {
+	let first = move.at === "self" ? foe : hero;
+	let apart = move.apart ?? move.radius * 2;
+	return Array.from({ length: move.count ?? 1 }, (_, index) => {
+		if (move.shape === "line") {
+			let distance = apart * (index + 1);
+			return { x: foe.x + aim.x * distance, y: foe.y + aim.y * distance };
+		}
+		if (move.shape === "ring") {
+			let angle = (index / (move.count ?? 1)) * Math.PI * 2;
+			return { x: first.x + Math.cos(angle) * apart, y: first.y + Math.sin(angle) * apart };
+		}
+		return { x: first.x, y: first.y };
+	});
+}
+
+/** Shows where a slam will land, at the beginning of its signal. */
+export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void {
+	let gap = move.gap ?? 0;
+	let isChase = move.shape === "chase";
+	mindOf(foe).marks.push(
+		...spotsOf(foe, move, game.hero, aim).map((spot, index) =>
+			createMark(foe, spot, {
+				kind: move.mark,
+				radius: move.radius,
+				time: isChase ? -index * gap : 0,
+				lands: move.windup + (isChase ? 0 : index * gap),
+				lasts: move.lasts ?? 0,
+				power: powerOf(foe, move),
+				effects: move.effects ?? null,
+				tied: true,
+				follows: move.at === "hero" && move.shape !== "ring",
+			}),
+		),
+	);
+}
+
+/** Turns the marks of a slam with the foe that is still aiming it. */
+export function aimSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void {
+	if (move.shape !== "line" && move.shape !== "ring") return;
+	let tied = mindOf(foe).marks.filter((mark) => mark.tied);
+	for (let [index, spot] of spotsOf(foe, move, game.hero, aim).entries()) {
+		if (tied[index] !== undefined) Object.assign(tied[index], spot);
+	}
+}
+
+/** Shows the place a dive comes back to, which follows the character for most of it. */
+export function markDive(game: Game, foe: Foe, move: DiveMove): Mark {
+	let mark = createMark(foe, game.hero, {
+		kind: move.mark,
+		radius: move.radius,
+		lands: move.time,
+		power: powerOf(foe, move),
+		effects: move.effects ?? null,
+		follows: true,
+	});
+	mindOf(foe).marks.push(mark);
+	return mark;
+}
+
+/** Leaves fire or venom behind a run. */
+export function leaveTrail(foe: Foe, trail: NonNullable<RunMove["trail"]>, move: RunMove): void {
+	let { marks } = mindOf(foe);
+	let last = marks.at(-1);
+	if (last && Math.hypot(last.x - foe.x, last.y - foe.y) < trail.radius * 1.6) return;
+	marks.push(
+		createMark(foe, foe, {
+			...trail,
+			lands: TRAIL_WARNING,
+			power: powerOf(foe, move) * 0.6,
+			effects: move.effects ?? null,
+		}),
+	);
+}
+
+/** Lands a hit on the character, and gives it back when they block it just in time from close by. */
+export function strike(
+	game: Game,
+	foe: Foe,
+	{ direction, effects, power }: { direction: Vector; power: number; effects: Mark["effects"] },
+): boolean {
+	let result = game.strikeHero({ power, direction, ...(effects === null ? {} : { effects }) });
+	if (result === "missed") return false;
+	let near = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) < WITHIN_REACH;
+	if (result !== "parried" || !near) return true;
+	foe.action = { kind: "stagger", time: 0, length: 0, push: { x: 0, y: 0 } };
+	mindOf(foe).doing = foe.action;
+	game.returnHit(foe, direction);
+	mindOf(foe).doing = foe.action;
+	return true;
+}
+
+/**
+ * Advances the marks of a foe: they follow, land once, and burn whoever stands on what is left. The one
+ * of a dive stays until the foe comes back on top of it.
+ */
+export function stepMarks(game: Game, foe: Foe, seconds: number): void {
+	let mind = mindOf(foe);
+	if (mind.marks.length === 0) return;
+	let { hero } = game;
+	for (let mark of mind.marks) {
+		let before = mark.time;
+		mark.time += seconds;
+		if (mark.follows && mark.time < mark.lands * FOLLOWS) {
+			mark.x = hero.x;
+			mark.y = hero.y;
+		}
+		if (mark.time < mark.lands) continue;
+		let isLanding = before < mark.lands;
+		if (isLanding) game.emit("slam", mark);
+		if (Math.hypot(hero.x - mark.x, hero.y - mark.y) > mark.radius) continue;
+		if (!isLanding && mark.lasts === 0) continue;
+		let from = Math.hypot(hero.x - mark.x, hero.y - mark.y) > 4 ? mark : foe;
+		strike(game, foe, {
+			direction: directionTo(from, hero),
+			power: mark.power,
+			effects: mark.effects,
+		});
+	}
+	if (mind.hidden) return;
+	mind.marks = mind.marks.filter((mark) => mark.time < mark.lands + mark.lasts);
+}

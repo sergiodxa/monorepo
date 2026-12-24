@@ -20,23 +20,29 @@ empty.
 The keyboard, the gamepad and a touch screen all work at any moment, and the page names the buttons
 of the last one used.
 
-| Action                     | Keyboard    | Gamepad              |
-| -------------------------- | ----------- | -------------------- |
-| Move                       | Arrows      | Left stick           |
-| Shield                     | A           | L1                   |
-| Attack; hold to charge     | S           | R1                   |
-| Dodge, or use what is near | D           | ✕                    |
-| Use the belt's item        | F           | R2                   |
-| Change the belt's item     | R           | Arrows left or right |
-| Run                        | Shift       | L2                   |
-| Pause, or go back          | Q or Escape | Options              |
+| Action                                | Keyboard    | Gamepad              |
+| ------------------------------------- | ----------- | -------------------- |
+| Move                                  | Arrows      | Left stick           |
+| Shield                                | A           | L1                   |
+| Attack; hold to charge                | S           | R1                   |
+| Dodge, or use what is near            | D           | ✕                    |
+| Use the belt's item                   | F           | R2                   |
+| Change the belt's item                | G           | Arrows left or right |
+| Cast the first, second or third spell | W, E or R   | □, △ or ○            |
+| Aim a spell or a shot                 |             | Right stick          |
+| Run                                   | Shift       | L2                   |
+| See the map of the floor              | Tab         | Touchpad             |
+| Pause, or go back                     | Q or Escape | Options              |
 
 On a touch screen, a stick appears where the left thumb lands: inside its ring the character walks,
 and past it they run. The right side has the buttons for attack, shield, dodge or use, and the belt.
-Touching the belt at the top changes its item too. Held upright, the game is above and the buttons
-have their own area below. A key or a gamepad button hides them, and a touch brings them back.
+Touching the belt at the top changes its item too, and touching the map opens the whole one. Held upright, the game is above and the buttons
+have their own area below. Each spell the character knows has a button of its own. A key or a gamepad
+button hides them, and a touch brings them back.
 
 A new playthrough opens in the church. Choosing a god can wait: the church is always open.
+
+A superior spell is chanted: its button is held until the bar over the character is full.
 
 The game teaches each control in one line, the first time it is needed, and remembers it in the
 browser. The whole list is in the options.
@@ -55,7 +61,9 @@ Doors, stairs and passages are also taken by walking into them, once no foe is a
 - A church where the character chooses a god, whose blessing lasts the whole playthrough
 - A town between the home and the dungeon, with nine people to talk to
 - Jobs from the Guild, new every day, and a reputation that moves the prices of the town
-- A Guild that buys crystals, a smith who repairs, sells and paints gear, and a shop
+- An inventory with six things to wear and a bag, and a chest in the homes the character buys
+- A Guild that buys crystals and sells larger bags, and a smith and a shop with new stock every day that
+  buy what the character found
 - Day and night, with lamps, windows and fires that light the streets
 - A camp every third floor, and passages that stay open once found
 - A dark dungeon where only what glows shows from afar

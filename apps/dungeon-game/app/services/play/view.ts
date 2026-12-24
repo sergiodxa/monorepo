@@ -20,8 +20,9 @@ export function follow(at: number, view: number, whole: number): number {
 	return -snap(Math.min(whole - view, Math.max(0, snap(at) - Math.floor(view / 2))));
 }
 
-/** The height the middle of the view goes to, for a character whose feet are at `y`. */
-export function middleOf(y: number, whole: number): number {
+/** The height the middle of the view goes to, for a character whose feet are at `y`; a low view goes further south. */
+export function middleOf(y: number, whole: number, view: number): number {
 	let share = (y - (whole - SOUTH.from)) / (SOUTH.from - SOUTH.to);
-	return y + MIDDLE.usual + (MIDDLE.south - MIDDLE.usual) * Math.min(1, Math.max(0, share));
+	let south = Math.max(MIDDLE.south, SOUTH.to - view / 2);
+	return y + MIDDLE.usual + (south - MIDDLE.usual) * Math.min(1, Math.max(0, share));
 }

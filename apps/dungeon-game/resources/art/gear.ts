@@ -14,6 +14,9 @@ import type { Grid, Palette } from "./sprite";
 
 import { DYE_TONES, MATERIALS, SKIN_TONES } from "./hero";
 
+/** What a shield is made of. */
+export type ShieldMaterial = GearMaterials["shield"] | "orichalcum";
+
 /** The outline of everything held in a hand. */
 const OUTLINE = "#1d1626";
 
@@ -83,7 +86,7 @@ export const SWORDS = {
 	},
 } as const satisfies Record<GearMaterials["sword"], Drawing>;
 
-/** The shield in each material, from the front: round planks, a riveted plate and a crested kite. */
+/** The shield in each material, from the front: round planks, a riveted plate, a kite and a winged one. */
 export const SHIELDS = {
 	wood: {
 		grid: [
@@ -144,7 +147,29 @@ export const SHIELDS = {
 		],
 		palette: { o: OUTLINE, b: "#ffffff", a: "#a8c0e0", g: "#3c68c0", r: "#ffd048" },
 	},
-} as const satisfies Record<GearMaterials["shield"], Drawing>;
+	orichalcum: {
+		grid: [
+			"o........o",
+			"oyo.oo.oAo",
+			"obyobyoyAo",
+			"obyybyyyAo",
+			"obyyrryyAo",
+			"obyyrryaAo",
+			".obyyyaAo.",
+			"..obyaAo..",
+			"...oyAo...",
+			"....oo....",
+		],
+		palette: {
+			o: "#40202c",
+			b: "#fffbc8",
+			y: "#ffd048",
+			a: "#e08828",
+			A: "#b06c20",
+			r: "#58f0e0",
+		},
+	},
+} as const satisfies Record<ShieldMaterial, Drawing>;
 
 /** The outline of the icons, which also stand on dark windows. */
 const EDGE = "#0a0818";
@@ -309,6 +334,26 @@ const STEEL_SHIELD_ICON: Grid = [
 	"......oooo......",
 ];
 
+/** The orichalcum shield's icon, with wings and a stone set over a crimson band. */
+const ORICHALCUM_SHIELD_ICON: Grid = [
+	"oo............oo",
+	"obo...oooo...oAo",
+	"obbo.obbyyo.oyAo",
+	"obyboobyyyooyyAo",
+	"obyyybbyyyyyyyAo",
+	"obyyybyrryyyyaAo",
+	"obyyyyrwxryyyaAo",
+	"obyyyyrxxryyyaAo",
+	".obyyyyrryyyaAo.",
+	".obyyyyyyyyyaAo.",
+	"..obyyyccyyaAo..",
+	"..obyyyccyyaAo..",
+	"...obyyccyaAo...",
+	"....obyyyaAo....",
+	".....obyaAo.....",
+	"......oooo......",
+];
+
 /** The colors of the metals of a blade: its light, its middle and its dark. */
 function metal(light: string, middle: string, dark: string): Palette {
 	return { o: EDGE, b: light, a: middle, A: dark };
@@ -336,7 +381,7 @@ const SWORD_ICONS: Readonly<Record<GearMaterials["sword"], Drawing>> = {
 };
 
 /** The icon of each shield. */
-const SHIELD_ICONS: Readonly<Record<GearMaterials["shield"], Drawing>> = {
+const SHIELD_ICONS: Readonly<Record<ShieldMaterial, Drawing>> = {
 	wood: {
 		grid: WOOD_SHIELD_ICON,
 		palette: { ...SHIELDS.wood.palette, o: EDGE },
@@ -352,6 +397,17 @@ const SHIELD_ICONS: Readonly<Record<GearMaterials["shield"], Drawing>> = {
 			g: "#4878d0",
 			G: "#2c4c98",
 			r: "#ffd048",
+		},
+	},
+	orichalcum: {
+		grid: ORICHALCUM_SHIELD_ICON,
+		palette: {
+			...metal("#fffbc8", "#e08828", "#b06c20"),
+			y: "#ffd048",
+			c: "#a03048",
+			r: "#8c2c40",
+			w: "#ffffff",
+			x: "#58f0e0",
 		},
 	},
 };
@@ -519,6 +575,7 @@ export const ICONS = {
 	"shield-wood": SHIELD_ICONS.wood,
 	"shield-iron": SHIELD_ICONS.iron,
 	"shield-steel": SHIELD_ICONS.steel,
+	"shield-orichalcum": SHIELD_ICONS.orichalcum,
 	coin: COIN_ICON,
 	crystal: CRYSTAL_ICON,
 	potion: POTION_ICON,

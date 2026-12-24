@@ -1,0 +1,349 @@
+/**
+ * The light of a frame: the dark of the dungeon, open where something shines, and the color of the hour on
+ * the town and its rooms, with their lamps.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "~/app/services/game/engine";
+import type { Vector } from "~/app/services/game/types";
+import type { Interior } from "~/resources/art/interior/layout";
+import type { Picture } from "~/resources/art/sprite";
+import type { WorldPicture } from "~/resources/art/strata/pictures";
+import type { StratumLight } from "~/resources/art/strata/stratum";
+import type { TownLightKind } from "~/resources/art/town/lights";
+
+import { TRAVEL_TIME } from "~/app/services/game/engine";
+import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
+import { stageOf } from "~/app/services/game/homes";
+import { darknessAt } from "~/app/services/game/time";
+import { conditionsAt } from "~/app/services/game/world/conditions";
+import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
+import { DETAIL, place, sizeOf } from "~/resources/art/sprite";
+
+import type { Sight } from "./places";
+import type { Brush, Scene } from "./scene";
+
+import { drawLight } from "./brush";
+import { insideOf, LANTERN_TURN } from "./places";
+import { MARGIN } from "./scene";
+import { lightsOf } from "./spells";
+import { beatNow } from "./world";
+
+/** The dark outside every light. */
+const NIGHT = { color: "#06050f", strength: 0.95 } as const;
+
+/**
+ * The distances to the character between which a light of the dungeon grows from nothing to its whole
+ * size, so it is found by walking up to it and then widens what the character sees.
+ */
+const KINDLING = { crystal: { full: 64, none: 104 }, fire: { full: 72, none: 116 } } as const;
+
+/** How much of a light shows, from 0 to 1, by its distance to the character. */
+export function kindle(kind: keyof typeof KINDLING, distance: number): number {
+	let { full, none } = KINDLING[kind];
+	let share = Math.min(1, Math.max(0, (none - distance) / (none - full)));
+	return share * share * (3 - 2 * share);
+}
+
+/** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
+export const BURN = { light: 0.5, fades: 0.6 } as const;
+
+/**
+ * Leaves the light of the hour on the town or on the home: its color over everything, and the lights
+ * that are on, each adding its own. By day there is nothing to add, so nothing is drawn.
+ */
+export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
+	let { artwork, game, time } = scene;
+	let hour = game.progress.time;
+	let darkness = darknessAt(hour);
+	if (darkness === 0) return;
+	let { night } = brush;
+	let { height, width } = brush.size;
+	let lights = artwork.lights.town;
+	let inTown = game.place === "town";
+	night.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
+	night.imageSmoothingEnabled = false;
+	night.globalCompositeOperation = "copy";
+	night.globalAlpha = 1;
+	night.fillStyle = `rgb(${tintAt(hour, !inTown).join(" ")})`;
+	night.fillRect(0, 0, night.canvas.width, night.canvas.height);
+	night.translate(MARGIN, MARGIN);
+	night.globalCompositeOperation = "screen";
+	let shine = (kind: TownLightKind, { x, y }: Vector, strength: number, size = 1) => {
+		let radius = (sizeOf(lights[kind]).width / 2) * size;
+		let at = { x: origin.x + x, y: origin.y + y };
+		if (at.x < -radius || at.y < -radius) return;
+		if (at.x > width + radius || at.y > height + radius) return;
+		night.globalAlpha = strength;
+		drawLight(night, lights[kind], at, size);
+	};
+	if (inTown) {
+		shine("hero", { x: game.hero.x, y: game.hero.y - 8 }, darkness);
+		for (let { kind, turn, x, y } of artwork.town(stageOf(game.room)).lights) {
+			let isFire = kind === "brazier" || kind === "forge";
+			let flicker = isFire ? 0.06 * Math.sin(time * 9 + x) + 0.04 * Math.sin(time * 23 + y) : 0;
+			let strength =
+				turn === null ? (0.9 + flicker) * Math.min(1, darkness * 1.8) : lampAt(darkness, turn);
+			if (strength > 0) shine(kind, { x, y }, strength, 1 + flicker);
+		}
+	} else {
+		let inside = insideOf(scene);
+		let center = { x: SCREEN.width / 2, y: SCREEN.height / 2 };
+		shine("brazier", center, darkness * 0.8, 1.15);
+		for (let { x, y } of inside?.lanterns ?? []) {
+			shine("lamp", { x: x + 8, y: y + 8 }, lampAt(darkness, LANTERN_TURN));
+		}
+		for (let { x, y } of inside?.candles ?? []) {
+			let flicker = 0.05 * Math.sin(time * 7 + x) + 0.03 * Math.sin(time * 19 + y);
+			shine("window", { x, y: y - 2 }, (0.85 + flicker) * Math.min(1, darkness * 1.8), 1.3);
+		}
+		for (let { x, y } of burningStatues(game)) {
+			let flicker = 0.06 * Math.sin(time * 8) + 0.04 * Math.sin(time * 21);
+			shine("torch", { x, y }, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1.1 + flicker);
+		}
+		if (inside?.fire) {
+			let flicker = 0.06 * Math.sin(time * 9) + 0.04 * Math.sin(time * 23);
+			shine("forge", inside.fire, (0.9 + flicker) * Math.min(1, darkness * 1.8), 1 + flicker);
+		}
+		tintWindows(brush, hour, origin, inside);
+	}
+	let { context } = brush;
+	context.globalCompositeOperation = "multiply";
+	place(context, night.canvas, -MARGIN, -MARGIN);
+	context.globalCompositeOperation = "source-over";
+}
+
+/** Where the fire of each statue of Kagutsuchi is in this room; it burns by day too. */
+export function burningStatues({ progress, room }: Game): Vector[] {
+	return room.fixtures
+		.filter(({ god, kind }) => {
+			if (kind === "altar") return god === "kagutsuchi";
+			return kind === "statue" && progress.god === "kagutsuchi";
+		})
+		.map(({ x, y }) => ({ x, y: y - 26 }));
+}
+
+/** Leaves the glass of a room's windows with the color of the sky outside, bare of the inner light. */
+function tintWindows(brush: Brush, hour: number, origin: Vector, inside: Interior | null): void {
+	let { night } = brush;
+	night.globalCompositeOperation = "source-over";
+	night.globalAlpha = 1;
+	night.fillStyle = `rgb(${tintAt(hour).join(" ")})`;
+	let edge = inside === null ? 2 : 8;
+	for (let { x, y } of inside?.windows ?? WINDOWS) {
+		for (let pane of [edge, edge + 8.5]) {
+			night.fillRect(origin.x + x + pane, origin.y + y + 2, 7.5, inside === null ? 11 : 10);
+		}
+	}
+	for (let { height, width, x, y } of inside?.glass ?? []) {
+		night.fillRect(origin.x + x, origin.y + y, width, height);
+	}
+}
+
+/** The dark of a place: its color, and how much of it hides what is there. */
+type Night = StratumLight["night"];
+
+/** A color that a light leaves over the picture, by its middle on the canvas. */
+interface Shining {
+	glow: Picture;
+	at: Vector;
+	size: number;
+	strength: number;
+}
+
+/** How large the light of the crystal that beats is from afar, at the top of its beat. */
+const BEAT = 0.55;
+
+/** How strong the color of a lamp is below, over what it lights, and how strong the one of lava. */
+const GLOWS = { lamp: 0.24, lava: 0.9 } as const;
+
+/** How fast the character's eyes get used to a place that is darker or lighter. */
+const EYES = 0.06;
+
+/** How far the character sees now, as a share of the usual, while it changes. */
+const SIGHTS = new WeakMap<Game, number>();
+
+/** The dark of a stratum, or the one of the caves. */
+function nightOf(world: WorldPicture | undefined): Night {
+	return world?.stratum.night ?? NIGHT;
+}
+
+/** Fills the window with the dark, for the moment a stratum takes to be ready. */
+export function drawNight({ context, size }: Brush): void {
+	context.fillStyle = NIGHT.color;
+	context.fillRect(-MARGIN, -MARGIN, size.width + MARGIN * 2, size.height + MARGIN * 2);
+}
+
+/** How far the character sees, which gets to what the rules say little by little. */
+function sightOf({ game }: Scene): number {
+	let goal = conditionsAt(game.room, game.hero).sight;
+	let now = SIGHTS.get(game) ?? goal;
+	now += (goal - now) * EYES;
+	SIGHTS.set(game, now);
+	return now;
+}
+
+/** Opens the dark around the lamps and the lava of a room, and returns the color each one leaves. */
+function glowsOf(
+	{ night, size }: Brush,
+	{ artwork, time }: Scene,
+	origin: Vector,
+	{ layout, stratum }: WorldPicture,
+): Shining[] {
+	let glows: Shining[] = [];
+	let shine = (light: Picture, glow: Picture, { x, y }: Vector, strength: number, pace: number) => {
+		let at = { x: origin.x + x, y: origin.y + y };
+		let radius = sizeOf(light).width / 2;
+		if (at.x < -radius || at.y < -radius) return;
+		if (at.x > size.width + radius || at.y > size.height + radius) return;
+		drawLight(night, light, at);
+		let flicker = 0.92 + 0.08 * Math.sin(time * pace + x);
+		glows.push({ glow, at, size: 1, strength: strength * flicker });
+	};
+	for (let { kind, x, y } of layout.lamps) {
+		let light = artwork.lights.town[kind];
+		shine(light, light, { x, y }, GLOWS.lamp, kind === "forge" ? 9 : 1.4);
+	}
+	if (stratum.floor === null) return glows;
+	let { glow, pace, reach } = stratum.floor;
+	for (let at of layout.embers) shine(reach, glow, at, GLOWS.lava, pace * Math.PI * 2);
+	return glows;
+}
+
+/**
+ * Covers everything with the dark, open where there is light. Every light stays inside the walls
+ * of the room, and the ones of crystals and fires grow as the character comes close.
+ */
+export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sight[]): void {
+	let { artwork, game, time } = scene;
+	let { lights } = artwork;
+	let { hero, room } = game;
+	let { context } = brush;
+	let { night } = brush;
+	let glows: Shining[] = [];
+	let kindled = (
+		kind: keyof typeof KINDLING,
+		[light, glow]: [Picture, Picture],
+		at: Vector,
+		{ least = 0, pace = kind === "fire" ? 9 : 1.1 }: { least?: number; pace?: number } = {},
+	) => {
+		let size = Math.max(least, kindle(kind, Math.hypot(at.x - hero.x, at.y - hero.y + 8)));
+		if (size === 0) return;
+		let place = { x: origin.x + at.x, y: origin.y + at.y };
+		drawLight(night, light, place, size);
+		let strength = 0.85 + 0.15 * Math.sin(time * pace + at.x);
+		glows.push({ glow, at: place, size, strength });
+	};
+
+	let { veins, world } = artwork.roomOf(room, game);
+	let dark = nightOf(world);
+	night.setTransform(DETAIL, 0, 0, DETAIL, 0, 0);
+	night.imageSmoothingEnabled = false;
+	night.globalCompositeOperation = "copy";
+	night.globalAlpha = dark.strength;
+	night.fillStyle = dark.color;
+	night.fillRect(0, 0, night.canvas.width, night.canvas.height);
+	night.translate(MARGIN, MARGIN);
+	night.globalAlpha = 1;
+	night.globalCompositeOperation = "destination-out";
+	let eyes = { x: origin.x + hero.x, y: origin.y + hero.y - 8 };
+	drawLight(night, lights.hero, eyes, sightOf(scene));
+	let crystal: [Picture, Picture] = [lights.crystal, lights.crystalGlow];
+	if (world !== undefined) crystal = [world.stratum.vein.reach, world.stratum.vein.glow];
+	let breath = world === undefined ? {} : { pace: world.stratum.vein.pace * Math.PI * 2 };
+	for (let vein of veins) kindled("crystal", crystal, vein, breath);
+	if (world !== undefined) {
+		let least = beatNow(scene) * BEAT;
+		for (let { x, y } of world.layout.beating) {
+			kindled("crystal", crystal, { x: x + TILE / 2, y: y + TILE / 2 }, { least });
+		}
+		glows.push(...glowsOf(brush, scene, origin, world));
+	}
+	for (let { x, y } of room.crystals) {
+		kindled("crystal", [lights.crystal, lights.crystalGlow], { x, y: y - 5 });
+	}
+	for (let { kind, x, y } of room.fixtures) {
+		if (kind === "campfire") {
+			kindled("fire", [lights.fire, lights.fireGlow], { x, y: y - 8 });
+		}
+		if (kind === "embers") {
+			kindled("crystal", [lights.embers, lights.embersGlow], { x, y: y - 4 });
+		}
+	}
+	for (let { burning, x, y } of room.foes) {
+		if (burning <= 0) continue;
+		let size = BURN.light * Math.min(1, burning / BURN.fades);
+		let at = { x: origin.x + x, y: origin.y + y - 10 };
+		drawLight(night, lights.fire, at, size);
+		glows.push({
+			glow: lights.fireGlow,
+			at,
+			size,
+			strength: 0.85 + 0.15 * Math.sin(time * 11 + x),
+		});
+	}
+	for (let { glow, size, x, y } of lightsOf(scene)) {
+		let at = { x: origin.x + x, y: origin.y + y };
+		drawLight(night, lights.fire, at, size);
+		let strength = 0.85 + 0.15 * Math.sin(time * 11 + x);
+		glows.push({
+			glow: glow === "fire" ? lights.fireGlow : lights.crystalGlow,
+			at,
+			size,
+			strength,
+		});
+	}
+	darkenBeyond(brush, game, sights, dark);
+	place(context, night.canvas, -MARGIN, -MARGIN);
+
+	context.save();
+	context.beginPath();
+	let { columns, rows } = extentOf(room);
+	context.rect(origin.x, origin.y, columns * TILE, rows * TILE);
+	context.clip();
+	context.globalCompositeOperation = "lighter";
+	for (let { at, glow, size, strength } of glows) {
+		context.globalAlpha = strength;
+		drawLight(context, glow, at, size);
+	}
+	context.restore();
+}
+
+/** Darkens again what the character's light reached past the walls; the room left behind fades. */
+function darkenBeyond(brush: Brush, game: Game, sights: Sight[], dark: Night): void {
+	let { night } = brush;
+	let share = game.travel === null ? 1 : game.travel.time / TRAVEL_TIME;
+	night.globalCompositeOperation = "source-over";
+	night.fillStyle = dark.color;
+	let walls = new Path2D();
+	walls.rect(-MARGIN, -MARGIN, night.canvas.width, night.canvas.height);
+	for (let { room, x, y } of sights) {
+		let isLeft = game.travel?.from === room.id;
+		if (room !== game.room && !isLeft) continue;
+		let { columns, rows } = extentOf(room);
+		walls.rect(x, y, columns * TILE, rows * TILE);
+		if (!isLeft) continue;
+		night.globalAlpha = dark.strength * share;
+		night.fillRect(x, y, SCREEN.width, SCREEN.height);
+	}
+	night.save();
+	night.clip(walls, "evenodd");
+	night.globalCompositeOperation = "copy";
+	night.globalAlpha = dark.strength;
+	night.fillRect(-MARGIN, -MARGIN, night.canvas.width, night.canvas.height);
+	night.restore();
+	night.globalAlpha = 1;
+}
+
+/** Draws the light that a burning statue leaves around its fire, by day too. */
+export function drawStatueFires({ context }: Brush, { artwork, game, time }: Scene): void {
+	for (let at of burningStatues(game)) {
+		context.globalCompositeOperation = "lighter";
+		context.globalAlpha = 0.5 + 0.08 * Math.sin(time * 8);
+		drawLight(context, artwork.lights.fireGlow, at, 0.28);
+		context.globalAlpha = 1;
+		context.globalCompositeOperation = "source-over";
+	}
+}

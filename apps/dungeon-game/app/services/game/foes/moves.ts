@@ -1,0 +1,125 @@
+/**
+ * The attacks a foe can be given, as data: a run, a shot, a blow around it, a slam on the floor, a dive
+ * out of reach, a call. Each has a signal, a cost in stamina and a pause, so a species only lists them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { ArrowLook, FoeSpecies } from "../types";
+import type { HitEffects } from "../weapons/effects";
+
+import type { MarkKind } from "./mind";
+
+/** What every attack has. Times are seconds and distances are art pixels. */
+interface MoveBase {
+	/** Its name, unique within its species, which the page can pick a drawing by. */
+	id: string;
+	/** The signal before it lands. */
+	windup: number;
+	/** The pause after it. */
+	rest: number;
+	/** The stamina it spends. */
+	cost: number;
+	/** The distances it is used from. */
+	range: { from: number; to: number };
+	/** Multiplies the power of the species; a missing one is the plain power. */
+	power?: number;
+	effects?: HitEffects;
+	/** Seconds before it can be used again. */
+	cooldown?: number;
+	/** Whether it also works with a wall in between. */
+	blind?: boolean;
+	/** The attack that follows it without a pause while there is stamina, with its own signal. */
+	next?: string;
+	/** Whether it is only ever used as the next of another. */
+	follow?: boolean;
+}
+
+/** A run in a straight line that hits whoever is in the way. */
+export interface RunMove extends MoveBase {
+	kind: "run";
+	time: number;
+	speed: number;
+	/** How close it has to pass to hit. */
+	touch?: number;
+	/** Seconds it lies stunned after running into something solid. */
+	stun?: number;
+	/** Whether it breaks the pillars it runs into. */
+	breaks?: boolean;
+	/** Whether it only runs along a row or a column. */
+	straight?: boolean;
+	/** What it leaves on the floor behind it, and for how long. */
+	trail?: { kind: MarkKind; lasts: number; radius: number };
+}
+
+/** One or several shots. */
+export interface ShotMove extends MoveBase {
+	kind: "shoot";
+	shot: ArrowLook;
+	speed: number;
+	/** How many at once, and the angle between them in radians. */
+	count?: number;
+	spread?: number;
+	/** How many times it fires, and the seconds between them. */
+	times?: number;
+	gap?: number;
+}
+
+/** A blow of a weapon, a tail or a jaw that covers an arc in front, or all around. */
+export interface SweepMove extends MoveBase {
+	kind: "sweep";
+	reach: number;
+	/** Half of the arc it covers, in radians. */
+	arc: number;
+	/** How long the blow lasts, and the speed of the step that goes with it. */
+	time: number;
+	step?: number;
+}
+
+/** Blows that land on marked places of the floor. */
+export interface SlamMove extends MoveBase {
+	kind: "slam";
+	mark: MarkKind;
+	/** Where the first lands: on itself, or on the character. */
+	at: "self" | "hero";
+	radius: number;
+	/** How many land, and the seconds between them. */
+	count?: number;
+	gap?: number;
+	/** How the rest are placed: a line toward the character, a ring around, or on the character again. */
+	shape?: "line" | "ring" | "chase";
+	/** The distance between them. */
+	apart?: number;
+	lasts?: number;
+}
+
+/** Goes out of reach, and comes back on top of a mark that follows the character. */
+export interface DiveMove extends MoveBase {
+	kind: "dive";
+	mark: MarkKind;
+	/** How long it is out of reach. */
+	time: number;
+	radius: number;
+}
+
+/** Brings others, strengthens those already there, or mends them. */
+export interface CallMove extends MoveBase {
+	kind: "call";
+	time: number;
+	/** Who comes. */
+	brings?: ReadonlyArray<FoeSpecies>;
+	/** How many times it can bring others in a fight. */
+	most?: number;
+	/** The most foes a room can hold for it to call more. */
+	crowd?: number;
+	/** Seconds the others are roused for. */
+	rouses?: number;
+	/** The share of armor and shield it gives back to the others. */
+	mends?: number;
+	/** Whether it is used only by one that is alone, or only by one that has company. */
+	when?: "alone" | "together";
+}
+
+/** Any attack. */
+export type Move = RunMove | ShotMove | SweepMove | SlamMove | DiveMove | CallMove;

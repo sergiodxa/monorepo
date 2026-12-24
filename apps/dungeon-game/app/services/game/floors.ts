@@ -1,0 +1,66 @@
+/**
+ * The floors of a playthrough as the character finds them: what the seed and the day put there, with the
+ * boss before its stairs, the chests already opened, the passage already found and any bag they lost.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { DroppedBag, Progress, Room } from "./types";
+
+import { createFloor, createFoe, endOf, LANDINGS, sizeOf, TILE } from "./floor";
+import { BOSS_OF } from "./foes/bosses";
+import { CAST } from "./foes/parties";
+
+/** What names a room among the ones already searched or opened today. */
+export function keyOf(floor: number, room: number): string {
+	return `${floor}/${room}`;
+}
+
+/** The rooms of a floor with their foes, before anything the character did there. */
+function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[] {
+	let rooms: Room[] = createFloor(seed, { day, floor, world, cast: CAST });
+	for (let room of rooms) {
+		let boss = room.world?.boss ?? null;
+		if (boss === null) continue;
+		let strength = { floor, strong: boss.variant };
+		room.foes.push(createFoe(room.foes.length + 1, BOSS_OF[boss.stratum], boss, strength));
+	}
+	return rooms;
+}
+
+/**
+ * Moves a bag to where it can be reached: out of a doorway, and into the last room when its own is
+ * gone, as happens to a bag saved before the floor's rooms changed.
+ */
+function settleBag(bag: DroppedBag, rooms: Room[]): void {
+	if (rooms[bag.room] === undefined) bag.room = endOf(rooms);
+	let { columns, rows } = sizeOf(rooms[bag.room]!);
+	bag.x = Math.min((columns - 1.5) * TILE, Math.max(TILE * 1.5, bag.x));
+	bag.y = Math.min((rows - 1.5) * TILE, Math.max(TILE * 3.75, bag.y));
+}
+
+/** A floor at the start of a trip. The same playthrough on the same day always finds the same one. */
+export function furnishFloor(seed: number, progress: Progress, floor: number): Room[] {
+	let { bags, opened, passages } = progress;
+	let rooms = bareFloor(seed, progress, floor);
+	for (let { fixtures, id, world } of rooms) {
+		let isSpent = opened.includes(keyOf(floor, id));
+		for (let fixture of fixtures) if (fixture.kind === "chest") fixture.isOpen = isSpent;
+		for (let fixture of world?.fixtures ?? [])
+			if (fixture.kind === "fallen") fixture.used = isSpent;
+	}
+	if (passages.includes(floor)) openPassage(rooms);
+	for (let bag of bags) {
+		if (bag.floor !== floor) continue;
+		settleBag(bag, rooms);
+		rooms[bag.room]!.fixtures.push({ kind: "bag", x: bag.x, y: bag.y });
+	}
+	return rooms;
+}
+
+/** Shows the near end of a floor's passage at its entrance. A city, which is one room, has none. */
+export function openPassage(rooms: Room[]): void {
+	if (rooms[0]!.world?.kind === "city") return;
+	rooms[0]!.fixtures.push({ kind: "passage", ...LANDINGS.right });
+}

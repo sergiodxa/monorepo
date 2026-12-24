@@ -9,6 +9,7 @@
 import { TILE } from "~/app/services/game/floor";
 
 import type { Placement } from "../layout";
+import type { TileSet } from "../tiles";
 
 import type { Trade } from "./tiles";
 
@@ -125,14 +126,19 @@ const PLANS: Readonly<Record<Trade, Plan>> = {
 	},
 };
 
-/** The tiles of a piece: the ones cut from it, or the only one it has. */
-function placePiece(name: string, column: number, row: number): Placement[] {
+/** The tiles of a piece of a sheet: the ones cut from it, or the only one it has. */
+export function placePiece(
+	name: string,
+	column: number,
+	row: number,
+	sheet: TileSet = INTERIOR_TILES,
+): Placement[] {
 	let at = (x: number, y: number) => ({
 		x: Math.round((column + x) * TILE),
 		y: Math.round((row + y) * TILE),
 	});
-	if (INTERIOR_TILES[name] !== undefined) return [{ tile: name, ...at(0, 0) }];
-	return Object.keys(INTERIOR_TILES).flatMap((tile) => {
+	if (sheet[name] !== undefined) return [{ tile: name, ...at(0, 0) }];
+	return Object.keys(sheet).flatMap((tile) => {
 		let [x, y] = tile.startsWith(`${name}-`) ? tile.slice(name.length + 1).split("-") : [];
 		if (x === undefined || y === undefined || Number.isNaN(Number(x) + Number(y))) return [];
 		return [{ tile, ...at(Number(x), Number(y)) }];

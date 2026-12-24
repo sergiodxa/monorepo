@@ -8,10 +8,16 @@
 import { isFailure, isSuccess } from "@sdxc/result";
 import { expect, test } from "vitest";
 
+import { BEFORE_ITEMS } from "../../test/old-save";
+
 import type { Save } from "./save";
 
-import { newProgress } from "./engine";
+import { newEconomy } from "./economy/state";
+import { Game, newProgress } from "./engine";
+import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
+import { createPart } from "./items";
 import { DEFAULT_LOOK } from "./look";
+import { noMagic } from "./magic/progress";
 import { standingOf } from "./reputation";
 import { readSave, SAVE_VERSION } from "./save";
 
@@ -19,7 +25,10 @@ const SAVE: Save = {
 	version: SAVE_VERSION,
 	seed: 12,
 	look: { ...DEFAULT_LOOK, paint: "scarlet-gold" },
-	progress: { ...newProgress(), bags: [{ floor: 1, room: 2, x: 40, y: 80, crystals: 9 }] },
+	progress: {
+		...newProgress(),
+		bags: [{ floor: 1, room: 2, x: 40, y: 80, crystals: 9, count: 9, coins: 0, items: [] }],
+	},
 };
 
 test("reads back what was written", async () => {
@@ -62,7 +71,10 @@ test("keeps the god, the reputation and a job half done", async () => {
 
 test("fills what a save from before floors existed lacks, new for each reading", async () => {
 	let { deepest: _, passages: __, time: ___, ...progress } = SAVE.progress;
-	let old = { ...progress, bags: [{ room: 2, x: 40, y: 80, crystals: 9 }] };
+	let old = {
+		...progress,
+		bags: [{ room: 2, x: 40, y: 80, crystals: 9, count: 9, coins: 0, items: [] }],
+	};
 	let stored = JSON.stringify({ ...SAVE, progress: old });
 	let first = await readSave(stored);
 	if (!isSuccess(first)) throw first.error;
@@ -71,4 +83,91 @@ test("fills what a save from before floors existed lacks, new for each reading",
 	first.data.progress.passages.push(3);
 	let second = await readSave(stored);
 	expect(isSuccess(second) && second.data.progress.passages).toEqual([]);
+});
+
+test("a save from before items opens with the same pieces in their slots, as worn as they were", async () => {
+	let old = JSON.parse(BEFORE_ITEMS) as { progress: Record<string, unknown> };
+	let read = await readSave(JSON.stringify(old));
+	if (!isSuccess(read)) throw read.error;
+	let { bag, bags, chest, gear, made, market, opened, ...kept } = read.data.progress;
+
+	expect(gear).toEqual({
+		main: { ...plainWeapon("old-main", "steel", "long-sword"), condition: 0.6125 },
+		off: null,
+		head: null,
+		body: { ...plainArmor("old-body", "iron", "body"), condition: 0.2 },
+		feet: null,
+		accessory: null,
+	});
+	expect(protectionOf(gear)).toMatchObject({ protection: 4.6, condition: 0.2 });
+	expect(bags).toEqual([
+		{ floor: 4, room: 2, x: 150, y: 96, crystals: 18, count: 18, coins: 0, items: [] },
+	]);
+	expect({ bag, chest, made, market, opened }).toEqual({
+		bag: { size: "basic", items: [] },
+		chest: { items: [], coins: 0 },
+		made: 0,
+		market: { bought: [], found: [] },
+		opened: [],
+	});
+	let { bags: _, gear: __, ...before } = old.progress;
+	expect(kept).toMatchObject(before);
+
+	let again = await readSave(JSON.stringify(read.data));
+	expect(isSuccess(again) && again.data).toEqual(read.data);
+});
+
+test("a save from before the strata, the bank and magic gets them, and its floors are charted when it opens", async () => {
+	let read = await readSave(BEFORE_ITEMS);
+	if (!isSuccess(read)) throw read.error;
+	let { economy, magic, world } = read.data.progress;
+
+	expect(world.charted).toBeNull();
+	expect(world.hardcore).toBe(false);
+	expect(economy).toEqual(newEconomy());
+	expect(magic).toEqual(noMagic());
+	expect(new Game(read.data.seed, read.data.progress).progress.world.charted).toBe(7);
+});
+
+test("a shield from before items goes in the off hand", async () => {
+	let old = JSON.parse(BEFORE_ITEMS) as { progress: { gear: object } };
+	old.progress.gear = { sword: null, armor: null, shield: { material: "wood", condition: 0.9 } };
+	let read = await readSave(JSON.stringify(old));
+
+	expect(isSuccess(read) && read.data.progress.gear).toMatchObject({
+		main: null,
+		body: null,
+		off: { ...plainShield("old-off", "wood"), condition: 0.9 },
+	});
+});
+
+test("keeps every kind of item, worn, in the bag, in the chest and in a lost bag", async () => {
+	let ring = {
+		id: "found-3",
+		type: "accessory",
+		shape: "ring",
+		rarity: "rare",
+		level: 4,
+		properties: [{ effect: "stamina", amount: 3.2 }],
+		unique: null,
+	} as const;
+	let progress = newProgress();
+	progress.gear = { ...progress.gear, off: plainWeapon("a", "steel", "dagger") };
+	progress.gear.accessory = { ...ring, properties: [...ring.properties] };
+	progress.bag = { size: "fine", items: [plainWeapon("b", "wood", "bow"), createPart("wing", 4)] };
+	progress.chest = { items: [plainShield("c", "orichalcum")], coins: 50 };
+	progress.bags = [
+		{ ...SAVE.progress.bags[0]!, coins: 9, items: [plainArmor("d", "iron", "head")] },
+	];
+	let save = { ...SAVE, progress };
+	let read = await readSave(JSON.stringify(save));
+
+	expect(isSuccess(read) && read.data).toEqual(save);
+});
+
+test("refuses a weapon of a material it is never made of", async () => {
+	let progress = newProgress();
+	progress.gear.main = plainWeapon("a", "leather", "long-sword");
+
+	expect(isFailure(await readSave(JSON.stringify({ ...SAVE, progress })))).toBe(true);
 });

@@ -20,6 +20,9 @@ const REPEAT = { first: 0.4, next: 0.13 } as const;
 
 const DIRECTIONS = [PAD.up, PAD.down, PAD.left, PAD.right] as const;
 
+/** What starts the value of a button that takes an offer. The rest of it is the offer's id. */
+export const OFFER_INTENT = "trade:";
+
 /** One of the arrows of the gamepad. */
 type Direction = (typeof DIRECTIONS)[number];
 
@@ -103,6 +106,52 @@ function moveFocus(root: HTMLElement, by: number): void {
 	next?.scrollIntoView({ block: "nearest" });
 }
 
+/** The sides of a control on the page. */
+export type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+/** How far apart two stretches of a line are, or zero when they overlap. */
+function gapOf(from: number, to: number, start: number, end: number): number {
+	return Math.max(0, start - to, from - end);
+}
+
+/** How much more a step to the side counts than one straight ahead. */
+const ASIDE = 3;
+
+/**
+ * The control a direction leads to in a menu laid out in two dimensions: the closest one on that side,
+ * preferring what is straight ahead. Answers -1 where there is nothing further.
+ */
+export function neighborOf(boxes: ReadonlyArray<Box>, from: Box, direction: number): number {
+	let best = { index: -1, cost: Infinity };
+	for (let [index, box] of boxes.entries()) {
+		let ahead = iife(() => {
+			if (direction === PAD.right) return box.left - from.right;
+			if (direction === PAD.left) return from.left - box.right;
+			return direction === PAD.down ? box.top - from.bottom : from.top - box.bottom;
+		});
+		if (ahead < -1) continue;
+		let isSideways = direction === PAD.right || direction === PAD.left;
+		let aside = isSideways
+			? gapOf(from.top, from.bottom, box.top, box.bottom)
+			: gapOf(from.left, from.right, box.left, box.right);
+		let cost = ahead + aside * ASIDE;
+		if (cost < best.cost) best = { index, cost };
+	}
+	return best.index;
+}
+
+/** Moves through a menu of slots in the direction pressed, answering whether the focus is in one. */
+function moveInGrid(root: HTMLElement, direction: Direction): boolean {
+	let current = document.activeElement;
+	if (current === null || current.closest("[data-grid]") === null) return false;
+	let stops = stopsOf(root).filter((stop) => stop !== current && stop.offsetParent !== null);
+	let boxes = stops.map((stop) => stop.getBoundingClientRect());
+	let next = stops[neighborOf(boxes, current.getBoundingClientRect(), direction)];
+	next?.focus({ focusVisible: true });
+	next?.scrollIntoView({ block: "nearest" });
+	return true;
+}
+
 /** Picks the radio button beside one, around the ends of its list. */
 function moveChoice(current: HTMLInputElement, by: number): void {
 	let list = [...(current.closest("fieldset")?.querySelectorAll("input") ?? [])];
@@ -140,8 +189,33 @@ function moveValue(root: HTMLElement, by: 1 | -1): void {
 	}
 }
 
+/** The first offer of the menu in front, on the parts of a menu that have a list of them. */
+function firstOffer(): HTMLElement | null {
+	return frontMenu()?.querySelector<HTMLElement>("[data-offer]") ?? null;
+}
+
+/** Puts the pointer on the first offer of the menu in front. */
+export function startOffers(): void {
+	firstOffer()?.focus();
+}
+
+/** Puts the pointer back on the first offer when the one it was on is gone. */
+export function keepOffer(): void {
+	if (document.activeElement?.closest("[data-offer]") === null) startOffers();
+}
+
+/** Puts the pointer on the offer with an id, or on the first one when it is gone. */
+export function pointAt(id: string | null): void {
+	let offers = [...(frontMenu()?.querySelectorAll<HTMLElement>("[data-offer]") ?? [])];
+	let offer = offers.find((one) => one.getAttribute("value") === `${OFFER_INTENT}${id}`);
+	(offer ?? offers[0])?.focus();
+	offer?.scrollIntoView({ block: "nearest" });
+}
+
 /** Applies the gamepad buttons that just went down to a menu. */
 export function steerMenu(root: HTMLElement, pressed: ReadonlySet<number>): void {
+	let direction = DIRECTIONS.find((one) => pressed.has(one));
+	if (direction !== undefined && moveInGrid(root, direction)) return;
 	if (pressed.has(PAD.down)) moveFocus(root, 1);
 	if (pressed.has(PAD.up)) moveFocus(root, -1);
 	if (pressed.has(PAD.right)) moveValue(root, 1);

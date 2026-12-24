@@ -1,0 +1,118 @@
+/**
+ * What a foe has in its head besides the action it is doing: whether it hides, the phase of its fight,
+ * and the places on the floor its attacks are about to land on. The page draws the marks and the hidden.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Foe, FoeAction, Vector } from "../types";
+import type { HitEffects } from "../weapons/effects";
+
+/** What a mark on the floor looks like. */
+export type MarkKind =
+	| "slam"
+	| "rubble"
+	| "roots"
+	| "shock"
+	| "fire"
+	| "venom"
+	| "web"
+	| "ice"
+	| "bite";
+
+/** A place an attack is about to land on, or that goes on hurting after it has. */
+export interface Mark extends Vector {
+	kind: MarkKind;
+	radius: number;
+	/** Seconds since it showed up. */
+	time: number;
+	/** The moment it lands; until then it is only a warning. */
+	lands: number;
+	/** Seconds it stays after landing; zero for one that hits once. */
+	lasts: number;
+	power: number;
+	effects: HitEffects | null;
+	/** Whether it goes with a signal, and disappears when that is broken. */
+	tied: boolean;
+	/** Whether it moves with the character until the last part of the signal. */
+	follows: boolean;
+}
+
+/** What a foe remembers between steps. */
+export interface FoeMind {
+	/** Whether it waits out of sight; the page draws only a sign of it. */
+	hidden: boolean;
+	/** The phase of its fight, from 0; always 0 for a species with one way of fighting. */
+	phase: number;
+	/** Whether it is between two phases, when nothing wounds it. */
+	turning: boolean;
+	/** Whether it holds its shield up, for those that choose when. */
+	guarding: boolean;
+	marks: Mark[];
+	/** Seconds until each move can be used again. */
+	cooldowns: Map<string, number>;
+	/** Attacks begun so far, which decides the next one. */
+	attacks: number;
+	/** How many times it has called others. */
+	calls: number;
+	/** Seconds left stronger and faster, after a caller's song. */
+	roused: number;
+	/** Seconds spent running away. */
+	fleeing: number;
+	/** Seconds until something other than a wound can stun it again. */
+	steady: number;
+	/** The way it circles the character: 1 or -1. */
+	way: number;
+	/** Seconds its shield stays up after the last threat. */
+	held: number;
+	potions: number;
+	/** How many times what it is doing has already hit, or shot. */
+	struck: number;
+	/** What every hit on it is divided by, which grows below the first stratum. */
+	toughness: number;
+	/** Its protection when it is not open, and its armor's condition at the end of the last step. */
+	protection: number;
+	condition: number;
+	/** Its life and its action at the end of the last step, to notice what the character did to it. */
+	life: number;
+	doing: FoeAction | null;
+	/** Whether it has given up. */
+	beaten: boolean;
+}
+
+/** A mind with nothing in it yet. */
+export function createMind(
+	foe: Pick<Foe, "life" | "armor">,
+	{ hidden = false, toughness = 1 }: Partial<Pick<FoeMind, "hidden" | "toughness">> = {},
+): FoeMind {
+	return {
+		hidden,
+		toughness,
+		phase: 0,
+		turning: false,
+		guarding: false,
+		marks: [],
+		cooldowns: new Map(),
+		attacks: 0,
+		calls: 0,
+		roused: 0,
+		fleeing: 0,
+		steady: 0,
+		way: 1,
+		held: 0,
+		potions: 0,
+		struck: 0,
+		protection: foe.armor.protection,
+		condition: 1,
+		life: foe.life,
+		doing: null,
+		beaten: false,
+	};
+}
+
+/** The mind of a foe, which one made without it gets the first time it is needed. */
+export function mindOf(foe: Foe): FoeMind {
+	foe.mind ??= createMind(foe);
+	return foe.mind;
+}

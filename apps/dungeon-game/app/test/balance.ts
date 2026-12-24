@@ -1,0 +1,395 @@
+#!/usr/bin/env bun
+/**
+ * Plays many playthroughs at once and prints what they say about the balance: each trip, each floor,
+ * the money, the weapons and the gods. Run it with `bun app/test/balance.ts [trips|weapons|gods]`, and
+ * try a number first with `--set DEPTH.power=0.05`, `--set world:FLOOR.first=9` or `--learns 0.5`.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+import type { GodId, WeaponKind } from "../services/game/types";
+
+import * as BALANCE from "../services/game/balance";
+import * as ECONOMY from "../services/game/economy/balance";
+import { tripEarnings } from "../services/game/economy/expedition";
+import * as GROWTH from "../services/game/growth/balance";
+import * as WORLD from "../services/game/world/balance";
+
+import type { SkillName } from "./player";
+import type { FloorRecord, Person, TripRecord } from "./traveler";
+
+/** One person and the seeds they play. */
+interface Batch {
+	person: Person;
+	seeds: number[];
+	trips: number;
+	/** The score of every attribute, for a trial with equal characters; missing in a playthrough. */
+	score?: number;
+	/** Numbers of the balance files to replace, by their path. */
+	changes: string[];
+	/** Multiplies the experience of every deed. */
+	learns: number;
+}
+
+/** What a batch answers: the trips of each playthrough. */
+type Played = TripRecord[][];
+
+/** The people who play. */
+const PEOPLE: ReadonlyArray<SkillName> = ["careful", "average", "clumsy"];
+
+/** The gods. */
+const GODS: ReadonlyArray<GodId> = ["tyr", "neith", "kagutsuchi"];
+
+/** The weapons, the one the others are measured against first. */
+const WEAPONS: ReadonlyArray<WeaponKind> = [
+	"long-sword",
+	"dagger",
+	"short-sword",
+	"heavy-sword",
+	"hammer",
+	"spear",
+	"bow",
+	"cestus",
+];
+
+/** The score of an attribute a god asks for before their mission. */
+const MISSION_SCORE = 500;
+
+/** The seeds each process plays before it takes the next batch. */
+const BATCH = 10;
+
+/** Writes a line of the report. */
+function say(line = ""): void {
+	process.stdout.write(`${line}\n`);
+}
+
+/** The files with numbers, by the word that goes before a path; none for the main one. */
+const FILES: Readonly<Record<string, object>> = {
+	main: BALANCE,
+	economy: ECONOMY,
+	growth: GROWTH,
+	world: WORLD,
+};
+
+/** Replaces numbers of the balance, before anything reads them. */
+function change(changes: ReadonlyArray<string>): void {
+	for (let one of changes) {
+		let [path = "", value = ""] = one.split("=");
+		let keys = (path.includes(":") ? path : `main:${path}`).split(/[.:]/);
+		let last = keys.pop()!;
+		let holder = keys.reduce<Record<string, unknown>>(
+			(at, key) => at[key] as Record<string, unknown>,
+			FILES,
+		);
+		if (keys.length < 2 || typeof holder?.[last] !== "number" || Number.isNaN(Number(value))) {
+			throw new TypeError(`${path} is not a number inside an object of a balance file`);
+		}
+		holder[last] = Number(value);
+	}
+}
+
+/** Plays a batch from start to end. The players load after the numbers have changed. */
+async function play({ changes, learns, person, score, seeds, trips }: Batch): Promise<Played> {
+	change(changes);
+	let { FIRST, FREELY, Traveler, TRIAL } = await import("./traveler");
+	return seeds.map((seed) => {
+		let traveler = new Traveler(person, seed * 7919);
+		let { game } = traveler;
+		let train = game.train.bind(game);
+		game.train = (attribute, amount) => train(attribute, amount * learns);
+		let { attributes } = traveler.game.progress;
+		if (score !== undefined) {
+			for (let name of Object.keys(attributes)) attributes[name as keyof typeof attributes] = score;
+			return [traveler.trip(TRIAL)];
+		}
+		let played: TripRecord[] = [];
+		for (let index = 0; index < trips; index++) {
+			played.push(traveler.trip(index === 0 ? FIRST : FREELY));
+			if (played.at(-1)!.stuck !== null) break;
+		}
+		return played;
+	});
+}
+
+/** Has another process play a batch. */
+function playApart(batch: Batch): Promise<Played> {
+	return new Promise((resolve, reject) => {
+		let child = spawn(process.execPath, [fileURLToPath(import.meta.url), "worker"], {
+			stdio: ["pipe", "pipe", "inherit"],
+		});
+		let answer = "";
+		child.stdout.on("data", (chunk: Buffer) => {
+			answer += chunk.toString();
+		});
+		child.on("close", (code) => {
+			if (code === 0) resolve(JSON.parse(answer) as Played);
+			else reject(new Error(`A player left with code ${code}`));
+		});
+		child.stdin.end(JSON.stringify(batch));
+	});
+}
+
+/** Plays a group of playthroughs in several processes, and answers them in the order of their seeds. */
+async function playAll(groups: Omit<Batch, "seeds">[], seeds: number, jobs: number) {
+	let batches = groups.flatMap((group, index) => {
+		let starts = Array.from({ length: Math.ceil(seeds / BATCH) }, (_, place) => place * BATCH);
+		return starts.map((start) => ({
+			index,
+			batch: {
+				...group,
+				seeds: Array.from(
+					{ length: Math.min(BATCH, seeds - start) },
+					(_, place) => start + place + 1,
+				),
+			},
+		}));
+	});
+	let answers: Played[] = Array.from({ length: batches.length }, () => []);
+	let next = 0;
+	/** Takes batches until none is left. */
+	async function work(): Promise<void> {
+		while (next < batches.length) {
+			let place = next++;
+			answers[place] = await playApart(batches[place]!.batch);
+		}
+	}
+	await Promise.all(Array.from({ length: jobs }, work));
+	return groups.map((_, index) => answers.filter((_, at) => batches[at]!.index === index).flat());
+}
+
+/** The average of some numbers, or zero without any. */
+function mean(values: ReadonlyArray<number>): number {
+	return values.length === 0 ? 0 : values.reduce((sum, one) => sum + one, 0) / values.length;
+}
+
+/** The middle of some numbers, or zero without any. */
+function middle(values: ReadonlyArray<number>): number {
+	return [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+}
+
+/** Prints rows in columns, the first one to the left. */
+function table(
+	head: ReadonlyArray<string>,
+	rows: ReadonlyArray<ReadonlyArray<string | number>>,
+): void {
+	let lines = [head, ...rows].map((row) => row.map(String));
+	let widths = head.map((_, column) => Math.max(...lines.map((line) => line[column]!.length)));
+	for (let line of lines) {
+		let cells = line.map((cell, column) =>
+			column === 0 ? cell.padEnd(widths[column]!) : cell.padStart(widths[column]!),
+		);
+		say(`  ${cells.join("  ")}`);
+	}
+}
+
+/** The coins a trip brought. */
+function earned({ chests, crystals, items, jobs }: TripRecord): number {
+	return chests + crystals + items + jobs;
+}
+
+/** The letters of the attributes, from the average of their scores. */
+async function lettersOf(trips: ReadonlyArray<TripRecord>): Promise<string> {
+	let { letterFor } = await import("../services/game/progress");
+	let names = Object.keys(trips[0]?.attributes ?? {}) as (keyof TripRecord["attributes"])[];
+	return names
+		.map((name) => letterFor(mean(trips.map(({ attributes }) => attributes[name]))))
+		.join("");
+}
+
+/** Prints every trip of some playthroughs, one line for each place in the playthrough. */
+async function sayTrips(played: Played): Promise<void> {
+	let longest = Math.max(...played.map((trips) => trips.length));
+	let rows: (string | number)[][] = [];
+	for (let index = 0; index < longest; index++) {
+		let trips = played.flatMap((one) => one[index] ?? []);
+		let income = mean(trips.map(earned));
+		let upkeep = mean(trips.map(({ potions, repairs }) => potions + repairs));
+		let share = (part: (trip: TripRecord) => number) =>
+			`${Math.round((100 * mean(trips.map(part))) / Math.max(1, income))}%`;
+		rows.push([
+			index + 1,
+			(mean(trips.map(({ below }) => below)) / 60).toFixed(1),
+			middle(trips.map(({ deepest }) => deepest)),
+			`${Math.round(100 * mean(trips.map(({ fell }) => (fell ? 1 : 0))))}%`,
+			mean(trips.map(({ floors }) => floors.reduce((sum, one) => sum + one.wounds, 0))).toFixed(1),
+			Math.round(income),
+			`${Math.round(100 * mean(trips.map((trip) => earned(trip) / tripEarnings(trip.deepest))))}%`,
+			share(({ crystals }) => crystals),
+			share(({ jobs }) => jobs),
+			share(({ chests, items }) => chests + items),
+			`${Math.round((100 * upkeep) / Math.max(1, income))}%`,
+			Math.round(middle(trips.map(({ coins }) => coins))),
+			await lettersOf(trips),
+			Math.round(mean(trips.map(({ reputation }) => reputation))),
+		]);
+	}
+	table(
+		"trip min floor falls wounds earns expected crystals jobs finds upkeep coins SEDAM fame".split(
+			" ",
+		),
+		rows,
+	);
+}
+
+/** Prints what every floor took and gave, for each time somebody walked it. */
+function sayFloors(played: Played): void {
+	let byFloor = new Map<number, FloorRecord[]>();
+	for (let record of played.flat().flatMap(({ floors }) => floors)) {
+		byFloor.set(record.floor, [...(byFloor.get(record.floor) ?? []), record]);
+	}
+	let rows = [...byFloor]
+		.sort(([a], [b]) => a - b)
+		.map(([floor, visits]) => [
+			floor,
+			visits.length,
+			mean(visits.map(({ seconds }) => seconds)).toFixed(0),
+			mean(visits.map(({ wounds }) => wounds)).toFixed(2),
+			`${Math.round(100 * mean(visits.map(({ falls }) => falls)))}%`,
+			Math.round(
+				mean(visits.map(({ crystals, finds }) => crystals * BALANCE.CRYSTAL_PRICE + finds)),
+			),
+			Math.round(mean(visits.map(({ wear }) => wear))),
+		]);
+	table(["floor", "visits", "seconds", "wounds", "falls", "coins", "wear"], rows);
+}
+
+/** Prints when half of the playthroughs reach something, among those that do. */
+function sayWhen(label: string, played: Played, isReached: (trip: TripRecord) => boolean): void {
+	let when = played.map((trips) => trips.findIndex(isReached) + 1).filter((trip) => trip > 0);
+	let share = Math.round((100 * when.length) / played.length);
+	say(`  ${label}: ${when.length === 0 ? "nobody" : `trip ${middle(when)}, ${share}% of them`}`);
+}
+
+/** Prints the playthroughs the script could not go on with. */
+function sayStuck(played: Played): void {
+	let stuck = played.flat().flatMap(({ stuck: why }) => why ?? []);
+	if (stuck.length > 0) say(`  stopped early: ${stuck.length}, such as "${stuck[0]}"`);
+}
+
+/** What the command was asked. */
+interface Options {
+	seeds: number;
+	trips: number;
+	jobs: number;
+	changes: string[];
+	learns: number;
+}
+
+/** Whole playthroughs of each person with the long sword. */
+async function reportTrips({ changes, jobs, learns, seeds, trips }: Options): Promise<void> {
+	let groups = PEOPLE.map((skill) => ({
+		person: { skill, weapon: "long-sword", god: "tyr" } as const,
+		trips,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	for (let [index, played] of all.entries()) {
+		say(`\n== ${PEOPLE[index]}, long sword, Tyr, ${played.length} playthroughs`);
+		await sayTrips(played);
+		sayFloors(played);
+		sayWhen("floor 15", played, ({ deepest }) => deepest >= 15);
+		sayWhen(`an attribute at ${MISSION_SCORE}`, played, ({ attributes }) =>
+			Object.values(attributes).some((score) => score >= MISSION_SCORE),
+		);
+		sayStuck(played);
+	}
+}
+
+/** Every weapon with equal characters and whole gear, down until they fall. */
+async function reportWeapons({ changes, jobs, learns, seeds }: Options): Promise<void> {
+	for (let score of [0, 300]) {
+		let groups = WEAPONS.map((weapon) => ({
+			person: { skill: "average", weapon, god: "tyr" } as const,
+			trips: 1,
+			score,
+			changes,
+			learns,
+		}));
+		let all = await playAll(groups, seeds, jobs);
+		let figures = all.map((played) => {
+			let runs = played.flat();
+			let floors = runs.flatMap((run) => run.floors.filter(({ falls }) => falls === 0));
+			let depth = mean(runs.map(({ deepest }) => deepest));
+			let early = floors.filter(({ floor }) => floor <= 3);
+			return { depth, seconds: mean(early.map(({ seconds }) => seconds)), runs };
+		});
+		let [first] = figures;
+		say(`\n== average, every attribute at ${score}, ${seeds} runs of each weapon`);
+		table(
+			["weapon", "floor", "against long", "seconds a floor", "against long"],
+			figures.map(({ depth, seconds }, index) => [
+				WEAPONS[index]!,
+				depth.toFixed(1),
+				`${Math.round((100 * depth) / first!.depth - 100)}%`,
+				seconds.toFixed(0),
+				`${Math.round((100 * seconds) / first!.seconds - 100)}%`,
+			]),
+		);
+		sayStuck(all.flat());
+	}
+}
+
+/** Whole playthroughs with each god, for the trip that opens the mission of each. */
+async function reportGods({ changes, jobs, learns, seeds, trips }: Options): Promise<void> {
+	let groups = GODS.map((god) => ({
+		person: { skill: "average", weapon: "long-sword", god } as const,
+		trips,
+		changes,
+		learns,
+	}));
+	let all = await playAll(groups, seeds, jobs);
+	for (let [index, played] of all.entries()) {
+		say(`\n== average, long sword, ${GODS[index]}, ${played.length} playthroughs`);
+		await sayTrips(played);
+		sayWhen(`an attribute at ${MISSION_SCORE}`, played, ({ attributes }) =>
+			Object.values(attributes).some((score) => score >= MISSION_SCORE),
+		);
+		sayStuck(played);
+	}
+}
+
+/** The reports, by the word that asks for each. */
+const REPORTS = { trips: reportTrips, weapons: reportWeapons, gods: reportGods } as const;
+
+/** Reads everything written to this process. */
+async function readInput(): Promise<string> {
+	let text = "";
+	for await (let chunk of process.stdin) text += String(chunk);
+	return text;
+}
+
+/** Plays as another process asks, or prints the report the command names. */
+async function main(): Promise<void> {
+	let { positionals, values } = parseArgs({
+		allowPositionals: true,
+		options: {
+			seeds: { type: "string", default: "60" },
+			trips: { type: "string", default: "15" },
+			jobs: { type: "string", default: "6" },
+			learns: { type: "string", default: "1" },
+			set: { type: "string", multiple: true, default: [] },
+		},
+	});
+	let [report = "trips"] = positionals;
+	if (report === "worker") {
+		process.stdout.write(JSON.stringify(await play(JSON.parse(await readInput()) as Batch)));
+		return;
+	}
+	if (!Object.hasOwn(REPORTS, report)) throw new TypeError(`There is no report of ${report}`);
+	change(values.set);
+	await REPORTS[report as keyof typeof REPORTS]({
+		seeds: Number(values.seeds),
+		trips: Number(values.trips),
+		jobs: Number(values.jobs),
+		changes: values.set,
+		learns: Number(values.learns),
+	});
+}
+
+await main();
