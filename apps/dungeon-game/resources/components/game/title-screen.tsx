@@ -221,40 +221,61 @@ function Quiet(handle: Handle<Quiet.Props>) {
 
 namespace News {
 	export interface Props {
+		/** The page that tells more, which opens in a tab of its own so the game stays where it is. */
+		href?: string;
 		children: RemixNode;
 	}
 }
 
 /** What is new in the game, in a window of its own in the sky, where it covers neither the logo nor the menu. */
 function News(handle: Handle<News.Props>) {
-	return () => (
-		<div
-			role="status"
-			mix={css({
-				position: "absolute",
-				insetInlineEnd: `calc(${SAFE.right} + ${px(6)})`,
-				insetBlockStart: `calc(${SAFE.top} + ${px(6)})`,
-			})}
-		>
-			<Frame>
-				<p
-					mix={css({
-						display: "flex",
-						alignItems: "center",
-						gap: px(5),
-						margin: "0",
-						paddingBlock: px(3),
-						paddingInline: px(6),
-						color: INK.gold,
-						whiteSpace: "nowrap",
-					})}
-				>
-					<PixelIcon grid={SPARK} palette={{ g: INK.gold, w: "#ffffff" }} />
-					{handle.props.children}
-				</p>
-			</Frame>
-		</div>
-	);
+	return () => {
+		let { children, href } = handle.props;
+		let line = (
+			<span
+				mix={css({
+					display: "flex",
+					alignItems: "center",
+					gap: px(5),
+					paddingBlock: px(3),
+					paddingInline: px(6),
+					whiteSpace: "nowrap",
+				})}
+			>
+				<PixelIcon grid={SPARK} palette={{ g: INK.gold, w: "#ffffff" }} />
+				{children}
+			</span>
+		);
+		return (
+			<div
+				role="status"
+				mix={css({
+					position: "absolute",
+					insetInlineEnd: `calc(${SAFE.right} + ${px(6)})`,
+					insetBlockStart: `calc(${SAFE.top} + ${px(6)})`,
+				})}
+			>
+				<Frame>
+					{href === undefined ? (
+						<p mix={css({ margin: "0", color: INK.gold })}>{line}</p>
+					) : (
+						<a
+							href={href}
+							target="_blank"
+							mix={css({
+								display: "block",
+								color: INK.gold,
+								textDecoration: "none",
+								"&:hover, &:focus": { outline: "none", color: "#ffffff", background: INK.row },
+							})}
+						>
+							{line}
+						</a>
+					)}
+				</Frame>
+			</div>
+		);
+	};
 }
 
 namespace TitleScreen {
@@ -277,6 +298,8 @@ namespace TitleScreen {
 		isUpdated: boolean;
 		/** Whether the server has a later build, which the menu then offers to load. */
 		isBehind: boolean;
+		/** The page with what changed in each version. */
+		updatesHref: string;
 		/** Whether a finger plays, which needs a taller menu in a place of its own. */
 		isTouch: boolean;
 		/** Whether the player has the volume at zero. */
@@ -381,6 +404,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 			optionsId,
 			silent,
 			t,
+			updatesHref,
 			version,
 		} = handle.props;
 		let news = iife(() => {
@@ -493,7 +517,7 @@ export function TitleScreen(handle: Handle<TitleScreen.Props>) {
 						<Quiet isAbove>{silent}</Quiet>
 					</div>
 				) : null}
-				{news === null ? null : <News>{news}</News>}
+				{news === null ? null : <News href={isBehind ? undefined : updatesHref}>{news}</News>}
 				{version === null ? null : (
 					<p
 						mix={css({

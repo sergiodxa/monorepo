@@ -11,7 +11,10 @@ import { isFailure, isSuccess, wrap } from "@sdxc/result";
 import { validate } from "@sdxc/validate";
 import * as s from "remix/data-schema";
 
+import { UPDATES_PAGE, WIKI_BASE } from "~/config/constants";
 import routes from "~/routes/web";
+
+import type { Language } from "./language";
 
 /** Where the browser keeps the build played last. */
 export const VERSION_KEY = "dungeon-game:version";
@@ -34,6 +37,11 @@ function madeAt(build: string): number {
 export function nameBuild(build: string): string {
 	let [date, time] = new Date(madeAt(build)).toISOString().split("T") as [string, string];
 	return `${date.replaceAll("-", ".")}.${time.slice(0, 5).replace(":", "")}`;
+}
+
+/** Where the wiki says what changed in each version, in the language the player reads. */
+export function updatesHref(language: Language): string {
+	return `${WIKI_BASE}/${language === "en" ? "" : `${language}/`}${UPDATES_PAGE}`;
 }
 
 /** The version of the game on one page. */

@@ -13,6 +13,7 @@ import type { Screen, ScreenProps } from "~/app/services/play/screen";
 
 import { loadAgain } from "~/app/services/play/page";
 import { TITLE_ID } from "~/app/services/play/screen";
+import { updatesHref } from "~/app/services/play/version";
 
 import { Question } from "../game-dialog";
 import { TitleScreen } from "../title-screen";
@@ -48,6 +49,7 @@ export function TitleView(handle: Handle<ScreenProps>) {
 					version={version.name}
 					isUpdated={version.isNews(playthrough.hasSave)}
 					isBehind={version.isBehind}
+					updatesHref={updatesHref(settings.language)}
 					isTouch={device === "touch"}
 					muted={settings.isSilenced}
 				/>

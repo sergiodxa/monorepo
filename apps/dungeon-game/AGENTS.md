@@ -45,5 +45,7 @@ ones say how the game does it today, which playtesting may still change.
 - MUST give a new field of the save a default, with a test that reads a save without it, so a
   playthrough survives an update. Bump `SAVE_VERSION` only when an old save cannot be understood; it
   starts a new playthrough.
+- MUST add what a player notices of a change to `wiki/content/guides/updates.md` and its Spanish page
+  before it is deployed, in the section of its day; the title's "Game updated" notice leads there.
 - MUST build menus from `game-dialog.tsx`, `panel.tsx` and `menu.tsx`, with the game's own letters.
   A menu opens on its first choice, and one press too many never changes or loses anything.

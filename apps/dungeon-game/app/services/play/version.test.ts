@@ -10,7 +10,10 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { CHECK_EVERY, nameBuild, Version, VERSION_KEY } from "./version";
+import { slugsIn } from "~/app/services/wiki/texts";
+import { UPDATES_PAGE } from "~/config/constants";
+
+import { CHECK_EVERY, nameBuild, updatesHref, Version, VERSION_KEY } from "./version";
 
 const EARLIER = Date.UTC(2026, 11, 23, 22, 0).toString(36);
 const OLD = Date.UTC(2026, 11, 24, 9, 35).toString(36);
@@ -38,6 +41,13 @@ function visit(build: string | null): Version {
 test("names a build by when it was built, down to the minute", () => {
 	expect(nameBuild(OLD)).toBe("2026.12.24.0935");
 	expect(nameBuild(NEW)).toBe("2026.12.24.1805");
+});
+
+test("the news lead to a page the wiki has in each language", () => {
+	expect(updatesHref("en")).toBe("/wiki/guides/updates");
+	expect(updatesHref("es")).toBe("/wiki/es/guides/updates");
+	expect(slugsIn("guides")).toContain(UPDATES_PAGE);
+	expect(slugsIn("es/guides")).toContain(`es/${UPDATES_PAGE}`);
 });
 
 test("a first visit has no news", () => {

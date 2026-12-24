@@ -90,7 +90,7 @@ export function frontMenu(): HTMLDialogElement | null {
 
 /** The controls the focus stops at; of each list of radio buttons, only the one picked. */
 function stopsOf(root: HTMLElement): HTMLElement[] {
-	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select");
+	let controls = root.querySelectorAll<HTMLElement>("button, input, summary, select, a[href]");
 	return [...controls].filter((control) => {
 		if (control.closest("[hidden]") !== null || control.matches(":disabled")) return false;
 		return !(control instanceof HTMLInputElement) || control.type !== "radio" || control.checked;

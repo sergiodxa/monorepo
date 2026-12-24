@@ -1,0 +1,78 @@
+---
+title: What's new
+aliases:
+  - Release notes
+  - Updates
+---
+
+What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
+
+## 24 December 2026, at night
+
+**New**
+
+- The "Game updated" notice on the title screen opens this page.
+- The wiki has characters, story, items and guides. Begin with [[Your first day]] or [[People of the town]].
+
+<spoiler title="A change at the end of the story">
+
+[[Noa]] has a new look: long platinum hair, silver eyes and a black robe lined in emerald. They fight as they did before.
+
+</spoiler>
+
+**Fixed**
+
+- The bars of [[Stamina|stamina]] and mana always have the same length. They used to grow with your character, until the stamina ended under the potions.
+
+## 24 December 2026
+
+**New**
+
+- You begin in [[The church|the church]] with nothing in your hands and choose one of ten gods, who gives you your first weapon. [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]] and [[Hecate]] join the first three: see [[Choosing a god]].
+- Hold the button of a spell or a bow to aim, and let go to shoot: see [[Controls]].
+- You choose the hand for each weapon and shield, and can use two weapons when at least one is a dagger or a short sword.
+- If you run out of potions and money, the altar at the far end of the church gives you two.
+- A code on the title screen opens a menu of [[Cheats|cheats]].
+- The gamepad shakes with every wound and every [[Well-timed block|well-timed block]]. Turn it off in [[Options]].
+- The title screen shows the version and says when the game has changed. A game left open also tells you when there is a new version.
+- The game has this wiki.
+
+**Changed**
+
+- Everything has a price to buy and a price to sell, and what is worn sells for less. Shops and the bank pay less than before, and whoever sells below charges more: see [[Prices by floor]].
+- With a good [[Reputation|reputation]], another adventurer may give you back something from a bag you lost.
+- The menus fit whole on a phone held sideways.
+
+**Fixed**
+
+- Weapons turn at the same pace even when the game runs slowly.
+- The dummy in your yard leans away from the blow.
+
+## 23 December 2026
+
+**New**
+
+- The dungeon has five strata, each with its own rule, enemies and boss, and goes on without end below them: see [[Floors]].
+- Eight kinds of weapon, six places for equipment and a magic [[Bags|bag]] for your loot.
+- [[Levels]], [[Skills|skills]] and a mission from your god to reach each level.
+- [[Casting spells|Spells]] learned from [[Grimoires|grimoires]].
+- [[The Guild]] and its jobs, [[The bank]], the [[Workshop|workshop]], homes to buy and [[Outbreaks|outbreaks]].
+- You can play with a single life: see [[Ways to play]].
+- Doors and stairs work by walking into them.
+- Music for each place and for fights.
+- Touch controls for phones and tablets, and full screen.
+- You can [[Surprise attacks|surprise]] an enemy by walking up to it.
+- On some days there are adventurers praying in the church.
+
+**Changed**
+
+- Attributes grow at half the pace.
+- Repairs and potions cost more, and equipment is found less often.
+- The Guild charges for a rescue: see [[Falling]].
+
+**Fixed**
+
+- An outbreak lasts at least until the last day of the job against it, and its groups are fairer.
+- Leaving the dungeon ends poison, fire and cold.
+- Spells reach an enemy on the diagonal.
+- Bats give a slightly longer warning before they attack.

@@ -1,0 +1,78 @@
+---
+title: Novedades
+aliases:
+  - Notas de la versión
+  - Cambios del juego
+---
+
+Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
+
+## 24 de diciembre de 2026, a la noche
+
+**Nuevo**
+
+- El aviso «Juego actualizado» de la pantalla de título abre esta página.
+- La wiki tiene personajes, historia, objetos y guías. Empezá por [[Tu primer día]] o por [[La gente del pueblo]].
+
+<spoiler title="Un cambio al final de la historia">
+
+[[Noa]] tiene un aspecto nuevo: pelo platino largo, ojos plateados y una túnica negra con forro esmeralda. Pelea igual que antes.
+
+</spoiler>
+
+**Arreglado**
+
+- Las barras de [[Aguante|aguante]] y de maná tienen siempre el mismo largo. Antes crecían con tu personaje, y la de aguante terminaba debajo de las pociones.
+
+## 24 de diciembre de 2026
+
+**Nuevo**
+
+- Empezás en [[La iglesia|la iglesia]], sin nada en las manos, y elegís entre diez dioses. El tuyo te da la primera arma. Se suman [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]] y [[Hécate]]: mirá [[Elegir un dios]].
+- Mantené apretado el botón de un hechizo o del arco para apuntar, y soltalo para tirar: mirá [[Controles]].
+- Elegís en qué mano va cada arma y cada escudo, y podés usar dos armas si al menos una es una daga o una espada corta.
+- Si te quedaste sin pociones y sin plata, el altar del fondo de la iglesia te da dos.
+- Un código en la pantalla de título abre un menú de [[Trucos|trucos]].
+- El joystick vibra con cada herida y con cada [[Bloqueo a tiempo|bloqueo a tiempo]]. Se apaga en [[Opciones]].
+- La pantalla de título muestra la versión y avisa cuando el juego cambió. Si lo dejás abierto, también te avisa que hay una versión nueva.
+- El juego tiene esta wiki.
+
+**Cambios**
+
+- Todo tiene un precio de compra y uno de venta, y lo gastado se vende por menos. Las tiendas y el banco pagan menos que antes, y quien vende abajo cobra más: mirá [[Precios por piso]].
+- Con buena [[Reputación|reputación]], otro aventurero te puede devolver algo de una bolsa que perdiste.
+- Los menús entran completos en un celular acostado.
+
+**Arreglado**
+
+- Las armas giran al mismo ritmo aunque el juego vaya lento.
+- El muñeco de tu patio se inclina para el lado del golpe.
+
+## 23 de diciembre de 2026
+
+**Nuevo**
+
+- La mazmorra tiene cinco estratos, cada uno con su regla, sus enemigos y su jefe, y sigue sin fin más abajo: mirá [[Pisos]].
+- Ocho tipos de arma, seis lugares para el equipo y una [[Bolsas|bolsa]] mágica para el botín.
+- [[Niveles]], [[Habilidades|habilidades]] y una misión de tu dios para subir cada nivel.
+- [[Lanzar hechizos|Hechizos]] que se aprenden de [[Grimorios|grimorios]].
+- [[El Gremio]] y sus trabajos, [[El banco]], [[El taller]], casas para comprar y [[Brotes|brotes]].
+- Podés jugar con una sola vida: mirá [[Modos de juego]].
+- Las puertas y las escaleras se usan caminando.
+- Música para cada lugar y para las peleas.
+- Controles táctiles para celular y tableta, y pantalla completa.
+- Podés [[Ataques por sorpresa|sorprender]] a un enemigo si te acercás caminando.
+- Algunos días hay aventureros rezando en la iglesia.
+
+**Cambios**
+
+- Los atributos crecen a la mitad de velocidad.
+- Arreglar el equipo y las pociones cuesta más, y aparecen menos piezas.
+- El rescate del Gremio se paga: mirá [[Caer]].
+
+**Arreglado**
+
+- Un brote dura al menos hasta el último día del trabajo que lo combate, y sus grupos son más justos.
+- Al salir de la mazmorra se te van el veneno, el fuego y el frío.
+- Los hechizos aciertan a un enemigo en diagonal.
+- Los murciélagos avisan un poco más antes de atacar.
