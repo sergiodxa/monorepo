@@ -8,6 +8,7 @@
 
 import { FISTS, HURT, PARRY, STONE, TYR, WEAPONS, WEAR } from "~/app/services/game/balance";
 import { MAX_SCORE, powerFrom } from "~/app/services/game/progress";
+import { GODS } from "~/app/services/game/types";
 import { DEPTHS } from "~/app/services/game/world/balance";
 import { hasBoss, isCity } from "~/app/services/game/world/strata";
 
@@ -21,6 +22,7 @@ export const FACTS = {
 	firstCity: FLOORS.find(isCity)!,
 	lastCity: FLOORS.filter(isCity).at(-1)!,
 	firstAbyss: DEPTHS.last + 1,
+	gods: GODS.length,
 	/** The points of an attribute that a letter takes. */
 	letter: (MAX_SCORE + 1) / 10,
 	maxScore: MAX_SCORE,

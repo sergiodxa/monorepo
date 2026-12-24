@@ -18,7 +18,7 @@ Lo que llevás puesto, y lo que dejaste en tu cofre o en [[El banco]], sigue sie
 
 ## Volver por tu bolsa
 
-El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los cristales, después las monedas y después las cosas, de a una. En el primer piso queda el {{percent fight.BAG_LOSS.kept}} después de un día, y las bolsas más profundas duran más. Algunas de las piezas que se llevan terminan a la venta en el pueblo, donde las podés comprar de nuevo.
+El mapa la marca. Cada día otros se llevan parte de lo que tiene: primero los cristales, después las monedas y después las cosas, de a una. En el primer piso queda el {{percent fight.BAG_LOSS.kept}} después de un día, y las bolsas más profundas duran más. Algunas de las piezas que se llevan terminan a la venta en el pueblo, donde las podés comprar de nuevo. Si una la encuentra un aventurero que te aprecia, te la devuelve gratis, una vez por cada bolsa.
 
 ## Antes de bajar
 

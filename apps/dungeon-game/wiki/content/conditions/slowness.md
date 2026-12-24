@@ -18,7 +18,7 @@ They walk slower, take longer to attack and longer to recover, so every opening 
 
 ## How to slow
 
-- With ice spells once they reach level 5: [[Shard]], [[Blizzard]] and [[Ice Prison]].
+- With ice spells once they reach level 5: [[Shard]], [[Blizzard]] and [[Ice Prison]]. With the blessing of [[Skadi]], from their first level.
 - With a piece of equipment that has the slowness property. See [[Properties]].
 
 It lasts {{weapons.AILMENTS.most}} seconds at most.

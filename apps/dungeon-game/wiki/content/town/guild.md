@@ -10,6 +10,10 @@ icon: /images/items/bag-good.png
 
 Evaristo runs the Guild, which looks after everyone who goes down.
 
+## Your first visit
+
+The way down stays closed until you register here. Evaristo writes your name down and gives you your first bag, {{fight.BELT.start}} potions and your first job.
+
 ## What it does for you
 
 - Buys your [[Crystals]], always at the same price.

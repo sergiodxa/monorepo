@@ -7,7 +7,11 @@ icon: /images/items/long-sword.png
 
 Todas las armas son buenas, y cada una te pide pelear a su manera. Los números son de una pieza común de hierro, hecha para el primer piso, antes de tus [[Atributos|atributos]] y de tu [[Combos|combo]].
 
+<sortable>
+
 {{table weapons}}
+
+</sortable>
 
 ## Las manos
 
@@ -17,7 +21,7 @@ Todas las armas son buenas, y cada una te pide pelear a su manera. Los números 
 
 ## Cuál usar
 
-- **Para aprender:** una [[Espada larga]] y un escudo, que es con lo que empezás.
+- **Para aprender:** una [[Espada larga]] y un escudo. Tu primera arma depende de tu dios: mirá [[Elegir un dios]].
 - **Contra grupos:** un [[Mandoble]], que alcanza a todos los que tengas adelante.
 - **Contra armaduras:** un [[Martillo]] por sus aturdimientos, o una [[Daga]], cuyo último golpe ignora la mitad de la armadura.
 - **Para mantenerte lejos:** una [[Lanza]] o un [[Arco]].

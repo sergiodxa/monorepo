@@ -1,5 +1,9 @@
 The god of war and of promises. He is for those who stand their ground and wait for the enemy to make a mistake.
 
+## His gift
+
+A [[Long sword]] and a [[Shield]].
+
 ## His blessing
 
 A [[Well-timed block]] returns {{facts.tyrReturns}} times the power of the attack and takes {{fight.TYR.bite}} wounds instead of one. The enemy that hits you hardest is the one that suffers most.
@@ -13,4 +17,4 @@ A [[Well-timed block]] returns {{facts.tyrReturns}} times the power of the attac
 
 ## His feat
 
-{{growth.FEATS.tyr}} well-timed blocks in the level. They count against any enemy, so do them on easy floors if the deep ones make you nervous. Then he asks for a duel.
+{{growth.FEATS.tyr}} well-timed blocks in the level. With a two-handed weapon, which cannot block in time, rolls at the last moment count instead. Any enemy will do, so do them on easy floors if the deep ones make you nervous. Then he asks for a duel.

@@ -11,6 +11,7 @@ Un enemigo aturdido no se mueve, no ataca y no se defiende. Es el mejor momento 
 - Con un [[Bloqueo a tiempo]]: {{fight.PARRY.stun}} segundos.
 - Con un [[Martillo]], que aturde con cada golpe.
 - Con hechizos de rayo desde el nivel 5: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
+- Con golpes pesados y la bendición de [[Thor]]: {{fight.THOR.stun}} segundos.
 - Rompiendo un escudo: {{fight.SHIELD_BEARER.broken}} segundos.
 - Dejando que un enemigo que embiste se dé contra una pared. Su página dice cuánto se queda ahí.
 - Con una pieza de equipo que tenga la propiedad aturdimiento. Mirá [[Propiedades]].

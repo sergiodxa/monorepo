@@ -360,9 +360,16 @@ export default {
 		worshipper: "Worshipped by",
 		feat: "To earn the mission",
 		feats: {
-			tyr: "{$count} well-timed blocks",
+			tyr: "{$count} well-timed blocks, or rolls at the last moment with a two-handed weapon",
 			neith: "{$count} hits on enemies that have not seen you",
 			kagutsuchi: "{$count} enemies beaten with fire or spells",
+			athena: "{$count} attacks met without moving or being wounded",
+			thor: "{$count} heavy hits",
+			hermes: "{$count} hits right after rolling through an attack",
+			pollux: "{$count} long combos",
+			skadi: "{$count} enemies beaten while slowed",
+			illapa: "{$count} enemies hit by a jump of lightning",
+			hecate: "{$count} hits with a spell different from the last",
 		},
 	},
 	/** The page of the Abyss. */

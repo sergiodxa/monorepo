@@ -26,8 +26,8 @@ If you are whole, leave it for the way back.
 Every {{world.DEPTHS.safeEvery}} floors. They have what you need to go on without going home:
 
 - **A tent** that heals every wound, as often as you like.
-- **A merchant** with potions and return stones.
-- **A repairer**, {{gain fight.REPAIR_BELOW}} dearer than [[Bruno's smithy|Bruno]].
+- **A merchant** with potions and return stones, {{gain fight.PRICES_BELOW}} dearer than in town.
+- **A repairer**, {{gain fight.PRICES_BELOW}} dearer than [[Bruno's smithy|Bruno]].
 - **A carrier** who takes you home for some coins: see [[Travelling]].
 
 ## Cities

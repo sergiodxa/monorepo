@@ -21,7 +21,7 @@ Better materials last longer, and a [[Cestus]] or a [[Dagger]] lasts longer than
 
 - [[Bruno's smithy|Bruno]] leaves everything like new. You pay for what is missing, so mending often costs the same as waiting, and it is safer.
 - A camp mends {{percent fight.CAMP.mended}} of the condition of your armor and your shield, once a trip.
-- The repairer of a safe zone does what Bruno does for {{gain fight.REPAIR_BELOW}} more.
+- The repairer of a safe zone does what Bruno does for {{gain fight.PRICES_BELOW}} more.
 
 {{table repairs}}
 

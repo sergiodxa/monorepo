@@ -6,19 +6,24 @@ aliases:
 
 Cada mano tiene su botón, y lo que hace depende de lo que lleve esa mano.
 
-| Acción                              | Mando                        | Teclado |
-| ----------------------------------- | ---------------------------- | ------- |
-| Moverte                             | Stick izquierdo              | Flechas |
-| Mano derecha (mantené para cargar)  | R1                           | S       |
-| Mano izquierda                      | L1                           | A       |
-| Rodar, o usar lo que tenés adelante | Cruz                         | D       |
-| Correr                              | L2                           | Shift   |
-| Usar lo del [[Cinturón]]            | R2                           | F       |
-| Cambiar lo del cinturón             | Cruceta                      | G       |
-| Lanzar tus tres hechizos            | Cuadrado, triángulo, círculo | W, E, R |
-| Apuntar hechizos y flechas          | Stick derecho                |         |
-| Mapa del piso                       | Panel táctil                 | Tab     |
-| Pausa                               | Options                      | Q o Esc |
+| Acción                              | Mando                                     | Teclado                            |
+| ----------------------------------- | ----------------------------------------- | ---------------------------------- |
+| Moverte                             | Stick izquierdo                           | Flechas                            |
+| Mano derecha (mantené para cargar)  | R1                                        | S                                  |
+| Mano izquierda                      | L1                                        | A                                  |
+| Rodar, o usar lo que tenés adelante | Cruz                                      | D                                  |
+| Correr                              | L2                                        | Shift                              |
+| Usar lo del [[Cinturón]]            | R2                                        | F                                  |
+| Cambiar lo del cinturón             | Cruceta                                   | G                                  |
+| Lanzar tus tres hechizos            | Cuadrado, triángulo, círculo              | W, E, R                            |
+| Apuntar un hechizo o una flecha     | Mantené su botón y usá el stick izquierdo | Mantené su botón y usá las flechas |
+| Apuntar mientras caminás            | Stick derecho                             |                                    |
+| Mapa del piso                       | Panel táctil                              | Tab                                |
+| Pausa                               | Options                                   | Q o Esc                            |
+
+## Apuntar
+
+Un toque del botón de un hechizo lo lanza derecho. Mantenelo apretado para apuntar, y el hechizo sale cuando lo soltás. Una línea de puntos muestra adónde va. Rodar, o una herida, lo cancela y no gasta maná. Con un [[Arco]] tenso se apunta igual.
 
 ## Tus dos manos
 

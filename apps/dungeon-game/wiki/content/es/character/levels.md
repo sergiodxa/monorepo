@@ -20,19 +20,31 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
 
 1. Llevá **un atributo a D**, {{growth.MISSION_SCORE}} puntos.
 2. Hacé algunas veces **la hazaña de tu dios**:
-   - [[Týr]]: {{growth.FEATS.tyr}} bloqueos a tiempo.
+   - [[Týr]]: {{growth.FEATS.tyr}} bloqueos a tiempo, o rodar en el último momento con un arma de dos manos.
    - [[Neith]]: {{growth.FEATS.neith}} golpes a enemigos que no te vieron.
    - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi}} enemigos vencidos con fuego o hechizos.
+   - [[Atenea]]: {{growth.FEATS.athena}} ataques recibidos sin moverte de tu lugar y sin que te hieran.
+   - [[Thor]]: {{growth.FEATS.thor}} golpes pesados.
+   - [[Hermes]]: {{growth.FEATS.hermes}} golpes justo después de rodar a través de un ataque.
+   - [[Pólux]]: {{growth.FEATS.pollux}} combos de {{fight.COMBO.limit}} golpes.
+   - [[Skadi]]: {{growth.FEATS.skadi}} enemigos vencidos mientras están lentos.
+   - [[Illapa]]: {{growth.FEATS.illapa}} enemigos alcanzados por un salto de tu rayo.
+   - [[Hécate]]: {{growth.FEATS.hecate}} golpes con un hechizo distinto del anterior.
 3. Rezá en la estatua de tu [[Casa|casa]]. Tu dios te ofrece **una misión**.
 4. Cumplila, volvé y rezá otra vez. Vos elegís cuándo subir.
-
-Si todavía no tenés dios, primero elegí uno.
 
 ## Las misiones
 
 - **La de Týr** es un duelo contra un campeón con mucha más vida que un enemigo fuerte. Nadie más se mete.
 - **La de Neith** es una cacería: seguí las huellas de sala en sala hasta encontrar a una presa que se escapa si tardás mucho desde que te ve. Llegá sin que se dé cuenta.
 - **La de Kagutsuchi** es un grupo de {{growth.ORDEAL.foes}} que tiene que caer solo con magia. Llevá [[Lanzar hechizos|hechizos]] que conozcas bien, y maná.
+- **La de Atenea** es un sitio: sostené una sala contra tres oleadas sin salir de ella.
+- **La de Thor** es un gigante con muchísima más vida que un enemigo fuerte. No te vayas de la pelea.
+- **La de Hermes** es un robo: llegá a un cofrecito antes de que alguno de sus {{growth.THEFT.guards}} guardias te vea o te oiga.
+- **La de Pólux** es una pelea contra {{growth.BOUT.foes}} solo con los [[Puños]] o con un [[Cesto]]. Con otra arma o un hechizo la perdés.
+- **La de Skadi** es una travesía: andá de una escalera a la otra sin que un golpe te alcance. Bloquear y rodar valen.
+- **La de Illapa** es un grupo de {{growth.CLUSTER.foes}} con muy poca vida que tiene que caer con un solo hechizo.
+- **La de Hécate** es un grupo al que tenés que alcanzar con {{growth.CROSSROADS.spells}} hechizos distintos antes de que caiga el último.
 
 Si perdés no se termina nada: la misión te espera en el mismo piso todo el tiempo que necesites.
 

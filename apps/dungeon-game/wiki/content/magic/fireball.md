@@ -1,4 +1,4 @@
-A ball of fire that flies straight and hits the first enemy it meets. It is the spell [[Kagutsuchi]] gives to those who choose him.
+A ball of fire that flies straight and hits the first enemy it meets. [[Kagutsuchi]] and [[Hecate]] give it to those who choose them.
 
 ## How to use it
 

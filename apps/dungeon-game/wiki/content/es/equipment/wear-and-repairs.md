@@ -21,7 +21,7 @@ Los mejores materiales duran más, y un [[Cesto]] o una [[Daga]] duran más que 
 
 - [[La herrería de Bruno|Bruno]] deja todo como nuevo. Pagás lo que falta, así que reparar seguido cuesta lo mismo que esperar, y es más seguro.
 - Un campamento repara el {{percent fight.CAMP.mended}} del estado de tu armadura y tu escudo, una vez por viaje.
-- El reparador de una zona segura hace lo mismo que Bruno por {{gain fight.REPAIR_BELOW}} más.
+- El reparador de una zona segura hace lo mismo que Bruno por {{gain fight.PRICES_BELOW}} más.
 
 {{table repairs}}
 

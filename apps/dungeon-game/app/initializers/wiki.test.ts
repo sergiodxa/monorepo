@@ -35,7 +35,7 @@ describe("the wiki", () => {
 	});
 
 	test("answers 404 for a page nobody has written", async () => {
-		let { body, response } = await get("/wiki/stamina");
+		let { body, response } = await get("/wiki/nobody-wrote-this");
 
 		expect(response.status).toBe(404);
 		expect(body).toContain("noindex");

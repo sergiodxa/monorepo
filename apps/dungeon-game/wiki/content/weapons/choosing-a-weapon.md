@@ -7,7 +7,11 @@ icon: /images/items/long-sword.png
 
 Every weapon is good, and each one asks you to fight in its own way. The numbers are for a common iron piece made for the first floor, before your [[Attributes]] and your [[Combos|combo]].
 
+<sortable>
+
 {{table weapons}}
+
+</sortable>
 
 ## Hands
 
@@ -17,7 +21,7 @@ Every weapon is good, and each one asks you to fight in its own way. The numbers
 
 ## Which one to use
 
-- **To learn:** a [[Long sword]] and a shield, which is what you start with.
+- **To learn:** a [[Long sword]] and a shield. Your first weapon depends on your god: see [[Choosing a god]].
 - **Against groups:** a [[Heavy sword]], whose arc reaches everyone in front of you.
 - **Against armor:** a [[Hammer]] for its stuns, or a [[Dagger]], whose last hit ignores half the armor.
 - **To stay safe:** a [[Spear]] or a [[Bow]].

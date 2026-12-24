@@ -9,12 +9,19 @@ Pelea con el estilo de tu propio dios, así que la pelea es distinta para cada p
 - **Týr:** espada, escudo y rayo.
 - **Neith:** arco y hielo, sin escudo.
 - **Kagutsuchi:** espada y [[Fuego]], sin escudo.
+- **Atenea:** lanza, escudo y rayo.
+- **Thor:** martillo y rayo, sin escudo.
+- **Hermes:** daga y rayo, sin escudo.
+- **Pólux:** cesto y fuego, sin escudo.
+- **Skadi:** espada y hielo, sin escudo.
+- **Illapa:** espada y rayo, sin escudo.
+- **Hécate:** puños, y rayo, hielo y fuego, sin escudo.
 
 Sin escudo, su armadura es un poco más liviana.
 
 ## Fases
 
-Aguanta tres heridas. Al principio usa solo el arma; después de la primera herida suma un hechizo básico, y después de la segunda, uno avanzado. Con Kagutsuchi, los hechizos llegan una fase antes. En la última fase, si te quedás muy cerca, también gira y pega todo alrededor.
+Aguanta tres heridas. Al principio usa solo el arma; después de la primera herida suma un hechizo básico, y después de la segunda, uno avanzado. Con Kagutsuchi, Skadi, Illapa y Hécate, los hechizos llegan una fase antes. En la última fase, si te quedás muy cerca, también gira y pega todo alrededor.
 
 ## Cómo vencer a Noa
 

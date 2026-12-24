@@ -13,7 +13,7 @@ Everything there is below the town, and everything you need before you go down. 
 3. [[Well-timed block]] and [[Rolling]]: the two ways not to be hit.
 4. [[Belt]]: potions, and the stone that takes you home.
 5. [[Falling]]: what you lose, and how to get it back.
-6. [[Choosing a god]]: a choice you make only once.
+6. [[Choosing a god]]: the first thing you do, and a choice you make only once.
 
 ## Know your enemy
 
@@ -37,6 +37,6 @@ Each has a boss near its end.
 - **Loot:** [[Finding loot]], [[Crystals]], [[Monster parts]], [[Bags]].
 - **Magic:** [[Casting spells]], [[Grimoires]].
 - **Your character:** [[Attributes]], [[Levels]], [[Skills]].
-- **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]].
+- **The gods:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Athena]], [[Thor]], [[Hermes]], [[Pollux]], [[Skadi]], [[Illapa]], [[Hecate]].
 - **Below:** [[Safe places]], [[Outbreaks]], [[Travelling]].
 - **The town:** [[The Guild]], [[Bruno's smithy]], [[Nina's shop]], [[Workshop]], [[The bank]], [[The church]], [[Home]], [[People of the town]], [[Reputation]], [[Time]], [[Prices by floor]].

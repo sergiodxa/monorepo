@@ -13,7 +13,7 @@ What you can use in the middle of a trip. One button uses what is selected, and 
 
 - One potion treats one [[Wounds|wound]].
 - Drinking takes {{fight.POTION.time}} seconds. You can walk slowly, but a hit cuts you short, though you keep the potion.
-- You carry up to {{fight.BELT.potions}}, and start the game with {{fight.BELT.start}}.
+- You carry up to {{fight.BELT.potions}}, and [[The Guild]] gives you the first {{fight.BELT.start}}.
 - They cost {{fight.ITEM_PRICES.potion}} coins at first, and more as you go deeper: see [[Prices by floor]].
 
 ## The return stone

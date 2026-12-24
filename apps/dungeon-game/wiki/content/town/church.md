@@ -6,7 +6,9 @@ aliases:
 icon: /images/items/kagutsuchi.png
 ---
 
-Three altars, one for each god. Stand in front of one to read about it, and to choose it if you have not chosen yet. You choose once for the whole game, so read [[Choosing a god]] first.
+Your game begins here, with armor and nothing in your hands. Each of the {{facts.gods}} gods has a statue and an altar along the sides. Stand in front of one to read about it, and to choose it. You choose once for the whole game, so read [[Choosing a god]] first.
+
+The door stays shut until you choose. Your god gives you your first weapon or your first spells, and sends you to [[The Guild]].
 
 On some days you will find other adventurers praying to their own god.
 

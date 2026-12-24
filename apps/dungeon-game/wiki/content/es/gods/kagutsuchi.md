@@ -1,8 +1,11 @@
 El dios del fuego. Es para quienes quieren magia desde el primer día.
 
+## Su regalo
+
+Una [[Espada corta]], un [[Escudo]] y el hechizo [[Bola de fuego]].
+
 ## Su bendición
 
-- Empezás con [[Bola de fuego]], sin buscar su libro.
 - Tu ataque cargado prende fuego a cada enemigo que toca por {{fight.KAGUTSUCHI.time}} segundos.
 - El [[Fuego|fuego]] pasa a los enemigos que están cerca, y quema más cuanta más magia tenés.
 

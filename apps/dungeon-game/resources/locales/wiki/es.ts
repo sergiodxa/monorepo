@@ -350,9 +350,16 @@ export default {
 		worshipper: "Le reza",
 		feat: "Para ganarte la misión",
 		feats: {
-			tyr: "{$count} bloqueos a tiempo",
+			tyr: "{$count} bloqueos a tiempo, o rodar en el último momento con un arma de dos manos",
 			neith: "{$count} golpes a enemigos que no te vieron",
 			kagutsuchi: "{$count} enemigos vencidos con fuego o hechizos",
+			athena: "{$count} ataques recibidos sin moverte y sin heridas",
+			thor: "{$count} golpes pesados",
+			hermes: "{$count} golpes justo después de rodar a través de un ataque",
+			pollux: "{$count} combos largos",
+			skadi: "{$count} enemigos vencidos mientras están lentos",
+			illapa: "{$count} enemigos alcanzados por un salto del rayo",
+			hecate: "{$count} golpes con un hechizo distinto del anterior",
 		},
 	},
 	abyss: {

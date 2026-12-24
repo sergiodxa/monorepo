@@ -20,19 +20,31 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
 
 1. Take **one attribute to D**, {{growth.MISSION_SCORE}} points.
 2. Do **the feat of your god** a few times:
-   - [[Týr]]: {{growth.FEATS.tyr}} well-timed blocks.
+   - [[Týr]]: {{growth.FEATS.tyr}} well-timed blocks, or rolls at the last moment with a two-handed weapon.
    - [[Neith]]: {{growth.FEATS.neith}} hits on enemies that have not seen you.
    - [[Kagutsuchi]]: {{growth.FEATS.kagutsuchi}} enemies beaten with fire or spells.
+   - [[Athena]]: {{growth.FEATS.athena}} attacks met while you hold your ground, without a wound.
+   - [[Thor]]: {{growth.FEATS.thor}} heavy hits.
+   - [[Hermes]]: {{growth.FEATS.hermes}} hits right after rolling through an attack.
+   - [[Pollux]]: {{growth.FEATS.pollux}} combos of {{fight.COMBO.limit}} hits.
+   - [[Skadi]]: {{growth.FEATS.skadi}} enemies beaten while slowed.
+   - [[Illapa]]: {{growth.FEATS.illapa}} enemies hit by a jump of your lightning.
+   - [[Hecate]]: {{growth.FEATS.hecate}} hits with a spell different from the one before.
 3. Pray at the statue at [[Home]]. Your god offers you **a mission**.
 4. Win it, come back and pray again. You choose when to go up.
-
-If you have no god yet, choose one first.
 
 ## The missions
 
 - **Týr's** is a duel against a champion with much more life than a strong enemy. Nobody else gets in the way.
 - **Neith's** is a hunt: follow the tracks from room to room to find a prey that escapes if you take too long once it has seen you. Arrive without being noticed.
 - **Kagutsuchi's** is a group of {{growth.ORDEAL.foes}} that has to fall to magic alone. Take [[Casting spells|spells]] you know well, and mana.
+- **Athena's** is a siege: hold a room against three waves without leaving it.
+- **Thor's** is a giant with far more life than a strong enemy. Do not walk out of the fight.
+- **Hermes's** is a theft: reach a small chest before any of its {{growth.THEFT.guards}} guards sees or hears you.
+- **Pollux's** is a fight against {{growth.BOUT.foes}} with your [[Fists]] or a [[Cestus]] alone. Another weapon or a spell loses it.
+- **Skadi's** is a crossing: go from one stair to the other without a blow reaching you. Blocking and rolling are fine.
+- **Illapa's** is a group of {{growth.CLUSTER.foes}} with very little life that has to fall to a single spell.
+- **Hecate's** is a group you have to reach with {{growth.CROSSROADS.spells}} different spells before the last one falls.
 
 If you lose, nothing is over: the mission waits for you on the same floor for as long as you need.
 

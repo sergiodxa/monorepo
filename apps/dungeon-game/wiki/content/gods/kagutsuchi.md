@@ -1,8 +1,11 @@
 The god of fire. He is for those who want magic from the first day.
 
+## His gift
+
+A [[Short sword]], a [[Shield]] and the [[Fireball]] spell.
+
 ## His blessing
 
-- You start with [[Fireball]], without looking for its book.
 - Your charged attack sets fire to every enemy it touches for {{fight.KAGUTSUCHI.time}} seconds.
 - The [[Fire]] passes to enemies that are close, and burns more the more magic you have.
 

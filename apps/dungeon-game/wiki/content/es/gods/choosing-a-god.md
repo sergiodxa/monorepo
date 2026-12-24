@@ -5,23 +5,36 @@ aliases:
 icon: /images/items/tyr.png
 ---
 
-En [[La iglesia]] hay un altar para cada dios. Elegís uno, **una sola vez y para toda la partida**, y te da tres cosas:
+Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís uno, **una sola vez y para toda la partida**, y la puerta no se abre hasta que lo hacés. Tu dios te da:
 
+- Tu primera arma, o tus primeros hechizos.
 - Una bendición que cambia tu manera de pelear.
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
 - Una hazaña y una misión propias para subir de [[Niveles|nivel]].
 
-| Dios           | Para quienes                     | Atributo                      |
-| -------------- | -------------------------------- | ----------------------------- |
-| [[Týr]]        | esperan el ataque y lo contestan | {{Name attributes.strength}}  |
-| [[Neith]]      | llegan sin que nadie los vea     | {{Name attributes.dexterity}} |
-| [[Kagutsuchi]] | quieren fuego y hechizos         | {{Name attributes.magic}}     |
+| Dios           | Para quienes                           | Empezás con                                 |
+| -------------- | -------------------------------------- | ------------------------------------------- |
+| [[Týr]]        | esperan el ataque y lo contestan       | [[Espada larga]] y [[Escudo]]               |
+| [[Neith]]      | llegan sin que nadie los vea           | [[Arco]]                                    |
+| [[Kagutsuchi]] | quieren fuego y una espada             | [[Espada corta]], escudo, [[Bola de fuego]] |
+| [[Atenea]]     | eligen su lugar y lo sostienen         | [[Lanza]] y escudo                          |
+| [[Thor]]       | quieren que cada golpe valga           | [[Martillo]]                                |
+| [[Hermes]]     | nunca se quedan quietos                | [[Daga]], una en cada mano                  |
+| [[Pólux]]      | se acercan y no paran                  | [[Cesto]]                                   |
+| [[Skadi]]      | quieren que el lento sea el enemigo    | Daga, [[Esquirla]]                          |
+| [[Illapa]]     | prefieren pelear contra todo un grupo  | Espada corta, [[Chispa]]                    |
+| [[Hécate]]     | quieren ser magos desde el primer paso | Bola de fuego, Esquirla y Chispa            |
 
-## Tomate tu tiempo
+## Qué hace crecer cada uno
 
-Podés bajar sin dios, y tus atributos crecen igual. Lo que no podés es subir de nivel, así que elegí antes de tu primera D. Probá bloquear, esconderte y lanzar hechizos en los primeros pisos, y fijate qué te sale solo.
+<page-list category="Gods" columns={["attribute", "feat"]} />
 
-Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Kagutsuchi puede llevar un escudo.
+## Si no te decidís
+
+- **Para la primera partida:** Týr o Atenea. Un escudo perdona mucho mientras aprendés.
+- **Para más adelante:** Neith y Thor. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno de los dos te da un escudo.
+
+Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Hécate puede llevar un martillo.
 
 ## Ofrendas
 

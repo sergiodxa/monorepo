@@ -1,4 +1,4 @@
-Una bola de fuego que vuela derecho y le pega al primer enemigo que encuentra. Es el hechizo que [[Kagutsuchi]] les da a quienes lo eligen.
+Una bola de fuego que vuela derecho y le pega al primer enemigo que encuentra. [[Kagutsuchi]] y [[Hécate]] se lo dan a quienes los eligen.
 
 ## Cómo usarla
 

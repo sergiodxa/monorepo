@@ -1,5 +1,11 @@
 The goddess of the hunt and of the loom. She is for those who prefer a fight that ends before it starts.
 
+Hers is a hard start: you fight from afar, with no shield.
+
+## Her gift
+
+A [[Bow]].
+
 ## Her blessing
 
 A hit on an enemy that has not seen you:

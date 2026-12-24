@@ -26,8 +26,8 @@ Si estás entero, dejalo para la vuelta.
 Cada {{world.DEPTHS.safeEvery}} pisos. Tienen lo que necesitás para seguir sin volver a casa:
 
 - **Una carpa** que cura todas las heridas, las veces que quieras.
-- **Un mercader** con pociones y piedras de retorno.
-- **Un reparador**, {{gain fight.REPAIR_BELOW}} más caro que [[La herrería de Bruno|Bruno]].
+- **Un mercader** con pociones y piedras de retorno, {{gain fight.PRICES_BELOW}} más caras que en el pueblo.
+- **Un reparador**, {{gain fight.PRICES_BELOW}} más caro que [[La herrería de Bruno|Bruno]].
 - **Un transportista** que te lleva a casa por unas monedas: mirá [[Viajar]].
 
 ## Ciudades

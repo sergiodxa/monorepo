@@ -1,5 +1,9 @@
 El dios de la guerra y de las promesas. Es para quienes se plantan y esperan a que el enemigo se equivoque.
 
+## Su regalo
+
+Una [[Espada larga]] y un [[Escudo]].
+
 ## Su bendición
 
 Un [[Bloqueo a tiempo]] devuelve {{facts.tyrReturns}} veces la potencia del ataque y saca {{fight.TYR.bite}} heridas en vez de una. El enemigo que más fuerte pega es el que más sufre.
@@ -13,4 +17,4 @@ Un [[Bloqueo a tiempo]] devuelve {{facts.tyrReturns}} veces la potencia del ataq
 
 ## Su hazaña
 
-{{growth.FEATS.tyr}} bloqueos a tiempo en el nivel. Cuentan contra cualquier enemigo, así que hacelos en pisos fáciles si los profundos te ponen nervioso. Después te pide un duelo.
+{{growth.FEATS.tyr}} bloqueos a tiempo en el nivel. Con un arma de dos manos, que no puede bloquear a tiempo, valen las veces que rodás en el último momento. Cuentan contra cualquier enemigo, así que hacelos en pisos fáciles si los profundos te ponen nervioso. Después te pide un duelo.

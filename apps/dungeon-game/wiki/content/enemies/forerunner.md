@@ -9,12 +9,19 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Týr:** sword, shield and lightning.
 - **Neith:** bow and ice, with no shield.
 - **Kagutsuchi:** sword and [[Fire]], with no shield.
+- **Athena:** spear, shield and lightning.
+- **Thor:** hammer and lightning, with no shield.
+- **Hermes:** dagger and lightning, with no shield.
+- **Pollux:** cestus and fire, with no shield.
+- **Skadi:** sword and ice, with no shield.
+- **Illapa:** sword and lightning, with no shield.
+- **Hecate:** fists, and lightning, ice and fire, with no shield.
 
 Without a shield, their armor is a little lighter.
 
 ## Phases
 
-They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
+They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa and Hecate, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
 
 ## How to beat them
 

@@ -18,7 +18,7 @@ What you wear, and what you left in your chest or in [[The bank]], stays with yo
 
 ## Going back for your bag
 
-The map marks it. Each day others take some of what is in it: the crystals first, then the coins, then the items, one by one. On the first floor {{percent fight.BAG_LOSS.kept}} is left after a day, and deeper bags last longer. Some of the pieces they take end up on sale in town, where you can buy them back.
+The map marks it. Each day others take some of what is in it: the crystals first, then the coins, then the items, one by one. On the first floor {{percent fight.BAG_LOSS.kept}} is left after a day, and deeper bags last longer. Some of the pieces they take end up on sale in town, where you can buy them back. If an adventurer who thinks well of you finds one, they return it for free, once for each bag.
 
 ## Before you go down
 

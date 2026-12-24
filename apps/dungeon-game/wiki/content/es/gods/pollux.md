@@ -1,0 +1,20 @@
+El dios de los puños. Es para quienes se acercan y no paran.
+
+## Su regalo
+
+Un [[Cesto]].
+
+## Su bendición
+
+Desde el golpe {{fight.POLLUX.from}} de un [[Combos|combo]], cada golpe te devuelve {{fight.POLLUX.stamina}} puntos de [[Aguante|aguante]] y te enseña resistencia de más.
+
+## Cómo jugar con él
+
+- No dejes de pegar. Tenés {{fight.COMBO.window}} segundos entre un golpe y el siguiente antes de que se corte el combo.
+- Usá armas rápidas: el cesto, o un arma corta en cada mano. Un arma lenta gasta más de lo que recupera.
+- Pasá de un enemigo a otro sin pausa, porque el combo te sigue a vos y no a ellos.
+- No gastes todo. La bendición solo te devuelve algo si el golpe llega.
+
+## Su hazaña
+
+{{growth.FEATS.pollux}} combos de {{fight.COMBO.limit}} golpes. Después te pide que venzas a {{growth.BOUT.foes}} enemigos con los [[Puños]] o con un cesto, y nada más.

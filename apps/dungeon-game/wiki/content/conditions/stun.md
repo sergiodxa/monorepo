@@ -11,6 +11,7 @@ A stunned enemy cannot move, attack or defend itself. It is the best moment to h
 - A [[Well-timed block]]: {{fight.PARRY.stun}} seconds.
 - A [[Hammer]], which stuns with every hit.
 - Lightning spells once they reach level 5: [[Spark]], [[Chain Lightning]] and [[Storm]].
+- Heavy hits with the blessing of [[Thor]]: {{fight.THOR.stun}} seconds.
 - Breaking a shield: {{fight.SHIELD_BEARER.broken}} seconds.
 - Letting an enemy that charges run into a wall. Its page says how long it stays there.
 - With a piece of equipment that has the stun property. See [[Properties]].

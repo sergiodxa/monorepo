@@ -10,6 +10,10 @@ icon: /images/items/bag-good.png
 
 Evaristo está a cargo del Gremio, que cuida a todos los que bajan.
 
+## Tu primera visita
+
+La bajada está cerrada hasta que te anotás acá. Evaristo escribe tu nombre y te da tu primera bolsa, {{fight.BELT.start}} pociones y tu primer trabajo.
+
 ## Qué hace por vos
 
 - Compra tus [[Cristales|cristales]], siempre al mismo precio.

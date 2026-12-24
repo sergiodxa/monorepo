@@ -13,7 +13,7 @@ Lo que podés usar en medio de un viaje. Un botón usa lo que está elegido, y o
 
 - Una poción cura una [[Heridas|herida]].
 - Tomarla lleva {{fight.POTION.time}} segundos. Podés caminar despacio, pero un golpe te interrumpe, aunque no perdés la poción.
-- Llevás hasta {{fight.BELT.potions}}, y empezás la partida con {{fight.BELT.start}}.
+- Llevás hasta {{fight.BELT.potions}}, y [[El Gremio]] te da las primeras {{fight.BELT.start}}.
 - Al principio cuestan {{fight.ITEM_PRICES.potion}} monedas, y más a medida que bajás: mirá [[Precios por piso]].
 
 ## La piedra de retorno

@@ -13,7 +13,7 @@ Todo lo que hay debajo del pueblo, y todo lo que te conviene saber antes de baja
 3. [[Bloqueo a tiempo]] y [[combat/rolling|Rodar]]: las dos maneras de que no te peguen.
 4. [[Cinturón]]: las pociones, y la piedra que te lleva a casa.
 5. [[combat/falling|Caer]]: qué perdés y cómo recuperarlo.
-6. [[Elegir un dios]]: algo que elegís una sola vez.
+6. [[Elegir un dios]]: lo primero que hacés, y algo que elegís una sola vez.
 
 ## Conocé a tu enemigo
 
@@ -37,6 +37,6 @@ Cada uno tiene un jefe cerca del final.
 - **Botín:** [[Cómo conseguir botín]], [[Cristales]], [[Partes de monstruo]], [[Bolsas]].
 - **Magia:** [[Lanzar hechizos]], [[Grimorios]].
 - **Tu personaje:** [[Atributos]], [[Niveles]], [[Habilidades]].
-- **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]].
+- **Los dioses:** [[Týr]], [[Neith]], [[Kagutsuchi]], [[Atenea]], [[Thor]], [[Hermes]], [[Pólux]], [[Skadi]], [[Illapa]], [[Hécate]].
 - **Abajo:** [[Lugares seguros]], [[Brotes]], [[Viajar]].
 - **El pueblo:** [[El Gremio]], [[La herrería de Bruno]], [[La tienda de Nina]], [[El taller]], [[El banco]], [[La iglesia]], [[Casa]], [[La gente del pueblo]], [[Reputación]], [[El tiempo]], [[Precios por piso]].
