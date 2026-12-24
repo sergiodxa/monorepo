@@ -12,7 +12,7 @@ import { describe, expect, test } from "vitest";
 import { createAddresses } from "../addresses.js";
 import { WikiSourceError } from "../errors.js";
 
-import type { Resolution } from "./resolve.js";
+import type { Resolution } from "./lookup.js";
 
 import { memorySource } from "./fixtures/memory-source.js";
 import { resolve } from "./resolve.js";
@@ -129,10 +129,44 @@ describe.each(["/wiki", "/"])("mounted at %s", (base) => {
 		expect(await at("/Welcome")).toEqual(moved("", true));
 	});
 
-	test("keeps the tools' addresses from being pages", async () => {
-		for (let path of ["/-", "/-/search", "/es/-/search", "/pt/-/search"]) {
-			expect(await at(path)).toMatchObject({ kind: "missing", translations: [] });
+	test("answers the tools in each language", async () => {
+		for (let tool of ["search", "index", "random"]) {
+			expect(await at(`/-/${tool}`)).toEqual({ kind: tool, language: "en" });
+			expect(await at(`/es/-/${tool}`)).toEqual({ kind: tool, language: "es" });
+			expect(await at(`/pt/-/${tool}`)).toEqual(moved(`/-/${tool}`, false));
+			expect(await at(`/ES/-/${tool}/`)).toMatchObject({ kind: "redirect", permanent: true });
 		}
+	});
+
+	test("misses a tool that does not exist, or that lacks what it is about", async () => {
+		for (let path of ["/-", "/-/nope", "/-/search/more", "/-/category", "/-/links"]) {
+			for (let language of ["", "/es", "/pt"]) {
+				expect(await at(language + path)).toMatchObject({ kind: "missing", translations: [] });
+			}
+		}
+	});
+
+	test("answers what links to a page that exists", async () => {
+		expect(await at("/es/-/links/caves")).toMatchObject({
+			kind: "links",
+			language: "es",
+			page: { title: "Cuevas" },
+			translations: ["en", "es"],
+		});
+		expect(await at("/es/-/links/enemies/skeleton")).toMatchObject({
+			kind: "links",
+			page: { title: "Skeleton" },
+		});
+		expect(await at("/-/links/home")).toMatchObject({ kind: "links" });
+		expect(await at("/-/links/caverns")).toEqual(moved("/-/links/caves", true));
+		expect(await at("/pt/-/links/caverns")).toEqual(moved("/-/links/caves", false));
+	});
+
+	test("misses what links to a page that does not exist", async () => {
+		expect(await at("/-/links/nope")).toMatchObject({ kind: "missing", slug: "nope" });
+		expect(await at("/-/links/mate")).toMatchObject({ kind: "missing", translations: ["es"] });
+		expect(await at("/-/links/-/search")).toMatchObject({ kind: "missing", slug: null });
+		expect(await at("/pt/-/links/nope")).toMatchObject({ kind: "missing" });
 	});
 
 	test("redirects to one spelling of an address", async () => {

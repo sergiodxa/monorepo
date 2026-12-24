@@ -28,7 +28,7 @@ export const PAGES: Page[] = [
 	page("-/search", "en", "Hidden by the tools"),
 ];
 
-/** A source over `pages`; the questions phase one never asks answer with nothing. */
+/** A source over `pages`, whose lists and searches answer with nothing. */
 export function memorySource(pages: Page[] = PAGES): WikiSource {
 	let nothing = async () => success({ items: [], cursor: null });
 	return {

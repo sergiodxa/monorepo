@@ -12,7 +12,7 @@ import type { WikiOptions } from "../contracts.js";
 
 import { createAddresses } from "../addresses.js";
 
-import type { Renderers } from "./respond.js";
+import type { Renderers } from "./frame.js";
 
 import { createResponder } from "./respond.js";
 

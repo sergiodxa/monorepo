@@ -6,82 +6,21 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Middleware, RequestContext } from "@remix-run/fetch-router";
-
 import { csp } from "@remix-run/csp-middleware";
-import { createRouter } from "@remix-run/fetch-router";
-import { createLogger } from "@sdxc/logger";
-import { log } from "@sdxc/logger/middleware";
-import { failure, success } from "@sdxc/result";
+import { failure } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import type { Screen, WikiDocument, WikiOptions } from "../contracts.js";
+import type { WikiOptions } from "../contracts.js";
 
 import { WikiContentError, WikiSourceError, WikiThemeError } from "../errors.js";
-import { en, es } from "../localization/index.js";
 
-import type { Renderers } from "./respond.js";
+import type { Renderers } from "./frame.js";
 
 import { memorySource } from "./fixtures/memory-source.js";
-import { mapRoutes } from "./map.js";
+import { setup } from "./fixtures/setup.js";
 
 /** A detail of a failure that no reader may see. */
 const SECRET = "table pages is locked";
-
-/** Everything a test reads after a request. */
-function setup(
-	options: Partial<WikiOptions> = {},
-	replaced: Partial<Renderers> = {},
-	middleware: Middleware<any>[] = [],
-) {
-	let screens: Screen[] = [];
-	let documents: WikiDocument[] = [];
-	let records: Record<string, unknown>[] = [];
-	let logger = createLogger({ service: "test", sink: (record) => void records.push(record) });
-	let router = createRouter({ middleware: [log(logger), ...middleware] });
-
-	function map(): void {
-		mapRoutes(
-			router,
-			{
-				name: "Test Wiki",
-				base: "/wiki",
-				language: en,
-				translations: [es],
-				source: memorySource(),
-				version: "build-1",
-				render(_context: RequestContext, document, init) {
-					documents.push(document);
-					return new Response(`<h1>${document.title}</h1>`, init);
-				},
-				...options,
-			},
-			{
-				renderArticle: async (page) =>
-					success({
-						content: page.body,
-						infobox: null,
-						see: null,
-						navBoxes: null,
-						facts: [],
-						contents: [],
-						description: `About ${page.title}`,
-					}),
-				renderScreen(screen) {
-					screens.push(screen);
-					return success(screen.template);
-				},
-				...replaced,
-			},
-		);
-	}
-
-	function get(path: string, init?: RequestInit): Promise<Response> {
-		return router.fetch(`https://game.com${path}`, init);
-	}
-
-	return { router, map, get, screens, documents, records };
-}
 
 describe("pages", () => {
 	test("describes a translated page to the document", async () => {
@@ -170,7 +109,8 @@ describe("missing pages", () => {
 		let { map, get } = setup();
 		map();
 
-		expect((await get("/wiki/-/search")).status).toBe(404);
+		expect((await get("/wiki/-/changes")).status).toBe(404);
+		expect((await get("/wiki/-")).status).toBe(404);
 	});
 
 	test("answers 404 to a wrongly encoded address", async () => {
