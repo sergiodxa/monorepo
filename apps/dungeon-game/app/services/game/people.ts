@@ -17,6 +17,7 @@ import { directionTo, FACINGS, facingOf } from "./combat";
 import { TILE } from "./floor";
 import { move, standingOn, wayTo } from "./movement";
 import { isInTheOpen, POSTS } from "./town";
+import { keepPraying } from "./worshippers";
 
 /** The ways someone can look while they stand. */
 const LOOKS: ReadonlyArray<Facing> = ["down", "left", "right", "up"];
@@ -116,7 +117,7 @@ function stroll(game: Game, person: Person, random: SeededRandom, seconds: numbe
 		person.goal === null ? random.float(PEOPLE.pause.from, PEOPLE.pause.to) : LONGEST_WALK;
 }
 
-/** Advances everyone in the streets by one step. */
+/** Advances everyone around by one step: in the streets they stroll, and in the church they pray. */
 export function stepPeople(game: Game, random: SeededRandom, seconds: number): void {
 	for (let person of game.people) {
 		person.moving = false;
@@ -126,6 +127,7 @@ export function stepPeople(game: Game, random: SeededRandom, seconds: number): v
 		} else if (stepAside(game, person, seconds)) {
 			person.goal = null;
 			person.pause = PEOPLE.pause.from;
-		} else stroll(game, person, random, seconds);
+		} else if (game.building === "church") keepPraying(game, person, seconds);
+		else stroll(game, person, random, seconds);
 	}
 }

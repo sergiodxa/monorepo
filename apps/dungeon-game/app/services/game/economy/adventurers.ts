@@ -118,7 +118,14 @@ export function favorToday(
 	return { from: random.pick(ADVENTURERS), job };
 }
 
-/** The adventurer praying in the church today, before the altar of their own god. */
-export function whoPrays(seed: number, day: number): AdventurerId {
-	return createRandom(seed).derive(`prayers-${day}`).pick(ADVENTURERS);
+/** How often somebody prays in the church, and how often someone else comes the same day. */
+const PRAYERS = { someone: 0.55, another: 0.35 } as const;
+
+/** The adventurers praying in the church today, each before their own god: none, one or two. */
+export function whoPrays(seed: number, day: number): AdventurerId[] {
+	let random = createRandom(seed).derive(`prayers-${day}`);
+	if (!random.bool(PRAYERS.someone)) return [];
+	let first = random.pick(ADVENTURERS);
+	if (!random.bool(PRAYERS.another)) return [first];
+	return [first, random.pick(ADVENTURERS.filter((one) => one !== first))];
 }

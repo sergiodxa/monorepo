@@ -10,10 +10,12 @@ import type { Handle } from "remix/component";
 
 import { css } from "remix/component";
 
+import type { Speech } from "~/app/services/game/types";
 import type { Device } from "~/app/services/play/input";
 import type { Lesson } from "~/app/services/play/lessons";
 import type { Play } from "~/app/services/play/play";
 
+import { prayingText } from "~/app/services/play/growth-words";
 import { spellTaught } from "~/app/services/play/lessons";
 import { spellName } from "~/app/services/play/magic-texts";
 import { THUMBS } from "~/app/services/play/overlay";
@@ -77,10 +79,16 @@ namespace Captions {
 	}
 }
 
+/** What somebody says instead of their own line: a legend, news of a floor, or what they pray for. */
+function newsOf({ engine, t, tidings }: Play, speech: Speech): string | null {
+	let news = legendOf(t, speech) ?? tidings.lineFor(speech);
+	return news ?? (engine.building === "church" ? prayingText(t, speech) : null);
+}
+
 /** Shows the words of this moment, at the bottom of the game. */
 export function Captions(handle: Handle<Captions.Props>) {
 	return () => {
-		let { engine, notices, overlay, status, t, tidings } = handle.props.play;
+		let { engine, notices, overlay, status, t } = handle.props.play;
 		let { corner, covered, device, lesson, panel, prompt, raised, speech, use } = overlay.shown;
 		let { current: notice } = notices;
 		let stick = t("controls.stick");
@@ -95,7 +103,7 @@ export function Captions(handle: Handle<Captions.Props>) {
 				<SpeechWindow
 					t={t}
 					speech={speech}
-					news={speech === null ? null : (legendOf(t, speech) ?? tidings.lineFor(speech))}
+					news={speech === null ? null : newsOf(handle.props.play, speech)}
 					raised={raised}
 					device={device}
 				/>

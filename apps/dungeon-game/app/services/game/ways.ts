@@ -41,6 +41,7 @@ import { hush } from "./talk";
 import { createTown } from "./town";
 import { comeHome, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
+import { createWorshippers, strollersOn } from "./worshippers";
 import { endPractice, raiseDummy } from "./yard";
 
 /** The buildings with a counter. */
@@ -309,7 +310,7 @@ export class Ways {
 		game.building = null;
 		game.keeper = null;
 		this.#leaveDungeon(room);
-		game.people = people;
+		game.people = strollersOn(people, game.seed, game.progress.day);
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}
@@ -323,6 +324,7 @@ export class Ways {
 		this.#leaveTown();
 		if (building === "church") {
 			this.#leaveDungeon(createChurch());
+			game.people = createWorshippers(game.seed, game.progress.day);
 		} else if (building === "bank" || building === "workshop") {
 			this.#leaveDungeon(createVisitRoom(building));
 		} else {

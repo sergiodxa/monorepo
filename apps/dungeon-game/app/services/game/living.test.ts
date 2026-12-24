@@ -16,6 +16,7 @@ import type { HomeStage, Stirring } from "./economy/state";
 import type { BuildingId, Controls, Progress, WeaponKind } from "./types";
 
 import { YARD } from "./balance";
+import { whoPrays } from "./economy/adventurers";
 import { HOMES, REST_MINUTES } from "./economy/balance";
 import { buyHome } from "./economy/home";
 import { HOME_STAGES, keep, newEconomy } from "./economy/state";
@@ -110,6 +111,35 @@ describe.each(["bank", "workshop"] as const)("the %s", (building) => {
 		use(game);
 		expect(game.place).toBe("town");
 	});
+});
+
+test("whoever prays today is in the church instead of the streets, and back there once nobody does", () => {
+	let days = Array.from({ length: 60 }, (_, index) => index + 1);
+	let day = days.find((one) => whoPrays(3, one).length > 0)!;
+	let quiet = days.find((one) => whoPrays(3, one).length === 0)!;
+	let praying: string[] = [...whoPrays(3, day)];
+	let namesIn = (game: Game): string[] => game.people.map(({ id }) => id);
+	let game = new Game(3, progressWith({ day }));
+	Object.assign(game.hero, { x: 160, y: 152 });
+	use(game);
+	expect(game.place).toBe("town");
+	let streets = namesIn(game);
+	for (let id of praying) expect(streets).not.toContain(id);
+
+	game.people = [];
+	goIn(game, "church");
+	expect(namesIn(game)).toEqual(praying);
+	Object.assign(game.hero, { x: 160, y: 152 });
+	use(game);
+	expect(game.place).toBe("town");
+	expect(namesIn(game)).toEqual(streets);
+
+	game.progress.day = quiet;
+	goHome(game);
+	expect(game.people).toEqual([]);
+	Object.assign(game.hero, { x: 160, y: 152 });
+	use(game);
+	expect(namesIn(game)).toEqual(expect.arrayContaining([...streets, ...praying]));
 });
 
 describe("the home", () => {

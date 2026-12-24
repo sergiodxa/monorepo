@@ -8,8 +8,9 @@
 
 import type { I18n } from "@sdxc/i18n";
 
+import type { AdventurerId } from "~/app/services/game/economy/state";
 import type { GrowthNews } from "~/app/services/game/growth/types";
-import type { Progress } from "~/app/services/game/types";
+import type { Progress, Speech } from "~/app/services/game/types";
 
 import { missionStatus } from "~/app/services/game/growth/missions";
 
@@ -58,6 +59,11 @@ export const NEWS_SOUNDS: Readonly<Record<GrowthNews["kind"], readonly [SoundNam
 	"prey-moved": ["swing", 0.4],
 	stirred: ["prayer", 0.35],
 };
+
+/** What an adventurer says while they pray in the church, one line and then the other. */
+export function prayingText(t: I18n["t"], { line, person }: Speech): string {
+	return t(`growth.praying.${person as AdventurerId}.${line % 2 === 0 ? "first" : "second"}`);
+}
 
 /** One thing the mission needs, and whether it is done. */
 export interface Need {

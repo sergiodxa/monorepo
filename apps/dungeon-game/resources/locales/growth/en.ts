@@ -107,6 +107,23 @@ export default {
 		},
 	},
 	/** The new level, asked at the statue. */
+	praying: {
+		"adventurer-1": {
+			first:
+				"I promised Týr I wouldn't exaggerate today. I'm apologizing ahead of time, just in case.",
+			second: "Týr lost a hand keeping his word. I told people I lost two, and look.",
+		},
+		"adventurer-2": {
+			first: "Quieter. Neith doesn't answer right away. She says the wait is part of the answer.",
+			second:
+				"I bring her a thread for every floor I finish drawing. She almost has enough for a net.",
+		},
+		"adventurer-3": {
+			first:
+				"One candle before each trip. When I'm back, I put it out. Today I came to put it out.",
+			second: "Kagutsuchi talks enough for both of us. That's why we get along.",
+		},
+	},
 	rise: {
 		title: "A new level",
 		tyr: "You kept your word, and I keep mine. Shall I close this page and open another?",

@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import type { BuildingId, Controls, GameEvent, Person, Vector } from "./types";
 
 import { DAY, FIXED_STEP, PEOPLE, WOUNDS } from "./balance";
+import { whoPrays } from "./economy/adventurers";
 import { HOME_STAGES } from "./economy/state";
 import { Game, newProgress, NO_CONTROLS } from "./engine";
 import { isSolid, STEPS, TILE } from "./floor";
@@ -74,6 +75,13 @@ function goOut(progress = newProgress()): Game {
 	press(game);
 	expect(game.place).toBe("town");
 	return game;
+}
+
+/** A playthrough on a day when nobody prays in the church, so everyone is in the streets. */
+function quietDay(): ReturnType<typeof newProgress> {
+	let day = 1;
+	while (whoPrays(3, day).length > 0) day++;
+	return { ...newProgress(), day };
 }
 
 /** Leaves only one person in the streets, standing still at a point. */
@@ -739,7 +747,7 @@ describe("the streets", () => {
 
 describe("people", () => {
 	test("stroll near their post, on free ground, for minutes", () => {
-		let game = goOut();
+		let game = goOut(quietDay());
 		walkTo(game, standingOn(30, 30));
 		let starts = game.people.map(({ x, y }) => ({ x, y }));
 		let farthest = game.people.map(() => 0);
@@ -836,7 +844,7 @@ describe("people", () => {
 
 describe("a trip from the town", () => {
 	test("goes from the bed to floor 1 and back, and keeps the crystals on reaching the town", () => {
-		let game = goOut();
+		let game = goOut(quietDay());
 		walkTo(game, entrance(game));
 		expect(game.nearby()?.kind).toBe("dungeon");
 		expect(press(game)).toEqual(["travelled", "arrived"]);

@@ -99,6 +99,20 @@ export default {
 			},
 		},
 	},
+	praying: {
+		"adventurer-1": {
+			first: "Le prometí a Týr que hoy no exagero. Por las dudas, le pido perdón de antemano.",
+			second: "Týr perdió una mano por cumplir su palabra. Yo conté que perdí dos, y mirá.",
+		},
+		"adventurer-2": {
+			first: "Más bajo. Neith no contesta enseguida. Dice que esperar es parte de la respuesta.",
+			second: "Le traigo un hilo por cada piso que termino de dibujar. Ya casi tiene para una red.",
+		},
+		"adventurer-3": {
+			first: "Una vela antes de cada viaje. Cuando vuelvo, la apago. Hoy vine a apagarla.",
+			second: "Kagutsuchi habla por los dos. Por eso nos llevamos bien.",
+		},
+	},
 	rise: {
 		title: "Un nivel nuevo",
 		tyr: "Cumpliste tu palabra, y yo cumplo la mía. ¿Cierro esta página y abro otra?",
