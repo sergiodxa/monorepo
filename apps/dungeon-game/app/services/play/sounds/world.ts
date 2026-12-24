@@ -141,6 +141,41 @@ export const world = {
 		})),
 		loudness: -18,
 	}),
+	/** Clothes that catch fire: a breath of flame, and sparks. */
+	burn: (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.05, decay: 0.24, gain: 0.8, cutoff: 520 + v * 60, opens: 1500 }),
+			...crackle(0.12, 7, 0.6, 0.45, 2300, v),
+		],
+		loudness: -17,
+	}),
+	/** Legs that grow heavy, by ice or by a web: a tone that sinks under a thin shiver. */
+	slow: (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: {
+					oscillators: [{ waveform: "triangle" }, { waveform: "sine", gain: 0.5, octave: -1 }],
+					envelope: { attack: 0.02, decay: 0.32, sustain: 0, release: 0.03 },
+					sweep: { from: 10, time: 0.16 },
+					gain: 0.6,
+				},
+				pitch: 47 + v,
+			},
+			...chime([91 + v, 90 + v, 86 + v], 0.1, 0.16, 0.16),
+		],
+		loudness: -18,
+	}),
+	/** A weapon laid down by someone who has had enough: metal on stone, a knee, and two notes of peace. */
+	yield: (v: number): Recipe => ({
+		blips: [
+			{ instrument: clang(0.35, 0.4), pitch: 62 + v },
+			{ instrument: clang(0.2, 0.25), pitch: 64 + v, at: 0.22 },
+			{ instrument: thump(0.22, 0.7, 7), pitch: 36 + v, at: 0.6 },
+			...chime([69 + v, 62 + v], 0.5, 0.9, 0.35).map((blip) => ({ ...blip, at: blip.at! + 1 })),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -14,
+	}),
 	"step-water": (v: number): Recipe => ({
 		blips: [
 			rush(0, { attack: 0.008, decay: 0.09, gain: 0.7, cutoff: 700 + v * 110, opens: 900 }),

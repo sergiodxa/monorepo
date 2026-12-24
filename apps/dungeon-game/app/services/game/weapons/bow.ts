@@ -121,6 +121,7 @@ export function loose(game: Game, hand: Hand, draw: Draw, arrow: ReturnType<type
 				range: draw.range,
 				through: draw.through,
 				struck: new Set(),
+				held: hero.held,
 				effects: effectsOfHit(draw.effects, properties),
 			},
 		});
@@ -149,12 +150,13 @@ export function flyShot(game: Game, arrow: Arrow, seconds: number): boolean {
 		if (shot.struck.has(foe.id)) continue;
 		if (Math.hypot(foe.x - arrow.x, foe.y - SHOT.height - arrow.y) >= SHOT.touch) continue;
 		shot.struck.add(foe.id);
-		let { effects, hand } = shot;
+		let { effects, hand, held = 0 } = shot;
 		game.strikeFoe(foe, {
 			power: powerWith(game, hand, arrow.power),
 			direction,
 			hand,
 			effects,
+			held,
 		});
 		if (shot.struck.size <= shot.through) continue;
 		let bounces = shot.struck.size - shot.through;

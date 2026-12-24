@@ -27,6 +27,7 @@ import type {
 
 import { BELT, CRYSTAL_PRICE, ITEM_PRICES, PAINT_PRICE, USED } from "./balance";
 import { MATERIALS, plainArmor, plainShield, plainWeapon, SLOT_OF } from "./gear";
+import { effectsOf } from "./growth/effects";
 import { findItem } from "./inventory";
 import { isDurable, isTwoHanded, listPrice, mendPrice } from "./items";
 import { hasStanding, surchargeOf } from "./reputation";
@@ -233,10 +234,16 @@ export function itemPrice(item: BeltItem, progress: Progress): number {
 	return Math.round(ITEM_PRICES[item] * surchargeOf(progress));
 }
 
+/** How many of an item the belt holds, with what the character's skills add. */
+export function beltRoom({ attributes, growth }: Progress, item: BeltItem): number {
+	if (item === "stone") return BELT.stones;
+	return BELT.potions + effectsOf(growth, attributes).beltPotions;
+}
+
 /** Buys one item for the belt. Fails with `full` when no more fit, and `no-coins`. */
 export function buyItem(progress: Progress, item: BeltItem): Trade {
 	let slot = item === "potion" ? ("potions" as const) : ("stones" as const);
-	if (progress.belt[slot] >= BELT[slot]) return failure(new TradeError("full"));
+	if (progress.belt[slot] >= beltRoom(progress, item)) return failure(new TradeError("full"));
 	let trade = charge(progress, itemPrice(item, progress));
 	if (trade.status === "success") progress.belt[slot]++;
 	return trade;

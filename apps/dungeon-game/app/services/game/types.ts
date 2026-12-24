@@ -8,6 +8,7 @@
 
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
+import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { MagicProgress } from "./magic/progress";
 import type { Attributes } from "./progress";
 import type { HitEffects } from "./weapons/effects";
@@ -116,6 +117,10 @@ export interface Hero extends Vector {
 	walked: number;
 	/** Whether the character is moving in this step. */
 	moving: boolean;
+	/** Seconds a full charge has been held standing still; zero while there is none. */
+	held: number;
+	/** Seconds since the last roll something passed through, or null before the first. */
+	evaded: number | null;
 }
 
 /** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
@@ -207,6 +212,8 @@ export interface Foe extends Vector {
 	/** Whether a hit it never saw coming woke it, until it turns to the character and shows its sign. */
 	surprised: boolean;
 	walked: number;
+	/** Whether it belongs to the mission of the character's god. */
+	isMission?: boolean;
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
 	mind?: FoeMind;
 }
@@ -224,6 +231,8 @@ export interface Arrow extends Vector {
 	look?: ArrowLook;
 	/** Whether it left a slit in a wall, so it hits foes as well. */
 	trap?: boolean;
+	/** Whether a strong foe or a boss shot it. */
+	strong?: boolean;
 	/** What a foe's shot leaves on the character. */
 	effects?: HitEffects;
 	/** What the character's own arrows have besides; missing on a foe's. */
@@ -233,6 +242,8 @@ export interface Arrow extends Vector {
 		through: number;
 		struck: Set<number>;
 		effects: HitEffects;
+		/** Seconds the string was held standing still once fully drawn. */
+		held?: number;
 	};
 }
 
@@ -675,6 +686,8 @@ export interface Progress {
 	economy: EconomyProgress;
 	/** The spells known, by the button that casts each. */
 	magic: MagicProgress;
+	/** The levels already finished, their skills, and the god's mission; `attributes` is the layer in progress. */
+	growth: GrowthProgress;
 }
 
 /** Something that happened in a step, for the page to draw and sound. */
@@ -744,9 +757,16 @@ export interface GameEvent extends Vector {
 		| "blessed"
 		| "unblessed"
 		| "refused"
-		| "ended";
+		| "ended"
+		| "growth"
+		| "saved"
+		| "heard";
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
+	/** Whether a skill made a hit a critical one. */
+	isCritical?: boolean;
+	/** What the player should hear about their growth, for `growth`. */
+	news?: GrowthNews;
 	/** The species of a foe that falls, notices the character or yields. */
 	species?: FoeSpecies;
 	/** The item an event is about: one that breaks, is picked up, or finds no room in the bag. */

@@ -16,6 +16,7 @@ import { DAY, REPUTATION } from "./balance";
 import { BAGS } from "./balance";
 import { ECONOMY, newEconomy } from "./economy/state";
 import { plainArmor, plainShield, plainWeapon, startingBelt, startingGear } from "./gear";
+import { GROWTH } from "./growth/schema";
 import { newBag, newChest } from "./inventory";
 import { createPart, materialsOf } from "./items";
 import { noJobs } from "./jobs";
@@ -183,6 +184,7 @@ const SAVE = s.object({
 		world: worldSchema(EQUIPMENT),
 		economy: s.defaulted(ECONOMY, newEconomy),
 		magic: s.defaulted(MAGIC_SCHEMA, noMagic),
+		growth: GROWTH,
 	}),
 });
 

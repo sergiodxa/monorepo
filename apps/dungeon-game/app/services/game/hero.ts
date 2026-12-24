@@ -7,6 +7,7 @@
  */
 
 import type { Game } from "./engine";
+import type { GrowthEffects } from "./growth/effects";
 import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
 import type { Blow } from "./weapons/moves";
 
@@ -170,7 +171,8 @@ function cut(game: Game, action: HeroAction & { kind: "swing" | "spin" }, blow: 
 	for (let { foe } of touched.slice(0, left)) {
 		struck.add(foe.id);
 		let power = powerWith(game, hand, blow.power);
-		game.strikeFoe(foe, { power, direction: directionTo(hero, foe), hand, effects });
+		let held = action.kind === "spin" ? hero.held : 0;
+		game.strikeFoe(foe, { power, direction: directionTo(hero, foe), hand, effects, held });
 	}
 }
 
@@ -213,7 +215,8 @@ function walk(game: Game, controls: Controls, seconds: number): void {
 	else if (turns && hero.moving) hero.facing = facingOf(controls.move);
 	if (!hero.moving) return;
 	if (running) {
-		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * game.effects.cost * seconds);
+		let { cost, runCost } = game.effects;
+		hero.stamina = Math.max(0, hero.stamina - STAMINA_COST.run * cost * runCost * seconds);
 		hero.breath = STAMINA.delay;
 	}
 	let before = Math.floor(hero.walked / STRIDE);
@@ -265,6 +268,7 @@ function draw(
 	hero.breath = Math.max(hero.breath, STAMINA.delay);
 	aimBow(game, controls);
 	let { least, full } = shot.time;
+	steady(hero, action.time >= full, controls, seconds);
 	if (action.time >= full && action.time - seconds < full) game.emit("charged", hero);
 	if (isHeld(controls, action.hand) || action.time < least) return;
 	loose(game, action.hand, shot, drawn(shot, action.time));
@@ -279,6 +283,12 @@ function stepOfDraw(hero: Hero, hand: Hand): number {
 	return stepFor({ ...hero.chain, time: 1 }, hand, "bow");
 }
 
+/** Counts how long a full charge is held without moving; any step starts it over. */
+function steady(hero: Hero, isFull: boolean, { move: by }: Controls, seconds: number): void {
+	let isStill = by.x === 0 && by.y === 0;
+	hero.held = isFull && isStill ? hero.held + seconds : 0;
+}
+
 /** Waits for the button to be released, and lets the charged attack go if it was held long enough. */
 function hold(
 	game: Game,
@@ -291,6 +301,7 @@ function hold(
 	if (weapon === "bow") return draw(game, action, controls, seconds);
 	let { charged } = MOVES[weapon];
 	let ready = action.time >= charged.hold;
+	steady(hero, ready, controls, seconds);
 	if (ready && action.time - seconds < charged.hold) game.emit("charged", hero);
 	if (isHeld(controls, hand)) return;
 	hero.action = { kind: "free" };
@@ -342,11 +353,23 @@ export function dodgeTime({ progress }: Game): number {
 	return DODGE.time * (isBurdened(progress.gear) ? SHORT_STEP : 1);
 }
 
+/** How fast the character's skills play an action, against its usual time. */
+function paceWith(
+	{ draw: drawing, drink: drinking, swing: swinging }: GrowthEffects,
+	action: HeroAction,
+): number {
+	if (action.kind === "drink") return 1 / drinking;
+	if (action.kind !== "swing" && action.kind !== "spin" && action.kind !== "charge") return 1;
+	if (action.weapon === "bow") return drawing;
+	return action.kind === "charge" ? 1 : swinging;
+}
+
 /** Plays out whatever the character is in the middle of. */
-function continueAction(game: Game, controls: Controls, seconds: number): void {
+function continueAction(game: Game, controls: Controls, step: number): void {
 	let { hero } = game;
 	let { action } = hero;
 	if (action.kind === "free") return;
+	let seconds = step * paceWith(game.effects, action);
 	action.time += seconds;
 	switch (action.kind) {
 		case "swing":
@@ -405,6 +428,7 @@ function recover(game: Game, seconds: number): void {
 	hero.safe = Math.max(0, hero.safe - seconds);
 	hero.breath = Math.max(0, hero.breath - seconds);
 	hero.chain.time = Math.max(0, hero.chain.time - seconds);
+	if (hero.evaded !== null) hero.evaded += seconds;
 	if (hero.combo.hits > 0) {
 		hero.combo.time -= seconds;
 		if (hero.combo.time <= 0) hero.combo = { hits: 0, time: 0 };

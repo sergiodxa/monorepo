@@ -165,6 +165,16 @@ describe("minions", () => {
 	});
 });
 
+test("a boss that ends on top of the character moves aside, so both can be seen", () => {
+	let { boss, game } = inPhase("minotaur", 0);
+	Object.assign(boss, { x: 160, y: 100 });
+	Object.assign(game.hero, { x: 162, y: 104, wounds: 0 });
+	boss.action = { kind: "rest", time: 0, length: 9 };
+	run(game, 1);
+
+	expect(Math.hypot(boss.x - game.hero.x, boss.y - game.hero.y)).toBeGreaterThan(18);
+});
+
 describe("the one who went before", () => {
 	test("yields instead of falling, and nothing hurts them after it", () => {
 		let { boss, game } = inPhase("forerunner", 2);
@@ -186,6 +196,20 @@ describe("the one who went before", () => {
 		run(game, 2);
 		expect(boss.action.kind).toBe("yield");
 		expect(game.room.crystals).toEqual([]);
+	});
+
+	test.each([
+		["tyr", true],
+		["neith", false],
+		["thor", false],
+	])("with %s as the god, carries a shield: %s", (god, carries) => {
+		let game = createFight(["forerunner"], { awake: true, floor: 75, god });
+		let boss = firstFoe(game);
+		let { protection } = mindOf(boss);
+		run(game, 0.1);
+
+		expect(boss.shield !== null).toBe(carries);
+		expect(mindOf(boss).protection < protection).toBe(!carries);
 	});
 
 	test("fights in the style of the god the character chose", () => {

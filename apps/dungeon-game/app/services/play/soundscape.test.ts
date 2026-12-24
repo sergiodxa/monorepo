@@ -111,14 +111,21 @@ test("a boss is heard out of breath once", () => {
 	expect(heard).toEqual(["minotaur-tired"]);
 });
 
-test("poison is heard as it takes hold", () => {
+test.each([
+	["poisoned", "poison"],
+	["burning", "burn"],
+	["slowed", "slow"],
+] as const)("being %s is heard as it takes hold, and again once it was over", (ailment, name) => {
 	let [game, scape] = [gameBelow(), ears()];
+	for (let left of [0, 3, 2, 3, 0]) {
+		game.hero[ailment] = left;
+		scape.react(game, []);
+	}
+	expect(heard).toEqual([name]);
+
+	game.hero[ailment] = 1;
 	scape.react(game, []);
-	game.hero.poisoned = 3;
-	scape.react(game, []);
-	game.hero.poisoned = 2;
-	scape.react(game, []);
-	expect(heard).toEqual(["poison"]);
+	expect(heard).toEqual([name, name]);
 });
 
 test("spikes are heard each time they rise, softer from afar", () => {

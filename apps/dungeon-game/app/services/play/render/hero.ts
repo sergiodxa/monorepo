@@ -26,6 +26,7 @@ import type { Brush, Scene } from "./scene";
 
 import { drawFlash, drawGlint, drawRing, drawTrail } from "./blows";
 import { castShadow, hold } from "./brush";
+import { settle } from "./settle";
 import { shieldPlace, stanceFor } from "./stance";
 
 /** What a hand holds, as it is drawn: the weapon of that hand in its material. */
@@ -107,7 +108,7 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.globalAlpha = blinks ? 0.35 : 1;
 	context.save();
 	context.translate(0, -snap(hopOf(game)));
-	let stance = stanceFor(game, time);
+	let stance = settle(game, stanceFor(game, time), time);
 	if (hero.facing === "up") drawTrail(brush, scene, stance);
 	drawArms(brush, scene, stance, false);
 	drawFigure(brush, scene, stance);

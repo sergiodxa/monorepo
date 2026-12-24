@@ -28,7 +28,7 @@ import type {
 import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
-import { BAGS, BELT } from "~/app/services/game/balance";
+import { BAGS } from "~/app/services/game/balance";
 import { favorToday } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
@@ -61,6 +61,7 @@ import {
 	repair,
 	repairItem,
 	repairPrice,
+	beltRoom,
 	sellCrystals,
 	takeUsed,
 	TradeError,
@@ -375,8 +376,8 @@ function jobOffers(customer: Customer): Deal[] {
 function shopOffers(customer: Customer): Deal[] {
 	let { progress, t } = customer;
 	let counts = {
-		potion: { count: progress.belt.potions, most: BELT.potions },
-		stone: { count: progress.belt.stones, most: BELT.stones },
+		potion: { count: progress.belt.potions, most: beltRoom(progress, "potion") },
+		stone: { count: progress.belt.stones, most: beltRoom(progress, "stone") },
 	};
 	return (["potion", "stone"] satisfies BeltItem[]).map((item) =>
 		deal(

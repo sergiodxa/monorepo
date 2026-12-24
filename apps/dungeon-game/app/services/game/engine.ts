@@ -13,12 +13,16 @@ import type { Result } from "@sdxc/result";
 import { createRandom } from "@sdxc/random";
 
 import type { Hit } from "./combat";
+import type { GrowthEffects, Moment } from "./growth/effects";
+import type { Track } from "./growth/missions";
+import type { Gate, Prayer } from "./growth/prayer";
+import type { Trip } from "./growth/types";
 import type { ItemError } from "./inventory";
 import type { Deed } from "./jobs";
 import type { SpellEvent } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
-import type { Attribute, Effects } from "./progress";
+import type { Attribute } from "./progress";
 import type { Usable } from "./reach";
 import type { Landed } from "./strikes";
 import type { Spoken } from "./talk";
@@ -47,7 +51,7 @@ import type { Encounter, EncounterAnswer } from "./world/encounter";
 import type { WorldFixture } from "./world/types";
 
 import { robBags } from "./bags";
-import { CAMP, DAY, FIXED_STEP } from "./balance";
+import { CAMP, DAY, EXPERIENCE, FIXED_STEP } from "./balance";
 import {
 	answer,
 	clockOf,
@@ -75,8 +79,22 @@ import {
 } from "./floor";
 import { furnishFloor, openPassage } from "./floors";
 import { isAwake, stepArrows, stepFoe } from "./foes";
+import { isBoss } from "./foes/bosses";
 import { weigh } from "./gear";
 import { favored } from "./gods";
+import {
+	nearHero,
+	placeMission,
+	rollThrough,
+	stepMission,
+	tell,
+	tellFlight,
+	tracksOn,
+} from "./growing";
+import { CALM, effectsOf } from "./growth/effects";
+import { learned, worthOf } from "./growth/layers";
+import { answerPrayer, beginPrayer, gateAt } from "./growth/prayer";
+import { newTrip } from "./growth/witness";
 import { stepHero } from "./hero";
 import { discardItem } from "./inventory";
 import { skillWith } from "./items";
@@ -86,8 +104,9 @@ import { Magic } from "./magic/magic";
 import { forgetSpell, knownSpell, learnSpell, magicStatsOf } from "./magic/progress";
 import { collect, leaveItem, recoverBag, unlock } from "./pack";
 import { createPeople, stepPeople } from "./people";
-import { applyExperience, effectsOf, hasExperience, noAttributes } from "./progress";
+import { applyExperience, hasExperience, noAttributes, powerFrom } from "./progress";
 import { fixtureNear, hasGuard, isOnWay, isService, listenerNear, REACH } from "./reach";
+import { moveReputation } from "./reputation";
 import { createHero, HOME_SPOT, newProgress, NO_CONTROLS } from "./start";
 import { ailHero, alert, returnHit, stepSign, strikeFoe, strikeHero, suffer } from "./strikes";
 import { endFarTalk, hush, speakTo } from "./talk";
@@ -162,6 +181,12 @@ export class Game {
 	storing = false;
 	/** The grimoire being read; the game waits until its spell is learned or it is closed. */
 	reading: { id: string; spell: SpellId } | null = null;
+	/** The step of a prayer the player is reading; the game waits until {@link answerPrayer}. */
+	prayer: Prayer | null = null;
+	/** Where the Guild has just stopped the character; the game waits until {@link closeGate}. */
+	gate: Gate | null = null;
+	/** What the growth remembers of this trip. */
+	trip: Trip = newTrip();
 	/** What the character stopped for in the world below; the game waits for {@link answerEncounter}. */
 	encounter: Encounter | null = null;
 	/** The floors walked on this trip, as they were left. */
@@ -196,14 +221,14 @@ export class Game {
 		this.rooms = [createHome()];
 		this.progress = progress;
 		this.magic = new Magic(progress.magic, this.magicStats);
-		this.hero = createHero(HOME_SPOT.bed, progress, this.#fitness);
+		this.hero = createHero(HOME_SPOT.bed, progress, this.#fitnessIn(CALM));
 		if (from === "church") this.#goInside("church");
 	}
 
 	/** What the attributes, the weight of the armor, a foe's slowness and the place change right now. */
-	get effects(): Effects {
+	get effects(): GrowthEffects {
 		let fitness = this.#fitness;
-		let { cost, recovery, speed } = this.conditions;
+		let { cost, recovery, speed } = conditionsOf(this);
 		let slowed = this.hero.slowed > 0 ? AILMENTS.slow : 1;
 		return {
 			...fitness,
@@ -213,14 +238,16 @@ export class Game {
 		};
 	}
 
-	/** What the place where the character stands does to them; the page uses its `sight`. */
+	/** What the place where the character stands does to them; its `sight` counts their skills too. */
 	get conditions(): Conditions {
-		return conditionsOf(this);
+		let conditions = conditionsOf(this);
+		return { ...conditions, sight: conditions.sight * this.#fitness.light };
 	}
 
 	/** Whether a menu the character opened holds the game still. */
 	get isPaused(): boolean {
-		return this.trading !== null || this.choosing !== null || this.reading !== null || this.storing;
+		let { choosing, gate, prayer, reading, storing, trading } = this;
+		return storing || [choosing, gate, prayer, reading, trading].some((open) => open !== null);
 	}
 
 	/** Seconds spent in this room on this trip, which the traps keep their time by. */
@@ -238,11 +265,27 @@ export class Game {
 		return servicesOf(this);
 	}
 
-	/** What the attributes the statue applied and the weight of the armor change. */
-	get #fitness(): Effects {
-		let { attributes, gear } = this.progress;
-		let power = skillWith(gear.main?.weapon ?? "long-sword", attributes);
-		return weigh({ ...effectsOf(attributes), power }, gear);
+	/** What the character can do with their wounds and the foes around them. */
+	get #fitness(): GrowthEffects {
+		return this.#fitnessIn({ near: nearHero(this), wounds: this.hero.wounds });
+	}
+
+	/** The tracks of the prey on this floor, which each lead to a door; empty without a hunt. */
+	get tracks(): ReadonlyArray<Track> {
+		return tracksOn(this.rooms);
+	}
+
+	/**
+	 * What every layer, the skills and the weight of the armor change. The weapon held decides which
+	 * attributes its power comes from, and the skills multiply that.
+	 */
+	#fitnessIn(moment: Moment): GrowthEffects {
+		let { attributes, gear, growth } = this.progress;
+		let effects = effectsOf(growth, attributes, moment);
+		let worth = worthOf(growth, attributes);
+		let skilled = effects.power / powerFrom(worth.strength);
+		let power = skillWith(gear.main?.weapon ?? "long-sword", worth) * skilled;
+		return weigh({ ...effects, power }, gear);
 	}
 
 	/**
@@ -346,12 +389,14 @@ export class Game {
 		ailHero(this);
 		this.aim.step(controls.aim, FIXED_STEP);
 		stepHero(this, controls, presses, FIXED_STEP);
+		rollThrough(this);
 		if (this.hero.action.kind !== "fallen") {
 			for (let foe of this.room.foes) stepSign(this, foe);
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
 			for (let foe of this.room.foes) suffer(this, foe);
 			stepArrows(this, FIXED_STEP);
 			stepPlace(this);
+			stepMission(this);
 		}
 		if (this.hero.action.kind === "fallen") return;
 		collect(this);
@@ -401,7 +446,7 @@ export class Game {
 	/** Takes the character to a city below, or out to the dungeon's entrance with 0, with their bag. */
 	travelTo(floor: number): void {
 		if (floor > 0) {
-			this.#enter(floor, "entrance");
+			this.#descend(floor);
 			return;
 		}
 		this.#goToTown("dungeon");
@@ -421,6 +466,26 @@ export class Game {
 	/** Whether the character can go in through a building's door. */
 	opens(building: BuildingId): boolean {
 		return building === "home" || isInterior(building);
+	}
+
+	/**
+	 * Answers the step of the prayer: a yes accepts what it asks, and any answer moves on from what it only
+	 * tells. A new level rests the character.
+	 */
+	answerPrayer(isYes: boolean): void {
+		if (this.prayer === null) return;
+		let { progress, seed } = this;
+		let after = answerPrayer(this.prayer, isYes, { believer: progress, seed });
+		let { attributes, growth, prayer, reputation } = after;
+		this.prayer = prayer;
+		Object.assign(progress, { attributes, growth });
+		moveReputation(progress, reputation);
+		if (prayer?.step === "risen") this.hero.stamina = this.effects.stamina;
+	}
+
+	/** Leaves the closed way down, and lets the game go on. */
+	closeGate(): void {
+		this.gate = null;
 	}
 
 	/** Closes the chest at home, and lets the game go on. */
@@ -469,9 +534,16 @@ export class Game {
 		if (noteDeed(this.progress, deed)) this.emit("job-ready", this.hero);
 	}
 
-	/** Earns experience, which stays pending until the statue applies it. */
-	train(attribute: Attribute, amount: number): void {
-		this.progress.pending[attribute] += amount;
+	/** Earns experience, less from a foe far above the character's level. It stays pending until the statue. */
+	train(attribute: Attribute, amount: number, foe: Foe | null = null): void {
+		let { growth, pending } = this.progress;
+		let teacher = {
+			floor: Math.max(1, this.floor),
+			isStrong: foe?.strong === true,
+			isBoss: foe !== null && isBoss(foe.species),
+		};
+		let share = EXPERIENCE.share * this.#fitness.learning;
+		pending[attribute] += learned(growth, amount * share, teacher);
 	}
 
 	/**
@@ -500,6 +572,7 @@ export class Game {
 		let next = room.doors[side];
 		if (next === undefined || isShut(room)) return;
 
+		tellFlight(this);
 		this.travel = { from: this.current, side, time: 0 };
 		this.current = next;
 		this.arrows = [];
@@ -564,7 +637,7 @@ export class Game {
 				this.#pray(fixture);
 				break;
 			case "stairs-down":
-				this.#enter(this.floor + 1, "entrance");
+				this.#descend(this.floor + 1);
 				break;
 			case "stairs-up":
 				if (this.floor > 1) {
@@ -575,7 +648,7 @@ export class Game {
 				this.emit("travelled", this.hero);
 				break;
 			case "dungeon":
-				this.#enter(1, "entrance");
+				this.#descend(1);
 				break;
 			case "door":
 				this.#open(fixture);
@@ -638,19 +711,21 @@ export class Game {
 		endFarTalk(this);
 	}
 
-	/** Applies the pending experience, the only place where it counts. */
+	/**
+	 * Applies the pending experience, the only place where it counts, and hears what the god has to say.
+	 * Every prayer tells one of `prayed`, `unmoved` and `heard`.
+	 */
 	#pray(statue: Fixture): void {
-		let { progress } = this;
-		if (!hasExperience(progress.pending)) {
-			this.emit("unmoved", statue);
-			return;
+		let { progress, seed } = this;
+		let before = progress.attributes;
+		let isMoved = hasExperience(progress.pending);
+		if (isMoved) {
+			progress.attributes = applyExperience(before, favored(progress.pending, progress.god));
+			progress.pending = noAttributes();
 		}
-		progress.attributes = applyExperience(
-			progress.attributes,
-			favored(progress.pending, progress.god),
-		);
-		progress.pending = noAttributes();
-		this.emit("prayed", statue);
+		this.prayer = beginPrayer(progress, before, seed);
+		if (isMoved) this.emit("prayed", statue);
+		else this.emit(this.prayer === null ? "unmoved" : "heard", statue);
 	}
 
 	/** A floor as this trip left it, or with its foes back and any dropped bag where it fell. */
@@ -658,13 +733,24 @@ export class Game {
 		let known = this.#floors.get(floor);
 		if (known !== undefined) return known;
 		let rooms = furnishFloor(this.seed, this.progress, floor);
+		placeMission(this.seed, this.progress, { floor, rooms });
 		this.#floors.set(floor, rooms);
 		return rooms;
+	}
+
+	/** Goes down to the entrance of a floor, unless the Guild keeps it closed to the character's level. */
+	#descend(floor: number): void {
+		let { deepest, growth } = this.progress;
+		this.gate = gateAt(floor, growth, deepest);
+		if (this.gate === null) this.#enter(floor, "entrance");
 	}
 
 	/** Comes out of the stairs of a floor: at its entrance, or beside its way down from below. */
 	#enter(floor: number, at: "entrance" | "end"): void {
 		let { progress } = this;
+		if (this.floor === 0) this.trip = newTrip();
+		else tellFlight(this);
+		tell(this, { kind: "arrived", floor });
 		this.place = "floor";
 		this.#leaveTown();
 		this.floor = floor;
@@ -707,7 +793,7 @@ export class Game {
 	#rest(fire: Fixture): void {
 		let { hero } = this;
 		let { body, feet, head, off } = this.progress.gear;
-		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds);
+		hero.wounds = Math.max(0, hero.wounds - CAMP.wounds - this.effects.camp);
 		for (let piece of [head, body, feet, off?.type === "shield" ? off : null]) {
 			if (piece !== null) piece.condition = Math.min(1, piece.condition + CAMP.mended);
 		}
@@ -718,6 +804,10 @@ export class Game {
 
 	/** Ends a trip: the crystals in the bag are safe, and the dungeon fills with foes again. */
 	#leaveDungeon(room: Room): void {
+		if (this.floor > 0 && this.hero.action.kind !== "fallen") {
+			tellFlight(this);
+			tell(this, { kind: "left" });
+		}
 		this.floor = 0;
 		this.#floors.clear();
 		this.rooms = [room];

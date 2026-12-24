@@ -16,11 +16,12 @@ import { wade } from "../world/conditions";
 
 import type { CallMove, DiveMove, Move, RunMove, ShotMove, SweepMove } from "./moves";
 
+import { isBoss } from "./bosses";
 import { createFoe } from "./create";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
-import { companyOf, hasShield, moveOf, powerOf } from "./state";
+import { companyOf, hasShield, isStronger, isSurrounding, moveOf, powerOf } from "./state";
 
 /** The share of the signal a foe goes on aiming for; after it, the attack goes where it looks. */
 const AIMS = 0.6;
@@ -83,13 +84,14 @@ export function begin(game: Game, foe: Foe, move: Move): void {
 	if (move.kind === "slam") markSlam(game, foe, move, aim);
 }
 
-/** Rests after an attack, or goes on with the one that follows it while there is stamina. */
+/** Rests after an attack, or goes on with the one that follows it while there is stamina and room for it. */
 function finish(game: Game, foe: Foe, move: Move, length = move.rest): void {
 	if (move.next !== undefined) {
 		let next = moveOf(game, foe, move.next);
 		let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
 		let isFrenzy = next.id === move.id;
-		if (foe.stamina >= next.cost && (isFrenzy || distance <= next.range.to)) {
+		let isFree = isBoss(foe.species) || !isSurrounding(game, foe);
+		if (isFree && foe.stamina >= next.cost && (isFrenzy || distance <= next.range.to)) {
 			foe.facing = facingOf(directionTo(foe, game.hero));
 			begin(game, foe, next);
 			return;
@@ -111,6 +113,7 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 			velocity: { x: way.x * move.speed, y: way.y * move.speed },
 			power: powerOf(foe, move),
 			returned: false,
+			strong: isStronger(foe),
 			...(move.shot === "arrow" ? {} : { look: move.shot }),
 			...(move.effects === undefined ? {} : { effects: move.effects }),
 		});
@@ -287,7 +290,8 @@ function call(game: Game, foe: Foe, move: CallMove): void {
 	let { room } = game;
 	let places = placesAround(game, foe);
 	let id = Math.max(0, ...room.foes.map((other) => other.id));
-	for (let [index, species] of move.brings.entries()) {
+	let vacancies = Math.max(0, (move.crowd ?? Infinity) - room.foes.length);
+	for (let [index, species] of move.brings.slice(0, vacancies).entries()) {
 		let place = places[index] ?? foe;
 		let called = createFoe(id + index + 1, species, place, { floor: Math.max(1, game.floor) });
 		let calledMind = mindOf(called);

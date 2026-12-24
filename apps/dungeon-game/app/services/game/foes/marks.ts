@@ -15,7 +15,7 @@ import type { Mark } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
 
 import { mindOf } from "./mind";
-import { powerOf } from "./state";
+import { isStronger, powerOf } from "./state";
 
 /** The share of its warning a mark follows the character for; the rest is the time to step out. */
 const FOLLOWS = 0.55;
@@ -125,7 +125,12 @@ export function strike(
 	foe: Foe,
 	{ direction, effects, power }: { direction: Vector; power: number; effects: Mark["effects"] },
 ): boolean {
-	let result = game.strikeHero({ power, direction, ...(effects === null ? {} : { effects }) });
+	let result = game.strikeHero({
+		power,
+		direction,
+		strong: isStronger(foe),
+		...(effects === null ? {} : { effects }),
+	});
 	if (result === "missed") return false;
 	let near = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) < WITHIN_REACH;
 	if (result !== "parried" || !near) return true;

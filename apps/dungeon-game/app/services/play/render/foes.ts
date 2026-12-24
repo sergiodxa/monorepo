@@ -91,6 +91,9 @@ const SIGNS = { bat: 30, others: 32, over: 7 } as const;
 /** How wide a boss is against the marks of one: they are drawn for forty units. */
 const BOSS_WIDE = 1.2;
 
+/** How far from the feet of the character its marks are sorted, so nothing gets between them and its body. */
+const NEAR = 0.01;
+
 /** How high the bubble of a foe jumps as it comes up, in units, and for how many seconds. */
 const POP = { height: 5, time: 0.18 } as const;
 
@@ -258,8 +261,8 @@ export function drawNotices(
 	}
 }
 
-/** The line an arrow is about to follow. */
-function drawAim(brush: Brush, foe: Foe, aim: { x: number; y: number }, late: boolean): void {
+/** The line a shot is about to follow. */
+function drawAim(brush: Brush, foe: Foe, aim: Vector, late: boolean): void {
 	brush.context.fillStyle = late ? "#ff5040a0" : "#ffd35a50";
 	for (let distance = 16; distance < 130; distance += 6) {
 		let x = snap(foe.x + aim.x * distance);
@@ -268,8 +271,37 @@ function drawAim(brush: Brush, foe: Foe, aim: { x: number; y: number }, late: bo
 }
 
 /**
+ * What the character suffers, around its body: flames behind and before it, ice at its feet and bubbles of
+ * poison. The marks are those of the foes, so each one is learned once.
+ */
+export function ailmentsOf(brush: Brush, { artwork, game, time }: Scene): Standing[] {
+	let { hero } = game;
+	let heat = Math.min(1, hero.burning / BURN.fades);
+	let flames = (moments: Picture[]) => {
+		if (heat <= 0) return;
+		let picture = moments[Math.floor(time * 9) % moments.length]!;
+		drawBody(brush, picture, snap(hero.x), snap(hero.y) + 2, 0.4 + 0.6 * heat);
+	};
+	let mark = (state: string, left: number) => {
+		if (left <= 0) return;
+		drawEffectAt(brush, `state/${state}`, hero, { time, opacity: Math.min(1, left / 0.4) });
+	};
+	return [
+		{ y: hero.y - NEAR, draw: () => flames(artwork.flames.behind) },
+		{
+			y: hero.y + NEAR,
+			draw: () => {
+				flames(artwork.flames.before);
+				mark("slowed", hero.slowed);
+				mark("poisoned", hero.poisoned);
+			},
+		},
+	];
+}
+
+/**
  * The foes of the room, each drawn at its turn, with those who have just fallen, the blows that have just
- * landed and what they left on the floor.
+ * landed, what they left on the floor and what the character suffers from them.
  */
 export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	let { game, time } = scene;
@@ -277,6 +309,7 @@ export function foesOf(brush: Brush, scene: Scene): Standing[] {
 	let { bodies, bursts } = aftermathOf(scene);
 	return [
 		...foesInSight(game).map((foe) => ({ y: foe.y, draw: () => drawSuffering(brush, scene, foe) })),
+		...ailmentsOf(brush, scene),
 		...patchesOf(brush, scene),
 		...bodies.map(({ foe, since }) => ({
 			y: FLOOR + 1,
@@ -300,11 +333,19 @@ function signHeight({ species, strong }: Foe): number {
 	return (species === "bat" ? SIGNS.bat : SIGNS.others) + (strong ? 6 : 0);
 }
 
-/** Whether what a foe prepares is a shot, whose line is worth seeing. */
-function isAiming(foe: Foe, { game }: Scene): boolean {
-	if (foe.species === "archer") return true;
+/** The way each shot a foe prepares will go, spread around its aim; empty for any other attack. */
+export function shotsOf(game: Scene["game"], foe: Foe): Vector[] {
 	let { action } = foe;
-	return action.kind === "windup" && moveOf(game, foe, action.move).kind === "shoot";
+	if (action.kind !== "windup") return [];
+	let { aim } = action;
+	let move = moveOf(game, foe, action.move);
+	if (move.kind !== "shoot") return foe.species === "archer" ? [aim] : [];
+	let { count = 1, spread = 0 } = move;
+	return Array.from({ length: count }, (_, index) => {
+		let turn = (index - (count - 1) / 2) * spread;
+		let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+		return { x: aim.x * cos - aim.y * sin, y: aim.x * sin + aim.y * cos };
+	});
 }
 
 /** Draws over each foe the warning of its attack or the drops of its tiredness, above the dark. */
@@ -324,7 +365,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 			context.fillStyle = late ? "#ff5040" : "#ffd35a";
 			context.fillRect(x - 1, top, 2, 4);
 			context.fillRect(x - 1, top + 5, 2, 2);
-			if (isAiming(foe, scene)) drawAim(brush, foe, foe.action.aim, late);
+			for (let way of shotsOf(game, foe)) drawAim(brush, foe, way, late);
 		} else if (isStunned(foe)) {
 			let head = { x: foe.x, y: foe.y - tall + SIGNS.over };
 			if (isBoss(foe.species)) drawEffectAt(brush, "boss-state/stunned", head, { time });

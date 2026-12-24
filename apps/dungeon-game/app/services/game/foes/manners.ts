@@ -24,16 +24,13 @@ import {
 	companyOf,
 	fullLifeOf,
 	hasShield,
+	isCrowded,
 	isThreatened,
 	mannerOf,
-	moveOf,
 	movesOf,
 	speedOf,
 	statsOf,
 } from "./state";
-
-/** How many foes may prepare an attack from close by at once, so a group stays readable. */
-const CHARGERS = 2;
 
 /** How close a foe walks up to the character. */
 const NEAR = 26;
@@ -50,8 +47,11 @@ const FLIGHT = 1.4;
 /** How far off its row or column a foe that only runs along them can be. */
 const ALIGNED = 9;
 
-/** What an adventurer decides by: when to roll, how long a shield stays up, and when to drink. */
-const DUEL = { near: 32, roll: 2.2, shield: 0.45, drink: 74, sips: 5 } as const;
+/**
+ * What an adventurer decides by: the seconds between two rolls, more for the one who went before since the
+ * fight is long, how long a shield stays up, and when to drink.
+ */
+const DUEL = { near: 32, roll: 2.2, master: 4, shield: 0.45, drink: 74, sips: 5 } as const;
 
 /** What a foe sees of the character in a step. */
 interface Look {
@@ -60,13 +60,6 @@ interface Look {
 	/** Seconds since it last attacked. */
 	time: number;
 	seconds: number;
-}
-
-/** Whether an attack is waiting for a signal and lands from close by. */
-function isPreparing(game: Game, other: Foe): boolean {
-	if (other.action.kind !== "windup") return false;
-	let { kind } = moveOf(game, other, other.action.move);
-	return kind !== "shoot" && kind !== "call";
 }
 
 /** Whether a call makes sense now: to somebody, by one that is alone, or with room for more. */
@@ -95,12 +88,12 @@ function canUse(game: Game, foe: Foe, move: Move, { distance }: Look): boolean {
 	if ((mind.cooldowns.get(move.id) ?? 0) > 0) return false;
 	if (!canReach(game, foe, move)) return false;
 	if (move.kind === "call") return canCall(game, foe, move);
-	if (move.kind === "shoot" || isBoss(foe.species)) return true;
+	if (isBoss(foe.species)) return true;
 	if (move.kind === "run" && move.straight === true) {
 		let { hero } = game;
 		if (Math.min(Math.abs(hero.x - foe.x), Math.abs(hero.y - foe.y)) > ALIGNED) return false;
 	}
-	return game.room.foes.filter((other) => isPreparing(game, other)).length < CHARGERS;
+	return !isCrowded(game, foe);
 }
 
 /** The next attack of a foe: a call when there is one to make, and otherwise each in its turn. */
@@ -224,7 +217,7 @@ function duel(game: Game, foe: Foe, look: Look): void {
 	if (isThreatened(game, foe)) {
 		if (hasShield(foe) && foe.stamina > 30) mind.held = DUEL.shield;
 		else if (foe.stamina > ADVENTURER.roll.cost && (mind.cooldowns.get("roll") ?? 0) <= 0) {
-			mind.cooldowns.set("roll", DUEL.roll);
+			mind.cooldowns.set("roll", isBoss(foe.species) ? DUEL.master : DUEL.roll);
 			foe.stamina -= ADVENTURER.roll.cost;
 			let side = foe.id % 2 === mind.attacks % 2 ? 1 : -1;
 			let aim = isShooter

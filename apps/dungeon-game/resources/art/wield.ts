@@ -85,8 +85,12 @@ type Place = Pick<Held, "x" | "y" | "turn" | "isFront">;
 /** The angle that points the way each view faces. */
 const AIMS: Readonly<Record<View, number>> = { up: 0, side: Math.PI / 2, down: Math.PI };
 
-/** The blades too short to be seen past the head. */
-const SHORT: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["dagger", "short-sword"]);
+/** The blades the head would hide in an attack upwards. */
+const BLADES: ReadonlySet<WeaponKind> = new Set<WeaponKind>([
+	"dagger",
+	"short-sword",
+	"long-sword",
+]);
 
 /** The weapons carried over the shoulder. */
 const SHOULDERED: ReadonlySet<WeaponKind> = new Set<WeaponKind>(["heavy-sword", "hammer"]);
@@ -134,8 +138,8 @@ const SWING: Readonly<Record<View, Place>> = {
 };
 
 /**
- * A short blade in an attack upwards. It opens to the side of its hand, from beside the head outwards,
- * since the head would hide a blade this short in front of it.
+ * A blade in an attack upwards, seen whole beside the head: it opens to the side of its hand, and the
+ * next hit brings it back the same way.
  */
 const BESIDE = {
 	swing: { x: 7.5, y: -9.5, isFront: false },
@@ -233,7 +237,7 @@ function offHand({ off }: Moment, view: View): Held[] {
 }
 
 /** The hands to draw over what they hold: one on each handle, and a second one on a heavy weapon. */
-function fistsOf(held: Held[], weapon: WeaponKind): Stance["fists"] {
+export function fistsOf(held: Held[], weapon: WeaponKind): Stance["fists"] {
 	return held
 		.filter(({ isFront }) => isFront)
 		.flatMap(({ turn, x, y }) => {
@@ -273,10 +277,11 @@ function move(moment: Moment, view: View): Body {
 		case "swing": {
 			let place = side === -1 && view !== "side" ? across(SWING[view]) : SWING[view];
 			let turn = aim + (share - 0.5) * ARCS.swing * side;
-			let beside = { ...BESIDE.swing, turn: BESIDE.from + share * BESIDE.arc };
 			let held = hold("main", weapon, { ...place, turn });
-			if (view === "up" && SHORT.has(weapon)) {
-				held = hold("main", weapon, side === 1 ? beside : across(beside));
+			if (view === "up" && BLADES.has(weapon)) {
+				let opened = BESIDE.from + (side === 1 ? share : 1 - share) * BESIDE.arc;
+				held = hold("main", weapon, { ...BESIDE.swing, turn: opened });
+				return { pose: "strike", frame: 0, held: [held, ...offHand(moment, view)] };
 			}
 			return { pose: "strike", frame: side === 1 ? 0 : 1, held: [held, ...offHand(moment, view)] };
 		}
@@ -296,7 +301,7 @@ function move(moment: Moment, view: View): Body {
 		}
 		case "thrust": {
 			let frame = share < THRUST_FROM ? 0 : 1;
-			let places = view === "up" && SHORT.has(weapon) ? BESIDE.thrust : THRUST[view];
+			let places = view === "up" && BLADES.has(weapon) ? BESIDE.thrust : THRUST[view];
 			let place = places[frame]!;
 			let held = hold("main", weapon, { ...place, turn: aim + place.turn });
 			if (weapon === "spear") held.from = SPEAR_THRUST;

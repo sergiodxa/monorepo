@@ -44,6 +44,10 @@ export interface Hit {
 	hand?: Hand;
 	/** What goes with it besides its power. */
 	effects?: HitEffects;
+	/** Whether a strong foe or a boss landed it, which costs more to block. */
+	strong?: boolean;
+	/** Seconds its full charge was held standing still. */
+	held?: number;
 }
 
 /** Something raised against a hit: a shield, a short weapon meeting it, or a pair of cestus. */

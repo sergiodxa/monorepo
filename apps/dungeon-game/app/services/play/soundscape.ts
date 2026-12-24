@@ -55,6 +55,8 @@ const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 	"loot-mythic",
 	"equip",
 	"poison",
+	"burn",
+	"slow",
 	"step-water",
 	"spikes",
 	"letter",
@@ -134,7 +136,8 @@ export class Soundscape {
 	#actions = new WeakMap<Foe, Foe["action"]>();
 	#spikes: SpikeState = "down";
 	#encounter: Game["encounter"] = null;
-	#wasPoisoned = false;
+	/** What ailed the character in the last frame. */
+	#ailing: ReadonlySet<SoundName> = new Set<SoundName>();
 	#wasOpen = false;
 	/** Silences the chant that sounds now. */
 	#hush: (() => void) | null = null;
@@ -165,7 +168,7 @@ export class Soundscape {
 		this.#frame = 0;
 		this.#spikes = spikesAt(game.room, game.clock);
 		this.#encounter = game.encounter;
-		this.#wasPoisoned = game.hero.poisoned > 0;
+		this.#ailing = ailmentsOf(game);
 		this.#wasOpen = isDoorOpen(game);
 		this.#hush?.();
 		this.#hush = null;
@@ -190,12 +193,12 @@ export class Soundscape {
 		}
 	}
 
-	/** Hears poison take hold, spikes rise, a page unfold, and the great door of the last floor. */
+	/** Hears poison, fire and cold take hold, spikes rise, a page unfold, and the great door of the last floor. */
 	#watchPlace(game: Game): void {
 		let { clock, encounter, hero, room } = game;
-		let isPoisoned = hero.poisoned > 0;
-		if (isPoisoned && !this.#wasPoisoned) this.#play(["poison", 0.5]);
-		this.#wasPoisoned = isPoisoned;
+		let ailing = ailmentsOf(game);
+		for (let name of ailing) if (!this.#ailing.has(name)) this.#play([name, 0.5]);
+		this.#ailing = ailing;
 
 		let spikes = spikesAt(room, clock);
 		if (spikes === "up" && this.#spikes !== "up") {
@@ -253,6 +256,15 @@ export class Soundscape {
 function isDoorOpen({ encounter, progress: { world } }: Game): boolean {
 	let isFarewell = encounter?.kind === "scene" && encounter.scene === "yielding";
 	return (world?.story.opened ?? null) !== null && !isFarewell;
+}
+
+/** The sounds of what ails the character now, each heard once as it takes hold. */
+function ailmentsOf({ hero }: Game): ReadonlySet<SoundName> {
+	let names = new Set<SoundName>();
+	if (hero.poisoned > 0) names.add("poison");
+	if (hero.burning > 0) names.add("burn");
+	if (hero.slowed > 0) names.add("slow");
+	return names;
 }
 
 /** The middle of each tile of spikes of a room. */

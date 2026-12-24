@@ -1,0 +1,171 @@
+/**
+ * The scene of a new level: the statue of the god in the dark, the light that wakes up behind it and
+ * gathers in the character, and the character standing in it, larger than the night around them.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { GodId } from "~/app/services/game/types";
+
+import type { Picture } from "./sprite";
+
+/** The room the statue and the character take, in pixels of the drawing. */
+export const ALTAR = { width: 120, height: 116 } as const;
+
+/** Where each stands in that room, by the middle of their feet. */
+const SPOTS = { statue: { x: 60, y: 74 }, hero: { x: 60, y: 112 } } as const;
+
+/** When each part of the scene begins, in seconds: the light, and the moment the level is given. */
+const CUES = { light: 0.5, given: 1.7 } as const;
+
+/** When the scene has told everything and the words can come. */
+export const REVEALED = 2.1;
+
+/** A time by which nothing moves in a way that matters, for a player who asks for stillness. */
+export const STILL = 6;
+
+/** The light of each god, from its heart to its edge. */
+const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> = {
+	tyr: ["#fff8dc", "#ffd86a", "#a86c28"],
+	neith: ["#f0f8ff", "#88c4ff", "#3c58b8"],
+	kagutsuchi: ["#fff0b8", "#ff9a48", "#a83830"],
+};
+
+/** The night the scene comes out of. */
+const NIGHT = "#0b0a26";
+
+/** How many rays the light has, and how many sparks gather in the character. */
+const COUNTS = { rays: 14, sparks: 36 } as const;
+
+/** Everything a moment of the scene is drawn from. */
+export interface Ascension {
+	god: GodId;
+	statue: Picture;
+	hero: Picture;
+	/** The size of the canvas, and the upper left corner of the {@link ALTAR} in it. */
+	size: { width: number; height: number };
+	corner: { x: number; y: number };
+	/** Seconds since it began. */
+	time: number;
+}
+
+/** How far something that begins at a cue and lasts some seconds has gone, from 0 to 1. */
+function progressOf(time: number, from: number, lasts: number): number {
+	return Math.min(1, Math.max(0, (time - from) / lasts));
+}
+
+/** A disc of whole pixels. */
+function disc(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
+	for (let row = -Math.floor(radius); row <= radius; row++) {
+		let half = Math.round(Math.sqrt(radius * radius - row * row));
+		context.fillRect(Math.round(x) - half, Math.round(y) + row, half * 2, 1);
+	}
+}
+
+/** The rays that turn slowly behind the statue, longer than the screen, in bands of one color. */
+function drawRays(
+	context: CanvasRenderingContext2D,
+	{ god, size, time }: Ascension,
+	heart: { x: number; y: number },
+): void {
+	let strength = progressOf(time, CUES.light, 1.2);
+	let reach = Math.hypot(size.width, size.height) * strength;
+	context.fillStyle = LIGHTS[god][2];
+	context.globalAlpha = 0.34 * strength;
+	for (let ray = 0; ray < COUNTS.rays; ray++) {
+		let middle = (ray / COUNTS.rays) * Math.PI * 2 + time * 0.06;
+		let half = (ray % 2 === 0 ? 0.1 : 0.05) * strength;
+		context.beginPath();
+		context.moveTo(heart.x, heart.y);
+		for (let angle of [middle - half, middle + half]) {
+			context.lineTo(heart.x + Math.cos(angle) * reach, heart.y + Math.sin(angle) * reach);
+		}
+		context.fill();
+	}
+	context.globalAlpha = 1;
+}
+
+/** The sparks: they come to the character until the level is given, and rise from them after it. */
+function drawSparks(
+	context: CanvasRenderingContext2D,
+	{ god, time }: Ascension,
+	feet: { x: number; y: number },
+): void {
+	let isGiven = time >= CUES.given;
+	for (let spark = 0; spark < COUNTS.sparks; spark++) {
+		let luck = (spark * 0.618) % 1;
+		let turn = spark * 2.4;
+		let life = (time * (0.5 + luck * 0.4) + luck) % 1;
+		context.fillStyle = LIGHTS[god][spark % 3 === 0 ? 0 : 1];
+		context.globalAlpha = Math.sin(life * Math.PI) * progressOf(time, CUES.light, 0.6);
+		let far = isGiven ? 8 + luck * 34 : (1 - life) * (50 + luck * 60);
+		let rise = isGiven ? life * 90 : 22 + Math.sin(turn) * far;
+		let x = Math.round(feet.x + Math.cos(turn) * far);
+		let side = spark % 4 === 0 ? 2 : 1;
+		context.fillRect(x, Math.round(feet.y - rise), side, side);
+	}
+	context.globalAlpha = 1;
+}
+
+/** The column of light the level comes down in, which narrows until it only wraps the character. */
+function drawColumn(
+	context: CanvasRenderingContext2D,
+	{ god, time }: Ascension,
+	feet: { x: number; y: number },
+): void {
+	let falls = progressOf(time, CUES.given - 0.25, 0.25);
+	if (falls === 0) return;
+	let settles = progressOf(time, CUES.given, 1.1);
+	for (let [index, color] of [...LIGHTS[god]].reverse().entries()) {
+		let half = Math.round((30 - index * 9) * (1 - settles * 0.35));
+		context.fillStyle = color;
+		context.globalAlpha = (0.5 - settles * 0.34) * (0.5 + index * 0.25);
+		context.fillRect(Math.round(feet.x) - half, 0, half * 2, Math.round(feet.y * falls));
+	}
+	context.globalAlpha = 1;
+}
+
+/**
+ * Draws a moment of the scene over the whole canvas. The statue is only an outline at first; the light
+ * reaches it, comes down on the character, and stays with them.
+ */
+export function drawAscension(context: CanvasRenderingContext2D, scene: Ascension): void {
+	let { corner, god, hero, size, statue, time } = scene;
+	let [bright, middle, deep] = LIGHTS[god];
+	let base = { x: corner.x + SPOTS.statue.x, y: corner.y + SPOTS.statue.y };
+	let feet = { x: corner.x + SPOTS.hero.x, y: corner.y + SPOTS.hero.y };
+	let heart = { x: base.x, y: base.y - statue.height * 0.6 };
+	let lit = progressOf(time, CUES.light, 1);
+	context.imageSmoothingEnabled = false;
+	context.fillStyle = NIGHT;
+	context.fillRect(0, 0, size.width, size.height);
+	drawRays(context, scene, heart);
+	for (let [index, color] of [deep, middle].entries()) {
+		context.fillStyle = color;
+		context.globalAlpha = lit * (0.22 + index * 0.1);
+		disc(context, heart.x, heart.y, (50 - index * 14) * lit + Math.sin(time * 2) * 1.5);
+	}
+	context.globalAlpha = 0.25 + lit * 0.75;
+	context.drawImage(statue, Math.round(base.x - statue.width / 2), base.y - statue.height);
+	drawColumn(context, scene, feet);
+	let isGiven = time >= CUES.given;
+	context.fillStyle = isGiven ? middle : "#1c1c44";
+	context.globalAlpha = isGiven ? 0.55 : 1;
+	for (let row = -4; row <= 4; row++) {
+		let half = Math.round(22 * Math.sqrt(1 - (row / 5) ** 2));
+		context.fillRect(Math.round(feet.x) - half, feet.y - 1 + row, half * 2, 1);
+	}
+	context.globalAlpha = 1;
+	let place = [Math.round(feet.x - hero.width / 2), feet.y - hero.height] as const;
+	context.globalAlpha = 0.35 + lit * 0.65;
+	context.drawImage(hero, ...place);
+	context.globalAlpha = 1;
+	drawSparks(context, scene, feet);
+	let flash = isGiven ? 1 - progressOf(time, CUES.given, 0.45) : 0;
+	if (flash === 0) return;
+	context.fillStyle = bright;
+	context.globalAlpha = flash * 0.85;
+	context.fillRect(0, 0, size.width, size.height);
+	context.globalAlpha = 1;
+}

@@ -20,6 +20,12 @@ import { SPECIES } from "./species";
 /** What a caller's song multiplies while it lasts. */
 export const ROUSED = { power: 1.25, speed: 1.2 } as const;
 
+/**
+ * How many foes may prepare an attack at once, from near or far, how many beside a boss, which attacks when
+ * it wants, and the least seconds between two of them. The character answers two attacks at once at most.
+ */
+const AT_ONCE = { foes: 2, beside: 1, apart: 0.2 } as const;
+
 /** What the character does with a weapon in hand, which other adventurers answer. */
 const THREATS: ReadonlySet<HeroAction["kind"]> = new Set<HeroAction["kind"]>([
 	"swing",
@@ -83,6 +89,11 @@ export function signalOf(foe: Foe): number | null {
 	let { move } = foe.action;
 	let { windup } = everyMove(foe).find(({ id }) => id === move) ?? SPECIES[foe.species].moves[0]!;
 	return Math.min(1, foe.action.time / windup);
+}
+
+/** Whether a foe is one of those that count as stronger than the rest: a strong one, or a boss. */
+export function isStronger(foe: Foe): boolean {
+	return foe.strong || isBoss(foe.species);
 }
 
 /** What every hit on a foe is divided by before its shield, its armor and its weight answer it. */
@@ -169,4 +180,24 @@ export function companyOf(game: Game, foe: Foe): Foe[] {
 export function isThreatened(game: Game, at: Vector): boolean {
 	let { hero } = game;
 	return THREATS.has(hero.action.kind) && Math.hypot(hero.x - at.x, hero.y - at.y) < 48;
+}
+
+/** The seconds since each of the others began to prepare an attack, calls aside. */
+function attackersBeside(game: Game, foe: Foe): number[] {
+	return game.room.foes.flatMap((other) => {
+		if (other === foe || other.action.kind !== "windup") return [];
+		return moveOf(game, other, other.action.move).kind === "call" ? [] : [other.action.time];
+	});
+}
+
+/** Whether as many others as the character can answer are already about to attack. */
+export function isSurrounding(game: Game, foe: Foe): boolean {
+	let hasBoss = game.room.foes.some(({ species }) => isBoss(species));
+	return attackersBeside(game, foe).length >= (hasBoss ? AT_ONCE.beside : AT_ONCE.foes);
+}
+
+/** Whether a foe has to hold its attack: too many are coming, or another one has only just begun. */
+export function isCrowded(game: Game, foe: Foe): boolean {
+	let isSudden = attackersBeside(game, foe).some((time) => time < AT_ONCE.apart);
+	return isSudden || isSurrounding(game, foe);
 }

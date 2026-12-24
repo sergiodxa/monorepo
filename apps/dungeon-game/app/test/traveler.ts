@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { MissionStatus } from "../services/game/growth/missions";
 import type { Attributes } from "../services/game/progress";
 import type { Usable } from "../services/game/reach";
 import type { Trade } from "../services/game/trade";
@@ -28,6 +29,9 @@ import { Game, newProgress } from "../services/game/engine";
 import { isShut, sizeOf, STEPS, TILE } from "../services/game/floor";
 import { isAwake, isBeaten, isHiding } from "../services/game/foes/state";
 import { MATERIALS, plainWeapon, SLOT_OF } from "../services/game/gear";
+import { levelOf } from "../services/game/growth/layers";
+import { missionStatus } from "../services/game/growth/missions";
+import { gateAt } from "../services/game/growth/prayer";
 import { equip, roomIn } from "../services/game/inventory";
 import {
 	isDurable,
@@ -108,6 +112,13 @@ export interface TripRecord extends Ledger {
 	coins: number;
 	attributes: Attributes;
 	reputation: number;
+	level: number;
+	/** How far the mission of the level is, once everything is prayed for. */
+	mission: MissionStatus["state"];
+	/** The times the god's feat was done during the level, up to the ones it takes. */
+	feats: number;
+	/** The attempts at the mission that ended without winning it, during the level. */
+	losses: number;
 	/** The pieces that broke. */
 	broken: string[];
 	weapon: string;
@@ -188,7 +199,9 @@ export class Traveler extends Player {
 		this.#stuck = null;
 		let start = this.time;
 		let fell = false;
-		let city = Math.max(0, ...this.game.progress.world.cities);
+		let { mission } = this.game.progress.growth;
+		let goal = mission.state === "taken" ? mission.floor : Infinity;
+		let city = Math.max(0, ...this.game.progress.world.cities.filter((one) => one <= goal));
 		if (this.#descend(city)) {
 			this.#left = this.time;
 			this.#explore(plan);
@@ -198,6 +211,8 @@ export class Traveler extends Player {
 		let floors = [...this.#floors.values()];
 		if (this.#stuck === null) this.#settle();
 		let { progress } = this.game;
+		let { growth } = progress;
+		let { feats, state } = missionStatus(growth, progress.attributes, progress.god);
 		return {
 			...this.#ledger,
 			trip: ++this.#trips,
@@ -209,6 +224,10 @@ export class Traveler extends Player {
 			coins: progress.coins,
 			attributes: { ...progress.attributes },
 			reputation: progress.reputation,
+			level: levelOf(growth),
+			mission: state,
+			feats,
+			losses: growth.mission.tries,
 			broken: this.#broken,
 			weapon: progress.gear.main === null ? "fists" : progress.gear.main.weapon,
 			stuck: this.#stuck,
@@ -276,6 +295,8 @@ export class Traveler extends Player {
 		if (encounter !== null && encounter.kind !== "trips") {
 			game.answerEncounter(encounter.kind === "scene" ? "accept" : "close");
 		}
+		while (game.prayer !== null) game.answerPrayer(true);
+		game.closeGate();
 	}
 
 	/** Says why the player cannot go on, once. */
@@ -415,8 +436,11 @@ export class Traveler extends Player {
 		let { game } = this;
 		let start = this.time;
 		this.#worst = { ...this.#conditions() };
-		let isDone = () =>
-			plan.isTrial !== true && (this.#isSpent() || this.time - start > plan.seconds);
+		let isDone = () => {
+			if (plan.isTrial === true) return false;
+			let hasWon = game.progress.growth.mission.state === "won";
+			return hasWon || this.#isSpent() || this.time - start > plan.seconds;
+		};
 		while (game.place === "floor") {
 			let before = repairPrice(game.progress, "all");
 			let { floor } = game;
@@ -441,7 +465,7 @@ export class Traveler extends Player {
 			room.fixtures.some(({ kind }) => kind === "stairs-down");
 		if (!this.#clear()) return false;
 		let isOpen = game.progress.passages.includes(game.floor);
-		let isShort = isOpen && game.floor < game.progress.deepest && !isLast;
+		let isShort = isOpen && game.floor < game.progress.deepest && !isLast && !this.#isHunting;
 		if (isShort && this.#find("passage") !== undefined && !hasDown(game.room)) {
 			if (!this.#take("passage") || !this.#clear()) return false;
 		}
@@ -449,6 +473,12 @@ export class Traveler extends Player {
 		let wants = isNew ? Math.ceil(game.rooms.length * this.skill.explores) : 0;
 		while (game.rooms.filter(({ visited }) => visited).length < wants) {
 			if (isDone()) return false;
+			if (!this.#cross((room) => !room.visited)) return false;
+		}
+		let { tries } = game.progress.growth.mission;
+		while (this.#isHunting && game.progress.growth.mission.tries === tries) {
+			if (isDone()) return false;
+			if (game.rooms.every(({ visited }) => visited)) break;
 			if (!this.#cross((room) => !room.visited)) return false;
 		}
 		while (!hasDown(game.room)) {
@@ -460,8 +490,21 @@ export class Traveler extends Player {
 			if (!this.#take("passage")) return false;
 			if (!isLast && !isDone() && !this.#take("passage")) return false;
 		}
-		if (isLast || isDone()) return false;
+		if (isLast || isDone() || this.#isShut) return false;
 		return this.#take("stairs-down");
+	}
+
+	/** Whether the god's mission waits on this floor. */
+	get #isHunting(): boolean {
+		let { floor, progress } = this.game;
+		let { mission } = progress.growth;
+		return mission.state === "taken" && mission.floor === floor;
+	}
+
+	/** Whether the Guild keeps the next floor shut until the next level. */
+	get #isShut(): boolean {
+		let { floor, progress } = this.game;
+		return gateAt(floor + 1, progress.growth, progress.deepest) !== null;
 	}
 
 	/** The condition of the weapon and the armor as the trip began. */

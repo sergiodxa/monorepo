@@ -9,13 +9,19 @@
 
 import { expect } from "vitest";
 
-import type { Fixture } from "../services/game/types";
+import type { Fixture, Progress } from "../services/game/types";
 
 import { Game, newProgress, NO_CONTROLS } from "../services/game/engine";
 
 /** A playthrough that has just woken up at home. */
 export function startGame(seed: number, progress = newProgress()): Game {
 	return new Game(seed, progress);
+}
+
+/** The growth of a character of a level, for whom the Guild opens the floors down to it. */
+export function growthAt(level: number): Progress["growth"] {
+	let layers = Array.from({ length: level - 1 }, () => ({ ...newProgress().attributes }));
+	return { ...newProgress().growth, layers };
 }
 
 /** Stands the character beside a way out and presses the button that takes it. */

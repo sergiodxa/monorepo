@@ -14,6 +14,7 @@ import { DAY, REPUTATION } from "./balance";
 import { newEconomy } from "./economy/state";
 import { HOME_DOOR } from "./floor";
 import { guardOf, protectionOf, startingBelt, startingGear } from "./gear";
+import { newGrowth } from "./growth/layers";
 import { newBag, newChest } from "./inventory";
 import { noJobs } from "./jobs";
 import { noMagic } from "./magic/progress";
@@ -70,6 +71,8 @@ export function createHero(at: Vector, progress: Progress, effects: Effects): He
 		buffer: null,
 		walked: 0,
 		moving: false,
+		held: 0,
+		evaded: null,
 	};
 }
 
@@ -103,5 +106,6 @@ export function newProgress({
 		world,
 		economy: newEconomy(),
 		magic: noMagic(),
+		growth: newGrowth(),
 	};
 }

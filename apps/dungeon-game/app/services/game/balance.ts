@@ -109,6 +109,9 @@ export const STONE = { time: 3 } as const;
  */
 export const WEAR = { armor: 0.12, through: 0.03, shield: 0.018, sword: 0.004 } as const;
 
+/** The share of all the experience the character earns, whatever teaches it. */
+export const EXPERIENCE = { share: 1 };
+
 /** From this condition down, a piece is about to break. */
 export const WORN_FROM = 0.25;
 
@@ -262,12 +265,12 @@ export const WEAPONS: Readonly<Record<WeaponKind, WeaponStats>> = {
 		hands: 2,
 		isShort: false,
 		chain: [
-			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
-			{ time: 0.13, power: 0.45, reach: 20, arc: 0.9 },
-			{ time: 0.3, power: 1.4, reach: 21, arc: 0.9, effects: { push: 1.5 } },
+			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
+			{ time: 0.13, power: 0.52, reach: 20, arc: 0.9 },
+			{ time: 0.3, power: 1.6, reach: 21, arc: 0.9, effects: { push: 1.5 } },
 		],
 		stamina: 5,
 		attributes: { strength: 0.5, agility: 0.5 },

@@ -164,7 +164,7 @@ const ARACHNE: ReadonlyArray<Phase> = [
 				time: 0.7,
 				brings: ["spider", "spider"],
 				most: 1,
-				crowd: 5,
+				crowd: 3,
 			},
 			{
 				id: "drop",
@@ -248,7 +248,7 @@ const HYDRA: ReadonlyArray<Phase> = [
 				time: 0.7,
 				brings: ["eel", "eel"],
 				most: 1,
-				crowd: 5,
+				crowd: 3,
 			},
 			{
 				id: "bite",
@@ -361,7 +361,7 @@ const TALOS: ReadonlyArray<Phase> = [
 				time: 0.7,
 				brings: ["imp", "imp"],
 				most: 1,
-				crowd: 5,
+				crowd: 3,
 			},
 			{
 				id: "fists",
@@ -440,7 +440,7 @@ const FENRIR: ReadonlyArray<Phase> = [
 				time: 0.8,
 				brings: ["ice-wolf", "ice-wolf"],
 				most: 1,
-				crowd: 5,
+				crowd: 3,
 			},
 			{
 				id: "vanish",

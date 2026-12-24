@@ -7,7 +7,7 @@
  */
 
 import type { FoeOptions } from "../services/game/foes/create";
-import type { Effects } from "../services/game/progress";
+import type { GrowthEffects } from "../services/game/growth/effects";
 import type { Controls, Foe, FoeSpecies, GameEvent, Vector } from "../services/game/types";
 
 import { FIXED_STEP } from "../services/game/balance";
@@ -42,7 +42,7 @@ function strengthAt(floor: number): number {
 /** A game whose character is as strong as one who has reached the floor. */
 class TrainedGame extends Game {
 	/** The attributes and skills of the level a character has on this floor. */
-	override get effects(): Effects {
+	override get effects(): GrowthEffects {
 		let level = Math.ceil(Math.max(1, this.floor) / 15);
 		return {
 			...super.effects,

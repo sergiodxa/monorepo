@@ -19,6 +19,7 @@ import { groundAt } from "~/app/services/game/world/conditions";
 import type { Striking } from "./sound-voices";
 import type { SoundName } from "./sounds";
 
+import { NEWS_SOUNDS } from "./growth-words";
 import { attackOf, bossSoundOf, shotOf, strikeOf, swingOf, warningOf } from "./sound-voices";
 
 /** A sound and its volume, from 0 to 1. */
@@ -44,6 +45,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	bag: ["crystal", 0.6],
 	slept: ["rest", 0.5],
 	prayed: ["prayer", 0.6],
+	heard: ["prayer", 0.6],
 	travelled: ["door", 0.6],
 	door: ["house-door", 0.6],
 	closed: ["locked-door", 0.6],
@@ -59,6 +61,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	arrived: ["arrive", 0.5],
 	opened: ["open", 0.6],
 	rested: ["rest-camp", 0.5],
+	saved: ["prayer", 0.7],
 	chosen: ["prayer", 0.7],
 	"job-ready": ["ready", 0.6],
 	"job-failed": ["refuse", 0.5],
@@ -69,7 +72,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	crumbled: ["pillar-break", 0.7],
 	emerged: ["eel-attack", 0.5],
 	hid: ["eel-signal", 0.4],
-	yielded: ["tired", 0.7],
+	yielded: ["yield", 0.7],
 	shut: ["door-seal", 0.6],
 	unshut: ["door-unseal", 0.6],
 	guarded: ["locked-door", 0.6],
@@ -243,6 +246,7 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 
 /** The sound of an event from where the character is, or undefined for a silent one. */
 export function soundOf(event: GameEvent, game: Game): Sound | undefined {
+	if (event.news !== undefined) return NEWS_SOUNDS[event.news.kind];
 	let sound = soundAt(event, game);
 	if (sound === undefined || !AWAY.has(event.kind)) return sound;
 	let isGreat =

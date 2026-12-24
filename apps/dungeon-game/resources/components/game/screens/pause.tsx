@@ -17,6 +17,7 @@ import { PAUSE_ID } from "~/app/services/play/screen";
 import { Question } from "../game-dialog";
 import { PauseMenu } from "../pause-menu";
 
+import { GROWTH_ID } from "./growth";
 import { JOURNAL_ID } from "./journal";
 import { LETTERS_ID } from "./letters";
 import { OPTIONS_ID } from "./options";
@@ -40,6 +41,7 @@ export function PauseView(handle: Handle<ScreenProps>) {
 					muted={settings.isSilenced}
 					pictures={playthrough.pictures}
 					spellsId={hasSpells(engine.progress.magic) ? SPELLS_ID : null}
+					growthId={GROWTH_ID}
 					optionsId={OPTIONS_ID}
 					journalId={JOURNAL_ID}
 					lettersId={engine.progress.economy.letters.length > 0 ? LETTERS_ID : null}

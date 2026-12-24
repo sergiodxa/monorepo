@@ -13,6 +13,8 @@ import type { Foe, FoeSpecies } from "../types";
 import type { WorldRoom } from "../world/types";
 
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
+import { FIXED_STEP } from "../balance";
+import { NO_CONTROLS } from "../engine";
 import { SPECIES as NAMES } from "../types";
 import { createFloor } from "../world/dungeon";
 import { newWorld } from "../world/memory";
@@ -23,7 +25,7 @@ import { isBoss } from "./bosses";
 import { mindOf } from "./mind";
 import { CAST } from "./parties";
 import { SPECIES } from "./species";
-import { isAwake, isDodging, isHiding, isTired, signalOf } from "./state";
+import { isAwake, isDodging, isHiding, isTired, moveOf, signalOf } from "./state";
 
 /** Every species that waits in ordinary rooms. */
 const COMMON = NAMES.filter((species) => !isBoss(species));
@@ -219,6 +221,63 @@ describe("across lava", () => {
 
 		expect(events).not.toContain("swing");
 		expect(firstFoe(game).y).toBeLessThan(7 * 16);
+	});
+});
+
+describe("a crowd", () => {
+	test.each([
+		["a mixed one", ["skeleton", "archer", "wolf", "goblin-archer", "bat", "skeleton", "archer"]],
+		["one of shooters", ["archer", "goblin-archer", "hunter", "turret", "frost-archer", "archer"]],
+		["one that chains its cuts", ["fallen", "fallen", "fallen", "skeleton", "ice-wolf"]],
+		["one that lies in wait", ["spider", "spider", "spider", "spider"]],
+	] as const)(
+		"%s prepares two attacks at a time at most, and opens them one after the other",
+		(_name, species) => {
+			let game = createFight(
+				species.map((name, index) => ({ species: name, at: { x: 60 + index * 32, y: 130 } })),
+				{ at: { x: 160, y: 165 } },
+			);
+			let known = new Set<object>();
+			let [begun, last] = [0, -Infinity];
+			for (let time = 0; time < 12; time += FIXED_STEP) {
+				game.step(NO_CONTROLS);
+				game.hero.wounds = 0;
+				let preparing = game.room.foes.filter(({ action }) => action.kind === "windup");
+				expect(preparing.length).toBeLessThanOrEqual(2);
+				for (let foe of preparing) {
+					let { action } = foe;
+					if (known.has(action) || action.kind !== "windup") continue;
+					known.add(action);
+					if (moveOf(game, foe, action.move).follow === true) continue;
+					expect(time - last).toBeGreaterThan(0.15);
+					last = time;
+					begun++;
+				}
+			}
+			expect(begun).toBeGreaterThan(4);
+		},
+	);
+
+	test("the minions of a boss attack one at a time, so there are two attacks to answer at most", () => {
+		let game = createFight(["minotaur", "skeleton", "archer", "goblin-archer"], { floor: 14 });
+		let most = 0;
+		for (let time = 0; time < 20; time += FIXED_STEP) {
+			game.step(NO_CONTROLS);
+			game.hero.wounds = 0;
+			let preparing = game.room.foes.filter(({ action }) => action.kind === "windup");
+			most = Math.max(most, preparing.length);
+		}
+		expect(most).toBe(2);
+	});
+
+	test("every attack that opens can be seen coming for long enough", () => {
+		let first = Object.entries(SPECIES).flatMap(([name, { moves, phases }]) =>
+			[...moves, ...(phases ?? []).flatMap((phase) => phase.moves)].map((move) => ({ name, move })),
+		);
+		let short = first.filter(
+			({ move, name }) => name !== "bat" && move.follow !== true && move.windup < 0.4,
+		);
+		expect(short).toEqual([]);
 	});
 });
 

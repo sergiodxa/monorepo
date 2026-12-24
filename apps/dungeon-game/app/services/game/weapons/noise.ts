@@ -37,9 +37,10 @@ const HITS: Readonly<Record<Fighting, number>> = {
 /** The share of its noise a character in Tarnhelm still makes. */
 const TARNHELM = 0.5;
 
-/** How far away the character is heard right now, which Tarnhelm halves whatever it does. */
+/** How far away the character is heard right now, after its skills and Tarnhelm, which halves whatever it does. */
 export function noiseOf(game: Game): number {
-	return loudnessOf(game) * (hasUnique(game.progress.gear, "tarnhelm") ? TARNHELM : 1);
+	let { noise } = game.effects;
+	return loudnessOf(game) * noise * (hasUnique(game.progress.gear, "tarnhelm") ? TARNHELM : 1);
 }
 
 /** How far what the character is doing carries. */

@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
-import { goHome, startGame } from "../../test/game";
+import { goHome, startGame, growthAt } from "../../test/game";
 
 import type { Controls, Foe, GameEvent, Progress, Vector } from "./types";
 import type { RoomWorld, WorldFixture } from "./world/types";
@@ -23,7 +23,12 @@ import { spikesAt } from "./world/traps";
 
 /** A game with everything a trip needs, already on a floor. */
 function goTo(floor: number, change: Partial<Progress> = {}, seed = 3): Game {
-	let game = startGame(seed, { ...newProgress(), coins: 1_000_000, ...change });
+	let game = startGame(seed, {
+		...newProgress(),
+		coins: 1_000_000,
+		growth: growthAt(9),
+		...change,
+	});
 	game.travelTo(floor);
 	return game;
 }

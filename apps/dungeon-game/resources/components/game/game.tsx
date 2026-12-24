@@ -25,16 +25,23 @@ import { CHEST_SCREEN } from "./screens/chest";
 import { COUNTER_SCREEN } from "./screens/counter";
 import { CREATION_SCREEN } from "./screens/creation";
 import { ENCOUNTER_SCREEN } from "./screens/encounter";
+import { GATE_SCREEN } from "./screens/gate";
 import { GOD_SCREEN } from "./screens/god";
 import { GRIMOIRE_SCREEN } from "./screens/grimoire";
+import { GROWTH_SCREEN } from "./screens/growth";
 import { INVENTORY_SCREEN } from "./screens/inventory";
 import { JOURNAL_SCREEN } from "./screens/journal";
 import { LETTERS_SCREEN } from "./screens/letters";
+import { LEVEL_SCREEN } from "./screens/level";
 import { MAP_SCREEN } from "./screens/map";
+import { MISSION_SCREEN } from "./screens/mission";
 import { OPTIONS_SCREEN } from "./screens/options";
 import { PAUSE_SCREEN } from "./screens/pause";
+import { RISE_SCREEN } from "./screens/rise";
 import { OVER_SCREEN, RUN_SCREEN } from "./screens/run";
+import { SKILL_SCREEN } from "./screens/skill";
 import { SPELLS_SCREEN } from "./screens/spells";
+import { STATUE_SCREEN } from "./screens/statue";
 import { TITLE_SCREEN } from "./screens/title";
 import { TRADE_SCREEN } from "./screens/trade";
 import { TouchControls } from "./touch-controls";
@@ -43,6 +50,7 @@ import { TouchControls } from "./touch-controls";
 const SCREENS: ReadonlyArray<Screen> = [
 	TITLE_SCREEN,
 	PAUSE_SCREEN,
+	GROWTH_SCREEN,
 	INVENTORY_SCREEN,
 	MAP_SCREEN,
 	OPTIONS_SCREEN,
@@ -53,6 +61,12 @@ const SCREENS: ReadonlyArray<Screen> = [
 	TRADE_SCREEN,
 	CHEST_SCREEN,
 	GOD_SCREEN,
+	STATUE_SCREEN,
+	MISSION_SCREEN,
+	RISE_SCREEN,
+	LEVEL_SCREEN,
+	SKILL_SCREEN,
+	GATE_SCREEN,
 	GRIMOIRE_SCREEN,
 	COUNTER_SCREEN,
 	LETTERS_SCREEN,

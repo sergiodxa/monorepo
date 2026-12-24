@@ -13,12 +13,13 @@ import type { Foe, FoeAction } from "./types";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
+import { styleOf } from "./foes/adventurer";
 import { isBoss } from "./foes/bosses";
 import { backAway, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
-import { hasShield, isTired, movesOf, openingOf, statsOf } from "./foes/state";
+import { hasShield, isTired, movesOf, openingOf, statsOf, isCrowded } from "./foes/state";
 import { move } from "./movement";
 import { flyShot } from "./weapons/bow";
 import { paceOf } from "./weapons/effects";
@@ -38,8 +39,17 @@ export {
 	toughnessOf,
 } from "./foes/state";
 
-/** How close two foes can stand, and how close an arrow has to pass to hit the character. */
-const SPACE = { foes: 17, arrow: 9 } as const;
+/**
+ * How close two foes can stand, how close an arrow has to pass to hit the character, and how close to the
+ * character a boss stays, which would cover them whole.
+ */
+const SPACE = { foes: 17, arrow: 9, boss: 21 } as const;
+
+/** What is left of the armor of one whose style carries no shield. */
+const LIGHTER = 0.8;
+
+/** How fast a boss moves off the character. */
+const CLEARS = 60;
 
 /** How close the character has to pass to one that waits hidden. */
 const AMBUSH = 52;
@@ -77,6 +87,17 @@ function separate(game: Game, foe: Foe): void {
 	}
 }
 
+/** Moves a boss that has ended on top of the character aside, little by little, so both can be seen. */
+function standClear(game: Game, foe: Foe, seconds: number): void {
+	let { hero, room } = game;
+	let isAttacking = foe.action.kind === "charge" || foe.action.kind === "act";
+	let distance = Math.hypot(foe.x - hero.x, foe.y - hero.y);
+	if (isAttacking || mindOf(foe).hidden || distance >= SPACE.boss) return;
+	let away = directionTo(hero, foe);
+	let far = Math.min(SPACE.boss - distance, CLEARS * seconds);
+	move(room, foe, { x: away.x * far, y: away.y * far }, { foe: true });
+}
+
 /** Turns a foe toward the character; a slow one takes a moment, which is the way around it. */
 function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number): void {
 	let facing = facingOf(toHero);
@@ -91,7 +112,7 @@ function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number)
 function lurk(game: Game, foe: Foe): void {
 	let { hero, room } = game;
 	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	if (distance > AMBUSH || !isClear(room, foe, hero)) return;
+	if (distance > AMBUSH || !isClear(room, foe, hero) || isCrowded(game, foe)) return;
 	mindOf(foe).hidden = false;
 	foe.facing = facingOf(directionTo(foe, hero));
 	begin(game, foe, movesOf(game, foe)[0]!);
@@ -231,10 +252,18 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 	}
 }
 
+/** Leaves the one who went before with what their style carries: without a shield, their armor is lighter too. */
+function equip({ progress }: Game, foe: Foe): void {
+	if (foe.shield === null || styleOf(progress.god).shield) return;
+	foe.shield = null;
+	mindOf(foe).protection *= LIGHTER;
+}
+
 /** Advances one foe by a step, of which a slowed one lives through a part. */
 export function stepFoe(game: Game, foe: Foe, step: number): void {
 	let seconds = step * paceOf(foe);
 	let isGreat = isBoss(foe.species);
+	if (foe.species === "forerunner") equip(game, foe);
 	if (isGreat) withstand(game, foe, seconds);
 	fade(foe, seconds);
 	let { action } = foe;
@@ -243,6 +272,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
 	stepAction(game, foe, seconds);
 	if (foe.action.kind !== "yield") separate(game, foe);
+	if (isGreat && foe.action.kind !== "yield") standClear(game, foe, seconds);
 	stepMarks(game, foe, seconds);
 	if (!isGreat) return;
 	brace(foe);
@@ -304,8 +334,8 @@ export function stepArrows(game: Game, seconds: number): void {
 
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;
-		let { effects, power } = arrow;
-		let hit = effects === undefined ? { power, direction } : { power, direction, effects };
+		let { effects = {}, power, strong = false } = arrow;
+		let hit = { power, direction, effects, strong };
 		let result = game.strikeHero(hit);
 		if (result === "missed" || result === "dodged") return true;
 		if (result !== "parried") return false;

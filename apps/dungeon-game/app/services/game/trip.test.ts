@@ -10,7 +10,7 @@
 import { isSuccess } from "@sdxc/result";
 import { describe, expect, test } from "vitest";
 
-import { goDown, goHome, startGame } from "../../test/game";
+import { goDown, goHome, growthAt, startGame } from "../../test/game";
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { Game } from "./engine";
@@ -409,7 +409,7 @@ describe("a playthrough from before the strata", () => {
 });
 
 test("a new playthrough is walked through its first city and past it", () => {
-	let game = reach(17, 2);
+	let game = reach(17, 2, { ...newProgress(), growth: growthAt(2) });
 
 	expect(game.progress).toMatchObject({ deepest: 17, world: { cities: [15] } });
 });

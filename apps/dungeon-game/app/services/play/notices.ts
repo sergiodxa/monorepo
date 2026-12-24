@@ -10,13 +10,11 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
-import type { Attributes } from "~/app/services/game/progress";
 import type { GameEvent, GearKind, Item } from "~/app/services/game/types";
-
-import { ATTRIBUTES } from "~/app/services/game/progress";
 
 import type { Play } from "./play";
 
+import { newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
@@ -54,7 +52,6 @@ export class Notices {
 	current: { text: () => string; left: number; prompt: string | null } | null = null;
 	/** Where the character was when the last events were read. */
 	#whereabouts = "";
-	#attributes: Attributes | null = null;
 	#hadBag = false;
 	/** Whether a new character was already told what the town is. */
 	#knowsTown = false;
@@ -68,7 +65,6 @@ export class Notices {
 	/** Starts to follow a playthrough from how it is now. */
 	follow(engine: Game): void {
 		let { place, floor, progress } = engine;
-		this.#attributes = progress.attributes;
 		this.#whereabouts = `${place} ${floor}`;
 		this.#knowsTown = progress.day > 1 || progress.deepest > 0;
 	}
@@ -100,7 +96,6 @@ export class Notices {
 		this.#tell(events);
 		for (let { kind } of events) {
 			if (kind === "fallen") this.#hadBag = engine.progress.bags.length > 0;
-			if (kind === "prayed") this.#attributes = engine.progress.attributes;
 		}
 	}
 
@@ -145,7 +140,7 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ item, kind, piece }: GameEvent): (() => string) | null {
+	#textOf({ item, kind, news, piece }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (ofWorld !== null) return () => ofWorld(t);
@@ -206,15 +201,11 @@ export class Notices {
 				let key = this.#hadBag ? ("notices.rescuedBag" as const) : ("notices.rescued" as const);
 				return () => t(key);
 			}
-			case "prayed": {
-				let grown = ATTRIBUTES.filter(
-					(name) => engine.progress.attributes[name] > (this.#attributes?.[name] ?? 0),
-				);
-				let list = () => grown.map((name) => `${t(`attributes.${name}`)} ▲`).join(", ");
-				let { god } = engine.progress;
-				if (god === null) return () => t("notices.grewAlone", { list: list() });
-				return () => t("notices.grew", { god: t(`gods.${god}.name`), list: list() });
-			}
+			case "growth":
+				if (news === undefined || newsText(t, news) === null) return null;
+				return () => newsText(this.#play.t, news) ?? "";
+			case "saved":
+				return () => t("growth.saved");
 			default:
 				return null;
 		}

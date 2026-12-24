@@ -11,6 +11,7 @@ import type { Attribute, Attributes } from "./progress";
 import type { GodId, Progress } from "./types";
 
 import { AFFINITY, HURT, KAGUTSUCHI, NEITH, PARRY, TYR } from "./balance";
+import { masteryOf } from "./growth/layers";
 import { favorOf } from "./world/memory";
 
 /** A hit no god adds anything to. */
@@ -50,10 +51,10 @@ export interface Ambush {
 }
 
 /** What a hit nobody saw coming gets from the god. */
-export function ambushOf({ attributes, god, world }: Progress): Ambush {
+export function ambushOf({ attributes, god, growth, world }: Progress): Ambush {
 	let favor = favorOf(world, god, "neith");
 	if (favor === 0) return PLAIN_HIT;
-	let hundreds = attributes.dexterity / 100;
+	let hundreds = masteryOf(growth, attributes).dexterity / 100;
 	return {
 		power: 1 + (NEITH.power.base + NEITH.power.perHundred * hundreds) * favor,
 		bite: (NEITH.bite.base + NEITH.bite.perHundred * hundreds) * favor,
@@ -67,7 +68,7 @@ export function flameOf({ god, world }: Progress): number {
 }
 
 /** The life and the condition of its armor a burning foe loses each second. */
-export function burnOf({ attributes }: Progress): { life: number; armor: number } {
-	let grown = 1 + (KAGUTSUCHI.perHundred * attributes.magic) / 100;
+export function burnOf({ attributes, growth }: Progress): { life: number; armor: number } {
+	let grown = 1 + (KAGUTSUCHI.perHundred * masteryOf(growth, attributes).magic) / 100;
 	return { life: KAGUTSUCHI.life * grown, armor: KAGUTSUCHI.armor * grown };
 }

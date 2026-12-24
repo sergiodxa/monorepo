@@ -15,11 +15,13 @@ import type { Progress } from "~/app/services/game/types";
 import type { HeroPictures } from "~/resources/art/artwork";
 import type { Grid, Palette } from "~/resources/art/sprite";
 
+import { levelOf } from "~/app/services/game/growth/layers";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { standingOf } from "~/app/services/game/reputation";
 import { atMost, NARROW } from "~/app/services/play/page";
 import { jobName, jobProgress } from "~/app/services/play/trade-offers";
 
+import { RISE, RISE_PAINT } from "./attribute-letters";
 import { Figure } from "./figure";
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu } from "./menu";
@@ -92,11 +94,6 @@ const STAIRS: Grid = [
 	"ommmmmmggo",
 	"oooooooooo",
 ];
-
-/** An arrow up, beside an attribute the statue has something new to write about. */
-const RISE: Grid = ["...o...", "..owo..", ".owgdo.", "owggddo", "ooggdoo", ".oggdo.", ".ooooo."];
-
-const RISE_PAINT: Palette = { o: "#0a0818", w: "#f0ffd8", g: "#a0f070", d: "#48a848" };
 
 namespace Tally {
 	export interface Props {
@@ -204,6 +201,8 @@ namespace PauseMenu {
 		muted: boolean;
 		/** The character as it looks now, or null until it is drawn. */
 		pictures: HeroPictures | null;
+		/** The id of the page of the growth, which opens over this menu. */
+		growthId: string;
 		/** The id of the options, which open over this menu. */
 		optionsId: string;
 		/** The id of the journal, which opens over this menu too. */
@@ -221,6 +220,7 @@ namespace PauseMenu {
 export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 	return () => {
 		let {
+			growthId,
 			id,
 			isTouch,
 			journalId,
@@ -253,8 +253,11 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 								</div>
 							)}
 							<div mix={css({ inlineSize: px(82) })}>
-								<Heading>{t("attributes.title")}</Heading>
-								<dl mix={css({ display: "grid", gap: px(8), margin: `${px(10)} 0 0` })}>
+								<Heading>{t("growth.level", { level: levelOf(progress.growth) })}</Heading>
+								<dl
+									aria-label={t("attributes.title")}
+									mix={css({ display: "grid", gap: px(8), margin: `${px(10)} 0 0` })}
+								>
 									{ATTRIBUTES.map((name) => (
 										<div key={name} mix={css({ display: "flex" })}>
 											<dt mix={css({ inlineSize: px(63), color: INK.quiet })}>
@@ -303,6 +306,7 @@ export function PauseMenu(handle: Handle<PauseMenu.Props>) {
 										{spellsId === null ? null : (
 											<Choice opens={spellsId}>{t("magic.title")}</Choice>
 										)}
+										<Choice opens={growthId}>{t("growth.sheet")}</Choice>
 										<Choice opens={journalId}>{t("world.journal.open")}</Choice>
 										<Choice opens={optionsId}>
 											{t("options.title")}

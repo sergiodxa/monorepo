@@ -8,6 +8,7 @@
 
 import type { Hit, Outcome } from "./combat";
 import type { Game } from "./engine";
+import type { Harm } from "./growth/types";
 import type { Foe, Protection, Room, Slot, Vector } from "./types";
 
 import { ail, sicken } from "./ailing";
@@ -44,6 +45,7 @@ import {
 	isHiding,
 	toughnessOf,
 } from "./foes";
+import { isBoss } from "./foes/bosses";
 import {
 	amountOf,
 	armorShares,
@@ -56,10 +58,13 @@ import {
 	SLOT_OF,
 } from "./gear";
 import { ambushOf, burnOf, flameOf, parryOf, PLAIN_HIT } from "./gods";
+import { nearHero, skilledBlow, tell } from "./growing";
+import { lastFlame } from "./growth/effects";
 import { armorOf, isDurable } from "./items";
 import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
+import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
 import { defenseOf } from "./weapons/hands";
 
@@ -74,9 +79,14 @@ const WOKEN = new WeakSet<Room>();
  * look at the character, except one caught by surprise, which keeps its back to them.
  */
 export function alert(game: Game, surprised: Foe | null = null): void {
-	for (let foe of game.room.foes) {
-		if (isAwake(foe) || isBeaten(foe)) continue;
-		if (isHiding(foe) && foe !== surprised) continue;
+	let woken = game.room.foes.filter((foe) => {
+		if (isAwake(foe) || isBeaten(foe)) return false;
+		return !isHiding(foe) || foe === surprised;
+	});
+	if (woken.length > 0 || game.trip.fight === null) {
+		tell(game, { kind: "fight", isMission: woken.some(({ isMission }) => isMission === true) });
+	}
+	for (let foe of woken) {
 		foe.action = { kind: "hunt", time: 0 };
 		if (foe === surprised) {
 			foe.surprised = true;
@@ -95,16 +105,21 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 	let { hero } = game;
 	if (hero.safe > 0 || hero.action.kind === "fallen") return "missed";
 	let dodging = hero.action.kind === "dodge";
-	let guard = defenseOf(game);
-	let { armor, cost, stamina } = { ...hero, cost: game.effects.cost };
+	let { effects } = game;
+	let raised = defenseOf(game);
+	let window = (raised?.window ?? PARRY.window) * effects.parry;
+	let guard = raised === null ? null : { ...raised, window };
+	let { armor, stamina } = hero;
+	let cost = effects.cost * effects.guardCost * (hit.strong === true ? effects.strongGuardCost : 1);
 	let outcome = resolveHit({ dodging, guard, stamina, cost, armor }, hit);
 	if (guard !== null) {
 		let holds: Slot = game.progress.gear.off === null ? "main" : "off";
-		wearDown(game, holds, guard.condition - outcome.shield);
+		wearDown(game, holds, (guard.condition - outcome.shield) * effects.armorWear);
 	}
 	hero.stamina = outcome.stamina;
 	wearArmor(game, armor, armor.condition - outcome.armor);
 
+	if (outcome.result !== "dodged") tell(game, { kind: "attacked", result: outcome.result });
 	let isSaved = outcome.result === "dodged" || outcome.result === "parried";
 	if (isSaved && hero.combo.hits > 0) hero.combo.time = COMBO.window;
 	switch (outcome.result) {
@@ -114,6 +129,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 		case "parried":
 			game.train("endurance", 9);
 			game.train("dexterity", 4);
+			hero.stamina = Math.min(effects.stamina, hero.stamina + effects.parryStamina);
 			if (hasUnique(game.progress.gear, "aegis")) {
 				for (let foe of game.room.foes) stun(foe, UNIQUE.aegis);
 			}
@@ -134,7 +150,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 	hero.action = {
 		kind: "stagger",
 		time: 0,
-		length: outcome.broken ? HURT.broken : HURT.stagger,
+		length: (outcome.broken ? HURT.broken : HURT.stagger) * effects.stagger,
 	};
 	if (outcome.broken) game.emit("broken", hero);
 	if (outcome.result === "stopped") {
@@ -143,7 +159,12 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 		return outcome.result;
 	}
 	game.train("endurance", 8);
-	hero.wounds++;
+	let saved = hero.wounds + 1 >= WOUNDS ? lastFlame(game.progress.growth, game.trip) : null;
+	if (saved === null) hero.wounds++;
+	else {
+		game.trip = saved;
+		game.emit("saved", hero);
+	}
 	game.emit("wounded", hero);
 	if (hero.wounds >= WOUNDS) fall(game);
 	return outcome.result;
@@ -157,27 +178,37 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (isBeaten(foe)) return;
 	let { hero, progress } = game;
 	let { gear } = progress;
-	hero.combo.hits++;
-	hero.combo.time = COMBO.window;
+	let { action } = hero;
+	let isFinal = action.kind === "swing" && isFinisher(action.weapon, action.step);
 	let slot: Slot = hit.hand === "off" && gear.off?.type === "weapon" ? "off" : "main";
 	let weapon = slot === "off" && gear.off?.type === "weapon" ? gear.off : gear.main;
 	let shares = WEAPONS[weapon?.weapon ?? "cestus"].attributes;
-	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4));
+	let harm = weapon?.weapon === "bow" ? ("bow" as const) : ("melee" as const);
+	let { isCritical, power: skill } = skilledBlow(game, foe, {
+		with: harm,
+		isFinisher: harm === "melee" && isFinal,
+		held: hit.held ?? 0,
+	});
+	hero.combo.hits++;
+	hero.combo.time = COMBO.window;
+	for (let name of ATTRIBUTES) game.train(name, (shares[name] ?? 0) * (foe.strong ? 6 : 4), foe);
 
 	let blade = bladeOf({ ...gear, main: weapon });
 	let worn = propertiesWorn(gear);
 	let isAmbush = !isAwake(foe);
 	let ambush = isAmbush ? ambushOf(progress) : PLAIN_HIT;
 	let bite = blade.bite + ambush.bite + (weapon?.unique === "gram" ? UNIQUE.gram : 0);
-	let power = hit.power * ambush.power;
+	let power = hit.power * ambush.power * skill;
 	let effects = joinEffects(hit.effects, effectsOfHit({}, worn));
 	let landed = hurt(game, foe, { ...hit, power, effects }, ambush.stun, {
 		bite,
 		ignoresShield: weapon?.unique === "gungnir",
+		harm,
+		isCritical,
 	});
-	wearDown(game, slot, WEAR.sword * blade.wear);
+	wearDown(game, slot, WEAR.sword * blade.wear * game.effects.weaponWear);
 	if (!landed) return;
-	if (ambush !== PLAIN_HIT) game.train("dexterity", NEITH.earns);
+	if (ambush !== PLAIN_HIT) game.train("dexterity", NEITH.earns, foe);
 	if (hero.action.kind === "spin") foe.burning = Math.max(foe.burning, flameOf(progress));
 	let properties = [...worn, ...(weapon?.properties ?? [])];
 	let returns = amountOf(properties, "stamina");
@@ -220,8 +251,9 @@ export function ailHero(game: Game): void {
 /** Wears the armor by what a hit took from all of it, each piece at the pace of its own material. */
 export function wearArmor(game: Game, { wear = 1 }: Protection, lost: number): void {
 	if (lost <= 0) return;
+	let { armorWear } = game.effects;
 	for (let { piece } of armorShares(game.progress.gear)) {
-		wearDown(game, piece.slot, (lost * armorOf(piece.material).wear) / wear);
+		wearDown(game, piece.slot, (lost * armorWear * armorOf(piece.material).wear) / wear);
 	}
 }
 
@@ -245,6 +277,17 @@ export function wearDown(game: Game, slot: Slot, lost: number): void {
 	item.condition = condition;
 }
 
+/** What a hit on a foe has besides its own numbers. */
+export interface Strike {
+	/** The life it takes once past the armor. */
+	bite?: number;
+	ignoresShield?: boolean;
+	/** What it was made with, which the character's god looks at. */
+	harm?: Harm;
+	/** Whether a skill made it a critical one. */
+	isCritical?: boolean;
+}
+
 /**
  * Resolves a hit on a foe, and removes it when it runs out of wounds. A hit its armor stops
  * leaves an attack already on its way untouched, so striking first is no defense, and one during an
@@ -256,7 +299,7 @@ export function hurt(
 	foe: Foe,
 	landed: Hit,
 	open: number,
-	{ bite = 1, ignoresShield = false }: { bite?: number; ignoresShield?: boolean } = {},
+	{ bite = 1, harm = "returned", ignoresShield = false, isCritical = false }: Strike = {},
 ): boolean {
 	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
 	let stagger = open + (hit.effects?.stun ?? 0);
@@ -291,12 +334,22 @@ export function hurt(
 		alert(game, foe);
 		return false;
 	}
+	tell(game, {
+		kind: "struck",
+		with: harm,
+		near: nearHero(game) + (surprise ? 1 : 0),
+		isMission: foe.isMission === true,
+	});
 	if (hit.effects !== undefined) leave(foe, hit.effects);
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
 	else foe.life = Math.max(0, foe.life - biteOf(foe, bite));
-	game.emit(outcome.result === "stopped" ? "stopped" : "hit", foe);
+	game.emit(
+		outcome.result === "stopped" ? "stopped" : "hit",
+		foe,
+		isCritical ? { isCritical } : {},
+	);
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
@@ -306,7 +359,7 @@ export function hurt(
 		if (!steady) foe.action = { kind: "stagger", time: 0, length, push };
 		return true;
 	}
-	fell(game, foe);
+	fell(game, foe, harm, surprise);
 	return true;
 }
 
@@ -337,17 +390,37 @@ export function suffer(game: Game, foe: Foe): void {
 		foe.burning = Math.max(0, before - FIXED_STEP);
 		foe.armor.condition = Math.max(0, foe.armor.condition - armor * FIXED_STEP);
 		foe.life = Math.max(0, foe.life - biteOf(foe, life * FIXED_STEP));
-		if (Math.ceil(foe.burning) < Math.ceil(before)) game.train("magic", KAGUTSUCHI.earns);
+		if (Math.ceil(foe.burning) < Math.ceil(before)) {
+			game.train("magic", KAGUTSUCHI.earns, foe);
+			let isMission = foe.isMission === true;
+			tell(game, { kind: "struck", with: "fire", near: nearHero(game), isMission });
+		}
 	}
 	let life = foe.life;
 	stepAilments(foe, FIXED_STEP);
 	foe.life = Math.max(0, life - biteOf(foe, life - foe.life));
-	if (foe.life <= 0) fell(game, foe);
+	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned");
+}
+
+/** Tells the growth about a foe that has just fallen, and about the last one of the room. */
+function tellFall(game: Game, foe: Foe, harm: Harm, isUnseen: boolean): void {
+	tell(game, {
+		kind: "felled",
+		with: harm,
+		isStrong: foe.strong,
+		isBoss: isBoss(foe.species),
+		isUnseen,
+		isMission: foe.isMission === true,
+		wounds: game.hero.wounds,
+	});
+	if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
 }
 
 /** Takes a foe out of the room, with its crystal, and whatever else it leaves, where it stood. */
-function fell(game: Game, foe: Foe): void {
+function fell(game: Game, foe: Foe, harm: Harm, isUnseen = false): void {
+	let wasBeaten = isBeaten(foe);
 	if (endFoe(game, foe)) {
+		if (!wasBeaten) tellFall(game, foe, harm, isUnseen);
 		giveUp(game);
 		return;
 	}
@@ -358,6 +431,7 @@ function fell(game: Game, foe: Foe): void {
 	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);
 	game.emit("fell", foe, { species: foe.species });
 	game.note({ kind: "hunt", species: foe.species });
+	tellFall(game, foe, harm, isUnseen);
 	noteFall(game, foe);
 }
 
@@ -366,5 +440,7 @@ function creditDodge(game: Game): void {
 	let { action } = game.hero;
 	if (action.kind !== "dodge" || action.evaded) return;
 	action.evaded = true;
+	game.hero.evaded = 0;
+	tell(game, { kind: "attacked", result: "dodged" });
 	game.train("agility", 10);
 }

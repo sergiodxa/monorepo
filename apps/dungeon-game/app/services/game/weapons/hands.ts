@@ -12,6 +12,7 @@ import type { Gear, Hand, HeroAction, WeaponItem } from "../types";
 
 import { COMBO, OFF_HAND_PARRY, PARRY, WEAPONS } from "../balance";
 import { bladeOf, guardOf } from "../gear";
+import { worthOf } from "../growth/layers";
 import { skillWith } from "../items";
 
 import type { Blow, Fighting } from "./moves";
@@ -58,15 +59,16 @@ export function timeOf(action: HeroAction & { kind: "swing" }): number {
 
 /** The power of a hit with a hand's weapon, after its material, training and the hits before it. */
 export function powerWith(game: Game, hand: Hand, base: number): number {
-	let { attributes, gear } = game.progress;
+	let { attributes, gear, growth } = game.progress;
 	let held = heldIn(gear, hand);
 	let hits = Math.min(COMBO.limit, game.hero.combo.hits);
 	let power = base * game.effects.power * (1 + hits * COMBO.bonus);
 	if (hand === "main" || held === null || held.item === gear.main) {
 		return power * bladeOf(gear).power;
 	}
-	let trained = skillWith(gear.main?.weapon ?? "long-sword", attributes);
-	let skill = held.item === null ? 1 : skillWith(held.item.weapon, attributes) / trained;
+	let worth = worthOf(growth, attributes);
+	let trained = skillWith(gear.main?.weapon ?? "long-sword", worth);
+	let skill = held.item === null ? 1 : skillWith(held.item.weapon, worth) / trained;
 	return power * skill * bladeOf({ ...gear, main: held.item }).power * OFF_HAND_POWER;
 }
 

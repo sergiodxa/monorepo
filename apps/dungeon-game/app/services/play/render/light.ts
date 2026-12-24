@@ -18,7 +18,6 @@ import { TRAVEL_TIME } from "~/app/services/game/engine";
 import { SCREEN, sizeOf as extentOf, TILE } from "~/app/services/game/floor";
 import { stageOf } from "~/app/services/game/homes";
 import { darknessAt } from "~/app/services/game/time";
-import { conditionsAt } from "~/app/services/game/world/conditions";
 import { lampAt, tintAt, WINDOWS } from "~/resources/art/daylight";
 import { DETAIL, place, sizeOf } from "~/resources/art/sprite";
 
@@ -178,7 +177,7 @@ export function drawNight({ context, size }: Brush): void {
 
 /** How far the character sees, which gets to what the rules say little by little. */
 function sightOf({ game }: Scene): number {
-	let goal = conditionsAt(game.room, game.hero).sight;
+	let goal = game.conditions.sight;
 	let now = SIGHTS.get(game) ?? goal;
 	now += (goal - now) * EYES;
 	SIGHTS.set(game, now);

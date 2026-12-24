@@ -139,7 +139,7 @@ const COMMON = {
 			{
 				id: "bite",
 				kind: "run",
-				windup: 0.38,
+				windup: 0.42,
 				rest: 0.85,
 				cost: 36,
 				range: { from: 0, to: 84 },
@@ -333,7 +333,7 @@ const COMMON = {
 			{
 				id: "sting",
 				kind: "run",
-				windup: 0.36,
+				windup: 0.42,
 				rest: 0.9,
 				cost: 40,
 				range: { from: 0, to: 58 },
@@ -392,7 +392,7 @@ const COMMON = {
 				id: "dive",
 				kind: "dive",
 				mark: "bite",
-				windup: 0.3,
+				windup: 0.4,
 				rest: 1.1,
 				cost: 36,
 				range: { from: 30, to: 220 },
@@ -601,7 +601,7 @@ const COMMON = {
 			{
 				id: "claw",
 				kind: "run",
-				windup: 0.38,
+				windup: 0.42,
 				rest: 0.9,
 				cost: 34,
 				range: { from: 0, to: 44 },
@@ -699,7 +699,7 @@ const COMMON = {
 			{
 				id: "snap",
 				kind: "run",
-				windup: 0.34,
+				windup: 0.4,
 				rest: 1.1,
 				cost: 30,
 				range: { from: 0, to: 84 },

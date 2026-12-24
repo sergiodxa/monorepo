@@ -23,6 +23,7 @@ import type { EffectPlay } from "./studio";
 
 import { aftermathOf, LINE_TIME } from "./aftermath";
 import { castShadow, hold } from "./brush";
+import { BURN } from "./light";
 import { FLOOR, shiningMarks } from "./marks";
 import { drawEffectAt } from "./studio";
 
@@ -224,10 +225,15 @@ export function spellsOf(brush: Brush, { game, time }: Scene): Standing[] {
 	return [...standing, { y: FLOOR, draw: () => void drawEffectAt(brush, name, game.hero, play) }];
 }
 
-/** Everything that gives light: spells, what foes shoot of fire, ice or lightning, and what still burns. */
+/** Everything that gives light: spells, the shots of foes, what still burns, and the character on fire. */
 export function lightsOf(scene: Scene): SpellLight[] {
 	let { game } = scene;
 	let lights: SpellLight[] = [];
+	let { burning, x: across, y: down } = game.hero;
+	if (burning > 0) {
+		let size = BURN.light * Math.min(1, burning / BURN.fades);
+		lights.push({ glow: "fire", x: across, y: down - 10, size });
+	}
 	for (let { look, x, y } of game.arrows) {
 		if (look === "fire" || look === "ice") lights.push({ glow: look, x, y: y - 4, size: 0.45 });
 		else if (look === "bolt") lights.push({ glow: "lightning", x, y: y - 4, size: 0.45 });

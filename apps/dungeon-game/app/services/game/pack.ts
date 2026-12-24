@@ -12,6 +12,7 @@ import type { DroppedBag, Fixture, Item, Vector } from "./types";
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { keyOf } from "./floors";
+import { tell } from "./growing";
 import { putItem } from "./inventory";
 import { openChest } from "./loot";
 import { REACH } from "./reach";
@@ -50,6 +51,7 @@ export function fall(game: Game): void {
 	game.carried = 0;
 	game.shards = 0;
 	game.arrows = [];
+	tell(game, { kind: "fallen" });
 	game.emit("fallen", hero);
 	if (progress.world.hardcore) game.emit("ended", hero);
 }

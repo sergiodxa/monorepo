@@ -118,6 +118,7 @@ export function soundsOfSpecies(species: FoeSpecies): SoundName[] {
 	for (let moment of ["roar", "phase", "tired", "fall"] as const) {
 		names.push(bossSoundOf(species, moment));
 	}
+	if (species === "forerunner") names.push("yield");
 	return names.filter((name) => name !== null);
 }
 
