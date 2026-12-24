@@ -79,6 +79,7 @@ enabled.
 - **Made from code**: every drawing with `@sdxc/raster`, and every sound and song with `@sdxc/synth`
 - **Languages**: English and Spanish, following the browser until the player chooses
 - **Save**: kept in the browser, whenever the character is home or reaches the town
+- **Wiki**: a page for every enemy and stratum, in both languages, with the numbers the engine plays with
 - **On a phone**: it opens without the browser's bars from the home screen, and the options say how
 
 ## Code
@@ -88,6 +89,8 @@ enabled.
 | `app/services/game/`         | The rules, which run without a page                               |
 | `app/services/play/`         | What plays them in a browser: input, sound, camera and each frame |
 | `resources/art/`             | Drawings, palettes, letters and tilesheets, all written as code   |
+| `app/services/wiki/`         | The wiki's pages that come from the engine's numbers              |
+| `wiki/content/`              | The wiki's texts, in Markdown                                     |
 | `resources/components/game/` | The components of the screens and menus                           |
 
 The numbers that change how the game feels are in the `balance.ts` files of `app/services/game/`. From
@@ -96,10 +99,13 @@ players; `weapons` and `gods` compare those instead.
 
 ## Routes
 
-| Route         | Description              |
-| ------------- | ------------------------ |
-| `GET /`       | The game                 |
-| `GET /health` | Answers whether it is up |
+| Route                                       | Description                                          |
+| ------------------------------------------- | ---------------------------------------------------- |
+| `GET /`                                     | The game                                             |
+| `GET /wiki/*path`                           | The wiki, with its pages in Spanish below `/wiki/es` |
+| `GET /images/wiki/logo.png`                 | The logo of the wiki                                 |
+| `GET /images/enemies/:species/:posture.png` | A picture of an enemy                                |
+| `GET /health`                               | Answers whether it is up                             |
 
 ## Scripts
 
