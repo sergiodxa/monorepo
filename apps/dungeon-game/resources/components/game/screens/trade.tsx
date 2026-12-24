@@ -29,11 +29,10 @@ export function TradeView(handle: Handle<ScreenProps>) {
 		let { id, play } = handle.props;
 		let { bargain, engine, overlay, t } = play;
 		let { counters, question, trade } = bargain;
-		let { bank, carried, priceRate, progress } = engine;
+		let { priceRate, progress } = engine;
 		/** The crystals on show at a counter that buys them: those at home, or those of the pouch. */
 		function crystalsShown(building: TradeId): number | undefined {
-			if (building === "guild") return progress.crystals;
-			return building === "shop" && bank === "zone" ? carried : undefined;
+			return bargain.pouch ?? (building === "guild" ? progress.crystals : undefined);
 		}
 		return (
 			<>

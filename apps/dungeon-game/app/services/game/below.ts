@@ -173,7 +173,6 @@ export function useService(game: Game, fixture: WorldFixture): void {
 			game.emit("counter", fixture);
 			break;
 		case "clerk":
-			game.entrustCrystals();
 			game.trading = "guild";
 			game.emit("counter", fixture);
 			break;

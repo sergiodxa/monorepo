@@ -241,8 +241,7 @@ export default {
 		below: {
 			shop: "Acá abajo todo sale más caro. Bajarlo por la escalera no es gratis.",
 			smith: "Acá abajo todo sale más caro. El carbón baja por la escalera, igual que vos.",
-			guild:
-				"Dejá los cristales acá: cuentan como si ya estuvieran arriba. Vos todavía tenés que subir.",
+			guild: "Los cristales, vendelos acá mismo. Si te caés más abajo, se caen con vos.",
 			sale: "Por lo tuyo pago lo mismo que en el pueblo. Tengo corazón. Chiquito.",
 			sold: "Pesan. Bien por vos, mal por mi espalda.",
 			names: { guild: "El Gremio", shop: "El puesto", smith: "La forja" },

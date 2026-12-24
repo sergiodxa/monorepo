@@ -145,7 +145,7 @@ export interface Customer {
 	progress: Progress;
 	/** What anything sold or mended costs here for each coin it costs in the town; the same without it. */
 	priceRate?: number;
-	/** The crystals of the trip, where somebody besides the Guild buys them. */
+	/** The crystals of the trip, for whoever buys them below ground. */
 	pouch?: number;
 	look: Look;
 	/** The color being tried on the armor. */
@@ -180,10 +180,10 @@ export function reasonText(t: I18n["t"], reason: TradeReason): string {
 }
 
 /** The coins the Guild keeps from a sale of crystals for what is owed, as the sale itself does it. */
-function keptBySale(progress: Progress): number {
+function keptBySale(progress: Progress, pouch?: number): number {
 	let after = structuredClone(progress);
-	sellCrystals(after);
-	return Math.max(0, crystalsWorth(progress) - (after.coins - progress.coins));
+	sellCrystals(after, pouch);
+	return Math.max(0, crystalsWorth(progress, pouch) - (after.coins - progress.coins));
 }
 
 /** What is owed to the Guild for rescues, paid whole or as far as the coins go. */
@@ -221,8 +221,8 @@ function debtOffers(customer: Customer): Deal[] {
 
 /** What the Guild offers. */
 function guildOffers(customer: Customer): Deal[] {
-	let { progress, t } = customer;
-	let kept = keptBySale(progress);
+	let { pouch, progress, t } = customer;
+	let kept = keptBySale(progress, pouch);
 	let keeps = kept > 0 ? ` ${t("economy.guild.kept", { coins: kept })}` : "";
 	return [
 		deal(
@@ -231,13 +231,14 @@ function guildOffers(customer: Customer): Deal[] {
 				id: "sell",
 				icon: "crystal",
 				name: t("trade.offers.sell"),
-				price: crystalsWorth(progress) - kept,
+				price: crystalsWorth(progress, pouch) - kept,
 				earns: true,
 				note: `${t("trade.offers.sellNote")}${keeps}`,
 				thanks: t("trade.keepers.guild.sold"),
+				emptiesPouch: pouch !== undefined,
 				sound: "coins",
 			},
-			sellCrystals,
+			(from) => sellCrystals(from, pouch),
 		),
 		...debtOffers(customer),
 	];

@@ -243,8 +243,7 @@ export default {
 		below: {
 			shop: "Down here everything costs more. Carrying it down those stairs isn't free.",
 			smith: "Down here everything costs more. The coal comes by the stairs, like you.",
-			guild:
-				"Leave your crystals here: they count as brought out. The rest of you still has to climb.",
+			guild: "Sell your crystals right here. If you fall further down, they fall with you.",
 			sale: "For what you sell I pay the same as in town. I have a heart. A small one.",
 			sold: "Heavy ones. Good for you, bad for my back.",
 			names: { guild: "The Guild", shop: "The stall", smith: "The forge" },

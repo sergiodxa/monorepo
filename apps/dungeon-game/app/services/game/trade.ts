@@ -82,20 +82,21 @@ export function charge(progress: Progress, price: number): Trade {
 	return success(price);
 }
 
-/** The coins the Guild pays for every crystal kept at home. */
-export function crystalsWorth({ crystals }: Progress): number {
-	return crystals * CRYSTAL_PRICE;
+/** The coins the Guild pays for the crystals kept at home, or for some of the pouch. */
+export function crystalsWorth({ crystals }: Progress, pouch = crystals): number {
+	return pouch * CRYSTAL_PRICE;
 }
 
 /**
- * Sells every crystal to the Guild, which keeps its part from whoever owes, and answers the coins the
- * character receives. Fails with `nothing` when there are none.
+ * Sells every crystal kept at home to the Guild, or the ones of the pouch, which the caller empties. The
+ * Guild keeps its part from whoever owes, and the answer is the coins the character receives. Fails with
+ * `nothing` when there are none.
  */
-export function sellCrystals(progress: Progress): Trade {
-	let paid = crystalsWorth(progress);
+export function sellCrystals(progress: Progress, pouch?: number): Trade {
+	let paid = crystalsWorth(progress, pouch);
 	if (paid === 0) return failure(new TradeError("nothing"));
 	let { account, coins } = receiveForCrystals(progress, paid);
-	progress.crystals = 0;
+	if (pouch === undefined) progress.crystals = 0;
 	keep(progress, account);
 	return success(coins);
 }

@@ -42,13 +42,20 @@ export class Bargain {
 		this.#play = play;
 	}
 
+	/** The crystals of the trip, at the counters below ground that buy them; undefined at any other. */
+	get pouch(): number | undefined {
+		let { bank, carried } = this.#play.engine;
+		let buyer = ({ city: "guild", town: null, zone: "shop" } as const)[bank];
+		return this.trade !== null && this.trade.building === buyer ? carried : undefined;
+	}
+
 	/** What the keeper offers now, by the parts of their work. */
 	get counters(): Counter[] {
 		if (this.trade === null) return [];
 		let { building, color } = this.trade;
 		let { engine, playthrough, t } = this.#play;
-		let { bank, carried, progress, priceRate, seed } = engine;
-		let pouch = bank === "zone" ? carried : undefined;
+		let { pouch } = this;
+		let { progress, priceRate, seed } = engine;
 		let { look } = playthrough;
 		return countersOf(building, { t, seed, progress, look, color, pouch, priceRate });
 	}

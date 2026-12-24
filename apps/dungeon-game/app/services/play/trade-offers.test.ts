@@ -301,6 +301,25 @@ describe("below ground", () => {
 		expect(progress.coins).toBe(10 + offer.price!);
 	});
 
+	test("the Guild of a city buys the crystals of the trip at its own price, and leaves those at home", () => {
+		let progress = progressWith({ coins: 10, crystals: 7 });
+		let guild = {
+			t,
+			seed: 7,
+			progress,
+			look: DEFAULT_LOOK,
+			color: "pink",
+			priceRate: 1.5,
+		} as const;
+		let offer = countersOf("guild", { ...guild, pouch: 40 })
+			.flatMap(({ offers }) => offers)
+			.find(({ id }) => id === "sell")!;
+
+		expect(offer).toMatchObject({ emptiesPouch: true, price: 40 * CRYSTAL_PRICE });
+		expect(isSuccess(offer.run(progress))).toBe(true);
+		expect(progress).toMatchObject({ coins: 10 + 40 * CRYSTAL_PRICE, crystals: 7 });
+	});
+
 	test("the keepers have the names of their places", () => {
 		let names = (["guild", "shop", "smith"] as const).map((id) => keeperName(t, id, 1.5));
 		expect(names).toEqual(["The Guild", "The stall", "The forge"]);
