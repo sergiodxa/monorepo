@@ -40,6 +40,7 @@ import { MagicSigns } from "./magic-hud";
 import { calmAfter, moodOf } from "./music-mood";
 import { MusicPlayer } from "./music-player";
 import { Notices } from "./notices";
+import { keepOffline } from "./offline";
 import { wantsVibration } from "./options";
 import { Overlay } from "./overlay";
 import { fitPage, holdStill } from "./page";
@@ -188,6 +189,7 @@ export class Play {
 		listen(this, signal);
 		await this.settings.read();
 		this.version.read();
+		if (this.version.name !== null) void keepOffline();
 		this.version.watch(signal, () => {
 			this.#hasUpdate = true;
 			void this.update();

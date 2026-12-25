@@ -332,6 +332,11 @@ const UPTIME_BROWSER_PROJECTS = browserProject("uptime", {
 	},
 });
 
+const DUNGEON_GAME_BROWSER_PROJECTS = browserProject("dungeon-game", {
+	root: "apps/dungeon-game",
+	resolve: { tsconfigPaths: true },
+});
+
 const SDXC_SITE_BROWSER_PROJECTS = browserProject("sdxc-site", {
 	root: "apps/sdxc-site",
 	test: { globalSetup: ["scripts/catalogue.setup.ts"] },
@@ -730,6 +735,7 @@ export default defineConfig({
 				},
 			},
 			...CIVITAS_BROWSER_PROJECTS,
+			...DUNGEON_GAME_BROWSER_PROJECTS,
 			{
 				/**
 				 * The dungeon game. Its engine and its art run headless in Node; the router tests
@@ -746,6 +752,8 @@ export default defineConfig({
 				test: {
 					name: "dungeon-game",
 					include: ["**/*.test.ts?(x)"],
+					/** `*.browser.test.ts` belongs to `dungeon-game-browser`. */
+					exclude: [...defaultExclude, "**/*.browser.test.ts?(x)"],
 					pool: "threads",
 				},
 			},
