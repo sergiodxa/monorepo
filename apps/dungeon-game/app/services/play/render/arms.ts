@@ -11,7 +11,7 @@ import type { Arms, HeroPictures } from "~/resources/art/artwork";
 import type { Held, Stance } from "~/resources/art/wield";
 
 import { guardOf, heldFocus, shieldHand, twoHanderOf, weaponIn } from "~/app/services/game/gear";
-import { place, snap } from "~/resources/art/sprite";
+import { place, sizeOf, snap } from "~/resources/art/sprite";
 import { PULLS } from "~/resources/art/weapons";
 
 import { metalOf } from "../outfit";
@@ -62,6 +62,9 @@ export function drawArms(
 	}
 }
 
+/** How much further out than a shield an object goes behind the body, which would hide something so narrow. */
+const PEEK = 3;
+
 /** Draws the object for spells where a shield would be, a little closer to the hand that holds it. */
 function drawObject(
 	brush: Pick<Brush, "context">,
@@ -73,7 +76,12 @@ function drawObject(
 	let at = shieldPlace(hero, stance, gear.left === item ? "left" : "right");
 	if (at === null || at.isFront !== isFront) return;
 	let picture = arms.focuses[item.focus][metalOf(item)];
-	hold(brush, picture, { x: hero.x + at.x, y: hero.y + at.y - 1, from: [picture.width / 2, 8] });
+	let x = hero.x + at.x + (isFront ? 0 : Math.sign(at.x) * PEEK);
+	hold(brush, picture, {
+		x,
+		y: hero.y + at.y - 1,
+		from: [sizeOf(picture).width / 2, 8],
+	});
 }
 
 /** What a portrait shows. */
