@@ -19,7 +19,7 @@ Their prices, and what they keep for you, follow your [[Reputation]].
 
 ## Other adventurers
 
-Ten people of the Guild go down too. Each day they spread out: in the street, at [[The Guild]], in [[The church]], or below, in the [[Safe places|safe zones and cities]] near the deepest floor you have reached. Whoever is below today may be in the town tomorrow.
+Sixteen people of the Guild go down too, one for each god. Each day they spread out: in the street, at [[The Guild]], in [[The church]], or below, in the [[Safe places|safe zones and cities]] near the deepest floor you have reached. Whoever is below today may be in the town tomorrow.
 
 Every one of them has a story, told a little at a time as days go by and you go deeper. Some are about each other, so ask around.
 
@@ -46,6 +46,14 @@ With a good name they also:
 - [[people/sunna|Sunna]] follows [[Skadi]] and is looking for somebody.
 - [[people/amaru|Amaru]] follows [[Illapa]] and is only starting.
 - [[people/casilda|Casilda]] follows [[Hecate]] and is writing a book.
+- [[people/nilo|Nilo]] follows [[Shu]] and wants to fly a kite below.
+- [[people/saturnina|Saturnina]] follows [[Pachamama]] and plants potatoes.
+- [[people/haru|Haru]] follows [[Amaterasu]] and looks after the lamps.
+- [[people/maeve|Maeve]] follows [[Morrigan]] and works with a raven.
+- [[people/zoilo|Zoilo]] follows [[Hades]] and digs graves and is good company.
+- [[people/dayo|Dayo]] follows [[Ogún]] and clears the way for the rest.
+
+A playthrough begun when there were ten gods keeps the ten people it had.
 
 ### When somebody does not come back
 

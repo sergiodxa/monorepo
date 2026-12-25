@@ -19,7 +19,7 @@ Sus precios, y lo que tienen para vos, siguen a tu [[Reputación|reputación]].
 
 ## Otros aventureros
 
-Diez personas del Gremio también bajan. Cada día se reparten: en la calle, en [[El Gremio]], en [[La iglesia]], o abajo, en las [[Lugares seguros|zonas seguras y ciudades]] cerca del piso más profundo al que llegaste. Quien hoy está abajo, mañana puede estar en el pueblo.
+Dieciséis personas del Gremio también bajan, una por cada dios. Cada día se reparten: en la calle, en [[El Gremio]], en [[La iglesia]], o abajo, en las [[Lugares seguros|zonas seguras y ciudades]] cerca del piso más profundo al que llegaste. Quien hoy está abajo, mañana puede estar en el pueblo.
 
 Cada una tiene una historia, que cuenta de a poco a medida que pasan los días y bajás más. Algunas hablan de las otras, así que preguntá por ahí.
 
@@ -46,6 +46,14 @@ Con buen nombre, además:
 - [[people/sunna|Sunna]] sigue a [[Skadi]] y busca a alguien.
 - [[people/amaru|Amaru]] sigue a [[Illapa]] y recién empieza.
 - [[people/casilda|Casilda]] sigue a [[Hécate]] y escribe un libro.
+- [[people/nilo|Nilo]] sigue a [[Shu]] y quiere remontar un barrilete abajo.
+- [[people/saturnina|Saturnina]] sigue a [[Pachamama]] y planta papas.
+- [[people/haru|Haru]] sigue a [[Amaterasu]] y cuida las lámparas.
+- [[people/maeve|Maeve]] sigue a [[Morrigan]] y trabaja con un cuervo.
+- [[people/zoilo|Zoilo]] sigue a [[Hades]] y cava tumbas y es buena compañía.
+- [[people/dayo|Dayo]] sigue a [[Ogún]] y despeja el camino para el resto.
+
+Una partida empezada cuando había diez dioses sigue con las diez personas que tenía.
 
 ### Cuando alguien no vuelve
 

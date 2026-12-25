@@ -437,7 +437,13 @@ export type PersonId =
 	| "adventurer-7"
 	| "adventurer-8"
 	| "adventurer-9"
-	| "adventurer-10";
+	| "adventurer-10"
+	| "adventurer-11"
+	| "adventurer-12"
+	| "adventurer-13"
+	| "adventurer-14"
+	| "adventurer-15"
+	| "adventurer-16";
 
 /** Someone in the town, who strolls around their own corner of it. */
 export interface Person extends Vector {

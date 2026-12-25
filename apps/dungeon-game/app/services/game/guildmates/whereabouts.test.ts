@@ -17,10 +17,11 @@ import { Game, NO_CONTROLS } from "../engine";
 import { isSolid } from "../floor";
 import { createFoe } from "../foes/create";
 import { fixtureNear, listenerNear } from "../reach";
+import { GODS } from "../types";
 import { isCity } from "../world/strata";
 
-import { GUILDMATES } from "./cast";
-import { awayToday, roomOn, whereabouts } from "./whereabouts";
+import { GUILDMATES, guildOf, WORSHIPS } from "./cast";
+import { awayToday, roomOn, whereabouts, whoPrays } from "./whereabouts";
 
 const DAYS = Array.from({ length: 200 }, (_, day) => day + 1);
 
@@ -99,6 +100,15 @@ describe("a day of the Guild", () => {
 			}
 		},
 	);
+
+	test("has one adventurer for each god the playthrough began with", () => {
+		expect(guildOf().map((id) => WORSHIPS[id])).toEqual([...GODS]);
+		for (let day of DAYS) {
+			let places = whereabouts({ seed: 9, day, reach: 31, gods: 10 });
+			expect([...places.keys()].every((id) => guildOf(10).includes(id))).toBe(true);
+			for (let id of whoPrays(9, day, { gods: 10 })) expect(guildOf(10)).toContain(id);
+		}
+	});
 
 	test("leaves at least two of those who bring the news in the town", () => {
 		let away = DAYS.map((day) => awayToday({ seed: 9, day, reach: 20 }).length);

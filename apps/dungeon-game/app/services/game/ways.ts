@@ -418,7 +418,10 @@ export class Ways {
 		this.#leaveTown();
 		if (building === "church") {
 			this.#leaveDungeon(createChurch());
-			game.people = createWorshippers(game.seed, game.progress.day, absentToday(game.progress));
+			game.people = createWorshippers(game.seed, game.progress.day, {
+				absent: absentToday(game.progress),
+				gods: game.progress.world.gods,
+			});
 		} else if (building === "bank" || building === "workshop") {
 			this.#leaveDungeon(createVisitRoom(building));
 		} else {

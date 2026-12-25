@@ -70,6 +70,48 @@ export default {
 			third:
 				"Footnote: if you find something written down there, read it twice. Somebody was in a hurry.",
 		},
+		"adventurer-11": {
+			name: "Nilo",
+			first:
+				"Feel that? A draft. Down there the wind always comes from somewhere, and I want to know where.",
+			second:
+				"Push them against a wall. The wind does half of the work, and the wall does the rest.",
+			third: "The kite? I'm practicing. One day it'll fly on floor twenty, with no sky at all.",
+		},
+		"adventurer-12": {
+			name: "Saturnina",
+			first: "Potatoes don't hurry, and neither do I. And look: there are always potatoes.",
+			second: "Let them hit the shield, dear. Then it's your turn, with both feet well planted.",
+			third: "The first sip goes to the ground. It was here before us, and it gets thirsty too.",
+		},
+		"adventurer-13": {
+			name: "Haru",
+			first: "I clean lamps. People say it's dull work, and then they ask me for one.",
+			second:
+				"The ones who got up from their graves can't stand the light. Point it at them and don't blink.",
+			third: "Good morning! It's always a good morning. Some of them only need polishing.",
+		},
+		"adventurer-14": {
+			name: "Maeve",
+			first:
+				"Every poison is a medicine with bad manners. Most of mine have learned to say please.",
+			second: "Poison them and take a step back. Patience hits harder than I do.",
+			third: "The raven isn't mine. We work together.",
+		},
+		"adventurer-15": {
+			name: "Zoilo",
+			first:
+				"I'm a gravedigger. My neighbors are very quiet, and they never ask to borrow anything.",
+			second: "Let your dead walk in front. The worst part is already behind them.",
+			third: "I know them all by name. When I don't, I ask. They have time.",
+		},
+		"adventurer-16": {
+			name: "Dayo",
+			first: "Ogún opens the roads. I only sweep up after him. There's plenty to sweep.",
+			second:
+				"A heavy sword is slow, so wait until there are three of them. Then it's fast enough.",
+			third: "Your sword, the hinge, the cooking pot: all of it is iron. Wish it a good morning.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -101,6 +143,36 @@ export default {
 		"adventurer-10": {
 			first: "Hecate has three faces and none of them has finished reading my draft.",
 			second: "I ask her which road to take. She lights all three. It's a very thorough answer.",
+		},
+		"adventurer-11": {
+			first: "Shu holds up the sky all day long. I only ask him to hold up a kite for a minute.",
+			second: "I left him a feather. When I turned around it was gone. I take that as a good sign.",
+		},
+		"adventurer-12": {
+			first:
+				"I give Pachamama the first of everything: the first potato, the first sip, the first word.",
+			second:
+				"I'm not asking for anything today. Today I came to say thank you. That's praying too.",
+		},
+		"adventurer-13": {
+			first:
+				"Amaterasu shut herself in a cave once, and the whole world went dark. I understand her very well.",
+			second:
+				"I polished her mirror. She doesn't need it. I do: I see somebody in it who came out.",
+		},
+		"adventurer-14": {
+			first: "The Morrigan already knows how it ends. I only ask her not to be in a hurry.",
+			second: "I never ask her who. It would be rude, and she might tell me.",
+		},
+		"adventurer-15": {
+			first:
+				"Hades isn't cruel. He keeps a tidy house, and he likes people to say goodbye properly.",
+			second:
+				"I ask him how some of them are. He doesn't answer. With him, that means they're fine.",
+		},
+		"adventurer-16": {
+			first: "Ogún, this is the hammer I told you about. Look how well it came out.",
+			second: "I don't ask him for the road to be easy. I ask him for it to be open.",
 		},
 	},
 };

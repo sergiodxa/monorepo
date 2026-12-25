@@ -956,6 +956,98 @@ const TWO_AXES: Pieces = {
 	],
 };
 
+/** A kite with a cross of two colors, and the ribbon it flies with. */
+const KITE_CLOTH: Grid = [
+	".....oo......",
+	"....otwo.....",
+	"...ottwwo....",
+	"..otttwwwo...",
+	".ottttwwwwo..",
+	"ottttTwwwwwo.",
+	".owwwwTttto..",
+	"..owwwTtto...",
+	"...owwTto....",
+	"....owTo.....",
+	".....oo......",
+	".....f.......",
+	"....f........",
+	".....f.......",
+	"......f......",
+	".....f.......",
+];
+
+/** The kite, on the back. */
+const KITE: Pieces = {
+	down: [{ row: 1, column: 9, behind: true, grid: KITE_CLOTH }],
+	side: [{ row: 6, column: -4, behind: true, grid: KITE_CLOTH }],
+	up: [{ row: 7, column: 2, grid: KITE_CLOTH }],
+};
+
+/** A brass lantern with its light on. */
+const LANTERN: Grid = [
+	"..oo..",
+	".o..o.",
+	".ommo.",
+	"ommmmo",
+	"oiiIIo",
+	"oiiIIo",
+	"oiIIIo",
+	"ommmmo",
+	".oooo.",
+];
+
+/** The lantern, at the hand that carries it. */
+const LANTERN_IN_HAND: Pieces = {
+	down: [{ row: 16, column: -3, grid: LANTERN }],
+	side: [{ row: 16, column: 9, grid: LANTERN }],
+	up: [{ row: 16, column: 13, grid: LANTERN }],
+};
+
+/** A raven, watching to the left. */
+const PERCHED_RAVEN: Grid = [
+	"..ooo....",
+	".ovvvo...",
+	"yowvvo...",
+	".ovvvvo..",
+	"..ovvvVo.",
+	"..ovvVVVo",
+	"...ooVoVo",
+	"....y.o.o",
+];
+
+/** The raven, on a shoulder. */
+const RAVEN: Pieces = {
+	down: [{ row: 6, column: 13, grid: flip(PERCHED_RAVEN) }],
+	side: [{ row: 6, column: -3, grid: flip(PERCHED_RAVEN) }],
+	up: [{ row: 6, column: -6, grid: PERCHED_RAVEN }],
+};
+
+/** A gravedigger's shovel, from its grip to its blade. */
+const SHOVEL: Grid = [
+	".ooo.",
+	"okkko",
+	".oko.",
+	".oko.",
+	".oko.",
+	".oko.",
+	".oko.",
+	".oko.",
+	".oko.",
+	"ookoo",
+	"onmMo",
+	"onmMo",
+	"onmMo",
+	".omo.",
+	"..o..",
+];
+
+/** The shovel, at the hand that holds it. */
+const SHOVEL_IN_HAND: Pieces = {
+	down: [{ row: 9, column: -3, grid: SHOVEL }],
+	side: [{ row: 9, column: 12, grid: SHOVEL }],
+	up: [{ row: 9, column: 14, grid: SHOVEL }],
+};
+
 /** A sash around the waist, with its two ends to one side. */
 const SASH: Pieces = {
 	down: [
@@ -1211,6 +1303,87 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		pieces: [LONG_SKIRT, GLASSES, BOOK_IN_ARMS],
 		colors: { G: "#f8d050", d: "#7848a8", D: "#482870", c: "#d8c8a0" },
+	},
+	"adventurer-11": {
+		look: {
+			hair: "tousled",
+			hairColor: "black",
+			skin: "brown",
+			eyes: "brown",
+			cloth: "white",
+			paint: null,
+		},
+		pieces: [KITE, STRAPS],
+		colors: { t: "#e05848", T: "#982c34", f: "#f8e8b0", w: "#f8f4e8", d: "#3880b8" },
+	},
+	"adventurer-12": {
+		look: {
+			hair: "ponytail",
+			hairColor: "gray",
+			skin: "tan",
+			eyes: "black",
+			cloth: "pink",
+			paint: null,
+		},
+		pieces: [LONG_SKIRT, STRAW_HAT, BREAD_BASKET],
+		colors: {
+			z: "#785848",
+			Z: "#48302c",
+			x: "#d84870",
+			X: "#902848",
+			i: "#c89048",
+			I: "#8c5828",
+			j: "#d8b078",
+			J: "#a87848",
+		},
+	},
+	"adventurer-13": {
+		look: {
+			hair: "cropped",
+			hairColor: "black",
+			skin: "light",
+			eyes: "brown",
+			cloth: "yellow",
+			paint: null,
+		},
+		pieces: [SASH, LANTERN_IN_HAND],
+		colors: { r: "#d85038", R: "#902c28", i: "#fff4b0", I: "#f8c048", m: "#a87838" },
+	},
+	"adventurer-14": {
+		look: {
+			hair: "ponytail",
+			hairColor: "red",
+			skin: "pale",
+			eyes: "green",
+			cloth: "black",
+			paint: null,
+		},
+		pieces: [LONG_SKIRT, BOTTLES, RAVEN],
+		colors: { i: "#78d070", f: "#b878d8", j: "#d85868", v: "#38344c", V: "#201c30", y: "#d8a848" },
+	},
+	"adventurer-15": {
+		look: {
+			hair: "cropped",
+			hairColor: "gray",
+			skin: "light",
+			eyes: "gray",
+			cloth: "brown",
+			paint: null,
+		},
+		pieces: [BEARD, SCARF, SHOVEL_IN_HAND],
+		colors: { t: "#587850", T: "#385038", n: "#d8e0ec", m: "#98a4b8", M: "#5c6880" },
+	},
+	"adventurer-16": {
+		look: {
+			hair: "cropped",
+			hairColor: "black",
+			skin: "dark",
+			eyes: "brown",
+			cloth: "orange",
+			paint: null,
+		},
+		pieces: [SASH, HAMMER_IN_HAND],
+		colors: { r: "#48a058", R: "#286838", n: "#d8e0ec", m: "#98a4b8", M: "#5c6880", s: "#905838" },
 	},
 	"keeper-guild": {
 		look: {

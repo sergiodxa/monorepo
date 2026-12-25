@@ -223,4 +223,145 @@ export default {
 			third: "Footnote: this is only a suspicion. Even so, I've started to walk on tiptoe.",
 		},
 	},
+	"adventurer-11": {
+		"chapter-1": {
+			first: "I took the kite to floor five. It got as high as my knee. I was very proud.",
+			second:
+				"Then I thought about what had lifted it. A draft, from below. There are no windows below.",
+		},
+		"chapter-2": {
+			first:
+				"Now I hang ribbons by the stairs. They lean one way, and after a while they lean the other.",
+			second: "In and out. I told Casilda about it, and Casilda changed the subject.",
+		},
+		"chapter-3": {
+			first:
+				"On the deep floors the ribbons move slowly. I counted: as long going in as coming out.",
+			second: "Since then I hold the string with both hands.",
+		},
+		"chapter-4": {
+			first:
+				"It flew! Floor forty-five, no sky, all the way to the roof. I let out all the string I had.",
+			second: "Then the draft stopped. I stopped too, until it came back.",
+			third: "I brought the kite home. Now I fly it by the city wall, where the wind is only wind.",
+		},
+	},
+	"adventurer-12": {
+		"chapter-1": {
+			first:
+				"I planted three potatoes by the tent on floor five. Everybody laughed. Very politely.",
+			second: "I told them: ground is ground. It doesn't ask you what floor you're on.",
+		},
+		"chapter-2": {
+			first: "One came up! White, thin and stubborn, without any sun. It reminds me of my sister.",
+			second:
+				"Somebody waters it when I'm away, and thinks I don't know. Whoever you are, thank you.",
+		},
+		"chapter-3": {
+			first:
+				"The roots don't go down, dear. They all turn aside, as if the place below were taken.",
+			second:
+				"I dug a little, to see. It was warm, like bread. I covered it up again and said excuse me.",
+		},
+		"chapter-4": {
+			first: "Harvest! Eleven potatoes from floor five, as small as walnuts.",
+			second:
+				"The first one went back to the ground. We ate the rest by the fire. Nobody laughed this time.",
+			third: "I kept one to plant. That's the whole secret, dear: always keep one.",
+		},
+	},
+	"adventurer-13": {
+		"chapter-1": {
+			first:
+				"I carry nine lamps and a mirror. With one mirror, a lamp is two. With two mirrors, I get dizzy.",
+			second:
+				"I leave one lit where it's darkest. Somebody always finds it. Never the one I expected.",
+		},
+		"chapter-2": {
+			first:
+				"I spent a whole winter indoors once, shutters closed. I wasn't ill. I just didn't come out.",
+			second:
+				"Nobody knocked. They sat outside telling jokes, bad ones, until I opened the door to complain.",
+		},
+		"chapter-3": {
+			first:
+				"I found a room full of the dead, down there. All of them stood around a lamp, very close.",
+			second:
+				"It was mine. I'd left it weeks before. They didn't look angry. I think they were cold.",
+		},
+		"chapter-4": {
+			first: "I went back to that room with the nine lamps, and I lit them all.",
+			second:
+				"When I left there was nobody standing, and it was as bright as noon. I left them there.",
+			third: "I came home with only the mirror. One walks lighter like this. Good morning!",
+		},
+	},
+	"adventurer-14": {
+		"chapter-1": {
+			first: "The raven brings me a button every morning. I thought they were presents.",
+			second:
+				"They're from below. From coats. I keep them in a jar, and I've stopped saying thank you.",
+		},
+		"chapter-2": {
+			first:
+				"I showed one around the market. A woman knew the coat. She had sewn that button on herself.",
+			second:
+				"She held it for a long time. Then she asked if there were more. I went home for the jar.",
+		},
+		"chapter-3": {
+			first: "I go down where the raven goes. I look for the coat, and I bring back what I can.",
+			second:
+				"There were forty buttons in the jar. There are twelve left. People give me jam. I hate jam.",
+		},
+		"chapter-4": {
+			first: "This morning the raven brought me one of my own buttons.",
+			second: "It had come off my sleeve on the stairs. I laughed so much that I had to sit down.",
+			third: "The jar is empty now. The raven keeps looking in it. I sewed that button on twice.",
+		},
+	},
+	"adventurer-15": {
+		"chapter-1": {
+			first: "One of the skeletons I called won't go back to sleep. It waits for me by the stairs.",
+			second: "I call it Pascual. It looks like a Pascual. It has the chin for it.",
+		},
+		"chapter-2": {
+			first: "Pascual carries my shovel now. I said there was no need. It insisted, with the chin.",
+			second:
+				"We talk all the way down. I do the talking. It's the best conversation I've had in years.",
+		},
+		"chapter-3": {
+			first: "On floor twenty-nine Pascual stopped in front of a wall and wouldn't move.",
+			second:
+				"There was a name scratched on it, very old. It wasn't Pascual. I read it aloud, and it sat down.",
+		},
+		"chapter-4": {
+			first: "I dug the grave myself, with a view of the stairs, and wrote the right name on it.",
+			second: "It shook my hand and gave me back the shovel. Good manners to the very end.",
+			third: "When nobody is listening I still say Pascual. I don't think it minds.",
+		},
+	},
+	"adventurer-16": {
+		"chapter-1": {
+			first:
+				"I clear the way down: stones, bars, doors that stick. If nobody notices, it's well done.",
+			second: "If you ever got through quickly down there, that was me. You're welcome.",
+		},
+		"chapter-2": {
+			first:
+				"My grandmother was a smith. She used to say that iron remembers every hand that worked it.",
+			second:
+				"I found a hinge below with her mark on it. On a door that wasn't on any map of Ingrid's.",
+		},
+		"chapter-3": {
+			first:
+				"I've found four more of her hinges. She went very far down, and never said a word at dinner.",
+			second:
+				"All of those doors open without a sound. After sixty years. That's what I call work.",
+		},
+		"chapter-4": {
+			first: "The last hinge was on a door with nothing behind it. Only rock.",
+			second: "She made the door for whoever came to dig the rest. I sat there for a while.",
+			third: "Then I took out the hammer. It has my mark now, right under hers.",
+		},
+	},
 };

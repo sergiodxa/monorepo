@@ -229,4 +229,139 @@ export default {
 			third: "Nota al pie: es solo una sospecha. Igual, empecé a caminar en puntas de pie.",
 		},
 	},
+	"adventurer-11": {
+		"chapter-1": {
+			first: "Llevé el barrilete al piso cinco. Subió hasta mi rodilla. Qué orgullo.",
+			second:
+				"Después pensé en qué lo había levantado. Una corriente, de abajo. Abajo no hay ventanas.",
+		},
+		"chapter-2": {
+			first:
+				"Ahora cuelgo cintas al lado de las escaleras. Se inclinan para un lado, y al rato para el otro.",
+			second: "Entra y sale. Se lo conté a Casilda, y Casilda cambió de tema.",
+		},
+		"chapter-3": {
+			first:
+				"En los pisos profundos las cintas se mueven lento. Conté: tarda lo mismo en entrar que en salir.",
+			second: "Desde entonces agarro el hilo con las dos manos.",
+		},
+		"chapter-4": {
+			first:
+				"¡Voló! Piso cuarenta y cinco, sin cielo, hasta el techo. Le di todo el hilo que tenía.",
+			second: "Después se cortó la corriente. Yo también me quedé sin moverme, hasta que volvió.",
+			third:
+				"Traje el barrilete a casa. Ahora lo remonto al lado de la muralla, donde el viento es viento nomás.",
+		},
+	},
+	"adventurer-12": {
+		"chapter-1": {
+			first:
+				"Planté tres papas al lado de la carpa del piso cinco. Se rieron todos. Con mucha educación.",
+			second: "Les dije: la tierra es tierra. No te pregunta en qué piso estás.",
+		},
+		"chapter-2": {
+			first: "¡Una brotó! Blanca, flaquita y terca, sin nada de sol. Me hace acordar a mi hermana.",
+			second: "Alguien la riega cuando no estoy, y cree que no lo sé. Seas quien seas, gracias.",
+		},
+		"chapter-3": {
+			first:
+				"Las raíces no bajan, mi vida. Doblan todas para el costado, como si abajo estuviera ocupado.",
+			second:
+				"Cavé un poquito, para ver. Estaba tibio, como el pan. Lo tapé de nuevo y pedí permiso.",
+		},
+		"chapter-4": {
+			first: "¡Cosecha! Once papas del piso cinco, chiquitas como nueces.",
+			second:
+				"La primera volvió a la tierra. El resto lo comimos al lado del fuego. Esta vez no se rio nadie.",
+			third: "Guardé una para plantar. Ese es todo el secreto, mi vida: guardar siempre una.",
+		},
+	},
+	"adventurer-13": {
+		"chapter-1": {
+			first:
+				"Llevo nueve lámparas y un espejo. Con un espejo, una lámpara son dos. Con dos espejos, me mareo.",
+			second:
+				"Dejo una prendida donde está más oscuro. Siempre la encuentra alguien. Nunca quien yo esperaba.",
+		},
+		"chapter-2": {
+			first:
+				"Una vez pasé un invierno entero en casa, con los postigos cerrados. No era un resfrío. No salía, nomás.",
+			second:
+				"Nadie golpeó. Se sentaron afuera a contar chistes, malos, hasta que abrí la puerta para quejarme.",
+		},
+		"chapter-3": {
+			first:
+				"Encontré una sala llena de muertos, ahí abajo. Estaban todos alrededor de una lámpara, bien cerquita.",
+			second: "Era mía. La había dejado semanas antes. No parecían enojados. Creo que tenían frío.",
+		},
+		"chapter-4": {
+			first: "Volví a esa sala con las nueve lámparas, y las prendí todas.",
+			second: "Cuando me fui no quedaba nadie de pie, y había luz como al mediodía. Las dejé ahí.",
+			third: "Volví a casa con el espejo solo. Así se camina más liviano. ¡Buen día!",
+		},
+	},
+	"adventurer-14": {
+		"chapter-1": {
+			first: "El cuervo me trae un botón todas las mañanas. Yo creía que eran regalos.",
+			second: "Son de abajo. De abrigos. Los guardo en un frasco, y ya no le doy las gracias.",
+		},
+		"chapter-2": {
+			first:
+				"Mostré uno en el mercado. Una mujer conocía el abrigo. Ese botón lo había cosido ella.",
+			second:
+				"Lo tuvo en la mano un rato largo. Después me preguntó si había más. Volví a casa a buscar el frasco.",
+		},
+		"chapter-3": {
+			first: "Bajo adonde va el cuervo. Busco el abrigo, y traigo lo que puedo.",
+			second:
+				"En el frasco había cuarenta botones. Quedan doce. La gente me regala mermelada. Odio la mermelada.",
+		},
+		"chapter-4": {
+			first: "Esta mañana el cuervo me trajo un botón mío.",
+			second: "Se me había caído de la manga en la escalera. Me reí tanto que me tuve que sentar.",
+			third: "El frasco quedó vacío. El cuervo sigue mirando adentro. Ese botón lo cosí dos veces.",
+		},
+	},
+	"adventurer-15": {
+		"chapter-1": {
+			first:
+				"Uno de los esqueletos que llamé no quiere volver a dormir. Me espera al lado de la escalera.",
+			second: "Le digo Pascual. Tiene cara de Pascual. Tiene la pera justa.",
+		},
+		"chapter-2": {
+			first: "Ahora Pascual me lleva la pala. Le dije que no hacía falta. Insistió, con la pera.",
+			second: "Charlamos toda la bajada. Hablo yo. Es la mejor charla que tuve en años.",
+		},
+		"chapter-3": {
+			first: "En el piso veintinueve Pascual se paró frente a una pared y no se movió más.",
+			second: "Había un nombre raspado, muy viejo. No era Pascual. Lo leí en voz alta, y se sentó.",
+		},
+		"chapter-4": {
+			first: "La tumba la cavé yo, con vista a la escalera, y le escribí el nombre que era.",
+			second: "Me dio la mano y me devolvió la pala. Buenos modales hasta el final.",
+			third: "Cuando no me escucha nadie le sigo diciendo Pascual. No creo que le moleste.",
+		},
+	},
+	"adventurer-16": {
+		"chapter-1": {
+			first:
+				"Despejo la bajada: piedras, rejas, puertas que se traban. Si nadie se da cuenta, está bien hecho.",
+			second: "Si alguna vez pasaste rápido por ahí abajo, fue gracias a mí. De nada.",
+		},
+		"chapter-2": {
+			first: "Mi abuela era herrera. Decía que el hierro se acuerda de cada mano que lo trabajó.",
+			second:
+				"Abajo encontré una bisagra con su marca. En una puerta que no estaba en ningún mapa de Ingrid.",
+		},
+		"chapter-3": {
+			first:
+				"Encontré cuatro bisagras más. Bajó muchísimo, y en la cena nunca dijo ni una palabra.",
+			second: "Todas esas puertas abren sin hacer ruido. Después de sesenta años. Eso es trabajar.",
+		},
+		"chapter-4": {
+			first: "La última bisagra estaba en una puerta sin nada detrás. Roca, nomás.",
+			second: "La puerta la hizo para quien viniera a cavar lo que faltaba. Me senté ahí un rato.",
+			third: "Después saqué el martillo. Ahora tiene mi marca, justo debajo de la suya.",
+		},
+	},
 };

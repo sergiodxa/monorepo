@@ -162,7 +162,7 @@ describe("the morning somebody does not come back", () => {
 			let rest = whereabouts({ ...calendar, day, absent: "adventurer-9" });
 			expect(rest.has("adventurer-9")).toBe(false);
 			expect(rest.size).toBe(GUILDMATES.length - 1);
-			expect(whoPrays(4, day, "adventurer-9")).not.toContain("adventurer-9");
+			expect(whoPrays(4, day, { absent: "adventurer-9" })).not.toContain("adventurer-9");
 			let moved = [...rest].filter(([id, place]) => all.get(id)!.kind !== place.kind);
 			for (let [, { kind }] of moved) expect(["guild", "below"]).toContain(kind);
 		}

@@ -149,6 +149,17 @@ export default {
 				"{$name} isn't back and everybody stops talking when I come in. That's how I know it's bad.",
 			"adventurer-10":
 				"{$name} hasn't signed the way back. Hurt, one holds on about a week. I'd rather not check.",
+			"adventurer-11":
+				"{$name} isn't back. I hung a ribbon by the stairs. It hasn't moved all day.",
+			"adventurer-12": "I put out a bowl for {$name}. Take a potion, dear, and tread softly.",
+			"adventurer-13":
+				"There's a lamp in the window for {$name}. I'm not putting it out. Take a potion, please.",
+			"adventurer-14":
+				"The raven hasn't brought anything of {$name}'s. That's good. Hurry, while it's good.",
+			"adventurer-15":
+				"I haven't dug anything for {$name}, and I don't intend to. Take a potion, please.",
+			"adventurer-16":
+				"I'm clearing the stairs, so {$name} finds the way open. Somebody has to go down and say so.",
 		},
 		saved: {
 			"adventurer-1":
@@ -168,6 +179,15 @@ export default {
 			"adventurer-9": "You brought {$name} back! I asked what it was like and all I got was a hug.",
 			"adventurer-10":
 				"{$name} signed the way back. I added a footnote with your name. It's the best in the book.",
+			"adventurer-11": "{$name} is home! I flew the kite so the whole town would know.",
+			"adventurer-12": "{$name} ate six potatoes. Six! Now I believe it: {$name} is home.",
+			"adventurer-13": "{$name} is back! Good morning! It's night, I know. Good morning anyway.",
+			"adventurer-14":
+				"I looked at {$name}'s wounds. You got there in time. I know what the other thing looks like.",
+			"adventurer-15":
+				"{$name} came by and saw my shovel in its corner. It's staying there. How nice.",
+			"adventurer-16":
+				"{$name} came home by the road I cleared. I've never liked sweeping so much.",
 		},
 		gone: {
 			"adventurer-1": "About {$name} I only tell the true stories. There are enough of them.",
@@ -185,6 +205,16 @@ export default {
 				"I keep saving up jokes for {$name}. I've got eleven. I could tell you one, if you want.",
 			"adventurer-10":
 				"{$name} was a footnote. I moved {$name} to a chapter. It's short. It's the good one.",
+			"adventurer-11":
+				"There's hardly any wind today. I told it about {$name}. It can take its time.",
+			"adventurer-12": "I planted one for {$name}. When it comes up, we'll have somewhere to sit.",
+			"adventurer-13": "The lamp for {$name} is still lit. It's the first one I clean, every day.",
+			"adventurer-14":
+				"The raven brought me a button of {$name}'s. I sewed it to the inside of my coat.",
+			"adventurer-15":
+				"I chose a good place for {$name}, in the shade. I go by in the evening and tell the news.",
+			"adventurer-16":
+				"I made a hinge with {$name}'s name on it, for the door of the Guild. That one never closes.",
 		},
 	},
 };

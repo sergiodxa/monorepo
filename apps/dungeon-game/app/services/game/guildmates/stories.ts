@@ -138,6 +138,42 @@ export const CHAPTERS: Readonly<Record<GuildmateId, ReadonlyArray<Chapter>>> = {
 		{ from: 38, after: 23, lines: 2 },
 		{ from: 55, after: 33, lines: 3 },
 	],
+	"adventurer-11": [
+		{ from: 5, after: 4, lines: 2 },
+		{ from: 14, after: 10, lines: 2 },
+		{ from: 29, after: 20, lines: 2 },
+		{ from: 46, after: 30, lines: 3 },
+	],
+	"adventurer-12": [
+		{ from: 5, after: 4, lines: 2 },
+		{ from: 12, after: 9, lines: 2 },
+		{ from: 25, after: 18, lines: 2 },
+		{ from: 41, after: 28, lines: 3 },
+	],
+	"adventurer-13": [
+		{ from: 4, after: 3, lines: 2 },
+		{ from: 13, after: 9, lines: 2 },
+		{ from: 27, after: 19, lines: 2 },
+		{ from: 43, after: 29, lines: 3 },
+	],
+	"adventurer-14": [
+		{ from: 6, after: 5, lines: 2 },
+		{ from: 17, after: 12, lines: 2 },
+		{ from: 31, after: 22, lines: 2 },
+		{ from: 48, after: 32, lines: 3 },
+	],
+	"adventurer-15": [
+		{ from: 6, after: 4, lines: 2 },
+		{ from: 15, after: 11, lines: 2 },
+		{ from: 30, after: 21, lines: 2 },
+		{ from: 44, after: 30, lines: 3 },
+	],
+	"adventurer-16": [
+		{ from: 4, after: 3, lines: 2 },
+		{ from: 11, after: 8, lines: 2 },
+		{ from: 26, after: 19, lines: 2 },
+		{ from: 42, after: 28, lines: 3 },
+	],
 };
 
 /** What a new playthrough has lived with them: nothing yet. */

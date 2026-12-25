@@ -7,7 +7,7 @@
  */
 
 import type { Game } from "./engine";
-import type { GuildmateId } from "./guildmates/cast";
+import type { Calendar } from "./guildmates/whereabouts";
 import type { Person, Vector } from "./types";
 
 import { PEOPLE } from "./balance";
@@ -29,10 +29,10 @@ function devotionOf({ x }: Vector): Person["facing"] {
 export function createWorshippers(
 	seed: number,
 	day: number,
-	absent: GuildmateId | null = null,
+	from: Pick<Calendar, "absent" | "gods"> = {},
 ): Person[] {
 	let { fixtures } = createChurch();
-	return whoPrays(seed, day, absent).flatMap((id): Person[] => {
+	return whoPrays(seed, day, from).flatMap((id): Person[] => {
 		let altar = fixtures.find(({ god }) => god === WORSHIPS[id]);
 		if (altar === undefined) return [];
 		let into = altar.faces === "left" ? -BESIDE.x : BESIDE.x;

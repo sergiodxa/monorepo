@@ -68,6 +68,47 @@ export default {
 			third:
 				"Nota al pie: si encontrás algo escrito ahí abajo, leelo dos veces. Alguien tenía apuro.",
 		},
+		"adventurer-11": {
+			name: "Nilo",
+			first:
+				"¿Sentís? Una corriente de aire. Ahí abajo el viento siempre viene de algún lado, y quiero saber de cuál.",
+			second:
+				"Empujalos contra una pared. El viento hace la mitad del trabajo, y la pared hace el resto.",
+			third:
+				"¿El barrilete? Estoy practicando. Un día va a volar en el piso veinte, sin nada de cielo.",
+		},
+		"adventurer-12": {
+			name: "Saturnina",
+			first: "Las papas no tienen apuro y yo tampoco. Y fijate: papas siempre hay.",
+			second:
+				"Dejá que le peguen al escudo, mi vida. Después te toca a vos, con los pies bien plantados.",
+			third: "El primer sorbo es para la tierra. Estaba antes que nosotros, y también le da sed.",
+		},
+		"adventurer-13": {
+			name: "Haru",
+			first: "Limpio lámparas. Dicen que es un trabajo aburrido, y después me piden una.",
+			second: "Los que se levantaron de la tumba no aguantan la luz. Apuntales y no parpadees.",
+			third: "¡Buen día! Siempre es un buen día. A algunos nomás les falta que los lustren.",
+		},
+		"adventurer-14": {
+			name: "Maeve",
+			first:
+				"Todo veneno es un remedio con malos modales. Casi todos los míos ya aprendieron a pedir por favor.",
+			second: "Envenenalos y da un paso atrás. La paciencia pega más fuerte que yo.",
+			third: "El cuervo no es mío. Trabajamos juntos.",
+		},
+		"adventurer-15": {
+			name: "Zoilo",
+			first: "Cavo tumbas. Mis vecinos son muy callados, y nunca me piden nada prestado.",
+			second: "Dejá que tus muertos vayan adelante. Lo peor ya lo pasaron.",
+			third: "A todos los conozco por el nombre. Cuando no, les pregunto. Tiempo tienen.",
+		},
+		"adventurer-16": {
+			name: "Dayo",
+			first: "Ogún abre los caminos. Yo barro lo que queda. Hay mucho para barrer.",
+			second: "Una espada pesada es lenta, así que esperá a que sean tres. Ahí ya alcanza.",
+			third: "Tu espada, la bisagra, la olla: todo eso es hierro. Dale los buenos días.",
+		},
 	},
 	/** What each one prays for, one line and then the other. */
 	praying: {
@@ -99,6 +140,35 @@ export default {
 		"adventurer-10": {
 			first: "Hécate tiene tres caras y ninguna terminó de leer mi borrador.",
 			second: "Le pregunto qué camino tomar. Me ilumina los tres. Es una respuesta muy completa.",
+		},
+		"adventurer-11": {
+			first:
+				"Shu sostiene el cielo todo el día. Yo le pido nomás que me sostenga un barrilete un minuto.",
+			second: "Le dejé una pluma. Cuando me di vuelta ya no estaba. Lo tomo como una buena señal.",
+		},
+		"adventurer-12": {
+			first:
+				"A la Pachamama le doy lo primero de todo: la primera papa, el primer sorbo, la primera palabra.",
+			second: "Hoy no pido nada. Hoy vine a dar las gracias. Eso también es rezar.",
+		},
+		"adventurer-13": {
+			first:
+				"Amaterasu se encerró una vez en una cueva, y todo el mundo quedó a oscuras. La entiendo muy bien.",
+			second: "Le lustré el espejo. Ella no lo necesita. Yo sí: ahí veo a alguien que salió.",
+		},
+		"adventurer-14": {
+			first: "Morrigan ya sabe cómo termina. Yo le pido nomás que no tenga apuro.",
+			second: "Nunca le pregunto quién. Sería una grosería, y capaz que me contesta.",
+		},
+		"adventurer-15": {
+			first:
+				"Hades no es cruel. Tiene la casa ordenada, y le gusta que la gente se despida como corresponde.",
+			second:
+				"Le pregunto cómo andan algunos. No me contesta. Con él, eso quiere decir que andan bien.",
+		},
+		"adventurer-16": {
+			first: "Ogún, este es el martillo del que te hablé. Mirá qué bien salió.",
+			second: "No le pido que el camino sea fácil. Le pido que esté abierto.",
 		},
 	},
 };

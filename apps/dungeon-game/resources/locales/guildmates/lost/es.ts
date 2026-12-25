@@ -148,6 +148,16 @@ export default {
 				"{$name} no volvió y cuando entro se callan todos. Así me doy cuenta de que es grave.",
 			"adventurer-10":
 				"{$name} no firmó la vuelta. Con una herida se aguanta una semana. Prefiero no comprobarlo.",
+			"adventurer-11":
+				"{$name} no volvió. Colgué una cinta en la escalera. No se movió en todo el día.",
+			"adventurer-12": "Le puse un plato a {$name}. Llevá una poción, mi vida, y pisá despacito.",
+			"adventurer-13":
+				"Hay una lámpara en la ventana para {$name}. No la voy a apagar. Llevá una poción, por favor.",
+			"adventurer-14":
+				"El cuervo no trajo nada de {$name}. Eso es bueno. Apurate, mientras sea bueno.",
+			"adventurer-15": "No cavé nada para {$name}, ni pienso. Llevá una poción, por favor.",
+			"adventurer-16":
+				"Estoy despejando la escalera, para que {$name} encuentre el camino abierto. Alguien tiene que bajar a avisarle.",
 		},
 		saved: {
 			"adventurer-1":
@@ -167,6 +177,13 @@ export default {
 				"¡Trajiste a {$name}! Le pregunté cómo fue y lo único que me dio fue un abrazo.",
 			"adventurer-10":
 				"{$name} firmó la vuelta. Agregué una nota al pie con tu nombre. Es la mejor del libro.",
+			"adventurer-11": "¡{$name} volvió! Remonté el barrilete para que se enterara todo el pueblo.",
+			"adventurer-12": "{$name} se comió seis papas. ¡Seis! Ahora sí creo que volvió a casa.",
+			"adventurer-13": "¡{$name} volvió! ¡Buen día! Ya sé que es de noche. Buen día igual.",
+			"adventurer-14":
+				"Le miré las heridas a {$name}. Llegaste a tiempo. Yo sé cómo se ve cuando no.",
+			"adventurer-15": "{$name} pasó y vio mi pala en su rincón. Ahí se queda. Qué lindo.",
+			"adventurer-16": "{$name} volvió por el camino que despejé. Nunca me gustó tanto barrer.",
 		},
 		gone: {
 			"adventurer-1": "De {$name} cuento solamente las historias verdaderas. Alcanzan.",
@@ -183,6 +200,16 @@ export default {
 			"adventurer-9": "Sigo juntando chistes para {$name}. Tengo once. Si querés, te cuento uno.",
 			"adventurer-10":
 				"{$name} era una nota al pie. Le hice un capítulo. Es corto. Es el que me salió bien.",
+			"adventurer-11": "Hoy casi no hay viento. Le conté lo de {$name}. Que se tome su tiempo.",
+			"adventurer-12": "Planté una por {$name}. Cuando brote, vamos a tener dónde sentarnos.",
+			"adventurer-13":
+				"La lámpara de {$name} sigue prendida. Es la primera que limpio, todos los días.",
+			"adventurer-14":
+				"El cuervo me trajo un botón de {$name}. Lo cosí del lado de adentro de mi abrigo.",
+			"adventurer-15":
+				"Le elegí un buen lugar a {$name}, a la sombra. Paso a la tardecita y le cuento las novedades.",
+			"adventurer-16":
+				"Hice una bisagra con el nombre de {$name}, para la puerta del Gremio. Esa no se cierra nunca.",
 		},
 	},
 };

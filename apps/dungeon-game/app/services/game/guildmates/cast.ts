@@ -8,7 +8,10 @@
 
 import type { GodId } from "../types";
 
-/** Every adventurer of the Guild: Ragnar, Ingrid, Fermín, Mirta, Bosco, Lía, Tadeo, Sunna, Amaru and Casilda. */
+/**
+ * Every adventurer of the Guild, one for each god and in the order of the gods: Ragnar, Ingrid, Fermín,
+ * Mirta, Bosco, Lía, Tadeo, Sunna, Amaru, Casilda, Nilo, Saturnina, Haru, Maeve, Zoilo and Dayo.
+ */
 export const GUILDMATES = [
 	"adventurer-1",
 	"adventurer-2",
@@ -20,6 +23,12 @@ export const GUILDMATES = [
 	"adventurer-8",
 	"adventurer-9",
 	"adventurer-10",
+	"adventurer-11",
+	"adventurer-12",
+	"adventurer-13",
+	"adventurer-14",
+	"adventurer-15",
+	"adventurer-16",
 ] as const;
 
 /** One of those adventurers. */
@@ -37,7 +46,21 @@ export const WORSHIPS: Readonly<Record<GuildmateId, GodId>> = {
 	"adventurer-8": "skadi",
 	"adventurer-9": "illapa",
 	"adventurer-10": "hecate",
+	"adventurer-11": "shu",
+	"adventurer-12": "pachamama",
+	"adventurer-13": "amaterasu",
+	"adventurer-14": "morrigan",
+	"adventurer-15": "hades",
+	"adventurer-16": "ogun",
 };
+
+/**
+ * The adventurers a playthrough has: one for each god it began with, so the Guild of one that began with
+ * fewer gods keeps the people the character already knows.
+ */
+export function guildOf(gods: number = GUILDMATES.length): ReadonlyArray<GuildmateId> {
+	return GUILDMATES.slice(0, gods);
+}
 
 /** Whether somebody is an adventurer of the Guild, instead of a neighbor. */
 export function isGuildmate(id: string): id is GuildmateId {
