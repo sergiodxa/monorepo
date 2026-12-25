@@ -197,13 +197,24 @@ export function GodWindow(handle: Handle<GodWindow.Props>) {
 		let { god, id, t } = handle.props;
 		let others = GODS.filter((one) => one !== god);
 		return (
-			<Window id={id} title={t("cheats.god.title")} back={t("cheats.back")} width={200}>
+			<Window
+				id={id}
+				title={t("cheats.god.title")}
+				back={t("cheats.back")}
+				width={200}
+				sideways={360}
+			>
 				{god === null ? null : (
 					<p mix={css({ margin: `0 ${px(4)} ${px(3)}` })}>
 						{t("cheats.god.now", { god: t(`gods.${god}.name`) })}
 					</p>
 				)}
-				<div mix={css({ "--columns": "1fr 1fr" })}>
+				<div
+					mix={css({
+						"--columns": "1fr 1fr",
+						[SIDEWAYS]: { "--columns": "repeat(4, minmax(0, 1fr))" },
+					})}
+				>
 					<Menu>
 						{others.map((one, index) => (
 							<Choice key={one} intent={`cheat-god-${one}`} autofocus={index === 0}>
