@@ -7,6 +7,29 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 25 December 2026, at night
+
+**New**
+
+- Every enemy is weak to one type of damage, and your hits with it are worth {{fight.WEAKNESS.weak}} times as much. Deeper down they also resist some types, and bosses are immune to one kind of magic: see [[Weaknesses]].
+- A word, a color and a sound tell you when a hit does better or worse than usual, and your journal keeps what you find out.
+- Eleven new spells in four new branches: wind ([[Gust]], [[Whirlwind]], [[Hurricane]]), earth ([[Rock]], [[Spikes]]), light ([[Ray of Light]], [[Sanctuary]], [[Healing]]) and darkness ([[Venom Dart]], [[Mist]], [[Eclipse]]).
+- [[Healing]] treats a wound once on each floor of a trip. The spells menu says whether you already used it.
+- Four more spells call allies that fight beside you: [[Skeleton Warrior]], [[Skeleton Guard]], [[Skeleton Mage]] and [[Golem (spell)]]. Enemies attack them too, and what they beat counts as yours. Their faces and life show beside your mana.
+- There is a new weapon, the [[Scepter]], and three objects to hold beside it: a book, an orb or a skull. See [[Mage's objects]].
+- Six more gods wait in [[The church]]: [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]] and [[Ogún]]. Each has a gift, a blessing and a mission of their own. A new game can choose among sixteen, and the church is longer, with a statue of a god on each side.
+- Six people join [[The Guild]] in new games: Nilo, Saturnina, Haru, Maeve, Zoilo and Dayo.
+
+**Changed**
+
+- The effects of a staff, a scepter or a mage's object go with every spell. Those of a ring or an amulet go with every attack. Those of armor and shields now answer whoever strikes you from up close, and no longer go with your hits. See [[Properties]].
+- Nina's [[Grimoires]] take turns by branch, and every other day she tells you which one arrives the next morning. Some [[Chests]] have one too.
+- The games you already have keep their god and their people.
+
+**Fixed**
+
+- Enemies felled by an explosion count as part of the swing or the spell that set it off, also for the mission of your god.
+
 ## 25 December 2026
 
 **Changed**

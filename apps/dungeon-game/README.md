@@ -66,9 +66,10 @@ enabled.
 
 - **Fighting**: eight kinds of weapon with their own chains and charged attacks, combos, a roll,
   shields, stamina, armor that wears down, and three wounds
-- **Magic**: nine spells of fire, ice and lightning, learned from grimoires, three at a time, each
-  improving with use
-- **Gods**: ten of them, from Týr to Hecate, each with an affinity, a blessing and a mission to level up
+- **Magic**: 24 spells in eight branches, learned from grimoires, three at a time, each improving with
+  use; four of them call allies that fight beside the character
+- **Weaknesses**: every foe is weak to a type of damage, and resists others deeper down
+- **Gods**: sixteen of them, from Týr to Ogún, each with an affinity, a blessing and a mission to level up
 - **Growth**: five attributes that a prayer at home improves, levels that add a new layer to them, and
   a skill with each level
 - **Dungeon**: endless floors decided by a seed, in five strata with their own foes, rule and boss,
