@@ -188,13 +188,13 @@ export function burningCandles(inside: Interior | null, { progress }: Game): Int
 
 /** The furniture of a building, each piece to be drawn at its turn, with its candles burning. */
 export function furnitureOf(brush: Brush, scene: Scene): Standing[] {
-	let { artwork, game, time } = scene;
+	let { artwork, game, hour, time } = scene;
 	let inside = insideOf(scene);
 	if (inside === null) return [];
 	let { context } = brush;
 	let { sheet } = artwork.interiors;
 	let { flat, lanterns, standing, sunbeams } = inside;
-	let darkness = darknessAt(game.progress.time);
+	let darkness = darknessAt(hour);
 	for (let tile of flat) sheet.draw(context, tile);
 	context.globalAlpha = Math.max(0, 1 - darkness * 3);
 	for (let tile of sunbeams) sheet.draw(context, tile);
@@ -223,9 +223,9 @@ interface Stands extends Pick<TownPicture, "sheet" | "stands"> {
 }
 
 /** What stands in the town, or in a room of the dungeon, where every lamp is always lit. */
-function standsOf({ artwork, game }: Scene): Stands {
+function standsOf({ artwork, game, hour }: Scene): Stands {
 	if (game.place === "town") {
-		return { ...artwork.town(stageOf(game.room)), darkness: darknessAt(game.progress.time) };
+		return { ...artwork.town(stageOf(game.room)), darkness: darknessAt(hour) };
 	}
 	let { sheet, world } = artwork.roomOf(game.room, game);
 	return { sheet, stands: world?.stands ?? [], darkness: 1 };

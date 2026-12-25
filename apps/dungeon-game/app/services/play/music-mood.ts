@@ -20,7 +20,13 @@ import type { Theme } from "./music";
 export const AFTERMATH = 4;
 
 /** What choosing the music takes from the game. */
-export type Moment = Pick<Game, "encounter" | "floor" | "place" | "progress" | "room">;
+export type Moment = Pick<Game, "encounter" | "floor" | "place" | "room">;
+
+/** What choosing the music takes from the page: the hour the sky shows, and whether the title covers the game. */
+export interface Showing {
+	hour: number;
+	isTitle: boolean;
+}
 
 /** The music of a moment. */
 export interface Mood {
@@ -94,7 +100,7 @@ const HEARTS = [
  * What else is going on in a moment. A room made before the world had strata counts as the caves. The
  * ending is heard while the words of the great door are on the screen.
  */
-export function sceneOf({ encounter, floor, room }: Omit<Moment, "place" | "progress">): Scene {
+export function sceneOf({ encounter, floor, room }: Omit<Moment, "place">): Scene {
 	let { foes, world } = room;
 	let boss = foes.find((foe) => isBoss(foe.species) && foe.species !== "forerunner");
 	let before = foes.find(({ species }) => species === "forerunner");
@@ -163,26 +169,25 @@ function themeOf(place: Exclude<Moment["place"], "floor">, hour: number): Theme 
  * The music of a moment.
  *
  * @param calm What {@link calmAfter} gives.
- * @param isTitle Whether the title covers the game.
  * @param scene What else is going on, which the game itself tells when missing.
  */
 export function moodOf(
 	moment: Moment,
 	calm: number,
-	isTitle: boolean,
+	{ hour, isTitle }: Showing,
 	scene: Scene = sceneOf(moment),
 ): Mood {
-	let { place, progress } = moment;
-	let streets = themeOf("town", progress.time);
+	let { place } = moment;
+	let streets = themeOf("town", hour);
 	let floor = floorMood(calm, scene);
 	if (isTitle) {
-		let first = place === "floor" ? floor.playing[0]! : themeOf(place, progress.time);
+		let first = place === "floor" ? floor.playing[0]! : themeOf(place, hour);
 		return { playing: ["title"], next: [first, streets] };
 	}
 	if (scene.isEnding === true) return { playing: ["ending"], next: ["title"] };
 	if (place === "floor") return { ...floor, next: [...floor.next, streets] };
 	return {
-		playing: [themeOf(place, progress.time)],
+		playing: [themeOf(place, hour)],
 		next: [streets, "dungeon", "indoors", "fight"],
 	};
 }

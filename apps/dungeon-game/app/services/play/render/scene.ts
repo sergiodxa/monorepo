@@ -32,6 +32,8 @@ export interface Scene {
 	tricks: Tricks | null;
 	/** Seconds since the page opened, which pace what moves on its own. */
 	time: number;
+	/** The hour the sky shows, from 0 up to 24. */
+	hour: number;
 }
 
 /** The canvases every part draws on, and the size of the window in units. */

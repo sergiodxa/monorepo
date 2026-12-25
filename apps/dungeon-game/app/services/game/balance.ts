@@ -662,7 +662,8 @@ export const PEOPLE = {
 
 /**
  * The time of day, in hours: the minutes of play a full day lasts, when a new day begins, when the
- * character wakes up, the hour of a new playthrough, and when light comes and goes.
+ * character wakes up, the hour of a new playthrough, and when light comes and goes in
+ * the hours the sky shows.
  */
 export const DAY = {
 	minutes: 24,

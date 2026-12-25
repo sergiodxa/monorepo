@@ -55,6 +55,7 @@ import { Saving } from "./saving";
 import { TITLE_ID } from "./screen";
 import { Screens } from "./screens";
 import { Settings } from "./settings";
+import { Sky } from "./sky";
 import { SoundPlayer } from "./sound-player";
 import { Soundscape } from "./soundscape";
 import { Stage, TOUCH_ONLY } from "./stage";
@@ -89,6 +90,7 @@ export class Play {
 	readonly dresser = new Dresser();
 	readonly settings = new Settings(this.sounds, this.music);
 	readonly version = new Version();
+	readonly sky = new Sky();
 	readonly playthrough: Playthrough;
 	readonly screens: Screens;
 	readonly notices = new Notices(this);
@@ -115,6 +117,8 @@ export class Play {
 	isRefused = false;
 	#page: Page;
 	#menuPad = new MenuPad();
+	/** The mode of the browser, which decides whether it is day or night in town. */
+	#darkMode: MediaQueryList | null = null;
 	/** Seconds of play since the last foe awake, which a fight's music waits for. */
 	#calm = Number.POSITIVE_INFINITY;
 	/** Seconds played that no step has counted yet. */
@@ -184,6 +188,7 @@ export class Play {
 		this.renderer = new Renderer(context, over);
 		this.settings.apply(this.settings.options);
 		this.effects.calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		this.#darkMode = matchMedia("(prefers-color-scheme: dark)");
 		this.stage.take(canvas, signal);
 		holdStill(signal);
 		listen(this, signal);
@@ -236,6 +241,7 @@ export class Play {
 			this.signs.step(seconds);
 			this.overlay.refresh(seconds);
 		}
+		this.sky.step(seconds, this.#darkMode?.matches ?? false);
 		this.#playMusic();
 		this.stage.refresh();
 		this.#draw(time);
@@ -305,7 +311,8 @@ export class Play {
 	/** Plays what goes with this moment, lower while the game is paused. */
 	#playMusic(): void {
 		let { music, screens, sounds } = this;
-		let mood = moodOf(this.engine, this.#calm, screens.isOpen(TITLE_ID));
+		let page = { hour: this.sky.hour, isTitle: screens.isOpen(TITLE_ID) };
+		let mood = moodOf(this.engine, this.#calm, page);
 		music.play(sounds.context, mood, { isPaused: screens.isPaused, signal: this.#page.signal });
 	}
 
@@ -331,6 +338,7 @@ export class Play {
 			isTouch,
 			tricks,
 			time,
+			hour: this.sky.hour,
 		});
 	}
 }

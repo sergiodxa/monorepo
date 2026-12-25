@@ -1,6 +1,6 @@
 /**
- * The hour of the day: how it passes with the play, and how dark it leaves the streets. The drawing
- * and the rules both read the darkness from here, so night falls at the same moment for both.
+ * The hour of the day: how it passes with the play until a new day begins, and how dark an hour is. The
+ * days follow the play, and the sky of the page picks the hour it shows on its own.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026

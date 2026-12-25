@@ -934,7 +934,8 @@ What has a price of its own is in coins:
 
 **Agreed**
 
-- The town goes from day to night. At night its lamps light what is around them.
+- In town it is day in the browser's light mode and night in its dark mode. At night its lamps light what
+  is around them. The clock of the days does not change the sky.
 - Days pass while playing. They drive deadlines, loan payments, commissions and outbreaks.
 
 **Proposed**

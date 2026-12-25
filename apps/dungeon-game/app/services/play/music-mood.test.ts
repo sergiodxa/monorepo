@@ -25,11 +25,13 @@ const CALM = Number.POSITIVE_INFINITY;
 /** The post of the boss of the forest. */
 const LAIR = { stratum: "forest", variant: false, x: 100, y: 100 } as const;
 
-/** A game in a place at an hour. */
-function gameIn(place: Game["place"], hour = 12): Game {
+/** The game in view, by day. */
+const PLAYING = { hour: 12, isTitle: false } as const;
+
+/** A game in a place. */
+function gameIn(place: Game["place"]): Game {
 	let game = startGame(7);
 	game.place = place;
-	game.progress.time = hour;
 	return game;
 }
 
@@ -52,18 +54,18 @@ test.each([
 	["floor", 12, "dungeon"],
 	["floor", 23, "dungeon"],
 ] as const)("%s at %d has %s", (place, hour, theme) => {
-	expect(moodOf(gameIn(place, hour), CALM, false).playing).toEqual([theme]);
+	expect(moodOf(gameIn(place), CALM, { hour, isTitle: false }).playing).toEqual([theme]);
 });
 
 test("the title has its own, with the place behind it ready", () => {
-	let { next, playing } = moodOf(gameIn("town", 23), CALM, true);
+	let { next, playing } = moodOf(gameIn("town"), CALM, { hour: 23, isTitle: true });
 
 	expect(playing).toEqual(["title"]);
 	expect(next[0]).toBe("night");
 });
 
 test("the fight is ready before the first foe wakes", () => {
-	expect(moodOf(gameIn("floor"), CALM, false).next[0]).toBe("fight");
+	expect(moodOf(gameIn("floor"), CALM, PLAYING).next[0]).toBe("fight");
 });
 
 describe("a fight", () => {
@@ -72,17 +74,17 @@ describe("a fight", () => {
 		expect(calmAfter(CALM, game, 1)).toBe(CALM);
 
 		game.room.foes[0]!.action = { kind: "hunt", time: 0 };
-		expect(moodOf(game, calmAfter(CALM, game, 1), false).playing).toEqual(["dungeon", "fight"]);
+		expect(moodOf(game, calmAfter(CALM, game, 1), PLAYING).playing).toEqual(["dungeon", "fight"]);
 	});
 
 	test("lasts a few seconds after the last foe", () => {
 		let game = gameWithFoe();
 		game.room.foes = [];
 		let calm = calmAfter(0, game, AFTERMATH - 1);
-		expect(moodOf(game, calm, false).playing).toContain("fight");
+		expect(moodOf(game, calm, PLAYING).playing).toContain("fight");
 
 		calm = calmAfter(calm, game, 1);
-		expect(moodOf(game, calm, false).playing).toEqual(["dungeon"]);
+		expect(moodOf(game, calm, PLAYING).playing).toEqual(["dungeon"]);
 	});
 
 	test("ends at once on the way out", () => {
@@ -93,7 +95,7 @@ describe("a fight", () => {
 describe("a floor", () => {
 	/** What sounds on a floor, in calm or in a fight. */
 	function onFloor(scene: Scene, calm = CALM) {
-		return moodOf(gameIn("floor"), calm, false, scene).playing;
+		return moodOf(gameIn("floor"), calm, PLAYING, scene).playing;
 	}
 
 	test.each([
@@ -125,9 +127,9 @@ describe("a floor", () => {
 
 	test("before a city gets the boss ready, and floor 75 whoever went before", () => {
 		let game = gameIn("floor");
-		expect(moodOf(game, CALM, false, { floor: 14 }).next).toContain("boss-1");
-		expect(moodOf(game, CALM, false, { floor: 13 }).next).not.toContain("boss-1");
-		expect(moodOf(game, CALM, false, { floor: 75 }).next).toContain("before");
+		expect(moodOf(game, CALM, PLAYING, { floor: 14 }).next).toContain("boss-1");
+		expect(moodOf(game, CALM, PLAYING, { floor: 13 }).next).not.toContain("boss-1");
+		expect(moodOf(game, CALM, PLAYING, { floor: 75 }).next).toContain("before");
 	});
 });
 
@@ -139,21 +141,21 @@ test.each([
 	[5, 5, ["boss-1", "boss-2", "boss-3"]],
 	[1, 1, ["boss-1"]],
 ] as const)("phase %d of %d of a boss plays %j", (phase, phases, layers) => {
-	let mood = moodOf(gameIn("floor"), 0, false, { floor: 14, boss: { phase, phases } });
+	let mood = moodOf(gameIn("floor"), 0, PLAYING, { floor: 14, boss: { phase, phases } });
 	expect(mood.playing).toEqual(layers);
 });
 
 test("whoever went before has their own, and the duel over it", () => {
 	let game = gameIn("floor");
-	expect(moodOf(game, 0, false, { before: { isFighting: false } }).playing).toEqual(["before"]);
-	expect(moodOf(game, 0, false, { before: { isFighting: true } }).playing).toEqual([
+	expect(moodOf(game, 0, PLAYING, { before: { isFighting: false } }).playing).toEqual(["before"]);
+	expect(moodOf(game, 0, PLAYING, { before: { isFighting: true } }).playing).toEqual([
 		"before",
 		"before-fight",
 	]);
 });
 
 test("the ending covers wherever the character is", () => {
-	expect(moodOf(gameIn("home"), CALM, false, { isEnding: true }).playing).toEqual(["ending"]);
+	expect(moodOf(gameIn("home"), CALM, PLAYING, { isEnding: true }).playing).toEqual(["ending"]);
 });
 
 describe("the game tells by itself", () => {
@@ -189,51 +191,51 @@ describe("the game tells by itself", () => {
 	}
 
 	test("which stratum it is, how deep, and whether it is a city", () => {
-		expect(moodOf(gameDeep(20, {}), CALM, false).playing).toEqual(["forest", "heart-far"]);
-		expect(moodOf(gameDeep(30, { kind: "city" }), CALM, false).playing).toEqual(["city"]);
+		expect(moodOf(gameDeep(20, {}), CALM, PLAYING).playing).toEqual(["forest", "heart-far"]);
+		expect(moodOf(gameDeep(30, { kind: "city" }), CALM, PLAYING).playing).toEqual(["city"]);
 	});
 
 	test("that a boss woke, and each of its phases", () => {
 		let game = gameDeep(29, { kind: "boss", boss: LAIR });
 		meet(game, "arachne", false);
-		expect(moodOf(game, CALM, false).playing).toEqual(["forest", "heart-far"]);
+		expect(moodOf(game, CALM, PLAYING).playing).toEqual(["forest", "heart-far"]);
 
 		let boss = meet(game, "arachne");
-		expect(moodOf(game, 0, false).playing).toEqual(["boss-1"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1"]);
 		mindOf(boss).phase = 1;
-		expect(moodOf(game, 0, false).playing).toEqual(["boss-1", "boss-2"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2"]);
 		mindOf(boss).phase = 2;
-		expect(moodOf(game, 0, false).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
 	});
 
 	test("that the boss fell, which ends its fight at once", () => {
 		let game = gameDeep(29, { kind: "boss", boss: LAIR });
-		expect(moodOf(game, 0.1, false).playing).toEqual(["forest", "heart-far"]);
-		expect(moodOf(game, 0, false).playing).toContain("forest-fight");
+		expect(moodOf(game, 0.1, PLAYING).playing).toEqual(["forest", "heart-far"]);
+		expect(moodOf(game, 0, PLAYING).playing).toContain("forest-fight");
 	});
 
 	test("that whoever went before waits, fights and gives up", () => {
 		let game = gameDeep(75, { kind: "threshold", guardian: { x: 100, y: 100 } });
-		expect(moodOf(game, CALM, false).playing).toEqual(["before"]);
+		expect(moodOf(game, CALM, PLAYING).playing).toEqual(["before"]);
 
 		let foe = meet(game, "forerunner");
-		expect(moodOf(game, 0, false).playing).toEqual(["before", "before-fight"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["before", "before-fight"]);
 		mindOf(foe).beaten = true;
-		expect(moodOf(game, 0, false).playing).toEqual(["before"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["before"]);
 	});
 
 	test("that the great door opens, which is the ending", () => {
 		let game = gameDeep(75, { kind: "threshold" });
 		game.encounter = { kind: "scene", scene: "yielding" };
-		expect(moodOf(game, CALM, false).playing).not.toContain("ending");
+		expect(moodOf(game, CALM, PLAYING).playing).not.toContain("ending");
 		game.encounter = { kind: "scene", scene: "opening" };
-		expect(moodOf(game, CALM, false).playing).toEqual(["ending"]);
+		expect(moodOf(game, CALM, PLAYING).playing).toEqual(["ending"]);
 	});
 
 	test("and never holds more than eight themes at once", () => {
 		for (let stratum of ["caves", "forest", "ruins", "forge", "frozen", "abyss"] as const) {
 			for (let floor = 1; floor <= 90; floor++) {
-				let { next, playing } = moodOf(gameDeep(floor, { stratum }), 0, false);
+				let { next, playing } = moodOf(gameDeep(floor, { stratum }), 0, PLAYING);
 				expect(new Set([...playing, ...next]).size).toBeLessThanOrEqual(8);
 			}
 		}

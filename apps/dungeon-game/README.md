@@ -78,7 +78,7 @@ enabled.
 - **The start**: a god chosen in the church gives the first weapon, and the Guild gives the bag, the potions
   and the first job before opening the way down
 - **Town**: the Guild, the smith, the shop, the church, the bank, the artisans' workshop and people to
-  talk to, by day and by night
+  talk to, by day in the browser's light mode and by night in its dark mode
 - **Economy**: jobs, a reputation that moves prices, loans, commissions, outbreaks, and homes from a
   borrowed room to a mansion
 - **Falling**: the bag stays below to be recovered, or the playthrough ends in the mode with one life

@@ -55,8 +55,7 @@ export const BURN = { light: 0.5, fades: 0.6 } as const;
  * that are on, each adding its own. By day there is nothing to add, so nothing is drawn.
  */
 export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
-	let { artwork, game, time } = scene;
-	let hour = game.progress.time;
+	let { artwork, game, hour, time } = scene;
 	let darkness = darknessAt(hour);
 	if (darkness === 0) return;
 	let { night } = brush;

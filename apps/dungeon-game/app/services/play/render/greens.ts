@@ -25,9 +25,9 @@ const CURVES = { dark: 0.72, bright: 1.45 } as const;
 export const HUD_CURVE = 1;
 
 /** The curve of a moment of the game: the dungeon's below, and outside from the day's to it as night falls. */
-export function curveOf({ place, progress }: Pick<Game, "place" | "progress">): number {
+export function curveOf({ place }: Pick<Game, "place">, hour: number): number {
 	let { bright, dark } = CURVES;
-	return place === "floor" ? dark : bright + (dark - bright) * darknessAt(progress.time);
+	return place === "floor" ? dark : bright + (dark - bright) * darknessAt(hour);
 }
 
 /** Two triangles that cover the whole canvas. */

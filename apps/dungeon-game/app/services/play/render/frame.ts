@@ -152,7 +152,7 @@ export class Renderer {
 		context.restore();
 		this.#drawStatus(scene);
 		if (tricks?.greens !== true) return;
-		this.#greens.paint(context, curveOf(game));
+		this.#greens.paint(context, curveOf(game, scene.hour));
 		this.#greens.paint(this.#status, HUD_CURVE);
 	}
 
