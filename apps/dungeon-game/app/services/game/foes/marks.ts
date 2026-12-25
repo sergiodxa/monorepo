@@ -10,6 +10,7 @@ import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
 import { directionTo } from "../combat";
+import { blowOf } from "../last-blow";
 
 import type { Mark, MarkKind } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
@@ -138,6 +139,7 @@ export function strike(
 		power,
 		direction,
 		strong: isStronger(foe),
+		by: blowOf(game.room, foe),
 		...(effects === null ? {} : { effects }),
 	});
 	if (result === "missed") return false;

@@ -9,6 +9,8 @@
 import type { Hit } from "../combat";
 import type { Arrow, Vector } from "../types";
 
+import { trapBlow } from "../last-blow";
+
 import type { MaybeWorld } from "./geometry";
 
 import { SLITS, SPIKES, TRAP_DEPTH } from "./balance";
@@ -40,7 +42,7 @@ export function spikeHit(
 	{ floor, time }: { floor: number; time: number },
 ): Hit | null {
 	if (groundAt(room, at) !== "^" || spikesAt(room, time) !== "up") return null;
-	return { power: powerOn(floor, SPIKES.power), direction: { x: 0, y: 0 } };
+	return { power: powerOn(floor, SPIKES.power), direction: { x: 0, y: 0 }, by: trapBlow("spikes") };
 }
 
 /** An arrow from a wall, which wounds the character and the foes. */
@@ -69,5 +71,6 @@ export function slitArrows(
 			power: powerOn(floor, SLITS.power),
 			returned: false,
 			trap: true,
+			by: trapBlow("arrows"),
 		}));
 }

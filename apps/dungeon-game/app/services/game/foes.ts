@@ -362,8 +362,8 @@ export function stepArrows(game: Game, seconds: number): void {
 
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;
-		let { effects = {}, power, strong = false } = arrow;
-		let hit = { power, direction, effects, strong };
+		let { by, effects = {}, power, strong = false } = arrow;
+		let hit = { power, direction, effects, strong, ...(by === undefined ? {} : { by }) };
 		let result = game.strikeHero(hit);
 		if (result === "missed" || result === "dodged") return true;
 		if (result !== "parried") return false;

@@ -12,6 +12,7 @@ import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { VisitId } from "./homes";
+import type { LastBlow } from "./last-blow";
 import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
@@ -265,6 +266,8 @@ export interface Arrow extends Vector {
 	trap?: boolean;
 	/** Whether a strong foe or a boss shot it. */
 	strong?: boolean;
+	/** Who shot it, or the trap it left. */
+	by?: LastBlow;
 	/** What a foe's shot leaves on the character. */
 	effects?: HitEffects;
 	/** What the character's own arrows have besides; missing on a foe's. */

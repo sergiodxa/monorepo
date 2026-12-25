@@ -25,6 +25,7 @@ import type { Trip } from "./growth/types";
 import type { VisitId } from "./homes";
 import type { ItemError } from "./inventory";
 import type { Deed } from "./jobs";
+import type { LastBlow } from "./last-blow";
 import type { SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
@@ -155,6 +156,8 @@ export class Game {
 	carried = 0;
 	/** How many crystals those are, which is what fills the pouch of the bag. */
 	shards = 0;
+	/** Who or what wounded the character last on this page, or null before any wound. */
+	lastBlow: LastBlow | null = null;
 	/** Where the right stick points, and for a moment after it is let go. */
 	readonly aim = new Aim();
 	/** Whether the character is running, which foes hear from further away. */

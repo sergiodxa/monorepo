@@ -197,6 +197,7 @@ export function strikeHero(game: Game, hit: Hit): Landed {
 		return outcome.result;
 	}
 	game.train("endurance", 8);
+	game.lastBlow = hit.by ?? null;
 	let saved = hero.wounds + 1 >= WOUNDS ? lastFlame(game.progress.growth, game.trip) : null;
 	if (saved === null) hero.wounds++;
 	else {

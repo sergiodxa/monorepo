@@ -11,6 +11,7 @@ import type { Foe, FoeAction, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { TILE } from "../floor";
+import { blowOf } from "../last-blow";
 import { move as shift } from "../movement";
 import { wade } from "../world/conditions";
 
@@ -115,6 +116,7 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 			power: powerOf(foe, move),
 			returned: false,
 			strong: isStronger(foe),
+			by: blowOf(game.room, foe),
 			...(move.shot === "arrow" ? {} : { look: move.shot }),
 			...(move.effects === undefined ? {} : { effects: move.effects }),
 		});

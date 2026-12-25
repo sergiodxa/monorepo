@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { LastBlow } from "./last-blow";
 import type { Facing, Hand, Protection, Vector } from "./types";
 import type { HitEffects } from "./weapons/effects";
 
@@ -46,6 +47,8 @@ export interface Hit {
 	effects?: HitEffects;
 	/** Whether a strong foe or a boss landed it, which costs more to block. */
 	strong?: boolean;
+	/** Who or what landed it on the character. */
+	by?: LastBlow;
 	/** Seconds its full charge was held standing still. */
 	held?: number;
 	/** Whether it is an arrow whose string was drawn all the way. */
