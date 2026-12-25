@@ -15,8 +15,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Una palabra, un color y un sonido te avisan cuando un golpe rinde más o menos que siempre, y tu diario guarda lo que descubrís.
 - Once hechizos nuevos en cuatro ramas nuevas: viento ([[Ráfaga]], [[Torbellino]], [[Huracán]]), tierra ([[Roca]], [[Púas]]), luz ([[Rayo de luz]], [[Santuario]], [[Curación]]) y oscuridad ([[Dardo venenoso]], [[Niebla]], [[Eclipse]]).
 - [[Curación]] trata una herida una vez en cada piso de un viaje. El menú de hechizos dice si ya la usaste.
-- Otros cuatro hechizos llaman aliados que pelean a tu lado: [[Esqueleto guerrero]], [[Esqueleto guardián]], [[Esqueleto mago]] y [[Gólem (hechizo)]]. Los enemigos también los atacan, y lo que ellos vencen cuenta como tuyo. Sus caras y su vida se ven al lado de tu maná.
-- Hay un arma nueva, el [[Cetro]], y tres objetos para llevar al lado: un libro, un orbe o una calavera. Mirá [[Objetos de mago]].
+- Otros cuatro hechizos llaman aliados que pelean a tu lado: [[Esqueleto guerrero]], [[Esqueleto guardián]], [[Esqueleto mago]] y [[Gólem (hechizo)]]. Los enemigos también los atacan, y lo que ellos vencen cuenta como tuyo. Sus caras y su vida se ven al lado de tu maná. Te necesitan en la pelea: si por un rato ningún golpe ni hechizo tuyo alcanza a un enemigo, se desgastan y se van. Mirá [[Aliados]].
+- Hay un arma nueva, el [[Cetro]], y tres objetos para llevar al lado: un libro, un orbe o una calavera. Mirá [[Objetos de mago]]. El juego te avisa si dejar uno debilita tus hechizos.
 - Seis dioses más esperan en [[La iglesia]]: [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]] y [[Ogún]]. Cada uno tiene su regalo, su bendición y su misión. Una partida nueva puede elegir entre dieciséis, y la iglesia es más larga, con la estatua de un dios a cada lado.
 - Seis personas se suman a [[El Gremio]] en las partidas nuevas: Nilo, Saturnina, Haru, Maeve, Zoilo y Dayo.
 
@@ -29,6 +29,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Arreglado**
 
 - Los enemigos que caen por una explosión cuentan como parte del golpe o del hechizo que la provocó, también para la misión de tu dios.
+- Los enemigos de una misión ya no aparecen dentro del agua profunda ni de la lava, donde no podían moverse.
 
 ## 25 de diciembre de 2026
 

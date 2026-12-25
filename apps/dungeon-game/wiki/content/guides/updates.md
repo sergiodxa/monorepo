@@ -15,8 +15,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - A word, a color and a sound tell you when a hit does better or worse than usual, and your journal keeps what you find out.
 - Eleven new spells in four new branches: wind ([[Gust]], [[Whirlwind]], [[Hurricane]]), earth ([[Rock]], [[Spikes]]), light ([[Ray of Light]], [[Sanctuary]], [[Healing]]) and darkness ([[Venom Dart]], [[Mist]], [[Eclipse]]).
 - [[Healing]] treats a wound once on each floor of a trip. The spells menu says whether you already used it.
-- Four more spells call allies that fight beside you: [[Skeleton Warrior]], [[Skeleton Guard]], [[Skeleton Mage]] and [[Golem (spell)]]. Enemies attack them too, and what they beat counts as yours. Their faces and life show beside your mana.
-- There is a new weapon, the [[Scepter]], and three objects to hold beside it: a book, an orb or a skull. See [[Mage's objects]].
+- Four more spells call allies that fight beside you: [[Skeleton Warrior]], [[Skeleton Guard]], [[Skeleton Mage]] and [[Golem (spell)]]. Enemies attack them too, and what they beat counts as yours. Their faces and life show beside your mana. They need you in the fight: if none of your hits or spells reaches an enemy for a while, they wear down and leave. See [[Allies]].
+- There is a new weapon, the [[Scepter]], and three objects to hold beside it: a book, an orb or a skull. See [[Mage's objects]]. The game warns you when putting one away makes your spells weaker.
 - Six more gods wait in [[The church]]: [[Shu]], [[Pachamama]], [[Amaterasu]], [[Morrigan]], [[Hades]] and [[Ogún]]. Each has a gift, a blessing and a mission of their own. A new game can choose among sixteen, and the church is longer, with a statue of a god on each side.
 - Six people join [[The Guild]] in new games: Nilo, Saturnina, Haru, Maeve, Zoilo and Dayo.
 
@@ -29,6 +29,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **Fixed**
 
 - Enemies felled by an explosion count as part of the swing or the spell that set it off, also for the mission of your god.
+- The enemies of a mission no longer appear inside deep water or lava, where they could not move.
 
 ## 25 December 2026
 
