@@ -70,16 +70,21 @@ const MISSION = s.variant("state", {
 	won: s.object({ state: s.literal("won"), tries: s.number(), god: s.enum_(GODS) }),
 });
 
+/** A skill, with the level and the deed that brought it. */
+const EARNED = s.object({
+	skill: s.enum_([...UNIQUE_SKILLS, ...SKILL_IDS]),
+	level: s.number(),
+	deed: s.enum_([...DEEDS, "secret"] as const),
+});
+
 /** The character's growth, as `progress.growth` of a save. */
 export const GROWTH = s.defaulted(
 	s.object({
 		layers: s.array(LAYER),
-		skills: s.array(
-			s.object({
-				skill: s.enum_([...UNIQUE_SKILLS, ...SKILL_IDS]),
-				level: s.number(),
-				deed: s.enum_([...DEEDS, "secret"] as const),
-			}),
+		skills: s.array(EARNED),
+		choices: s.defaulted(
+			s.array(s.object({ level: s.number(), options: s.array(EARNED) })),
+			() => [],
 		),
 		record: RECORD,
 		secrets: s.array(s.enum_(UNIQUE_SKILLS)),

@@ -153,3 +153,6 @@ export const TRIP: Readonly<Attributes> = {
 	agility: 6,
 	magic: 0,
 };
+
+/** How many skills a new level lets the player choose from. */
+export const SKILLS_OFFERED = 3;

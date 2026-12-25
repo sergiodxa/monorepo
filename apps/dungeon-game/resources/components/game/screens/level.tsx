@@ -244,7 +244,7 @@ export function LevelView(handle: Handle<ScreenProps>) {
 				god={step.god}
 				level={step.level}
 				floor={deepestAllowed(step.level, engine.progress.deepest)}
-				isLast={step.skill === null}
+				isLast={step.isLast}
 				hero={playthrough.pictures?.walk.down[0] ?? null}
 			/>
 		);

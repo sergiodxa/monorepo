@@ -62,7 +62,7 @@ describe.each(GODS)("a prayer to %s", (god) => {
 		expect(beginPrayer(left.believer, believer.attributes, 7)).toEqual(offer);
 	});
 
-	test("goes up a level once the mission is won, and then shows the skill", () => {
+	test("goes up a level once the mission is won, and then lets the player choose the skill", () => {
 		let believer = ready(god, { state: "won", tries: 0, god });
 		let ask = beginPrayer(believer, believer.attributes, 7);
 		expect(ask).toEqual({ step: "ask", god });
@@ -72,10 +72,17 @@ describe.each(GODS)("a prayer to %s", (god) => {
 		expect(risen.reputation).toBe(LEVEL_REPUTATION);
 		expect(risen.attributes).toEqual(noAttributes());
 
-		let skill = answer(risen.prayer, true, risen.believer);
-		expect(skill.prayer).toMatchObject({ step: "skill", skill: { level: 2 } });
-		expect(skill.growth).toBe(risen.growth);
-		expect(answer(skill.prayer, true, skill.believer).prayer).toBeNull();
+		let choose = answer(risen.prayer, true, risen.believer);
+		expect(choose.prayer).toMatchObject({ step: "choose", god, choice: { level: 2 } });
+		expect(choose.growth).toBe(risen.growth);
+
+		let later = answer(choose.prayer, false, choose.believer);
+		expect(later).toMatchObject({ prayer: null, growth: { skills: [] } });
+		expect(beginPrayer(later.believer, noAttributes(), 7)).toEqual(choose.prayer);
+
+		let learned = answer(choose.prayer, true, choose.believer);
+		expect(learned.prayer).toBeNull();
+		expect(learned.growth.skills).toHaveLength(1);
 	});
 
 	test("keeps growing on the same level after a no", () => {

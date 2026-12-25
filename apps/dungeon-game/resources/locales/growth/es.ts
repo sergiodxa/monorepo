@@ -291,8 +291,11 @@ export default {
 		confirm: "Subir de nivel",
 		later: "Seguir creciendo acá",
 		done: "Ahora el Gremio te deja bajar hasta el piso {$floor}.",
-		skill: "Habilidad nueva: {$name}",
-		unique: "Habilidad única: {$name}",
+		choose: "Elegí tu habilidad del nivel {$level}",
+		chooseNote:
+			"Se queda con vos toda la partida. Si preferís pensarlo, podés elegir la próxima vez que reces.",
+		chooseLater: "Elegir después",
+		unique: "{$name} (única)",
 		noSkill: "A tu dios no le queda ninguna habilidad para darte. Ya las tenés todas.",
 	},
 	deeds: {

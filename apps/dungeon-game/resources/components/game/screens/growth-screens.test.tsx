@@ -89,23 +89,19 @@ describe("the statue", () => {
 	});
 });
 
-test("a skill says what earned it, and one of a kind says so", async () => {
-	let normal = await read(
-		<SkillWindow
-			id="w"
-			t={t}
-			god="neith"
-			earned={{ skill: "quick-hands", level: 2, deed: "melee" }}
-		/>,
-	);
-	let unique = await read(
-		<SkillWindow id="w" t={t} god="neith" earned={{ skill: "echo", level: 2, deed: "secret" }} />,
+test("the skills of a level say what they do, and one of a kind says so", async () => {
+	let options = [
+		{ skill: "echo", level: 3, deed: "secret" },
+		{ skill: "quick-hands", level: 3, deed: "melee" },
+	] as const;
+	let { buttons, words } = await read(
+		<SkillWindow id="w" t={t} god="neith" choice={{ level: 3, options: [...options] }} />,
 	);
 
-	expect(normal.words).toContain("New skill: Quick Hands");
-	expect(normal.words).toContain("Neith: Your weapon came and went");
-	expect(unique.words).toContain("Unique skill: Echo");
-	expect(unique.words).toContain("There was a hidden thread in you.");
+	expect(words).toContain("level 3");
+	expect(words).toContain("Echo (unique)");
+	expect(words).toContain(t("growth.names.quick-hands.effect"));
+	expect(buttons).toEqual(["skill-0", "skill-1", "back"]);
 });
 
 test("the new level holds its words and its button until the scene is over", async () => {

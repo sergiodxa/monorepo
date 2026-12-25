@@ -19,15 +19,15 @@ export function prayerAt<Step extends Prayer["step"]>(
 }
 
 /**
- * Answers the step in progress. A yes is saved at once, since a new level brings its skill only one
- * time, and the mission is answered in the words of the god.
+ * Answers the step in progress, with the skill picked when it is a choice. A yes is saved at once
+ * anywhere the game can be kept, and the god answers in their own words.
  */
-export function answerGod(play: Play, isYes: boolean): void {
+export function answerGod(play: Play, isYes: boolean, pick = 0): void {
 	let { engine, notices, playthrough, settings } = play;
 	let { prayer } = engine;
 	if (prayer === null) return;
-	engine.answerPrayer(isYes);
-	if (isYes) playthrough.save();
+	engine.answerPrayer(isYes, pick);
+	if (isYes && engine.place !== "floor") playthrough.save();
 	if (prayer.step === "offer") {
 		let { floor, god } = prayer;
 		notices.say(() =>
@@ -35,6 +35,17 @@ export function answerGod(play: Play, isYes: boolean): void {
 				? settings.t(`growth.mission.${god}.accepted`, { floor })
 				: settings.t(`growth.mission.${god}.later`),
 		);
+	}
+	if (prayer.step === "choose" && isYes) {
+		let { god } = prayer;
+		let deed = prayer.choice.options[pick]?.deed;
+		if (god !== null && deed !== undefined) {
+			notices.say(() =>
+				deed === "secret"
+					? settings.t(`growth.deeds.secret.${god}`)
+					: settings.t(`growth.deeds.${god}.${deed}`),
+			);
+		}
 	}
 	void play.update();
 }

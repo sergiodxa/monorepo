@@ -23,6 +23,9 @@ export const PAUSE_ID = "pause-menu";
 /** The window that tells a new character what their first day is made of. */
 export const ARRIVAL_ID = "arrival-window";
 
+/** The choice of the skill of a new level, which a cheat also opens. */
+export const SKILL_ID = "skill-window";
+
 /** What the component of a screen receives. It renders the dialog with that id, or nothing. */
 export interface ScreenProps {
 	id: string;

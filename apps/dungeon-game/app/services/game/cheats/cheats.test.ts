@@ -196,11 +196,14 @@ describe("coins, attributes and level", () => {
 		expect(Object.values(game.progress.attributes)).toEqual([999, 999, 999, 999, 999]);
 	});
 
-	test("goes up a level with its skill, and the next mission is open", () => {
+	test("goes up a level and chooses its skill, and the next mission is open", () => {
 		let game = play();
 		game.cheat({ kind: "level" });
 		expect(levelOf(game.progress.growth)).toBe(2);
-		expect(game.progress.growth.skills.length).toBeLessThanOrEqual(1);
+		expect(game.prayer?.step).toBe("choose");
+		game.answerPrayer(true, 1);
+		expect(game.prayer).toBeNull();
+		expect(game.progress.growth.skills).toHaveLength(1);
 		expect(game.progress.growth.mission.state).toBe("open");
 	});
 
@@ -208,6 +211,8 @@ describe("coins, attributes and level", () => {
 		let game = play();
 		for (let level = 0; level < 30; level++) game.cheat({ kind: "level" });
 		expect(levelOf((await keep(game)).growth)).toBe(31);
+		while (game.prayer !== null) game.answerPrayer(true);
+		expect(new Set(game.progress.growth.skills.map(({ skill }) => skill)).size).toBe(30);
 	});
 });
 

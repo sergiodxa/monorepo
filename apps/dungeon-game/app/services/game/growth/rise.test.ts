@@ -19,6 +19,7 @@ import { applyExperience, noAttributes } from "../progress";
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
 import { FEATS, MISSION_SCORE, OATH_FIGHTS, TRIP } from "./balance";
+import { choiceOf, learnSkill, optionsOf } from "./choices";
 import { growthOfOldSave, learned, levelOf, newGrowth } from "./layers";
 import { rise } from "./rise";
 import { GROWTH } from "./schema";
@@ -222,36 +223,54 @@ describe("a new level", () => {
 		let after = unwrap(rise(won(trained), { attributes, seed: 1 }));
 		expect(levelOf(after.growth)).toBe(2);
 		expect(after.attributes).toEqual(noAttributes());
-		expect(after.skill).toMatchObject({ level: 2 });
 		expect(after.growth).toEqual({
 			...newGrowth(),
 			layers: [attributes],
-			skills: [after.skill],
+			choices: [{ level: 2, options: optionsOf(trained, 1) }],
 		});
 	});
 
-	test("brings the same skill however many times it is asked", () => {
+	test("offers the same three skills however many times it is asked", () => {
 		for (let seed = 0; seed < 30; seed++) {
-			let [one, other] = [1, 2].map(() => unwrap(rise(won(trained), { attributes, seed })).skill);
-			expect(one).toEqual(other);
-			expect(["magic", "hurt", "stronger", "fought"]).toContain(one!.deed);
+			let options = optionsOf(trained, seed);
+			expect(optionsOf(trained, seed)).toEqual(options);
+			expect(new Set(options.map(({ skill }) => skill)).size).toBe(3);
+			for (let { deed } of options) expect(["magic", "hurt", "stronger", "fought"]).toContain(deed);
 		}
 	});
 
-	test("brings a unique skill for certain, one of the ones met, and only once", () => {
+	test("offers three skills to a character who did nothing", () => {
+		expect(optionsOf(newGrowth(), 1)).toHaveLength(3);
+	});
+
+	test("keeps the choice until a skill is learned, and offers one to the levels of an older save", () => {
+		let { growth } = unwrap(rise(won(trained), { attributes, seed: 1 }));
+		let choice = choiceOf(growth, 1)!;
+		expect(choice).toEqual({ level: 2, options: optionsOf(trained, 1) });
+		let after = learnSkill(growth, choice.options[2]!);
+		expect(after).toMatchObject({ skills: [choice.options[2]], choices: [] });
+		expect(choiceOf(after, 1)).toBeNull();
+
+		let older = { ...after, layers: [attributes, attributes, attributes] };
+		let next = choiceOf(older, 1)!;
+		expect(next.level).toBe(3);
+		expect(next.options).toHaveLength(3);
+		expect(next.options.map(({ skill }) => skill)).not.toContain(choice.options[2]!.skill);
+	});
+
+	test("offers every unique skill met before the others, until one is learned", () => {
 		let ready = won({ ...trained, secrets: ["echo", "last-flame"] });
-		let found = new Set<string>();
-		for (let seed = 0; seed < 40; seed++) {
-			let { growth, skill } = unwrap(rise(ready, { attributes, seed }));
-			expect(skill!.deed).toBe("secret");
-			found.add(skill!.skill);
+		for (let seed = 0; seed < 10; seed++) {
+			let risen = unwrap(rise(ready, { attributes, seed })).growth;
+			let { options } = choiceOf(risen, seed)!;
+			expect(options.map(({ skill }) => skill).slice(0, 2)).toEqual(["echo", "last-flame"]);
+			expect(options[2]!.deed).not.toBe("secret");
+			let growth = learnSkill(risen, options[0]!);
 			let again = tell(growth, [{ kind: "arrived", floor: 29 }, FIGHT, felled({ isBoss: true })]);
 			expect(again.growth.secrets).toEqual([]);
-			expect(uniqueOf(again.growth)).toBe(skill!.skill);
-			let next = unwrap(rise(won(again.growth), { attributes, seed }));
-			expect(next.skill!.deed).not.toBe("secret");
+			expect(uniqueOf(again.growth)).toBe("echo");
+			for (let { deed } of optionsOf(again.growth, seed)) expect(deed).not.toBe("secret");
 		}
-		expect([...found].sort()).toEqual(["echo", "last-flame"]);
 	});
 });
 

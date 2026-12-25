@@ -16,7 +16,7 @@ import type { CodePress } from "./cheat-code";
 import type { Play } from "./play";
 
 import { CheatCode } from "./cheat-code";
-import { PAUSE_ID } from "./screen";
+import { PAUSE_ID, SKILL_ID } from "./screen";
 
 /** The menu of the cheats. */
 export const CHEATS_ID = "cheats-menu";
@@ -119,8 +119,8 @@ export class CheatDesk {
 	}
 
 	/**
-	 * Uses a cheat. Going to a floor and meeting another god go back to the game, and the playthrough is
-	 * kept at once anywhere it can be kept.
+	 * Uses a cheat. Going to a floor and meeting another god go back to the game, a new level opens the
+	 * choice of its skill, and the playthrough is kept at once anywhere it can be kept.
 	 */
 	#apply(cheat: Cheat): void {
 		let { engine, playthrough, screens, sounds } = this.#play;
@@ -130,6 +130,7 @@ export class CheatDesk {
 		if (cheat.kind === "floor" || cheat.kind === "god") {
 			for (let id of [...Object.values(CHEAT_WINDOWS), CHEATS_ID, PAUSE_ID]) screens.close(id);
 		}
-		void this.#play.update();
+		if (cheat.kind === "level" && engine.prayer !== null) void screens.open(SKILL_ID);
+		else void this.#play.update();
 	}
 }

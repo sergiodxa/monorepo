@@ -20,6 +20,7 @@ export function newGrowth(): GrowthProgress {
 	return {
 		layers: [],
 		skills: [],
+		choices: [],
 		record: emptyRecord(),
 		secrets: [],
 		mission: { state: "open", tries: 0 },

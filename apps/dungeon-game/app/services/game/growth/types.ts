@@ -72,10 +72,18 @@ export interface GrowthProgress {
 	/** The layers of the levels already left behind, the first one first. */
 	layers: Attributes[];
 	skills: EarnedSkill[];
+	/** What the levels whose skill is still to be chosen offer. */
+	choices: SkillChoice[];
 	record: LevelRecord;
 	/** The secret conditions met during this level. */
 	secrets: UniqueSkill[];
 	mission: MissionState;
+}
+
+/** The skills a new level offers, for the player to keep one. */
+export interface SkillChoice {
+	level: number;
+	options: EarnedSkill[];
 }
 
 /** The fight going on. */

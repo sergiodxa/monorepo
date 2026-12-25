@@ -540,12 +540,12 @@ export class Game {
 
 	/**
 	 * Answers the step of the prayer: a yes accepts what it asks, and any answer moves on from what it only
-	 * tells. A new level rests the character.
+	 * tells. Of the skills to choose, a yes keeps the one at `pick`. A new level rests the character.
 	 */
-	answerPrayer(isYes: boolean): void {
+	answerPrayer(isYes: boolean, pick = 0): void {
 		if (this.prayer === null) return;
 		let { progress, seed } = this;
-		let after = answerPrayer(this.prayer, isYes, { believer: progress, seed });
+		let after = answerPrayer(this.prayer, isYes, { believer: progress, pick, seed });
 		let { attributes, growth, prayer, reputation } = after;
 		this.prayer = prayer;
 		Object.assign(progress, { attributes, growth });

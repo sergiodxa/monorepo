@@ -150,7 +150,7 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(newsOf(game)).toEqual(expect.arrayContaining(["mission-began", "mission-won"]));
 
 		walkHome(game);
-		expect(pray(game)).toEqual(expect.arrayContaining(["ask", "risen", "skill"]));
+		expect(pray(game)).toEqual(expect.arrayContaining(["ask", "risen", "choose"]));
 
 		let { attributes, growth } = game.progress;
 		expect(growth.layers).toHaveLength(1);
