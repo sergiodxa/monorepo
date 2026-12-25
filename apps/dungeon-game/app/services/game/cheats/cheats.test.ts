@@ -35,6 +35,7 @@ const EVERY: ReadonlyArray<Cheat> = [
 	{ kind: "floor", floor: 9 },
 	{ kind: "purse", of: "coins" },
 	{ kind: "attribute", attribute: "strength" },
+	{ kind: "attributes", to: "next" },
 	{ kind: "level" },
 	{ kind: "god", god: "athena" },
 	{ kind: "spell", spell: "storm", slot: 0, level: 4 },
@@ -105,6 +106,7 @@ describe("who cannot use them", () => {
 		let game = startGame(5, newProgress());
 		expect(EVERY.map(({ kind }) => refusalOf(game, kind))).toEqual([
 			"errand",
+			null,
 			null,
 			null,
 			null,
@@ -183,6 +185,15 @@ describe("coins, attributes and level", () => {
 		expect(game.progress.attributes.magic).toBe(100);
 		for (let time = 0; time < 12; time++) game.cheat({ kind: "attribute", attribute: "magic" });
 		expect(game.progress.attributes.magic).toBe(999);
+	});
+
+	test("raises every attribute at once, by a letter or to the last one", () => {
+		let game = play();
+		game.cheat({ kind: "attribute", attribute: "magic" });
+		game.cheat({ kind: "attributes", to: "next" });
+		expect(game.progress.attributes).toMatchObject({ strength: 100, agility: 100, magic: 200 });
+		game.cheat({ kind: "attributes", to: "top" });
+		expect(Object.values(game.progress.attributes)).toEqual([999, 999, 999, 999, 999]);
 	});
 
 	test("goes up a level with its skill, and the next mission is open", () => {

@@ -44,6 +44,8 @@ export default {
 	growth: {
 		title: "Attributes and level",
 		level: "Reach level {$level}",
+		next: "All: one letter up",
+		top: "All to S",
 		raise: "{$attribute}: {$letter}",
 	},
 	god: { title: "Change god", now: "Now: {$god}" },

@@ -157,7 +157,7 @@ namespace GrowthWindow {
 	}
 }
 
-/** Raises the level, or an attribute of the one in progress. */
+/** Raises the level, or the attributes of the one in progress, all at once or one by one. */
 export function GrowthWindow(handle: Handle<GrowthWindow.Props>) {
 	return () => {
 		let { id, progress, t } = handle.props;
@@ -167,6 +167,8 @@ export function GrowthWindow(handle: Handle<GrowthWindow.Props>) {
 					<Choice intent="cheat-level" autofocus>
 						{t("cheats.growth.level", { level: levelOf(progress.growth) + 1 })}
 					</Choice>
+					<Choice intent="cheat-attributes-next">{t("cheats.growth.next")}</Choice>
+					<Choice intent="cheat-attributes-top">{t("cheats.growth.top")}</Choice>
 					{ATTRIBUTES.map((name) => (
 						<Choice key={name} intent={`cheat-attribute-${name}`}>
 							{t("cheats.growth.raise", {

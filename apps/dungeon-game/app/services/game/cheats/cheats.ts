@@ -20,7 +20,7 @@ import { rise } from "../growth/rise";
 import { findMythic } from "../loot";
 import { swapSpells } from "../magic/progress";
 import { leaveItem } from "../pack";
-import { MAX_SCORE } from "../progress";
+import { ATTRIBUTES, MAX_SCORE } from "../progress";
 import { DEPTHS } from "../world/balance";
 import { beatGuardian, isDoorOpen } from "../world/story";
 
@@ -36,6 +36,8 @@ export type Cheat =
 	/** Raises an attribute of the current level by a letter. */
 	| { kind: "attribute"; attribute: Attribute }
 	/** Goes up a level, as the god grants it after a mission. */
+	/** Every attribute at once, by a letter or up to the last one. */
+	| { kind: "attributes"; to: "next" | "top" }
 	| { kind: "level" }
 	| { kind: "god"; god: GodId }
 	/** Puts a spell in a slot, at a level. */
@@ -77,12 +79,12 @@ function apply(game: Game, cheat: Cheat): void {
 		case "purse":
 			progress[cheat.of] += PURSES[cheat.of];
 			break;
-		case "attribute": {
-			let { attribute } = cheat;
-			let score = Math.min(MAX_SCORE, progress.attributes[attribute] + LETTER);
-			progress.attributes = { ...progress.attributes, [attribute]: score };
+		case "attribute":
+			raise(game, cheat.attribute, LETTER);
 			break;
-		}
+		case "attributes":
+			for (let name of ATTRIBUTES) raise(game, name, cheat.to === "top" ? MAX_SCORE : LETTER);
+			break;
 		case "level":
 			withoutMission(game, () => levelUp(game));
 			game.hero.stamina = game.effects.stamina;
@@ -98,6 +100,12 @@ function apply(game: Game, cheat: Cheat): void {
 			stepCheats(game);
 			break;
 	}
+}
+
+/** Raises an attribute by some points, as far as the last letter goes. */
+function raise({ progress }: Game, attribute: Attribute, by: number): void {
+	let score = Math.min(MAX_SCORE, progress.attributes[attribute] + by);
+	progress.attributes = { ...progress.attributes, [attribute]: score };
 }
 
 /** The whole number closest to one inside two ends. */

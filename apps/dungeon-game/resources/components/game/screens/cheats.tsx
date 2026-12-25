@@ -95,6 +95,8 @@ const ANSWERS: ReadonlyArray<readonly [string, Answer]> = [
 	["cheat-coins", uses(() => ({ kind: "purse", of: "coins" }))],
 	["cheat-crystals", uses(() => ({ kind: "purse", of: "crystals" }))],
 	["cheat-floor", uses(({ desk }) => ({ kind: "floor", floor: desk.floor }))],
+	["cheat-attributes-next", uses(() => ({ kind: "attributes", to: "next" }))],
+	["cheat-attributes-top", uses(() => ({ kind: "attributes", to: "top" }))],
 	["cheat-level", uses(() => ({ kind: "level" }))],
 	...LASTING.map((cheat): [string, Answer] => [
 		`cheat-${cheat}`,
