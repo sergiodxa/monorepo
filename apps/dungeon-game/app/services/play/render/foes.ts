@@ -36,6 +36,7 @@ import { castShadow, drawBody, drawLight, hold, stride } from "./brush";
 import { drawBody as drawFallen, drawCreature, scaleOf } from "./creatures";
 import { BURN } from "./light";
 import { drawRim, drawWarnings, FLOOR, patchesOf } from "./marks";
+import { drawHoldings, drawName } from "./rivals";
 import { drawEffectAt, isCreature, prepareCast, toned } from "./studio";
 import { drawTraitNames, drawTraits } from "./traits";
 
@@ -131,6 +132,7 @@ function drawSuffering(brush: Brush, scene: Scene, foe: Foe): void {
 	wrap(artwork.flames.behind);
 	if (isCreature(foe.species)) drawCreature(brush, scene, foe);
 	else drawFoe(brush, artwork, foe, time);
+	drawHoldings(brush, scene, foe);
 	wrap(artwork.flames.before);
 	if (isHidden) return;
 	let mark = (state: string, opacity: number) => {
@@ -381,6 +383,7 @@ export function drawFoeSigns(brush: Brush, scene: Scene): void {
 		let top = snap(foe.y - tall);
 		drawTraits(brush, scene, foe, tall - SIGNS.over);
 		let x = snap(foe.x);
+		drawName(brush, scene, foe, top);
 		if (foe.action.kind === "windup") {
 			let late = (signalOf(foe) ?? 0) > 0.6;
 			context.fillStyle = "#1a1624";

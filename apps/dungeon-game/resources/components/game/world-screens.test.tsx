@@ -137,3 +137,19 @@ describe("choices", () => {
 test("the journal of a playthrough from before the strata is empty", () => {
 	expect(journalOf(undefined)).toMatchObject({ found: [], told: [] });
 });
+
+test("the journal lists the rivals with their floor and what they hold, and nothing about them before", async () => {
+	let t = translatorFor("en");
+	let holds = { crystals: 9, count: 2, items: [] };
+	let place = { floor: 7, room: 2, x: 0, y: 0 };
+	let rival = { id: "rival-1", name: "Morgrat", species: "bat", rank: 2, traits: [] } as const;
+	let page = { id: "j", t, journal: journalOf(undefined), ahead: [], seed: 1, isHardcore: false };
+	let html = await renderToString(
+		<JournalMenu {...page} rivals={[{ ...rival, ...place, traits: [], holds }]} />,
+	);
+	expect(html).toContain("Morgrat");
+	expect(html).toContain("Floor 7");
+	expect(html).toContain("1 of 3");
+	expect(html).toContain("It beat you twice, and it has part of your crystals.");
+	expect(await renderToString(<JournalMenu {...page} />)).not.toContain("Rivals");
+});

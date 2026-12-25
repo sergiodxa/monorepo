@@ -100,6 +100,8 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	stolen: ["chest", 0.7],
 	refused: ["refuse", 0.5],
 	joined: ["prayer", 0.5],
+	"rival-met": ["minotaur-roar", 0.5],
+	"rival-beaten": ["loot-legendary", 0.7],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */

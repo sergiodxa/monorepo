@@ -20,7 +20,7 @@ import type { Brush, Scene } from "./scene";
 import { castShadow } from "./brush";
 
 /** A name for everything that is drawn like an item, so each picture is made once. */
-function nameOf(item: Item): string {
+export function nameOf(item: Item): string {
 	if (isStack(item)) return item.id;
 	if (item.type === "grimoire") return `grimoire-${SPELLBOOK[item.spell].element}`;
 	if (item.type === "accessory") return item.shape;

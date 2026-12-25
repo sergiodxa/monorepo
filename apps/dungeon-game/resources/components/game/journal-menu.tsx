@@ -12,10 +12,13 @@ import type { Handle, RemixNode } from "remix/component";
 import { css } from "remix/component";
 
 import type { Goal } from "~/app/services/game/beginning";
+import type { Rival } from "~/app/services/game/rivals/state";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal } from "~/app/services/play/journal";
 
+import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
+import { rivalPage } from "~/app/services/play/rivals";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer, POINTER_WIDTH } from "./menu";
@@ -109,6 +112,8 @@ namespace JournalMenu {
 		journal: Journal;
 		/** The strata to be ready for, from the nearest one. */
 		ahead: ReadonlyArray<Stratum>;
+		/** The foes that beat the character and still wait, from the oldest. */
+		rivals?: ReadonlyArray<Rival>;
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
 		isHardcore: boolean;
@@ -129,6 +134,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			id,
 			isHardcore,
 			journal,
+			rivals = [],
 			seed,
 			t,
 		} = handle.props;
@@ -167,6 +173,22 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 								touchAction: "pan-y",
 							})}
 						>
+							{rivals.length === 0 ? null : (
+								<Chapter
+									title={t("rivals.journal.title")}
+									count={t("world.journal.count", { count: rivals.length, all: RIVALS.most })}
+								>
+									{rivals.map((rival) => (
+										<Page
+											key={rival.id}
+											from={rival.name}
+											place={t("world.journal.floor", { floor: rival.floor })}
+										>
+											{rivalPage(t, rival)}
+										</Page>
+									))}
+								</Chapter>
+							)}
 							{ahead.length === 0 ? null : (
 								<Chapter title={t("world.journal.ahead")}>
 									{ahead.map(({ from, id: stratum, rules, to }) => (

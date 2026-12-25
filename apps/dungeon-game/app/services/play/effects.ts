@@ -126,6 +126,11 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffd35a",
 	},
 	answered: { bits: { count: 24, paints: DUST, speed: 70, weight: 150 }, tremor: 2 },
+	"rival-met": { ring: "#ff5a48", freeze: 0.18, shake: 3 },
+	"rival-beaten": {
+		bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
+		ring: "#ffd35a",
+	},
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 

@@ -23,6 +23,7 @@ import { missionHere, newsText } from "./growth-words";
 import { itemName } from "./items";
 import { improvedText } from "./magic-texts";
 import { promptText } from "./prompts";
+import { nemesisText, rivalText } from "./rivals";
 import { worldNotice } from "./world-words";
 
 /** The texts about a piece of gear that is about to break, and about one that broke. */
@@ -88,7 +89,7 @@ export class Notices {
 	#lostMission = false;
 	/** Whether a new character was already told what the town is. */
 	#knowsTown = false;
-	/** The words for a trophy or a guardian, which stay in front of what is told while they are on the page. */
+	/** The words for a trophy, a rival or a guardian, which stay in front of what is told while on the page. */
 	#won: (() => string) | null = null;
 	#play: Play;
 
@@ -171,7 +172,12 @@ export class Notices {
 			this.#won = () =>
 				this.#play.t("story.notices.trophy", { item: itemName(this.#play.t, trophy) });
 		let isAnswered = events.some(({ kind }) => kind === "answered");
-		if (isAnswered) this.#won = () => this.#play.t("world.notices.answered");
+		let beaten = events.find(({ kind }) => kind === "rival-beaten")?.rival;
+		if (beaten !== undefined || isAnswered)
+			this.#won = () => {
+				let back = beaten === undefined ? [] : [rivalText(this.#play.t, "beaten", beaten)];
+				return [...back, ...(isAnswered ? [this.#play.t("world.notices.answered")] : [])].join(" ");
+			};
 		let found = events
 			.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []))
 			.filter((item) => this.#won === null || !isEquipment(item) || !isTrophy(item));
@@ -185,7 +191,7 @@ export class Notices {
 			let bank = mornings.map((one) => noticeText(this.#play.t, one));
 			return [told.main(), ...bank, told.job()].filter((text) => text !== "");
 		};
-		if (trophy === undefined && !isAnswered && news().length === 0) return;
+		if ((trophy ?? beaten) === undefined && !isAnswered && news().length === 0) return;
 		let won = this.#won;
 		this.say(() => {
 			let texts = won === null ? news() : [won(), ...news()];
@@ -194,7 +200,7 @@ export class Notices {
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */
-	#textOf({ bill, item, kind, news, piece }: GameEvent): (() => string) | null {
+	#textOf({ bill, item, kind, news, piece, rival }: GameEvent): (() => string) | null {
 		let { engine, t } = this.#play;
 		let ofWorld = worldNotice(engine, { kind });
 		if (kind === "arrived") {
@@ -283,10 +289,17 @@ export class Notices {
 				let lostMission = this.#lostMission;
 				this.#lostMission = false;
 				return () =>
-					[t(key), rescueText(t, { debt, paid }), lostMission ? t("growth.mission.again") : ""]
+					[
+						t(key),
+						rival === undefined ? "" : nemesisText(t, rival),
+						rescueText(t, { debt, paid }),
+						lostMission ? t("growth.mission.again") : "",
+					]
 						.filter((text) => text !== "")
 						.join(" ");
 			}
+			case "rival-met":
+				return rival === undefined ? null : () => rivalText(t, "met", rival);
 			case "contained":
 				return () => t("economy.notices.contained");
 			case "growth":

@@ -21,6 +21,8 @@ import { trophyHintedBy } from "~/app/services/game/trophies";
 
 import type { Play } from "../play";
 
+import { gossipText, rivalKnownBy } from "../rivals";
+
 import { carry } from "./dealing";
 import { bossText, letterText, newsText, returnedText, trophyText } from "./news";
 
@@ -29,6 +31,9 @@ const LAST_LINE = 2;
 
 /** The line in whose place an adventurer tells of a boss that is back. */
 const BOSS_LINE = 1;
+
+/** The line in whose place somebody tells of a rival. */
+const RIVAL_LINE = 0;
 
 /** Days from one with hints of the bosses' trophies to the next. */
 const HINT_EVERY = 2;
@@ -113,7 +118,7 @@ export class Tidings {
 	}
 
 	/**
-	 * Lets an adventurer tell the first news the character has not heard, or repeat the rest now and then.
+	 * Lets somebody talk of a rival, and an adventurer tell the first news the character has not heard, or repeat the rest now and then.
 	 * Between them they say how a boss that is back will fight, and which blow it leaves its trophy for.
 	 */
 	#listen(): void {
@@ -121,10 +126,16 @@ export class Tidings {
 		let { progress, seed, speech } = engine;
 		this.#told = null;
 		let adventurer = ADVENTURERS.find((id): id is AdventurerId => id === speech?.person);
-		if (speech === null || adventurer === undefined || speech.returned !== undefined) return;
-		let patron = progress;
-		let [stirring] = newsFrom(patron.economy, adventurer);
+		if (speech === null || speech.returned !== undefined) return;
 		let { line, person } = speech;
+		let patron = progress;
+		let [stirring] = adventurer === undefined ? [] : newsFrom(patron.economy, adventurer);
+		let rival = line === RIVAL_LINE ? rivalKnownBy(person, patron) : null;
+		if (rival !== null && stirring?.isKnown !== false) {
+			this.#told = { person, line, tell: (t) => gossipText(t, person, rival) };
+			return;
+		}
+		if (adventurer === undefined) return;
 		let boss = line === BOSS_LINE ? returnKnownBy(adventurer, seed, patron) : null;
 		if (boss !== null && stirring?.isKnown !== false) {
 			this.#told = { person, line, tell: (t) => bossText(t, boss) };

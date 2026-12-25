@@ -13,6 +13,7 @@ import gems from "./gems/en";
 import growth from "./growth/en";
 import items from "./items/en";
 import magic from "./magic/en";
+import rivals from "./rivals/en";
 import story from "./story/en";
 import world from "./world/en";
 
@@ -24,6 +25,7 @@ export default {
 	magic,
 	gems,
 	growth,
+	rivals,
 	story,
 	world,
 	loading: "Lighting the torches…",

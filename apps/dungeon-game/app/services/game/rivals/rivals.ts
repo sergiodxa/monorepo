@@ -75,8 +75,7 @@ function makeRoom({ bags, rivals }: Progress): Rival | null {
 /**
  * Has the foe that has just beaten the character take its share out of the bag they left, and answers what
  * became of it. A rival grows by a rank and takes something else, until its hands are full at the last one.
- * Null when nobody stays: the character had a single life, nothing worth taking, or a foe that never does, as a body
- * that got up.
+ * Null when nobody stays: a single life, nothing worth taking, or a foe that never does, as a risen body.
  */
 export function rememberFoe(game: Game, bag: DroppedBag): RivalNews | null {
 	let { lastBlow: blow, progress, room, seed } = game;

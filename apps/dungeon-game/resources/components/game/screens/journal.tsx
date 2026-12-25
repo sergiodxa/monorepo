@@ -27,6 +27,7 @@ export function JournalView(handle: Handle<ScreenProps>) {
 				t={play.t}
 				journal={journalOf(progress.world)}
 				ahead={strataAhead(seed, progress)}
+				rivals={progress.rivals.waiting}
 				seed={seed}
 				isHardcore={progress.world?.hardcore === true}
 				hasCheated={progress.cheats.used}
