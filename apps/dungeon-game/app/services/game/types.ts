@@ -136,6 +136,8 @@ export interface Hero extends Vector {
 	held: number;
 	/** Seconds since the last roll something passed through, or null before the first. */
 	evaded: number | null;
+	/** Seconds since the last roll ended, whatever it was for; missing before the first. */
+	rolled?: number;
 	/** Seconds the character has stood their ground, without walking or rolling. */
 	firm?: number;
 	/** Seconds left for the next hit to be the one Hermes makes stronger. */
@@ -274,6 +276,8 @@ export interface Arrow extends Vector {
 		effects: HitEffects;
 		/** Seconds the string was held standing still once fully drawn. */
 		held?: number;
+		/** Whether the string was drawn all the way. */
+		isFull?: boolean;
 	};
 }
 
@@ -509,6 +513,11 @@ export const UNIQUES = [
 	"gungnir",
 	"aegis",
 	"talaria",
+	"asterion",
+	"mantle",
+	"lerna",
+	"nail",
+	"gleipnir",
 ] as const;
 
 /** A piece with a name of its own. */
@@ -533,7 +542,7 @@ interface Made {
 /** What wears down with use. */
 interface Worn extends Made {
 	material: Material;
-	/** From 1, whole, down to 0, when it breaks; a mythic one stays, weaker. */
+	/** From 1, whole, down to 0, when it breaks; a mythic one or a trophy stays, weaker. */
 	condition: number;
 	/** The lowest condition it was ever mended from, which its price keeps; missing until the first time. */
 	mendedFrom?: number;
@@ -845,6 +854,7 @@ export interface GameEvent extends Vector {
 		| "boss"
 		| "guarded"
 		| "boss-gone"
+		| "trophy"
 		| "spores"
 		| "sheltered"
 		| "searched"

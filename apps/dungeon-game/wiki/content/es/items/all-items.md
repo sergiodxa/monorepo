@@ -46,6 +46,18 @@ De qué está hecha una pieza está en [[Materiales]], y qué tan buena puede se
 
 Hay otras, todavía más difíciles de encontrar.
 
+<spoiler title="Trofeos de los jefes">
+
+| Objeto                  | Qué es                                  |
+| ----------------------- | --------------------------------------- |
+| [[Cuernos de Asterión]] | Una vincha para los ataques cargados    |
+| [[Manto de Aracne]]     | Una armadura que frena después de rodar |
+| [[Báculo de Lerna]]     | Un báculo cuyos hechizos envenenan      |
+| [[Clavo de Talos]]      | Una espada corta para la espalda        |
+| [[Gleipnir]]            | Un cesto que devuelve los golpes        |
+
+</spoiler>
+
 <spoiler title="Piezas míticas">
 
 | Objeto      | Qué es                               |

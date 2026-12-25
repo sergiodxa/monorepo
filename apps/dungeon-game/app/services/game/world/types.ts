@@ -9,6 +9,7 @@
 
 import type { SeededRandom } from "@sdxc/random";
 
+import type { GuardSpecies } from "../foes/bosses";
 import type { Equipment, FoeSpecies, GodId, Room, Vector } from "../types";
 
 /** The strata of floors 1 to 75, each with one rule of its own. */
@@ -220,6 +221,8 @@ export interface WorldProgress {
 	blessing: Blessing | null;
 	/** The day each boss last fell, by floor. */
 	bosses: { floor: number; day: number }[];
+	/** The bosses that already left their trophy, which each does once. */
+	trophies: GuardSpecies[];
 	/** The grave of an earlier character on this seed. */
 	grave: Grave | null;
 	story: StoryProgress;

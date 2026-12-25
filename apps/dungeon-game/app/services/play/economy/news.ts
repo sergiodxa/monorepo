@@ -9,6 +9,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { DayNews } from "~/app/services/game/economy/day";
 import type { AdventurerId, Letter, Stirring } from "~/app/services/game/economy/state";
+import type { GuardSpecies } from "~/app/services/game/foes/bosses";
 import type { Return } from "~/app/services/game/foes/fury";
 import type { Speech } from "~/app/services/game/types";
 
@@ -24,6 +25,11 @@ export function newsText(t: I18n["t"], { floor, kind, since, species }: Stirring
 /** What an adventurer says of a boss that is back, which tells how it fights from half of its life on. */
 export function bossText(t: I18n["t"], { floor, isFurious, species }: Return): string {
 	return t(`economy.bosses.${species}.${isFurious ? "furious" : "same"}`, { floor });
+}
+
+/** What an adventurer says of the last blow a boss waits for. */
+export function trophyText(t: I18n["t"], species: GuardSpecies): string {
+	return t(`economy.trophies.${species}`);
 }
 
 /** What an adventurer says as they bring back a lost piece, or while the bag has no room for it. */

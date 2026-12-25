@@ -18,7 +18,8 @@ import type {
 } from "~/app/services/game/types";
 import type { TOUCH_ICONS } from "~/resources/art/touch";
 
-import { heldIn } from "~/app/services/game/weapons/hands";
+import { twoHanderOf } from "~/app/services/game/gear";
+import { guardHand, heldIn } from "~/app/services/game/weapons/hands";
 import { CHARGE_STEPS } from "~/resources/art/touch";
 
 import type { Status } from "./hud-layout";
@@ -64,9 +65,9 @@ function handOf(gear: Gear, hand: Hand): HandView | null {
 	let own = gear[hand];
 	if (own?.type === "shield") return { type: "shield", material: own.material };
 	let held = heldIn(gear, hand);
-	if (held === null) return null;
-	if (held.item === null) return { type: "fist" };
-	return { type: "weapon", weapon: held.item.weapon, material: held.item.material };
+	let item = held === null && guardHand(gear) === hand ? twoHanderOf(gear) : held?.item;
+	if (item) return { type: "weapon", weapon: item.weapon, material: item.material };
+	return held === null ? null : { type: "fist" };
 }
 
 /** What the buttons show, in values that are only different when a button looks different. */

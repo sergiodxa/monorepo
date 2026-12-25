@@ -17,4 +17,8 @@ Bring down the skeletons first. Then put a wall behind you, wait for the charge 
 
 **Once it has come back,** at times it fights another way instead: it swings its axe again and again, taking a step with each swing. Do not try to answer in between. Stay out of reach until it runs out of [[Stamina]]: then it stands tired and open.
 
+## Its trophy
+
+Once in each game, it leaves [[Horns of Asterion]] if the last blow is a charged attack.
+
 </spoiler>

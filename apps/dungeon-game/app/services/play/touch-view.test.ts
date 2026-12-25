@@ -77,3 +77,11 @@ test("each hand shows what it holds, and a weapon for two hands is in both", () 
 	gear.right = null;
 	expect(viewOf(game, DEFAULT_LOOK).right).toEqual({ type: "fist" });
 });
+
+test("the button of the guard stays for Gleipnir, which strikes with the other one only", () => {
+	let game = startGame(1);
+	let right = { ...plainWeapon("wraps", "iron", "cestus"), unique: "gleipnir" } as const;
+	Object.assign(game.progress.gear, { right, left: null });
+
+	expect(viewOf(game, DEFAULT_LOOK).left).toMatchObject({ weapon: "cestus" });
+});

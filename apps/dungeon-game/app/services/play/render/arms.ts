@@ -33,6 +33,7 @@ interface Arming {
 function pictureOf(arms: Arms, gear: Gear, held: Held, { pull }: Stance) {
 	let piece = twoHanderOf(gear) ?? weaponIn(gear, held.hand);
 	if (piece === null || piece.weapon === "cestus") return null;
+	if (piece.unique === "lerna" || piece.unique === "nail") return arms.trophies[piece.unique];
 	let metal = metalOf(piece);
 	return piece.weapon === "bow" ? arms.bows[metal][pull] : arms.weapons[piece.weapon][metal];
 }

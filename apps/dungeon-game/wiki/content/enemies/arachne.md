@@ -17,4 +17,8 @@ Clear the spiders before anything else. The lunge is the opening: step aside and
 
 **Once she has come back,** at times she fights another way instead: she lunges over and over, faster than before, until she is tired. Dodge each one to the side and save your answer for when she stops.
 
+## Its trophy
+
+Once in each game, it leaves [[Arachne's mantle]] if the last blow lands right after a roll.
+
 </spoiler>

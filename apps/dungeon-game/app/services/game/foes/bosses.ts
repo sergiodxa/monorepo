@@ -15,7 +15,10 @@ import type { Phase, Species } from "./species";
 import { FORERUNNER } from "./adventurer";
 
 /** The species that guard a floor city's stairs, which have a life bar. */
-export type GuardSpecies = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir";
+export const GUARDS = ["minotaur", "arachne", "hydra", "talos", "fenrir"] as const;
+
+/** One of the species that guard stairs. */
+export type GuardSpecies = (typeof GUARDS)[number];
 
 /** The bosses: those that guard stairs, and the one at the end of the story. */
 export type BossSpecies = GuardSpecies | "forerunner";

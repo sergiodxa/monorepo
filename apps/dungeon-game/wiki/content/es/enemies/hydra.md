@@ -17,4 +17,8 @@ Es muy lenta, así que la distancia la elegís vos. De cerca solo tiene la mordi
 
 **Cuando ya volvió,** a veces pelea de otra manera: suelta un aliento de veneno en línea que queda un momento en el suelo: andá hacia un costado y no lo cruces. De cerca encadena mordidas hasta que se le acaba el [[Aguante]]. Cuando para, cansada, tiene la armadura baja.
 
+## Su trofeo
+
+Una vez en cada partida, deja el [[Báculo de Lerna|báculo de Lerna]] si el último golpe es un hechizo.
+
 </spoiler>

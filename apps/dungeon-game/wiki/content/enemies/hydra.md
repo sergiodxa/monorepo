@@ -17,4 +17,8 @@ It is very slow, so you decide the distance. Up close there is only the bite: wa
 
 **Once it has come back,** at times it fights another way instead: it breathes a line of venom that stays on the floor for a moment: go to one side and do not cross it. Up close it chains bites until it runs out of [[Stamina]]. When it stops, tired, its armor is down.
 
+## Its trophy
+
+Once in each game, it leaves [[Staff of Lerna]] if the last blow is a spell.
+
 </spoiler>

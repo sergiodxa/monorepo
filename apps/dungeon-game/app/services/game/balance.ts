@@ -650,10 +650,25 @@ export const UNIQUE = {
 	mjolnir: 0.8,
 	/** Seconds a parry with the Aegis leaves every foe in the room open. */
 	aegis: 1.2,
+	/** What the horns of Asterion multiply a charged attack by. */
+	asterion: 1.3,
+	/** Seconds the mantle of Arachne slows whoever is hit right after a roll. */
+	mantle: 2.5,
+	/** Seconds each spell cast with the staff of Lerna poisons for. */
+	lerna: 3,
+	/** What the nail of Talos multiplies its hits from behind by. */
+	nail: 1.5,
 } as const;
 
 /** The share of a wound a hit takes from a wanderer that is not resting, stunned or out of breath. */
 export const BRACED = 0.2;
+
+/**
+ * What the last blow on a boss has to be for its trophy: the seconds after a roll that still count as right
+ * after it, those after rolling through an attack that count as an answer to it, and how far behind a hit
+ * has to come from, as the cosine between its way and where the boss looks.
+ */
+export const LAST_BLOW = { rolled: 1, answered: 1.2, behind: 0.5 } as const;
 
 /** How far an explosion reaches, in pixels. */
 export const BLAST = 42;

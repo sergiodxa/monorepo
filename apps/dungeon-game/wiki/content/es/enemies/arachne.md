@@ -17,4 +17,8 @@ Sacate de encima a las arañas antes que nada. La abalanzada es la oportunidad: 
 
 **Cuando ya volvió,** a veces pelea de otra manera: se abalanza una y otra vez, más rápido que antes, hasta cansarse. Esquivá cada salto hacia un costado y guardá la respuesta para cuando pare.
 
+## Su trofeo
+
+Una vez en cada partida, deja el [[Manto de Aracne|manto de Aracne]] si el último golpe llega justo después de rodar.
+
 </spoiler>

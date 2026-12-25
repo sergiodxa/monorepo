@@ -17,4 +17,8 @@ Primero derribá a los esqueletos. Después ponete con una pared detrás, esper�
 
 **Cuando ya volvió,** a veces pelea de otra manera: revolea el hacha una y otra vez, con un paso en cada golpe. No intentes responder en el medio. Quedate fuera de su alcance hasta que se le acabe el [[Aguante]]: ahí queda cansado y sin defensa.
 
+## Su trofeo
+
+Una vez en cada partida, deja los [[Cuernos de Asterión|cuernos de Asterión]] si el último golpe es un ataque cargado.
+
 </spoiler>

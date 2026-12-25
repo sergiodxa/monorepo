@@ -16,6 +16,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
 - Los jefes que cuidan las escaleras muestran su vida en una barra arriba de la pantalla. En la marca, a la mitad, rugen y pelean de otra manera: mirá [[Salas y trampas]].
 - Un jefe que vuelve puede tener otra manera de pelear desde la mitad de su vida. Los aventureros de las calles del [[El pueblo|pueblo]] te dicen cuál.
+- Cada uno de esos cinco jefes guarda un trofeo: una pieza con nombre que deja una vez en cada partida, si tu último golpe es el que está esperando. Los aventureros te dan pistas de cuál es: mirá [[Piezas con nombre]].
+- Cuando Fenrir y otros te caen encima desde la oscuridad, bloquear en el momento justo siempre les devuelve el golpe. Antes, muchas veces no le pegaba a nada.
 - Cada {{economy.WANDERING.every}} días, uno de los [[Errantes]] viene a un piso cerca del más profundo al que llegaste, y se queda solo ese día. Hay uno solo de cada uno, y cada uno pelea a su manera. En el pueblo se habla de él desde el día anterior, y vencerlo siempre deja una buena pieza de equipo, una gema y un cristal grande.
 - Los jefes, los campeones, los errantes y algunos cofres dejan **[[Gemas]]**. Gastalas desde el inventario para mejorar una pieza que ya tenés, hasta épico, y para ponerla al día con el piso más hondo al que llegaste. No falla nunca, y elegís la propiedad que suma.
 

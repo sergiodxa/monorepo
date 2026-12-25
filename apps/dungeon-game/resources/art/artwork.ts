@@ -33,6 +33,7 @@ import type { StratumPictures } from "./strata/gallery";
 import type { WorldPicture, WorldRoomPicture } from "./strata/pictures";
 import type { TownLightKind } from "./town/lights";
 import type { TownPicture } from "./town/pictures";
+import type { HeldTrophy } from "./trophies";
 import type { HeldWeapon, Metal, Pull } from "./weapons";
 
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
@@ -67,6 +68,7 @@ import { assembleWorldRoom, pillarsOf, stateOf } from "./strata/pictures";
 import { DUNGEON_PALETTES, DUNGEON_TILES, HOME_PALETTE, HOME_TILES } from "./tiles";
 import { TOWN_LIGHTS } from "./town/lights";
 import { assembleTown, createTownSheet } from "./town/pictures";
+import { HELD_TROPHIES } from "./trophies";
 import { ARROWS, BOWS, FIST, WEAPONS } from "./weapons";
 
 /** Every frame of a character, ready to draw. */
@@ -166,6 +168,7 @@ export interface Arms {
 	bows: Readonly<Record<Metal, Readonly<Record<Pull, Picture>>>>;
 	arrows: Readonly<Record<Metal, Picture>>;
 	shields: Readonly<Record<ShieldMaterial, Picture>>;
+	trophies: Readonly<Record<HeldTrophy, Picture>>;
 }
 
 /** Everything that stays the same during a playthrough, and the rooms as they are needed. */
@@ -243,6 +246,7 @@ async function renderArms(): Promise<Arms> {
 		bows: Object.fromEntries(await Promise.all(bows)) as Arms["bows"],
 		arrows: await renderAll(ARROWS),
 		shields: await renderAll(SHIELDS),
+		trophies: await renderAll(HELD_TROPHIES),
 	};
 }
 

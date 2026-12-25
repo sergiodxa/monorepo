@@ -17,4 +17,8 @@ His front is a bronze plate that works like a [[Shield]], and he takes a long ti
 
 **Once he has come back,** at times he fights another way instead: he runs, leaving fire behind him. Take him toward a wall: if he hits it he is stunned, and that opens his armor.
 
+## Its trophy
+
+Once in each game, it leaves [[Nail of Talos]] if the last blow comes from behind.
+
 </spoiler>

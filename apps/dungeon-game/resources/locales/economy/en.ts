@@ -202,6 +202,19 @@ export default {
 		wanderer:
 			"The {$one} will be on floor {$floor} on day {$day}, and only that day. There is just one of it. Whoever beats it keeps a good piece of equipment and a large crystal.",
 	},
+	/** How an adventurer hints at the last blow a boss leaves its trophy for. */
+	trophies: {
+		minotaur:
+			"The Minotaur only bows to a blow that was held back first. Charge the last one, and see what it leaves you.",
+		arachne:
+			"Arachne never lets go of her mantle, except for whoever dances with her. Land the last hit right as you come out of a roll.",
+		hydra:
+			"No blade ever got the best piece of the Hydra. They say it leaves it to magic. Keep some mana for the end.",
+		talos:
+			"Talos has a nail in his heel that holds everything in. From the front you'll never see it. End him from behind.",
+		fenrir:
+			"Nothing bites Fenrir harder than his own bite. Give him the last one back. And if you hold nothing to do it with, roll through it and hit at once.",
+	},
 	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
 	bosses: {
 		minotaur: {

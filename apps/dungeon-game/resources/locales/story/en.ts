@@ -63,6 +63,7 @@ export default {
 		city: "Floor {$floor}. A city, with its lamps lit.",
 		boss: "Something very large is breathing in this room.",
 		bossGone: "The stairs are free. It will be back in some days.",
+		trophy: "That was the blow it was waiting for. It left you its trophy: {$item}.",
 		sheltered: "You rested. Not a wound left.",
 		blessed: "{$god} walks with you until you are home.",
 		blessedOwn: "{$god} knew you at once. The blessing is stronger until you are home.",

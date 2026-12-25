@@ -98,5 +98,10 @@ export default {
 		gungnir: "Gungnir",
 		aegis: "Égida",
 		talaria: "Talaria",
+		asterion: "Cuernos de Asterión",
+		mantle: "Manto de Aracne",
+		lerna: "Báculo de Lerna",
+		nail: "Clavo de Talos",
+		gleipnir: "Gleipnir",
 	},
 };

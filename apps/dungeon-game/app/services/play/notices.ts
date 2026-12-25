@@ -14,7 +14,7 @@ import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { GameEvent, GearKind, Item, Progress } from "~/app/services/game/types";
 
 import { ALMS } from "~/app/services/game/balance";
-import { isEquipment } from "~/app/services/game/items";
+import { isEquipment, isTrophy } from "~/app/services/game/items";
 
 import type { Play } from "./play";
 
@@ -88,6 +88,8 @@ export class Notices {
 	#lostMission = false;
 	/** Whether a new character was already told what the town is. */
 	#knowsTown = false;
+	/** The words for a trophy, which stay in front of whatever is picked up while they are on the page. */
+	#won: (() => string) | null = null;
 	#play: Play;
 
 	/** Tells what happens in the game of a page. */
@@ -163,19 +165,30 @@ export class Notices {
 	#tell(events: ReadonlyArray<GameEvent>): void {
 		let told: Record<"main" | "job", () => string> = { main: () => "", job: () => "" };
 		let mornings = morningsOf(events, this.#play.engine.place === "home");
-		let found = events.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []));
+		if (this.current === null) this.#won = null;
+		let trophy = events.find(({ kind }) => kind === "trophy")?.item;
+		if (trophy !== undefined)
+			this.#won = () =>
+				this.#play.t("story.notices.trophy", { item: itemName(this.#play.t, trophy) });
+		let found = events
+			.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []))
+			.filter((item) => this.#won === null || !isEquipment(item) || !isTrophy(item));
 		if (found.length > 0)
 			told.main = () => lootText(this.#play.t, found, this.#play.engine.progress);
 		for (let event of events) {
 			let text = this.#textOf(event);
 			if (text !== null) told[JOB_NEWS.includes(event.kind) ? "job" : "main"] = text;
 		}
-		let sayAll = () => {
-			let bank = mornings.map((news) => noticeText(this.#play.t, news));
-			let texts = [told.main(), ...bank, told.job()].filter((text) => text !== "");
-			return texts.map((text, at) => (at < texts.length - 1 ? closed(text) : text)).join(" ");
+		let news = () => {
+			let bank = mornings.map((one) => noticeText(this.#play.t, one));
+			return [told.main(), ...bank, told.job()].filter((text) => text !== "");
 		};
-		if (sayAll() !== "") this.say(sayAll);
+		if (trophy === undefined && news().length === 0) return;
+		let won = this.#won;
+		this.say(() => {
+			let texts = won === null ? news() : [won(), ...news()];
+			return texts.map((text, at) => (at < texts.length - 1 ? closed(text) : text)).join(" ");
+		});
 	}
 
 	/** The words for an event, or null for the ones that speak for themselves. */

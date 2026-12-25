@@ -17,17 +17,21 @@ import { hear, newsFrom, readLetter } from "~/app/services/game/economy/adventur
 import { blessingsToday, takeBlessing } from "~/app/services/game/economy/home";
 import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { returnKnownBy } from "~/app/services/game/foes/fury";
+import { trophyHintedBy } from "~/app/services/game/trophies";
 
 import type { Play } from "../play";
 
 import { carry } from "./dealing";
-import { bossText, letterText, newsText, returnedText } from "./news";
+import { bossText, letterText, newsText, returnedText, trophyText } from "./news";
 
 /** The last of the lines somebody has, in whose place an adventurer repeats what still goes on. */
 const LAST_LINE = 2;
 
 /** The line in whose place an adventurer tells of a boss that is back. */
 const BOSS_LINE = 1;
+
+/** Days from one with hints of the bosses' trophies to the next. */
+const HINT_EVERY = 2;
 
 /** The news of one page. */
 export class Tidings {
@@ -110,7 +114,7 @@ export class Tidings {
 
 	/**
 	 * Lets an adventurer tell the first news the character has not heard, or repeat the rest now and then.
-	 * Between them they say how a boss that is back will fight.
+	 * Between them they say how a boss that is back will fight, and which blow it leaves its trophy for.
 	 */
 	#listen(): void {
 		let { engine } = this.#play;
@@ -124,6 +128,14 @@ export class Tidings {
 		let boss = line === BOSS_LINE ? returnKnownBy(adventurer, seed, patron) : null;
 		if (boss !== null && stirring?.isKnown !== false) {
 			this.#told = { person, line, tell: (t) => bossText(t, boss) };
+			return;
+		}
+		let hinted =
+			line === LAST_LINE && progress.day % HINT_EVERY === 0 && stirring?.isKnown !== false
+				? trophyHintedBy(adventurer, seed, progress)
+				: null;
+		if (hinted !== null) {
+			this.#told = { person, line, tell: (t) => trophyText(t, hinted) };
 			return;
 		}
 		if (stirring === undefined || (stirring.isKnown && line !== LAST_LINE)) return;

@@ -12,6 +12,7 @@ import type { GameEvent } from "~/app/services/game/types";
 
 import { Game } from "~/app/services/game/engine";
 import { createGems } from "~/app/services/game/items";
+import { makeTrophy } from "~/app/services/game/loot";
 import { readyProgress } from "~/app/test/game";
 
 import type { Play } from "./play";
@@ -99,4 +100,19 @@ test("a gem picked up says what it is for, until the smith has explained them", 
 	engine.progress.knowsGems = true;
 	notices.react([event("looted", { item: createGems(3) })]);
 	expect(notices.current!.text()).toBe("Encontraste: 3 gemas.");
+});
+
+test("a trophy keeps its words in front of what is picked up right after it", () => {
+	let item = makeTrophy(3, "nail", 14);
+	notices.react([event("trophy", { item })]);
+	expect(notices.current!.text()).toContain("Clavo de Talos");
+
+	notices.react([event("looted", { item }), event("looted", { item: createGems(3) })]);
+	let text = notices.current!.text();
+	expect(text).toContain("3 gemas");
+	expect(text.match(/Clavo de Talos/g)).toHaveLength(1);
+
+	notices.clear();
+	notices.react([event("looted", { item: createGems(1) })]);
+	expect(notices.current!.text()).not.toContain("Clavo de Talos");
 });

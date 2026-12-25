@@ -63,6 +63,7 @@ export default {
 		city: "Piso {$floor}. Una ciudad, con los faroles prendidos.",
 		boss: "En esta sala respira algo muy grande.",
 		bossGone: "La escalera quedó libre. En unos días va a volver.",
+		trophy: "Ese era el golpe que esperaba. Te dejó su trofeo: {$item}.",
 		sheltered: "Descansaste. No te queda ninguna herida.",
 		blessed: "{$god} te acompaña hasta que vuelvas a casa.",
 		blessedOwn:

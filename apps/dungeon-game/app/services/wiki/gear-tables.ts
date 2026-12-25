@@ -8,7 +8,7 @@
 
 import { markdownTable } from "@sdxc/wiki";
 
-import type { EffectId, PartKind } from "~/app/services/game/types";
+import type { EffectId, PartKind, UniqueId } from "~/app/services/game/types";
 
 import {
 	ARMOR,
@@ -34,7 +34,12 @@ import { expeditions, tripEarnings } from "~/app/services/game/economy/expeditio
 import { HOME_STAGES } from "~/app/services/game/economy/state";
 import { rescueFee, transportPrice, tripHomePrice } from "~/app/services/game/economy/travel";
 import { createFoe } from "~/app/services/game/foes/create";
-import { ARMOR_MATERIALS, SHIELD_MATERIALS, UNIQUE_PIECES } from "~/app/services/game/items";
+import {
+	ARMOR_MATERIALS,
+	isTrophy,
+	SHIELD_MATERIALS,
+	UNIQUE_PIECES,
+} from "~/app/services/game/items";
 import { effectsFor, spoilsOf } from "~/app/services/game/loot";
 import { SPELL_RANKS } from "~/app/services/game/magic/spells";
 import { STANDING_ORDER } from "~/app/services/game/reputation";
@@ -205,13 +210,13 @@ export function propertiesTable(writing: Writing): string {
 	);
 }
 
-/** The pieces with a name. The mythic ones are for a table of their own, which a text can hide. */
-function namedTable(rarity: "legendary" | "mythic", { words }: Writing): string {
+/** The pieces with a name. The mythic ones and the trophies have tables of their own, which a text can hide. */
+function namedTable(belongs: (id: UniqueId) => boolean, { words }: Writing): string {
 	let { columns } = words.wiki;
 	let { kinds, uniques } = words.game.items;
 	return markdownTable(
 		[columns.name, columns.piece, columns.does],
-		UNIQUES.filter((id) => UNIQUE_PIECES[id].rarity === rarity).map((id) => {
+		UNIQUES.filter(belongs).map((id) => {
 			let piece = UNIQUE_PIECES[id];
 			let kind = piece.type === "weapon" ? piece.weapon : piece.type;
 			return [
@@ -225,12 +230,20 @@ function namedTable(rarity: "legendary" | "mythic", { words }: Writing): string 
 
 /** The legendary pieces. */
 export function legendaryTable(writing: Writing): string {
-	return namedTable("legendary", writing);
+	return namedTable(
+		(unique) => UNIQUE_PIECES[unique].rarity === "legendary" && !isTrophy({ unique }),
+		writing,
+	);
 }
 
 /** The mythic pieces. */
 export function mythicTable(writing: Writing): string {
-	return namedTable("mythic", writing);
+	return namedTable((unique) => UNIQUE_PIECES[unique].rarity === "mythic", writing);
+}
+
+/** The trophies of the bosses. */
+export function trophiesTable(writing: Writing): string {
+	return namedTable((unique) => isTrophy({ unique }), writing);
 }
 
 /** The bags the Guild sells. */

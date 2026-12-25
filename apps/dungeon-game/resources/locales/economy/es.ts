@@ -203,6 +203,19 @@ export default {
 		wanderer:
 			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay una sola. Quien la vence se queda con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay uno solo. Quien lo vence se queda con una buena pieza de equipo y un cristal grande.}}",
 	},
+	/** Cómo insinúa un aventurero el último golpe por el que un jefe deja su trofeo. */
+	trophies: {
+		minotaur:
+			"El Minotauro solo se inclina ante un golpe que primero te guardaste. Cargá el último, y mirá qué te deja.",
+		arachne:
+			"Aracne no suelta su manto, salvo con quien baila con ella. Dale el último golpe apenas salís de rodar.",
+		hydra:
+			"Ningún filo consiguió nunca lo mejor de la Hidra. Dicen que se lo deja a la magia. Guardate maná para el final.",
+		talos:
+			"Talos tiene un clavo en el talón que le sostiene todo adentro. De frente no lo vas a ver nunca. Terminalo por la espalda.",
+		fenrir:
+			"Nada muerde más fuerte a Fenrir que su propia mordida. Devolvele la última. Y si no tenés con qué, rodá a través de ella y pegale enseguida.",
+	},
 	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
 	bosses: {
 		minotaur: {

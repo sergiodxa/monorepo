@@ -16,4 +16,8 @@ Primero derribá a los lobos. Después ponete con una pared detrás, esperá el 
 
 **Cuando ya volvió,** a veces pelea de otra manera: muerde una y otra vez, con [[Lentitud]] en cada mordida, y de lejos suelta un aliento de hielo en línea. Esquivá hasta que se canse y recién ahí atacá.
 
+## Su trofeo
+
+Una vez en cada partida, deja [[Gleipnir]] si el último golpe es su propio ataque devuelto, o uno justo después de rodar a través de él si no tenés con qué devolverlo.
+
 </spoiler>

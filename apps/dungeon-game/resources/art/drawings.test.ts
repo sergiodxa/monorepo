@@ -30,6 +30,7 @@ import * as items from "./item";
 import { GREAT } from "./nave/figure";
 import { GREAT_STATUES } from "./nave/statues";
 import { flip, ink } from "./sprite";
+import { HELD_TROPHIES, TROPHY_ICONS } from "./trophies";
 
 /** Checks a grid's size and that its palette knows every key. */
 function expectWhole(grid: Grid, palette: Palette, size?: { width: number; height: number }): void {
@@ -52,6 +53,17 @@ describe("the character", () => {
 				for (let frame of Object.values(views).flat()) {
 					expectWhole(frame, palette, { width: 16, height: 24 });
 				}
+			}
+		}
+	});
+
+	test.each(HAIRSTYLES)("%s hair is whole under the horns and over the mantle", (hair) => {
+		let look = { ...DEFAULT_LOOK, hair };
+		let outfit = { head: "asterion", body: "mantle", feet: null, hands: "gleipnir" } as const;
+		let palette = heroPalette(look, outfit);
+		for (let views of Object.values(heroFrames(look, outfit))) {
+			for (let frame of Object.values(views).flat()) {
+				expectWhole(frame, palette, { width: 16, height: 24 });
 			}
 		}
 	});
@@ -182,6 +194,12 @@ test("every item is whole", () => {
 	let { furnish: _, ...furniture } = home;
 	let drawings = [...CRYSTALS, ...Object.values(single), ...Object.values(furniture)];
 	for (let { grid, palette } of drawings) expectWhole(grid, palette);
+});
+
+test("every trophy is whole in the hand and in the menus", () => {
+	for (let { grid, palette } of Object.values(HELD_TROPHIES)) expectWhole(grid, palette);
+	for (let { grid, palette } of Object.values(TROPHY_ICONS))
+		expectWhole(grid, palette, { width: 16, height: 16 });
 });
 
 test("the glow is whole at work, over something that does not fit and in the menus", () => {

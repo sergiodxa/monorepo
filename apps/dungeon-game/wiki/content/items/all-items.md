@@ -46,6 +46,18 @@ What a piece is made of is in [[Materials]], and how good it can be in [[Rarity]
 
 There are others, even harder to find.
 
+<spoiler title="Trophies of the bosses">
+
+| Item                  | What it is                    |
+| --------------------- | ----------------------------- |
+| [[Horns of Asterion]] | A band for charged attacks    |
+| [[Arachne's mantle]]  | Armor that slows after a roll |
+| [[Staff of Lerna]]    | A staff whose spells poison   |
+| [[Nail of Talos]]     | A short sword for the back    |
+| [[Gleipnir]]          | A cestus that gives hits back |
+
+</spoiler>
+
 <spoiler title="Mythic pieces">
 
 | Item        | What it is                       |

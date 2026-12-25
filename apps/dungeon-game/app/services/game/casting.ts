@@ -21,7 +21,7 @@ import { FIXED_STEP, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
-import { amountOf } from "./gear";
+import { amountOf, joinEffects } from "./gear";
 import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
@@ -29,6 +29,7 @@ import { focusOf } from "./items";
 import { magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { hurt, showEdge } from "./strikes";
+import { trophyEdge } from "./trophies";
 import { shockedWith } from "./world/conditions";
 import { hitDummy } from "./yard";
 
@@ -78,6 +79,10 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	if (element === "ice" && !isGear) {
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
 		if (slow > 0) landing.effects = { ...hit.effects, slow };
+	}
+	if (!isGear) {
+		let { effects } = trophyEdge(game, foe, { ...hit, isSpell: true });
+		landing.effects = joinEffects(landing.effects ?? hit.effects, effects);
 	}
 	let others = element === "lightning" ? shockedWith(game.room, foe, game.room.foes) : [];
 	let from = { x: foe.x, y: foe.y };

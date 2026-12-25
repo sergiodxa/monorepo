@@ -11,6 +11,7 @@ import type { Game } from "./engine";
 import type { Edge } from "./gods";
 import type { Harm, StrikeMark } from "./growth/types";
 import type { SpellId } from "./magic/spells";
+import type { Blow } from "./trophies";
 import type { Foe, HeroAction, Protection, Room, Slot, Vector } from "./types";
 
 import { ail, sicken } from "./ailing";
@@ -80,10 +81,11 @@ import {
 import { nearHero, skilledBlow, tell } from "./growing";
 import { lastFlame } from "./growth/effects";
 import { worthOf } from "./growth/layers";
-import { armorOf, focusOf, isDurable } from "./items";
+import { armorOf, focusOf, isDurable, isLasting } from "./items";
 import { spoilsOf } from "./loot";
 import { fall, leaveItem } from "./pack";
 import { ATTRIBUTES } from "./progress";
+import { earnTrophy, trophyEdge } from "./trophies";
 import { isFinisher } from "./weapons/chain";
 import { effectsOfHit, leave, stepAilments, stun } from "./weapons/effects";
 import { defenseOf, heldIn, strongestOf } from "./weapons/hands";
@@ -241,14 +243,18 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	let isAmbush = !isAwake(foe);
 	let ambush = isAmbush ? ambushOf(progress) : PLAIN_HIT;
 	let bite = blade.bite + ambush.bite + edge.bite + (weapon?.unique === "gram" ? UNIQUE.gram : 0);
-	let power = hit.power * ambush.power * skill * edge.power;
+	let isCharged = hit.isFull === true || (harm === "melee" && action.kind === "spin");
+	let trophy = trophyEdge(game, foe, { direction: hit.direction, isCharged, weapon });
+	let power = hit.power * ambush.power * skill * edge.power * trophy.power;
 	let thunder = isHeavy ? thunderOf(progress) : 0;
 	let marks: StrikeMark[] = [];
 	if (isHeavy) marks.push("heavy");
+	if (isCharged) marks.push("charged");
 	if (isFist) marks.push("fist");
 	if (edge.isSwift) marks.push("swift");
 	if (hero.combo.hits === COMBO.limit) marks.push("combo");
-	let effects = joinEffects(hit.effects, effectsOfHit({}, worn));
+	let own = joinEffects(hit.effects, effectsOfHit({}, worn));
+	let effects = joinEffects(own, trophy.effects);
 	let landed = hurt(game, foe, { ...hit, power, effects }, Math.max(ambush.stun, thunder), {
 		bite,
 		marks,
@@ -316,7 +322,10 @@ export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 	let { attributes, gear, growth } = game.progress;
 	let weapon = strongestOf(gear, worthOf(growth, attributes));
 	let strength = game.effects.power * Math.max(1, bladeOf(weapon).power);
-	hurt(game, foe, { power: power * strength, direction: back }, PARRY.stun, { bite });
+	hurt(game, foe, { power: power * strength, direction: back }, PARRY.stun, {
+		bite,
+		marks: ["returned"],
+	});
 	foe.turning = 0;
 }
 
@@ -339,7 +348,7 @@ export function wearArmor(game: Game, { wear = 1 }: Protection, lost: number): v
 
 /**
  * Takes condition from the piece in a slot: it warns once when it is about to break, and is lost at
- * zero, except a mythic one, which stays.
+ * zero, except a mythic one or a trophy, which stay.
  */
 export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let { gear } = game.progress;
@@ -348,7 +357,7 @@ export function wearDown(game: Game, slot: Slot, lost: number): void {
 	let piece = pieceOf(item);
 	let about = piece === null ? { item } : { item, piece };
 	let condition = Math.max(0, item.condition - lost);
-	if (condition === 0 && item.rarity !== "mythic") {
+	if (condition === 0 && !isLasting(item)) {
 		gear[slot] = null;
 		game.emit("lost", game.hero, about);
 		return;
@@ -463,7 +472,11 @@ export function hurt(
 		if (!steady) foe.action = { kind: "stagger", time: 0, length, push };
 		return true;
 	}
-	fell(game, foe, harm, { cast, isUnseen: surprise });
+	fell(game, foe, harm, {
+		cast,
+		isUnseen: surprise,
+		blow: { direction: hit.direction, harm, marks },
+	});
 	return true;
 }
 
@@ -506,8 +519,9 @@ export function suffer(game: Game, foe: Foe): void {
 	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned");
 }
 
-/** How a foe fell: before it noticed, and by which cast, when a spell did it. */
+/** How a foe fell: before it noticed, by which cast, when a spell did it, and to which hit, when one did. */
 interface Fall {
+	blow?: Blow;
 	isUnseen?: boolean;
 	cast?: number | undefined;
 }
@@ -546,6 +560,7 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	game.note({ kind: "hunt", species: foe.species });
 	tellFall(game, foe, harm, how);
 	noteFall(game, foe);
+	if (how.blow !== undefined) earnTrophy(game, foe, how.blow);
 }
 
 /** Agility grows once per roll that something passed through. */

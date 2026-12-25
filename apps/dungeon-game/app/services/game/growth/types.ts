@@ -114,9 +114,18 @@ export type Harm = "melee" | "bow" | "spell" | "fire" | "returned";
 
 /**
  * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long
- * one, and `woven` the spell that was not the same as the one before.
+ * one, `woven` the spell that was not the same as the one before, `charged` a charged attack or an arrow
+ * drawn all the way, and `returned` a foe's own attack given back.
  */
-export type StrikeMark = "heavy" | "fist" | "swift" | "combo" | "jump" | "woven";
+export type StrikeMark =
+	| "heavy"
+	| "fist"
+	| "swift"
+	| "combo"
+	| "jump"
+	| "woven"
+	| "charged"
+	| "returned";
 
 /** Something that happened in the dungeon, told by whoever runs the fight. */
 export type Happening =

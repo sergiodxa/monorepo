@@ -478,6 +478,7 @@ function continueAction(game: Game, controls: Controls, step: number): void {
 			let distance = DODGE.speed * game.effects.speed * game.effects.roll * seconds;
 			let by: Vector = { x: action.direction.x * distance, y: action.direction.y * distance };
 			move(game.room, hero, by);
+			hero.rolled = 0;
 			if (action.time >= dodgeTime(game)) hero.action = { kind: "free" };
 			break;
 		}
@@ -522,6 +523,7 @@ function recover(game: Game, seconds: number): void {
 	hero.breath = Math.max(0, hero.breath - seconds);
 	hero.chain.time = Math.max(0, hero.chain.time - seconds);
 	if (hero.evaded !== null) hero.evaded += seconds;
+	if (hero.rolled !== undefined) hero.rolled += seconds;
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
 	if (hero.link && (hero.link.time -= seconds) <= 0) hero.link = null;
 	if (hero.combo.hits > 0) {

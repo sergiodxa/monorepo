@@ -16,4 +16,8 @@ Bring the wolves down first. Then stand with a wall behind you, wait for the tre
 
 **Once it has come back,** at times it fights another way instead: it bites again and again, with [[Slowness]] in each bite, and from afar it breathes a line of ice. Dodge until it is tired and only then attack.
 
+## Its trophy
+
+Once in each game, it leaves [[Gleipnir]] if the last blow is his own attack given back, or a hit right after rolling through it if nothing you hold can give it back.
+
 </spoiler>

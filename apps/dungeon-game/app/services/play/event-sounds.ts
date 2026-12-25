@@ -84,6 +84,7 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	yielded: ["yield", 0.7],
 	shut: ["door-seal", 0.6],
 	unshut: ["door-unseal", 0.6],
+	trophy: ["loot-legendary", 0.7],
 	guarded: ["locked-door", 0.6],
 	sheltered: ["rest-camp", 0.6],
 	searched: ["equip", 0.5],

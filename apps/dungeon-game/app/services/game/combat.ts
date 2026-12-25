@@ -48,6 +48,8 @@ export interface Hit {
 	strong?: boolean;
 	/** Seconds its full charge was held standing still. */
 	held?: number;
+	/** Whether it is an arrow whose string was drawn all the way. */
+	isFull?: boolean;
 }
 
 /** Something raised against a hit: a shield, a short weapon meeting it, or a pair of cestus. */

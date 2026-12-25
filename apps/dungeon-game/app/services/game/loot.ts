@@ -178,7 +178,7 @@ export function movedTo({ amount, effect }: Property, from: number, to: number):
 	return { effect, amount: Math.round(amount * grown * 100) / 100 };
 }
 
-/** A name of a rarity, among the ones of a kind when it is given, or null when none has it. */
+/** A name of a rarity that luck can find, among the ones of a kind when it is given, or null when none has it. */
 function rollUnique(
 	random: SeededRandom,
 	rarity: Rarity,
@@ -186,7 +186,7 @@ function rollUnique(
 ): UniqueId | null {
 	let names = UNIQUES.filter((name) => {
 		let piece = UNIQUE_PIECES[name];
-		if (piece.rarity !== rarity) return false;
+		if (piece.rarity !== rarity || piece.isTrophy === true) return false;
 		if (shape === undefined) return true;
 		if (piece.type !== shape.type) return false;
 		if (piece.type === "weapon") return shape.type === "weapon" && shape.weapon === piece.weapon;
@@ -249,6 +249,14 @@ export function findMythic(seed: number, progress: Progress, level: number): Equ
 	let unique = random.pick(weapons);
 	let made = { rarity: "mythic", shape: UNIQUE_PIECES[unique], unique } as const;
 	return finish(random, `found-${number}`, { level, isNew: true }, made);
+}
+
+/** Makes the trophy of a boss, new. It takes nothing from the luck of what is found later. */
+export function makeTrophy(seed: number, unique: UniqueId, level: number): Equipment {
+	let random = createRandom(seed).derive(`trophy-${unique}`);
+	let { rarity } = UNIQUE_PIECES[unique];
+	let shape = UNIQUE_PIECES[unique];
+	return finish(random, `trophy-${unique}`, { level, isNew: true }, { rarity, shape, unique });
 }
 
 /** What a species leaves: a part of its body, and what it is seen fighting with. */

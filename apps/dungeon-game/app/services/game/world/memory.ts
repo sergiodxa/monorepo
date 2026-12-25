@@ -61,6 +61,7 @@ export function oldWorld(): WorldProgress {
 		cities: [],
 		blessing: null,
 		bosses: [],
+		trophies: [],
 		grave: null,
 		story: noStory(),
 	};

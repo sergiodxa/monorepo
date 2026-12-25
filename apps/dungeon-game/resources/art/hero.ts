@@ -9,8 +9,10 @@
 import type { Dye, EyeColor, HairColor, Hairstyle, Look, Skin } from "~/app/services/game/look";
 
 import type { Grid, Palette } from "./sprite";
+import type { WornTrophy } from "./trophies";
 
 import { flip, ink } from "./sprite";
+import { HORNS, IVORY, MANTLE, TROPHY_TONES } from "./trophies";
 
 /** The sides a figure is drawn from; the left one is the right one mirrored. */
 export type View = "down" | "side" | "up";
@@ -473,7 +475,8 @@ const WINGED_PLATES: Plating = {
 };
 
 /** The plates of each metal, each in a shape of its own, so they are told apart under any paint. */
-const PLATES: Readonly<Record<Exclude<Material, "leather">, Plating>> = {
+const PLATES: Readonly<Record<Exclude<Material, "leather"> | "mantle", Plating>> = {
+	mantle: { from: 14, layers: MANTLE },
 	iron: LIGHT_PLATES,
 	steel: HEAVY_PLATES,
 	orichalcum: WINGED_PLATES,
@@ -857,11 +860,11 @@ export const HEADBANDS: typeof MATERIALS = {
 
 /** What the character is wearing, which changes as armor breaks. */
 export interface Outfit {
-	head: Material | null;
-	body: Material | null;
+	head: Material | "asterion" | null;
+	body: Material | "mantle" | null;
 	feet: Material | null;
 	/** What a pair of cestuses is made of, or nothing for bare hands. */
-	hands?: Material | null;
+	hands?: Material | "gleipnir" | null;
 }
 
 /** The rows of the body armor covers: from the collar to above the belt. */
@@ -928,7 +931,9 @@ function builderOf(look: Look, outfit: Outfit): Builder {
 	let plates = outfit.body === null || outfit.body === "leather" ? null : PLATES[outfit.body];
 
 	function head(view: View): Grid {
-		return outfit.head === null ? style.head[view] : ink(style.head[view], ...HEADBAND[view]);
+		if (outfit.head === null) return style.head[view];
+		let band = outfit.head === "asterion" ? HORNS : HEADBAND;
+		return ink(style.head[view], ...band[view]);
 	}
 
 	function build(
@@ -1050,18 +1055,25 @@ export function heroFrames(look: Look, outfit: Outfit): HeroFrames {
 	};
 }
 
+/** The tones of something worn: those of a trophy, or those of its material. */
+function tonesOf(worn: Material | WornTrophy, materials = MATERIALS) {
+	if (worn === "asterion" || worn === "mantle" || worn === "gleipnir") return TROPHY_TONES[worn];
+	return materials[worn];
+}
+
 /** The colors of a character. Armor covers the details of the clothes, except the belt. */
 export function heroPalette(look: Look, outfit: Outfit): Palette {
 	let [hairLight, hair, hairDark] = HAIR_TONES[look.hairColor];
 	let [skin, skinDark] = SKIN_TONES[look.skin];
 	let { detail, tones } = DYE_TONES[look.cloth];
-	let body = outfit.body === null ? tones : MATERIALS[outfit.body];
+	let body = outfit.body === null ? tones : tonesOf(outfit.body);
 	let feet = outfit.feet === null ? undefined : MATERIALS[outfit.feet];
-	let hands = outfit.hands ? MATERIALS[outfit.hands] : undefined;
-	let band = HEADBANDS[outfit.head ?? "steel"];
+	let hands = outfit.hands ? tonesOf(outfit.hands) : undefined;
+	let band = tonesOf(outfit.head ?? "steel", HEADBANDS);
 	let coat = DYE_TONES[look.paint ?? look.cloth];
 	let trim = outfit.body === null ? detail : undefined;
 	return {
+		...IVORY,
 		o: "#28222c",
 		w: "#f8f8f8",
 		l: hairLight,

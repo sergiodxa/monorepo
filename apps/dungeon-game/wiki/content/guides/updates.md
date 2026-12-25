@@ -16,6 +16,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
 - The bosses that guard the stairs show their life in a bar at the top of the screen. At the mark, at half of it, they roar and fight another way: see [[Rooms and traps]].
 - A boss that comes back may have a new way to fight from half of its life on. The adventurers in the streets of the [[The town|town]] tell you which.
+- Each of those five bosses keeps a trophy: a named piece it leaves once in each game, if your last blow is the one it is waiting for. The adventurers hint at which: see [[Named pieces]].
+- When Fenrir and others come down on you from a dive, a block at the right moment always gives them the hit back. Before, it often hit nothing.
 - Every {{economy.WANDERING.every}} days, one of the [[Wanderers]] comes to a floor near your deepest, for that day only. There is just one of each, and each fights in its own way. The town talks about it the day before, and beating it always leaves a good piece of equipment, a gem and a large crystal.
 - Bosses, champions, wanderers and a few chests leave **[[Gems]]**. Spend them from the inventory to improve a piece you already have, up to epic, and to bring it up to the deepest floor you have reached. It never fails, and you pick the property it gains.
 

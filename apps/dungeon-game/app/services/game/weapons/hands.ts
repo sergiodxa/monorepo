@@ -33,11 +33,13 @@ export interface Held {
 
 /**
  * What a hand strikes with: its own weapon, the one that fills both, or a fist when neither hand has a
- * weapon. Null for a hand with a shield, or an empty one beside a weapon for one hand.
+ * weapon. Null for a hand with a shield, an empty one beside a weapon for one hand, or the one that
+ * raises the guard of Gleipnir.
  */
 export function heldIn(gear: Gear, hand: Hand): Held | null {
 	let isLeft = hand === "left";
 	let both = twoHanderOf(gear);
+	if (isLeft && both?.unique === "gleipnir") return null;
 	if (both !== null) return { weapon: both.weapon, item: both, kept: "right", isHeavy: isLeft };
 	let own = gear[hand];
 	if (own?.type === "weapon") return { weapon: own.weapon, item: own, kept: hand, isHeavy: false };
@@ -107,6 +109,12 @@ export interface Defense extends Guard {
 	kept: Hand;
 }
 
+/** Whether anything in the hands can give an attack back: a shield, a short weapon of a pair, or Gleipnir. */
+export function canReturn(gear: Gear): boolean {
+	if (twoHanderOf(gear)?.unique === "gleipnir" || guardOf(gear).condition > 0) return true;
+	return hasPair(gear) && weaponsOf(gear).some(({ weapon }) => WEAPONS[weapon].isShort);
+}
+
 /**
  * What stands in front of the character right now: a raised shield, the cestus against light hits, or a
  * short weapon beside another weapon, which only meets an attack in the first moment of its strike.
@@ -120,6 +128,9 @@ export function defenseOf(game: Game): Defense | null {
 		if (kept !== null) return { facing, time: hero.guard, ...guardOf(gear), kept };
 		let both = twoHanderOf(gear);
 		if (both === null) return null;
+		if (both.unique === "gleipnir") {
+			return { facing, time: hero.guard, condition: both.condition, kept: "right" };
+		}
 		let holds = WEAPONS[both.weapon].guards;
 		return {
 			facing,

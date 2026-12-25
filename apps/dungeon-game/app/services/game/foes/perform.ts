@@ -10,14 +10,15 @@ import type { Game } from "../engine";
 import type { Foe, FoeAction, Vector } from "../types";
 
 import { directionTo, FACINGS, facingOf } from "../combat";
-import { isDoorway, isSolid, SCREEN, TILE } from "../floor";
+import { TILE } from "../floor";
 import { move as shift } from "../movement";
 import { wade } from "../world/conditions";
 
-import type { CallMove, DiveMove, Move, RunMove, ShotMove, SweepMove } from "./moves";
+import type { CallMove, Move, RunMove, ShotMove, SweepMove } from "./moves";
 
 import { isBoss } from "./bosses";
 import { createFoe } from "./create";
+import { emerge, isBlocked } from "./emerge";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
@@ -242,25 +243,6 @@ function sweep(
 	if (strike(game, foe, hit)) mind.struck = 1;
 }
 
-/** Comes back from a dive on top of its mark, inside the room. */
-function emerge(game: Game, foe: Foe, move: DiveMove): void {
-	let mind = mindOf(foe);
-	mind.hidden = false;
-	let mark = mind.marks.filter(({ kind }) => kind === move.mark).at(-1) ?? foe;
-	let x = Math.min(SCREEN.width - TILE - 6, Math.max(TILE + 6, mark.x));
-	let y = Math.min(SCREEN.height - TILE - 2, Math.max(TILE * 3 + 8, mark.y));
-	if (!isBlocked(game, { x, y })) Object.assign(foe, { x, y });
-	foe.facing = facingOf(directionTo(foe, game.hero));
-	game.emit("emerged", foe);
-}
-
-/** Whether a foe cannot stand somewhere. */
-function isBlocked(game: Game, { x, y }: Vector): boolean {
-	return [-5, 5].some((side) =>
-		[0, -6].some((up) => isSolid(game.room, x + side, y + up) || isDoorway(x + side, y + up)),
-	);
-}
-
 /** Free places around a foe for the ones it calls, away from the character. */
 function placesAround(game: Game, foe: Foe): Vector[] {
 	let { hero } = game;
@@ -343,7 +325,7 @@ export function stepAct(
 			if (isOver) call(game, foe, move);
 			break;
 		case "dive":
-			if (isOver) emerge(game, foe, move);
+			if (isOver) emerge(game, foe, move.mark);
 			break;
 	}
 	if (isOver && foe.action === action) finish(game, foe, move);

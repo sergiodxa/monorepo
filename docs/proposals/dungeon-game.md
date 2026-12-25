@@ -665,6 +665,21 @@ champions from floor 5.
   Bosses of the Abyss follow the same rule on each floor.
 - Whoever waits at the end of the story keeps three wounds, with a phase for each.
 - Their first defeat gives the best reward.
+- Apart from it, each leaves a trophy once in each playthrough, on any visit, when the last blow is the
+  one it asks for. An adventurer in town hints at it. Trophies are legendary pieces that luck never
+  finds, and they never break.
+- A hit given back to a boss that lands from a dive always reaches it, however far it dived from.
+
+| Boss     | Last blow                               | Trophy            | What it does                         |
+| -------- | --------------------------------------- | ----------------- | ------------------------------------ |
+| Minotaur | A charged attack, or a bow fully drawn  | Horns of Asterion | Charged attacks hit harder           |
+| Arachne  | Within a second of a roll               | Arachne's mantle  | Hits after a roll slow               |
+| Hydra    | A spell, and not what it leaves burning | Staff of Lerna    | Its spells poison                    |
+| Talos    | From behind                             | Nail of Talos     | Short sword, much harder from behind |
+| Fenrir   | His own attack given back               | Gleipnir          | Cestus whose guard gives hits back   |
+
+- Hands that cannot give a hit back, such as a bow or a two-handed sword, win Fenrir's by hitting him
+  right after rolling through an attack.
 
 ### Travel
 
@@ -738,7 +753,7 @@ champions from floor 5.
 - Equipment comes from chests, bosses and fallen adventurers. Monsters that use weapons can drop
   equipment too.
 - Equipment is generated, with ranks from common to mythic.
-- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except mythic
+- Every use wears equipment down, slowly. Worn-out equipment breaks and is lost, except trophies and mythic
   items, which never break.
 - **Gems** raise the rarity of a piece the player already owns, up to epic and never to legendary or
   mythic, and bring it up to the deepest floor reached. They are bits of the dungeon itself, apart

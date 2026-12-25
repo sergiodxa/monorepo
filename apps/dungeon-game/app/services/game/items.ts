@@ -68,7 +68,7 @@ export const ARMOR_MATERIALS = ["leather", ...METALS] as const;
 export const UNIQUE_PIECES: Readonly<
 	Record<
 		UniqueId,
-		{ rarity: "legendary" | "mythic" } & (
+		{ rarity: "legendary" | "mythic"; isTrophy?: boolean } & (
 			| { type: "weapon"; weapon: WeaponKind }
 			| { type: "shield" }
 			| { type: "armor"; slot: ArmorSlot }
@@ -83,7 +83,22 @@ export const UNIQUE_PIECES: Readonly<
 	gungnir: { rarity: "mythic", type: "weapon", weapon: "spear" },
 	aegis: { rarity: "mythic", type: "shield" },
 	talaria: { rarity: "mythic", type: "armor", slot: "feet" },
+	asterion: { rarity: "legendary", type: "armor", slot: "head", isTrophy: true },
+	mantle: { rarity: "legendary", type: "armor", slot: "body", isTrophy: true },
+	lerna: { rarity: "legendary", type: "weapon", weapon: "staff", isTrophy: true },
+	nail: { rarity: "legendary", type: "weapon", weapon: "short-sword", isTrophy: true },
+	gleipnir: { rarity: "legendary", type: "weapon", weapon: "cestus", isTrophy: true },
 };
+
+/** Whether a piece is one only a boss leaves, once, which luck never finds. */
+export function isTrophy({ unique }: Pick<Equipment, "unique">): boolean {
+	return unique !== null && UNIQUE_PIECES[unique].isTrophy === true;
+}
+
+/** Whether a piece stays, weaker, once it is fully worn: the mythic ones, and the trophies nobody finds twice. */
+export function isLasting(item: Equipment): boolean {
+	return item.rarity === "mythic" || isTrophy(item);
+}
 
 /** The materials an item can be made of; empty for an accessory, which has none. */
 export function materialsOf(item: Equipment): ReadonlyArray<Material> {
@@ -155,10 +170,10 @@ export function createGems(count = 1): GemItem {
 	return { type: "gem", id: "gem", count };
 }
 
-/** What the floor an item is made for and the wear of a mythic one multiply its strength by. */
+/** What the floor an item is made for and the wear of a lasting one multiply its strength by. */
 function strengthOf(item: Durable): number {
 	let made = 1 + (Math.max(1, item.level) - 1) * LEVEL_POWER;
-	if (item.rarity !== "mythic") return made;
+	if (!isLasting(item)) return made;
 	return made * (MYTHIC_WORN + (1 - MYTHIC_WORN) * item.condition);
 }
 

@@ -17,6 +17,7 @@ import type en from "~/resources/locales/en";
 import { isEquipment } from "~/app/services/game/items";
 import { SPELLBOOK } from "~/app/services/game/magic/spells";
 import { LOOT_ICONS, weaponIcon, wearIcon } from "~/resources/art/loot-icons";
+import { TROPHY_ICONS } from "~/resources/art/trophies";
 
 import { spellName } from "./magic-texts";
 
@@ -82,6 +83,9 @@ export function drawingFor(piece: Shape, material: Material | null): Drawing {
 
 /** The drawing of an item, with the armor of the body in the dye it is painted. */
 export function iconFor(item: Item, paint: Dye | null = null): Drawing {
+	if (isEquipment(item) && item.unique !== null && item.unique in TROPHY_ICONS) {
+		return TROPHY_ICONS[item.unique as keyof typeof TROPHY_ICONS];
+	}
 	if (item.type === "armor" && item.slot === "body" && paint !== null) {
 		return wearIcon("body", item.material === "wood" ? "leather" : item.material, paint);
 	}

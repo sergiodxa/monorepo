@@ -11,9 +11,10 @@ import type { Foe, Vector } from "../types";
 
 import { directionTo } from "../combat";
 
-import type { Mark } from "./mind";
+import type { Mark, MarkKind } from "./mind";
 import type { DiveMove, RunMove, SlamMove } from "./moves";
 
+import { emerge } from "./emerge";
 import { mindOf } from "./mind";
 import { isStronger, powerOf } from "./state";
 
@@ -119,11 +120,19 @@ export function leaveTrail(foe: Foe, trail: NonNullable<RunMove["trail"]>, move:
 	);
 }
 
-/** Lands a hit on the character, and gives it back when they block it just in time from close by. */
+/**
+ * Lands a hit on the character, and gives it back when they block it just in time from close by. The one
+ * who lands from a `dive` comes out of it to take the hit, however far it dived from.
+ */
 export function strike(
 	game: Game,
 	foe: Foe,
-	{ direction, effects, power }: { direction: Vector; power: number; effects: Mark["effects"] },
+	{
+		direction,
+		dive,
+		effects,
+		power,
+	}: { direction: Vector; dive?: MarkKind; power: number; effects: Mark["effects"] },
 ): boolean {
 	let result = game.strikeHero({
 		power,
@@ -132,6 +141,7 @@ export function strike(
 		...(effects === null ? {} : { effects }),
 	});
 	if (result === "missed") return false;
+	if (result === "parried" && dive !== undefined) emerge(game, foe, dive);
 	let near = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y) < WITHIN_REACH;
 	if (result !== "parried" || !near) return true;
 	foe.action = { kind: "stagger", time: 0, length: 0, push: { x: 0, y: 0 } };
@@ -166,6 +176,7 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 			direction: directionTo(from, hero),
 			power: mark.power,
 			effects: mark.effects,
+			...(isLanding && mark.follows && mind.hidden ? { dive: mark.kind } : {}),
 		});
 	}
 	if (mind.hidden) return;

@@ -17,4 +17,8 @@ Su frente es una placa de bronce que funciona como un [[Escudo]], y tarda mucho 
 
 **Cuando ya volvió,** a veces pelea de otra manera: corre y deja fuego detrás. Llevalo hacia una pared: si choca queda aturdido, y eso le baja la armadura.
 
+## Su trofeo
+
+Una vez en cada partida, deja el [[Clavo de Talos|clavo de Talos]] si el último golpe le llega por la espalda.
+
 </spoiler>
