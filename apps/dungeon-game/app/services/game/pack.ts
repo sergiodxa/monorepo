@@ -14,6 +14,7 @@ import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { TILE } from "./floor";
 import { keyOf } from "./floors";
+import { grimoireIn } from "./grimoires";
 import { tell } from "./growing";
 import { hasRoomFor, putItem } from "./inventory";
 import { createGems } from "./items";
@@ -31,14 +32,18 @@ export function leaveItem(game: Game, item: Item, { x, y }: Vector): Loot {
 	return loot;
 }
 
-/** How far from the spot gems land, so what falls with them does not cover them, in pixels. */
-const GEM_ASIDE = 9;
+/** How far apart what falls together lands, so nothing covers the rest, in pixels. */
+const ASIDE = 9;
+
+/** A place some steps beside a spot, on the side of the middle of the room. */
+function aside({ room }: Game, { x, y }: Vector, steps = 1): Vector {
+	let middle = (room.tiles[0]!.length * TILE) / 2;
+	return { x: x + (x < middle ? ASIDE : -ASIDE) * steps, y };
+}
 
 /** Leaves some gems on the floor beside a spot, on the side of the middle of the room; none for zero. */
-export function leaveGems(game: Game, count: number, { x, y }: Vector): void {
-	if (count <= 0) return;
-	let middle = (game.room.tiles[0]!.length * TILE) / 2;
-	leaveItem(game, createGems(count), { x: x + (x < middle ? GEM_ASIDE : -GEM_ASIDE), y });
+export function leaveGems(game: Game, count: number, at: Vector): void {
+	if (count > 0) leaveItem(game, createGems(count), aside(game, at));
 }
 
 /** Gives the character an item: in the bag, or at their feet when it does not fit. */
@@ -156,11 +161,13 @@ export function unlock(game: Game, chest: Fixture): void {
 	let { floor, progress } = game;
 	let { coins, item } = openChest(game.seed, progress, floor);
 	let gems = hasGem(game.seed, progress) ? 1 : 0;
+	let book = grimoireIn(game.seed, progress, floor);
 	chest.isOpen = true;
 	progress.opened.push(keyOf(floor, game.current));
 	progress.coins += coins;
 	leaveItem(game, item, game.hero);
 	leaveGems(game, gems, game.hero);
+	if (book !== null) leaveItem(game, book, aside(game, game.hero, 2));
 	game.emit("unlocked", chest);
 }
 

@@ -494,10 +494,15 @@ export const ACCESSORY_PRICE = 200;
 /** The dummy of the yard: the seconds it leans after a hit, and the ones it takes to come back. */
 export const YARD = { sways: 0.12, returns: 0.14 } as const;
 
-/** Grimoires: the coins each rank costs, and the deepest floor reached from which the shop has one. */
+/**
+ * Grimoires: the coins each rank costs, the floor from which the shop and the chests have one, the chance
+ * that a chest does, and how that one splits among the ranks, the simplest taking what is left.
+ */
 export const GRIMOIRES = {
 	prices: { basic: 300, advanced: 1500, superior: 5000 },
 	from: { basic: 0, advanced: 5, superior: 12 },
+	chest: 0.05,
+	shares: { advanced: 0.3, superior: 0.1 },
 } as const;
 
 /** Coins for each part of a monster. */

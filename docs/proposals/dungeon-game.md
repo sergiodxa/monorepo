@@ -572,6 +572,8 @@ A hit resolves in order:
 
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
+  The branches take turns, so each one has its day in every rank within eight days, and every other day
+  Nina tells which book arrives the next morning. 5% of the chests also hold a grimoire, of any branch.
 - The list for fire:
 
 | Level | Fireball           | Wall of Flames          | Meteor                   |

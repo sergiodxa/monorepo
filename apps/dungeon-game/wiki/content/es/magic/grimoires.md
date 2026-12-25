@@ -9,7 +9,9 @@ Un grimorio enseña un hechizo. Leelo desde el inventario y el libro se gasta.
 
 {{table grimoires}}
 
-[[La tienda de Nina|Nina]] tiene uno de cada rango al que llegaste, y los cambia todos los días. Nunca ofrece un hechizo que ya sabés ni un libro que ya tenés.
+[[La tienda de Nina|Nina]] tiene uno de cada rango al que llegaste, y los cambia todos los días. Nunca ofrece un hechizo que ya sabés ni un libro que ya tenés. Las [[Lanzar hechizos|ramas]] se turnan: en ocho días cada una tuvo su día en cada rango. Día por medio te cuenta qué libro llega a la mañana siguiente.
+
+El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra también tiene uno. Puede ser de cualquier rama, y los rangos mejores aparecen desde los mismos pisos que en la tienda.
 
 ## Cuando ya sabés tres hechizos
 

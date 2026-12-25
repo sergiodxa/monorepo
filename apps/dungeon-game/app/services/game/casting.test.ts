@@ -19,9 +19,10 @@ import type { EffectId, FoeSpecies, Gear, GodId, Material, Progress } from "./ty
 import { FOCUS, GRIMOIRES } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { plainFocus, plainWeapon } from "./gear";
+import { grimoireIn } from "./grimoires";
 import { DEFAULT_LOOK } from "./look";
 import { SPELL_NUMBERS, TAP } from "./magic/balance";
-import { SPELL_RANKS, SPELLBOOK } from "./magic/spells";
+import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "./magic/spells";
 import { buyOffer, stockToday } from "./market";
 import { readSave, SAVE_VERSION } from "./save";
 
@@ -261,7 +262,55 @@ describe("grimoires", () => {
 		bag.items.push({ type: "grimoire", id: "old", spell: "shard" });
 		let spells = Array.from({ length: 20 }, (_, day) => booksOf({ magic, bag, day })).flat();
 
-		expect(new Set(spells.map(({ spell }) => spell))).toEqual(new Set(["fireball"]));
+		let basic = SPELLS.filter((spell) => SPELLBOOK[spell].rank === "basic");
+		let left = basic.filter((spell) => spell !== "spark" && spell !== "shard");
+		expect(new Set(spells.map(({ spell }) => spell))).toEqual(new Set(left));
+	});
+
+	test("give every branch its turn before any comes back", () => {
+		for (let rank of SPELL_RANKS) {
+			let spells = SPELLS.filter((spell) => SPELLBOOK[spell].rank === rank);
+			let turns = Array.from({ length: SPELL_ELEMENTS.length }, (_, day) =>
+				booksOf({ deepest: GRIMOIRES.from.superior, day }).find(
+					({ spell }) => SPELLBOOK[spell].rank === rank,
+				),
+			).flatMap((book) => book?.spell ?? []);
+
+			expect(new Set(turns)).toEqual(new Set(spells));
+		}
+	});
+
+	test("wait in some chests, of a rank their floor has opened and any branch", () => {
+		let inChests = (floor: number) =>
+			Array.from({ length: 4000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
+		let ranksOf = (books: ReturnType<typeof inChests>) =>
+			new Set(books.flatMap((book) => (book === null ? [] : SPELLBOOK[book.spell].rank)));
+		let deep = inChests(GRIMOIRES.from.superior);
+		let found = deep.filter((book) => book !== null);
+
+		expect(ranksOf(inChests(1))).toEqual(new Set(["basic"]));
+		expect(ranksOf(deep)).toEqual(new Set(SPELL_RANKS));
+		expect(found.length / deep.length).toBeCloseTo(GRIMOIRES.chest, 1);
+		expect(new Set(found.map(({ spell }) => spell))).toEqual(new Set(SPELLS));
+	});
+
+	test("found in a chest lie beside the rest and are picked up like it", () => {
+		let made = Array.from({ length: 400 }, (_, index) => index).find(
+			(index) => grimoireIn(3, { ...readyProgress(), made: index + 1 }, 1) !== null,
+		)!;
+		let game = new Game(3, { ...readyProgress(), made });
+		goDown(game);
+		game.progress.made = made;
+		game.room.foes = [];
+		game.room.fixtures = [{ kind: "chest", x: 160, y: 118 }];
+		Object.assign(game.hero, { x: 160, y: 128 });
+		game.step(NO_CONTROLS);
+		game.step({ ...NO_CONTROLS, dodge: true });
+
+		let left = game.room.fixtures.flatMap((one) =>
+			one.kind === "loot" ? (one.item?.type ?? []) : [],
+		);
+		expect(left).toContain("grimoire");
 	});
 
 	test("are bought, kept in the save, read and spent", async () => {

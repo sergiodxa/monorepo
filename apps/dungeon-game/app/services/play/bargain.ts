@@ -18,6 +18,7 @@ import type { Play } from "./play";
 import type { Counter, Deal } from "./trade-offers";
 
 import { keepOffer, startOffers } from "./focus";
+import { bookWord } from "./magic-texts";
 import { guildWord } from "./story-words";
 import { countersOf, greetingOf, refusalOf } from "./trade-offers";
 
@@ -88,6 +89,7 @@ export class Bargain {
 	#greet(building: TradeId, section: string, priceRate: number): string {
 		let { engine, t } = this.#play;
 		let asks = building === "guild" ? guildWord(t, engine) : null;
+		if (building === "shop" && priceRate === 1) asks = bookWord(t, engine);
 		return asks ?? greetingOf(t, building, section, priceRate);
 	}
 

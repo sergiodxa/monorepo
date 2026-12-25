@@ -13,6 +13,7 @@ Some rooms of the dungeon have a chest. Anybody can open it, and nothing nasty j
 - {{fight.DROPS.chest.parts.from}} to {{fight.DROPS.chest.parts.to}} [[Monster parts|parts]] of one kind.
 - Or, {{percent fight.DROPS.chest.equipment}} of the time, a piece of equipment made for that floor in place of the parts. It is a little more likely to be [[Rarity|rare]] than one an enemy leaves.
 - {{percent fight.GEMS.from.chest}} of the time, a [[Gems|gem]] besides the rest.
+- {{percent fight.GRIMOIRES.chest}} of the time, a [[Grimoires|grimoire]] with a spell you do not know, besides the rest.
 
 The coins go in your bag with the rest, so you lose them too if you [[Falling|fall]]. What does not fit stays on the floor until you leave.
 

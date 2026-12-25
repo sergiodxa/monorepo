@@ -13,6 +13,7 @@ Algunas salas de la mazmorra tienen un cofre. Lo puede abrir cualquiera, y de ad
 - De {{fight.DROPS.chest.parts.from}} a {{fight.DROPS.chest.parts.to}} [[Partes de monstruo|partes]] de un mismo tipo.
 - O, el {{percent fight.DROPS.chest.equipment}} de las veces, una pieza de equipo hecha para ese piso en lugar de las partes. Es un poco más probable que sea [[Rareza|rara]] que una que deja un enemigo.
 - El {{percent fight.GEMS.from.chest}} de las veces, una [[Gemas|gema]] además de lo otro.
+- El {{percent fight.GRIMOIRES.chest}} de las veces, un [[Grimorios|grimorio]] con un hechizo que no sabés, además de lo otro.
 
 Las monedas van a tu bolsa con el resto, así que también las perdés si te [[Caer|caés]]. Lo que no entra se queda en el piso hasta que te vayas.
 

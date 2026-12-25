@@ -8,10 +8,12 @@
 
 import type { I18n } from "@sdxc/i18n";
 
+import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { KnownSpell } from "~/app/services/game/magic/progress";
 import type { SpellEffect, SpellId } from "~/app/services/game/magic/spells";
 
+import { grimoiresOn } from "~/app/services/game/grimoires";
 import { nextImprovement } from "~/app/services/game/magic/spells";
 
 /** The name of a spell. */
@@ -36,4 +38,14 @@ export function improvedText(t: I18n["t"], { effect, level = 1, spell }: SpellEv
 	let words = { spell: spellName(t, spell), level };
 	if (effect === undefined) return t("magic.improved", words);
 	return t("magic.improvedEffect", { ...words, effect: effectText(t, spell, effect) });
+}
+
+/**
+ * What the keeper of the shop says of the most advanced grimoire that arrives tomorrow, every other day,
+ * so whoever waits for a branch knows when to come back. Null on the days they only greet.
+ */
+export function bookWord(t: I18n["t"], { progress, seed }: Pick<Game, "progress" | "seed">) {
+	if (progress.day % 2 === 1) return null;
+	let book = grimoiresOn(seed, progress, progress.day + 1).at(-1);
+	return book === undefined ? null : t("magic.tomorrow", { spell: spellName(t, book.spell) });
 }
