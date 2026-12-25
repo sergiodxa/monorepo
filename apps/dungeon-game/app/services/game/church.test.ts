@@ -49,8 +49,26 @@ function use(game: Game): void {
 
 describe("the places of the gods", () => {
 	test("are the same ones on each side", () => {
-		expect(wingOf("right")).toEqual(["tyr", "neith", "kagutsuchi", "athena", "thor", "ogun"]);
-		expect(wingOf("left")).toEqual(["hermes", "pollux", "skadi", "illapa", "hecate"]);
+		expect(wingOf("right")).toEqual([
+			"tyr",
+			"neith",
+			"kagutsuchi",
+			"athena",
+			"thor",
+			"shu",
+			"amaterasu",
+			"ogun",
+		]);
+		expect(wingOf("left")).toEqual([
+			"hermes",
+			"pollux",
+			"skadi",
+			"illapa",
+			"hecate",
+			"pachamama",
+			"morrigan",
+			"hades",
+		]);
 		expect(altars()).toHaveLength(GODS.length);
 	});
 

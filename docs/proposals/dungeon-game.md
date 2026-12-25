@@ -308,8 +308,11 @@ A hit resolves in order:
   blocks, or attacks dodged with a two-handed weapon, for Týr, 8 hits on foes that have not noticed
   for Neith, 12 foes beaten with fire or spells for Kagutsuchi, 12 attacks held off while standing
   firm for Athena, 25 heavy hits for Thor, 6 hits right after a dodge for Hermes, 12 hits of a long
-  combo for Pollux, 12 slowed foes beaten for Skadi, 12 jumps of lightning for Illapa, and 15 hits
-  of a spell different from the last one for Hecate.
+  combo for Pollux, 12 slowed foes beaten for Skadi, 12 jumps of lightning for Illapa, 15 hits
+  of a spell different from the last one for Hecate, 8 foes pushed against something solid for Shu,
+  10 hits of an earth spell cast after a block for Pachamama, 10 foes beaten with light for
+  Amaterasu, 12 foes beaten while poisoned for Morrigan, 12 foes beaten by the allies for Hades, and
+  15 hits of a swing that reached more than one foe for Ogún.
 - Each level learns more slowly than the one before.
 
 ### Skills

@@ -19,7 +19,21 @@ import { GODS } from "../types";
 
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
-import { BOUT, CLUSTER, CROSSROADS, FEATS, ORDEAL, PREY, REAPING, SIEGE, THEFT } from "./balance";
+import {
+	BOUT,
+	BREEZE,
+	CLUSTER,
+	CROSSROADS,
+	FEATS,
+	FIELD,
+	ORDEAL,
+	PREY,
+	PROXY,
+	REAPING,
+	SIEGE,
+	THEFT,
+	VIGIL,
+} from "./balance";
 import { newGrowth } from "./layers";
 import { missionFloor, missionStatus, planMission, takeMission } from "./missions";
 import { newTrip, witness } from "./witness";
@@ -121,6 +135,11 @@ const FOES: Readonly<Record<GodId, ReadonlyArray<number>>> = {
 	skadi: [],
 	illapa: [CLUSTER.foes],
 	hecate: [CROSSROADS.foes],
+	shu: [BREEZE.foes],
+	pachamama: [0, ...FIELD.waves],
+	amaterasu: [VIGIL.foes],
+	morrigan: [1],
+	hades: [PROXY.foes],
 	ogun: [REAPING.foes],
 };
 
@@ -414,6 +433,80 @@ describe("the group of Ogún", () => {
 	test("is lost once no swing can fell three", () => {
 		expect(lossOf("ogun", FIGHT, cut(1), cut(2), cut(3), cut(4))).toBe("apart");
 		expect(lossOf("ogun", FIGHT, cut(1), cut(1), felled())).toBe("apart");
+	});
+});
+
+describe("the group of Shu", () => {
+	test("is lost to any hit that is not dodged or blocked", () => {
+		let all = Array.from({ length: BREEZE.foes }, () => felled());
+		expect(tell("shu", accepted("shu"), FIGHT, ...all).growth.mission.state).toBe("won");
+		expect(lossOf("shu", FIGHT, { kind: "attacked", result: "wounded" })).toBe("caught");
+		expect(lossOf("shu", FIGHT, { kind: "attacked", result: "stopped" })).toBe("caught");
+		expect(lossOf("shu", FIGHT, { kind: "attacked", result: "blocked" })).toBeNull();
+		expect(lossOf("shu", FIGHT, { kind: "attacked", result: "dodged" })).toBeNull();
+	});
+});
+
+describe("the ground of Pachamama", () => {
+	test("begins on stepping on it, and is won with the last wave", () => {
+		let count = FIELD.waves.reduce((sum, foes) => sum + foes, 0);
+		let all = Array.from({ length: count }, () => felled());
+		let { growth, news } = tell("pachamama", accepted("pachamama"), { kind: "ventured" }, ...all);
+		expect(news.map(({ kind }) => kind)).toEqual([
+			"mission-began",
+			"wave-fell",
+			"wave-fell",
+			"mission-won",
+		]);
+		expect(growth.mission.state).toBe("won");
+	});
+
+	test("is lost by leaving it", () => {
+		expect(lossOf("pachamama", { kind: "ventured" }, { kind: "strayed" })).toBe("strayed");
+	});
+});
+
+describe("the undead of Amaterasu", () => {
+	test("are the ones of the floor, or some from the caves where none lives", () => {
+		for (let floor = 3; floor <= 73; floor++) {
+			let plan = planMission(
+				{ state: "taken", tries: 0, god: "amaterasu", floor },
+				{ rooms: createFloor(5, { floor }), seed: 5, species: speciesAt(floor) },
+			)!;
+			let dead = new Set(["skeleton", "archer", "drowned", "smith-shade", "fallen", "wight"]);
+			for (let { species } of plan.stages[0]!.foes) expect(dead).toContain(species);
+		}
+	});
+});
+
+describe("the champion of Morrigan", () => {
+	test("has to be poisoned when it falls, whatever it falls to", () => {
+		let poisoned = { ...felled(), isPoisoned: true } as Happening;
+		expect(tell("morrigan", accepted("morrigan"), FIGHT, poisoned).growth.mission.state).toBe(
+			"won",
+		);
+		expect(lossOf("morrigan", FIGHT, felled())).toBe("clean");
+		expect(lossOf("morrigan", FIGHT, felled(false))).toBeNull();
+	});
+});
+
+describe("the group of Hades", () => {
+	/** A hit on one of the group. */
+	function struck(by: "melee" | "bow" | "spell" | "ally" | "returned"): Happening {
+		return { kind: "struck", with: by, near: 1, isMission: true, marks: [] };
+	}
+
+	test("is won by the allies, and lost by a single blow of the character", () => {
+		let all = Array.from(
+			{ length: PROXY.foes },
+			() => ({ ...felled(), with: "ally" }) as Happening,
+		);
+		let end = tell("hades", accepted("hades"), FIGHT, struck("ally"), ...all);
+		expect(end.growth.mission.state).toBe("won");
+		for (let by of ["melee", "bow", "spell"] as const) {
+			expect(lossOf("hades", FIGHT, struck(by))).toBe("weapon");
+		}
+		expect(lossOf("hades", FIGHT, struck("returned"))).toBeNull();
 	});
 });
 

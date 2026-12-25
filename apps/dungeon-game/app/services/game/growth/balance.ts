@@ -44,6 +44,11 @@ export const FEATS = {
 	skadi: 12,
 	illapa: 12,
 	hecate: 15,
+	shu: 8,
+	pachamama: 10,
+	amaterasu: 10,
+	morrigan: 12,
+	hades: 12,
 	ogun: 15,
 } as const;
 
@@ -88,6 +93,31 @@ export const CLUSTER = { foes: 3, space: 24, might: 1, protection: 0, life: 0.1 
 
 /** The group that Hecate asks to be hit by several different spells, and how many of them. */
 export const CROSSROADS = { foes: 3, spells: 3, might: 1, protection: 0.9, life: 1.4 } as const;
+
+/** The group that Shu asks to beat without being touched. */
+export const BREEZE = { foes: 3, might: 1, protection: 0.8, life: 0.8 } as const;
+
+/**
+ * The ground that Pachamama asks to defend: the foes of each wave, how far it reaches from its middle, in
+ * pixels, and the seconds the character may be out of it at once.
+ */
+export const FIELD = {
+	waves: [2, 2, 3],
+	radius: 46,
+	outside: 2.5,
+	might: 0.75,
+	protection: 0.8,
+	life: 0.8,
+} as const;
+
+/** The undead that Amaterasu asks to be given rest. */
+export const VIGIL = { foes: 5, might: 0.7, protection: 0.8, life: 0.8 } as const;
+
+/** The champion that Morrigan asks to be beaten while it is poisoned, against a strong foe of its floor. */
+export const OMEN = { might: 1.15, protection: 1, life: 2.2 } as const;
+
+/** The group that Hades asks the allies alone to beat. */
+export const PROXY = { foes: 3, might: 0.75, protection: 0.7, life: 0.7 } as const;
 
 /**
  * The group that Ogún asks to reap: how many wait together, how many of them one swing has to fell, how close

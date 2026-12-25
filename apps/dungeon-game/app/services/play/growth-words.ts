@@ -51,6 +51,11 @@ const LOSSES = {
 	skadi: ["fallen", "caught", "left"],
 	illapa: ["fallen", "apart", "fled", "left"],
 	hecate: ["fallen", "alike", "fled", "left"],
+	shu: ["fallen", "caught", "fled", "left"],
+	pachamama: ["fallen", "strayed", "fled", "left"],
+	amaterasu: ["fallen", "fled", "left"],
+	morrigan: ["fallen", "clean", "fled", "left"],
+	hades: ["fallen", "weapon", "fled", "left"],
 	ogun: ["fallen", "apart", "fled", "left"],
 } as const satisfies Record<GodId, ReadonlyArray<MissionLoss>>;
 

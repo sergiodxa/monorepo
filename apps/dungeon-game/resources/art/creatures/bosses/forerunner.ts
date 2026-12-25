@@ -240,6 +240,25 @@ function drawDagger(figure: Figure, hand: Point, angle: number, shines: boolean)
 	);
 }
 
+/** A sword for one hand, broader and shorter than the long one. */
+function drawShortSword(figure: Figure, hand: Point, angle: number, shines: boolean): void {
+	if (shines) figure.mark(rod(hand, angle, 2, 15, 2.8, "8"));
+	figure.draw(rod(hand, angle, 2, 14, 1.7, shines ? "77" : "667"));
+	figure.mark(rod(hand, angle, 3, 11, 0.5, shines ? "6" : "8"));
+	figure.draw(
+		rod(hand, angle, -2.2, 1.8, 0.8, "45"),
+		rod(reach(hand, angle, 2.4), angle + 90, -2.8, 2.8, 0.9, "45"),
+	);
+}
+
+/** A scepter with a stone at its end, which lights up in the last phase. */
+function drawScepter(figure: Figure, hand: Point, angle: number, shines: boolean): void {
+	let [x, y] = reach(hand, angle, 14);
+	if (shines) figure.mark(ball(x, y, 5, 5, "8"));
+	figure.draw(rod(hand, angle, -5, 12, 0.9, "45"), ball(x, y, 3, 3, shines ? "78" : "67"));
+	figure.mark(rod(reach(hand, angle, 11), angle + 90, -2, 2, 0.6, "4"));
+}
+
 /** An armored glove, larger than the hand in it. */
 function drawGlove(figure: Figure, [x, y]: Point, shines: boolean): void {
 	if (shines) figure.mark(ball(x, y, 5, 5, "8"));
@@ -260,6 +279,8 @@ export function drawWeapon(figure: Figure, hand: Point, angle: number, moment: M
 	if (weapon === "spear") drawSpear(figure, hand, angle, shines);
 	else if (weapon === "hammer") drawHammer(figure, hand, angle, shines);
 	else if (weapon === "dagger") drawDagger(figure, hand, angle, shines);
+	else if (weapon === "short-sword") drawShortSword(figure, hand, angle, shines);
+	else if (weapon === "scepter") drawScepter(figure, hand, angle, shines);
 	else if (weapon === "cestus") drawGlove(figure, hand, shines);
 	else if (weapon === "fists") drawPalm(figure, hand, shines);
 	else if (weapon === "bow") {

@@ -23,9 +23,9 @@ import type {
 	Trip,
 } from "./types";
 
-import { CROSSROADS, FEATS, PREY, REAPING, SIEGE, SURROUNDED } from "./balance";
+import { CROSSROADS, FEATS, PREY, REAPING, SURROUNDED } from "./balance";
 import { experienceShare, firstFloorOf, levelOf } from "./layers";
-import { MISSION_FOES, MISSIONS } from "./missions";
+import { MISSION_FOES, MISSIONS, WAVES } from "./missions";
 import { secretsOf, uniqueOf } from "./uniques";
 
 /** The trip that starts when the character goes down from the town. */
@@ -87,6 +87,7 @@ const MARKED: Readonly<Partial<Record<StrikeMark, GodId>>> = {
 	jump: "illapa",
 	woven: "hecate",
 	reaped: "ogun",
+	sprouted: "pachamama",
 };
 
 /** The gods whose feat something is. */
@@ -103,9 +104,13 @@ function featsIn(happening: Happening): GodId[] {
 		let gods = (happening.marks ?? []).flatMap((mark) => MARKED[mark] ?? []);
 		return happening.isUnseen === true ? ["neith", ...gods] : gods;
 	}
+	if (happening.kind === "slammed") return ["shu"];
 	if (happening.kind !== "felled") return [];
 	let gods: GodId[] = happening.isSlowed === true ? ["skadi"] : [];
 	let isMagic = ["spell", "fire", "ally"].includes(happening.with);
+	if (happening.isPoisoned === true) gods.push("morrigan");
+	if (happening.isLit === true) gods.push("amaterasu");
+	if (happening.with === "ally") gods.push("hades");
 	return isMagic ? ["kagutsuchi", ...gods] : gods;
 }
 
@@ -154,6 +159,8 @@ function follow(fight: FightLog | null, happening: Happening): FightLog | null {
 		case "tracked":
 		case "ventured":
 		case "achieved":
+		case "slammed":
+		case "strayed":
 			return fight;
 		default:
 			return null;
@@ -166,13 +173,17 @@ function isEscape(happening: Happening, god: GodId): boolean {
 	return happening.kind === "fled" && happening.isMission && MISSIONS[god] === "prey";
 }
 
-/** Whether a hit is made with something the mission leaves out: any weapon in an ordeal, all but fists in a bout. */
+/**
+ * Whether a hit is made with something the mission leaves out: any weapon in an ordeal, all but fists in
+ * a bout, and anything of the character's own when their allies have to do it.
+ */
 function isForbidden(
 	{ marks = [], with: harm }: Extract<Happening, { kind: "struck" }>,
 	kind: MissionKind,
 ): boolean {
 	let isWeapon = harm === "melee" || harm === "bow";
 	if (kind === "ordeal") return isWeapon;
+	if (kind === "proxy") return isWeapon || harm === "spell" || harm === "fire";
 	return (
 		kind === "bout" && (isWeapon || harm === "spell" || harm === "ally") && !marks.includes("fist")
 	);
@@ -210,8 +221,14 @@ function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): M
 			return kind === "theft" && happening.isMission ? "seen" : null;
 		case "attacked": {
 			let isReached = happening.result === "wounded" || happening.result === "stopped";
-			return kind === "crossing" && isReached ? "caught" : null;
+			return (kind === "crossing" || kind === "breeze") && isReached ? "caught" : null;
 		}
+		case "felled":
+			return kind === "omen" && happening.isMission && happening.isPoisoned !== true
+				? "clean"
+				: null;
+		case "strayed":
+			return "strayed";
 		case "fallen":
 			return "fallen";
 		case "left":
@@ -227,14 +244,12 @@ function lossIn(happening: Happening, god: GodId, { cast, escapes }: Attempt): M
 	}
 }
 
-/**
- * The waves still to come with some foes left to fall, or null in the middle of one.
- */
-function wavesAfter(left: number): number | null {
+/** The waves of a mission still to come with some foes left to fall, or null in the middle of one. */
+function wavesAfter(waves: ReadonlyArray<number>, left: number): number | null {
 	let after = 0;
-	for (let wave = SIEGE.waves.length - 1; wave > 0; wave--) {
-		after += SIEGE.waves[wave]!;
-		if (after === left) return SIEGE.waves.length - 1 - wave;
+	for (let wave = waves.length - 1; wave > 0; wave--) {
+		after += waves[wave]!;
+		if (after === left) return waves.length - 1 - wave;
 	}
 	return null;
 }
@@ -295,7 +310,8 @@ function carryOn({ growth, trip }: Aftermath, happening: Happening, known: numbe
 	if (happening.kind === "felled" && happening.isMission) {
 		attempt = { ...attempt, left: attempt.left - 1 };
 		if (happening.cast !== undefined) attempt.cast = happening.cast;
-		let waves = MISSIONS[god] === "siege" ? wavesAfter(attempt.left) : null;
+		let kind = MISSIONS[god];
+		let waves = kind === "siege" || kind === "field" ? wavesAfter(WAVES[kind], attempt.left) : null;
 		if (waves !== null) news.push({ kind: "wave-fell", left: waves });
 	}
 	if (MISSIONS[god] === "reaping" && happening.kind === "felled" && happening.isMission) {

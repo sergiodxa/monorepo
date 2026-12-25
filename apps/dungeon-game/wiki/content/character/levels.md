@@ -30,6 +30,12 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
    - [[Skadi]]: {{growth.FEATS.skadi}} enemies beaten while slowed.
    - [[Illapa]]: {{growth.FEATS.illapa}} enemies hit by a jump of your lightning.
    - [[Hecate]]: {{growth.FEATS.hecate}} hits with a spell different from the one before.
+   - [[Shu]]: {{growth.FEATS.shu}} enemies pushed against a wall or a pillar.
+   - [[Pachamama]]: {{growth.FEATS.pachamama}} hits with an earth spell cast after a block.
+   - [[Amaterasu]]: {{growth.FEATS.amaterasu}} enemies beaten with light.
+   - [[Morrigan]]: {{growth.FEATS.morrigan}} enemies beaten while poisoned.
+   - [[Hades]]: {{growth.FEATS.hades}} enemies beaten by your allies.
+   - [[Ogún]]: {{growth.FEATS.ogun}} hits of a swing that reached more than one enemy.
 3. Pray at the statue at [[Home]]. Your god offers you **a mission**.
 4. Win it, come back and pray again. You choose when to go up.
 
@@ -45,6 +51,12 @@ Going up a level is an event, not a number. Your [[Attributes]] start again from
 - **Skadi's** is a crossing: go from one stair to the other without a blow reaching you. Blocking and rolling are fine.
 - **Illapa's** is a group of {{growth.CLUSTER.foes}} with very little life that has to fall to a single spell.
 - **Hecate's** is a group you have to reach with {{growth.CROSSROADS.spells}} different spells before the last one falls.
+- **Shu's** is a group of {{growth.BREEZE.foes}} you have to beat without a blow touching you. Blocking and rolling are fine.
+- **Pachamama's** is a circle of ground to defend against three waves. Step on it to begin, and do not leave it for more than {{growth.FIELD.outside}} seconds.
+- **Amaterasu's** is a room of {{growth.VIGIL.foes}} undead that need rest.
+- **Morrigan's** is a champion that has to be poisoned when it falls.
+- **Hades's** is a group of {{growth.PROXY.foes}} that only your allies may hit.
+- **Ogún's** is a group of {{growth.REAPING.foes}}, and {{growth.REAPING.once}} of them have to fall to the same swing.
 
 If you lose, nothing is over: the mission waits for you on the same floor for as long as you need.
 

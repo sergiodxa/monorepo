@@ -10,15 +10,20 @@ import type { GodId } from "~/app/services/game/types";
 
 import type { Drawing } from "../item";
 
+import { carveAmaterasu } from "./amaterasu";
 import { carveAthena } from "./athena";
 import { Figure } from "./figure";
+import { carveHades } from "./hades";
 import { carveHecate } from "./hecate";
 import { carveHermes } from "./hermes";
 import { carveIllapa } from "./illapa";
 import { carveKagutsuchi } from "./kagutsuchi";
+import { carveMorrigan } from "./morrigan";
 import { carveNeith } from "./neith";
 import { carveOgun } from "./ogun";
+import { carvePachamama } from "./pachamama";
 import { carvePollux } from "./pollux";
+import { carveShu } from "./shu";
 import { carveSkadi } from "./skadi";
 import { carveThor } from "./thor";
 import { carveTyr } from "./tyr";
@@ -35,5 +40,10 @@ export const GREAT_STATUES: Readonly<Record<GodId, Drawing>> = {
 	skadi: carveSkadi(new Figure("left")).drawing(),
 	illapa: carveIllapa(new Figure("left")).drawing(),
 	hecate: carveHecate(new Figure("left")).drawing(),
+	shu: carveShu(new Figure("right")).drawing(),
+	pachamama: carvePachamama(new Figure("left")).drawing(),
+	amaterasu: carveAmaterasu(new Figure("right")).drawing(),
+	morrigan: carveMorrigan(new Figure("left")).drawing(),
+	hades: carveHades(new Figure("left")).drawing(),
 	ogun: carveOgun(new Figure("right")).drawing(),
 };

@@ -976,6 +976,31 @@ export const ILLAPA = { jumps: 2, reach: 62, kept: 0.5 } as const;
 export const HECATE = { power: 0.35, saves: 0.15, shows: 0.7 } as const;
 
 /**
+ * Shu's blessing: the seconds a foe pushed against something solid is stunned, the least speed it has to
+ * arrive with, in pixels each second, the seconds until the same foe can be stunned so again, and the
+ * agility each one earns.
+ */
+export const SHU = { stun: 1.2, speed: 40, again: 9, earns: 8 } as const;
+
+/**
+ * Pachamama's blessing: the seconds a blocked hit keeps the next earth spell waiting to be stronger, what it
+ * gains in power and in the life it takes, and the endurance each blocked hit earns.
+ */
+export const PACHAMAMA = { time: 5, power: 0.5, bite: 0.4, earns: 6 } as const;
+
+/** Amaterasu's blessing on a foe beaten with light: the stamina and the mana it returns, and the magic it earns. */
+export const AMATERASU = { stamina: 30, mana: 15, earns: 8 } as const;
+
+/** Morrigan's blessing on a poisoned foe: what each hit gains, and the dexterity it earns. */
+export const MORRIGAN = { power: 0.3, bite: 0.3, earns: 4 } as const;
+
+/**
+ * Hades' blessing: the share of its life each ally gets back when a foe falls near it, how near, in pixels,
+ * and the magic it earns.
+ */
+export const HADES = { heals: 0.15, reach: 80, earns: 3 } as const;
+
+/**
  * Ogún's blessing on a swing that reaches several foes: the power and the life that each foe past the first
  * adds to every hit of it, how many of them count, and the strength each hit earns.
  */

@@ -1,6 +1,6 @@
 /**
  * Draws the favor of the gods while it is at work, and what some of them ask for: the ground Athena
- * holds, the glint of Hermes' next hit, the chest to steal and how far each of its guards sees.
+ * holds and the one Pachamama defends, the glint of Hermes' next hit, the chest to steal and how far each of its guards sees.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,12 +8,12 @@
 
 import type { Foe, Vector } from "~/app/services/game/types";
 
-import { ATHENA, HECATE, HERMES } from "~/app/services/game/balance";
+import { ATHENA, HECATE, HERMES, PACHAMAMA } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
 import { isInSight } from "~/app/services/game/floor";
 import { wardOf } from "~/app/services/game/gods";
 import { isSentry } from "~/app/services/game/growing";
-import { THEFT } from "~/app/services/game/growth/balance";
+import { FIELD, THEFT } from "~/app/services/game/growth/balance";
 import { LIGHTS } from "~/resources/art/ascension";
 import { place, sizeOf, snap } from "~/resources/art/sprite";
 
@@ -65,6 +65,42 @@ export function drawWard({ context }: Brush, { effects, game, time }: Scene): vo
 	context.fillStyle = LIGHTS.athena[1];
 	context.globalAlpha = 0.75 * share;
 	drawRim(context, hero, GROUND.radius * (1.6 - 0.6 * share), effects.calm ? 0 : time * 0.6);
+	context.restore();
+}
+
+/** The pixels each second the edge of the ground to defend turns, and how much it shows while empty. */
+const EARTH = { turns: 0.25, resting: 0.5 } as const;
+
+/** Draws the edge of the ground Pachamama wants defended, which blinks while the character is out of it. */
+export function drawField({ context }: Brush, { effects, game, time }: Scene): void {
+	let { field } = game;
+	if (field === null || game.travel !== null) return;
+	let isBlinking = field.outside > 0 && !effects.calm && Math.floor(time * 8) % 2 === 0;
+	context.save();
+	context.globalAlpha = field.outside > 0 ? 1 : EARTH.resting;
+	context.fillStyle = LIGHTS.pachamama[isBlinking ? 0 : 1];
+	drawRim(context, field, FIELD.radius, effects.calm ? 0 : time * EARTH.turns);
+	context.fillStyle = LIGHTS.pachamama[2];
+	drawRim(context, field, FIELD.radius - 3, effects.calm ? 0 : -time * EARTH.turns);
+	context.restore();
+}
+
+/** Draws clods that rise from the floor around the character while Pachamama waits for an earth spell. */
+export function drawRooted({ context }: Brush, { effects, game, time }: Scene): void {
+	let { rooted = 0, x, y } = game.hero;
+	if (rooted <= 0) return;
+	context.save();
+	context.globalAlpha = Math.min(1, rooted / (PACHAMAMA.time * 0.25));
+	for (let clod = 0; clod < 5; clod++) {
+		let turn = (clod / 5) * Math.PI * 2;
+		let rise = effects.calm ? 3 : ((time * 9 + clod * 3) % 8) + 1;
+		let left = snap(x + Math.cos(turn) * 11);
+		let top = snap(y + Math.sin(turn) * 5 - rise);
+		context.fillStyle = LIGHTS.pachamama[2];
+		context.fillRect(left - 1, top - 1, 4, 4);
+		context.fillStyle = LIGHTS.pachamama[1];
+		context.fillRect(left - 1, top - 1, 2, 2);
+	}
 	context.restore();
 }
 

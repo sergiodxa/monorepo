@@ -37,7 +37,16 @@ const ARMORED = ["treant", "drowned", "golem", "fallen", "talos", "forerunner"] 
 const HEADLESS: ReadonlyArray<string> = ["crab", "jelly", "wisp"];
 
 /** The weapons the one who went before can have. */
-const WEAPONS = ["long-sword", "spear", "bow", "hammer", "dagger", "cestus"] as const;
+const WEAPONS = [
+	"long-sword",
+	"spear",
+	"bow",
+	"hammer",
+	"dagger",
+	"cestus",
+	"short-sword",
+	"scepter",
+] as const;
 
 /** The frames of a creature in every view and pose of a phase, by name. */
 function framesOf(

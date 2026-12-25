@@ -141,6 +141,12 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: LIGHTS.pollux[1],
 	},
 	chilled: { bits: { count: 10, paints: FAVORS.skadi, speed: 120 } },
+	slammed: { bits: { count: 12, paints: FAVORS.shu, speed: 170 } },
+	rooted: { bits: { count: 8, paints: FAVORS.pachamama, speed: 60 } },
+	sprouted: { bits: { count: 12, paints: FAVORS.pachamama, speed: 140 } },
+	dawned: { bits: { count: 14, paints: FAVORS.amaterasu, speed: 130 } },
+	doomed: { bits: { count: 7, paints: FAVORS.morrigan, speed: 110 } },
+	harvested: { bits: { count: 10, paints: FAVORS.hades, speed: 70 } },
 	reaped: { bits: { count: 9, paints: FAVORS.ogun, speed: 150 } },
 	stolen: {
 		bits: { count: 24, paints: [...SPARK, LIGHTS.hermes[1]], speed: 70, weight: -60 },

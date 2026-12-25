@@ -439,6 +439,30 @@ export default {
 				gives: "Tres caminos, y ninguno es el correcto. Por eso te doy los tres.",
 				sends: "En la próxima esquina está el Gremio. Registrate. Las otras esquinas son mías.",
 			},
+			shu: {
+				gives:
+					"Una lanza, para tener distancia, y una ráfaga, para tener más. Respirá antes de usarlas.",
+				sends: "Primero, el Gremio. Registrate. Después bajá despacio: ahí también hay aire.",
+			},
+			pachamama: {
+				gives:
+					"Llevate un cetro, un buen escudo y una piedra mía. Con eso y paciencia, todo crece.",
+				sends: "Andá a registrarte al Gremio. Yo voy a estar abajo de tus pies todo el camino.",
+			},
+			amaterasu: {
+				gives:
+					"Una espada, un escudo y un rayo de mi luz. Adonde vas, nadie vio nunca el amanecer.",
+				sends: "Registrate en el Gremio, por favor. El día es largo, y recién empieza.",
+			},
+			morrigan: {
+				gives: "Una daga y una gota de veneno. Ya vi lo que hacés con ellas.",
+				sends: "Andá al Gremio y registrate. Esta mañana vi tu nombre escrito ahí.",
+			},
+			hades: {
+				gives: "Un cetro, una calavera y alguien que te acompañe. Tratalo bien: es un préstamo.",
+				sends:
+					"Tu nombre tiene que estar en el libro del Gremio. En el mío, no. El mío puede esperar.",
+			},
 			ogun: {
 				gives: "Hierro. Lo forjé para los brazos que vas a tener.",
 				sends: "Andá al Gremio y registrate. El camino ya te lo abrí.",
@@ -557,6 +581,33 @@ export default {
 			who: "La diosa de la magia y de los cruces de caminos. Tiene tres caras y las llaves de todo.",
 			blessing:
 				"Empezás con un báculo y dos hechizos. Un hechizo distinto del anterior pega más fuerte y cuesta menos maná.",
+		},
+		shu: {
+			name: "Shu",
+			who: "El dios del aire. Sostiene el cielo para que todos tengan lugar para respirar.",
+			blessing:
+				"Empezás con Ráfaga. Un enemigo que empujás contra una pared o un pilar queda aturdido.",
+		},
+		pachamama: {
+			name: "Pachamama",
+			who: "La tierra misma. Da de comer a quien camina sobre ella y sostiene las montañas.",
+			blessing: "Empezás con Roca. Bloquear un golpe hace más fuerte tu próximo hechizo de tierra.",
+		},
+		amaterasu: {
+			name: "Amaterasu",
+			who: "La diosa del sol. Una vez se escondió en una cueva, y sabe lo que es un mundo sin luz.",
+			blessing: "Empezás con Rayo de luz. Vencer a un enemigo con luz te devuelve aguante y maná.",
+		},
+		morrigan: {
+			name: "Morrigan",
+			who: "La diosa de la batalla y del destino. Sus cuervos llegan antes que la pelea.",
+			blessing: "Empezás con Dardo venenoso. Los enemigos envenenados reciben más daño tuyo.",
+		},
+		hades: {
+			name: "Hades",
+			who: "El dios de los que ya no están. Tiene la casa en orden y nunca se olvida de un nombre.",
+			blessing:
+				"Empezás con Guerrero esqueleto. Cada enemigo que cae cerca de tus aliados los cura.",
 		},
 		ogun: {
 			name: "Ogún",

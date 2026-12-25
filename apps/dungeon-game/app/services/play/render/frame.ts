@@ -27,7 +27,16 @@ import type { Brush, Scene } from "./scene";
 
 import { drawAimed } from "./aim";
 import { alliesOf, drawAllySigns, drawDarts } from "./allies";
-import { drawPrimed, drawPrizeGlint, drawSights, drawWard, drawWoven, prizeOf } from "./favors";
+import {
+	drawField,
+	drawPrimed,
+	drawPrizeGlint,
+	drawRooted,
+	drawSights,
+	drawWard,
+	drawWoven,
+	prizeOf,
+} from "./favors";
 import { drawFoeSigns, drawNotices, foesOf } from "./foes";
 import { drawGlow, glowOf } from "./glow";
 import { curveOf, Greens, HUD_CURVE } from "./greens";
@@ -198,8 +207,10 @@ export class Renderer {
 		drawSights(brush, scene);
 		drawPrizeGlint(brush, scene);
 		drawAllySigns(brush, scene);
+		drawField(brush, scene);
 		drawFoeSigns(brush, scene);
 		drawPrimed(brush, scene);
+		drawRooted(brush, scene);
 		drawWoven(brush, scene);
 		drawAimed(brush, scene);
 		drawHeroSigns(brush, scene);

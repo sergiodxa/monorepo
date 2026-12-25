@@ -14,6 +14,7 @@ import { strikeAlly } from "./allies/hits";
 import { chooseQuarry, isAlly, isOpenToHits, quarryOf } from "./allies/state";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
+import { slam } from "./favors";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
 import { styleOf } from "./foes/adventurer";
 import { hasBar, isBoss } from "./foes/bosses";
@@ -290,7 +291,8 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 		case "stagger": {
 			let fading = Math.max(0, 1 - action.time / 0.16);
 			let by = { x: action.push.x * fading * seconds, y: action.push.y * fading * seconds };
-			move(game.room, foe, by, { foe: true });
+			let isStopped = move(game.room, foe, by, { foe: true });
+			if (isStopped && slam(game, foe, fading)) break;
 			if (action.time >= action.length) foe.action = { kind: "hunt", time: 0 };
 			break;
 		}

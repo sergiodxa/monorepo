@@ -54,6 +54,7 @@ import {
 } from "../services/game/gear";
 import { gemsIn, improvementOf } from "../services/game/gems";
 import { GIFTS } from "../services/game/gifts";
+import { FIELD } from "../services/game/growth/balance";
 import { levelOf } from "../services/game/growth/layers";
 import { missionStatus } from "../services/game/growth/missions";
 import { gateAt } from "../services/game/growth/prayer";
@@ -753,6 +754,9 @@ export class Traveler extends Player {
 		let { room } = game;
 		if (this.#isCrossing) return !this.isFallen;
 		if (game.prize !== null) this.#steal(game.prize);
+		if (game.field !== null && this.foes().length === 0) {
+			this.#walk(game.field, FIELD.radius * 0.4, () => this.foes().length > 0);
+		}
 		if (this.foes().length > 0 && !this.fight()) {
 			return this.isFallen ? false : this.#fail("a fight without end");
 		}

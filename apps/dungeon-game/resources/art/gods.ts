@@ -24,7 +24,12 @@ import {
 } from "./carving";
 import { burn } from "./fire";
 import { band, grain, Sketch } from "./sketch";
+import { carveAmaterasu } from "./statues/amaterasu";
+import { carveHades } from "./statues/hades";
+import { carveMorrigan } from "./statues/morrigan";
 import { carveOgun } from "./statues/ogun";
+import { carvePachamama } from "./statues/pachamama";
+import { carveShu } from "./statues/shu";
 
 /** Tyr: broad and bearded in his cloak, his sword raised, and his other arm ending at the wrist. */
 function carveTyr(): Sketch {
@@ -887,6 +892,11 @@ export const GOD_STATUES: Readonly<Record<GodId, Drawing>> = {
 	skadi: { detail: 2, grid: carveSkadi().grid(), palette: STATUE_COLORS },
 	illapa: { detail: 2, grid: carveIllapa().grid(), palette: STATUE_COLORS },
 	hecate: { detail: 2, grid: carveHecate().grid(), palette: STATUE_COLORS },
+	shu: { detail: 2, grid: carveShu().grid(), palette: STATUE_COLORS },
+	pachamama: { detail: 2, grid: carvePachamama().grid(), palette: STATUE_COLORS },
+	amaterasu: { detail: 2, grid: carveAmaterasu().grid(), palette: STATUE_COLORS },
+	morrigan: { detail: 2, grid: carveMorrigan().grid(), palette: STATUE_COLORS },
+	hades: { detail: 2, grid: carveHades().grid(), palette: STATUE_COLORS },
 	ogun: { detail: 2, grid: carveOgun().grid(), palette: STATUE_COLORS },
 };
 

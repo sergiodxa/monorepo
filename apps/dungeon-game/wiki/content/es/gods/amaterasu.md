@@ -1,0 +1,21 @@
+La diosa del sol, a quien se honra en santuarios hasta hoy. Es para quienes quieren magia y espada, y que nunca se les acabe ninguna.
+
+## Su regalo
+
+Una [[Espada corta]], un [[Escudo]] y el hechizo [[Rayo de luz]].
+
+## Su bendición
+
+Cada enemigo que cae por la luz te devuelve {{fight.AMATERASU.stamina}} de [[Aguante|aguante]] y {{fight.AMATERASU.mana}} de maná, y te enseña más magia.
+
+## Cómo jugar con ella
+
+- Pegá con la espada y guardá el último golpe para el rayo. Solo cuenta el golpe que vence al enemigo.
+- Empezá por el más débil de un grupo: el maná que devuelve paga el rayo siguiente.
+- Rayo de luz casi nunca falla. Usalo contra quienes disparan de lejos.
+- Los muertos que caminan le temen a la luz: mirá [[Debilidades]].
+- Con el escudo en alto podés esperar tu maná sin perder tu lugar.
+
+## Su hazaña
+
+{{growth.FEATS.amaterasu}} enemigos vencidos con luz. Después te pide que le des descanso a una sala con {{growth.VIGIL.foes}} muertos que caminan.

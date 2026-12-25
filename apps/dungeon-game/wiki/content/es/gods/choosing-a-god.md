@@ -12,18 +12,24 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 - Un atributo que crece {{gain fight.AFFINITY}} más rápido cada vez que rezás.
 - Una hazaña y una misión propias para subir de [[Niveles|nivel]].
 
-| Dios           | Para quienes                           | Empezás con                                 |
-| -------------- | -------------------------------------- | ------------------------------------------- |
-| [[Týr]]        | esperan el ataque y lo contestan       | [[Espada larga]] y [[Escudo]]               |
-| [[Neith]]      | llegan sin que nadie los vea           | [[Arco]]                                    |
-| [[Kagutsuchi]] | quieren fuego y una espada             | [[Espada corta]], escudo, [[Bola de fuego]] |
-| [[Atenea]]     | eligen su lugar y lo sostienen         | [[Lanza]] y escudo                          |
-| [[Thor]]       | quieren que cada golpe valga           | [[Martillo]]                                |
-| [[Hermes]]     | nunca se quedan quietos                | [[Daga]], una en cada mano                  |
-| [[Pólux]]      | se acercan y no paran                  | [[Cesto]]                                   |
-| [[Skadi]]      | quieren que el lento sea el enemigo    | Daga, [[Esquirla]]                          |
-| [[Illapa]]     | prefieren pelear contra todo un grupo  | Espada corta, [[Chispa]]                    |
-| [[Hécate]]     | quieren ser magos desde el primer paso | Un báculo de madera, Bola de fuego y Chispa |
+| Dios           | Para quienes                                        | Empezás con                                 |
+| -------------- | --------------------------------------------------- | ------------------------------------------- |
+| [[Týr]]        | esperan el ataque y lo contestan                    | [[Espada larga]] y [[Escudo]]               |
+| [[Neith]]      | llegan sin que nadie los vea                        | [[Arco]]                                    |
+| [[Kagutsuchi]] | quieren fuego y una espada                          | [[Espada corta]], escudo, [[Bola de fuego]] |
+| [[Atenea]]     | eligen su lugar y lo sostienen                      | [[Lanza]] y escudo                          |
+| [[Thor]]       | quieren que cada golpe valga                        | [[Martillo]]                                |
+| [[Hermes]]     | nunca se quedan quietos                             | [[Daga]], una en cada mano                  |
+| [[Pólux]]      | se acercan y no paran                               | [[Cesto]]                                   |
+| [[Skadi]]      | quieren que el lento sea el enemigo                 | Daga, [[Esquirla]]                          |
+| [[Illapa]]     | prefieren pelear contra todo un grupo               | Espada corta, [[Chispa]]                    |
+| [[Hécate]]     | quieren ser magos desde el primer paso              | Un báculo de madera, Bola de fuego y Chispa |
+| [[Shu]]        | usan las paredes como un arma                       | Lanza, [[Ráfaga]]                           |
+| [[Pachamama]]  | se plantan y devuelven lo que reciben               | [[Cetro]], escudo, [[Roca]]                 |
+| [[Amaterasu]]  | quieren espada y una magia que se paga sola         | Espada corta, escudo, [[Rayo de luz]]       |
+| [[Morrigan]]   | preparan el final de una pelea antes de que empiece | Daga, [[Dardo venenoso]]                    |
+| [[Hades]]      | prefieren no pelear a solas                         | Cetro, una calavera, [[Esqueleto guerrero]] |
+| [[Ogún]]       | quieren enfrentar a todo un grupo de un golpe       | [[Mandoble]]                                |
 
 ## Qué hace crecer cada uno
 
@@ -32,7 +38,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 ## Si no te decidís
 
 - **Para la primera partida:** Týr o Atenea. Un escudo perdona mucho mientras aprendés.
-- **Para más adelante:** Neith y Thor. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno de los dos te da un escudo.
+- **Para más adelante:** Neith, Thor y Ogún. En sus altares el juego te avisa que son un comienzo difícil, porque ninguno te da un escudo.
 
 Ninguno te cierra nada. Quien sigue a Týr puede aprender magia, y quien sigue a Hécate puede llevar un martillo.
 

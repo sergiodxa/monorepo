@@ -9,7 +9,7 @@
 import type { SpellId } from "./magic/spells";
 import type { GodId, HeldItem } from "./types";
 
-import { plainShield, plainWeapon } from "./gear";
+import { plainFocus, plainShield, plainWeapon } from "./gear";
 
 /** The gift of a god. A weapon for both hands goes in the right one and leaves the left empty. */
 export interface GodGift {
@@ -63,6 +63,27 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		right: gift(plainWeapon("gift-right", "wood", "staff")),
 		left: null,
 		spells: ["fireball", "spark"],
+	},
+	shu: { right: gift(plainWeapon("gift-right", "iron", "spear")), left: null, spells: ["gust"] },
+	pachamama: {
+		right: gift(plainWeapon("gift-right", "wood", "scepter")),
+		left: gift(plainShield("gift-left", "wood")),
+		spells: ["rock"],
+	},
+	amaterasu: {
+		right: gift(plainWeapon("gift-right", "iron", "short-sword")),
+		left: gift(plainShield("gift-left", "wood")),
+		spells: ["ray-of-light"],
+	},
+	morrigan: {
+		right: gift(plainWeapon("gift-right", "iron", "dagger")),
+		left: null,
+		spells: ["venom-dart"],
+	},
+	hades: {
+		right: gift(plainWeapon("gift-right", "wood", "scepter")),
+		left: gift(plainFocus("gift-left", "wood", "skull")),
+		spells: ["skeleton-warrior"],
 	},
 	ogun: {
 		right: gift(plainWeapon("gift-right", "iron", "heavy-sword")),

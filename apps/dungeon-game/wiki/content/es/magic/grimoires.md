@@ -17,4 +17,4 @@ El {{percent fight.GRIMOIRES.chest}} de los [[Cofres|cofres]] de la mazmorra tam
 
 Para aprender un cuarto tenés que olvidar uno. Se pierde con toda su práctica, y si lo volvés a aprender empieza en el nivel 1. Pensalo antes de cambiar un hechizo con muchos niveles: uno básico viejo puede valer más que uno superior nuevo.
 
-Algunos dioses te dan tus primeros hechizos, sin libro: [[Kagutsuchi]] te da [[Bola de fuego]], [[Skadi]] te da [[Esquirla]], [[Illapa]] te da [[Chispa]], y [[Hécate]] te da Bola de fuego y Chispa.
+Algunos dioses te dan tus primeros hechizos, sin libro: [[Kagutsuchi]] te da [[Bola de fuego]], [[Skadi]] te da [[Esquirla]], [[Illapa]] te da [[Chispa]], [[Hécate]] te da Bola de fuego y Chispa, [[Shu]] te da [[Ráfaga]], [[Pachamama]] te da [[Roca]], [[Amaterasu]] te da [[Rayo de luz]], [[Morrigan]] te da [[Dardo venenoso]], y [[Hades]] te da [[Esqueleto guerrero]].

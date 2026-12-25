@@ -17,6 +17,7 @@ import type { Game } from "./engine";
 import type { GuardSpecies } from "./foes/bosses";
 import type { Equipment, Foe, Gear, GodId, Hand, UniqueId, Vector, WeaponKind } from "./types";
 
+import { calledBy } from "./allies/balance";
 import { UNIQUE } from "./balance";
 import { directionTo } from "./combat";
 import { GUARDS } from "./foes/bosses";
@@ -115,9 +116,11 @@ function strikeToward(game: Game, boss: Foe): void {
 	}
 }
 
-/** Casts each spell known until the boss falls. */
+/** Casts each spell known until the boss falls, but for the ones that leave the blow to an ally. */
 function cast(game: Game): void {
 	for (let slot = 0; slot < 4 && game.room.foes.length > 0; slot++) {
+		let known = game.progress.magic.slots[slot];
+		if (known == null || calledBy(known.spell) !== null) continue;
 		let spells = [0, 1, 2, 3].map((one) => one === slot);
 		run(game, 0.05, { controls: { spells } });
 		run(game, 4, { until: () => game.room.foes.length === 0 });

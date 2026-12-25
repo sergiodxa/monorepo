@@ -21,18 +21,23 @@ import type { GrowthProgress, MissionState } from "./types";
 
 import {
 	BOUT,
+	BREEZE,
 	CHAMPION,
 	CLUSTER,
 	CROSSROADS,
+	FIELD,
 	FEATS,
 	GIANT,
 	MISSION_FLOORS,
 	MISSION_SCORE,
 	ORDEAL,
+	OMEN,
 	PREY,
+	PROXY,
 	REAPING,
 	SIEGE,
 	THEFT,
+	VIGIL,
 } from "./balance";
 import { firstFloorOf, levelOf } from "./layers";
 
@@ -64,6 +69,11 @@ export const MISSIONS = {
 	skadi: "crossing",
 	illapa: "cluster",
 	hecate: "crossroads",
+	shu: "breeze",
+	pachamama: "field",
+	amaterasu: "vigil",
+	morrigan: "omen",
+	hades: "proxy",
 	ogun: "reaping",
 } as const satisfies Record<GodId, string>;
 
@@ -82,6 +92,11 @@ export const MISSION_FOES: Readonly<Record<MissionKind, number>> = {
 	crossing: 1,
 	cluster: CLUSTER.foes,
 	crossroads: CROSSROADS.foes,
+	breeze: BREEZE.foes,
+	field: FIELD.waves.reduce((sum, foes) => sum + foes, 0),
+	vigil: VIGIL.foes,
+	omen: 1,
+	proxy: PROXY.foes,
 	reaping: REAPING.foes,
 };
 
@@ -173,6 +188,8 @@ export interface MissionStage {
 	tracks: Track[];
 	/** What has to be stolen from the foes, and where it lies. */
 	prize?: Vector;
+	/** The middle of the ground to defend. */
+	field?: Vector;
 }
 
 /** Everything a mission puts on its floor. */
@@ -181,7 +198,7 @@ export interface MissionPlan {
 	floor: number;
 	/**
 	 * Where it happens, one after another: the prey has one for each time it gets away, and a siege one for
-	 * each wave. A crossing has none, since it happens on the whole floor.
+	 * each wave, after the empty ground when there is one to defend. A crossing has none, since it happens on the whole floor.
 	 */
 	stages: MissionStage[];
 }
@@ -208,9 +225,32 @@ const CASTING: Readonly<Partial<Record<MissionKind, ReadonlyArray<string>>>> = {
 	cluster: [...UPRIGHT],
 	crossroads: [...UPRIGHT],
 	reaping: [...UPRIGHT],
+	breeze: [...UPRIGHT],
+	field: [...UPRIGHT],
+	proxy: [...UPRIGHT],
+	omen: ["guard", "treant", "golem", "crab", "wight", "skeleton"],
 	champion: ["guard", "treant", "drowned", "golem", "wight", "skeleton"],
 	prey: ["ice-wolf", "wolf", "spider", "crab", "salamander", "bat", "skeleton"],
 };
+
+/** The species that got up after dying, from every stratum where some did. */
+const UNDEAD: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
+	"skeleton",
+	"archer",
+	"drowned",
+	"smith-shade",
+	"fallen",
+	"wight",
+]);
+
+/** Who fills a room of undead where none lives, as in the forest. */
+const RESTLESS: ReadonlyArray<FoeSpecies> = ["skeleton", "archer"];
+
+/** The undead of a floor, or the ones who come from the caves when it has none. */
+function undeadOf(species: ReadonlyArray<FoeSpecies>): ReadonlyArray<FoeSpecies> {
+	let own = species.filter((one) => UNDEAD.has(one));
+	return own.length > 0 ? own : RESTLESS;
+}
 
 /** The species of a mission's foe: a fitting one, or each of the floor's in turn when any will do. */
 function cast(kind: MissionKind, species: ReadonlyArray<FoeSpecies>, index: number): FoeSpecies {
@@ -310,12 +350,18 @@ const STATS: Readonly<
 	bout: BOUT,
 	cluster: CLUSTER,
 	crossroads: CROSSROADS,
+	breeze: BREEZE,
+	field: FIELD,
+	vigil: VIGIL,
+	omen: OMEN,
+	proxy: PROXY,
 	reaping: REAPING,
 };
 
 /** The missions whose first foe is a strong one. */
 const STRONG_FIRST: ReadonlySet<MissionKind> = new Set<MissionKind>([
 	"champion",
+	"omen",
 	"prey",
 	"ordeal",
 	"giant",
@@ -348,18 +394,35 @@ function foesAt(
 	}));
 }
 
-/** The waves of a siege, each of them all over the room, and the last one behind a strong foe. */
-function wavesIn(room: Room, species: ReadonlyArray<FoeSpecies>): MissionStage[] {
-	let spots = spotsIn(room, Math.max(...SIEGE.waves), GRID.space * 2);
-	return SIEGE.waves.map((count, wave) => {
-		let foes = foesAt("siege", spots.slice(0, count), species);
-		let isLast = wave === SIEGE.waves.length - 1;
+/** The foes of each wave, in the missions that bring some. */
+export const WAVES = { siege: SIEGE.waves, field: FIELD.waves } as const;
+
+/** The waves of a mission, each of them all over the room, and the last one behind a strong foe. */
+function wavesIn(
+	kind: keyof typeof WAVES,
+	room: Room,
+	species: ReadonlyArray<FoeSpecies>,
+): MissionStage[] {
+	let waves = WAVES[kind];
+	let spots = spotsIn(room, Math.max(...waves), GRID.space * 2);
+	return waves.map((count, wave) => {
+		let foes = foesAt(kind, spots.slice(0, count), species);
+		let isLast = wave === waves.length - 1;
 		return {
 			room: room.id,
 			tracks: [],
 			foes: foes.map((foe, index) => ({ ...foe, isStrong: isLast && index === 0 })),
 		};
 	});
+}
+
+/** The ground to defend, empty until the character steps on it, and then the waves that come for it. */
+function fieldIn(room: Room, species: ReadonlyArray<FoeSpecies>): MissionStage[] {
+	let [field] = spotsIn(room, 1);
+	return [
+		{ room: room.id, foes: [], tracks: [], field: field! },
+		...wavesIn("field", room, species),
+	];
 }
 
 /** The prize in the middle of a room, and its guards around it. */
@@ -397,15 +460,17 @@ export function planMission(
 	let random = createRandom(seed).derive(`mission-${floor}-${tries}`);
 	if (kind === "crossing") return { kind, floor, stages: [] };
 	let places = hidingPlaces(rooms, random).slice(0, kind === "prey" ? PREY.dens : 1);
-	if (kind === "siege") return { kind, floor, stages: wavesIn(places[0]!, species) };
+	if (kind === "siege") return { kind, floor, stages: wavesIn(kind, places[0]!, species) };
+	if (kind === "field") return { kind, floor, stages: fieldIn(places[0]!, species) };
 	if (kind === "theft") return { kind, floor, stages: [guardedIn(places[0]!, species)] };
+	let folk = kind === "vigil" ? undeadOf(species) : species;
 	let apart = CROWDED[kind] ?? GRID.space;
 	let from = 0;
 	let stages = places.map((room): MissionStage => {
 		let tracks = kind === "prey" ? tracksBetween(rooms, from, room.id) : [];
 		from = room.id;
 		let spots = spotsIn(room, MISSION_FOES[kind], apart);
-		return { room: room.id, foes: foesAt(kind, spots, species), tracks };
+		return { room: room.id, foes: foesAt(kind, spots, folk), tracks };
 	});
 	return { kind, floor, stages };
 }

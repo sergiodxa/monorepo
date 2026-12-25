@@ -16,7 +16,17 @@ import type { Blow, SpellEvent, SpellWorld } from "./magic/field";
 import type { MagicStats } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
-import type { Controls, Foe, Gear, Hand, Progress, Property, Vector, WeaponItem } from "./types";
+import type {
+	Controls,
+	Foe,
+	Gear,
+	Hand,
+	Hero,
+	Progress,
+	Property,
+	Vector,
+	WeaponItem,
+} from "./types";
 
 import { callAlly } from "./allies/company";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
@@ -33,7 +43,7 @@ import {
 	propertiesOnSpell,
 	weaponsOf,
 } from "./gear";
-import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
+import { edgeOf, frostOf, jumpsOf, sproutOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { focusOf } from "./items";
@@ -128,8 +138,11 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let marks: StrikeMark[] = [];
 	if (edge.isSwift) marks.push("swift");
 	if (blow.isWoven === true) marks.push("woven");
+	let isSprouting = !isGear && game.hero.sprouting === spell;
+	if (isSprouting) marks.push("sprouted");
+	let sprout = isSprouting ? sproutOf(game.progress) : { power: 1, bite: 0 };
 	let woven = blow.isWoven === true ? (weaveOf(game.progress)?.power ?? 1) : 1;
-	let bite = isHolding ? 0 : blow.bite * woven + edge.bite;
+	let bite = isHolding ? 0 : blow.bite * woven + edge.bite + sprout.bite;
 	let about = {
 		bite,
 		harm: isGear ? ("returned" as const) : ("spell" as const),
@@ -141,7 +154,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let landing: Hit = {
 		damage: damageOfSpell(spell),
 		...hit,
-		power: hit.power * skill.power * edge.power,
+		power: hit.power * skill.power * edge.power * sprout.power,
 	};
 	if (element === "ice" && !isGear) {
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
@@ -157,6 +170,7 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 	let landed = land(foe, landing, { ...about, push });
 	if (!landed) return false;
 	if (!isHolding) showEdge(game, foe, edge);
+	if (isSprouting) game.emit("sprouted", foe);
 	for (let other of others) land(other, landing, about);
 	if (element === "lightning" && !isGear && !JUMPERS.has(spell)) {
 		leap(game, { from, hit: landing, land, struck: [foe, ...others] }, { ...about, spell }, note);
@@ -196,7 +210,13 @@ export function landingWith(game: Game, given: Set<number> | undefined, stagger:
 }
 
 /** What lands without the favor of any god. */
-const NO_EDGE: Readonly<Edge> = { power: 1, bite: 0, isSwift: false, isChilled: false };
+const NO_EDGE: Readonly<Edge> = {
+	power: 1,
+	bite: 0,
+	isSwift: false,
+	isChilled: false,
+	isDoomed: false,
+};
 
 /** The lightning that already reaches many foes by itself, which Illapa leaves as it is. */
 const JUMPERS: ReadonlySet<SpellId> = new Set<SpellId>(["chain-lightning", "storm"]);
@@ -247,6 +267,13 @@ function mend(game: Game, most: number): number {
 	return treated;
 }
 
+/** Spends on an earth spell what a blocked hit left waiting for it. */
+function sprout(hero: Hero, spell: SpellId): void {
+	if (damageOfSpell(spell) !== "earth") return;
+	hero.sprouting = (hero.rooted ?? 0) > 0 ? spell : null;
+	hero.rooted = 0;
+}
+
 /** What the spells of a game see and touch. It follows the character from room to room. */
 export function createSpellWorld(
 	game: Game,
@@ -273,6 +300,7 @@ export function createSpellWorld(
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);
+			if (event.kind === "cast") sprout(game.hero, event.spell);
 			if (event.kind !== "cast" || game.practice !== null) return;
 			let object = heldFocus(game.progress.gear);
 			if (object !== null) {

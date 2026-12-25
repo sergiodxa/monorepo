@@ -37,6 +37,11 @@ export const LIGHTS: Readonly<Record<GodId, readonly [string, string, string]>> 
 	skadi: ["#ffffff", "#b4ecff", "#5c88b4"],
 	illapa: ["#ffffe0", "#ffee58", "#8c5cb8"],
 	hecate: ["#fff0ff", "#d88cf0", "#5c2c88"],
+	shu: ["#ffffff", "#c8ecf4", "#5c8ca8"],
+	pachamama: ["#fff4d0", "#d8a05c", "#7c4c2c"],
+	amaterasu: ["#fffff0", "#ffe07c", "#e07c30"],
+	morrigan: ["#f4e0ff", "#a070c8", "#3c2454"],
+	hades: ["#e0fff4", "#6cc8a8", "#24483c"],
 	ogun: ["#f0fff0", "#7cd87c", "#2c6c48"],
 };
 

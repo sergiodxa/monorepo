@@ -15,13 +15,18 @@ import {
 	ATHENA,
 	HECATE,
 	HERMES,
+	HADES,
 	HURT,
 	ILLAPA,
 	KAGUTSUCHI,
+	AMATERASU,
+	MORRIGAN,
 	NEITH,
 	OGUN,
+	PACHAMAMA,
 	PARRY,
 	POLLUX,
+	SHU,
 	SKADI,
 	THOR,
 	TYR,
@@ -44,6 +49,11 @@ export const GOD_ATTRIBUTES: Readonly<Record<GodId, Attribute>> = {
 	skadi: "agility",
 	illapa: "magic",
 	hecate: "magic",
+	shu: "agility",
+	pachamama: "endurance",
+	amaterasu: "magic",
+	morrigan: "dexterity",
+	hades: "magic",
 	ogun: "strength",
 };
 
@@ -130,28 +140,31 @@ export function primeOf({ god, world }: Progress): number {
 	return favorOf(world, god, "hermes") > 0 ? HERMES.time : 0;
 }
 
-/** What a hit gains from Hermes and from Skadi: a power to multiply by, and life to add. */
+/** What a hit gains from Hermes, Skadi and Morrigan: a power to multiply by, and life to add. */
 export interface Edge {
 	power: number;
 	bite: number;
-	/** Whether each of the two had a part in it, for the page to show. */
+	/** Whether each of them had a part in it, for the page to show. */
 	isSwift: boolean;
 	isChilled: boolean;
+	isDoomed: boolean;
 }
 
-/** What the gods add to a hit of any kind, by the last roll of the character and the ice on the foe. */
+/** What the gods add to a hit of any kind, by the last roll of the character, and the ice and the poison on the foe. */
 export function edgeOf(
 	{ god, world }: Progress,
 	{ primed = 0 }: Pick<Hero, "primed">,
-	{ slowed }: Pick<Foe, "slowed">,
+	{ poisoned, slowed }: Pick<Foe, "poisoned" | "slowed">,
 ): Edge {
 	let swift = primed > 0 ? favorOf(world, god, "hermes") : 0;
 	let cold = slowed > 0 ? favorOf(world, god, "skadi") : 0;
+	let venom = poisoned > 0 ? favorOf(world, god, "morrigan") : 0;
 	return {
-		power: (1 + HERMES.power * swift) * (1 + SKADI.power * cold),
-		bite: HERMES.bite * swift + SKADI.bite * cold,
+		power: (1 + HERMES.power * swift) * (1 + SKADI.power * cold) * (1 + MORRIGAN.power * venom),
+		bite: HERMES.bite * swift + SKADI.bite * cold + MORRIGAN.bite * venom,
 		isSwift: swift > 0,
 		isChilled: cold > 0,
+		isDoomed: venom > 0,
 	};
 }
 
@@ -182,6 +195,33 @@ export function weaveOf({ god, world }: Pick<Progress, "god" | "world">): Weave 
 	let favor = favorOf(world, god, "hecate");
 	if (favor === 0) return null;
 	return { power: 1 + HECATE.power * favor, mana: Math.max(0.1, 1 - HECATE.saves * favor) };
+}
+
+/** Seconds a foe pushed against something solid is stunned, zero without the favor of Shu. */
+export function slamOf({ god, world }: Progress): number {
+	return SHU.stun * favorOf(world, god, "shu");
+}
+
+/** Seconds a blocked hit keeps the next earth spell waiting to be stronger, zero without Pachamama's favor. */
+export function rootOf({ god, world }: Progress): number {
+	return favorOf(world, god, "pachamama") > 0 ? PACHAMAMA.time : 0;
+}
+
+/** What an earth spell gains after a blocked hit with the favor of Pachamama. */
+export function sproutOf({ god, world }: Progress): { power: number; bite: number } {
+	let favor = favorOf(world, god, "pachamama");
+	return { power: 1 + PACHAMAMA.power * favor, bite: PACHAMAMA.bite * favor };
+}
+
+/** The stamina and the mana a foe beaten with light returns, zero without the favor of Amaterasu. */
+export function dawnOf({ god, world }: Progress): { stamina: number; mana: number } {
+	let favor = favorOf(world, god, "amaterasu");
+	return { stamina: AMATERASU.stamina * favor, mana: AMATERASU.mana * favor };
+}
+
+/** The share of its life an ally gets back when a foe falls near it, zero without the favor of Hades. */
+export function harvestOf({ god, world }: Progress): number {
+	return HADES.heals * favorOf(world, god, "hades");
 }
 
 /** What the foes that one swing reaches add to each of its hits. */

@@ -50,10 +50,10 @@ export function carveAmaterasu(figure: Figure): Figure {
 		.fold("49,70 53,84 57,97")
 		.fold("37,42 45,51 48,59")
 		.fold("48,42 45,48 41,56")
-		.band("25,93 62,93", "r", 0.9)
+		.band("25,93 62,93", "y", 0.9)
 		.band("24.4,95.4 63,95.4", "y", 0.6)
 		.block("30,60 53,60 54,69 30,69", { stuff: "gold", round: 3, flat: 0.1 })
-		.band("31,64.5 53,64.5", "r", 1)
+		.band("31,64.5 53,64.5", "y", 1)
 		.block("33,62 39,62 41,86 36,88 32,84", { stuff: "gold", round: 2 })
 		.disc([71, 45], 11, { stuff: "gold", round: 3, flat: 0 })
 		.disc([71, 45], 7.6, { stuff: "ice", round: 4, flat: 0.9 })
@@ -62,7 +62,7 @@ export function carveAmaterasu(figure: Figure): Figure {
 		.block("31,45 43,47 48,54 60,55 60,64 55,82 44,78 34,64 28,54", { round: 8, flat: 0.4 })
 		.fold("38,54 45,62 54,67", 0.7)
 		.fold("35,57 42,67 50,75", 0.7)
-		.band("59.4,56 54,80", "r", 0.8);
+		.band("59.4,56 54,80", "y", 0.8);
 	fist(figure, [64, 57.5], 4.6);
 	face(figure, [33, 13], { hasEar: false });
 	return figure

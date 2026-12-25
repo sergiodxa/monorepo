@@ -16,12 +16,18 @@ They fight with the style of your own god, so the fight is different for each ch
 - **Skadi:** sword and ice, with no shield.
 - **Illapa:** sword and lightning, with no shield.
 - **Hecate:** fists, and lightning, ice and fire, with no shield.
+- **Shu:** spear and wind, with no shield.
+- **Pachamama:** scepter, shield and earth.
+- **Amaterasu:** short sword, shield and light.
+- **Morrigan:** dagger and darkness, with no shield.
+- **Hades:** scepter and necromancy, with no shield.
+- **Ogún:** heavy sword and fire, with no shield.
 
 Without a shield, their armor is a little lighter.
 
 ## Phases
 
-They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa and Hecate, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
+They take three wounds. At first they use only the weapon; after the first wound they add a basic spell, and after the second an advanced one. With Kagutsuchi, Skadi, Illapa, Hecate, Amaterasu and Hades, the spells come one phase earlier. In the last phase, if you stay too close, they also whirl and hit all around.
 
 ## How to beat them
 

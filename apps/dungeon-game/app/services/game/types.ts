@@ -150,6 +150,10 @@ export interface Hero extends Vector {
 	firm?: number;
 	/** Seconds left for the next hit to be the one Hermes makes stronger. */
 	primed?: number;
+	/** Seconds left for the next earth spell to be the one Pachamama makes stronger. */
+	rooted?: number;
+	/** The earth spell she made stronger, until another one of earth is cast. */
+	sprouting?: SpellId | null;
 	/** The hand whose weapon flashes after a finisher, and the seconds left to link something to it. */
 	link?: { hand: Hand; time: number } | null;
 	/** Whether something was pressed since the last hit began, which leaves its finisher without a flash. */
@@ -275,7 +279,17 @@ export interface Foe extends Vector {
 }
 
 /** What a foe's shot looks like. */
-export type ArrowLook = "arrow" | "web" | "venom" | "fire" | "ice" | "bolt" | "stone";
+export type ArrowLook =
+	| "arrow"
+	| "web"
+	| "venom"
+	| "fire"
+	| "ice"
+	| "bolt"
+	| "stone"
+	| "wind"
+	| "ray"
+	| "dart";
 
 /** An arrow in flight. */
 export interface Arrow extends Vector {
@@ -764,6 +778,11 @@ export const GODS = [
 	"skadi",
 	"illapa",
 	"hecate",
+	"shu",
+	"pachamama",
+	"amaterasu",
+	"morrigan",
+	"hades",
 	"ogun",
 ] as const;
 
@@ -946,6 +965,12 @@ export interface GameEvent extends Vector {
 		| "flowed"
 		| "chilled"
 		| "reaped"
+		| "slammed"
+		| "rooted"
+		| "sprouted"
+		| "dawned"
+		| "doomed"
+		| "harvested"
 		| "stolen"
 		| "registered"
 		| "joined"

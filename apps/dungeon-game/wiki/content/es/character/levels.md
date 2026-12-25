@@ -30,6 +30,12 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
    - [[Skadi]]: {{growth.FEATS.skadi}} enemigos vencidos mientras están lentos.
    - [[Illapa]]: {{growth.FEATS.illapa}} enemigos alcanzados por un salto de tu rayo.
    - [[Hécate]]: {{growth.FEATS.hecate}} golpes con un hechizo distinto del anterior.
+   - [[Shu]]: {{growth.FEATS.shu}} enemigos empujados contra una pared o un pilar.
+   - [[Pachamama]]: {{growth.FEATS.pachamama}} golpes con un hechizo de tierra lanzado después de un bloqueo.
+   - [[Amaterasu]]: {{growth.FEATS.amaterasu}} enemigos vencidos con luz.
+   - [[Morrigan]]: {{growth.FEATS.morrigan}} enemigos vencidos mientras están envenenados.
+   - [[Hades]]: {{growth.FEATS.hades}} enemigos vencidos por tus aliados.
+   - [[Ogún]]: {{growth.FEATS.ogun}} golpes que alcancen a más de un enemigo.
 3. Rezá en la estatua de tu [[Casa|casa]]. Tu dios te ofrece **una misión**.
 4. Cumplila, volvé y rezá otra vez. Vos elegís cuándo subir.
 
@@ -45,6 +51,12 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
 - **La de Skadi** es una travesía: andá de una escalera a la otra sin que un golpe te alcance. Bloquear y rodar valen.
 - **La de Illapa** es un grupo de {{growth.CLUSTER.foes}} con muy poca vida que tiene que caer con un solo hechizo.
 - **La de Hécate** es un grupo al que tenés que alcanzar con {{growth.CROSSROADS.spells}} hechizos distintos antes de que caiga el último.
+- **La de Shu** es un grupo de {{growth.BREEZE.foes}} al que tenés que vencer sin que un golpe te toque. Bloquear y rodar valen.
+- **La de Pachamama** es un círculo de tierra que hay que defender de tres oleadas. Pisalo para empezar, y no salgas de él más de {{growth.FIELD.outside}} segundos.
+- **La de Amaterasu** es una sala con {{growth.VIGIL.foes}} muertos que caminan y necesitan descanso.
+- **La de Morrigan** es un campeón que tiene que estar envenenado cuando cae.
+- **La de Hades** es un grupo de {{growth.PROXY.foes}} al que solo pueden pegarle tus aliados.
+- **La de Ogún** es un grupo de {{growth.REAPING.foes}}, y {{growth.REAPING.once}} tienen que caer con un mismo golpe.
 
 Si perdés no se termina nada: la misión te espera en el mismo piso todo el tiempo que necesites.
 

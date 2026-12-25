@@ -437,6 +437,28 @@ export default {
 				gives: "Three roads, and none of them is the right one. So I give you all three.",
 				sends: "At the next corner is the Guild. Register. The other corners are mine.",
 			},
+			shu: {
+				gives:
+					"A spear, for distance, and a gust, to make more of it. Breathe before you use them.",
+				sends: "The Guild first. Register. Then go down slowly: there is air there too.",
+			},
+			pachamama: {
+				gives:
+					"Take a scepter, a good shield and a stone of mine. With that and patience, everything grows.",
+				sends: "Go and register at the Guild. I will be under your feet all the way.",
+			},
+			amaterasu: {
+				gives: "A sword, a shield and a ray of my light. Where you go, nobody has seen the dawn.",
+				sends: "Register at the Guild, please. The day is long, and it has only begun.",
+			},
+			morrigan: {
+				gives: "A dagger and a drop of venom. I have already seen what you do with them.",
+				sends: "Go to the Guild and register. I saw your name written there this morning.",
+			},
+			hades: {
+				gives: "A scepter, a skull and someone to go with you. Treat them well: they are on loan.",
+				sends: "Your name has to be in the Guild's book. Not in mine. Mine can wait.",
+			},
 			ogun: {
 				gives: "Iron. I forged it for the arms you are going to have.",
 				sends: "Go to the Guild and register. I already cleared the road.",
@@ -555,6 +577,32 @@ export default {
 			who: "The goddess of magic and of crossroads. She has three faces and the keys to everything.",
 			blessing:
 				"You start with a staff and two spells. A spell different from the last one hits harder and costs less mana.",
+		},
+		shu: {
+			name: "Shu",
+			who: "The god of the air. He holds up the sky so that everyone has room to breathe.",
+			blessing: "You start with Gust. A foe you push against a wall or a pillar is stunned.",
+		},
+		pachamama: {
+			name: "Pachamama",
+			who: "The earth itself. She feeds whoever walks on her and holds up the mountains.",
+			blessing: "You start with Rock. Blocking a hit makes your next earth spell stronger.",
+		},
+		amaterasu: {
+			name: "Amaterasu",
+			who: "The goddess of the sun. She once hid in a cave, and she knows what a world without light is.",
+			blessing:
+				"You start with Ray of Light. Beating a foe with light gives you back stamina and mana.",
+		},
+		morrigan: {
+			name: "Morrigan",
+			who: "The goddess of battle and of fate. Her crows arrive before the fight does.",
+			blessing: "You start with Venom Dart. Poisoned foes take more damage from you.",
+		},
+		hades: {
+			name: "Hades",
+			who: "The god of those who are no longer here. He keeps an orderly house and never forgets a name.",
+			blessing: "You start with Skeleton Warrior. Each foe that falls near your allies heals them.",
 		},
 		ogun: {
 			name: "Ogún",

@@ -536,6 +536,7 @@ function recover(game: Game, seconds: number): void {
 	if (hero.evaded !== null) hero.evaded += seconds;
 	if (hero.rolled !== undefined) hero.rolled += seconds;
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
+	hero.rooted = Math.max(0, (hero.rooted ?? 0) - seconds);
 	if (hero.link && (hero.link.time -= seconds) <= 0) hero.link = null;
 	if (hero.combo.hits > 0) {
 		hero.combo.time -= seconds;

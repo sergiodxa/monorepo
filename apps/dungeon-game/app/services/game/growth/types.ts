@@ -130,7 +130,7 @@ export type Harm = "melee" | "bow" | "spell" | "fire" | "returned" | "ally";
 /**
  * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long
  * one, `woven` the spell that was not the same as the one before, `reaped` a swing that has reached more than
- * one foe, `charged` a charged attack or an arrow drawn all the way, and `returned` a foe's own attack given back.
+ * one foe, `sprouted` an earth spell after a blocked hit, `charged` a charged attack or an arrow drawn all the way, and `returned` a foe's own attack given back.
  */
 export type StrikeMark =
 	| "heavy"
@@ -140,6 +140,7 @@ export type StrikeMark =
 	| "jump"
 	| "woven"
 	| "reaped"
+	| "sprouted"
 	| "charged"
 	| "returned";
 
@@ -180,6 +181,9 @@ export type Happening =
 			isUnseen: boolean;
 			isMission: boolean;
 			isSlowed?: boolean;
+			isPoisoned?: boolean;
+			/** Whether the hit that beat it was one of light. */
+			isLit?: boolean;
 			/** The cast it fell by, when a spell did it. */
 			cast?: number;
 			/** The swing it fell to, when a weapon in the hand did it. */
@@ -195,7 +199,11 @@ export type Happening =
 	| { kind: "escaped" }
 	/** The character found the first tracks of the prey. */
 	| { kind: "tracked" }
-	/** The character came into the room of what has to be stolen, or left the way in to cross the floor. */
+	/** A foe was pushed against something solid. */
+	| { kind: "slammed" }
+	/** The character was away from the ground they defend for too long. */
+	| { kind: "strayed" }
+	/** The character came into the room of what has to be stolen or onto the ground to defend, or left the way in to cross the floor. */
 	| { kind: "ventured" }
 	/** The character took what had to be stolen, or reached the way down untouched. */
 	| { kind: "achieved" }
@@ -214,7 +222,9 @@ export type MissionLoss =
 	| "seen"
 	| "caught"
 	| "apart"
-	| "alike";
+	| "alike"
+	| "strayed"
+	| "clean";
 
 /** What the page tells the player after something happened. */
 export type GrowthNews =

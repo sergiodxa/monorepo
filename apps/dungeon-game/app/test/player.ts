@@ -36,7 +36,7 @@ import {
 	isTired,
 } from "../services/game/foes/state";
 import { otherHand, twoHanderOf, weaponsOf } from "../services/game/gear";
-import { REAPING } from "../services/game/growth/balance";
+import { FIELD, REAPING } from "../services/game/growth/balance";
 import { HEALING, HURRICANE, SANCTUARY, SPELL_NUMBERS } from "../services/game/magic/balance";
 import { SPELL_RANKS, SPELLBOOK } from "../services/game/magic/spells";
 import { SHOT } from "../services/game/weapons/bow";
@@ -123,7 +123,12 @@ export type SkillName = keyof typeof SKILLS;
 const ANSWER = { roll: 0.14, block: 0.2, walks: 0.5 } as const;
 
 /** The share of the attacks answered with a shield, for the followers of whoever rewards it or a roll. */
-const BLOCKS: Readonly<Partial<Record<GodId, number>>> = { tyr: 0.6, athena: 0.75, hermes: 0 };
+const BLOCKS: Readonly<Partial<Record<GodId, number>>> = {
+	tyr: 0.6,
+	athena: 0.75,
+	hermes: 0,
+	pachamama: 0.75,
+};
 
 /** The share of anyone else's. */
 const BLOCKS_OTHERS = 0.3;
@@ -134,6 +139,8 @@ const MAGES: ReadonlySet<GodId | null> = new Set<GodId>([
 	"skadi",
 	"illapa",
 	"hecate",
+	"amaterasu",
+	"hades",
 ]);
 
 /** The gods who reward the blows themselves, whose followers keep their spells for foes out of reach. */
@@ -247,13 +254,26 @@ export class Player {
 		this.#distant = this.time + (this.#isOrdeal ? KITES * 2 : KITES);
 		let waiting = Array.from({ length: this.skill.delay }, (): Partial<Controls> => ({}));
 		while (this.foes().length > 0 && !this.isFallen && this.time < ends) {
-			let now = this.act();
+			let now = this.#defending(this.act());
 			waiting.push(now);
 			let late = waiting.shift()!;
 			let isAnswer = late.dodge === true || late.left === true || late.right === true;
 			this.step(isAnswer ? late : { ...late, move: now.move ?? NO_CONTROLS.move });
 		}
 		return !this.isFallen && this.time < ends;
+	}
+
+	/** Keeps someone who defends a place inside of it, whatever else they are doing. */
+	#defending(controls: Partial<Controls>): Partial<Controls> {
+		let { field, hero } = this.game;
+		if (field === null) return controls;
+		let far = Math.hypot(field.x - hero.x, field.y - hero.y);
+		let { move } = controls;
+		if (far < FIELD.radius * 0.6 || (far < FIELD.radius && controls.dodge === true))
+			return controls;
+		let home = directionTo(hero, field);
+		if (move !== undefined && move.x * home.x + move.y * home.y > 0) return controls;
+		return { ...controls, move: far > FIELD.radius * 0.85 ? home : NO_CONTROLS.move, run: false };
 	}
 
 	/** When the player stops trying to surprise anyone in this fight. */
@@ -289,9 +309,9 @@ export class Player {
 		if (hero.wounds > 0 && hero.potions > 0 && distance > 90 && danger === undefined) {
 			return { item: this.tick % 6 === 0 };
 		}
-		let magic = this.#summon(target) ?? this.#conjure(target, distance);
+		let magic = this.#summon(target) ?? (this.#isProxy ? null : this.#conjure(target, distance));
 		if (magic !== null) return magic;
-		if (this.isCaller) return this.#stayBehind(target, distance);
+		if (this.isCaller || this.#isProxy) return this.#stayBehind(target, distance);
 		let { reserve } = this.skill;
 		let full = game.effects.stamina;
 		if (hero.stamina < reserve) this.#isResting = true;
@@ -302,6 +322,9 @@ export class Player {
 			return distance < 70 ? { move: directionTo(target, hero) } : {};
 		}
 		if (isArcher) return this.#shoot(target, distance);
+		if (this.#isMissionOf("morrigan") && target.poisoned < 0.4 && target.life < 1.5) {
+			return { move: distance < 80 ? this.#wayOut(target) : NO_CONTROLS.move };
+		}
 		if (this.#isMissionOf("ogun") && this.time < this.#distant) return this.#gather(target);
 		if (game.progress.god === "neith" && !isAwake(target) && this.time < this.#patience) {
 			return this.#stalk(target, distance);
@@ -318,6 +341,11 @@ export class Player {
 	/** Whether the foes have to be beaten with the fists alone. */
 	get #isBout(): boolean {
 		return this.#isMissionOf("pollux");
+	}
+
+	/** Whether the allies have to beat the foes, with no blow nor spell of the character's own. */
+	get #isProxy(): boolean {
+		return this.#isMissionOf("hades");
 	}
 
 	/** Whether the foes have to fall together, for which only what jumps between them is worth casting. */

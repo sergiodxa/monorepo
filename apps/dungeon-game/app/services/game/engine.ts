@@ -19,6 +19,7 @@ import type { Hit } from "./combat";
 import type { BankId } from "./economy/state";
 import type { GemError } from "./gems";
 import type { Glow } from "./glow";
+import type { Field } from "./growing";
 import type { GrowthEffects, Moment } from "./growth/effects";
 import type { Track } from "./growth/missions";
 import type { Gate, Prayer } from "./growth/prayer";
@@ -88,7 +89,7 @@ import { weigh } from "./gear";
 import { improve } from "./gems";
 import { stepGlow } from "./glow";
 import { favored } from "./gods";
-import { nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
+import { fieldOn, nearHero, prizeOn, rollThrough, stepMission, tracksOn } from "./growing";
 import { CALM, effectsOf } from "./growth/effects";
 import { learned, worthOf } from "./growth/layers";
 import { answerPrayer, beginPrayer } from "./growth/prayer";
@@ -330,6 +331,12 @@ export class Game {
 	get prize(): Vector | null {
 		let prize = prizeOn(this.rooms);
 		return prize?.room === this.current ? prize : null;
+	}
+
+	/** The ground the character's god wants defended in this room, or null. */
+	get field(): Field | null {
+		let field = fieldOn(this.rooms);
+		return field?.room === this.current ? field : null;
 	}
 
 	/**

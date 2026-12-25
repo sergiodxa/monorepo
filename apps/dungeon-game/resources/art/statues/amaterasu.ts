@@ -46,10 +46,10 @@ export function carveAmaterasu(): Sketch {
 		limb(sketch, [at(9), 31, 3.8], [at(9.5), 38, 4]);
 	}
 	sketch
-		.fill(9, 40, 7, 1, "r")
-		.fill(28, 40, 7, 1, "r")
+		.fill(9, 40, 7, 1, "y")
+		.fill(28, 40, 7, 1, "y")
 		.fill(14, 32, 15, 3, "o")
-		.fill(15, 33, 13, 1, "r");
+		.fill(15, 33, 13, 1, "y");
 	for (let step = 0; step < 6; step++) {
 		sketch
 			.fill(17 + (step >> 1), 20 + step, 2, 1, "D")

@@ -61,6 +61,11 @@ const PLACES: Readonly<Record<GodId, readonly [wing: Wing, pair: number]>> = {
 	skadi: ["right", 2],
 	illapa: ["right", 3],
 	hecate: ["right", 4],
+	shu: ["left", 5],
+	pachamama: ["right", 5],
+	amaterasu: ["left", 6],
+	morrigan: ["right", 6],
+	hades: ["right", 7],
 	ogun: ["left", 7],
 };
 

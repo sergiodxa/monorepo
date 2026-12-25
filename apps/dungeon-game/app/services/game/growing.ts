@@ -21,7 +21,7 @@ import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { speciesOn } from "./foes/parties";
 import { fullLifeOf, isStronger } from "./foes/state";
-import { PREY, SURROUNDED, THEFT } from "./growth/balance";
+import { FIELD, PREY, SURROUNDED, THEFT } from "./growth/balance";
 import { strikeOf } from "./growth/effects";
 import { planMission, spotsAwayFrom } from "./growth/missions";
 import { witness } from "./growth/witness";
@@ -103,6 +103,10 @@ function followMission(game: Game, news: GrowthNews): void {
 		if (stage !== undefined) place(rooms, stage, game.floor);
 		return;
 	}
+	if (news.kind === "mission-began" && news.god === "pachamama") {
+		bringWave(game, FIELD.waves.length - 1);
+		return;
+	}
 	if (news.kind === "wave-fell") {
 		bringWave(game, news.left);
 		return;
@@ -110,6 +114,7 @@ function followMission(game: Game, news: GrowthNews): void {
 	if (news.kind !== "mission-lost" && news.kind !== "mission-won") return;
 	TRACKS.delete(rooms);
 	PRIZES.delete(rooms);
+	FIELDS.delete(rooms);
 	if (["hermes", "illapa", "ogun"].includes(news.god)) settleFoes(rooms);
 	if (news.kind === "mission-lost" && news.reason === "escaped") removePrey(rooms);
 	for (let { foes } of rooms) for (let foe of foes) foe.isMission = false;
@@ -118,7 +123,7 @@ function followMission(game: Game, news: GrowthNews): void {
 /** Seconds a new wave takes to come at the character, with its sign over it. */
 const COMES_IN = 1.1;
 
-/** Brings the next wave of a siege into the room, away from the character and awake. */
+/** Brings the next wave of a siege or of the ground to defend into the room, away from the character and awake. */
 function bringWave(game: Game, left: number): void {
 	let stages = stagesOn(game.seed, game.progress, { floor: game.floor, rooms: game.rooms });
 	let wave = stages.length - 1 - left;
@@ -204,20 +209,24 @@ function raise(planned: MissionFoe, id: number, floor: number): Foe {
 /** Puts the foes of a stage in the place of its room's own, with its tracks and its doors open. */
 function place(
 	rooms: Room[],
-	{ foes, prize, room: id, tracks }: MissionStage,
+	{ field, foes, prize, room: id, tracks }: MissionStage,
 	floor: number,
 ): void {
 	let room = rooms[id]!;
 	if (room.world !== undefined) room.world.shut = false;
 	room.foes = foes.map((planned, index) => raise(planned, index + 1, floor));
 	TRACKS.set(rooms, tracks);
+	if (field !== undefined) {
+		FIELDS.set(rooms, { room: id, outside: 0, ...field });
+		if (room.world !== undefined) disarm(room.world);
+	}
 	if (prize === undefined) return;
 	PRIZES.set(rooms, { room: id, ...prize });
 	if (room.world !== undefined) disarm(room.world);
 	for (let foe of room.foes) foe.facing = lookOf(foe);
 }
 
-/** Takes the arrows and the spikes out of a room, which would wake its guards with nobody there. */
+/** Takes the arrows and the spikes out of a room, which would wake its guards or stand where the character has to. */
 function disarm(world: RoomWorld): void {
 	world.slits = [];
 	world.ground = world.ground.map((row) => row.replaceAll("^", "."));
@@ -256,6 +265,36 @@ function stepTheft(game: Game): void {
 	tell(game, { kind: "achieved" });
 }
 
+/** The ground Pachamama wants defended on a floor, and how long the character has been out of it. */
+export interface Field extends Vector {
+	room: number;
+	/** Seconds out of it, which stay at zero until the defense begins. */
+	outside: number;
+}
+
+/** The ground to defend on each floor that has one. */
+const FIELDS = new WeakMap<Room[], Field>();
+
+/** The ground to defend on a floor, or null when there is none, or not any more. */
+export function fieldOn(rooms: Room[]): Field | null {
+	return FIELDS.get(rooms) ?? null;
+}
+
+/** Runs the defense: it begins once the character steps on the ground, and being out of it for long loses it. */
+function stepField(game: Game): void {
+	let field = fieldOn(game.rooms);
+	if (field === null) return;
+	let { current, hero } = game;
+	let isHere = field.room === current;
+	let isInside = isHere && Math.hypot(field.x - hero.x, field.y - hero.y) <= FIELD.radius;
+	if (game.trip.attempt === null) {
+		if (isInside) tell(game, { kind: "ventured" });
+		return;
+	}
+	field.outside = isInside ? 0 : field.outside + FIXED_STEP;
+	if (field.outside >= FIELD.outside) tell(game, { kind: "strayed" });
+}
+
 /** The room the character was in a step before, on each floor somebody has to cross. */
 const CROSSED = new WeakMap<Room[], number>();
 
@@ -291,6 +330,7 @@ export function stepMission(game: Game): void {
 	if (isFound && trip.attempt === null) tell(game, { kind: "tracked" });
 	if (mission.god === "hermes") stepTheft(game);
 	if (mission.god === "skadi") stepCrossing(game);
+	if (mission.god === "pachamama") stepField(game);
 	if (mission.god !== "neith") return;
 	let prey = room.foes.find((foe) => foe.isMission === true && isAwake(foe));
 	if (prey === undefined) return;

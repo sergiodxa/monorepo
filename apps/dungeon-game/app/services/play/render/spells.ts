@@ -55,6 +55,9 @@ const SHOT_LOOKS: Readonly<Record<Exclude<ArrowLook, "arrow">, { name: string; s
 	fire: { name: "fireball/flight", size: 0.8 },
 	ice: { name: "shard/flight", size: 0.9 },
 	bolt: { name: "spark/flight", size: 0.9 },
+	wind: { name: "gust/flight", size: 0.9 },
+	ray: { name: "ray-of-light/flight", size: 0.9 },
+	dart: { name: "venom-dart/flight", size: 1 },
 };
 
 /** The radius the floor a spell leaves is drawn for, by its kind. */

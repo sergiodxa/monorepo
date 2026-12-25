@@ -29,6 +29,7 @@ import {
 	KAGUTSUCHI,
 	LARGER_CRYSTALS_FROM,
 	NEITH,
+	MORRIGAN,
 	NOTICE_TIME,
 	OGUN,
 	PARRY,
@@ -49,6 +50,7 @@ import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
 import { WEAPON_DAMAGE } from "./damage";
+import { dawn, harvest, takeRoot } from "./favors";
 import {
 	biteOf,
 	endFoe,
@@ -179,6 +181,7 @@ export function strikeHero(game: Game, landed: Hit): Landed {
 		game.train("endurance", ATHENA.earns);
 		game.emit("warded", hero);
 	}
+	if (outcome.result === "blocked" || outcome.result === "parried") takeRoot(game);
 	let isSaved = outcome.result === "dodged" || outcome.result === "parried";
 	if (isSaved && hero.combo.hits > 0) hero.combo.time = COMBO.window;
 	switch (outcome.result) {
@@ -341,12 +344,15 @@ function isHeavyBlow(action: HeroAction): boolean {
 }
 
 /** Shows what Hermes and Skadi added to a hit that got through, and spends the strength of the last roll. */
-export function showEdge(game: Game, foe: Foe, { isChilled, isSwift }: Edge): void {
+export function showEdge(game: Game, foe: Foe, { isChilled, isDoomed, isSwift }: Edge): void {
 	if (isSwift) {
 		game.hero.primed = 0;
 		game.emit("swift", foe);
 	}
 	if (isChilled) game.emit("chilled", foe);
+	if (!isDoomed) return;
+	game.train("dexterity", MORRIGAN.earns, foe);
+	game.emit("doomed", foe);
 }
 
 /** Gives stamina back to the character, up to all they can have. */
@@ -569,6 +575,7 @@ export function hurt(
 	fell(game, foe, harm, {
 		cast,
 		swing,
+		isLit: landed.damage === "light",
 		isUnseen: surprise,
 		blow: { direction: hit.direction, harm, marks },
 	});
@@ -623,10 +630,11 @@ export function suffer(game: Game, foe: Foe): void {
 			tell(game, { kind: "struck", with: "fire", near: nearHero(game), isMission });
 		}
 	}
-	let life = foe.life;
+	let { life } = foe;
+	let isPoisoned = foe.poisoned > 0;
 	stepAilments(foe, FIXED_STEP);
 	foe.life = Math.max(0, life - biteOf(foe, life - foe.life, { factor: venom }));
-	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned");
+	if (foe.life <= 0) fell(game, foe, life <= 0 ? "fire" : "returned", { isPoisoned });
 }
 
 /** How a foe fell: before it noticed, by which cast or which swing, and to which hit, when one did it. */
@@ -635,10 +643,15 @@ interface Fall {
 	isUnseen?: boolean;
 	cast?: number | undefined;
 	swing?: number | undefined;
+	/** Whether light did it, and whether it was poisoned by then. */
+	isLit?: boolean;
+	isPoisoned?: boolean;
 }
 
 /** Tells the growth about a foe that has just fallen, and about the last one of the room. */
-function tellFall(game: Game, foe: Foe, harm: Harm, { cast, isUnseen = false, swing }: Fall): void {
+function tellFall(game: Game, foe: Foe, harm: Harm, how: Fall): void {
+	let { cast, isLit = false, isUnseen = false, swing } = how;
+	let { isPoisoned = foe.poisoned > 0 } = how;
 	tell(game, {
 		kind: "felled",
 		with: harm,
@@ -647,10 +660,14 @@ function tellFall(game: Game, foe: Foe, harm: Harm, { cast, isUnseen = false, sw
 		isUnseen,
 		isMission: foe.isMission === true,
 		isSlowed: foe.slowed > 0,
+		isPoisoned,
+		isLit,
 		wounds: game.hero.wounds,
 		...(cast === undefined ? {} : { cast }),
 		...(swing === undefined ? {} : { swing }),
 	});
+	if (isLit) dawn(game, foe);
+	harvest(game, foe);
 	if (game.room.foes.every(isBeaten)) tell(game, { kind: "cleared" });
 }
 

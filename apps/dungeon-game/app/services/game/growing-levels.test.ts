@@ -17,6 +17,7 @@ import type { Foe, GodId, Side } from "./types";
 
 import { FIXED_STEP } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
+import { fieldOn } from "./growing";
 import { FEATS, MISSION_SCORE } from "./growth/balance";
 import { gateAt } from "./growth/prayer";
 import { hurt } from "./strikes";
@@ -59,6 +60,24 @@ const BLOWS: Readonly<Record<GodId, (game: Game, foe: Foe) => void>> = {
 			hurt(game, foe, { power: 0.01, direction: { x: 0, y: -1 } }, 0, { harm: "spell", spell });
 		}
 		wound(game, foe);
+	},
+	shu: wound,
+	pachamama: (game, foe) => {
+		if (game.field === null) return;
+		Object.assign(game.hero, { x: game.field.x, y: game.field.y });
+		if (game.trip.attempt === null) game.step(NO_CONTROLS);
+		else if (foe !== undefined) wound(game, foe);
+	},
+	amaterasu: wound,
+	morrigan: (game, foe) => {
+		foe.poisoned = 5;
+		wound(game, foe);
+	},
+	hades: (game, foe) => {
+		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, {
+			harm: "ally",
+			spell: "skeleton-warrior",
+		});
 	},
 	ogun: (game, foe) => {
 		hurt(game, foe, { power: 1e9, direction: { x: 0, y: -1 } }, 0, { harm: "melee", swing: 1 });
@@ -103,6 +122,8 @@ function findMission(game: Game): Foe[] {
 	goDown(game);
 	game.travelTo(FLOOR);
 	game.step(NO_CONTROLS);
+	let field = fieldOn(game.rooms);
+	if (field !== null) game.current = field.room;
 	let den = game.rooms.find(({ foes }) => foes.some(({ isMission }) => isMission));
 	if (den === undefined) return [];
 	game.current = den.id;
@@ -122,6 +143,7 @@ function begin(game: Game, god: GodId): void {
 	if (god === "hermes") {
 		Object.assign(game.hero, landingBy(game.room, Object.keys(game.room.doors)[0] as Side));
 	}
+	if (god === "pachamama") BLOWS.pachamama(game, game.room.foes[0]!);
 	if (god === "hermes" || god === "skadi") {
 		if (god === "skadi") game.current = game.room.doors[Object.keys(game.room.doors)[0] as "up"]!;
 		game.room.foes = god === "skadi" ? [] : game.room.foes;
@@ -176,7 +198,7 @@ describe.each(GODS)("the mission of %s", (god) => {
 		expect(newsOf(game)).toContain("mission-lost");
 		expect(pray(game)).toContain("offer");
 		expect(game.progress.growth.mission.state).toBe("taken");
-		expect(findMission(game).length > 0).toBe(god !== "skadi");
+		expect(findMission(game).length > 0).toBe(!["skadi", "pachamama"].includes(god));
 	});
 });
 

@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SpellElement } from "../magic/spells";
 import type { WeaponKind } from "../types";
 
 import type { Move, SlamMove, ShotMove } from "./moves";
@@ -62,7 +63,27 @@ export const FALLEN: Species = {
 	moves: SWORD_CHAIN,
 };
 
-/** The weapons the one who went before can master, each with its chain or its shots. */
+/** What anyone with a staff or a scepter does: a bolt from afar, and a blow with the wood up close. */
+const WITH_STAFF: ReadonlyArray<Move> = [
+	{
+		id: "bolt",
+		kind: "shoot",
+		shot: "bolt",
+		windup: 0.7,
+		rest: 0.9,
+		cost: 28,
+		power: 0.9,
+		range: { from: 34, to: 220 },
+		speed: 165,
+	},
+	...chain(
+		1,
+		{ reach: 32, arc: 1.1, windup: 0.55, quick: 0.4, cost: 16, step: 60 },
+		{ power: 0.8, arc: 1.1, windup: 0.55 },
+	),
+];
+
+/** What each weapon does in the hands of the one who went before or of a body that got up. */
 const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> = {
 	fists: chain(
 		2,
@@ -95,6 +116,13 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 		{ reach: 38, arc: 1.5, windup: 0.6, quick: 0.48, cost: 20, step: 90 },
 		{ power: 1.6, arc: 2, windup: 0.6 },
 	),
+	"short-sword": chain(
+		3,
+		{ reach: 27, arc: 1.05, windup: 0.42, quick: 0.28, cost: 11, step: 120 },
+		{ power: 1.35, arc: 1.4, windup: 0.4 },
+	),
+	staff: WITH_STAFF,
+	scepter: WITH_STAFF,
 	bow: [
 		{
 			id: "arrow",
@@ -125,47 +153,16 @@ const WEAPON_MOVES: Partial<Record<WeaponKind | "fists", ReadonlyArray<Move>>> =
 	],
 };
 
-/** What a body with a staff or a scepter does: a bolt from afar, and a blow with the wood up close. */
-const WITH_STAFF: ReadonlyArray<Move> = [
-	{
-		id: "bolt",
-		kind: "shoot",
-		shot: "bolt",
-		windup: 0.7,
-		rest: 0.9,
-		cost: 28,
-		power: 0.9,
-		range: { from: 34, to: 220 },
-		speed: 165,
-	},
-	...chain(
-		1,
-		{ reach: 32, arc: 1.1, windup: 0.55, quick: 0.4, cost: 16, step: 60 },
-		{ power: 0.8, arc: 1.1, windup: 0.55 },
-	),
-];
-
-/** What only a body that got up fights with: the weapons the one who went before never masters. */
-const FOUND_MOVES = {
-	"short-sword": chain(
-		3,
-		{ reach: 27, arc: 1.05, windup: 0.42, quick: 0.28, cost: 11, step: 120 },
-		{ power: 1.35, arc: 1.4, windup: 0.4 },
-	),
-	staff: WITH_STAFF,
-	scepter: WITH_STAFF,
-} as const satisfies Partial<Record<WeaponKind, ReadonlyArray<Move>>>;
-
 /** The attacks of somebody who fights with a weapon. */
 export function movesWith(weapon: WeaponKind): ReadonlyArray<Move> {
-	return { ...WEAPON_MOVES, ...FOUND_MOVES }[weapon] ?? SWORD_CHAIN;
+	return WEAPON_MOVES[weapon] ?? SWORD_CHAIN;
 }
 
 /** The numbers every spell shares. */
 const SPELL = { windup: 0.7, rest: 0.7, cost: 16, range: { from: 40, to: 260 } } as const;
 
 /** A basic spell and an advanced one of each element, the second learned for the later phases. */
-const SPELLS: Readonly<Record<"fire" | "ice" | "lightning", readonly [ShotMove, SlamMove]>> = {
+const SPELLS: Readonly<Record<SpellElement, readonly [ShotMove, SlamMove]>> = {
 	fire: [
 		{
 			...SPELL,
@@ -237,6 +234,125 @@ const SPELLS: Readonly<Record<"fire" | "ice" | "lightning", readonly [ShotMove, 
 			cooldown: 6,
 		},
 	],
+	wind: [
+		{
+			...SPELL,
+			id: "spell-1",
+			kind: "shoot",
+			shot: "wind",
+			speed: 210,
+			count: 2,
+			spread: 0.4,
+			cooldown: 2.5,
+		},
+		{
+			...SPELL,
+			id: "spell-2",
+			kind: "slam",
+			mark: "slam",
+			at: "hero",
+			shape: "chase",
+			windup: 0.85,
+			radius: 22,
+			count: 3,
+			gap: 0.55,
+			cooldown: 6,
+		},
+	],
+	earth: [
+		{
+			...SPELL,
+			id: "spell-1",
+			kind: "shoot",
+			shot: "stone",
+			speed: 150,
+			power: 1.2,
+			cooldown: 2.5,
+		},
+		{
+			...SPELL,
+			id: "spell-2",
+			kind: "slam",
+			mark: "rubble",
+			at: "self",
+			shape: "line",
+			windup: 0.95,
+			radius: 17,
+			count: 5,
+			gap: 0.12,
+			apart: 30,
+			cooldown: 6,
+		},
+	],
+	light: [
+		{
+			...SPELL,
+			id: "spell-1",
+			kind: "shoot",
+			shot: "ray",
+			speed: 280,
+			windup: 0.85,
+			cooldown: 2.8,
+		},
+		{
+			...SPELL,
+			id: "spell-2",
+			kind: "slam",
+			mark: "burst",
+			at: "self",
+			shape: "ring",
+			windup: 0.95,
+			radius: 19,
+			count: 8,
+			gap: 0,
+			apart: 44,
+			cooldown: 6,
+		},
+	],
+	darkness: [
+		{
+			...SPELL,
+			id: "spell-1",
+			kind: "shoot",
+			shot: "dart",
+			speed: 200,
+			count: 3,
+			spread: 0.24,
+			power: 0.8,
+			cooldown: 2.5,
+		},
+		{
+			...SPELL,
+			id: "spell-2",
+			kind: "slam",
+			mark: "venom",
+			at: "hero",
+			shape: "ring",
+			windup: 0.95,
+			radius: 16,
+			count: 5,
+			gap: 0,
+			apart: 34,
+			lasts: 2,
+			cooldown: 6,
+		},
+	],
+	necromancy: [
+		{ ...SPELL, id: "spell-1", kind: "shoot", shot: "dart", speed: 170, power: 1.1, cooldown: 2.2 },
+		{
+			...SPELL,
+			id: "spell-2",
+			kind: "slam",
+			mark: "bite",
+			at: "hero",
+			shape: "chase",
+			windup: 0.9,
+			radius: 15,
+			count: 6,
+			gap: 0.35,
+			cooldown: 6,
+		},
+	],
 };
 
 /** The turn that ends the patience of a character who stays too close, learned for the last phase. */
@@ -275,11 +391,23 @@ const STYLES: Readonly<Record<string, Style>> = {
 	skadi: { weapon: "long-sword", elements: ["ice"], shield: false },
 	illapa: { weapon: "long-sword", elements: ["lightning"], shield: false },
 	hecate: { weapon: "fists", elements: ["lightning", "ice", "fire"], shield: false },
+	shu: { weapon: "spear", elements: ["wind"], shield: false },
+	pachamama: { weapon: "scepter", elements: ["earth"], shield: true },
+	amaterasu: { weapon: "short-sword", elements: ["light"], shield: true },
+	morrigan: { weapon: "dagger", elements: ["darkness"], shield: false },
+	hades: { weapon: "scepter", elements: ["necromancy"], shield: false },
 	ogun: { weapon: "heavy-sword", elements: ["fire"], shield: false },
 };
 
 /** The gods of magic, whose followers cast from the beginning of the fight. */
-const CASTERS: ReadonlySet<string> = new Set(["kagutsuchi", "skadi", "illapa", "hecate"]);
+const CASTERS: ReadonlySet<string> = new Set([
+	"kagutsuchi",
+	"skadi",
+	"illapa",
+	"hecate",
+	"amaterasu",
+	"hades",
+]);
 
 /** How the one who went before fights, by the god the character chose. */
 export function styleOf(god: string | null): Style {
