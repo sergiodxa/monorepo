@@ -14,6 +14,8 @@ Short answers. Each one links to the page with the rest.
 
 **Why can I not go down?** You have to register at [[The Guild]] first. If you are already registered, you may have reached the last floor your level opens: see [[Levels]].
 
+**Can I play without a connection?** Yes, once you have opened it with one: see [[Saving and versions]].
+
 **How do I play on a phone?** The buttons appear on the screen when you touch it. [[Options]] says how to fill the screen.
 
 ## Fighting

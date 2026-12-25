@@ -50,6 +50,14 @@ En el navegador con el que jugás, en ese dispositivo. No hay una cuenta, así q
 - **Borrar los datos del navegador**, o los de este sitio, las elimina para siempre, junto con tus opciones y las tumbas de tus personajes.
 - En un iPhone, el juego de la pantalla de inicio y el de Safari guardan cada uno sus partidas.
 
+## Sin conexión
+
+La primera vez que abrís el juego con conexión, guarda una copia completa en el dispositivo. Desde ahí se abre y se juega sin conexión, con su música y tus partidas. Esa primera vez dejalo un momento en el título, para que la copia termine.
+
+- Con conexión, abrir el juego alcanza para tener la última versión. Si la conexión es muy lenta, se abre la copia.
+- Esta wiki sí necesita conexión.
+- Borrar los datos del navegador también borra la copia. La próxima visita con conexión la hace de nuevo.
+
 ## Versiones
 
 En una esquina de la pantalla de título está la versión que tenés, hecha con la fecha y la hora en que se armó, en UTC. Una más grande es más nueva. Tus partidas guardadas siguen funcionando con cada actualización.

@@ -14,6 +14,8 @@ Respuestas cortas. Cada una lleva a la página que cuenta el resto.
 
 **¿Por qué no puedo bajar?** Primero tenés que anotarte en [[El Gremio]]. Si ya lo hiciste, puede que hayas llegado al último piso que abre tu nivel: mirá [[Niveles]].
 
+**¿Puedo jugar sin conexión?** Sí, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
+
 **¿Cómo juego en un teléfono?** Los botones aparecen cuando tocás la pantalla. En [[Opciones]] está cómo llenarla entera.
 
 ## Pelear

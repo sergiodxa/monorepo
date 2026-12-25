@@ -17,6 +17,10 @@ A day lasts {{fight.DAY.minutes}} minutes of play, and it passes in the dungeon 
 - Others take something from a bag you left below: see [[Falling]].
 - [[Outbreaks]] begin and end.
 
+## Day and night
+
+Whether it is day or night in town depends on your browser, not on the clock: it is day in light mode and night in dark mode. If your device changes mode at sunset, night falls in town at the same time. Only the light and the music change.
+
 ## Moving it forward
 
 Sleeping takes you to the next morning, at {{fight.DAY.wakes}}:00. It also heals you, so it is the best end for a trip that went badly.

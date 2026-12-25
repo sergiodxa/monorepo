@@ -7,6 +7,16 @@ aliases:
 
 Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardadas siguen funcionando con cada actualización. Para saber qué versión tenés, mirá la esquina de abajo de la pantalla de título: [[Guardado y versiones]].
 
+## 24 de diciembre de 2026, antes de medianoche
+
+**Nuevo**
+
+- El juego se abre y se juega sin conexión, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
+
+**Cambios**
+
+- En el pueblo es de día en el modo claro de tu navegador y de noche en el oscuro, y el reloj ya no lo cambia: mirá [[El tiempo]].
+
 ## 24 de diciembre de 2026, al final de la noche
 
 **Nuevo**

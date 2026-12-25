@@ -7,6 +7,16 @@ aliases:
 
 What changed in the game, from the newest to the oldest. Your saved games keep working through every update. The version you have is in the lower corner of the title screen: [[Saving and versions]].
 
+## 24 December 2026, before midnight
+
+**New**
+
+- The game opens and plays without a connection, once you have opened it with one: see [[Saving and versions]].
+
+**Changed**
+
+- In town it is day in the light mode of your browser and night in its dark mode, and the clock no longer changes it: see [[Time]].
+
 ## 24 December 2026, at the end of the night
 
 **New**

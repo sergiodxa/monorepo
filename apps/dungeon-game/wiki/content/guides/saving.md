@@ -50,6 +50,14 @@ In the browser you play with, on that device. There is no account, so:
 - **Clearing the data of the browser**, or of this site, deletes them for good, together with your options and the graves of your characters.
 - On an iPhone, the game on the home screen and the one in Safari keep their own games.
 
+## Without a connection
+
+The first time you open the game with a connection, it keeps a whole copy of itself on the device. From then on it opens and plays without one, with its music and your games. Leave it on the title for a moment that first time, so the copy has time to finish.
+
+- With a connection, opening the game is enough to have the latest version. If the connection is very slow, the copy opens instead.
+- This wiki does need a connection.
+- Clearing the data of the browser deletes the copy too. The next visit with a connection makes it again.
+
 ## Versions
 
 A corner of the title screen shows the version you have, made of the date and the hour it was built, in UTC. A larger one is newer. Your saved games keep working through every update.
