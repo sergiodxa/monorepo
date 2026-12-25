@@ -27,7 +27,7 @@ Hay un código para la pantalla de título. Cuando lo ponés, el menú de pausa 
 - **{{name cheats.lasting.rare}}**: todos son de otro color, con lo que eso deja. Mirá [[Cómo conseguir botín]].
 - Monedas y cristales.
 - **{{name cheats.floor.title}}**, el que quieras.
-- Subir tus [[Atributos|atributos]] y tu [[Niveles|nivel]].
+- **{{name cheats.growth.title}}**: subí tus [[Atributos|atributos]] de a uno o todos a la vez, una letra cada uno o directo a S. También podés subir de [[Niveles|nivel]], y elegís su [[Habilidades|habilidad]] en el momento.
 - Aprender cualquier hechizo, con el nivel que elijas: mirá [[Lanzar hechizos]].
 - Cambiar de dios, la única manera de hacerlo en una partida empezada.
 

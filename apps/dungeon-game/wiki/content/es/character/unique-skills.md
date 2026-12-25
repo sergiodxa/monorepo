@@ -16,4 +16,6 @@ Podés tener una sola habilidad única en toda la partida, así que pensá cuál
 
 {{table secrets}}
 
-Quien cumple una condición recibe la habilidad con su próximo [[Niveles|nivel]], en lugar de una normal. Si cumplís más de una en el mismo nivel, decide el azar.
+Si cumplís una condición, en tu próximo [[Niveles|nivel]] esa habilidad está entre las tres que podés elegir: primera en la lista y marcada como única. Si cumplís más de una en el mismo nivel, las ves juntas.
+
+Podés tomarla o no. Si elegís otra habilidad, para que te la vuelvan a ofrecer tenés que cumplir la condición de nuevo durante otro nivel. Mirá [[Habilidades]].

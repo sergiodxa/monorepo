@@ -25,6 +25,10 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 - [[Hecate]] gives a wooden [[Staff]] and two spells, Fireball and Spark, in place of three spells and no weapon. Games already begun keep what they have.
 - In town it is day in the light mode of your browser and night in its dark mode, and the clock no longer changes it: see [[Time]].
+- When you go up a level you choose your skill from three that come from what you did, or leave it for your next prayer. Before, your god gave you one: see [[Skills]].
+- If you meet the condition of a [[Unique skills|unique skill]], it is one of the three, and you may take it or not. Before, it took the place of the normal one, and chance decided if you had met several.
+- If a level of a game already begun never brought its skill, you choose it at your next prayer.
+- The [[Cheats|cheats]] can raise all your attributes at once, by a letter each or straight to S.
 
 ## 24 December 2026, at the end of the night
 

@@ -5,7 +5,15 @@ aliases:
 icon: /images/items/stone.png
 ---
 
-Cada vez que subís de [[Niveles|nivel]] ganás una habilidad, y te queda para toda la partida. No la elegís de una lista: sale de lo que más hiciste durante el nivel.
+Cada vez que subís de [[Niveles|nivel]] elegís una habilidad entre tres, y te queda para toda la partida. Las tres salen de lo que hiciste durante el nivel.
+
+## Cómo se elige
+
+Las tres habilidades aparecen en una ventana apenas subís. Si todavía no te convence ninguna, **Elegir después** deja la elección para la próxima vez que reces en la estatua de tu [[Casa|casa]].
+
+Si algún nivel de tu partida nunca trajo su habilidad, esa elección también te espera en tu próximo rezo.
+
+## Todas las habilidades
 
 <sortable>
 
@@ -13,10 +21,10 @@ Cada vez que subís de [[Niveles|nivel]] ganás una habilidad, y te queda para t
 
 </sortable>
 
-## Cómo conseguir la que querés
+## Cómo hacer que aparezca la que querés
 
-Mirá la última columna y hacé eso más que cualquier otra cosa. La magia, el arco y el combate de cerca les dan habilidades solo a quienes de verdad pelean así. Hacer dos cosas a medias deja la elección al azar.
+Mirá la última columna y hacé eso más que cualquier otra cosa: lo que más hiciste es lo que más chances tiene de estar entre las tres. Si hiciste poco durante el nivel, otras habilidades que te faltan completan las tres.
 
-Las habilidades no se repiten, así que tu segundo nivel de arquería trae otra cosa.
+Las habilidades no se repiten, así que las que ya tenés no vuelven a aparecer. Una que dejás de lado puede volver en otro nivel.
 
 También hay algunas [[Habilidades únicas]], con condiciones que el juego no te cuenta.

@@ -25,6 +25,10 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 
 - [[Hécate]] te da un [[Báculo]] de madera y dos hechizos, Bola de fuego y Chispa, en lugar de tres hechizos y ningún arma. Las partidas ya empezadas siguen con lo que tienen.
 - En el pueblo es de día en el modo claro de tu navegador y de noche en el oscuro, y el reloj ya no lo cambia: mirá [[El tiempo]].
+- Cuando subís de nivel elegís tu habilidad entre tres que salen de lo que hiciste, o la dejás para tu próximo rezo. Antes, tu dios te daba una: mirá [[Habilidades]].
+- Si cumplís la condición de una [[Habilidades únicas|habilidad única]], es una de las tres, y podés tomarla o no. Antes ocupaba el lugar de la normal, y si habías cumplido varias decidía el azar.
+- Si algún nivel de una partida ya empezada nunca trajo su habilidad, la elegís en tu próximo rezo.
+- Los [[Trucos|trucos]] pueden subir todos tus atributos a la vez, una letra cada uno o directo a S.
 
 ## 24 de diciembre de 2026, al final de la noche
 

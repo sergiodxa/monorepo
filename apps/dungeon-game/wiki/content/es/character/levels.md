@@ -12,7 +12,7 @@ Subir de nivel es un acontecimiento, no un número. Tus [[Atributos|atributos]] 
 ## Qué da un nivel
 
 - Tus atributos empiezan de cero con {{growth.LAYER.bonus}} puntos de valor extra cada uno, encima de lo que tenías. Arrancás más fuerte de lo que eras.
-- Una habilidad nueva, elegida por cómo peleaste: mirá [[Habilidades]].
+- Una habilidad nueva, que elegís entre tres que salen de lo que hiciste: mirá [[Habilidades]].
 - {{growth.LEVEL_REPUTATION}} puntos de [[Reputación|reputación]].
 - Los siguientes {{growth.FLOORS_PER_LEVEL}} pisos. [[El Gremio]] no te deja bajar más allá de los pisos de tu nivel.
 

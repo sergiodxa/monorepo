@@ -302,17 +302,22 @@ A hit resolves in order:
 **Agreed**
 
 - Each level grants one skill. Skills do not improve.
-- The skill is pseudo-random, weighted by what the character did during that level.
-- Some skills are unique and rare. A character can have at most one, and it takes the place of
-  that level's normal skill.
+- The player chooses it from three. They are pseudo-random, weighted by what the character did during
+  that level.
+- Some skills are unique and rare. A character can have at most one. One whose condition was met is
+  among the three, and the player may take it or not.
 
 **Proposed**
 
-- Skills never repeat on a character, and the result is saved at once so it cannot be rerolled.
+- Skills never repeat on a character. When the character did little, others they lack complete the
+  three. What a level offers is saved at once, so it cannot be rerolled.
+- The choice opens after the level scene. It can be left for the next prayer at the statue at home,
+  where a level that never brought its skill also offers its choice.
 - The god explains which behavior earned the skill.
 - There are 31 normal skills, each earned by one way of playing. The table has some of them.
-- Unique skills have secret conditions. Meeting one guarantees a unique skill at the next level;
-  meeting several picks one at random. The god gives vague hints.
+- Unique skills have secret conditions. Meeting one puts that skill among the three of the next level,
+  first and marked as unique, and meeting several shows them together. One left aside needs its
+  condition met again. The god gives vague hints.
 
 | During the level the character… | Possible skill                             |
 | ------------------------------- | ------------------------------------------ |

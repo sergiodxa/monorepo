@@ -16,4 +16,6 @@ You can have only one unique skill in a whole game, so think about which one you
 
 {{table secrets}}
 
-Whoever meets a condition gets the skill with their next [[Levels|level]], in place of a normal one. If you meet more than one during the same level, chance decides between them.
+Meet a condition, and at your next [[Levels|level]] that skill is among the three you choose from: first in the list, and marked as unique. If you meet more than one during the same level, you see them together.
+
+You may take it or not. If you choose another skill, you have to meet the condition again during a later level to be offered it once more. See [[Skills]].
