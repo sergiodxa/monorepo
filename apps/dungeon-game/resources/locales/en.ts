@@ -16,6 +16,7 @@ import items from "./items/en";
 import magic from "./magic/en";
 import rivals from "./rivals/en";
 import story from "./story/en";
+import weaknesses from "./weaknesses/en";
 import world from "./world/en";
 
 export default {
@@ -30,6 +31,7 @@ export default {
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
 	world,
+	weaknesses,
 	loading: "Lighting the torches…",
 	failed: "The game could not start in this browser.",
 	title: {
@@ -182,7 +184,8 @@ export default {
 		"neighbor-4": {
 			name: "Ulises",
 			first: "You go in there on purpose? I take two lamps just to go down to my cellar.",
-			second: "They say there are bats from the second floor on. And that you never get just one.",
+			second:
+				"They say everything down there is afraid of something. Wolves of fire, skeletons of a good hammer. Me, of the stairs.",
 			third:
 				"On every floor the worst one waits at the far end, by the stairs. I wait here, to be safe.",
 		},

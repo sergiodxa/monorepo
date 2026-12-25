@@ -32,5 +32,24 @@ export function write(
 			}
 		}
 		left += (glyph?.rows[0]!.length ?? 3) + 1;
+		left += (glyph?.rows[0]!.length ?? 3) + 1;
 	}
+}
+
+/** The dark edge under anything that has to be read over any floor. */
+const EDGE = "#1a1624";
+
+/** Writes a line of text from its left end with a dark edge around every letter. */
+export function writeEdged(
+	context: CanvasRenderingContext2D,
+	text: string,
+	{ x, y }: { x: number; y: number },
+	paint: string,
+): void {
+	context.fillStyle = EDGE;
+	for (let across of [-1, 0, 1]) {
+		for (let down of [-1, 0, 1]) write(context, text, x + across, y + down);
+	}
+	context.fillStyle = paint;
+	write(context, text, x, y);
 }

@@ -69,6 +69,25 @@ export const everyday = {
 			{ instrument: thump(0.08, 0.4, 9), pitch: 46 + v },
 		],
 	}),
+	weak: (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: noise(0.001, 0.07, 0.6, { type: "bandpass", cutoff: 2600, envelope: 2400 }),
+				pitch: 60,
+			},
+			...chime([74 + v, 81 + v], 0.045, 0.16, 0.5),
+		],
+	}),
+	resisted: (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.13, 0.7, 5), pitch: 34 + v },
+			{ instrument: noise(0.002, 0.08, 0.5, { type: "lowpass", cutoff: 420 }), pitch: 60 },
+		],
+	}),
+	immune: (v: number): Recipe => ({
+		blips: chime([65 + v, 59 + v], 0.08, 0.26, 0.55),
+		effects: [{ type: "reverb", size: 0.3, mix: 0.25 }],
+	}),
 	block: (v: number): Recipe => ({
 		blips: [
 			{ instrument: clang(0.32, 0.55), pitch: 76 + v },

@@ -6,7 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Foe, Vector } from "~/app/services/game/types";
+import type { Foe, FoeSpecies, Vector } from "~/app/services/game/types";
 
 import { HEADS as CREATURE_HEADS } from "~/resources/art/creatures/heads";
 
@@ -46,6 +46,11 @@ export interface Bubble extends Vector {
 	tail: number;
 }
 
+/** How far over its feet the head of a species ends, in pixels. */
+export function headOf(species: FoeSpecies): number {
+	return HEADS[species] ?? HEAD;
+}
+
 /** Whether a bubble by its upper left corner touches an area. */
 function touches({ x, y }: Vector, area: Area): boolean {
 	return (
@@ -74,7 +79,7 @@ export function placeBubbles(
 	let awake = foes.filter(({ noticed }) => noticed > 0);
 	for (let foe of awake.sort((a, b) => b.y - a.y)) {
 		let warning = foe.action.kind === "windup" ? 10 : 0;
-		let head = (HEADS[foe.species] ?? HEAD) * grownBy(foe) + warning;
+		let head = headOf(foe.species) * grownBy(foe) + warning;
 		let middle = origin.x + foe.x;
 		let from = {
 			x: Math.round(middle - BUBBLE.width / 2),

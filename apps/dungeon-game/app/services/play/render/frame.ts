@@ -49,6 +49,7 @@ import { drawArrows, drawEffects } from "./spells";
 import { spellsOf } from "./spells";
 import { prepareCast } from "./studio";
 import { drawTrail, drawTrailGlint } from "./trail";
+import { drawVerdicts } from "./verdicts";
 import { isPainted, paintAhead } from "./world";
 
 /** How high over the feet the middle of a body is, which a view closer than a room follows. */
@@ -200,6 +201,7 @@ export class Renderer {
 		drawHeroSigns(brush, scene);
 		context.translate(-origin.x, -origin.y);
 		drawGuide(brush, scene, origin);
+		drawVerdicts(brush, scene, origin);
 		drawNotices(brush, scene, origin, this.#panelsOf(game));
 	}
 

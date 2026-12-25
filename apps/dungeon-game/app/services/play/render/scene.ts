@@ -17,6 +17,7 @@ import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
 import type { Tricks } from "../options";
 import type { TraitNames } from "../trait-names";
+import type { VerdictNames } from "../verdicts";
 
 /** What a frame is drawn from. */
 export interface Scene {
@@ -32,6 +33,8 @@ export interface Scene {
 	bosses: BossNames;
 	/** The name of each trait of a champion, in the player's language. */
 	traits: TraitNames;
+	/** The word of each verdict of a hit, in the player's language. */
+	verdicts: VerdictNames;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

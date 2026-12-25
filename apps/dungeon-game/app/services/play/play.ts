@@ -64,6 +64,7 @@ import { Soundscape } from "./soundscape";
 import { Stage, TOUCH_ONLY } from "./stage";
 import { Stash } from "./stash";
 import { traitNames } from "./trait-names";
+import { verdictNames } from "./verdicts";
 import { Version } from "./version";
 
 /** The longest a frame can count for, so a page left in the background does not jump ahead. */
@@ -343,6 +344,7 @@ export class Play {
 			names,
 			bosses: bossNames(this.t),
 			traits: traitNames(this.t),
+			verdicts: verdictNames(this.t),
 			isTouch,
 			tricks,
 			time,

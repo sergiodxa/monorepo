@@ -15,6 +15,7 @@ import items from "./items/es";
 import magic from "./magic/es";
 import rivals from "./rivals/es";
 import story from "./story/es";
+import weaknesses from "./weaknesses/es";
 import world from "./world/es";
 
 export default {
@@ -29,6 +30,7 @@ export default {
 	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
 	world,
+	weaknesses,
 	loading: "Encendiendo las antorchas…",
 	failed: "El juego no pudo arrancar en este navegador.",
 	title: {
@@ -181,7 +183,8 @@ export default {
 		"neighbor-4": {
 			name: "Ulises",
 			first: "¿Vos entrás ahí por gusto? Yo, para bajar al sótano, llevo dos lámparas.",
-			second: "Dicen que desde el segundo piso hay murciélagos. Y que nunca viene uno solo.",
+			second:
+				"Dicen que ahí abajo todo le tiene miedo a algo. Los lobos, al fuego. Los esqueletos, a un buen martillo. Yo, a la escalera.",
 			third:
 				"En cada piso, lo más bravo espera al fondo, donde está la escalera. Yo, por las dudas, espero acá.",
 		},

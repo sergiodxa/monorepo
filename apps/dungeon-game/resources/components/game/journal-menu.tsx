@@ -13,12 +13,14 @@ import { css } from "remix/component";
 
 import type { Goal } from "~/app/services/game/beginning";
 import type { Rival } from "~/app/services/game/rivals/state";
+import type { Lore } from "~/app/services/game/weaknesses";
 import type { Stratum } from "~/app/services/game/world/types";
 import type { Journal } from "~/app/services/play/journal";
 
 import { RIVALS } from "~/app/services/game/rivals/balance";
 import { atMost, SAFE } from "~/app/services/play/page";
 import { rivalPage } from "~/app/services/play/rivals";
+import { lorePage } from "~/app/services/play/verdicts";
 
 import { GameDialog } from "./game-dialog";
 import { Choice, Menu, Pointer, POINTER_WIDTH } from "./menu";
@@ -114,6 +116,8 @@ namespace JournalMenu {
 		ahead: ReadonlyArray<Stratum>;
 		/** The foes that beat the character and still wait, from the oldest. */
 		rivals?: ReadonlyArray<Rival>;
+		/** What the player found out about each species, by hitting it. */
+		lore?: ReadonlyArray<Lore>;
 		/** The number of the dungeon, to tell a friend or to come back to it. */
 		seed: number;
 		isHardcore: boolean;
@@ -134,6 +138,7 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 			id,
 			isHardcore,
 			journal,
+			lore = [],
 			rivals = [],
 			seed,
 			t,
@@ -203,6 +208,18 @@ export function JournalMenu(handle: Handle<JournalMenu.Props>) {
 												: null}
 										</Page>
 									))}
+								</Chapter>
+							)}
+							{lore.length === 0 ? null : (
+								<Chapter title={t("weaknesses.journal.title")}>
+									{lore.map((known) => {
+										let { about, name, weakness } = lorePage(t, known);
+										return (
+											<Page key={known.species} from={name} place={weakness}>
+												{about}
+											</Page>
+										);
+									})}
 								</Chapter>
 							)}
 							<Chapter

@@ -7,9 +7,12 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { GameEvent, GodId } from "~/app/services/game/types";
+import type { FoeSpecies, GameEvent, GodId } from "~/app/services/game/types";
+import type { Verdict } from "~/app/services/game/weaknesses";
 
 import { LIGHTS } from "~/resources/art/ascension";
+
+import { saidBy, VERDICT_COLORS } from "./verdicts";
 
 /** A small square flying off something. */
 interface Bit {
@@ -34,6 +37,18 @@ interface Ring {
 /** How long a ring lasts. */
 export const RING_TIME = 0.28;
 
+/** A word over a foe that says how a hit did against what it is. */
+interface Word {
+	x: number;
+	y: number;
+	species: FoeSpecies;
+	verdict: Verdict;
+	time: number;
+}
+
+/** How long a word stays. */
+export const WORD_TIME = 0.9;
+
 /** What each event does to the eye. */
 interface Burst {
 	bits?: { count: number; paints: string[]; speed: number; weight?: number };
@@ -45,6 +60,9 @@ interface Burst {
 	/** Seconds the whole place goes on trembling. */
 	tremor?: number;
 }
+
+/** How close two words have to be to be about the same foe: about one body. */
+const BODY = 12;
 
 /** Pixels the screen moves while the place trembles, which fade in its last second. */
 const TREMOR = 5;
@@ -72,6 +90,12 @@ const FAVORS = Object.fromEntries(
 const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 	hit: { bits: { count: 9, paints: BONE, speed: 130 }, freeze: 0.06, shake: 1 },
 	stopped: { bits: { count: 6, paints: SPARK, speed: 110 }, freeze: 0.035 },
+	weak: { bits: { count: 12, paints: [VERDICT_COLORS.weak, "#fff6c0", "#ff7a3c"], speed: 150 } },
+	resisted: { bits: { count: 5, paints: [VERDICT_COLORS.resists, "#77716e"], speed: 60 } },
+	immune: {
+		bits: { count: 8, paints: [VERDICT_COLORS.immune, "#e8ecff"], speed: 70, weight: 40 },
+		ring: VERDICT_COLORS.immune,
+	},
 	blocked: { bits: { count: 5, paints: SPARK, speed: 90 }, freeze: 0.04, shake: 1 },
 	parried: {
 		bits: { count: 14, paints: SPARK, speed: 170 },
@@ -138,6 +162,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 export class Effects {
 	bits: Bit[] = [];
 	rings: Ring[] = [];
+	words: Word[] = [];
 	/** Seconds the fight still has to stand still. */
 	freeze = 0;
 	/** Pixels the screen shakes right now. */
@@ -153,6 +178,7 @@ export class Effects {
 	react(events: GameEvent[]): void {
 		for (let event of events) {
 			if (event.kind === "tired") this.tired = 0.4;
+			this.#say(event);
 			let burst = BURSTS[event.kind];
 			if (burst === undefined) continue;
 			if (!this.calm) {
@@ -181,11 +207,21 @@ export class Effects {
 		}
 	}
 
+	/** Puts the word of a verdict over its foe, in the place of the one it had. */
+	#say(event: GameEvent): void {
+		let verdict = saidBy(event);
+		let { species, x, y } = event;
+		if (verdict === null || species === undefined) return;
+		this.words = this.words.filter((word) => Math.hypot(word.x - x, word.y - y) > BODY);
+		this.words.push({ x, y, species, verdict, time: 0 });
+	}
+
 	/** Moves everything, and forgets what has ended. Effects never cross into another room. */
 	step(game: Game, seconds: number): void {
 		if (game.travel !== null) {
 			this.bits = [];
 			this.rings = [];
+			this.words = [];
 		}
 		this.#tremor = Math.max(0, this.#tremor - seconds);
 		this.shake = Math.max(TREMOR * Math.min(1, this.#tremor), this.shake - seconds * 18);
@@ -197,6 +233,8 @@ export class Effects {
 			bit.vy += bit.weight * seconds;
 		}
 		this.bits = this.bits.filter((bit) => bit.time > 0);
+		for (let word of this.words) word.time += seconds;
+		this.words = this.words.filter((word) => word.time < WORD_TIME);
 		for (let ring of this.rings) ring.time += seconds;
 		this.rings = this.rings.filter((ring) => ring.time < RING_TIME);
 	}

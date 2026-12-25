@@ -17,7 +17,7 @@ import { snap } from "~/resources/art/sprite";
 import type { Bubble } from "../bubbles";
 
 import { grownBy } from "../foe-size";
-import { widthOf, write } from "../lettering";
+import { widthOf, writeEdged } from "../lettering";
 import { TRAIT_COLORS } from "../trait-names";
 
 import type { Brush, Scene } from "./scene";
@@ -31,9 +31,6 @@ interface Body {
 	tall: number;
 	wide: number;
 }
-
-/** The dark edge under anything that has to be read over any floor. */
-const EDGE = "#1a1624";
 
 /** The rows between two names, and the most that the text can near the edge of the screen. */
 const NAMES = { row: 10, edge: 3 } as const;
@@ -217,11 +214,6 @@ export function drawTraitNames(
 			10 + ((foe.traits?.length ?? 1) - 1 - index) * NAMES.row,
 			y - 3 - index * NAMES.row,
 		);
-		context.fillStyle = EDGE;
-		for (let across of [-1, 0, 1]) {
-			for (let down of [-1, 0, 1]) write(context, name, left + across, baseline + down);
-		}
-		context.fillStyle = TRAIT_COLORS[trait];
-		write(context, name, left, baseline);
+		writeEdged(context, name, { x: left, y: baseline }, TRAIT_COLORS[trait]);
 	}
 }
