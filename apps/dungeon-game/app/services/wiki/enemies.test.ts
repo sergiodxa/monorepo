@@ -16,7 +16,7 @@ import type { FoeSpecies } from "~/app/services/game/types";
 import type { Language } from "~/app/services/play/language";
 
 import { phasesOf } from "~/app/services/game/foes/adventurer";
-import { isBoss } from "~/app/services/game/foes/bosses";
+import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
@@ -100,7 +100,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 	let foe = createFoe(1, species, { x: 0, y: 0 }, { floor: floorOf(species) });
 
 	test("are those of the engine", () => {
-		expect(valueOf(page, "life")).toBe(stats.life);
+		expect(valueOf(page, "life")).toBe(rounded(hasBar(species) ? foe.life : stats.life));
 		expect(valueOf(page, "speed")).toBe(stats.speed);
 		expect(valueOf(page, "sight")).toBe(stats.sight);
 		expect(valueOf(page, "power")).toBe(rounded(powerOf(foe)));

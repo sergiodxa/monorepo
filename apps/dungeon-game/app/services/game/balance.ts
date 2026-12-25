@@ -575,6 +575,20 @@ export const FOE_ARMOR_LOSS = 0.15;
 /** What a stronger version multiplies, and the wounds it takes to fall. */
 export const STRONG = { power: 1.6, protection: 1.7, wounds: 2 } as const;
 
+/**
+ * The life bar of the bosses. `life` is the power of the hits past its armor that empty it on the first
+ * floor, and grows with depth as the armor does. The rest are shares of the whole bar: where it roars and
+ * fights another way, the most one hit takes, and what fire and poison take for each wound they would
+ * cost another foe. `finer` is what each wound past the first adds to a hit, for what takes several.
+ */
+export const BOSS_BAR = {
+	life: { minotaur: 9, arachne: 9, hydra: 9, talos: 11, fenrir: 9 },
+	turns: 0.5,
+	most: 0.2,
+	ailing: 0.07,
+	finer: 0.25,
+} as const;
+
 /** A foe's stamina returns at this rate, and a tired one attacks again from this much. */
 export const FOE_STAMINA = { perSecond: 18, ready: 62 } as const;
 

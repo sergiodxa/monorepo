@@ -10,7 +10,7 @@ import type { Foe, FoeSpecies, Vector } from "../types";
 
 import { FOE_SHIELD, STRONG } from "../balance";
 
-import { isBoss } from "./bosses";
+import { hasBar, isBoss } from "./bosses";
 import { mightAt, protectionAt, toughnessAt } from "./depth";
 import { createMind } from "./mind";
 import { SPECIES } from "./species";
@@ -21,6 +21,8 @@ export interface FoeOptions {
 	rare?: boolean;
 	/** The floor it is met on, which decides how hard it hits and resists. */
 	floor?: number;
+	/** Whether a boss changes at half of its life to the way of fighting it keeps for later meetings. */
+	isFurious?: boolean;
 }
 
 /** The first species, whose armor wears by the plain power of each hit. */
@@ -37,7 +39,7 @@ export function createFoe(
 	id: number,
 	species: FoeSpecies,
 	at: Vector,
-	{ strong = false, rare = false, floor = 1 }: FoeOptions = {},
+	{ strong = false, rare = false, floor = 1, isFurious = false }: FoeOptions = {},
 ): Foe {
 	let stats = SPECIES[species];
 	let deeper = floor - 1;
@@ -48,7 +50,8 @@ export function createFoe(
 	let isSteady = isBoss(species);
 	let wear = (isSteady ? BOSS_WEAR : 1) / tougher;
 	let armor = { protection, condition: 1, ...(FIRST.has(species) ? {} : { wear }) };
-	let life = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
+	let wounds = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
+	let life = hasBar(species) ? stats.life * tougher : wounds;
 	let foe: Foe = {
 		id,
 		species,
@@ -73,6 +76,7 @@ export function createFoe(
 		walked: 0,
 	};
 	foe.mind = createMind(foe, { hidden: stats.hides === true, toughness: toughnessAt(floor) });
+	if (isFurious) foe.mind.second = 2;
 	if (species === "fallen") foe.mind.potions = 1;
 	return foe;
 }

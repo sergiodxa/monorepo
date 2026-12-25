@@ -1,4 +1,4 @@
-El minotauro cuida la escalera al final de [[Las cuevas]], con dos [[Esqueleto|esqueletos]] a su lado. Como todos los jefes, aguanta tres heridas, y cada una cambia su manera de pelear.
+El minotauro cuida la escalera al final de [[Las cuevas]], con dos [[Esqueleto|esqueletos]] a su lado. Como todos los jefes tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 
@@ -11,10 +11,10 @@ Primero derribá a los esqueletos. Después ponete con una pared detrás, esper�
 
 <spoiler>
 
-## Las fases que siguen
+## Desde la mitad de la barra
 
-**Después de la primera herida** da un pisotón y caen escombros del techo cuatro veces, siempre donde estás, así que no dejes de caminar hasta que termine. Ahora su embestida rompe los pilares, y una pared lo aturde por menos tiempo.
+**La primera vez** da un pisotón y caen escombros del techo cuatro veces, siempre donde estás, así que no dejes de caminar hasta que termine. Ahora su embestida rompe los pilares, y una pared lo aturde por menos tiempo.
 
-**Después de la segunda herida** revolea el hacha una y otra vez, con un paso en cada golpe. No intentes responder en el medio. Quedate fuera de su alcance hasta que se le acabe el [[Aguante]]: ahí queda cansado y sin defensa.
+**Cuando ya volvió,** a veces pelea de otra manera: revolea el hacha una y otra vez, con un paso en cada golpe. No intentes responder en el medio. Quedate fuera de su alcance hasta que se le acabe el [[Aguante]]: ahí queda cansado y sin defensa.
 
 </spoiler>

@@ -22,4 +22,4 @@ After a hit you lose control for {{fight.HURT.stagger}} seconds and nothing can 
 - Rest at the shelter of a safe zone, which treats them all.
 - Sleep at [[Home]].
 
-Your enemies work the same way: their pages say how many wounds they take and how much power their armor stops.
+Your enemies work the same way: their pages say how many wounds they take and how much power their armor stops. The bosses that guard the stairs have a life bar instead: see [[Rooms and traps]].

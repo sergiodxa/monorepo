@@ -14,7 +14,7 @@ import type { Foe, Progress, Room, Vector } from "../types";
 
 import { arrivalOn, sizeOf, TILE } from "../floor";
 import { furnishFloor } from "../floors";
-import { isBoss } from "../foes/bosses";
+import { hasBar, isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
 import { mindOf } from "../foes/mind";
 import { fullLifeOf } from "../foes/state";
@@ -67,10 +67,16 @@ function describeFoe(foe: Foe): SavedFoe {
 	};
 }
 
-/** The foe a save kept. */
-function raiseFoe(saved: SavedFoe, floor: number): Foe {
+/**
+ * The foe a save kept. A boss with a life bar comes back as the floor has it, with the life, the armor and
+ * the second half it has now, since a save from before the bars counts its life in wounds.
+ */
+function raiseFoe(saved: SavedFoe, floor: number, fresh: ReadonlyArray<Foe>): Foe {
 	let { id, isBare, isGiant, isMission, life, might, protection, rare, species, strong } = saved;
-	let foe = createFoe(id, species, saved, { floor, rare, strong });
+	let isFurious = fresh.some((foe) => foe.species === species && mindOf(foe).second === 2);
+	let foe = createFoe(id, species, saved, { floor, rare, strong, isFurious });
+	if (hasBar(species))
+		return Object.assign(foe, { might, ...(isBare === true ? { shield: null } : {}) });
 	Object.assign(foe, { life, might });
 	foe.armor.protection = protection;
 	Object.assign(mindOf(foe), { life, protection });
@@ -136,7 +142,7 @@ function change(room: Room, changes: RoomChanges, floor: number): void {
 		isVisited,
 		loot = [],
 	} = changes;
-	room.foes = foes?.map((foe) => raiseFoe(foe, floor)) ?? room.foes;
+	room.foes = foes?.map((foe) => raiseFoe(foe, floor, room.foes)) ?? room.foes;
 	room.foes = room.foes.filter(({ id }) => !gone.includes(id));
 	room.visited = isVisited === true;
 	room.crystals = crystals.map((crystal) => ({ ...crystal, time: LAIN }));

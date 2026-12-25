@@ -20,7 +20,7 @@ An iron sword takes {{fight.BLADE.iron.bite}} wound with each hit and an orichal
 
 ## Who it suits
 
-Anyone who fights with a sword and a shield. Its power does nothing to a hit the [[Armor|armor]] stops, so it is at its best against enemies with a lot of life and little armor, and against a boss whose guard is down. Against thick armor, stun first and hit after.
+Anyone who fights with a sword and a shield. Its power does nothing to a hit the [[Armor|armor]] stops, so it is at its best against enemies with a lot of life and little armor, and against a boss whose guard is down. A boss has no wounds to count: against one, each wound past the first makes the hit {{percent fight.BOSS_BAR.finer}} stronger. Against thick armor, stun first and hit after.
 
 ## Where it comes from
 

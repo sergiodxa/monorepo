@@ -6,29 +6,35 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { I18n } from "@sdxc/i18n";
+
 import { isSuccess } from "@sdxc/result";
 
-import type { AdventurerId, BlessingId, Letter, Stirring } from "~/app/services/game/economy/state";
+import type { AdventurerId, BlessingId, Letter } from "~/app/services/game/economy/state";
 import type { GameEvent, Speech } from "~/app/services/game/types";
 
 import { hear, newsFrom, readLetter } from "~/app/services/game/economy/adventurers";
 import { blessingsToday, takeBlessing } from "~/app/services/game/economy/home";
 import { ADVENTURERS } from "~/app/services/game/economy/state";
+import { returnKnownBy } from "~/app/services/game/foes/fury";
 
 import type { Play } from "../play";
 
 import { carry } from "./dealing";
-import { letterText, newsText, returnedText } from "./news";
+import { bossText, letterText, newsText, returnedText } from "./news";
 
 /** The last of the lines somebody has, in whose place an adventurer repeats what still goes on. */
 const LAST_LINE = 2;
+
+/** The line in whose place an adventurer tells of a boss that is back. */
+const BOSS_LINE = 1;
 
 /** The news of one page. */
 export class Tidings {
 	/** The screen waiting to open by itself. */
 	calls: "letters" | "blessing" | null = null;
 	/** What an adventurer is telling, with the line it takes the place of. */
-	#told: { person: string; line: number; stirring: Stirring } | null = null;
+	#told: { person: string; line: number; tell: (t: I18n["t"]) => string } | null = null;
 	#play: Play;
 
 	/** Brings news to the character of a page. */
@@ -60,7 +66,7 @@ export class Tidings {
 		}
 		let told = this.#told;
 		if (told === null || told.person !== person || told.line !== line) return null;
-		return newsText(this.#play.t, told.stirring);
+		return told.tell(this.#play.t);
 	}
 
 	/**
@@ -102,17 +108,26 @@ export class Tidings {
 		notices.say(() => t("economy.blessings.taken", { name: t(`economy.blessings.${blessing}`) }));
 	}
 
-	/** Lets an adventurer tell the first news the character has not heard, or repeat the rest now and then. */
+	/**
+	 * Lets an adventurer tell the first news the character has not heard, or repeat the rest now and then.
+	 * Between them they say how a boss that is back will fight.
+	 */
 	#listen(): void {
 		let { engine } = this.#play;
-		let { progress, speech } = engine;
+		let { progress, seed, speech } = engine;
 		this.#told = null;
 		let adventurer = ADVENTURERS.find((id): id is AdventurerId => id === speech?.person);
 		if (speech === null || adventurer === undefined || speech.returned !== undefined) return;
 		let patron = progress;
 		let [stirring] = newsFrom(patron.economy, adventurer);
-		if (stirring === undefined || (stirring.isKnown && speech.line !== LAST_LINE)) return;
-		this.#told = { person: speech.person, line: speech.line, stirring };
+		let { line, person } = speech;
+		let boss = line === BOSS_LINE ? returnKnownBy(adventurer, seed, patron) : null;
+		if (boss !== null && stirring?.isKnown !== false) {
+			this.#told = { person, line, tell: (t) => bossText(t, boss) };
+			return;
+		}
+		if (stirring === undefined || (stirring.isKnown && line !== LAST_LINE)) return;
+		this.#told = { person, line, tell: (t) => newsText(t, stirring) };
 		patron.economy = hear(patron.economy, stirring.id);
 	}
 }

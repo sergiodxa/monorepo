@@ -27,6 +27,7 @@ import { keptOn, robBags } from "./bags";
 import { BAG_LOSS, BAGS, FIXED_STEP, RARITY, STANDINGS, STOCK, WOUNDS } from "./balance";
 import { Game, NO_CONTROLS } from "./engine";
 import { createFloor, createFoe } from "./floor";
+import { barOf } from "./foes";
 import { createFoe as createSpecies } from "./foes/create";
 import { plainArmor, plainShield, plainWeapon, protectionOf } from "./gear";
 import { createPart, isDurable, listPrice, materialsOf, powerOf, UNIQUE_PIECES } from "./items";
@@ -277,16 +278,16 @@ describe("the foes of further down", () => {
 		expect(hidden.action.kind).toBe("idle");
 	});
 
-	test("poison takes a boss's life at the pace of its other wounds", () => {
+	test("poison takes a small share of a boss's life bar", () => {
 		let boss = createSpecies(1, "minotaur", { x: 40, y: 60 });
 		let plain = { ...dummy(3), poisoned: 1 };
 		boss.poisoned = 1;
-		let whole = boss.life;
 		let game = below(readyProgress(), [boss, plain]);
 		hold(game, {}, 0.5);
 
-		expect(whole - boss.life).toBeGreaterThan(0);
-		expect(whole - boss.life).toBeLessThan((3 - plain.life) / 2);
+		let lost = 1 - barOf(boss)!;
+		expect(lost).toBeGreaterThan(0);
+		expect(lost).toBeLessThan((3 - plain.life) / 3 / 2);
 	});
 });
 

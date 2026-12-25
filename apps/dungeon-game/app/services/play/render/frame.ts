@@ -17,6 +17,7 @@ import { DETAIL, snap } from "~/resources/art/sprite";
 import type { Fit } from "../fit";
 import type { Area, HudLayout } from "../hud-layout";
 
+import { bossBarArea, drawBossBar } from "../boss-bar";
 import { drawHud } from "../hud";
 import { layHud, panelsOf } from "../hud-layout";
 import { drawMagic } from "../magic-hud";
@@ -158,7 +159,7 @@ export class Renderer {
 	}
 
 	/** Draws the status on its own canvas, whose units have a size of their own. */
-	#drawStatus({ artwork, effects, game, isTouch, signs, time }: Scene): void {
+	#drawStatus({ artwork, bosses, effects, game, isTouch, signs, time }: Scene): void {
 		let context = this.#status;
 		let layout = this.hud;
 		context.clearRect(0, 0, context.canvas.width, context.canvas.height);
@@ -169,6 +170,7 @@ export class Renderer {
 			let full = game.magicStats.mana;
 			drawMagic(context, game.magic, { full, hasSlots: !isTouch, signs, y: layout.mana });
 		}
+		drawBossBar(context, game, { layout, names: bosses, time });
 		context.restore();
 	}
 
@@ -239,7 +241,9 @@ export class Renderer {
 	#panelsOf(game: Game): Area[] {
 		let { hud, pixel } = this.#size;
 		let share = hud.unit / (pixel * DETAIL);
-		return panelsOf(game, this.hud).map(({ bottom, left, right, top }) => ({
+		let boss = bossBarArea(game, this.hud);
+		let panels = [...panelsOf(game, this.hud), ...(boss === null ? [] : [boss])];
+		return panels.map(({ bottom, left, right, top }) => ({
 			left: left * share,
 			top: top * share,
 			right: right * share,

@@ -47,9 +47,11 @@ From floor {{world.ROOMS.shut.from}}, {{percent world.ROOMS.shut.chance}} of the
 
 On floor {{facts.bossFloor}} of each stratum, at the end. The boss stands in front of the stairs with a couple of helpers, and there are four pillars to put between you.
 
+- The life of the boss is a bar at the top of the screen. Every hit that gets past its [[Armor|armor]] lowers it by its power, up to {{percent fight.BOSS_BAR.most}} of the bar for each hit.
+- At the mark, at {{percent fight.BOSS_BAR.turns}} of the bar, the boss roars and fights another way. No hit goes past the mark at once, and nothing hurts it while it roars.
 - The stairs stay closed until it falls, but the door behind you does not. You can go out to drink a potion or rest.
 - It always leaves a new piece of equipment, and the first time a much better one.
-- It comes back after {{world.BOSS.away}} days. Until then a common group with a strong leader keeps its place.
+- It comes back after {{world.BOSS.away}} days. Until then a common group with a strong leader keeps its place. A boss that is back may have a new way to fight from half of its bar on: the adventurers in the [[The town|streets of the town]] know which.
 
 ## Chests
 

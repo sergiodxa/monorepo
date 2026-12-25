@@ -12,7 +12,7 @@ Fire eats your [[Armor]]: {{percent fight.SCORCH}} of its condition each second.
 
 ## On your enemies
 
-Fire goes past armor and takes their life little by little: {{fight.KAGUTSUCHI.life}} of a wound each second, and {{percent fight.KAGUTSUCHI.armor}} of their armor, more with magic. Bosses feel a fifth of it.
+Fire goes past armor and takes their life little by little: {{fight.KAGUTSUCHI.life}} of a wound each second, and {{percent fight.KAGUTSUCHI.armor}} of their armor, more with magic. From the bar of a boss it takes {{percent fight.BOSS_BAR.ailing}} for each wound another enemy would lose.
 
 ## How to set things on fire
 

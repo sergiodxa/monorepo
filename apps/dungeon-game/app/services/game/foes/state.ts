@@ -9,11 +9,13 @@
 import type { Game } from "../engine";
 import type { Foe, FoeSpecies, HeroAction, Vector } from "../types";
 
+import { BOSS_BAR } from "../balance";
+
 import type { Move } from "./moves";
 import type { Manner, Phase, Species } from "./species";
 
 import { phasesOf } from "./adventurer";
-import { isBoss } from "./bosses";
+import { hasBar, isBoss } from "./bosses";
 import { mindOf } from "./mind";
 import { SPECIES } from "./species";
 
@@ -106,20 +108,53 @@ export function toughnessOf(foe: Foe): number {
 	return foe.mind?.toughness ?? 1;
 }
 
-/** How many wounds a foe had when the fight began. */
+/** The life a foe had when the fight began: wounds, or the whole bar of a boss that has one. */
 export function fullLifeOf(foe: Foe): number {
+	if (hasBar(foe.species)) return mindOf(foe).whole;
 	let { life } = SPECIES[foe.species];
 	return foe.strong && !isBoss(foe.species) ? life + 1 : life;
 }
 
+/** What is left of a boss's life bar, from 1 to 0, or null for a foe that shows none. */
+export function barOf(foe: Foe): number | null {
+	if (!hasBar(foe.species)) return null;
+	return Math.min(1, Math.max(0, foe.life / mindOf(foe).whole));
+}
+
+/** The life at which a boss with a bar changes how it fights. */
+export function turningPointOf(foe: Foe): number {
+	return mindOf(foe).whole * BOSS_BAR.turns;
+}
+
+/** Whether a boss with a bar still has to change at half of it, which no hit takes it past. */
+function isBeforeHalf(foe: Foe): boolean {
+	return mindOf(foe).phase === 0 && foe.life >= turningPointOf(foe);
+}
+
+/** What a hit takes from a life bar, by its power, or what an ailment does when it has none. */
+function drainOf(foe: Foe, bite: number, power: number | null): number {
+	let { whole } = mindOf(foe);
+	let drain =
+		power === null
+			? bite * BOSS_BAR.ailing * whole
+			: Math.min(
+					BOSS_BAR.most * whole,
+					power * (Math.min(1, bite) + Math.max(0, bite - 1) * BOSS_BAR.finer),
+				);
+	if (!isBeforeHalf(foe)) return drain;
+	return Math.min(drain, foe.life - turningPointOf(foe));
+}
+
 /**
- * The life a hit takes from a foe. A boss loses one wound at most, so no weapon skips a phase; nothing
- * while it changes from one to the next; and a fifth of what burns or poisons it little by little.
+ * The life a hit takes from a foe, by the wounds it is worth and its power; without a power it is an
+ * ailment. A boss with a bar loses power and never goes past half at once, the last one loses a wound at
+ * most, and neither loses anything while it changes from one phase to the next.
  */
-export function biteOf(foe: Foe, bite: number): number {
+export function biteOf(foe: Foe, bite: number, power: number | null = null): number {
 	if (isBeaten(foe)) return 0;
 	if (!isBoss(foe.species)) return bite;
 	if (foe.mind?.turning === true) return 0;
+	if (hasBar(foe.species)) return drainOf(foe, bite, power);
 	return bite < 0.5 ? bite / 5 : Math.min(1, bite);
 }
 

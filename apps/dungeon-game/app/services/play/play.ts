@@ -24,6 +24,7 @@ import type { Screen } from "./screen";
 
 import { Bargain } from "./bargain";
 import { Belongings } from "./belongings";
+import { bossNames } from "./boss-bar";
 import { CheatDesk } from "./cheat-desk";
 import { Dresser } from "./dresser";
 import { Tidings } from "./economy/tidings";
@@ -335,6 +336,7 @@ export class Play {
 			effects,
 			signs,
 			names,
+			bosses: bossNames(this.t),
 			isTouch,
 			tricks,
 			time,

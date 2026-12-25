@@ -1,6 +1,6 @@
 /**
- * The bosses that guard the stairs before each floor city. Each has three wounds, and each wound changes
- * how it fights: the attacks it has, the way it moves, and who it calls.
+ * The bosses that guard the stairs before each floor city. Each has a life bar, and at half of it roars and
+ * changes how it fights: the attacks it has, the way it moves, and who it calls.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -8,18 +8,22 @@
 
 import type { FoeSpecies } from "../types";
 
+import { BOSS_BAR } from "../balance";
+
 import type { Phase, Species } from "./species";
 
 import { FORERUNNER } from "./adventurer";
 
-/** The species that guard a floor city's stairs, and the one at the end of the story. */
-export type BossSpecies = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir" | "forerunner";
+/** The species that guard a floor city's stairs, which have a life bar. */
+export type GuardSpecies = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir";
 
-/** What every boss shares: it sees the whole room and takes three wounds. */
+/** The bosses: those that guard stairs, and the one at the end of the story. */
+export type BossSpecies = GuardSpecies | "forerunner";
+
+/** What every boss with stairs behind it shares: it sees the whole room. */
 const BOSS = {
 	role: "boss",
 	sight: 500,
-	life: 3,
 	patience: { base: 0.45, each: 0 },
 } as const satisfies Partial<Species>;
 
@@ -370,7 +374,7 @@ const TALOS: ReadonlyArray<Phase> = [
 				at: "self",
 				shape: "line",
 				windup: 0.9,
-				rest: 1.2,
+				rest: 1.5,
 				cost: 32,
 				range: { from: 0, to: 400 },
 				radius: 17,
@@ -494,34 +498,41 @@ const FENRIR: ReadonlyArray<Phase> = [
 	},
 ];
 
-/** A boss from its phases, which begins with the first. */
+/**
+ * A boss from its phases: the one it begins with, the one it changes to at half of its life the first
+ * time it is met, and the one it may change to instead once it has come back.
+ */
 function boss(
+	species: GuardSpecies,
 	numbers: Pick<Species, "stratum" | "power" | "protection"> & Partial<Species>,
 	phases: ReadonlyArray<Phase>,
 ): Species {
 	let { manner, moves, speed } = phases[0]!;
-	return { ...BOSS, ...numbers, manner, moves, speed, phases };
+	let life = BOSS_BAR.life[species];
+	return { ...BOSS, ...numbers, life, manner, moves, speed, phases };
 }
 
 /** The bosses. */
 export const BOSSES: Readonly<Record<BossSpecies, Species>> = {
-	minotaur: boss({ stratum: "caves", power: 2.4, protection: 3.4 }, MINOTAUR),
+	minotaur: boss("minotaur", { stratum: "caves", power: 2.4, protection: 2.2 }, MINOTAUR),
 	arachne: boss(
+		"arachne",
 		{ stratum: "forest", power: 2.1, protection: 4.4, keeps: { near: 70, far: 130 } },
 		ARACHNE,
 	),
-	hydra: boss({ stratum: "ruins", power: 2.1, protection: 3.9 }, HYDRA),
+	hydra: boss("hydra", { stratum: "ruins", power: 2.1, protection: 2.8 }, HYDRA),
 	talos: boss(
+		"talos",
 		{
 			stratum: "forge",
 			power: 2.5,
-			protection: 4.2,
+			protection: 3,
 			shield: 2.4,
 			turn: { shielded: 1, bare: 0.5 },
 		},
 		TALOS,
 	),
-	fenrir: boss({ stratum: "frozen", power: 2.3, protection: 4.6 }, FENRIR),
+	fenrir: boss("fenrir", { stratum: "frozen", power: 2.3, protection: 2.8 }, FENRIR),
 	forerunner: FORERUNNER,
 };
 
@@ -537,4 +548,9 @@ export const BOSS_OF = {
 /** Whether a species is a boss. */
 export function isBoss(species: FoeSpecies): species is BossSpecies {
 	return Object.hasOwn(BOSSES, species);
+}
+
+/** Whether a species has a life bar, which only the ones that guard the stairs of a stratum do. */
+export function hasBar(species: FoeSpecies): species is GuardSpecies {
+	return Object.hasOwn(BOSS_BAR.life, species);
 }

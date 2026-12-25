@@ -12,7 +12,7 @@ El fuego se come tu [[Armadura|armadura]]: el {{percent fight.SCORCH}} de su est
 
 ## En tus enemigos
 
-El fuego pasa la armadura y les saca vida de a poco: {{fight.KAGUTSUCHI.life}} de una herida por segundo, y el {{percent fight.KAGUTSUCHI.armor}} de su armadura, más si tenés magia. Los jefes sienten la quinta parte.
+El fuego pasa la armadura y les saca vida de a poco: {{fight.KAGUTSUCHI.life}} de una herida por segundo, y el {{percent fight.KAGUTSUCHI.armor}} de su armadura, más si tenés magia. A la barra de un jefe le saca el {{percent fight.BOSS_BAR.ailing}} por cada herida que perdería otro enemigo.
 
 ## Cómo prender fuego
 

@@ -1,7 +1,7 @@
 /**
  * How foes fight, step by step: one notices the character, hunts them in the way of its species, signals
  * its attack, carries it out and rests. All spend stamina, and one that runs out stands still long
- * enough to be hit. A boss also changes how it fights with each wound.
+ * enough to be hit. A boss also changes how it fights as it loses its life.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -14,12 +14,20 @@ import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
 import { styleOf } from "./foes/adventurer";
-import { isBoss } from "./foes/bosses";
+import { hasBar, isBoss } from "./foes/bosses";
 import { backAway, hunt } from "./foes/manners";
 import { stepMarks } from "./foes/marks";
 import { mindOf } from "./foes/mind";
 import { act, begin, ROAR, stepAct, stepRun, stepWindup } from "./foes/perform";
-import { hasShield, isTired, movesOf, openingOf, statsOf, isCrowded } from "./foes/state";
+import {
+	hasShield,
+	isCrowded,
+	isTired,
+	movesOf,
+	openingOf,
+	statsOf,
+	turningPointOf,
+} from "./foes/state";
 import { isSentry } from "./growing";
 import { THEFT } from "./growth/balance";
 import { move } from "./movement";
@@ -28,6 +36,7 @@ import { paceOf } from "./weapons/effects";
 import { noiseOf } from "./weapons/noise";
 
 export {
+	barOf,
 	biteOf,
 	isAwake,
 	isBeaten,
@@ -145,12 +154,19 @@ function rest(game: Game, foe: Foe, action: FoeAction & { kind: "rest" }, second
 	if (recovered || action.time >= action.length) foe.action = { kind: "hunt", time: 0 };
 }
 
-/** Begins the next phase of a boss: whole again, tireless for a moment, and out of harm. */
+/** The phase a boss is due by the life it has left: a bar changes once, and each wound of the last one does. */
+function phaseDue(foe: Foe): number {
+	let mind = mindOf(foe);
+	if (hasBar(foe.species)) return foe.life <= turningPointOf(foe) ? mind.second : mind.phase;
+	let { life, phases } = statsOf(foe.species);
+	let last = (phases?.length ?? 1) - 1;
+	return Math.max(mind.phase, Math.min(last, life - Math.ceil(foe.life)));
+}
+
+/** Begins the next phase of a boss: its armor whole again, tireless for a moment, and out of harm. */
 function turnPhase(game: Game, foe: Foe): void {
 	let mind = mindOf(foe);
-	let last = (statsOf(foe.species).phases?.length ?? 1) - 1;
-	let wounds = statsOf(foe.species).life - Math.ceil(foe.life);
-	mind.phase = Math.max(mind.phase, Math.min(last, wounds));
+	mind.phase = phaseDue(foe);
 	mind.turning = true;
 	mind.hidden = false;
 	mind.guarding = false;
@@ -172,7 +188,7 @@ function isOpen(foe: Foe): boolean {
 }
 
 /**
- * What a boss makes of the hits since the last step. A wound starts its next phase, a hit its armor
+ * What a boss makes of the hits since the last step. Enough of them start its next phase, a hit its armor
  * stopped moves nothing, and one stun is not followed by another right away.
  */
 function withstand(game: Game, foe: Foe, seconds: number): void {
@@ -184,7 +200,7 @@ function withstand(game: Game, foe: Foe, seconds: number): void {
 		foe.action = { kind: "yield", time: mind.doing?.kind === "yield" ? mind.doing.time : 0 };
 		return;
 	}
-	if (Math.ceil(foe.life) < Math.ceil(mind.life)) turnPhase(game, foe);
+	if (phaseDue(foe) > mind.phase) turnPhase(game, foe);
 	else if (foe.action.kind === "stagger" && foe.action !== mind.doing && mind.doing !== null) {
 		let wasOpen = mind.doing.kind === "stagger";
 		let isStun = foe.action.length >= OPENING.from && mind.steady === 0 && !mind.turning;

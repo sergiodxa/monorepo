@@ -14,7 +14,7 @@ Poison never wounds by itself. It leaves you without a roll at the worst moment,
 
 ## On your enemies
 
-It goes past armor and takes {{weapons.AILMENTS.poison.life}} of a wound each second. It is the best answer to thick armor. Bosses feel a fifth of it.
+It goes past armor and takes {{weapons.AILMENTS.poison.life}} of a wound each second. It is the best answer to thick armor. From the bar of a boss it takes {{percent fight.BOSS_BAR.ailing}} for each wound another enemy would lose.
 
 ## How to poison
 

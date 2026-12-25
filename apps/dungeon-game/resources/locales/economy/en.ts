@@ -196,6 +196,34 @@ export default {
 			"Floor {$floor} is full of {$many}, many more than usual. Ask at the Guild: they may pay you to clear it.",
 		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal. I left it for you.",
 	},
+	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
+	bosses: {
+		minotaur: {
+			same: "The Minotaur is back on floor {$floor}, as you left it: at half its life it will bring the ceiling down.",
+			furious:
+				"The Minotaur is back on floor {$floor}, with an axe this time. At half its life it swings and swings. Wait until it tires.",
+		},
+		arachne: {
+			same: "Arachne is back on floor {$floor}. At half her life she calls her brood and climbs up, like before. Watch the shadow.",
+			furious:
+				"Arachne is back on floor {$floor}, and hungrier. At half her life she lunges again and again. Save your stamina for it.",
+		},
+		hydra: {
+			same: "The Hydra is back on floor {$floor}. At half its life it calls its eels and spits three times, like before.",
+			furious:
+				"The Hydra is back on floor {$floor}, with every head awake. At half its life its breath crosses the room. Don't stay in front.",
+		},
+		talos: {
+			same: "They lit Talos again on floor {$floor}. At half his life he calls the imps and his fists burn in a line, like before.",
+			furious:
+				"They lit Talos again on floor {$floor}, and he leaks. At half his life he runs and leaves fire behind him. Let him find a wall.",
+		},
+		fenrir: {
+			same: "Fenrir is back on floor {$floor}. At half his life he howls for his pack and hides in the dark, like before.",
+			furious:
+				"Fenrir is back on floor {$floor}, with the chain broken. At half his life he bites without a pause and breathes ice.",
+		},
+	},
 	/** What an adventurer says about a floor they know. */
 	news: {
 		outbreak:

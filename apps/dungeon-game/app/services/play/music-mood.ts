@@ -86,8 +86,8 @@ const CITY_EVERY = 15;
 /** The floor where whoever went before waits. */
 const LAST_FLOOR = 75;
 
-/** The phases of a boss, one for each of its wounds. */
-const PHASES = 3;
+/** The parts of a boss's fight: until half of its life, and from there on. */
+const PHASES = 2;
 
 /** The heart of the dungeon, by the first floor it is heard from so clearly, the deepest first. */
 const HEARTS = [
@@ -110,7 +110,10 @@ export function sceneOf({ encounter, floor, room }: Omit<Moment, "place">): Scen
 		stratum: world?.stratum ?? "caves",
 		isCity: world?.kind === "city",
 		isLair: (world?.boss ?? null) !== null,
-		boss: boss !== undefined && isAwake(boss) ? { phase: phaseOf(boss) + 1, phases: PHASES } : null,
+		boss:
+			boss !== undefined && isAwake(boss)
+				? { phase: phaseOf(boss) === 0 ? 1 : PHASES, phases: PHASES }
+				: null,
 		before: isMet
 			? { isFighting: before !== undefined && isAwake(before) && !isBeaten(before) }
 			: null,

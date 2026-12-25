@@ -195,7 +195,7 @@ describe("the game tells by itself", () => {
 		expect(moodOf(gameDeep(30, { kind: "city" }), CALM, PLAYING).playing).toEqual(["city"]);
 	});
 
-	test("that a boss woke, and each of its phases", () => {
+	test("that a boss woke, and that it changed at half of its life", () => {
 		let game = gameDeep(29, { kind: "boss", boss: LAIR });
 		meet(game, "arachne", false);
 		expect(moodOf(game, CALM, PLAYING).playing).toEqual(["forest", "heart-far"]);
@@ -203,7 +203,7 @@ describe("the game tells by itself", () => {
 		let boss = meet(game, "arachne");
 		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1"]);
 		mindOf(boss).phase = 1;
-		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2"]);
+		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
 		mindOf(boss).phase = 2;
 		expect(moodOf(game, 0, PLAYING).playing).toEqual(["boss-1", "boss-2", "boss-3"]);
 	});

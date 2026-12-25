@@ -1,6 +1,6 @@
 /**
- * The bosses through their phases: each wound begins the next one, nothing skips one, and each has the
- * opening that beats it, such as the wall the Minotaur runs into.
+ * The bosses through their phases: half of the life bar begins the next one, nothing skips it, and each has
+ * the opening that beats it, such as the wall the Minotaur runs into.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,28 +9,36 @@
 import { describe, expect, test } from "vitest";
 
 import type { Game } from "../engine";
-import type { Foe } from "../types";
+import type { Foe, FoeSpecies } from "../types";
 
 import { createFight, firstFoe, run, wound } from "../../../test/foes";
+import { BOSS_BAR } from "../balance";
 import { GODS } from "../types";
 
 import type { BossSpecies } from "./bosses";
 
 import { phasesOf, styleOf } from "./adventurer";
-import { BOSS_OF, BOSSES, isBoss } from "./bosses";
+import { BOSS_OF, BOSSES, hasBar, isBoss } from "./bosses";
+import { createFoe } from "./create";
 import { mindOf } from "./mind";
-import { isBeaten, isTired, movesOf, phaseOf, signalOf } from "./state";
+import { SPECIES } from "./species";
+import { barOf, isBeaten, isTired, movesOf, phaseOf, signalOf, turningPointOf } from "./state";
 
 /** Every boss. */
 const NAMES = Object.keys(BOSSES) as BossSpecies[];
 
-/** A fight with a boss that has already taken some wounds, once it is done roaring. */
+/** Every species. */
+const SPECIES_NAMES = Object.keys(SPECIES) as FoeSpecies[];
+
+/** A fight with a boss in one of its phases, once it is done roaring. */
 function inPhase(species: BossSpecies, phase: number): { boss: Foe; game: Game } {
-	let game = createFight([{ species, at: { x: 160, y: 80 } }], { awake: true, floor: 14 });
+	let isFurious = phase === 2;
+	let at = { x: 160, y: 80 };
+	let game = createFight([{ species, at, isFurious }], { awake: true, floor: 14 });
 	let boss = firstFoe(game);
 	run(game, 0.1);
-	for (let turn = 0; turn < phase; turn++) {
-		boss.life--;
+	for (let turn = 0; turn < (hasBar(species) ? Math.min(1, phase) : phase); turn++) {
+		boss.life = hasBar(species) ? turningPointOf(boss) : boss.life - 1;
 		run(game, 0.05);
 		run(game, 3, { until: () => !mindOf(boss).turning });
 	}
@@ -38,23 +46,9 @@ function inPhase(species: BossSpecies, phase: number): { boss: Foe; game: Game }
 }
 
 describe.each(NAMES)("%s", (species) => {
-	test("has three wounds and a phase for each", () => {
-		expect(BOSSES[species]).toMatchObject({ life: 3, role: "boss" });
+	test("has three ways to fight", () => {
+		expect(BOSSES[species].role).toBe("boss");
 		expect(BOSSES[species].phases).toHaveLength(3);
-	});
-
-	test("a wound starts the next phase with a roar, when nothing hurts it", () => {
-		let { boss, game } = inPhase(species, 0);
-		boss.shield = null;
-		boss.life = 2.5;
-		run(game, 0.05);
-		boss.life = 2;
-		let events = run(game, 0.05);
-		expect(events).toContain("roared");
-		expect(phaseOf(boss)).toBe(1);
-
-		wound(game, boss);
-		expect(boss.life).toBe(2);
 	});
 
 	test.each([0, 1, 2])("attacks in phase %i, always with a signal", (phase) => {
@@ -72,15 +66,6 @@ describe.each(NAMES)("%s", (species) => {
 		for (let move of used) expect(known).toContain(move);
 	});
 
-	test("the hardest hit there is takes one wound at most", () => {
-		let { boss, game } = inPhase(species, 0);
-		boss.shield = null;
-		boss.action = { kind: "rest", time: 0, length: 9 };
-		game.strikeFoe(boss, { power: 1e9, direction: { x: 0, y: -1 } });
-
-		expect(boss.life).toBe(2);
-	});
-
 	test("a hit its armor stops moves nothing", () => {
 		let { boss, game } = inPhase(species, 0);
 		boss.shield = null;
@@ -90,6 +75,70 @@ describe.each(NAMES)("%s", (species) => {
 
 		expect(signalOf(boss)).not.toBeNull();
 	});
+});
+
+describe.each(NAMES.filter(hasBar))("the life bar of %s", (species) => {
+	test("goes down by the power of each hit, up to a share of it", () => {
+		let { boss, game } = inPhase(species, 0);
+		boss.shield = null;
+		boss.armor.condition = 0;
+		boss.action = { kind: "rest", time: 0, length: 9 };
+		expect(barOf(boss)).toBe(1);
+
+		let hit = (power: number): number => {
+			let before = barOf(boss)!;
+			game.strikeFoe(boss, { power, direction: { x: 0, y: -1 } });
+			return before - barOf(boss)!;
+		};
+		let [weak, twice] = [hit(0.3), hit(0.6)];
+		expect(weak).toBeGreaterThan(0);
+		expect(twice).toBeCloseTo(weak * 2);
+		expect(hit(1e9)).toBeCloseTo(BOSS_BAR.most);
+	});
+
+	test.each([
+		[1, false],
+		[2, true],
+	])("no hit goes past half, where it roars and turns to phase %i", (phase, isFurious) => {
+		let at = { x: 160, y: 80 };
+		let game = createFight([{ species, at, isFurious }], { awake: true, floor: 14 });
+		let boss = firstFoe(game);
+		run(game, 0.1);
+		boss.shield = null;
+		for (let hit = 0; hit < 9; hit++) wound(game, boss);
+		expect(barOf(boss)).toBe(BOSS_BAR.turns);
+		expect(phaseOf(boss)).toBe(0);
+
+		expect(run(game, 0.05)).toContain("roared");
+		expect(phaseOf(boss)).toBe(phase);
+		wound(game, boss);
+		expect(barOf(boss)).toBe(BOSS_BAR.turns);
+
+		run(game, 3, { until: () => !mindOf(boss).turning });
+		wound(game, boss);
+		expect(barOf(boss)).toBeLessThan(BOSS_BAR.turns);
+	});
+
+	test("ends the fight when it is empty, with one change only", () => {
+		let { boss, game } = inPhase(species, 1);
+		let events: string[] = [];
+		for (let hit = 0; hit < 9 && boss.life > 0; hit++) {
+			boss.shield = null;
+			wound(game, boss);
+			game.hero.wounds = 0;
+			events.push(...run(game, 0.1));
+		}
+		expect(barOf(boss)).toBe(0);
+		expect(events).toContain("fell");
+		expect(events).not.toContain("roared");
+	});
+});
+
+test("no other foe has a life bar", () => {
+	let barred = SPECIES_NAMES.filter((species) => {
+		return barOf(createFoe(1, species, { x: 0, y: 0 })) !== null;
+	});
+	expect(new Set(barred)).toEqual(new Set(Object.values(BOSS_OF)));
 });
 
 describe("the Minotaur", () => {
@@ -109,7 +158,7 @@ describe("the Minotaur", () => {
 		expect(boss.armor.protection).toBeLessThan(whole / 2);
 	});
 
-	test("breaks the pillars it runs into once wounded", () => {
+	test("breaks the pillars it runs into from half of its life on", () => {
 		let { boss, game } = inPhase("minotaur", 1);
 		let pillars = () => game.room.tiles.join("").split("o").length - 1;
 		expect(pillars()).toBe(4);
@@ -177,6 +226,29 @@ test("a boss that ends on top of the character moves aside, so both can be seen"
 });
 
 describe("the one who went before", () => {
+	test("has three wounds, and each starts the next phase with a roar, when nothing hurts them", () => {
+		let { boss, game } = inPhase("forerunner", 0);
+		expect(boss.life).toBe(3);
+		boss.shield = null;
+		boss.life = 2.5;
+		run(game, 0.05);
+		boss.life = 2;
+		expect(run(game, 0.05)).toContain("roared");
+		expect(phaseOf(boss)).toBe(1);
+
+		wound(game, boss);
+		expect(boss.life).toBe(2);
+	});
+
+	test("lose one wound at most to the hardest hit there is", () => {
+		let { boss, game } = inPhase("forerunner", 0);
+		boss.shield = null;
+		boss.action = { kind: "rest", time: 0, length: 9 };
+		wound(game, boss);
+
+		expect(boss.life).toBe(2);
+	});
+
 	test("yields instead of falling, and nothing hurts them after it", () => {
 		let { boss, game } = inPhase("forerunner", 2);
 		boss.shield = null;

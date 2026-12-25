@@ -45,6 +45,10 @@ export interface FoeMind {
 	hidden: boolean;
 	/** The phase of its fight, from 0; always 0 for a species with one way of fighting. */
 	phase: number;
+	/** The phase a boss with a life bar changes to at half of it. */
+	second: 1 | 2;
+	/** Its life when the fight began. */
+	whole: number;
 	/** Whether it is between two phases, when nothing wounds it. */
 	turning: boolean;
 	/** Whether it holds its shield up, for those that choose when. */
@@ -90,6 +94,8 @@ export function createMind(
 		hidden,
 		toughness,
 		phase: 0,
+		second: 1,
+		whole: foe.life,
 		turning: false,
 		guarding: false,
 		marks: [],

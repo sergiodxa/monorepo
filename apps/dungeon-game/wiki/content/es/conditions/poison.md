@@ -14,7 +14,7 @@ El veneno nunca te hiere por sí solo. Te deja sin voltereta en el peor momento,
 
 ## En tus enemigos
 
-Pasa la armadura y saca {{weapons.AILMENTS.poison.life}} de una herida por segundo. Es la mejor respuesta a una armadura gruesa. Los jefes sienten la quinta parte.
+Pasa la armadura y saca {{weapons.AILMENTS.poison.life}} de una herida por segundo. Es la mejor respuesta a una armadura gruesa. A la barra de un jefe le saca el {{percent fight.BOSS_BAR.ailing}} por cada herida que perdería otro enemigo.
 
 ## Cómo envenenar
 

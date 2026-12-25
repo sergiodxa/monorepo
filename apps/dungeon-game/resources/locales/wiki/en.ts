@@ -28,13 +28,16 @@ export default {
 		duel: "Fights like an adventurer",
 		still: "Never moves",
 	},
+	/** What a table says of the life of a boss, which has no wounds to count. */
+	bar: "A bar",
 	/** The titles of the groups of rows. */
 	groups: {
 		resistance: "Resistance, on floor",
 		movement: "Movement",
 		strong: "Strong version, on floor 1",
 		depth: "Deeper floors",
-		phase: "Phase",
+		half: "From half of its life on, the first time",
+		fury: "From half of its life on, at times, once it is back",
 	},
 	rows: {
 		style: "Fights with",
@@ -44,6 +47,7 @@ export default {
 		company: "Seen with",
 		part: "Leaves",
 		life: "Life (wounds)",
+		bar: "Life bar (power of the hits that empty it)",
 		protection: "Armor (power it stops)",
 		shield: "Shield (power to break it)",
 		turnShielded: "Turns around with its shield (s)",
@@ -413,7 +417,7 @@ export default {
 		boss: {
 			title: "Bosses",
 			about:
-				"One waits near the end of each stratum, and changes the way it fights as it loses life.",
+				"One waits near the end of each stratum, and changes the way it fights at half of its life.",
 		},
 		caves: {
 			title: "The caves",

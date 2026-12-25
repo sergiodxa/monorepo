@@ -14,6 +14,8 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - El juego se abre y se juega sin conexión, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
 - Cuando termina el último golpe de un arma, el arma destella. Si lanzás un hechizo o pegás fuerte durante el destello, te salteás la pausa: mirá [[Combos]].
 - Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
+- Los jefes que cuidan las escaleras muestran su vida en una barra arriba de la pantalla. En la marca, a la mitad, rugen y pelean de otra manera: mirá [[Salas y trampas]].
+- Un jefe que vuelve puede tener otra manera de pelear desde la mitad de su vida. Los aventureros de las calles del [[El pueblo|pueblo]] te dicen cuál.
 
 **Cambios**
 

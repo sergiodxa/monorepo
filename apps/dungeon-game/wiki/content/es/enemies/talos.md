@@ -1,4 +1,4 @@
-Talos es el guardián de bronce de [[La forja de lo profundo]], con dos [[Diablillo|diablillos]] a su lado. Aguanta tres heridas, y cada una cambia su manera de pelear.
+Talos es el guardián de bronce de [[La forja de lo profundo]], con dos [[Diablillo|diablillos]] a su lado. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 
@@ -11,10 +11,10 @@ Su frente es una placa de bronce que funciona como un [[Escudo]], y tarda mucho 
 
 <spoiler>
 
-## Las fases que siguen
+## Desde la mitad de la barra
 
-**Después de la primera herida** llama hasta a dos diablillos más, una sola vez, y golpea el suelo con los puños para lanzar una línea de [[Fuego]]. Andá hacia un costado.
+**La primera vez** llama hasta a dos diablillos más, una sola vez, y golpea el suelo con los puños para lanzar una línea de [[Fuego]]. Andá hacia un costado.
 
-**Después de la segunda herida** corre y deja fuego detrás. Llevalo hacia una pared: si choca queda aturdido, y eso le baja la armadura.
+**Cuando ya volvió,** a veces pelea de otra manera: corre y deja fuego detrás. Llevalo hacia una pared: si choca queda aturdido, y eso le baja la armadura.
 
 </spoiler>

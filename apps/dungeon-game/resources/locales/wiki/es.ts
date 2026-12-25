@@ -30,13 +30,16 @@ export default {
 		duel: "Pelea como un aventurero",
 		still: "Nunca se mueve",
 	},
+	/** What a table says of the life of a boss, which has no wounds to count. */
+	bar: "Una barra",
 	/** The titles of the groups of rows. */
 	groups: {
 		resistance: "Resistencia, en el piso",
 		movement: "Movimiento",
 		strong: "Versión fuerte, en el piso 1",
 		depth: "Pisos más profundos",
-		phase: "Fase",
+		half: "Desde la mitad de su vida, la primera vez",
+		fury: "Desde la mitad de su vida, a veces, cuando ya volvió",
 	},
 	rows: {
 		style: "Pelea con",
@@ -46,6 +49,7 @@ export default {
 		company: "Aparece junto a",
 		part: "Deja",
 		life: "Vida (heridas)",
+		bar: "Barra de vida (potencia de los golpes que la vacían)",
 		protection: "Armadura (poder que frena)",
 		shield: "Escudo (poder para romperlo)",
 		turnShielded: "Tarda en girar con escudo (s)",
@@ -401,7 +405,7 @@ export default {
 		boss: {
 			title: "Jefes",
 			about:
-				"Uno espera cerca del final de cada estrato, y cambia su manera de pelear a medida que pierde vida.",
+				"Uno espera cerca del final de cada estrato, y cambia su manera de pelear a la mitad de su vida.",
 		},
 		caves: {
 			title: "Las cuevas",

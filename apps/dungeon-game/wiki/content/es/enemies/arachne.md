@@ -1,4 +1,4 @@
-Aracne espera al final de [[El bosque enterrado]] con dos [[Araña|arañas]]. Aguanta tres heridas, y cada una cambia su manera de pelear.
+Aracne espera al final de [[El bosque enterrado]] con dos [[Araña|arañas]]. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 
@@ -11,10 +11,10 @@ Sacate de encima a las arañas antes que nada. La abalanzada es la oportunidad: 
 
 <spoiler>
 
-## Las fases que siguen
+## Desde la mitad de la barra
 
-**Después de la primera herida** llama hasta a dos arañas más, una sola vez: vienen menos si hay otras en la sala. Después sube al techo, donde nada la alcanza, y una marca te sigue por el suelo. Salí de la marca cuando se detenga. Aracne descansa un buen rato después de caer, con la armadura baja: es el mejor momento de la pelea.
+**La primera vez** llama hasta a dos arañas más, una sola vez: vienen menos si hay otras en la sala. Después sube al techo, donde nada la alcanza, y una marca te sigue por el suelo. Salí de la marca cuando se detenga. Aracne descansa un buen rato después de caer, con la armadura baja: es el mejor momento de la pelea.
 
-**Después de la segunda herida** se abalanza una y otra vez, más rápido que antes, hasta cansarse. Esquivá cada salto hacia un costado y guardá la respuesta para cuando pare.
+**Cuando ya volvió,** a veces pelea de otra manera: se abalanza una y otra vez, más rápido que antes, hasta cansarse. Esquivá cada salto hacia un costado y guardá la respuesta para cuando pare.
 
 </spoiler>

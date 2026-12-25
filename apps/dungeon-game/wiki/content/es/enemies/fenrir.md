@@ -1,4 +1,4 @@
-Fenrir espera al final de [[El inframundo helado]] con dos [[Lobo de hielo|lobos de hielo]]. Es el más rápido de los cinco jefes que cuidan las escaleras. Aguanta tres heridas, y cada una cambia su manera de pelear.
+Fenrir espera al final de [[El inframundo helado]] con dos [[Lobo de hielo|lobos de hielo]]. Es el más rápido de los cinco jefes que cuidan las escaleras. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 
@@ -10,10 +10,10 @@ Primero derribá a los lobos. Después ponete con una pared detrás, esperá el 
 
 <spoiler>
 
-## Las fases que siguen
+## Desde la mitad de la barra
 
-**Después de la primera herida** aúlla, una sola vez, y vienen hasta dos lobos de hielo más. Después desaparece en la oscuridad: nada le puede pegar, y una marca te sigue. Salí de la marca cuando se detenga y aprovechá la pausa larga que hace al volver.
+**La primera vez** aúlla, una sola vez, y vienen hasta dos lobos de hielo más. Después desaparece en la oscuridad: nada le puede pegar, y una marca te sigue. Salí de la marca cuando se detenga y aprovechá la pausa larga que hace al volver.
 
-**Después de la segunda herida** muerde una y otra vez, con [[Lentitud]] en cada mordida, y de lejos suelta un aliento de hielo en línea. Esquivá hasta que se canse y recién ahí atacá.
+**Cuando ya volvió,** a veces pelea de otra manera: muerde una y otra vez, con [[Lentitud]] en cada mordida, y de lejos suelta un aliento de hielo en línea. Esquivá hasta que se canse y recién ahí atacá.
 
 </spoiler>

@@ -22,4 +22,4 @@ Después de un golpe perdés el control por {{fight.HURT.stagger}} segundos, y n
 - Descansá en el refugio de una zona segura, que las cura todas.
 - Dormí en tu [[Casa|casa]].
 
-Tus enemigos funcionan igual: sus páginas dicen cuántas heridas aguantan y cuánta potencia frena su armadura.
+Tus enemigos funcionan igual: sus páginas dicen cuántas heridas aguantan y cuánta potencia frena su armadura. Los jefes que cuidan las escaleras tienen en cambio una barra de vida: mirá [[Salas y trampas]].

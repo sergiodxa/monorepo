@@ -14,12 +14,15 @@ import type { Progress, Room } from "../types";
 import { growthAt, readyProgress } from "../../../test/game";
 import { Game, NO_CONTROLS } from "../engine";
 import { createFoe } from "../floor";
-import { isAwake } from "../foes";
+import { barOf, isAwake } from "../foes";
+import { hasBar } from "../foes/bosses";
+import { mindOf } from "../foes/mind";
 import { plainArmor } from "../gear";
 import { tell } from "../growing";
 import { DEFAULT_LOOK } from "../look";
 import { readSave, SAVE_VERSION } from "../save";
 import { isOutbreakHere } from "../stirring";
+import { newWorld } from "../world/memory";
 
 import type { SavedTrip } from "./save";
 
@@ -291,6 +294,45 @@ describe("the moment to save", () => {
 		game.room.foes = [];
 		game.hero.action = { kind: "drink", time: 0 };
 		expect(game.unsavable).toBe("busy");
+	});
+});
+
+describe("a boss in a saved trip", () => {
+	test("from before the life bars, with others that came, gets its whole bar and its new armor", async () => {
+		let game = goTo(14);
+		let id = game.rooms.findIndex(({ foes }) => foes.some(({ species }) => hasBar(species)));
+		let fresh = game.rooms[id]!.foes.find(({ species }) => hasBar(species))!;
+		let stored = write(game, (trip) => {
+			let { might, rare, species, strong, x, y } = fresh;
+			let old = { id: fresh.id, species, x, y, strong, rare, might, protection: 3.4, life: 3 };
+			let late = { ...old, id: 90, species: "bat", protection: 0, life: 1 };
+			return { ...trip, floors: [{ floor: 14, day: 1, rooms: [{ id, foes: [old, late] }] }] };
+		});
+		let opened = await open(stored);
+		let boss = opened.rooms[id]!.foes.find(({ species }) => hasBar(species))!;
+
+		expect(opened.rooms[id]!.foes).toHaveLength(2);
+		expect(barOf(boss)).toBe(1);
+		expect(boss.life).toBe(fresh.life);
+		expect(boss.armor.protection).toBe(fresh.armor.protection);
+	});
+
+	test("changes at half to the same way of fighting it had, after some hits", async () => {
+		let bosses = [{ floor: 14, day: 1 }];
+		let seconds = [3, 4, 5, 6, 7, 8].map(async (seed) => {
+			let world = { ...newWorld({ seed, run: "run" }), bosses };
+			let game = goTo(14, { day: 9, world }, seed);
+			let room = game.rooms.find(({ foes }) => foes.some(({ species }) => hasBar(species)))!;
+			let boss = room.foes.find(({ species }) => hasBar(species))!;
+			boss.life *= 0.7;
+			room.foes.push(createFoe(90, "bat", { x: 160, y: 120 }));
+			let again = (await open(write(game))).rooms[room.id]!.foes;
+			let same = again.find(({ species }) => hasBar(species))!;
+			expect(barOf(same)).toBe(1);
+			expect(mindOf(same).second).toBe(mindOf(boss).second);
+			return mindOf(same).second;
+		});
+		expect(new Set(await Promise.all(seconds)).size).toBe(2);
 	});
 });
 

@@ -176,8 +176,8 @@ A hit resolves in order:
 
 - Wounds do not heal by themselves. A potion treats one and takes a few seconds to drink; a bed or
   a safe zone treats all of them. The hearts at the top of the screen show them.
-- Enemies follow the same rules. Common ones fall to one clean hit, stronger ones to two and bosses to
-  three. They get tired too, which opens the moment to strike.
+- Enemies follow the same rules. Common ones fall to one clean hit and stronger ones to two; the bosses
+  that guard the stairs have a life bar. They get tired too, which opens the moment to strike.
 - At most two enemies prepare an attack at the same time, and only one beside a boss, so a group can
   be read.
 - Each floor makes enemies hit harder and resist more. From floor 16 on, their resistance grows at the
@@ -656,10 +656,15 @@ champions from floor 5.
 
 **Proposed**
 
-- Each wound changes how a boss fights, so its wounds are its phases.
-- The Minotaur has three: it charges, and hitting a wall leaves it stunned; then it
-  breaks the room's pillars; then it swings its axe without rest until it tires.
-- Bosses return after 5 days, and their first defeat gives the best reward.
+- Only the five bosses that guard the stairs show a life bar, with a mark at half. Each hit that gets
+  past the armor lowers it by its power, up to a fifth of the bar, and none goes past the mark at once.
+- At the mark the boss roars and changes how it fights. The first time it is always the same way: the
+  Minotaur charges, and from half on breaks the room's pillars and brings the ceiling down.
+- Bosses return after 5 days. From then on the seed and the day it last fell decide whether its second
+  half is that one or a fiercer one, as the Minotaur's axe without rest. An adventurer in town tells which.
+  Bosses of the Abyss follow the same rule on each floor.
+- Whoever waits at the end of the story keeps three wounds, with a phase for each.
+- Their first defeat gives the best reward.
 
 ### Travel
 

@@ -1,4 +1,4 @@
-The Hydra fills the last room of [[The flooded ruins]], with two [[Jellyfish|jellyfish]] beside it. It hardly moves, and it does not need to. It takes three wounds, and each one changes the way it fights.
+The Hydra fills the last room of [[The flooded ruins]], with two [[Jellyfish|jellyfish]] beside it. It hardly moves, and it does not need to. It has a life bar, and at half of it it roars and changes the way it fights.
 
 ## Attacks
 
@@ -11,10 +11,10 @@ It is very slow, so you decide the distance. Up close there is only the bite: wa
 
 <spoiler>
 
-## The next phases
+## From half of the bar on
 
-**After the first wound** it calls up to two [[Eel|eels]], once. Fewer come if there are others in the room. The bite becomes wider and the venom comes out in threes.
+**The first time** it calls up to two [[Eel|eels]], once. Fewer come if there are others in the room. The bite becomes wider and the venom comes out in threes.
 
-**After the second wound** it breathes a line of venom that stays on the floor for a moment: go to one side and do not cross it. Up close it chains bites until it runs out of [[Stamina]]. When it stops, tired, its armor is down.
+**Once it has come back,** at times it fights another way instead: it breathes a line of venom that stays on the floor for a moment: go to one side and do not cross it. Up close it chains bites until it runs out of [[Stamina]]. When it stops, tired, its armor is down.
 
 </spoiler>

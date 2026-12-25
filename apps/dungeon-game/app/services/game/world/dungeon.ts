@@ -21,6 +21,7 @@ import type {
 	RoomKind,
 	RoomWorld,
 	Stratum,
+	StratumId,
 	WorldFixture,
 	WorldProgress,
 	WorldRoom,
@@ -390,11 +391,22 @@ export function isBossBack(world: WorldProgress, floor: number, day: number): bo
 	return fallen === undefined || day - fallen.day >= BOSS.away;
 }
 
+/** The rule whose boss guards a floor: its stratum's, or one of the two an Abyss floor mixes. */
+export function bossRuleOf(seed: number, floor: number, world: WorldProgress): StratumId {
+	return createRandom(seed)
+		.derive(`boss-${floor}`)
+		.pick(stratumOf(seed, floor, world).rules);
+}
+
 /** The boss of a floor, in the middle of its last room, or null while it is away. */
 function bossOf({ day, floor, seed, stratum, world }: Setting): RoomWorld["boss"] {
 	if (!isBossBack(world, floor, day)) return null;
-	let species = createRandom(seed).derive(`boss-${floor}`).pick(stratum.rules);
-	return { stratum: species, variant: stratum.id === "abyss", x: 160, y: 124 };
+	return {
+		stratum: bossRuleOf(seed, floor, world),
+		variant: stratum.id === "abyss",
+		x: 160,
+		y: 124,
+	};
 }
 
 /** The columns of the middle of a barricade and the rows of its foot that keep it clear of the doors. */

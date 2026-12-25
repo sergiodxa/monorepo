@@ -11,8 +11,9 @@ import type { Game } from "~/app/services/game/engine";
 import type { Fixture, Vector } from "~/app/services/game/types";
 import type { Grid } from "~/resources/art/sprite";
 
-import { GLYPHS } from "~/resources/art/pixel-font";
 import { snap } from "~/resources/art/sprite";
+
+import { widthOf, write } from "../lettering";
 
 import type { Brush, Scene } from "./scene";
 
@@ -58,28 +59,6 @@ const OVER: Readonly<Partial<Record<Fixture["kind"], number>>> = {
 	statue: 40,
 	counter: 44,
 };
-
-/** How wide a text is in the letters of the game, in units. */
-function widthOf(text: string): number {
-	return Array.from(text).reduce(
-		(sum, letter) => sum + (GLYPHS[letter]?.rows[0]!.length ?? 3) + 1,
-		-1,
-	);
-}
-
-/** Writes a text from its left end, on a baseline. */
-function write(context: CanvasRenderingContext2D, text: string, x: number, baseline: number): void {
-	let left = x;
-	for (let letter of text) {
-		let glyph = GLYPHS[letter];
-		for (let [row, keys] of (glyph?.rows ?? []).entries()) {
-			for (let [column, key] of Array.from(keys).entries()) {
-				if (key === "#") context.fillRect(left + column, baseline - glyph!.top + row, 1, 1);
-			}
-		}
-		left += (glyph?.rows[0]!.length ?? 3) + 1;
-	}
-}
 
 /** Draws the board of a place around the middle of its text. */
 function drawBoard(

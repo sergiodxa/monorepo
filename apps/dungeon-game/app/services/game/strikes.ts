@@ -439,7 +439,7 @@ export function hurt(
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
-	else foe.life = Math.max(0, foe.life - biteOf(foe, bite));
+	else foe.life = Math.max(0, foe.life - biteOf(foe, bite, hit.power));
 	game.emit(
 		outcome.result === "stopped" ? "stopped" : "hit",
 		foe,

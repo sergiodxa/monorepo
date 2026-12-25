@@ -14,6 +14,8 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - The game opens and plays without a connection, once you have opened it with one: see [[Saving and versions]].
 - When the last hit of a weapon ends, the weapon flashes. Cast a spell or press for a heavy hit during the flash and you skip the pause: see [[Combos]].
 - A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
+- The bosses that guard the stairs show their life in a bar at the top of the screen. At the mark, at half of it, they roar and fight another way: see [[Rooms and traps]].
+- A boss that comes back may have a new way to fight from half of its life on. The adventurers in the streets of the [[The town|town]] tell you which.
 
 **Changed**
 

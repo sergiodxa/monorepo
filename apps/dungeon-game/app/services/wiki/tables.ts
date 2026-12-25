@@ -12,6 +12,7 @@ import type { Knobs } from "~/app/services/game/growth/effects";
 import type { SkillId } from "~/app/services/game/growth/skills";
 
 import { BLESSINGS } from "~/app/services/game/economy/state";
+import { hasBar } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
@@ -173,7 +174,9 @@ function enemiesTable({ language, words }: Writing): string {
 				linkTo(words, species),
 				strata[stratum!].name,
 				roles[STATS[species].role],
-				...numbers.map((number) => written(number, language)),
+				...numbers.map((number, index) =>
+					index === 0 && hasBar(species) ? words.wiki.bar : written(number, language),
+				),
 			];
 		}),
 	);

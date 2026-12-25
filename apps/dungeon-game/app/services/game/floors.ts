@@ -10,6 +10,7 @@ import type { DroppedBag, Progress, Room } from "./types";
 
 import { createFloor, createFoe, endOf, LANDINGS, sizeOf, TILE } from "./floor";
 import { BOSS_OF } from "./foes/bosses";
+import { isFuriousOn } from "./foes/fury";
 import { CAST } from "./foes/parties";
 import { stir } from "./stirring";
 
@@ -24,7 +25,8 @@ function bareFloor(seed: number, { day, world }: Progress, floor: number): Room[
 	for (let room of rooms) {
 		let boss = room.world?.boss ?? null;
 		if (boss === null) continue;
-		let strength = { floor, strong: boss.variant };
+		let isFurious = isFuriousOn(seed, world, floor);
+		let strength = { floor, strong: boss.variant, isFurious };
 		room.foes.push(createFoe(room.foes.length + 1, BOSS_OF[boss.stratum], boss, strength));
 	}
 	return rooms;

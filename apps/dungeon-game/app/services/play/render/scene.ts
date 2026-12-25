@@ -12,6 +12,7 @@ import type { Artwork, Wardrobe } from "~/resources/art/artwork";
 
 import { ROOM } from "~/app/services/game/floor";
 
+import type { BossNames } from "../boss-bar";
 import type { Effects } from "../effects";
 import type { MagicSigns } from "../magic-hud";
 import type { Tricks } from "../options";
@@ -26,6 +27,8 @@ export interface Scene {
 	signs: MagicSigns;
 	/** The name on the door of each place of the town, in the player's language. */
 	names: Readonly<Record<string, string>>;
+	/** The name over the life of each boss, in the player's language. */
+	bosses: BossNames;
 	/** Whether buttons on the screen show the spells, which leaves their slots out of the panel. */
 	isTouch: boolean;
 	/** The cheats of the look, or null while nobody found them on this device. */

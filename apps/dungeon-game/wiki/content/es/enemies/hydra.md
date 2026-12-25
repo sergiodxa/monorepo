@@ -1,4 +1,4 @@
-La hidra ocupa la última sala de [[Las ruinas inundadas]], con dos [[Medusa|medusas]] a su lado. Casi no se mueve, y no le hace falta. Aguanta tres heridas, y cada una cambia su manera de pelear.
+La hidra ocupa la última sala de [[Las ruinas inundadas]], con dos [[Medusa|medusas]] a su lado. Casi no se mueve, y no le hace falta. Tiene una barra de vida, y a la mitad ruge y cambia su manera de pelear.
 
 ## Ataques
 
@@ -11,10 +11,10 @@ Es muy lenta, así que la distancia la elegís vos. De cerca solo tiene la mordi
 
 <spoiler>
 
-## Las fases que siguen
+## Desde la mitad de la barra
 
-**Después de la primera herida** llama hasta a dos [[Anguila|anguilas]], una sola vez. Vienen menos si hay otros en la sala. La mordida se vuelve más amplia y el veneno sale de a tres.
+**La primera vez** llama hasta a dos [[Anguila|anguilas]], una sola vez. Vienen menos si hay otros en la sala. La mordida se vuelve más amplia y el veneno sale de a tres.
 
-**Después de la segunda herida** suelta un aliento de veneno en línea que queda un momento en el suelo: andá hacia un costado y no lo cruces. De cerca encadena mordidas hasta que se le acaba el [[Aguante]]. Cuando para, cansada, tiene la armadura baja.
+**Cuando ya volvió,** a veces pelea de otra manera: suelta un aliento de veneno en línea que queda un momento en el suelo: andá hacia un costado y no lo cruces. De cerca encadena mordidas hasta que se le acaba el [[Aguante]]. Cuando para, cansada, tiene la armadura baja.
 
 </spoiler>

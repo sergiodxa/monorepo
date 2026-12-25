@@ -1,4 +1,4 @@
-The Minotaur guards the stairs at the end of [[The caves]], with two [[Skeleton|skeletons]] beside it. Like every boss, it takes three wounds, and each wound changes the way it fights.
+The Minotaur guards the stairs at the end of [[The caves]], with two [[Skeleton|skeletons]] beside it. Like every boss it has a life bar, and at half of it it roars and changes the way it fights.
 
 ## Attacks
 
@@ -11,10 +11,10 @@ Bring down the skeletons first. Then put a wall behind you, wait for the charge 
 
 <spoiler>
 
-## The next phases
+## From half of the bar on
 
-**After the first wound** it stomps, and rubble falls from the ceiling four times, always where you are, so keep walking until it stops. Its charge now breaks the pillars, and the stun against a wall is shorter.
+**The first time** it stomps, and rubble falls from the ceiling four times, always where you are, so keep walking until it stops. Its charge now breaks the pillars, and the stun against a wall is shorter.
 
-**After the second wound** it swings its axe again and again, taking a step with each swing. Do not try to answer in between. Stay out of reach until it runs out of [[Stamina]]: then it stands tired and open.
+**Once it has come back,** at times it fights another way instead: it swings its axe again and again, taking a step with each swing. Do not try to answer in between. Stay out of reach until it runs out of [[Stamina]]: then it stands tired and open.
 
 </spoiler>

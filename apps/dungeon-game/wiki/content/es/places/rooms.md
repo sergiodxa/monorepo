@@ -47,9 +47,11 @@ Desde el piso {{world.ROOMS.shut.from}}, el {{percent world.ROOMS.shut.chance}} 
 
 En el piso {{facts.bossFloor}} de cada estrato, al final. El jefe está delante de la escalera con un par de ayudantes, y hay cuatro pilares para poner entre los dos.
 
+- La vida del jefe es una barra arriba en la pantalla. Cada golpe que pasa su [[Armadura|armadura]] la baja según su potencia, hasta el {{percent fight.BOSS_BAR.most}} de la barra por golpe.
+- En la marca, al {{percent fight.BOSS_BAR.turns}} de la barra, el jefe ruge y pelea de otra manera. Ningún golpe pasa de largo la marca, y nada lo lastima mientras ruge.
 - La escalera sigue cerrada hasta que cae, pero la puerta por la que entraste no. Podés salir a tomar una poción o a descansar.
 - Siempre deja una pieza de equipo nueva, y la primera vez una mucho mejor.
-- Vuelve después de {{world.BOSS.away}} días. Hasta entonces ocupa su lugar un grupo común con alguien fuerte al frente.
+- Vuelve después de {{world.BOSS.away}} días. Hasta entonces ocupa su lugar un grupo común con alguien fuerte al frente. Un jefe que volvió puede tener otra manera de pelear desde la mitad de la barra: los aventureros de las [[El pueblo|calles del pueblo]] saben cuál.
 
 ## Cofres
 

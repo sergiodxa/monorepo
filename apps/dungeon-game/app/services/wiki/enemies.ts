@@ -15,7 +15,7 @@ import type { StratumId } from "~/app/services/game/world/types";
 import type { Language } from "~/app/services/play/language";
 
 import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
-import { BOSS_OF, isBoss } from "~/app/services/game/foes/bosses";
+import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
@@ -136,8 +136,9 @@ function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 function resistanceOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let foe = meet(species);
 	let { turn } = STATS[species];
+	let life = row(words, "life", foe.life);
 	let rows = [
-		row(words, "life", foe.life),
+		hasBar(species) ? { ...life, label: words.wiki.rows.bar } : life,
 		row(words, "protection", protectionOf(foe)),
 		row(words, "power", powerOf(foe)),
 	];
@@ -204,13 +205,13 @@ function rowsInGroup(foe: Foe, move: Move, words: Words, id: string): InfoboxRow
 }
 
 /**
- * A later phase of a boss, in one group so that nothing outside of it says which attacks come. Its ids
+ * The way of fighting a boss changes to at half of its life, the first time or once it is back, in one group so that nothing outside of it says which attacks come. Its ids
  * carry the phase, since an attack can return with other numbers.
  */
 function phaseOf(foe: Foe, phase: Phase, index: number, words: Words): InfoboxGroup {
 	let id = `phase-${index + 1}`;
 	return {
-		title: `${words.wiki.groups.phase} ${index + 1}`,
+		title: index === 1 ? words.wiki.groups.half : words.wiki.groups.fury,
 		collapsed: true,
 		spoiler: true,
 		rows: [

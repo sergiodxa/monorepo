@@ -20,7 +20,7 @@ Una espada de hierro saca {{fight.BLADE.iron.bite}} herida con cada golpe y una 
 
 ## A quién le sirve
 
-A quien pelea con espada y escudo. Su poder no le hace nada a un golpe que la [[Armadura|armadura]] frena, así que rinde más contra enemigos con mucha vida y poca armadura, y contra un jefe con la guardia baja. Contra una armadura gruesa, primero aturdí y después pegá.
+A quien pelea con espada y escudo. Su poder no le hace nada a un golpe que la [[Armadura|armadura]] frena, así que rinde más contra enemigos con mucha vida y poca armadura, y contra un jefe con la guardia baja. Un jefe no tiene heridas que contar: contra él, cada herida después de la primera hace el golpe un {{percent fight.BOSS_BAR.finer}} más fuerte. Contra una armadura gruesa, primero aturdí y después pegá.
 
 ## De dónde sale
 

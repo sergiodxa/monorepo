@@ -9,6 +9,7 @@ import type { I18n } from "@sdxc/i18n";
 
 import type { DayNews } from "~/app/services/game/economy/day";
 import type { AdventurerId, Letter, Stirring } from "~/app/services/game/economy/state";
+import type { Return } from "~/app/services/game/foes/fury";
 import type { Speech } from "~/app/services/game/types";
 
 import { LOAN } from "~/app/services/game/economy/balance";
@@ -18,6 +19,11 @@ import { itemName } from "../items";
 /** What an adventurer says about something stirring on a floor. It never tells how long it will last. */
 export function newsText(t: I18n["t"], { floor, kind, species }: Stirring): string {
 	return t(`economy.news.${kind}`, { floor, ...wordsOf(t, species) });
+}
+
+/** What an adventurer says of a boss that is back, which tells how it fights from half of its life on. */
+export function bossText(t: I18n["t"], { floor, isFurious, species }: Return): string {
+	return t(`economy.bosses.${species}.${isFurious ? "furious" : "same"}`, { floor });
 }
 
 /** What an adventurer says as they bring back a lost piece, or while the bag has no room for it. */

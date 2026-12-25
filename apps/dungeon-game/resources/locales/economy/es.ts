@@ -197,6 +197,34 @@ export default {
 			"El piso {$floor} está lleno de {$many}, más que nunca. Preguntá en el Gremio: puede que te paguen por limpiarlo.",
 		rare: ".input {$gender :string}\n.match $gender\nf {{En el piso {$floor} hay una {$one} de otro color. Siempre dejan una parte y un buen cristal. Te la dejé a vos.}}\n* {{En el piso {$floor} hay un {$one} de otro color. Siempre dejan una parte y un buen cristal. Te lo dejé a vos.}}",
 	},
+	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
+	bosses: {
+		minotaur: {
+			same: "El Minotauro volvió al piso {$floor}, igual que lo dejaste: a mitad de vida va a tirar el techo abajo.",
+			furious:
+				"El Minotauro volvió al piso {$floor}, y esta vez con un hacha. A mitad de vida no para de revolearla. Esperá a que se canse.",
+		},
+		arachne: {
+			same: "Aracne volvió al piso {$floor}. A mitad de vida llama a sus crías y se trepa, como antes. Mirá la sombra.",
+			furious:
+				"Aracne volvió al piso {$floor}, y con más hambre. A mitad de vida se abalanza una y otra vez. Guardate aguante para eso.",
+		},
+		hydra: {
+			same: "La Hidra volvió al piso {$floor}. A mitad de vida llama a sus anguilas y escupe de a tres, como antes.",
+			furious:
+				"La Hidra volvió al piso {$floor}, con todas las cabezas despiertas. A mitad de vida su aliento cruza la sala. No te quedes enfrente.",
+		},
+		talos: {
+			same: "Encendieron de nuevo a Talos en el piso {$floor}. A mitad de vida llama a los diablillos y sus puños queman en línea, como antes.",
+			furious:
+				"Encendieron de nuevo a Talos en el piso {$floor}, y pierde. A mitad de vida corre y deja fuego atrás. Que se encuentre con una pared.",
+		},
+		fenrir: {
+			same: "Fenrir volvió al piso {$floor}. A mitad de vida aúlla para llamar a la manada y se esconde en la oscuridad, como antes.",
+			furious:
+				"Fenrir volvió al piso {$floor}, con la cadena rota. A mitad de vida muerde sin parar y su aliento congela.",
+		},
+	},
 	/** What an adventurer says about a floor they know. */
 	news: {
 		outbreak:
