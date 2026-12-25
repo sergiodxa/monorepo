@@ -229,12 +229,19 @@ A hit resolves in order:
 | Skadi      | Dagger      |           |
 | Illapa     | Short sword |           |
 | Hecate     | Staff       |           |
+| Shu        | Spear       |           |
+| Pachamama  | Scepter     | Shield    |
+| Amaterasu  | Short sword | Shield    |
+| Morrigan   | Dagger      |           |
+| Hades      | Scepter     | Skull     |
+| Ogún       | Heavy sword |           |
 
 - Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
-  and Spark. Hecate teaches Fireball and Spark, and leaves the third slot for a spell found or bought.
+  and Spark. Shu teaches Gust, Pachamama Rock, Amaterasu Ray of Light, Morrigan Venom Dart and Hades the
+  Skeleton Warrior. Hecate teaches Fireball and Spark, and leaves the third slot for a spell found or bought.
 - A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
   the city holds every altar in all of them.
-- The gods of the game are ten:
+- The gods of the game are sixteen, eight on each side of the church, so their number is always even:
 
 | God        | Mythology | Style            | Affinity  | Blessing                                                                               | Level-up mission                              |
 | ---------- | --------- | ---------------- | --------- | -------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -248,6 +255,12 @@ A hit resolves in order:
 | Skadi      | Norse     | Ice magic        | Agility   | Slowed foes take more damage, and stay slowed for longer                               | Cross a floor without being hit               |
 | Illapa     | Inca      | Lightning magic  | Magic     | Lightning jumps between foes                                                           | Beat a group with a single spell              |
 | Hecate     | Greek     | Staff and spells | Magic     | A spell different from the last one cast is stronger and costs less mana               | Beat a group with three different spells      |
+| Shu        | Egyptian  | Wind magic       | Agility   | A foe pushed against a wall or a pillar is stunned                                     | Beat a group without being touched            |
+| Pachamama  | Inca      | Earth magic      | Endurance | Blocking a hit makes the next earth spell stronger                                     | Defend a place without leaving it             |
+| Amaterasu  | Japanese  | Light magic      | Magic     | Beating a foe with light gives back stamina and mana                                   | Clear a room of undead                        |
+| Morrigan   | Celtic    | Dark magic       | Dexterity | Poisoned foes take more damage                                                         | Beat a champion that is poisoned              |
+| Hades      | Greek     | Summoning        | Magic     | Each foe that falls near the character's summoned allies heals them                    | Beat a group without striking a single blow   |
+| Ogún       | Yoruba    | Heavy sword      | Strength  | Each foe past the first that one swing reaches makes it stronger                       | Beat three foes with one swing                |
 
 ## Character progress
 
@@ -368,6 +381,16 @@ A hit resolves in order:
 | Spear       | One   | Long reach in a line                        | Strength and dexterity |
 | Bow         | Two   | Ranged                                      | Dexterity              |
 | Cestus      | Two   | Fastest and shortest, long combos that push | Strength and agility   |
+| Staff       | Two   | Makes every spell stronger, and gives mana  | Magic                  |
+| Scepter     | One   | Half of what a staff gives to spells        | Magic                  |
+
+- The hand beside a scepter can hold a shield or an object made for spells. None of the three strikes:
+
+| Object | What it gives                                                                     |
+| ------ | --------------------------------------------------------------------------------- |
+| Book   | The other half of the power: with a scepter, exactly as much as a staff           |
+| Orb    | Less power, and mana that returns faster                                          |
+| Skull  | Less power, stronger darkness, and summoned allies with more life and more damage |
 
 - The cestus is worn as a pair and guards against light hits. A character whose weapon breaks
   fights with bare fists, which use the same moves with much less damage.
@@ -507,13 +530,45 @@ A hit resolves in order:
 
 **Proposed**
 
-- There are nine spells:
+- There are twenty-four spells, three in each of eight branches. A character still holds three:
 
-| Element   | Basic    | Advanced        | Superior   |
-| --------- | -------- | --------------- | ---------- |
-| Fire      | Fireball | Wall of Flames  | Meteor     |
-| Ice       | Shard    | Blizzard        | Ice Prison |
-| Lightning | Spark    | Chain Lightning | Storm      |
+| Element    | Basic            | Advanced        | Superior      |
+| ---------- | ---------------- | --------------- | ------------- |
+| Fire       | Fireball         | Wall of Flames  | Meteor        |
+| Ice        | Shard            | Blizzard        | Ice Prison    |
+| Lightning  | Spark            | Chain Lightning | Storm         |
+| Wind       | Gust             | Whirlwind       | Hurricane     |
+| Earth      | Rock             | Spikes          | Golem         |
+| Light      | Ray of Light     | Sanctuary       | Healing       |
+| Darkness   | Venom Dart       | Mist            | Eclipse       |
+| Necromancy | Skeleton Warrior | Skeleton Guard  | Skeleton Mage |
+
+- What the newer ones do, and the effects they gain at levels 5, 10, 20 and 35:
+
+| Spell            | At level 1                                                                  | Then                                                     |
+| ---------------- | --------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Gust             | A blade of wind that cuts and pushes                                        | Pushes harder; pierces                                   |
+| Whirlwind        | Drags the foes around it to its center                                      | Slows; grows; follows a foe                              |
+| Hurricane        | Turns around the character and moves with them, hitting and pushing         | Pushes harder; stuns; gives mana back; two more leave it |
+| Rock             | A heavy stone                                                               | Stuns; bursts into splinters                             |
+| Spikes           | A line of stone rises ahead                                                 | Slows; longer; pushes                                    |
+| Golem            | Calls a golem: slow, tough, and foes turn to it                             | Pushes; stuns; strikes the ground; bursts when it falls  |
+| Ray of Light     | A quick ray                                                                 | Dazzles, which stuns; bounces                            |
+| Sanctuary        | A lit circle that hurts foes and gives stamina back to whoever stands in it | More stamina; grows; gives mana back                     |
+| Healing          | A burst of light that hurts foes around, and treats one wound               | Dazzles; grows; gives stamina back; treats two wounds    |
+| Venom Dart       | A dart that poisons                                                         | Slows; three darts                                       |
+| Mist             | A cloud that poisons, where foes lose sight of the character                | Slows; grows; follows a foe                              |
+| Eclipse          | The room goes dark: foes take damage and hit less hard                      | Slows; poisons; gives stamina back; bursts at its end    |
+| Skeleton Warrior | Calls a skeleton with a sword                                               | Pushes; pierces                                          |
+| Skeleton Guard   | Calls a skeleton with a shield, and foes turn to it                         | Stuns; lasts longer; gives hits back                     |
+| Skeleton Mage    | Calls a skeleton that casts darkness from a distance                        | Poisons; two darts; explodes; follows its target         |
+
+- **Healing** treats a wound once on each floor of a trip, so potions, camps and beds keep their worth.
+  Past that it still hurts whoever is around.
+- **Summoned allies** fight by themselves and have their own life. Each spell has one ally at a time:
+  casting it again calls a new one in place of the one before. They follow the character from room to
+  room and from floor to floor, leave with them, and are gone when a trip ends. What they beat counts as beaten by the
+  character. Foes attack them too. They never block the character's way, and nothing the character does hurts them.
 
 - The shop sells grimoires at 300 coins for a basic spell, 1,500 for an advanced one from floor 5 on,
   and 5,000 for a superior one from floor 12 on. The floor is the deepest one reached.
@@ -531,6 +586,16 @@ A hit resolves in order:
   only damage rises, by less each time.
 - Shared effects: burn, explode, poison; slow, stun, push; pierce, bounce, multiply, chase; leave
   an area on the floor; recover stamina, recover mana.
+
+### What equipment adds to spells
+
+**Agreed**
+
+- What a staff, a scepter or a mage's object has among its effects goes with every spell, once for each foe
+  a cast reaches. Other weapons give theirs only to their own hits.
+- The effects of armor and shields answer whoever strikes the character from up close. They add nothing to
+  the character's own hits.
+- A ring or an amulet adds its effects to every attack, with a weapon or a spell.
 
 ## The dungeon
 
@@ -657,6 +722,42 @@ champions from floor 5.
 | Flooded ruins     | Crab, jellyfish, eel, drowned, siren                   |
 | Forge of the deep | Imp, salamander, turret, golem, smith's shade          |
 | Frozen underworld | Wisp, ice wolf, frost archer, wight, fallen adventurer |
+
+### Weaknesses and resistances
+
+**Agreed**
+
+- Damage has a type. A foe weak to it takes more, one that resists it takes less, and one immune to it takes none.
+- Every foe has at least one weakness, at any depth.
+- On the first floors common foes have only weaknesses, and just bosses, champions and the guardian of a floor resist
+  something. Further down everybody does, and each resistance is stronger.
+- Only a boss can be immune, to one type.
+- Nobody gets far with a single kind of attack.
+
+**Proposed**
+
+- Three types come from weapons and seven from magic:
+
+| Type                                               | Comes from                                         |
+| -------------------------------------------------- | -------------------------------------------------- |
+| Slash                                              | Short, long and heavy swords; the skeleton warrior |
+| Pierce                                             | Dagger, spear, bow                                 |
+| Blunt                                              | Hammer, cestus, fists, staff, scepter, the golem   |
+| Fire, ice, lightning, wind, earth, light, darkness | Their spells; poison counts as darkness            |
+
+| Floors  | Common foes               | Champions, wanderers and guardians | Bosses                                |
+| ------- | ------------------------- | ---------------------------------- | ------------------------------------- |
+| 1–15    | 1 weakness                | 1 weakness, 1 resistance           | 1 weakness, 1 resistance              |
+| 16–45   | 1 weakness, 1 resistance  | 1 weakness, 2 resistances          | 1 weakness, 1 resistance, 1 immunity  |
+| From 46 | 1 weakness, 2 resistances | 1 weakness, 2 resistances          | 1 weakness, 2 resistances, 1 immunity |
+
+- A weakness adds half of the damage. A resistance takes a quarter away on the first floors and grows to three
+  quarters. Immunity also stops what comes with the hit: fire, slowness, poison.
+- Each species always has the same ones, in the order they appear with depth, so what a player learns stays true.
+- Immunity is only to magic, since a warrior may carry a single weapon and a mage can always strike.
+- Whatever god a character has, each boss can be hurt with something they start with.
+- A hit says it: "Weak", "Resists" or "Immune" over the foe the first times, each with its own sound and color.
+  The journal keeps what the player has found out about each species.
 
 ### Champions
 
