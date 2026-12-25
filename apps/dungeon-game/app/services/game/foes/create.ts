@@ -14,6 +14,7 @@ import { hasBar, isBoss } from "./bosses";
 import { mightAt, protectionAt, toughnessAt } from "./depth";
 import { createMind } from "./mind";
 import { SPECIES } from "./species";
+import { isWanderer } from "./wanderers";
 
 /** What makes a foe different from the rest of its species. */
 export interface FoeOptions {
@@ -28,8 +29,8 @@ export interface FoeOptions {
 /** The first species, whose armor wears by the plain power of each hit. */
 const FIRST: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["skeleton", "archer", "bat", "guard"]);
 
-/** How much a boss's armor wears, against a common foe's: only a whole fight wears it out. */
-const BOSS_WEAR = 0.3;
+/** How much the armor of a boss and of a wanderer wears, against a common foe's: only a long fight wears it out. */
+const LASTING_WEAR = 0.3;
 
 /**
  * A foe standing where it waits. Armor of the species met after the first ones wears by the share of it
@@ -48,7 +49,7 @@ export function createFoe(
 	let tougher = protectionAt(floor);
 	let protection = stats.protection * tougher * (strong ? STRONG.protection : 1);
 	let isSteady = isBoss(species);
-	let wear = (isSteady ? BOSS_WEAR : 1) / tougher;
+	let wear = (isSteady || isWanderer(species) ? LASTING_WEAR : 1) / tougher;
 	let armor = { protection, condition: 1, ...(FIRST.has(species) ? {} : { wear }) };
 	let wounds = stats.life + (strong && !isSteady ? STRONG.wounds - 1 : 0);
 	let life = hasBar(species) ? stats.life * tougher : wounds;

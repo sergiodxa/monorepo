@@ -85,9 +85,12 @@ const LOAN = s.object({
 	missed: s.number(),
 });
 
+/** What can stir on a floor. */
+export const STIRRING_KINDS = ["outbreak", "rare", "wanderer"] as const;
+
 const STIRRING = s.object({
 	id: s.string(),
-	kind: s.enum_(["outbreak", "rare"] as const),
+	kind: s.enum_(STIRRING_KINDS),
 	floor: s.number(),
 	species: FOE,
 	since: s.number(),
@@ -99,7 +102,7 @@ const LETTER = s.object({
 	id: s.string(),
 	from: ADVENTURER,
 	day: s.number(),
-	about: s.enum_(["outbreak", "rare"] as const),
+	about: s.enum_(STIRRING_KINDS),
 	floor: s.number(),
 	species: FOE,
 	isRead: s.boolean(),
@@ -133,7 +136,7 @@ export type Loan = s.InferOutput<typeof LOAN>;
 /** What a loan paid for: a piece of equipment, by its id, or the home. */
 export type LoanPurpose = Loan["purpose"];
 
-/** Something happening on a floor: an outbreak of a species, or a rare one of it. */
+/** Something happening on a floor: an outbreak of a species, a rare one of it, or a wanderer on its day. */
 export type Stirring = s.InferOutput<typeof STIRRING>;
 
 /** A warning sent to the character's home. */

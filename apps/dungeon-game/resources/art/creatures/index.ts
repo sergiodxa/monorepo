@@ -17,6 +17,7 @@ import { golem, imp, salamander, smithShade, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { goblin, goblinArcher } from "./goblins";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
+import { bellringer, lanternMoth, quarryRam } from "./wanderers";
 
 /** The drawing of each creature. */
 export const CREATURES = {
@@ -43,6 +44,9 @@ export const CREATURES = {
 	wisp,
 	"frost-archer": frostArcher,
 	wight,
+	bellringer,
+	"lantern-moth": lanternMoth,
+	"quarry-ram": quarryRam,
 	minotaur,
 	arachne,
 	hydra,

@@ -623,6 +623,8 @@ export const DROPS = {
 	rare: 6,
 	/** A champion and a boss always leave a piece; the first time a boss falls, a much better one. */
 	luck: { strong: 1.2, rare: 1.6, chest: 1.3, champion: 1.6, boss: 1.8, firstBoss: 3.5 },
+	/** A wanderer always leaves a new piece, of this rarity or better. */
+	wanderer: { luck: 1.8, least: "rare" },
 	chest: { equipment: 0.2, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
 } as const;
 
@@ -637,6 +639,9 @@ export const UNIQUE = {
 	/** Seconds a parry with the Aegis leaves every foe in the room open. */
 	aegis: 1.2,
 } as const;
+
+/** The share of a wound a hit takes from a wanderer that is not resting, stunned or out of breath. */
+export const BRACED = 0.2;
 
 /** How far an explosion reaches, in pixels. */
 export const BLAST = 42;

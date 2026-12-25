@@ -20,6 +20,7 @@ import { createFoe } from "~/app/services/game/foes/create";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
+import { isWanderer } from "~/app/services/game/foes/wanderers";
 import { spoilsOf } from "~/app/services/game/loot";
 import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
@@ -44,6 +45,9 @@ export const BOSS_FLOOR = FLOORS.find(hasBoss)!;
 
 /** The floors the page tells the strength of: where a boss can wait in the first, third and last strata. */
 const DEEPER = [0, 2, 4].map((strata) => BOSS_FLOOR + strata * DEPTHS.stratum);
+
+/** The color of the wanderers, who have no stratum to take it from. */
+const WANDERER_COLOR = "#e0a848";
 
 /** Gives the written text of an enemy's page, in Markdown. */
 export type TextOf = (species: FoeSpecies, language: Language) => string;
@@ -118,7 +122,7 @@ function partOf(species: FoeSpecies, { game }: Words): string | null {
 function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let stratum = stratumOf(species);
 	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
-	if (stratum !== null) {
+	if (stratum !== null && !isWanderer(species)) {
 		rows.push(
 			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
 			row(words, "floor", firstFloorOf(species, stratum)),
@@ -163,9 +167,9 @@ function movementOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	return { title: words.wiki.groups.movement, rows };
 }
 
-/** The numbers of the strong version, which no boss has. */
+/** The numbers of the strong version, which no boss and no wanderer has. */
 function strengthOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
-	if (isBoss(species)) return [];
+	if (isBoss(species) || isWanderer(species)) return [];
 	let foe = meet(species, { strong: true });
 	let { life, power, protection } = words.wiki.rows;
 	return [
@@ -297,11 +301,20 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 	};
 }
 
-/** The categories of an enemy: all of them, its stratum's and its role's. */
-function categoriesOf(species: FoeSpecies): string[] {
+/** What an enemy is listed under, with its color: its stratum, or the wanderers for one with no home. */
+function groupOf(species: FoeSpecies): { color: string; group: string } | null {
+	if (isWanderer(species)) return { color: WANDERER_COLOR, group: ROLE_CATEGORIES.wanderer };
 	let stratum = stratumOf(species);
-	let home = stratum === null ? [] : [stratumCategory(stratum)];
-	return [ENEMIES, ...home, ROLE_CATEGORIES[STATS[species].role]];
+	return stratum === null
+		? null
+		: { color: PLACE_COLORS[stratum], group: stratumCategory(stratum) };
+}
+
+/** The categories of an enemy: all of them, its stratum's when it has a home, and its role's. */
+function categoriesOf(species: FoeSpecies): string[] {
+	let home = groupOf(species)?.group;
+	let role = ROLE_CATEGORIES[STATS[species].role];
+	return [ENEMIES, ...(home === undefined || home === role ? [] : [home]), role];
 }
 
 /**
@@ -312,7 +325,6 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 	let words = WORDS[language];
 	let title = titleOf(words, species);
 	let plural = pluralOf(words, species);
-	let stratum = stratumOf(species);
 	return {
 		slug: slugOf(species),
 		language,
@@ -322,8 +334,8 @@ export function enemyPage(species: FoeSpecies, language: Language, text: string)
 		aliases: plural === title ? [] : [plural],
 		...(isBoss(species) ? { template: "boss" } : {}),
 		icon: routes.enemyPicture.href({ species, posture: "rest" }),
-		...(stratum === null ? {} : { color: PLACE_COLORS[stratum], group: stratumCategory(stratum) }),
-		spoiler: stratum === null,
+		...groupOf(species),
+		spoiler: stratumOf(species) === null,
 		infobox: infoboxOf(species, language),
 	};
 }

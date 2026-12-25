@@ -44,6 +44,7 @@ import { createHero, HOME_SPOT } from "./start";
 import { hush } from "./talk";
 import { createTown } from "./town";
 import { describeTrip, rebuildFloors } from "./trip/changes";
+import { followWanderer, placeWanderer } from "./wandering";
 import { comeHome, chartRooms, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
 import { createWorshippers, strollersOn } from "./worshippers";
@@ -127,6 +128,7 @@ export class Ways {
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
 		followHero(game, step);
+		followWanderer(game);
 		game.emit("travelled", hero);
 		enterRoom(game);
 	}
@@ -197,6 +199,7 @@ export class Ways {
 		if (known !== undefined) return known.rooms;
 		let rooms = furnishFloor(game.seed, game.progress, floor);
 		placeMission(game.seed, game.progress, { floor, rooms });
+		placeWanderer(game.seed, game.progress, { floor, rooms });
 		this.#floors.set(floor, { day: game.progress.day, rooms });
 		return rooms;
 	}
@@ -300,6 +303,7 @@ export class Ways {
 		let game = this.#game;
 		game.current = room;
 		game.room.visited = true;
+		followWanderer(game);
 		game.arrows = [];
 		game.magic.leave();
 		Object.assign(game.hero, { x, y, facing: "down" });

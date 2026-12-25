@@ -121,6 +121,10 @@ export default {
 		contain: "Outbreak on floor {$floor}: {$name}",
 		containNote:
 			"Too many of them, all on that floor. Take the job, and they'll be there until its last day unless you clear them.",
+		wanderer: "The {$one} comes to floor {$floor} on day {$day}.",
+		wandererNote:
+			"Only for that day. It always leaves a good piece of equipment and a large crystal.",
+		wandererThanks: "You read the notice. Good luck down there.",
 		favor: "{$from} asks a favor: {$name}",
 	},
 	/** The homes, and what each one gives. */
@@ -195,6 +199,8 @@ export default {
 		outbreak:
 			"Floor {$floor} is full of {$many}, many more than usual. Ask at the Guild: they may pay you to clear it.",
 		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal. I left it for you.",
+		wanderer:
+			"The {$one} will be on floor {$floor} on day {$day}, and only that day. There is just one of it. Whoever beats it keeps a good piece of equipment and a large crystal.",
 	},
 	/** What an adventurer says of a boss that is back: how it fights from half of its life on. */
 	bosses: {
@@ -229,6 +235,8 @@ export default {
 		outbreak:
 			"I saw {$many} on floor {$floor}. Too many of them. The Guild may pay you to clear it, but hurry: nobody knows how long it will last.",
 		rare: "There's one {$one} of another color on floor {$floor}. Those always leave a part and a good crystal.",
+		wanderer:
+			"The {$one} will be on floor {$floor} on day {$day}, and only that day. Beat it and you keep a good piece of equipment and a large crystal.",
 	},
 	/** What an adventurer says as they bring back something of a lost bag. */
 	returned: {
@@ -294,6 +302,9 @@ export default {
 		wisp: { one: "wisp", many: "wisps", gender: "n" },
 		"frost-archer": { one: "frost archer", many: "frost archers", gender: "n" },
 		wight: { one: "wight", many: "wights", gender: "n" },
+		bellringer: { one: "bellringer", many: "bellringers", gender: "n" },
+		"lantern-moth": { one: "lantern moth", many: "lantern moths", gender: "n" },
+		"quarry-ram": { one: "quarry ram", many: "quarry rams", gender: "n" },
 		minotaur: { one: "Minotaur", many: "Minotaurs", gender: "n" },
 		arachne: { one: "Arachne", many: "Arachnes", gender: "n" },
 		hydra: { one: "Hydra", many: "Hydras", gender: "n" },

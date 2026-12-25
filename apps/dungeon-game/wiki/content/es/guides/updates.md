@@ -16,6 +16,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 - Una lucecita dorada se te une en el primer campamento y junta los cristales y las cosas que caen mientras peleás: mirá [[La lucecita]]. Si ya habías llegado al piso {{fight.GLOW.joins}}, se te une en tu próximo viaje.
 - Los jefes que cuidan las escaleras muestran su vida en una barra arriba de la pantalla. En la marca, a la mitad, rugen y pelean de otra manera: mirá [[Salas y trampas]].
 - Un jefe que vuelve puede tener otra manera de pelear desde la mitad de su vida. Los aventureros de las calles del [[El pueblo|pueblo]] te dicen cuál.
+- Cada {{economy.WANDERING.every}} días, uno de los [[Errantes]] viene a un piso cerca del más profundo al que llegaste, y se queda solo ese día. Hay uno solo de cada uno, y cada uno pelea a su manera. En el pueblo se habla de él desde el día anterior, y vencerlo siempre deja una buena pieza de equipo y un cristal grande.
 
 **Cambios**
 

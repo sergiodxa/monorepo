@@ -21,6 +21,7 @@ import { fullLifeOf } from "../foes/state";
 import { placeMission } from "../growing";
 import { fits } from "../movement";
 import { isOutbreakHere, leaveQuiet } from "../stirring";
+import { placeWanderer } from "../wandering";
 
 import type { RoomChanges, SavedFloor, SavedFoe, SavedTrip } from "./save";
 
@@ -40,6 +41,7 @@ function newFloor(
 ): Room[] {
 	let rooms = furnishFloor(seed, { ...progress, day }, floor);
 	placeMission(seed, progress, { floor, rooms }, memory.attempt?.escapes);
+	placeWanderer(seed, { ...progress, day }, { floor, rooms });
 	return rooms;
 }
 

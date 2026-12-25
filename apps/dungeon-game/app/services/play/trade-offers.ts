@@ -30,7 +30,7 @@ import type { Item } from "~/resources/art/icons";
 import type { Drawing } from "~/resources/art/item";
 
 import { BAGS, CRYSTAL_PRICE } from "~/app/services/game/balance";
-import { favorToday } from "~/app/services/game/economy/adventurers";
+import { favorToday, hear } from "~/app/services/game/economy/adventurers";
 import { payGuildDebt } from "~/app/services/game/economy/bank";
 import {
 	containmentJobs,
@@ -38,6 +38,7 @@ import {
 	takeContainment,
 } from "~/app/services/game/economy/outbreaks";
 import { fundsOf, keep } from "~/app/services/game/economy/state";
+import { wandererTold } from "~/app/services/game/economy/weekly";
 import { speciesOn } from "~/app/services/game/foes/parties";
 import { GEAR_KINDS, MATERIALS } from "~/app/services/game/gear";
 import { isDurable } from "~/app/services/game/items";
@@ -75,6 +76,7 @@ import { LOOT_ICONS, wearIcon } from "~/resources/art/loot-icons";
 
 import type { PriceWords } from "./item-words";
 
+import { wordsOf } from "./economy/news";
 import { HAND_ORDER, noteOf, priceWords, sheetOf } from "./item-words";
 import { iconFor, itemName } from "./items";
 
@@ -355,6 +357,32 @@ function boardOffer(
 	);
 }
 
+/** The notice about the wanderer, which reading marks as known; it is there until its day is over. */
+function wandererOffers(customer: Customer): Deal[] {
+	let { progress, t } = customer;
+	let told = wandererTold(progress.economy);
+	if (told === null) return [];
+	let { floor, id, since, species } = told;
+	return [
+		deal(
+			customer,
+			{
+				id: `wanderer:${id}`,
+				icon: "crystal",
+				name: t("economy.guild.wanderer", { day: since, floor, ...wordsOf(t, species) }),
+				price: null,
+				note: t("economy.guild.wandererNote"),
+				thanks: t("economy.guild.wandererThanks"),
+				sound: "buy",
+			},
+			(from) => {
+				from.economy = hear(from.economy, id);
+				return success(0);
+			},
+		),
+	];
+}
+
 /** The jobs against the outbreaks the Guild knows of, and the favor an adventurer asks today. */
 function urgentOffers(customer: Customer): Deal[] {
 	let { progress, seed, t } = customer;
@@ -380,6 +408,7 @@ function jobOffers(customer: Customer): Deal[] {
 	let { progress, seed } = customer;
 	let { taken } = progress.jobs;
 	let board = [
+		...wandererOffers(customer),
 		...urgentOffers(customer),
 		...jobsToday(seed, progress).map((job) => boardOffer(customer, job)),
 	];

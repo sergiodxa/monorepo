@@ -8,7 +8,13 @@
 
 import type { FoeSpecies } from "../types";
 
-const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>(["bat", "sprite", "wasp", "wisp"]);
+const FLYING: ReadonlySet<FoeSpecies> = new Set<FoeSpecies>([
+	"bat",
+	"sprite",
+	"wasp",
+	"wisp",
+	"lantern-moth",
+]);
 
 /** Whether a species never touches the ground. */
 export function flies(species: FoeSpecies): boolean {

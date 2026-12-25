@@ -20,6 +20,7 @@ import type { Account, EconomyProgress, Stirring } from "./state";
 
 import { CONTAINMENT, OUTBREAK_GROUP, STIRRINGS } from "./balance";
 import { expeditions } from "./expedition";
+import { wanderToday } from "./weekly";
 
 /** What the economy asks of the dungeon. */
 export interface Dungeon {
@@ -50,28 +51,32 @@ function jobIdOf({ id }: Stirring): string {
 
 /**
  * Whether something ends today by itself. A rare foe somebody has reported waits for the character, and an
- * outbreak waits through the last day of the job accepted against it, so the job can always be done.
+ * outbreak waits through the last day of the job accepted against it, so the job can always be done. A
+ * wanderer has a calendar of its own.
  */
 function endsToday(
 	stirring: Stirring,
 	{ day, job, random }: { day: number; job: Dungeon["job"]; random: SeededRandom },
 ): boolean {
+	if (stirring.kind === "wanderer") return false;
 	let ends = random.bool(STIRRINGS[stirring.kind].ends);
 	if (stirring.kind === "rare" && stirring.isKnown) return false;
 	if (job?.id === jobIdOf(stirring) && day <= job.due) return false;
 	return ends && day - stirring.since >= STIRRINGS.least;
 }
 
-/** Passes a day: what is over fades, and something new may begin. */
+/** Passes a day: what is over fades, and something new may begin, away from the floor of a wanderer. */
 export function stirToday(
-	{ day, deepest, economy }: Account,
+	account: Account,
 	{ isAnywhere = false, job = null, seed, speciesAt, unrest = 1 }: Dungeon,
 ): { stirrings: Stirring[]; begun: Stirring[] } {
+	let { day, deepest } = account;
 	let stream = createRandom(seed).derive(`stirrings-${day}`);
-	let left = economy.stirrings.filter(
+	let { begun, stirrings } = wanderToday(account, seed);
+	let left = stirrings.filter(
 		(one) => !endsToday(one, { day, job, random: stream.derive(one.id) }),
 	);
-	let begun: Stirring[] = [];
+	let calm = left.filter(({ kind }) => kind === "wanderer").map(({ floor }) => floor);
 	if (day < STIRRINGS.first || deepest < 1) return { stirrings: left, begun };
 	for (let kind of ["outbreak", "rare"] as const) {
 		let random = stream.derive(kind);
@@ -79,14 +84,16 @@ export function stirToday(
 		if (!random.bool(Math.min(1, chance))) continue;
 		let near = floorsNear(deepest, isAnywhere && kind === "outbreak");
 		let going = left.filter((one) => one.kind === kind && near.includes(one.floor));
-		let free = near.filter((floor) => going.every((one) => one.floor !== floor));
+		let free = near.filter((floor) => {
+			return !calm.includes(floor) && going.every((one) => one.floor !== floor);
+		});
 		if (going.length >= STIRRINGS.atOnce || free.length === 0) continue;
 		let floor = random.pick(free);
 		let species = random.pick(speciesAt(floor));
 		let id = `${kind}-${day}`;
 		begun.push({ id, kind, floor, species, since: day, isKnown: false, isPosted: false });
 	}
-	return { stirrings: [...left, ...begun], begun };
+	return { stirrings: [...left, ...begun.filter((one) => !left.includes(one))], begun };
 }
 
 /** The outbreak on a floor, or null; the dungeon fills its rooms with that species. */

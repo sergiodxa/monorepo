@@ -144,6 +144,11 @@ export const STIRRINGS = {
  */
 export const OUTBREAK_GROUP = { more: 2, most: 6, times: 2 } as const;
 
+/**
+ * The wanderers: one stands somewhere on every seventh day, from the deepest floor reached to `above` it.
+ */
+export const WANDERING = { every: 7, above: 2 } as const;
+
 /** The Guild's job against an outbreak: its foes, one more every few floors, its pay in expeditions and its days. */
 export const CONTAINMENT = { count: 10, moreEvery: 6, pay: 0.5, days: 3 } as const;
 

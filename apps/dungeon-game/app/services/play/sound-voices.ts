@@ -24,7 +24,8 @@ type Voice =
 	| "salamander"
 	| "imp"
 	| "wisp"
-	| "wight";
+	| "wight"
+	| "bell";
 
 /** The bosses that roar; whoever went before is a person, and sounds like their weapon. */
 type Roarer = "minotaur" | "arachne" | "hydra" | "talos" | "fenrir";
@@ -55,6 +56,9 @@ const VOICES: Readonly<Partial<Record<FoeSpecies, Voice>>> = {
 	wisp: "wisp",
 	"frost-archer": "wight",
 	wight: "wight",
+	bellringer: "bell",
+	"lantern-moth": "wisp",
+	"quarry-ram": "golem",
 	minotaur: "golem",
 	arachne: "spider",
 	hydra: "eel",

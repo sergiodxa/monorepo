@@ -16,6 +16,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 - A small golden glow joins you at the first camp and gathers the crystals and items that fall while you fight: see [[The glow]]. If you had already been to floor {{fight.GLOW.joins}}, it joins you on your next trip.
 - The bosses that guard the stairs show their life in a bar at the top of the screen. At the mark, at half of it, they roar and fight another way: see [[Rooms and traps]].
 - A boss that comes back may have a new way to fight from half of its life on. The adventurers in the streets of the [[The town|town]] tell you which.
+- Every {{economy.WANDERING.every}} days, one of the [[Wanderers]] comes to a floor near your deepest, for that day only. There is just one of each, and each fights in its own way. The town talks about it the day before, and beating it always leaves a good piece of equipment and a large crystal.
 
 **Changed**
 

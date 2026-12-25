@@ -16,6 +16,7 @@ import { keep } from "./economy/state";
 import { payRescue } from "./economy/travel";
 import { findItem, takeItem } from "./inventory";
 import { speciesIn } from "./stirring";
+import { followWanderer } from "./wandering";
 import { outbreaksUnder } from "./world/story";
 
 /** Takes back an item the bank has claimed, wherever the character keeps it. */
@@ -44,6 +45,7 @@ export function passMorning(game: Game): void {
 		if (morning.kind === "seized") seize(progress, morning.item);
 		game.emit("morning", hero, { morning });
 	}
+	followWanderer(game);
 }
 
 /** Pays the Guild for a rescue from the floor the character fell on. */

@@ -39,10 +39,13 @@ function isTrusted({ reputation }: Pick<Account, "reputation">): boolean {
 	return standing === "good" || standing === "excellent";
 }
 
-/** What an adventurer has seen and still holds, with what the character has not heard first. */
+/**
+ * What an adventurer has seen and still holds, with what the character has not heard first. Every one of
+ * them talks about a wanderer.
+ */
 export function newsFrom({ stirrings }: EconomyProgress, adventurer: AdventurerId): Stirring[] {
 	return stirrings
-		.filter((one) => whoKnows(one.floor) === adventurer)
+		.filter((one) => one.kind === "wanderer" || whoKnows(one.floor) === adventurer)
 		.sort((one, other) => Number(one.isKnown) - Number(other.isKnown));
 }
 

@@ -17,6 +17,7 @@ import { GODS, SPECIES as NAMES } from "../types";
 
 import { BOSS_OF, isBoss } from "./bosses";
 import { bossPartyOf } from "./parties";
+import { WANDERERS, isWanderer } from "./wanderers";
 
 /**
  * The fights each share comes from, more for a boss alone, whose share is closer to its limit, and the
@@ -56,12 +57,15 @@ function play(
 }
 
 describe.each(FLOORS)("on floor %i", (floor) => {
-	test.each(NAMES.filter((species) => !isBoss(species)))("two of %s are beaten", (species) => {
-		let { seconds, won } = play([species, species], floor);
+	test.each(NAMES.filter((species) => !isBoss(species) && !isWanderer(species)))(
+		"two of %s are beaten",
+		(species) => {
+			let { seconds, won } = play([species, species], floor);
 
-		expect(won).toBeGreaterThanOrEqual(0.85);
-		expect(seconds).toBeLessThan(30);
-	});
+			expect(won).toBeGreaterThanOrEqual(0.85);
+			expect(seconds).toBeLessThan(30);
+		},
+	);
 });
 
 describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
@@ -80,6 +84,17 @@ describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
 		let party: FoeSpecies[] = bossPartyOf(stratum as keyof typeof BOSS_OF);
 
 		expect(play(party, floor).won).toBeGreaterThanOrEqual(0.5);
+	});
+});
+
+describe.each([1, 13, 31, 61, 80])("on its day on floor %i", (floor) => {
+	test.each(WANDERERS)("%s takes a while to beat, and can be beaten", (species) => {
+		let { seconds, won, wounds } = play([species], floor);
+
+		expect(won).toBeGreaterThanOrEqual(0.75);
+		if (floor >= 61 && species !== "quarry-ram") expect(wounds).toBeGreaterThan(0);
+		expect(seconds).toBeGreaterThan(5);
+		expect(seconds).toBeLessThan(60);
 	});
 });
 

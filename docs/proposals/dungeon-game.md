@@ -699,6 +699,35 @@ champions from floor 5.
 - Good reputation brings warnings by letter to the base. Each adventurer knows certain floors.
 - The Guild can post jobs to contain an outbreak.
 
+### Wanderers
+
+**Agreed**
+
+- Every 7 days of the game, one unique foe stands on a floor near the deepest one reached, for that day
+  only. A day of the game passes only while playing.
+- The day before, the town tells the floor: its adventurers, the Guild's board, and a letter for
+  whoever has a good reputation.
+- Each has a design and a way of fighting of its own, with a warning before every attack. It has no life
+  bar, which belongs to bosses.
+- Beating it always leaves a good piece of equipment and a large crystal.
+
+**Proposed**
+
+- There are three: the bellringer, who tolls around itself and then under itself; the lantern moth, which
+  closes a ring of embers and comes down inside it; and the quarry ram, which charges three times and
+  breaks the floor behind it. Each playthrough shuffles the order in which they take turns.
+- They come on days 7, 14, 21 and so on, to the deepest floor reached or one of the two above it, which the
+  Guild always lets the character enter. They never come to a city, a boss's floor or floor 75.
+- They choose a floor without an outbreak or a rare foe, and share one only when all of them have
+  something. While one is announced, nothing else begins on its floor.
+- It takes the place of the foes of one ordinary room, away from the stairs down when it can. It sleeps
+  until the character comes close, so nobody has to fight it. The rest of the floor stays the same.
+- A fight that has begun goes on when the day ends, and still pays. Leaving the room ends it. Sleeping
+  through the day, or being rescued, misses it until the next week.
+- It braces itself: a hit takes a fifth of a wound unless it is resting, stunned or asleep. The way to beat
+  it is to read its attacks and answer in its rests.
+- The piece is new, rare or better, and the crystal is of the largest size.
+
 ## Loot and equipment
 
 **Agreed**
@@ -1119,7 +1148,7 @@ The game teaches by doing, with short prompts and no separate tutorial.
 
 - An app of its own, with a deterministic engine separate from rendering, so scripted players
   run many expeditions to balance combat, loot and the economy.
-- Separate random streams for floors, loot and outbreaks.
+- Separate random streams for floors, loot, outbreaks and wanderers.
 - The RPG engine in [ADR-202](../adr/ADR-202-rpg-engine-editor-and-player.md) targets hand-made
   maps and events, so this game does not build on it.
 

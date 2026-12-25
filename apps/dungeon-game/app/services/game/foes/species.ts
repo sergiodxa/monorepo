@@ -16,12 +16,21 @@ import type { Move } from "./moves";
 
 import { FALLEN } from "./adventurer";
 import { BOSSES } from "./bosses";
+import { WANDERER_SPECIES } from "./wanderers";
 
 /** The strata, by the ids their drawings use. */
 export type StratumId = "caves" | "forest" | "ruins" | "forge" | "frozen";
 
 /** What a foe does in a fight, and so how it is answered. */
-export type Role = "rusher" | "shooter" | "armored" | "swarm" | "ambusher" | "caller" | "boss";
+export type Role =
+	| "rusher"
+	| "shooter"
+	| "armored"
+	| "swarm"
+	| "ambusher"
+	| "caller"
+	| "wanderer"
+	| "boss";
 
 /**
  * How a foe moves between attacks: straight at the character, fluttering, keeping a distance, circling
@@ -805,5 +814,6 @@ const COMMON = {
 export const SPECIES: Readonly<Record<FoeSpecies, Species>> = {
 	...COMMON,
 	fallen: FALLEN,
+	...WANDERER_SPECIES,
 	...BOSSES,
 };

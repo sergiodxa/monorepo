@@ -291,6 +291,23 @@ export const foes = {
 		],
 		loudness: -11,
 	}),
+	"bell-signal": (v: number): Recipe => ({
+		blips: [
+			...[0, 0.16, 0.32].map((at) => ({ instrument: bell(0.16, 0.35), pitch: 57 + v, at })),
+			{ instrument: bell(0.5, 0.5), pitch: 45 + v, at: 0.46 },
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.35 }],
+		loudness: -13.5,
+	}),
+	"bell-attack": (v: number): Recipe => ({
+		blips: [
+			{ instrument: bell(1.1, 0.8), pitch: 45 + v },
+			{ instrument: bell(0.8, 0.4), pitch: 52 + v },
+			{ instrument: clang(0.2, 0.25), pitch: 57 + v },
+		],
+		effects: [{ type: "reverb", size: 0.8, mix: 0.3 }],
+		loudness: -11,
+	}),
 };
 
 /** The recipes of the bosses, each given the number of its variant to shift by. */

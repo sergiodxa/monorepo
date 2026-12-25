@@ -164,6 +164,15 @@ function stagesOn(
 	return planMission(mission, { rooms, seed, species })?.stages ?? [];
 }
 
+/** The rooms of a floor its mission may use, by their ids; none on any other floor. */
+export function missionRooms(
+	seed: number,
+	progress: Progress,
+	at: { floor: number; rooms: Room[] },
+): number[] {
+	return stagesOn(seed, progress, at).map(({ room }) => room);
+}
+
 /** Puts the foes of the mission on its floor, when this is the one: the first, or the prey after some escapes. */
 export function placeMission(
 	seed: number,

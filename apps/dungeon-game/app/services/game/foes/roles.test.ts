@@ -26,6 +26,7 @@ import { mindOf } from "./mind";
 import { CAST } from "./parties";
 import { SPECIES } from "./species";
 import { isAwake, isDodging, isHiding, isTired, moveOf, signalOf } from "./state";
+import { isWanderer } from "./wanderers";
 
 /** Every species that waits in ordinary rooms. */
 const COMMON = NAMES.filter((species) => !isBoss(species));
@@ -64,18 +65,21 @@ describe("every species", () => {
 		}
 	});
 
-	test.each(COMMON)("%s falls to clean hits, as many as its wounds", (species) => {
-		let game = createFight([species]);
-		let foe = firstFoe(game);
-		foe.shield = null;
-		mindOf(foe).hidden = false;
-		for (let hit = 0; hit < SPECIES[species].life; hit++) {
-			expect(game.room.foes).toContain(foe);
-			wound(game, foe);
-		}
+	test.each(COMMON.filter((species) => !isWanderer(species)))(
+		"%s falls to clean hits, as many as its wounds",
+		(species) => {
+			let game = createFight([species]);
+			let foe = firstFoe(game);
+			foe.shield = null;
+			mindOf(foe).hidden = false;
+			for (let hit = 0; hit < SPECIES[species].life; hit++) {
+				expect(game.room.foes).toContain(foe);
+				wound(game, foe);
+			}
 
-		expect(game.room.foes).not.toContain(foe);
-	});
+			expect(game.room.foes).not.toContain(foe);
+		},
+	);
 });
 
 describe("ambushers", () => {

@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from "vitest";
 
+import type { Stirring } from "~/app/services/game/economy/state";
 import type { Progress } from "~/app/services/game/types";
 
 import { newEconomy } from "~/app/services/game/economy/state";
@@ -26,7 +27,7 @@ import { translatorFor } from "../language";
 import type { Dealing, Desk, Step } from "./dealing";
 
 import { bankDesks } from "./bank-desk";
-import { newsText, noticeText } from "./news";
+import { letterText, newsText, noticeText, wordsOf } from "./news";
 import { newDrafts, workshopDesks } from "./workshop-desk";
 
 const SEED = 7;
@@ -247,7 +248,7 @@ describe("the workshop", () => {
 describe("the texts", () => {
 	test.each(SPECIES)("the news about a %s read well in both languages", (species) => {
 		for (let language of ["en", "es"] as const) {
-			for (let kind of ["outbreak", "rare"] as const) {
+			for (let kind of ["outbreak", "rare", "wanderer"] as const) {
 				let stirring = {
 					id: "x",
 					kind,
@@ -263,6 +264,43 @@ describe("the texts", () => {
 			}
 		}
 	});
+
+	test.each(["en", "es"] as const)(
+		"the notice about a wanderer tells its day and floor in %s",
+		(language) => {
+			let one: Stirring = {
+				id: "wanderer-7",
+				kind: "wanderer",
+				floor: 3,
+				species: "lantern-moth",
+				since: 7,
+				isKnown: false,
+				isPosted: false,
+			};
+			let t = translatorFor(language);
+			let letter = {
+				id: "letter-6",
+				from: "adventurer-1",
+				day: 6,
+				about: "wanderer",
+				isRead: false,
+			} as const;
+			let told = [
+				newsText(t, one),
+				letterText(t, { ...letter, floor: one.floor, species: one.species }),
+				t("economy.guild.wanderer", {
+					day: one.since,
+					floor: one.floor,
+					...wordsOf(t, one.species),
+				}),
+			];
+			for (let text of told) {
+				expect(text).toMatch(/3.*7|7.*3/);
+				expect(text).toContain(language === "en" ? "lantern moth" : "polilla del farol");
+				expect(text).not.toMatch(/[{}]|economy\./);
+			}
+		},
+	);
 
 	test("a feminine species has its own words in Spanish", () => {
 		let stirring = {

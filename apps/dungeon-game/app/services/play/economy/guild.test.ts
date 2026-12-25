@@ -70,3 +70,34 @@ test("the price of the crystals is what the sale really gives", () => {
 	offer.run(progress);
 	expect(progress.coins - before).toBe(offer.price);
 });
+
+test.each([
+	["the day before", 6],
+	["on its day", 7],
+])("the board tells of the wanderer %s, for free, and reading it marks it as known", (_, day) => {
+	let progress = { ...startGame(7).progress, day, deepest: 5 };
+	let wanderer = {
+		id: "wanderer-7",
+		kind: "wanderer",
+		floor: 4,
+		species: "quarry-ram",
+		since: 7,
+		isKnown: false,
+		isPosted: false,
+	} as const;
+	progress.economy = { ...newEconomy(), stirrings: [wanderer] };
+	let customer = { t: translatorFor("en"), seed: 7, progress, look: DEFAULT_LOOK, color: null };
+	let notice = countersOf("guild", customer)
+		.flatMap(({ offers }) => offers)
+		.find(({ id }) => id === "wanderer:wanderer-7")!;
+
+	expect(notice).toMatchObject({
+		name: "The quarry ram comes to floor 4 on day 7.",
+		price: null,
+		reason: null,
+	});
+	let { coins } = progress;
+	expect(isSuccess(notice.run(progress))).toBe(true);
+	expect(progress.coins).toBe(coins);
+	expect(progress.economy.stirrings).toEqual([{ ...wanderer, isKnown: true }]);
+});

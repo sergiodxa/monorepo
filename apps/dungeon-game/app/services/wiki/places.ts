@@ -12,6 +12,7 @@ import type { FoeSpecies } from "~/app/services/game/types";
 import type { Language } from "~/app/services/play/language";
 
 import { BOSS_OF, isBoss } from "~/app/services/game/foes/bosses";
+import { isWanderer } from "~/app/services/game/foes/wanderers";
 import { SPECIES } from "~/app/services/game/types";
 import { DEPTHS, RULES } from "~/app/services/game/world/balance";
 import { harshnessOf } from "~/app/services/game/world/strata";
@@ -40,7 +41,7 @@ export function placeSlugOf(place: PlaceId): string {
 
 /** Everyone who lives in a stratum, its boss last. */
 export function dwellersOf(place: PlaceId): FoeSpecies[] {
-	return SPECIES.filter((species) => stratumOf(species) === place).sort(
+	return SPECIES.filter((species) => stratumOf(species) === place && !isWanderer(species)).sort(
 		(one, other) => Number(isBoss(one)) - Number(isBoss(other)),
 	);
 }

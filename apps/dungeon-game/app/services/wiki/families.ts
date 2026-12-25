@@ -44,6 +44,7 @@ export const ROLE_CATEGORIES = {
 	swarm: "Swarms",
 	ambusher: "Ambushers",
 	caller: "Callers",
+	wanderer: "Wanderers",
 	boss: "Bosses",
 } as const;
 

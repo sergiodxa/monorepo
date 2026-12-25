@@ -24,6 +24,10 @@ Como ya sabés quién te espera, preparate solo para ese enemigo: leé su págin
 
 El {{percent economy.STIRRINGS.rare.begins}} de los días alguien ve un enemigo raro en un piso. Siempre deja una parte y un buen cristal, y es mucho más probable que deje equipo. Una vez que te enteraste, se queda ahí hasta que lo encuentres.
 
+## Únicos en su especie
+
+Una vez por semana viene, por un solo día, algo que no tiene piso propio: mirá [[Errantes]].
+
 ## Quién te avisa
 
 - El tablón del Gremio.

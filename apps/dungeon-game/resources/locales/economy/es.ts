@@ -122,6 +122,10 @@ export default {
 		contain: "Brote en el piso {$floor}: {$name}",
 		containNote:
 			"Hay demasiados, todos en ese piso. Si aceptás el trabajo, siguen ahí hasta el último día, salvo que los limpies.",
+		wanderer:
+			".input {$gender :string}\n.match $gender\nf {{La {$one} viene al piso {$floor} el día {$day}.}}\n* {{El {$one} viene al piso {$floor} el día {$day}.}}",
+		wandererNote: "Solo por ese día. Siempre deja una buena pieza de equipo y un cristal grande.",
+		wandererThanks: "Leíste el aviso. Suerte ahí abajo.",
 		favor: "{$from} te pide un favor: {$name}",
 	},
 	/** The homes, and what each one gives. */
@@ -196,6 +200,8 @@ export default {
 		outbreak:
 			"El piso {$floor} está lleno de {$many}, más que nunca. Preguntá en el Gremio: puede que te paguen por limpiarlo.",
 		rare: ".input {$gender :string}\n.match $gender\nf {{En el piso {$floor} hay una {$one} de otro color. Siempre dejan una parte y un buen cristal. Te la dejé a vos.}}\n* {{En el piso {$floor} hay un {$one} de otro color. Siempre dejan una parte y un buen cristal. Te lo dejé a vos.}}",
+		wanderer:
+			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay una sola. Quien la vence se queda con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Hay uno solo. Quien lo vence se queda con una buena pieza de equipo y un cristal grande.}}",
 	},
 	/** Lo que dice un aventurero de un jefe que volvió: cómo pelea desde la mitad de su vida. */
 	bosses: {
@@ -230,6 +236,8 @@ export default {
 		outbreak:
 			".input {$gender :string}\n.match $gender\nf {{Vi {$many} en el piso {$floor}. Demasiadas. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}\n* {{Vi {$many} en el piso {$floor}. Demasiados. Puede que el Gremio te pague por limpiarlo, pero apurate: nadie sabe cuánto va a durar.}}",
 		rare: ".input {$gender :string}\n.match $gender\nf {{Hay una {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}\n* {{Hay un {$one} de otro color en el piso {$floor}. Siempre dejan una parte y un buen cristal.}}",
+		wanderer:
+			".input {$gender :string}\n.match $gender\nf {{La {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si la vencés, te quedás con una buena pieza de equipo y un cristal grande.}}\n* {{El {$one} va a estar en el piso {$floor} el día {$day}, y solo ese día. Si lo vencés, te quedás con una buena pieza de equipo y un cristal grande.}}",
 	},
 	/** What an adventurer says as they bring back something of a lost bag. */
 	returned: {
@@ -293,6 +301,9 @@ export default {
 		wisp: { one: "fuego fatuo", many: "fuegos fatuos", gender: "m" },
 		"frost-archer": { one: "arquero de escarcha", many: "arqueros de escarcha", gender: "m" },
 		wight: { one: "tumulario", many: "tumularios", gender: "m" },
+		bellringer: { one: "campanero", many: "campaneros", gender: "m" },
+		"lantern-moth": { one: "polilla del farol", many: "polillas del farol", gender: "f" },
+		"quarry-ram": { one: "carnero de la cantera", many: "carneros de la cantera", gender: "m" },
 		minotaur: { one: "minotauro", many: "minotauros", gender: "m" },
 		arachne: { one: "Aracne", many: "Aracnes", gender: "f" },
 		hydra: { one: "hidra", many: "hidras", gender: "f" },

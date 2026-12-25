@@ -51,6 +51,8 @@ export interface Making {
 	luck?: number;
 	/** The kind of piece, or any. */
 	shape?: Shape;
+	/** The worst rarity it can have. */
+	least?: Rarity;
 	/** The best rarity it can have. */
 	most?: Rarity;
 	/** Whether it is new, or worn by whoever had it before. */
@@ -111,9 +113,12 @@ export function rollShape(
 }
 
 /** A rarity: deeper floors and more luck make each step up likelier, and names begin further down. */
-function rollRarity(random: SeededRandom, { level, luck = 1, most = "mythic" }: Making): Rarity {
+function rollRarity(
+	random: SeededRandom,
+	{ least = "common", level, luck = 1, most = "mythic" }: Making,
+): Rarity {
 	let step = luck * (1 + (level - 1) * LOOT.luckier);
-	let known = RARITIES.slice(0, RARITIES.indexOf(most) + 1).filter(
+	let known = RARITIES.slice(RARITIES.indexOf(least), RARITIES.indexOf(most) + 1).filter(
 		(rarity) => level >= LOOT.named || (rarity !== "legendary" && rarity !== "mythic"),
 	);
 	return weighted(
@@ -256,6 +261,9 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> 
 	wisp: { part: "wing" },
 	"frost-archer": { part: "bone", arms: [{ type: "weapon", weapon: "bow" }] },
 	wight: { part: "bone", arms: [{ type: "weapon", weapon: "heavy-sword" }] },
+	bellringer: { part: "bone" },
+	"lantern-moth": { part: "wing" },
+	"quarry-ram": { part: "hide" },
 	minotaur: { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 	arachne: { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
 	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "spear" }] },

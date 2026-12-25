@@ -30,6 +30,7 @@ import { giveItem, leaveItem } from "./pack";
 import { hasGuard } from "./reach";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
+import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
 import { conditionsAt, poisonDrain } from "./world/conditions";
 import {
@@ -130,6 +131,7 @@ export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
 /** What follows the fall of a foe: a boss opens its stairs, and the last foe of a room its doors. */
 export function noteFall(game: Game, foe: Foe): void {
 	noteStirring(game, foe);
+	noteWanderer(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	if (isBoss(foe.species)) {

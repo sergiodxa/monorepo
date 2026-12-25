@@ -16,6 +16,7 @@ import type { Foe, HeroAction, Protection, Room, Slot, Vector } from "./types";
 import { ail, sicken } from "./ailing";
 import {
 	BLAST,
+	BRACED,
 	COMBO,
 	CRYSTAL_VALUES,
 	FIXED_STEP,
@@ -52,6 +53,7 @@ import {
 	toughnessOf,
 } from "./foes";
 import { isBoss } from "./foes/bosses";
+import { isWanderer } from "./foes/wanderers";
 import {
 	amountOf,
 	armorShares,
@@ -355,6 +357,11 @@ export function wearDown(game: Game, slot: Slot, lost: number): void {
 	item.condition = condition;
 }
 
+/** Whether a foe lies open to a blow: unaware, stunned, or resting after an attack or out of breath. */
+function isOpen(foe: Foe): boolean {
+	return ["idle", "rest", "stagger"].includes(foe.action.kind);
+}
+
 /** What a hit on a foe has besides its own numbers. */
 export interface Strike {
 	/** The life it takes once past the armor. */
@@ -375,9 +382,9 @@ export interface Strike {
 }
 
 /**
- * Resolves a hit on a foe, and removes it when it runs out of wounds. A hit its armor stops
- * leaves an attack already on its way untouched, so striking first is no defense, and one during an
- * opening never shortens it. The hit that breaks a shield is spent on it, and wounds nobody.
+ * Resolves a hit on a foe, and removes it when it runs out of wounds. One its armor stops leaves an
+ * attack on its way untouched, one that breaks a shield is spent on it, and one during an opening never
+ * shortens it. A wanderer braces itself until it rests.
  * @returns whether it got past the shield.
  */
 export function hurt(
@@ -398,6 +405,7 @@ export function hurt(
 ): boolean {
 	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
 	let stagger = open + (hit.effects?.stun ?? 0);
+	let isBraced = isWanderer(foe.species) && !isOpen(foe);
 	let pushed = hit.power * PUSH * (1 + (hit.effects?.push ?? 0));
 	let surprise = !isAwake(foe);
 	let isUp = !ignoresShield && isGuarding(foe);
@@ -439,16 +447,17 @@ export function hurt(
 	if (outcome.broken) game.emit("broken", foe);
 	if (outcome.result === "stopped")
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
-	else foe.life = Math.max(0, foe.life - biteOf(foe, bite, hit.power));
+	else foe.life = Math.max(0, foe.life - biteOf(foe, isBraced ? bite * BRACED : bite, hit.power));
 	game.emit(
-		outcome.result === "stopped" ? "stopped" : "hit",
+		outcome.result === "stopped" || isBraced ? "stopped" : "hit",
 		foe,
 		isCritical ? { isCritical } : {},
 	);
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
-		let steady = attacking && outcome.result === "stopped" && stagger < 1;
+		let isFirm = isWanderer(foe.species) && !outcome.broken;
+		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
 		if (!steady) foe.action = { kind: "stagger", time: 0, length, push };
@@ -529,7 +538,8 @@ function fell(game: Game, foe: Foe, harm: Harm, how: Fall = {}): void {
 	}
 	game.room.foes = game.room.foes.filter((other) => other !== foe);
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
-	let size = Math.min(CRYSTAL_VALUES.length - 1, (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep);
+	let worth = isWanderer(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
+	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);
 	game.emit("fell", foe, { species: foe.species });

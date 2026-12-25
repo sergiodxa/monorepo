@@ -16,9 +16,9 @@ import { LOAN } from "~/app/services/game/economy/balance";
 
 import { itemName } from "../items";
 
-/** What an adventurer says about something stirring on a floor. It never tells how long it will last. */
-export function newsText(t: I18n["t"], { floor, kind, species }: Stirring): string {
-	return t(`economy.news.${kind}`, { floor, ...wordsOf(t, species) });
+/** What an adventurer says about something stirring on a floor: a wanderer's only day, or never how long the rest will last. */
+export function newsText(t: I18n["t"], { floor, kind, since, species }: Stirring): string {
+	return t(`economy.news.${kind}`, { day: since, floor, ...wordsOf(t, species) });
 }
 
 /** What an adventurer says of a boss that is back, which tells how it fights from half of its life on. */
@@ -35,9 +35,9 @@ export function returnedText(
 	return t(`economy.returned.${isWaiting ? "waiting" : friend}`, { item: itemName(t, item) });
 }
 
-/** What a letter tells. */
-export function letterText(t: I18n["t"], { about, floor, species }: Letter): string {
-	return t(`economy.letters.${about}`, { floor, ...wordsOf(t, species) });
+/** What a letter tells. One about a wanderer is written on the day before it comes. */
+export function letterText(t: I18n["t"], { about, day, floor, species }: Letter): string {
+	return t(`economy.letters.${about}`, { day: day + 1, floor, ...wordsOf(t, species) });
 }
 
 /** What a notice says of something learned in the morning. */
@@ -71,7 +71,7 @@ export function rescueText(t: I18n["t"], { debt, paid }: { debt: number; paid: n
 }
 
 /** The name of a species as a sentence needs it. */
-function wordsOf(t: I18n["t"], species: Stirring["species"]) {
+export function wordsOf(t: I18n["t"], species: Stirring["species"]) {
 	return {
 		one: t(`economy.species.${species}.one`),
 		many: t(`economy.species.${species}.many`),

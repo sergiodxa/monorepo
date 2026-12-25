@@ -20,6 +20,7 @@ import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
+import { isWanderer, WANDERERS } from "~/app/services/game/foes/wanderers";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
@@ -111,7 +112,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 	test("grow with its strength and with depth as in the engine", () => {
 		let at = { x: 0, y: 0 };
 		let strong = createFoe(1, species, at, { strong: true });
-		let isCommon = !isBoss(species);
+		let isCommon = !isBoss(species) && !isWanderer(species);
 		expect(valueOf(page, "strong-life")).toBe(isCommon ? strong.life : undefined);
 		expect(valueOf(page, "strong-power")).toBe(isCommon ? rounded(powerOf(strong)) : undefined);
 		let deep = rounded(powerOf(createFoe(1, species, at, { floor: 44 })));
@@ -162,6 +163,15 @@ describe("the lists of enemies", () => {
 			let { name } = WORDS.en.game.story.strata[stratum];
 			let inside = PAGES.filter(({ categories }) => categories.includes(name));
 			expect(inside.filter(({ template }) => template === "boss")).toHaveLength(LANGUAGES.length);
+		}
+	});
+
+	test("keep the wanderers, who have no stratum, in a list of their own", () => {
+		for (let species of WANDERERS) {
+			let page = pageOf(species, "es");
+			expect(page.categories).toEqual([ENEMIES, ROLE_CATEGORIES.wanderer]);
+			expect(valueOf(page, "stratum")).toBeUndefined();
+			expect(valueOf(page, "floor")).toBeUndefined();
 		}
 	});
 

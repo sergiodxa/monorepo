@@ -24,6 +24,10 @@ Since you know who is waiting, prepare for that enemy alone: read its page and t
 
 {{percent economy.STIRRINGS.rare.begins}} of the days somebody sees a rare enemy on a floor. It always leaves a part and a good crystal, and it is much more likely to leave equipment. Once you have heard about it, it stays there until you find it.
 
+## One of a kind
+
+Once a week, something that has no floor of its own comes for a single day: see [[Wanderers]].
+
 ## Who tells you
 
 - The board of the Guild.
