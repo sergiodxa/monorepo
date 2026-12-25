@@ -6,7 +6,6 @@ aliases:
   - Pinchos
   - Saeteras
   - Nido
-  - Campeón
 icon: /images/items/open-chest.png
 ---
 
@@ -37,7 +36,7 @@ Desde el piso {{world.ROOMS.nest.from}}, en el {{percent world.ROOMS.nest.chance
 
 ## Campeones
 
-Desde el piso {{world.ROOMS.champion.from}}, en el {{percent world.ROOMS.champion.chance}} de los pisos. Un solo enemigo, más fuerte que cualquiera de los fuertes, que siempre deja una pieza de equipo. Aprendé antes sus ataques con uno común.
+Desde el piso {{world.ROOMS.champion.from}}, en el {{percent world.ROOMS.champion.chance}} de los pisos. Un solo enemigo, más fuerte que cualquiera de los fuertes, que siempre deja una pieza de equipo. Aprendé antes sus ataques con uno común. Desde el piso {{fight.TRAITS.from.0}} tiene además un rasgo que cambia la pelea: mirá [[Campeones]].
 
 ## Salas cerradas
 

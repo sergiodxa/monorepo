@@ -6,7 +6,6 @@ aliases:
   - Spikes
   - Arrow slits
   - Nest
-  - Champion
 icon: /images/items/open-chest.png
 ---
 
@@ -37,7 +36,7 @@ From floor {{world.ROOMS.nest.from}}, on {{percent world.ROOMS.nest.chance}} of 
 
 ## Champions
 
-From floor {{world.ROOMS.champion.from}}, on {{percent world.ROOMS.champion.chance}} of the floors. A single enemy, stronger than any strong one, that always leaves a piece of equipment. Learn its attacks on a common one first.
+From floor {{world.ROOMS.champion.from}}, on {{percent world.ROOMS.champion.chance}} of the floors. A single enemy, stronger than any strong one, that always leaves a piece of equipment. Learn its attacks on a common one first. From floor {{fight.TRAITS.from.0}} it also has a trait that changes the fight: see [[Champions]].
 
 ## Shut rooms
 

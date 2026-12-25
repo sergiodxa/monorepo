@@ -13,7 +13,7 @@ A few enemies in the dungeon have no floor of their own, and there is only one o
 - The floor is always one you can already go to: your deepest floor, or up to {{economy.WANDERING.above}} floors above it. It is never a city or a boss's floor.
 - It looks for a floor without an [[Outbreaks|outbreak]] or a rare enemy. If there is no other, it shares it.
 - It waits alone in one room, away from the stairs down whenever it can. It is asleep until you come close, so you can also leave it alone.
-- They take turns, in an order that is different in every game.
+- They take turns, in an order that is different in every game. The last five of the list below come after the first three.
 
 ## How they fight
 
@@ -40,3 +40,8 @@ You hear about it the day before, and all through its day:
 - [[Bellringer]]
 - [[Lantern moth]]
 - [[Quarry ram]]
+- [[Geode mole]]
+- [[Prism heron]]
+- [[Dial tortoise]]
+- [[Marble dancer]]
+- [[Hollow shepherd]]

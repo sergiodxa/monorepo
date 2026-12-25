@@ -13,7 +13,7 @@ They are nothing like the [[Crystals]] enemies leave: those are blue and for sel
 ## Where they come from
 
 - **A boss** leaves {{fight.GEMS.from.firstBoss}} the first time you beat it, and {{fight.GEMS.from.boss}} each time after that.
-- **Champions** leave {{fight.GEMS.from.champion}}.
+- **[[Champions]]** leave {{fight.GEMS.from.champion}}.
 - **[[Wanderers]]** leave {{fight.GEMS.from.wanderer}}.
 - **[[Chests]]** have one {{percent fight.GEMS.from.chest}} of the time, besides what they always hold.
 

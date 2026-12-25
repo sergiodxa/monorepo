@@ -13,7 +13,7 @@ Unos pocos enemigos de la mazmorra no tienen piso propio, y hay uno solo de cada
 - El piso siempre es uno al que ya podés ir: el más profundo al que llegaste, o hasta {{economy.WANDERING.above}} pisos más arriba. Nunca es una ciudad ni el piso de un jefe.
 - Busca un piso sin un [[Brotes|brote]] ni un enemigo raro. Si no hay otro, lo comparte.
 - Espera a solas en una sala, lejos de la escalera para bajar siempre que puede. Está dormido hasta que te acercás, así que también podés dejarlo en paz.
-- Se turnan, en un orden distinto en cada partida.
+- Se turnan, en un orden distinto en cada partida. Los últimos cinco de la lista de abajo vienen después de los primeros tres.
 
 ## Cómo pelean
 
@@ -40,3 +40,8 @@ Te enterás el día anterior, y también durante todo su día:
 - [[Campanero]]
 - [[Polilla del farol]]
 - [[Carnero de la cantera]]
+- [[Topo de geoda]]
+- [[Garza de prisma]]
+- [[Tortuga del reloj]]
+- [[Estatua danzante]]
+- [[Pastor hueco]]
