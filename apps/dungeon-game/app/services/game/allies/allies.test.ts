@@ -17,7 +17,7 @@ import { NO_CONTROLS, type Game } from "../engine";
 import { mindOf } from "../foes/mind";
 import { SPECIES } from "../foes/species";
 import { plainFocus } from "../gear";
-import { SPELL_NUMBERS } from "../magic/balance";
+import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
 import { knownSpell, learnSpell } from "../magic/progress";
 import { SPELLBOOK } from "../magic/spells";
 import { hurt, strikeHero } from "../strikes";
@@ -326,6 +326,29 @@ describe("fighting", () => {
 		join(game, "warrior", { x: 160, y: 136 });
 		run(game, 3);
 		expect(foe.life < 9).toBe(!isLeft);
+	});
+
+	test.each([
+		["skeleton", ECLIPSE.dims.common],
+		["minotaur", ECLIPSE.dims.boss],
+	] as const)("in an eclipse, an arrow of a %s keeps %d of its power", (species, share) => {
+		let lost = (isDark: boolean) => {
+			let game = createFight([]);
+			let golem = join(game, "golem");
+			if (isDark) Object.defineProperty(game.magic.field, "isDark", { value: true });
+			game.arrows.push({
+				x: golem.x,
+				y: golem.y - 20,
+				velocity: { x: 0, y: 120 },
+				power: 1,
+				returned: false,
+				by: { by: "foe", species, id: 1, strong: false, rare: false, isChampion: false },
+			});
+			run(game, 0.5);
+			return 1 - golem.life;
+		};
+		expect(lost(false)).toBeGreaterThan(0);
+		expect(lost(true)).toBeCloseTo(lost(false) * share);
 	});
 
 	test("the last blow of an ally takes no trophy from a boss", () => {

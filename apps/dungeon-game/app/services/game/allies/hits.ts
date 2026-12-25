@@ -103,9 +103,10 @@ function fall(game: Game, ally: Ally): void {
 }
 
 /** What an eclipse leaves of the power of a foe's hit on an ally, as of one on the character. */
-function dimOf({ magic }: Game, from: Foe | null): number {
+function dimOf({ magic }: Game, { by }: Hit, from: Foe | null): number {
 	if (!magic.field.isDark) return 1;
-	return from !== null && isBoss(from.species) ? ECLIPSE.dims.boss : ECLIPSE.dims.common;
+	let species = from?.species ?? (by?.by === "foe" ? by.species : null);
+	return species !== null && isBoss(species) ? ECLIPSE.dims.boss : ECLIPSE.dims.common;
 }
 
 /**
@@ -117,7 +118,7 @@ export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = 
 	let { guards, isFirm } = ALLIES[ally.kind];
 	let front = FACINGS[ally.facing];
 	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;
-	let taken = hit.power * dimOf(game, from) * (isFacing ? guards.front : guards.rest);
+	let taken = hit.power * dimOf(game, hit, from) * (isFacing ? guards.front : guards.rest);
 	ally.life = Math.max(0, ally.life - taken / wholeOfAlly(game, ally));
 	ally.safe = ALLY_TIMES.safe;
 	ally.sinceHit = 0;

@@ -362,11 +362,14 @@ export function endFoe(game: Game, foe: Foe): boolean {
 }
 
 /** Lands an arrow of a foe on the ally it touches, answering whether there was one to stop it. */
-function landOnAlly(game: Game, { power, x, y }: Arrow, direction: Vector): boolean {
+function landOnAlly(game: Game, { by, power, x, y }: Arrow, direction: Vector): boolean {
 	let ally = game.allies.find(
 		(one) => isOpenToHits(one) && Math.hypot(one.x - x, one.y - 4 - y) < SPACE.arrow,
 	);
-	return ally !== undefined && strikeAlly(game, ally, { power, direction });
+	return (
+		ally !== undefined &&
+		strikeAlly(game, ally, { power, direction, ...(by === undefined ? {} : { by }) })
+	);
 }
 
 /**
