@@ -607,6 +607,7 @@ export default {
 		seen: "Not explored",
 		bag: "Your bag",
 		chest: "Chest",
+		guardian: "Powerful monster",
 		stairsDown: "Way down",
 		stairsUp: "Way up",
 		campfire: "Campfire",

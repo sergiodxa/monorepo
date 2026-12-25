@@ -28,6 +28,7 @@ const CHANGES: Readonly<Partial<Record<CreatureId, ReadonlyArray<keyof Condition
 	golem: ["isBare"],
 	fallen: ["isBare"],
 	risen: ["phase", "isBare", "weapon"],
+	guardian: ["phase"],
 	minotaur: ["phase"],
 	arachne: ["phase"],
 	hydra: ["phase"],

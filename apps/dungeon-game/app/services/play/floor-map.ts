@@ -7,24 +7,27 @@
  */
 
 import type { Game } from "~/app/services/game/engine";
-import type { Fixture, Side } from "~/app/services/game/types";
+import type { Fixture, Room, Side } from "~/app/services/game/types";
 
 import { STEPS } from "~/app/services/game/floor";
+import { isBeaten } from "~/app/services/game/foes";
+import { isGuardian } from "~/app/services/game/foes/guardian";
 
 import { isWalked, knownRooms } from "./hud-layout";
 
 /**
  * What the map marks in a room, the first ones over the others where only one fits. An
- * opened chest leaves it.
+ * opened chest leaves it, and so does a guardian that fell.
  */
 export const MARKS = [
+	"guardian",
 	"bag",
 	"chest",
 	"stairs-down",
 	"campfire",
 	"stairs-up",
 	"passage",
-] as const satisfies ReadonlyArray<Fixture["kind"]>;
+] as const satisfies ReadonlyArray<Fixture["kind"] | "guardian">;
 
 /** Something marked on the map. */
 export type Mark = (typeof MARKS)[number];
@@ -37,6 +40,20 @@ const CELLS = [
 	{ width: 14, height: 11, gap: 3, marks: 1 },
 	{ width: 11, height: 9, gap: 2, marks: 1 },
 ] as const;
+
+/** Whether the guardian of a floor waits in a room, which the whole floor felt appear. */
+export function hasGuardian({ foes }: Pick<Room, "foes">): boolean {
+	return foes.some((foe) => isGuardian(foe.species) && !isBeaten(foe));
+}
+
+/** What the player knows is in a room: only the guardian in one they have not walked. */
+function marksOf(room: Room): Mark[] {
+	let found = room.fixtures.filter(({ isOpen }) => isOpen !== true).map(({ kind }) => kind);
+	return MARKS.filter((mark) => {
+		if (mark === "guardian") return hasGuardian(room);
+		return isWalked(room) && found.includes(mark) && (mark !== "chest" || room.visited);
+	});
+}
 
 /** A rectangle of the map, from its upper left corner. */
 interface Box {
@@ -91,15 +108,12 @@ export function mapFloor(
 	return {
 		...sizeIn(cell),
 		rooms: known.map((room): MapRoom => {
-			let marks = MARKS.filter((mark) =>
-				room.fixtures.some(({ isOpen, kind }) => kind === mark && isOpen !== true),
-			).filter((mark) => mark !== "chest" || room.visited);
 			let walked: MapRoom["state"] = room === here ? "here" : "visited";
 			return {
 				...boxOf(room.at),
 				id: room.id,
 				state: isWalked(room) ? walked : "seen",
-				marks: isWalked(room) ? marks.slice(0, cell.marks) : [],
+				marks: marksOf(room).slice(0, cell.marks),
 			};
 		}),
 		ways: known

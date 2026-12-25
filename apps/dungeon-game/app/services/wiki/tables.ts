@@ -14,9 +14,9 @@ import type { SkillId } from "~/app/services/game/growth/skills";
 import { BLESSINGS } from "~/app/services/game/economy/state";
 import { hasBar } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
+import { isLone } from "~/app/services/game/foes/guardian";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
-import { isWanderer } from "~/app/services/game/foes/wanderers";
 import { BLOWS } from "~/app/services/game/growth/balance";
 import { SKILL_IDS, SKILLS } from "~/app/services/game/growth/skills";
 import { UNIQUE_SKILLS } from "~/app/services/game/growth/types";
@@ -166,9 +166,9 @@ function enemiesTable({ language, words }: Writing): string {
 	let { columns, roles } = words.wiki;
 	let { strata } = words.game.story;
 	let known = SPECIES.map((species) => ({ species, stratum: stratumOf(species) }));
-	let settled = known.filter(({ species }) => !isWanderer(species));
+	let settled = known.filter(({ species }) => !isLone(species));
 	let byStratum = STRATA.flatMap((stratum) => settled.filter((one) => one.stratum === stratum));
-	let rows = [...byStratum, ...known.filter(({ species }) => isWanderer(species))];
+	let rows = [...byStratum, ...known.filter(({ species }) => isLone(species))];
 	return markdownTable(
 		[columns.enemy, columns.stratum, columns.role, columns.life, columns.power, columns.stops],
 		rows.map(({ species, stratum }) => {
@@ -176,7 +176,7 @@ function enemiesTable({ language, words }: Writing): string {
 			let numbers = [foe.life, powerOf(foe), foe.armor.protection * toughnessOf(foe)];
 			return [
 				linkTo(words, species),
-				isWanderer(species) ? "—" : strata[stratum!].name,
+				isLone(species) ? "—" : strata[stratum!].name,
 				roles[STATS[species].role],
 				...numbers.map((number, index) =>
 					index === 0 && hasBar(species) ? words.wiki.bar : written(number, language),

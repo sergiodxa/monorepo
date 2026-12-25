@@ -55,6 +55,7 @@ import {
 	toughnessOf,
 } from "./foes";
 import { isBoss } from "./foes/bosses";
+import { isLone } from "./foes/guardian";
 import { isSteady, isWarded, leaveBurst, steadyAfter } from "./foes/traits";
 import { isWanderer } from "./foes/wanderers";
 import {
@@ -418,7 +419,7 @@ export function hurt(
 ): boolean {
 	let hit = { ...landed, power: landed.power / toughnessOf(foe) };
 	let stagger = open + (hit.effects?.stun ?? 0);
-	let isBraced = isWanderer(foe.species) && !isOpen(foe);
+	let isBraced = isLone(foe.species) && !isOpen(foe);
 	let kept = (isBraced ? BRACED : 1) * (isWarded(game, foe) ? TRAITS.ward.share : 1);
 	let pushed = hit.power * PUSH * (1 + (hit.effects?.push ?? 0));
 	let surprise = !isAwake(foe);
@@ -470,7 +471,7 @@ export function hurt(
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";
-		let isFirm = isWanderer(foe.species) && !outcome.broken;
+		let isFirm = isLone(foe.species) && !outcome.broken;
 		let steady = stagger < 1 && (isFirm || (attacking && outcome.result === "stopped"));
 		let open = foe.action.kind === "stagger" ? foe.action.length - foe.action.time : 0;
 		let length = Math.max(open, stagger, outcome.broken ? SHIELD_BEARER.broken : 0);
@@ -553,7 +554,7 @@ function tellFall(game: Game, foe: Foe, harm: Harm, { cast, isUnseen = false }: 
 /** Leaves the crystal of a foe where it stood, with whatever else its species gives. */
 function leaveSpoils(game: Game, foe: Foe): void {
 	let deep = game.floor >= LARGER_CRYSTALS_FROM ? 1 : 0;
-	let worth = isWanderer(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
+	let worth = isLone(foe.species) ? Infinity : (foe.rare ? 2 : 0) + (foe.strong ? 1 : 0) + deep;
 	let size = Math.min(CRYSTAL_VALUES.length - 1, worth);
 	game.room.crystals.push({ x: foe.x, y: foe.y, size, time: 0 });
 	for (let item of spoilsOf(game.seed, game.progress, foe, game.floor)) leaveItem(game, item, foe);

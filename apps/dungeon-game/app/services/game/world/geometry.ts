@@ -8,6 +8,7 @@
 
 import type { Foe, Room, Side, Vector } from "../types";
 
+import { isGuardian } from "../foes/guardian";
 import { isBeaten } from "../foes/state";
 
 import type { RoomWorld } from "./types";
@@ -84,9 +85,12 @@ export function sizeOf(room: Room): { columns: number; rows: number } {
 /** A room that may be one of the dungeon, with a world, or any other. */
 export type MaybeWorld = Room & { world?: RoomWorld };
 
-/** Whether a room keeps the character in: its doors shut while a foe still fights. */
+/**
+ * Whether a room keeps the character in: its doors shut while a foe still fights. The guardian of a cleared
+ * floor holds nobody, since its fight is one to choose.
+ */
 export function isShut({ foes, world }: MaybeWorld): boolean {
-	return world?.shut === true && foes.some((foe) => !isBeaten(foe));
+	return world?.shut === true && foes.some((foe) => !isBeaten(foe) && !isGuardian(foe.species));
 }
 
 /** The ground nobody walks on, which arrows, spells and eyes go over: deep water and lava. */

@@ -17,6 +17,7 @@ import { DETAIL, place, sizeOf, snap } from "~/resources/art/sprite";
 import type { Effects } from "./effects";
 import type { HudLayout } from "./hud-layout";
 
+import { hasGuardian } from "./floor-map";
 import { BAR, BELT, CELL, isWalked, knownRooms, mapArea, mapWindow } from "./hud-layout";
 import { iconFor } from "./items";
 import { WORN, wornView } from "./worn-view";
@@ -403,6 +404,8 @@ const MAP = {
 	here: "#ffe48a",
 	stairs: "#1a1624",
 	stairsHere: "#a04a28",
+	guardian: "#d83848",
+	guardianLit: "#ffb0a0",
 } as const;
 
 /** Draws the map of the floor in its place, as much of it as fits there. */
@@ -437,6 +440,16 @@ function drawMap(context: CanvasRenderingContext2D, game: Game, layout: HudLayou
 		context.fillStyle = walked ? "#c0bbe0" : "#5c567e";
 		if (isHere) context.fillStyle = "#fff6cc";
 		context.fillRect(x, y, width, 0.5);
+		if (hasGuardian(room)) {
+			context.fillStyle = MAP.edge;
+			context.fillRect(x + 1.5, y, 4, height);
+			context.fillStyle = MAP.guardian;
+			context.fillRect(x + 2, y + 0.5, 3, height - 1);
+			context.fillStyle = MAP.guardianLit;
+			context.fillRect(x + 2.5, y + 1.5, 0.5, 1);
+			context.fillRect(x + 4, y + 1.5, 0.5, 1);
+			continue;
+		}
 		if (!walked) continue;
 		context.fillStyle = isHere ? MAP.stairsHere : MAP.stairs;
 		for (let { kind } of room.fixtures) {

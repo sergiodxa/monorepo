@@ -69,6 +69,7 @@ const VOICES: Readonly<Partial<Record<FoeSpecies, Voice>>> = {
 	"dial-tortoise": "dial",
 	"marble-dancer": "marble",
 	"hollow-shepherd": "crook",
+	guardian: "golem",
 	minotaur: "golem",
 	arachne: "spider",
 	hydra: "eel",

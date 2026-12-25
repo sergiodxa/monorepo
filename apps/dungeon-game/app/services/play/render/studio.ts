@@ -18,11 +18,13 @@ import type { Sheet } from "~/resources/art/studio/studio";
 
 import { styleOf } from "~/app/services/game/foes/adventurer";
 import { isBoss } from "~/app/services/game/foes/bosses";
+import { isGuardian } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { hasShield, phaseOf, statsOf } from "~/app/services/game/foes/state";
 import { hasTrait } from "~/app/services/game/foes/traits";
 import { weaponOf } from "~/app/services/game/risen";
 import { stratumOf } from "~/app/services/game/world/strata";
+import { STRATA } from "~/app/services/game/world/types";
 import { feetOf, sizeOfCreature } from "~/resources/art/creatures/creature";
 import { CREATURES } from "~/resources/art/creatures/index";
 import { coatOf } from "~/resources/art/foe";
@@ -71,6 +73,11 @@ export function toned(picture: Picture, tone: Tone | null): Picture {
 	return copy;
 }
 
+/** Which of its drawings a foe wears: the phase of a boss, and the stratum a guardian is made of. */
+function drawnPhase(foe: Foe): number {
+	return foe.stratum === undefined ? phaseOf(foe) : STRATA.indexOf(foe.stratum);
+}
+
 /** What to ask the studio for to draw a foe as it is now. */
 function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
 	if (foe.risen !== undefined) {
@@ -81,7 +88,7 @@ function lookOf(foe: Foe, god: string | null, isGiant: boolean): CreatureLook {
 		isGiant,
 		id: foe.species as CreatureId,
 		coat: coatOf(foe),
-		condition: { phase: phaseOf(foe), isBare: !hasShield(foe), weapon: styleOf(god).weapon },
+		condition: { phase: drawnPhase(foe), isBare: !hasShield(foe), weapon: styleOf(god).weapon },
 	};
 }
 
@@ -106,7 +113,8 @@ function foesIn({ foes }: Room, god: string | null): Order[] {
 	let now = foes
 		.filter(({ species }) => isCreature(species))
 		.map((foe) => orderOf(lookOf(foe, god, false)));
-	let later = foes.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
+	let changing = foes.filter(({ species }) => !isGuardian(species));
+	let later = changing.flatMap((foe) => looksOf(foe.species, [coatOf(foe)], god));
 	let called = foes.flatMap((foe) => {
 		if (hasTrait(foe, "call")) return [foe.species];
 		let { moves, phases = [] } = statsOf(foe.species);

@@ -10,6 +10,7 @@ import type { Game } from "./engine";
 import type { GrowthEffects } from "./growth/effects";
 import type { GameEvent, Progress } from "./types";
 
+import { followGuardian } from "./answering";
 import { passDay } from "./economy/day";
 import { blessingEffects, restBonus } from "./economy/home";
 import { keep } from "./economy/state";
@@ -46,6 +47,7 @@ export function passMorning(game: Game): void {
 		game.emit("morning", hero, { morning });
 	}
 	followWanderer(game);
+	followGuardian(game);
 }
 
 /** Pays the Guild for a rescue from the floor the character fell on. */

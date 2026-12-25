@@ -16,6 +16,7 @@ import type { Move } from "./moves";
 
 import { FALLEN } from "./adventurer";
 import { BOSSES } from "./bosses";
+import { GUARDIAN } from "./guardian";
 import { WANDERER_SPECIES } from "./wanderers";
 
 /** The strata, by the ids their drawings use. */
@@ -30,6 +31,7 @@ export type Role =
 	| "ambusher"
 	| "caller"
 	| "wanderer"
+	| "guardian"
 	| "boss";
 
 /**
@@ -815,5 +817,6 @@ export const SPECIES: Readonly<Record<FoeSpecies, Species>> = {
 	...COMMON,
 	fallen: FALLEN,
 	...WANDERER_SPECIES,
+	guardian: GUARDIAN,
 	...BOSSES,
 };

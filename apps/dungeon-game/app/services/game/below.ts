@@ -14,6 +14,7 @@ import type { EncounterAnswer, Party } from "./world/encounter";
 import type { WorldFixture } from "./world/types";
 
 import { sicken } from "./ailing";
+import { answerFall, noteGuardian } from "./answering";
 import { DROPS, FIXED_STEP, GEMS, HURT } from "./balance";
 import { register } from "./beginning";
 import { isShut } from "./floor";
@@ -22,6 +23,7 @@ import { isBeaten } from "./foes";
 import { isBoss } from "./foes/bosses";
 import { createFoe } from "./foes/create";
 import { flies } from "./foes/flight";
+import { isGuardian } from "./foes/guardian";
 import { isBurdened } from "./gear";
 import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
@@ -134,6 +136,7 @@ export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
 export function noteFall(game: Game, foe: Foe): void {
 	noteStirring(game, foe);
 	noteWanderer(game, foe);
+	noteGuardian(game, foe);
 	let { floor, progress, room, seed } = game;
 	let { boss, champion, firstBoss } = DROPS.luck;
 	if (isBoss(foe.species)) {
@@ -144,11 +147,16 @@ export function noteFall(game: Game, foe: Foe): void {
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck, isNew: true }), foe);
 		leaveGems(game, isFirst ? GEMS.from.firstBoss : GEMS.from.boss, foe);
 		game.emit("boss-gone", foe);
-	} else if (room.world?.kind === "champion" && room.foes.length === 0) {
+	} else if (
+		room.world?.kind === "champion" &&
+		room.foes.length === 0 &&
+		!isGuardian(foe.species)
+	) {
 		leaveItem(game, findEquipment(seed, progress, { level: floor, luck: champion }), foe);
 		leaveGems(game, GEMS.from.champion, foe);
 	}
 	if (room.world?.shut === true && !isShut(room)) game.emit("unshut", foe);
+	answerFall(game, foe);
 }
 
 /** Opens the door of the Abyss when its guardian yields, and gives the character their weapon once. */

@@ -17,9 +17,9 @@ import { stratumOf } from "../world/strata";
 import { STRATA } from "../world/types";
 
 import { isBoss } from "./bosses";
+import { isLone } from "./guardian";
 import { bossPartyOf, CAST, habitatOf, speciesOn } from "./parties";
 import { SPECIES } from "./species";
-import { isWanderer } from "./wanderers";
 
 /** One of the five strata, at one of the places the seed can give it. */
 function stratum(id: (typeof STRATA)[number], index: number): Stratum {
@@ -49,9 +49,7 @@ describe.each(STRATA)("%s", (id) => {
 		let met = new Set(
 			Array.from({ length: 14 }, (_, index) => speciesOn(place, place.from + index)).flat(),
 		);
-		let own = NAMES.filter(
-			(one) => SPECIES[one].stratum === id && !isBoss(one) && !isWanderer(one),
-		);
+		let own = NAMES.filter((one) => SPECIES[one].stratum === id && !isBoss(one) && !isLone(one));
 
 		expect([...met].sort()).toEqual([...own].sort());
 	});

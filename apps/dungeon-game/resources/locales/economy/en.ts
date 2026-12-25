@@ -323,6 +323,7 @@ export default {
 		"dial-tortoise": { one: "dial tortoise", many: "dial tortoises", gender: "n" },
 		"marble-dancer": { one: "marble dancer", many: "marble dancers", gender: "n" },
 		"hollow-shepherd": { one: "hollow shepherd", many: "hollow shepherds", gender: "n" },
+		guardian: { one: "floor guardian", many: "floor guardians", gender: "n" },
 		minotaur: { one: "Minotaur", many: "Minotaurs", gender: "n" },
 		arachne: { one: "Arachne", many: "Arachnes", gender: "n" },
 		hydra: { one: "Hydra", many: "Hydras", gender: "n" },

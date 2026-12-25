@@ -18,9 +18,10 @@ import type { Language } from "~/app/services/play/language";
 import { phasesOf } from "~/app/services/game/foes/adventurer";
 import { hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
+import { isLone } from "~/app/services/game/foes/guardian";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
-import { isWanderer, WANDERERS } from "~/app/services/game/foes/wanderers";
+import { WANDERERS } from "~/app/services/game/foes/wanderers";
 import { GODS, SPECIES } from "~/app/services/game/types";
 import { STRATA } from "~/app/services/game/world/types";
 import { LANGUAGES } from "~/app/services/play/language";
@@ -112,7 +113,7 @@ describe.each(SPECIES)("the numbers of %s", (species) => {
 	test("grow with its strength and with depth as in the engine", () => {
 		let at = { x: 0, y: 0 };
 		let strong = createFoe(1, species, at, { strong: true });
-		let isCommon = !isBoss(species) && !isWanderer(species);
+		let isCommon = !isBoss(species) && !isLone(species);
 		expect(valueOf(page, "strong-life")).toBe(isCommon ? strong.life : undefined);
 		expect(valueOf(page, "strong-power")).toBe(isCommon ? rounded(powerOf(strong)) : undefined);
 		let deep = rounded(powerOf(createFoe(1, species, at, { floor: 44 })));
@@ -173,6 +174,12 @@ describe("the lists of enemies", () => {
 			expect(valueOf(page, "stratum")).toBeUndefined();
 			expect(valueOf(page, "floor")).toBeUndefined();
 		}
+	});
+
+	test("keep the guardian, who any stratum can make, out of all of them", () => {
+		let page = pageOf("guardian", "es");
+		expect(page.categories).toEqual([ENEMIES, ROLE_CATEGORIES.guardian]);
+		expect(valueOf(page, "stratum")).toBeUndefined();
 	});
 
 	test("leave out the one who waits at the end of the story", () => {

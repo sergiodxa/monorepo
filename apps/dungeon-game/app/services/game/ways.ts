@@ -14,6 +14,7 @@ import type { SavedTrip } from "./trip/save";
 import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
 import { cure } from "./ailing";
+import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
 import { restedFor } from "./days";
@@ -129,6 +130,7 @@ export class Ways {
 		game.room.visited = true;
 		followHero(game, step);
 		followWanderer(game);
+		followGuardian(game);
 		game.emit("travelled", hero);
 		enterRoom(game);
 	}
@@ -304,6 +306,7 @@ export class Ways {
 		game.current = room;
 		game.room.visited = true;
 		followWanderer(game);
+		followGuardian(game);
 		game.arrows = [];
 		game.magic.leave();
 		Object.assign(game.hero, { x, y, facing: "down" });

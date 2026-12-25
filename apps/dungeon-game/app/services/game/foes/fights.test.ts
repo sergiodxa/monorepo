@@ -10,14 +10,18 @@ import { describe, expect, test } from "vitest";
 
 import type { Fighter } from "../../../test/foes";
 import type { FoeSpecies } from "../types";
+import type { StratumId } from "../world/types";
 
 import { createFight } from "../../../test/foes";
 import { ScriptedPlayer } from "../../../test/scripted-player";
 import { GODS, SPECIES as NAMES } from "../types";
+import { STRATA } from "../world/types";
 
 import { BOSS_OF, isBoss } from "./bosses";
+import { isLone, makeOf } from "./guardian";
 import { bossPartyOf } from "./parties";
-import { WANDERERS, isWanderer } from "./wanderers";
+import { SPECIES as STATS } from "./species";
+import { WANDERERS } from "./wanderers";
 
 /**
  * The fights each share comes from, more for a boss alone, whose share is closer to its limit, and the
@@ -38,13 +42,16 @@ const BOSS_FLOORS = [14, 74];
 function play(
 	fighters: ReadonlyArray<Fighter>,
 	floor: number,
-	{ count = FIGHTS.count, god = null }: { count?: number; god?: string | null } = {},
+	{
+		count = FIGHTS.count,
+		god = null,
+		stratum,
+	}: { count?: number; god?: string | null; stratum?: StratumId } = {},
 ) {
 	let players = Array.from({ length: count }, (_, index) => {
-		let player = new ScriptedPlayer(
-			createFight(fighters, { floor, god, seed: index + 1 }),
-			index + 1,
-		);
+		let game = createFight(fighters, { floor, god, seed: index + 1 });
+		if (stratum !== undefined) makeOf(game.room.foes[0]!, stratum);
+		let player = new ScriptedPlayer(game, index + 1);
 		return { won: player.fight(FIGHTS.seconds), player };
 	});
 	let sum = (value: (one: (typeof players)[number]) => number) =>
@@ -57,7 +64,7 @@ function play(
 }
 
 describe.each(FLOORS)("on floor %i", (floor) => {
-	test.each(NAMES.filter((species) => !isBoss(species) && !isWanderer(species)))(
+	test.each(NAMES.filter((species) => !isBoss(species) && !isLone(species)))(
 		"two of %s are beaten",
 		(species) => {
 			let { seconds, won } = play([species, species], floor);
@@ -85,6 +92,26 @@ describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
 
 		expect(play(party, floor).won).toBeGreaterThanOrEqual(0.5);
 	});
+});
+
+describe("the guardian of a cleared floor", () => {
+	test.each(STRATA.map((stratum, index) => ({ stratum, floor: index * 15 + 13 })))(
+		"of the $stratum takes longer than a strong foe, and can be beaten",
+		({ floor, stratum }) => {
+			let guardian = play(["guardian"], floor, { count: FIGHTS.boss, stratum });
+			let boss = play([BOSS_OF[stratum]], floor, { count: FIGHTS.boss });
+			let [common] = NAMES.filter(
+				(species) => STATS[species].stratum === stratum && !isBoss(species) && !isLone(species),
+			);
+			let champion = play([{ species: common!, strong: true }], floor);
+
+			expect(guardian.won).toBeGreaterThanOrEqual(0.9);
+			expect(guardian.seconds).toBeGreaterThan(champion.seconds * 1.4);
+			expect(guardian.seconds).toBeLessThan(boss.seconds * 1.4);
+			expect(guardian.wounds).toBeLessThan(boss.wounds + 0.5);
+		},
+		PATIENCE,
+	);
 });
 
 describe.each([1, 13, 31, 61, 80])("on its day on floor %i", (floor) => {

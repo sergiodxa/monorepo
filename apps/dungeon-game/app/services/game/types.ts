@@ -10,8 +10,8 @@ import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
 import type { FoeMind } from "./foes/mind";
-import type { Burst, Trait } from "./foes/traits";
 import type { Move } from "./foes/moves";
+import type { Burst, Trait } from "./foes/traits";
 import type { GrowthNews, GrowthProgress } from "./growth/types";
 import type { VisitId } from "./homes";
 import type { LastBlow } from "./last-blow";
@@ -19,7 +19,7 @@ import type { MagicProgress } from "./magic/progress";
 import type { SpellId } from "./magic/spells";
 import type { Attributes } from "./progress";
 import type { HitEffects } from "./weapons/effects";
-import type { FragmentId, RoomWorld, WorldProgress } from "./world/types";
+import type { FragmentId, RoomWorld, StratumId, WorldProgress } from "./world/types";
 
 /** A point or a direction. */
 export interface Vector {
@@ -188,6 +188,7 @@ export const SPECIES = [
 	"dial-tortoise",
 	"marble-dancer",
 	"hollow-shepherd",
+	"guardian",
 	"minotaur",
 	"arachne",
 	"hydra",
@@ -258,6 +259,8 @@ export interface Foe extends Vector {
 	traits?: ReadonlyArray<Trait>;
 	/** The attacks it has in the place of those of its species. */
 	moves?: ReadonlyArray<Move>;
+	/** The stratum a guardian is made of. */
+	stratum?: StratumId;
 	/** What a body that got up has on it, which it leaves when it falls, and which of the fallen it was. */
 	risen?: { item: Item; who: number };
 	/** What it remembers of the fight; one made without it gets it the first time it is needed. */
@@ -785,7 +788,7 @@ export interface Progress {
 	/** The bags left in the dungeon. */
 	bags: DroppedBag[];
 	market: Market;
-	/** The chests opened today, as `floor/room`. */
+	/** The chests opened today, as `floor/room`, and the floors a guardian came to, as `floor/guardian`. */
 	opened: string[];
 	/** How many pieces have been made so far, which gives each its id and its own luck. */
 	made: number;
@@ -878,6 +881,7 @@ export interface GameEvent extends Vector {
 		| "sheltered"
 		| "searched"
 		| "risen"
+		| "answered"
 		| "blessed"
 		| "unblessed"
 		| "refused"

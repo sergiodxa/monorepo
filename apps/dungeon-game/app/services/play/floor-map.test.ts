@@ -9,6 +9,8 @@ import { describe, expect, test } from "vitest";
 
 import type { Fixture, Room } from "~/app/services/game/types";
 
+import { createFoe } from "~/app/services/game/foes/create";
+import { mindOf } from "~/app/services/game/foes/mind";
 import { startGame } from "~/app/test/game";
 
 import { mapFloor } from "./floor-map";
@@ -51,6 +53,15 @@ test("a chest is marked until it is opened", () => {
 	expect(mapFloor(floor, SPACE).rooms[0]!.marks).toEqual(["chest"]);
 	floor.rooms[0]!.fixtures[0]!.isOpen = true;
 	expect(mapFloor(floor, SPACE).rooms[0]!.marks).toEqual([]);
+});
+
+test("the guardian of a cleared floor is marked before finding it, until it falls", () => {
+	let floor = corridor(3, 1, { 1: "chest" });
+	let guardian = createFoe(1, "guardian", { x: 160, y: 100 });
+	floor.rooms[1] = { ...floor.rooms[1]!, foes: [guardian] };
+	expect(mapFloor(floor, SPACE).rooms[1]!.marks).toEqual(["guardian"]);
+	mindOf(guardian).beaten = true;
+	expect(mapFloor(floor, SPACE).rooms[1]!.marks).toEqual([]);
 });
 
 test("every way joins two rooms of the map", () => {

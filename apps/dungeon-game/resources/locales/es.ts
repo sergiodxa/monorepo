@@ -609,6 +609,7 @@ export default {
 		seen: "Sin explorar",
 		bag: "Tu bolsa",
 		chest: "Cofre",
+		guardian: "Monstruo poderoso",
 		stairsDown: "Bajada",
 		stairsUp: "Subida",
 		campfire: "Fogata",

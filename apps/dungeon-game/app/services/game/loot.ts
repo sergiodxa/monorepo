@@ -296,6 +296,7 @@ const SPOILS: Readonly<Record<FoeSpecies, { part?: PartKind; arms?: Shape[] }>> 
 	"dial-tortoise": { part: "bone" },
 	"marble-dancer": { part: "bone" },
 	"hollow-shepherd": { part: "bone" },
+	guardian: {},
 	minotaur: { part: "hide", arms: [{ type: "weapon", weapon: "hammer" }] },
 	arachne: { part: "fang", arms: [{ type: "weapon", weapon: "dagger" }] },
 	hydra: { part: "fang", arms: [{ type: "weapon", weapon: "spear" }] },

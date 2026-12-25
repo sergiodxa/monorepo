@@ -42,7 +42,12 @@ interface Burst {
 	freeze?: number;
 	/** How many pixels the screen shakes. */
 	shake?: number;
+	/** Seconds the whole place goes on trembling. */
+	tremor?: number;
 }
+
+/** Pixels the screen moves while the place trembles, which fade in its last second. */
+const TREMOR = 5;
 
 const BONE = ["#ece3cd", "#b3a48f", "#ffffff"];
 /** What a guard's shield falls apart into: rusted iron, and the skull that was on it. */
@@ -120,6 +125,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 18, paints: [...SPARK, "#ffc648"], speed: 60, weight: -60 },
 		ring: "#ffd35a",
 	},
+	answered: { bits: { count: 24, paints: DUST, speed: 70, weight: 150 }, tremor: 2 },
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 
@@ -131,6 +137,8 @@ export class Effects {
 	freeze = 0;
 	/** Pixels the screen shakes right now. */
 	shake = 0;
+	/** Seconds the place still trembles. */
+	#tremor = 0;
 	/** Time left with the stamina bar in red, after trying to act without any. */
 	tired = 0;
 	/** Whether the player's system asks for less motion, which leaves out shakes and freezes. */
@@ -145,6 +153,7 @@ export class Effects {
 			if (!this.calm) {
 				this.freeze = Math.max(this.freeze, burst.freeze ?? 0);
 				this.shake = Math.max(this.shake, burst.shake ?? 0);
+				this.#tremor = Math.max(this.#tremor, burst.tremor ?? 0);
 			}
 			let y = event.y - 9;
 			if (burst.ring !== undefined) {
@@ -173,7 +182,8 @@ export class Effects {
 			this.bits = [];
 			this.rings = [];
 		}
-		this.shake = Math.max(0, this.shake - seconds * 18);
+		this.#tremor = Math.max(0, this.#tremor - seconds);
+		this.shake = Math.max(TREMOR * Math.min(1, this.#tremor), this.shake - seconds * 18);
 		this.tired = Math.max(0, this.tired - seconds);
 		for (let bit of this.bits) {
 			bit.time -= seconds;

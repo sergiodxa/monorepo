@@ -35,10 +35,23 @@ const PAINT: Palette = {
 	b: "#a87040",
 	k: "#6c4424",
 	g: "#a0f070",
+	v: "#e04858",
+	p: "#ffb0a0",
+	u: "#8c2440",
 };
 
 /** The drawing of each thing marked, as wide as it is tall so any of them takes the same place. */
 const GRIDS: Readonly<Record<Mark, Grid>> = {
+	guardian: [
+		"o.o.o.o..",
+		"ovovovoo.",
+		"ovvvvvvo.",
+		"opvvvpvuo",
+		"ooovooouo",
+		"ovvvvvuuo",
+		"ouvouvuo.",
+		".oo.ooo..",
+	],
 	"stairs-down": [
 		"ooo......",
 		"owooo....",

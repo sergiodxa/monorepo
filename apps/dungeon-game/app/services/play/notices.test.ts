@@ -102,6 +102,17 @@ test("a gem picked up says what it is for, until the smith has explained them", 
 	expect(notices.current!.text()).toBe("Encontraste: 3 gemas.");
 });
 
+test("a guardian is told in front of what its last foe left, and never as somebody with a gender", () => {
+	notices.react([event("answered")]);
+	expect(notices.current!.text()).toBe("Todo tiembla. Un monstruo poderoso apareció en el piso.");
+
+	engine.progress.knowsGems = true;
+	notices.react([event("looted", { item: createGems(3) })]);
+	expect(notices.current!.text()).toBe(
+		"Todo tiembla. Un monstruo poderoso apareció en el piso. Encontraste: 3 gemas.",
+	);
+});
+
 test("a trophy keeps its words in front of what is picked up right after it", () => {
 	let item = makeTrophy(3, "nail", 14);
 	notices.react([event("trophy", { item })]);

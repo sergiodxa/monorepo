@@ -16,6 +16,7 @@ import { hunter, spider, sprite, treant, wasp } from "./forest";
 import { golem, imp, salamander, smithShade, turret } from "./forge";
 import { fallen, frostArcher, wight, wisp } from "./frozen";
 import { goblin, goblinArcher } from "./goblins";
+import { guardian } from "./guardian";
 import { risen } from "./risen";
 import { crab, drowned, eel, jelly, siren } from "./ruins";
 import { bellringer, lanternMoth, quarryRam } from "./wanderers";
@@ -56,6 +57,7 @@ export const CREATURES = {
 	"dial-tortoise": dialTortoise,
 	"marble-dancer": marbleDancer,
 	"hollow-shepherd": hollowShepherd,
+	guardian,
 	minotaur,
 	arachne,
 	hydra,

@@ -322,6 +322,7 @@ export default {
 		"dial-tortoise": { one: "tortuga del reloj", many: "tortugas del reloj", gender: "f" },
 		"marble-dancer": { one: "estatua danzante", many: "estatuas danzantes", gender: "f" },
 		"hollow-shepherd": { one: "pastor hueco", many: "pastores huecos", gender: "m" },
+		guardian: { one: "guardián del piso", many: "guardianes del piso", gender: "m" },
 		minotaur: { one: "minotauro", many: "minotauros", gender: "m" },
 		arachne: { one: "Aracne", many: "Aracnes", gender: "f" },
 		hydra: { one: "hidra", many: "hidras", gender: "f" },

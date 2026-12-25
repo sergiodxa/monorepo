@@ -128,6 +128,28 @@ export const world = {
 		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
 		loudness: -13,
 	}),
+	/** The floor answering: the ground gives twice, and something very large stands up far below it. */
+	tremor: (v: number): Recipe => ({
+		blips: [
+			burst(0, 1.6, 1, 170 + v * 15, 160),
+			burst(0.5, 1.2, 0.7, 320, 200),
+			...[0, 0.5, 1.1].map((at, index) => ({
+				instrument: thump(0.8, 1 - index * 0.15, 12),
+				pitch: 26 + v,
+				at,
+			})),
+			...[26, 33, 27].map((pitch, index) => ({
+				instrument: HORN,
+				pitch: pitch + v,
+				at: 0.7,
+				length: 1.6,
+				gain: 0.5 - index * 0.1,
+			})),
+			...crackle(0.3, 9, 1.4, 0.25, 700, v),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -9.5,
+	}),
 	poison: (v: number): Recipe => ({
 		blips: [0, 0.14, 0.23, 0.38].map((at, index) => ({
 			instrument: {

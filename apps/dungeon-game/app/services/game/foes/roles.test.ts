@@ -22,11 +22,11 @@ import { newWorld } from "../world/memory";
 import type { Role } from "./species";
 
 import { isBoss } from "./bosses";
+import { isLone } from "./guardian";
 import { mindOf } from "./mind";
 import { CAST } from "./parties";
 import { SPECIES } from "./species";
 import { isAwake, isDodging, isHiding, isTired, moveOf, signalOf } from "./state";
-import { isWanderer } from "./wanderers";
 
 /** Every species that waits in ordinary rooms. */
 const COMMON = NAMES.filter((species) => !isBoss(species));
@@ -65,7 +65,7 @@ describe("every species", () => {
 		}
 	});
 
-	test.each(COMMON.filter((species) => !isWanderer(species)))(
+	test.each(COMMON.filter((species) => !isLone(species)))(
 		"%s falls to clean hits, as many as its wounds",
 		(species) => {
 			let game = createFight([species]);

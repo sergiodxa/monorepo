@@ -8,6 +8,8 @@
 
 import { describe, expect, test } from "vitest";
 
+import { STRATA } from "~/app/services/game/world/types";
+
 import type { Condition, CreatureDrawing } from "./creature";
 
 import {
@@ -135,6 +137,19 @@ test.each(BOSSES)("%s looks different in each phase", (id) => {
 		drawMoment(CREATURES[id], momentOf("idle", 0, "down", { phase, isBare: phase > 0 })).join("\n"),
 	);
 	expect(new Set(drawn).size).toBe(3);
+});
+
+test("the guardian of each stratum is another one, drawn whole in colors of its own", () => {
+	let { guardian } = CREATURES;
+	let looks = STRATA.map((_, phase) => {
+		let frames = framesOf(guardian, { phase });
+		expect(cutFrames(frames)).toEqual([]);
+		let keys = new Set([...frames.values()].flat().join(""));
+		keys.delete(".");
+		expect([...keys].filter((key) => guardian.palettes.common[key] === undefined)).toEqual([]);
+		return drawMoment(guardian, momentOf("idle", 0, "down", { phase })).join("\n");
+	});
+	expect(new Set(looks).size).toBe(STRATA.length);
 });
 
 test.each(ARMORED)("%s looks different once its armor breaks", (id) => {

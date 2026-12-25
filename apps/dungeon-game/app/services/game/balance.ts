@@ -656,6 +656,8 @@ export const DROPS = {
 	luck: { strong: 1.2, rare: 1.6, chest: 1.3, champion: 1.6, boss: 1.8, firstBoss: 3.5 },
 	/** A wanderer always leaves a new piece, of this rarity or better. */
 	wanderer: { luck: 1.8, least: "rare" },
+	/** So does the guardian of a cleared floor. */
+	guardian: { luck: 1.7, least: "rare" },
 	chest: { equipment: 0.2, parts: { from: 2, to: 4 }, coins: { from: 10, to: 25, floor: 0.12 } },
 } as const;
 
@@ -668,13 +670,13 @@ export const RISEN = { from: 4, chance: 1 / 3, rise: 1 } as const;
 /**
  * The gems of the dungeon: how many each rarity takes to reach and how many bring a piece that gains no
  * rarity up to the deepest floor, the properties offered at each step, and what leaves them: a boss the
- * first time it falls and every time after, a champion, a wanderer, and the chance that a chest has one.
+ * first time it falls and every time after, a champion, a wanderer, a guardian, and the chance that a chest has one.
  */
 export const GEMS = {
 	cost: { uncommon: 1, rare: 2, epic: 4 },
 	update: 1,
 	choices: 2,
-	from: { firstBoss: 3, boss: 1, champion: 1, wanderer: 1, chest: 0.08 },
+	from: { firstBoss: 3, boss: 1, champion: 1, wanderer: 1, guardian: 1, chest: 0.08 },
 } as const;
 
 /** What the pieces with a name do in a fight. */
@@ -697,7 +699,7 @@ export const UNIQUE = {
 	nail: 1.5,
 } as const;
 
-/** The share of a wound a hit takes from a wanderer that is not resting, stunned or out of breath. */
+/** The share of a wound a hit takes from a wanderer or a guardian that is not resting, stunned or out of breath. */
 export const BRACED = 0.2;
 
 /**

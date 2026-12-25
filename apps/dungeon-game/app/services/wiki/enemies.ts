@@ -17,10 +17,10 @@ import type { Language } from "~/app/services/play/language";
 import { phasesOf, styleOf } from "~/app/services/game/foes/adventurer";
 import { BOSS_OF, hasBar, isBoss } from "~/app/services/game/foes/bosses";
 import { createFoe } from "~/app/services/game/foes/create";
+import { isLone } from "~/app/services/game/foes/guardian";
 import { bossPartyOf, speciesOn } from "~/app/services/game/foes/parties";
 import { SPECIES as STATS } from "~/app/services/game/foes/species";
 import { powerOf, toughnessOf } from "~/app/services/game/foes/state";
-import { isWanderer } from "~/app/services/game/foes/wanderers";
 import { spoilsOf } from "~/app/services/game/loot";
 import { newProgress } from "~/app/services/game/start";
 import { GODS, SPECIES } from "~/app/services/game/types";
@@ -46,8 +46,8 @@ export const BOSS_FLOOR = FLOORS.find(hasBoss)!;
 /** The floors the page tells the strength of: where a boss can wait in the first, third and last strata. */
 const DEEPER = [0, 2, 4].map((strata) => BOSS_FLOOR + strata * DEPTHS.stratum);
 
-/** The color of the wanderers, who have no stratum to take it from. */
-const WANDERER_COLOR = "#e0a848";
+/** The color of the wanderers and the guardian, who have no stratum to take it from. */
+const LONE_COLOR = "#e0a848";
 
 /** Gives the written text of an enemy's page, in Markdown. */
 export type TextOf = (species: FoeSpecies, language: Language) => string;
@@ -122,7 +122,7 @@ function partOf(species: FoeSpecies, { game }: Words): string | null {
 function identityOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	let stratum = stratumOf(species);
 	let rows = [row(words, "role", words.wiki.roles[STATS[species].role])];
-	if (stratum !== null && !isWanderer(species)) {
+	if (stratum !== null && !isLone(species)) {
 		rows.push(
 			row(words, "stratum", `[[${words.game.story.strata[stratum].name}]]`),
 			row(words, "floor", firstFloorOf(species, stratum)),
@@ -167,9 +167,9 @@ function movementOf(species: FoeSpecies, words: Words): InfoboxGroup {
 	return { title: words.wiki.groups.movement, rows };
 }
 
-/** The numbers of the strong version, which no boss and no wanderer has. */
+/** The numbers of the strong version, which no boss, no wanderer and no guardian has. */
 function strengthOf(species: FoeSpecies, words: Words): InfoboxGroup[] {
-	if (isBoss(species) || isWanderer(species)) return [];
+	if (isBoss(species) || isLone(species)) return [];
 	let foe = meet(species, { strong: true });
 	let { life, power, protection } = words.wiki.rows;
 	return [
@@ -301,9 +301,9 @@ export function infoboxOf(species: FoeSpecies, language: Language): Infobox {
 	};
 }
 
-/** What an enemy is listed under, with its color: its stratum, or the wanderers for one with no home. */
+/** What an enemy is listed under, with its color: its stratum, or its role for one with no home. */
 function groupOf(species: FoeSpecies): { color: string; group: string } | null {
-	if (isWanderer(species)) return { color: WANDERER_COLOR, group: ROLE_CATEGORIES.wanderer };
+	if (isLone(species)) return { color: LONE_COLOR, group: ROLE_CATEGORIES[STATS[species].role] };
 	let stratum = stratumOf(species);
 	return stratum === null
 		? null

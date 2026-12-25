@@ -88,7 +88,7 @@ export class Notices {
 	#lostMission = false;
 	/** Whether a new character was already told what the town is. */
 	#knowsTown = false;
-	/** The words for a trophy, which stay in front of whatever is picked up while they are on the page. */
+	/** The words for a trophy or a guardian, which stay in front of what is told while they are on the page. */
 	#won: (() => string) | null = null;
 	#play: Play;
 
@@ -170,6 +170,8 @@ export class Notices {
 		if (trophy !== undefined)
 			this.#won = () =>
 				this.#play.t("story.notices.trophy", { item: itemName(this.#play.t, trophy) });
+		let isAnswered = events.some(({ kind }) => kind === "answered");
+		if (isAnswered) this.#won = () => this.#play.t("world.notices.answered");
 		let found = events
 			.flatMap(({ item, kind }) => (kind === "looted" ? (item ?? []) : []))
 			.filter((item) => this.#won === null || !isEquipment(item) || !isTrophy(item));
@@ -183,7 +185,7 @@ export class Notices {
 			let bank = mornings.map((one) => noticeText(this.#play.t, one));
 			return [told.main(), ...bank, told.job()].filter((text) => text !== "");
 		};
-		if (trophy === undefined && news().length === 0) return;
+		if (trophy === undefined && !isAnswered && news().length === 0) return;
 		let won = this.#won;
 		this.say(() => {
 			let texts = won === null ? news() : [won(), ...news()];

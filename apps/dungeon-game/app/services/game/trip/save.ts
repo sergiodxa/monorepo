@@ -11,11 +11,13 @@ import * as s from "remix/data-schema";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
+import type { StratumId } from "../world/types";
 
 import { CRYSTAL_VALUES } from "../balance";
 import { TRAITS } from "../foes/traits";
 import { SPELLS } from "../magic/spells";
 import { SPECIES } from "../types";
+import { STRATA } from "../world/types";
 
 /** A foe that a new floor would not have where it is. It wakes up healthy, standing where it was. */
 export interface SavedFoe extends Vector {
@@ -34,6 +36,8 @@ export interface SavedFoe extends Vector {
 	traits?: Trait[] | undefined;
 	/** What a body that got up still has on it. */
 	risen?: Item | undefined;
+	/** The stratum a guardian is made of. */
+	stratum?: StratumId | undefined;
 }
 
 /** What a room differs in from the same one of a new floor. A missing field is as a new one has it. */
@@ -110,6 +114,7 @@ const FOE = {
 	isGiant: FLAG,
 	isBare: FLAG,
 	traits: s.optional(s.array(s.enum_(TRAITS))),
+	stratum: s.optional(s.enum_(STRATA)),
 };
 
 const CRYSTAL = s.object({

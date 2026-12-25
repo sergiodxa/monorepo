@@ -47,6 +47,7 @@ const FLIGHT_EVERY = 1100;
 const FLOOR_SOUNDS: ReadonlyArray<SoundName> = [
 	"door-seal",
 	"door-unseal",
+	"tremor",
 	"chest",
 	"loot-common",
 	"loot-uncommon",

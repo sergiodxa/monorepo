@@ -16,6 +16,7 @@ import { arrivalOn, sizeOf, TILE } from "../floor";
 import { furnishFloor } from "../floors";
 import { hasBar, isBoss } from "../foes/bosses";
 import { createFoe } from "../foes/create";
+import { makeOf } from "../foes/guardian";
 import { mindOf } from "../foes/mind";
 import { fullLifeOf } from "../foes/state";
 import { placeMission } from "../growing";
@@ -53,7 +54,7 @@ function nameOf({ id, isMission = false, rare, species, strong }: Foe): string {
 
 /** A foe as a save keeps it, whole again whatever it has been through. */
 function describeFoe(foe: Foe): SavedFoe {
-	let { id, isGiant, isMission, might, rare, risen, species, strong, traits, x, y } = foe;
+	let { id, isGiant, isMission, might, rare, risen, species, stratum, strong, traits, x, y } = foe;
 	return {
 		id,
 		species,
@@ -69,6 +70,7 @@ function describeFoe(foe: Foe): SavedFoe {
 		...(foe.shield === null ? { isBare: true } : {}),
 		...(traits === undefined ? {} : { traits: [...traits] }),
 		...(risen === undefined ? {} : { risen: risen.item }),
+		...(stratum === undefined ? {} : { stratum }),
 	};
 }
 
@@ -97,6 +99,7 @@ function raiseFoe(
 	if (isMission === true) foe.isMission = true;
 	if (isGiant === true) foe.isGiant = true;
 	if (isBare === true) foe.shield = null;
+	if (saved.stratum !== undefined) makeOf(foe, saved.stratum);
 	return saved.risen === undefined ? foe : wakeWith(foe, saved.risen, whoFell(floor, room));
 }
 
