@@ -455,6 +455,12 @@ export class Traveler extends Player {
 		return this.#fail(`nothing to use at the ${fixture.kind}`);
 	}
 
+	/** Whether something is still on the floor of the room, since the glow may gather it first. */
+	#lies(one: Vector): boolean {
+		let { crystals, fixtures } = this.game.room;
+		return [...crystals, ...fixtures].some((other) => other === one);
+	}
+
 	/** The fixture of a kind in the room. */
 	#find(kind: Fixture["kind"]): Fixture | undefined {
 		return this.game.room.fixtures.find((fixture) => fixture.kind === kind);
@@ -703,7 +709,11 @@ export class Traveler extends Player {
 			if (id !== from && fits(game.rooms[id]!)) {
 				let first: Side | null = null;
 				for (let at = id; at !== from; at = steps.get(at)!.before) first = steps.get(at)!.side;
-				return this.#leaveBy(first!) && this.#clear();
+				let { floor } = game;
+				if (!this.#leaveBy(first!)) return false;
+				if (game.floor === floor) return this.#clear();
+				this.#isLost = true;
+				return false;
 			}
 			for (let [side, next] of Object.entries(game.rooms[id]!.doors)) {
 				if (!steps.has(next)) steps.set(next, { side: side as Side, before: id });
@@ -775,7 +785,9 @@ export class Traveler extends Player {
 			if (next === undefined) break;
 			seen.add(next);
 			let isBag = "kind" in next && next.kind === "bag";
-			let isTaken = isBag ? this.#use(next as Fixture) : this.#walk(next, 9);
+			let isTaken = isBag
+				? this.#use(next as Fixture)
+				: this.#walk(next, 9, () => !this.#lies(next));
 			if (!isTaken) return false;
 			this.step();
 		}
