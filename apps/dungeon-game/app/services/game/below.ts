@@ -138,7 +138,7 @@ function stepSpikes(game: Game, time: number): void {
 
 /** Lands a trap on a foe, which teaches the character nothing. */
 export function trapFoe(game: Game, foe: Foe, hit: Hit): void {
-	if (!isBeaten(foe)) hurt(game, foe, hit, HURT.foe);
+	if (!isBeaten(foe)) hurt(game, foe, { damage: "pierce", ...hit }, HURT.foe);
 }
 
 /** What follows the fall of a foe: a boss opens its stairs, and the last foe of a room its doors. */

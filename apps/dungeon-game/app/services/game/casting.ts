@@ -19,6 +19,7 @@ import type { Controls, Foe, Progress, Property, Vector } from "./types";
 
 import { FIXED_STEP, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
+import { damageOfSpell } from "./damage";
 import { isClear } from "./floor";
 import { isBeaten, isDodging, isHiding } from "./foes/state";
 import { reflects, throwBack } from "./foes/traits";
@@ -80,7 +81,11 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 		...(isGear ? {} : { spell }),
 		...(cast === undefined ? {} : { cast }),
 	};
-	let landing = { ...hit, power: hit.power * skill.power * edge.power };
+	let landing: Hit = {
+		damage: damageOfSpell(spell),
+		...hit,
+		power: hit.power * skill.power * edge.power,
+	};
 	if (element === "ice" && !isGear) {
 		let slow = Math.max(hit.effects?.slow ?? 0, frostOf(game.progress));
 		if (slow > 0) landing.effects = { ...hit.effects, slow };

@@ -44,6 +44,7 @@ import {
 import { giveUp, noteFall } from "./below";
 import { enchant } from "./casting";
 import { directionTo, facingOf, resolveHit } from "./combat";
+import { WEAPON_DAMAGE } from "./damage";
 import {
 	biteOf,
 	endFoe,
@@ -260,7 +261,8 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	if (hero.combo.hits === COMBO.limit) marks.push("combo");
 	let own = joinEffects(hit.effects, effectsOfHit({}, worn));
 	let effects = joinEffects(own, trophy.effects);
-	let landed = hurt(game, foe, { ...hit, power, effects }, Math.max(ambush.stun, thunder), {
+	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
+	let landed = hurt(game, foe, { damage, ...hit, power, effects }, Math.max(ambush.stun, thunder), {
 		bite,
 		marks,
 		ignoresShield: weapon?.unique === "gungnir",
@@ -289,7 +291,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	game.magic.restore(focusOf(weapon)?.mana ?? 0);
 	let blast = amountOf(properties, "explode");
 	if (weapon?.unique === "mjolnir") blast += UNIQUE.mjolnir;
-	if (blast > 0) explode(game, foe, power * Math.min(1, blast));
+	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) });
 }
 
 /** Whether a blow is one of the heavy ones: a charged attack, the last of a chain, or the slow one of a large weapon. */
@@ -309,10 +311,10 @@ export function showEdge(game: Game, foe: Foe, { isChilled, isSwift }: Edge): vo
 }
 
 /** Hits every other foe around one with a share of what it took, away from it. */
-function explode(game: Game, from: Foe, power: number): void {
+function explode(game: Game, from: Foe, hit: Pick<Hit, "damage" | "power">): void {
 	for (let foe of game.room.foes) {
 		if (foe === from || Math.hypot(foe.x - from.x, foe.y - from.y) > BLAST) continue;
-		hurt(game, foe, { power, direction: directionTo(from, foe) }, 0);
+		hurt(game, foe, { ...hit, direction: directionTo(from, foe) }, 0);
 	}
 }
 
@@ -327,7 +329,8 @@ export function returnHit(game: Game, foe: Foe, direction: Vector): void {
 	let { attributes, gear, growth } = game.progress;
 	let weapon = strongestOf(gear, worthOf(growth, attributes));
 	let strength = game.effects.power * Math.max(1, bladeOf(weapon).power);
-	hurt(game, foe, { power: power * strength, direction: back }, PARRY.stun, {
+	let damage = WEAPON_DAMAGE[weapon?.weapon ?? "fists"];
+	hurt(game, foe, { damage, power: power * strength, direction: back }, PARRY.stun, {
 		bite,
 		marks: ["returned"],
 	});

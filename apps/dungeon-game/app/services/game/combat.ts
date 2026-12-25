@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { DamageType } from "./damage";
 import type { LastBlow } from "./last-blow";
 import type { Facing, Hand, Protection, Vector } from "./types";
 import type { HitEffects } from "./weapons/effects";
@@ -43,6 +44,8 @@ export interface Hit {
 	surprise?: boolean;
 	/** The hand of the character that landed it, whose weapon wears; the first one with a weapon when missing. */
 	hand?: Hand;
+	/** The type of damage it does; without one it hurts every foe the same. */
+	damage?: DamageType;
 	/** What goes with it besides its power. */
 	effects?: HitEffects;
 	/** Whether a strong foe or a boss landed it, which costs more to block. */
