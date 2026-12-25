@@ -15,7 +15,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Progress } from "~/app/services/game/types";
 
 import { levelOf } from "~/app/services/game/growth/layers";
-import { SPELLS } from "~/app/services/game/magic/spells";
+import { SPELL_ELEMENTS, SPELL_RANKS, SPELLBOOK, SPELLS } from "~/app/services/game/magic/spells";
 import { ATTRIBUTES, letterFor } from "~/app/services/game/progress";
 import { GODS } from "~/app/services/game/types";
 import { DEPTHS } from "~/app/services/game/world/balance";
@@ -228,7 +228,17 @@ namespace SpellsWindow {
 	}
 }
 
-/** Picks a spell and its level, and learns it in one of the places. */
+/** The column of a spell by its rank, and how far it moves when its branch is the second one of a row. */
+function placeOf(spell: SpellId) {
+	let { element, rank } = SPELLBOOK[spell];
+	let isSecond = SPELL_ELEMENTS.indexOf(element) % 2 === 1;
+	return { "--rank": SPELL_RANKS.indexOf(rank) + 1, "--side": isSecond ? SPELL_RANKS.length : 0 };
+}
+
+/**
+ * Picks a spell and its level, and learns it in one of the places. Each branch is a row and each rank a
+ * column, with two branches in each row of a phone held sideways, where all of them fit.
+ */
 export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 	return () => {
 		let { id, level, slots, spell, t } = handle.props;
@@ -238,29 +248,43 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 				title={t("cheats.spells.title")}
 				back={t("cheats.back")}
 				width={300}
-				sideways={390}
+				sideways={620}
 			>
 				<div
 					mix={css({
 						[SIDEWAYS]: {
 							display: "grid",
-							gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)",
+							gridTemplateColumns: "minmax(0, 4.4fr) minmax(0, 1fr)",
 							columnGap: px(8),
 						},
 					})}
 				>
-					<div mix={css({ "--columns": "minmax(0, 1fr) minmax(0, 1fr)" })}>
+					<div
+						mix={css({
+							"--columns": "repeat(3, minmax(0, 1fr))",
+							[SIDEWAYS]: { "--columns": "repeat(6, minmax(0, 1fr))" },
+						})}
+					>
 						<Menu>
 							{SPELLS.map((one, index) => (
-								<Switch
+								<div
 									key={one}
-									intent={`cheat-spell-${one}`}
-									isOn={one === spell}
-									isPick
-									autofocus={index === 0}
+									mix={css({
+										display: "grid",
+										gridColumn: "var(--rank)",
+										[SIDEWAYS]: { gridColumn: "calc(var(--rank) + var(--side))" },
+									})}
+									style={placeOf(one)}
 								>
-									{spellName(t, one)}
-								</Switch>
+									<Switch
+										intent={`cheat-spell-${one}`}
+										isOn={one === spell}
+										isPick
+										autofocus={index === 0}
+									>
+										{spellName(t, one)}
+									</Switch>
+								</div>
 							))}
 						</Menu>
 					</div>
@@ -282,22 +306,29 @@ export function SpellsWindow(handle: Handle<SpellsWindow.Props>) {
 						<p mix={css({ margin: `${px(5)} ${px(4)} ${px(1)}`, color: INK.faint })}>
 							{t("cheats.spells.choose")}
 						</p>
-						<Menu>
-							{slots.map((known, slot) => (
-								<Choice key={slot} intent={`cheat-slot-${slot}`}>
-									{t("cheats.spells.slot", {
-										slot: slot + 1,
-										spell:
-											known === null
-												? t("cheats.spells.empty")
-												: t("cheats.spells.known", {
-														spell: spellName(t, known.spell),
-														level: known.level,
-													}),
-									})}
-								</Choice>
-							))}
-						</Menu>
+						<div
+							mix={css({
+								"--columns": "repeat(3, minmax(0, 1fr))",
+								[SIDEWAYS]: { "--columns": "auto" },
+							})}
+						>
+							<Menu>
+								{slots.map((known, slot) => (
+									<Choice key={slot} intent={`cheat-slot-${slot}`}>
+										{t("cheats.spells.slot", {
+											slot: slot + 1,
+											spell:
+												known === null
+													? t("cheats.spells.empty")
+													: t("cheats.spells.known", {
+															spell: spellName(t, known.spell),
+															level: known.level,
+														}),
+										})}
+									</Choice>
+								))}
+							</Menu>
+						</div>
 					</div>
 				</div>
 			</Window>
