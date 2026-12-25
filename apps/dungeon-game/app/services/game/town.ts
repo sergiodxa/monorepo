@@ -338,6 +338,13 @@ export const POSTS: Readonly<Record<PersonId, { column: number; row: number }>> 
 	"adventurer-1": { column: 27, row: 12 },
 	"adventurer-2": { column: 35, row: 12 },
 	"adventurer-3": { column: 39, row: 15 },
+	"adventurer-4": { column: 31, row: 18 },
+	"adventurer-5": { column: 41, row: 20 },
+	"adventurer-6": { column: 21, row: 12 },
+	"adventurer-7": { column: 31, row: 28 },
+	"adventurer-8": { column: 7, row: 12 },
+	"adventurer-9": { column: 42, row: 14 },
+	"adventurer-10": { column: 52, row: 21 },
 };
 
 /** The space people leave free in front of a door, in pixels. */

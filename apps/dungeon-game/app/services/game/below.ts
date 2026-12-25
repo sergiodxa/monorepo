@@ -27,6 +27,7 @@ import { isGuardian } from "./foes/guardian";
 import { isBurdened } from "./gear";
 import { gemsIn } from "./gems";
 import { meetAtCamp } from "./glow";
+import { guildmatesHere } from "./guildmates/gathering";
 import { findEquipment, findMythic } from "./loot";
 import { standingOn } from "./movement";
 import { giveItem, leaveGems, leaveItem } from "./pack";
@@ -35,6 +36,7 @@ import { empty, isRestless, rise } from "./risen";
 import { noteRival } from "./rivals/rivals";
 import { noteStirring } from "./stirring";
 import { hurt } from "./strikes";
+import { hush } from "./talk";
 import { noteWanderer } from "./wandering";
 import { SPIKES } from "./world/balance";
 import { conditionsAt, poisonDrain } from "./world/conditions";
@@ -84,8 +86,10 @@ export function servicesOf({ place, progress, room }: Game): ReadonlyArray<World
 	return services;
 }
 
-/** Tells what waits in the room the character has just come into. */
+/** Tells what waits in the room the character has just come into, and finds whoever spends the day in it. */
 export function enterRoom(game: Game): void {
+	hush(game);
+	game.people = guildmatesHere(game);
 	if (isShut(game.room)) game.emit("shut", game.hero);
 	if (hasGuard(game.room)) game.emit("boss", game.hero);
 	meetAtCamp(game);

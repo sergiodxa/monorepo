@@ -11,6 +11,7 @@ import cheats from "./cheats/en";
 import economy from "./economy/en";
 import gems from "./gems/en";
 import growth from "./growth/en";
+import guildmates from "./guildmates/en";
 import items from "./items/en";
 import magic from "./magic/en";
 import rivals from "./rivals/en";
@@ -24,8 +25,8 @@ export default {
 	items,
 	magic,
 	gems,
-	growth,
 	rivals,
+	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
 	world,
 	loading: "Lighting the torches…",
@@ -224,6 +225,7 @@ export default {
 				"A guard with a shield? Get around it, it's slow to turn. Or hit the shield until it breaks.",
 			third: "Half a bag brought home beats a full one left below. Pride doesn't pick up crystals.",
 		},
+		...guildmates.people,
 	},
 	gear: {
 		condition: {

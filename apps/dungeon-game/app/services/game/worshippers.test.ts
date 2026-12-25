@@ -12,11 +12,13 @@ import { readyProgress } from "../../test/game";
 
 import { FIXED_STEP } from "./balance";
 import { CHURCH_DOOR } from "./church";
-import { whoPrays, WORSHIPS } from "./economy/adventurers";
 import { Game } from "./engine";
+import { WORSHIPS } from "./guildmates/cast";
+import { strollersOn } from "./guildmates/gathering";
+import { whoPrays } from "./guildmates/whereabouts";
 import { createPeople, stepPeople } from "./people";
 import { fixtureNear, listenerNear } from "./reach";
-import { createWorshippers, strollersOn } from "./worshippers";
+import { createWorshippers } from "./worshippers";
 
 const DAYS = Array.from({ length: 300 }, (_, day) => day + 1);
 
@@ -43,8 +45,7 @@ test("whoever prays is beside their own god's altar and away from the streets", 
 	let people = createPeople(createRandom(1));
 	for (let day of DAYS) {
 		let worshippers = createWorshippers(5, day);
-		let street = strollersOn(people, 5, day);
-		expect(street).toHaveLength(people.length - worshippers.length);
+		let street = strollersOn(people, { seed: 5, progress: { ...readyProgress(), day } });
 		for (let { id, x, y } of worshippers) {
 			let altars = church().room.fixtures.filter(({ kind }) => kind === "altar");
 			let [closest] = altars.sort(

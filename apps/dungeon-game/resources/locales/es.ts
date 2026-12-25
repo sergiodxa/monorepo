@@ -10,6 +10,7 @@ import cheats from "./cheats/es";
 import economy from "./economy/es";
 import gems from "./gems/es";
 import growth from "./growth/es";
+import guildmates from "./guildmates/es";
 import items from "./items/es";
 import magic from "./magic/es";
 import rivals from "./rivals/es";
@@ -23,8 +24,8 @@ export default {
 	items,
 	magic,
 	gems,
-	growth,
 	rivals,
+	growth: { ...growth, praying: { ...growth.praying, ...guildmates.praying } },
 	story,
 	world,
 	loading: "Encendiendo las antorchas…",
@@ -224,6 +225,7 @@ export default {
 				"¿Un guardia con escudo? Dale la vuelta, que tarda en girar. O pegale hasta que se le rompa.",
 			third: "Volver con media bolsa es mejor que no volver. El orgullo no junta cristales.",
 		},
+		...guildmates.people,
 	},
 	gear: {
 		condition: {

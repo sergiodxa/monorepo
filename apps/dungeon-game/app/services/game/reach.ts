@@ -95,6 +95,7 @@ function closestFixture(game: Game): Usable | null {
 export function listenerNear(game: Game): Person | null {
 	let { hero, people, speech } = game;
 	if (speech !== null || people.length === 0 || hero.action.kind !== "free") return null;
+	if (game.place === "floor" && game.room.foes.some(isAwake)) return null;
 	let fixture = closestFixture(game);
 	let found: Person | null = null;
 	let closest: number = Math.min(

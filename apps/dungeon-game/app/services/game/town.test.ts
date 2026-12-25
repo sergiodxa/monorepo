@@ -14,7 +14,6 @@ import { readyProgress } from "../../test/game";
 import type { BuildingId, Controls, GameEvent, Person, Vector } from "./types";
 
 import { DAY, FIXED_STEP, PEOPLE, WOUNDS } from "./balance";
-import { whoPrays } from "./economy/adventurers";
 import { HOME_STAGES } from "./economy/state";
 import { Game, NO_CONTROLS } from "./engine";
 import { isSolid, STEPS, TILE } from "./floor";
@@ -77,13 +76,6 @@ function goOut(progress = readyProgress()): Game {
 	press(game);
 	expect(game.place).toBe("town");
 	return game;
-}
-
-/** A playthrough on a day when nobody prays in the church, so everyone is in the streets. */
-function quietDay(): ReturnType<typeof readyProgress> {
-	let day = 1;
-	while (whoPrays(3, day).length > 0) day++;
-	return { ...readyProgress(), day };
 }
 
 /** Leaves only one person in the streets, standing still at a point. */
@@ -749,12 +741,12 @@ describe("the streets", () => {
 
 describe("people", () => {
 	test("stroll near their post, on free ground, for minutes", () => {
-		let game = goOut(quietDay());
+		let game = goOut();
 		walkTo(game, standingOn(30, 30));
 		let starts = game.people.map(({ x, y }) => ({ x, y }));
 		let farthest = game.people.map(() => 0);
 		let faced = game.people.map(() => new Set<string>());
-		expect(game.people).toHaveLength(9);
+		expect(game.people.length).toBeGreaterThan(6);
 		for (let i = 0; i < 60 * 120; i++) {
 			game.step(NO_CONTROLS);
 			for (let [index, person] of game.people.entries()) {
@@ -846,7 +838,8 @@ describe("people", () => {
 
 describe("a trip from the town", () => {
 	test("goes from the bed to floor 1 and back, and keeps the crystals on reaching the town", () => {
-		let game = goOut(quietDay());
+		let game = goOut();
+		let streets = game.people.length;
 		walkTo(game, entrance(game));
 		expect(game.nearby()?.kind).toBe("dungeon");
 		expect(press(game)).toEqual(["travelled", "arrived"]);
@@ -859,7 +852,7 @@ describe("a trip from the town", () => {
 		expect(press(game)).toContain("travelled");
 		expect(game).toMatchObject({ place: "town", floor: 0, carried: 0 });
 		expect(game.progress.crystals).toBe(12);
-		expect(game.people).toHaveLength(9);
+		expect(game.people).toHaveLength(streets);
 		expect(game.nearby()?.kind).toBe("dungeon");
 
 		press(game);

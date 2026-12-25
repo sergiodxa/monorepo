@@ -15,6 +15,7 @@ import type { Facing, Person, PersonId, Vector } from "./types";
 import { PEOPLE } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { TILE } from "./floor";
+import { isOutOfTheWay } from "./guildmates/gathering";
 import { move, standingOn, wayTo } from "./movement";
 import { isInTheOpen, POSTS } from "./town";
 import { keepPraying } from "./worshippers";
@@ -57,6 +58,11 @@ function walk(game: Game, person: Person, direction: Vector, distance: number): 
 	return person.moving;
 }
 
+/** Whether someone can stay at a point: in plain sight, and clear of the doors and of what is used there. */
+function canStay(game: Game, at: Vector): boolean {
+	return game.place === "town" ? isInTheOpen(game.room, at) : isOutOfTheWay(game, at);
+}
+
 /** A place near someone's post where they are in sight, away from doors and from everyone else. */
 function pickGoal(game: Game, person: Person, random: SeededRandom): Vector | null {
 	let { post } = person;
@@ -71,7 +77,7 @@ function pickGoal(game: Game, person: Person, random: SeededRandom): Vector | nu
 			(other) =>
 				other !== person && Math.hypot(other.x - goal.x, other.y - goal.y) < PEOPLE.space * 2,
 		);
-		if (!isTaken && isInTheOpen(game.room, goal)) return goal;
+		if (!isTaken && canStay(game, goal)) return goal;
 	}
 	return null;
 }
@@ -117,7 +123,10 @@ function stroll(game: Game, person: Person, random: SeededRandom, seconds: numbe
 		person.goal === null ? random.float(PEOPLE.pause.from, PEOPLE.pause.to) : LONGEST_WALK;
 }
 
-/** Advances everyone around by one step: in the streets they stroll, and in the church they pray. */
+/**
+ * Advances everyone around by one step: they stroll, and in the church they pray. Someone the character
+ * pushed in front of a door or a counter walks back to their own corner.
+ */
 export function stepPeople(game: Game, random: SeededRandom, seconds: number): void {
 	for (let person of game.people) {
 		person.moving = false;
@@ -125,8 +134,9 @@ export function stepPeople(game: Game, random: SeededRandom, seconds: number): v
 			person.facing = facingOf(directionTo(person, game.hero));
 			stepAside(game, person, seconds);
 		} else if (stepAside(game, person, seconds)) {
-			person.goal = null;
-			person.pause = PEOPLE.pause.from;
+			let isInTheWay = game.building !== "church" && !canStay(game, person);
+			person.goal = isInTheWay ? person.post : null;
+			person.pause = isInTheWay ? LONGEST_WALK : PEOPLE.pause.from;
 		} else if (game.building === "church") keepPraying(game, person, seconds);
 		else stroll(game, person, random, seconds);
 	}

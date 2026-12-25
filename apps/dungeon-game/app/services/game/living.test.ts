@@ -13,11 +13,11 @@ import { goDown, goHome, growthAt, readyProgress, startGame } from "../../test/g
 import { BEFORE_ITEMS } from "../../test/old-save";
 
 import type { HomeStage, Stirring } from "./economy/state";
+import type { GuildmateId } from "./guildmates/cast";
 import type { BuildingId, Controls, Progress, WeaponKind } from "./types";
 
 import { YARD } from "./balance";
 import { CHURCH_DOOR } from "./church";
-import { whoPrays } from "./economy/adventurers";
 import { HOMES, REST_MINUTES } from "./economy/balance";
 import { buyHome } from "./economy/home";
 import { HOME_STAGES, keep, newEconomy } from "./economy/state";
@@ -26,6 +26,7 @@ import { Game, NO_CONTROLS } from "./engine";
 import { isWall, TILE } from "./floor";
 import { furnishFloor } from "./floors";
 import { plainWeapon } from "./gear";
+import { whereabouts, whoPrays } from "./guildmates/whereabouts";
 import { stageOf } from "./homes";
 import { readSave } from "./save";
 import { dummySpot } from "./town";
@@ -117,7 +118,9 @@ describe.each(["bank", "workshop"] as const)("the %s", (building) => {
 test("whoever prays today is in the church instead of the streets, and back there once nobody does", () => {
 	let days = Array.from({ length: 60 }, (_, index) => index + 1);
 	let day = days.find((one) => whoPrays(3, one).length > 0)!;
-	let quiet = days.find((one) => whoPrays(3, one).length === 0)!;
+	let isStreet = (one: number, id: GuildmateId) =>
+		whereabouts({ seed: 3, day: one, reach: 0 }).get(id)?.kind === "street";
+	let quiet = days.find((one) => whoPrays(3, day).every((id) => isStreet(one, id)))!;
 	let praying: string[] = [...whoPrays(3, day)];
 	let namesIn = (game: Game): string[] => game.people.map(({ id }) => id);
 	let game = new Game(3, progressWith({ day }));
@@ -140,7 +143,7 @@ test("whoever prays today is in the church instead of the streets, and back ther
 	expect(game.people).toEqual([]);
 	Object.assign(game.hero, { x: 160, y: 152 });
 	use(game);
-	expect(namesIn(game)).toEqual(expect.arrayContaining([...streets, ...praying]));
+	expect(namesIn(game)).toEqual(expect.arrayContaining(praying));
 });
 
 describe("the home", () => {

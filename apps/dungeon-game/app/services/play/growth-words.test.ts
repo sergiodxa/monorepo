@@ -10,8 +10,8 @@ import { describe, expect, test } from "vitest";
 
 import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
 
-import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { newTrip } from "~/app/services/game/growth/witness";
+import { GUILDMATES } from "~/app/services/game/guildmates/cast";
 import { GODS } from "~/app/services/game/types";
 import { readyProgress } from "~/app/test/game";
 
@@ -73,7 +73,7 @@ describe.each(LANGUAGES)("the news in %s", (language) => {
 		expect(left[0]).not.toBe(left[1]);
 	});
 
-	test.each(ADVENTURERS)("of %s praying are two short lines", (person) => {
+	test.each(GUILDMATES)("of %s praying are two short lines", (person) => {
 		let lines = [0, 1].map((line) => prayingText(t, { person, line }));
 
 		expect(new Set(lines).size).toBe(2);

@@ -8,9 +8,9 @@
 
 import type { I18n } from "@sdxc/i18n";
 
-import type { AdventurerId } from "~/app/services/game/economy/state";
 import type { Game } from "~/app/services/game/engine";
 import type { GrowthNews, MissionLoss } from "~/app/services/game/growth/types";
+import type { GuildmateId } from "~/app/services/game/guildmates/cast";
 import type { GodId, Progress, Speech } from "~/app/services/game/types";
 
 import { missionStatus } from "~/app/services/game/growth/missions";
@@ -101,7 +101,7 @@ export function missionHere(
 
 /** What an adventurer says while they pray in the church, one line and then the other. */
 export function prayingText(t: I18n["t"], { line, person }: Speech): string {
-	return t(`growth.praying.${person as AdventurerId}.${line % 2 === 0 ? "first" : "second"}`);
+	return t(`growth.praying.${person as GuildmateId}.${line % 2 === 0 ? "first" : "second"}`);
 }
 
 /** One thing the mission needs, and whether it is done. */

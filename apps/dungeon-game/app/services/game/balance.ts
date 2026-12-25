@@ -752,6 +752,22 @@ export const PEOPLE = {
 } as const;
 
 /**
+ * How many adventurers fit in each place on a day, how far above and ahead of the deepest floor reached
+ * they are met, in floors, how often somebody prays and somebody else comes the same day, and how much
+ * room they leave around whatever is used and around each other, in pixels.
+ */
+export const GUILDMATES_AT = {
+	guild: 4,
+	below: 4,
+	safeZone: 2,
+	city: 4,
+	near: { above: 10, ahead: 5 },
+	church: { someone: 0.55, another: 0.35 },
+	clear: 40,
+	apart: 40,
+} as const;
+
+/**
  * The time of day, in hours: the minutes of play a full day lasts, when a new day begins, when the
  * character wakes up, the hour of a new playthrough, and when light comes and goes in
  * the hours the sky shows.

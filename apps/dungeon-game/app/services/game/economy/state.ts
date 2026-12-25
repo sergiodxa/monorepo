@@ -38,6 +38,12 @@ export const ADVENTURERS = ["adventurer-1", "adventurer-2", "adventurer-3"] as c
 /** One of those adventurers. */
 export type AdventurerId = (typeof ADVENTURERS)[number];
 
+/** Whose turn it is among them, by its number. The turn of somebody away goes to the next one who is there. */
+export function inTurn(turn: number, away: ReadonlyArray<AdventurerId> = []): AdventurerId {
+	let there = ADVENTURERS.map((_, step) => ADVENTURERS[(turn + step) % ADVENTURERS.length]!);
+	return there.find((id) => !away.includes(id)) ?? there[0]!;
+}
+
 const FOE = s.enum_(SPECIES);
 
 const ADVENTURER = s.enum_(ADVENTURERS);

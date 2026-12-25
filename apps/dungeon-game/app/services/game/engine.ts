@@ -168,7 +168,7 @@ export class Game {
 	readonly aim = new Aim();
 	/** Whether the character is running, which foes hear from further away. */
 	running = false;
-	/** Everyone in the streets; empty outside the town. */
+	/** Everyone who is around: in the streets, the church, the Guild, or a place below without foes. */
 	people: Person[] = [];
 	/** What someone is saying to the character, or null when nobody is. */
 	speech: Speech | null = null;
@@ -477,6 +477,8 @@ export class Game {
 			stepBursts(this, FIXED_STEP);
 			stepPlace(this);
 			stepMission(this);
+			stepPeople(this, this.#strolls, FIXED_STEP);
+			endFarTalk(this);
 		}
 		if (this.hero.action.kind === "fallen") return;
 		collect(this);

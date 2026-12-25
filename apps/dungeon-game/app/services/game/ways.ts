@@ -38,6 +38,7 @@ import { createGlow, followHero, meetGlow, sweepRoom } from "./glow";
 import { placeMission, skipCrossing, tell, tellFlight } from "./growing";
 import { gateAt } from "./growth/prayer";
 import { newTrip } from "./growth/witness";
+import { guildmatesHere, strollersOn } from "./guildmates/gathering";
 import { bedsideOf, createHomeOf, createVisitRoom, stageOf } from "./homes";
 import { createPeople } from "./people";
 import { isOnWay, REACH } from "./reach";
@@ -49,7 +50,7 @@ import { describeTrip, rebuildFloors } from "./trip/changes";
 import { followWanderer, placeWanderer } from "./wandering";
 import { comeHome, chartRooms, visitCity } from "./world/memory";
 import { isCity } from "./world/strata";
-import { createWorshippers, strollersOn } from "./worshippers";
+import { createWorshippers } from "./worshippers";
 import { endPractice, raiseDummy } from "./yard";
 
 /** The buildings with a counter. */
@@ -245,6 +246,7 @@ export class Ways {
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();
+		game.people = guildmatesHere(game);
 		game.emit("arrived", hero);
 		return true;
 	}
@@ -391,11 +393,12 @@ export class Ways {
 	goToTown(from: BuildingId | "dungeon"): void {
 		let game = this.#game;
 		let { people, room } = this.#streets();
+		hush(game);
 		game.place = "town";
 		game.building = null;
 		game.keeper = null;
 		this.#leaveDungeon(room);
-		game.people = strollersOn(people, game.seed, game.progress.day);
+		game.people = strollersOn(people, game);
 		let way = room.fixtures.find(({ building, kind }) => from === (building ?? kind))!;
 		Object.assign(game.hero, { x: way.x, y: way.y + DOORSTEP, facing: "down", buffer: null });
 	}
@@ -415,6 +418,7 @@ export class Ways {
 		} else {
 			game.keeper = createKeeper(building);
 			this.#leaveDungeon(createInterior(building));
+			if (building === "guild") game.people = guildmatesHere(game);
 		}
 		let { x, y } = game.room.fixtures.find(({ kind }) => kind === "door")!;
 		Object.assign(game.hero, { x, y: y - DOORMAT, facing: "up", buffer: null });

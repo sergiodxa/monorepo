@@ -17,6 +17,7 @@ import { hear, newsFrom, readLetter } from "~/app/services/game/economy/adventur
 import { blessingsToday, takeBlessing } from "~/app/services/game/economy/home";
 import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { returnKnownBy } from "~/app/services/game/foes/fury";
+import { awayToday, calendarOf } from "~/app/services/game/guildmates/whereabouts";
 import { trophyHintedBy } from "~/app/services/game/trophies";
 
 import type { Play } from "../play";
@@ -129,21 +130,22 @@ export class Tidings {
 		if (speech === null || speech.returned !== undefined) return;
 		let { line, person } = speech;
 		let patron = progress;
-		let [stirring] = adventurer === undefined ? [] : newsFrom(patron.economy, adventurer);
+		let away = awayToday(calendarOf(seed, progress));
+		let [stirring] = adventurer === undefined ? [] : newsFrom(patron.economy, adventurer, away);
 		let rival = line === RIVAL_LINE ? rivalKnownBy(person, patron) : null;
 		if (rival !== null && stirring?.isKnown !== false) {
 			this.#told = { person, line, tell: (t) => gossipText(t, person, rival) };
 			return;
 		}
 		if (adventurer === undefined) return;
-		let boss = line === BOSS_LINE ? returnKnownBy(adventurer, seed, patron) : null;
+		let boss = line === BOSS_LINE ? returnKnownBy(adventurer, seed, patron, away) : null;
 		if (boss !== null && stirring?.isKnown !== false) {
 			this.#told = { person, line, tell: (t) => bossText(t, boss) };
 			return;
 		}
 		let hinted =
 			line === LAST_LINE && progress.day % HINT_EVERY === 0 && stirring?.isKnown !== false
-				? trophyHintedBy(adventurer, seed, progress)
+				? trophyHintedBy(adventurer, seed, progress, away)
 				: null;
 		if (hinted !== null) {
 			this.#told = { person, line, tell: (t) => trophyText(t, hinted) };

@@ -11,7 +11,7 @@ import { createRandom } from "@sdxc/random";
 import type { AdventurerId } from "../economy/state";
 import type { WorldProgress } from "../world/types";
 
-import { ADVENTURERS } from "../economy/state";
+import { inTurn } from "../economy/state";
 import { DEPTHS } from "../world/balance";
 import { bossRuleOf, isBossBack } from "../world/dungeon";
 
@@ -41,8 +41,8 @@ export function isFuriousOn(seed: number, { bosses }: WorldProgress, floor: numb
 }
 
 /** The adventurer who follows the boss of a floor. They take turns, a stratum each. */
-export function whoFollows(floor: number): AdventurerId {
-	return ADVENTURERS[Math.floor(floor / DEPTHS.stratum) % ADVENTURERS.length]!;
+export function whoFollows(floor: number, away: ReadonlyArray<AdventurerId> = []): AdventurerId {
+	return inTurn(Math.floor(floor / DEPTHS.stratum), away);
 }
 
 /** The deepest boss an adventurer knows to be back, or null while none of theirs is. */
@@ -50,10 +50,11 @@ export function returnKnownBy(
 	adventurer: AdventurerId,
 	seed: number,
 	{ day, world }: { day: number; world: WorldProgress },
+	away: ReadonlyArray<AdventurerId> = [],
 ): Return | null {
 	let floors = world.bosses
 		.map(({ floor }) => floor)
-		.filter((floor) => whoFollows(floor) === adventurer && isBossBack(world, floor, day));
+		.filter((floor) => whoFollows(floor, away) === adventurer && isBossBack(world, floor, day));
 	if (floors.length === 0) return null;
 	let floor = Math.max(...floors);
 	return {

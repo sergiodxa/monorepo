@@ -123,7 +123,7 @@ const ATTENDANTS = [
 	{ kind: "repairer", id: "neighbor-3", step: { x: 34, y: 8 } },
 	{ kind: "banker", id: "banker", step: { x: 0, y: -29 } },
 	{ kind: "clerk", id: "clerk", step: { x: 0, y: 0 } },
-	{ kind: "carrier", id: "adventurer-3", step: { x: -32, y: 1 } },
+	{ kind: "carrier", id: "carrier", step: { x: -32, y: 1 } },
 	{ kind: "shelter", id: "neighbor-6", step: { x: 32, y: 3 } },
 ] as const satisfies ReadonlyArray<{
 	kind: WorldFixture["kind"];
@@ -132,10 +132,13 @@ const ATTENDANTS = [
 }>;
 
 /** The looks of the ones who tell what they remember. */
-const TELLERS: ReadonlyArray<PersonId> = ["adventurer-1", "neighbor-4", "adventurer-2"];
+const TELLERS: ReadonlyArray<PersonId> = ["porter", "cook", "cobbler"];
 
 /** The ones with a look of their own, by what they remember. */
 const NAMED: Readonly<Partial<Record<FragmentId, PersonId>>> = {
+	"friend-1": "porter",
+	"friend-2": "cook",
+	"friend-3": "cobbler",
 	"friend-4": "ema",
 	"friend-5": "ilan",
 	"friend-6": "ema",

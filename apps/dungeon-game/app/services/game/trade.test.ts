@@ -134,7 +134,8 @@ describe("the three buildings", () => {
 	test.each(TRADES)("the %s has a counter, a keeper and a door back to its own street", (id) => {
 		let game = open();
 		expect(enter(game, id)).toContain("door");
-		expect(game).toMatchObject({ place: "interior", building: id, people: [] });
+		expect(game).toMatchObject({ place: "interior", building: id });
+		if (id !== "guild") expect(game.people).toEqual([]);
 		expect(game.keeper).toMatchObject({ id: `keeper-${id}` });
 
 		walkTo(game, { x: game.keeper!.x, y: 122 });

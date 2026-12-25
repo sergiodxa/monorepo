@@ -47,6 +47,9 @@ export function kindle(kind: keyof typeof KINDLING, distance: number): number {
 	return share * share * (3 - 2 * share);
 }
 
+/** How large the light of the lantern somebody carries below is, as a share of a campfire's. */
+const LANTERN = 0.45;
+
 /** How large the light of a foe on fire is, as a share of a campfire's, and the seconds it fades in. */
 export const BURN = { light: 0.5, fades: 0.6 } as const;
 
@@ -295,6 +298,12 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		if (kind === "embers") {
 			kindled("crystal", [lights.embers, lights.embersGlow], { x, y: y - 4 });
 		}
+	}
+	for (let { x, y } of game.people) {
+		let at = { x: origin.x + x, y: origin.y + y - 10 };
+		drawLight(night, lights.fire, at, LANTERN);
+		let strength = 0.7 + 0.1 * Math.sin(time * 7 + x);
+		glows.push({ glow: lights.fireGlow, at, size: LANTERN, strength });
 	}
 	for (let { burning, x, y } of room.foes) {
 		if (burning <= 0) continue;

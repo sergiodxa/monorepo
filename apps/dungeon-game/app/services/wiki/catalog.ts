@@ -16,11 +16,10 @@ import type { HitEffects } from "~/app/services/game/weapons/effects";
 import type { Fighting } from "~/app/services/game/weapons/moves";
 
 import { AFFINITY, BLADE, FISTS, GRIMOIRES, WEAPONS, WEAR } from "~/app/services/game/balance";
-import { WORSHIPS } from "~/app/services/game/economy/adventurers";
-import { ADVENTURERS } from "~/app/services/game/economy/state";
 import { plainWeapon } from "~/app/services/game/gear";
 import { GOD_ATTRIBUTES } from "~/app/services/game/gods";
 import { FEATS } from "~/app/services/game/growth/balance";
+import { GUILDMATES, WORSHIPS } from "~/app/services/game/guildmates/cast";
 import { listPrice, WEAPON_MATERIALS } from "~/app/services/game/items";
 import { SPELL_NUMBERS } from "~/app/services/game/magic/balance";
 import { usesFor } from "~/app/services/game/magic/progress";
@@ -250,7 +249,7 @@ function spellEntry(id: SpellId, { language, words }: Writing): Entry {
 function godEntry(id: GodId, { language, words }: Writing): Entry {
 	let { god } = words.wiki;
 	let title = words.game.gods[id].name;
-	let worshipper = ADVENTURERS.find((adventurer) => WORSHIPS[adventurer] === id);
+	let worshipper = GUILDMATES.find((adventurer) => WORSHIPS[adventurer] === id);
 	let faithful =
 		worshipper === undefined
 			? []

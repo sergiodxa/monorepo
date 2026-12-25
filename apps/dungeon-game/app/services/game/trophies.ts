@@ -139,12 +139,13 @@ export function trophyHintedBy(
 	adventurer: AdventurerId,
 	seed: number,
 	{ deepest, world }: { deepest: number; world: WorldProgress },
+	away: ReadonlyArray<AdventurerId> = [],
 ): GuardSpecies | null {
 	let last = Math.max(0, deepest - 1);
 	for (let start = last - (last % DEPTHS.stratum); start >= 0; start -= DEPTHS.stratum) {
 		let floor = start + DEPTHS.stratum - 1;
 		let species = BOSS_OF[bossRuleOf(seed, floor, world)];
-		if (whoFollows(floor) === adventurer && !world.trophies.includes(species)) return species;
+		if (whoFollows(floor, away) === adventurer && !world.trophies.includes(species)) return species;
 	}
 	return null;
 }

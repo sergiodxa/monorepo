@@ -179,7 +179,7 @@ describe("a rare foe", () => {
 
 describe("the other adventurers", () => {
 	test("know every floor between them, and tell what is new first", () => {
-		expect(new Set([1, 2, 3, 4].map(whoKnows)).size).toBe(3);
+		expect(new Set([1, 2, 3, 4].map((floor) => whoKnows(floor))).size).toBe(3);
 		let economy = { ...newEconomy(), stirrings: [{ ...RARE, isKnown: true }, OUTBREAK] };
 		expect(newsFrom(economy, whoKnows(4)).map(({ id }) => id)).toEqual(["outbreak-9", "rare-9"]);
 		expect(newsFrom(economy, whoKnows(5))).toEqual([]);

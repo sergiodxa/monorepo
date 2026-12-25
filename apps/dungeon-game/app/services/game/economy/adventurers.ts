@@ -1,6 +1,6 @@
 /**
  * The other adventurers of the Guild: the news each has from the floors they know, the letters they send to
- * someone the town thinks well of, the missions they ask for, and the god each one prays to.
+ * someone the town thinks well of, and the missions they ask for.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -9,7 +9,7 @@
 import { createRandom } from "@sdxc/random";
 import { success } from "@sdxc/result";
 
-import type { GodId, Job } from "../types";
+import type { Job } from "../types";
 
 import { standingOf } from "../reputation";
 
@@ -19,18 +19,11 @@ import type { Account, AdventurerId, EconomyProgress, Letter, Outcome, Stirring 
 import { FAVOR, LETTERS_KEPT } from "./balance";
 import { expeditions } from "./expedition";
 import { preyCount } from "./outbreaks";
-import { ADVENTURERS, refuse, withEconomy } from "./state";
+import { ADVENTURERS, inTurn, refuse, withEconomy } from "./state";
 
-/** The god each adventurer worships. */
-export const WORSHIPS: Readonly<Record<AdventurerId, GodId>> = {
-	"adventurer-1": "tyr",
-	"adventurer-2": "neith",
-	"adventurer-3": "kagutsuchi",
-};
-
-/** The adventurer who knows a floor; between them they know every one. */
-export function whoKnows(floor: number): AdventurerId {
-	return ADVENTURERS[(floor - 1) % ADVENTURERS.length]!;
+/** The adventurer who knows a floor; between them they know every one, also when some are away. */
+export function whoKnows(floor: number, away: ReadonlyArray<AdventurerId> = []): AdventurerId {
+	return inTurn(floor - 1, away);
 }
 
 /** Whether the town thinks well enough of the character for letters and missions. */
@@ -41,11 +34,15 @@ function isTrusted({ reputation }: Pick<Account, "reputation">): boolean {
 
 /**
  * What an adventurer has seen and still holds, with what the character has not heard first. Every one of
- * them talks about a wanderer.
+ * them talks about a wanderer, and those in the town tell what the ones who are away know.
  */
-export function newsFrom({ stirrings }: EconomyProgress, adventurer: AdventurerId): Stirring[] {
+export function newsFrom(
+	{ stirrings }: EconomyProgress,
+	adventurer: AdventurerId,
+	away: ReadonlyArray<AdventurerId> = [],
+): Stirring[] {
 	return stirrings
-		.filter((one) => one.kind === "wanderer" || whoKnows(one.floor) === adventurer)
+		.filter((one) => one.kind === "wanderer" || whoKnows(one.floor, away) === adventurer)
 		.sort((one, other) => Number(one.isKnown) - Number(other.isKnown));
 }
 
@@ -119,16 +116,4 @@ export function favorToday(
 		due: day + FAVOR.days,
 	};
 	return { from: random.pick(ADVENTURERS), job };
-}
-
-/** How often somebody prays in the church, and how often someone else comes the same day. */
-const PRAYERS = { someone: 0.55, another: 0.35 } as const;
-
-/** The adventurers praying in the church today, each before their own god: none, one or two. */
-export function whoPrays(seed: number, day: number): AdventurerId[] {
-	let random = createRandom(seed).derive(`prayers-${day}`);
-	if (!random.bool(PRAYERS.someone)) return [];
-	let first = random.pick(ADVENTURERS);
-	if (!random.bool(PRAYERS.another)) return [first];
-	return [first, random.pick(ADVENTURERS.filter((one) => one !== first))];
 }

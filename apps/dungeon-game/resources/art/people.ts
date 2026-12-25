@@ -786,6 +786,199 @@ const CRYSTAL_IN_HAND: Pieces = {
 	up: [{ row: 13, column: -4, grid: flip(CRYSTAL) }],
 };
 
+/** Hair that stands on end, as after a storm. */
+const SPIKES: Pieces = {
+	down: [
+		{
+			row: -3,
+			bobs: true,
+			grid: [
+				".....o...o......",
+				"...ooho.oho.oo..",
+				".o.ohhoohhoohho.",
+				"ohoohhhhhhhhho..",
+				".ohhhllhhhhhhoo.",
+				"..ohhlhhhhhhhho.",
+			],
+		},
+	],
+	side: [
+		{
+			row: -3,
+			bobs: true,
+			grid: [
+				".....o...o......",
+				".oo.oho.oho.....",
+				"ohhoohhoohho.o..",
+				".oohhhhhhhhooho.",
+				"..ohhllhhhhhho..",
+				".ohhhlhhhhhhhho.",
+			],
+		},
+	],
+	up: [
+		{
+			row: -3,
+			bobs: true,
+			grid: [
+				"......o...o.....",
+				"..oo.oho.ohoo...",
+				".ohhoohhoohho.o.",
+				"..ohhhhhhhhhooho",
+				".oohhhhllhhhhho.",
+				".ohhhhhhhhhhho..",
+			],
+		},
+	],
+};
+
+/** A courier's bag, on a strap across the chest. */
+const SATCHEL: Pieces = {
+	down: [
+		{
+			row: 14,
+			grid: [
+				"....kk..........",
+				".....kk.........",
+				"......kkk.......",
+				"........kkk.....",
+				"..........oooooo",
+				".........occcwCo",
+				".........occwwCo",
+				".........ocCCCCo",
+				"..........ooooo.",
+			],
+		},
+	],
+	side: [
+		{ row: 15, grid: ["........kk......", ".......kk......."] },
+		{ row: 17, column: 2, grid: [".oooooo.", "occccwCo", "occcwwCo", "ocCCCCCo", ".oooooo."] },
+	],
+	up: [
+		{
+			row: 14,
+			grid: [
+				"..........kk....",
+				".........kk.....",
+				".......kkk......",
+				".....kkk........",
+				"oooooo..........",
+				"oCcccCo.........",
+				"oCcccCo.........",
+				"oCCCCCo.........",
+				".ooooo..........",
+			],
+		},
+	],
+};
+
+/** A book as thick as a loaf of bread, with a ribbon between its pages. */
+const BOOK: Grid = [
+	"oooooooo",
+	"odddddDo",
+	"oddGGdDo",
+	"oddGGdDo",
+	"odddddDo",
+	"oDDDDDDo",
+	"ocwcwcwo",
+	".oooooro",
+];
+
+/** The book, held against the chest and under one arm. */
+const BOOK_IN_ARMS: Pieces = {
+	down: [{ row: 14, column: 4, grid: BOOK }],
+	side: [
+		{ row: 14, column: 9, grid: ["ooooo", "oddwo", "oddco", "oddwo", "oddco", "oDDwo", "ooooo"] },
+	],
+};
+
+/** A hammer as tall as whoever carries it. */
+const GREAT_HAMMER: Grid = [
+	"ooooooo",
+	"onnmmMo",
+	"onmmmMo",
+	"onmmMMo",
+	"omMMMMo",
+	"ooozooo",
+	...Array.from({ length: 13 }, () => "..oko.."),
+	"..oso..",
+	"..osS..",
+	"..oSo..",
+	"..oko..",
+	"..ooo..",
+];
+
+/** The great hammer, at the hand that holds it. */
+const GREAT_HAMMER_IN_HAND: Pieces = {
+	down: [{ row: -2, column: 13, grid: GREAT_HAMMER }],
+	side: [{ row: -2, column: 12, grid: GREAT_HAMMER }],
+	up: [{ row: -2, column: -4, grid: flip(GREAT_HAMMER) }],
+};
+
+/** An axe whose blade shows over a shoulder. */
+const AXE: Grid = [
+	"..oooo.",
+	".onmoko",
+	"onnmMko",
+	"onnmMko",
+	"onnmMko",
+	".onmoko",
+	"..oooko",
+	"....oko",
+	"....oko",
+	".....o.",
+];
+
+/** Two axes on the back, crossed as they show from behind. */
+const TWO_AXES: Pieces = {
+	down: [
+		{ row: 6, column: -4, behind: true, grid: AXE },
+		{ row: 6, column: 13, behind: true, grid: flip(AXE) },
+	],
+	side: [{ row: 11, column: 0, grid: AXE }],
+	up: [
+		{
+			row: 11,
+			grid: [
+				".ooo........ooo.",
+				"onnmo......onnmo",
+				"onnmmo....ommnno",
+				"onnmkko..okkmnno",
+				".oommkkookkmmoo.",
+				"...ookkkkkkoo...",
+				".....okkkko.....",
+				"....okkookko....",
+				"...okko..okko...",
+				"...oko....oko...",
+				"....o......o....",
+			],
+		},
+	],
+};
+
+/** A sash around the waist, with its two ends to one side. */
+const SASH: Pieces = {
+	down: [
+		{
+			row: 17,
+			grid: [
+				"....orrrrrro....",
+				"....orrrrRRo....",
+				"....oooorRoo....",
+				".......orRRo....",
+				"........oRo.....",
+			],
+		},
+	],
+	side: [
+		{
+			row: 17,
+			grid: [".....orrrrro....", ".....orrrRRo....", ".....orRooo.....", ".....oRRo......."],
+		},
+	],
+	up: [{ row: 17, grid: ["....orrrrrro....", "....oRRrrRRo...."] }],
+};
+
 /** The clothes of somebody without armor. */
 const CLOTHES: Outfit = { head: null, body: null, feet: null };
 
@@ -799,6 +992,9 @@ export type PersonId =
 	| "jeweler"
 	| "banker"
 	| "clerk"
+	| "porter"
+	| "cook"
+	| "cobbler"
 	| "ema"
 	| "ilan";
 
@@ -921,6 +1117,100 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 		},
 		outfit: { head: null, body: "iron", feet: "iron" },
 		pieces: [EYEPATCH, SPEAR_AND_SHIELD],
+	},
+	"adventurer-4": {
+		look: {
+			hair: "cropped",
+			hairColor: "gray",
+			skin: "light",
+			eyes: "hazel",
+			cloth: "blue-bronze",
+			paint: "blue-bronze",
+		},
+		outfit: { head: "orichalcum", body: "iron", feet: "iron" },
+		pieces: [SPEAR_AND_SHIELD],
+	},
+	"adventurer-5": {
+		look: {
+			hair: "curly",
+			hairColor: "brown",
+			skin: "dark",
+			eyes: "brown",
+			cloth: "orange",
+			paint: null,
+		},
+		pieces: [BEARD, LEATHER_APRON, GREAT_HAMMER_IN_HAND],
+		colors: { c: "#f0e8d8", C: "#b8a890", n: "#c0c8d4", m: "#808898", M: "#505868", k: "#784828" },
+	},
+	"adventurer-6": {
+		look: {
+			hair: "tousled",
+			hairColor: "blond",
+			skin: "tan",
+			eyes: "blue",
+			cloth: "yellow",
+			paint: null,
+		},
+		pieces: [SCARF, SATCHEL],
+		colors: {
+			t: "#58b8e8",
+			T: "#2870a8",
+			c: "#b87840",
+			C: "#784828",
+			k: "#784828",
+			d: "#405080",
+			D: "#283058",
+		},
+		hasTrousers: true,
+	},
+	"adventurer-7": {
+		look: {
+			hair: "cropped",
+			hairColor: "black",
+			skin: "tan",
+			eyes: "black",
+			cloth: "white",
+			paint: null,
+		},
+		outfit: { head: null, body: null, feet: "leather", hands: "iron" },
+		pieces: [MOUSTACHE, SASH],
+	},
+	"adventurer-8": {
+		look: {
+			hair: "cropped",
+			hairColor: "blond",
+			skin: "pale",
+			eyes: "gray",
+			cloth: "blue",
+			paint: null,
+		},
+		outfit: { head: null, body: null, feet: "leather" },
+		pieces: [TWO_AXES],
+		colors: { n: "#e8f4ff", m: "#98b0c8", M: "#586c88", k: "#784828" },
+	},
+	"adventurer-9": {
+		look: {
+			hair: "tousled",
+			hairColor: "black",
+			skin: "brown",
+			eyes: "brown",
+			cloth: "purple",
+			paint: null,
+		},
+		pieces: [SPIKES, STRAPS],
+		colors: { d: "#f8d050", D: "#a87020" },
+	},
+	"adventurer-10": {
+		look: {
+			hair: "curly",
+			hairColor: "red",
+			skin: "dark",
+			eyes: "green",
+			cloth: "green-silver",
+			paint: null,
+		},
+		pieces: [LONG_SKIRT, GLASSES, BOOK_IN_ARMS],
+		colors: { G: "#f8d050", d: "#7848a8", D: "#482870", c: "#d8c8a0" },
 	},
 	"keeper-guild": {
 		look: {
@@ -1084,6 +1374,44 @@ const COSTUMES: Readonly<Record<PersonId, Costume>> = {
 			r: "#28222c",
 			G: "#f8f0d8",
 		},
+	},
+	porter: {
+		look: {
+			hair: "cropped",
+			hairColor: "gray",
+			skin: "brown",
+			eyes: "brown",
+			cloth: "gray",
+			paint: null,
+		},
+		pieces: [STRAPS, MOUSTACHE],
+		colors: { d: "#784828", D: "#503018" },
+		hasTrousers: true,
+	},
+	cook: {
+		look: {
+			hair: "curly",
+			hairColor: "blond",
+			skin: "light",
+			eyes: "blue",
+			cloth: "white",
+			paint: null,
+		},
+		pieces: [LONG_SKIRT, APRON],
+		colors: { c: "#e8a860", C: "#a86c38" },
+	},
+	cobbler: {
+		look: {
+			hair: "cropped",
+			hairColor: "brown",
+			skin: "tan",
+			eyes: "hazel",
+			cloth: "green",
+			paint: null,
+		},
+		pieces: [LEATHER_APRON, GLASSES],
+		colors: { c: "#a86c38", C: "#6c4020", G: "#d8a030", L: "#f8d8a8" },
+		isBald: true,
 	},
 	ema: {
 		look: {

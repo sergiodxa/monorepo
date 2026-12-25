@@ -12,7 +12,8 @@ import type { Person, Vector } from "./types";
 import { PEOPLE } from "./balance";
 import { CHURCH_DOOR, createChurch } from "./church";
 import { facingOf } from "./combat";
-import { whoPrays, WORSHIPS } from "./economy/adventurers";
+import { WORSHIPS } from "./guildmates/cast";
+import { whoPrays } from "./guildmates/whereabouts";
 import { move, wayTo } from "./movement";
 
 /** Where someone prays, from the place an altar is used from: two steps into the aisle, short of its carpet and clear of the columns. */
@@ -45,12 +46,6 @@ export function createWorshippers(seed: number, day: number): Person[] {
 			},
 		];
 	});
-}
-
-/** The people of the streets on a day, without those who are in the church. */
-export function strollersOn(people: Person[], seed: number, day: number): Person[] {
-	let praying: ReadonlyArray<string> = whoPrays(seed, day);
-	return people.filter(({ id }) => !praying.includes(id));
 }
 
 /** Prays in their place, or walks back to it once the character has left it free. */
