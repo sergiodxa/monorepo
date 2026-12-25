@@ -27,6 +27,8 @@ Los enemigos atacan a tus aliados igual que a vos. Van por quien tienen más cer
 
 Un aliado es tan bueno como el hechizo que lo llama y como tu magia. Lo que vence cuenta como tuyo: la experiencia, el botín, las misiones y el piso despejado. La práctica es para su hechizo y no para tu arma.
 
+Los aliados te dejan a los enemigos de las misiones de Pólux, Illapa y Ogún, porque piden golpes tuyos.
+
 El trofeo de un jefe sigue pidiendo un último golpe tuyo.
 
 ## Consejos

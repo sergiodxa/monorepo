@@ -15,6 +15,7 @@ import { landingWith } from "../casting";
 import { directionTo, FACINGS } from "../combat";
 import { isBoss } from "../foes/bosses";
 import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
+import { isLeftToHero } from "../growth/missions";
 import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
 
 import type { Ally } from "./state";
@@ -56,6 +57,7 @@ export function hitFoe(
 	{ direction, share = 1 }: Landing,
 ): boolean {
 	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
+	if (isLeftToHero(game, foe)) return false;
 	let { damage, spell } = ALLIES[ally.kind];
 	let { bite } = SPELL_NUMBERS[spell];
 	let effects = effectsOf(ally);

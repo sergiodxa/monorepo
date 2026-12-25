@@ -27,6 +27,8 @@ Enemies attack your allies as well as you. They go for whoever is closest, and t
 
 An ally is as good as the spell that calls it and as your magic. What it beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
 
+Allies leave the enemies of the missions of Pollux, Illapa and Ogún to you, since those ask for hits of your own.
+
 The trophy of a boss still asks for a last blow of your own.
 
 ## Tips

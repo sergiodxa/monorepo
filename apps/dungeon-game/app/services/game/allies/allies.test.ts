@@ -311,6 +311,23 @@ describe("fighting", () => {
 		expect(game.room.foes).toEqual([]);
 	});
 
+	test.each([
+		["pollux", true],
+		["illapa", true],
+		["ogun", true],
+		["hades", false],
+	] as const)("during the mission of %s, it leaves the group alone: %s", (god, isLeft) => {
+		let game = createFight(["wolf"], { awake: true, god });
+		let foe = firstFoe(game);
+		Object.assign(foe, { x: 160, y: 120, isMission: true, life: 9 });
+		foe.armor.condition = 0;
+		foe.action = { kind: "rest", time: 0, length: 60 };
+		game.trip = { ...game.trip, attempt: { left: 1, escapes: 0 } };
+		join(game, "warrior", { x: 160, y: 136 });
+		run(game, 3);
+		expect(foe.life < 9).toBe(!isLeft);
+	});
+
 	test("the last blow of an ally takes no trophy from a boss", () => {
 		let game = createFight([{ species: "minotaur", at: { x: 160, y: 100 } }]);
 		let before = JSON.stringify(game.progress.world.trophies);

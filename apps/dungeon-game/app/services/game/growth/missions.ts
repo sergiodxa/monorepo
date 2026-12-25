@@ -17,7 +17,7 @@ import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 
 import { ATTRIBUTES } from "../progress";
 
-import type { GrowthProgress, MissionState } from "./types";
+import type { GrowthProgress, MissionState, Trip } from "./types";
 
 import {
 	BOUT,
@@ -76,6 +76,19 @@ export const MISSIONS = {
 	hades: "proxy",
 	ogun: "reaping",
 } as const satisfies Record<GodId, string>;
+
+/** The missions only the character's own hands and spells can win, which an ally would spoil by helping. */
+const ALONE: ReadonlySet<string> = new Set(["bout", "cluster", "reaping"]);
+
+/** Whether a foe is one the allies leave to the character while the mission it is part of goes on. */
+export function isLeftToHero(
+	{ progress: { god }, trip }: { progress: { god: GodId | null }; trip: Pick<Trip, "attempt"> },
+	foe: { isMission?: boolean },
+): boolean {
+	return (
+		foe.isMission === true && trip.attempt !== null && god !== null && ALONE.has(MISSIONS[god])
+	);
+}
 
 /** A kind of mission. */
 export type MissionKind = (typeof MISSIONS)[GodId];

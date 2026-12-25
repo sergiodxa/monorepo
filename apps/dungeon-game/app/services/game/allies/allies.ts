@@ -12,6 +12,7 @@ import type { Foe, Vector } from "../types";
 import { directionTo, facingOf } from "../combat";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
+import { isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
 import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
@@ -55,11 +56,13 @@ function isFair(foe: Foe): boolean {
 }
 
 /** The foe an ally goes for: the nearest to it that is not too far from the character. */
-function chooseTarget({ hero, room }: Game, ally: Ally): Foe | null {
+function chooseTarget(game: Game, ally: Ally): Foe | null {
+	let { hero, room } = game;
 	let best: Foe | null = null;
 	let least = Infinity;
 	for (let foe of room.foes) {
-		if (!isFair(foe) || distanceOf(hero, foe) > LEASH.fights) continue;
+		if (!isFair(foe) || isLeftToHero(game, foe)) continue;
+		if (distanceOf(hero, foe) > LEASH.fights) continue;
 		let far = distanceOf(ally, foe) + (isInSight(room, ally, foe) ? 0 : AROUND);
 		if (foe === ally.target) far *= STAYS_ON;
 		if (far >= least) continue;
