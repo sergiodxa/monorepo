@@ -29,6 +29,11 @@ part of a spell, it would end with the spell.
 - An ally's life is a share from 0 to 1. Its size in power comes from the spell and the magic at each
   hit, so a level gained or a skull taken in hand counts at once.
 
+- An ally wears down while the character strikes nobody. Simulated players who only called got more than
+  twice as deep as those who fought, since nobody ever reached them. Lower numbers alone did not change that
+  without making the allies useless beside somebody who fights, so the rule asks for a blow or a spell now
+  and then.
+
 ## Consequences
 
 ### Positive

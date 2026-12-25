@@ -25,7 +25,7 @@ import { hurt, strikeHero } from "../strikes";
 import type { AllyKind } from "./balance";
 import type { Ally } from "./state";
 
-import { ALLIES, ALLY_KINDS, ALLY_TIMES, CATCHES_UP, GROWS } from "./balance";
+import { ALLIES, ALLY_KINDS, ALLY_TIMES, ALONE, CATCHES_UP, GROWS } from "./balance";
 import { callAlly } from "./company";
 import { hitFoe, strikeAlly } from "./hits";
 import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
@@ -106,15 +106,15 @@ describe("calling", () => {
 		expect(game.takeEvents().map(({ kind }) => kind)).toEqual(["ally-left"]);
 	});
 
-	test("its power and its life grow with the spell and with the character's magic", () => {
+	test("its power and its life grow with the spell, and its power a little with the character's magic", () => {
 		let game = createFight([]);
 		let [low, high] = [createAlly("mage", game.hero), createAlly("mage", game.hero, { level: 35 })];
 		expect(powerOfAlly(game, high)).toBeGreaterThan(powerOfAlly(game, low));
 		expect(wholeOfAlly(game, high)).toBeGreaterThan(wholeOfAlly(game, low));
-		let before = [powerOfAlly(game, low), wholeOfAlly(game, low)] as const;
+		let before = powerOfAlly(game, low);
 		game.progress.attributes.magic += 400;
-		expect(powerOfAlly(game, low)).toBeGreaterThan(before[0]);
-		expect(wholeOfAlly(game, low)).toBeGreaterThan(before[1]);
+		expect(powerOfAlly(game, low)).toBeGreaterThan(before);
+		expect(powerOfAlly(game, low)).toBeLessThan(before * 1.5);
 	});
 });
 
@@ -262,8 +262,8 @@ describe("fighting", () => {
 		let magic = game.magicStats.power;
 		game.progress.gear.left = plainFocus("skull", "iron", "skull");
 		let further = game.magicStats.power / magic;
-		expect(powerOfAlly(game, ally)).toBeCloseTo(power * further ** GROWS.power * 1.2);
-		expect(wholeOfAlly(game, ally)).toBeGreaterThan(whole * 1.2);
+		expect(powerOfAlly(game, ally)).toBeCloseTo(power * further ** GROWS * 1.2);
+		expect(wholeOfAlly(game, ally)).toBeCloseTo(whole * 1.2);
 	});
 
 	test("gives what the character's mage gear does to each foe once", () => {
@@ -326,6 +326,58 @@ describe("fighting", () => {
 		join(game, "warrior", { x: 160, y: 136 });
 		run(game, 3);
 		expect(foe.life < 9).toBe(!isLeft);
+	});
+
+	/** A fight of a guard against a foe that does nothing and never falls. */
+	function standoff(of: Parameters<typeof createFight>[1] = {}): { game: Game; guard: Ally } {
+		let game = createFight(["wolf"], { awake: true, ...of });
+		let foe = firstFoe(game);
+		Object.assign(foe, { x: 160, y: 120, life: 1e6 });
+		return { game, guard: join(game, "guard", { x: 160, y: 136 }) };
+	}
+
+	/** Plays on while the foe stays where it is and answers nothing. */
+	function hold(game: Game, seconds: number): void {
+		for (let time = 0; time < seconds; time += FIXED_STEP) {
+			firstFoe(game).action = { kind: "rest", time: 0, length: 60 };
+			game.step(NO_CONTROLS);
+		}
+	}
+
+	test("it stays whole for a while, and then wears down if the character strikes nobody", () => {
+		let { game, guard } = standoff();
+		hold(game, ALONE.grace - 0.5);
+		expect(guard.life).toBe(1);
+		hold(game, ALONE.lasts / 2);
+		expect(guard.life).toBeLessThan(0.7);
+		hold(game, ALONE.lasts);
+		expect(game.allies).toEqual([]);
+	});
+
+	test.each(["melee", "bow", "spell"] as const)(
+		"a hit of the character's own (%s) keeps it whole",
+		(harm) => {
+			let { game, guard } = standoff();
+			for (let time = 0; time < 20; time += 4) {
+				hurt(game, firstFoe(game), blow(1), 0, { harm });
+				hold(game, 4);
+			}
+			expect(guard.life).toBe(1);
+		},
+	);
+
+	test("it stays whole with nobody to fight", () => {
+		let game = createFight([]);
+		let guard = join(game, "guard");
+		run(game, ALONE.grace + ALONE.lasts);
+		expect(guard.life).toBe(1);
+	});
+
+	test("it stays whole during the mission that forbids the character's own blows", () => {
+		let { game, guard } = standoff({ god: "hades" });
+		firstFoe(game).isMission = true;
+		hold(game, ALONE.grace + ALONE.lasts);
+		expect(guard.life).toBe(1);
 	});
 
 	test.each([

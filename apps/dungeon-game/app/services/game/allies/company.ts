@@ -81,6 +81,7 @@ export function dismissAll(game: Game): void {
 /** Has the allies come out beside the character in the room they have just gone into, ready to fight. */
 export function bringAllies(game: Game): void {
 	let company = game.allies;
+	game.leftAlone = 0;
 	game.allies = [];
 	game.darts = [];
 	for (let [index, ally] of company.entries()) {

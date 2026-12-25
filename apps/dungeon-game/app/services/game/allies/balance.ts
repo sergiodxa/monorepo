@@ -46,7 +46,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 		spell: "skeleton-warrior",
 		damage: "slash",
 		speed: 66,
-		life: { from: 3.4, to: 4.4 },
+		life: { from: 3.2, to: 3.5 },
 		guards: { front: 1, rest: 1 },
 		isFirm: false,
 		draws: 1.25,
@@ -61,7 +61,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 		spell: "skeleton-guard",
 		damage: "slash",
 		speed: 54,
-		life: { from: 4.6, to: 6 },
+		life: { from: 4.2, to: 4.6 },
 		guards: { front: 0.4, rest: 1 },
 		isFirm: true,
 		draws: 0.6,
@@ -76,7 +76,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 		spell: "skeleton-mage",
 		damage: "darkness",
 		speed: 56,
-		life: { from: 2.4, to: 3 },
+		life: { from: 2.3, to: 2.5 },
 		guards: { front: 1, rest: 1 },
 		isFirm: false,
 		draws: 1.4,
@@ -91,7 +91,7 @@ export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
 		spell: "golem",
 		damage: "blunt",
 		speed: 44,
-		life: { from: 11, to: 15 },
+		life: { from: 10, to: 11 },
 		guards: { front: 0.8, rest: 0.8 },
 		isFirm: true,
 		draws: 0.55,
@@ -111,13 +111,19 @@ export const BOSS_HEEDS = 0.4;
 export const KEEPS_AT = 0.75;
 
 /**
- * How much of the character's magic an ally gets, as exponents of the power of their spells. An ally strikes
- * again and again for the mana of one cast, so it gets less of it than a spell that lands once.
+ * How much of the character's magic an ally's hits get, as an exponent of the power of their spells. An ally
+ * strikes again and again for the mana of one cast, so it gets much less of it than a spell that lands once.
  */
-export const GROWS = { power: 0.5, life: 0.25 } as const;
+export const GROWS = 0.1;
 
 /** Seconds an ally takes to rise, is safe after a hit, and staggers when a hit stops it. */
 export const ALLY_TIMES = { rise: 0.7, safe: 0.5, stagger: 0.3, bar: 4 } as const;
+
+/**
+ * How long allies fight for a character who strikes nobody: seconds they stay whole, and seconds they would
+ * last from then on with nobody hitting them. A blow or a spell that reaches a foe starts the count again.
+ */
+export const ALONE = { grace: 5, lasts: 10 } as const;
 
 /** How far from the character an ally fights, and the speed it goes after them at, as a share of its own. */
 export const LEASH = { fights: 300, runs: 2, far: 60 } as const;
@@ -146,17 +152,17 @@ export const DARTS = {
 export const ALLY_EFFECTS = {
 	push: 1.6,
 	/** Seconds a hit that stuns leaves a foe open, and how long the same ally waits to stun again. */
-	stun: 1,
-	stunEvery: 4,
+	stun: 0.7,
+	stunEvery: 8,
 	poison: 3,
 	/** What the guard's life is multiplied by. */
-	endure: 1.5,
+	endure: 1.25,
 	/** What a hit given back has of the guard's own, in power and in wounds, and how near its owner is. */
 	reflect: { share: 0.7, near: 46 },
 	/** How far the golem's blow on the ground reaches, all around it. */
 	ground: 40,
 	/** What the golem does as it falls. */
-	burst: { radius: 48, power: 1.6 },
+	burst: { radius: 48, power: 1.2 },
 } as const;
 
 /** The magic a hit of an ally teaches the character. */

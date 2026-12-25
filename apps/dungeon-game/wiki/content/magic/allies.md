@@ -20,12 +20,13 @@ Enemies attack your allies as well as you. They go for whoever is closest, and t
 
 - Casting the spell again calls a new ally with its whole life. The one before goes away.
 - Life does not come back by itself.
+- Allies need you in the fight. After {{allies.ALONE.grace}} seconds without a blow or a spell of yours reaching an enemy, they start to wear down, and {{allies.ALONE.lasts}} seconds later they are gone. Any hit of yours starts the count again. The mission of [[Hades]] leaves them whole.
 - An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
 - It leaves when the trip ends. Allies do not enter the town.
 
 ## How they grow
 
-An ally is as good as the spell that calls it and as your magic. What it beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
+An ally is as good as the spell that calls it, and your magic makes it a little stronger. What it beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
 
 Allies leave the enemies of the missions of Pollux, Illapa and Ogún to you, since those ask for hits of your own.
 
@@ -34,5 +35,6 @@ The trophy of a boss still asks for a last blow of your own.
 ## Tips
 
 - Call them before opening the door to a hard room, and let the mana come back.
+- Strike now and then, even from far away, so they stay whole.
 - Let them open the fight. An enemy busy with an ally shows you its back.
 - With only one spell to choose, take the guard if you fight up close and the warrior if you stay away.

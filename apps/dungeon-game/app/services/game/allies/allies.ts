@@ -12,7 +12,7 @@ import type { Foe, Vector } from "../types";
 import { directionTo, facingOf } from "../combat";
 import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
 import { reflects } from "../foes/traits";
-import { isLeftToHero } from "../growth/missions";
+import { isLeftToAllies, isLeftToHero } from "../growth/missions";
 import { knownSpell } from "../magic/progress";
 import { move, wayTo } from "../movement";
 import { wade } from "../world/conditions";
@@ -20,9 +20,18 @@ import { isInSight, isWall } from "../world/geometry";
 
 import type { Ally, AllyAction, Dart } from "./state";
 
-import { ALLIES, ALLY_EFFECTS, ALLY_TIMES, CATCHES_UP, COMPANY, DARTS, LEASH } from "./balance";
+import {
+	ALLIES,
+	ALLY_EFFECTS,
+	ALLY_TIMES,
+	ALONE,
+	CATCHES_UP,
+	COMPANY,
+	DARTS,
+	LEASH,
+} from "./balance";
 import { placeBeside } from "./company";
-import { burstAround, hitFoe } from "./hits";
+import { burstAround, hitFoe, wither } from "./hits";
 import { hasEffect } from "./state";
 
 /** What the foe an ally already fights is worth over the rest. */
@@ -312,8 +321,23 @@ function fly(game: Game, dart: Dart, seconds: number): boolean {
 	return false;
 }
 
+/**
+ * Wears the allies down while they fight for a character who strikes nobody, so calling them is no way to
+ * win on its own. A mission that asks for exactly that leaves them whole.
+ */
+function wear(game: Game, seconds: number): void {
+	let { allies, progress } = game;
+	let fighters = allies.filter(({ target }) => target !== null);
+	if (fighters.length === 0) return;
+	if (fighters.some(({ target }) => isLeftToAllies(progress.god, target!))) return;
+	game.leftAlone += seconds;
+	if (game.leftAlone < ALONE.grace) return;
+	for (let ally of fighters) wither(game, ally, seconds / ALONE.lasts);
+}
+
 /** Advances every ally by a step, and what they threw. */
 export function stepAllies(game: Game, seconds: number): void {
+	wear(game, seconds);
 	for (let ally of game.allies) {
 		let known = knownSpell(game.progress.magic, ALLIES[ally.kind].spell);
 		ally.level = Math.max(ally.level, known?.level ?? 1);

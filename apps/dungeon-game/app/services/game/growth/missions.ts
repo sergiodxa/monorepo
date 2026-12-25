@@ -91,6 +91,11 @@ export function isLeftToHero(
 	);
 }
 
+/** Whether a foe is one the allies have to beat with no help from the character. */
+export function isLeftToAllies(god: GodId | null, foe: { isMission?: boolean }): boolean {
+	return foe.isMission === true && god !== null && MISSIONS[god] === "proxy";
+}
+
 /** A kind of mission. */
 export type MissionKind = (typeof MISSIONS)[GodId];
 

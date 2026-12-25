@@ -170,6 +170,8 @@ export class Game {
 	allies: Ally[] = [];
 	/** What the allies threw. */
 	darts: Dart[] = [];
+	/** Seconds the allies have fought since the character's own last blow or spell reached a foe. */
+	leftAlone = 0;
 	progress: Progress;
 	/** The value of the crystals in the bag, at risk until the character is out. */
 	carried = 0;

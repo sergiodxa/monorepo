@@ -505,6 +505,7 @@ export function hurt(
 		swing,
 	}: Strike = {},
 ): boolean {
+	if (harm === "melee" || harm === "bow" || harm === "spell") game.leftAlone = 0;
 	let verdict = verdictOf(foe, landed.damage, game.floor);
 	let factor = factorOf(verdict, game.floor);
 	let power = landed.power / toughnessOf(foe);

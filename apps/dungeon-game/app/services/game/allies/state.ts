@@ -108,7 +108,7 @@ export function powerOfAlly(
 	let woven = isWoven ? (weaveOf(progress)?.power ?? 1) : 1;
 	return (
 		statsAt(ALLIES[kind].spell, level).power *
-		magicStats.power ** GROWS.power *
+		magicStats.power ** GROWS *
 		magicStats.allies.power *
 		woven
 	);
@@ -120,7 +120,7 @@ export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "lev
 	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
 	let grown = life.from + (life.to - life.from) * share;
 	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
-	return grown * endures * magicStats.allies.life * magicStats.power ** GROWS.life;
+	return grown * endures * magicStats.allies.life;
 }
 
 /** Whether an attack can land on an ally: it stands, and the last one was a moment ago. */

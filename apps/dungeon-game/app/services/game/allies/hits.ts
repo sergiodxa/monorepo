@@ -92,6 +92,12 @@ export function burstAround(
 	}
 }
 
+/** Takes a share of an ally's life with no blow, and ends it when that was all it had left. */
+export function wither(game: Game, ally: Ally, share: number): void {
+	ally.life = Math.max(0, ally.life - share);
+	if (ally.life <= 0) fall(game, ally);
+}
+
 /** Takes an ally out of the room as it falls apart, with whatever its spell leaves then. */
 function fall(game: Game, ally: Ally): void {
 	game.allies = game.allies.filter((one) => one !== ally);
