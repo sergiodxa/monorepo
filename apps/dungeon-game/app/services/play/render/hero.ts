@@ -107,6 +107,11 @@ const CHANT_COLORS: Readonly<Record<SpellElement, string>> = {
 	fire: "#f47c2c",
 	ice: "#70ccf4",
 	lightning: "#fff078",
+	wind: "#84e8b8",
+	earth: "#dcb888",
+	light: "#fff8d0",
+	darkness: "#e880f0",
+	necromancy: "#90ffd8",
 };
 
 /** The color the bar of a chant stays in for a moment after it is cut. */

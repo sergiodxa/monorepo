@@ -28,8 +28,20 @@ export const SPELLS = [
 /** One of the spells. */
 export type SpellId = (typeof SPELLS)[number];
 
-/** What a spell is made of. */
-export type SpellElement = "fire" | "ice" | "lightning";
+/** The branches of magic, in the order the menus and the wiki show them. */
+export const SPELL_ELEMENTS = [
+	"fire",
+	"ice",
+	"lightning",
+	"wind",
+	"earth",
+	"light",
+	"darkness",
+	"necromancy",
+] as const;
+
+/** What a spell is made of, which is the branch it belongs to. */
+export type SpellElement = (typeof SPELL_ELEMENTS)[number];
 
 /** How advanced a spell can be, from the first to the last a character learns. */
 export const SPELL_RANKS = ["basic", "advanced", "superior"] as const;

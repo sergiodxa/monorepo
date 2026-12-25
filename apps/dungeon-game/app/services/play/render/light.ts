@@ -120,8 +120,7 @@ export function drawDaylight(brush: Brush, scene: Scene, origin: Vector): void {
 	context.globalCompositeOperation = "lighter";
 	for (let { glow, size, x, y } of inTown ? lightsOf(scene) : []) {
 		context.globalAlpha = darkness;
-		let picture = glow === "fire" ? artwork.lights.fireGlow : artwork.lights.crystalGlow;
-		drawLight(context, picture, { x: origin.x + x, y: origin.y + y }, size);
+		drawLight(context, artwork.lights.spells[glow], { x: origin.x + x, y: origin.y + y }, size);
 	}
 	context.globalAlpha = 1;
 	context.globalCompositeOperation = "source-over";
@@ -330,7 +329,7 @@ export function drawDark(brush: Brush, scene: Scene, origin: Vector, sights: Sig
 		drawLight(night, lights.fire, at, size);
 		let strength = 0.85 + 0.15 * Math.sin(time * 11 + x);
 		glows.push({
-			glow: glow === "fire" ? lights.fireGlow : lights.crystalGlow,
+			glow: lights.spells[glow],
 			at,
 			size,
 			strength,

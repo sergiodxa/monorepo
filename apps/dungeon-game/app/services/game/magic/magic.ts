@@ -14,9 +14,9 @@ import { HECATE } from "../balance";
 import { damageOfSpell } from "../damage";
 
 import type { PointerInput, Pointing } from "./aim";
+import type { Landing } from "./craft";
 import type { Cast, SpellWorld } from "./field";
 import type { KnownSpell, MagicProgress, MagicStats } from "./progress";
-import type { Landing } from "./release";
 import type { SpellId } from "./spells";
 
 import { aimAt, Pointer } from "./aim";

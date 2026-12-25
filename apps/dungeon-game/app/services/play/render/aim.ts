@@ -27,6 +27,11 @@ const LIGHTS: Readonly<Record<SpellElement | "arrow", string>> = {
 	fire: "#ffd0a0",
 	ice: "#d0f4ff",
 	lightning: "#fff8b0",
+	wind: "#d4ffe4",
+	earth: "#f0d8a8",
+	light: "#ffffe8",
+	darkness: "#f0b8ff",
+	necromancy: "#c0ffe8",
 	arrow: "#ffffff",
 };
 

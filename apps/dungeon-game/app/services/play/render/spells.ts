@@ -7,6 +7,7 @@
  */
 
 import type { SpellFall, SpellZone } from "~/app/services/game/magic/field";
+import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { Arrow, ArrowLook, Vector } from "~/app/services/game/types";
 
 import { SCREEN } from "~/app/services/game/floor";
@@ -56,7 +57,7 @@ const GROUNDS = {
 
 /** What gives light, which the dark opens for. */
 export interface SpellLight extends Vector {
-	glow: "fire" | "ice" | "lightning";
+	glow: SpellElement;
 	/** A share of the size of the light of a fire. */
 	size: number;
 }

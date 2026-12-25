@@ -6,73 +6,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
-import type { Foe, Room, Vector } from "../types";
+import type { Foe, Vector } from "../types";
 
 import { directionTo } from "../combat";
 import { isClear } from "../floor";
 import { isUnseen } from "../foes/state";
 
-import type { Target } from "./aim";
-import type { Cast, SpellField, SpellWorld } from "./field";
-import type { SpellEffect, SpellId } from "./spells";
+import type { Aimed, Circle, Craft, Landing, Release } from "./craft";
+import type { SpellId } from "./spells";
 
 import { pointAhead } from "./aim";
-import { BLIZZARD, BOLTS, CHAIN, METEOR, PRISON, SPELL_NUMBERS, STORM, WALL } from "./balance";
+import { BLIZZARD, CHAIN, METEOR, PRISON, SPELL_NUMBERS, STORM, WALL } from "./balance";
+import { aimedOf, landingOf, throwBolts, turned } from "./craft";
 import { nearestTo } from "./field";
-
-/** How far above the character's feet a spell leaves. */
-const HAND = 4;
-
-/** A cast on its way out. */
-export interface Release {
-	field: SpellField;
-	world: SpellWorld;
-	cast: Cast;
-	target: Target;
-}
-
-/** Turns a direction by an angle. */
-function turned({ x, y }: Vector, angle: number): Vector {
-	let [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-	return { x: x * cos - y * sin, y: x * sin + y * cos };
-}
-
-/** A spell about to leave, with the foe or the way it is aimed at. */
-export interface Aimed {
-	room: Room;
-	hero: Readonly<Vector>;
-	target: Target;
-	spell: SpellId;
-	effects: ReadonlySet<SpellEffect>;
-}
-
-/** A round place a spell will cover. */
-export interface Circle extends Vector {
-	radius: number;
-}
-
-/** Where a spell will go: the way it leaves, the foes it is for, and what it covers of the floor. */
-export interface Landing {
-	/** The way it leaves. */
-	direction: Vector;
-	/** How far it goes that way before it lands, meets a foe or ends; zero for one that falls all around. */
-	distance: number;
-	foes: ReadonlyArray<Foe>;
-	circles: ReadonlyArray<Circle>;
-	/** A wall across the way: its middle, half of its length to one end, and half of its thickness. */
-	wall: (Vector & { half: Vector; radius: number }) | null;
-}
-
-/** What a cast on its way out is aimed at. */
-function aimedOf({ cast, target, world }: Release): Aimed {
-	return { room: world.room, hero: world.hero, target, spell: cast.spell, effects: cast.effects };
-}
-
-/** Where a spell that lands somewhere lands: on the foe aimed at, or some way ahead. */
-function landingOf({ hero, room, target }: Aimed, ahead: number): Vector {
-	if (target.foe !== null) return { x: target.foe.x, y: target.foe.y };
-	return pointAhead(room, hero, target.direction, ahead);
-}
 
 /** Where a wall rises: across the way the character aims, on the foe aimed at or close to them. */
 function wallOf(aimed: Aimed): NonNullable<Landing["wall"]> {
@@ -115,51 +61,6 @@ function prisonsOf(aimed: Aimed): Circle[] {
 				.slice(0, PRISON.count - 1)
 		: [];
 	return [first, ...others].map(({ x, y }) => ({ x, y, radius: PRISON.radius }));
-}
-
-/** Where a spell would go if it left now, exactly as {@link releaseSpell} sends it. */
-export function landingsOf(aimed: Aimed): Landing {
-	let { hero, room, spell, target } = aimed;
-	let { direction, foe } = target;
-	let foes = foe === null ? [] : [foe];
-	if (spell === "storm") {
-		return {
-			direction,
-			distance: 0,
-			foes: room.foes.filter((one) => !isUnseen(one)),
-			circles: [],
-			wall: null,
-		};
-	}
-	let circles: Circle[] = [];
-	if (spell === "blizzard") circles = [blizzardOf(aimed)];
-	if (spell === "meteor") circles = meteorsOf(aimed);
-	if (spell === "ice-prison") circles = prisonsOf(aimed);
-	let wall = spell === "wall-of-flames" ? wallOf(aimed) : null;
-	let range = spell === "chain-lightning" ? CHAIN.jump : SPELL_NUMBERS[spell].range;
-	let end = foe ?? circles[0] ?? wall ?? pointAhead(room, hero, direction, range);
-	let distance = Math.hypot(end.x - hero.x, end.y - hero.y);
-	return { direction, distance, foes, circles, wall };
-}
-
-/** Throws one bolt, or a fan of them that hits each foe once. */
-function throwBolts(release: Release, spell: keyof typeof BOLTS): void {
-	let { cast, field, target, world } = release;
-	let { count, radius, speed, spread } = BOLTS[spell];
-	let struck = new Set<number>();
-	let bolts = cast.effects.has("multiply") ? count : 1;
-	for (let index = 0; index < bolts; index++) {
-		let way = turned(target.direction, (index - (bolts - 1) / 2) * spread);
-		field.bolts.push({
-			cast,
-			x: world.hero.x,
-			y: world.hero.y - HAND,
-			velocity: { x: way.x * speed, y: way.y * speed },
-			radius,
-			left: SPELL_NUMBERS[spell].range,
-			struck,
-		});
-	}
 }
 
 /** Raises a wall of flames. */
@@ -257,21 +158,41 @@ function jumpBetween(release: Release, restore: (mana: number) => void): void {
 	}
 }
 
-/** Lets a cast out into the room; `restore` gives mana back for the spells that recover it. */
-export function releaseSpell(release: Release, restore: (mana: number) => void): void {
-	let { cast, field } = release;
-	let releases: Record<SpellId, () => void> = {
-		fireball: () => throwBolts(release, "fireball"),
-		"wall-of-flames": () => raiseWall(release),
-		meteor: () => callMeteors(release),
-		shard: () => throwBolts(release, "shard"),
-		blizzard: () => startBlizzard(release),
-		"ice-prison": () => closePrisons(release),
-		spark: () => throwBolts(release, "spark"),
-		"chain-lightning": () => jumpBetween(release, restore),
-		storm: () => {
+/** Everything each spell does as it leaves. A new spell plugs in here, with its numbers in `balance.ts`. */
+const CRAFTS: Readonly<Record<SpellId, Craft>> = {
+	fireball: { release: (release) => throwBolts(release, "fireball") },
+	"wall-of-flames": { shapes: (aimed) => ({ wall: wallOf(aimed) }), release: raiseWall },
+	meteor: { shapes: (aimed) => ({ circles: meteorsOf(aimed) }), release: callMeteors },
+	shard: { release: (release) => throwBolts(release, "shard") },
+	blizzard: { shapes: (aimed) => ({ circles: [blizzardOf(aimed)] }), release: startBlizzard },
+	"ice-prison": { shapes: (aimed) => ({ circles: prisonsOf(aimed) }), release: closePrisons },
+	spark: { release: (release) => throwBolts(release, "spark") },
+	"chain-lightning": { shapes: () => ({ reach: CHAIN.jump }), release: jumpBetween },
+	storm: {
+		shapes: ({ room }) => ({ foes: room.foes.filter((one) => !isUnseen(one)), reach: 0 }),
+		release: ({ cast, field }) => {
 			field.storms.push({ cast, time: 0, next: STORM.every / 2, turns: new Map() });
 		},
-	};
-	releases[cast.spell]();
+	},
+};
+
+/** Where a spell would go if it left now, exactly as {@link releaseSpell} sends it. */
+export function landingsOf(aimed: Aimed): Landing {
+	let { hero, room, spell, target } = aimed;
+	let { direction, foe } = target;
+	let {
+		circles = [],
+		foes = foe === null ? [] : [foe],
+		reach = SPELL_NUMBERS[spell].range,
+		wall = null,
+	} = CRAFTS[spell].shapes?.(aimed) ?? {};
+	if (reach === 0) return { direction, distance: 0, foes, circles, wall };
+	let end = foe ?? circles[0] ?? wall ?? pointAhead(room, hero, direction, reach);
+	let distance = Math.hypot(end.x - hero.x, end.y - hero.y);
+	return { direction, distance, foes, circles, wall };
+}
+
+/** Lets a cast out into the room; `restore` gives mana back for the spells that recover it. */
+export function releaseSpell(release: Release, restore: (mana: number) => void): void {
+	CRAFTS[release.cast.spell].release(release, restore);
 }

@@ -12,6 +12,7 @@ import { unwrap } from "@sdxc/result";
 import type { HomeStage } from "~/app/services/game/economy/state";
 import type { CandidateId } from "~/app/services/game/guildmates/stories";
 import type { Look } from "~/app/services/game/look";
+import type { SpellElement } from "~/app/services/game/magic/spells";
 import type { GodId, Room, Vector } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
@@ -64,6 +65,7 @@ import { LOST_DRAWINGS } from "./lost";
 import { GREAT_STATUES } from "./nave/statues";
 import { renderPeople } from "./people";
 import { assembleRoom, assembleSurroundings, renderLight, Tilesheet } from "./room";
+import { SPELL_GLOWS } from "./spells/glows";
 import { DETAIL, drawGrid, enlarge, toPicture } from "./sprite";
 import * as stairs from "./stairs";
 import { Gallery } from "./strata/gallery";
@@ -145,6 +147,8 @@ export interface Lights {
 	crystalGlow: Picture;
 	fireGlow: Picture;
 	embersGlow: Picture;
+	/** The color each branch of magic leaves. */
+	spells: Readonly<Record<SpellElement, Picture>>;
 	/** The lights of the town, each in its color, which add to the light of the sky. */
 	town: Readonly<Record<TownLightKind, Picture>>;
 }
@@ -341,7 +345,12 @@ async function renderLights(): Promise<Lights> {
 		await renderLight(rings, tint),
 	]);
 	let town = Object.fromEntries(await Promise.all(streets)) as Lights["town"];
-	return { hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow, town };
+	let glows = Object.entries(SPELL_GLOWS).map(async ([element, { rings, tint }]) => [
+		element,
+		await renderLight(rings, tint),
+	]);
+	let spells = Object.fromEntries(await Promise.all(glows)) as Lights["spells"];
+	return { hero, crystal, fire, embers, crystalGlow, fireGlow, embersGlow, spells, town };
 }
 
 /** Renders the furniture of the home on a picture the size of its room. */

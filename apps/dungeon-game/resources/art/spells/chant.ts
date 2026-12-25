@@ -15,7 +15,19 @@ import { ball, limb } from "../creatures/figure";
 
 import type { Animation, Effect } from "./effect";
 
-import { animate, around, FIRE, ICE, LIGHTNING, ring } from "./effect";
+import {
+	animate,
+	around,
+	DARKNESS,
+	EARTH,
+	FIRE,
+	ICE,
+	LIGHT,
+	LIGHTNING,
+	NECROMANCY,
+	ring,
+	WIND,
+} from "./effect";
 
 /** How the circle of each element looks: its colors from the floor to its light, and the star inside. */
 const CIRCLES: Readonly<
@@ -27,6 +39,11 @@ const CIRCLES: Readonly<
 	fire: { palette: FIRE, floor: "D", line: "r", light: "f", corners: 3, skip: 1 },
 	ice: { palette: ICE, floor: "D", line: "j", light: "w", corners: 6, skip: 2 },
 	lightning: { palette: LIGHTNING, floor: "D", line: "v", light: "y", corners: 8, skip: 2 },
+	wind: { palette: WIND, floor: "D", line: "j", light: "w", corners: 5, skip: 1 },
+	earth: { palette: EARTH, floor: "D", line: "r", light: "w", corners: 4, skip: 1 },
+	light: { palette: LIGHT, floor: "D", line: "Y", light: "w", corners: 12, skip: 5 },
+	darkness: { palette: DARKNESS, floor: "d", line: "P", light: "p", corners: 5, skip: 2 },
+	necromancy: { palette: NECROMANCY, floor: "D", line: "S", light: "b", corners: 7, skip: 3 },
 };
 
 /** How much lower than wide the circle is, as it lies on the floor. */
@@ -89,4 +106,9 @@ export const CHANT_CIRCLES: Readonly<Record<SpellElement, { opens: Animation; tu
 		fire: circleOf("fire"),
 		ice: circleOf("ice"),
 		lightning: circleOf("lightning"),
+		wind: circleOf("wind"),
+		earth: circleOf("earth"),
+		light: circleOf("light"),
+		darkness: circleOf("darkness"),
+		necromancy: circleOf("necromancy"),
 	};

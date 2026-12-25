@@ -1,6 +1,6 @@
 /**
  * What every effect of magic shares: a painter with two pixels for each unit of the game, how long an
- * animation lasts, and the shapes that fire, ice and lightning are made of.
+ * animation lasts, and the colors and shapes of each branch.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
  * @copyright Sergio Xalambrí 2026
@@ -68,6 +68,81 @@ export const LIGHTNING: Palette = {
 	K: "#38304c",
 	d: "#9878ff58",
 	D: "#9878ff30",
+};
+
+/** The colors of wind: white at its edge and the green of new leaves behind it. */
+export const WIND: Palette = {
+	o: "#1c4a44",
+	w: "#ffffff",
+	i: "#d4ffe4",
+	j: "#84e8b8",
+	J: "#38a088",
+	h: "#f0fff490",
+	g: "#a8f8cc70",
+	G: "#58c8a060",
+	d: "#c8ffe048",
+	D: "#c8ffe028",
+};
+
+/** The colors of earth: stone lit from above, its shade, and the dust it lifts. */
+export const EARTH: Palette = {
+	o: "#30201c",
+	w: "#fff0cc",
+	e: "#dcb888",
+	r: "#b08458",
+	R: "#7c563c",
+	K: "#503428",
+	m: "#98a850",
+	h: "#e8d0a890",
+	g: "#c8a87870",
+	d: "#30181058",
+	D: "#30181030",
+};
+
+/** The colors of light: white at its heart and the gold of a morning around it. */
+export const LIGHT: Palette = {
+	o: "#9c5c28",
+	w: "#ffffff",
+	y: "#fff8d0",
+	Y: "#ffdc80",
+	a: "#f8a858",
+	h: "#fffce898",
+	g: "#fff0b070",
+	G: "#ffd88050",
+	d: "#fff0b048",
+	D: "#fff0b028",
+};
+
+/** The colors of darkness: violet that glows at its edge, and the green of its poison. */
+export const DARKNESS: Palette = {
+	o: "#1c0c30",
+	w: "#fce0ff",
+	p: "#e880f0",
+	P: "#a840c8",
+	V: "#64248c",
+	K: "#30144c",
+	n: "#c0f868",
+	N: "#68a838",
+	h: "#e8a0f890",
+	g: "#9038b078",
+	G: "#50207890",
+	d: "#30104870",
+	D: "#30104840",
+};
+
+/** The colors of necromancy: old bone, and the pale fire that moves it. */
+export const NECROMANCY: Palette = {
+	o: "#142c30",
+	w: "#ffffff",
+	b: "#f0ecd0",
+	B: "#b0a888",
+	K: "#605c58",
+	s: "#90ffd8",
+	S: "#38b8a0",
+	h: "#d0fff090",
+	g: "#70f0c870",
+	d: "#48c8a848",
+	D: "#48c8a828",
 };
 
 /** An effect in progress, whose places are in units from the point it stands on. */

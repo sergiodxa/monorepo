@@ -39,7 +39,16 @@ export default {
 	forgetConfirm: "Forget it and learn {$spell}",
 	improved: "{$spell} is now level {$level}.",
 	improvedEffect: "{$spell} is now level {$level}. {$effect}",
-	elements: { fire: "Fire", ice: "Ice", lightning: "Lightning" },
+	elements: {
+		fire: "Fire",
+		ice: "Ice",
+		lightning: "Lightning",
+		wind: "Wind",
+		earth: "Earth",
+		light: "Light",
+		darkness: "Darkness",
+		necromancy: "Necromancy",
+	},
 	ranks: { basic: "Basic", advanced: "Advanced", superior: "Superior" },
 	spells: {
 		fireball: {
