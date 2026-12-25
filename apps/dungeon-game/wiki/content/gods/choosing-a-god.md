@@ -23,7 +23,7 @@ Your game begins in [[The church]], where every god has an altar. You choose one
 | [[Pollux]]     | get close and do not stop             | [[Cestus]]                            |
 | [[Skadi]]      | want the enemy to be the slow one     | Dagger, [[Shard]]                     |
 | [[Illapa]]     | like to fight a whole group at once   | Short sword, [[Spark]]                |
-| [[Hecate]]     | want to be a mage from the first step | Fireball, Shard and Spark             |
+| [[Hecate]]     | want to be a mage from the first step | A wooden staff, Fireball and Spark    |
 
 ## What each one makes grow
 

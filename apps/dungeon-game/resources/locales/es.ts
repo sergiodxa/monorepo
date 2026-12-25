@@ -542,7 +542,7 @@ export default {
 			name: "Hécate",
 			who: "La diosa de la magia y de los cruces de caminos. Tiene tres caras y las llaves de todo.",
 			blessing:
-				"Empezás con tres hechizos y sin arma. Un hechizo distinto del anterior pega más fuerte y cuesta menos maná.",
+				"Empezás con un báculo y dos hechizos. Un hechizo distinto del anterior pega más fuerte y cuesta menos maná.",
 		},
 		grows: "Crece más rápido",
 		blessing: "Bendición",

@@ -11,7 +11,7 @@ import type { GodId, ShieldItem, WeaponItem } from "./types";
 
 import { plainShield, plainWeapon } from "./gear";
 
-/** The gift of a god. A weapon for both hands goes in the right one and leaves the left empty, and a god of spells may leave both. */
+/** The gift of a god. A weapon for both hands goes in the right one and leaves the left empty. */
 export interface GodGift {
 	right: WeaponItem | ShieldItem | null;
 	left: WeaponItem | ShieldItem | null;
@@ -59,5 +59,9 @@ export const GIFTS: Readonly<Record<GodId, GodGift>> = {
 		left: null,
 		spells: ["spark"],
 	},
-	hecate: { right: null, left: null, spells: ["fireball", "shard", "spark"] },
+	hecate: {
+		right: gift(plainWeapon("gift-right", "wood", "staff")),
+		left: null,
+		spells: ["fireball", "spark"],
+	},
 };

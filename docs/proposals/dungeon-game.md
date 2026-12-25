@@ -212,8 +212,8 @@ A hit resolves in order:
 - The god speaks only through short messages, when experience is applied or a mission begins.
 - A god gives an **affinity** (one attribute grows 30% faster), a fixed **blessing**, and its own style
   of level-up mission.
-- A god also gives the **starting weapon**, which nobody buys. All are iron, except Neith's wooden bow
-  and Pollux's leather cestus, and the shields are wooden:
+- A god also gives the **starting weapon**, which nobody buys. All are iron, except Neith's wooden bow,
+  Pollux's leather cestus and Hecate's wooden staff, and the shields are wooden:
 
 | God        | Right hand  | Left hand |
 | ---------- | ----------- | --------- |
@@ -226,11 +226,10 @@ A hit resolves in order:
 | Pollux     | Cestus      |           |
 | Skadi      | Dagger      |           |
 | Illapa     | Short sword |           |
-| Hecate     |             |           |
+| Hecate     | Staff       |           |
 
 - Kagutsuchi, Skadi and Illapa teach the basic spell of their element from the start: Fireball, Shard
-  and Spark. Hecate gives no weapon and teaches all three, which fills the three slots; the character
-  can equip any weapon found or bought later.
+  and Spark. Hecate teaches Fireball and Spark, and leaves the third slot for a spell found or bought.
 - A playthrough begun with fewer gods keeps the ones its floor cities and its people had. The church of
   the city holds every altar in all of them.
 - The gods of the game are ten:
@@ -246,7 +245,7 @@ A hit resolves in order:
 | Pollux     | Greek     | Fists            | Endurance | From the third hit on, a combo gives stamina back                                      | Win a fight with nothing but fists            |
 | Skadi      | Norse     | Ice magic        | Agility   | Slowed foes take more damage, and stay slowed for longer                               | Cross a floor without being hit               |
 | Illapa     | Inca      | Lightning magic  | Magic     | Lightning jumps between foes                                                           | Beat a group with a single spell              |
-| Hecate     | Greek     | Only spells      | Magic     | A spell different from the last one cast is stronger and costs less mana               | Beat a group with three different spells      |
+| Hecate     | Greek     | Staff and spells | Magic     | A spell different from the last one cast is stronger and costs less mana               | Beat a group with three different spells      |
 
 ## Character progress
 

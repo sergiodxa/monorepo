@@ -540,7 +540,7 @@ export default {
 			name: "Hecate",
 			who: "The goddess of magic and of crossroads. She has three faces and the keys to everything.",
 			blessing:
-				"You start with three spells and no weapon. A spell different from the last one hits harder and costs less mana.",
+				"You start with a staff and two spells. A spell different from the last one hits harder and costs less mana.",
 		},
 		grows: "Grows faster",
 		blessing: "Blessing",

@@ -2,7 +2,7 @@ La diosa de la magia y de los cruces de caminos. Es para quienes quieren ser mag
 
 ## Su regalo
 
-Tres hechizos, [[Bola de fuego]], [[Esquirla]] y [[Chispa]], y ningún arma.
+Un [[Báculo]] de madera y dos hechizos, [[Bola de fuego]] y [[Chispa]]. El tercer lugar queda libre para el hechizo que elijas.
 
 ## Su bendición
 
@@ -10,9 +10,9 @@ Un hechizo distinto del último que lanzaste tiene {{percent fight.HECATE.power}
 
 ## Cómo jugar con ella
 
-- Andá rotando tus tres hechizos, y nunca lances el mismo dos veces seguidas.
-- Hasta que encuentres un arma tenés los [[Puños]]. Bruno le regala una espada usada a quien no tiene: mirá [[La herrería de Bruno]].
-- Buscá un [[Báculo]] apenas puedas: hace más fuertes a tus tres hechizos, y sus golpes te dan maná.
+- Pasá de un hechizo al otro, y nunca lances el mismo dos veces seguidas.
+- Peleá con el báculo en las manos: hace más fuertes tus hechizos, y sus golpes te dan maná.
+- Aprendé pronto un tercer hechizo. [[Esquirla]] es uno bueno, con el alcance más largo de todos: mirá [[Grimorios]].
 - Aprendé a lanzar entre un ataque y otro. Sin escudo, [[Rodar|rodar]] es lo que te mantiene en pie.
 - Cuando cambies un hechizo por otro, quedate con tres que puedas lanzar seguido. Uno con una espera larga corta la ronda.
 

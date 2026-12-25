@@ -15,4 +15,4 @@ Un grimorio enseña un hechizo. Leelo desde el inventario y el libro se gasta.
 
 Para aprender un cuarto tenés que olvidar uno. Se pierde con toda su práctica, y si lo volvés a aprender empieza en el nivel 1. Pensalo antes de cambiar un hechizo con muchos niveles: uno básico viejo puede valer más que uno superior nuevo.
 
-Algunos dioses te dan tus primeros hechizos, sin libro: [[Kagutsuchi]] te da [[Bola de fuego]], [[Skadi]] te da [[Esquirla]], [[Illapa]] te da [[Chispa]], y [[Hécate]] te da los tres.
+Algunos dioses te dan tus primeros hechizos, sin libro: [[Kagutsuchi]] te da [[Bola de fuego]], [[Skadi]] te da [[Esquirla]], [[Illapa]] te da [[Chispa]], y [[Hécate]] te da Bola de fuego y Chispa.

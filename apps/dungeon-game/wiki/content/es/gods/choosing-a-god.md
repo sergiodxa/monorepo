@@ -23,7 +23,7 @@ Tu partida empieza en [[La iglesia]], donde cada dios tiene su altar. Elegís un
 | [[Pólux]]      | se acercan y no paran                  | [[Cesto]]                                   |
 | [[Skadi]]      | quieren que el lento sea el enemigo    | Daga, [[Esquirla]]                          |
 | [[Illapa]]     | prefieren pelear contra todo un grupo  | Espada corta, [[Chispa]]                    |
-| [[Hécate]]     | quieren ser magos desde el primer paso | Bola de fuego, Esquirla y Chispa            |
+| [[Hécate]]     | quieren ser magos desde el primer paso | Un báculo de madera, Bola de fuego y Chispa |
 
 ## Qué hace crecer cada uno
 

@@ -23,6 +23,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 
 **Changed**
 
+- [[Hecate]] gives a wooden [[Staff]] and two spells, Fireball and Spark, in place of three spells and no weapon. Games already begun keep what they have.
 - In town it is day in the light mode of your browser and night in its dark mode, and the clock no longer changes it: see [[Time]].
 
 ## 24 December 2026, at the end of the night
