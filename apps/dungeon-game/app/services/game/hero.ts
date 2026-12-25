@@ -9,7 +9,8 @@
 import type { Game } from "./engine";
 import type { GrowthEffects } from "./growth/effects";
 import type { Controls, Hand, Hero, HeroAction, Vector } from "./types";
-import type { Blow, Edge } from "./weapons/moves";
+import type { Following } from "./weapons/link";
+import type { Blow, Edge, Fighting } from "./weapons/moves";
 
 import {
 	BUFFER,
@@ -17,6 +18,7 @@ import {
 	COMBO,
 	DODGE,
 	FALL_TIME,
+	LINK,
 	LUNGE,
 	PAIR,
 	POTION,
@@ -34,6 +36,7 @@ import { aimBow, loose } from "./weapons/bow";
 import { advance, isFinisher, stepFor } from "./weapons/chain";
 import { effectsOfHit } from "./weapons/effects";
 import { blowOf, guardHand, hasPair, heldIn, powerWith, timeOf } from "./weapons/hands";
+import { followingOf, openLink } from "./weapons/link";
 import { BOW, drawn, MOVES } from "./weapons/moves";
 
 /** Which buttons went down in this step. */
@@ -42,6 +45,8 @@ export interface Presses {
 	left: boolean;
 	dodge: boolean;
 	item: boolean;
+	/** The slot of the spell whose button went down; missing or -1 for none. */
+	spell?: number;
 }
 
 /**
@@ -55,6 +60,9 @@ const SHORT_STEP = 0.75;
 
 /** Pixels between two sounds of a step. */
 const STRIDE = 22;
+
+/** What the character can be doing while a link waits: ending the finisher, or nothing since. */
+const LINKABLE: ReadonlySet<HeroAction["kind"]> = new Set(["swing", "charge", "free"] as const);
 
 /** Whether the character is on its feet and free to start something new. */
 function isFree(hero: Hero): boolean {
@@ -103,6 +111,11 @@ function aimThrust({ hero, room }: Game, { lane, reach }: Blow): void {
 	hero.aim = closest === undefined ? FACINGS[hero.facing] : directionTo(hero, closest);
 }
 
+/** Turns the character to where the player is pointing, if anywhere. */
+function turn(hero: Hero, { move: { x, y } }: Controls): void {
+	if (x !== 0 || y !== 0) hero.facing = facingOf({ x, y });
+}
+
 /** Starts a hand's next hit toward where the player is pointing, or begins to draw the bow. */
 function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let { hero } = game;
@@ -115,8 +128,9 @@ function startSwing(game: Game, controls: Controls, hand: Hand): void {
 	let blow = blowOf(action);
 	let cost = blow?.cost ?? BOW[isHeavy ? "heavy" : "chain"][step]!.cost;
 	if (!spend(game, hasPair(game.progress.gear) ? cost * PAIR.stamina : cost)) return;
-	let { x, y } = controls.move;
-	if (x !== 0 || y !== 0) hero.facing = facingOf(controls.move);
+	hero.link = null;
+	hero.rushed = false;
+	turn(hero, controls);
 	if (weapon === "bow") {
 		if (hero.chain.time <= 0) hero.chain = { right: 0, left: 0, time: 0 };
 		hero.action = { kind: "charge", time: 0, hand, weapon, isHeavy };
@@ -241,6 +255,7 @@ function swing(
 	let { hero } = game;
 	let blow = blowOf(action);
 	let share = action.time / timeOf(action);
+	openLink(game, action, seconds);
 	if (blow !== null) {
 		lunge(game, blow, share, seconds);
 		if (share >= blow.edge.from && share <= blow.edge.to) cut(game, action, blow);
@@ -322,10 +337,71 @@ function hold(
 	if (ready && action.time - seconds < charged.hold) game.emit("charged", hero);
 	if (controls[hand]) return;
 	hero.action = { kind: "free" };
-	if (!ready || !spend(game, charged.cost)) return;
+	if (ready) unleash(game, hand, weapon);
+}
+
+/** Lets a charged attack go, if there is stamina for it. */
+function unleash(game: Game, hand: Hand, weapon: Exclude<Fighting, "bow">): boolean {
+	let { hero } = game;
+	let { charged } = MOVES[weapon];
+	if (!spend(game, charged.cost)) return false;
 	hero.action = { kind: "spin", time: 0, struck: new Set(), hand, weapon };
 	aimThrust(game, charged);
 	game.emit("spin", hero);
+	return true;
+}
+
+/** Begins a heavy hit with its weapon already raised, or a heavy arrow with the string already drawn. */
+function goOnHeavy(game: Game, controls: Controls, hand: Hand): boolean {
+	let { hero } = game;
+	let before = hero.action;
+	startSwing(game, controls, hand);
+	let { action } = hero;
+	if (action === before) return false;
+	if (action.kind === "swing") action.time = timeOf(action) * (blowOf(action)?.edge.from ?? 0);
+	if (action.kind !== "charge") return true;
+	action.time = BOW.heavy[stepOfDraw(hero)]!.time.full;
+	game.aim.bow.begin();
+	return true;
+}
+
+/** Links what a hand's button goes on to, answering whether there was stamina for it. */
+function linkHand(game: Game, controls: Controls, { hand, kind, weapon }: Following): boolean {
+	if (kind === "heavy" || weapon === "bow") return goOnHeavy(game, controls, hand);
+	turn(game.hero, controls);
+	return unleash(game, hand, weapon);
+}
+
+/** Links a spell: the character is free for it at once, and part of its chant is already said. */
+function linkSpell({ hero, magic, progress }: Game, controls: Controls, slot: number): boolean {
+	let guard = guardHand(progress.gear);
+	if ((guard !== null && controls[guard]) || !magic.canBegin(slot)) return false;
+	hero.action = { kind: "free" };
+	magic.lead(LINK.chant);
+	return true;
+}
+
+/**
+ * Goes straight on from a finisher with what is pressed while its weapon flashes. The first press takes
+ * the only chance there is, and one that comes before the flash leaves the finisher without it.
+ */
+function follow(game: Game, controls: Controls, presses: Presses): void {
+	let { hero } = game;
+	let { gear } = game.progress;
+	let { spell = -1 } = presses;
+	let hand = HANDS.find((one) => presses[one] && heldIn(gear, one) !== null);
+	if (hand === undefined && spell === -1) return;
+	if (!hero.link) {
+		hero.rushed = true;
+		return;
+	}
+	hero.link = null;
+	let following = hand === undefined ? null : followingOf(gear, hand);
+	if (hand !== undefined && following === null) return;
+	let isLinked =
+		following === null ? linkSpell(game, controls, spell) : linkHand(game, controls, following);
+	if (isLinked || following !== null) hero.buffer = null;
+	if (isLinked) game.emit("linked", hero);
 }
 
 /** Plays a charged attack out. */
@@ -447,6 +523,7 @@ function recover(game: Game, seconds: number): void {
 	hero.chain.time = Math.max(0, hero.chain.time - seconds);
 	if (hero.evaded !== null) hero.evaded += seconds;
 	hero.primed = Math.max(0, (hero.primed ?? 0) - seconds);
+	if (hero.link && (hero.link.time -= seconds) <= 0) hero.link = null;
 	if (hero.combo.hits > 0) {
 		hero.combo.time -= seconds;
 		if (hero.combo.time <= 0) hero.combo = { hits: 0, time: 0 };
@@ -486,9 +563,11 @@ export function stepHero(game: Game, controls: Controls, presses: Presses, secon
 	let { hero } = game;
 	recover(game, seconds);
 	remember(game, presses);
+	follow(game, controls, presses);
 	continueAction(game, controls, seconds);
 	if (isFree(hero)) hero.aim = null;
 	startAction(game, controls);
+	if (!LINKABLE.has(hero.action.kind)) hero.link = null;
 	let guard = guardHand(game.progress.gear);
 	if (guard !== null && controls[guard] && isFree(hero))
 		hero.guard = hero.guard === null ? 0 : hero.guard + seconds;

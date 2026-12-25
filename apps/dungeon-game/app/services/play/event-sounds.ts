@@ -31,6 +31,8 @@ export type Sound = readonly [SoundName, number];
 const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	step: ["step", 0.25],
 	charged: ["ready", 0.4],
+	flash: ["link-open", 0.6],
+	linked: ["link-taken", 0.55],
 	dodge: ["swing", 0.25],
 	hit: ["hit", 0.6],
 	stopped: ["armor", 0.5],

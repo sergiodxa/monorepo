@@ -12,6 +12,7 @@ What changed in the game, from the newest to the oldest. Your saved games keep w
 **New**
 
 - The game opens and plays without a connection, once you have opened it with one: see [[Saving and versions]].
+- When the last hit of a weapon ends, the weapon flashes. Cast a spell or press for a heavy hit during the flash and you skip the pause: see [[Combos]].
 
 **Changed**
 

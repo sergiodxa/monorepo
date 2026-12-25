@@ -140,6 +140,10 @@ export interface Hero extends Vector {
 	firm?: number;
 	/** Seconds left for the next hit to be the one Hermes makes stronger. */
 	primed?: number;
+	/** The hand whose weapon flashes after a finisher, and the seconds left to link something to it. */
+	link?: { hand: Hand; time: number } | null;
+	/** Whether something was pressed since the last hit began, which leaves its finisher without a flash. */
+	rushed?: boolean;
 }
 
 /** Every species, by the stratum it is met in, with the bosses and the one who went before at the end. */
@@ -763,6 +767,8 @@ export interface GameEvent extends Vector {
 		| "swing"
 		| "spin"
 		| "charged"
+		| "flash"
+		| "linked"
 		| "dodge"
 		| "hit"
 		| "stopped"

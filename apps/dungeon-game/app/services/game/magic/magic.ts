@@ -112,6 +112,8 @@ export class Magic {
 	#held: ReadonlyArray<boolean> = [];
 	/** A spell about to repeat by itself, as it was when it was cast. */
 	#echo: { known: KnownSpell; pointing: Pointing; time: number; weave: Weave | null } | null = null;
+	/** The share of its chant that a spell begun in this step has already said. */
+	#lead = 0;
 	/** A press waiting for the character to be free. */
 	#waiting: { slot: number; time: number } | null = null;
 
@@ -147,6 +149,18 @@ export class Magic {
 			affordable: this.mana >= mana,
 			isWoven: weave !== null,
 		};
+	}
+
+	/** Whether the spell of a slot could be taken in hand this very moment. */
+	canBegin(slot: number): boolean {
+		let status = this.status(slot);
+		if (status === null || this.#inHand !== null || this.#casting > 0) return false;
+		return status.affordable && status.cooling === 0;
+	}
+
+	/** Gives the spell that begins in the next step a share of its chant already said. */
+	lead(share: number): void {
+		this.#lead = share;
 	}
 
 	/** What Hecate adds to a spell now: something to any but the last one, once there is a last one. */
@@ -201,6 +215,7 @@ export class Magic {
 		if (this.#inHand === null) this.#begin(world, input, seconds);
 		else if (this.#waiting !== null && (this.#waiting.time -= seconds) <= 0) this.#waiting = null;
 		if (this.#inHand !== null) this.#hold(world, input, this.#inHand, seconds);
+		this.#lead = 0;
 		this.field.step(world, seconds);
 		if (god === "kagutsuchi") spreadFire(world);
 	}
@@ -260,7 +275,7 @@ export class Magic {
 		this.#inHand = { slot, spell, pointer, isHeld: true };
 		let length = SPELL_NUMBERS[spell].chant * this.#stats.chant;
 		if (length === 0) return;
-		this.chant = { slot, spell, time: 0, length };
+		this.chant = { slot, spell, time: length * this.#lead, length };
 		world.emit({ kind: "chanting", spell, x: world.hero.x, y: world.hero.y });
 	}
 

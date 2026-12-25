@@ -407,6 +407,40 @@ A hit resolves in order:
 
 - A short weapon beside another weapon adds its strikes to the chain, making it longer.
 
+#### The link after a finisher
+
+**Agreed**
+
+- When a finisher ends, the weapon flashes for an instant. Pressing a spell or a heavy hit in that
+  instant skips the pause and goes straight on.
+
+**Proposed**
+
+- The flash begins as the finisher stops cutting and lasts 0.3 seconds for every weapon, also past the
+  end of the pause. That is enough to answer the light and the sound with a finger on a phone, and
+  short enough to need attention.
+- Any press to strike or cast between the start of the finisher and the flash leaves it without a flash,
+  so pressing over and over never links. That press still plays after the pause, as always.
+- The first press in the flash is the only try. It costs its usual stamina or mana, and without enough
+  the link fails.
+- What it goes on to depends on what the hands hold:
+
+| Held                 | Button in the flash | What follows                                           |
+| -------------------- | ------------------- | ------------------------------------------------------ |
+| Weapon for one hand  | Its own             | Its charged attack, without holding the button         |
+| Two weapons          | Either              | The charged attack of that hand                        |
+| Weapon for two hands | Heavy hits          | A heavy hit that begins where it starts to cut         |
+| Bow                  | Heavy arrows        | A heavy arrow with the string already drawn            |
+| Any                  | A spell             | The spell at once, with half of its chant already said |
+
+- The quick button of a weapon for two hands starts its chain again after the pause.
+- A pair can still strike with the other hand before the finisher ends. Doing it gives up the link, so
+  the player chooses between more quick hits and one strong attack.
+- The bow flashes a moment after its third arrow leaves.
+- A linked spell still aims while its button is held, and its chant can still be interrupted.
+- The blade turns white and a star at its point closes as the time runs out, with one sound when it
+  opens and another when the link works. The dummy of the yard is a good place to practice.
+
 ### Equipment slots
 
 **Agreed**

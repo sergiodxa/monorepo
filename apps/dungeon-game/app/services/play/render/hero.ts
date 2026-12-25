@@ -22,7 +22,7 @@ import { drawNumber } from "../hud";
 import type { Brush, Scene } from "./scene";
 
 import { drawArms } from "./arms";
-import { drawFlash, drawGlint, drawRing, drawTrail } from "./blows";
+import { drawFlash, drawGlint, drawLink, drawRing, drawTrail } from "./blows";
 import { castShadow, drawBody } from "./brush";
 import { settle } from "./settle";
 import { stanceFor } from "./stance";
@@ -98,6 +98,7 @@ export function drawHero(brush: Brush, scene: Scene): void {
 	context.restore();
 	drawFlash(brush, scene);
 	drawGlint(brush, scene, stance);
+	drawLink(brush, scene, stance);
 	context.globalAlpha = 1;
 }
 

@@ -10,7 +10,9 @@ import type { Foe, Hand, Vector } from "~/app/services/game/types";
 import type { Artwork } from "~/resources/art/artwork";
 import type { Stance } from "~/resources/art/wield";
 
+import { LINK } from "~/app/services/game/balance";
 import { FACINGS } from "~/app/services/game/combat";
+import { twoHanderOf } from "~/app/services/game/gear";
 import { isFinisher } from "~/app/services/game/weapons/chain";
 import { blowOf } from "~/app/services/game/weapons/hands";
 import { MOVES } from "~/app/services/game/weapons/moves";
@@ -159,20 +161,61 @@ export function drawFlash(brush: Brush, { artwork, game }: Scene): void {
 	drawMiddle(brush, picture, { x: at.x, y: at.y - 10 });
 }
 
+/** The point of what a hand strikes with, from the character's feet: a blade's, a bow's or a fist's. */
+function pointOf({ hero, progress }: Scene["game"], stance: Stance, hand: Hand): Vector {
+	let held = stance.held.find((one) => one.hand === strikingHand(hand, stance));
+	let front = FACINGS[hero.facing];
+	if (held === undefined) return { x: front.x * 9, y: front.y * 5 - 8 };
+	if (twoHanderOf(progress.gear)?.weapon !== "bow") return along(held, held.from[1] - 1);
+	return along({ ...held, turn: held.turn + Math.PI / 2 }, 6);
+}
+
 /** The glint at the point of what is charged, once it is ready to be let go. */
 export function drawGlint(brush: Brush, { game, time }: Scene, stance: Stance): void {
 	let { hero } = game;
 	let { action } = hero;
 	if (action.kind !== "charge" || !isReady(hero) || Math.floor(time * 12) % 2 !== 0) return;
-	let held = stance.held.find(({ hand }) => hand === strikingHand(action.hand, stance));
-	let front = FACINGS[hero.facing];
-	let point: Vector = { x: front.x * 9, y: front.y * 5 - 8 };
-	let bow = stance.held[0];
-	if (action.weapon === "bow" && bow !== undefined) {
-		point = along({ ...bow, turn: bow.turn + Math.PI / 2 }, 6);
-	} else if (held !== undefined) point = along(held, held.from[1] - 1);
+	let point = pointOf(game, stance, action.hand);
 	brush.context.fillStyle = "#ffffff";
 	brush.context.fillRect(snap(hero.x + point.x) - 1, snap(hero.y + point.y) - 1, 3, 3);
+}
+
+/** The flash of a link: how far its star reaches, its color around a white middle, and its dark edge. */
+const STAR = { reach: 9, paint: "#ffe27a", edge: "#1a1624" } as const;
+
+/**
+ * The flash of a weapon whose finisher can be linked: its blade in white, and a star at its point that
+ * closes as the time to press runs out. The dark edge keeps it clear over bright ground on a small screen.
+ */
+export function drawLink(brush: Brush, { game }: Scene, stance: Stance): void {
+	let { hero, progress } = game;
+	let { link } = hero;
+	if (!link) return;
+	let { context } = brush;
+	let held = stance.held.find((one) => one.hand === strikingHand(link.hand, stance));
+	if (held !== undefined && twoHanderOf(progress.gear)?.weapon !== "bow") {
+		context.fillStyle = "#ffffff";
+		for (let far = 2; far < held.from[1]; far++) {
+			let { x, y } = along(held, far);
+			context.fillRect(snap(hero.x + x) - 1, snap(hero.y + y) - 1, 2, 2);
+		}
+	}
+	let point = pointOf(game, stance, link.hand);
+	let [x, y] = [snap(hero.x + point.x), snap(hero.y + point.y)];
+	let reach = 3 + Math.round((STAR.reach - 3) * Math.min(1, link.time / LINK.window));
+	let cross = (arm: number, half: number) => {
+		context.fillRect(x - arm, y - half, arm * 2 + 1, half * 2 + 1);
+		context.fillRect(x - half, y - arm, half * 2 + 1, arm * 2 + 1);
+	};
+	context.fillStyle = STAR.edge;
+	cross(reach + 1, 1);
+	cross(3, 3);
+	context.fillStyle = STAR.paint;
+	cross(reach, 0);
+	cross(2, 2);
+	context.fillStyle = "#ffffff";
+	cross(Math.max(2, reach - 3), 0);
+	cross(1, 1);
 }
 
 /** The seconds a foe has to stand open to be stunned, longer than what a plain hit leaves it. */

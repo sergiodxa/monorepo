@@ -18,8 +18,14 @@ import { GODS, SPECIES as NAMES } from "../types";
 import { BOSS_OF, isBoss } from "./bosses";
 import { bossPartyOf } from "./parties";
 
-/** The fights each share comes from, and the longest one of them may take. */
-const FIGHTS = { count: 8, seconds: 120 } as const;
+/**
+ * The fights each share comes from, more for a boss alone, whose share is closer to its limit, and the
+ * longest one of them may take.
+ */
+const FIGHTS = { count: 8, boss: 24, seconds: 120 } as const;
+
+/** The milliseconds the fights against a boss may take on a busy machine. */
+const PATIENCE = 30_000;
 
 /** The first floor of the first and the last stratum, and one of the Abyss. */
 const FLOORS = [1, 61, 80];
@@ -28,8 +34,12 @@ const FLOORS = [1, 61, 80];
 const BOSS_FLOORS = [14, 74];
 
 /** The share of fights won, and the seconds and wounds of an average one. */
-function play(fighters: ReadonlyArray<Fighter>, floor: number, god: string | null = null) {
-	let players = Array.from({ length: FIGHTS.count }, (_, index) => {
+function play(
+	fighters: ReadonlyArray<Fighter>,
+	floor: number,
+	{ count = FIGHTS.count, god = null }: { count?: number; god?: string | null } = {},
+) {
+	let players = Array.from({ length: count }, (_, index) => {
 		let player = new ScriptedPlayer(
 			createFight(fighters, { floor, god, seed: index + 1 }),
 			index + 1,
@@ -37,7 +47,7 @@ function play(fighters: ReadonlyArray<Fighter>, floor: number, god: string | nul
 		return { won: player.fight(FIGHTS.seconds), player };
 	});
 	let sum = (value: (one: (typeof players)[number]) => number) =>
-		players.reduce((total, one) => total + value(one), 0) / FIGHTS.count;
+		players.reduce((total, one) => total + value(one), 0) / count;
 	return {
 		won: sum(({ won }) => (won ? 1 : 0)),
 		seconds: sum(({ player }) => player.time),
@@ -55,12 +65,16 @@ describe.each(FLOORS)("on floor %i", (floor) => {
 });
 
 describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
-	test.each(Object.values(BOSS_OF))("%s alone is beaten most of the time", (species) => {
-		let { seconds, won } = play([species], floor);
+	test.each(Object.values(BOSS_OF))(
+		"%s alone is beaten most of the time",
+		(species) => {
+			let { seconds, won } = play([species], floor, { count: FIGHTS.boss });
 
-		expect(won).toBeGreaterThanOrEqual(0.75);
-		expect(seconds).toBeGreaterThan(6);
-	});
+			expect(won).toBeGreaterThanOrEqual(0.75);
+			expect(seconds).toBeGreaterThan(6);
+		},
+		PATIENCE,
+	);
 
 	test.each(Object.entries(BOSS_OF))("the boss of %s can be beaten with its minions", (stratum) => {
 		let party: FoeSpecies[] = bossPartyOf(stratum as keyof typeof BOSS_OF);
@@ -72,7 +86,7 @@ describe.each(BOSS_FLOORS)("before the city of floor %i", (floor) => {
 test.each([null, ...GODS])(
 	"the one who went before can be beaten, and is the hardest, with %s as the god",
 	(god) => {
-		let last = play(["forerunner"], 75, god);
+		let last = play(["forerunner"], 75, { god });
 
 		expect(last.won).toBeGreaterThanOrEqual(0.5);
 		expect(last.wounds).toBeGreaterThan(play(["arachne"], 74).wounds);

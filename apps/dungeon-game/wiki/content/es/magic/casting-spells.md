@@ -27,6 +27,8 @@ Además, cada hechizo tiene una espera antes de que puedas lanzarlo otra vez, au
 - Los **avanzados** cubren una parte de la sala.
 - Los **superiores** necesitan un conjuro: mantené el botón hasta que termine. Mientras tanto caminás despacio, y un golpe lo corta.
 
+Si lanzás uno mientras tu arma destella después del último golpe, una parte del conjuro ya está hecha: mirá [[Combos]].
+
 ## Niveles
 
 Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le pase lo que le pase al enemigo. Se vuelve más fuerte, más barato y más rápido, y en algunos niveles gana un efecto. Después del último efecto, solo sigue creciendo su potencia.

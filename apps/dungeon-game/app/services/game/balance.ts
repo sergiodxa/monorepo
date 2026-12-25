@@ -89,6 +89,12 @@ export const PARRY = { window: 0.17, power: 1.6, stun: 1.3 } as const;
 export const BUFFER = 0.18;
 
 /**
+ * The link after a finisher: the seconds its weapon flashes for, the share of the pause after a third
+ * arrow it waits for, and the share of a chant already said by a spell that goes on from it.
+ */
+export const LINK = { window: 0.3, rest: 0.5, chant: 0.5 } as const;
+
+/**
  * Seconds without control after a wound or a broken guard, seconds safe from the next hit, and how long
  * a sword leaves a foe open.
  */

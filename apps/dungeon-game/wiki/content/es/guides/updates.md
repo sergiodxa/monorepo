@@ -12,6 +12,7 @@ Qué cambió en el juego, de lo más nuevo a lo más viejo. Tus partidas guardad
 **Nuevo**
 
 - El juego se abre y se juega sin conexión, después de abrirlo una vez con conexión: mirá [[Guardado y versiones]].
+- Cuando termina el último golpe de un arma, el arma destella. Si lanzás un hechizo o pegás fuerte durante el destello, te salteás la pausa: mirá [[Combos]].
 
 **Cambios**
 

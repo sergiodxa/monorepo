@@ -97,6 +97,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		ring: "#ffc03c",
 	},
 	charged: { ring: "#d6f0ff" },
+	linked: { bits: { count: 10, paints: SPARK, speed: 90, weight: -30 }, ring: "#fff6c0" },
 	warded: { bits: { count: 8, paints: FAVORS.athena, speed: 80 }, ring: LIGHTS.athena[1] },
 	thundered: {
 		bits: { count: 16, paints: FAVORS.thor, speed: 150 },

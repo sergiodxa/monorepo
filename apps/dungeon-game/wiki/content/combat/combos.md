@@ -20,6 +20,23 @@ Every hit you land makes the next one {{percent fight.COMBO.bonus}} stronger, up
 
 ## The chain of a weapon
 
-A weapon has its own chain of hits, and the last one is the strongest. To follow with the next hit, press again within {{fight.CHAIN_WINDOW}} seconds. After the last one there is a short pause, which is when enemies answer: roll, or stop one hit earlier.
+A weapon has its own chain of hits, and the last one is the strongest. To follow with the next hit, press again within {{fight.CHAIN_WINDOW}} seconds. After the last one there is a short pause, which is when enemies answer: roll, stop one hit earlier, or link something to it.
 
 With two weapons, one hand can start before the other ends, so a pair builds a combo faster than anything else.
+
+## Linking after the last hit
+
+When the last hit of a chain ends, your weapon flashes for {{fight.LINK.window}} seconds. Press the right button during the flash and you skip the pause:
+
+| In your hands          | Press            | What comes out                                                   |
+| ---------------------- | ---------------- | ---------------------------------------------------------------- |
+| A one-handed weapon    | Its button       | Its charged attack, without holding                              |
+| Two one-handed weapons | Either button    | The charged attack of that hand                                  |
+| A two-handed weapon    | The left button  | A heavy hit, with the weapon already raised                      |
+| A [[Bow]]              | The left button  | A heavy arrow, already fully drawn                               |
+| Anything               | A spell's button | The spell. A chant begins with {{percent fight.LINK.chant}} done |
+
+- Wait for the flash. If you press anything to attack or cast between the start of the last hit and the flash, there is no flash.
+- You have one try: the first button you press decides.
+- It costs the usual [[Stamina]] or mana. Without enough, the link fails.
+- A raised [[Shield]] stops a spell, so lower it first.

@@ -27,6 +27,8 @@ Each spell also has a wait before you can cast it again, even with mana to spare
 - **Advanced** spells cover part of the room.
 - **Superior** spells need a chant: hold the button until it ends. You walk slowly meanwhile, and a hit cuts it short.
 
+Cast one while your weapon flashes after its last hit and part of the chant is already done: see [[Combos]].
+
 ## Levels
 
 A spell gains practice each time a cast reaches an enemy, whatever happens to the enemy. It gets stronger, cheaper and quicker, and at some levels it gains an effect. After its last effect only its power keeps growing.
