@@ -313,7 +313,7 @@ export function strikeFoe(game: Game, foe: Foe, hit: Hit): void {
 	game.magic.restore((focusOf(weapon)?.mana ?? 0) + (focusOf(heldFocus(gear))?.mana ?? 0));
 	let blast = amountOf(properties, "explode");
 	if (weapon?.unique === "mjolnir") blast += UNIQUE.mjolnir;
-	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) });
+	if (blast > 0) explode(game, foe, { damage, power: power * Math.min(1, blast) }, hit);
 }
 
 /** The marks of a hit out of the ones it may have. */
@@ -360,11 +360,23 @@ export function breathe({ effects, hero }: Game, stamina: number): void {
 	hero.stamina = Math.min(effects.stamina, hero.stamina + stamina);
 }
 
-/** Hits every other foe around one with a share of what it took, away from it. */
-export function explode(game: Game, from: Foe, hit: Pick<Hit, "damage" | "power">): void {
+/**
+ * Hits every other foe around one with a share of what it took, away from it. What it does counts as part of
+ * the swing or the cast that set it off.
+ */
+export function explode(
+	game: Game,
+	from: Foe,
+	hit: Pick<Hit, "damage" | "power">,
+	{ cast, swing }: Pick<Strike, "cast" | "swing"> = {},
+): void {
+	let origin = {
+		...(cast === undefined ? {} : { cast }),
+		...(swing === undefined ? {} : { swing }),
+	};
 	for (let foe of game.room.foes) {
 		if (foe === from || Math.hypot(foe.x - from.x, foe.y - from.y) > BLAST) continue;
-		hurt(game, foe, { ...hit, direction: directionTo(from, foe) }, 0);
+		hurt(game, foe, { ...hit, direction: directionTo(from, foe) }, 0, origin);
 	}
 }
 

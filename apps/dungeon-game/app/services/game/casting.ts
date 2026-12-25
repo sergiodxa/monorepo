@@ -204,7 +204,7 @@ export function landingWith(game: Game, given: Set<number> | undefined, stagger:
 		enchant(game, foe, { power: hit.power, properties });
 		let blast = amountOf(properties, "explode");
 		if (blast > 0)
-			explode(game, foe, { damage: hit.damage, power: hit.power * Math.min(1, blast) });
+			explode(game, foe, { damage: hit.damage, power: hit.power * Math.min(1, blast) }, about);
 		return true;
 	};
 }

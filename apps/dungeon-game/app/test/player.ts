@@ -296,6 +296,8 @@ export class Player {
 	protected act(): Partial<Controls> {
 		let { game } = this;
 		let { hero } = game;
+		let reaping = this.#reap();
+		if (reaping !== null) return reaping;
 		let danger = dangersOf(game).find(({ source }) => this.#answerTo(source) !== null);
 		if (danger !== undefined && danger.left < ANSWER.walks + this.#lag) {
 			this.#charging = null;
@@ -545,20 +547,27 @@ export class Player {
 		return { move: directionTo(hero, target), [own]: true };
 	}
 
-	/** Walks into a group until enough of it is in front, close together, and swings through it. */
-	#gather(target: Foe): Partial<Controls> {
+	/** Swings at a group that has to fall to one swing once enough of it is in reach, whatever comes, or null. */
+	#reap(): Partial<Controls> | null {
 		let { hero, progress } = this.game;
 		let own = this.#own;
-		let { weapon } = heldIn(progress.gear, own)!;
-		if (weapon === "bow") return {};
+		let weapon = heldIn(progress.gear, own)?.weapon;
+		if (!this.#isMissionOf("ogun") || weapon === undefined || weapon === "bow") return null;
 		let { arc, reach } = MOVES[weapon].chain[0]!;
-		let to = directionTo(hero, target);
-		let inside = this.foes().filter((foe) => {
-			let way = directionTo(hero, foe);
-			let isAhead = way.x * to.x + way.y * to.y > Math.cos(arc / 2);
-			return isAhead && Math.hypot(foe.x - hero.x, foe.y - hero.y) < reach + 6;
-		});
-		if (inside.length >= REAPING.once) return { move: to, [own]: this.tick % 4 === 0 };
+		let near = this.foes()
+			.filter(({ isMission, x, y }) => isMission && Math.hypot(x - hero.x, y - hero.y) < reach)
+			.map((foe) => directionTo(hero, foe));
+		let isAhead = (to: Vector, way: Vector) => way.x * to.x + way.y * to.y > Math.cos(arc / 2);
+		let to = near.find((one) => near.filter((way) => isAhead(one, way)).length >= REAPING.once);
+		return to === undefined ? null : { move: to, [own]: this.tick % 4 === 0 };
+	}
+
+	/** Walks into the middle of a group, and draws it together once there. */
+	#gather(target: Foe): Partial<Controls> {
+		let { hero, progress } = this.game;
+		let { weapon } = heldIn(progress.gear, this.#own)!;
+		if (weapon === "bow") return {};
+		let { reach } = MOVES[weapon].chain[0]!;
 		let foes = this.foes();
 		let sum = foes.reduce((all, { x, y }) => ({ x: all.x + x, y: all.y + y }), { x: 0, y: 0 });
 		let middle = { x: sum.x / foes.length, y: sum.y / foes.length };

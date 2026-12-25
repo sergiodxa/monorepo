@@ -300,4 +300,24 @@ describe("Ogún", () => {
 		expect(blessed.taken).toEqual(plain.taken);
 		expect(blessed.happened).not.toContain("reaped");
 	});
+
+	test("what a swing sets off counts as part of that swing", () => {
+		let game = createFight(["skeleton", "skeleton", "skeleton"], { awake: true, god: "ogun" });
+		let { gear, growth } = game.progress;
+		gear.left = null;
+		gear.right = plainWeapon("heavy", "iron", "heavy-sword");
+		gear.right.properties = [{ effect: "explode", amount: 1 }];
+		growth.mission = { state: "taken", tries: 0, god: "ogun", floor: game.floor };
+		game.trip = { ...game.trip, attempt: { left: 5, escapes: 0 } };
+		Object.assign(game.hero, { x: 160, y: 143, facing: "up" });
+		for (let [index, foe] of game.room.foes.entries()) {
+			Object.assign(foe, { x: 160, y: 122 - index * 20, life: 0.1, isMission: true });
+			foe.armor.condition = 0;
+			foe.action = { kind: "rest", time: 0, length: 60 };
+		}
+		run(game, 0.05, { controls: { right: true } });
+		run(game, 1);
+		expect(game.room.foes).toEqual([]);
+		expect(game.progress.growth.mission.state).toBe("won");
+	});
 });
