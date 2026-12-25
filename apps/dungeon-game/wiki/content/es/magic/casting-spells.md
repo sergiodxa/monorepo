@@ -21,9 +21,10 @@ Cualquiera puede aprender magia, con cualquier dios. Podés saber {{magic.SLOTS}
 - El **hielo** frena y retiene: [[Esquirla]], [[Ventisca]] y [[Prisión de hielo]].
 - El **rayo** es rápido y aturde: [[Chispa]], [[Cadena de rayos]] y [[Tormenta]].
 - El **viento** mueve a los enemigos: [[Ráfaga]], [[Torbellino]] y [[Huracán]].
-- La **tierra** pega fuerte de cerca: [[Roca]] y [[Púas]].
+- La **tierra** pega fuerte de cerca: [[Roca]], [[Púas]] y el [[Gólem (hechizo)]], que pelea a tu lado.
 - La **luz** te cuida: [[Rayo de luz]], [[Santuario]] y [[Curación]].
 - La **oscuridad** envenena y debilita: [[Dardo venenoso]], [[Niebla]] y [[Eclipse]].
+- La **nigromancia** llama [[Aliados]]: [[Esqueleto guerrero]], [[Esqueleto guardián]] y [[Esqueleto mago]].
 
 Podés mezclar ramas como quieras: un hechizo de una no te pide nada de las otras.
 
@@ -50,4 +51,5 @@ Un hechizo gana práctica cada vez que un lanzamiento alcanza a un enemigo, le p
 - Los hechizos no gastan [[Aguante|aguante]], así que lanzalos mientras la barra se llena otra vez.
 - Apuntan al enemigo que tenés adelante. Con el stick derecho los mandás a otro lado.
 - Los superiores son para empezar una pelea, antes de que alguien te vea.
+- Algunos hechizos llaman [[Aliados]], que pelean por su cuenta.
 - Para aprender un hechizo necesitás su libro: mirá [[Grimorios]].

@@ -19,6 +19,7 @@ It goes past armor and takes {{weapons.AILMENTS.poison.life}} of a wound each se
 ## How to poison
 
 - With [[Venom Dart]] and [[Mist]] from their first level, and with [[Eclipse]] once it reaches level 10.
+- With the darts of a [[Skeleton Mage]] once its spell reaches level 5.
 - With a piece of equipment that has the poison property. See [[Properties]].
 
 It lasts {{weapons.AILMENTS.most}} seconds at most, and leaving the dungeon cures you.

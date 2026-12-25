@@ -1,0 +1,36 @@
+---
+title: Allies
+aliases:
+  - Ally
+  - Summons
+icon: /images/items/skeleton-warrior.png
+---
+
+Four spells call somebody who fights beside you: the [[Skeleton Warrior]], the [[Skeleton Guard]], the [[Skeleton Mage]] and the [[Golem (spell)]]. Each spell keeps one ally, so with three of them you go around with a small company.
+
+## How they fight
+
+An ally follows you, chooses an enemy that has already noticed the fight and attacks on its own, with a warning before each hit as enemies have. It leaves whoever goes too far from you and comes back to your side. If it is left behind, it appears beside you.
+
+Your own attacks and spells never hurt your allies, and they never block your way.
+
+## How they fall
+
+Enemies attack your allies as well as you. They go for whoever is closest, and turn first to the guard and the golem. Bosses pay them less attention. An ally shows a small bar of life for a while after each hit, and its face is beside your mana.
+
+- Casting the spell again calls a new ally with its whole life. The one before goes away.
+- Life does not come back by itself.
+- An ally goes with you through doors and down the stairs, and waits for you in a saved trip.
+- It leaves when the trip ends. Allies do not enter the town.
+
+## How they grow
+
+An ally is as good as the spell that calls it and as your magic. What it beats counts as yours: the experience, the loot, the missions and the cleared floor. The practice goes to its spell and not to your weapon.
+
+The trophy of a boss still asks for a last blow of your own.
+
+## Tips
+
+- Call them before opening the door to a hard room, and let the mana come back.
+- Let them open the fight. An enemy busy with an ally shows you its back.
+- With only one spell to choose, take the guard if you fight up close and the warrior if you stay away.
