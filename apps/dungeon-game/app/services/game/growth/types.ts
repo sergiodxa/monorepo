@@ -119,8 +119,11 @@ export interface Trip {
 	healed: ReadonlyArray<number>;
 }
 
-/** What a hit was made with. `fire` is what burns afterwards, and `returned` a foe's own attack. */
-export type Harm = "melee" | "bow" | "spell" | "fire" | "returned";
+/**
+ * What a hit was made with. `fire` is what burns afterwards, `returned` a foe's own attack, and `ally` what
+ * somebody called by a spell did.
+ */
+export type Harm = "melee" | "bow" | "spell" | "fire" | "returned" | "ally";
 
 /**
  * What a hit was besides, which the feats of the gods look for: `combo` is the one that completes a long

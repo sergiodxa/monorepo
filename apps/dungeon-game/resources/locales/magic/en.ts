@@ -231,5 +231,39 @@ export default {
 				explode: "The dark bursts when it ends.",
 			},
 		},
+		golem: {
+			name: "Golem",
+			about: "Calls a golem of stone: slow and tough, and foes turn to it.",
+			effects: {
+				push: "Its blows push.",
+				stun: "Its blows stun now and then.",
+				area: "Strikes the ground and hits everyone around it.",
+				explode: "Bursts into stones when it falls.",
+			},
+		},
+		"skeleton-warrior": {
+			name: "Skeleton Warrior",
+			about: "Calls a skeleton with a sword that fights for you.",
+			effects: { push: "Its cuts push.", pierce: "Its cuts get past shields." },
+		},
+		"skeleton-guard": {
+			name: "Skeleton Guard",
+			about: "Calls a skeleton with a shield, and foes turn to it.",
+			effects: {
+				stun: "Its blows stun now and then.",
+				endure: "Takes many more hits.",
+				reflect: "Gives back part of what its shield stops.",
+			},
+		},
+		"skeleton-mage": {
+			name: "Skeleton Mage",
+			about: "Calls a skeleton that throws darkness from a distance.",
+			effects: {
+				poison: "Its darts poison.",
+				multiply: "Throws two darts at once.",
+				explode: "Its darts explode.",
+				chase: "Its darts follow their target.",
+			},
+		},
 	},
 };

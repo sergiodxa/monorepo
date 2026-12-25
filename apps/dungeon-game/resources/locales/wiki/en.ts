@@ -399,6 +399,7 @@ export default {
 	/** The pages of the spells. */
 	spell: {
 		levels: "What it gains",
+		titled: "{name} (spell)",
 		element: "Element",
 		rank: "Rank",
 		chant: "Chant (s)",

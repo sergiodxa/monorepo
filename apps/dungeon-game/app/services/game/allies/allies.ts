@@ -1,0 +1,326 @@
+/**
+ * How allies live, step by step: they follow the character, go for the foes that are awake, signal each
+ * strike before it lands and rest after it. They step aside for the character and never stand in a doorway.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { Foe, Vector } from "../types";
+
+import { directionTo, facingOf } from "../combat";
+import { isAwake, isBeaten, isDodging, isUnseen } from "../foes/state";
+import { reflects } from "../foes/traits";
+import { knownSpell } from "../magic/progress";
+import { move, wayTo } from "../movement";
+import { wade } from "../world/conditions";
+import { isInSight, isWall } from "../world/geometry";
+
+import type { Ally, AllyAction, Dart } from "./state";
+
+import { ALLIES, ALLY_EFFECTS, ALLY_TIMES, CATCHES_UP, COMPANY, DARTS, LEASH } from "./balance";
+import { placeBeside } from "./company";
+import { burstAround, hitFoe } from "./hits";
+import { hasEffect } from "./state";
+
+/** What the foe an ally already fights is worth over the rest. */
+const STAYS_ON = 0.7;
+
+/** The share of its signal an ally follows its target for, and of its reach it wants to be within. */
+const FOLLOWS = 0.8;
+const CLOSES = 0.6;
+
+/** How far a foe has to get for an ally to drop the blow it prepares, in times its reach. */
+const GIVES_UP = 1.7;
+
+/** What a foe out of sight, behind a pillar or around a corner, counts as further. */
+const AROUND = 60;
+
+/** Moves an ally, and counts its steps. Answers whether it met something solid. */
+function walk(game: Game, ally: Ally, way: Vector, speed: number, seconds: number): boolean {
+	let far = speed * seconds * wade(game.room, ally);
+	ally.walked += far;
+	return move(game.room, ally, { x: way.x * far, y: way.y * far }, { foe: true });
+}
+
+/** How far apart two figures are. */
+function distanceOf(one: Vector, other: Vector): number {
+	return Math.hypot(one.x - other.x, one.y - other.y);
+}
+
+/** Whether an ally can fight a foe: awake and in the open. Those who have noticed nobody are left alone. */
+function isFair(foe: Foe): boolean {
+	return isAwake(foe) && !isBeaten(foe) && !isUnseen(foe) && foe.isDummy !== true;
+}
+
+/** The foe an ally goes for: the nearest to it that is not too far from the character. */
+function chooseTarget({ hero, room }: Game, ally: Ally): Foe | null {
+	let best: Foe | null = null;
+	let least = Infinity;
+	for (let foe of room.foes) {
+		if (!isFair(foe) || distanceOf(hero, foe) > LEASH.fights) continue;
+		let far = distanceOf(ally, foe) + (isInSight(room, ally, foe) ? 0 : AROUND);
+		if (foe === ally.target) far *= STAYS_ON;
+		if (far >= least) continue;
+		[best, least] = [foe, far];
+	}
+	return best;
+}
+
+/** Starts something else. */
+function turnTo(ally: Ally, action: AllyAction): void {
+	ally.action = action;
+}
+
+/** Puts an ally that was left behind beside the character. */
+function catchUp(game: Game, ally: Ally): void {
+	Object.assign(ally, placeBeside(game, game.hero));
+	Object.assign(ally, { stuck: 0, target: null });
+	game.emit("ally-back", ally, { ally: ally.kind });
+}
+
+/** Goes after the character, faster the further they are, and waits near them. */
+function follow(game: Game, ally: Ally, seconds: number): void {
+	let { hero, room } = game;
+	let distance = distanceOf(ally, hero);
+	if (distance <= COMPANY.near) {
+		ally.stuck = 0;
+		return;
+	}
+	let way = wayTo(room, ally, hero);
+	let { speed } = ALLIES[ally.kind];
+	let hurry = distance > LEASH.far ? LEASH.runs : 1;
+	walk(game, ally, way, speed * hurry, seconds);
+	ally.facing = facingOf(way);
+	let isCloser = distanceOf(ally, hero) < distance - speed * seconds * 0.2;
+	ally.stuck = isCloser || distance < LEASH.far ? 0 : ally.stuck + seconds;
+	if (distance > CATCHES_UP.far || ally.stuck > CATCHES_UP.stuck) catchUp(game, ally);
+}
+
+/** Steps out of the character's way, to the side they are not walking to. */
+function stepAside(game: Game, ally: Ally, seconds: number): void {
+	let { hero } = game;
+	if (distanceOf(ally, hero) >= COMPANY.aside) return;
+	let away = directionTo(hero, ally);
+	let { speed } = ALLIES[ally.kind];
+	if (walk(game, ally, away, speed, seconds)) {
+		walk(game, ally, { x: -away.y, y: away.x }, speed, seconds);
+	}
+}
+
+/** Keeps the allies from standing on top of each other. */
+function separate(game: Game, ally: Ally): void {
+	for (let other of game.allies) {
+		if (other === ally) continue;
+		let distance = distanceOf(ally, other);
+		if (distance >= COMPANY.apart) continue;
+		let away =
+			distance === 0 ? { x: ALLIES[ally.kind].speed % 2 ? 1 : -1, y: 0 } : directionTo(other, ally);
+		let share = (COMPANY.apart - distance) / 4;
+		move(game.room, ally, { x: away.x * share, y: away.y * share }, { foe: true });
+	}
+}
+
+/** Goes up to a foe, or keeps a mage at its distance, and begins a strike once it reaches. */
+function fight(game: Game, ally: Ally, target: Foe, seconds: number): void {
+	let { reach, speed } = ALLIES[ally.kind];
+	let distance = distanceOf(ally, target);
+	let toFoe = directionTo(ally, target);
+	let isMage = ally.kind === "mage";
+	let isSeen = isInSight(game.room, ally, target);
+	let isNear = distance <= (isMage ? reach : reach - 3);
+	if (isNear && isSeen && !isDodging(target)) {
+		ally.facing = facingOf(toFoe);
+		turnTo(ally, { kind: "windup", time: 0, aim: toFoe });
+		game.emit("ally-ready", ally, { ally: ally.kind });
+		return;
+	}
+	if (isNear && isSeen) return;
+	let way = wayTo(game.room, ally, target);
+	walk(game, ally, way, speed, seconds);
+	ally.facing = facingOf(way);
+}
+
+/** Steps back from a foe that came too close, for a mage between two darts. */
+function giveGround(game: Game, ally: Ally, seconds: number): void {
+	let { target } = ally;
+	if (ally.kind !== "mage" || target === null || distanceOf(ally, target) > DARTS.keeps) return;
+	let away = directionTo(target, ally);
+	let { speed } = ALLIES.mage;
+	if (walk(game, ally, away, speed, seconds)) {
+		walk(game, ally, { x: -away.y, y: away.x }, speed, seconds);
+	}
+}
+
+/** Whether a foe ran past an ally's blow while it was on its way, so it is worth starting again. */
+function hasGotAway(ally: Ally, target: Foe): boolean {
+	return distanceOf(ally, target) > ALLIES[ally.kind].reach * GIVES_UP;
+}
+
+/** Follows the foe an ally is about to strike with its aim and its feet, until its blow is decided. */
+function press(game: Game, ally: Ally, target: Foe, seconds: number): Vector {
+	let { presses, reach } = ALLIES[ally.kind];
+	let aim = directionTo(ally, target);
+	ally.facing = facingOf(aim);
+	if (distanceOf(ally, target) > reach * CLOSES) walk(game, ally, aim, presses, seconds);
+	return aim;
+}
+
+/** Throws the darts of a mage, two at once when its spell has learned to. */
+function throwDarts(game: Game, ally: Ally, aim: Vector): void {
+	let count = hasEffect(ally, "multiply") ? 2 : 1;
+	for (let index = 0; index < count; index++) {
+		let turn = (index - (count - 1) / 2) * DARTS.spread;
+		let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+		let way = { x: aim.x * cos - aim.y * sin, y: aim.x * sin + aim.y * cos };
+		game.darts.push({
+			owner: ally,
+			x: ally.x,
+			y: ally.y - 4,
+			velocity: { x: way.x * DARTS.speed, y: way.y * DARTS.speed },
+			left: DARTS.range,
+			target: ally.target,
+		});
+	}
+	game.emit("ally-cast", ally, { ally: ally.kind });
+}
+
+/** Lands the strike of an ally: a mage's darts leave, and a blade or a fist hits whoever is ahead. */
+function land(game: Game, ally: Ally, aim: Vector): void {
+	if (ally.kind === "mage") {
+		throwDarts(game, ally, aim);
+		return;
+	}
+	let { arc, reach } = ALLIES[ally.kind];
+	game.emit("ally-swing", ally, { ally: ally.kind });
+	let isGround = ally.kind === "golem" && hasEffect(ally, "area");
+	let landed = false;
+	for (let foe of game.room.foes.slice()) {
+		let distance = distanceOf(ally, foe);
+		let toFoe = directionTo(ally, foe);
+		let isAhead = distance < 10 || toFoe.x * aim.x + toFoe.y * aim.y >= Math.cos(arc);
+		let isReached = isGround ? distance <= ALLY_EFFECTS.ground : distance <= reach + 4 && isAhead;
+		if (isReached && isFair(foe)) landed = hitFoe(game, ally, foe, { direction: toFoe }) || landed;
+	}
+	if (landed && ally.stuns <= 0) ally.stuns = ALLY_EFFECTS.stunEvery;
+	if (isGround) game.emit("ally-slam", ally, { ally: ally.kind, radius: ALLY_EFFECTS.ground });
+}
+
+/**
+ * Between strikes: chooses who to fight, or stays with the character. On its way to a foe it passes
+ * through its friends, so whoever stands between them never holds it back.
+ */
+function live(game: Game, ally: Ally, seconds: number): void {
+	ally.target = chooseTarget(game, ally);
+	if (ally.target !== null) fight(game, ally, ally.target, seconds);
+	else {
+		follow(game, ally, seconds);
+		stepAside(game, ally, seconds);
+	}
+}
+
+/** Runs what an ally is doing for a step. */
+function stepAction(game: Game, ally: Ally, seconds: number): void {
+	let { action } = ally;
+	let { rest, strike, windup } = ALLIES[ally.kind];
+	switch (action.kind) {
+		case "rise":
+			if (action.time >= ALLY_TIMES.rise) turnTo(ally, { kind: "free", time: 0 });
+			return;
+		case "free":
+			live(game, ally, seconds);
+			return;
+		case "windup": {
+			let { target } = ally;
+			if (target !== null && action.time < windup * FOLLOWS && game.room.foes.includes(target)) {
+				if (hasGotAway(ally, target)) {
+					turnTo(ally, { kind: "free", time: 0 });
+					return;
+				}
+				action.aim = press(game, ally, target, seconds);
+			}
+			if (action.time < windup) return;
+			turnTo(ally, { kind: "strike", time: 0, aim: action.aim });
+			land(game, ally, action.aim);
+			return;
+		}
+		case "strike":
+			if (action.time >= strike) turnTo(ally, { kind: "rest", time: 0 });
+			return;
+		case "rest":
+			giveGround(game, ally, seconds);
+			stepAside(game, ally, seconds);
+			if (action.time >= rest) turnTo(ally, { kind: "free", time: 0 });
+			return;
+		case "stagger": {
+			let fading = Math.max(0, 1 - action.time / 0.16) * seconds;
+			move(
+				game.room,
+				ally,
+				{ x: action.push.x * fading, y: action.push.y * fading },
+				{ foe: true },
+			);
+			if (action.time >= ALLY_TIMES.stagger) turnTo(ally, { kind: "free", time: 0 });
+		}
+	}
+}
+
+/** Turns a dart toward its target by as much as it can in a step. */
+function steer(game: Game, { owner, target, velocity, x, y }: Dart, seconds: number): void {
+	if (target === null || !hasEffect(owner, "chase") || !game.room.foes.includes(target)) return;
+	let to = directionTo({ x, y }, { x: target.x, y: target.y - 4 });
+	let now = Math.atan2(velocity.y, velocity.x);
+	let off = Math.atan2(to.y, to.x) - now;
+	off = Math.atan2(Math.sin(off), Math.cos(off));
+	let most = DARTS.turns * seconds;
+	let angle = now + Math.max(-most, Math.min(most, off));
+	velocity.x = Math.cos(angle) * DARTS.speed;
+	velocity.y = Math.sin(angle) * DARTS.speed;
+}
+
+/** Flies a dart for a step, and answers whether it is still in the air. */
+function fly(game: Game, dart: Dart, seconds: number): boolean {
+	steer(game, dart, seconds);
+	dart.x += dart.velocity.x * seconds;
+	dart.y += dart.velocity.y * seconds;
+	dart.left -= DARTS.speed * seconds;
+	let { owner, velocity, x, y } = dart;
+	let direction = directionTo({ x: 0, y: 0 }, velocity);
+	let struck = game.room.foes.find(
+		(foe) => isFair(foe) && !isDodging(foe) && Math.hypot(foe.x - x, foe.y - 4 - y) < DARTS.radius,
+	);
+	if (struck === undefined && dart.left > 0 && !isWall(game.room, x, y)) return true;
+	if (struck !== undefined) {
+		if (reflects(struck, direction)) game.emit("blocked", struck);
+		else hitFoe(game, owner, struck, { direction });
+	}
+	let radius = hasEffect(owner, "explode") ? DARTS.explodes : 0;
+	game.emit("ally-dart", dart, { ally: owner.kind, radius });
+	if (radius > 0) {
+		burstAround(game, owner, {
+			x,
+			y: y + 4,
+			radius,
+			share: DARTS.share,
+			...(struck === undefined ? {} : { except: struck }),
+		});
+	}
+	return false;
+}
+
+/** Advances every ally by a step, and what they threw. */
+export function stepAllies(game: Game, seconds: number): void {
+	for (let ally of game.allies) {
+		let known = knownSpell(game.progress.magic, ALLIES[ally.kind].spell);
+		ally.level = Math.max(ally.level, known?.level ?? 1);
+		ally.safe = Math.max(0, ally.safe - seconds);
+		ally.stuns = Math.max(0, ally.stuns - seconds);
+		ally.sinceHit += seconds;
+		ally.action.time += seconds;
+		stepAction(game, ally, seconds);
+		let isOnItsWay = ally.action.kind === "free" && ally.target !== null;
+		if (ally.action.kind !== "rise" && !isOnItsWay) separate(game, ally);
+	}
+	game.darts = game.darts.filter((dart) => fly(game, dart, seconds));
+}

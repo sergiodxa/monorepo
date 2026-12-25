@@ -50,7 +50,7 @@ import {
 	standingsTable,
 	weaponsTable,
 } from "./gear-tables";
-import { capitalized, linkTo, written } from "./words";
+import { capitalized, linkTo, spellTitleOf, written } from "./words";
 
 /** What a skill about certain blows multiplies their power by, which its entry in the engine leaves out. */
 const BLOW_SKILLS: Readonly<Partial<Record<SkillId, number>>> = {
@@ -111,14 +111,14 @@ function secretsTable({ words }: Writing): string {
 /** Every spell beside the others, at its first level. */
 function spellsTable({ language, words }: Writing): string {
 	let { columns } = words.wiki;
-	let { elements, ranks, spells } = words.game.magic;
+	let { elements, ranks } = words.game.magic;
 	return markdownTable(
 		[columns.spell, columns.element, columns.rank, columns.mana, columns.wait, columns.power],
 		SPELLS.map((id) => {
 			let { element, rank } = SPELLBOOK[id];
 			let { cooldown, mana, power } = statsAt(id, 1);
 			return [
-				`[[${spells[id].name}]]`,
+				`[[${spellTitleOf(words, id)}]]`,
 				elements[element],
 				ranks[rank],
 				...[mana, cooldown, power].map((number) => written(number, language)),

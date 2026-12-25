@@ -6,13 +6,15 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Game } from "~/app/services/game/engine";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { Magic, SlotStatus } from "~/app/services/game/magic/magic";
 import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Palette } from "~/resources/art/sprite";
 
+import { ALLY_FACES } from "~/resources/art/allies";
 import { SPELL_ICONS } from "~/resources/art/spells/icons";
-import { snap } from "~/resources/art/sprite";
+import { enlarge, snap } from "~/resources/art/sprite";
 
 import { drawBar, paint } from "./hud";
 import { BAR } from "./hud-layout";
@@ -128,5 +130,37 @@ export function drawMagic(
 			x: left + shakeOf(signs, status.known.spell),
 			y: y - SLOT.above,
 		});
+	}
+}
+
+/** The mark of an ally: its size with its bar, how far apart they are, and the colors of its life. */
+const FACE = {
+	size: 8,
+	step: 11,
+	bar: 2,
+	full: "#58e8c0",
+	low: "#f0b050",
+	edge: "#1a1624",
+} as const;
+
+/**
+ * Draws who fights beside the character, each with what is left of its life under its face, in the line
+ * of the mana after the slots a screen shows there.
+ */
+export function drawCompany(
+	context: CanvasRenderingContext2D,
+	{ allies }: Pick<Game, "allies">,
+	{ slots, y }: { slots: number; y: number },
+): void {
+	let { bar, edge, full, low, size, step } = FACE;
+	let first = BAR.x + BAR.width + SLOT.gap + slots * SLOT.step;
+	for (let [index, { kind, life }] of allies.entries()) {
+		let x = first + index * step;
+		context.fillStyle = edge;
+		context.fillRect(x, y + size - 1, size, bar + 1);
+		context.fillStyle = life < 0.35 ? low : full;
+		context.fillRect(x + 0.5, y + size - 0.5, Math.max(0.5, snap((size - 1) * life)), bar);
+		let { grid, palette } = ALLY_FACES[kind];
+		paint(context, enlarge(grid), palette, x, y);
 	}
 }

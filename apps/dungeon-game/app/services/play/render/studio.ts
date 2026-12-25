@@ -169,6 +169,8 @@ export function prepareCast(game: Game, isGiant: boolean): void {
 	PREPARED.set(game, { room, floor, spells, isGiant, foes: room.foes.length });
 	let sized = (orders: Order[]) => (isGiant ? grown(orders) : orders);
 	let known = slots.flatMap((slot) => (slot === null ? [] : effectsOf(slot.spell)));
+	let golem = orderOf({ id: "stone-golem", coat: "common", condition: {} });
+	if (slots.some((slot) => slot?.spell === "golem")) STUDIO.prepare(sized([golem]));
 	let chants = [...EFFECTS.keys()].filter((name) => name.startsWith("chant/"));
 	if (place === "floor") {
 		STUDIO.hurry(sized(foesIn(room, progress.god)));
@@ -204,12 +206,21 @@ const VIEW_OF: Readonly<Record<Foe["facing"], View>> = {
 
 /** Draws one frame of a creature by its feet; one with nothing painted yet leaves only its shadow. */
 export function drawCreatureAt(
-	{ context, isGiant }: Brush,
+	brush: Brush,
 	foe: Foe,
-	{ x, y }: Vector,
-	{ frame, god, pose, size, tone }: CreatureFrame,
+	at: Vector,
+	{ god, ...frame }: CreatureFrame,
 ): void {
-	let look = lookOf(foe, god, isGiant);
+	drawLookAt(brush, lookOf(foe, god, brush.isGiant), at, { ...frame, facing: foe.facing });
+}
+
+/** Draws one frame of a look by its feet, for a figure that no foe is behind of. */
+export function drawLookAt(
+	{ context, isGiant }: Brush,
+	look: CreatureLook,
+	{ x, y }: Vector,
+	{ facing, frame, pose, size, tone }: Omit<CreatureFrame, "god"> & { facing: Foe["facing"] },
+): void {
 	let sheet = STUDIO.creature(look);
 	if (sheet === null) return;
 	let creature: CreatureDrawing = CREATURES[look.id];
@@ -217,9 +228,9 @@ export function drawCreatureAt(
 	let [feetX, feetY] = feetOf(creature, isGiant);
 	context.save();
 	context.translate(x, y);
-	context.scale(foe.facing === "left" ? -size : size, size);
+	context.scale(facing === "left" ? -size : size, size);
 	drawPiece(context, sheet, {
-		index: placeOf(creature, pose, VIEW_OF[foe.facing], frame),
+		index: placeOf(creature, pose, VIEW_OF[facing], frame),
 		tone,
 		at: { x: -feetX, y: -feetY - (creature.lift ?? 0) },
 		width,

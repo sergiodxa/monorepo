@@ -388,6 +388,7 @@ export default {
 	},
 	spell: {
 		levels: "Lo que gana",
+		titled: "{name} (hechizo)",
 		element: "Elemento",
 		rank: "Rango",
 		chant: "Conjuro (s)",

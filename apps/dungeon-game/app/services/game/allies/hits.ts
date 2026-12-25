@@ -1,0 +1,144 @@
+/**
+ * What the hits between allies and foes do. An ally's hit counts as the character's for everything but a
+ * trophy, and practises the spell that called it. A foe's hit takes life, and may end the ally.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Hit } from "../combat";
+import type { Game } from "../engine";
+import type { Foe, Vector } from "../types";
+import type { HitEffects } from "../weapons/effects";
+
+import { landingWith } from "../casting";
+import { directionTo, FACINGS } from "../combat";
+import { isBoss } from "../foes/bosses";
+import { isAwake, isBeaten, isHiding, isUnseen } from "../foes/state";
+import { ECLIPSE, SPELL_NUMBERS } from "../magic/balance";
+
+import type { Ally } from "./state";
+
+import { ALLIES, ALLY_EARNS, ALLY_EFFECTS, ALLY_TIMES } from "./balance";
+import { hasEffect, isOpenToHits, powerOfAlly, wholeOfAlly } from "./state";
+
+/** How directly a hit has to come at an ally's front for its shield to be in the way, as a cosine. */
+const FRONT = 0.35;
+
+/** How wide a figure is for what bursts near it. */
+const WIDE = 6;
+
+/** What a hit of an ally is besides the ally's own numbers. */
+interface Landing {
+	direction: Vector;
+	/** The share of the ally's power and of its wounds. */
+	share?: number;
+}
+
+/** What goes with each hit of an ally, by the effects its spell has. */
+function effectsOf(ally: Ally): HitEffects {
+	return {
+		...(hasEffect(ally, "push") ? { push: ALLY_EFFECTS.push } : {}),
+		...(hasEffect(ally, "poison") ? { poison: ALLY_EFFECTS.poison } : {}),
+	};
+}
+
+/** Seconds a hit of an ally leaves a foe open: a stun every now and then, so nobody is held for good. */
+function stunOf(ally: Ally): number {
+	return hasEffect(ally, "stun") && ally.stuns <= 0 ? ALLY_EFFECTS.stun : 0;
+}
+
+/** Lands a hit of an ally on a foe, and answers whether it got past its shield. */
+export function hitFoe(
+	game: Game,
+	ally: Ally,
+	foe: Foe,
+	{ direction, share = 1 }: Landing,
+): boolean {
+	if (isBeaten(foe) || foe.isDummy === true || isUnseen(foe)) return false;
+	let { damage, spell } = ALLIES[ally.kind];
+	let { bite } = SPELL_NUMBERS[spell];
+	let effects = effectsOf(ally);
+	let hit: Hit = { power: powerOfAlly(game, ally) * share, direction, damage, effects };
+	let landed = landingWith(game, ally.given, stunOf(ally))(foe, hit, {
+		bite: bite * share,
+		harm: "ally",
+		ignoresShield: ally.kind === "warrior" && hasEffect(ally, "pierce"),
+		spell,
+	});
+	if (!landed) return false;
+	game.train("magic", ALLY_EARNS, foe);
+	if (ally.met.has(foe)) return true;
+	ally.met.add(foe);
+	game.magic.practise(spell);
+	return true;
+}
+
+/** Hits every awake foe around a point, away from it. */
+export function burstAround(
+	game: Game,
+	ally: Ally,
+	{ except, radius, share, x, y }: Vector & { radius: number; share: number; except?: Foe },
+): void {
+	let near = game.room.foes.filter(
+		(foe) => foe !== except && Math.hypot(foe.x - x, foe.y - y) <= radius + WIDE,
+	);
+	for (let foe of near) {
+		if (!isHiding(foe) && isAwake(foe)) {
+			hitFoe(game, ally, foe, { direction: directionTo({ x, y }, foe), share });
+		}
+	}
+}
+
+/** Takes an ally out of the room as it falls apart, with whatever its spell leaves then. */
+function fall(game: Game, ally: Ally): void {
+	game.allies = game.allies.filter((one) => one !== ally);
+	game.emit("ally-fell", ally, { ally: ally.kind });
+	if (ally.kind !== "golem" || !hasEffect(ally, "explode")) return;
+	let { power: share, radius } = ALLY_EFFECTS.burst;
+	game.emit("ally-slam", ally, { ally: ally.kind, radius });
+	burstAround(game, ally, { x: ally.x, y: ally.y, radius, share });
+}
+
+/** What an eclipse leaves of the power of a foe's hit on an ally, as of one on the character. */
+function dimOf({ magic }: Game, from: Foe | null): number {
+	if (!magic.field.isDark) return 1;
+	return from !== null && isBoss(from.species) ? ECLIPSE.dims.boss : ECLIPSE.dims.common;
+}
+
+/**
+ * Lands an attack on an ally, and answers whether it did. One that comes at the front of a shield takes a
+ * share, and a guard that has learned to gives part of a close one back to `from`.
+ */
+export function strikeAlly(game: Game, ally: Ally, hit: Hit, from: Foe | null = null): boolean {
+	if (!isOpenToHits(ally) || !game.allies.includes(ally)) return false;
+	let { guards, isFirm } = ALLIES[ally.kind];
+	let front = FACINGS[ally.facing];
+	let isFacing = -(front.x * hit.direction.x + front.y * hit.direction.y) > FRONT;
+	let taken = hit.power * dimOf(game, from) * (isFacing ? guards.front : guards.rest);
+	ally.life = Math.max(0, ally.life - taken / wholeOfAlly(game, ally));
+	ally.safe = ALLY_TIMES.safe;
+	ally.sinceHit = 0;
+	game.emit("ally-hit", ally, { ally: ally.kind });
+	if (!isFirm) {
+		let push = { x: hit.direction.x * 60, y: hit.direction.y * 60 };
+		ally.action = { kind: "stagger", time: 0, push };
+	}
+	let { near, share } = ALLY_EFFECTS.reflect;
+	let isClose = from !== null && Math.hypot(from.x - ally.x, from.y - ally.y) < near;
+	if (isClose && isFacing && hasEffect(ally, "reflect")) {
+		hitFoe(game, ally, from!, { direction: directionTo(ally, from!), share });
+	}
+	if (ally.life <= 0) fall(game, ally);
+	return true;
+}
+
+/** Lands an attack of a foe on every ally it covers. */
+export function sweepAllies(
+	game: Game,
+	covers: (ally: Ally) => boolean,
+	hitOn: (ally: Ally) => Hit,
+	from: Foe | null = null,
+): void {
+	for (let ally of game.allies) if (covers(ally)) strikeAlly(game, ally, hitOn(ally), from);
+}

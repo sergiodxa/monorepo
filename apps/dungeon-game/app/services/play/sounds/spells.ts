@@ -24,6 +24,15 @@ function zap(at: number, pitch: number, decay: number, gain: number): Blip[] {
 	];
 }
 
+/** Bones that knock against each other, a few times. */
+function rattle(at: number, count: number, shift: number): Blip[] {
+	return Array.from({ length: count }, (_, index) => ({
+		instrument: clang(0.05, 0.3 - index * 0.02),
+		pitch: 70 + shift + ((index * 7) % 9),
+		at: at + index * 0.09 + (index % 3) * 0.03,
+	}));
+}
+
 /** The recipes of the spells, each given the number of its variant to shift by. */
 export const spells = {
 	"fireball-cast": (v: number): Recipe => ({
@@ -607,6 +616,92 @@ export const spells = {
 		],
 		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
 		loudness: -8,
+	}),
+	"golem-cast": (v: number): Recipe => ({
+		blips: [
+			{
+				instrument: growl({ attack: 0.3, decay: 0.8, gain: 0.5, from: -7, time: 0.5 }),
+				pitch: 29 + v,
+			},
+			...crackle(0, 12, 1.3, 0.4, 900, v),
+			{ instrument: thump(0.5, 0.9, 16), pitch: 31 + v, at: 1 },
+			...after(0.9, chime([57 + v, 64 + v], 0.12, 0.6, 0.2)),
+		],
+		effects: [{ type: "reverb", size: 0.7, mix: 0.3 }],
+		loudness: -9,
+	}),
+	"golem-flight": (v: number): Recipe => ({
+		blips: [
+			...crackle(0, 7, 0.7, 0.35, 700, v),
+			{ instrument: growl({ attack: 0.25, decay: 0.3, gain: 0.3, cutoff: 260 }), pitch: 31 + v },
+		],
+		loudness: -16,
+	}),
+	"golem-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.55, 1, 22), pitch: 29 + v },
+			burst(0, 0.35, 0.8, 340, 1500),
+			...crackle(0.1, 8, 0.7, 0.35, 1100, v),
+		],
+		loudness: -8.5,
+	}),
+	"skeleton-warrior-cast": (v: number): Recipe => ({
+		blips: [
+			...rattle(0, 6, v),
+			{ instrument: cry({ attack: 0.1, decay: 0.4, gain: 0.3, cutoff: 900 }), pitch: 57 + v },
+			...after(0.4, chime([64 + v, 67 + v], 0.1, 0.4, 0.22)),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+		loudness: -12,
+	}),
+	"skeleton-warrior-flight": (v: number): Recipe => ({ blips: rattle(0, 3, v), loudness: -19 }),
+	"skeleton-warrior-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.02, decay: 0.12, gain: 0.8, cutoff: 1800 + v * 120, opens: 2200 }),
+			{ instrument: clang(0.1, 0.2), pitch: 80 + v, at: 0.06 },
+		],
+		loudness: -14,
+	}),
+	"skeleton-guard-cast": (v: number): Recipe => ({
+		blips: [
+			...rattle(0, 7, v - 4),
+			{ instrument: clang(0.4, 0.4), pitch: 57 + v, at: 0.45 },
+			...after(0.5, chime([60 + v, 64 + v], 0.1, 0.5, 0.22)),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.3 }],
+		loudness: -11.5,
+	}),
+	"skeleton-guard-flight": (v: number): Recipe => ({ blips: rattle(0, 4, v - 5), loudness: -19 }),
+	"skeleton-guard-impact": (v: number): Recipe => ({
+		blips: [
+			rush(0, { attack: 0.03, decay: 0.14, gain: 0.7, cutoff: 1200 + v * 100, opens: 1500 }),
+			{ instrument: thump(0.14, 0.6, 12), pitch: 43 + v, at: 0.06 },
+		],
+		loudness: -13,
+	}),
+	"skeleton-mage-cast": (v: number): Recipe => ({
+		blips: [
+			...rattle(0, 8, v + 3),
+			{ instrument: cry({ attack: 0.4, decay: 0.7, gain: 0.35, cutoff: 700 }), pitch: 50 + v },
+			...after(0.6, chime([62 + v, 65 + v, 68 + v], 0.12, 0.7, 0.24)),
+		],
+		effects: [{ type: "reverb", size: 0.9, mix: 0.4 }],
+		loudness: -10.5,
+	}),
+	"skeleton-mage-flight": (v: number): Recipe => ({
+		blips: [
+			{ instrument: cry({ attack: 0.45, decay: 0.2, gain: 0.35, cutoff: 800 }), pitch: 56 + v },
+			...rattle(0, 2, v + 5),
+		],
+		loudness: -18,
+	}),
+	"skeleton-mage-impact": (v: number): Recipe => ({
+		blips: [
+			{ instrument: thump(0.22, 0.7, 14), pitch: 40 + v },
+			rush(0, { attack: 0.02, decay: 0.3, gain: 0.7, cutoff: 1400, opens: -900, resonance: 0.5 }),
+		],
+		effects: [{ type: "reverb", size: 0.6, mix: 0.25 }],
+		loudness: -12.5,
 	}),
 	/** A chant that climbs until it is said; the longest one takes 1.6 seconds, and so does this. */
 	chant: (v: number): Recipe => ({

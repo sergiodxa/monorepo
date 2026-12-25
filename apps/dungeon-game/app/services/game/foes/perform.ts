@@ -9,17 +9,20 @@
 import type { Game } from "../engine";
 import type { Foe, FoeAction, FoeSpecies, Vector } from "../types";
 
+import { sweepAllies } from "../allies/hits";
+import { quarryOf } from "../allies/state";
 import { directionTo, FACINGS, facingOf } from "../combat";
 import { TILE } from "../floor";
 import { blowOf } from "../last-blow";
 import { move as shift } from "../movement";
+import { isBlocked } from "../movement";
 import { wade } from "../world/conditions";
 
 import type { CallMove, Move, RunMove, ShotMove, SweepMove } from "./moves";
 
 import { isBoss } from "./bosses";
 import { createFoe } from "./create";
-import { emerge, isBlocked } from "./emerge";
+import { emerge } from "./emerge";
 import { flies } from "./flight";
 import { aimSlam, leaveTrail, markDive, markSlam, strike } from "./marks";
 import { mindOf } from "./mind";
@@ -76,7 +79,7 @@ function canAim(foe: Foe, aim: Vector): boolean {
 /** Begins the signal of an attack. */
 export function begin(game: Game, foe: Foe, move: Move): void {
 	let mind = mindOf(foe);
-	let toHero = directionTo(foe, game.hero);
+	let toHero = directionTo(foe, quarryOf(game, foe));
 	let aim = canAim(foe, toHero) ? toHero : { ...FACINGS[foe.facing] };
 	if (move.kind === "run" && move.straight === true) aim = straighten(aim);
 	mind.guarding = false;
@@ -90,11 +93,12 @@ export function begin(game: Game, foe: Foe, move: Move): void {
 function finish(game: Game, foe: Foe, move: Move, length = move.rest): void {
 	if (move.next !== undefined) {
 		let next = moveOf(game, foe, move.next);
-		let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
+		let quarry = quarryOf(game, foe);
+		let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
 		let isFrenzy = next.id === move.id;
 		let isFree = isBoss(foe.species) || !isSurrounding(game, foe);
 		if (isFree && foe.stamina >= next.cost && (isFrenzy || distance <= next.range.to)) {
-			foe.facing = facingOf(directionTo(foe, game.hero));
+			foe.facing = facingOf(directionTo(foe, quarry));
 			begin(game, foe, next);
 			return;
 		}
@@ -131,7 +135,7 @@ function shoot(game: Game, foe: Foe, move: ShotMove, aim: Vector): void {
 export function stepWindup(game: Game, foe: Foe, action: FoeAction & { kind: "windup" }): void {
 	let move = moveOf(game, foe, action.move);
 	if (action.time < move.windup * AIMS && !isLost(foe)) {
-		let aim = directionTo(foe, game.hero);
+		let aim = directionTo(foe, quarryOf(game, foe));
 		if (canAim(foe, aim)) {
 			action.aim = move.kind === "run" && move.straight === true ? straighten(aim) : aim;
 			foe.facing = facingOf(action.aim);
@@ -209,7 +213,15 @@ export function stepRun(
 	let met = walk(game, foe, action.aim, move.speed, seconds);
 	if (move.trail !== undefined) leaveTrail(foe, move.trail, move);
 	let distance = Math.hypot(game.hero.x - foe.x, game.hero.y - foe.y);
-	if (!action.struck && distance < (move.touch ?? TOUCH)) {
+	let touch = move.touch ?? TOUCH;
+	sweepAllies(
+		game,
+		(ally) => Math.hypot(ally.x - foe.x, ally.y - foe.y) < touch,
+		() => ({ power: powerOf(foe, move), direction: action.aim }),
+		foe,
+	);
+	if (foe.action !== action) return;
+	if (!action.struck && distance < touch) {
 		action.struck = true;
 		let hit = { power: powerOf(foe, move), direction: action.aim, effects: move.effects ?? null };
 		strike(game, foe, hit);
@@ -229,7 +241,18 @@ export function stepRun(
 	foe.action = { kind: "stagger", time: 0, length: move.stun, push: { ...STILL } };
 }
 
-/** Hits the character once while the blow passes over them, moving forward with it. */
+/** Whether a blow around a foe covers somebody: near it and within its arc, or right on top of it. */
+function isInArc(
+	foe: Foe,
+	one: Vector,
+	{ aim, arc, reach }: { aim: Vector; arc: number; reach: number },
+): boolean {
+	let distance = Math.hypot(one.x - foe.x, one.y - foe.y);
+	let to = directionTo(foe, one);
+	return distance <= reach && (distance < 10 || to.x * aim.x + to.y * aim.y >= Math.cos(arc));
+}
+
+/** Hits whoever the blow passes over, the character once, moving forward with it. */
 function sweep(
 	game: Game,
 	foe: Foe,
@@ -238,13 +261,16 @@ function sweep(
 ): void {
 	let { hero } = game;
 	let mind = mindOf(foe);
-	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	if (move.step !== undefined && distance > 18) walk(game, foe, aim, move.step, seconds);
-	if (mind.struck > 0 || share < EDGE.from || share > EDGE.to || distance > move.reach) return;
-	let toHero = directionTo(foe, hero);
-	let isInside = distance < 10 || toHero.x * aim.x + toHero.y * aim.y >= Math.cos(move.arc);
-	if (!isInside) return;
-	let hit = { power: powerOf(foe, move), direction: toHero, effects: move.effects ?? null };
+	let { action } = foe;
+	let quarry = quarryOf(game, foe);
+	let isFar = Math.hypot(quarry.x - foe.x, quarry.y - foe.y) > 18;
+	if (move.step !== undefined && isFar) walk(game, foe, aim, move.step, seconds);
+	if (share < EDGE.from || share > EDGE.to) return;
+	let isCovered = (one: Vector) => isInArc(foe, one, { aim, arc: move.arc, reach: move.reach });
+	let power = powerOf(foe, move);
+	sweepAllies(game, isCovered, (ally) => ({ power, direction: directionTo(foe, ally) }), foe);
+	if (mind.struck > 0 || foe.action !== action || !isCovered(hero)) return;
+	let hit = { power, direction: directionTo(foe, hero), effects: move.effects ?? null };
 	if (strike(game, foe, hit)) mind.struck = 1;
 }
 

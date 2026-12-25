@@ -232,5 +232,39 @@ export default {
 				explode: "La oscuridad estalla al terminar.",
 			},
 		},
+		golem: {
+			name: "Gólem",
+			about: "Llama a un gólem de piedra: lento y duro, y los enemigos van hacia él.",
+			effects: {
+				push: "Sus golpes empujan.",
+				stun: "Sus golpes aturden cada tanto.",
+				area: "Golpea el piso y alcanza a todos los que tiene alrededor.",
+				explode: "Al caer, estalla en piedras.",
+			},
+		},
+		"skeleton-warrior": {
+			name: "Esqueleto guerrero",
+			about: "Llama a un esqueleto con espada que pelea por vos.",
+			effects: { push: "Sus cortes empujan.", pierce: "Sus cortes pasan los escudos." },
+		},
+		"skeleton-guard": {
+			name: "Esqueleto guardián",
+			about: "Llama a un esqueleto con escudo, y los enemigos van hacia él.",
+			effects: {
+				stun: "Sus golpes aturden cada tanto.",
+				endure: "Aguanta muchos más golpes.",
+				reflect: "Devuelve parte de lo que frena su escudo.",
+			},
+		},
+		"skeleton-mage": {
+			name: "Esqueleto mago",
+			about: "Llama a un esqueleto que tira oscuridad desde lejos.",
+			effects: {
+				poison: "Sus dardos envenenan.",
+				multiply: "Tira dos dardos a la vez.",
+				explode: "Sus dardos explotan.",
+				chase: "Sus dardos siguen a su blanco.",
+			},
+		},
 	},
 };

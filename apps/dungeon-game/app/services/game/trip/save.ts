@@ -8,11 +8,13 @@
 
 import * as s from "remix/data-schema";
 
+import type { SavedAlly } from "../allies/company";
 import type { Trait } from "../foes/traits";
 import type { Trip } from "../growth/types";
 import type { Facing, FoeSpecies, Item, Vector } from "../types";
 import type { StratumId } from "../world/types";
 
+import { ALLY_KINDS } from "../allies/balance";
 import { CRYSTAL_VALUES } from "../balance";
 import { TRAITS } from "../foes/traits";
 import { SPELLS } from "../magic/spells";
@@ -91,6 +93,8 @@ export interface SavedTrip extends Vector {
 	/** What the growth remembers of it. */
 	memory: Trip;
 	floors: SavedFloor[];
+	/** Who fights beside the character; missing when nobody does, and in a save from before the allies. */
+	allies?: SavedAlly[] | undefined;
 }
 
 /** A number that counts something, from 0 up. */
@@ -124,6 +128,15 @@ const CRYSTAL = s.object({
 	x: s.number(),
 	y: s.number(),
 	size: WHOLE.refine((size) => size < CRYSTAL_VALUES.length, "Not the size of a crystal"),
+});
+
+const ALLY = s.object({
+	kind: s.enum_(ALLY_KINDS),
+	level: WHOLE.refine((level) => level >= 1, "Levels begin at 1"),
+	life: AMOUNT.refine((life) => life <= 1, "A share of its life"),
+	x: s.number(),
+	y: s.number(),
+	isWoven: FLAG,
 });
 
 const MEMORY = s.object({
@@ -182,5 +195,6 @@ export function tripSchema(item: s.Schema<unknown, Item>): s.Schema<unknown, Sav
 		elapsed: AMOUNT,
 		memory: MEMORY,
 		floors: s.array(s.object({ floor: WHOLE, day: WHOLE, isQuiet: FLAG, rooms: s.array(room) })),
+		allies: s.optional(s.array(ALLY)),
 	});
 }

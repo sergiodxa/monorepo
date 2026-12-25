@@ -85,7 +85,10 @@ export interface SpellNumbers {
 	range: number;
 }
 
-/** Every spell. The ones that hit again and again take a little life each time. */
+/**
+ * Every spell. The ones that hit again and again take a little life each time, and the power and the bite
+ * of one that calls an ally are those of the ally's hits.
+ */
 export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 	fireball: {
 		power: { from: 2, to: 3.6 },
@@ -246,6 +249,38 @@ export const SPELL_NUMBERS: Readonly<Record<SpellId, SpellNumbers>> = {
 		chant: 1.6,
 		bite: 0.5,
 		range: 0,
+	},
+	golem: {
+		power: { from: 2.4, to: 3.6 },
+		mana: { from: 40, to: 32 },
+		cooldown: { from: 30, to: 22 },
+		chant: 1.5,
+		bite: 1.5,
+		range: 80,
+	},
+	"skeleton-warrior": {
+		power: { from: 1.25, to: 1.7 },
+		mana: { from: 18, to: 14 },
+		cooldown: { from: 10, to: 8 },
+		chant: 0,
+		bite: 1,
+		range: 80,
+	},
+	"skeleton-guard": {
+		power: { from: 0.75, to: 1.1 },
+		mana: { from: 26, to: 20 },
+		cooldown: { from: 22, to: 17 },
+		chant: 0,
+		bite: 1,
+		range: 80,
+	},
+	"skeleton-mage": {
+		power: { from: 1.25, to: 1.7 },
+		mana: { from: 38, to: 30 },
+		cooldown: { from: 26, to: 20 },
+		chant: 1.3,
+		bite: 1,
+		range: 80,
 	},
 };
 
@@ -452,3 +487,6 @@ export const OWN_PUSH: Readonly<Partial<Record<SpellId, { plain: number; strong:
  * that it burns, and the shortest fire that still passes.
  */
 export const FIRE_SPREAD = { reach: 30, share: 0.7, least: 0.5 } as const;
+
+/** How far ahead an ally rises with nobody in front, how far short of a foe, and the ring that shows it. */
+export const RISING = { ahead: 34, short: 20, radius: 10 } as const;

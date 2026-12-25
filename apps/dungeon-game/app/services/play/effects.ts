@@ -155,6 +155,7 @@ const BURSTS: Partial<Record<GameEvent["kind"], Burst>> = {
 		bits: { count: 24, paints: [...SPARK, "#ffc648"], speed: 80, weight: -40 },
 		ring: "#ffd35a",
 	},
+	"ally-hit": { bits: { count: 7, paints: BONE, speed: 100 } },
 	dodge: { bits: { count: 5, paints: ["#8f96b8", "#b0b8d0"], speed: 40, weight: 20 } },
 };
 
@@ -181,7 +182,7 @@ export class Effects {
 			this.#say(event);
 			let burst = BURSTS[event.kind];
 			if (burst === undefined) continue;
-			if (!this.calm) {
+			if (!this.calm && event.ally === undefined) {
 				this.freeze = Math.max(this.freeze, burst.freeze ?? 0);
 				this.shake = Math.max(this.shake, burst.shake ?? 0);
 				this.#tremor = Math.max(this.#tremor, burst.tremor ?? 0);

@@ -10,6 +10,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 
 import type { Animation } from "./effect";
 
+import { golem, skeletonGuard, skeletonMage, skeletonWarrior } from "./calling";
 import { eclipse, mist, venomDart } from "./darkness";
 import { rock, spikes } from "./earth";
 import { fireball, meteor, wallOfFlames } from "./fire";
@@ -40,4 +41,8 @@ export const SPELL_ANIMATIONS = {
 	"venom-dart": venomDart,
 	mist,
 	eclipse,
+	golem,
+	"skeleton-warrior": skeletonWarrior,
+	"skeleton-guard": skeletonGuard,
+	"skeleton-mage": skeletonMage,
 } as const satisfies Readonly<Record<SpellId, Readonly<Record<string, Animation>>>>;

@@ -9,6 +9,7 @@
 import type { Game } from "~/app/services/game/engine";
 import type { Foe, GameEvent, Hero, Vector } from "~/app/services/game/types";
 
+import { ALLIES } from "~/app/services/game/allies/balance";
 import { TILE } from "~/app/services/game/floor";
 import { isBoss } from "~/app/services/game/foes/bosses";
 import { twoHanderOf } from "~/app/services/game/gear";
@@ -105,6 +106,10 @@ const EVENT_SOUNDS: Readonly<Partial<Record<GameEvent["kind"], Sound>>> = {
 	joined: ["prayer", 0.5],
 	"rival-met": ["minotaur-roar", 0.5],
 	"rival-beaten": ["loot-legendary", 0.7],
+	"ally-hit": ["wound", 0.3],
+	"ally-slam": ["golem-impact", 0.6],
+	"ally-fell": ["shatter", 0.45],
+	"ally-back": ["ready", 0.25],
 };
 
 /** The sound of a step on each ground of the town. A dirt path sounds as the dungeon's floor does. */
@@ -137,6 +142,13 @@ const AWAY: ReadonlySet<GameEvent["kind"]> = new Set<GameEvent["kind"]>([
 	"crumbled",
 	"thundered",
 	"chilled",
+	"ally-ready",
+	"ally-swing",
+	"ally-cast",
+	"ally-dart",
+	"ally-hit",
+	"ally-slam",
+	"ally-fell",
 ]);
 
 /**
@@ -239,6 +251,14 @@ function lifeSound({ kind, species }: GameEvent): Sound | undefined {
 	return roar === null ? EVENT_SOUNDS[kind] : [roar, 0.8];
 }
 
+/** The sound of what an ally does: a rattle before it strikes, and its own strike. */
+function allySound({ ally, kind }: GameEvent): Sound | undefined {
+	if (ally === undefined) return undefined;
+	let { spell } = ALLIES[ally];
+	if (kind === "ally-ready") return [`${spell}-flight`, 0.3];
+	return [`${spell}-impact`, kind === "ally-dart" ? 0.35 : 0.45];
+}
+
 /** The sound of an event as it is next to it. */
 function soundAt(event: GameEvent, game: Game): Sound | undefined {
 	let { gear } = game.progress;
@@ -248,8 +268,14 @@ function soundAt(event: GameEvent, game: Game): Sound | undefined {
 		case "swing":
 			return swingAt(event, game);
 		case "hit":
+			return event.ally === undefined ? hitOf(game) : ["hit", 0.35];
 		case "dummy":
 			return hitOf(game);
+		case "ally-ready":
+		case "ally-swing":
+		case "ally-cast":
+		case "ally-dart":
+			return allySound(event);
 		case "spin":
 			return spinOf(game);
 		case "parried":

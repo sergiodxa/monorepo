@@ -18,6 +18,7 @@ import type { SpellId } from "./magic/spells";
 import type { Strike } from "./strikes";
 import type { Controls, Foe, Gear, Hand, Progress, Property, Vector, WeaponItem } from "./types";
 
+import { callAlly } from "./allies/company";
 import { BLADE, FIXED_STEP, FOCUS, ILLAPA } from "./balance";
 import { directionTo, FACINGS, facingOf } from "./combat";
 import { damageOfSpell } from "./damage";
@@ -36,7 +37,7 @@ import { edgeOf, frostOf, jumpsOf, weaveOf } from "./gods";
 import { skilledBlow, tell } from "./growing";
 import { masteryOf, worthOf } from "./growth/layers";
 import { focusOf } from "./items";
-import { magicStatsOf } from "./magic/progress";
+import { knownSpell, magicStatsOf } from "./magic/progress";
 import { SPELLBOOK } from "./magic/spells";
 import { breathe, explode, hurt, showEdge, wearDown } from "./strikes";
 import { trophyEdge } from "./trophies";
@@ -164,13 +165,13 @@ function strike(game: Game, foe: Foe, blow: Blow, note: (event: SpellEvent) => v
 }
 
 /** Lands a part of a spell on a foe, and answers whether it got past its shield. */
-type Landing = (foe: Foe, hit: Hit, about: Strike) => boolean;
+export type Landing = (foe: Foe, hit: Hit, about: Strike) => boolean;
 
 /**
- * Lands the hits of a cast, each with what the gear adds the first time it gets to its foe. What a
+ * Lands the hits of a cast or of the ally it called, each with what the gear adds the first time it gets to its foe. What a
  * weapon left on the floor has nobody to give to, so it lands as it is.
  */
-function landingWith(game: Game, given: Set<number> | undefined, stagger: number): Landing {
+export function landingWith(game: Game, given: Set<number> | undefined, stagger: number): Landing {
 	let properties = given === undefined ? [] : propertiesOf(game.progress.gear);
 	let added = effectsOfHit({}, properties);
 	return (foe, hit, about) => {
@@ -264,6 +265,11 @@ export function createSpellWorld(
 			game.hero.stamina = Math.min(game.effects.stamina, game.hero.stamina + stamina);
 		},
 		mend: (most) => mend(game, most),
+		call: (ally, at, { isWoven = false, spell }) =>
+			callAlly(game, ally, at, {
+				isWoven,
+				level: knownSpell(game.progress.magic, spell)?.level ?? 1,
+			}),
 		learn: (amount) => game.train("magic", amount),
 		emit(event) {
 			note(event);

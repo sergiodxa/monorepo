@@ -7,6 +7,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "../allies/balance";
 import type { Hit } from "../combat";
 import type { Foe, Room, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
@@ -106,6 +107,8 @@ export interface SpellWorld {
 	hero: Readonly<Vector>;
 	/** Resolves a hit on a foe, and answers whether it got past its shield. */
 	strike(foe: Foe, blow: Blow): boolean;
+	/** Has an ally rise at a place, by the cast that called it. */
+	call(ally: AllyKind, at: Vector, cast: Cast): void;
 	/** A number from 0 up to 1, which decides whether a spell echoes. */
 	random(): number;
 	/** Gives stamina back to the character, up to all of it. */

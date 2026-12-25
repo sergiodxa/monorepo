@@ -49,7 +49,7 @@ import { Overlay } from "./overlay";
 import { fitPage, holdStill } from "./page";
 import { placeNames } from "./place-names";
 import { Playthrough } from "./playthrough";
-import { noteSpells } from "./render/aftermath";
+import { noteAllies, noteSpells } from "./render/aftermath";
 import { Renderer } from "./render/frame";
 import { follow } from "./render/settle";
 import { Rumble } from "./rumble";
@@ -290,6 +290,7 @@ export class Play {
 		notices.react(events);
 		notices.reactToSpells(spells);
 		noteSpells(engine, spells);
+		noteAllies(engine, events);
 		this.signs.react(spells);
 		this.tidings.react(events);
 		for (let event of events) {

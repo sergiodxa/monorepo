@@ -8,8 +8,10 @@
  */
 
 import type { Game } from "./engine";
-import type { Foe, FoeAction } from "./types";
+import type { Arrow, Foe, FoeAction, Vector } from "./types";
 
+import { strikeAlly } from "./allies/hits";
+import { chooseQuarry, isAlly, isOpenToHits, quarryOf } from "./allies/state";
 import { FOE_STAMINA } from "./balance";
 import { directionTo, facingOf, FACINGS } from "./combat";
 import { isClear, isInSight, isWall, SCREEN } from "./floor";
@@ -75,19 +77,23 @@ const OPENING = { protection: 0.3, steady: 5, from: 1, rest: 1.4 } as const;
 const PLATES = { loss: 0.45, mends: 0.05 } as const;
 
 /**
- * Whether an idle foe notices the character: hears them close by, and further when they make more
- * noise, or sees them anywhere but behind it with nothing between.
+ * Whether an idle foe notices the character or an ally of theirs. Only the character is heard, further
+ * when they make more noise, and only they are looked for by whoever guards a prize.
  */
 function notices(game: Game, foe: Foe): boolean {
-	let { hero, room } = game;
-	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+	let { allies, hero } = game;
 	if (isLost(foe)) return false;
-	if (distance < noiseOf(game)) return true;
+	if (Math.hypot(hero.x - foe.x, hero.y - foe.y) < noiseOf(game)) return true;
 	if (isSentry(game, foe)) return isInView(game, foe);
-	if (distance > statsOf(foe.species).sight) return false;
-	let toHero = directionTo(foe, hero);
+	return sees(game, foe, hero) || allies.some((ally) => sees(game, foe, ally));
+}
+
+/** Whether a foe sees somebody: near enough, anywhere but behind it, with nothing between. */
+function sees({ room }: Game, foe: Foe, one: Vector): boolean {
+	if (Math.hypot(one.x - foe.x, one.y - foe.y) > statsOf(foe.species).sight) return false;
+	let way = directionTo(foe, one);
 	let front = FACINGS[foe.facing];
-	return toHero.x * front.x + toHero.y * front.y > -0.3 && isInSight(room, foe, hero);
+	return way.x * front.x + way.y * front.y > -0.3 && isInSight(room, foe, one);
 }
 
 /** Whether the character is in the light a sentry throws ahead, with nothing between. */
@@ -135,11 +141,13 @@ function face(foe: Foe, toHero: ReturnType<typeof directionTo>, seconds: number)
 
 /** Comes out of hiding with its attack already on its way, once the character passes close enough. */
 function lurk(game: Game, foe: Foe): void {
-	let { hero, room } = game;
-	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
-	if (isLost(foe) || distance > AMBUSH || !isClear(room, foe, hero) || isCrowded(game, foe)) return;
+	let quarry = chooseQuarry(game, foe, quarryOf(game, foe));
+	let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
+	if (isLost(foe) || distance > AMBUSH || !isClear(game.room, foe, quarry)) return;
+	if (isCrowded(game, foe)) return;
 	mindOf(foe).hidden = false;
-	foe.facing = facingOf(directionTo(foe, hero));
+	mindOf(foe).quarry = isAlly(quarry) ? quarry : null;
+	foe.facing = facingOf(directionTo(foe, quarry));
 	begin(game, foe, movesOf(game, foe)[0]!);
 	game.emit("emerged", foe);
 	game.alert();
@@ -179,7 +187,7 @@ function turnPhase(game: Game, foe: Foe): void {
 	mind.steady = 0;
 	foe.stamina = 100;
 	foe.armor.condition = 1;
-	foe.facing = facingOf(directionTo(foe, game.hero));
+	foe.facing = facingOf(directionTo(foe, quarryOf(game, foe)));
 	act(foe, "roar", ROAR.time);
 	game.emit("roared", foe);
 }
@@ -254,9 +262,9 @@ function stepAction(game: Game, foe: Foe, seconds: number): void {
 				grope(game, foe, { time: action.time, seconds });
 				break;
 			}
-			let { hero } = game;
-			let toHero = directionTo(foe, hero);
-			let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+			let quarry = quarryOf(game, foe);
+			let toHero = directionTo(foe, quarry);
+			let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
 			face(foe, toHero, seconds);
 			hunt(game, foe, { distance, toHero, time: action.time, seconds }, foe.turning === 0);
 			break;
@@ -296,6 +304,18 @@ function equip({ progress }: Game, foe: Foe): void {
 	mindOf(foe).protection *= LIGHTER;
 }
 
+/** Chooses whom a foe goes for, between its attacks: one that has begun ends on whom it was for. */
+function pickQuarry(game: Game, foe: Foe): void {
+	let mind = mindOf(foe);
+	if (game.allies.length === 0) {
+		mind.quarry = null;
+		return;
+	}
+	if (foe.action.kind !== "hunt" && foe.action.kind !== "rest") return;
+	let quarry = chooseQuarry(game, foe, quarryOf(game, foe));
+	mind.quarry = isAlly(quarry) ? quarry : null;
+}
+
 /** Advances one foe by a step, of which a slowed one lives through a part. */
 export function stepFoe(game: Game, foe: Foe, step: number): void {
 	let seconds = step * paceOf(foe) * hasteOf(foe);
@@ -307,6 +327,7 @@ export function stepFoe(game: Game, foe: Foe, step: number): void {
 	action.time += seconds;
 	let isBusy = action.kind === "windup" || action.kind === "charge" || action.kind === "act";
 	if (!isBusy) foe.stamina = Math.min(100, foe.stamina + FOE_STAMINA.perSecond * seconds);
+	pickQuarry(game, foe);
 	stepAction(game, foe, seconds);
 	stepRites(game, foe, seconds);
 	if (foe.action.kind !== "yield") separate(game, foe);
@@ -338,8 +359,16 @@ export function endFoe(game: Game, foe: Foe): boolean {
 	return true;
 }
 
+/** Lands an arrow of a foe on the ally it touches, answering whether there was one to stop it. */
+function landOnAlly(game: Game, { power, x, y }: Arrow, direction: Vector): boolean {
+	let ally = game.allies.find(
+		(one) => isOpenToHits(one) && Math.hypot(one.x - x, one.y - 4 - y) < SPACE.arrow,
+	);
+	return ally !== undefined && strikeAlly(game, ally, { power, direction });
+}
+
 /**
- * Moves the arrows, and lands them on the character, on a foe when returned, or on a wall. Once the
+ * Moves the arrows, and lands them on the character, on an ally, on a foe when returned, or on a wall. Once the
  * character falls the fight is over, and none is left in the air.
  */
 export function stepArrows(game: Game, seconds: number): void {
@@ -370,6 +399,7 @@ export function stepArrows(game: Game, seconds: number): void {
 			}
 		}
 
+		if (arrow.trap !== true && landOnAlly(game, arrow, direction)) return false;
 		let { hero } = game;
 		if (Math.hypot(hero.x - arrow.x, hero.y - 4 - arrow.y) >= SPACE.arrow) return true;
 		let { by, effects = {}, power, strong = false } = arrow;

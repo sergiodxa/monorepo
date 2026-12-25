@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { Ally } from "../allies/state";
 import type { Foe, FoeAction, Vector } from "../types";
 import type { HitEffects } from "../weapons/effects";
 
@@ -101,6 +102,8 @@ export interface FoeMind {
 	hasCalled: boolean;
 	lurks: number;
 	trailed: number;
+	/** The ally it goes for, or null for the character. */
+	quarry: Ally | null;
 }
 
 /** A mind with nothing in it yet. */
@@ -137,6 +140,7 @@ export function createMind(
 		hasCalled: false,
 		lurks: 0,
 		trailed: 0,
+		quarry: null,
 	};
 }
 

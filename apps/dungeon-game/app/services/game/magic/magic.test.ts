@@ -10,6 +10,7 @@ import { describe, expect, test } from "vitest";
 
 import type { Foe, FoeSpecies, GodId, Room, Vector } from "../types";
 
+import { calledBy } from "../allies/balance";
 import { FIXED_STEP, FOE_ARMOR_LOSS, KAGUTSUCHI } from "../balance";
 import { resolveHit } from "../combat";
 import { createFoe } from "../floor";
@@ -58,6 +59,9 @@ interface ArenaOptions {
 	stats?: MagicStats;
 	pillar?: { column: number; row: number };
 }
+
+/** The spells that do their work themselves; the ones that call an ally are tried with a whole game. */
+const THROWN = SPELLS.filter((spell) => calledBy(spell) === null);
 
 /**
  * A character at the bottom of a room with one spell. Foes stand still, and resolve hits by the game's
@@ -117,6 +121,8 @@ class Arena implements SpellWorld {
 	mend(most: number): number {
 		return most;
 	}
+
+	call(): void {}
 
 	learn(amount: number): void {
 		this.earned += amount;
@@ -405,7 +411,7 @@ describe("aiming", () => {
 		}
 	});
 
-	test.each(SPELLS)("%s lands where the aim showed", (spell) => {
+	test.each(THROWN)("%s lands where the aim showed", (spell) => {
 		let foes = [dummy(1, 200, 110), dummy(2, 215, 120)];
 		let arena = new Arena(spell, { foes, level: lastLevelOf(spell) });
 		let { chant } = SPELL_NUMBERS[spell];
@@ -600,7 +606,7 @@ describe("lightning", () => {
 });
 
 describe("every spell", () => {
-	test.each(SPELLS)("%s learns once for each cast that reaches a foe, and earns magic", (spell) => {
+	test.each(THROWN)("%s learns once for each cast that reaches a foe, and earns magic", (spell) => {
 		let missed = castOnce(spell, 1, []);
 		let landed = castOnce(spell, 1, [dummy(1, 160, 105), dummy(2, 160, 100)]);
 
@@ -610,7 +616,7 @@ describe("every spell", () => {
 		expect(landed.earned).toBeGreaterThan(0);
 	});
 
-	test.each(SPELLS)("%s says when a level gives it an effect", (spell) => {
+	test.each(THROWN)("%s says when a level gives it an effect", (spell) => {
 		let arena = new Arena(spell, { level: 4, foes: [dummy(1, 160, 105)] });
 		arena.magic.progress.slots[0]!.uses = 100;
 		arena.cast();

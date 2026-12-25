@@ -1,0 +1,411 @@
+/**
+ * Tests for the allies: how they are called, follow, choose, strike and fall, whom the foes go for, and
+ * what the character earns from it, all played through the steps of a fight.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import { describe, expect, test } from "vitest";
+
+import type { FoeSpecies } from "../types";
+
+import { createFight, firstFoe, run } from "../../../test/foes";
+import { goDown, startGame } from "../../../test/game";
+import { FIXED_STEP } from "../balance";
+import { NO_CONTROLS, type Game } from "../engine";
+import { mindOf } from "../foes/mind";
+import { SPECIES } from "../foes/species";
+import { plainFocus } from "../gear";
+import { SPELL_NUMBERS } from "../magic/balance";
+import { knownSpell, learnSpell } from "../magic/progress";
+import { SPELLBOOK } from "../magic/spells";
+import { hurt, strikeHero } from "../strikes";
+
+import type { AllyKind } from "./balance";
+import type { Ally } from "./state";
+
+import { ALLIES, ALLY_KINDS, ALLY_TIMES, CATCHES_UP, GROWS } from "./balance";
+import { callAlly } from "./company";
+import { hitFoe, strikeAlly } from "./hits";
+import { chooseQuarry, createAlly, powerOfAlly, quarryOf, wholeOfAlly } from "./state";
+
+/** Puts a risen ally in a fight. */
+function join(game: Game, kind: AllyKind, at = { x: 160, y: 140 }, level = 1): Ally {
+	let ally = createAlly(kind, at, { level });
+	ally.action = { kind: "free", time: 0 };
+	game.allies.push(ally);
+	return ally;
+}
+
+/** A fight whose character knows one spell in the first slot. */
+function withSpell(kind: AllyKind, level = 1, foes: FoeSpecies[] = []): Game {
+	let game = createFight(foes);
+	learnSpell(game.progress.magic, ALLIES[kind].spell);
+	game.progress.magic.slots[0]!.level = level;
+	game.magic.mana = 1000;
+	return game;
+}
+
+/** Holds the button of the first spell through its chant, and lets go. */
+function cast(game: Game): void {
+	let [slot] = game.progress.magic.slots;
+	let time = SPELL_NUMBERS[slot!.spell].chant + 0.05;
+	run(game, time, { controls: { spells: [true, false, false] } });
+	run(game, 0.05);
+}
+
+/** A hit from above with some power. */
+function blow(power: number) {
+	return { power, direction: { x: 0, y: 1 } };
+}
+
+describe("calling", () => {
+	test.each(ALLY_KINDS)("the spell of the %s has it rise ahead of the character", (kind) => {
+		let game = withSpell(kind);
+		cast(game);
+		expect(game.allies).toMatchObject([{ kind, action: { kind: "rise" }, life: 1 }]);
+		expect(game.allies[0]!.y).toBeLessThan(game.hero.y);
+		run(game, ALLY_TIMES.rise + 0.1);
+		expect(game.allies[0]!.action.kind).not.toBe("rise");
+	});
+
+	test("casting again replaces the ally, and the others stay", () => {
+		let game = withSpell("warrior");
+		join(game, "guard");
+		cast(game);
+		let [, first] = game.allies;
+		first!.life = 0.2;
+		run(game, SPELL_NUMBERS["skeleton-warrior"].cooldown.from + 1);
+		cast(game);
+		expect(game.allies.map(({ kind }) => kind).sort()).toEqual(["guard", "warrior"]);
+		expect(game.allies.find(({ kind }) => kind === "warrior")!.life).toBe(1);
+	});
+
+	test("a warrior, a guard, a mage and a golem can be there at once", () => {
+		let game = createFight([]);
+		for (let kind of ALLY_KINDS)
+			callAlly(game, kind, { x: 160, y: 100 }, { isWoven: false, level: 1 });
+		expect(game.allies).toHaveLength(4);
+	});
+
+	test("the aim shows the place where it rises", () => {
+		let game = withSpell("guard");
+		run(game, 0.3, { controls: { spells: [true, false, false] } });
+		let [circle] = game.magic.aimed!.circles;
+		run(game, 0.05);
+		expect(game.allies[0]!.x).toBeCloseTo(circle!.x);
+		expect(game.allies[0]!.y).toBeCloseTo(circle!.y);
+	});
+
+	test("nobody stays in the yard", () => {
+		let game = createFight([]);
+		Object.assign(game, { place: "yard" });
+		callAlly(game, "warrior", { x: 160, y: 100 }, { isWoven: false, level: 1 });
+		expect(game.allies).toEqual([]);
+		expect(game.takeEvents().map(({ kind }) => kind)).toEqual(["ally-left"]);
+	});
+
+	test("its power and its life grow with the spell and with the character's magic", () => {
+		let game = createFight([]);
+		let [low, high] = [createAlly("mage", game.hero), createAlly("mage", game.hero, { level: 35 })];
+		expect(powerOfAlly(game, high)).toBeGreaterThan(powerOfAlly(game, low));
+		expect(wholeOfAlly(game, high)).toBeGreaterThan(wholeOfAlly(game, low));
+		let before = [powerOfAlly(game, low), wholeOfAlly(game, low)] as const;
+		game.progress.attributes.magic += 400;
+		expect(powerOfAlly(game, low)).toBeGreaterThan(before[0]);
+		expect(wholeOfAlly(game, low)).toBeGreaterThan(before[1]);
+	});
+});
+
+describe("company", () => {
+	test("it follows the character, around pillars, and waits near them", () => {
+		let game = createFight([], { at: { x: 40, y: 170 } });
+		let ally = join(game, "warrior", { x: 280, y: 80 });
+		run(game, 6);
+		expect(Math.hypot(ally.x - game.hero.x, ally.y - game.hero.y)).toBeLessThan(40);
+	});
+
+	test("it steps aside when the character walks into it", () => {
+		let game = createFight([], { at: { x: 160, y: 160 } });
+		let ally = join(game, "golem", { x: 160, y: 140 });
+		run(game, 1.2, { controls: { move: { x: 0, y: -1 } } });
+		expect(game.hero.y).toBeLessThan(120);
+		expect(Math.hypot(ally.x - game.hero.x, ally.y - game.hero.y)).toBeGreaterThan(8);
+	});
+
+	test("one that cannot get closer appears beside the character", () => {
+		let game = createFight([], { at: { x: 40, y: 170 } });
+		let ally = join(game, "guard", { x: 280, y: 80 });
+		let room = game.room;
+		room.tiles = room.tiles.map((row) => `${row.slice(0, 10)}#${row.slice(11)}`);
+		run(game, CATCHES_UP.stuck + 4);
+		expect(Math.hypot(ally.x - game.hero.x, ally.y - game.hero.y)).toBeLessThan(60);
+	});
+
+	test("allies do not stand on top of each other", () => {
+		let game = createFight([]);
+		let [one, other] = [join(game, "warrior"), join(game, "guard")];
+		run(game, 1);
+		expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(12);
+	});
+
+	test("they go through doors with the character and stay out of the town", () => {
+		let game = startGame(3);
+		goDown(game);
+		game.room.foes = [];
+		join(game, "warrior", { ...game.hero });
+		let before = game.room;
+		for (let room of game.rooms) room.foes = [];
+		let [side] = Object.keys(before.doors);
+		let ways = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
+		let [x, y] = ways[side as keyof typeof ways];
+		let spots = { up: [160, 60], down: [160, 180], left: [22, 104], right: [298, 104] } as const;
+		let [startX, startY] = spots[side as keyof typeof ways];
+		Object.assign(game.hero, { x: startX, y: startY });
+		run(game, 3, { controls: { move: { x, y } }, until: () => game.room !== before });
+		expect(game.room).not.toBe(before);
+		let [ally] = game.allies;
+		expect(Math.hypot(ally!.x - game.hero.x, ally!.y - game.hero.y)).toBeLessThan(60);
+	});
+
+	test("they are gone when the character falls", () => {
+		let game = createFight([]);
+		join(game, "golem", { x: 40, y: 60 });
+		for (let hit = 0; hit < 40 && game.hero.action.kind !== "fallen"; hit++) {
+			game.hero.safe = 0;
+			strikeHero(game, blow(1e6));
+		}
+		expect(game.hero.action.kind).toBe("fallen");
+		run(game, 10);
+		expect(game.allies).toEqual([]);
+	});
+});
+
+describe("fighting", () => {
+	test.each(ALLY_KINDS)("the %s signals before it strikes, and beats a skeleton", (kind) => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 90 } }], { awake: true });
+		join(game, kind);
+		let kinds = run(game, 40, { until: () => game.room.foes.length === 0 });
+		expect(kinds.indexOf("ally-ready")).toBeGreaterThan(-1);
+		let strike = kind === "mage" ? "ally-cast" : "ally-swing";
+		expect(kinds.indexOf(strike)).toBeGreaterThan(kinds.indexOf("ally-ready"));
+		expect(game.room.foes).toEqual([]);
+	});
+
+	test("it leaves alone a foe that has noticed nobody", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 40, y: 60 } }], {
+			at: { x: 280, y: 170 },
+		});
+		firstFoe(game).facing = "up";
+		join(game, "warrior", { x: 270, y: 170 });
+		run(game, 0.5);
+		expect(game.allies[0]!.target).toBeNull();
+	});
+
+	test("what it beats counts for the character, with experience for magic and its spell practised", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 110 } }], { awake: true });
+		learnSpell(game.progress.magic, "skeleton-warrior");
+		firstFoe(game).life = 0.4;
+		let known = knownSpell(game.progress.magic, "skeleton-warrior")!;
+		let earned = { ...game.progress.pending };
+		join(game, "warrior");
+		let kinds = run(game, 20, { until: () => game.room.foes.length === 0 });
+		run(game, 0.1);
+		expect(kinds).toContain("fell");
+		expect(known.uses).toBe(1);
+		expect(game.progress.pending.magic).toBeGreaterThan(earned.magic);
+	});
+
+	test.each(ALLY_KINDS)("the practice of the %s takes its spell up a level", (kind) => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 110 } }], { awake: true });
+		let { spell } = ALLIES[kind];
+		learnSpell(game.progress.magic, spell);
+		Object.assign(knownSpell(game.progress.magic, spell)!, { level: 4, uses: 100 });
+		join(game, kind);
+		run(game, 20, { until: () => knownSpell(game.progress.magic, spell)!.level > 4 });
+		let { effect } = SPELLBOOK[spell].improvements[0]!;
+		expect(game.takeSpellEvents().find((event) => event.kind === "improved")).toMatchObject({
+			spell,
+			level: 5,
+			effect,
+		});
+	});
+
+	test("goes through a character who stands still between it and a foe", () => {
+		let game = createFight([{ species: "crab", at: { x: 264, y: 119 } }], { awake: true });
+		Object.assign(game.hero, { x: 138, y: 118 });
+		let ally = join(game, "warrior");
+		Object.assign(ally, { x: 124, y: 118 });
+		let foe = firstFoe(game);
+		for (let step = 0; step < 180; step++) {
+			Object.assign(foe, { x: 264, y: 119 });
+			game.hero.wounds = 0;
+			game.step(NO_CONTROLS);
+		}
+		expect(ally.x).toBeGreaterThan(200);
+	});
+
+	test("drops a blow whose foe ran far past it", () => {
+		let game = createFight([{ species: "crab", at: { x: 160, y: 115 } }], { awake: true });
+		let ally = join(game, "golem");
+		run(game, 2, { until: () => ally.action.kind === "windup" });
+		Object.assign(firstFoe(game), { x: 280, y: 60 });
+		game.step(NO_CONTROLS);
+		expect(ally.action.kind).toBe("free");
+	});
+
+	test("a skull in the hand makes it stronger and tougher", () => {
+		let game = createFight([]);
+		let ally = createAlly("guard", game.hero);
+		let [power, whole] = [powerOfAlly(game, ally), wholeOfAlly(game, ally)];
+		let magic = game.magicStats.power;
+		game.progress.gear.left = plainFocus("skull", "iron", "skull");
+		let further = game.magicStats.power / magic;
+		expect(powerOfAlly(game, ally)).toBeCloseTo(power * further ** GROWS.power * 1.2);
+		expect(wholeOfAlly(game, ally)).toBeGreaterThan(whole * 1.2);
+	});
+
+	test("gives what the character's mage gear does to each foe once", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 110 } }], { awake: true });
+		let skull = plainFocus("skull", "iron", "skull");
+		game.progress.gear.left = { ...skull, properties: [{ effect: "poison", amount: 5 }] };
+		let ally = join(game, "warrior");
+		let foe = firstFoe(game);
+		foe.life = 100;
+		hitFoe(game, ally, foe, { direction: { x: 0, y: -1 } });
+		expect(foe.poisoned).toBeGreaterThan(0);
+		foe.poisoned = 0;
+		hitFoe(game, ally, foe, { direction: { x: 0, y: -1 } });
+		expect(foe.poisoned).toBe(0);
+	});
+
+	test("nothing the character does hurts it", () => {
+		let game = createFight([]);
+		let ally = join(game, "warrior", { x: 160, y: 150 });
+		run(game, 0.3, { controls: { right: true } });
+		game.magic.field.scorch(ally, { kind: "fire", power: 100, seconds: 1 });
+		run(game, 1);
+		expect(ally.life).toBe(1);
+	});
+
+	test("the shield of the guard stops most of a hit at its front, and it gives some back in time", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 120 } }]);
+		let guard = join(game, "guard", { x: 160, y: 140 }, 20);
+		guard.facing = "up";
+		let foe = firstFoe(game);
+		let { life } = foe;
+		strikeAlly(game, guard, blow(2), foe);
+		let fromFront = 1 - guard.life;
+		expect(foe.life < life || foe.armor.condition < 1).toBe(true);
+		Object.assign(guard, { life: 1, safe: 0, facing: "down" });
+		strikeAlly(game, guard, blow(2), foe);
+		expect(1 - guard.life).toBeGreaterThan(fromFront * 2);
+	});
+
+	test("the golem bursts when it falls once it has learned to", () => {
+		let game = createFight([{ species: "goblin", at: { x: 160, y: 120 } }], { awake: true });
+		let golem = join(game, "golem", { x: 160, y: 140 }, 35);
+		strikeAlly(game, golem, blow(1e6));
+		expect(game.allies).toEqual([]);
+		expect(game.room.foes).toEqual([]);
+	});
+
+	test("the last blow of an ally takes no trophy from a boss", () => {
+		let game = createFight([{ species: "minotaur", at: { x: 160, y: 100 } }]);
+		let before = JSON.stringify(game.progress.world.trophies);
+		for (let hit = 0; hit < 20 && game.room.foes.length > 0; hit++) {
+			hurt(game, firstFoe(game), blow(1e9), 0, { bite: 1e9, harm: "ally" });
+			run(game, 3);
+		}
+		expect(game.room.foes).toEqual([]);
+		expect(JSON.stringify(game.progress.world.trophies)).toBe(before);
+	});
+});
+
+describe("the foes", () => {
+	test("go for the nearest, and turn first to the guard and the golem", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 80 } }], { awake: true });
+		let foe = firstFoe(game);
+		let warrior = join(game, "warrior", { x: 160, y: 110 });
+		expect(chooseQuarry(game, foe, game.hero)).toBe(warrior);
+		let guard = join(game, "guard", { x: 160, y: 130 });
+		expect(chooseQuarry(game, foe, game.hero)).toBe(guard);
+	});
+
+	test("a boss heeds the guard less than a common foe does", () => {
+		let game = createFight([
+			{ species: "skeleton", at: { x: 160, y: 60 } },
+			{ species: "minotaur", at: { x: 160, y: 60 } },
+		]);
+		Object.assign(game.hero, { x: 160, y: 120 });
+		let guard = join(game, "guard", { x: 160, y: 130 });
+		let [common, boss] = game.room.foes;
+		expect(chooseQuarry(game, common!, game.hero)).toBe(guard);
+		expect(chooseQuarry(game, boss!, game.hero)).toBe(game.hero);
+	});
+
+	test("go back to the character when the ally they were after is gone", () => {
+		let game = createFight([{ species: "skeleton", at: { x: 160, y: 80 } }], { awake: true });
+		let guard = join(game, "guard", { x: 160, y: 110 });
+		run(game, 0.1);
+		expect(mindOf(firstFoe(game)).quarry).toBe(guard);
+		game.allies = [];
+		expect(quarryOf(game, firstFoe(game))).toBe(game.hero);
+	});
+
+	let fighters = (Object.keys(SPECIES) as FoeSpecies[]).filter(
+		(species) => SPECIES[species].power > 0,
+	);
+
+	test.each(fighters)("the attacks of the %s reach an ally", (species) => {
+		let game = createFight([{ species, at: { x: 160, y: 90 } }], {
+			awake: true,
+			at: { x: 40, y: 175 },
+		});
+		game.hero.safe = 1e9;
+		let golem = join(game, "golem", { x: 160, y: 120 });
+		let foe = firstFoe(game);
+		let wasHit = false;
+		run(game, 45, {
+			until: () => {
+				foe.life = Math.max(foe.life, 1);
+				game.hero.safe = 1e9;
+				golem.action = { kind: "rest", time: 0 };
+				wasHit ||= golem.life < 1;
+				return wasHit;
+			},
+		});
+		expect(wasHit).toBe(true);
+	});
+
+	test("at most two prepare an attack at once, whoever it is for", () => {
+		let game = createFight(
+			["skeleton", "goblin", "skeleton", "goblin"].map((species, index) => ({
+				species: species as FoeSpecies,
+				at: { x: 70 + index * 55, y: 90 },
+			})),
+			{ awake: true },
+		);
+		for (let kind of ALLY_KINDS)
+			join(game, kind, { x: 120 + ALLY_KINDS.indexOf(kind) * 25, y: 135 });
+		let most = 0;
+		for (let time = 0; time < 15; time += FIXED_STEP) {
+			game.step(NO_CONTROLS);
+			most = Math.max(most, game.room.foes.filter(({ action }) => action.kind === "windup").length);
+		}
+		expect(most).toBeGreaterThan(0);
+		expect(most).toBeLessThanOrEqual(2);
+	});
+
+	test("the same seed plays the same fight with allies", () => {
+		let play = () => {
+			let game = createFight(["skeleton", "goblin"], { awake: true });
+			join(game, "warrior");
+			join(game, "mage");
+			run(game, 8);
+			return JSON.stringify([game.hero, game.room.foes.map(({ x, y, life }) => [x, y, life])]);
+		};
+		expect(play()).toBe(play());
+	});
+});

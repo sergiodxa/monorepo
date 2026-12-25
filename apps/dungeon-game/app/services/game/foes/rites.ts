@@ -9,12 +9,13 @@
 import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
+import { quarryOf } from "../allies/state";
 import { TRAITS } from "../balance";
 import { directionTo, FACINGS, facingOf } from "../combat";
+import { isBlocked } from "../movement";
 
 import type { Rite } from "./mind";
 
-import { isBlocked } from "./emerge";
 import { markPath } from "./marks";
 import { mindOf } from "./mind";
 import { bring, placesAround } from "./perform";
@@ -30,15 +31,15 @@ function burnPath(foe: Foe): void {
 	markPath(foe, { kind: "fire", ...flame });
 }
 
-/** The place behind the character, or beside them when a wall takes it; null when none is free. */
-function placeBehind(game: Game): Vector | null {
-	let { hero } = game;
-	let { x, y } = FACINGS[hero.facing];
+/** The place behind whoever a foe goes for, or beside them when a wall takes it; null when none is free. */
+function placeBehind(game: Game, foe: Foe): Vector | null {
+	let quarry = quarryOf(game, foe);
+	let { x, y } = FACINGS[quarry.facing];
 	let far = TRAITS.shadow.behind;
 	let places = [
-		{ x: hero.x - x * far, y: hero.y - y * far },
-		{ x: hero.x - y * far, y: hero.y - x * far },
-		{ x: hero.x + y * far, y: hero.y + x * far },
+		{ x: quarry.x - x * far, y: quarry.y - y * far },
+		{ x: quarry.x - y * far, y: quarry.y - x * far },
+		{ x: quarry.x + y * far, y: quarry.y + x * far },
 	];
 	return places.find((place) => !isBlocked(game, place)) ?? null;
 }
@@ -58,7 +59,7 @@ function isBadlyHurt(foe: Foe): boolean {
 function choose(game: Game, foe: Foe): void {
 	let mind = mindOf(foe);
 	if (foe.action.kind !== "hunt" || foe.stamina < TRAITS.breath) return;
-	let { hero, room } = game;
+	let { room } = game;
 	if (hasTrait(foe, "call") && !mind.hasCalled && isBadlyHurt(foe)) {
 		let vacancies = TRAITS.call.crowd - room.foes.length;
 		let spots = placesAround(game, foe).slice(
@@ -71,9 +72,10 @@ function choose(game: Game, foe: Foe): void {
 		return;
 	}
 	if (!hasTrait(foe, "shadow") || mind.lurks > 0) return;
-	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+	let quarry = quarryOf(game, foe);
+	let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
 	if (distance < TRAITS.shadow.near || distance > TRAITS.shadow.far) return;
-	let spot = placeBehind(game);
+	let spot = placeBehind(game, foe);
 	if (spot === null) return;
 	mind.lurks = TRAITS.shadow.every;
 	begin(foe, { kind: "shadow", spots: [spot], lasts: TRAITS.shadow.time });
@@ -93,7 +95,11 @@ function complete(game: Game, foe: Foe, { kind, spots }: Rite): void {
 	}
 	let [spot] = spots;
 	if (spot === undefined || isBlocked(game, spot)) return;
-	Object.assign(foe, { x: spot.x, y: spot.y, facing: facingOf(directionTo(spot, game.hero)) });
+	Object.assign(foe, {
+		x: spot.x,
+		y: spot.y,
+		facing: facingOf(directionTo(spot, quarryOf(game, foe))),
+	});
 	foe.action = { kind: "rest", time: 0, length: TRAITS.shadow.rest };
 	game.emit("emerged", foe);
 }

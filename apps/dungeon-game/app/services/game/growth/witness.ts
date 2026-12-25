@@ -60,7 +60,7 @@ function deedsIn(happening: Happening): Deed[] {
 		case "struck": {
 			let deeds: Deed[] = [];
 			if (happening.with === "melee" || happening.with === "bow") deeds.push(happening.with);
-			let isOwn = happening.with !== "fire" && happening.with !== "returned";
+			let isOwn = !["fire", "returned", "ally"].includes(happening.with);
 			if (isOwn && happening.near >= SURROUNDED.foes) deeds.push("surrounded");
 			return deeds;
 		}
@@ -104,7 +104,7 @@ function featsIn(happening: Happening): GodId[] {
 	}
 	if (happening.kind !== "felled") return [];
 	let gods: GodId[] = happening.isSlowed === true ? ["skadi"] : [];
-	let isMagic = happening.with === "spell" || happening.with === "fire";
+	let isMagic = ["spell", "fire", "ally"].includes(happening.with);
 	return isMagic ? ["kagutsuchi", ...gods] : gods;
 }
 
@@ -172,7 +172,9 @@ function isForbidden(
 ): boolean {
 	let isWeapon = harm === "melee" || harm === "bow";
 	if (kind === "ordeal") return isWeapon;
-	return kind === "bout" && (isWeapon || harm === "spell") && !marks.includes("fist");
+	return (
+		kind === "bout" && (isWeapon || harm === "spell" || harm === "ally") && !marks.includes("fist")
+	);
 }
 
 /**

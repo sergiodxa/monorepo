@@ -10,6 +10,7 @@
 import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
+import { quarryOf } from "../allies/state";
 import { directionTo, FACINGS } from "../combat";
 import { isClear, isInSight } from "../floor";
 import { wayTo } from "../movement";
@@ -56,7 +57,7 @@ const ALIGNED = 9;
  */
 const DUEL = { near: 32, roll: 2.2, master: 4, shield: 0.45, drink: 74, sips: 5 } as const;
 
-/** What a foe sees of the character in a step. */
+/** What a foe sees of whoever it goes for in a step: the character, or one of their allies. */
 interface Look {
 	distance: number;
 	toHero: Vector;
@@ -77,10 +78,12 @@ function canCall(game: Game, foe: Foe, move: Move & { kind: "call" }): boolean {
 }
 
 /** Whether nothing stops an attack: the ones that move the foe need floor all the way, and the rest only sight. */
-function canReach({ hero, room }: Game, foe: Foe, { blind, kind }: Move): boolean {
+function canReach(game: Game, foe: Foe, { blind, kind }: Move): boolean {
 	if (blind === true) return true;
+	let { room } = game;
+	let quarry = quarryOf(game, foe);
 	let isMoving = kind === "run" || kind === "sweep";
-	return isMoving ? isClear(room, foe, hero) : isInSight(room, foe, hero);
+	return isMoving ? isClear(room, foe, quarry) : isInSight(room, foe, quarry);
 }
 
 /** Whether a foe can begin an attack from where it stands. */
@@ -93,8 +96,8 @@ function canUse(game: Game, foe: Foe, move: Move, { distance }: Look): boolean {
 	if (move.kind === "call") return canCall(game, foe, move);
 	if (isBoss(foe.species)) return true;
 	if (move.kind === "run" && move.straight === true) {
-		let { hero } = game;
-		if (Math.min(Math.abs(hero.x - foe.x), Math.abs(hero.y - foe.y)) > ALIGNED) return false;
+		let { x, y } = quarryOf(game, foe);
+		if (Math.min(Math.abs(x - foe.x), Math.abs(y - foe.y)) > ALIGNED) return false;
 	}
 	return !isCrowded(game, foe);
 }
@@ -112,21 +115,21 @@ export function isReady(game: Game, foe: Foe, { time, toHero }: Look): boolean {
 	let wait = patience.base + (foe.id % 3) * patience.each;
 	if (time <= wait) return false;
 	if (mannerOf(foe) !== "circle" || isBoss(foe.species)) return true;
-	let front = FACINGS[game.hero.facing];
+	let front = FACINGS[quarryOf(game, foe).facing];
 	let isBehind = -(toHero.x * front.x + toHero.y * front.y) < 0.2;
 	return isBehind || time > wait + IMPATIENCE;
 }
 
 /** Walks up to the character, around whatever is between them. */
 function approach(game: Game, foe: Foe, { distance, seconds }: Look): void {
-	if (distance <= NEAR && isClear(game.room, foe, game.hero)) return;
-	walk(game, foe, wayTo(game.room, foe, game.hero), speedOf(foe), seconds);
+	if (distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe))) return;
+	walk(game, foe, wayTo(game.room, foe, quarryOf(game, foe)), speedOf(foe), seconds);
 }
 
 /** Flies toward the character, swinging from side to side at its own pace. */
 function flutter(game: Game, foe: Foe, { distance, seconds, time }: Look): void {
-	if (distance <= NEAR && isClear(game.room, foe, game.hero)) return;
-	let way = wayTo(game.room, foe, game.hero);
+	if (distance <= NEAR && isClear(game.room, foe, quarryOf(game, foe))) return;
+	let way = wayTo(game.room, foe, quarryOf(game, foe));
 	let turn = Math.sin(time * 4 + foe.id * 2.1) * 1.2;
 	let [cos, sin] = [Math.cos(turn), Math.sin(turn)];
 	let swung = { x: way.x * cos - way.y * sin, y: way.x * sin + way.y * cos };
@@ -137,8 +140,8 @@ function flutter(game: Game, foe: Foe, { distance, seconds, time }: Look): void 
 function keepDistance(game: Game, foe: Foe, { distance, seconds, toHero }: Look): void {
 	let speed = speedOf(foe);
 	let { near, far } = statsOf(foe.species).keeps ?? { near: 70, far: 116 };
-	if (!isInSight(game.room, foe, game.hero)) {
-		walk(game, foe, wayTo(game.room, foe, game.hero), speed, seconds);
+	if (!isInSight(game.room, foe, quarryOf(game, foe))) {
+		walk(game, foe, wayTo(game.room, foe, quarryOf(game, foe)), speed, seconds);
 	} else if (distance < near) {
 		if (walk(game, foe, { x: -toHero.x, y: -toHero.y }, speed, seconds)) {
 			walk(game, foe, { x: -toHero.y, y: toHero.x }, speed, seconds);
@@ -151,7 +154,7 @@ function keepDistance(game: Game, foe: Foe, { distance, seconds, toHero }: Look)
 /** Goes around the character at a distance, and turns back where a wall ends the circle. */
 function circle(game: Game, foe: Foe, look: Look): void {
 	let { distance, seconds, toHero } = look;
-	if (!isClear(game.room, foe, game.hero)) return approach(game, foe, look);
+	if (!isClear(game.room, foe, quarryOf(game, foe))) return approach(game, foe, look);
 	let mind = mindOf(foe);
 	let orbit = isBoss(foe.species) ? ORBIT.boss : ORBIT.pack;
 	let pull = Math.max(-1, Math.min(1, (distance - orbit) / 18));
@@ -165,9 +168,9 @@ function circle(game: Game, foe: Foe, look: Look): void {
 
 /** Walks sideways until it is on the character's row, and waits there for its run. */
 function sidle(game: Game, foe: Foe, look: Look): void {
-	let { hero } = game;
-	let across = hero.y - foe.y;
-	if (!isClear(game.room, foe, hero)) return approach(game, foe, look);
+	let quarry = quarryOf(game, foe);
+	let across = quarry.y - foe.y;
+	if (!isClear(game.room, foe, quarry)) return approach(game, foe, look);
 	if (Math.abs(across) > 3) {
 		let met = walk(game, foe, { x: 0, y: Math.sign(across) }, speedOf(foe), look.seconds);
 		if (met) approach(game, foe, look);
@@ -243,7 +246,8 @@ function duel(game: Game, foe: Foe, look: Look): void {
 		return;
 	}
 	if (isShooter) return keepDistance(game, foe, look);
-	if (distance > DUEL.near || !isClear(game.room, foe, game.hero)) approach(game, foe, look);
+	if (distance > DUEL.near || !isClear(game.room, foe, quarryOf(game, foe)))
+		approach(game, foe, look);
 	else {
 		let speed = speedOf(foe) * 0.45;
 		walk(game, foe, { x: -toHero.y * mind.way, y: toHero.x * mind.way }, speed, seconds);
@@ -290,8 +294,8 @@ export function grope(
 
 /** Goes on backing away while it recovers, for a shooter that never stands still. */
 export function backAway(game: Game, foe: Foe, seconds: number): void {
-	let { hero } = game;
-	let distance = Math.hypot(hero.x - foe.x, hero.y - foe.y);
+	let quarry = quarryOf(game, foe);
+	let distance = Math.hypot(quarry.x - foe.x, quarry.y - foe.y);
 	if (distance > (statsOf(foe.species).keeps?.near ?? 0)) return;
-	keepDistance(game, foe, { distance, toHero: directionTo(foe, hero), time: 0, seconds });
+	keepDistance(game, foe, { distance, toHero: directionTo(foe, quarry), time: 0, seconds });
 }

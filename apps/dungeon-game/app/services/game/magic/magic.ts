@@ -10,6 +10,7 @@
 import type { Weave } from "../gods";
 import type { GodId, Vector } from "../types";
 
+import { calledBy } from "../allies/balance";
 import { HECATE } from "../balance";
 import { damageOfSpell } from "../damage";
 
@@ -206,6 +207,7 @@ export class Magic {
 		{ god, seconds, stats }: { god: GodId | null; stats: MagicStats; seconds: number },
 	): void {
 		this.#stats = stats;
+		for (let spell of this.#owed.splice(0)) this.#train(world, spell);
 		this.#recover(seconds);
 		if (this.#echo !== null && (this.#echo.time -= seconds) <= 0) {
 			let { known, pointing, weave } = this.#echo;
@@ -340,7 +342,7 @@ export class Magic {
 		this.#breath = MANA.delay;
 		let isWoven = weave !== null;
 		world.emit({ kind: "cast", spell, x: hero.x, y: hero.y, ...(isWoven ? { isWoven } : {}) });
-		if (this.#stats.echo > 0 && world.random() < this.#stats.echo) {
+		if (this.#stats.echo > 0 && calledBy(spell) === null && world.random() < this.#stats.echo) {
 			this.#echo = { known: { ...known }, pointing, time: ECHO_DELAY, weave };
 		}
 		this.#release(world, { known, weave }, pointing);
@@ -372,8 +374,21 @@ export class Magic {
 	/** Trains the spell once for each cast that reaches a foe, and earns magic for each foe. */
 	#reached(world: SpellWorld, { reached, spell }: Cast): void {
 		world.learn(SPELL_EARNS[SPELLBOOK[spell].rank]);
+		if (reached.size <= 1) this.#train(world, spell);
+	}
+
+	/** The spells whose allies reached a foe since the last step. */
+	#owed: SpellId[] = [];
+
+	/** Counts a foe an ally has just reached for the spell that called it, in the next step. */
+	practise(spell: SpellId): void {
+		this.#owed.push(spell);
+	}
+
+	/** Counts one use of a spell, and tells when that takes it up a level. */
+	#train(world: SpellWorld, spell: SpellId): void {
 		let known = knownSpell(this.progress, spell);
-		if (reached.size > 1 || known === null || !practice(known)) return;
+		if (known === null || !practice(known)) return;
 		let { level } = known;
 		let gained = SPELLBOOK[spell].improvements.find((one) => one.level === level);
 		let { x, y } = world.hero;

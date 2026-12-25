@@ -197,18 +197,3 @@ export function leaveBurst(game: Game, foe: Foe): void {
 	};
 	(game.room.bursts ??= []).push(burst);
 }
-
-/** Runs the bursts of the room out, and hits the character once if they are still inside one. */
-export function stepBursts(game: Game, seconds: number): void {
-	let { hero, room } = game;
-	if (room.bursts === undefined || room.bursts.length === 0) return;
-	for (let burst of room.bursts) {
-		burst.time += seconds;
-		if (burst.time < burst.lands) continue;
-		game.emit("slam", burst);
-		if (Math.hypot(hero.x - burst.x, hero.y - burst.y) > burst.radius) continue;
-		let { by, power } = burst;
-		game.strikeHero({ power, direction: directionTo(burst, hero), strong: true, by });
-	}
-	room.bursts = room.bursts.filter(({ lands, time }) => time < lands);
-}

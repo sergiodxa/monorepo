@@ -10,6 +10,7 @@ import type { Game } from "./engine";
 import type { Pocket } from "./glow";
 import type { Crystal, DroppedBag, Fixture, Item, Room, Vector } from "./types";
 
+import { dismissAll } from "./allies/company";
 import { isEmpty, splitCrystals } from "./bags";
 import { BAGS, CRYSTAL_VALUES, FIXED_STEP } from "./balance";
 import { TILE } from "./floor";
@@ -72,6 +73,7 @@ export function fall(game: Game): void {
 	game.carried = 0;
 	game.shards = 0;
 	game.arrows = [];
+	dismissAll(game);
 	game.magic.leave();
 	tell(game, { kind: "fallen" });
 	game.emit("fallen", hero);

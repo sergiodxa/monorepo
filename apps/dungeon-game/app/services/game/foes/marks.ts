@@ -9,6 +9,8 @@
 import type { Game } from "../engine";
 import type { Foe, Vector } from "../types";
 
+import { sweepAllies } from "../allies/hits";
+import { quarryOf } from "../allies/state";
 import { directionTo } from "../combat";
 import { blowOf } from "../last-blow";
 
@@ -68,7 +70,7 @@ export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): voi
 	let gap = move.gap ?? 0;
 	let isChase = move.shape === "chase";
 	mindOf(foe).marks.push(
-		...spotsOf(foe, move, game.hero, aim).map((spot, index) =>
+		...spotsOf(foe, move, quarryOf(game, foe), aim).map((spot, index) =>
 			createMark(foe, spot, {
 				kind: move.mark,
 				radius: move.radius,
@@ -88,14 +90,14 @@ export function markSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): voi
 export function aimSlam(game: Game, foe: Foe, move: SlamMove, aim: Vector): void {
 	if (move.shape !== "line" && move.shape !== "ring") return;
 	let tied = mindOf(foe).marks.filter((mark) => mark.tied);
-	for (let [index, spot] of spotsOf(foe, move, game.hero, aim).entries()) {
+	for (let [index, spot] of spotsOf(foe, move, quarryOf(game, foe), aim).entries()) {
 		if (tied[index] !== undefined) Object.assign(tied[index], spot);
 	}
 }
 
 /** Shows the place a dive comes back to, which follows the character for most of it. */
 export function markDive(game: Game, foe: Foe, move: DiveMove): Mark {
-	let mark = createMark(foe, game.hero, {
+	let mark = createMark(foe, quarryOf(game, foe), {
 		kind: move.mark,
 		radius: move.radius,
 		lands: move.time,
@@ -176,14 +178,21 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 		let before = mark.time;
 		mark.time += seconds;
 		if (mark.follows && !isLost(foe) && mark.time < mark.lands * FOLLOWS) {
-			mark.x = hero.x;
-			mark.y = hero.y;
+			let quarry = quarryOf(game, foe);
+			mark.x = quarry.x;
+			mark.y = quarry.y;
 		}
 		if (mark.time < mark.lands) continue;
 		let isLanding = before < mark.lands;
 		if (isLanding) game.emit("slam", mark);
-		if (Math.hypot(hero.x - mark.x, hero.y - mark.y) > mark.radius) continue;
 		if (!isLanding && mark.lasts === 0) continue;
+		sweepAllies(
+			game,
+			(ally) => Math.hypot(ally.x - mark.x, ally.y - mark.y) <= mark.radius,
+			(ally) => ({ power: mark.power, direction: directionTo(mark, ally) }),
+			foe,
+		);
+		if (Math.hypot(hero.x - mark.x, hero.y - mark.y) > mark.radius) continue;
 		let from = Math.hypot(hero.x - mark.x, hero.y - mark.y) > 4 ? mark : foe;
 		strike(game, foe, {
 			direction: directionTo(from, hero),
@@ -194,4 +203,24 @@ export function stepMarks(game: Game, foe: Foe, seconds: number): void {
 	}
 	if (mind.hidden) return;
 	mind.marks = mind.marks.filter((mark) => mark.time < mark.lands + mark.lasts);
+}
+
+/** Runs the bursts of the room out, and hits the character once if they are still inside one. */
+export function stepBursts(game: Game, seconds: number): void {
+	let { hero, room } = game;
+	if (room.bursts === undefined || room.bursts.length === 0) return;
+	for (let burst of room.bursts) {
+		burst.time += seconds;
+		if (burst.time < burst.lands) continue;
+		game.emit("slam", burst);
+		sweepAllies(
+			game,
+			(ally) => Math.hypot(ally.x - burst.x, ally.y - burst.y) <= burst.radius,
+			(ally) => ({ power: burst.power, direction: directionTo(burst, ally) }),
+		);
+		if (Math.hypot(hero.x - burst.x, hero.y - burst.y) > burst.radius) continue;
+		let { by, power } = burst;
+		game.strikeHero({ power, direction: directionTo(burst, hero), strong: true, by });
+	}
+	room.bursts = room.bursts.filter(({ lands, time }) => time < lands);
 }

@@ -12,6 +12,7 @@ import { describe, expect, test } from "vitest";
 import type { Progress, Room } from "../types";
 
 import { growthAt, readyProgress } from "../../../test/game";
+import { callAlly } from "../allies/company";
 import { Game, NO_CONTROLS } from "../engine";
 import { createFoe } from "../floor";
 import { barOf, isAwake } from "../foes";
@@ -121,6 +122,17 @@ describe("a trip that goes on", () => {
 		let old = write(goTo(3)).replaceAll(',"healed":[]', "");
 		expect(old).not.toContain("healed");
 		expect((await open(old)).trip.healed).toEqual([]);
+	});
+
+	test("the allies come back as they were, and a save from before them has none", async () => {
+		let game = goTo(3);
+		callAlly(game, "guard", { x: game.hero.x, y: game.hero.y }, { isWoven: true, level: 7 });
+		game.allies[0]!.life = 0.4;
+		let next = await open(write(game));
+		expect(next.allies).toMatchObject([{ kind: "guard", level: 7, life: 0.4, isWoven: true }]);
+		let older = await open(write(game, (trip) => ({ ...trip, allies: undefined })));
+		expect(older.place).toBe("floor");
+		expect(older.allies).toEqual([]);
 	});
 
 	test.each([1, 3, 5, 9, 15, 16, 31, 45, 50, 75])("floor %i is as it was left", async (floor) => {

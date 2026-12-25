@@ -282,7 +282,7 @@ describe("grimoires", () => {
 
 	test("wait in some chests, of a rank their floor has opened and any branch", () => {
 		let inChests = (floor: number) =>
-			Array.from({ length: 4000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
+			Array.from({ length: 8000 }, (_, made) => grimoireIn(3, { ...readyProgress(), made }, floor));
 		let ranksOf = (books: ReturnType<typeof inChests>) =>
 			new Set(books.flatMap((book) => (book === null ? [] : SPELLBOOK[book.spell].rank)));
 		let deep = inChests(GRIMOIRES.from.superior);

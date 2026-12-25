@@ -16,7 +16,7 @@ import { isClear, isDoorway, isSolid, sizeOf, STEPS, TILE } from "./floor";
 const FEET = { half: 5, height: 6 } as const;
 
 /** Whether a figure standing at a point would overlap something solid, or a doorway for a foe. */
-function isBlocked(room: Room, x: number, y: number, foe: boolean): boolean {
+function overlaps(room: Room, x: number, y: number, foe: boolean): boolean {
 	let corners = [
 		[x - FEET.half, y],
 		[x + FEET.half, y],
@@ -30,7 +30,7 @@ function isBlocked(room: Room, x: number, y: number, foe: boolean): boolean {
 
 /** Whether the character's whole feet fit at a point of a room. */
 export function fits(room: Room, { x, y }: Vector): boolean {
-	return !isBlocked(room, x, y, false);
+	return !overlaps(room, x, y, false);
 }
 
 /**
@@ -44,9 +44,9 @@ export function move(
 	{ foe = false }: { foe?: boolean } = {},
 ): boolean {
 	let met = false;
-	if (isBlocked(room, figure.x + by.x, figure.y, foe)) met = by.x !== 0;
+	if (overlaps(room, figure.x + by.x, figure.y, foe)) met = by.x !== 0;
 	else figure.x += by.x;
-	if (isBlocked(room, figure.x, figure.y + by.y, foe)) met = met || by.y !== 0;
+	if (overlaps(room, figure.x, figure.y + by.y, foe)) met = met || by.y !== 0;
 	else figure.y += by.y;
 	return met;
 }
@@ -93,4 +93,11 @@ export function wayTo(room: Room, from: Vector, to: Vector): Vector {
 		}
 	}
 	return directionTo(from, to);
+}
+
+/** Whether nobody but the character can stand somewhere: something solid or a doorway takes it. */
+export function isBlocked({ room }: { room: Room }, { x, y }: Vector): boolean {
+	return [-5, 5].some((side) =>
+		[0, -6].some((up) => isSolid(room, x + side, y + up) || isDoorway(x + side, y + up)),
+	);
 }

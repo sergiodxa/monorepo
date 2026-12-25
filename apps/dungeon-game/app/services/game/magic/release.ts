@@ -6,17 +6,19 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "../allies/balance";
 import type { Foe, Vector } from "../types";
 
 import { directionTo } from "../combat";
 import { isClear } from "../floor";
 import { isUnseen } from "../foes/state";
+import { isBlocked } from "../movement";
 
 import type { Aimed, Circle, Craft, Landing, Release } from "./craft";
 import type { SpellId } from "./spells";
 
 import { pointAhead } from "./aim";
-import { BLIZZARD, CHAIN, METEOR, PRISON, SPELL_NUMBERS, STORM, WALL } from "./balance";
+import { BLIZZARD, CHAIN, METEOR, PRISON, RISING, SPELL_NUMBERS, STORM, WALL } from "./balance";
 import { aimedOf, landingOf, throwBolts, turned } from "./craft";
 import { CLOUD, DARK_SUN, DART } from "./darkness";
 import { LINE_OF_SPIKES, ROCK } from "./earth";
@@ -162,6 +164,25 @@ function jumpBetween(release: Release, restore: (mana: number) => void): void {
 	}
 }
 
+/** Where an ally rises: short of the foe aimed at, or a few steps ahead, on ground somebody can stand on. */
+function risingOf({ hero, room, target: { direction, foe } }: Aimed): Circle {
+	let { ahead, radius, short } = RISING;
+	let most = foe === null ? ahead : Math.hypot(foe.x - hero.x, foe.y - hero.y) - short;
+	for (let far = Math.max(short, most); far > 0; far -= 6) {
+		let spot = pointAhead(room, hero, direction, far);
+		if (!isBlocked({ room }, spot)) return { ...spot, radius };
+	}
+	return { x: hero.x, y: hero.y, radius };
+}
+
+/** A spell that calls an ally, which rises where the aim shows. */
+function calling(ally: AllyKind): Craft {
+	return {
+		shapes: (aimed) => ({ circles: [risingOf(aimed)], foes: [] }),
+		release: (release) => release.world.call(ally, risingOf(aimedOf(release)), release.cast),
+	};
+}
+
 /** Everything each spell does as it leaves. A new spell plugs in here, with its numbers in `balance.ts`. */
 const CRAFTS: Readonly<Record<SpellId, Craft>> = {
 	fireball: { release: (release) => throwBolts(release, "fireball") },
@@ -189,6 +210,10 @@ const CRAFTS: Readonly<Record<SpellId, Craft>> = {
 	"venom-dart": DART,
 	mist: CLOUD,
 	eclipse: DARK_SUN,
+	golem: calling("golem"),
+	"skeleton-warrior": calling("warrior"),
+	"skeleton-guard": calling("guard"),
+	"skeleton-mage": calling("mage"),
 };
 
 /** Where a spell would go if it left now, exactly as {@link releaseSpell} sends it. */

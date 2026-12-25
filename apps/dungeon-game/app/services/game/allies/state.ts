@@ -1,0 +1,161 @@
+/**
+ * What an ally is, and what the rest of the game asks about one: how strong it is now, whether it can be
+ * hit and whom a foe goes for. Its strength is always read from the character's magic as it is.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { Game } from "../engine";
+import type { SpellEffect } from "../magic/spells";
+import type { Facing, Foe, Hero, Vector } from "../types";
+
+import { isBoss } from "../foes/bosses";
+import { weaveOf } from "../gods";
+import { effectsAt, lastLevelOf, statsAt } from "../magic/spells";
+
+import type { AllyKind } from "./balance";
+
+import { ALLIES, ALLY_EFFECTS, BOSS_HEEDS, KEEPS_AT, GROWS } from "./balance";
+
+/** What an ally is doing, for how long, and where a strike goes. */
+export type AllyAction =
+	| { kind: "rise"; time: number }
+	| { kind: "free"; time: number }
+	| { kind: "windup"; time: number; aim: Vector }
+	| { kind: "strike"; time: number; aim: Vector }
+	| { kind: "rest"; time: number }
+	| { kind: "stagger"; time: number; push: Vector };
+
+/** Somebody a spell called to fight beside the character. Its place is where its feet are. */
+export interface Ally extends Vector {
+	kind: AllyKind;
+	/** The level of its spell, which goes up with it. */
+	level: number;
+	/** What is left of its life, from 1 to 0. */
+	life: number;
+	/** Whether the favor of Hecate was in the spell that called it. */
+	isWoven: boolean;
+	facing: Facing;
+	action: AllyAction;
+	/** Pixels walked, for its steps. */
+	walked: number;
+	/** Seconds left out of harm after a hit, since the last hit, and until it can stun again. */
+	safe: number;
+	sinceHit: number;
+	stuns: number;
+	/** Seconds it has gone after the character without getting closer. */
+	stuck: number;
+	/** The foe it fights. */
+	target: Foe | null;
+	/** The foes it has already hit, each of which practised its spell once. */
+	readonly met: WeakSet<Foe>;
+	/** The foes of this room its hits have given the effects of the character's gear to, by id. */
+	readonly given: Set<number>;
+}
+
+/** Something a mage threw, on its way. */
+export interface Dart extends Vector {
+	owner: Ally;
+	velocity: Vector;
+	/** The distance it can still fly. */
+	left: number;
+	target: Foe | null;
+}
+
+/** Whoever a foe can go for. */
+export type Quarry = Hero | Ally;
+
+/** An ally as it is called: still rising, whole, with nobody to fight yet. */
+export function createAlly(
+	kind: AllyKind,
+	{ x, y }: Vector,
+	{ isWoven = false, level = 1, life = 1 }: Partial<Pick<Ally, "isWoven" | "level" | "life">> = {},
+): Ally {
+	return {
+		kind,
+		x,
+		y,
+		level,
+		life,
+		isWoven,
+		facing: "down",
+		action: { kind: "rise", time: 0 },
+		walked: 0,
+		safe: 0,
+		sinceHit: Infinity,
+		stuns: 0,
+		stuck: 0,
+		target: null,
+		met: new WeakSet(),
+		given: new Set(),
+	};
+}
+
+/** Whether an ally has an effect of its spell already. */
+export function hasEffect(
+	{ kind, level }: Pick<Ally, "kind" | "level">,
+	effect: SpellEffect,
+): boolean {
+	return effectsAt(ALLIES[kind].spell, level).has(effect);
+}
+
+/** The power of an ally's hit now, by its spell, the character's magic and what they hold. */
+export function powerOfAlly(
+	{ magicStats, progress }: Game,
+	{ isWoven, kind, level }: Ally,
+): number {
+	let woven = isWoven ? (weaveOf(progress)?.power ?? 1) : 1;
+	return (
+		statsAt(ALLIES[kind].spell, level).power *
+		magicStats.power ** GROWS.power *
+		magicStats.allies.power *
+		woven
+	);
+}
+
+/** The power of the hits that would end an ally with all of its life. */
+export function wholeOfAlly({ magicStats }: Game, ally: Pick<Ally, "kind" | "level">): number {
+	let { life, spell } = ALLIES[ally.kind];
+	let share = Math.min(1, (ally.level - 1) / (lastLevelOf(spell) - 1));
+	let grown = life.from + (life.to - life.from) * share;
+	let endures = hasEffect(ally, "endure") ? ALLY_EFFECTS.endure : 1;
+	return grown * endures * magicStats.allies.life * magicStats.power ** GROWS.life;
+}
+
+/** Whether an attack can land on an ally: it stands, and the last one was a moment ago. */
+export function isOpenToHits(ally: Ally): boolean {
+	return ally.action.kind !== "rise" && ally.safe <= 0;
+}
+
+/** How far a foe counts somebody: their distance, shorter for whoever draws it. */
+function countedFar(foe: Foe, one: Quarry, isAlly: boolean): number {
+	let distance = Math.hypot(one.x - foe.x, one.y - foe.y);
+	if (!isAlly) return distance;
+	let { draws } = ALLIES[(one as Ally).kind];
+	return distance * (isBoss(foe.species) ? 1 + (draws - 1) * BOSS_HEEDS : draws);
+}
+
+/** Whom a foe goes for from now on: the nearest, with the ones who draw it counted as nearer. */
+export function chooseQuarry({ allies, hero }: Game, foe: Foe, now: Quarry): Quarry {
+	let best: Quarry = hero;
+	let least = countedFar(foe, hero, false) * (now === hero ? KEEPS_AT : 1);
+	for (let ally of allies) {
+		if (ally.action.kind === "rise") continue;
+		let far = countedFar(foe, ally, true) * (now === ally ? KEEPS_AT : 1);
+		if (far >= least) continue;
+		[best, least] = [ally, far];
+	}
+	return best;
+}
+
+/** Whom a foe is after: the one it chose while they stand, and the character otherwise. */
+export function quarryOf({ allies, hero }: Pick<Game, "allies" | "hero">, foe: Foe): Quarry {
+	let chosen = foe.mind?.quarry ?? null;
+	return chosen !== null && allies.includes(chosen) ? chosen : hero;
+}
+
+/** Whether somebody a foe goes for is an ally. */
+export function isAlly(one: Quarry): one is Ally {
+	return "met" in one;
+}

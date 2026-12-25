@@ -34,7 +34,7 @@ import routes from "~/routes/web";
 
 import type { Writing } from "./words";
 
-import { capitalized, linkTo, rounded, written } from "./words";
+import { capitalized, linkTo, rounded, spellTitleOf, written } from "./words";
 
 /** What the catalog adds to a page. */
 export interface Entry extends Pick<Page, "title" | "icon" | "infobox"> {
@@ -208,7 +208,7 @@ function spellEntry(id: SpellId, { language, words }: Writing): Entry {
 	let { element, improvements, rank } = SPELLBOOK[id];
 	let { chant, range } = SPELL_NUMBERS[id];
 	let effects = spells[id].effects as Readonly<Partial<Record<string, string>>>;
-	let title = spells[id].name;
+	let title = spellTitleOf(words, id);
 	let levels = [{ level: 1, gains: spell.start }].concat(
 		improvements.map(({ effect, level }) => ({ level, gains: effects[effect] ?? effect })),
 	);

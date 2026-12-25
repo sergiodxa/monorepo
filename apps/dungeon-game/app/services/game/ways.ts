@@ -14,6 +14,7 @@ import type { SavedTrip } from "./trip/save";
 import type { BuildingId, Fixture, InteriorId, Person, Room, Side, Vector } from "./types";
 
 import { cure } from "./ailing";
+import { bringAllies, dismissAll, restoreAllies } from "./allies/company";
 import { followGuardian } from "./answering";
 import { FIXED_STEP, GLOW } from "./balance";
 import { enterRoom } from "./below";
@@ -132,6 +133,7 @@ export class Ways {
 		if (step.y !== 0) hero.y = OPPOSITE[side] === "up" ? 18 : sizeOf(game.room).rows * TILE - 8;
 		game.room.visited = true;
 		followHero(game, step);
+		bringAllies(game);
 		followWanderer(game);
 		followGuardian(game);
 		game.emit("travelled", hero);
@@ -244,6 +246,7 @@ export class Ways {
 		game.magic.mana = trip.mana;
 		game.magic.fit(game.magicStats);
 		if (progress.hasGlow) game.glow = createGlow(hero);
+		restoreAllies(game, trip.allies ?? []);
 		game.refused =
 			game.room.fixtures.find((one) => one.kind === "loot" && isAtFeet(hero, one)) ?? null;
 		this.settle();
@@ -316,6 +319,7 @@ export class Ways {
 		game.magic.leave();
 		Object.assign(game.hero, { x, y, facing: "down" });
 		followHero(game);
+		bringAllies(game);
 		game.emit("travelled", game.hero);
 		enterRoom(game);
 	}
@@ -368,6 +372,7 @@ export class Ways {
 		game.shards = 0;
 		game.refused = null;
 		game.glow = null;
+		dismissAll(game);
 		if (carried > 0) game.note({ kind: "crystals", count: carried });
 	}
 

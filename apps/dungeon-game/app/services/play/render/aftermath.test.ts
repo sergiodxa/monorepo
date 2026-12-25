@@ -11,11 +11,12 @@ import { expect, test } from "vitest";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { FoeSpecies } from "~/app/services/game/types";
 
+import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/balance";
 import { createFoe } from "~/app/services/game/floor";
 import { mindOf } from "~/app/services/game/foes/mind";
 import { startGame } from "~/app/test/game";
 
-import { aftermathOf, BODY, LINE_TIME, noteSpells } from "./aftermath";
+import { aftermathOf, BODY, LINE_TIME, noteAllies, noteSpells } from "./aftermath";
 
 /** A game with one foe in the room, already seen once. */
 function facing(species: FoeSpecies) {
@@ -116,4 +117,17 @@ test("a bolt of a storm comes down where it bursts, for an instant", () => {
 
 	expect(names(2)).toEqual(["storm/flight", "storm/impact"]);
 	expect(names(2.21)).toEqual([]);
+});
+
+test.each(ALLY_KINDS)("the %s is seen rising and falling apart where it happens", (ally) => {
+	let { game } = facing("wolf");
+	noteAllies(game, [
+		{ kind: "ally-rose", ally, x: 50, y: 60 },
+		{ kind: "ally-fell", ally, x: 90, y: 70 },
+	]);
+	let { spell } = ALLIES[ally];
+	expect(aftermathOf({ game, time: 1 }).bursts).toMatchObject([
+		{ name: `${spell}/rise`, x: 50, y: 60 },
+		{ name: `${spell}/falls`, x: 90, y: 70 },
+	]);
 });

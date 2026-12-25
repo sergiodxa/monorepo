@@ -7,10 +7,12 @@
  */
 
 import type { Game } from "../engine";
-import type { Foe, Vector } from "../types";
+import type { Foe } from "../types";
 
+import { quarryOf } from "../allies/state";
 import { directionTo, facingOf } from "../combat";
-import { isDoorway, isSolid, SCREEN, TILE } from "../floor";
+import { SCREEN, TILE } from "../floor";
+import { isBlocked } from "../movement";
 
 import type { MarkKind } from "./mind";
 
@@ -24,13 +26,6 @@ export function emerge(game: Game, foe: Foe, dive: MarkKind): void {
 	let x = Math.min(SCREEN.width - TILE - 6, Math.max(TILE + 6, mark.x));
 	let y = Math.min(SCREEN.height - TILE - 2, Math.max(TILE * 3 + 8, mark.y));
 	if (!isBlocked(game, { x, y })) Object.assign(foe, { x, y });
-	foe.facing = facingOf(directionTo(foe, game.hero));
+	foe.facing = facingOf(directionTo(foe, quarryOf(game, foe)));
 	game.emit("emerged", foe);
-}
-
-/** Whether a foe cannot stand somewhere. */
-export function isBlocked(game: Game, { x, y }: Vector): boolean {
-	return [-5, 5].some((side) =>
-		[0, -6].some((up) => isSolid(game.room, x + side, y + up) || isDoorway(x + side, y + up)),
-	);
 }

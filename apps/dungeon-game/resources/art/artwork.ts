@@ -21,6 +21,7 @@ import { SCREEN } from "~/app/services/game/floor";
 import { CANDIDATES } from "~/app/services/game/guildmates/stories";
 import { stageOf } from "~/app/services/game/homes";
 
+import type { BoneAlly } from "./allies";
 import type { FoeCoat } from "./foe";
 import type { ShieldMaterial } from "./gear";
 import type { FightPose, Outfit, Pose, View } from "./hero";
@@ -40,6 +41,7 @@ import type { TownPicture } from "./town/pictures";
 import type { HeldTrophy } from "./trophies";
 import type { FocusKind, HeldWeapon, Metal, Pull } from "./weapons";
 
+import { ALLY_ARMS, ALLY_FRAMES, ALLY_PALETTE } from "./allies";
 import { ARROW_TRAIL, FINISHER_FLASH, SLAM_RING, STUN_STARS } from "./combat-effects";
 import { FLAMES_BEFORE, FLAMES_BEHIND } from "./fire";
 import {
@@ -218,6 +220,9 @@ export interface Artwork {
 	/** A guard off balance, by the side of the screen its shield arm is on. */
 	guards: Readonly<Record<"left" | "right", FoePictures>>;
 	bats: FoePictures;
+	/** The skeletons that fight for the character, in the four frames of their walk, and what they hold. */
+	allies: Readonly<Record<BoneAlly, Picture[]>>;
+	allyArms: Readonly<Record<keyof typeof ALLY_ARMS, Picture>>;
 	crystals: Picture[];
 	items: Readonly<Record<Exclude<keyof typeof items, "CRYSTALS"> | keyof typeof stairs, Picture>>;
 }
@@ -450,6 +455,14 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		Tilesheet.create(HOME_TILES, INTERIOR_PALETTES.shop),
 		Tilesheet.create(DUNGEON_TILES, CHURCH_PALETTE),
 	]);
+	let allies = Object.fromEntries(
+		await Promise.all(
+			Object.entries(ALLY_FRAMES).map(async ([kind, frames]) => [
+				kind,
+				await Promise.all(frames.map((grid) => render({ grid, palette: ALLY_PALETTE }))),
+			]),
+		),
+	) as Artwork["allies"];
 	let trades: Readonly<Record<string, Tilesheet>> = {
 		guild,
 		smith,
@@ -543,6 +556,8 @@ export async function createArtwork(seed: number): Promise<Artwork> {
 		skeletons,
 		guards: { left, right },
 		bats,
+		allies,
+		allyArms: await renderAll(ALLY_ARMS),
 		crystals,
 		items: Object.fromEntries(await Promise.all(drawings)) as Artwork["items"],
 	};

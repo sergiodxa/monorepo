@@ -11,7 +11,7 @@ import type { SpellId } from "~/app/services/game/magic/spells";
 import type { Drawing } from "../item";
 import type { Grid } from "../sprite";
 
-import { DARKNESS, EARTH, FIRE, ICE, LIGHT, LIGHTNING, WIND } from "./effect";
+import { DARKNESS, EARTH, FIRE, ICE, LIGHT, LIGHTNING, NECROMANCY, WIND } from "./effect";
 
 const FIREBALL: Grid = [
 	"................",
@@ -393,6 +393,82 @@ const ECLIPSE: Grid = [
 	".......o........",
 ];
 
+const GOLEM: Grid = [
+	"................",
+	"....oooooooo....",
+	"...oeeeeeerro...",
+	"...oerrrrrrRo...",
+	"...orwwrrwwRo...",
+	"...orrrrrrRRo...",
+	".ooooRRRRRRoooo.",
+	"oeeroooooooerrRo",
+	"oerRoerrrrRorRRo",
+	"orrRorrKrrRorRRo",
+	"oooorrrKKrRRoooo",
+	"oeerorrrKrRoerRo",
+	"oerRooRRRRoorRRo",
+	"oRRRooooooooRRRo",
+	".oooerRooerRooo.",
+	"....oooooooo....",
+];
+
+const WARRIOR: Grid = [
+	"..............oo",
+	".............owo",
+	"...oooooo...owso",
+	"..obbbbbBo.owso.",
+	".obbbbbbbBowso..",
+	".obbbbbbbBwso...",
+	".obsobbsoBso....",
+	".obbbbbbBoso....",
+	"..obbbbBoSo.....",
+	"..oboboBoBo.....",
+	"...ooooosoBo....",
+	"......oSobbBo...",
+	".....oSo.oBbo...",
+	"....oKo...oo....",
+	"...oKo..........",
+	"...oo...........",
+];
+
+const GUARD: Grid = [
+	"................",
+	"..oooooooooooo..",
+	".obbbbbbbbbbBBo.",
+	".obSSSSSSSSSSBo.",
+	".obSSoooooSSSBo.",
+	".obSobbbbBoSSBo.",
+	".obSobbbbbBoSBo.",
+	".obSosobsobosBo.",
+	".obSobbbbbBoSBo.",
+	".obSSobbbBoSSBo.",
+	"..obSoboBoSSBo..",
+	"..obSSoooSSSBo..",
+	"...obSSSSSSBo...",
+	"....obSSSSBo....",
+	".....ooBBoo.....",
+	".......oo.......",
+];
+
+const MAGE: Grid = [
+	"................",
+	"......oooo......",
+	"....ooSSSSoo....",
+	"...oSSSSSSSSo...",
+	"..oSSSooooSSSo..",
+	"..oSSobbbBoSSo..",
+	".oSSobbbbbBoSSo.",
+	".oSSosobbsooSSo.",
+	".oSSobbbbbBoSSo.",
+	"..oSSobbbBoSSo..",
+	"..oSSoboBooSSo..",
+	"...oSSoooSSSo...",
+	".ooSSSSSSSSSSoo.",
+	"oSSSoSSSSSSoSSSo",
+	"oSSSSoSSSSoSSSSo",
+	"oooooooooooooooo",
+];
+
 /** The icon of each spell. Like the other icons, each pixel is a unit of the game. */
 export const SPELL_ICONS: Readonly<Record<SpellId, Drawing>> = {
 	fireball: { grid: FIREBALL, palette: FIRE },
@@ -415,4 +491,8 @@ export const SPELL_ICONS: Readonly<Record<SpellId, Drawing>> = {
 	"venom-dart": { grid: DART, palette: DARKNESS },
 	mist: { grid: MIST, palette: DARKNESS },
 	eclipse: { grid: ECLIPSE, palette: DARKNESS },
+	golem: { grid: GOLEM, palette: EARTH },
+	"skeleton-warrior": { grid: WARRIOR, palette: NECROMANCY },
+	"skeleton-guard": { grid: GUARD, palette: NECROMANCY },
+	"skeleton-mage": { grid: MAGE, palette: NECROMANCY },
 };

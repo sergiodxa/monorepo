@@ -12,6 +12,7 @@ import type { Game } from "../engine";
 import type { Trip } from "../growth/types";
 import type { Foe, Progress, Room, Vector } from "../types";
 
+import { describeAllies } from "../allies/company";
 import { arrivalOn, sizeOf, TILE } from "../floor";
 import { furnishFloor } from "../floors";
 import { hasBar, isBoss } from "../foes/bosses";
@@ -239,6 +240,7 @@ export function describeTrip(
 		elapsed,
 		memory,
 		floors,
+		...(game.allies.length > 0 ? { allies: describeAllies(game) } : {}),
 	};
 }
 

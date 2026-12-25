@@ -10,8 +10,9 @@ import type { Game } from "~/app/services/game/engine";
 import type { Mark } from "~/app/services/game/foes/mind";
 import type { SpellEvent } from "~/app/services/game/magic/field";
 import type { SpellId } from "~/app/services/game/magic/spells";
-import type { Foe, Room, Vector } from "~/app/services/game/types";
+import type { Foe, GameEvent, Room, Vector } from "~/app/services/game/types";
 
+import { ALLIES, ALLY_EFFECTS } from "~/app/services/game/allies/balance";
 import { HEALING } from "~/app/services/game/magic/balance";
 import { BLOW_RADIUS } from "~/resources/art/spells/blows";
 import { EFFECTS } from "~/resources/art/studio/effects";
@@ -55,6 +56,8 @@ interface Memory extends Aftermath {
 	marks: Set<Mark>;
 	/** What magic has told since the last frame, which has no moment of its own yet. */
 	told: SpellEvent[];
+	/** What the allies did since the last frame. */
+	acts: GameEvent[];
 }
 
 const MEMORIES = new WeakMap<Game, Memory>();
@@ -66,6 +69,7 @@ function memoryOf(game: Game): Memory {
 		foes: [],
 		marks: new Set<Mark>(),
 		told: [],
+		acts: [],
 		bodies: [],
 		bursts: [],
 		lines: [],
@@ -84,6 +88,22 @@ const WIDE: Readonly<Partial<Record<SpellId, number>>> = {
 	"ice-prison": 20,
 	healing: (HEALING.radius + HEALING.wider) / 2,
 };
+
+/** Keeps what the allies did in the last steps, for the next frame to show. */
+export function noteAllies(game: Game, events: ReadonlyArray<GameEvent>): void {
+	memoryOf(game).acts.push(...events.filter(({ ally }) => ally !== undefined));
+}
+
+/** The effect that plays for something an ally did, if it has one. */
+function actOf({ ally, kind, radius = 0, x, y }: GameEvent, since: number): Burst | null {
+	let { spell } = ALLIES[ally!];
+	let play = (part: string, size = 1): Burst => ({ name: `${spell}/${part}`, x, y, since, size });
+	if (kind === "ally-rose" || kind === "ally-back") return play("rise");
+	if (kind === "ally-fell" || kind === "ally-left") return play("falls");
+	if (kind === "ally-dart") return play(radius > 0 ? "explosion" : "impact");
+	if (kind !== "ally-slam") return null;
+	return radius > ALLY_EFFECTS.ground ? play("explosion") : play("slam");
+}
 
 /** The effect that plays for something magic told, if it has one. */
 function burstOf({ kind, radius, spell, x, y }: SpellEvent, since: number): Burst | null {
@@ -120,6 +140,11 @@ function show(memory: Memory, time: number): void {
 		memory.bursts.push({ name: "chain-lightning/impact", ...event.to, since: time, size });
 	}
 	memory.told = [];
+	for (let event of memory.acts) {
+		let burst = actOf(event, time);
+		if (burst !== null) memory.bursts.push(burst);
+	}
+	memory.acts = [];
 }
 
 /** Whether an effect that started at a moment is still playing. */

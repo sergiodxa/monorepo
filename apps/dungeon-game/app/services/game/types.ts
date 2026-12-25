@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { AllyKind } from "./allies/balance";
 import type { CheatProgress } from "./cheats/state";
 import type { DayNews } from "./economy/day";
 import type { EconomyProgress, HomeStage } from "./economy/state";
@@ -947,7 +948,21 @@ export interface GameEvent extends Vector {
 		| "registered"
 		| "joined"
 		| "rival-met"
-		| "rival-beaten";
+		| "rival-beaten"
+		| "ally-rose"
+		| "ally-left"
+		| "ally-back"
+		| "ally-ready"
+		| "ally-swing"
+		| "ally-cast"
+		| "ally-dart"
+		| "ally-hit"
+		| "ally-slam"
+		| "ally-fell";
+	/** Which ally it is about. */
+	ally?: AllyKind;
+	/** How far what bursts or lands reaches. */
+	radius?: number;
 	/** The piece of gear that is about to break, or that broke, when it is one of the first three. */
 	piece?: GearKind;
 	/** Whether a skill made a hit a critical one. */

@@ -1,0 +1,168 @@
+/**
+ * The numbers of the allies a spell calls. Times are seconds, distances are art pixels, life is measured
+ * by the power of the hits it takes to end it, and power like the sword's, whose first cut has 1.
+ *
+ * @author [Sergio Xalambrí](https://sergiodxa.com)
+ * @copyright Sergio Xalambrí 2026
+ */
+
+import type { DamageType } from "../damage";
+import type { SpellId } from "../magic/spells";
+
+/** The allies, each called by its own spell. */
+export const ALLY_KINDS = ["warrior", "guard", "mage", "golem"] as const;
+
+/** One of the allies. */
+export type AllyKind = (typeof ALLY_KINDS)[number];
+
+/** What every ally is. */
+export interface AllyNumbers {
+	spell: SpellId;
+	damage: DamageType;
+	/** Pixels each second between attacks. */
+	speed: number;
+	/** The power of the hits that end it at level 1 of its spell, and at the level of its last effect. */
+	life: { from: number; to: number };
+	/** The share of a hit that reaches it from the front, and from anywhere else. */
+	guards: { front: number; rest: number };
+	/** Whether a hit leaves what it is doing as it was. */
+	isFirm: boolean;
+	/** What foes multiply their distance to it by when they choose whom to attack: under 1 calls them. */
+	draws: number;
+	/** The distance it attacks from, and half of the arc its blow covers, in radians. */
+	reach: number;
+	arc: number;
+	/** Pixels each second it keeps coming at a foe that steps back during its signal. */
+	presses: number;
+	/** The signal before each strike, the moment of the strike, and the pause after it. */
+	windup: number;
+	strike: number;
+	rest: number;
+}
+
+/** The four allies. */
+export const ALLIES: Readonly<Record<AllyKind, AllyNumbers>> = {
+	warrior: {
+		spell: "skeleton-warrior",
+		damage: "slash",
+		speed: 66,
+		life: { from: 3.4, to: 4.4 },
+		guards: { front: 1, rest: 1 },
+		isFirm: false,
+		draws: 1.25,
+		reach: 24,
+		arc: 1,
+		presses: 45,
+		windup: 0.45,
+		strike: 0.2,
+		rest: 0.8,
+	},
+	guard: {
+		spell: "skeleton-guard",
+		damage: "slash",
+		speed: 54,
+		life: { from: 4.6, to: 6 },
+		guards: { front: 0.4, rest: 1 },
+		isFirm: true,
+		draws: 0.6,
+		reach: 23,
+		arc: 0.9,
+		presses: 40,
+		windup: 0.6,
+		strike: 0.2,
+		rest: 1.2,
+	},
+	mage: {
+		spell: "skeleton-mage",
+		damage: "darkness",
+		speed: 56,
+		life: { from: 2.4, to: 3 },
+		guards: { front: 1, rest: 1 },
+		isFirm: false,
+		draws: 1.4,
+		reach: 125,
+		arc: 0,
+		presses: 0,
+		windup: 0.7,
+		strike: 0.15,
+		rest: 1.1,
+	},
+	golem: {
+		spell: "golem",
+		damage: "blunt",
+		speed: 44,
+		life: { from: 11, to: 15 },
+		guards: { front: 0.8, rest: 0.8 },
+		isFirm: true,
+		draws: 0.55,
+		reach: 32,
+		arc: 1.2,
+		presses: 42,
+		windup: 0.75,
+		strike: 0.25,
+		rest: 1.4,
+	},
+};
+
+/** How much less than an ally's own numbers a boss heeds who calls it: 1 would only look at the distance. */
+export const BOSS_HEEDS = 0.4;
+
+/** What the one a foe already attacks is worth over the rest, so it does not turn back and forth. */
+export const KEEPS_AT = 0.75;
+
+/**
+ * How much of the character's magic an ally gets, as exponents of the power of their spells. An ally strikes
+ * again and again for the mana of one cast, so it gets less of it than a spell that lands once.
+ */
+export const GROWS = { power: 0.5, life: 0.25 } as const;
+
+/** Seconds an ally takes to rise, is safe after a hit, and staggers when a hit stops it. */
+export const ALLY_TIMES = { rise: 0.7, safe: 0.5, stagger: 0.3, bar: 4 } as const;
+
+/** How far from the character an ally fights, and the speed it goes after them at, as a share of its own. */
+export const LEASH = { fights: 300, runs: 2, far: 60 } as const;
+
+/** How near the character an ally waits, and how near them it steps aside. */
+export const COMPANY = { near: 30, aside: 15, apart: 17, beside: 24 } as const;
+
+/** When an ally left behind appears beside the character: how far it is, or how long it has been stuck. */
+export const CATCHES_UP = { far: 230, stuck: 2.5 } as const;
+
+/** The darts of the mage: their speed, how close they pass to hit, how far they fly, and how they turn. */
+export const DARTS = {
+	speed: 150,
+	radius: 9,
+	range: 190,
+	spread: 0.26,
+	explodes: 26,
+	share: 0.6,
+	/** Radians each second a dart that follows its target turns. */
+	turns: 3.2,
+	/** The closest to a foe a mage likes to be. */
+	keeps: 64,
+} as const;
+
+/** What the effects of the four spells are worth on an ally's hit, and on the ally. */
+export const ALLY_EFFECTS = {
+	push: 1.6,
+	/** Seconds a hit that stuns leaves a foe open, and how long the same ally waits to stun again. */
+	stun: 1,
+	stunEvery: 4,
+	poison: 3,
+	/** What the guard's life is multiplied by. */
+	endure: 1.5,
+	/** What a hit given back has of the guard's own, in power and in wounds, and how near its owner is. */
+	reflect: { share: 0.7, near: 46 },
+	/** How far the golem's blow on the ground reaches, all around it. */
+	ground: 40,
+	/** What the golem does as it falls. */
+	burst: { radius: 48, power: 1.6 },
+} as const;
+
+/** The magic a hit of an ally teaches the character. */
+export const ALLY_EARNS = 2.5;
+
+/** The ally a spell calls, or null for a spell that calls nobody. */
+export function calledBy(spell: SpellId): AllyKind | null {
+	return ALLY_KINDS.find((kind) => ALLIES[kind].spell === spell) ?? null;
+}

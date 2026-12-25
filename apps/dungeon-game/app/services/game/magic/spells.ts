@@ -1,5 +1,5 @@
 /**
- * Every spell: the element and the rank of each, the effect it gains at each fixed level, and what
+ * The spells: the element and the rank of each, the effect it gains at each fixed level, and what
  * its damage, mana and cooldown are at any level in between.
  *
  * @author [Sergio Xalambrí](https://sergiodxa.com)
@@ -34,6 +34,10 @@ export const SPELLS = [
 	"venom-dart",
 	"mist",
 	"eclipse",
+	"golem",
+	"skeleton-warrior",
+	"skeleton-guard",
+	"skeleton-mage",
 ] as const;
 
 /** One of the spells. */
@@ -61,10 +65,10 @@ export const SPELL_RANKS = ["basic", "advanced", "superior"] as const;
 export type SpellRank = (typeof SPELL_RANKS)[number];
 
 /**
- * What a level gives a spell: an effect of the list shared with equipment, or `reach`, which makes the
- * spell's own shape larger.
+ * What a level gives a spell: an effect of the list shared with equipment, `reach`, which makes the
+ * spell's own shape larger, or what an ally learns: to last longer, and to give a hit back.
  */
-export type SpellEffect = EffectId | "reach";
+export type SpellEffect = EffectId | "reach" | "endure" | "reflect";
 
 /** An effect and the level that gives it. */
 export interface Improvement {
@@ -263,6 +267,43 @@ export const SPELLBOOK: Readonly<Record<SpellId, Spell>> = {
 			{ level: 10, effect: "poison" },
 			{ level: 20, effect: "stamina" },
 			{ level: 35, effect: "explode" },
+		],
+	},
+	golem: {
+		element: "earth",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "push" },
+			{ level: 10, effect: "stun" },
+			{ level: 20, effect: "area" },
+			{ level: 35, effect: "explode" },
+		],
+	},
+	"skeleton-warrior": {
+		element: "necromancy",
+		rank: "basic",
+		improvements: [
+			{ level: 5, effect: "push" },
+			{ level: 10, effect: "pierce" },
+		],
+	},
+	"skeleton-guard": {
+		element: "necromancy",
+		rank: "advanced",
+		improvements: [
+			{ level: 5, effect: "stun" },
+			{ level: 10, effect: "endure" },
+			{ level: 20, effect: "reflect" },
+		],
+	},
+	"skeleton-mage": {
+		element: "necromancy",
+		rank: "superior",
+		improvements: [
+			{ level: 5, effect: "poison" },
+			{ level: 10, effect: "multiply" },
+			{ level: 20, effect: "explode" },
+			{ level: 35, effect: "chase" },
 		],
 	},
 };

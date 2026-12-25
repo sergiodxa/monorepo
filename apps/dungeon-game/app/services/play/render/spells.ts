@@ -32,6 +32,7 @@ import type { Brush, Scene, Standing } from "./scene";
 import type { EffectPlay } from "./studio";
 
 import { aftermathOf, LINE_TIME } from "./aftermath";
+import { alliesLights } from "./allies";
 import { castShadow, hold } from "./brush";
 import { BURN } from "./light";
 import { FLOOR, shiningMarks } from "./marks";
@@ -348,7 +349,9 @@ export function lightsOf(scene: Scene): SpellLight[] {
 		let known = Object.entries(SPELLBOOK).find(([id]) => id === spell);
 		if (known === undefined || name === "healing/mended") continue;
 		let { element, rank } = known[1];
-		lights.push({ glow: element, x, y, size: rank === "superior" ? 1 : 0.8 });
+		let isDark = known[0] === "skeleton-mage" && !/rise|falls/.test(name);
+		let size = rank === "superior" ? 1 : 0.8;
+		lights.push({ glow: isDark ? "darkness" : element, x, y, size });
 	}
 	for (let { to } of lines) lights.push({ glow: "lightning", x: to.x, y: to.y - 10, size: 0.8 });
 	let { chant, field } = game.magic;
@@ -361,6 +364,7 @@ export function lightsOf(scene: Scene): SpellLight[] {
 			size: 0.4 + (chant.time / chant.length) * 0.3,
 		});
 	}
+	lights.push(...alliesLights(game));
 	for (let { cast, x, y } of field.bolts) {
 		lights.push({ glow: SPELLBOOK[cast.spell].element, x, y, size: 0.6 });
 	}

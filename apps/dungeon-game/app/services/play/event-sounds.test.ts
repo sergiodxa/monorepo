@@ -12,6 +12,7 @@ import type { Game } from "~/app/services/game/engine";
 import type { Foe, FoeSpecies, GameEvent, Hero, Item } from "~/app/services/game/types";
 import type { RoomWorld } from "~/app/services/game/world/types";
 
+import { ALLIES, ALLY_KINDS } from "~/app/services/game/allies/balance";
 import { createFloor, createFoe } from "~/app/services/game/floor";
 import { RARITIES, SPECIES, WEAPON_KINDS } from "~/app/services/game/types";
 import { startGame } from "~/app/test/game";
@@ -209,3 +210,12 @@ const EMPTY: RoomWorld = {
 	guardian: null,
 	buildings: [],
 };
+
+test.each(ALLY_KINDS)("the %s sounds like the spell that called it", (ally) => {
+	let game = gameBelow();
+	for (let kind of ["ally-ready", "ally-swing", "ally-cast", "ally-dart"] as const) {
+		let name = nameOf({ kind, ally, x: 100, y: 100 }, game);
+		expect(name).toContain(ALLIES[ally].spell);
+		expect(ALL).toContain(name);
+	}
+});

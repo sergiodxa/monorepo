@@ -6,6 +6,7 @@
  * @copyright Sergio Xalambrí 2026
  */
 
+import type { SpellId } from "~/app/services/game/magic/spells";
 import type { FoeSpecies } from "~/app/services/game/types";
 import type { Language } from "~/app/services/play/language";
 
@@ -40,6 +41,15 @@ export function capitalized(name: string): string {
 /** The title of an enemy's page. */
 export function titleOf({ game }: Words, species: FoeSpecies): string {
 	return capitalized(game.economy.species[species].one);
+}
+
+/** The title of a spell's page, which tells it from the enemy of the same name when there is one. */
+export function spellTitleOf(words: Words, id: SpellId): string {
+	let { name } = words.game.magic.spells[id];
+	let isShared = Object.values(words.game.economy.species).some(
+		({ one }) => capitalized(one) === name,
+	);
+	return isShared ? words.wiki.spell.titled.replace("{name}", name) : name;
 }
 
 /** The name of several of them, which links may use too. */

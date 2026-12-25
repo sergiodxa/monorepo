@@ -17,6 +17,7 @@ import type { Foe, HeroAction, Protection, Room, Slot, Vector } from "./types";
 import type { Verdict } from "./weaknesses";
 
 import { ail, sicken } from "./ailing";
+import { calledBy } from "./allies/balance";
 import {
 	BLAST,
 	BRACED,
@@ -519,11 +520,11 @@ export function hurt(
 		foe.armor.condition = Math.max(0, outcome.armor - FOE_ARMOR_LOSS);
 	else
 		foe.life = Math.max(0, foe.life - biteOf(foe, bite * kept, { factor, power: power * factor }));
-	game.emit(
-		outcome.result === "stopped" || kept < 1 ? "stopped" : "hit",
-		foe,
-		isCritical ? { isCritical } : {},
-	);
+	let ally = harm === "ally" && spell !== undefined ? calledBy(spell) : null;
+	game.emit(outcome.result === "stopped" || kept < 1 ? "stopped" : "hit", foe, {
+		...(isCritical ? { isCritical } : {}),
+		...(ally === null ? {} : { ally }),
+	});
 	alert(game, foe);
 	if (foe.life > 0) {
 		let attacking = foe.action.kind === "windup" || foe.action.kind === "charge";

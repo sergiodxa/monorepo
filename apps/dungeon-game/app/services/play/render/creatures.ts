@@ -35,8 +35,11 @@ const HALT = 0.08;
 /** The seconds a hit leaves a foe in white. */
 const FLASH = 0.09;
 
-/** How far each foe had walked when it was last seen to move, and when that was. */
-const WALKS = new WeakMap<Foe, { walked: number; since: number }>();
+/** Whoever counts the distance they walk. */
+type Walker = Pick<Foe, "walked">;
+
+/** How far each one had walked when it was last seen to move, and when that was. */
+const WALKS = new WeakMap<Walker, { walked: number; since: number }>();
 
 /** A pose and which of its frames shows now. */
 export interface Posture {
@@ -51,8 +54,8 @@ function played(pose: CreaturePose, seconds: number): Posture {
 	return { pose, frame: loops ? passed % frames : Math.min(frames - 1, passed) };
 }
 
-/** Whether a foe is on the move, by the distance it has covered since the last frames. */
-function isWalking(foe: Foe, time: number): boolean {
+/** Whether somebody is on the move, by the distance they have covered since the last frames. */
+export function isMoving(foe: Walker, time: number): boolean {
 	let last = WALKS.get(foe);
 	if (last === undefined || last.walked !== foe.walked) {
 		WALKS.set(foe, { walked: foe.walked, since: last === undefined ? -Infinity : time });
@@ -84,7 +87,7 @@ function risingPosture({ length, time }: Foe["action"] & { kind: "act" }): Postu
 /** The pose of a foe now. */
 export function postureOf(foe: Foe, time: number): Posture {
 	let { action, mind } = foe;
-	let walks = isWalking(foe, time);
+	let walks = isMoving(foe, time);
 	if (action.kind === "windup") {
 		let share = signalOf(foe) ?? 0;
 		return { pose: "signal", frame: share < 0.25 ? 0 : 1 };

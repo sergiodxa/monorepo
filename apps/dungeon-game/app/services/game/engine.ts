@@ -12,6 +12,7 @@ import type { Result } from "@sdxc/result";
 
 import { createRandom } from "@sdxc/random";
 
+import type { Ally, Dart } from "./allies/state";
 import type { Errand, Gift, Goal, Welcome } from "./beginning";
 import type { Cheat, Refusal } from "./cheats/cheats";
 import type { Hit } from "./combat";
@@ -62,6 +63,7 @@ import type { Encounter, EncounterAnswer } from "./world/encounter";
 import type { WorldFixture } from "./world/types";
 import type { Practice } from "./yard";
 
+import { stepAllies } from "./allies/allies";
 import { robBags } from "./bags";
 import { CAMP, DAY, EXPERIENCE, FIXED_STEP, PRICES_BELOW } from "./balance";
 import { errandOf, giveGift, goalOf } from "./beginning";
@@ -81,7 +83,7 @@ import { helped, passMorning, payForRescue } from "./days";
 import { rest } from "./economy/home";
 import { isAwake, stepArrows, stepFoe } from "./foes";
 import { isBoss } from "./foes/bosses";
-import { stepBursts } from "./foes/traits";
+import { stepBursts } from "./foes/marks";
 import { weigh } from "./gear";
 import { improve } from "./gems";
 import { stepGlow } from "./glow";
@@ -163,6 +165,10 @@ export class Game {
 	rooms: Room[];
 	hero: Hero;
 	arrows: Arrow[] = [];
+	/** Who fights beside the character, called by their spells: one of each kind at most. */
+	allies: Ally[] = [];
+	/** What the allies threw. */
+	darts: Dart[] = [];
 	progress: Progress;
 	/** The value of the crystals in the bag, at risk until the character is out. */
 	carried = 0;
@@ -486,6 +492,7 @@ export class Game {
 		rollThrough(this);
 		stepMagic(this, this.#spells, controls);
 		if (this.hero.action.kind !== "fallen") {
+			stepAllies(this, FIXED_STEP);
 			for (let foe of this.room.foes) stepSign(this, foe);
 			for (let foe of this.room.foes) stepFoe(this, foe, FIXED_STEP);
 			for (let foe of this.room.foes) suffer(this, foe);
