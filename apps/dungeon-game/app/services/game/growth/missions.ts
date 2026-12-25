@@ -16,6 +16,7 @@ import type { Attributes } from "../progress";
 import type { FoeSpecies, GodId, Room, Side, Vector } from "../types";
 
 import { ATTRIBUTES } from "../progress";
+import { isSolid } from "../world/geometry";
 
 import type { GrowthProgress, MissionState, Trip } from "./types";
 
@@ -279,14 +280,18 @@ const TILE_GAP = 1;
 /** The size of a tile, and the space between two foes that wait together, in pixels. */
 const GRID = { tile: 16, space: 40 } as const;
 
-/** Free spots around the middle of a room, the closest first, each with space around it. */
-function spotsIn({ tiles }: Room, count: number, apart: number = GRID.space): Vector[] {
+/**
+ * Free spots around the middle of a room, the closest first, each with space around it. They are all on
+ * ground to stand on, since whoever waits in deep water or lava could never leave it.
+ */
+function spotsIn(room: Room, count: number, apart: number = GRID.space): Vector[] {
+	let { tiles } = room;
 	let middle = { x: (tiles[0]!.length * GRID.tile) / 2, y: (tiles.length * GRID.tile) / 2 + 20 };
 	let free = tiles.flatMap((row, y) =>
 		row.split("").flatMap((tile, x) => {
 			let isInside = x >= 3 && x < row.length - 3 && y >= 4 && y < tiles.length - 2;
-			if (tile !== "." || !isInside) return [];
-			return [{ x: x * GRID.tile + 8, y: y * GRID.tile + 12 }];
+			let spot = { x: x * GRID.tile + 8, y: y * GRID.tile + 12 };
+			return tile === "." && isInside && !isSolid(room, spot.x, spot.y) ? [spot] : [];
 		}),
 	);
 	let distance = (spot: Vector) => Math.hypot(spot.x - middle.x, spot.y - middle.y);

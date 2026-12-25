@@ -14,11 +14,12 @@ import type { GodId, Room, Side } from "../types";
 
 import { landingBy, planHeist, vaultOf } from "../../../test/heist";
 import { createFloor, isSolid, speciesAt } from "../floor";
-import { speciesOn } from "../foes/parties";
+import { CAST, speciesOn } from "../foes/parties";
 import { SPECIES } from "../foes/species";
 import { noAttributes } from "../progress";
 import { GODS } from "../types";
-import { stratumOf } from "../world/strata";
+import { newWorld } from "../world/memory";
+import { isCity, isThreshold, stratumOf } from "../world/strata";
 
 import type { GrowthNews, GrowthProgress, Happening, Trip } from "./types";
 
@@ -156,6 +157,28 @@ describe("the plan", () => {
 		);
 		return { rooms, plan: plan! };
 	}
+
+	test("puts nobody and nothing in deep water or lava, whoever the god is", () => {
+		let sunk: string[] = [];
+		for (let seed = 1; seed <= 4; seed++) {
+			let world = newWorld({ seed, run: `run-${seed}` });
+			for (let floor = 3; floor <= 88; floor++) {
+				if (isCity(floor) || isThreshold(floor)) continue;
+				let rooms: Room[] = createFloor(seed, { cast: CAST, floor, world });
+				let species = speciesOn(stratumOf(seed, floor, world), floor);
+				for (let god of GODS) {
+					let mission = { state: "taken", tries: 0, god, floor } as const;
+					let { stages } = planMission(mission, { rooms, seed, species })!;
+					for (let { foes, prize, room } of stages) {
+						let spots = prize === undefined ? foes : [...foes, prize];
+						let isSunk = spots.some(({ x, y }) => isSolid(rooms[room]!, x, y));
+						if (isSunk) sunk.push(`${god} on floor ${floor} of seed ${seed}`);
+					}
+				}
+			}
+		}
+		expect(sunk).toEqual([]);
+	});
 
 	test.each(GODS)("%s has a place for every foe on every floor", (god) => {
 		for (let seed = 1; seed <= 25; seed++) {
