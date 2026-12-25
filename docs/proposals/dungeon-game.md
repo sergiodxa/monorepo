@@ -656,6 +656,34 @@ champions from floor 5.
 | Forge of the deep | Imp, salamander, turret, golem, smith's shade          |
 | Frozen underworld | Wisp, ice wolf, frost archer, wight, fallen adventurer |
 
+### Champions
+
+**Agreed**
+
+- A champion has traits that change how it fights, and the player can see them before fighting it.
+
+**Proposed**
+
+- One trait from floor 5 and two from floor 30, decided by the seed and the day. Each has a color or a mark
+  on the champion's body, and its name shows over it when it notices the character.
+- There are eight: it bursts a moment after falling, protects the foes around it, leaves fire where it
+  walks, calls others when badly hurt, strikes faster with each wound, drinks life from its hits, throws back
+  arrows and spells from the front, and steps through shadows to the character's back.
+- Two traits that leave no safe answer together never come together.
+
+### Fallen adventurers
+
+**Agreed**
+
+- Some of the bodies the character searches get up and attack. Beating one leaves the same loot that
+  searching it would have given.
+
+**Proposed**
+
+- One in three from floor 4 on, decided by the seed and the day. It takes a second to rise, and fights with
+  the weapon it carries.
+- The grave of a hardcore character never rises.
+
 ### Bosses
 
 **Proposed**
@@ -732,9 +760,9 @@ champions from floor 5.
 
 **Proposed**
 
-- There are three: the bellringer, who tolls around itself and then under itself; the lantern moth, which
-  closes a ring of embers and comes down inside it; and the quarry ram, which charges three times and
-  breaks the floor behind it. Each playthrough shuffles the order in which they take turns.
+- There are eight. The first three are the bellringer, who tolls around itself and then under itself; the
+  lantern moth, which closes a ring of embers and comes down inside it; and the quarry ram, which charges
+  three times and breaks the floor behind it. The other five fight in ways none of these does. Each playthrough shuffles the order in which they take turns.
 - They come on days 7, 14, 21 and so on, to the deepest floor reached or one of the two above it, which the
   Guild always lets the character enter. They never come to a city, a boss's floor or floor 75.
 - They choose a floor without an outbreak or a rare foe, and share one only when all of them have
@@ -746,6 +774,42 @@ champions from floor 5.
 - It braces itself: a hit takes a fifth of a wound unless it is resting, stunned or asleep. The way to beat
   it is to read its attacks and answer in its rests.
 - The piece is new, rare or better, and the crystal is of the largest size.
+
+### The dungeon answers
+
+**Agreed**
+
+- When the last monster of a floor falls, the screen shakes and a notice says that a powerful monster has
+  appeared on the floor.
+
+**Proposed**
+
+- It is a guardian of stone and crystal that the dungeon makes on the spot, in the colors of the stratum and
+  with one attack that belongs to it.
+- It appears in a large room away from the character, and the map marks it. Fighting it is optional.
+- It leaves a good piece of equipment, a gem and a crystal of the largest size.
+- Each floor answers once a day. Floor cities, floors with a boss and floor 75 never do.
+- It stays until it falls, the character leaves the dungeon or the day ends. A fight that has begun goes on.
+
+### Rivals
+
+**Agreed**
+
+- The foe that defeats the character stays on that floor with a name, stronger, and carrying something of
+  theirs.
+
+**Proposed**
+
+- It takes the best piece of equipment out of the lost bag, or some of its crystals when there is none. Other
+  adventurers cannot take what it holds.
+- It waits near where the character fell and comes back on every trip until it is beaten, with its name
+  over it and what it took in sight.
+- Beating it gives back what it took, with a gem and a larger crystal. Losing to it again makes it stronger,
+  up to three times, and it takes something else.
+- There are three at most. When a fourth appears, the oldest one goes away and leaves what it held where
+  it was.
+- The town talks about them, and the journal keeps a list with their floor and what they hold.
+- Bosses, wanderers, guardians and traps make no rival, and neither does a hardcore death.
 
 ## Loot and equipment
 
@@ -958,10 +1022,17 @@ champions from floor 5.
 
 - They do not compete with the player or affect progress. They are members of the same Guild who
   share outbreak warnings and may offer missions as reputation grows.
+- There are more of them than the ones in the streets. They come and go through the Guild, the floor
+  cities and the safe zones, each where their own day takes them.
+- Each has a story of their own.
 
 **Proposed**
 
 - Each one worships a god of their own, and can be met praying in the church.
+- A story has three or four meetings. The depth the character has reached and the days that have passed open
+  each one, so they are found along the way and never announced as a list.
+- One of them does not come back. Whoever finds them in time can save them with a potion, and otherwise finds
+  what is left of them. Either ending stays for the rest of the playthrough.
 
 ## Cheats
 
@@ -1095,6 +1166,18 @@ The mode is chosen when a playthrough starts.
 - A new playthrough on the same seed can hold the grave of a hardcore character, with one of
   their items.
 
+### The memorial
+
+**Agreed**
+
+- A wall in the church remembers every hardcore character who died in this browser.
+
+**Proposed**
+
+- Each one shows their looks, god, level, the floor they reached, the days they lived and what defeated them.
+- It outlives the playthrough: replacing or deleting a game leaves it as it is, and it can be read from any
+  of the three games.
+
 ## Story
 
 **Agreed**
@@ -1194,5 +1277,6 @@ The game teaches by doing, with short prompts and no separate tutorial.
 ## Set aside
 
 - Changing the buttons.
+- A showcase at home for trophies and weapons.
 - Noa helping the player in outbreaks. They only talk about them.
 - A guild management tycoon, as a separate game that could share this world.
